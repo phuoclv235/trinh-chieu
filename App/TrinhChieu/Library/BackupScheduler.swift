@@ -1,0 +1,214 @@
+import AppKit
+import CoreModel
+import Foundation
+import LibraryStore
+import Observation
+import os
+
+private let backupLog = Logger(.lib, "BackupScheduler")
+
+/// Tự xuất gói mang đi của chương trình sắp tới (TS.4 PR 2): xét mỗi phút, khi ổ gắn vào và khi bấm "Sao lưu ngay";
+/// quyết định bằng `BundleBackupPolicy` của lõi, xuất ở nền bằng `LibraryStore.exportBackup`, rồi dọn bản cũ (chỉ tệp
+/// có nhãn " (sao lưu).tcbundle"). Không bao giờ xuất khi màn chính đang có nội dung; lỗi chỉ hiện ở dòng trạng thái và
+/// nhật ký, không có hộp thoại.
+@MainActor @Observable final class BackupScheduler {
+    private static let settingsKey = "backup.settings"
+    private static let folderKey = "backup.folderBookmark"
+    private static let lastKey = "backup.last"
+
+    private(set) var settings: BundleBackupSettings
+    private(set) var folder: URL?
+    private(set) var last: BundleBackupRecord?
+    private(set) var isRunning = false
+    /// Dòng trạng thái ở Cài đặt › Sao lưu.
+    private(set) var status = ""
+    /// Lần lỗi gần nhất (ổ đầy, thư mục mất…), `nil` khi lần chạy sau thành công.
+    private(set) var problem: String?
+
+    @ObservationIgnored private weak var environment: AppEnvironment?
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var mountObserver: NSObjectProtocol?
+    @ObservationIgnored private var job: Task<Void, Never>?
+    @ObservationIgnored private var lastRevision = -1
+    @ObservationIgnored private var lastActivity = Date.distantPast
+
+    init() {
+        let defaults = UserDefaults.standard
+        settings =
+            defaults.data(forKey: Self.settingsKey).flatMap {
+                try? JSONDecoder().decode(BundleBackupSettings.self, from: $0)
+            }
+            ?? BundleBackupSettings()
+        last = defaults.data(forKey: Self.lastKey).flatMap {
+            try? JSONDecoder().decode(BundleBackupRecord.self, from: $0)
+        }
+        folder = Self.resolveBookmark(defaults.data(forKey: Self.folderKey))
+        refreshStatus()
+    }
+
+    /// Bắt đầu xét lịch. Gọi một lần khi ứng dụng mở.
+    func start(environment: AppEnvironment) {
+        self.environment = environment
+        timer?.invalidate()
+        let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick(manual: false) }
+        }
+        timer.tolerance = 15
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        mountObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didMountNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick(manual: false) }
+        }
+    }
+
+    // MARK: - Cài đặt
+
+    func update(_ change: (inout BundleBackupSettings) -> Void) {
+        var copy = settings
+        change(&copy)
+        copy.keep = min(
+            max(copy.keep, BundleBackupSettings.keepRange.lowerBound), BundleBackupSettings.keepRange.upperBound)
+        guard copy != settings else { return }
+        settings = copy
+        if let data = try? JSONEncoder().encode(copy) { UserDefaults.standard.set(data, forKey: Self.settingsKey) }
+        refreshStatus()
+    }
+
+    func chooseFolder() {
+        guard
+            let url = FilePicker.folder(
+                message: "Chọn thư mục để Hệ thống tự lưu gói mang đi của chương trình", prompt: "Chọn",
+                startingAt: folder)
+        else { return }
+        do {
+            let data = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+            UserDefaults.standard.set(data, forKey: Self.folderKey)
+            folder = url
+            problem = nil
+            refreshStatus()
+        } catch {
+            backupLog.error("Không lưu được dấu trang thư mục sao lưu: \(String(describing: error), privacy: .public)")
+            problem = "Không ghi nhớ được thư mục này. Bạn chọn thư mục khác."
+        }
+    }
+
+    /// "Sao lưu ngay": xuất chương trình sắp tới, bỏ qua lịch (vẫn không chạy khi đang có nội dung trên màn chính).
+    func backupNow() {
+        tick(manual: true)
+    }
+
+    // MARK: - Xét lịch
+
+    private func tick(manual: Bool) {
+        guard job == nil, let environment, let library = environment.library else { return }
+        if environment.contentRevision != lastRevision {
+            if lastRevision >= 0 { lastActivity = Date() }
+            lastRevision = environment.contentRevision
+        }
+        guard manual || settings.enabled else { return }
+        guard let folder else {
+            if manual { problem = "Chưa chọn thư mục sao lưu." }
+            refreshStatus()
+            return
+        }
+        guard FileManager.default.fileExists(atPath: folder.path) else {
+            problem = "Chưa thấy thư mục sao lưu (ổ chưa cắm?)."
+            refreshStatus()
+            return
+        }
+        let policy = BundleBackupPolicy(settings: settings)
+        let now = Date()
+        let plans = Array(library.plans.values)
+        let isLive = environment.isShowingOnProgram
+        let decision: BundleBackupDecision
+        if manual {
+            guard !isLive else {
+                problem = "Đang có nội dung trên màn chính: xoá hết lớp rồi sao lưu."
+                return
+            }
+            guard let plan = policy.targetPlan(in: plans, today: now) else {
+                problem = "Không có chương trình nào từ hôm nay trở đi để sao lưu."
+                return
+            }
+            decision = .run(planID: plan.id, fileName: policy.fileName(for: plan), reason: .manual)
+        } else {
+            decision = policy.decide(
+                now: now, plans: plans, fingerprint: { library.backupFingerprint(of: $0) }, last: last,
+                isLive: isLive, lastUserActivity: lastActivity)
+        }
+        guard case .run(let planID, let fileName, let reason) = decision else {
+            refreshStatus()
+            return
+        }
+        let estimate = library.estimatedBundleBytes(planID: planID)
+        let free =
+            (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+            .volumeAvailableCapacityForImportantUsage ?? Int64.max
+        guard BundleBackupPolicy.hasRoom(estimatedBytes: estimate, freeBytes: free) else {
+            problem = "Ổ sao lưu không đủ chỗ (cần khoảng \(MediaCleanupPane.bytes(estimate)))."
+            refreshStatus()
+            return
+        }
+        run(library: library, planID: planID, fileName: fileName, folder: folder, reason: reason, policy: policy)
+    }
+
+    private func run(
+        library: LibraryStore, planID: UUID, fileName: String, folder: URL, reason: BundleBackupDecision.Reason,
+        policy: BundleBackupPolicy
+    ) {
+        isRunning = true
+        status = "Đang sao lưu…"
+        backupLog.notice("Sao lưu chương trình (\(reason.rawValue, privacy: .public))")
+        job = Task(priority: .utility) { [weak self] in
+            do {
+                let record = try await library.exportBackup(planID: planID, to: folder, fileName: fileName)
+                let existing = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+                for name in policy.filesToPrune(existing: existing, justWritten: fileName) {
+                    try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+                }
+                self?.finish(record: record, problem: nil)
+            } catch is CancellationError {
+                self?.finish(record: nil, problem: nil)
+            } catch {
+                backupLog.error("Sao lưu không thành: \(String(describing: error), privacy: .public)")
+                self?.finish(record: nil, problem: "Lần sao lưu gần nhất không thành. Bản cũ vẫn còn.")
+            }
+        }
+    }
+
+    private func finish(record: BundleBackupRecord?, problem: String?) {
+        job = nil
+        isRunning = false
+        if let record {
+            last = record
+            if let data = try? JSONEncoder().encode(record) { UserDefaults.standard.set(data, forKey: Self.lastKey) }
+        }
+        self.problem = problem
+        refreshStatus()
+    }
+
+    /// Đang nhóm thì huỷ bản đang xuất (bản cũ còn nguyên).
+    func cancelForService() {
+        job?.cancel()
+    }
+
+    private func refreshStatus() {
+        guard !isRunning else { return }
+        if let last {
+            let day = ServiceLogFormat.dayTitle(last.finishedAt)
+            let time = ServiceLogFormat.clock(last.finishedAt)
+            status = "Bản gần nhất: \(day) \(time) · \(MediaCleanupPane.bytes(last.byteCount))"
+            if !last.missingMedia.isEmpty { status += " · thiếu \(last.missingMedia.count) media" }
+        } else {
+            status = settings.enabled ? "Chưa có bản sao lưu nào." : "Đang tắt."
+        }
+    }
+
+    private static func resolveBookmark(_ data: Data?) -> URL? {
+        guard let data else { return nil }
+        var stale = false
+        return try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+    }
+}

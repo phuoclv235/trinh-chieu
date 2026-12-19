@@ -1,3 +1,4 @@
+import AudienceWeb
 import ControlWeb
 import Foundation
 import LocalWeb
@@ -16,6 +17,9 @@ import Observation
     @ObservationIgnored private var routes = LocalWebServer.Routes()
     @ObservationIgnored private var advertisement: LocalWebServer.Advertisement?
     @ObservationIgnored private var listeners: [String: (LocalWebServer.Status) -> Void] = [:]
+    @ObservationIgnored private var captions: RemoteConnection.OtherRoutes?
+    /// Trang hội chúng (TI.1 PR 3), dưới `/live/`.
+    @ObservationIgnored private var audience: RemoteConnection.OtherRoutes?
 
     var port: Int? {
         if case .listening(let port) = status { port } else { nil }
@@ -29,7 +33,28 @@ import Observation
 
     /// Gắn hay gỡ trang phụ đề (`nil`).
     func setCaptions(_ other: RemoteConnection.OtherRoutes?) {
-        routes.other = other
+        captions = other
+        composeOther()
+    }
+
+    /// Gắn hay gỡ trang hội chúng (`nil`). Đường `/live/…` tới trang hội chúng, đường khác tới trang phụ đề.
+    func setAudience(_ other: RemoteConnection.OtherRoutes?) {
+        audience = other
+        composeOther()
+    }
+
+    private func composeOther() {
+        switch (captions, audience) {
+        case (nil, nil):
+            routes.other = nil
+        case (let captions?, nil):
+            routes.other = captions
+        case (let captions, let audience?):
+            routes.other = { request in
+                if AudienceRouter.handles(request.path) { return await audience(request) }
+                return await captions?(request)
+            }
+        }
         apply()
     }
 

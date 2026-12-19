@@ -9,6 +9,8 @@ struct InterpretationSettingsTab: View {
     @State private var testLevel = 0.0
     @State private var tester: Task<Void, Never>?
     @State private var testNote: String?
+    /// Có khoá Anthropic (đọc ở nền); `nil` khi chưa đọc xong.
+    @State private var hasAnthropicKey: Bool?
 
     var body: some View {
         SettingsPage {
@@ -58,15 +60,65 @@ struct InterpretationSettingsTab: View {
                     .frame(width: 280, alignment: .trailing)
                 }
             }
+            SectionHeader(title: "Gợi ý Kinh Thánh")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Gợi ý cả khi Mục sư diễn ý (dùng AI)", detail: paraphraseDetail, showsDivider: false
+                ) {
+                    Toggle(isOn: paraphraseBinding) { Text(verbatim: "Gợi ý khi diễn ý") }
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .disabled(hasAnthropicKey == false && !controller.suggestParaphrase)
+                }
+            }
+            SectionHeader(title: "Lời buổi nhóm")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Lưu lời buổi nhóm",
+                    detail:
+                        "Ghi lời gốc và bản dịch có mốc giờ vào Tài liệu › TrinhChieu › Phiên dịch, để xuất phụ đề .srt, .vtt hay văn bản song ngữ",
+                    showsDivider: false
+                ) {
+                    HStack(spacing: 10) {
+                        Button {
+                            if let folder = TranscriptLog.folder {
+                                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                                FilePicker.revealInFinder(folder)
+                            }
+                        } label: {
+                            Text(verbatim: "Mở thư mục")
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                        Toggle(isOn: saveTranscriptBinding) { Text(verbatim: "Lưu lời buổi nhóm") }
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                    }
+                }
+            }
             Text(verbatim: controller.status)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
         }
         .onAppear { devices = AudioDevices.inputs() }
+        .task { hasAnthropicKey = await KeychainSecrets.value("anthropic") != nil }
         .onDisappear { stopTest() }
     }
 
     private var isListening: Bool { controller.isRunning || controller.listensOnly }
+
+    private var paraphraseBinding: Binding<Bool> {
+        Binding(get: { controller.suggestParaphrase }, set: { controller.suggestParaphrase = $0 })
+    }
+
+    private var paraphraseDetail: String {
+        if hasAnthropicKey == false { return "Cần khoá Anthropic (menu Phiên dịch › Đặt khoá Anthropic…)." }
+        return "Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, "
+            + "dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp."
+    }
+
+    private var saveTranscriptBinding: Binding<Bool> {
+        Binding(get: { controller.saveTranscript }, set: { controller.saveTranscript = $0 })
+    }
 
     private var levelDetail: String {
         if let testNote { return testNote }

@@ -5,12 +5,14 @@ enum SettingsTab: String, CaseIterable {
     case outputs
     case audio
     case recording
+    case backup
     case library
     case live
     case stage
     case interpretation
     case lighting
     case remote
+    case audience
     case nodes
     case devices
     case shortcuts
@@ -39,6 +41,15 @@ struct SettingsView: View {
                     }
                 }
                 .tag(SettingsTab.recording.rawValue)
+            BackupSettingsTab()
+                .tabItem {
+                    Label {
+                        Text(verbatim: "Sao lưu")
+                    } icon: {
+                        Image(systemName: "externaldrive")
+                    }
+                }
+                .tag(SettingsTab.backup.rawValue)
             LibrarySettingsTab()
                 .tabItem { Label("Library", systemImage: "folder") }
                 .tag(SettingsTab.library.rawValue)
@@ -57,6 +68,15 @@ struct SettingsView: View {
             RemoteSettingsTab()
                 .tabItem { Label("Từ xa", systemImage: "iphone") }
                 .tag(SettingsTab.remote.rawValue)
+            AudienceSettingsTab()
+                .tabItem {
+                    Label {
+                        Text(verbatim: "Tương tác")
+                    } icon: {
+                        Image(systemName: "person.3")
+                    }
+                }
+                .tag(SettingsTab.audience.rawValue)
             NodesSettingsTab()
                 .tabItem { Label("Máy con", systemImage: "display.2") }
                 .tag(SettingsTab.nodes.rawValue)

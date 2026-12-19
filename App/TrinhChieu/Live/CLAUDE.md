@@ -51,6 +51,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `LockCommands.swift` | `LockFeedback`, `AppEnvironment` (mở rộng): Phản hồi của Khoá khi đang nhóm trên màn điều khiển (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"): lần gần nhất một thao tác bị chặn (nút khoá rung, một dòng giải thích) và các chương trình |
 | `LockStrip.swift` | `LockStrip`, `LockHintLine`, `LockReminderLine`: Dải dưới thanh công cụ của Khoá khi đang nhóm (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"): - dòng giải thích khi một thao tác bị chặn, hiện ``LockFeedback/hintDuration`` giây rồi tự ẩn |
 | `LookStrip.swift` | `LookStrip`, `LookTile`, `LookThumbnailView`: Ô Cảnh ở dải màn hình (T1.20): lưới ba cột, mỗi ô có hình thu nhỏ vẽ từ các vùng của cảnh (``LookThumbnail``), tên một dòng, số phím ở góc. |
+| `LyricFollowCoordinator.swift` | `LyricFollowCoordinator`, `LyricFollowBadge`: dò theo lời hát chế độ Gợi ý (TA.7 PR 2): nghe lời từ Phiên dịch hoặc Chỉ nghe, viền "Đang hát tới đây" 3 giây trên thẻ trang, không tự sang trang; lựa chọn từng bài và mặc định chung lưu theo máy; đèn ở đầu khung trang |
 | `MacroCommands.swift` | `MacroManagerRequest`, `AppEnvironment` (mở rộng): Yêu cầu mở hộp Quản lý Thao tác nhanh (TD.4 PR 2b). |
 | `MacroManagerSheet.swift` | `MacroManagerSheet`, `MacroListRow`: Hộp Quản lý Thao tác nhanh (TD.4 PR 2b, mẫu `design/service-flow.html?state=macros`, Phuoc duyệt như mẫu 2026-12-15): danh sách bên trái, tên và các bước bên phải (dời lên xuống, xoá), "Thêm bước" dùn |
 | `MediaCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của khung Media và dải lớp (T1.17). |
@@ -64,6 +65,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `MediaThumbnailCommands.swift` | `AppEnvironment` (mở rộng), `MediaThumbnailMarks`: Các mốc gợi ý trong menu "Ảnh đại diện": phần tư, giữa, ba phần tư video. |
 | `MediaThumbnails.swift` | `MediaThumbnails`, `OnceGate`: Ảnh thu nhỏ của thẻ media trong khung Media (T1.17), cạnh dài 320 px. |
 | `MonitorBand.swift` | `LiveMonitorBand`, `BandFoldAction`, `BandFoldKey`, `EnvironmentValues` (mở rộng), `BandFoldButton`, `FoldedBar`, ...: Dải màn hình trên cùng của chế độ Trực tiếp (T1.20 phương án B, thay cột phải). Ô Đèn `lighting` sau Phiên dịch và thẻ "Đèn" chỉ khi mảng Đèn bật (TL.5 PR 4). |
+| `PageTimingStrip.swift` | `AppEnvironment` (mở rộng), `PageTimingStripState`, `PageTimingStrip`: Dải nhỏ cuối thanh trên lưới: "Theo nhịp" / "Tự chuyển theo nhịp" / "Đã dừng nhịp… Theo lại nhịp". |
 | `PaneDivider.swift` | `PaneDivider`: Vạch co giãn giữa hai khung (T1.17 mục 3b): vùng bấm 9 điểm, con trỏ mũi tên, đang kéo thì vạch cam và có số đo nhỏ. |
 | `PlanCommands.swift` | `PlanEditing`, `AppEnvironment` (mở rộng), `ServicePlanItem` (mở rộng): Chương trình buổi nhóm đang mở ở cột trái: bản soạn có hoàn tác, mục đang chọn, giờ bắt đầu thật của từng mục. |
 | `PlanPanel.swift` | `ServicePlanPanel`, `PlanProgressBar`, `TextPrompt`, `PlanHeader`, `LockTag`, `PlanList`, ...: Chương trình buổi nhóm ở cột trái trên (mẫu `design/live.html`, `.plan-head` và `#plan`). |

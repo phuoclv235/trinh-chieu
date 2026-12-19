@@ -18,6 +18,7 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
 
     /// Nhãn loại trên thẻ (mẫu `design/live.html`, "Gợi ý câu").
     var kindTitle: String {
+        if suggestion.kind == .paraphrase { return "Diễn ý" }
         if suggestion.level == .likely { return "Chưa chắc" }
         switch suggestion.kind {
         case .spokenReference: return "Nghe địa chỉ"
@@ -31,7 +32,11 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
     var reason: String {
         let heard = suggestion.heard.trimmingCharacters(in: .whitespacesAndNewlines)
         switch suggestion.kind {
-        case .quote, .paraphrase:
+        case .paraphrase:
+            return heard.isEmpty
+                ? "AI đoán đoạn Mục sư đang diễn ý, đã so từ với nguyên văn"
+                : "AI đoán từ lời \u{201C}\(heard)\u{201D}, đã so từ với nguyên văn"
+        case .quote:
             return suggestion.level == .likely
                 ? "Nghe đọc nguyên văn, có thể là câu này nhưng chưa chắc" : "Nghe đọc nguyên văn câu này"
         case .followUp:
@@ -57,6 +62,13 @@ actor SuggestionWorker {
     private var texts: [UUID: String] = [:]
     /// Tăng mỗi khi danh sách đổi, để luồng chính chỉ lấy lại khi cần.
     private(set) var version = 0
+    /// Diễn ý (TA.1 PR 4): `nil` khi công tắc tắt. Cổng quyết câu nào được hỏi; nguyên văn kiểm theo bản dịch của
+    /// đúng ngôn ngữ nói, không có thì bỏ.
+    private var hinter: (any ScriptureHintRequesting)?
+    private var gate = ParaphraseGate()
+    private var spokenTranslations: [CaptionLanguage: BibleTranslation] = [:]
+    /// Tăng khi `reset`, để trả lời của lời gọi cũ về muộn bị bỏ.
+    private var paraphraseEpoch = 0
 
     init(limits: ScriptureSuggester.Limits, origin: Date) {
         suggester = ScriptureSuggester(limits: limits)
@@ -74,8 +86,45 @@ actor SuggestionWorker {
         suggester.setIndex(index, for: language)
     }
 
+    func configureParaphrase(
+        hinter: any ScriptureHintRequesting, translations: [CaptionLanguage: BibleTranslation]
+    ) {
+        self.hinter = hinter
+        spokenTranslations = translations
+    }
+
     func observe(_ unit: SourceUnit) {
-        apply(suggester.observe(unit))
+        let events = suggester.observe(unit)
+        apply(events)
+        guard let hinter else { return }
+        let local = events.contains { event in
+            if case .added(let suggestion) = event { return suggestion.unitID == unit.id }
+            return false
+        }
+        guard case .ask(let text, _) = gate.consider(unit, hadLocalSuggestion: local, now: now) else { return }
+        suggester.noteParaphraseAsked()
+        let epoch = paraphraseEpoch
+        // Không chờ ngay trong `observe`: câu sau vẫn được xét trong lúc lời gọi chạy (cổng chỉ cho một lời gọi).
+        Task {
+            let hints = await hinter.hints(for: text, language: unit.language)
+            self.offerParaphrase(hints, text: text, unit: unit, epoch: epoch)
+        }
+    }
+
+    private func offerParaphrase(_ hints: [ScriptureHint], text: String, unit: SourceUnit, epoch: Int) {
+        guard epoch == paraphraseEpoch else { return }
+        gate.finish()
+        guard !hints.isEmpty else { return }
+        let translation = spokenTranslations[unit.language]
+        apply(
+            suggester.offerParaphrase(
+                hints, spoken: text, unitID: unit.id, language: unit.language, at: unit.endTime,
+                verseText: { reference in
+                    guard let translation, let verses = try? translation.verses(reference), !verses.isEmpty else {
+                        return nil
+                    }
+                    return verses.map(\.text).joined(separator: " ")
+                }))
     }
 
     func tick() {
@@ -101,6 +150,8 @@ actor SuggestionWorker {
 
     func reset() {
         suggester.reset()
+        gate.reset()
+        paraphraseEpoch &+= 1
         texts = [:]
         version &+= 1
     }
@@ -167,7 +218,8 @@ actor SuggestionWorker {
 
     /// Bật gợi ý cho một lần nghe. Gọi lại khi đang nghe thì chỉ đổi chế độ hiển thị.
     func begin(
-        environment: AppEnvironment, origin: Date, listensOnly: Bool, useQuotes: Bool = true
+        environment: AppEnvironment, origin: Date, listensOnly: Bool, useQuotes: Bool = true,
+        useParaphrase: Bool = false
     ) {
         self.listensOnly = listensOnly
         guard !isListening else { return }
@@ -178,6 +230,7 @@ actor SuggestionWorker {
         lastOnAir = nil
         var limits = ScriptureSuggester.Limits()
         limits.useQuotes = useQuotes
+        limits.useParaphrase = useParaphrase
         let worker = SuggestionWorker(limits: limits, origin: origin)
         self.worker = worker
 
@@ -196,6 +249,10 @@ actor SuggestionWorker {
             Task(priority: .utility) {
                 let bounds = boundsSource.map { ScriptureBounds(translation: $0) }
                 await worker.configure(bounds: bounds, display: display)
+                if useParaphrase {
+                    let hinter = ClaudeScriptureHinter(transport: URLSessionTransport(), secrets: KeychainSecrets())
+                    await worker.configureParaphrase(hinter: hinter, translations: bySpoken)
+                }
                 for await unit in stream {
                     await worker.observe(unit)
                 }

@@ -109,6 +109,8 @@ struct GeneratedBackgroundStoreTests {
             at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
         try await store.seedBuiltInGeneratedBackgrounds()
         await store.flush()
+        // Đóng trước khi mở lại: hai kho cùng chỉ mục SQLite thì lần mở sau có lúc "database is locked" (CI-35).
+        await store.close()
         let bad: [Data] = [
             Data(), Data("rác không phải json".utf8), Data("{\"style\":\"glow\",\"pal".utf8),
             Data(repeating: 0x20, count: LibraryStore.generatedBackgroundMaxBytes + 1),

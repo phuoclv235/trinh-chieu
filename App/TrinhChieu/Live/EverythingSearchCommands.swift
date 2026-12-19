@@ -40,6 +40,14 @@ extension AppEnvironment {
             query, translation: everythingTranslation, hasAlpha: { thumbs.hasAlpha($0) })
     }
 
+    /// Nhóm "Gần nghĩa" (TA.5 PR 3, Tìm rộng theo bảng chủ đề): bài hát, câu cùng ý mà không khớp đủ chữ, trừ mục đã có
+    /// trong `exact`. Chạy ngoài luồng chính; lỗi thì rỗng, tìm thường không bị ảnh hưởng.
+    func searchRelated(_ query: String, excluding exact: EverythingResult) async -> RelatedResult {
+        guard let library else { return .empty }
+        let trimmed = String(query.prefix(500))
+        return await library.searchRelated(trimmed, translation: everythingTranslation, excluding: exact)
+    }
+
     /// Bấm (`Enter`) hoặc `⌘Enter` trên một dòng.
     ///
     /// - Media: như bấm thẻ ở khung Media (lên lớp của ngăn; đang chiếu thì phát lại hoặc phát tiếp); âm thanh thì phát.

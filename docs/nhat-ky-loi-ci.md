@@ -282,7 +282,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-32. Khối `.commands` của App quá 10 phần tử
 
 - **Dấu hiệu:** `TrinhChieuApp\.swift:[0-9]+:[0-9]+: error: extra argument in call`
-- **Lần gặp:** 1 (2026-12-17, PR 334, thêm `LightingCommands` vào `.commands` của `TrinhChieuApp`).
+- **Lần gặp:** 2 (2026-12-17, PR 334, thêm `LightingCommands` vào `.commands` của `TrinhChieuApp`; 2026-12-18, PR 344, thêm `LibraryWindowCommands` vào `FullModeCommands`: gộp cùng `OutputLookCommands`, `SheetExportCommands` vào `Group`; lần đầu chỉ gộp hai mục nên vẫn 11 vì quên đếm `#if DEBUG`).
 - **Nguyên nhân:** `CommandsBuilder` (như `ViewBuilder`) chỉ nhận tối đa 10 phần tử mỗi khối; khối đã có 10 (tính cả `#if DEBUG`), thêm một là lỗi "extra argument".
 - **Cách sửa:** gộp các mục cùng chỗ vào `Group { … }` (Group tuân `Commands`); PR 334 gộp `OutputLookCommands` và `LightingCommands`.
 - **Phòng:** thêm `Commands` mới vào `TrinhChieuApp` thì đếm phần tử của khối `.commands`; đủ 10 thì gộp vào `Group`.
@@ -316,7 +316,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Dấu hiệu:** `SQLite error 5: database is locked`
 - **Lần gặp:** 19/12 PR 373 (chỉ đổi Kit Cầu nối), job coverage: `GeneratedBackgroundStoreTests.swift:10` "Thêm bộ dựng sẵn…" đỏ sau 40 giây.
 - **Nguyên nhân:** test gọi `flush()` rồi mở lại `LibraryStore` cùng thư mục; `flush()` không chờ chỉ mục (SQLite) ghi xong, máy CI bận thì lần mở thứ hai chờ khoá tới hết hạn.
-- **Cách sửa:** test mở lại thư viện phải `await store.close()` trước (close chờ chỉ mục xong), như `LibraryStoreTests`. Sửa ở PR 373.
+- **Cách sửa:** test mở lại thư viện phải `await store.close()` trước (close chờ chỉ mục xong), như `LibraryStoreTests`. Sửa ở PR 373. 18/12 PR 344 job coverage gặp đúng lỗi này ở test "Tệp .tcbg hỏng…" (`GeneratedBackgroundStoreTests.swift:102`), sửa cùng cách.
 
 ### CI-36. Bộ tệp media hỏng vượt trần bộ nhớ khi chạy song song
 
