@@ -633,15 +633,19 @@
     BOOL echoSupported = [settings isSupportEchoCancellation];
     ZoomSDKError echo = echoSupported ? [settings enableEchoCancellation:NO] : ZoomSDKError_UnSupportedFeature;
     // Stereo: tiếng bus ZOOM DI giữ nguyên hai kênh. Zoom từ chối thì gửi một kênh (trộn trong sendQueuedMic).
+    // Lọc ồn nền đặt hẳn về "Không": Âm thanh gốc lẽ ra đã bỏ lọc, nhưng tiếng đưa vào từ ngoài (micro ảo) chưa chắc đi
+    // cùng đường với micro thật (Phuoc 19/12: vẫn sôi dù mọi cài đặt trên đã ăn).
+    ZoomSDKError noise = [settings setSuppressBackgroundNoise:ZoomSDKSuppressBackgroundNoiseLevel_None];
     ZoomSDKError stereoSet = [settings enableStero:YES];
     BOOL stereo = stereoSet == ZoomSDKError_Success && [settings isEnableStereoOn];
     os_unfair_lock_lock(&_sendLock);
     _micStereo = stereo;
     os_unfair_lock_unlock(&_sendLock);
     NSLog(@"Cầu nối Zoom: âm thanh gốc bật = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d, nhạc chất lượng cao bật = %d "
-          @"(đang %d), tắt khử vọng = %d (hỗ trợ %d, đang %d), stereo bật = %d (gửi %@)",
+          @"(đang %d), tắt khử vọng = %d (hỗ trợ %d, đang %d), lọc ồn nền Không = %d (mức %d), stereo bật = %d (gửi %@)",
         original, supported, [ac isUseOriginalSoundOn], adjust, music, [settings isHighFideMusicMode], echo, echoSupported,
-        [settings isEchoCancellationOn], stereoSet, stereo ? @"hai kênh" : @"một kênh");
+        [settings isEchoCancellationOn], noise, (int)[settings getSuppressBackgroundNoiseLevel], stereoSet,
+        stereo ? @"hai kênh" : @"một kênh");
 }
 
 /// Gỡ micro ảo khỏi SDK (giữ ý muốn gửi): đúng bước bạn làm tay ngày 16/12 khi chọn "Không gửi tiếng".
