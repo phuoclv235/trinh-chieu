@@ -285,7 +285,7 @@ html.is-content .el--body { font-size: 3.1cqw; }
           <span class="faint" style="font-size:12px">Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp</span>
           <span style="flex:1"></span>
           <button class="btn btn--sm" id="ai-compose" data-icon="import" data-tip-pos="left"></button>
-          <button class="ibtn ibtn--sm ibtn--bare" id="wide-lyrics" aria-label="Phóng to ô soạn" data-tip="Phóng to ô soạn: chữ bên trái, khung vẽ bên phải" data-kbd="⌥⌘T" data-tip-pos="left" data-icon="cols"></button>
+          <button class="ibtn ibtn--sm ibtn--bare" id="wide-lyrics" aria-label="Phóng to ô soạn" data-tip="Phóng to ô soạn" data-kbd="⌥⌘T" data-tip-pos="left" data-icon="cols"></button>
           <button class="btn btn--sm lyrics__split" data-icon="split" data-tip="Chia trang dài theo số dòng của mẫu" data-tip-pos="left">Chia trang theo mẫu</button>
           <button class="ibtn ibtn--sm ibtn--bare" aria-label="Thu gọn ô lời" data-tip="Thu gọn ô lời" data-tip-pos="left" data-icon="chevron-down" id="toggle-lyrics"></button>
         </div>
@@ -478,12 +478,10 @@ html.is-content .el--body { font-size: 3.1cqw; }
     // Nhập thô rồi trình bày lại: mở Trợ lý soạn (cửa sổ lớn, bản nháp từng trang, chỉ đổi bộ khi bấm Áp dụng)
     const ai = $("#ai-compose");
     ai.innerHTML = (window.TC ? TC.icon(content ? "text" : "import") : "") + (content ? "Trình bày bằng AI…" : "Dán lời…");
-    ai.dataset.tip = content
-      ? "Mở Trợ lý soạn: dán chữ thô (thông báo, dàn ý bài giảng), Hệ thống chia trang theo luật ngay; bấm AI để đặt tiêu đề trang, gom ý, rút gọn câu. Giữ nguyên tên, giờ, số. Xem bản nháp từng trang rồi mới Áp dụng"
-      : "Mở Trợ lý soạn: dán lời Việt, Anh, xem bản nháp từng trang rồi mới Áp dụng";
+    ai.dataset.tip = content ? "Dán chữ thô, AI chia trang, đặt tiêu đề" : "Dán lời, AI sắp song ngữ";
     ai.removeAttribute("data-kbd");
     const w = $("#wide-lyrics"); w.setAttribute("aria-pressed", wide ? "true" : "false");
-    w.dataset.tip = wide ? "Thu ô soạn về dưới khung vẽ" : "Phóng to ô soạn: chữ bên trái, khung vẽ bên phải";
+    w.dataset.tip = wide ? "Thu nhỏ ô soạn" : "Phóng to ô soạn";
     $("#toggle-lyrics").hidden = wide;
   }
   // Dải nháp: 1 đang lên màn chưa sửa; 2 có bản nháp; 3 bản thư viện đổi từ nơi khác (T1.14)
