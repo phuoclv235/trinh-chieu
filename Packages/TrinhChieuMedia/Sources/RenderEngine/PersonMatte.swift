@@ -166,6 +166,9 @@ final class PersonMatteWorker: @unchecked Sendable {
     private var governor: CutoutGovernor
     private var lastFrameTimestamp: CFTimeInterval = -1
     private var tick = 0
+    /// Mức đã chạy ít nhất một lần. Lần gọi Vision đầu của mỗi mức nạp mô hình, đo trên Mac mini M4 mất 0,06 đến 1
+    /// giây: không tính lần đó vào bộ điều tiết, kẻo vừa bật đã bị hạ mức.
+    private var warmed: Set<CutoutQuality> = []
     private var smoothed: [UInt8] = []
     private var smoothedSize = (width: 0, height: 0)
     private var ring: [any MTLTexture] = []
@@ -269,10 +272,13 @@ final class PersonMatteWorker: @unchecked Sendable {
         if let mask, upload(mask) {
             setActive(true, at: finished)
         }
+        let isWarmUp = warmed.insert(quality).inserted && mask != nil
         governor.observe(
-            CutoutSample(
-                duration: .seconds(duration), maskAge: .seconds(max(0, finished - frame.timestamp)), failed: failed,
-                pressure: pressure),
+            isWarmUp
+                ? CutoutSample(duration: .zero, pressure: pressure)
+                : CutoutSample(
+                    duration: .seconds(duration), maskAge: .seconds(max(0, finished - frame.timestamp)),
+                    failed: failed, pressure: pressure),
             now: clock)
         if !governor.level.separates {
             setActive(false, at: finished)
