@@ -93,8 +93,7 @@ struct AudioSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 25–26); hai kênh được trộn về một.",
-                    showsDivider: false
+                    detail: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 25–26), gửi stereo khi Zoom nhận."
                 ) {
                     Picker(selection: sendChannel) {
                         ForEach(ChannelPair.all(channelCount: sendChannelCount).map(\.first), id: \.self) { first in
@@ -105,6 +104,20 @@ struct AudioSettingsTab: View {
                     }
                     .labelsHidden()
                     .frame(width: 280)
+                    .disabled(sendRoute.deviceUID == nil)
+                }
+                // Phuoc 2026-12-19: "Tiếng trên zoom hi end hi quality luôn" → chọn công tắc, mặc định tắt.
+                SettingsRow(
+                    title: "Khử vọng",
+                    detail:
+                        "Tắt cho tiếng nhạc trung thực nhất. Chỉ bật khi người trong phòng Zoom nghe vọng tiếng của họ.",
+                    showsDivider: false
+                ) {
+                    Toggle(isOn: echoCancellation) {
+                        Text(verbatim: "Khử vọng")
+                    }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
                     .disabled(sendRoute.deviceUID == nil)
                 }
             }
@@ -131,6 +144,13 @@ struct AudioSettingsTab: View {
                 environment.zoomSend.audioCapture.setRoute(deviceUID: uid, firstChannel: sendRoute.firstChannel)
                 environment.zoomSend.update()
             }
+        )
+    }
+
+    private var echoCancellation: Binding<Bool> {
+        Binding(
+            get: { environment.zoomSend.echoCancellation },
+            set: { environment.zoomSend.setEchoCancellation($0) }
         )
     }
 

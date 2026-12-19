@@ -40,6 +40,7 @@
     BOOL _wantVideo, _sourceAttached;
     // Gửi tiếng (TZ.13b): `_wantAudioSend`, `_micAttached` trên luồng chính; bộ gửi và cờ đang gửi khoá `_sendLock`.
     BOOL _wantAudioSend, _micAttached;
+    BOOL _echoCancel;                        // Phuoc 19/12: công tắc Khử vọng ở Cài đặt, mặc định tắt (hi-fi)
     ZoomSDKAudioRawDataSender *_micSender;  // khoá _sendLock
     BOOL _micSending;                        // khoá _sendLock
     uint64_t _sentAudio;
@@ -130,6 +131,12 @@
         _wantVideo = [video isKindOfClass:NSNumber.class] && video.boolValue;
         NSNumber *audio = c[@"audio"];
         _wantAudioSend = [audio isKindOfClass:NSNumber.class] && audio.boolValue;
+        // Khử vọng theo công tắc của Hệ thống; tin cũ không có khoá thì tắt (hi-fi). Đổi khi đang gửi tiếng thì áp ngay.
+        NSNumber *echo = c[@"echo"];
+        BOOL wantEcho = [echo isKindOfClass:NSNumber.class] && echo.boolValue;
+        BOOL echoChanged = wantEcho != _echoCancel;
+        _echoCancel = wantEcho;
+        if (echoChanged && _inMeeting && _micAttached) [self enableOriginalSound];
         NSLog(@"Cầu nối Zoom: lệnh gửi hình = %d, tiếng = %d (trong phòng %d)", _wantVideo, _wantAudioSend, _inMeeting);
         [self applyAudioSending];
         [self applySending];
@@ -620,7 +627,8 @@
 /// Tiếng hội trường (nhạc, hát, giảng) đi lên nguyên bản cần "Âm thanh gốc" (không thì Zoom lọc nhạc như tiếng ồn), kèm
 /// tắt tự chỉnh mức micro. Phuoc 18/12: tiếng lên Zoom còn "sôi" khi có nhạc → bật thêm "nhạc chất lượng cao" (Zoom bỏ
 /// nén, bỏ hậu xử lý, tăng tốc độ bit). Khử vọng: 18/12 tắt (loa câm BlackHole nên không có vọng), Phuoc 19/12 vẫn nghe
-/// sôi và yêu cầu "Cắt echo luôn" → bật lại khử vọng. Hai cài đặt này chỉ nhận khi Âm thanh gốc đã bật (diễn đàn
+/// sôi và yêu cầu "Cắt echo luôn" → bật lại; tối 19/12 Phuoc muốn tiếng "hi end" và chọn công tắc Khử vọng ở Cài đặt,
+/// mặc định tắt (`_echoCancel`, khoá `echo` của lệnh `send`). Hai cài đặt này chỉ nhận khi Âm thanh gốc đã bật (diễn đàn
 /// Zoom, mã lỗi Wrong_Usage) nên bật Âm thanh gốc trước. SDK nhớ cài đặt tiếng giữa các lần chạy nên luôn đặt lại rõ
 /// ràng. Zoom đã bỏ công tắc cho phép trên trang web (cuối 2025); SDK báo không hỗ trợ thì nhật ký ghi lại.
 - (void)enableOriginalSound {
@@ -631,7 +639,7 @@
     ZoomSDKError original = supported ? [ac enableUseOriginalSound:YES] : ZoomSDKError_UnSupportedFeature;
     ZoomSDKError music = [settings setHighFideMusicMode:YES];
     BOOL echoSupported = [settings isSupportEchoCancellation];
-    ZoomSDKError echo = echoSupported ? [settings enableEchoCancellation:YES] : ZoomSDKError_UnSupportedFeature;
+    ZoomSDKError echo = echoSupported ? [settings enableEchoCancellation:_echoCancel] : ZoomSDKError_UnSupportedFeature;
     // Stereo: tiếng bus ZOOM DI giữ nguyên hai kênh. Zoom từ chối thì gửi một kênh (trộn trong sendQueuedMic).
     // Lọc ồn nền đặt hẳn về "Không": Âm thanh gốc lẽ ra đã bỏ lọc, nhưng tiếng đưa vào từ ngoài (micro ảo) chưa chắc đi
     // cùng đường với micro thật (Phuoc 19/12: vẫn sôi dù mọi cài đặt trên đã ăn).
@@ -642,8 +650,9 @@
     _micStereo = stereo;
     os_unfair_lock_unlock(&_sendLock);
     NSLog(@"Cầu nối Zoom: âm thanh gốc bật = %d (hỗ trợ %d, đang %d), tắt tự chỉnh micro = %d, nhạc chất lượng cao bật = %d "
-          @"(đang %d), bật khử vọng = %d (hỗ trợ %d, đang %d), lọc ồn nền Không = %d (mức %d), stereo bật = %d (gửi %@)",
-        original, supported, [ac isUseOriginalSoundOn], adjust, music, [settings isHighFideMusicMode], echo, echoSupported,
+          @"(đang %d), khử vọng muốn %d → %d (hỗ trợ %d, đang %d), lọc ồn nền Không = %d (mức %d), stereo bật = %d (gửi %@)",
+        original, supported, [ac isUseOriginalSoundOn], adjust, music, [settings isHighFideMusicMode], _echoCancel, echo,
+        echoSupported,
         [settings isEchoCancellationOn], noise, (int)[settings getSuppressBackgroundNoiseLevel], stereoSet,
         stereo ? @"hai kênh" : @"một kênh");
 }

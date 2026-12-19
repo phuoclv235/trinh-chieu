@@ -79,6 +79,26 @@ struct ZoomBridgeClientTests {
         try await until { fake.commands.last?.cmd == "send" && fake.commands.last?.video == false }
     }
 
+    @Test("Khử vọng (Phuoc 19/12): mặc định tắt, đổi công tắc thì gửi lại lệnh send, mở lại cầu nối thì nhắc lại")
+    func sendsEchoCancellation() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.setSendsVideo(true, audio: true)
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        #expect(fake.commands[1].cmd == "send")
+        #expect(fake.commands[1].echo == false)
+        client.setSendsVideo(true, audio: true, echoCancellation: true)
+        try await until { fake.commands.last?.cmd == "send" && fake.commands.last?.echo == true }
+        let sends = fake.commands.filter { $0.cmd == "send" }.count
+        client.setSendsVideo(true, audio: true, echoCancellation: true)
+        #expect(fake.commands.filter { $0.cmd == "send" }.count == sends)
+        fake.crash()
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+        #expect(fake.commands.last { $0.cmd == "send" }?.echo == true)
+    }
+
     @Test("Trạng thái gửi đọc từ tin: cỡ hỏng là chờ, lạ là tắt")
     func sendStateFromEvent() {
         #expect(ZoomSendState(event: .init(ev: "send", state: "sending", width: 0, height: 720)) == .waiting)
