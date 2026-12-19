@@ -11,7 +11,8 @@
   ["win-restored", "Cửa sổ riêng: khôi phục nháp"], ["win-discard", "Hộp bỏ nháp"], ["win-close", "Hộp đóng cửa sổ"],
   ["win-drawer", "Cửa sổ hẹp: ngăn thuộc tính"], ["win-live", "Cửa sổ riêng: Live bật"],
   ["lib", "Thư viện A: cột riêng, kệ Bài hát"], ["lib-content", "Thư viện A: kệ Nội dung"], ["lib-new", "Thư viện A: menu Mới"],
-  ["lib-row-menu", "Thư viện A: menu của một dòng"], ["lib-b", "Thư viện B: hai thẻ trong cột trái"], ["lib-c", "Thư viện C: bảng mở nhanh"]];</script>
+  ["lib-row-menu", "Thư viện A: menu của một dòng"], ["lib-b", "Thư viện B: hai thẻ trong cột trái"], ["lib-c", "Thư viện C: bảng mở nhanh"],
+  ["quick-content", "Nội dung: ô Soạn nhanh"], ["quick-wide", "Ô soạn phóng to: bài hát"], ["quick-wide-content", "Ô soạn phóng to: Nội dung"]];</script>
 <script src="ui.js"></script>
 <style>
 /* Dàn trang riêng của màn Soạn thảo */
@@ -56,7 +57,7 @@
 .lyrics__body { display: grid; grid-template-columns: minmax(0, 1fr) 220px; min-height: 0; }
 .lyrics__text { margin: 0; padding: var(--sp-3) var(--sp-5); height: 196px; overflow: auto; font: var(--fs-13)/1.65 var(--font-ui); color: var(--text); white-space: pre-wrap; background: var(--bg-stage); outline: none; }
 .lyrics__text .tag { font-family: var(--font-num); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--c); }
-.lyrics__text .cur { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); display: inline-block; width: 100%; }
+.lyrics__text .cur { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-line); border-radius: var(--r); display: inline-block; width: 100%; }
 .lyrics__help { padding: var(--sp-3) var(--sp-4); border-left: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); display: grid; gap: 6px; align-content: start; }
 .lyrics__help code { font-family: var(--font-num); color: var(--text-2); }
 html[data-state="lyrics-closed"] .lyrics__body { display: none; }
@@ -177,8 +178,25 @@ html.lib-c .doc-head h1 { display: inline-flex; align-items: center; gap: 6px; p
   html.lib-a .cols { grid-template-columns: 248px minmax(0, 1fr) var(--rail-right); }
   html.lib-a .libcol { position: absolute; left: 0; top: 0; bottom: 0; width: 264px; z-index: 20; background: var(--bg-panel); box-shadow: var(--shadow-pop); }
 }
-html.is-content .lyrics, html.is-content .arr { display: none; }
-html.is-content .canvas-box { width: min(100%, calc((100vh - 250px) * 16 / 9)); }
+html.is-content .arr, html.is-content .lyrics__split { display: none; }
+/* Ô soạn phóng to (⌥⌘T): ô chữ bên trái, khung vẽ bên phải, cùng cột giữa; áp cho bài hát lẫn Nội dung */
+html.is-wide .center { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+html.is-wide .doc-head { grid-column: 1 / -1; }
+html.is-wide .lyrics { grid-column: 1; grid-row: 2; border-top: 0; border-right: 1px solid var(--line); grid-template-rows: 40px minmax(0, 1fr); min-height: 0; }
+html.is-wide .lyrics__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+html.is-wide .lyrics__text { height: auto; min-height: 0; font-size: var(--fs-15); line-height: 1.75; padding: var(--sp-4) var(--sp-6); }
+html.is-wide .lyrics__help { border-left: 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px var(--sp-5); padding: var(--sp-3) var(--sp-6) var(--sp-4); }
+html.is-wide .stage-area { grid-column: 2; grid-row: 2; padding: var(--sp-5); align-content: center; }
+html.is-wide .canvas-box { width: 100%; min-width: 0; }
+html.is-wide .canvas-tools { display: none; }
+html.is-wide .el--body { font-size: 3.75cqw; }
+@media (max-width: 1399px) {
+  html.is-wide .center { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  html.is-wide .lyrics__head .faint { display: none; }
+}
+html.is-wide #wide-lyrics { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.lyrics__text .ttl { font-weight: var(--fw-semibold); color: var(--text); }
+.lyrics__text .hash { color: var(--text-3); font-family: var(--font-num); }
 html.is-content .el--body { font-size: 3.1cqw; }
 </style>
 </head>
@@ -263,15 +281,16 @@ html.is-content .el--body { font-size: 3.1cqw; }
       </div>
       <section class="lyrics" aria-label="Ô soạn lời">
         <div class="lyrics__head">
-          <svg class="i" aria-hidden="true"><use href="#i-note"/></svg><b>Lời bài hát</b>
+          <svg class="i" aria-hidden="true"><use href="#i-note" id="lyrics-icon"/></svg><b id="lyrics-title">Lời bài hát</b>
           <span class="faint" style="font-size:12px">Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp</span>
           <span style="flex:1"></span>
-          <button class="btn btn--sm" data-icon="split" data-tip="Chia trang dài theo số dòng của mẫu" data-tip-pos="left">Chia trang theo mẫu</button>
+          <button class="ibtn ibtn--sm ibtn--bare" id="wide-lyrics" aria-label="Phóng to ô soạn" data-tip="Phóng to ô soạn: chữ bên trái, khung vẽ bên phải" data-kbd="⌥⌘T" data-tip-pos="left" data-icon="cols"></button>
+          <button class="btn btn--sm lyrics__split" data-icon="split" data-tip="Chia trang dài theo số dòng của mẫu" data-tip-pos="left">Chia trang theo mẫu</button>
           <button class="ibtn ibtn--sm ibtn--bare" aria-label="Thu gọn ô lời" data-tip="Thu gọn ô lời" data-tip-pos="left" data-icon="chevron-down" id="toggle-lyrics"></button>
         </div>
         <div class="lyrics__body">
           <div class="lyrics__text" contenteditable="true" spellcheck="false" aria-label="Lời bài hát dạng văn bản" id="lyrics"></div>
-          <div class="lyrics__help">
+          <div class="lyrics__help" id="lyrics-help">
             <span><code>[Câu 1]</code>, <code>[Điệp khúc]</code>, <code>[Cầu nối]</code>, <code>[Kết]</code> mở một đoạn mới.</span>
             <span>Một dòng trống tách hai trang.</span>
             <span>Dừng gõ 0,4 giây là lưới trang cập nhật; <span class="kbd">⌘Z</span> hoàn tác cả lần khớp.</span>
@@ -412,7 +431,7 @@ html.is-content .el--body { font-size: 3.1cqw; }
   const MENU_NEW = `<div class="menu" role="menu" style="min-width:236px"><button>${SONG}Bài hát mới<span class="kbd">⌘N</span></button><hr><div class="menu__cap">Nội dung cho Chúa Nhật 20/12</div><button>${KIND.tb[1]}Thông báo</button><button>${KIND.bg[1]}Bài giảng</button><button>${KIND.tr[1]}Trình bày</button><hr><button><svg class="g"><use href="#i-import"/></svg>Nhập tệp, PowerPoint, ảnh…<span class="kbd">⌘I</span></button></div>`;
   const MENU_ROW = `<div class="menu" role="menu" style="min-width:248px"><button>Mở trong Cửa sổ Soạn thảo mới</button><button>Thêm vào chương trình hôm nay</button><hr><div class="menu__cap">Loại nội dung</div><button>${KIND.tb[1]}Thông báo</button><button>${KIND.bg[1]}Bài giảng<svg class="g tick"><use href="#i-check"/></svg></button><button>${KIND.tr[1]}Trình bày</button><button>${SONG}Chuyển thành Bài hát…</button><hr><button>${PIN}Giữ lâu dài</button><button>Nhân bản cho tuần này</button><button>Đổi tên…</button><hr><button class="is-danger">Xoá vào thùng rác<span class="kbd">⌘⌫</span></button></div>`;
   function library(st) {
-    const on = st.startsWith("lib"), content = st === "lib-content" || st === "lib-row-menu";
+    const on = st.startsWith("lib"), content = st === "lib-content" || st === "lib-row-menu" || st === "quick-content" || st === "quick-wide-content";
     const mode = !on ? "" : st === "lib-b" ? "b" : st === "lib-c" ? "c" : "a";
     root.classList.toggle("has-lib", mode === "a");
     ["a", "b", "c"].forEach((m) => root.classList.toggle("lib-" + m, mode === m));
@@ -430,6 +449,7 @@ html.is-content .el--body { font-size: 3.1cqw; }
     $("#el-text").innerHTML = content ? "Nhóm cầu nguyện<br>Thứ Tư · 19:00 · phòng 2" : "Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi";
     $("#el-ref").textContent = content ? "Thông báo Chúa Nhật 20/12" : "Đấng Chăn Giữ Tôi · Điệp khúc";
     if (content) groups(NOTICE, "tb", 1); else groups(S.groups, "ch", 0);
+    quickBox(content, st.startsWith("quick-wide"));
     const m = $("#libmenu"); m.hidden = !(st === "lib-new" || st === "lib-row-menu");
     if (!m.hidden) {
       m.innerHTML = st === "lib-new" ? MENU_NEW : MENU_ROW;
@@ -438,8 +458,26 @@ html.is-content .el--body { font-size: 3.1cqw; }
     }
   }
   $("#arr").innerHTML = S.arrangement.map((g, i) => `<span class="chip chip--group${i === 1 ? " is-selected" : ""}" style="--c:${S.groups[g].c}" draggable="true" title="Kéo để đổi thứ tự">${S.groups[g].label}</span>`).join("");
-  $("#lyrics").innerHTML = Object.entries(S.groups).map(([k, g]) =>
+  const SONG_TEXT = Object.entries(S.groups).map(([k, g]) =>
     `<span class="tag" style="--c:${g.c}">[${g.label}]</span>\n` + g.slides.map((t, i) => k === "ch" && i === 0 ? `<span class="cur">${esc(t)}</span>` : esc(t)).join("\n\n")).join("\n\n");
+  // Ô Soạn nhanh của Nội dung: dòng "# " là tiêu đề trang (ô Tiêu đề), các dòng sau vào ô Thân; dòng trống tách trang
+  const CONTENT_TEXT = NOTICE.tb.slides.map((t, i) => { const [h, ...rest] = t.split("\n");
+    const block = `<span class="ttl"><span class="hash"># </span>${esc(h)}</span>` + (rest.length ? "\n" + esc(rest.join("\n")) : "");
+    return i === 1 ? `<span class="cur">${block}</span>` : block; }).join("\n\n");
+  const SONG_HELP = $("#lyrics-help").innerHTML;
+  const CONTENT_HELP = `<span>Một dòng trống tách hai trang. Dòng bắt đầu bằng <code>#</code> là tiêu đề trang, các dòng sau vào ô Thân.</span>` +
+    `<span><code>[Tên đoạn]</code> mở một đoạn mới (không bắt buộc), ví dụ <code>[Thông báo chung]</code>, <code>[Mục vụ]</code>.</span>` +
+    `<span>Dừng gõ 0,4 giây là lưới trang cập nhật; trang có ảnh, video giữ nguyên chỗ; <span class="kbd">⌘Z</span> hoàn tác cả lần khớp.</span>`;
+  function quickBox(content, wide) {
+    root.classList.toggle("is-wide", wide);
+    $("#lyrics").innerHTML = content ? CONTENT_TEXT : SONG_TEXT;
+    $("#lyrics-title").textContent = content ? "Soạn nhanh" : "Lời bài hát";
+    $("#lyrics-icon").setAttribute("href", content ? "#i-text" : "#i-note");
+    $("#lyrics-help").innerHTML = content ? CONTENT_HELP : SONG_HELP;
+    const w = $("#wide-lyrics"); w.setAttribute("aria-pressed", wide ? "true" : "false");
+    w.dataset.tip = wide ? "Thu ô soạn về dưới khung vẽ" : "Phóng to ô soạn: chữ bên trái, khung vẽ bên phải";
+    $("#toggle-lyrics").hidden = wide;
+  }
   // Dải nháp: 1 đang lên màn chưa sửa; 2 có bản nháp; 3 bản thư viện đổi từ nơi khác (T1.14)
   const ONAIR = `<span class="draftbar__onair"><i class="lamp is-on" aria-hidden="true"></i>Đang lên màn</span><span class="draftbar__sep" aria-hidden="true"></span>`;
   const LIVE_OFF = `<button class="livesw" data-tip="Live tắt (mặc định): sửa vào bản nháp. Bật để mỗi thay đổi lên màn ngay" data-tip-pos="left" aria-pressed="false"><i class="livesw__knob" aria-hidden="true"></i>Live</button>`;
@@ -486,6 +524,8 @@ html.is-content .el--body { font-size: 3.1cqw; }
   document.addEventListener("mockstate", apply);
   $("#dlg-cancel").onclick = () => { root.removeAttribute("data-state"); apply(); };
   $("#toggle-lyrics").onclick = () => { const c = root.getAttribute("data-state") === "lyrics-closed"; if (c) root.removeAttribute("data-state"); else root.setAttribute("data-state", "lyrics-closed"); apply(); };
+  $("#wide-lyrics").onclick = () => { const st = root.getAttribute("data-state") || "", content = root.classList.contains("is-content");
+    const wide = st.startsWith("quick-wide"); root.setAttribute("data-state", wide ? (content ? "quick-content" : "") : (content ? "quick-wide-content" : "quick-wide")); if (!root.getAttribute("data-state")) root.removeAttribute("data-state"); apply(); };
   $("#insp-tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#insp-tabs button").forEach((x) => x.classList.toggle("is-selected", x === b)); });
   apply();
 })();
