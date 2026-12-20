@@ -55,16 +55,16 @@
   .prow .d { font-family:var(--num); color:var(--text-3); font-size:11px; }
   .prow.sel { box-shadow:inset 0 0 0 1px rgb(240 129 74/.5); }
   .prow.live { height:52px; margin:4px 0; position:relative; overflow:hidden;
-    background:linear-gradient(90deg, rgb(240 129 74/.22), rgb(242 109 91/.13) 60%, rgb(242 109 91/.03)); }
+    background:linear-gradient(90deg, rgb(232 72 52/.30), rgb(240 129 74/.18) 45%, rgb(240 129 74/.05) 80%, transparent); }
   .prow.live::before { content:""; position:absolute; inset:0; width:200%;
-    background:linear-gradient(90deg, transparent 0, rgb(240 129 74/.16) 25%, transparent 50%, rgb(240 129 74/.16) 75%, transparent 100%);
+    background:linear-gradient(90deg, transparent 0, rgb(236 96 60/.18) 25%, transparent 50%, rgb(236 96 60/.18) 75%, transparent 100%);
     animation:sweep 7s linear infinite; }
   .prow.live > * { position:relative; }
   .prow.live .t, .prow.live .n { color:var(--accent); }
   .prow.live .bar { position:absolute; left:0; right:0; bottom:0; height:2px; background:rgb(255 255 255/.06); }
   .prow.live .bar i { display:block; height:100%; width:41%; background:var(--accent); }
   .prow.live .d { color:var(--text); }
-  @keyframes sweep { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  @keyframes sweep { from { transform:translateX(-50%); } to { transform:translateX(0); } }
   @media (prefers-reduced-motion:reduce) { .prow.live::before { animation:none; } }
   .phead { display:flex; gap:14px; padding:6px 14px 10px; border-bottom:1px solid var(--line); margin-bottom:4px; font-size:11px; color:var(--text-3); }
   .phead b { display:block; font-size:15px; color:var(--text); font-family:var(--num); font-weight:600; }
@@ -180,7 +180,7 @@
           <div class="prow live"><span class="t">9:12</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">Recap HHS_Final 2.mp4</span><span class="k">Video</span><span class="d">còn 2:15</span><span class="bar"><i></i></span></div>
           <div class="prow"><span class="t">9:16</span><span class="ly" style="background:var(--ly-slide)"></span><span class="n">Đêm yên lặng</span><span class="k">Bài hát · 9 trang</span><span class="d">–</span></div>
         </div>
-        <figcaption><b>Sau khi sửa <span class="tag rec">Khuyến nghị</span></b>Dòng 9:12 có dải cam trôi, chữ cam, giờ còn lại và vạch tiến độ theo clip. Các mục trước mờ đi như đã qua.</figcaption>
+        <figcaption><b>Sau khi sửa <span class="tag rec">Khuyến nghị</span></b>Dòng 9:12 có dải đỏ cam trôi từ trái qua phải, mờ dần về mép phải, chữ cam, giờ còn lại và vạch tiến độ theo clip. Các mục trước mờ đi như đã qua.</figcaption>
       </figure>
     </div>
     <p class="confirm">Cần xác nhận: hai mục cùng tệp (9:04 và 9:12). Mình chọn: sáng mục vừa bấm gần nhất; nếu clip được bấm từ khung Media thì sáng mục đang chọn, không có thì mục chưa qua đầu tiên.</p>
