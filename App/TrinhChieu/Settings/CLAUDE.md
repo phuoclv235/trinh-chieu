@@ -47,6 +47,7 @@ Không.
 | `ShortcutAssignment.swift` | `AppEnvironment` (mở rộng), `AssignShortcutMenuItem`: Mục "Gán phím tắt…" (hoặc "Đổi phím tắt (⌃1)…") trong menu chuột phải của Thao tác nhanh, ô Bảng bấm nhanh, ô Cảnh (giai đoạn 5, K3b): mở Cài đặt > Phím tắt, lọc tới đúng dòng và bật sẵn ô ghi phím. |
 | `ShortcutsSettingsTab.swift` | `ShortcutsSettingsTab`, `ShortcutMessage`: Cài đặt > Phím tắt (giai đoạn 5, K3; mẫu `design/settings-shortcuts.html`): bảng việc theo nhóm, tìm, ghi phím, báo trùng, trả mặc định từng dòng và cả bảng (hoàn tác) |
 | `StageSettingsTab.swift` | `StageSettingsTab`: Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11, mẫu `design/stage-settings.html` duyệt 2026-12-15). |
+| `ThemeListSection.swift` | `ThemeListSection`: Cài đặt › Thư viện, nhóm "Mẫu trình bày" (mẫu `design/theme-edit.html` trạng thái `manage*`, Phuoc duyệt 2026-12-20): danh sách mẫu kèm số bài đang dùng, nhãn Mặc định và Dựng sẵn |
 | `VirtualCameraSettings.swift` | `VirtualCameraRow`, `VirtualCameraApprovalSteps`: Dòng "Camera ảo" trong Cài đặt > Đầu ra > Phát cho Zoom (TZ.2), theo mẫu `design/settings-outputs.html`. |
 
 <!-- /ban-do:tep -->

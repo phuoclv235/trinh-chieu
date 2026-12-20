@@ -14,6 +14,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `library.html` | Thư viện (cửa sổ riêng, quản lý) |
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
+| `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
 | `settings-translation.html` | Cài đặt, tab Phiên dịch (TP.1m) |
@@ -126,6 +127,7 @@ Theo mục 4 của `plans/giai-doan-1c/TD.7-bang-bam-nhanh.md` và `TD.6-vong-tr
 Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED, tham khảo OBS, và đã chọn phương án A (`plans/giai-doan-1b/README.md` mục 10). Màn LED của hội trường là 4K (3840 × 2160). Mẫu này là cơ sở để viết đặc tả TB.2.
 
 - `looks.html`: cửa sổ riêng **Cảnh đầu ra**. Bên trái là danh sách bố cục, gồm 4 bố cục dựng sẵn có khoá và các bố cục của Hội Thánh, cùng danh sách thành phần theo thứ tự trên dưới, có nút ẩn hiện và khoá chỗ. Ở giữa là khung vẽ đúng tỉ lệ đầu ra, có thước đo theo điểm ảnh thật và vùng an toàn 3%. Bên phải là ô X, Y, Rộng, Cao theo điểm ảnh, nút căn, cách nội dung lấp vùng, phần Kiểm tra bố cục và khung vẽ.
+- `look-strip-compact.html`: so sánh cách thu gọn ô Cảnh ở dải màn hình (20/12): bản cũ lưới ba cột 290 và ba phương án; Phuoc chọn B lưới hai cột ô ngang 260 (2026-12-20).
 - Kéo thả chạy thật trong mẫu: kéo để dời, kéo tay nắm để đổi cỡ (giữ ⇧ để giữ tỉ lệ), hút vào mép, tâm, vùng an toàn và mép vùng khác với ngưỡng 1%; giữ ⌘ để tắt hút tạm; phím mũi tên dời 1 điểm ảnh, thêm ⇧ để dời 10.
 - **Sửa mà hội chúng không thấy:** mọi chỉnh sửa nằm trên bản nháp. Thanh trên cùng ghi "Trên màn: …" (đèn cam) và "Bản nháp · n thay đổi". Bấm "Áp dụng lên màn" (⌘↵) thì hoà tan sang bố cục mới, và có Hoàn tác trong 4 giây.
 - Mỗi vùng hiện **nội dung thật**: hình Zoom, chữ Kinh Thánh co vào vùng kèm hệ số ("co 0,60×"), phụ đề theo kiểu của đầu ra. "Chỉ khung" ẩn nội dung để dễ canh.

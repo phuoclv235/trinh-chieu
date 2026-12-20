@@ -35,6 +35,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var bilingualTranslation: String?
     /// Mẫu chữ đã lưu (kiểu chữ có tên), áp cho ô chữ bằng một lần bấm. Lưu trên máy này.
     var textTemplates: [TextTemplate]
+    /// Mẫu chữ khi chiếu (mẫu `design/theme-edit.html` trạng thái `live*`): một Mẫu chữ áp cho ô lời chính của mọi
+    /// trang đang chiếu. `nil` là "Theo từng bài". Giữ tới khi bạn đổi lại.
+    var liveTextChoice: LiveTextChoice?
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -130,6 +133,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.inputSources = InputSourceList()
         self.bilingualTranslation = nil
         self.textTemplates = []
+        self.liveTextChoice = nil
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
@@ -174,6 +178,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         inputSources = field(.inputSources, defaults.inputSources)
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
+        liveTextChoice = field(.liveTextChoice, defaults.liveTextChoice)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
@@ -494,6 +499,13 @@ struct TextTemplate: Codable, Equatable, Sendable, Identifiable {
     var id: UUID
     var name: String
     var style: CoreModel.TextStyle
+}
+
+/// Lựa chọn Mẫu chữ khi chiếu: mẫu nào, áp cho lời bài hát và/hoặc Kinh Thánh.
+struct LiveTextChoice: Codable, Equatable, Sendable {
+    var templateID: UUID
+    var lyrics: Bool = true
+    var scripture: Bool = false
 }
 
 /// Đọc danh sách thiết bị ngoài khoan dung (N11.5): mục hỏng hay loại lạ bị bỏ riêng, trùng mã giữ mục đầu.

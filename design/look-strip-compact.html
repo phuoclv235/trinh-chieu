@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thu gọn ô Cảnh</title>
+<meta name="claude:search" content="Mẫu so sánh bốn cách bày ô Cảnh trên màn Trực tiếp của một ứng dụng trình chiếu tối màu: bản hiện tại lưới ba cột và ba phương án thu gọn. Mỗi phương án vẽ đúng cỡ điểm thật, ghi bề rộng và chỗ tiết kiệm được. Giống một trang duyệt thiết kế giao diện.">
+<style>
+:root{color-scheme:dark;--bg:#060709;--win:#0e0f13;--panel:#121318;--stage:#08090b;--raised:#1a1c22;--line:#23252c;--ls:#363944;--t:#ecebe9;--t2:#a7a6aa;--t3:#8f8e94;--ac:#f0814a;--acs:rgb(240 129 74/.13)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;padding:28px 20px 48px}
+h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:600}
+p.lead{color:var(--t2);max-width:760px;margin:0 0 28px;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.opt{display:flex;flex-direction:column;gap:10px}
+.opt h2{font-size:17px;margin:0;font-weight:600}.opt h2 b{color:var(--ac);font-weight:600}
+.meta{color:var(--t2);font-size:13px;max-width:300px}
+.meta .w{color:var(--t);font-variant-numeric:tabular-nums}
+.cell{background:var(--panel);border:1px solid var(--line);height:315px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.hd{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--t2)}.hd b{font-weight:600}.hd span{margin-left:auto;font-size:11px}
+.list{overflow:auto;display:flex;flex-direction:column;gap:1px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.tile{position:relative;background:var(--stage);border:1px solid var(--ls);border-radius:6px;display:flex;flex-direction:column;align-items:center;padding:10px 6px 0;height:78px;gap:6px;font-size:12px;color:var(--t2)}
+.tile .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.on{background:var(--acs)!important;border:2px solid var(--ac)!important;color:var(--t)!important;font-weight:600}
+.num{position:absolute;left:6px;top:3px;font-size:10px;color:var(--t3);font-variant-numeric:tabular-nums}
+.th{background:var(--win);border:1px solid var(--ls);border-radius:2px;position:relative;flex:none;overflow:hidden}
+.th i{position:absolute;background:var(--t2);opacity:.7;border-radius:1px}.on .th i{background:var(--ac)}
+.lrow{display:flex;align-items:center;gap:7px;height:28px;padding:0 6px;border-radius:6px;border:1px solid transparent;font-size:11px;color:var(--t2)}
+.lrow .n{width:10px;font-size:10px;color:var(--t3);text-align:right;font-variant-numeric:tabular-nums}
+.lrow .nm{line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lrow.on{border-width:1px!important}
+.htile{position:relative;display:flex;align-items:center;gap:6px;height:40px;padding:0 6px;background:var(--stage);border:1px solid var(--ls);border-radius:6px;font-size:11px;color:var(--t2)}
+.htile .nm{line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ctile{position:relative;height:44px;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px;background:var(--stage);border:1px solid var(--ls);border-radius:6px;font-size:11px;color:var(--t2);line-height:1.15}
+.ctile .nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tag{font-size:12px;color:var(--t3)}
+.rec{border:1px solid var(--ac);border-radius:8px;padding:2px 8px;color:var(--ac);font-size:12px;margin-left:8px}
+</style>
+</head>
+<body>
+<h1>Thu gọn ô Cảnh</h1>
+<p class="lead">Dải màn hình cao 315 điểm (cửa sổ 1920). Mỗi khung dưới đây vẽ đúng cỡ điểm thật, chín cảnh dựng sẵn, cảnh đang lên LED tô cam. Phương án A hẹp nhất mà vẫn đọc trọn tên cảnh.</p>
+<div class="row" id="row"></div>
+<p class="tag" style="margin-top:24px">Tên cảnh là chín cảnh dựng sẵn của app. Hình thu nhỏ vẽ phỏng theo bố cục.</p>
+<script>
+{
+const looks=[["Toàn màn",[[.1,.3,.8,.4,"t"]]],["Nguồn bên trái, chữ bên phải",[[.05,.15,.5,.7,"p"],[.6,.3,.35,.4,"t"]]],["Nguồn toàn màn, chữ dải dưới",[[0,0,1,1,"p"],[.1,.72,.8,.2,"t"]]],["Chữ toàn màn, phụ đề dải dưới",[[.1,.2,.8,.45,"t"],[.1,.78,.8,.15,"t"]]],["Chữ bên trái, nguồn bên phải",[[.05,.3,.4,.4,"t"],[.5,.15,.45,.7,"p"]]],["Phụ đề trên, chữ dưới",[[.1,.05,.8,.2,"t"],[.1,.45,.8,.4,"t"]]],["Chỉ nền",[]],["Camera, chữ dải dưới",[[0,0,1,1,"p"],[.1,.75,.8,.18,"t"]]],["Người cạnh chữ",[[.05,.1,.35,.85,"p"],[.48,.3,.47,.4,"t"]]]];
+const ON=2;
+const th=(s,w,h)=>`<div class="th" style="width:${w}px;height:${h}px">${s.map(([x,y,ww,hh,k])=>`<i style="left:${x*100}%;top:${y*100}%;width:${ww*100}%;height:${(k=="t"?Math.min(hh,.12):hh)*100}%;${k=="t"?`top:${(y+hh/2-.06)*100}%;`:"opacity:.45"}"></i>`).join("")}</div>`;
+const hd=`<div class="hd"><b>Cảnh</b><span>Chọn cảnh · Soạn cảnh…</span></div>`;
+const variants=[
+ {t:"Hiện tại",w:290,save:0,d:"Lưới ba cột, ô cao 78. Tên một dòng, cắt mất phần sau với hầu hết tên dài.",
+  body:`<div class="grid3">${looks.map(([n,s],i)=>`<div class="tile ${i==ON?"on":""}"><span class="num">${i+1}</span>${th(s,46,26)}<span class="nm">${n}</span></div>`).join("")}</div>`},
+ {t:"A. Danh sách một cột",rec:1,w:230,save:60,d:"Mỗi dòng cao 28: số phím, hình nhỏ 34 × 19, tên tới hai dòng. Đọc trọn mọi tên. Ô rộng ra (khi ô khác gập) thì tự chia hai cột.",
+  body:`<div class="list">${looks.map(([n,s],i)=>`<div class="lrow ${i==ON?"on":""}"><span class="n">${i+1}</span>${th(s,34,19)}<span class="nm">${n}</span></div>`).join("")}</div>`},
+ {t:"B. Lưới hai cột, ô nằm ngang",w:260,save:30,d:"Hình nhỏ bên trái, tên hai dòng bên phải, ô cao 40. Tên dài vẫn bị cắt, tiết kiệm ít.",
+  body:`<div class="grid2">${looks.map(([n,s],i)=>`<div class="htile ${i==ON?"on":""}">${th(s,28,16)}<span class="nm">${n}</span></div>`).join("")}</div>`},
+ {t:"C. Chỉ tên, bỏ hình",w:250,save:40,d:"Lưới ba cột chữ hai dòng, ô cao 44. Gọn nhưng mất hình bố cục, khó nhận cảnh bằng mắt khi đang chiếu.",
+  body:`<div class="grid3">${looks.map(([n],i)=>`<div class="ctile ${i==ON?"on":""}"><span class="nm">${n}</span></div>`).join("")}</div>`}
+];
+document.getElementById("row").innerHTML=variants.map(v=>`<section class="opt"><h2>${v.t}${v.rec?'<span class="rec">Khuyến nghị</span>':""}</h2><div class="cell" style="width:${v.w}px">${hd}${v.body}</div><div class="meta">Rộng <span class="w">${v.w}</span> điểm${v.save?` · gọn hơn <span class="w">${v.save}</span>`:""}. ${v.d}</div></section>`).join("");
+}
+</script>
+</body>
+</html>
