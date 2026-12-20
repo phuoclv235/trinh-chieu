@@ -1,54 +1,60 @@
 import CoreModel
 import SwiftUI
 
-/// Hàng "Dải Zoom" ở ô Zoom (TB.6 PR 2, mẫu `design/zoom-ribbon.html` cột phải): nút "Dải lên LED ⌃⌘U" bật tắt dải
-/// dưới màn LED, nút bánh răng mở bảng kiểu dải. Chỉ hiện khi đã vào phòng bằng Cầu nối.
-struct ZoomRibbonRow: View {
+/// Nút "Dải ⌃⌘U" ở hàng cuối ô Zoom, cạnh Lên LED và Màn nhắc (TB.6 PR 2; Phuoc 2026-12-20 "3 hàng, Dải Zoom xuống
+/// hàng 3"): bật tắt dải người dự dưới màn LED. Chuột phải: ghim Bảng bấm nhanh. Chỉ hiện khi đã vào phòng bằng
+/// Cầu nối.
+struct ZoomRibbonButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let isLive = environment.isZoomRibbonLive
+        Button {
+            environment.toggleZoomRibbon()
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: "Dải").lineLimit(1)
+                KeyCap(keys: "⌃⌘U", bare: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(ControlButtonStyle(kind: isLive ? .primary : .standard, small: true))
+        .disabled(environment.show == nil || !environment.canShowZoomRibbon)
+        .help(
+            Text(
+                verbatim: (isLive ? "Gỡ Dải Zoom khỏi LED" : "Đưa Dải Zoom lên LED")
+                    + ": hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)")
+        )
+        .contextMenu {
+            // Ô "Dải Zoom" trên Bảng bấm nhanh: bấm là lên, bấm lại là gỡ.
+            Button {
+                environment.toggleQuickPin(.zoomRibbon)
+            } label: {
+                Text(
+                    verbatim: environment.isQuickPinned(.zoomRibbon)
+                        ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
+            }
+            .disabled(!environment.canEditQuickBoard)
+        }
+    }
+}
+
+/// Nút bánh răng ngay sau nút Dải: mở bảng kiểu Dải Zoom.
+struct ZoomRibbonStyleButton: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var showsPanel = false
 
     var body: some View {
-        let isLive = environment.isZoomRibbonLive
-        HStack(spacing: 6) {
-            Button {
-                environment.toggleZoomRibbon()
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "rectangle.split.3x1").font(.system(size: 10))
-                    Text(verbatim: isLive ? "Gỡ Dải Zoom" : "Dải lên LED").lineLimit(1)
-                    KeyCap(keys: "⌃⌘U", bare: true)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(ControlButtonStyle(kind: isLive ? .primary : .standard, small: true))
-            .disabled(environment.show == nil || !environment.canShowZoomRibbon)
-            .help(Text(verbatim: "Hàng khung người dự Zoom dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"))
-            .contextMenu {
-                // Ô "Dải Zoom" trên Bảng bấm nhanh: bấm là lên, bấm lại là gỡ.
-                Button {
-                    environment.toggleQuickPin(.zoomRibbon)
-                } label: {
-                    Text(
-                        verbatim: environment.isQuickPinned(.zoomRibbon)
-                            ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
-                }
-                .disabled(!environment.canEditQuickBoard)
-            }
-            Button {
-                showsPanel.toggle()
-            } label: {
-                Image(systemName: "gearshape").font(.system(size: 11))
-            }
-            .buttonStyle(ControlButtonStyle(kind: showsPanel ? .primary : .standard, small: true))
-            .help(Text(verbatim: "Kiểu Dải Zoom: trôi hay tĩnh, tốc độ, cỡ khung"))
-            .accessibilityLabel(Text(verbatim: "Kiểu Dải Zoom"))
-            .popover(isPresented: $showsPanel, arrowEdge: .bottom) {
-                ZoomRibbonPanel()
-                    .environment(environment)
-            }
+        IconButton(
+            systemImage: "gearshape", label: "Kiểu Dải Zoom: trôi hay tĩnh, tốc độ, cỡ khung", isOn: showsPanel,
+            small: true
+        ) {
+            showsPanel.toggle()
         }
-        .frame(maxWidth: 290, alignment: .leading)
-        .frame(height: 24)
+        .popover(isPresented: $showsPanel, arrowEdge: .bottom) {
+            ZoomRibbonPanel()
+                .environment(environment)
+        }
     }
 }
 
