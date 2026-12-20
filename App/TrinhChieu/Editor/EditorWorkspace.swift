@@ -9,8 +9,13 @@ struct EditorWorkspace: View {
     @SceneStorage("editor.lyricsOpen") private var lyricsOpen = true
     /// "Phóng to ô soạn" (`⌥⌘T`), nhớ theo cửa sổ.
     @SceneStorage("editor.quickWide") private var quickWide = false
-    /// Khung Thư viện (T1.26, `⌃⌘S` ở thanh công cụ).
+    /// Khung Thư viện (T1.26, `⌃⌘S` ở thanh công cụ). Vào trình soạn là tự mở (Phuoc 2026-12-20).
     @AppStorage(EditorLibraryPane.openKey) private var libraryOpen = false
+    /// Bề rộng khung Thư viện đã kéo (0 là mặc định theo cỡ cửa sổ).
+    @AppStorage(EditorLibraryPane.widthKey) private var libraryWidth: Double = 0
+    /// Bề rộng đang kéo, chưa lưu; bề rộng lúc bắt đầu kéo.
+    @State private var dragLibraryWidth: CGFloat?
+    @State private var dragBase: CGFloat = 0
     @State private var isDropTargeted = false
 
     var body: some View {
@@ -24,15 +29,15 @@ struct EditorWorkspace: View {
                     }
                 }
             } else {
-                HStack(spacing: 0) {
-                    if libraryOpen {
-                        EditorLibraryPane()
-                            .frame(width: EditorLibraryPane.drawerWidth)
-                        Hairline(vertical: true)
+                GeometryReader { window in
+                    HStack(spacing: 0) {
+                        if libraryOpen {
+                            libraryColumn(windowWidth: window.size.width)
+                        }
+                        EditorStart()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Palette.bgStage)
                     }
-                    EditorStart()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Palette.bgStage)
                 }
             }
         }
@@ -55,7 +60,11 @@ struct EditorWorkspace: View {
         .sheet(item: $editing.importReport) { report in
             ImportReportSheet(report: report)
         }
-        .onAppear { environment.openEditor(environment.editingPresentationID) }
+        .onAppear {
+            // Bấm qua Soạn thảo là luôn hiện khung Thư viện bên trái (Phuoc 2026-12-20); `⌃⌘S` vẫn đóng được.
+            libraryOpen = true
+            environment.openEditor(environment.editingPresentationID)
+        }
         .onChange(of: environment.editingPresentationID) { _, id in environment.openEditor(id) }
         .onDisappear { environment.flushLyrics() }
     }
@@ -66,9 +75,7 @@ struct EditorWorkspace: View {
         let isDrawer = windowWidth < EditorLibraryPane.drawerBelow
         HStack(spacing: 0) {
             if libraryOpen, !isDrawer {
-                EditorLibraryPane()
-                    .frame(width: EditorLibraryPane.width(windowWidth: windowWidth))
-                Hairline(vertical: true)
+                libraryColumn(windowWidth: windowWidth)
             }
             editorColumns(presentation)
         }
@@ -81,6 +88,29 @@ struct EditorWorkspace: View {
                     .transition(.move(edge: .leading))
             }
         }
+    }
+
+    /// Cột Thư viện và vạch co giãn ở mép phải: kéo để đổi bề rộng (nhớ lại cho lần sau), bấm đúp về mặc định.
+    @ViewBuilder private func libraryColumn(windowWidth: CGFloat) -> some View {
+        let width = dragLibraryWidth ?? EditorLibraryPane.width(stored: libraryWidth, windowWidth: windowWidth)
+        EditorLibraryPane()
+            .frame(width: width)
+        PaneDivider(
+            onDrag: { delta in
+                let range = EditorLibraryPane.widthRange
+                dragLibraryWidth = min(max(dragBase + delta, range.lowerBound), range.upperBound).rounded()
+            },
+            onBegin: { dragBase = width },
+            onEnd: {
+                if let dragged = dragLibraryWidth { libraryWidth = Double(dragged) }
+                dragLibraryWidth = nil
+            },
+            onReset: {
+                libraryWidth = 0
+                dragLibraryWidth = nil
+            },
+            measure: String(format: "Thư viện %lld điểm", Int(width)),
+            accessibilityLabel: "Bề rộng khung Thư viện")
     }
 
     @ViewBuilder private func editorColumns(_ presentation: Presentation) -> some View {

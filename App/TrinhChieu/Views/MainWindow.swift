@@ -253,6 +253,11 @@ struct MainWindowView: View {
             environment.warnings.pruneDismissed(outputs: environment.outputs)
         }
         .onChange(of: modeRaw, initial: true) { _, raw in
+            // Cửa sổ chính luôn ở màn Điều khiển; trạng thái "editor" cũ còn lưu từ bản trước thì trả về.
+            if raw == WorkspaceMode.editor.rawValue {
+                modeRaw = WorkspaceMode.live.rawValue
+                return
+            }
             environment.diagnostics.context.set(mode: WorkspaceMode(rawValue: raw) ?? .live)
         }
     }
@@ -260,13 +265,24 @@ struct MainWindowView: View {
     private var modeBinding: Binding<WorkspaceMode> {
         Binding(
             get: { WorkspaceMode(rawValue: modeRaw) ?? .live },
-            set: { modeRaw = $0.rawValue }
+            set: { select($0) }
         )
+    }
+
+    /// Đổi chế độ. Soạn thảo luôn mở Cửa sổ Soạn thảo riêng để cửa sổ chính giữ cố định màn Trực tiếp
+    /// (Phuoc 2026-12-20 "Nút Soạn thảo đổi qua luôn pop up ra cửa sổ để giữ cửa sổ Trực Tiếp Điều Khiển luôn cố định").
+    private func select(_ mode: WorkspaceMode) {
+        switch mode {
+        case .live: modeRaw = WorkspaceMode.live.rawValue
+        case .editor:
+            modeRaw = WorkspaceMode.live.rawValue
+            openWindow(id: SongEditorWindow.windowID)
+        }
     }
 
     private var paletteHost: PaletteHost {
         PaletteHost(
-            setMode: { modeRaw = $0.rawValue },
+            setMode: { select($0) },
             openSettings: { openSettings() },
             openThemeEditor: { ThemeEditorWindow.open($0, openWindow: openWindow) })
     }
