@@ -87,11 +87,13 @@ h2{font-size:18px;font-weight:600;margin:40px 0 6px}
 .tile{height:40px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;gap:7px;padding:0 6px;position:relative;overflow:hidden}
 .tile.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#2a1d16}
 .tile .th{width:34px;height:19px;border-radius:2px;background:#30333c;flex:none;position:relative;overflow:hidden}
-.tile .th::after{content:"";position:absolute;left:3px;right:3px;top:7px;height:5px;background:#8a8d96;border-radius:1px}
+.tile .th .r{position:absolute;display:block;border-radius:1px}
+.r.t{background:#d9d9dd}.r.s{background:#e8cf55}.r.c{background:#4a78b8}.r.p{background:#6b6f7a}.r.v{background:#3f9a6a}.r.h{background:#5b4a86}.r.m{background:linear-gradient(120deg,#5b4a86,#2a3150)}.r.z{background:#2d6cdf}
+.tile .th::after{display:none;content:"";position:absolute;left:3px;right:3px;top:7px;height:5px;background:#8a8d96;border-radius:1px}
 .tile .th.big{height:28px;width:50px}
 .tile .th.big::after{top:11px;left:5px;right:5px;height:6px}
 .tile.on .th{background:#f0814a}.tile.on .th::after{background:#fff}
-.tile .nm{font-size:11.5px;line-height:1.2;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .nm{padding-right:10px;font-size:11.5px;line-height:1.2;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .no{position:absolute;top:2px;right:5px;font-size:8.5px;color:var(--text-3)}
 .tile.cut .nm{-webkit-line-clamp:2}
 /* Ô Lớp */
@@ -224,6 +226,7 @@ td.rec{color:var(--accent)}
 {
 const looks=["Toàn màn","Chữ toàn màn, phụ đề","Chữ nửa trên, phụ đề","Phụ đề trên, chữ dưới","Chỉ nền","Camera, chữ dài dưới","Chỉ camera","Người cạnh chữ","Người trước trang chiếu","Clip 1/2","Nền 1/2","Nền mờ","Trang chiếu 1/2","Zoom & Slide"];
 const layers=[["♪","Âm thanh","Không phát","F7"],["◧","Lớp phủ","Trống","F6"],["▶","Clip","Tiếng sóng.mp4 · 1:12","F5",1],["▣","Zoom","Trống","F4"],["▤","Trang chiếu","Chúa là nơi nương náu · 2/6","F3",2],["▨","Nền","Nền mờ tím","F2",2]];
+const LT=[[[12,32,76,36,'t']],[[12,28,76,34,'t'],[12,6,76,12,'s']],[[12,8,76,34,'t'],[12,72,76,12,'s']],[[12,6,76,12,'s'],[12,52,76,30,'t']],[],[[0,0,100,100,'c'],[6,68,88,16,'t']],[[0,0,100,100,'c']],[[0,0,46,100,'c'],[52,30,42,40,'t']],[[0,0,100,100,'p'],[58,28,36,72,'c']],[[0,0,50,100,'v'],[56,30,38,40,'t']],[[0,0,50,100,'h'],[56,30,38,40,'t']],[[0,0,100,100,'m'],[12,32,76,36,'t']],[[0,0,50,100,'p'],[56,30,38,40,'t']],[[0,0,56,100,'z'],[60,14,36,72,'p']]];
 const W={now:{zoom:322,stage:322,layers:356,led:364,lookMin:108,tr:"led"},a:{zoom:380,stage:322,layers:320,led:364,lookMin:150,tr:"led"},b:{zoom:420,stage:322,layers:320,led:438,lookMin:150,tr:"layers"}};
 const vr=s=>`<div class="vr${s?' s':''}"></div>`;
 const zoomWide=()=>`<div class="cell" style="width:${W.b.zoom}px">
@@ -254,7 +257,7 @@ const stageCell=(v)=>`<div class="cell" style="width:${W[v].stage}px${v==='now'?
 </div>`;
 const looksCell=(v)=>`<div class="cell flex">
   <div class="hd"><span class="chev">‹</span><span class="t2">Cảnh</span><span class="sp"></span><span class="q">☰ Chọn cảnh</span><span class="btn qt">Soạn cảnh…</span></div>
-  <div class="looks" style="grid-template-columns:repeat(auto-fill,minmax(${W[v].lookMin}px,1fr));overflow:hidden">${looks.map((n,i)=>`<div class="tile${i===11?' on':''}"><span class="no">${i<9?i+1:''}</span><span class="th${v==='now'?'':' big'}"></span><span class="nm">${n}</span></div>`).join('')}</div>
+  <div class="looks" style="grid-template-columns:repeat(auto-fill,minmax(${W[v].lookMin}px,1fr));overflow:hidden">${looks.map((n,i)=>`<div class="tile${i===11?' on':''}"><span class="no">${i<9?i+1:''}</span><span class="th${v==='now'?'':' big'}">${(LT[i]||[]).map(r=>`<b class="r ${r[4]}" style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"></b>`).join('')}</span><span class="nm">${n}</span></div>`).join('')}</div>
 </div>`;
 const transport=()=>`<div class="tr"><span class="tb">⏸</span><span class="tm">0:27</span><span class="scrub"><i></i></span><span class="tm" style="color:var(--text-2)">−0:45</span><span class="tb">↻</span></div>`;
 const layersCell=(v)=>`<div class="cell" style="width:${W[v].layers}px">
