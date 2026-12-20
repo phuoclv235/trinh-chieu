@@ -211,8 +211,9 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
             }
             slots.append(slot)
         }
+        let ready = slots
         state.withLock { state in
-            state.slots = slots
+            state.slots = ready
             state.slotSize = size
             state.generation += 1
             state.inFlight = []
