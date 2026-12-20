@@ -16,6 +16,25 @@ public enum LyricsComposer {
     /// mới, không ghi chú. Bài không cần chia thì trả đúng giá trị cũ (không sinh bước hoàn tác).
     public static func repaginate(_ presentation: Presentation, options: LyricsComposeOptions) -> Presentation {
         let options = options.validated
+        return repaginate(presentation) { _ in options }
+    }
+
+    /// Chia lại theo trang gọn của Trợ lý soạn (Phuoc 20/12, "Chia trang gọn" trong trình soạn): mỗi trang tối đa
+    /// `LyricsComposeOptions.compactLinesPerLanguage` dòng, trang song ngữ là chừng ấy dòng mỗi thứ tiếng; không quá
+    /// số dòng mẫu cho phép (`themeMaxLines`, song ngữ là một nửa).
+    public static func repaginateCompact(_ presentation: Presentation, themeMaxLines: Int) -> Presentation {
+        let theme = max(1, themeMaxLines)
+        let compact = LyricsComposeOptions.compactLinesPerLanguage
+        let single = LyricsComposeOptions(maxLinesPerSlide: min(theme, compact)).validated
+        let bilingual = LyricsComposeOptions(maxLinesPerSlide: min(max(1, theme / 2), compact) * 2).validated
+        return repaginate(presentation) { unit in
+            unit.main.isEmpty || unit.translation.isEmpty ? single : bilingual
+        }
+    }
+
+    private static func repaginate(
+        _ presentation: Presentation, options optionsFor: (PageUnit) -> LyricsComposeOptions
+    ) -> Presentation {
         var result = presentation
         for groupIndex in result.groups.indices {
             var slides: [Slide] = []
@@ -25,6 +44,7 @@ public enum LyricsComposer {
                     continue
                 }
                 let unit = PageUnit(text: text)
+                let options = optionsFor(unit)
                 var counter = PageCounter()
                 let pages = Paginator(options: options).pages(unit, counter: &counter)
                 if pages.count <= 1 {

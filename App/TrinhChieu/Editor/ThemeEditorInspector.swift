@@ -351,10 +351,13 @@ private struct ThemePagingFields: View {
                         }),
                     range: 1...12)
             }
-            Text(verbatim: "Bấm \"Chia trang theo mẫu\" trong bài để chia lại theo số này. Bài đã chia tay giữ nguyên.")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                verbatim:
+                    "Bấm \"Chia trang gọn\" trong bài để chia lại 2 dòng mỗi trang, không quá số này. Bài đã chia tay giữ nguyên."
+            )
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
             Hairline()
             Text(verbatim: "Kinh Thánh").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             InspectorField("Số ký tự tối đa mỗi trang") {

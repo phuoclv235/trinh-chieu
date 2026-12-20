@@ -4906,7 +4906,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chia trang dài theo số dòng của mẫu"
+            "value": "Chia lại mỗi trang 2 dòng (song ngữ 2 dòng Việt, 2 dòng Anh), không quá số dòng của mẫu"
           }
         }
       }
@@ -4956,7 +4956,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chia trang theo mẫu"
+            "value": "Chia trang gọn"
           }
         }
       }
