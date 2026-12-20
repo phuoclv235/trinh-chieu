@@ -16,16 +16,50 @@ public enum LookThumbnail {
         case fill
     }
 
+    /// Màu tô theo loại vùng (Phuoc 2026-12-20: "Có hình preview layout khung"): ô Cảnh tô mỗi vùng một màu để nhìn
+    /// là biết bố cục gồm gì. Ứng dụng đổi sang màu thật; lõi chỉ phân loại.
+    public enum Tint: Sendable, Equatable {
+        /// Nền (ảnh/video nền): tím.
+        case background
+        /// Chữ trang chiếu: trắng.
+        case slide
+        /// Phụ đề: vàng.
+        case caption
+        /// Camera: xanh dương.
+        case camera
+        /// Hình Zoom: xanh đậm.
+        case zoom
+        /// Nguồn vào khác (cửa sổ, màn hình…): xám.
+        case input
+        /// Clip: xanh lá.
+        case clip
+        /// Lớp phủ, ảnh cố định: cam nhạt.
+        case overlay
+        /// Mảng màu: giữ màu tối trung tính.
+        case fill
+    }
+
     /// Một hình chữ nhật trong khung 0...1 (gốc trên trái), kèm độ đục 0...1.
     public struct Shape: Sendable, Equatable {
         public var kind: Kind
         public var frame: UnitRect
         public var opacity: Double
+        public var tint: Tint
 
-        public init(kind: Kind, frame: UnitRect, opacity: Double) {
+        public init(kind: Kind, frame: UnitRect, opacity: Double, tint: Tint? = nil) {
             self.kind = kind
             self.frame = frame
             self.opacity = opacity
+            self.tint = tint ?? Self.defaultTint(for: kind)
+        }
+
+        static func defaultTint(for kind: Kind) -> Tint {
+            switch kind {
+            case .backdrop: .background
+            case .text: .slide
+            case .picture: .input
+            case .fill: .fill
+            }
         }
     }
 
@@ -42,10 +76,16 @@ public enum LookThumbnail {
             switch region.component {
             case .background:
                 result.append(Shape(kind: .backdrop, frame: frame, opacity: backdropOpacity * opacity))
-            case .slide, .captions:
-                result.append(Shape(kind: .text, frame: frame, opacity: opacity))
-            case .input, .clip, .foreground, .image:
-                result.append(Shape(kind: .picture, frame: frame, opacity: opacity))
+            case .slide:
+                result.append(Shape(kind: .text, frame: frame, opacity: opacity, tint: .slide))
+            case .captions:
+                result.append(Shape(kind: .text, frame: frame, opacity: opacity, tint: .caption))
+            case .input(let id):
+                result.append(Shape(kind: .picture, frame: frame, opacity: opacity, tint: tint(for: id)))
+            case .clip:
+                result.append(Shape(kind: .picture, frame: frame, opacity: opacity, tint: .clip))
+            case .foreground, .image:
+                result.append(Shape(kind: .picture, frame: frame, opacity: opacity, tint: .overlay))
             case .color(let color):
                 result.append(Shape(kind: .fill, frame: frame, opacity: opacity * Double(color.alpha) / 255))
             }
@@ -54,6 +94,13 @@ public enum LookThumbnail {
             result.insert(Shape(kind: .backdrop, frame: .full, opacity: backdropOpacity), at: 0)
         }
         return result
+    }
+
+    /// Màu của một nguồn vào: camera (tiền tố `camera-`), Zoom (tiền tố `zoom`), còn lại là nguồn vào thường.
+    static func tint(for id: InputSourceID) -> Tint {
+        if id.isCamera { return .camera }
+        if id.rawValue.hasPrefix("zoom") { return .zoom }
+        return .input
     }
 
     /// Khung kẹp trong 0...1; `nil` khi không phải số hoặc rỗng sau khi kẹp.

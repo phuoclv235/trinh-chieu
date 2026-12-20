@@ -13,9 +13,11 @@ struct ControlButtonStyle: ButtonStyle {
 
     var kind: Kind = .standard
     var small = false
+    /// Cao riêng cho nút to hai dòng (nút Bảng ở ô Zoom cao 46); `nil` là cao chuẩn theo `small`.
+    var height: CGFloat?
 
     func makeBody(configuration: Configuration) -> some View {
-        ControlButtonBody(configuration: configuration, kind: kind, small: small)
+        ControlButtonBody(configuration: configuration, kind: kind, small: small, height: height)
     }
 }
 
@@ -23,6 +25,7 @@ private struct ControlButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let kind: ControlButtonStyle.Kind
     let small: Bool
+    let height: CGFloat?
     @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
@@ -31,7 +34,7 @@ private struct ControlButtonBody: View {
             .font(small ? Typography.control : Typography.bodyStrong)
             .lineLimit(1)
             .padding(.horizontal, small ? 8 : 12)
-            .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
+            .frame(height: height ?? (small ? Metrics.controlHeightSmall : Metrics.controlHeight))
             .foregroundStyle(foreground)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(background))
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(border, lineWidth: 1))
