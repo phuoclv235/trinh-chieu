@@ -14,6 +14,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `library.html` | Thư viện (cửa sổ riêng, quản lý) |
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
+| `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (2026-12-20, chờ duyệt) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
 | `settings-translation.html` | Cài đặt, tab Phiên dịch (TP.1m) |
