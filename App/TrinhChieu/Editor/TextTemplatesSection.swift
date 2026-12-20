@@ -115,10 +115,12 @@ struct TextTemplatesSection: View {
             list.append(TextTemplate(id: UUID(), name: name, style: style))
         }
         environment.settings.value.textTemplates = list
+        environment.applyLiveTextStyle()
     }
 
     private func delete(_ template: TextTemplate) {
         environment.settings.value.textTemplates.removeAll { $0.id == template.id }
+        environment.applyLiveTextStyle()
     }
 }
 
