@@ -7,28 +7,67 @@ public struct LyricsComposeOptions: Sendable, Hashable, Codable {
     public var maxLinesPerSlide: Int
     /// 0 là không xét độ dài dòng. Ứng dụng tính từ mẫu thật (PR 3); 36 khi chưa đo được.
     public var maxCharactersPerLine: Int
+    /// Số ký tự mỗi dòng lời dịch (Anh). Chữ Anh không dấu, hẹp hơn nên cho dài hơn lời Việt một chút; 0 là theo
+    /// `maxCharactersPerLine`. Cùng luật với kho lời Hội Thánh (Phuoc 20/12): Việt 36, Anh 40.
+    public var maxTranslationCharactersPerLine: Int
     public var breakLongLines: Bool
     public var removeChords: Bool
     /// Dòng trống trong một đoạn có nhãn là chỗ ngắt trang của bạn.
     public var keepManualPageBreaks: Bool
 
     public init(
-        maxLinesPerSlide: Int = 4, maxCharactersPerLine: Int = 36, breakLongLines: Bool = true,
-        removeChords: Bool = true, keepManualPageBreaks: Bool = true
+        maxLinesPerSlide: Int = 4, maxCharactersPerLine: Int = 36, maxTranslationCharactersPerLine: Int = 40,
+        breakLongLines: Bool = true, removeChords: Bool = true, keepManualPageBreaks: Bool = true
     ) {
         self.maxLinesPerSlide = maxLinesPerSlide
         self.maxCharactersPerLine = maxCharactersPerLine
+        self.maxTranslationCharactersPerLine = maxTranslationCharactersPerLine
         self.breakLongLines = breakLongLines
         self.removeChords = removeChords
         self.keepManualPageBreaks = keepManualPageBreaks
     }
 
-    /// Số dòng kẹp về 1...12; số ký tự là 0 (không xét) hoặc kẹp về 12...200.
+    /// Số dòng mỗi thứ tiếng của trang gọn (Phuoc 20/12: "Chia để slide gọn, 2 dòng thôi"): Trợ lý soạn chia bản
+    /// nháp lời bài hát theo số này khi bạn chưa chọn số khác; song ngữ là 2 dòng Việt kèm 2 dòng Anh.
+    public static let compactLinesPerLanguage = 2
+
+    /// Số dòng kẹp về 1...12; số ký tự là 0 (không xét) hoặc kẹp về 12...200. Lời dịch: 0 là theo lời chính.
     public var validated: LyricsComposeOptions {
         var options = self
         options.maxLinesPerSlide = min(max(maxLinesPerSlide, 1), 12)
         options.maxCharactersPerLine = maxCharactersPerLine <= 0 ? 0 : min(max(maxCharactersPerLine, 12), 200)
+        if options.maxCharactersPerLine == 0 {
+            options.maxTranslationCharactersPerLine = 0
+        } else if maxTranslationCharactersPerLine <= 0 {
+            options.maxTranslationCharactersPerLine = options.maxCharactersPerLine
+        } else {
+            options.maxTranslationCharactersPerLine = min(max(maxTranslationCharactersPerLine, 12), 200)
+        }
         return options
+    }
+
+    /// Số ký tự tối đa một dòng của lời chính (`translation == false`) hay lời dịch.
+    public func characterLimit(translation: Bool) -> Int {
+        guard maxCharactersPerLine > 0 else { return 0 }
+        return translation && maxTranslationCharactersPerLine > 0
+            ? maxTranslationCharactersPerLine : maxCharactersPerLine
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case maxLinesPerSlide, maxCharactersPerLine, maxTranslationCharactersPerLine, breakLongLines, removeChords
+        case keepManualPageBreaks
+    }
+
+    /// Đọc được cả bản ghi cũ chưa có `maxTranslationCharactersPerLine` (khi đó theo lời chính).
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        maxLinesPerSlide = try container.decode(Int.self, forKey: .maxLinesPerSlide)
+        maxCharactersPerLine = try container.decode(Int.self, forKey: .maxCharactersPerLine)
+        maxTranslationCharactersPerLine =
+            try container.decodeIfPresent(Int.self, forKey: .maxTranslationCharactersPerLine) ?? 0
+        breakLongLines = try container.decode(Bool.self, forKey: .breakLongLines)
+        removeChords = try container.decode(Bool.self, forKey: .removeChords)
+        keepManualPageBreaks = try container.decode(Bool.self, forKey: .keepManualPageBreaks)
     }
 }
 

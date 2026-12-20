@@ -250,6 +250,60 @@ struct LyricsBilingualTests {
         #expect(pages(draft) == [["a\n//\nA", "b\n//\nB"]])
     }
 
+    @Test("Trang gọn 2 dòng (Phuoc 20/12): Việt 36, Anh 40 ký tự; cặp dòng gốc đi cùng trang; ngắt ở dấu câu")
+    func compactPairs() {
+        let options = LyricsComposeOptions(maxLinesPerSlide: LyricsComposeOptions.compactLinesPerLanguage * 2)
+        // Dòng Việt 41 ký tự ngắt sau dấu phẩy; dòng Anh 38 ký tự (dưới 40) giữ nguyên.
+        let text = """
+            [Câu 1]
+            Ngài là Đấng Chăn Chiên, Ngài dẫn tôi đi
+            Đến nơi đồng cỏ xanh
+            //
+            He is the Shepherd who leads me along
+            To pastures green
+            """
+        let draft = LyricsComposer.compose(text, options: options)
+        #expect(
+            pages(draft) == [
+                [
+                    "Ngài là Đấng Chăn Chiên,\nNgài dẫn tôi đi\n//\nHe is the Shepherd who leads me along",
+                    "Đến nơi đồng cỏ xanh\n//\nTo pastures green",
+                ]
+            ])
+        #expect(!codes(draft.issues).contains(.translationMismatch))
+        #expect(!codes(draft.issues).contains(.pageOverBudget))
+
+        // Đơn ngữ: tối đa 2 dòng, chia đều (5 dòng thành 2, 2, 1).
+        let single = LyricsComposer.compose(
+            "[Câu 1]\na\nb\nc\nd\ne",
+            options: LyricsComposeOptions(maxLinesPerSlide: LyricsComposeOptions.compactLinesPerLanguage))
+        #expect(pages(single)[0].map { $0.components(separatedBy: "\n").count } == [2, 2, 1])
+    }
+
+    @Test("Trang gọn: dòng Anh dài ngắt theo 40 ký tự, không làm lệch cặp dòng; dấu hai chấm là chỗ ngắt")
+    func compactTranslationWidth() {
+        let options = LyricsComposeOptions(maxLinesPerSlide: 4)
+        let text = "[Câu 1]\nChúa ơi\nCon đến\n//\nLord, I come to You with all my heart today\nHere I am"
+        let draft = LyricsComposer.compose(text, options: options)
+        // Dòng Anh 2 dòng thì dòng Việt thứ hai sang trang sau cùng dòng Anh của nó.
+        #expect(
+            pages(draft) == [
+                ["Chúa ơi\n//\nLord, I come to You\nwith all my heart today", "Con đến\n//\nHere I am"]
+            ])
+        let colon = LyricsComposer.compose("[Câu 1]\nHãy nghe đây: Chúa phán cùng dân sự Ngài", options: options)
+        #expect(pages(colon) == [["Hãy nghe đây:\nChúa phán cùng dân sự Ngài"]])
+    }
+
+    @Test("Tuỳ chọn cũ chưa có số ký tự lời Anh vẫn đọc được, theo lời chính")
+    func decodesOldOptions() throws {
+        let json =
+            #"{"maxLinesPerSlide":4,"maxCharactersPerLine":30,"breakLongLines":true,"removeChords":true,"keepManualPageBreaks":true}"#
+        let options = try JSONDecoder().decode(LyricsComposeOptions.self, from: Data(json.utf8)).validated
+        #expect(options.characterLimit(translation: true) == 30)
+        #expect(LyricsComposeOptions().validated.characterLimit(translation: true) == 40)
+        #expect(LyricsComposeOptions(maxCharactersPerLine: 0).validated.characterLimit(translation: true) == 0)
+    }
+
     @Test("Cả bài: ghép đoạn theo nhãn")
     func wholeSong() {
         let text = "[Câu 1]\nmột\nhai\n\n[Điệp khúc]\nba\n\n//\n\n[Điệp khúc]\nthree\n\n[Câu 1]\none\ntwo"
