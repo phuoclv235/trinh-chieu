@@ -251,6 +251,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-19 | "Xong thư việc deploy luôn" (08:18 giờ VN) | Khi PR cuối của T1.26 merge, báo phát hành (Deploy) ngay, không chờ Phuoc gõ lại. |
 | 2026-12-19 | "Cho phép chuột phải đổi tên, xóa bài bên slide, bài hát" (10:48 giờ VN, dùng 0.9.21) | Menu chuột phải dùng chung `LibraryPresentationMenu` cho kệ Bài hát và Nội dung ở màn Trực tiếp và khung Thư viện trong trình soạn: Đổi tên…, Xoá vào thùng rác… (hỏi lại, `⌘Z` lấy lại). |
 | 2026-12-20 | "Bài hát có 2 chế độ đơn ngữ và song ngữ"; "Ý tôi là 1 bài, có công tắc on off song ngữ"; "Không phải, chức năng on off song ngữ trên app" (13:29–13:30 giờ VN) | Công tắc song ngữ theo từng bài (phương án A, chờ Phuoc chọn trên thẻ): lưu `translationHidden` trong tệp bài (trường cộng thêm); tắt thì mọi đầu ra và bản xem trước chỉ hiện lời chính. Bật tắt ở menu chuột phải bài hát ("Song ngữ"), menu Đầu ra "Song ngữ cho bài đang chiếu" `⌃⌘B`, Bảng lệnh. Cào lời từ website là việc riêng, chờ link và xác nhận quyền dùng |
+| 2026-12-20 | "App khi fullscreen bị mất thanh trên cùng" (15:37 giờ VN) | Sửa ở `WindowChrome.swift`: vào toàn màn hình thì ẩn thanh công cụ rỗng của macOS (nó phủ nền đặc lên thanh công cụ tự vẽ), thoát thì hiện lại; thanh tự vẽ bỏ khoảng chừa ba nút đỏ vàng xanh khi toàn màn hình. ► Chờ Phuoc thử tay trên Mac |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
