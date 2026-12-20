@@ -16,6 +16,8 @@ struct KeyBindingParityTests {
         if relevant == .command, keyCode == K.z { return .undo }
         if relevant == [.command, .shift], keyCode == K.z { return .redo }
         if relevant == [.command, .option], keyCode == K.m { return .toggleMediaPanel }
+        // 2026-12-20: ⌥⌘B gập, mở khung Thư viện (phím mới, thuần giao diện).
+        if relevant == [.command, .option], keyCode == K.b { return .toggleLibrary }
         // TB.5 PR 2: ⌃⌘D đưa đếm ngược lên LED (phím mới, không có trước K2).
         if relevant == [.control, .command], keyCode == KeyCode.d { return .action(.toggleLedCountdown) }
         // TB.6 PR 2: ⌃⌘U đưa Dải Zoom lên dưới LED (phím mới).

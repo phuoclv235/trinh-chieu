@@ -578,3 +578,7 @@ Theo `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md`. Tệp `zoom-ribbon.html` t�
 ## Đồng hồ không che xem trước (`timers-dock.html`)
 
 Phuoc 2026-12-20: "Bố cục lại nút Đồng hồ đếm ngược vì đang bị che Preview". Mẫu tự chứa, ba phương án A (khối trong cột trái), B (cửa sổ nổi kéo được), C (tấm mở sang phải). Phuoc chọn **B** cùng ngày: nút Đồng hồ mở cửa sổ nhỏ nổi trên cùng, kéo đi đâu cũng được, macOS nhớ vị trí; nút Lên LED gọn thành "LED". Xem bằng `?state=b`.
+
+## Thu gọn Nguồn vào và khung Thư viện (`input-sources-compact.html`)
+
+Phuoc 2026-12-20: "Không gian này đang chiếm chỗ vì không phải lúc nào cũng dùng, và giao diện cũng xô lệch" (khu Camera, Zoom và bắt hình ở ngăn Nền); "Cho phép toogle Khung Bài hát để có thể tập trung vào rundown". Mẫu tự chứa (artifact cho Phuoc xem). Phần 1 so ba cách: A dải "Nguồn vào" gập được (gập là một hàng chip, mở là lưới chung, hai ô Thêm cùng cỡ thẳng trái), B ngăn riêng, C hàng thẻ nhỏ. Phuoc chọn **A** cùng ngày. Phần 2: gập khung Thư viện về thanh mỏng 32 điểm ở đáy cột trái, phím `⌥⌘B` (phương án A đề xuất, đi cùng lựa chọn A).

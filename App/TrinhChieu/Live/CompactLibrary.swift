@@ -150,6 +150,8 @@ struct CompactLibrary: View {
     /// Ô tìm của Thư viện nhận `⌘F`: chỉ khi khung Media (nơi có ô Tìm mọi thứ, T1.25 PR 5) không hiện. Phím `/` luôn
     /// đưa con trỏ vào ô này.
     var ownsFindShortcut = true
+    /// Nút gập ở cuối hàng tab (`⌥⌘B`): khung Chương trình cao trọn cột trái. `nil` thì không có nút.
+    var onFold: (() -> Void)?
     /// Bấm đúp một dòng: thêm vào chương trình đang mở.
     var onAdd: ((LibraryRow) -> Void)?
     @Environment(AppEnvironment.self) private var environment
@@ -177,10 +179,15 @@ struct CompactLibrary: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            LibraryTabs(
-                selection: Binding(get: { tab }, set: { tabRaw = $0.rawValue }),
-                tabs: LibraryTab.allCases.filter { !(hidesMedia && $0 == .media) },
-                dotted: suggestionDot)
+            HStack(spacing: 0) {
+                LibraryTabs(
+                    selection: Binding(get: { tab }, set: { tabRaw = $0.rawValue }),
+                    tabs: LibraryTab.allCases.filter { !(hidesMedia && $0 == .media) },
+                    dotted: suggestionDot)
+                if let onFold {
+                    LibraryFoldButton(action: onFold)
+                }
+            }
             if tab == .scripture {
                 ScripturePanel()
             } else {
@@ -746,6 +753,95 @@ struct LibraryTabs: View {
         .overlay(alignment: .bottom) { Hairline() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Library type"))
+    }
+}
+
+/// Nút gập Thư viện ở cuối hàng tab (Phuoc 2026-12-20, mẫu `design/input-sources-compact.html` phần 2).
+private struct LibraryFoldButton: View {
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isHovered ? Palette.text : Palette.text3)
+                .frame(width: 30, height: 34)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
+        .overlay(alignment: .bottom) { Hairline() }
+        .help(Text(verbatim: "Gập Thư viện để Chương trình cao trọn cột (⌥⌘B)"))
+        .accessibilityLabel(Text(verbatim: "Gập Thư viện"))
+    }
+}
+
+/// Thanh "Thư viện" ở đáy cột trái khi khung Thư viện đang gập: bấm là mở lại (cùng việc với `⌥⌘B`, phím `/`).
+struct LibraryFoldBar: View {
+    static let storageKey = "live.libraryFolded"
+    static let height: CGFloat = 32
+    let expand: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: expand) {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.up").font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.text3)
+                Image(systemName: "music.note").font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Palette.text3)
+                Text(verbatim: "Thư viện").font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(isHovered ? Palette.text : Palette.text2)
+                Spacer(minLength: 4)
+                KeyCap(keys: "⌥⌘B", bare: true)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: Self.height)
+            .frame(maxWidth: .infinity)
+            .background(isHovered ? Palette.bgHover : Palette.bgWindow)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .overlay(alignment: .top) { Hairline() }
+        .help(Text(verbatim: "Mở lại Thư viện: bài hát, nội dung, Kinh Thánh (⌥⌘B)"))
+        .accessibilityLabel(Text(verbatim: "Mở Thư viện"))
+    }
+}
+
+/// Dải mỏng ở mép phải vùng giữa khi khung Media đang ẩn (Phuoc 2026-12-20 "Làm sao để bật lên khung Media nếu lỡ
+/// đóng"): bấm là hiện lại, cùng việc với `⌥⌘M`.
+struct MediaFoldRail: View {
+    static let width: CGFloat = 30
+    let expand: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: expand) {
+            VStack(spacing: 10) {
+                Image(systemName: "chevron.left").font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.text3)
+                Image(systemName: "photo.on.rectangle").font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(isHovered ? Palette.text : Palette.text2)
+                Text(verbatim: "Media").font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(isHovered ? Palette.text : Palette.text2)
+                    .fixedSize()
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 16, height: 44)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 14)
+            .frame(width: Self.width)
+            .frame(maxHeight: .infinity)
+            .background(isHovered ? Palette.bgHover : Palette.bgWindow)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
+        .help(Text(verbatim: "Hiện khung Media (⌥⌘M)"))
+        .accessibilityLabel(Text(verbatim: "Hiện khung Media"))
     }
 }
 

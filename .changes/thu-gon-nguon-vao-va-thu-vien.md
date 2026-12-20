@@ -1,0 +1,2 @@
+patch
+Màn Trực tiếp gọn hơn: khu Camera, Zoom và bắt hình ở ngăn Nền gộp thành dải "Nguồn vào" gập được (mặc định gập thành một hàng chip, bấm chip là lên Nền, F4 vẫn chạy; mở ra là lưới chung, ô Thêm camera và Thêm nguồn hết lệch). Khung Thư viện ở cột trái gập được về thanh mỏng (nút ở hàng tab hoặc ⌥⌘B) để khung Chương trình cao trọn cột; phím / tự mở lại. Khung Media lỡ ẩn thì có dải "Media" ở mép phải, bấm là hiện lại (vẫn dùng được ⌥⌘M).

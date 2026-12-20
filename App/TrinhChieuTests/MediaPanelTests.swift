@@ -116,6 +116,7 @@ struct MediaPanelTests {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.rightArrow, modifiers: .option) == .stagePage(1))
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.rightArrow, modifiers: []) == .next)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.m, modifiers: [.command, .option]) == .toggleMediaPanel)
+        #expect(LiveKeyMap.key(keyCode: LiveKeyMap.b, modifiers: [.command, .option]) == .toggleLibrary)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.m, modifiers: .command) == nil)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: []) == .clearAudio)
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f7, modifiers: .shift) == .cutAudio)

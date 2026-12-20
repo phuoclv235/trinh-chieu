@@ -14,6 +14,9 @@ struct LiveWorkspace: View {
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
     /// Bảng Sân khấu Zoom ở vùng giữa (TZ.12, `⌥S`).
     @AppStorage("live.stageBoard") private var showsStageBoard = false
+    /// Khung Thư viện gập về thanh mỏng ở đáy cột trái (`⌥⌘B`, Phuoc 2026-12-20 "Cho phép toogle Khung Bài hát để có
+    /// thể tập trung vào rundown", mẫu `design/input-sources-compact.html` phần 2 phương án A).
+    @AppStorage(LibraryFoldBar.storageKey) private var isLibraryFolded = false
     @AppStorage("live.paneSizes") private var paneSizesRaw = ""
     /// Phần của khung Chương trình trong chiều cao cột trái (T1.25 mục 0 điểm 11): mặc định 60%, kéo vạch chia để đổi.
     @AppStorage("live.planSplit") private var planSplit = LivePaneSizes.planSplitDefault
@@ -77,8 +80,22 @@ struct LiveWorkspace: View {
                     showsMediaPanel.toggle()
                     return true
                 }
+                if key == .toggleLibrary {
+                    isLibraryFolded.toggle()
+                    return true
+                }
                 if key == .focusLibrarySearch {
-                    NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
+                    // Phím / mở lại Thư viện đang gập rồi mới đưa con trỏ vào ô tìm.
+                    if isLibraryFolded {
+                        isLibraryFolded = false
+                        Task { @MainActor in
+                            // Chờ khung Thư viện dựng xong mới gửi, để ô tìm kịp nghe.
+                            try? await Task.sleep(for: .milliseconds(50))
+                            NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
+                        }
+                    } else {
+                        NotificationCenter.default.post(name: .focusLibrarySearch, object: nil)
+                    }
                     return true
                 }
                 if let handled = handleStageKey(key) {
@@ -104,39 +121,55 @@ struct LiveWorkspace: View {
     /// Hệ thống nhớ tỉ lệ (`live.planSplit`, T1.25 mục 0 điểm 11). Thay cách "bấm phần nào phần đó cao lên" của T1.20.
     private var leftRail: some View {
         GeometryReader { proxy in
-            let usable = max(0, proxy.size.height - 9)
-            let fraction = livePlanSplit ?? LivePaneSizes.clampPlanSplit(planSplit)
-            let planHeight = (usable * fraction).rounded()
-            VStack(spacing: 0) {
-                ServicePlanPanel(scrollToken: planScrollToken)
-                    .frame(height: planHeight)
-                    .background(Palette.bgWindow)
-                PaneDivider(
-                    horizontal: true,
-                    onDrag: { delta in
-                        guard usable > 0 else { return }
-                        livePlanSplit = LivePaneSizes.clampPlanSplit(dragBase / usable + delta / usable)
-                    },
-                    onBegin: { dragBase = planHeight },
-                    onEnd: {
-                        if let livePlanSplit { planSplit = livePlanSplit }
-                        livePlanSplit = nil
-                        planScrollToken &+= 1
-                    },
-                    onReset: {
-                        planSplit = LivePaneSizes.planSplitDefault
-                        planScrollToken &+= 1
-                    },
-                    measure: String(format: "Chương trình %lld%%", Int((fraction * 100).rounded())),
-                    accessibilityLabel: "Chiều cao khung Chương trình")
-                CompactLibrary(hidesMedia: showsMediaPanel, ownsFindShortcut: !showsMediaPanel || showsStageBoard) {
-                    row in
-                    if let item = environment.planItem(for: row) {
-                        environment.appendToPlan(item)
-                    }
+            if isLibraryFolded {
+                VStack(spacing: 0) {
+                    ServicePlanPanel(scrollToken: planScrollToken)
+                        .frame(maxHeight: .infinity)
+                        .background(Palette.bgWindow)
+                    LibraryFoldBar { isLibraryFolded = false }
                 }
-                .frame(maxHeight: .infinity)
+            } else {
+                splitRail(height: proxy.size.height)
             }
+        }
+        .onChange(of: isLibraryFolded) { planScrollToken &+= 1 }
+    }
+
+    private func splitRail(height: CGFloat) -> some View {
+        let usable = max(0, height - 9)
+        let fraction = livePlanSplit ?? LivePaneSizes.clampPlanSplit(planSplit)
+        let planHeight = (usable * fraction).rounded()
+        return VStack(spacing: 0) {
+            ServicePlanPanel(scrollToken: planScrollToken)
+                .frame(height: planHeight)
+                .background(Palette.bgWindow)
+            PaneDivider(
+                horizontal: true,
+                onDrag: { delta in
+                    guard usable > 0 else { return }
+                    livePlanSplit = LivePaneSizes.clampPlanSplit(dragBase / usable + delta / usable)
+                },
+                onBegin: { dragBase = planHeight },
+                onEnd: {
+                    if let livePlanSplit { planSplit = livePlanSplit }
+                    livePlanSplit = nil
+                    planScrollToken &+= 1
+                },
+                onReset: {
+                    planSplit = LivePaneSizes.planSplitDefault
+                    planScrollToken &+= 1
+                },
+                measure: String(format: "Chương trình %lld%%", Int((fraction * 100).rounded())),
+                accessibilityLabel: "Chiều cao khung Chương trình")
+            CompactLibrary(
+                hidesMedia: showsMediaPanel, ownsFindShortcut: !showsMediaPanel || showsStageBoard,
+                onFold: { isLibraryFolded = true }
+            ) { row in
+                if let item = environment.planItem(for: row) {
+                    environment.appendToPlan(item)
+                }
+            }
+            .frame(maxHeight: .infinity)
         }
     }
 
@@ -202,8 +235,12 @@ struct LiveWorkspace: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 } else {
-                    SlideStage(onEdit: onEdit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    HStack(spacing: 0) {
+                        SlideStage(onEdit: onEdit)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // Phuoc 2026-12-20 "Làm sao để bật lên khung Media nếu lỡ đóng": dải mỏng mở lại.
+                        MediaFoldRail { showsMediaPanel = true }
+                    }
                 }
             }
         }
