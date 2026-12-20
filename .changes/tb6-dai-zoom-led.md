@@ -1,0 +1,2 @@
+minor
+Dải Zoom dưới màn LED: người dự Zoom thành một hàng khung nhỏ trôi hoặc đứng yên ngay trên phần khuất trong khi vẫn chiếu trang chính, chữ trang chiếu tự co lên để không bị che. Bật bằng nút "Dải lên LED" ở ô Zoom, phím ⌃⌘U, ⌘K, ô Bảng bấm nhanh hoặc remote web; bánh răng cạnh nút chỉnh Trôi/Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất, ẩn người tắt camera, viền người nói. Hình gửi lên Zoom không có dải.

@@ -174,6 +174,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// hồ vẫn chạy. Khe ngoài 1...4, khe chưa đặt, kiểu không có: `.ignored(.notFound)`; gỡ khi không có khối:
     /// `.ignored(.nothingLive)`.
     case setLedCountdown(slot: Int?, style: UUID?)
+    /// Dải Zoom dưới màn LED (TB.6): `true` đưa lớp Zoom về kiểu Dải (lớp Zoom trống hay đang là nguồn khác thì ghim
+    /// Sân khấu Zoom; chưa vào phòng bằng Cầu nối thì `.ignored(.notFound)`), giữ Cảnh Màn LED đang dùng. `false` gỡ
+    /// dải khỏi lớp Zoom; không có dải thì `.ignored(.nothingLive)`.
+    case setZoomRibbon(Bool)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -253,6 +257,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case setPageTiming
         case resumePageTiming
         case setLedCountdown
+        case setZoomRibbon
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -374,6 +379,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setLedCountdown:
             let slot = try container.decodeIfPresent(Int.self, forKey: .slot)
             self = .setLedCountdown(slot: slot, style: try container.decodeIfPresent(UUID.self, forKey: .style))
+        case .setZoomRibbon:
+            self = .setZoomRibbon(try container.decode(Bool.self, forKey: .enabled))
         }
     }
 
@@ -531,6 +538,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             try container.encode(Kind.setLedCountdown, forKey: .type)
             try container.encodeIfPresent(slot, forKey: .slot)
             try container.encodeIfPresent(style, forKey: .style)
+        case .setZoomRibbon(let enabled):
+            try container.encode(Kind.setZoomRibbon, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
         }
     }
 }

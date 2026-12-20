@@ -165,6 +165,8 @@ public enum QuickTarget: Sendable, Hashable, Codable {
     /// Khối đếm ngược trên LED (TB.5) theo khe Đồng hồ 1...4: bấm là lên, bấm lại là gỡ. Bản cũ không biết kiểu ô
     /// này thì bỏ riêng ô đó khi đọc (giải mã khoan dung).
     case ledCountdown(slot: Int)
+    /// Dải Zoom dưới LED (TB.6): bấm là lên, bấm lại là gỡ. Bản cũ bỏ riêng ô này khi đọc như ô đếm ngược.
+    case zoomRibbon
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -182,6 +184,7 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case document
         case macro
         case ledCountdown
+        case zoomRibbon
     }
 
     public init(from decoder: any Decoder) throws {
@@ -204,6 +207,8 @@ public enum QuickTarget: Sendable, Hashable, Codable {
                     forKey: .slot, in: container, debugDescription: "Khe Đồng hồ ngoài 1...4")
             }
             self = .ledCountdown(slot: slot)
+        case .zoomRibbon:
+            self = .zoomRibbon
         }
     }
 
@@ -227,6 +232,8 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case .ledCountdown(let slot):
             try container.encode(Kind.ledCountdown, forKey: .type)
             try container.encode(slot, forKey: .slot)
+        case .zoomRibbon:
+            try container.encode(Kind.zoomRibbon, forKey: .type)
         }
     }
 }

@@ -11,6 +11,9 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
     case slot(Int)
     /// Sân khấu Zoom (TZ.10, TZ.11): lưới, tiêu điểm và chuyển động do Hệ thống dựng. Mã `zoom-stage`.
     case stage
+    /// Dải Zoom dưới màn LED (TB.6): người dự thành một hàng khung nhỏ trôi hay đứng yên. Mã `zoom-ribbon`. Không có
+    /// trong bảng chọn nguồn: chỉ lớp Zoom ở kiểu Dải (``ShowState/zoomRibbon``) dùng.
+    case ribbon
 
     /// Số khe cố định.
     public static let slotCount = 4
@@ -18,6 +21,8 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
 
     /// Mọi luồng hợp lệ, theo thứ tự hiện trong bảng chọn nguồn.
     public static let all: [ZoomFeed] = [.stage, .speaker, .share] + slots.map { ZoomFeed.slot($0) }
+    /// Mọi luồng, kể cả luồng nội bộ không hiện trong bảng chọn nguồn (``ribbon``).
+    public static let known: [ZoomFeed] = all + [.ribbon]
 
     /// `false` cho khe ngoài 1...4.
     public var isValid: Bool {
@@ -36,6 +41,8 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
             return InputSourceID("zoom-share")
         case .stage:
             return InputSourceID("zoom-stage")
+        case .ribbon:
+            return InputSourceID("zoom-ribbon")
         case .slot(let number):
             return Self.slots.contains(number) ? InputSourceID("zoom-slot-\(number)") : nil
         }
@@ -50,6 +57,8 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
             return "Màn chia sẻ"
         case .stage:
             return "Sân khấu Zoom"
+        case .ribbon:
+            return "Dải Zoom"
         case .slot(let number):
             return "Khe \(number)"
         }
@@ -65,6 +74,7 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
         case share
         case slot
         case stage
+        case ribbon
     }
 
     /// Khe sai số thì lỗi giải mã (danh sách chứa nó bỏ phần tử đó).
@@ -77,6 +87,8 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
             self = .share
         case .stage:
             self = .stage
+        case .ribbon:
+            self = .ribbon
         case .slot:
             let number = try container.decode(Int.self, forKey: .slot)
             guard Self.slots.contains(number) else {
@@ -96,6 +108,8 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
             try container.encode(Tag.share, forKey: .type)
         case .stage:
             try container.encode(Tag.stage, forKey: .type)
+        case .ribbon:
+            try container.encode(Tag.ribbon, forKey: .type)
         case .slot(let number):
             try container.encode(Tag.slot, forKey: .type)
             try container.encode(number, forKey: .slot)
@@ -111,7 +125,7 @@ extension InputSourceID {
 
     /// Luồng Zoom mà mã này trỏ tới; `nil` cho mọi Nguồn vào khác (kể cả `zoom-window` chụp cửa sổ).
     public var zoomFeed: ZoomFeed? {
-        ZoomFeed.all.first { $0.inputID == self }
+        ZoomFeed.known.first { $0.inputID == self }
     }
 
     /// Ghim làm nền thì vẫn vẽ nền trang bên dưới, kể cả khi khung nguồn phủ kín khung vẽ: Zoom nằm trên lớp nền

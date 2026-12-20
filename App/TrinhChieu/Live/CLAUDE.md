@@ -94,6 +94,8 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `StageCommands.swift` | `StageCommands`, `CountdownInput`, `StageInputTitles`, `AppEnvironment` (mở rộng): Menu "Đồng hồ": đếm ngược lớn và thông báo một dòng trên màn hình nhắc. |
 | `TimersPanel.swift` | `TimerNames`, `TimersButton`, `TimersPanel`: Khối Đồng hồ: bốn khe, mỗi khe tên, giá trị lớn, Chạy hoặc Dừng, Đặt lại |
 | `ZoomLiveView.swift` | `ZoomLiveView`, `ZoomLiveLayerView`: Hình Zoom "Nhận về" ở ô Zoom: lấy thẳng khung mới nhất của luồng bắt hình đang chạy (dùng chung, không chụp thêm), gắn bề mặt IOSurface của khung vào một lớp Core Animation 15 lần mỗi giây. |
+| `ZoomRibbonCommands.swift` | `AppEnvironment` (mở rộng): Dải Zoom dưới màn LED (TB.6 PR 2, `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md`): bật tắt dải (`⌃⌘U`, nút ở ô Zoom, ⌘K, Bảng bấm nhanh, remote web), sửa kiểu dải. |
+| `ZoomRibbonPanel.swift` | `ZoomRibbonRow`, `ZoomRibbonPanel`: Hàng "Dải lên LED ⌃⌘U" ở ô Zoom (chuột phải: ghim Bảng bấm nhanh) và bảng kiểu Dải Zoom (Trôi/Tĩnh, tốc độ, giây mỗi trang, cỡ khung, tràn xuống phần khuất, ẩn người tắt camera, viền người nói), TB.6 PR 2. |
 | `ZoomRoomsPopover.swift` | `ZoomRoomButton`, `ZoomRoomsPopover`, `ZoomAccountRow`, `ZoomStatusText`: Lớp nổi Phòng Zoom: phòng đã lưu (Vào, Rời), phòng tạm (dán cả lời mời), trạng thái Cầu nối. |
 
 <!-- /ban-do:tep -->
