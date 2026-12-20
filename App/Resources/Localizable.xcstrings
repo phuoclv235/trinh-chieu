@@ -5611,16 +5611,6 @@
         }
       }
     },
-    "Unpin from the quick board": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bỏ ghim khỏi Bảng bấm nhanh"
-          }
-        }
-      }
-    },
     "Untitled presentation": {
       "localizations": {
         "vi": {

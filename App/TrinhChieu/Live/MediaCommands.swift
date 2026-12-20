@@ -92,21 +92,10 @@ extension AppEnvironment {
         } ?? false
     }
 
-    /// Ghim hoặc bỏ ghim một media vào Bảng bấm nhanh. Chặn khi đang Khoá (TD.2, giao diện chặn).
+    /// Ghim hoặc bỏ ghim một media vào Bảng bấm nhanh. Chặn khi đang Khoá (TD.2, giao diện chặn). Ghim thì media
+    /// cũng thôi bị ẩn khỏi phần tự lấp.
     func toggleQuickPin(_ id: MediaID, layer: QuickMediaLayer) {
-        guard let library, show?.state.isLocked != true else { return }
-        var board = library.quickBoard
-        var pinned = board.pinned
-        if let index = pinned.firstIndex(where: {
-            if case .media(let media, _) = $0.target { return media == id }
-            return false
-        }) {
-            pinned.remove(at: index)
-        } else {
-            pinned.append(QuickItem(target: .media(id, layer: layer)))
-        }
-        board.setPinned(pinned)
-        library.save(board)
+        toggleQuickPin(.media(id, layer: layer))
     }
 }
 
