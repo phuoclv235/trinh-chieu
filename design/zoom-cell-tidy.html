@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ô Zoom: sắp lại nút bấm</title>
+<meta name="claude:search" content="Mẫu so sánh bố cục nút bấm của ô Zoom trong ứng dụng trình chiếu tối màu: bản hiện tại, phương án lưới thẳng hàng và phương án gọn ba hàng. Người xem so sánh các phương án và bảng ưu khuyết để chọn.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --on-accent:#1e0d03; --ok:#5fcf8a; --late:#e8cf55;
+    --r:6px; --h:24px; --gap:6px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:22px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  .lead { color:var(--text-2); margin:0 0 28px; max-width:72ch; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { margin-top:12px; max-width:340px; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:4px; font-size:14px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .scale { zoom:1.35; }
+
+  /* Ô Zoom thật: rộng 322, đệm 16 → nội dung 290 */
+  .cell { width:322px; height:290px; padding:16px; background:var(--bg-panel); border:1px solid var(--line);
+          border-radius:8px; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  .head { display:flex; align-items:center; gap:6px; height:18px; }
+  .chev { color:var(--text-3); font-size:12px; width:12px; }
+  .lamp { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 6px rgb(95 207 138/.5); }
+  .title { font-weight:600; font-size:13px; }
+  .room { height:20px; padding:0 8px; border:1px solid var(--line-strong); border-radius:4px; background:var(--bg-raised);
+          font-size:12px; display:flex; align-items:center; gap:4px; }
+  .pair { margin-left:auto; display:flex; height:20px; border:1px solid var(--line-strong); border-radius:4px; overflow:hidden; font-size:11px; }
+  .pair span { padding:0 7px; display:flex; align-items:center; color:var(--text-3); }
+  .pair span.on { background:var(--bg-pressed); color:var(--text); }
+  .pair span + span { border-left:1px solid var(--line-strong); }
+
+  .preview { background:var(--bg-stage); border:1px solid var(--line-strong); border-radius:6px; aspect-ratio:16/9;
+             display:flex; align-items:center; justify-content:center; text-align:center; color:var(--text-2);
+             font-size:11px; padding:8px; flex:1 1 0; min-height:0; align-self:center; }
+
+  .btn { height:var(--h); padding:0 8px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+         color:var(--text); font-size:12px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:5px;
+         white-space:nowrap; }
+  .btn.sq { width:var(--h); padding:0; flex:none; color:var(--text-2); }
+  .btn.on { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .kbd { font-size:10.5px; color:var(--text-3); font-weight:500; }
+  .btn.on .kbd { color:rgb(30 13 3/.7); }
+  .seg { height:var(--h); display:flex; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); overflow:hidden; }
+  .seg span { display:flex; align-items:center; justify-content:center; padding:0 10px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+  .seg.fill { flex:1; } .seg.fill span { flex:1; padding:0 4px; }
+  .seg.big { height:30px; }
+  .ctl { display:flex; align-items:center; gap:var(--gap); width:290px; }
+  .ico { width:16px; flex:none; color:var(--text-3); font-size:11px; text-align:center; }
+  .grow { flex:1; }
+  .hair { height:1px; background:var(--line); margin:-2px 0; flex:none; }
+  .cap { font-size:11px; color:var(--text-2); }
+  svg { width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* "Hiện tại" dựng lại theo ảnh chụp: hàng lệch mép, phân đoạn cao 30 trong hàng 24 */
+  .now .preview { align-self:flex-start; }
+  .now .seg.big { margin:-3px 0; }
+
+  table { border-collapse:collapse; margin-top:36px; width:100%; max-width:1100px; font-size:13px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; }
+  td:first-child { font-weight:600; white-space:nowrap; }
+  .note { margin-top:20px; color:var(--text-2); max-width:80ch; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ô Zoom: sắp lại nút bấm</h1>
+  <p class="lead">Cỡ thật của ô Zoom (rộng 322 điểm, dải màn hình cao 290), phóng 1,35 lần cho dễ nhìn. Đang trong phòng, chế độ Nhận về. Ba lỗi của bố cục cũ: các hàng kết thúc ở bốn mép phải khác nhau; ô phân đoạn cao 30 nhét vào hàng 24 nên đè sát hàng bên; khung xem trước co lại và dạt trái, để trống một mảng bên phải.</p>
+
+  <div class="row">
+    <!-- HIỆN TẠI -->
+    <figure>
+      <div class="scale"><div class="cell now">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></div></div>
+        <div class="preview">Đã vào phòng, chưa có ai bật camera.</div>
+        <div class="ctl" style="width:auto"><div class="seg big"><span class="on">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><div class="btn">Bảng <span class="kbd">⌥S</span></div></div>
+        <div class="ctl"><div class="btn grow">▥ Dải lên LED <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div></div>
+        <div class="ctl" style="width:auto"><span class="cap">🔈 Tiếng</span><div class="seg big"><span>Theo hình</span><span class="on">Bật</span><span>Tắt</span></div></div>
+        <div class="ctl"><div class="btn grow">Lên LED <span class="kbd">F4</span></div><div class="btn grow">Lên màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>Hiện tại</b>Bốn hàng, bốn chiều rộng, hai chiều cao.</figcaption>
+    </figure>
+
+    <!-- A -->
+    <figure>
+      <div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></div></div>
+        <div class="preview">Đã vào phòng, chưa có ai bật camera.</div>
+        <div class="ctl"><span class="ico"><svg viewBox="0 0 12 12"><rect x="1" y="1" width="4" height="4"/><rect x="7" y="1" width="4" height="4"/><rect x="1" y="7" width="4" height="4"/><rect x="7" y="7" width="4" height="4"/></svg></span>
+          <div class="seg fill"><span class="on">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><div class="btn sq" title="Bảng Sân khấu ⌥S"><svg viewBox="0 0 12 12"><rect x="1" y="2" width="10" height="8" rx="1"/><path d="M4 2v8"/></svg></div></div>
+        <div class="ctl"><span class="ico"><svg viewBox="0 0 12 12"><rect x="1" y="7" width="10" height="3"/><path d="M4.3 7v3M7.6 7v3"/></svg></span>
+          <div class="btn grow">Dải lên LED <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div></div>
+        <div class="ctl"><span class="ico"><svg viewBox="0 0 12 12"><path d="M2 4.5h2l3-2.5v8l-3-2.5H2z"/><path d="M9 4.2a2.5 2.5 0 0 1 0 3.6"/></svg></span>
+          <div class="seg fill"><span>Theo hình</span><span class="on">Bật</span><span>Tắt</span></div></div>
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">Lên LED <span class="kbd">F4</span></div><div class="btn grow">Lên màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>A. Lưới thẳng hàng</b>Giữ 4 hàng. Mọi điều khiển cao 24, cùng mép trái (cột biểu tượng) và mép phải; nút phụ là ô vuông 24 ở cột phải. Hai nút lên màn tách bằng vạch mảnh. Khung xem trước giữ cỡ, đặt giữa.</figcaption>
+    </figure>
+
+    <!-- B -->
+    <figure>
+      <div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></div></div>
+        <div class="preview">Đã vào phòng, chưa có ai bật camera.</div>
+        <div class="ctl"><div class="seg fill"><span class="on">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><div class="btn sq" title="Bảng Sân khấu ⌥S"><svg viewBox="0 0 12 12"><rect x="1" y="2" width="10" height="8" rx="1"/><path d="M4 2v8"/></svg></div></div>
+        <div class="ctl"><div class="btn grow">Dải lên LED <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div>
+          <div class="seg" title="Tiếng Zoom ra hội trường"><span style="padding:0 6px"><svg viewBox="0 0 12 12"><path d="M2 4.5h2l3-2.5v8l-3-2.5H2z"/><path d="M9 4.2a2.5 2.5 0 0 1 0 3.6"/></svg></span><span>Tự</span><span class="on">Bật</span><span>Tắt</span></div></div>
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">Lên LED <span class="kbd">F4</span></div><div class="btn grow">Lên màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>B. Gọn ba hàng</b>Như A, nhưng Tiếng thu thành công tắc nhỏ "Tự · Bật · Tắt" cuối hàng Dải. Bớt một hàng nên khung xem trước lớn hơn khoảng 30%. Khuyết: chữ "Tự" (theo hình) phải đọc chú giải; hàng Dải lẫn hình và tiếng.</figcaption>
+    </figure>
+  </div>
+
+  <h2 style="font-size:17px;font-weight:600;margin:40px 0 12px">Đã chốt: 3 hàng, Dải Zoom xuống hàng 3 <span class="tag">Phuoc 20/12</span></h2>
+  <div class="row">
+    <figure>
+      <div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></div></div>
+        <div class="preview">Đã vào phòng, chưa có ai bật camera.</div>
+        <div class="ctl"><span class="ico"><svg viewBox="0 0 12 12"><rect x="1" y="1" width="4" height="4"/><rect x="7" y="1" width="4" height="4"/><rect x="1" y="7" width="4" height="4"/><rect x="7" y="7" width="4" height="4"/></svg></span>
+          <div class="seg fill"><span class="on">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><div class="btn sq" title="Bảng Sân khấu ⌥S"><svg viewBox="0 0 12 12"><rect x="1" y="2" width="10" height="8" rx="1"/><path d="M4 2v8"/></svg></div></div>
+        <div class="ctl"><span class="ico"><svg viewBox="0 0 12 12"><path d="M2 4.5h2l3-2.5v8l-3-2.5H2z"/><path d="M9 4.2a2.5 2.5 0 0 1 0 3.6"/></svg></span>
+          <div class="seg fill"><span>Theo hình</span><span class="on">Bật</span><span>Tắt</span></div></div>
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">LED <span class="kbd">F4</span></div><div class="btn grow">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn grow">Màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>Bản sẽ code</b>Hàng 1 Bố cục Sân khấu và Bảng; hàng 2 Tiếng; hàng 3 các nút lên màn: LED, Dải (bánh răng ngay sau), Màn nhắc. Nút Màn nhắc xoay vòng hiện "Nhắc: góc", "Nhắc: cạnh", "Nhắc: kín".</figcaption>
+    </figure>
+  </div>
+
+  <h2 style="font-size:17px;font-weight:600;margin:40px 0 12px">Chế độ Gửi đi (cùng quy tắc)</h2>
+  <div class="row">
+    <figure>
+      <div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span>Nhận về</span><span class="on">Gửi đi</span></div></div>
+        <div class="preview" style="background:#1d2533;color:#fff;font-size:12px">Hình gửi lên Zoom</div>
+        <div class="ctl"><div class="seg fill"><span class="on">Nền và chữ</span><span>Chỉ nền</span></div><div class="btn">Khác ▾</div></div>
+        <div class="ctl"><span class="lamp"></span><span class="cap grow">Đang gửi lên phòng</span><span style="width:26px;height:15px;border-radius:8px;background:var(--accent);display:inline-block"></span></div>
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">LED <span class="kbd">F4</span></div><div class="btn grow">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn grow">Màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>Gửi đi</b>Cùng quy tắc: phân đoạn cao 24 giãn đủ hàng, nút "Khác" ở mép phải, vạch mảnh trước hai nút lên màn.</figcaption>
+    </figure>
+  </div>
+
+  <table>
+    <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr><td>A. Lưới thẳng hàng <span class="tag">Đề xuất</span></td><td>Sửa đúng ba lỗi, không đổi cách dùng: bấm Tiếng vẫn một lần, chữ vẫn đầy đủ. Đọc theo cột: biểu tượng, điều khiển, nút phụ.</td><td>Khung xem trước giữ cỡ như cũ khi dải màn hình thấp.</td></tr>
+    <tr><td>B. Gọn ba hàng</td><td>Khung xem trước lớn hơn khoảng 30%.</td><td>Nút Tiếng nhỏ, chữ "Tự" cần đọc chú giải; một hàng trộn hình và tiếng, dễ bấm nhầm khi đang nhóm.</td></tr>
+  </table>
+  <p class="note">Đề xuất A: Tiếng là thao tác hay đổi giữa buổi nhóm, nên giữ một hàng riêng, đủ chữ. Muốn khung xem trước lớn hơn thì kéo dải màn hình cao lên (đã có sẵn). Phuoc chốt 20/12: ba hàng, giữ Tiếng riêng, Dải xuống hàng cuối (khung "Đã chốt" ở trên).</p>
+</main>
+</body>
+</html>

@@ -433,9 +433,12 @@ struct StageCell: View {
 // MARK: - Zoom
 
 /// Ô Zoom: khung xem trước với công tắc Nhận về (hình cửa sổ Zoom đang bắt) và Gửi đi (đúng hình Cửa sổ phát
-/// hoặc camera ảo đang đưa lên Zoom); dưới khung hai nút "Lên LED F5" và "Lên màn nhắc" (xoay vòng Tắt, Khung
-/// góc, Toàn màn).
+/// hoặc camera ảo đang đưa lên Zoom). Ba hàng điều khiển (Phuoc 2026-12-20): Bố cục Sân khấu + Bảng, Tiếng, rồi hàng
+/// lên màn "LED F4", "Dải ⌃⌘U" + bánh răng, "Màn nhắc" (xoay vòng Tắt, góc, cạnh chữ, kín).
 struct ZoomCell: View {
+    /// Bề ngang chung của mọi hàng trong ô (ô rộng 322, đệm 16): các hàng cùng mép trái, mép phải.
+    static let width: CGFloat = 290
+
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.zoomCell.sending") private var showsSending = false
 
@@ -461,28 +464,39 @@ struct ZoomCell: View {
                     ZoomReceiveFrame()
                 }
             }
-            .frame(maxWidth: 290)
+            .frame(maxWidth: Self.width)
             .aspectRatio(16 / 9, contentMode: .fit)
+            // Khung co theo chiều cao dải màn hình thì đứng giữa, không dạt trái (sắp lại 20/12, phương án A).
+            .frame(maxWidth: Self.width)
+            let hasRows = showsSending || environment.zoomMeeting.isInMeeting
             if showsSending {
                 SendLookRow()
                 SendBridgeRow()
             } else if environment.zoomMeeting.isInMeeting {
                 StageModeRow()
-                ZoomRibbonRow()
                 ZoomAudioRow()
+            }
+            if hasRows {
+                // Vạch mảnh tách điều khiển của Zoom với hai nút lên màn.
+                Rectangle().fill(Palette.line).frame(maxWidth: Self.width).frame(height: 1).padding(.vertical, -2)
             }
             HStack(spacing: 6) {
                 Button {
                     Task { await environment.toggleZoomSource() }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(verbatim: "Lên LED").lineLimit(1)
+                        Text(verbatim: "LED").lineLimit(1)
                         KeyCap(keys: "F4", bare: true)
                     }
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(ControlButtonStyle(kind: environment.isZoomSourceLive ? .primary : .standard, small: true))
                 .help(Text(verbatim: "Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
+                // Hàng 3 (Phuoc 2026-12-20): Dải Zoom cạnh Lên LED khi đã vào phòng bằng Cầu nối.
+                if environment.zoomMeeting.isInMeeting {
+                    ZoomRibbonButton()
+                    ZoomRibbonStyleButton()
+                }
                 Button {
                     Task { await environment.cycleStageZoom() }
                 } label: {
@@ -494,6 +508,7 @@ struct ZoomCell: View {
                 )
                 .help(Text(verbatim: StageInputTitles.toggle(environment.show?.state.stageInput ?? .off) + " (⌃⌘Z)"))
             }
+            .frame(maxWidth: Self.width)
             .disabled(environment.show == nil)
             if case .lost = zoom.phase {
                 Text(verbatim: zoom.detail(isLive: environment.isZoomSourceLive))
@@ -527,11 +542,24 @@ struct ZoomCell: View {
 
     private var stageTitle: String {
         switch environment.show?.state.stageInput ?? .off {
-        case .off: return "Lên màn nhắc"
-        case .corner: return "Màn nhắc: góc"
-        case .side: return "Màn nhắc: cạnh chữ"
-        case .full: return "Màn nhắc: kín"
+        case .off: return "Màn nhắc"
+        case .corner: return "Nhắc: góc"
+        case .side: return "Nhắc: cạnh"
+        case .full: return "Nhắc: kín"
         }
+    }
+}
+
+/// Cột biểu tượng đầu hàng của ô Zoom (rộng 16): giữ mọi hàng cùng mép trái điều khiển.
+struct ZoomRowIcon: View {
+    let systemName: String
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 11))
+            .foregroundStyle(Palette.text3)
+            .frame(width: 16)
+            .accessibilityHidden(true)
     }
 }
 
@@ -545,20 +573,15 @@ private struct ZoomAudioRow: View {
     var body: some View {
         @Bindable var environment = environment
         HStack(spacing: 6) {
-            Image(systemName: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2")
-                .font(.system(size: 11))
-                .foregroundStyle(Palette.text2)
-                .frame(width: 14)
-            Text(verbatim: "Tiếng").font(Typography.caption).foregroundStyle(Palette.text2)
+            ZoomRowIcon(systemName: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2")
             SegmentedChoice(
                 options: ZoomAudioMode.allCases.map { .init(value: $0, title: $0.title) },
                 selection: $environment.zoomAudioMode,
-                accessibilityTitle: Text(verbatim: "Tiếng Zoom ra hội trường")
+                accessibilityTitle: Text(verbatim: "Tiếng Zoom ra hội trường"),
+                small: true, fills: true
             )
-            Spacer(minLength: 0)
         }
-        .frame(maxWidth: 290, alignment: .leading)
-        .frame(height: 22)
+        .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
         .help(Text(verbatim: "Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
     }
 }
@@ -570,25 +593,22 @@ private struct StageModeRow: View {
     var body: some View {
         let meeting = environment.zoomMeeting
         HStack(spacing: 6) {
+            ZoomRowIcon(systemName: "square.grid.2x2")
             SegmentedChoice(
                 options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
                 selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
-                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu")
+                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu"),
+                small: true, fills: true
             )
             .disabled(meeting.status != .receiving)
-            Button {
+            IconButton(
+                systemImage: "rectangle.leadinghalf.inset.filled", label: "Bảng Sân khấu", shortcutHint: "⌥S",
+                isOn: showsStageBoard, small: true
+            ) {
                 showsStageBoard.toggle()
-            } label: {
-                HStack(spacing: 4) {
-                    Text(verbatim: "Bảng")
-                    KeyCap(keys: "⌥S", bare: true)
-                }
             }
-            .buttonStyle(ControlButtonStyle(kind: showsStageBoard ? .primary : .standard, small: true))
-            .help(Text(verbatim: "Mở Bảng Sân khấu ở vùng giữa (⌥S)"))
         }
-        .frame(maxWidth: 290, alignment: .leading)
-        .frame(height: 24)
+        .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
     }
 }
 
@@ -658,8 +678,7 @@ private struct SendBridgeRow: View {
             .controlSize(.mini)
             .help(Text(verbatim: "Gửi hình này lên phòng Zoom như camera của Oneway Studio (không cần ứng dụng Zoom)"))
         }
-        .frame(maxWidth: 290, alignment: .leading)
-        .frame(height: 20)
+        .frame(maxWidth: ZoomCell.width).frame(height: 20)
     }
 
     private func lamp(_ state: ZoomSendState) -> Lamp.Style {
@@ -704,7 +723,8 @@ private struct SendLookRow: View {
                 selection: Binding(
                     get: { current },
                     set: { environment.setOutputLook(.broadcast, lookID: $0) }),
-                accessibilityTitle: Text(verbatim: "Hình gửi lên Zoom")
+                accessibilityTitle: Text(verbatim: "Hình gửi lên Zoom"),
+                small: true, fills: true
             )
             Menu {
                 ForEach(looks, id: \.id) { look in
@@ -731,8 +751,7 @@ private struct SendLookRow: View {
             .fixedSize()
             .help(Text(verbatim: "Chọn bố cục khác cho hình gửi lên Zoom"))
         }
-        .frame(maxWidth: 290, alignment: .leading)
-        .frame(height: 24)
+        .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
         .help(Text(verbatim: "Hình gửi lên Zoom riêng với LED, không bao giờ có hình Zoom"))
     }
 }

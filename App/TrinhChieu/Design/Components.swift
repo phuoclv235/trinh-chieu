@@ -210,6 +210,10 @@ struct SegmentedChoice<Value: Hashable>: View {
     let options: [Option]
     @Binding var selection: Value
     var accessibilityTitle: Text
+    /// Cao 24 như nút nhỏ (`ControlButtonStyle(small:)`), để đứng chung hàng với nút nhỏ không lệch.
+    var small = false
+    /// Giãn đủ bề ngang hàng, các mục chia đều (ô Zoom 20/12).
+    var fills = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -224,8 +228,9 @@ struct SegmentedChoice<Value: Hashable>: View {
                     Text(verbatim: option.title)
                         .font(selected ? Typography.controlStrong : Typography.control)
                         .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .padding(.horizontal, 12)
-                        .frame(maxHeight: .infinity)
+                        .lineLimit(1)
+                        .padding(.horizontal, fills ? 4 : (small ? 10 : 12))
+                        .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
                         .background(selected ? Palette.bgPressed : Color.clear)
                         .overlay(alignment: .bottom) {
                             if selected {
@@ -238,11 +243,11 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .frame(height: Metrics.controlHeight)
+        .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-        .fixedSize()
+        .fixedSize(horizontal: !fills, vertical: true)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityTitle)
     }
