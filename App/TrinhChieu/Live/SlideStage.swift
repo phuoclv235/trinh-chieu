@@ -480,13 +480,18 @@ struct RevealLiveButton: View {
     var body: some View {
         if environment.canRevealLive {
             let away = environment.isAwayFromLive
+            // Phím theo bảng phím của máy này (gán lại được ở Cài đặt › Phím tắt); gỡ phím thì không hiện ô phím.
+            let key = environment.keyLabel(.revealLive)
+            let keyNote = key.map { " (\($0))" } ?? ""
             Button {
                 environment.revealLive()
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
                     Text(verbatim: "Về đang chiếu").font(Typography.controlStrong)
-                    KeyCap(keys: "⌃⌘L")
+                    if let key {
+                        KeyCap(keys: key)
+                    }
                 }
                 .foregroundStyle(away ? Palette.accent : Palette.text3)
                 .padding(.horizontal, 9)
@@ -503,8 +508,8 @@ struct RevealLiveButton: View {
             .help(
                 Text(
                     verbatim: away
-                        ? "Đang xem chỗ khác. Về bài, trang, nền, video đang chiếu (⌃⌘L)"
-                        : "Về đúng thứ đang chiếu; bấm lại để khung Media sang lớp media kế (⌃⌘L)")
+                        ? "Đang xem chỗ khác. Về bài, trang, nền, video đang chiếu\(keyNote)"
+                        : "Về đúng thứ đang chiếu; bấm lại để khung Media sang lớp media kế\(keyNote)")
             )
             .accessibilityLabel(Text(verbatim: "Về đang chiếu"))
         }
