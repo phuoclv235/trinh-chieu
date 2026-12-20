@@ -783,15 +783,18 @@ struct LibraryFoldBar: View {
     /// Chữ "Thư viện" cỡ tên chương trình ở đầu cột (19 đậm, Phuoc 2026-12-20 "Chữ lớn như chữ chương trình").
     static let height: CGFloat = 46
     let expand: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
 
     var body: some View {
         Button(action: expand) {
             HStack(spacing: 8) {
-                Image(systemName: "chevron.up").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.text3)
-                Image(systemName: "music.note").font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Palette.text3)
+                // Phuoc 2026-12-20: bỏ nốt nhạc; mũi tên lên màu cam, rê chuột thì tiến nhẹ lên gợi ý bung khung.
+                Image(systemName: "chevron.up").font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(Palette.accent)
+                    .offset(y: isHovered && !reduceMotion ? -3 : 0)
+                    .animation(.easeOut(duration: 0.18), value: isHovered)
+                    .accessibilityHidden(true)
                 Text(verbatim: "Thư viện").font(.system(size: 19, weight: .bold)).tracking(-0.2)
                     .foregroundStyle(Palette.text)
                 Spacer(minLength: 4)

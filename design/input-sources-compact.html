@@ -59,6 +59,8 @@ p.lead{color:var(--t2);max-width:820px;margin:0 0 20px;font-size:15px}
 .tabs .fb{margin-left:auto;width:22px;height:22px;border:1px solid var(--ls);border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--t2)}
 .lr{height:26px;padding:0 12px;font-size:12px;color:var(--t2);display:flex;align-items:center}
 .libbar{height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:19px;font-weight:700;color:var(--t);border-top:1px solid var(--line);background:var(--win)}
+.libbar{cursor:pointer}.libbar .up{color:var(--ac);font-size:20px;line-height:1;display:inline-block;transform:translateY(3px);transition:transform .18s ease-out}.libbar:hover{background:var(--hover)}.libbar:hover .up{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.libbar .up{transition:none}}
 .libbar kbd{margin-left:auto;font:10.5px ui-monospace,Menlo,monospace;color:var(--t3)}
 .narrow{width:300px}
 ul{margin:4px 0 0 18px;padding:0;color:var(--t2)}li{margin:2px 0}
@@ -111,7 +113,7 @@ const p2=[
  {t:"Hiện tại",d:"Thư viện luôn chiếm ~40% cột trái.",b:`${planHtml(7)}${lib}`},
  {t:"A. Gập về thanh mỏng",rec:1,d:"Nút ▾ ở góc hàng tab, phím ⌥⌘B, lệnh ở menu Xem. Gập thì còn thanh \"Thư viện\" 46 điểm ở đáy, chữ cỡ tên chương trình, bấm là mở lại; phím / (tìm trong Thư viện) tự mở. Hệ thống nhớ trạng thái.",
   pro:["Chương trình cao trọn cột, thấy cả buổi nhóm","Mở lại một lần bấm, không lạc chỗ"],con:["Mất 46 điểm cho thanh gập"],
-  b:`${planHtml(10)}<div class="libbar">▸ ♪ Thư viện<kbd>⌥⌘B</kbd></div>`},
+  b:`${planHtml(10)}<div class="libbar"><span class="up">⌃</span>Thư viện<kbd>⌥⌘B</kbd></div>`},
  {t:"B. Ẩn hẳn",d:"Chỉ phím ⌥⌘B và menu Xem bật lại.",pro:["Cột trái chỉ còn Chương trình"],con:["Người khác ngồi máy không biết cách mở lại"],b:`${planHtml(10)}`},
 ];
 document.getElementById("p2").innerHTML=p2.map(o=>`<div class="opt narrow"><h3>${o.t}${o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
