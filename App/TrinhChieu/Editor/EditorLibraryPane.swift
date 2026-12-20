@@ -47,8 +47,16 @@ enum ContentKindStyle {
 struct EditorLibraryPane: View {
     /// Khoá lưu trạng thái đóng mở (thanh công cụ và trình soạn dùng chung).
     static let openKey = "editor.libraryOpen"
-    /// Rộng 236 px, 272 px khi cửa sổ từ 1680 px; dưới 1400 px thành ngăn trượt 264 px.
+    /// Mặc định rộng 236 px, 272 px khi cửa sổ từ 1680 px; dưới 1400 px thành ngăn trượt 264 px.
     static func width(windowWidth: CGFloat) -> CGFloat { windowWidth >= 1680 ? 272 : 236 }
+    /// Bề rộng người dùng kéo vạch mép phải (Phuoc 2026-12-20 "có thể co giãn"); 0 là theo mặc định ở trên.
+    static let widthKey = "editor.libraryWidth"
+    static let widthRange: ClosedRange<CGFloat> = 200...480
+    /// Bề rộng cột: bề rộng đã kéo (giữ trong khoảng cho phép), chưa kéo thì theo cỡ cửa sổ.
+    static func width(stored: Double, windowWidth: CGFloat) -> CGFloat {
+        guard stored > 0, stored.isFinite else { return width(windowWidth: windowWidth) }
+        return min(max(CGFloat(stored), widthRange.lowerBound), widthRange.upperBound).rounded()
+    }
     static let drawerWidth: CGFloat = 264
     static let drawerBelow: CGFloat = 1400
 
