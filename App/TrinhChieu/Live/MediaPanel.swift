@@ -30,6 +30,8 @@ struct MediaPanel: View {
     /// Phần đang chọn ở cột Danh sách phát (``MediaListSelection/raw``).
     @AppStorage("live.media.list") private var listRaw = ""
     @AppStorage("live.media.listsFolded") private var listsFolded = false
+    /// Ngăn "Nguồn vào" đang mở thay cho ngăn media (Phuoc 2026-12-20 chọn phương án B).
+    @AppStorage(InputSourcesSection.tabOpenKey) private var inputsOpen = false
     @State private var playlists: [MediaPlaylist] = []
     /// Số media mỗi ngăn trong phạm vi đang xem (cả thư viện hoặc danh sách đang chọn), không tính chữ tìm.
     @State private var tabCounts: [MediaRoleTab: Int] = [:]
@@ -90,6 +92,13 @@ struct MediaPanel: View {
                     perform(row, secondary: secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else if inputsOpen {
+                ScrollView {
+                    InputSourcesSection(columns: columns)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
+                }
+                .scrollIndicators(.visible)
             } else {
                 HStack(spacing: 0) {
                     PlaylistColumn(
@@ -176,12 +185,13 @@ struct MediaPanel: View {
         .onChange(of: listRaw) {
             followPlaylistLayer()
         }
+        // Đổi ngăn media từ nơi khác (ô Lớp, danh sách có lớp mặc định) thì rời ngăn Nguồn vào.
+        .onChange(of: tabRaw) {
+            inputsOpen = false
+        }
     }
 
     @ViewBuilder private var content: some View {
-        if tab == .background && selection == .all {
-            InputSourcesSection(columns: columns)
-        }
         sectionTitle
         if items.isEmpty && rows.isEmpty {
             EmptyStateView(systemImage: "photo.on.rectangle", title: emptyTitle, message: emptyMessage)
@@ -230,13 +240,16 @@ struct MediaPanel: View {
     }
 
     private var tabSwitch: some View {
-        RoleTabs(tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), counts: tabCounts)
+        RoleTabs(
+            tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts)
     }
 
     private var tools: some View {
         HStack(spacing: 6) {
-            IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
-                environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
+            if !inputsOpen {
+                IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
+                    environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
+                }
             }
             IconButton(systemImage: "xmark", label: "Hide the media panel", shortcutHint: "⌥⌘M", small: true) {
                 onHide()
@@ -540,6 +553,7 @@ struct MediaPanel: View {
 /// có trên màn. Kéo thẻ media thả lên một ngăn hình là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
     @Binding var tab: MediaRoleTab
+    @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
@@ -549,6 +563,7 @@ private struct RoleTabs: View {
             ForEach(MediaRoleTab.allCases) { value in
                 segment(value)
             }
+            inputsSegment
         }
         .padding(3)
         .background(RoundedRectangle(cornerRadius: Metrics.radius + 3).fill(Palette.bgWindow))
@@ -568,11 +583,51 @@ private struct RoleTabs: View {
         }
     }
 
+    /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang ghim lên lớp Zoom.
+    private var inputsSegment: some View {
+        let sources = environment.captureSources.list.sources.count + 1
+        return Button {
+            inputsOpen = true
+        } label: {
+            HStack(spacing: 6) {
+                LayerTag(kind: .zoom, size: 14)
+                Text(verbatim: "Nguồn vào")
+                    .font(inputsOpen ? Typography.controlStrong : Typography.control)
+                Text(verbatim: "\(sources)")
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text3)
+            }
+            .foregroundStyle(inputsOpen ? Palette.text : Palette.text2)
+            .padding(.horizontal, 9)
+            .frame(height: Metrics.controlHeightSmall + 4)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(inputsOpen ? Palette.bgPressed : Color.clear)
+            )
+            .overlay(alignment: .bottom) {
+                if inputsOpen {
+                    Rectangle().fill(LayerTagKind.zoom.color).frame(height: 2)
+                        .clipShape(RoundedRectangle(cornerRadius: 1))
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if environment.show?.state.pinnedInput != nil {
+                    Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(3)
+                        .accessibilityLabel(Text(verbatim: "Đang có trên màn"))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: "Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
+        .accessibilityAddTraits(inputsOpen ? .isSelected : [])
+    }
+
     private func segment(_ value: MediaRoleTab) -> some View {
-        let selected = value == tab
+        let selected = value == tab && !inputsOpen
         let targeted = dropTarget == value
         return Button {
             tab = value
+            inputsOpen = false
         } label: {
             HStack(spacing: 6) {
                 LayerTag(kind: value.layerTag, size: 14)

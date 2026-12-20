@@ -98,20 +98,20 @@ const p1=[
  {t:"Hiện tại",d:"Hai lưới đầy đủ luôn mở ở đầu ngăn Nền. Thẻ Thêm camera lệch giữa, cắt chữ; thẻ Thêm nguồn thấp hơn thẻ Zoom.",cls:"bad",
   b:`<div class="sh"><b>Camera</b><span>luôn sẵn sàng · tối đa 2 camera · 0 camera</span></div><div class="grid">${addCam("add1")}</div>
      <div class="sh"><b>Zoom và bắt hình</b><span>chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · 1 nguồn</span></div><div class="grid">${zoom}${addSrc("add2")}</div>${media}`},
- {t:"A. Một dải \"Nguồn vào\" gập được",rec:1,d:"Gập (mặc định): một hàng cao 34 điểm với chip từng nguồn, bấm chip là lên Nền như bấm thẻ, F4 vẫn chạy. Bấm mũi tên mở ra lưới đầy đủ (gộp Camera, Zoom, bắt hình một lưới, thẻ Thêm cùng cỡ, thẳng trái). Hệ thống nhớ gập hay mở.",
+ {t:"A. Một dải \"Nguồn vào\" gập được",d:"Gập (mặc định): một hàng cao 34 điểm với chip từng nguồn, bấm chip là lên Nền như bấm thẻ, F4 vẫn chạy. Bấm mũi tên mở ra lưới đầy đủ (gộp Camera, Zoom, bắt hình một lưới, thẻ Thêm cùng cỡ, thẳng trái). Hệ thống nhớ gập hay mở.",
   pro:["Trả lại ~300 điểm cho media, vẫn một lần bấm lên Nền","Nguồn đang trên Nền tô cam ngay trên hàng gập","Không đổi chỗ người dùng đã quen"],con:["Chip không có hình thu nhỏ khi gập"],
   b:`<div class="fold"><span class="chev">▸</span><b>Nguồn vào</b><div class="chip on">👥 Nguồn Zoom <kbd>F4</kbd></div><div class="chip">📹 Camera bục</div><div class="chip plus">＋</div><span style="margin-left:auto;font-size:11px;color:var(--t3)">1 trên Nền</span></div>${media}
      <div style="height:16px"></div><div class="fold"><span class="chev">▾</span><b>Nguồn vào</b><span style="font-size:11px;color:var(--t3)">2 camera tối đa · 2 nguồn bắt hình cùng lúc</span></div>
      <div class="grid" style="padding-top:10px">${zoom}${addCam()}${addSrc()}</div>`},
- {t:"B. Ngăn riêng \"Nguồn vào\"",d:"Thêm ngăn thứ tư cạnh Nền, Clip, Lớp phủ. Ngăn Nền chỉ còn media.",
-  pro:["Ngăn Nền sạch hoàn toàn","Lưới nguồn có chỗ rộng, xem hình thu nhỏ rõ"],con:["Thêm một lần bấm đổi ngăn khi đang chiếu","Không thấy nguồn đang lên khi ở ngăn khác"],
-  b:`${head("|"+`<div class="seg"><span class="on">Nền</span><span>Clip</span><span>Lớp phủ</span><span>Nguồn vào</span></div>`)}`,nohead:1,
+ {t:"B. Ngăn riêng \"Nguồn vào\"",chosen:1,d:"Thêm ngăn cạnh Nền, Clip/Ảnh, Lớp phủ, Âm thanh. Ngăn Nền chỉ còn media. Ngăn có chấm cam khi một nguồn đang lên lớp Zoom; bấm hàng Zoom trống ở ô Lớp là mở ngăn này.",
+  pro:["Ngăn Nền sạch hoàn toàn","Lưới nguồn có chỗ rộng, xem hình thu nhỏ rõ"],con:["Thêm một lần bấm đổi ngăn khi đang chiếu","Ở ngăn khác chỉ thấy chấm cam, không thấy hình nguồn"],
+  b:`${head("|"+`<div class="seg"><span class="on">Nền</span><span>Clip/Ảnh</span><span>Lớp phủ</span><span>Âm thanh</span><span>Nguồn vào</span></div>`)}`,nohead:1,
   b2:`${media}`},
  {t:"C. Hàng thẻ nhỏ luôn hiện",d:"Giữ thẻ có hình thu nhỏ nhưng thu về 104 điểm, một hàng ngang cuộn được.",
   pro:["Vẫn thấy hình thu nhỏ"],con:["Vẫn chiếm ~110 điểm lúc không dùng","Nhiều nguồn thì phải cuộn ngang"],
   b:`<div class="sh"><b>Nguồn vào</b><span>2 camera · 2 nguồn bắt hình</span></div><div class="mini">${zoom}${addCam()}${addSrc()}</div>${media}`},
 ];
-document.getElementById("p1").innerHTML=p1.map(o=>`<div class="opt"><h3>${o.t}${o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
+document.getElementById("p1").innerHTML=p1.map(o=>`<div class="opt"><h3>${o.t}${o.chosen?'<span class="rec">Phuoc chọn</span>':o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
  <div class="frame ${o.cls||""}">${o.nohead?o.b:head()}<div class="body">${o.nohead?o.b2:o.b}</div></div>
  <div class="meta">${o.d}${o.pro?`<ul>${o.pro.map(x=>`<li class="pro"><span style="color:var(--t2)">${x}</span></li>`).join("")}${o.con.map(x=>`<li class="con"><span style="color:var(--t2)">${x}</span></li>`).join("")}</ul>`:""}</div></div>`).join("");
 
@@ -124,12 +124,12 @@ const planHtml=(n)=>`<div class="plan"><div class="h">Chương trình</div>${pla
 const lib=`<div class="lib"><div class="tabs"><span class="on">♪ Bài hát</span><span>Nội dung</span><span>Kinh Thánh</span><span>Mẫu</span><span class="fb" title="Gập Thư viện ⌥⌘B">▾</span></div><div class="lr" style="color:var(--t3)">Tìm không dấu…</div>${["Chúa là tình yêu","Ơn Chúa diệu kỳ","Ngợi khen Đấng Christ","Hằng đêm","Như nai kia"].map(s=>`<div class="lr">${s}</div>`).join("")}</div>`;
 const p2=[
  {t:"Hiện tại",d:"Thư viện luôn chiếm ~40% cột trái.",b:`${planHtml(7)}${lib}`},
- {t:"A. Gập về thanh mỏng",rec:1,d:"Nút ▾ ở góc hàng tab, phím ⌥⌘B, lệnh ở menu Xem. Gập thì còn thanh \"Thư viện\" 46 điểm ở đáy, chữ cỡ tên chương trình, bấm là mở lại; phím / (tìm trong Thư viện) tự mở. Hệ thống nhớ trạng thái.",
+ {t:"A. Gập về thanh mỏng",chosen:1,d:"Nút ▾ ở góc hàng tab, phím ⌥⌘B, lệnh ở menu Xem. Gập thì còn thanh \"Thư viện\" 46 điểm ở đáy, chữ cỡ tên chương trình, bấm là mở lại; phím / (tìm trong Thư viện) tự mở. Hệ thống nhớ trạng thái.",
   pro:["Chương trình cao trọn cột, thấy cả buổi nhóm","Mở lại một lần bấm, không lạc chỗ"],con:["Mất 46 điểm cho thanh gập"],
   b:`${planHtml(10)}<div class="libbar"><span class="up">⌃</span>Thư viện<kbd>⌥⌘B</kbd></div>`},
  {t:"B. Ẩn hẳn",d:"Chỉ phím ⌥⌘B và menu Xem bật lại.",pro:["Cột trái chỉ còn Chương trình"],con:["Người khác ngồi máy không biết cách mở lại"],b:`${planHtml(10)}`},
 ];
-document.getElementById("p2").innerHTML=p2.map(o=>`<div class="opt narrow"><h3>${o.t}${o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
+document.getElementById("p2").innerHTML=p2.map(o=>`<div class="opt narrow"><h3>${o.t}${o.chosen?'<span class="rec">Phuoc chọn</span>':o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
  <div class="frame rail">${o.b}</div><div class="meta">${o.d}${o.pro?`<ul>${o.pro.map(x=>`<li class="pro"><span style="color:var(--t2)">${x}</span></li>`).join("")}${o.con.map(x=>`<li class="con"><span style="color:var(--t2)">${x}</span></li>`).join("")}</ul>`:""}</div></div>`).join("");
 }
 </script>
