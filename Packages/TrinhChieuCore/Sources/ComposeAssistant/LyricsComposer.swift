@@ -132,25 +132,40 @@ struct Paginator {
     let options: LyricsComposeOptions
 
     /// Chữ các trang của một khối, theo luật của mục 4.4 bước 7.
+    ///
+    /// Song ngữ (cùng luật với kho lời, Phuoc 20/12): lời chính và lời dịch cùng số dòng gốc thì đi theo cặp dòng gốc:
+    /// mỗi cặp ngắt dòng dài riêng (Việt theo `maxCharactersPerLine`, Anh theo `maxTranslationCharactersPerLine`), rồi
+    /// gom cặp vào trang khi cả hai thứ tiếng còn chỗ. Một dòng gốc dài ra nhiều trang thì chia theo tỉ lệ. Khác số dòng thì
+    /// chia đều như trước.
     func pages(_ unit: PageUnit, counter: inout PageCounter) -> [String] {
-        let main = breakLines(unit.main, counter: &counter)
-        let translation = breakLines(unit.translation, counter: &counter)
-        let maxCharacters = options.maxCharactersPerLine
-        if translation.isEmpty || main.isEmpty {
-            let lines = main.isEmpty ? translation : main
+        if unit.translation.isEmpty || unit.main.isEmpty {
+            // Chỉ có lời dịch (thiếu lời chính) thì chia như lời chính, như `LyricsSplit.bilingualPages`, để soạn lại
+            // từ bản nháp cho đúng các trang cũ.
+            let lines = breakLines(unit.main.isEmpty ? unit.translation : unit.main, translation: false, counter: &counter)
+            let maxCharacters = options.characterLimit(translation: false)
             let pages = LyricsSplit.pages(lines, maxLines: options.maxLinesPerSlide).filter { !$0.isEmpty }
             for page in pages where maxCharacters > 0 && page.contains(where: { $0.count > maxCharacters }) {
                 counter.pagesOverBudget += 1
             }
             return pages.map { $0.joined(separator: "\n") }
         }
-        if translation.count != main.count { counter.translationMismatch = true }
         let limit = max(1, options.maxLinesPerSlide / 2)
-        let pages = LyricsSplit.bilingualPages(main: main, translation: translation, maxMainLines: limit)
+        let pages: [String]
+        if unit.main.count == unit.translation.count {
+            pages = pairedPages(unit, limit: limit, counter: &counter)
+        } else {
+            counter.translationMismatch = true
+            let main = breakLines(unit.main, translation: false, counter: &counter)
+            let translation = breakLines(unit.translation, translation: true, counter: &counter)
+            pages = LyricsSplit.bilingualPages(main: main, translation: translation, maxMainLines: limit)
+        }
+        let mainWidth = options.characterLimit(translation: false)
+        let translationWidth = options.characterLimit(translation: true)
         for page in pages {
-            let lines = page.splitLines()
-            let parts = PageUnit(lines: lines)
-            let tooWide = maxCharacters > 0 && lines.contains { $0.count > maxCharacters }
+            let parts = PageUnit(lines: page.splitLines())
+            let tooWide =
+                (mainWidth > 0 && parts.main.contains { $0.count > mainWidth })
+                || (translationWidth > 0 && parts.translation.contains { $0.count > translationWidth })
             if tooWide || parts.main.count > limit || parts.translation.count > limit {
                 counter.pagesOverBudget += 1
             }
@@ -158,11 +173,61 @@ struct Paginator {
         return pages
     }
 
-    private func breakLines(_ lines: [String], counter: inout PageCounter) -> [String] {
-        guard options.breakLongLines, options.maxCharactersPerLine > 0 else { return lines }
+    /// Cặp dòng gốc (Việt, Anh) đã ngắt, gom vào trang khi cả hai thứ tiếng còn chỗ (không quá `limit` dòng mỗi thứ).
+    /// Một dòng gốc Anh ngắt ra hơn `limit` dòng thì nối lại thành `limit` dòng (có cảnh báo vượt khung), không bỏ chữ.
+    private func pairedPages(_ unit: PageUnit, limit: Int, counter: inout PageCounter) -> [String] {
+        var groups: [(main: [String], translation: [String])] = []
+        var main: [String] = []
+        var translation: [String] = []
+        for index in unit.main.indices {
+            let mainPieces = breakLines([unit.main[index]], translation: false, counter: &counter)
+            let translationPieces = breakLines([unit.translation[index]], translation: true, counter: &counter)
+            let full = main.count + mainPieces.count > limit || translation.count + translationPieces.count > limit
+            if !main.isEmpty, full {
+                groups.append((main, translation))
+                main = []
+                translation = []
+            }
+            main += mainPieces
+            translation += translationPieces
+        }
+        if !main.isEmpty { groups.append((main, translation)) }
+
+        var pages: [String] = []
+        for group in groups {
+            if group.main.count > limit {
+                // Một dòng gốc rất dài: chia lời chính đều, lời dịch theo tỉ lệ.
+                pages += LyricsSplit.bilingualPages(main: group.main, translation: group.translation, maxMainLines: limit)
+                continue
+            }
+            let translationLines = fitted(group.translation, limit: limit)
+            pages.append(
+                (group.main + [BilingualLyrics.separator] + translationLines).joined(separator: "\n"))
+        }
+        return pages
+    }
+
+    /// Lời dịch tối đa `limit` dòng: nhiều hơn thì nối lại thành `limit` dòng gần bằng nhau (theo số dòng).
+    private func fitted(_ lines: [String], limit: Int) -> [String] {
+        guard lines.count > limit else { return lines }
+        let base = lines.count / limit
+        let extra = lines.count % limit
+        var result: [String] = []
+        var start = 0
+        for part in 0..<limit {
+            let size = base + (part < extra ? 1 : 0)
+            result.append(lines[start..<(start + size)].joined(separator: " "))
+            start += size
+        }
+        return result
+    }
+
+    private func breakLines(_ lines: [String], translation: Bool, counter: inout PageCounter) -> [String] {
+        let limit = options.characterLimit(translation: translation)
+        guard options.breakLongLines, limit > 0 else { return lines }
         var result: [String] = []
         for line in lines {
-            let pieces = LineBreaker.lines(line, maxCharacters: options.maxCharactersPerLine)
+            let pieces = LineBreaker.lines(line, maxCharacters: limit)
             if pieces.count > 1 { counter.longLinesBroken += 1 }
             result += pieces
         }

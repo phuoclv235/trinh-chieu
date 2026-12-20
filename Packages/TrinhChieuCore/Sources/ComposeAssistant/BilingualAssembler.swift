@@ -155,8 +155,14 @@ public enum BilingualAssembler {
         for (sectionIndex, section) in sections.enumerated() {
             for (pageIndex, page) in section.slides.enumerated() {
                 if !rulePages.contains(page) { changed.append(.init(section: sectionIndex, page: pageIndex)) }
-                let maxCharacters = options.maxCharactersPerLine
-                if maxCharacters > 0, page.splitLines().contains(where: { $0.count > maxCharacters }) { wide += 1 }
+                let parts = PageUnit(text: page)
+                let mainWidth = options.characterLimit(translation: false)
+                let translationWidth = options.characterLimit(translation: true)
+                if (mainWidth > 0 && parts.main.contains { $0.count > mainWidth })
+                    || (translationWidth > 0 && parts.translation.contains { $0.count > translationWidth })
+                {
+                    wide += 1
+                }
             }
         }
         // Cảnh báo làm sạch của luật vẫn đúng (AI nhận đúng chữ đã làm sạch); cảnh báo chia trang thì không còn.
@@ -173,7 +179,8 @@ public enum BilingualAssembler {
             issues.append(
                 .info(
                     .pageOverBudget, line: nil,
-                    "Có \(wide) trang có dòng dài hơn \(options.maxCharactersPerLine) ký tự. "
+                    "Có \(wide) trang có dòng dài hơn \(options.maxCharactersPerLine) ký tự (lời Anh "
+                        + "\(options.characterLimit(translation: true))). "
                         + "Bạn xem lại trên hình thu nhỏ."
                 ))
         }

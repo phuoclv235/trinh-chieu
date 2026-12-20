@@ -41,7 +41,10 @@ public enum BilingualPrompt {
         - "label" is a "#" header name written exactly as in the input, or one of the names listed in TASK 3.
 
         STYLE
-        - Prefer display lines no longer than max_characters_per_line characters.
+        - Keep Vietnamese display lines within max_characters_per_line characters and English display lines within \
+        max_characters_per_line_en characters. When a source line is longer, split it after a comma, semicolon, \
+        colon or full stop near its middle; only when there is none, split at the space nearest the middle. Never \
+        leave a single word alone on a display line.
         - Prefer slides that end where a sentence or phrase ends, in both languages.
         - Balance slides: avoid a slide with one short line when a neighbouring slide could share its lines.
         """
@@ -50,10 +53,12 @@ public enum BilingualPrompt {
     public static func user(_ source: BilingualSource, options: LyricsComposeOptions) -> String {
         let options = options.validated
         let limit = source.hasEnglish ? max(1, options.maxLinesPerSlide / 2) : options.maxLinesPerSlide
+        let translationWidth = options.characterLimit(translation: true)
         var lines = [
             "SETTINGS",
             "max_lines_per_language: \(limit)",
             "max_characters_per_line: \(options.maxCharactersPerLine > 0 ? options.maxCharactersPerLine : 40)",
+            "max_characters_per_line_en: \(translationWidth > 0 ? translationWidth : 44)",
             "english: \(source.hasEnglish ? "yes" : "no")",
             "",
             "<lyrics_vi>",

@@ -57,7 +57,7 @@ import Observation
     private(set) var mixed = ""
     /// Tên bài; rỗng thì giữ tên đang có (bài đang mở) hoặc lấy từ dòng "Tiêu đề:" (bài mới).
     var title = ""
-    /// Số dòng mỗi trang bạn chọn (mỗi thứ tiếng khi song ngữ); `nil` là theo mẫu.
+    /// Số dòng mỗi trang bạn chọn (mỗi thứ tiếng khi song ngữ); `nil` là trang gọn 2 dòng (không quá mẫu).
     private(set) var linesSetting: Int?
     /// Dùng thứ tự hát gợi ý khi Áp dụng.
     var useSuggestedOrder = true
@@ -188,9 +188,11 @@ import Observation
         }
     }
 
-    /// Số dòng mỗi trang đang dùng (mỗi thứ tiếng khi song ngữ).
+    /// Số dòng mỗi trang đang dùng (mỗi thứ tiếng khi song ngữ). Mặc định là trang gọn 2 dòng như kho lời Hội Thánh
+    /// (Phuoc 20/12), không quá số dòng mẫu cho phép; bạn chọn số khác ở ô "Dòng mỗi trang".
     var linesPerPage: Int {
-        linesSetting ?? (expectsTranslation ? max(1, themeMaxLines / 2) : themeMaxLines)
+        let themeLimit = expectsTranslation ? max(1, themeMaxLines / 2) : themeMaxLines
+        return linesSetting ?? min(themeLimit, LyricsComposeOptions.compactLinesPerLanguage)
     }
 
     var options: LyricsComposeOptions {

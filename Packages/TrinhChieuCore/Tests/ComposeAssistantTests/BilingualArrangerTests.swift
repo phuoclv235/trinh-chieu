@@ -156,6 +156,7 @@ struct BilingualPromptTests {
     func userPrompt() {
         let user = BilingualPrompt.user(sampleSource, options: .init())
         #expect(user.contains("max_lines_per_language: 2"))
+        #expect(user.contains("max_characters_per_line: 36\nmax_characters_per_line_en: 40"))
         #expect(user.contains("# Câu 1\nV1: 0:Sáng 1:nay 2:con"))
         #expect(user.contains("# Điệp khúc\nV3: 0:Hát"))
         #expect(user.contains("<lyrics_en>\nE1: 0:Morning 1:light,"))

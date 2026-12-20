@@ -226,7 +226,7 @@ struct LabelReader {
 
 /// Ngắt dòng quá dài (TA.2 mục 4.4 bước 7).
 enum LineBreaker {
-    static let punctuation: Set<Character> = [",", ";", ".", "!", "?"]
+    static let punctuation: Set<Character> = [",", ";", ":", ".", "!", "?"]
 
     /// Các dòng không dài hơn `maxCharacters` (trừ một từ dài hơn cả mức, để nguyên). Ưu tiên ngắt ngay sau dấu câu gần
     /// giữa (trong khoảng một phần tư độ dài quanh giữa), không có thì ở dấu cách gần giữa nhất. Không ngắt giữa từ.

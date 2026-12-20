@@ -74,9 +74,15 @@ extension LyricsDraft {
         if unit.main.count > limit || unit.translation.count > limit {
             return "Quá \(limit) dòng mỗi thứ tiếng"
         }
-        let longest = (unit.main + unit.translation).map(\.count).max() ?? 0
-        if options.maxCharactersPerLine > 0, longest > options.maxCharactersPerLine {
-            return "Dòng quá dài, \(longest) ký tự"
+        let longestMain = unit.main.map(\.count).max() ?? 0
+        let longestTranslation = unit.translation.map(\.count).max() ?? 0
+        let mainWidth = options.characterLimit(translation: false)
+        let translationWidth = options.characterLimit(translation: true)
+        if mainWidth > 0, longestMain > mainWidth {
+            return "Dòng quá dài, \(longestMain) ký tự"
+        }
+        if translationWidth > 0, longestTranslation > translationWidth {
+            return "Dòng quá dài, \(longestTranslation) ký tự"
         }
         return nil
     }
