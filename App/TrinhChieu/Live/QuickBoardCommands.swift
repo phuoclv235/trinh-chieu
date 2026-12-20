@@ -47,6 +47,22 @@ extension AppEnvironment {
         editQuickBoard { $0.removeAll { $0.id == id } }
     }
 
+    /// Ô tự lấp từ chương trình (Phuoc 2026-12-20 "cho phép bỏ ghim"): ẩn media này khỏi phần tự lấp. Media vẫn ở
+    /// chương trình và khung Media; "Hiện lại ô đã ẩn" trả lại.
+    func hideQuickAutoMedia(_ id: MediaID) {
+        editWholeQuickBoard { board in board.setHiddenMedia(board.hiddenMedia + [id]) }
+    }
+
+    /// Số media đang ẩn khỏi phần tự lấp.
+    var quickHiddenCount: Int {
+        library?.quickBoard.hiddenMedia.count ?? 0
+    }
+
+    /// Bỏ hết các media đã ẩn: chúng lại tự lấp ô trống như cũ.
+    func showHiddenQuickMedia() {
+        editWholeQuickBoard { $0.setHiddenMedia([]) }
+    }
+
     /// Đổi tên ô; chuỗi rỗng trở về tên của đích.
     func renameQuickItem(_ id: UUID, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -138,12 +154,27 @@ extension AppEnvironment {
         return runQuickSlot(slot.index)
     }
 
+    /// Sửa các ô ghim. Media vừa được ghim thì bỏ khỏi danh sách ẩn (ghim tay thắng ẩn).
     private func editQuickBoard(_ change: (inout [QuickItem]) -> Void) {
+        editWholeQuickBoard { board in
+            var pinned = board.pinned
+            change(&pinned)
+            board.setPinned(pinned)
+            let pinnedMedia = Set(
+                board.pinned.compactMap { item -> MediaID? in
+                    if case .media(let media, _) = item.target { return media }
+                    return nil
+                })
+            if board.hiddenMedia.contains(where: pinnedMedia.contains) {
+                board.setHiddenMedia(board.hiddenMedia.filter { !pinnedMedia.contains($0) })
+            }
+        }
+    }
+
+    private func editWholeQuickBoard(_ change: (inout QuickBoard) -> Void) {
         guard canEditQuickBoard, let library else { return }
         var board = library.quickBoard
-        var pinned = board.pinned
-        change(&pinned)
-        board.setPinned(pinned)
+        change(&board)
         library.save(board)
     }
 }

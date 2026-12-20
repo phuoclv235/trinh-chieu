@@ -23,6 +23,8 @@ public enum MediaCleanupError: Error, Sendable, Equatable, CustomStringConvertib
     case ticketMissing(String)
     /// Chưa chuyển hay khôi phục được một tệp.
     case moveFailed(path: String, reason: String)
+    /// Media đang trên màn (lớp nào cũng vậy): phải gỡ khỏi màn rồi mới xoá được.
+    case onScreen([MediaID])
 
     public var message: String {
         switch self {
@@ -32,6 +34,8 @@ public enum MediaCleanupError: Error, Sendable, Equatable, CustomStringConvertib
             return "Lần dọn này không còn trong thùng rác."
         case .moveFailed(let path, _):
             return "Hệ thống chưa chuyển được tệp \(path)."
+        case .onScreen:
+            return "Media đang trên màn. Bạn gỡ khỏi màn rồi xoá."
         }
     }
 
@@ -58,6 +62,37 @@ extension LibraryStore {
         for id in ids where allowed.contains(id) && !chosen.contains(id) {
             chosen.append(id)
         }
+        return try trashMediaFiles(chosen)
+    }
+
+    /// Xoá media khỏi thư viện theo ý người dùng (khung Media, chuột phải "Xoá khỏi thư viện…"): chuyển vào thùng rác
+    /// media như Dọn media (giữ 30 ngày, ``restoreMedia(_:)`` lấy lại), nhưng xoá được cả media đang được tài liệu
+    /// dùng hay mới nhập; chỗ dùng sẽ hiện "Tệp đã mất" cho tới khi khôi phục.
+    ///
+    /// Không quét thư viện nên nhanh. Media đang trên màn (`liveState`, mọi lớp, kể cả ảnh thu nhỏ của mục đang chạy)
+    /// thì ném ``MediaCleanupError/onScreen(_:)`` và không chuyển gì. Mã không có trong thư viện thì bỏ qua.
+    public func deleteMedia(_ ids: [MediaID], liveState: ShowState?) async throws -> MediaTrashTicket {
+        await flush()
+        if let liveState {
+            let onScreen = MediaReferences.ids(in: liveState)
+            let blocked = ids.filter { onScreen.contains($0) }
+            guard blocked.isEmpty else { throw MediaCleanupError.onScreen(blocked) }
+        }
+        var chosen: [MediaID] = []
+        for id in ids where media[id] != nil && !chosen.contains(id) {
+            chosen.append(id)
+        }
+        return try trashMediaFiles(chosen)
+    }
+
+    /// Các nơi đang dùng một media (quét cả thư viện ở nền như Dọn media), để hộp xác nhận xoá báo trước.
+    public func mediaReferences(of id: MediaID) async -> [MediaReference] {
+        let report = await scanMediaUsage(graceDays: 0)
+        return report.used[id] ?? []
+    }
+
+    /// Chuyển tệp của các media đã chọn vào `.trash/media/<mốc giờ>/` kèm phiếu. Lỗi giữa chừng: hoàn lại hết.
+    private func trashMediaFiles(_ chosen: [MediaID]) throws -> MediaTrashTicket {
         let deletedAt = configuration.now()
         guard !chosen.isEmpty else { return MediaTrashTicket(folder: "", ids: [], deletedAt: deletedAt) }
 

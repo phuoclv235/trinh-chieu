@@ -119,6 +119,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaRemainingTask: Task<Void, Never>?
     /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.
     @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
+    /// Media vừa xoá khỏi thư viện từ khung Media (2026-12-20): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác media.
+    @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
     @ObservationIgnored var pendingOverlayRoles: Set<MediaID> = []
 

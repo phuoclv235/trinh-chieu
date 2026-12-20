@@ -198,6 +198,15 @@ private struct QuickBoardAddMenu: View {
         } label: {
             Text(verbatim: "Quản lý Thao tác nhanh… (⌥⌘M)")
         }
+        if environment.quickHiddenCount > 0 {
+            Divider()
+            Button {
+                environment.showHiddenQuickMedia()
+            } label: {
+                Text(verbatim: "Hiện lại ô đã ẩn (\(environment.quickHiddenCount))")
+            }
+            .disabled(!environment.canEditQuickBoard)
+        }
     }
 }
 
@@ -464,6 +473,15 @@ struct QuickSlotCard: View {
                 Text(verbatim: "Ghim vào Bảng bấm nhanh")
             }
             .disabled(!editable)
+            // Ô tự lấp từ media của chương trình: ẩn khỏi bảng (Phuoc 2026-12-20), media vẫn ở chương trình.
+            if case .media(let id, _) = slot.item.target {
+                Button {
+                    environment.hideQuickAutoMedia(id)
+                } label: {
+                    Text(verbatim: "Ẩn khỏi Bảng bấm nhanh")
+                }
+                .disabled(!editable)
+            }
         }
         if case .macro(let id) = slot.item.target {
             Divider()
