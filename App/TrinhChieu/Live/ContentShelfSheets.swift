@@ -163,6 +163,15 @@ struct LibraryPresentationMenu: View {
             }
         }
         QuickPinButton(target: .document(id))
+        if presentation?.kind == .song, environment.songHasTranslation(id) {
+            Toggle(
+                isOn: Binding(
+                    get: { environment.songShowsTranslation(id) },
+                    set: { environment.setSongShowsTranslation(id, $0) })
+            ) {
+                Text(verbatim: "Song ngữ")
+            }
+        }
         if let presentation, isContent {
             Divider()
             let current = ContentClassifier.classify(presentation).category

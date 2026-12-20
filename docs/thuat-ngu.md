@@ -125,6 +125,7 @@
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
+| Công tắc của một bài hát: bật thì trang có dòng `//` chiếu lời chính và lời dịch, tắt thì chỉ chiếu lời chính | Song ngữ (công tắc) | `Presentation.translationHidden` (ngược nghĩa: `true` là tắt) | Đơn ngữ/song ngữ mode, bilingual flag |
 | Thiết bị Core Audio phát tiếng của video và lớp Âm thanh (Wing qua USB, loa), nhận theo `uniqueID` | Thiết bị âm thanh | `AudioOutputDevice`, giữ vai bằng `AudioOutputGuard` | Sound card, loa ngoài |
 | Hai kênh liền nhau của thiết bị âm thanh mang trái, phải (ví dụ Wing USB 25–26), ghi từ 1 trên giao diện | Cặp kênh | `ChannelPair` (`first` đếm từ 0) | Channel pair, output channels |
 | Chỗ duy nhất nghe cắm, rút thiết bị ngoại vi, gộp sự kiện dồn dập trong 500 ms | (không hiện trên giao diện) | `DeviceWatcher` | Device monitor |

@@ -85,6 +85,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `SlideGrid.swift` | `SlideGrid`, `SlideGridController`, `SlideGridScrollView`, `SlideCollectionView`, `SlideGridLayout`, `SlideCardItem`, ...: Lưới trang chiếu (mẫu `design/live.html`, `.grid`): `NSCollectionView` để hàng trăm thẻ vẫn cuộn nhẹ. |
 | `SlideStage.swift` | `SlideStage`, `SourceHeader`, `ArrangementControls`, `GroupChip`, `GridFooter`: Cột giữa của chế độ Trực tiếp: tiêu đề nguồn đang xem, lưới trang chiếu, thanh cỡ thẻ. |
 | `SlideThumbnailCache.swift` | `SlideThumbnailCache`, `RenderedImage`: Ảnh thu nhỏ 320x180 của thẻ trang chiếu, dựng bằng `RenderEngine.renderOffscreen` ở nền. |
+| `SongTranslationCommands.swift` | `AppEnvironment` (mở rộng): Công tắc song ngữ của bài hát (Phuoc 2026-12-20: "1 bài, có công tắc on off song ngữ"). |
 | `SourceAdjustSheet.swift` | `SourceAdjustSheet`, `SourceAdjustCopySheet`: Hộp Chỉnh hình một Nguồn vào (N3a.3, mẫu `design/input-sources.html` trạng thái `adjust`, `adjust-pick`, `adjust-compare`, `adjust-copy`): ô xem lớn bên trái (Lấy trắng, giữ So với gốc, Xoay 180°), nă |
 | `StageBoard.swift` | `StageBoard`, `StageBoardCanvas`, `StageTileMenu`, `StageBoardRail`, `StageBoardRow`, `StageMotionPanel`, ...: Bảng Sân khấu Zoom (TZ.12 đợt 2, mẫu `design/zoom-stage.html`): mở ở vùng giữa bằng `⌥S`. |
 | `StageCommands.swift` | `StageCommands`, `CountdownInput`, `StageInputTitles`, `AppEnvironment` (mở rộng): Menu "Đồng hồ": đếm ngược lớn và thông báo một dòng trên màn hình nhắc. |

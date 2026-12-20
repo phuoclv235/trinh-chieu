@@ -88,6 +88,8 @@ Từ T1.26 (cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển
 
 Giá trị lạ hoặc sai kiểu (bản Hệ thống mới hơn ghi, sửa tay) đọc thành thiếu, bộ vẫn đọc được. Hệ thống chỉ ghi khi có, nên tệp cũ đọc và ghi lại không đổi một byte. Bản dựng trước T1.26 bỏ qua hai khoá; chỉ khi bản cũ lưu lại bộ thì hai khoá bị mất, như mọi trường tương lai. Nhập PowerPoint, loạt ảnh (TN.1) tạo bộ có `category: "talk"`.
 
+Từ công tắc song ngữ (2026-12-20, cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển đổi, không cần `.bak`): khoá tuỳ chọn `translationHidden` của bài hát, `true` hoặc thiếu. `true` là tắt song ngữ: trang có dòng `//` chỉ chiếu lời chính, lời dịch vẫn nằm nguyên trong ô chữ để bật lại. Chỉ có nghĩa khi `kind` là `song` (bộ khác có khoá này thì bỏ khi đọc, không ghi); giá trị lạ hoặc sai kiểu đọc thành thiếu.
+
 ### `Slide`
 
 ```json

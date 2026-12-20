@@ -99,6 +99,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case ledCountdownSlot3
     case ledCountdownSlot4
     case clearLedCountdown
+    /// Bật hoặc tắt song ngữ của bài hát đang chiếu (`⌃⌘B`, Phuoc 2026-12-20).
+    case toggleSongTranslation
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]
