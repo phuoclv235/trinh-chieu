@@ -21,6 +21,7 @@ p.lead{color:var(--t2);max-width:820px;margin:0 0 20px;font-size:15px}
 .mhead .ti{font-size:15px;color:var(--t);font-weight:600;margin-right:4px}
 .seg{display:flex;gap:2px;background:var(--stage);border:1px solid var(--ls);border-radius:6px;padding:2px}
 .seg span{padding:2px 8px;border-radius:4px}.seg .on{background:var(--raised);color:var(--t)}
+.sbtn{margin-left:auto;width:24px;height:24px;border:1px solid var(--ls);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--t2)}
 .body{padding:4px 14px 14px}
 .sh{display:flex;align-items:baseline;gap:8px;padding:12px 0 8px}
 .sh b{font-size:12px;color:var(--t2)}.sh span{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,7 +81,7 @@ ul{margin:4px 0 0 18px;padding:0;color:var(--t2)}li{margin:2px 0}
 <script>
 {
 const seg=(on)=>`<div class="seg">${["Nền","Clip","Lớp phủ"].map(n=>`<span class="${n==on?"on":""}">${n}</span>`).join("")}</div>`;
-const head=(on="Nền",extra="")=>`<div class="mhead"><span class="ti">Media</span>${on.includes("|")?on.split("|")[1]:seg(on)}${extra}<span style="margin-left:auto">Tìm…</span></div>`;
+const head=(on="Nền",extra="")=>`<div class="mhead"><span class="ti">Media</span>${on.includes("|")?on.split("|")[1]:seg(on)}${extra}<span class="sbtn" title="Tìm mọi thứ (⌘F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg></span></div>`;
 const zoom=`<div class="card"><div class="th">👥</div><div class="nm"><span style="color:var(--zoom)">●</span>Nguồn Zoom<small>F4</small></div><div class="st"><span class="lamp ok"></span>Sẵn sàng</div></div>`;
 const addCam=(cls="")=>`<div class="card add ${cls}"><div class="th"><i>📹</i>Thêm camera</div></div>`;
 const addSrc=(cls="")=>`<div class="card add ${cls}"><div class="th"><i>＋</i>Thêm nguồn</div></div>`;

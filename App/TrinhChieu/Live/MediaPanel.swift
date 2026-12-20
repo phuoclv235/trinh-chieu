@@ -41,6 +41,9 @@ struct MediaPanel: View {
     /// Bề rộng thẻ đã kéo trong lần mở này, theo ngăn (đọc lại từ cài đặt máy khi chưa có).
     @State private var cardWidths: [MediaRoleTab: Double] = [:]
     @FocusState private var searchFocused: Bool
+    /// Ô tìm đang mở. Đóng thì đầu khung chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
+    /// `⌘F` mở ô, ô trống mà mất con trỏ thì thu về biểu tượng.
+    @State private var isSearchOpen = false
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
@@ -209,16 +212,16 @@ struct MediaPanel: View {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
                 tabSwitch
                 Spacer(minLength: 8)
-                searchField.frame(minWidth: 150, maxWidth: 240)
+                compactSearch
                 tools
             }
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     tabSwitch
                     Spacer(minLength: 4)
+                    compactSearch
                     tools
                 }
-                searchField
             }
         }
         .padding(.horizontal, 16)
@@ -244,6 +247,30 @@ struct MediaPanel: View {
 
     /// Ô Tìm mọi thứ (`⌘F`): media, bài hát, Kinh Thánh, mẫu. `↑ ↓` chọn dòng, `Enter` làm như bấm, `⌘Enter` lên màn
     /// trang đầu (bài hát, câu), `Esc` xoá chữ và trả lại lưới thẻ.
+    /// Kính lúp khi ô tìm đóng, ô tìm khi đang mở hay còn chữ.
+    @ViewBuilder private var compactSearch: some View {
+        if isSearchOpen || !query.isEmpty {
+            searchField.frame(minWidth: 150, maxWidth: 240)
+                .onChange(of: searchFocused) { _, focused in
+                    if !focused && query.isEmpty { isSearchOpen = false }
+                }
+        } else {
+            IconButton(systemImage: "magnifyingglass", label: "Search everything", shortcutHint: "⌘F", small: true) {
+                openSearch()
+            }
+            .keyboardShortcut("f", modifiers: .command)
+        }
+    }
+
+    private func openSearch() {
+        isSearchOpen = true
+        Task { @MainActor in
+            // Chờ ô tìm dựng xong rồi mới đưa con trỏ vào.
+            try? await Task.sleep(for: .milliseconds(30))
+            searchFocused = true
+        }
+    }
+
     private var searchField: some View {
         SearchField(text: $query, prompt: "Search everything", isFocused: $searchFocused)
             .onKeyPress(.upArrow) { moveResult(-1) }
@@ -459,6 +486,7 @@ struct MediaPanel: View {
         switch environment.performEverything(row, secondary: secondary) {
         case .fill(let text):
             query = text
+            isSearchOpen = true
             searchFocused = true
         case .done, .unavailable:
             break
