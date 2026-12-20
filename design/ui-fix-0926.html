@@ -45,6 +45,34 @@
   td:first-child { font-weight:600; white-space:nowrap; }
   .confirm { color:var(--late); font-size:12.5px; margin:8px 0 0; }
 
+
+  /* ===== 5. Nguồn khung trang ===== */
+  :root { --src-plan:#f0814a; --src-lib:#a99cf0; }
+  .src-scene { display:grid; grid-template-columns:210px 1fr; gap:10px; width:560px; background:var(--bg-window); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .src-col { display:flex; flex-direction:column; gap:10px; }
+  .src-box { background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; padding:6px 0; }
+  .src-box h4 { margin:0; padding:2px 10px 6px; font-size:11px; font-weight:600; color:var(--text-3); letter-spacing:.02em; display:flex; gap:6px; align-items:center; }
+  .src-row { display:flex; align-items:center; gap:7px; height:26px; padding:0 10px; font-size:12px; color:var(--text-2); position:relative; }
+  .src-row .t { font-family:var(--num); font-size:11px; color:var(--text-3); width:32px; }
+  .src-row.open-plan { color:var(--text); font-weight:600; box-shadow:inset 0 0 0 1px rgb(240 129 74/.55); background:rgb(240 129 74/.07); }
+  .src-row.open-lib { color:var(--text); font-weight:600; box-shadow:inset 0 0 0 1px rgb(169 156 240/.6); background:rgb(169 156 240/.08); }
+  .src-row.open-plan::before, .src-row.open-lib::before { content:""; position:absolute; left:0; top:4px; bottom:4px; width:3px; border-radius:0 2px 2px 0; }
+  .src-row.open-plan::before { background:var(--src-plan); }
+  .src-row.open-lib::before { background:var(--src-lib); }
+  .src-row.live { background:linear-gradient(90deg, rgb(232 72 52/.30), rgb(240 129 74/.14) 55%, transparent); color:var(--accent); font-weight:600; }
+  .src-grid { background:var(--bg-panel); border-radius:8px; padding:0 0 10px; border:1px solid var(--line); }
+  .src-grid.gp { border-color:rgb(240 129 74/.7); }
+  .src-grid.lib { border-color:rgb(169 156 240/.75); }
+  .src-bar { display:flex; align-items:center; gap:8px; height:30px; padding:0 10px; border-bottom:1px solid var(--line); font-size:12px; }
+  .src-chip { flex:none; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 7px; border-radius:4px; font-size:11px; font-weight:600; }
+  .src-chip.cp { color:var(--src-plan); background:rgb(240 129 74/.12); }
+  .src-chip.lib { color:var(--src-lib); background:rgb(169 156 240/.13); }
+  .src-bar .ttl { font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .src-bar .rv { flex:none; white-space:nowrap; margin-left:auto; font-size:11px; color:var(--text-3); border:1px solid var(--line-strong); border-radius:4px; padding:1px 6px; }
+  .src-thumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:10px 10px 0; }
+  .src-thumbs i { aspect-ratio:16/9; border-radius:4px; background:#1d1f26; border:1px solid var(--line); display:block; }
+  .src-thumbs i.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+
   /* ===== 1. Dòng Chương trình ===== */
   .plan { width:340px; padding:6px 0; }
   .prow { display:flex; align-items:center; gap:8px; padding:0 12px 0 14px; height:32px; font-size:12.5px; }
@@ -165,7 +193,7 @@
   <h1>Sửa 4 lỗi giao diện bản 0.9.26</h1>
   <p class="lead">Mỗi mục: bên trái là hiện tại dựng lại theo ảnh chụp 23:18 (viền vàng gạch đứt là chỗ lỗi), bên phải là bản sửa đề xuất. Mục 1 và 2 có hai phương án, mình khuyến nghị phương án gắn nhãn cam. Kích thước theo điểm thật của app.</p>
   <nav>
-    <a href="#rundown">1. Dòng đang chạy</a><a href="#seek">2. Thanh tua</a><a href="#media">3. Khung Media</a><a href="#zoom">4. Nút ô Zoom</a><a href="#tom-tat">Tóm tắt</a>
+    <a href="#rundown">1. Dòng đang chạy</a><a href="#seek">2. Thanh tua</a><a href="#media">3. Khung Media</a><a href="#zoom">4. Nút ô Zoom</a><a href="#nguon">5. Nguồn khung trang</a><a href="#tom-tat">Tóm tắt</a>
   </nav>
 
   <!-- 1 -->
@@ -321,6 +349,48 @@
     </div>
   </section>
 
+  <!-- 5 -->
+  <section id="nguon">
+    <h2>5. Khung trang đang mở từ Chương trình hay Thư viện <small>Bạn chọn B: đường nối sáng</small></h2>
+    <p class="why"><b>Vấn đề:</b> cùng bài "Đêm yên lặng" có thể mở từ Chương trình (mục 9:16) hoặc từ Thư viện, khung trang giữa trông y hệt nhau. Hệ thống đã biết nguồn (mục chương trình hay bài thư viện), chỉ chưa hiện ra. <b>Cách làm:</b> ba dấu hiệu cùng một màu nối với nhau: viền khung trang, nhãn ở đầu thanh tên bài, và dòng nguồn bên trái (viền mảnh + vạch đứng 3 điểm ở mép trái). Chương trình màu cam, Thư viện màu tím oải hương.</p>
+    <div class="cmp">
+      <figure><div class="src-scene">
+        <div class="src-col"><div class="src-box"><h4>≡ CHƯƠNG TRÌNH</h4>
+          <div class="src-row live"><span class="t">9:12</span>Recap Help &amp; Hope</div>
+          <div class="src-row open-plan"><span class="t">9:16</span>Đêm yên lặng</div>
+          <div class="src-row"><span class="t">9:22</span>Bài giảng</div></div><div class="src-box"><h4>♪ THƯ VIỆN · Bài hát</h4>
+          <div class="src-row">Chúa là tình yêu</div>
+          <div class="src-row">Đêm yên lặng</div>
+          <div class="src-row">Hồng ân</div></div></div>
+        <div class="src-grid gp"><div class="src-bar"><span class="src-chip cp">≡ Chương trình · 9:16</span><span class="ttl">Đêm yên lặng</span><span class="rv">Về đang chiếu ⌃⌘L</span></div>
+          <div class="src-thumbs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+        <figcaption><b>Mở từ Chương trình</b>Dòng 9:16 có viền cam mảnh và vạch cam bên trái; khung trang viền cam; nhãn "≡ Chương trình · 9:16". Dòng 9:12 vẫn giữ dải đỏ cam vì đang chiếu: <i>dải tô nền</i> là đang lên màn, <i>viền + vạch</i> là đang mở xem.</figcaption>
+      </figure>
+      <figure><div class="src-scene">
+        <div class="src-col"><div class="src-box"><h4>≡ CHƯƠNG TRÌNH</h4>
+          <div class="src-row live"><span class="t">9:12</span>Recap Help &amp; Hope</div>
+          <div class="src-row"><span class="t">9:16</span>Đêm yên lặng</div>
+          <div class="src-row"><span class="t">9:22</span>Bài giảng</div></div><div class="src-box"><h4>♪ THƯ VIỆN · Bài hát</h4>
+          <div class="src-row">Chúa là tình yêu</div>
+          <div class="src-row open-lib">Đêm yên lặng</div>
+          <div class="src-row">Hồng ân</div></div></div>
+        <div class="src-grid lib"><div class="src-bar"><span class="src-chip lib">♪ Thư viện</span><span class="ttl">Đêm yên lặng</span><span class="rv">Về đang chiếu ⌃⌘L</span></div>
+          <div class="src-thumbs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      </div>
+        <figcaption><b>Mở từ Thư viện</b>Dòng bài trong Thư viện viền tím và vạch tím; khung trang viền tím; nhãn "♪ Thư viện". Dòng 9:16 ở Chương trình không sáng, nên biết ngay sửa trang lúc này là sửa bài trong Thư viện, không phải bản trong chương trình.</figcaption>
+      </figure>
+    </div>
+    <table>
+      <tr><th>Nguồn</th><th>Nhãn</th><th>Màu</th></tr>
+      <tr><td>Chương trình</td><td>≡ Chương trình · giờ mục</td><td>Cam (màu chủ đạo)</td></tr>
+      <tr><td>Thư viện, bài hát / trang chiếu</td><td>♪ Thư viện (bài hát) hoặc ▤ Thư viện (trang chiếu)</td><td>Tím oải hương</td></tr>
+      <tr><td>Kinh Thánh</td><td>📖 Kinh Thánh</td><td>Tím oải hương (cùng nhóm Thư viện)</td></tr>
+    </table>
+    <p class="why"><b>Vì sao tím, không phải xanh lam:</b> xanh lam đã là màu lớp Nền và xanh ngọc là màu lớp Clip/Ảnh trên toàn app; dùng lại sẽ khiến người điều khiển tưởng khung trang dính tới lớp media. Tím chưa dùng cho thứ gì đang lên màn. Không chỉ dựa vào màu: nhãn có chữ và biểu tượng nên người khó phân biệt màu vẫn đọc được.</p>
+    <p class="confirm">Cần xác nhận: màu Thư viện là tím oải hương (#A99CF0) được không, hay bạn muốn màu khác.</p>
+  </section>
+
   <section id="tom-tat">
     <h2>Tóm tắt</h2>
     <table>
@@ -328,6 +398,7 @@
       <tr><td>1. Dòng đang chạy</td><td>Mục video, ảnh sáng dải đỏ cam khi media của nó đang lên lớp; đổi tên mục media (trường tên tuỳ chọn, tệp cũ đọc được)</td><td>PlanPanel.swift, PlanCommands.swift, ServicePlan.swift</td></tr>
       <tr><td>2. Thanh tua</td><td>A: dải tua hai hàng (khuyến nghị) hoặc B: một hàng biểu tượng</td><td>ClipTransportStrip.swift</td></tr>
       <tr><td>3. Khung Media</td><td>Ô bấm nhanh co giãn, ngăn thu chữ, lưới theo bề ngang thật</td><td>QuickBoardStrip.swift, MediaPanel.swift</td></tr>
+      <tr><td>5. Nguồn khung trang</td><td>Viền khung, nhãn đầu thanh tên bài, dòng nguồn bên trái cùng màu: cam Chương trình, tím Thư viện</td><td>SlideGrid.swift, PlanPanel.swift, khung Thư viện</td></tr>
       <tr><td>4. Ô Zoom</td><td>Cột nút xếp từ trên, đủ 4 nút, nút chưa dùng được thì mờ</td><td>MonitorBand.swift</td></tr>
     </table>
   </section>
