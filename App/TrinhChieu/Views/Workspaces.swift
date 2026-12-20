@@ -12,8 +12,8 @@ struct LiveWorkspace: View {
     let onEdit: (UUID) -> Void
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
-    /// Bảng Sân khấu Zoom ở vùng giữa (TZ.12, `⌥S`).
-    @AppStorage("live.stageBoard") private var showsStageBoard = false
+    /// Bảng Sân khấu Zoom ở vùng giữa (TZ.12, `⌥S`), đổi bằng ngăn kéo ``LiveCenterDrawer`` ở đáy vùng giữa.
+    @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
     @AppStorage("live.paneSizes") private var paneSizesRaw = ""
     /// Phần của khung Chương trình trong chiều cao cột trái (T1.25 mục 0 điểm 11): mặc định 60%, kéo vạch chia để đổi.
     @AppStorage("live.planSplit") private var planSplit = LivePaneSizes.planSplitDefault
@@ -97,7 +97,7 @@ struct LiveWorkspace: View {
         // Chương trình tới mục đang chiếu.
         .onChange(of: environment.liveReveal) { _, request in
             guard request != nil else { return }
-            showsStageBoard = false
+            LiveCenterPane.set(boardOpen: false)
             if request?.media != nil {
                 showsMediaPanel = true
             }
@@ -121,6 +121,7 @@ struct LiveWorkspace: View {
                 ServicePlanPanel(scrollToken: planScrollToken)
                     .frame(height: planHeight)
                     .background(Palette.bgWindow)
+                    .returnsToSlidesOnTap()
                 PaneDivider(
                     horizontal: true,
                     onDrag: { delta in
@@ -146,6 +147,7 @@ struct LiveWorkspace: View {
                     }
                 }
                 .frame(maxHeight: .infinity)
+                .returnsToSlidesOnTap()
             }
         }
     }
@@ -164,7 +166,7 @@ struct LiveWorkspace: View {
         let meeting = environment.zoomMeeting
         switch key {
         case .toggleStageBoard:
-            showsStageBoard.toggle()
+            LiveCenterPane.set(boardOpen: !showsStageBoard)
             return true
         case .stageLayout(let index):
             guard showsStageBoard, StageBoard.layouts.indices.contains(index) else { return false }
@@ -189,13 +191,32 @@ struct LiveWorkspace: View {
         }
     }
 
+    /// Vùng giữa: Trang chiếu & Media, hoặc Bảng Zoom trượt lên thay chỗ; ngăn kéo đổi hai ngăn ở đáy (Phuoc 2026-12-20).
     private func center(sizes: PaneSizes, bucket: String) -> some View {
+        VStack(spacing: 0) {
+            ZStack {
+                if showsStageBoard {
+                    StageBoard { LiveCenterPane.set(boardOpen: false) }
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .zIndex(1)
+                } else {
+                    slidesAndMedia(sizes: sizes, bucket: bucket)
+                        .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .animation(.easeInOut(duration: 0.18), value: showsStageBoard)
+            LiveCenterDrawer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func slidesAndMedia(sizes: PaneSizes, bucket: String) -> some View {
         VStack(spacing: 0) {
             GeometryReader { proxy in
                 let width = proxy.size.width
-                if showsStageBoard {
-                    StageBoard { showsStageBoard = false }
-                } else if showsMediaPanel {
+                if showsMediaPanel {
                     let slidesWidth = LivePaneSizes.slidesWidth(split: sizes.split, width: width)
                     HStack(spacing: 0) {
                         SlideStage(onEdit: onEdit)
