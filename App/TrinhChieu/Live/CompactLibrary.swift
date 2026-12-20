@@ -780,19 +780,20 @@ private struct LibraryFoldButton: View {
 /// Thanh "Thư viện" ở đáy cột trái khi khung Thư viện đang gập: bấm là mở lại (cùng việc với `⌥⌘B`, phím `/`).
 struct LibraryFoldBar: View {
     static let storageKey = "live.libraryFolded"
-    static let height: CGFloat = 32
+    /// Chữ "Thư viện" cỡ tên chương trình ở đầu cột (19 đậm, Phuoc 2026-12-20 "Chữ lớn như chữ chương trình").
+    static let height: CGFloat = 46
     let expand: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: expand) {
             HStack(spacing: 8) {
-                Image(systemName: "chevron.up").font(.system(size: 10, weight: .semibold))
+                Image(systemName: "chevron.up").font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.text3)
-                Image(systemName: "music.note").font(.system(size: 11, weight: .medium))
+                Image(systemName: "music.note").font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Palette.text3)
-                Text(verbatim: "Thư viện").font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(isHovered ? Palette.text : Palette.text2)
+                Text(verbatim: "Thư viện").font(.system(size: 19, weight: .bold)).tracking(-0.2)
+                    .foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
                 KeyCap(keys: "⌥⌘B", bare: true)
             }
