@@ -270,6 +270,7 @@ struct LibrarySettingsTab: View {
                     .disabled(environment.library == nil || environment.library?.isIndexing == true)
                 }
             }
+            ThemeListSection()
             SectionHeader(title: "Defaults")
             SettingsGroup {
                 SettingsRow(title: "Theme for songs") {

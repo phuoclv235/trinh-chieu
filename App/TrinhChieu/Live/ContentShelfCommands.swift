@@ -69,6 +69,7 @@ extension AppEnvironment {
         do {
             presentationUndo = try library.moveToTrash(removable)
             templateUndo = nil
+            planUndo = nil
             playlistUndo = nil
             mediaRoleUndo = nil
             return removable.count
