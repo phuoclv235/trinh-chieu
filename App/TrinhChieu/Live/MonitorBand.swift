@@ -26,8 +26,6 @@ struct LiveMonitorBand: View {
 
     /// Tiêu đề ô cộng khoảng cách tới khung, và lề trên dưới của ô LED: dải 315 cho khung 440 × 248.
     private static let chrome: CGFloat = 67
-    /// Chỗ của dải tua clip dưới khung LED (T1.24): cao dải cộng khoảng cách.
-    private static let transportRoom: CGFloat = ClipTransportStrip.height + 8
     /// Bề rộng nhỏ nhất của ô Phiên dịch (và ô thẻ ở cửa sổ hẹp) khi mở: đủ "Bật dịch" và ba nút LED, Zoom, Nhắc.
     private static let interpretationMinimum: CGFloat = 196
     /// Bề rộng ô Đèn: lưới hai cột Cảnh đèn như cột phải 320 của mẫu TL.4m trừ lề.
@@ -59,8 +57,8 @@ struct LiveMonitorBand: View {
 
     var body: some View {
         let bigRole: OutputRole = swapsStage ? .stage : .program
-        // Dải tua clip dưới khung LED (T1.24) luôn giữ chỗ, để khung không nhảy khi clip lên hay xuống.
-        let frameHeight = max(90, height - Self.chrome - Self.transportRoom)
+        // Dải tua clip chuyển xuống đáy ô Lớp (Phuoc 2026-12-20, phương án B): khung LED cao hết ô, 414 × 233 (dải 300).
+        let frameHeight = max(90, height - Self.chrome)
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
         let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
         // Từ trái sang phải; khung LED ở cuối, sát mép phải (T1.20 bản 5).
@@ -94,22 +92,15 @@ struct LiveMonitorBand: View {
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
             // Khung LED co lại (không dưới 240) khi dải thiếu chỗ, để ô Phiên dịch không bị ép còn vài điểm (thử trên
             // Mac 2026-12-03: dải cao, ô Zoom mở ở 1920 thì ô Phiên dịch chỉ còn 25 điểm).
-            // Dải tua clip (T1.24) ngay dưới khung; bấm đúp chỉ phóng khi bấm vào khung, không vào dải tua.
-            VStack(spacing: 0) {
-                OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
-                    .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { isLEDExpanded.toggle() }
-                    .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
-                ClipTransportStrip()
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
-                    .padding(.top, -4)
-            }
-            .frame(
-                minWidth: isLEDExpanded ? nil : min(240, ledWidth),
-                maxWidth: isLEDExpanded ? .infinity : ledWidth
-            )
-            .layoutPriority(isLEDExpanded ? 0 : 1)
+            OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+                .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
+                .frame(
+                    minWidth: isLEDExpanded ? nil : min(240, ledWidth),
+                    maxWidth: isLEDExpanded ? .infinity : ledWidth
+                )
+                .layoutPriority(isLEDExpanded ? 0 : 1)
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -144,10 +135,10 @@ struct LiveMonitorBand: View {
     @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
         switch cell {
         case .layers:
-            // T1.25: ô rộng 356 ở cửa sổ 1920; hàng hai cỡ 34 và 20 (phương án C, 2026-12-16).
-            LayerBar(compact: !isWide)
+            // Ô rộng 330 (dải trên cùng phương án B, 2026-12-20): dải tua clip nằm ở đáy ô.
+            LayerBar(compact: !isWide, showsTransport: true)
                 .padding(12)
-                .frame(width: isWide ? 356 : 330)
+                .frame(width: 330)
         case .looks:
             // Lưới hai cột ô ngang (thu gọn 20/12, phương án B Phuoc chọn): 260 thay 290 cũ.
             LookStrip(compact: !isWide)
@@ -155,12 +146,13 @@ struct LiveMonitorBand: View {
                 .frame(minWidth: isWide ? 260 : 250, maxWidth: looksGrows ? .infinity : (isWide ? 260 : 250))
         case .stage:
             StageCell(role: swapsStage ? .program : .stage, onSwap: { swapsStage.toggle() })
-                .padding(16)
+                .padding(12)
                 .frame(width: 322)
         case .zoom:
+            // Ô Zoom rộng 420 (Phuoc 2026-12-20 "Cho không gian chỗ Zoom rộng chiều ngang hơn"), đệm 12 như mọi ô.
             ZoomCell()
-                .padding(16)
-                .frame(width: 322)
+                .padding(12)
+                .frame(width: 420)
         case .interpretation:
             ScrollView {
                 InterpretationCompactBlock().padding(12)
@@ -320,9 +312,10 @@ struct StageCell: View {
                 Spacer(minLength: 0)
                 if role == .stage {
                     StageLookMenu()
+                    StageBlocksButton()
                 }
             }
-            .frame(height: 18)
+            .frame(height: 24)
             OutputPreviewCard(role: role, inset: 0, showsHeader: false)
                 .frame(maxWidth: 290)
                 .aspectRatio(16 / 9, contentMode: .fit)
@@ -359,10 +352,15 @@ struct StageCell: View {
             Button {
                 environment.toggleCountdown()
             } label: {
-                Text(verbatim: timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
-                    .lineLimit(1)
+                // Nút thường kèm ▶ (Phuoc 2026-12-20 "Bỏ màu cam nút này"): màu cam dành cho thứ đang lên màn.
+                HStack(spacing: 4) {
+                    Image(systemName: timer?.isRunning == true ? "pause.fill" : "play.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text(verbatim: timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
+                        .lineLimit(1)
+                }
             }
-            .buttonStyle(ControlButtonStyle(kind: timer?.isRunning == true ? .standard : .primary, small: true))
+            .buttonStyle(ControlButtonStyle(small: true))
             .help(Text(verbatim: "Bắt đầu hoặc tạm dừng đếm ngược trên màn hình nhắc (⌃⌘T)"))
             Button {
                 environment.send(.resetTimer(StageLayout.countdownSlot))
@@ -433,17 +431,28 @@ struct StageCell: View {
 // MARK: - Zoom
 
 /// Ô Zoom: khung xem trước với công tắc Nhận về (hình cửa sổ Zoom đang bắt) và Gửi đi (đúng hình Cửa sổ phát
-/// hoặc camera ảo đang đưa lên Zoom). Ba hàng điều khiển (Phuoc 2026-12-20): Bố cục Sân khấu + Bảng, Tiếng, rồi hàng
-/// lên màn "LED F4", "Dải ⌃⌘U" + bánh răng, "Màn nhắc" (xoay vòng Tắt, góc, cạnh chữ, kín).
+/// hoặc camera ảo đang đưa lên Zoom).
+///
+/// Ô rộng (dải 1920, Phuoc 2026-12-20 "Bố cục lại để không bị giãn quá", mẫu `design/top-band-layout.html` B): khung
+/// 292 bên trái, cột lên màn 96 bên phải thẳng mép trên dưới khung ("LED F4", "Dải ⌃⌘U" + bánh răng, "Màn nhắc", nút
+/// to "Bảng" ⌥S); dưới khung một dòng trạng thái phòng (số người, bật camera, đang nói) dồn trái; hàng cuối Bố cục
+/// Sân khấu và Tiếng, mỗi nhóm bề rộng tự nhiên. Ô thẻ hẹp (`compact`): khung trên, ba hàng như PR 392.
 struct ZoomCell: View {
-    /// Bề ngang chung của mọi hàng trong ô (ô rộng 322, đệm 16): các hàng cùng mép trái, mép phải.
-    static let width: CGFloat = 290
+    /// Bề ngang chung của mọi hàng trong ô rộng (ô 420, đệm 12): khung 292 + khoảng 8 + cột 96.
+    static let width: CGFloat = 396
+    /// Bề ngang khung xem trước ở ô rộng: 292 × 164.
+    static let previewWidth: CGFloat = 292
+    /// Cột nút lên màn bên phải khung.
+    static let columnWidth: CGFloat = 96
+
+    /// Ô thẻ ở cửa sổ hẹp: khung trên, nút thành hàng dưới.
+    var compact = false
 
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.zoomCell.sending") private var showsSending = false
+    @AppStorage("live.stageBoard") private var showsStageBoard = false
 
     var body: some View {
-        let zoom = environment.zoomSource
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 BandFoldButton()
@@ -454,75 +463,172 @@ struct ZoomCell: View {
                 SegmentPair(
                     left: "Nhận về", right: "Gửi đi", isRight: $showsSending)
             }
-            .frame(height: 18)
-            Group {
-                if showsSending {
-                    OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
-                } else if environment.zoomMeeting.currentRoom != nil {
-                    ZoomMeetingFrame()
-                } else {
-                    ZoomReceiveFrame()
-                }
+            .frame(height: 24)
+            if compact {
+                compactBody
+            } else {
+                wideBody
             }
-            .frame(maxWidth: Self.width)
-            .aspectRatio(16 / 9, contentMode: .fit)
-            // Khung co theo chiều cao dải màn hình thì đứng giữa, không dạt trái (sắp lại 20/12, phương án A).
-            .frame(maxWidth: Self.width)
-            let hasRows = showsSending || environment.zoomMeeting.isInMeeting
-            if showsSending {
-                SendLookRow()
-                SendBridgeRow()
-            } else if environment.zoomMeeting.isInMeeting {
-                StageModeRow()
-                ZoomAudioRow()
-            }
-            if hasRows {
-                // Vạch mảnh tách điều khiển của Zoom với hai nút lên màn.
-                Rectangle().fill(Palette.line).frame(maxWidth: Self.width).frame(height: 1).padding(.vertical, -2)
-            }
-            HStack(spacing: 6) {
-                Button {
-                    Task { await environment.toggleZoomSource() }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(verbatim: "LED").lineLimit(1)
-                        KeyCap(keys: "F4", bare: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(ControlButtonStyle(kind: environment.isZoomSourceLive ? .primary : .standard, small: true))
-                .help(Text(verbatim: "Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
-                // Hàng 3 (Phuoc 2026-12-20): Dải Zoom cạnh Lên LED khi đã vào phòng bằng Cầu nối.
-                if environment.zoomMeeting.isInMeeting {
-                    ZoomRibbonButton()
-                    ZoomRibbonStyleButton()
-                }
-                Button {
-                    Task { await environment.cycleStageZoom() }
-                } label: {
-                    Text(verbatim: stageTitle).lineLimit(1).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(
-                    ControlButtonStyle(
-                        kind: (environment.show?.state.stageInput ?? .off) == .off ? .standard : .primary, small: true)
-                )
-                .help(Text(verbatim: StageInputTitles.toggle(environment.show?.state.stageInput ?? .off) + " (⌃⌘Z)"))
-            }
-            .frame(maxWidth: Self.width)
-            .disabled(environment.show == nil)
-            if case .lost = zoom.phase {
-                Text(verbatim: zoom.detail(isLive: environment.isZoomSourceLive))
-                    .font(Typography.caption).foregroundStyle(Palette.late).lineLimit(1)
-            } else if !showsSending, environment.zoomMeeting.isInMeeting,
-                let notice = environment.zoomMeeting.receiveNotice
-            {
-                // TZ.15 mục 4.5: thiếu hình thì cảnh báo nhẹ, hạ độ nét thì chỉ chú thích.
-                Text(verbatim: notice.text)
-                    .font(Typography.caption).foregroundStyle(notice.isWarning ? Palette.late : Palette.text2)
-                    .lineLimit(1)
-            }
+            captions
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    // MARK: Ô rộng
+
+    @ViewBuilder private var wideBody: some View {
+        let inMeeting = environment.zoomMeeting.isInMeeting
+        HStack(alignment: .top, spacing: 8) {
+            preview
+                .frame(maxWidth: Self.previewWidth)
+                .aspectRatio(16 / 9, contentMode: .fit)
+            // Cột lên màn: nút đầu thẳng mép trên khung, nút Bảng thẳng mép dưới khung (Phuoc 2026-12-20).
+            VStack(spacing: 4) {
+                ledButton
+                Spacer(minLength: 0)
+                if inMeeting {
+                    HStack(spacing: 4) {
+                        ZoomRibbonButton()
+                        ZoomRibbonStyleButton()
+                    }
+                    Spacer(minLength: 0)
+                }
+                stageButton
+                if inMeeting {
+                    Spacer(minLength: 0)
+                    boardButton
+                }
+            }
+            .frame(width: Self.columnWidth)
+            .disabled(environment.show == nil)
+        }
+        // Cao tối đa bằng khung 292 × 164; dải thấp hơn thì khung và cột cùng co.
+        .frame(maxWidth: Self.width, maxHeight: Self.previewWidth * 9 / 16, alignment: .topLeading)
+        .layoutPriority(1)
+        if showsSending {
+            SendLookRow()
+            SendBridgeRow()
+        } else if inMeeting {
+            ZoomRoomStatusLine()
+            HStack(spacing: 6) {
+                StageModeRow(compact: false)
+                Spacer(minLength: 8)
+                ZoomAudioRow(compact: false)
+            }
+            .frame(maxWidth: Self.width).frame(height: Metrics.controlHeightSmall)
+        }
+    }
+
+    // MARK: Ô thẻ hẹp
+
+    @ViewBuilder private var compactBody: some View {
+        preview
+            .frame(maxWidth: Self.width)
+            .aspectRatio(16 / 9, contentMode: .fit)
+        let hasRows = showsSending || environment.zoomMeeting.isInMeeting
+        if showsSending {
+            SendLookRow()
+            SendBridgeRow()
+        } else if environment.zoomMeeting.isInMeeting {
+            StageModeRow(compact: true)
+            ZoomAudioRow(compact: true)
+        }
+        if hasRows {
+            // Vạch mảnh tách điều khiển của Zoom với hai nút lên màn.
+            Rectangle().fill(Palette.line).frame(maxWidth: Self.width).frame(height: 1).padding(.vertical, -2)
+        }
+        HStack(spacing: 6) {
+            ledButton
+            if environment.zoomMeeting.isInMeeting {
+                ZoomRibbonButton()
+                ZoomRibbonStyleButton()
+            }
+            stageButton
+        }
+        .frame(maxWidth: Self.width)
+        .disabled(environment.show == nil)
+    }
+
+    // MARK: Phần chung
+
+    @ViewBuilder private var preview: some View {
+        if showsSending {
+            OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
+        } else if environment.zoomMeeting.currentRoom != nil {
+            ZoomMeetingFrame()
+        } else {
+            ZoomReceiveFrame()
+        }
+    }
+
+    private var ledButton: some View {
+        Button {
+            Task { await environment.toggleZoomSource() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: "LED").lineLimit(1)
+                KeyCap(keys: "F4", bare: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(ControlButtonStyle(kind: environment.isZoomSourceLive ? .primary : .standard, small: true))
+        .help(Text(verbatim: "Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
+    }
+
+    private var stageButton: some View {
+        Button {
+            Task { await environment.cycleStageZoom() }
+        } label: {
+            Text(verbatim: stageTitle).lineLimit(1).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(
+            ControlButtonStyle(
+                kind: (environment.show?.state.stageInput ?? .off) == .off ? .standard : .primary, small: true)
+        )
+        .help(Text(verbatim: StageInputTitles.toggle(environment.show?.state.stageInput ?? .off) + " (⌃⌘Z)"))
+    }
+
+    /// Nút to mở Bảng Sân khấu (Phuoc 2026-12-20 "Nút này to"): cao 46, hai dòng.
+    private var boardButton: some View {
+        Button {
+            showsStageBoard.toggle()
+        } label: {
+            VStack(spacing: 1) {
+                HStack(spacing: 4) {
+                    Image(systemName: "rectangle.leadinghalf.inset.filled").font(.system(size: 11, weight: .medium))
+                    Text(verbatim: "Bảng")
+                }
+                .font(Typography.controlStrong)
+                Text(verbatim: "Sân khấu · ⌥S")
+                    .font(Typography.caption)
+                    .foregroundStyle(showsStageBoard ? Palette.accent : Palette.text3)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(ControlButtonStyle(small: true, height: 46))
+        .overlay {
+            if showsStageBoard {
+                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accentLine, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+        }
+        .help(Text(verbatim: "Bảng Sân khấu: chọn người lên khung, đổi bố cục (⌥S)"))
+        .accessibilityLabel(Text(verbatim: "Bảng Sân khấu"))
+    }
+
+    @ViewBuilder private var captions: some View {
+        let zoom = environment.zoomSource
+        if case .lost = zoom.phase {
+            Text(verbatim: zoom.detail(isLive: environment.isZoomSourceLive))
+                .font(Typography.caption).foregroundStyle(Palette.late).lineLimit(1)
+        } else if !showsSending, environment.zoomMeeting.isInMeeting,
+            let notice = environment.zoomMeeting.receiveNotice
+        {
+            // TZ.15 mục 4.5: thiếu hình thì cảnh báo nhẹ, hạ độ nét thì chỉ chú thích.
+            Text(verbatim: notice.text)
+                .font(Typography.caption).foregroundStyle(notice.isWarning ? Palette.late : Palette.text2)
+                .lineLimit(1)
+        }
     }
 
     private var lampStyle: Lamp.Style {
@@ -550,6 +656,36 @@ struct ZoomCell: View {
     }
 }
 
+/// Dòng trạng thái phòng dưới khung Zoom (Phuoc 2026-12-20, dồn trái): số người dự (không tính Oneway Studio), số
+/// người bật camera, người đang nói.
+private struct ZoomRoomStatusLine: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        let guests = meeting.guests
+        let cameras = guests.filter(\.hasVideo).count
+        let talking = guests.first(where: \.isTalking)
+        let speaker = meeting.speakerID.flatMap { id in guests.first { $0.id == id } } ?? talking
+        HStack(spacing: 6) {
+            Circle().fill(guests.isEmpty ? Palette.text3 : Palette.ok).frame(width: 6, height: 6)
+            Text(verbatim: Self.text(people: guests.count, cameras: cameras, speaker: speaker?.displayName))
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: ZoomCell.width).frame(height: 16)
+    }
+
+    static func text(people: Int, cameras: Int, speaker: String?) -> String {
+        var parts = ["\(people) người", "\(cameras) bật camera"]
+        if let speaker, !speaker.isEmpty { parts.append("Đang nói: \(speaker)") }
+        return parts.joined(separator: " · ")
+    }
+}
+
 /// Cột biểu tượng đầu hàng của ô Zoom (rộng 16): giữ mọi hàng cùng mép trái điều khiển.
 struct ZoomRowIcon: View {
     let systemName: String
@@ -568,6 +704,8 @@ struct ZoomRowIcon: View {
 /// Hàng Lưới, Tiêu điểm, Người nói dưới khung Sân khấu (mẫu `zoom-stage.html`, trạng thái "dot1").
 /// Tiếng Zoom ra hội trường, độc lập với hình trên LED (Phuoc 2026-12-10): Theo hình, Bật, Tắt.
 private struct ZoomAudioRow: View {
+    /// Ô thẻ hẹp: giãn đủ hàng. Ô rộng: bề rộng tự nhiên, đứng cuối hàng Bố cục.
+    var compact = true
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -578,15 +716,18 @@ private struct ZoomAudioRow: View {
                 options: ZoomAudioMode.allCases.map { .init(value: $0, title: $0.title) },
                 selection: $environment.zoomAudioMode,
                 accessibilityTitle: Text(verbatim: "Tiếng Zoom ra hội trường"),
-                small: true, fills: true
+                small: true, fills: compact
             )
+            .fixedSize(horizontal: !compact, vertical: false)
         }
-        .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
+        .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
         .help(Text(verbatim: "Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
     }
 }
 
 private struct StageModeRow: View {
+    /// Ô thẻ hẹp: giãn đủ hàng, kèm ô vuông Bảng ⌥S. Ô rộng: bề rộng tự nhiên, nút Bảng ở cột lên màn.
+    var compact = true
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.stageBoard") private var showsStageBoard = false
 
@@ -598,17 +739,20 @@ private struct StageModeRow: View {
                 options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
                 selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
                 accessibilityTitle: Text(verbatim: "Bố cục Sân khấu"),
-                small: true, fills: true
+                small: true, fills: compact
             )
+            .fixedSize(horizontal: !compact, vertical: false)
             .disabled(meeting.status != .receiving)
-            IconButton(
-                systemImage: "rectangle.leadinghalf.inset.filled", label: "Bảng Sân khấu", shortcutHint: "⌥S",
-                isOn: showsStageBoard, small: true
-            ) {
-                showsStageBoard.toggle()
+            if compact {
+                IconButton(
+                    systemImage: "rectangle.leadinghalf.inset.filled", label: "Bảng Sân khấu", shortcutHint: "⌥S",
+                    isOn: showsStageBoard, small: true
+                ) {
+                    showsStageBoard.toggle()
+                }
             }
         }
-        .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
+        .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
     }
 }
 
@@ -949,7 +1093,7 @@ private struct BandTabs: View {
                 case .stage:
                     ScrollView { StageCell().padding(12) }.scrollIndicators(.never)
                 case .zoom:
-                    ScrollView { ZoomCell().padding(12) }.scrollIndicators(.never)
+                    ScrollView { ZoomCell(compact: true).padding(12) }.scrollIndicators(.never)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

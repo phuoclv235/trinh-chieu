@@ -220,8 +220,12 @@ struct OutputPreviewCard: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .help(Text(verbatim: screenDescription))
+            if role == .program {
+                // Bảng "Màn LED" (Phuoc 2026-12-20 "Thêm nút setting màn LED").
+                LEDOutputSettingsButton()
+            }
         }
-        .frame(height: 18)
+        .frame(height: 24)
     }
 
     private struct Badge {

@@ -10,9 +10,15 @@ import SwiftUI
 /// phím, vẫn đúng chỗ. "Xoá tất cả F1" nằm ở đầu ô. Phím đi từ lớp dưới lên: F2 Nền, F3 Trang chiếu, F4 Zoom, F5 Clip,
 /// F6 Lớp phủ, F7 Âm thanh. Hàng trống: bấm vào mở đúng ngăn Media; thả media lên hàng Lớp phủ, Clip, Nền để đưa lên
 /// lớp đó.
+///
+/// Dải trên cùng phương án B (Phuoc 2026-12-20, mẫu `design/top-band-layout.html`): hàng tách rời, mỗi hàng bo góc
+/// riêng; hàng trống không chữ "Trống", chỉ một vạch mảnh; nút xoá "✕ F5" to 50 × 22 cho dễ bấm; dải tua clip
+/// (`showsTransport`) nằm ở đáy ô thay vì dưới khung LED, để khung LED cao hết ô.
 struct LayerBar: View {
     /// Hàng thấp (cửa sổ hẹp hơn 1700).
     var compact = false
+    /// Dải tua clip ở đáy ô (dải màn hình trên cùng).
+    var showsTransport = false
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.media.tab") private var mediaTab = MediaRoleTab.background.rawValue
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
@@ -25,7 +31,7 @@ struct LayerBar: View {
 
     /// Dưới bề rộng này hàng có nội dung bỏ nút Phát lại (vẫn có ở chuột phải thẻ media), đầu ô gọn tên và nút
     /// Xoá tất cả, để tên nội dung còn chỗ (lỗi 0.9.15: giờ còn lại bị gãy dòng ở cửa sổ dưới 1700).
-    static let narrowWidth: CGFloat = 320
+    static let narrowWidth: CGFloat = 300
     /// Dưới bề rộng này bỏ luôn hình nhỏ.
     static let tightWidth: CGFloat = 270
 
@@ -72,8 +78,11 @@ struct LayerBar: View {
                 }
             }
             .scrollIndicators(.never)
+            if showsTransport {
+                ClipTransportStrip()
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { newWidth in
@@ -499,11 +508,11 @@ struct LayerRow: View {
     @State private var isDropTargeted = false
     @State private var picksCue = false
 
-    /// Hàng có nội dung 34 (32 khi cửa sổ hẹp); hàng trống 20 (phương án C).
-    static let filledHeight: CGFloat = 34
+    /// Hàng có nội dung 28 (26 khi cửa sổ hẹp); hàng trống 20 (phương án C; thấp lại 20/12 để chừa chỗ dải tua clip).
+    static let filledHeight: CGFloat = 28
     static let emptyHeight: CGFloat = 20
-    private var height: CGFloat { item == nil ? Self.emptyHeight : (compact ? 32 : Self.filledHeight) }
-    private var thumbSize: CGSize { compact ? CGSize(width: 44, height: 25) : CGSize(width: 48, height: 27) }
+    private var height: CGFloat { item == nil ? Self.emptyHeight : (compact ? 26 : Self.filledHeight) }
+    private var thumbSize: CGSize { compact ? CGSize(width: 36, height: 20) : CGSize(width: 40, height: 22) }
 
     /// Lớp hình mờ dần khi xoá (TD.3); lớp Âm thanh có đường mờ riêng.
     private var clearHelpText: String {
@@ -525,7 +534,11 @@ struct LayerRow: View {
             if isOn { filled } else { empty }
         }
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgWindow : .clear))
+        // Mỗi hàng một khối bo góc riêng, cách nhau 3 (Phuoc 2026-12-20 "Tách dòng ra, không để dính nhau").
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(isOn ? Palette.bgWindow : Palette.bgWindow.opacity(0.4))
+        )
         .overlay(alignment: .bottom) {
             if let playback = item?.playback {
                 ProgressStripe(playback: playback)
@@ -535,7 +548,7 @@ struct LayerRow: View {
         .overlay(
             RoundedRectangle(cornerRadius: Metrics.radius)
                 .strokeBorder(
-                    isDropTargeted ? Palette.accent : (isOn ? Palette.lineStrong : .clear), lineWidth: 1)
+                    isDropTargeted ? Palette.accent : (isOn ? Palette.lineStrong : Palette.line), lineWidth: 1)
         )
         .contentShape(Rectangle())
         .onTapGesture {
@@ -547,7 +560,8 @@ struct LayerRow: View {
         .accessibilityLabel(Text(verbatim: rowHelp))
     }
 
-    /// Hàng trống 20 px: nhãn lớp mờ, "Lớp phủ  Trống", phím mờ ở mép phải.
+    /// Hàng trống 20 px: nhãn lớp mờ, tên lớp, một vạch mảnh thay chữ "Trống" (Phuoc 2026-12-20 "Không để chữ"),
+    /// phím mờ ở mép phải.
     private var empty: some View {
         HStack(spacing: 8) {
             LayerTag(kind: kind, size: 14, dimmed: true)
@@ -556,14 +570,16 @@ struct LayerRow: View {
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Palette.text3)
                 .layoutPriority(1)
-            Text(verbatim: kind == .audio ? "Không phát" : "Trống")
-                .font(.system(size: 11))
-                .foregroundStyle(Palette.textDisabled)
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Palette.lineStrong)
+                .frame(width: 10, height: 2)
+                .help(Text(verbatim: kind == .audio ? "Không phát" : "Trống"))
+                .accessibilityLabel(Text(verbatim: kind == .audio ? "Không phát" : "Trống"))
             Spacer(minLength: 4)
             Text(verbatim: keys)
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Palette.textDisabled)
-                .frame(minWidth: 26)
+                .frame(minWidth: 46)
                 .accessibilityHidden(true)
         }
         .lineLimit(1)
@@ -571,7 +587,7 @@ struct LayerRow: View {
         .padding(.trailing, 4)
     }
 
-    /// Hàng có nội dung 34 px: nhãn lớp, hình 48 × 27, một dòng "tên lớp · nội dung", giờ còn lại, nút.
+    /// Hàng có nội dung 28 px: nhãn lớp, hình 40 × 22, một dòng "tên lớp · nội dung", giờ còn lại, nút.
     private var filled: some View {
         let paused = item?.playback?.pausedAt != nil
         return HStack(spacing: 8) {
@@ -590,7 +606,7 @@ struct LayerRow: View {
                 Text(verbatim: item?.text ?? "")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.text2)
-                    .truncationMode(.middle)
+                    .truncationMode(.tail)
             }
             .lineLimit(1)
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -643,13 +659,14 @@ struct LayerRow: View {
                     .accessibilityLabel(Text(verbatim: "Cho nền trở về theo trang"))
                 }
                 Button(action: onClear) {
-                    HStack(spacing: 3) {
-                        Image(systemName: "xmark").font(.system(size: 8, weight: .semibold))
-                        Text(verbatim: keys).font(.system(size: 10, design: .monospaced))
+                    // Nút xoá to 46 × 22 thay chỗ phím (Phuoc 2026-12-20 "đừng nhỏ quá để thuận lợi bấm").
+                    HStack(spacing: 4) {
+                        Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+                        Text(verbatim: keys).font(.system(size: 11, weight: .medium, design: .monospaced))
                     }
-                    .foregroundStyle(Palette.text2)
-                    .padding(.horizontal, 5)
-                    .frame(minWidth: 28, minHeight: 24)
+                    .foregroundStyle(Palette.text)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 46, minHeight: 22)
                     .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgWindow))
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
                     .contentShape(Rectangle())

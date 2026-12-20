@@ -39,6 +39,22 @@ struct LookThumbnailTests {
         #expect(shapes[0].opacity == LookThumbnail.backdropOpacity)
         #expect(abs(shapes[2].opacity - 0.2) < 0.0001)
         #expect(shapes[1].frame == UnitRect(x: 0, y: 0, width: 0.5, height: 1))
+        #expect(shapes.map(\.tint) == [.background, .zoom, .fill, .slide, .caption, .clip, .overlay])
+    }
+
+    @Test("Màu theo loại nguồn vào: camera, Zoom, nguồn khác; ảnh cố định là lớp phủ")
+    func inputTints() {
+        let look = OutputLook(
+            name: "Màu", canvasSize: .fullHD,
+            regions: [
+                LookRegion(component: .input(.mainCamera)),
+                LookRegion(component: .input(InputSourceID("camera-abc"))),
+                LookRegion(component: .input(InputSourceID("zoom-feed-1"))),
+                LookRegion(component: .input(InputSourceID("window-42"))),
+                LookRegion(component: .image(MediaID("logo"))),
+            ])
+        let tints = LookThumbnail.shapes(for: look).map(\.tint)
+        #expect(tints == [.background, .camera, .camera, .zoom, .input, .overlay])
     }
 
     @Test("Vùng ẩn, khung không phải số, khung rỗng bị bỏ; khung tràn bị kẹp; không có nền thì thêm nền kín")
