@@ -582,3 +582,7 @@ Phuoc 2026-12-20: "Bố cục lại nút Đồng hồ đếm ngược vì đang 
 ## Ô Zoom: sắp lại nút bấm (`zoom-cell-tidy.html`)
 
 Phuoc 2026-12-20: "Làm lại layout các nút bấm ở đây cho ngăn nắp, chuẩn chỉnh" (ảnh ô Zoom). Mẫu tự chứa ở cỡ thật (ô 322, dải cao 290): Hiện tại, A "Lưới thẳng hàng" (đề xuất), B "Gọn ba hàng" (Tiếng thu thành công tắc Tự/Bật/Tắt cuối hàng Dải, khung xem trước lớn hơn khoảng 30%), và chế độ Gửi đi theo A. Phuoc chốt cùng ngày "3 hàng, Dải Zoom xuống hàng 3": giữ hàng Tiếng riêng như A, nút Dải (kèm bánh răng) xuống hàng cuối cạnh LED F4 và Màn nhắc; mẫu có thêm khung "Đã chốt". Quy tắc chung: mọi hàng rộng 290, cao 24; cột biểu tượng 16 đầu hàng; nút phụ ô vuông 24 ở mép phải; khung xem trước đứng giữa; vạch mảnh `--line` trước hai nút lên màn.
+
+## Dải màn hình trên cùng (`top-band-layout.html`)
+
+Phuoc 2026-12-20: "Tối ưu lại bố cục toàn phần trên này", "Cho không gian chỗ Zoom rộng chiều ngang hơn". Mẫu ở cỡ thật (cửa sổ 1920, dải 300): Hiện tại, A (đệm 12 đều, Zoom rộng hơn), B (A + dải tua clip xuống đáy ô Lớp để khung LED cao hết ô, 414 × 233). Phuoc chỉnh trên mẫu B bằng bình luận rồi chốt "Đã chỉnh xong, code đi": ô Zoom 420 (khung 292 trái, cột Lên màn 96 thẳng mép trên dưới khung, nút to Bảng ⌥S, dòng trạng thái phòng dồn trái, hàng Bố cục + Tiếng bề rộng tự nhiên); ⚙ ở ô Màn nhắc (7 khối) và khung LED (bảng Màn LED); ô Cảnh hình 50 × 28 tô màu theo loại vùng, số góc phải; ô Lớp hàng tách, hàng trống chỉ vạch, nút "✕ F5" to; nút Bắt đầu đếm bỏ màu cam; mũi tên ô chọn theo chuẩn macOS.

@@ -2,7 +2,8 @@ import CoreGraphics
 import CoreModel
 import SwiftUI
 
-/// Dải tua dưới khung Đầu ra chính (T1.24 phương án B, Phuoc chọn 2026-12-15; mẫu `design/clip-seek.html`).
+/// Dải tua clip (T1.24 phương án B, Phuoc chọn 2026-12-15; mẫu `design/clip-seek.html`), ở đáy ô Lớp của dải màn
+/// hình từ 2026-12-20 (trước nằm dưới khung Đầu ra chính).
 ///
 /// Chọn lớp, −10 / Tạm dừng / +10, thanh tua, giờ. Kéo thanh thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện
 /// hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ; bấm một điểm là tua ngay. Không có gì tua được thì dải
