@@ -578,3 +578,7 @@ Theo `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md`. Tệp `zoom-ribbon.html` t�
 ## Đồng hồ không che xem trước (`timers-dock.html`)
 
 Phuoc 2026-12-20: "Bố cục lại nút Đồng hồ đếm ngược vì đang bị che Preview". Mẫu tự chứa, ba phương án A (khối trong cột trái), B (cửa sổ nổi kéo được), C (tấm mở sang phải). Phuoc chọn **B** cùng ngày: nút Đồng hồ mở cửa sổ nhỏ nổi trên cùng, kéo đi đâu cũng được, macOS nhớ vị trí; nút Lên LED gọn thành "LED". Xem bằng `?state=b`.
+
+## Ô Zoom: sắp lại nút bấm (`zoom-cell-tidy.html`)
+
+Phuoc 2026-12-20: "Làm lại layout các nút bấm ở đây cho ngăn nắp, chuẩn chỉnh" (ảnh ô Zoom). Mẫu tự chứa ở cỡ thật (ô 322, dải cao 290): Hiện tại, A "Lưới thẳng hàng" (đề xuất), B "Gọn ba hàng" (Tiếng thu thành công tắc Tự/Bật/Tắt cuối hàng Dải, khung xem trước lớn hơn khoảng 30%), và chế độ Gửi đi theo A. Phuoc chốt cùng ngày "3 hàng, Dải Zoom xuống hàng 3": giữ hàng Tiếng riêng như A, nút Dải (kèm bánh răng) xuống hàng cuối cạnh LED F4 và Màn nhắc; mẫu có thêm khung "Đã chốt". Quy tắc chung: mọi hàng rộng 290, cao 24; cột biểu tượng 16 đầu hàng; nút phụ ô vuông 24 ở mép phải; khung xem trước đứng giữa; vạch mảnh `--line` trước hai nút lên màn.
