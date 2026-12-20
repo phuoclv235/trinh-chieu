@@ -782,6 +782,9 @@ private struct PlanRow: View {
         let info = PlanItemInfo(item: item, environment: environment)
         let isSelected = environment.planEditing.selectedItemID == item.id
         let isLive = stage == .live
+        // Mục đang mở ở khung trang giữa (mục 5 mẫu `design/ui-fix-0926.html`): vạch cam 3 điểm ở mép trái nối với
+        // viền cam của khung trang.
+        let isBrowsed = environment.browseOrigin == .plan(itemID: item.id)
         Group {
             if case .header(let header) = item {
                 VStack(alignment: .leading, spacing: 0) {
@@ -899,8 +902,17 @@ private struct PlanRow: View {
             if isLive {
                 // Dải liền, không viền (Phuoc 2026-12-20).
                 EmptyView()
-            } else if isSelected {
+            } else if isSelected || isBrowsed {
                 Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isBrowsed {
+                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
+                    .fill(Palette.accent)
+                    .frame(width: 3)
+                    .padding(.vertical, 4)
+                    .allowsHitTesting(false)
             }
         }
         .padding(.vertical, isLive ? 4 : 0)

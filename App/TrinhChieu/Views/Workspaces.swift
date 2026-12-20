@@ -235,6 +235,11 @@ struct LiveWorkspace: View {
             ZStack {
                 if showsStageBoard {
                     StageBoard { LiveCenterPane.set(boardOpen: false) }
+                        // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`).
+                        .overlay {
+                            Rectangle().strokeBorder(Palette.layerZoom.opacity(0.7), lineWidth: 1)
+                                .allowsHitTesting(false)
+                        }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .zIndex(1)
                 } else {
