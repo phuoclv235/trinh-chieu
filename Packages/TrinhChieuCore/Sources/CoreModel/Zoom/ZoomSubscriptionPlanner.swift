@@ -225,6 +225,8 @@ public struct ZoomDemandInputs: Sendable, Equatable {
     public var selectedShare: UInt32?
     /// Sân khấu cần gì (TZ.10 tính); chỉ dùng khi ``ZoomFeed/stage`` có trong `activeFeeds`.
     public var stage: ZoomStageDemand?
+    /// Người trong Dải Zoom (TB.6), theo thứ tự hiện; chỉ dùng khi ``ZoomFeed/ribbon`` có trong `activeFeeds`.
+    public var ribbon: [UInt32]
     /// Bảng chọn người đang mở: cần ảnh nhỏ của mọi người.
     public var pickerOpen: Bool
     /// Mã các Cầu nối của Hệ thống trong phòng (không bao giờ nhận hình của chính mình).
@@ -232,9 +234,10 @@ public struct ZoomDemandInputs: Sendable, Equatable {
 
     public init(
         activeFeeds: [ZoomFeed] = [], roster: ZoomRoster = .empty, speaker: UInt32? = nil, slots: [Int: UInt32] = [:],
-        selectedShare: UInt32? = nil, stage: ZoomStageDemand? = nil, pickerOpen: Bool = false,
+        selectedShare: UInt32? = nil, stage: ZoomStageDemand? = nil, ribbon: [UInt32] = [], pickerOpen: Bool = false,
         ownIDs: Set<UInt32> = []
     ) {
+        self.ribbon = ribbon
         self.activeFeeds = activeFeeds
         self.roster = roster
         self.speaker = speaker
@@ -269,6 +272,9 @@ public enum ZoomSubscriptionPlanner {
     /// Ảnh nhỏ của bảng chọn người.
     public static let thumbnailResolution: ZoomResolution = .p180
     public static let maxThumbnails = 8
+    /// Dải Zoom (TB.6) nhận tối đa ngần này người; tới ``ribbonLargeLimit`` người thì mỗi người 360p.
+    public static let maxRibbonTiles = 16
+    public static let ribbonLargeLimit = 8
     /// Sân khấu tới ngần này ô (không tiêu điểm) thì mỗi ô cỡ ``ZoomReceiveConfig/prominentResolution``.
     public static let largeTileLimit = 3
     /// Tới ngần này ô thì 360p; nhiều hơn thì cỡ lưới.
@@ -306,6 +312,10 @@ public enum ZoomSubscriptionPlanner {
                 result += [video(inputs.slots[number], slotResolution, .prominent)].compactMap { $0 }
             case .stage:
                 result += stageDemands(inputs.stage, speaker: inputs.speaker, config: config, video: video)
+            case .ribbon:
+                // Khung dải nhỏ (khoảng 290 điểm ảnh cao trên LED 4K): 360p khi ít người, đông thì cỡ ảnh nhỏ.
+                let size = inputs.ribbon.count <= ribbonLargeLimit ? slotResolution : thumbnailResolution
+                result += inputs.ribbon.prefix(maxRibbonTiles).compactMap { video($0, size, .grid) }
             }
         }
         if inputs.pickerOpen {

@@ -67,9 +67,15 @@ import Foundation
         }
         let theme = provider.theme(live.sequence?.themeID)
         let programLook = activeLook(for: .program, state: state, provider: provider, theme: theme)
-        let base = outputScene(
-            look: programLook, area: provider.viewingArea(for: .program), state: state, live: live, theme: theme,
+        let programArea = effectiveArea(for: .program, look: programLook, state: state, provider: provider)
+        var base = outputScene(
+            look: programLook, area: programArea, state: state, live: live, theme: theme,
             provider: provider, now: now, showsInputs: true)
+        let ribbon = Self.ribbonPlacement(
+            state: state, canvas: programLook.canvasSize, area: provider.viewingArea(for: .program))
+        if let ribbon {
+            Self.placeZoomRibbon(ribbon, in: &base, state: state, look: programLook, provider: provider)
+        }
         var broadcast = base
         if !Self.broadcastSharesLook(state: state, provider: provider) {
             // Cửa sổ phát không mang nguồn vào (hình Zoom không quay lại Zoom): dựng riêng, nền theo trang.
@@ -79,9 +85,12 @@ import Foundation
                 provider: provider, now: now, showsInputs: false)
         }
         var program = base
-        Self.applyZoomBackdrop(to: &program, settings: state.settings)
+        if ribbon == nil {
+            // Dải Zoom (TB.6) không phủ chữ: nền và chữ giữ rõ.
+            Self.applyZoomBackdrop(to: &program, settings: state.settings)
+        }
         // TB.5: khối đếm ngược trên Lớp phủ, dưới phụ đề; không lên màn hình nhắc.
-        addLedCountdown(to: &program, area: provider.viewingArea(for: .program), state: state, now: now)
+        addLedCountdown(to: &program, area: programArea, state: state, now: now)
         addLedCountdown(to: &broadcast, area: provider.viewingArea(for: .broadcast), state: state, now: now)
         addCaptions(to: &program, target: .program, state: state, provider: provider, theme: theme)
         addCaptions(to: &broadcast, target: .broadcast, state: state, provider: provider, theme: theme)
@@ -760,7 +769,64 @@ import Foundation
         if look.region(for: .captions)?.visible == false {
             return nil
         }
-        return look.captionFrame(area: provider.viewingArea(for: target))
+        return look.captionFrame(area: effectiveArea(for: target, look: look, state: state, provider: provider))
+    }
+
+    // MARK: - Dải Zoom (TB.6)
+
+    /// Vùng xem chính của `target` để đặt chữ, phụ đề, đếm ngược: Màn LED có Dải Zoom thì chữ nhường chỗ cho dải
+    /// (``ZoomRibbonPlacement/textArea``); còn lại đúng vùng xem chính của đầu ra.
+    func effectiveArea(
+        for target: OutputTarget, look: OutputLook, state: ShowState, provider: any ShowContentProvider
+    ) -> ViewingArea {
+        let area = provider.viewingArea(for: target)
+        guard target == .program, let ribbon = Self.ribbonPlacement(state: state, canvas: look.canvasSize, area: area)
+        else {
+            return area
+        }
+        return ribbon.textArea
+    }
+
+    /// Chỗ của Dải Zoom trên Màn LED; `nil` khi lớp Zoom không ở kiểu Dải hay không mang luồng Zoom qua Cầu nối.
+    nonisolated static func ribbonPlacement(state: ShowState, canvas: PixelSize, area: ViewingArea)
+        -> ZoomRibbonPlacement?
+    {
+        guard state.zoomRibbon, case .input(let ref)? = state.layers[.zoom], ref.id.zoomFeed != nil else {
+            return nil
+        }
+        return ZoomRibbonPlacement.make(canvas: canvas, area: area, style: state.settings.zoomRibbonStyle)
+    }
+
+    /// Thay hình Zoom đang ghim bằng nguồn Dải Zoom (`zoom-ribbon`) ở khung dải, ngay trên lớp chữ như lớp Zoom. Bố cục
+    /// đặt nguồn ở nhiều vùng thì chỉ còn một dải. Cảnh không có lớp Zoom (vùng nguồn đang ẩn) thì thêm dải vào chỗ của
+    /// lớp Zoom.
+    static func placeZoomRibbon(
+        _ ribbon: ZoomRibbonPlacement, in scene: inout RenderScene, state: ShowState, look: OutputLook,
+        provider: any ShowContentProvider
+    ) {
+        guard let pinned = state.pinnedInput else {
+            return
+        }
+        let id = InputSourceID.zoomFeed(.ribbon)
+        let ref = provider.inputRef(for: id) ?? InputRef(id: id)
+        let layer = RenderLayer(
+            kind: .zoom, contentID: contentID(inputContentID(id), in: look),
+            items: [.input(ref, frame: ribbon.band, fit: .fill)])
+        let pinnedLayers = scene.layers.indices.filter { index in
+            scene.layers[index].kind == .zoom
+                && scene.layers[index].items.contains { item in
+                    if case .input(let input, _, _) = item { return input.id == pinned.id }
+                    return false
+                }
+        }
+        guard let first = pinnedLayers.first else {
+            insertZoom(layer, into: &scene.layers)
+            return
+        }
+        scene.layers[first] = layer
+        for index in pinnedLayers.dropFirst().reversed() {
+            scene.layers.remove(at: index)
+        }
     }
 
     /// Vùng phụ đề của `target` và khung vẽ của nơi đó, cho lớp hiệu ứng phụ đề do ứng dụng vẽ
@@ -776,7 +842,8 @@ import Foundation
             target == .stage
             ? OutputLook.fullScreen(canvas: StageLayout.canvas)
             : activeLook(for: target, state: state, provider: provider, theme: theme)
-        let area: ViewingArea = target == .stage ? .full : provider.viewingArea(for: target)
+        let area: ViewingArea =
+            target == .stage ? .full : effectiveArea(for: target, look: look, state: state, provider: provider)
         let frame =
             captionFrame(for: target, state: state, provider: provider, theme: theme)
             ?? OutputLook.fullScreen(canvas: look.canvasSize).captionFrame(area: look.effectiveArea(area))

@@ -333,6 +333,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return applyTimer(command)
         case .setLedCountdown(let slot, let style):
             return setLedCountdown(slot: slot, style: style)
+        case .setZoomRibbon(let enabled):
+            return setZoomRibbon(enabled)
         case .setStageInput(let mode):
             state.stageInput = mode
             pendingTransition = .cut
@@ -1763,6 +1765,8 @@ public enum IgnoreReason: Sendable, Equatable {
             guard let ref = provider.inputRef(for: id) else {
                 return .ignored(.notFound)
             }
+            // Bật nguồn toàn màn thay dải (TB.6: dải và Zoom toàn màn dùng chung lớp Zoom).
+            state.zoomRibbon = false
             state.pinnedInput = ref
             state.layers[.zoom] = .input(ref)
             if id.isZoom {
@@ -1777,9 +1781,32 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             state.pinnedInput = nil
             state.layers[.zoom] = nil
+            state.zoomRibbon = false
             restoreZoomLook()
         }
         record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
+        return .applied
+    }
+
+    /// Dải Zoom dưới màn LED (TB.6). Bật: lớp Zoom đang có luồng Zoom qua Cầu nối thì giữ luồng đó (dải dựng từ cùng
+    /// phòng), không thì ghim Sân khấu Zoom; Cảnh Màn LED không đổi (Cảnh khi bật Zoom đã đổi thì trả lại). Tắt: gỡ
+    /// lớp Zoom.
+    private func setZoomRibbon(_ enabled: Bool) -> CommandResult {
+        guard enabled else {
+            guard state.zoomRibbon, let pinned = state.pinnedInput else {
+                return .ignored(.nothingLive)
+            }
+            return setInputLive(pinned.id, enabled: false)
+        }
+        let current = state.pinnedInput.flatMap { $0.id.zoomFeed != nil ? $0 : nil }
+        guard let ref = current ?? provider.inputRef(for: .zoomFeed(.stage)) else {
+            return .ignored(.notFound)
+        }
+        state.pinnedInput = ref
+        state.layers[.zoom] = .input(ref)
+        state.zoomRibbon = true
+        restoreZoomLook()
+        record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: true, inputID: .zoomFeed(.ribbon)))
         return .applied
     }
 
@@ -2141,6 +2168,7 @@ public enum IgnoreReason: Sendable, Equatable {
         if layer == .zoom {
             // Xoá lớp Zoom (T1.25): bỏ ghim nguồn vào, không rời phòng Zoom; nền ở yên. Cảnh khi bật Zoom trả lại.
             state.pinnedInput = nil
+            state.zoomRibbon = false
             restoreZoomLook()
         }
         if layer == .background {
@@ -2181,6 +2209,7 @@ public enum IgnoreReason: Sendable, Equatable {
         state.autoAdvance = nil
         state.pageTiming = nil
         state.pinnedInput = nil
+        state.zoomRibbon = false
         restoreZoomLook()
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = nil

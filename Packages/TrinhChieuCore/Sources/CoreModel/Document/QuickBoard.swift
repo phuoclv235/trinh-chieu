@@ -7,12 +7,34 @@ public struct QuickBoard: Sendable, Hashable, Codable {
     /// Tối đa số ô ghim (ba hàng chín ô).
     public static let maxPinned = 27
 
+    /// Tối đa số media ẩn khỏi phần tự lấp.
+    public static let maxHidden = 500
+
     public var schemaVersion: Int
     public private(set) var pinned: [QuickItem]
+    /// Media người dùng đã ẩn khỏi các ô tự lấp từ chương trình ("Ẩn khỏi Bảng bấm nhanh"). Trường cộng thêm (Phuoc
+    /// 2026-12-20): tệp cũ không có trường này đọc thành rỗng; rỗng thì không ghi, nên tệp của bảng chưa ẩn gì giữ
+    /// nguyên như bản cũ. Không đổi `schemaVersion`.
+    public private(set) var hiddenMedia: [MediaID]
 
-    public init(schemaVersion: Int = DocumentMigration.currentSchemaVersion, pinned: [QuickItem] = []) {
+    public init(
+        schemaVersion: Int = DocumentMigration.currentSchemaVersion, pinned: [QuickItem] = [],
+        hiddenMedia: [MediaID] = []
+    ) {
         self.schemaVersion = schemaVersion
         self.pinned = Self.normalized(pinned).items
+        self.hiddenMedia = Self.normalizedHidden(hiddenMedia)
+    }
+
+    /// Đặt lại danh sách media ẩn: bỏ trùng (giữ thứ tự), cắt còn ``maxHidden`` (giữ các media ẩn sau cùng).
+    public mutating func setHiddenMedia(_ ids: [MediaID]) {
+        hiddenMedia = Self.normalizedHidden(ids)
+    }
+
+    static func normalizedHidden(_ ids: [MediaID]) -> [MediaID] {
+        var seen: Set<MediaID> = []
+        let unique = ids.filter { seen.insert($0).inserted }
+        return Array(unique.suffix(maxHidden))
     }
 
     /// Đặt lại các ô ghim: bỏ ô trùng mã, cắt còn ``maxPinned``. Trả số ô bị bỏ.
@@ -51,19 +73,33 @@ public struct QuickBoard: Sendable, Hashable, Codable {
     private enum CodingKeys: String, CodingKey {
         case schemaVersion
         case pinned
+        case hiddenMedia
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let raw = (try? container.decodeIfPresent([Lossy].self, forKey: .pinned)) ?? []
+        let hidden = (try? container.decodeIfPresent([LossyMedia].self, forKey: .hiddenMedia)) ?? []
         self.init(
-            schemaVersion: try container.decode(Int.self, forKey: .schemaVersion), pinned: raw.compactMap(\.value))
+            schemaVersion: try container.decode(Int.self, forKey: .schemaVersion), pinned: raw.compactMap(\.value),
+            hiddenMedia: hidden.compactMap(\.value))
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(schemaVersion, forKey: .schemaVersion)
         try container.encode(pinned, forKey: .pinned)
+        if !hiddenMedia.isEmpty {
+            try container.encode(hiddenMedia, forKey: .hiddenMedia)
+        }
+    }
+
+    private struct LossyMedia: Decodable {
+        var value: MediaID?
+
+        init(from decoder: any Decoder) throws {
+            value = try? MediaID(from: decoder)
+        }
     }
 
     private struct Lossy: Decodable {
@@ -129,6 +165,8 @@ public enum QuickTarget: Sendable, Hashable, Codable {
     /// Khối đếm ngược trên LED (TB.5) theo khe Đồng hồ 1...4: bấm là lên, bấm lại là gỡ. Bản cũ không biết kiểu ô
     /// này thì bỏ riêng ô đó khi đọc (giải mã khoan dung).
     case ledCountdown(slot: Int)
+    /// Dải Zoom dưới LED (TB.6): bấm là lên, bấm lại là gỡ. Bản cũ bỏ riêng ô này khi đọc như ô đếm ngược.
+    case zoomRibbon
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -146,6 +184,7 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case document
         case macro
         case ledCountdown
+        case zoomRibbon
     }
 
     public init(from decoder: any Decoder) throws {
@@ -168,6 +207,8 @@ public enum QuickTarget: Sendable, Hashable, Codable {
                     forKey: .slot, in: container, debugDescription: "Khe Đồng hồ ngoài 1...4")
             }
             self = .ledCountdown(slot: slot)
+        case .zoomRibbon:
+            self = .zoomRibbon
         }
     }
 
@@ -191,6 +232,8 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case .ledCountdown(let slot):
             try container.encode(Kind.ledCountdown, forKey: .type)
             try container.encode(slot, forKey: .slot)
+        case .zoomRibbon:
+            try container.encode(Kind.zoomRibbon, forKey: .type)
         }
     }
 }

@@ -57,6 +57,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `MacroManagerSheet.swift` | `MacroManagerSheet`, `MacroListRow`: Hộp Quản lý Thao tác nhanh (TD.4 PR 2b, mẫu `design/service-flow.html?state=macros`, Phuoc duyệt như mẫu 2026-12-15): danh sách bên trái, tên và các bước bên phải (dời lên xuống, xoá), "Thêm bước" dùn |
 | `MediaCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của khung Media và dải lớp (T1.17). |
 | `MediaCueEditor.swift` | `MediaCueEditRequest`, `MediaCueText`, `AppEnvironment` (mở rộng), `MediaCueEditor`, `MediaCueRow`, `MediaCueDetail`: Bảng "Mốc của clip" (N3b.2, mẫu `design/clip-seek.html` trạng thái `m-panel`, `m-empty`, `m-broken`). |
+| `MediaDeleteCommands.swift` | `AppEnvironment` (mở rộng), `MediaDeleteText`: Xoá media khỏi thư viện từ khung Media (2026-12-20): kiểm xoá được, chuyển vào thùng rác media, `⌘Z`, lời hộp xác nhận. |
 | `MediaLibraryImport.swift` | `MediaFiles`, `AppEnvironment` (mở rộng), `ProbeOnce`: Tệp media khi nhập vào thư viện (khung Media: kéo thả, nút Nhập…). |
 | `MediaPanel.swift` | `MediaPanel`, `RoleTabs`, `RoleDropModifier`, `LayerGlyph`, `PlaylistColumn`, `PlaylistRowView`, ...: Khung Media cạnh khung Trang chiếu ở chế độ Trực tiếp (T1.17, sắp lại theo ngăn ở T1.23, mẫu `design/media-roles.html`). |
 | `MediaPanelModel.swift` | `MediaTarget`, `MediaRoleTab`, `MediaPanelRules`, `LivePaneSizes`, `SearchFold`, `MediaListSelection`, ...: Lớp hình mà khung Media đưa media lên (Nền, Clip, Lớp phủ). |
@@ -93,6 +94,8 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `StageCommands.swift` | `StageCommands`, `CountdownInput`, `StageInputTitles`, `AppEnvironment` (mở rộng): Menu "Đồng hồ": đếm ngược lớn và thông báo một dòng trên màn hình nhắc. |
 | `TimersPanel.swift` | `TimerNames`, `TimersButton`, `TimersPanel`: Khối Đồng hồ: bốn khe, mỗi khe tên, giá trị lớn, Chạy hoặc Dừng, Đặt lại |
 | `ZoomLiveView.swift` | `ZoomLiveView`, `ZoomLiveLayerView`: Hình Zoom "Nhận về" ở ô Zoom: lấy thẳng khung mới nhất của luồng bắt hình đang chạy (dùng chung, không chụp thêm), gắn bề mặt IOSurface của khung vào một lớp Core Animation 15 lần mỗi giây. |
+| `ZoomRibbonCommands.swift` | `AppEnvironment` (mở rộng): Dải Zoom dưới màn LED (TB.6 PR 2, `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md`): bật tắt dải (`⌃⌘U`, nút ở ô Zoom, ⌘K, Bảng bấm nhanh, remote web), sửa kiểu dải. |
+| `ZoomRibbonPanel.swift` | `ZoomRibbonRow`, `ZoomRibbonPanel`: Hàng "Dải lên LED ⌃⌘U" ở ô Zoom (chuột phải: ghim Bảng bấm nhanh) và bảng kiểu Dải Zoom (Trôi/Tĩnh, tốc độ, giây mỗi trang, cỡ khung, tràn xuống phần khuất, ẩn người tắt camera, viền người nói), TB.6 PR 2. |
 | `ZoomRoomsPopover.swift` | `ZoomRoomButton`, `ZoomRoomsPopover`, `ZoomAccountRow`, `ZoomStatusText`: Lớp nổi Phòng Zoom: phòng đã lưu (Vào, Rời), phòng tạm (dán cả lời mời), trạng thái Cầu nối. |
 
 <!-- /ban-do:tep -->

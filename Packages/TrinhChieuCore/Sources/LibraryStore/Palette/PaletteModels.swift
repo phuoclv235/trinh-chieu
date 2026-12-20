@@ -101,6 +101,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case clearLedCountdown
     /// Bật hoặc tắt song ngữ của bài hát đang chiếu (`⌃⌘B`, Phuoc 2026-12-20).
     case toggleSongTranslation
+    /// Dải Zoom dưới LED (TB.6 PR 2, `⌃⌘U`): đưa lên, gỡ xuống.
+    case showZoomRibbon
+    case clearZoomRibbon
     /// Mở cửa sổ Sửa mẫu với mẫu của bài đang soạn, không thì mẫu mặc định (Phuoc 2026-12-20).
     case editTheme
 

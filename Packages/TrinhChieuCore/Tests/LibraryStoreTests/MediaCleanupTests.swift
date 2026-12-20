@@ -262,6 +262,56 @@ struct MediaCleanupTests {
         await store.close()
     }
 
+    @Test("Xoá media theo ý người dùng: xoá được media đang dùng và mới nhập, báo chỗ dùng, khôi phục được")
+    func deleteUsedMedia() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let store = try await open(dir, clock: clock)
+        let used = try await importMedia(store, clock: clock, dir: dir, name: "a.png", seed: 3, daysAgo: 0)
+        store.save(song(title: "Bài có nền", background: used.id))
+
+        let references = await store.mediaReferences(of: used.id)
+        #expect(references.map(\.title) == ["Bài có nền"])
+        let ticket = try await store.deleteMedia([used.id, used.id, "999999999999"], liveState: ShowState())
+        #expect(ticket.ids == [used.id])
+        #expect(store.media[used.id] == nil)
+        #expect(store.mediaURL(used.id) == nil)
+        #expect(await store.trashedMedia() == [ticket])
+
+        try await store.restoreMedia(ticket)
+        #expect(store.media[used.id] == used)
+        #expect(store.mediaURL(used.id) != nil)
+        await store.close()
+    }
+
+    @Test("Xoá media đang trên màn: báo lỗi, không chuyển gì (kể cả media khác cùng lần)")
+    func deleteOnScreenRefused() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let store = try await open(dir, clock: clock)
+        let live = try await importMedia(store, clock: clock, dir: dir, name: "a.png", seed: 3)
+        let other = try await importMedia(store, clock: clock, dir: dir, name: "b.png", seed: 5)
+        var state = ShowState()
+        state.layers[.overlay] = .media(live.id, startedAt: clock.now)
+
+        await #expect(throws: MediaCleanupError.onScreen([live.id])) {
+            _ = try await store.deleteMedia([other.id, live.id], liveState: state)
+        }
+        #expect(store.media.count == 2)
+        #expect(await store.trashedMedia().isEmpty)
+        await store.close()
+    }
+
+    @Test("Xoá media không có gì: phiếu rỗng, không tạo thư mục thùng rác")
+    func deleteNothing() async throws {
+        let dir = try TemporaryDirectory()
+        let store = try await open(dir, clock: FakeClock())
+        let ticket = try await store.deleteMedia(["999999999999"], liveState: nil)
+        #expect(ticket.ids.isEmpty)
+        #expect(await store.trashedMedia().isEmpty)
+        await store.close()
+    }
+
     @Test("Thùng rác media: lần dọn 31 ngày bị xoá khi mở thư viện, 29 ngày còn")
     func purgesOldCleanups() async throws {
         let dir = try TemporaryDirectory()

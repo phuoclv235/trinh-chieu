@@ -145,6 +145,12 @@ extension AppEnvironment {
                     id: .toggleSongTranslation, title: "Bật hoặc tắt song ngữ của bài đang chiếu",
                     keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B"),
                 PaletteCommand(
+                    id: .showZoomRibbon, title: "Dải Zoom lên LED",
+                    keywords: ["zoom ribbon", "zoom strip", "dai zoom", "zoom duoi led"], shortcut: "⌃⌘U"),
+                PaletteCommand(
+                    id: .clearZoomRibbon, title: "Gỡ Dải Zoom khỏi LED",
+                    keywords: ["remove zoom ribbon", "go dai zoom", "tat dai zoom"], shortcut: nil),
+                PaletteCommand(
                     id: .editTheme, title: "Sửa mẫu trình bày…",
                     keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
             ]
@@ -386,6 +392,8 @@ extension AppEnvironment {
         case .ledCountdownSlot4: setLedCountdown(slot: 4)
         case .clearLedCountdown: setLedCountdown(slot: nil)
         case .toggleSongTranslation: toggleLiveSongTranslation()
+        case .showZoomRibbon: setZoomRibbon(true)
+        case .clearZoomRibbon: setZoomRibbon(false)
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:

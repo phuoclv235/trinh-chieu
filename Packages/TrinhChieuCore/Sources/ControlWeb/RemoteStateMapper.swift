@@ -66,6 +66,7 @@ public enum RemoteStateMapper {
             input.autoAdvancePaused = auto.isPausedByUser
         }
         input.ledCountdown = state.ledCountdown?.slot
+        input.zoomRibbon = state.zoomRibbon
         return input
     }
 

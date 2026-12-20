@@ -28,14 +28,15 @@ public enum QuickBoardResolver {
     }
 
     /// Ô ghim trước theo đúng thứ tự (kể cả ô mất đích, để người dùng thấy và sửa), rồi media của chương trình lấp
-    /// các ô còn trống. Media đã có ô ghim không lấp lại. Tối đa `limit` ô (kẹp `0...QuickBoard.maxPinned`).
+    /// các ô còn trống. Media đã có ô ghim hay đã bị ẩn (``QuickBoard/hiddenMedia``) không lấp. Tối đa `limit` ô (kẹp
+    /// `0...QuickBoard.maxPinned`).
     @MainActor public static func slots(
         board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState,
         limit: Int = rowSize
     ) -> [Slot] {
         let count = min(max(limit, 0), QuickBoard.maxPinned)
         var items: [(QuickItem, Bool)] = board.pinned.prefix(count).map { ($0, true) }
-        var pinnedMedia: Set<MediaID> = []
+        var pinnedMedia = Set(board.hiddenMedia)
         for item in board.pinned {
             if case .media(let id, _) = item.target {
                 pinnedMedia.insert(id)
@@ -96,6 +97,9 @@ public enum QuickBoardResolver {
         case .ledCountdown(let timerSlot):
             // Bật tắt: khối đang hiện khe này thì gỡ, không thì lên (đổi khe nếu khối đang hiện khe khác).
             return [.setLedCountdown(slot: active ? nil : timerSlot, style: nil)]
+        case .zoomRibbon:
+            // Bật tắt Dải Zoom; chưa vào phòng bằng Cầu nối thì lõi bỏ qua lệnh.
+            return [.setZoomRibbon(!active)]
         }
     }
 
@@ -130,6 +134,8 @@ public enum QuickBoardResolver {
             return provider.macro(id) != nil
         case .ledCountdown(let slot):
             return TimerState.slots.contains(slot)
+        case .zoomRibbon:
+            return true
         }
     }
 
@@ -155,6 +161,8 @@ public enum QuickBoardResolver {
             return false
         case .ledCountdown(let slot):
             return state.ledCountdown?.slot == slot
+        case .zoomRibbon:
+            return state.zoomRibbon
         }
     }
 
