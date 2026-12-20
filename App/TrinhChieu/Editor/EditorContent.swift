@@ -7,10 +7,13 @@ import Foundation
     let base: any ShowContentProvider
     let presentation: Presentation
     let sequence: SlideSequence
+    /// Mẫu đang sửa ở cửa sổ Sửa mẫu: dựng thử bằng bản này thay cho bản trong thư viện (cùng mã).
+    let themeOverride: Theme?
 
-    init(base: any ShowContentProvider, presentation: Presentation) {
+    init(base: any ShowContentProvider, presentation: Presentation, themeOverride: Theme? = nil) {
         self.base = base
         self.presentation = presentation
+        self.themeOverride = themeOverride
         var flat = presentation
         flat.arrangements = []
         flat.activeArrangementID = nil
@@ -31,7 +34,10 @@ import Foundation
     }
 
     func theme(_ id: UUID?) -> Theme {
-        base.theme(id)
+        if let themeOverride, id == themeOverride.id {
+            return themeOverride
+        }
+        return base.theme(id)
     }
 
     func mediaURL(_ id: MediaID) -> URL? {

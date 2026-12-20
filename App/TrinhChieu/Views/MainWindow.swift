@@ -267,7 +267,8 @@ struct MainWindowView: View {
     private var paletteHost: PaletteHost {
         PaletteHost(
             setMode: { modeRaw = $0.rawValue },
-            openSettings: { openSettings() })
+            openSettings: { openSettings() },
+            openThemeEditor: { ThemeEditorWindow.open($0, openWindow: openWindow) })
     }
 
     private var showsWelcome: Bool {

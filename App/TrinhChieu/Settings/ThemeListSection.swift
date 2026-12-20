@@ -6,9 +6,10 @@ import SwiftUI
 /// Cài đặt › Thư viện, nhóm "Mẫu trình bày" (mẫu `design/theme-edit.html` trạng thái `manage*`, Phuoc duyệt
 /// 2026-12-20): danh sách mẫu kèm số bài đang dùng, nhãn Mặc định và Dựng sẵn; menu mỗi mẫu: Nhân bản, Đổi tên, Đặt
 /// làm mặc định, Trả về bản dựng sẵn, Xoá vào thùng rác (chọn mẫu thay cho bài đang dùng; mẫu mặc định không xoá
-/// được). Xoá xong có nút Hoàn tác. "Sửa mẫu" mở trình soạn ở chế độ Sửa mẫu (PR sau).
+/// được). Xoá xong có nút Hoàn tác. "Sửa", "Sửa mẫu…" và "Mẫu mới" mở cửa sổ Sửa mẫu (`ThemeEditorWindow`).
 struct ThemeListSection: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openWindow) private var openWindow
     @State private var lastRemoval: (removal: ThemeRemoval, name: String)?
     @State private var errorText: String?
 
@@ -21,7 +22,7 @@ struct ThemeListSection: View {
                     Text(verbatim: "Mẫu mới")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Nhân bản mẫu mặc định của bài hát thành một mẫu mới"))
+                .help(Text(verbatim: "Nhân bản mẫu mặc định của bài hát rồi mở cửa sổ Sửa mẫu"))
             }
             SettingsGroup {
                 let themes = library.sortedThemes
@@ -66,7 +67,18 @@ struct ThemeListSection: View {
             if library.isBuiltInTheme(theme.id) {
                 Pill(text: "Dựng sẵn", foreground: Palette.text2, background: Palette.bgRaised)
             }
+            Button {
+                ThemeEditorWindow.open(theme.id, openWindow: openWindow)
+            } label: {
+                Text(verbatim: "Sửa")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
             Menu {
+                Button {
+                    ThemeEditorWindow.open(theme.id, openWindow: openWindow)
+                } label: {
+                    Text(verbatim: "Sửa mẫu…")
+                }
                 Button {
                     duplicate(theme, library)
                 } label: {
@@ -132,7 +144,7 @@ struct ThemeListSection: View {
     private func newTheme(_ library: LibraryStore) {
         let source = library.info.defaultThemeID ?? library.sortedThemes.first?.id
         guard let source, let copy = library.duplicateTheme(source) else { return }
-        rename(copy, library)
+        ThemeEditorWindow.open(copy.id, openWindow: openWindow)
     }
 
     private func duplicate(_ theme: Theme, _ library: LibraryStore) {

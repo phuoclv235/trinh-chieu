@@ -63,6 +63,14 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
+        Window(Text(verbatim: "Sửa mẫu"), id: ThemeEditorWindow.windowID) {
+            ThemeEditorWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1512, height: 900)
+        // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
+        .restorationBehavior(.disabled)
+
         Window(Text(verbatim: "Trợ lý soạn"), id: ComposeAssistantWindow.windowID) {
             ComposeAssistantWindow()
                 .environment(environment)
@@ -95,6 +103,18 @@ struct TrinhChieuApp: App {
         }
         .defaultSize(width: 1280, height: 820)
         // Không tự mở lại khi khởi động (T1.14). Mục menu tự sinh được thay bằng `SheetExportCommands`.
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
+        // Đồng hồ (Phuoc chọn B 2026-12-20, mẫu `design/timers-dock.html`): cửa sổ nhỏ nổi trên cùng thay tấm thả
+        // từ thanh công cụ vốn che dải màn hình. macOS nhớ vị trí theo mã cửa sổ; lần đầu đặt góc dưới phải.
+        Window(Text(verbatim: "Đồng hồ"), id: TimersPanel.windowID) {
+            TimersPanel()
+                .environment(environment)
+        }
+        .windowLevel(.floating)
+        .windowResizability(.contentSize)
+        .defaultPosition(.bottomTrailing)
         .restorationBehavior(.disabled)
         .commandsRemoved()
 

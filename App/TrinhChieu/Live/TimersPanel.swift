@@ -17,18 +17,33 @@ enum TimerNames {
     }
 }
 
-/// Nút "Đồng hồ" trên thanh công cụ (TD.5 PR 2): mở khối bốn khe. Đèn nhỏ sáng khi có khe đang chạy. Mẫu đặt khối này
-/// ở cột phải; từ T1.20 màn Trực tiếp không còn cột phải nên khối mở thành tấm nổi ngay dưới nút.
+/// Cửa sổ Đồng hồ đang mở hay không (chỉ trong phiên chạy; cửa sổ không tự mở lại khi khởi động).
+@MainActor @Observable
+final class TimersWindowState {
+    static let shared = TimersWindowState()
+    var isOpen = false
+}
+
+/// Nút "Đồng hồ" trên thanh công cụ (TD.5 PR 2): mở, đóng cửa sổ Đồng hồ nổi. Đèn nhỏ sáng khi có khe đang chạy.
+/// Trước đây khối mở thành tấm nổi ngay dưới nút và che dải màn hình (khung LED, các ô xem trước); Phuoc 2026-12-20
+/// "Bố cục lại nút Đồng hồ đếm ngược vì đang bị che Preview", chọn phương án B của mẫu `design/timers-dock.html`:
+/// cửa sổ nhỏ luôn nổi trên cùng, kéo đi đâu cũng được, Hệ thống nhớ vị trí.
 struct TimersButton: View {
     @Environment(AppEnvironment.self) private var environment
-    @State private var isShown = false
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
+    private let window = TimersWindowState.shared
 
     var body: some View {
         let running = environment.show?.state.timers.values.contains(where: \.isRunning) ?? false
         // TB.5: khối đếm ngược đang trên LED thì đèn cam đất (mẫu `design/countdown-led.html`).
         let onLED = environment.ledCountdownSlot != nil
-        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: running || isShown || onLED) {
-            isShown.toggle()
+        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: window.isOpen) {
+            if window.isOpen {
+                dismissWindow(id: TimersPanel.windowID)
+            } else {
+                openWindow(id: TimersPanel.windowID)
+            }
         }
         .overlay(alignment: .topTrailing) {
             if onLED {
@@ -42,16 +57,17 @@ struct TimersButton: View {
                     .allowsHitTesting(false)
             }
         }
+        .help(Text(verbatim: window.isOpen ? "Đóng cửa sổ Đồng hồ" : "Mở cửa sổ Đồng hồ (nổi trên cùng, kéo để dời)"))
         .disabled(environment.show == nil)
-        .popover(isPresented: $isShown, arrowEdge: .bottom) {
-            TimersPanel()
-                .environment(environment)
-        }
     }
 }
 
-/// Khối Đồng hồ: bốn khe, mỗi khe tên, giá trị lớn, Chạy hoặc Dừng, Đặt lại; hàng đặt nhanh cho khe đang chọn.
+/// Nội dung cửa sổ Đồng hồ: bốn khe một hàng (tên, giá trị, Chạy hoặc Dừng, Đặt lại, LED, Kiểu); hàng đặt nhanh cho
+/// khe đang chọn.
 struct TimersPanel: View {
+    static let windowID = "timers"
+    /// Bề rộng cửa sổ.
+    static let width: CGFloat = 380
     @Environment(AppEnvironment.self) private var environment
     @State private var selected = AppEnvironment.selectedTimerSlot
     /// Khe đang mở bảng Kiểu đếm ngược.
@@ -66,31 +82,29 @@ struct TimersPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                Text(verbatim: "Đồng hồ")
-                    .font(Typography.bodyStrong)
-                    .foregroundStyle(Palette.text)
-                Text(verbatim: "bấm tên để đổi tên")
-                    .font(Typography.small)
-                    .foregroundStyle(Palette.text3)
-            }
-            .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 6)
+            Text(verbatim: "Bấm tên để đổi tên")
+                .font(Typography.small)
+                .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 2)
             TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-                VStack(spacing: 2) {
+                VStack(spacing: 0) {
                     ForEach(Array(TimerState.slots), id: \.self) { slot in
                         row(slot: slot, now: context.date)
                     }
                 }
             }
-            .padding(.horizontal, 8)
-            Hairline().padding(.top, 8)
+            .padding(.horizontal, 6)
             quickRow
         }
-        .frame(width: 470)
+        .frame(width: Self.width, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
         .background(Palette.bgOverlay)
         .onChange(of: selected) { _, slot in AppEnvironment.selectedTimerSlot = slot }
+        .onAppear { TimersWindowState.shared.isOpen = true }
+        .onDisappear { TimersWindowState.shared.isOpen = false }
     }
 
     // MARK: - Một khe
@@ -98,19 +112,24 @@ struct TimersPanel: View {
     private func row(slot: Int, now: Date) -> some View {
         let timer = environment.show?.state.timers[slot]
         let status = Self.status(timer, now: now)
-        return HStack(spacing: 10) {
+        return HStack(spacing: 4) {
             Lamp(style: status.lamp)
+                .padding(.trailing, 2)
             VStack(alignment: .leading, spacing: 1) {
                 nameView(slot)
                 Text(verbatim: status.detail)
                     .font(Typography.small)
                     .foregroundStyle(Palette.text3)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: status.value)
-                .font(.system(size: 22, weight: .semibold, design: .monospaced))
+                .font(.system(size: 20, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(status.valueColor)
+                .padding(.trailing, 2)
             if let timer {
                 IconButton(
                     systemImage: timer.isRunning ? "pause.fill" : "play.fill", label: timer.isRunning ? "Dừng" : "Chạy",
@@ -143,7 +162,7 @@ struct TimersPanel: View {
             }
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 6)
+        .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(selected == slot ? Palette.bgHover : Color.clear)
         )
@@ -153,34 +172,37 @@ struct TimersPanel: View {
         .accessibilityLabel(Text(verbatim: TimerNames.title(slot)))
     }
 
-    /// "Lên LED" (TB.5, mẫu `.btn.live`): nền cam nhạt, cam đất đặc khi khối của khe này đang trên LED. Bấm lại để gỡ.
+    /// Nút "LED" (TB.5, mẫu `.btn.live`; gọn lại theo `design/timers-dock.html`): nền cam nhạt, cam đất đặc khi khối
+    /// của khe này đang trên LED. Bấm lại để gỡ.
     private func ledButton(_ slot: Int) -> some View {
         let isOn = environment.ledCountdownSlot == slot
         return Button {
             selected = slot
             environment.setLedCountdown(slot: isOn ? nil : slot)
         } label: {
-            HStack(spacing: 4) {
-                Text(verbatim: isOn ? "Trên LED" : "Lên LED")
-                    .font(Typography.controlStrong)
-                if selected == slot {
-                    Text(verbatim: "⌃⌘D")
-                        .font(Typography.numberSmall)
-                        .opacity(0.75)
-                }
-            }
-            .foregroundStyle(isOn ? Palette.onAccent : Palette.accent)
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.accentSoft))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accent : Palette.accentLine, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
+            Text(verbatim: "LED")
+                .font(Typography.controlStrong)
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(isOn ? Palette.onAccent : Palette.accent)
+                .padding(.horizontal, 6)
+                .frame(height: 22)
+                .background(
+                    RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.accentSoft)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(isOn ? Palette.accent : Palette.accentLine, lineWidth: 1)
+                )
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: isOn ? "Gỡ đếm ngược khỏi LED" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED"))
+        .help(
+            Text(
+                verbatim: isOn
+                    ? "Đang trên LED; bấm để gỡ (⌃⌘D)" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED (⌃⌘D)")
+        )
+        .accessibilityLabel(Text(verbatim: isOn ? "Gỡ đếm ngược khỏi LED" : "Lên LED"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .contextMenu {
             // TB.5 PR 3: ô "Đếm ngược LED" trên Bảng bấm nhanh (bấm là lên, bấm lại là gỡ).
@@ -207,6 +229,8 @@ struct TimersPanel: View {
             Text(verbatim: name.isEmpty ? "\(slot)" : "\(slot) · \(name)")
                 .font(Typography.controlStrong)
                 .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
                 .onTapGesture {
                     selected = slot
                     draftName = name
@@ -224,25 +248,48 @@ struct TimersPanel: View {
 
     // MARK: - Đặt nhanh
 
+    /// Một hàng khi cột đủ rộng, hai hàng khi cột hẹp.
     private var quickRow: some View {
-        HStack(spacing: 6) {
-            Text(verbatim: "\(selected)")
-                .font(Typography.numberSmall)
-                .foregroundStyle(Palette.text3)
-                .frame(minWidth: 10)
-                .help(Text(verbatim: "Đặt nhanh Đồng hồ \(selected)"))
-            ForEach(Self.quickMinutes, id: \.self) { minutes in
-                chip("\(minutes)′") {
-                    environment.send(.setTimer(selected, .countdown(duration: Double(minutes * 60))))
-                }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                quickSlotLabel
+                minuteChips
+                otherChips
             }
-            chip("Tới giờ…") { askTargetTime() }
-            chip("Đếm lên") { environment.send(.setTimer(selected, .countUp)) }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    quickSlotLabel
+                    minuteChips
+                }
+                HStack(spacing: 4) { otherChips }
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: "Đặt nhanh Đồng hồ \(selected)"))
+    }
+
+    private var quickSlotLabel: some View {
+        Text(verbatim: "\(selected)")
+            .font(Typography.numberSmall)
+            .foregroundStyle(Palette.text3)
+            .frame(minWidth: 10)
+            .help(Text(verbatim: "Đặt nhanh Đồng hồ \(selected)"))
+    }
+
+    @ViewBuilder private var minuteChips: some View {
+        ForEach(Self.quickMinutes, id: \.self) { minutes in
+            chip("\(minutes)′") {
+                environment.send(.setTimer(selected, .countdown(duration: Double(minutes * 60))))
+            }
+        }
+    }
+
+    @ViewBuilder private var otherChips: some View {
+        chip("Tới giờ…") { askTargetTime() }
+        chip("Đếm lên") { environment.send(.setTimer(selected, .countUp)) }
     }
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {
@@ -250,8 +297,10 @@ struct TimersPanel: View {
             Text(verbatim: title)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text2)
-                .padding(.horizontal, 8)
-                .frame(height: 24)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 7)
+                .frame(height: 22)
                 .background(Capsule().fill(Palette.bgRaised))
                 .overlay(Capsule().strokeBorder(Palette.lineStrong, lineWidth: 1))
                 .contentShape(Capsule())
