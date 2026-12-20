@@ -19,9 +19,11 @@ struct WindowConfigurator: NSViewRepresentable {
 
     final class ConfiguringView: NSView {
         var onWindow: (@MainActor (NSWindow) -> Void)?
+        private var fullScreenObservers: [NSObjectProtocol] = []
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
+            stopObservingFullScreen()
             guard let window else { return }
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
@@ -31,8 +33,90 @@ struct WindowConfigurator: NSViewRepresentable {
             }
             window.toolbarStyle = .unified
             window.tabbingMode = .disallowed
+            observeFullScreen(of: window)
             onWindow?(window)
         }
+
+        /// Toàn màn hình: macOS dời thanh công cụ rỗng sang một cửa sổ riêng có nền đặc phủ lên mép trên, che mất
+        /// thanh công cụ tự vẽ (`titlebarAppearsTransparent` không còn tác dụng). Ẩn thanh công cụ rỗng khi vào toàn
+        /// màn hình và hiện lại khi thoát; thanh tiêu đề vẫn trượt xuống khi đưa chuột lên mép trên như mọi app.
+        private func observeFullScreen(of window: NSWindow) {
+            WindowFullScreen.applyToolbar(of: window)
+            let center = NotificationCenter.default
+            let names: [Notification.Name] = [
+                NSWindow.willEnterFullScreenNotification, NSWindow.didEnterFullScreenNotification,
+                NSWindow.willExitFullScreenNotification, NSWindow.didExitFullScreenNotification,
+            ]
+            fullScreenObservers = names.map { name in
+                // Chỉ bắt `entering` (Bool) và `window` (MainActor, Sendable): bắt `note` là lỗi Swift 6 (CI-10).
+                let entering =
+                    name == NSWindow.willEnterFullScreenNotification
+                    || name == NSWindow.didEnterFullScreenNotification
+                return center.addObserver(forName: name, object: window, queue: .main) { [weak window] _ in
+                    MainActor.assumeIsolated { window?.toolbar?.isVisible = !entering }
+                }
+            }
+        }
+
+        /// Gỡ khi view rời cửa sổ (`window == nil`) hay sang cửa sổ khác.
+        private func stopObservingFullScreen() {
+            for observer in fullScreenObservers { NotificationCenter.default.removeObserver(observer) }
+            fullScreenObservers = []
+        }
+    }
+}
+
+/// Trạng thái toàn màn hình của cửa sổ chứa thanh công cụ tự vẽ.
+@MainActor enum WindowFullScreen {
+    static func isFullScreen(_ window: NSWindow?) -> Bool {
+        window?.styleMask.contains(.fullScreen) == true
+    }
+
+    /// Cửa sổ mở lại ở toàn màn hình (khôi phục trạng thái) cũng phải ẩn thanh công cụ rỗng ngay từ đầu.
+    static func applyToolbar(of window: NSWindow) {
+        window.toolbar?.isVisible = !isFullScreen(window)
+    }
+}
+
+/// Báo cửa sổ chứa view này có đang toàn màn hình không, để thanh công cụ tự vẽ bỏ khoảng chừa cho ba nút đỏ vàng
+/// xanh (toàn màn hình không có ba nút này).
+struct FullScreenReader: NSViewRepresentable {
+    @Binding var isFullScreen: Bool
+
+    func makeNSView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.onChange = { value in isFullScreen = value }
+        return view
+    }
+
+    func updateNSView(_ view: ReaderView, context: Context) {
+        view.onChange = { value in isFullScreen = value }
+    }
+
+    final class ReaderView: NSView {
+        var onChange: (@MainActor (Bool) -> Void)?
+        private var observers: [NSObjectProtocol] = []
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            for observer in observers { NotificationCenter.default.removeObserver(observer) }
+            observers = []
+            guard let window else { return }
+            let initial = WindowFullScreen.isFullScreen(window)
+            Task { @MainActor [weak self] in self?.onChange?(initial) }
+            let names: [Notification.Name] = [
+                NSWindow.willEnterFullScreenNotification, NSWindow.didExitFullScreenNotification,
+            ]
+            let center = NotificationCenter.default
+            observers = names.map { name in
+                let entering = name == NSWindow.willEnterFullScreenNotification
+                return center.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.onChange?(entering) }
+                }
+            }
+        }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
 
