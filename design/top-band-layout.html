@@ -72,6 +72,7 @@ h2{font-size:18px;font-weight:600;margin:40px 0 6px}
 .seg span+span{border-left:1px solid var(--line-strong)}
 .seg span.on{background:var(--bg-pressed);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
 .ico{width:16px;flex:none;color:var(--text-3);font-size:11px;text-align:center}
+.gear{border-color:var(--accent);color:var(--accent)}
 .hair{height:1px;background:var(--line);flex:none;margin:-2px 0}
 .field{flex:1;height:24px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-stage);color:var(--text-dis);font-size:12px;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
 .mono{font:600 15px ui-monospace,Menlo,monospace;color:var(--text-2)}
@@ -114,6 +115,18 @@ h2{font-size:18px;font-weight:600;margin:40px 0 6px}
 .issues li b{flex:none;width:20px;height:20px;border-radius:50%;background:var(--late);color:#1a1600;font-size:12px;text-align:center;line-height:20px}
 .dims{display:flex;gap:0;margin-top:6px;font-size:11px;color:var(--text-3)}
 .dims span{border-left:1px solid var(--line-strong);padding:2px 6px;white-space:nowrap;overflow:hidden}
+.popwrap{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-top:18px}
+.pop{width:380px;background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 18px 48px rgb(0 0 0/.55);padding:12px;display:flex;flex-direction:column;gap:2px}
+.ph{display:flex;align-items:baseline;justify-content:space-between;padding:0 2px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.pr{display:flex;align-items:center;gap:10px;height:30px;padding:0 2px;font-size:12.5px}
+.pr>span:first-child{width:150px;flex:none}
+.pr .d{color:var(--text-3);font-size:11px;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pr>.sw,.sw{width:28px!important;height:16px;border-radius:8px;background:var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#cfcfd3}
+.sw.on{background:var(--accent)}.sw.on::after{left:14px;background:#fff}
+.sl{flex:1;height:4px;border-radius:2px;background:var(--line-strong);position:relative}
+.sl i{position:absolute;left:0;top:0;bottom:0;background:var(--text-2);border-radius:2px}
+.pf{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
 table{border-collapse:collapse;margin-top:12px;width:100%;max-width:1400px;font-size:13.5px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--text-2);font-weight:500}
@@ -154,6 +167,17 @@ td.rec{color:var(--accent)}
   <p class="sub">Dải tua clip chuyển xuống phần trống của ô Lớp, ngay dưới hàng Clip mà nó điều khiển. Ô Zoom rộng 420. Khung LED cao hết ô: 414 × 233, lớn hơn bản hiện tại 48% diện tích, tiêu đề đủ chữ. Dải tua vẫn luôn giữ chỗ nên không có gì nhảy khi clip lên hay xuống.</p>
   <div class="fit"><div class="band" data-v="b"></div></div>
   <div class="dims" data-d="b"></div>
+  <div class="popwrap">
+    <div class="pop" aria-label="Bảng Khối thông tin trên màn nhắc">
+      <div class="ph"><b>Khối thông tin trên màn nhắc</b><span class="cap">Áp cho mọi bố cục</span></div>
+      <div id="blocks"></div>
+      <div class="pr"><span>Cỡ chữ chung</span><span class="sl"><i style="width:55%"></i></span><span class="cap">110%</span></div>
+      <div class="pr"><span>Báo trước khi clip hết</span><span class="sw on"></span><span class="cap">10 giây</span></div>
+      <div class="pf"><span class="btn qt">Về mặc định</span><span class="sp"></span><span class="btn">Mở Cài đặt › Màn nhắc…</span></div>
+    </div>
+    <p class="sub" style="max-width:52ch">Nút ⚙ mới ở tiêu đề ô Màn hình nhắc (viền cam trong mẫu B) mở bảng nổi này ngay tại chỗ: bật tắt và chỉnh cỡ từng khối thông tin, khung xem trước trong ô đổi theo ngay. Cùng dữ liệu với Cài đặt › Màn hình nhắc nên hai nơi luôn khớp; muốn chỉnh sâu (vị trí hàng ô lớn, bố cục) thì bấm "Mở Cài đặt". Tham khảo: ProPresenter Stage Display, Resolume có nút bánh răng ngay trên từng màn.</p>
+  </div>
+
 
   <h2>So sánh</h2>
   <table>
@@ -162,6 +186,7 @@ td.rec{color:var(--accent)}
       <tr><td>Khung LED</td><td>340 × 191</td><td>340 × 191</td><td class="rec">414 × 233 (+48%)</td></tr>
       <tr><td>Ô Zoom</td><td>322, chữ bị cắt</td><td>380, đủ chữ</td><td>420, đủ chữ, nút rộng rãi</td></tr>
       <tr><td>Ô Cảnh (1920)</td><td>~500, 4 cột chữ cắt</td><td>~495, 3 cột đủ tên</td><td>~380, 2 cột đủ tên, cuộn dọc khi có trên 12 cảnh</td></tr>
+      <tr><td>Khối thông tin màn nhắc</td><td>Chỉ trong Cài đặt</td><td>Chỉ trong Cài đặt</td><td>Nút ⚙ ở ô Màn nhắc, bảng nổi tại chỗ</td></tr>
       <tr><td>Dải tua clip</td><td>Dưới khung LED</td><td>Dưới khung LED</td><td>Đáy ô Lớp, ngay dưới hàng Clip</td></tr>
       <tr><td>Ưu</td><td></td><td>Ít đổi, không đụng quyết định T1.24.</td><td>LED lớn nhất dải như đã chốt ở T1.20; lấp phần trống của ô Lớp; dải tua nằm cạnh hàng lớp nó điều khiển.</td></tr>
       <tr><td>Khuyết</td><td></td><td>LED vẫn nhỏ nhất dải; tiêu đề LED vẫn cắt tên màn.</td><td>Đổi chỗ dải tua mà bạn đã chọn "dưới khung LED" (15/12); dải tua hẹp hơn (296 thay 414) nên kéo tua kém mịn hơn chút. Ô Cảnh hẹp hơn A.</td></tr>
@@ -190,7 +215,7 @@ const zoomCell=(v)=>`<div class="cell" style="width:${W[v].zoom}px${v==='now'?';
   <div class="row"><div class="btn g">LED <span class="kbd">F4</span></div><div class="btn g">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn g">${v==='now'?'Màn nhắc':'Nhắc: góc'}</div></div>
 </div>`;
 const stageCell=(v)=>`<div class="cell" style="width:${W[v].stage}px${v==='now'?';padding:16px':''}">
-  <div class="hd" ${v==='now'?'style="height:18px"':''}><span class="chev">‹</span><span class="lamp on"></span><span class="t">Màn hình nhắc</span><span class="sp"></span><span class="btn" style="height:22px">Toàn màn ⌄</span></div>
+  <div class="hd" ${v==='now'?'style="height:18px"':''}><span class="chev">‹</span><span class="lamp on"></span><span class="t">Màn hình nhắc</span><span class="sp"></span><span class="btn" style="height:22px">Toàn màn ⌄</span>${v==='b'?'<span class="btn sq gear" style="height:22px;width:22px" title="Khối thông tin trên màn nhắc">⚙</span>':''}</div>
   <div class="pv grow" style="width:100%"><span class="clock">20:09:20</span></div>
   <div class="row"><span class="mono">–:––</span><span class="sp"></span><div class="btn pri">Bắt đầu đếm</div><div class="btn sq">↺</div></div>
   <div class="row"><div class="field">Thông báo cho người đứng trên bục</div><div class="btn">Gửi</div></div>
@@ -213,6 +238,8 @@ const ledCell=(v)=>{const w=W[v].led,fw=w-24,fh=Math.round(fw*9/16);return `<div
 </div>`;};
 const band=v=>`<div class="rail"><span class="chev">›</span><span class="lamp"></span><b>Phiên dịch</b></div>${vr(1)}${zoomCell(v)}${vr()}${stageCell(v)}${vr(1)}${looksCell(v)}${vr()}${layersCell(v)}${vr()}${ledCell(v)}
 ${v==='now'?`<div class="mk" style="left:${1920-364+6}px;top:6px;width:352px;height:288px"><span>1</span></div><div class="mk" style="left:${1920-364+8}px;top:250px;width:348px;height:44px"><span>2</span></div><div class="mk" style="left:${34+1+322+1+322+1+4}px;top:6px;width:${1920-364-356-2-34-1-322-1-322-1-8}px;height:220px"><span>3</span></div><div class="mk" style="left:40px;top:8px;width:312px;height:30px"><span>4</span></div><div class="mk" style="left:${1920-364-1-356+4}px;top:200px;width:346px;height:94px"><span>5</span></div>`:''}`;
+const blk=[["Tiêu đề","Tên mục, nhãn đoạn",1],["Giờ thật","HH:mm:ss",1],["Đếm ngược","Menu Đồng hồ",1],["Clip còn lại","Tên clip, giây còn lại",1],["Chữ trang","Trang đang chiếu",1],["Trang kế","Chữ trang sau",1],["Ghi chú","Ghi chú của trang",0]];
+document.getElementById('blocks').innerHTML=blk.map(b=>`<div class="pr"><span class="sw${b[2]?' on':''}"></span><span style="width:88px;flex:none">${b[0]}</span><span class="d">${b[1]}</span><span class="cap">100%</span></div>`).join('');
 const bands=[...document.querySelectorAll('.band')];
 bands.forEach(b=>b.innerHTML=band(b.dataset.v));
 function dims(){document.querySelectorAll('.dims').forEach(d=>{const b=d.previousElementSibling.firstElementChild;const sc=b.getBoundingClientRect().width/b.offsetWidth;const parts=[...b.children].filter(c=>c.classList.contains('cell')||c.classList.contains('rail'));const names=["Phiên dịch","Zoom","Màn nhắc","Cảnh","Lớp","LED"];d.innerHTML=parts.map((c,i)=>`<span style="width:${(c.offsetWidth+1)*sc}px">${names[i]} ${c.offsetWidth}</span>`).join('')})}
