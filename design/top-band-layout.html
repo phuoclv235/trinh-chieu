@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dải màn hình trên cùng: bố cục lại</title>
+<meta name="claude:search" content="Mẫu so sánh bố cục dải màn hình trên cùng của chế độ Trực tiếp trong một ứng dụng trình chiếu tối màu, cỡ cửa sổ 1920. Đặt bản hiện tại cạnh hai phương án: căn thẳng hàng và nới ô Zoom, hoặc thêm chuyển dải tua clip sang ô Lớp để khung LED lớn hơn. Người xem so sánh và chọn theo bảng ưu khuyết.">
+<style>
+:root{
+  --bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-stage:#08090b;
+  --bg-raised:#1a1c22;--bg-hover:#22252c;--bg-pressed:#2a2d35;
+  --line:#23252c;--line-strong:#363944;
+  --text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;--text-dis:#5a5a61;
+  --accent:#f0814a;--on-accent:#1e0d03;--ok:#5fcf8a;--late:#e8cf55;
+  color-scheme:dark;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg-desk);color:var(--text);font-size:13px;line-height:1.45;overflow-x:clip}
+main{max-width:1960px;margin:0 auto;padding:28px 20px 64px}
+h1{font-size:30px;font-weight:650;letter-spacing:-.01em;line-height:1.1;margin:0 0 8px}
+h2{font-size:18px;font-weight:600;margin:40px 0 6px}
+.lead{color:var(--text-2);margin:0 0 18px;max-width:92ch;font-size:15px}
+.tag{display:inline-block;font-size:11px;font-weight:650;padding:1px 7px;border-radius:4px;background:var(--accent);color:var(--on-accent);margin-left:8px;vertical-align:2px}
+.sub{color:var(--text-2);margin:0 0 12px;max-width:110ch}
+.bar{display:flex;gap:8px;align-items:center;margin:0 0 20px;flex-wrap:wrap}
+.bar button{font:inherit;height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--line-strong);background:var(--bg-raised);color:var(--text-2);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--bg-pressed);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.bar span{color:var(--text-3);margin-left:6px}
+
+/* Khung chứa: dải thật 1920 × 300 điểm, thu theo bề rộng trang */
+.fit{width:100%;overflow:hidden;border-radius:8px;border:1px solid var(--line)}
+.band{width:1920px;height:300px;display:flex;background:var(--bg-panel);transform-origin:0 0;position:relative}
+.band.w1857{width:1857px}
+.cell{height:300px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden;flex:none}
+.cell.flex{flex:1 1 0}
+.vr{width:1px;background:var(--line);flex:none}.vr.s{background:var(--line-strong)}
+.rail{width:34px;flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:12px;color:var(--text-3)}
+.rail b{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;color:var(--text-2);font-size:12px}
+.hd{display:flex;align-items:center;gap:6px;height:24px;flex:none;white-space:nowrap}
+.hd .t{font-weight:600;font-size:13px}
+.hd .t2{font-weight:600;font-size:12px;color:var(--text-2)}
+.chev{color:var(--text-3);font-size:11px;width:14px;text-align:center;flex:none}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--text-dis);flex:none}
+.lamp.on{background:var(--accent);box-shadow:0 0 6px rgb(240 129 74/.6)}
+.lamp.ok{background:var(--ok);box-shadow:0 0 6px rgb(95 207 138/.5)}
+.sp{flex:1}
+.pick{height:22px;padding:0 8px;border:1px solid var(--line-strong);border-radius:5px;background:var(--bg-raised);font-size:12px;display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis}
+.pair{display:flex;height:22px;border:1px solid var(--line-strong);border-radius:5px;overflow:hidden;font-size:11.5px;flex:none}
+.pair span{padding:0 8px;display:flex;align-items:center;color:var(--text-3)}
+.pair span.on{background:var(--bg-pressed);color:var(--text)}
+.pair span+span{border-left:1px solid var(--line-strong)}
+.q{color:var(--text-2);font-size:12px}
+.cap{color:var(--text-3);font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+.pv{background:var(--bg-stage);border:1px solid var(--line-strong);border-radius:6px;aspect-ratio:16/9;position:relative;overflow:hidden;flex:none}
+.pv.grow{flex:1 1 0;min-height:0;align-self:center}
+.pv .clock{position:absolute;top:6px;right:8px;font:600 12px ui-monospace,Menlo,monospace;color:#ddd}
+.zoomgrid{position:absolute;inset:6px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px}
+.zoomgrid i{background:linear-gradient(160deg,#2a2f3a,#171a21);border-radius:3px;position:relative}
+.zoomgrid i::after{content:"";position:absolute;left:50%;top:38%;width:28%;aspect-ratio:1;border-radius:50%;background:#3a404d;transform:translate(-50%,-50%)}
+.led{position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 20%,#3b2a4a 0%,#1a1630 45%,#0b0b14 100%)}
+.led p{position:absolute;left:0;right:0;top:30%;text-align:center;margin:0;font-weight:600;color:#fff;letter-spacing:.01em;text-shadow:0 2px 8px #000}
+.led .blind{position:absolute;left:0;right:0;bottom:0;height:16.6%;border-top:1px dashed rgb(232 207 85/.55);background:rgb(232 207 85/.06)}
+.row{display:flex;gap:6px;align-items:center;height:24px;flex:none}
+.btn{height:24px;padding:0 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-raised);color:var(--text);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden}
+.btn.g{flex:1}.btn.sq{width:24px;padding:0;flex:none;color:var(--text-2)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.qt{background:transparent;border-color:transparent;color:var(--text-2)}
+.kbd{font-size:10.5px;color:var(--text-3)}
+.seg{height:24px;display:flex;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-raised);overflow:hidden;flex:1}
+.seg span{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-2);white-space:nowrap;padding:0 4px}
+.seg span+span{border-left:1px solid var(--line-strong)}
+.seg span.on{background:var(--bg-pressed);color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.ico{width:16px;flex:none;color:var(--text-3);font-size:11px;text-align:center}
+.hair{height:1px;background:var(--line);flex:none;margin:-2px 0}
+.field{flex:1;height:24px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-stage);color:var(--text-dis);font-size:12px;display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.mono{font:600 15px ui-monospace,Menlo,monospace;color:var(--text-2)}
+/* Ô Cảnh */
+.looks{display:grid;gap:4px;align-content:start}
+.tile{height:40px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;gap:7px;padding:0 6px;position:relative;overflow:hidden}
+.tile.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#2a1d16}
+.tile .th{width:34px;height:19px;border-radius:2px;background:#30333c;flex:none;position:relative;overflow:hidden}
+.tile .th::after{content:"";position:absolute;left:3px;right:3px;top:7px;height:5px;background:#8a8d96;border-radius:1px}
+.tile.on .th{background:#f0814a}.tile.on .th::after{background:#fff}
+.tile .nm{font-size:11.5px;line-height:1.2;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .no{position:absolute;top:1px;left:3px;font-size:8.5px;color:var(--text-3)}
+.tile.cut .nm{-webkit-line-clamp:2}
+/* Ô Lớp */
+.lay{display:flex;flex-direction:column;flex:none}
+.lr{height:25px;display:flex;align-items:center;gap:8px;font-size:12px;padding:0 4px;border-radius:4px}
+.lr .gl{width:14px;color:var(--text-3);text-align:center;font-size:11px}
+.lr b{font-weight:500;width:74px}
+.lr .st{color:var(--text-3);flex:1}
+.lr .st.live{color:var(--text)}
+.lr.on{background:var(--bg-raised)}
+.lr.on b{color:var(--accent)}
+.lr .k{color:var(--text-3);font-size:10.5px}
+.prog{height:2px;background:var(--line-strong);border-radius:1px;overflow:hidden;margin:0 4px 0 26px}
+.prog i{display:block;height:100%;width:38%;background:var(--accent)}
+.lsep{height:1px;background:var(--line);margin:4px 0}
+/* Dải tua */
+.tr{height:34px;border:1px solid var(--line);border-radius:6px;background:var(--bg-window);display:flex;align-items:center;gap:6px;padding:0 6px;flex:none;font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden}
+.tr .scrub{flex:1;height:4px;background:var(--line-strong);border-radius:2px;position:relative}
+.tr .scrub i{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--accent);border-radius:2px}
+.tr .scrub i::after{content:"";position:absolute;right:-5px;top:-4px;width:10px;height:12px;border-radius:3px;background:#fff}
+.tr .tm{font:600 11.5px ui-monospace,Menlo,monospace;color:var(--text)}
+.tr .tb{width:22px;height:22px;border-radius:4px;border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--text);flex:none;font-size:10px}
+/* Đánh dấu vấn đề trên bản hiện tại */
+.w1857 .mk{display:none}
+.mk{position:absolute;z-index:3;border:2px solid var(--late);border-radius:6px;pointer-events:none}
+.mk span{position:absolute;top:-11px;left:-11px;width:20px;height:20px;border-radius:50%;background:var(--late);color:#1a1600;font:700 12px/20px -apple-system,sans-serif;text-align:center}
+.issues{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 24px;margin:14px 0 0;padding:0;list-style:none;max-width:1500px}
+.issues li{display:flex;gap:10px;color:var(--text-2)}
+.issues li b{flex:none;width:20px;height:20px;border-radius:50%;background:var(--late);color:#1a1600;font-size:12px;text-align:center;line-height:20px}
+.dims{display:flex;gap:0;margin-top:6px;font-size:11px;color:var(--text-3)}
+.dims span{border-left:1px solid var(--line-strong);padding:2px 6px;white-space:nowrap;overflow:hidden}
+table{border-collapse:collapse;margin-top:12px;width:100%;max-width:1400px;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text-2);font-weight:500}
+td:first-child{font-weight:600;white-space:nowrap}
+td.rec{color:var(--accent)}
+.note{color:var(--text-2);max-width:110ch;margin-top:18px}
+.note li{margin:4px 0}
+@media(max-width:600px){table{font-size:12.5px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Dải màn hình trên cùng: bố cục lại</h1>
+  <p class="lead">Cỡ thật cửa sổ 1920, dải cao 300 điểm, ô Phiên dịch gập. Ba vấn đề chính của bản hiện tại: khung LED (quan trọng nhất) lại nhỏ nhất dải vì phải nhường chỗ dọc cho dải tua clip; ô Cảnh ôm hết phần dư nên giãn thành bốn cột chữ vẫn bị cắt; tiêu đề và hàng nút của các ô không cùng một đường.</p>
+  <div class="bar" role="group" aria-label="Bề rộng cửa sổ">
+    <button id="w1920" aria-pressed="true">Cửa sổ 1920</button>
+    <button id="w1857" aria-pressed="false">1857 (Dock bên trái, như ảnh chụp)</button>
+    <span>Mẫu thu nhỏ theo bề rộng trang; số đo là điểm thật.</span>
+  </div>
+
+  <h2>Hiện tại</h2>
+  <p class="sub">Dựng lại theo ảnh chụp 20/12 (ô Zoom theo bản 3 hàng của PR 392).</p>
+  <div class="fit"><div class="band" data-v="now"></div></div>
+  <ol class="issues">
+    <li><b>1</b><span>Khung LED chỉ 340 × 191: nhỏ hơn cả ô Cảnh. Tiêu đề "Đầu ra chính · Mẫu chữ · tên màn" bị cắt còn "Đầu ra c…".</span></li>
+    <li><b>2</b><span>Dải tua clip luôn giữ 42 điểm dưới khung LED, kể cả khi không có clip.</span></li>
+    <li><b>3</b><span>Ô Cảnh nhận hết phần dư (khoảng 500): bốn cột hẹp 115, tên vẫn bị cắt "Chữ toàn màn, phụ…".</span></li>
+    <li><b>4</b><span>Ô Zoom 322 chật: tên phòng cắt "Chọn ph…", hàng LED · Dải · Màn nhắc sát nhau.</span></li>
+    <li><b>5</b><span>Ô Lớp trống gần nửa dưới; ô Zoom và ô Màn nhắc đệm 16, các ô khác 12, nên tiêu đề và hàng nút cuối lệch nhau vài điểm.</span></li>
+  </ol>
+
+  <h2>A. Căn thẳng hàng, nới ô Zoom</h2>
+  <p class="sub">Giữ dải tua dưới khung LED. Mọi ô đệm 12, tiêu đề cao 24 cùng một đường, hàng cuối bám đáy. Ô Zoom rộng 380, ô Lớp 320, ô Cảnh ba cột ô rộng 150 (tên đủ hai dòng); phần dư còn lại cho ô Cảnh.</p>
+  <div class="fit"><div class="band" data-v="a"></div></div>
+  <div class="dims" data-d="a"></div>
+
+  <h2>B. Như A, thêm dải tua sang đáy ô Lớp, khung LED lớn hơn <span class="tag">Khuyến nghị</span></h2>
+  <p class="sub">Dải tua clip chuyển xuống phần trống của ô Lớp, ngay dưới hàng Clip mà nó điều khiển. Khung LED cao hết ô: 414 × 233, lớn hơn bản hiện tại 48% diện tích, tiêu đề đủ chữ. Dải tua vẫn luôn giữ chỗ nên không có gì nhảy khi clip lên hay xuống.</p>
+  <div class="fit"><div class="band" data-v="b"></div></div>
+  <div class="dims" data-d="b"></div>
+
+  <h2>So sánh</h2>
+  <table>
+    <thead><tr><th>Mục</th><th>Hiện tại</th><th>A</th><th>B</th></tr></thead>
+    <tbody>
+      <tr><td>Khung LED</td><td>340 × 191</td><td>340 × 191</td><td class="rec">414 × 233 (+48%)</td></tr>
+      <tr><td>Ô Zoom</td><td>322, chữ bị cắt</td><td>380, đủ chữ</td><td>380, đủ chữ</td></tr>
+      <tr><td>Ô Cảnh (1920)</td><td>~500, 4 cột chữ cắt</td><td>~495, 3 cột đủ tên</td><td>~420, 2 cột đủ tên, cuộn dọc khi có trên 12 cảnh</td></tr>
+      <tr><td>Dải tua clip</td><td>Dưới khung LED</td><td>Dưới khung LED</td><td>Đáy ô Lớp, ngay dưới hàng Clip</td></tr>
+      <tr><td>Ưu</td><td></td><td>Ít đổi, không đụng quyết định T1.24.</td><td>LED lớn nhất dải như đã chốt ở T1.20; lấp phần trống của ô Lớp; dải tua nằm cạnh hàng lớp nó điều khiển.</td></tr>
+      <tr><td>Khuyết</td><td></td><td>LED vẫn nhỏ nhất dải; tiêu đề LED vẫn cắt tên màn.</td><td>Đổi chỗ dải tua mà bạn đã chọn "dưới khung LED" (15/12); dải tua hẹp hơn (296 thay 414) nên kéo tua kém mịn hơn chút. Ô Cảnh hẹp hơn A.</td></tr>
+    </tbody>
+  </table>
+  <ul class="note">
+    <li>Cả hai phương án: cửa sổ hẹp hơn 1700 giữ như cũ (ô thẻ Phiên dịch · Màn nhắc · Zoom); mở ô Phiên dịch thì ô Cảnh nhường chỗ trước, rồi mới tới khung LED (không dưới 240).</li>
+    <li>Không đổi nút trong ô Zoom (bản 3 hàng của PR 392), chỉ nới bề rộng ô và các hàng giãn theo.</li>
+    <li>Bấm đúp khung LED vẫn phóng kín dải; Esc thu lại.</li>
+  </ul>
+</main>
+<script>
+{
+const looks=["Toàn màn","Chữ toàn màn, phụ đề","Chữ nửa trên, phụ đề","Phụ đề trên, chữ dưới","Chỉ nền","Camera, chữ dài dưới","Chỉ camera","Người cạnh chữ","Người trước trang chiếu","Clip 1/2","Nền 1/2","Nền mờ","Trang chiếu 1/2","Zoom & Slide"];
+const layers=[["♪","Âm thanh","Không phát","F7"],["◧","Lớp phủ","Trống","F6"],["▶","Clip","Tiếng sóng.mp4 · 1:12","F5",1],["▣","Zoom","Trống","F4"],["▤","Trang chiếu","Chúa là nơi nương náu · 2/6","F3",2],["▨","Nền","Nền mờ tím","F2",2]];
+const W={now:{zoom:322,stage:322,layers:356,led:364,lookMin:108,tr:"led"},a:{zoom:380,stage:322,layers:320,led:364,lookMin:150,tr:"led"},b:{zoom:380,stage:322,layers:320,led:438,lookMin:150,tr:"layers"}};
+const vr=s=>`<div class="vr${s?' s':''}"></div>`;
+const zoomCell=(v)=>`<div class="cell" style="width:${W[v].zoom}px${v==='now'?';padding:16px':''}">
+  <div class="hd"><span class="chev">‹</span><span class="lamp ok"></span><span class="t">Zoom</span>
+    <span class="pick" style="max-width:${v==='now'?96:150}px">${v==='now'?'Chọn ph…':'Buổi nhóm Chúa Nhật ⌃'}</span><span class="sp"></span>
+    <span class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></span></div>
+  <div class="pv grow"><div class="zoomgrid">${'<i></i>'.repeat(6)}</div></div>
+  <div class="row"><span class="ico">▦</span><div class="seg"><span class="on">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><div class="btn sq">◫</div></div>
+  <div class="row"><span class="ico">🔈︎</span><div class="seg"><span>Theo hình</span><span class="on">Bật</span><span>Tắt</span></div></div>
+  <div class="hair"></div>
+  <div class="row"><div class="btn g">LED <span class="kbd">F4</span></div><div class="btn g">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn g">${v==='now'?'Màn nhắc':'Nhắc: góc'}</div></div>
+</div>`;
+const stageCell=(v)=>`<div class="cell" style="width:${W[v].stage}px${v==='now'?';padding:16px':''}">
+  <div class="hd" ${v==='now'?'style="height:18px"':''}><span class="chev">‹</span><span class="lamp on"></span><span class="t">Màn hình nhắc</span><span class="sp"></span><span class="btn" style="height:22px">Toàn màn ⌄</span></div>
+  <div class="pv grow" style="width:100%"><span class="clock">20:09:20</span></div>
+  <div class="row"><span class="mono">–:––</span><span class="sp"></span><div class="btn pri">Bắt đầu đếm</div><div class="btn sq">↺</div></div>
+  <div class="row"><div class="field">Thông báo cho người đứng trên bục</div><div class="btn">Gửi</div></div>
+</div>`;
+const looksCell=(v)=>`<div class="cell flex">
+  <div class="hd"><span class="chev">‹</span><span class="t2">Cảnh</span><span class="sp"></span><span class="q">☰ Chọn cảnh</span><span class="btn qt">Soạn cảnh…</span></div>
+  <div class="looks" style="grid-template-columns:repeat(auto-fill,minmax(${W[v].lookMin}px,1fr));overflow:hidden">${looks.map((n,i)=>`<div class="tile${i===11?' on':''}"><span class="no">${i<9?i+1:''}</span><span class="th"></span><span class="nm">${n}</span></div>`).join('')}</div>
+</div>`;
+const transport=()=>`<div class="tr"><span class="tb">⏸</span><span class="tm">0:27</span><span class="scrub"><i></i></span><span class="tm" style="color:var(--text-2)">−0:45</span><span class="tb">↻</span></div>`;
+const layersCell=(v)=>`<div class="cell" style="width:${W[v].layers}px">
+  <div class="hd"><span class="chev">‹</span><span class="t2">Lớp đang lên màn</span><span class="lamp on" style="margin-left:2px"></span><span class="sp"></span><span class="btn" style="height:22px">Xoá tất cả <span class="kbd">F1</span></span></div>
+  <div class="lay">${layers.map((l,i)=>`<div class="lr${l[4]?' on':''}"><span class="gl">${l[0]}</span><b>${l[1]}</b><span class="st${l[4]?' live':''}">${l[2]}</span><span class="k">${l[3]}</span></div>${l[4]===1?'<div class="prog"><i></i></div>':''}${i===0?'<div class="lsep"></div>':''}`).join('')}</div>
+  ${W[v].tr==='layers'?'<span class="sp"></span>'+transport():''}
+</div>`;
+const ledCell=(v)=>{const w=W[v].led,fw=w-24,fh=Math.round(fw*9/16);return `<div class="cell" style="width:${w}px">
+  <div class="hd"><span class="lamp on"></span><span class="t">${v==='now'?'Đầu ra c…':'Đầu ra chính'}</span><span class="sp"></span>
+    <span class="q">Mẫu chữ: theo từng bài ⌄</span>${v==='now'?'<span class="cap">Màn…j rút ra</span>':'<span class="cap">LED · 3840×2160</span>'}</div>
+  <div class="pv" style="width:${fw}px;height:${fh}px"><div class="led"><p style="font-size:${Math.round(fh*.1)}px">Chúa là nơi nương náu<br>và sức lực của chúng ta</p><div class="blind"></div></div></div>
+  ${W[v].tr==='led'?transport():''}
+</div>`;};
+const band=v=>`<div class="rail"><span class="chev">›</span><span class="lamp"></span><b>Phiên dịch</b></div>${vr(1)}${zoomCell(v)}${vr()}${stageCell(v)}${vr(1)}${looksCell(v)}${vr()}${layersCell(v)}${vr()}${ledCell(v)}
+${v==='now'?`<div class="mk" style="left:${1920-364+6}px;top:6px;width:352px;height:288px"><span>1</span></div><div class="mk" style="left:${1920-364+8}px;top:250px;width:348px;height:44px"><span>2</span></div><div class="mk" style="left:${34+1+322+1+322+1+4}px;top:6px;width:${1920-364-356-2-34-1-322-1-322-1-8}px;height:220px"><span>3</span></div><div class="mk" style="left:40px;top:8px;width:312px;height:30px"><span>4</span></div><div class="mk" style="left:${1920-364-1-356+4}px;top:200px;width:346px;height:94px"><span>5</span></div>`:''}`;
+const bands=[...document.querySelectorAll('.band')];
+bands.forEach(b=>b.innerHTML=band(b.dataset.v));
+function dims(){document.querySelectorAll('.dims').forEach(d=>{const b=d.previousElementSibling.firstElementChild;const sc=b.getBoundingClientRect().width/b.offsetWidth;const parts=[...b.children].filter(c=>c.classList.contains('cell')||c.classList.contains('rail'));const names=["Phiên dịch","Zoom","Màn nhắc","Cảnh","Lớp","LED"];d.innerHTML=parts.map((c,i)=>`<span style="width:${(c.offsetWidth+1)*sc}px">${names[i]} ${c.offsetWidth}</span>`).join('')})}
+function fit(){bands.forEach(b=>{const box=b.parentElement;const s=Math.min(1,box.clientWidth/b.offsetWidth);b.style.transform=`scale(${s})`;box.style.height=(300*s)+'px'});dims()}
+const setW=w=>{bands.forEach(b=>b.classList.toggle('w1857',w===1857));document.getElementById('w1920').setAttribute('aria-pressed',w===1920);document.getElementById('w1857').setAttribute('aria-pressed',w===1857);fit()};
+document.getElementById('w1920').addEventListener('click',()=>setW(1920));
+document.getElementById('w1857').addEventListener('click',()=>setW(1857));
+const ro=new ResizeObserver(fit);ro.observe(document.querySelector('main'));
+fit();
+}
+</script>
+</body>
+</html>
