@@ -67,6 +67,9 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(.next, "Trang kế", note: "Bấm chuyển trang không dây gửi → hoặc PageDown"),
                     KeyBindingRow(.previous, "Trang trước"),
                     KeyBindingRow(.firstSlide, "Trang đầu"),
+                    KeyBindingRow(
+                        .revealLive, "Về đang chiếu",
+                        note: "Đưa lưới trang, Chương trình, khung Media về thứ đang lên màn; bấm lại đổi lớp media"),
                 ]),
             KeyBindingGroup(
                 "Lớp",

@@ -34,6 +34,7 @@ struct SlideStage: View {
                         columns: Self.columns(forCardSize: cardSize), thumbnails: environment.thumbnails,
                         countdown: live.flatMap { cards.indices.contains($0) ? countdown(for: cards[$0]) : nil },
                         textOnly: textOnly,
+                        revealToken: environment.liveReveal?.token ?? 0,
                         pinTitle: { pinTitle(sequence, index: $0) },
                         onPin: { index in
                             if sequence.slides.indices.contains(index) {
@@ -148,6 +149,7 @@ struct SourceHeader: View {
                     LyricFollowBadge(presentationID: presentationID)
                     PageTimingStrip(presentationID: presentationID)
                 }
+                RevealLiveButton()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -466,5 +468,45 @@ private struct GridFooter: View {
         .keyboardShortcut(key, modifiers: .command)
         .help(Text(label) + Text(verbatim: " (\(keys))"))
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// Nút "Về đang chiếu" (Phuoc 2026-12-20, `⌃⌘L`): đưa lưới trang, Chương trình, khung Media về thứ đang lên màn. Chỉ
+/// hiện khi có gì đang chiếu; viền và chữ cam đất khi đang xem chỗ khác, mờ khi đã đúng chỗ (bấm vẫn được: khung
+/// Media sang lớp media kế).
+struct RevealLiveButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        if environment.canRevealLive {
+            let away = environment.isAwayFromLive
+            Button {
+                environment.revealLive()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
+                    Text(verbatim: "Về đang chiếu").font(Typography.controlStrong)
+                    KeyCap(keys: "⌃⌘L")
+                }
+                .foregroundStyle(away ? Palette.accent : Palette.text3)
+                .padding(.horizontal, 9)
+                .frame(height: Metrics.controlHeightSmall)
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help(
+                Text(
+                    verbatim: away
+                        ? "Đang xem chỗ khác. Về bài, trang, nền, video đang chiếu (⌃⌘L)"
+                        : "Về đúng thứ đang chiếu; bấm lại để khung Media sang lớp media kế (⌃⌘L)")
+            )
+            .accessibilityLabel(Text(verbatim: "Về đang chiếu"))
+        }
     }
 }

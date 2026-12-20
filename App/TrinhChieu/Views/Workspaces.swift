@@ -93,6 +93,16 @@ struct LiveWorkspace: View {
             }
             environment.noteLiveChange()
         }
+        // "Về đang chiếu" (⌃⌘L): đóng Bảng Sân khấu để thấy lưới trang, mở khung Media khi có media đang lên, cuộn
+        // Chương trình tới mục đang chiếu.
+        .onChange(of: environment.liveReveal) { _, request in
+            guard request != nil else { return }
+            showsStageBoard = false
+            if request?.media != nil {
+                showsMediaPanel = true
+            }
+            planScrollToken &+= 1
+        }
         .onChange(of: showsBand) { _, shows in
             if !shows { isLEDExpanded = false }
         }

@@ -49,6 +49,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `LiveClock.swift` | `LiveClockBlock`, `ClockRow`, `LiveClock`: Định dạng giờ cho khối đồng hồ. |
 | `LiveCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của chế độ Trực tiếp. |
 | `LiveKeyMonitor.swift` | `LiveKey`, `LiveKeyMap`, `LiveKeyMonitor`, `KeyMonitorView`: Nghe phím cho cả cửa sổ chính khi đang ở chế độ Trực tiếp. |
+| `LiveRevealCommands.swift` | `LiveRevealRequest`, `AppEnvironment` (mở rộng), `MediaRoleTab` (mở rộng): "Về đang chiếu" (Phuoc 2026-12-20, `⌃⌘L`): lưới về nguồn đang chiếu, Chương trình chọn mục đang chiếu, khung Media mở đúng ngăn thẻ media đang lên; `isAwayFromLive` cho nút sáng cam (nút `RevealLiveButton` ở `SlideStage.swift`). |
 | `LiveTextStyleMenu.swift` | `LiveTextStyleMenu`: Ô "Mẫu chữ khi chiếu" trên đầu khung xem trước Đầu ra chính (mẫu `design/theme-edit.html` trạng thái `live*`, Phuoc duyệt 2026-12-20): chọn một Mẫu chữ áp cho ô lời chính của mọi trang đang chiếu, để |
 | `LockCommands.swift` | `LockFeedback`, `AppEnvironment` (mở rộng): Phản hồi của Khoá khi đang nhóm trên màn điều khiển (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"): lần gần nhất một thao tác bị chặn (nút khoá rung, một dòng giải thích) và các chương trình |
 | `LockStrip.swift` | `LockStrip`, `LockHintLine`, `LockReminderLine`: Dải dưới thanh công cụ của Khoá khi đang nhóm (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"): - dòng giải thích khi một thao tác bị chặn, hiện ``LockFeedback/hintDuration`` giây rồi tự ẩn |
