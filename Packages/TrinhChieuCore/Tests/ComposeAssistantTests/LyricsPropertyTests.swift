@@ -79,6 +79,23 @@ struct LyricsPropertyTests {
         }
     }
 
+    @Test("repaginateCompact: đơn ngữ 2 dòng, song ngữ 2+2, không quá mẫu")
+    func repaginateCompact() throws {
+        let text = "[Câu 1]\nMột\nHai\nBa\nBốn\nNăm\n\n[Điệp khúc]\nSáu\nBảy\nTám\n//\nSix\nSeven\nEight"
+        let song = LyricsText.parse(text, maxLinesPerSlide: 12).makePresentation(
+            fallbackTitle: "Bài", now: Date(timeIntervalSince1970: 0))
+        let result = LyricsComposer.repaginateCompact(song, themeMaxLines: 4)
+        let texts = result.groups.map { $0.slides.map(LyricsText.slideText) }
+        let expected: [[String]] = [
+            ["Một\nHai", "Ba\nBốn", "Năm"],
+            ["Sáu\nBảy\n//\nSix\nSeven", "Tám\n//\nEight"],
+        ]
+        #expect(texts == expected)
+        let narrow = LyricsComposer.repaginateCompact(song, themeMaxLines: 1)
+        let first = try #require(narrow.groups.first)
+        #expect(first.slides.count == 5)
+    }
+
     @Test("repaginate: giữ mã trang đầu, ghi chú, nền; trang sau mã mới; bài không cần chia trả đúng giá trị cũ")
     func repaginate() throws {
         let text = "[Câu 1]\nMột\nHai\nBa\nBốn\nNăm\nSáu\n\n[Điệp khúc]\nBảy\nTám"
