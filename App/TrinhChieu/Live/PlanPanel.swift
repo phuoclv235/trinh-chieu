@@ -1228,23 +1228,27 @@ enum LibraryDrag {
     }
 }
 
-/// Nền của dòng đang chiếu: dải gradient cam nhạt chạy liên tục từ phải sang trái, một vòng 4 giây. Chạy bằng hoạt
+/// Nền của dòng đang chiếu: dải gradient cam nhạt chạy liên tục từ phải sang trái, một vòng 7 giây. Chạy bằng hoạt
 /// ảnh lặp của SwiftUI (dời vị trí, không vẽ lại chữ); Giảm chuyển động thì đứng yên.
 private struct LiveRowSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: CGFloat = 0
 
+    /// Hai chu kỳ giống nhau trên bề ngang gấp đôi dòng để nối liền khi lặp. Mỗi chu kỳ lên xuống từ từ (độ đậm
+    /// 0,06 tới 0,18 theo đường cos), không có mép gắt (Phuoc 2026-12-20 "dải gradient nhìn mượt hơn, êm hơn").
+    static var stops: [Gradient.Stop] {
+        (0...16).map { step in
+            let location = Double(step) / 16
+            let wave = (1 - cos(location * 4 * .pi)) / 2
+            return Gradient.Stop(color: Palette.accent.opacity(0.06 + 0.12 * wave), location: location)
+        }
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let width = max(proxy.size.width, 1)
             let band = LinearGradient(
-                stops: [
-                    .init(color: Palette.accent.opacity(0.08), location: 0),
-                    .init(color: Palette.accent.opacity(0.30), location: 0.25),
-                    .init(color: Palette.accent.opacity(0.08), location: 0.5),
-                    .init(color: Palette.accent.opacity(0.30), location: 0.75),
-                    .init(color: Palette.accent.opacity(0.08), location: 1),
-                ], startPoint: .leading, endPoint: .trailing)
+                stops: Self.stops, startPoint: .leading, endPoint: .trailing)
             band
                 .frame(width: width * 2)
                 .offset(x: -width * phase)
@@ -1253,7 +1257,7 @@ private struct LiveRowSweep: View {
         }
         .onAppear {
             guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 4).repeatForever(autoreverses: false)) { phase = 1 }
+            withAnimation(.linear(duration: 7).repeatForever(autoreverses: false)) { phase = 1 }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
