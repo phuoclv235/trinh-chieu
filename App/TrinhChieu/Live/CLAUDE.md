@@ -89,7 +89,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `SourceAdjustSheet.swift` | `SourceAdjustSheet`, `SourceAdjustCopySheet`: Hộp Chỉnh hình một Nguồn vào (N3a.3, mẫu `design/input-sources.html` trạng thái `adjust`, `adjust-pick`, `adjust-compare`, `adjust-copy`): ô xem lớn bên trái (Lấy trắng, giữ So với gốc, Xoay 180°), nă |
 | `StageBoard.swift` | `StageBoard`, `StageBoardCanvas`, `StageTileMenu`, `StageBoardRail`, `StageBoardRow`, `StageMotionPanel`, ...: Bảng Sân khấu Zoom (TZ.12 đợt 2, mẫu `design/zoom-stage.html`): mở ở vùng giữa bằng `⌥S`. |
 | `StageCommands.swift` | `StageCommands`, `CountdownInput`, `StageInputTitles`, `AppEnvironment` (mở rộng): Menu "Đồng hồ": đếm ngược lớn và thông báo một dòng trên màn hình nhắc. |
-| `TimersPanel.swift` | `TimerNames`, `TimersButton`, `TimersPanel`: Khối Đồng hồ: bốn khe, mỗi khe tên, giá trị lớn, Chạy hoặc Dừng, Đặt lại |
+| `TimersPanel.swift` | `TimerNames`, `TimersWindowState`, `TimersButton`, `TimersPanel`: Cửa sổ Đồng hồ nổi trên cùng (mở từ nút Đồng hồ trên thanh công cụ): bốn khe, Chạy hoặc Dừng, Đặt lại, LED, Kiểu, đặt nhanh |
 | `ZoomLiveView.swift` | `ZoomLiveView`, `ZoomLiveLayerView`: Hình Zoom "Nhận về" ở ô Zoom: lấy thẳng khung mới nhất của luồng bắt hình đang chạy (dùng chung, không chụp thêm), gắn bề mặt IOSurface của khung vào một lớp Core Animation 15 lần mỗi giây. |
 | `ZoomRoomsPopover.swift` | `ZoomRoomButton`, `ZoomRoomsPopover`, `ZoomAccountRow`, `ZoomStatusText`: Lớp nổi Phòng Zoom: phòng đã lưu (Vào, Rời), phòng tạm (dán cả lời mời), trạng thái Cầu nối. |
 
