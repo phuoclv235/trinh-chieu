@@ -567,6 +567,14 @@ Theo `plans/giai-doan-2/TB.5-dem-nguoc-tren-led.md`. Tệp `countdown-led.html` 
 - Dòng, ô tìm, bộ lọc lấy đúng kiểu Thư viện màn Trực tiếp đã duyệt ở T1.25 (`live-glance.html`). Không thêm màu: loại nội dung phân biệt bằng biểu tượng (loa: Thông báo, micro: Bài giảng, màn chiếu: Trình bày).
 - Phiến chọn nền `--accent-soft`, viền `--accent-line`, không vạch trái. Chấm cam đất chỉ dùng cho "đang lên màn".
 
+## TB.6 Dải Zoom dưới màn LED (mẫu) · Phuoc chọn A 2026-12-20
+
+Theo `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md`. Tệp `zoom-ribbon.html` tự chứa (artifact cho Phuoc xem); màu chép từ `tokens.css`.
+
+- Khung LED 16:9 chạy thật: dải người dự trôi hay đứng yên trên phần khuất 0,5 m (vạch sọc), chữ trang co lên trên dải ở phương án A, B.
+- Cột phải: nút lên LED (`⌃⌘U`), chọn phương án A/B/C để so, Trôi/Tĩnh, tốc độ, số người, ẩn người tắt camera, viền cam người nói.
+- Phuoc chọn A ("Lớp riêng, dùng chung lớp Zoom hiện tại") và thêm sau mẫu: cỡ khung chỉnh được, công tắc tràn xuống phần khuất. Hai điều khiển này làm ở PR 2 theo cùng kiểu thanh trượt, công tắc của mẫu.
+
 ## Đồng hồ không che xem trước (`timers-dock.html`)
 
 Phuoc 2026-12-20: "Bố cục lại nút Đồng hồ đếm ngược vì đang bị che Preview". Mẫu tự chứa, ba phương án A (khối trong cột trái), B (cửa sổ nổi kéo được), C (tấm mở sang phải). Phuoc chọn **B** cùng ngày: nút Đồng hồ mở cửa sổ nhỏ nổi trên cùng, kéo đi đâu cũng được, macOS nhớ vị trí; nút Lên LED gọn thành "LED". Xem bằng `?state=b`.

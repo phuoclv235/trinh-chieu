@@ -40,8 +40,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Sân khấu Zoom dựng sẵn (`zoom-stage`, TZ.8 + TZ.12 đợt 1b).
     @ObservationIgnored private(set) lazy var zoomStage = ZoomStageSource(feeds: zoomFeeds)
     /// Phòng Zoom vào bằng Cầu nối (TZ.8): phòng đã lưu, vào, rời, người đang nói lên `zoom-speaker`.
+    /// Dải Zoom dưới LED dựng sẵn (`zoom-ribbon`, TB.6).
+    @ObservationIgnored private(set) lazy var zoomRibbon = ZoomRibbonSource(feeds: zoomFeeds)
     @ObservationIgnored private(set) lazy var zoomMeeting = ZoomMeetingController(
-        feeds: zoomFeeds, stage: zoomStage, audio: zoomAudio)
+        feeds: zoomFeeds, stage: zoomStage, ribbon: zoomRibbon, audio: zoomAudio)
     /// Tiếng Zoom ra hội trường (TZ.13a): chỉ khi hình Zoom đang trên LED, không tập dượt.
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
     /// Sân khấu đang tản ra trước khi rời LED (`F4`), chặn bấm lại giữa chừng.
@@ -227,6 +229,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 save: { [weak self] in self?.settings.value.zoomSource = $0 })
             zoomFeeds.register(in: zoomSource.hub)
             zoomSource.hub.register(zoomStage)
+            zoomSource.hub.register(zoomRibbon)
+            zoomMeeting.ribbonWanted = { [weak self] in self?.isZoomRibbonLive ?? false }
             // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
             captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
@@ -244,6 +248,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             audioPlayer.setDevice(settings.value.audioOutputDeviceID)
             zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
+            syncZoomRibbon()
             diagnostics.watchRenderStalls(engine.renderStalls)
             watchAudioDevice()
             listen(to: engine)
@@ -568,6 +573,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         value.zoomBackdrop = settings.value.zoomBackdrop
         value.followPageTiming = Self.storedFollowPageTiming
         settings.value.countdown.apply(to: &value)
+        value.zoomRibbonStyle = settings.value.zoomRibbon
         return value
     }
 

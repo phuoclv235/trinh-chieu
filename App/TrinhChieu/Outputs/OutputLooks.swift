@@ -149,6 +149,7 @@ extension AppEnvironment {
         guard canvases != content.outputCanvases || areas != content.viewingAreas else { return }
         content.outputCanvases = canvases
         content.viewingAreas = areas
+        syncZoomRibbon()
         // Gửi lại cảnh đang áp: lõi dựng lại cảnh trên khung mới (không đổi lựa chọn).
         for target in Self.lookTargets {
             send(.setLook(target, lookID: currentLookID(for: target)))
@@ -165,6 +166,7 @@ extension AppEnvironment {
         for target in Self.blindZoneTargets {
             content.viewingAreas[target] = viewingArea(for: target)
         }
+        syncZoomRibbon()
         for target in Self.lookTargets + [.stage] {
             guard let id = settings.value.outputLooks[target.rawValue] else { continue }
             send(.setLook(target, lookID: id))

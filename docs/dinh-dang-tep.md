@@ -509,6 +509,7 @@ Từ TD.7. **Tệp mới ở gốc thư viện, không tăng `schemaVersion`, kh
 | `document` | `document` | Lên trang đầu (trang bật đầu tiên) của bài |
 | `macro` | `macro` | Chạy Thao tác nhanh (mục 14) |
 | `ledCountdown` | `slot` (khe Đồng hồ 1–4) | TB.5: đưa khối đếm ngược của khe lên LED với kiểu đã chọn cho khe; bấm lại khi khối đang hiện khe đó thì gỡ. Khe ngoài 1–4 thì bỏ riêng ô đó khi đọc; bản Hệ thống cũ cũng bỏ riêng ô này |
+| `zoomRibbon` | (không) | TB.6: đưa Dải Zoom lên dưới LED, bấm lại thì gỡ. Chưa vào phòng Zoom bằng Cầu nối thì không làm gì. Bản Hệ thống cũ bỏ riêng ô này |
 
 - `title` tuỳ chọn: vắng là lấy tên của đích.
 - Thứ tự `pinned` là thứ tự ô; 9 ô đầu giữ phím `⌃1` đến `⌃9`. Ô còn trống được lấp bằng media của chương trình đang chạy (không ghi vào tệp).

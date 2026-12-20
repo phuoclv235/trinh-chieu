@@ -198,11 +198,12 @@ struct SettingsTransferCommands: Commands {
         static let keyBindings = "app.keyBindings"
         static let lighting = "app.lighting"
         static let countdownStyles = "app.countdownStyles"
+        static let zoomRibbonStyle = "app.zoomRibbonStyle"
 
         static let fixed: Set<String> = [
             eventContexts, legacyEventContext, restDuringSongs, overlay, paragraph, stageTextScale, lastCountdown,
             stageDisplay, zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation,
-            advanceToNextItem, keyBindings, lighting, countdownStyles,
+            advanceToNextItem, keyBindings, lighting, countdownStyles, zoomRibbonStyle,
         ]
     }
 
@@ -292,6 +293,12 @@ struct SettingsTransferCommands: Commands {
                 SettingsEntry(
                     id: ID.countdownStyles, group: .general,
                     title: "Kiểu đếm ngược trên LED (\(settings.countdown.styles.count))", value: .json(data)))
+        }
+        // Kiểu Dải Zoom dưới LED (TB.6).
+        if settings.zoomRibbon != ZoomRibbonStyle(), let data = Self.encode(settings.zoomRibbon) {
+            entries.append(
+                SettingsEntry(
+                    id: ID.zoomRibbonStyle, group: .general, title: "Kiểu Dải Zoom dưới LED", value: .json(data)))
         }
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {
             entries.append(
@@ -402,6 +409,8 @@ struct SettingsTransferCommands: Commands {
                 }
             case (ID.countdownStyles, .json(let data)):
                 ok = Self.decode(CountdownStyleLibrary.self, data) { environment.settings.value.countdown = $0 }
+            case (ID.zoomRibbonStyle, .json(let data)):
+                ok = Self.decode(ZoomRibbonStyle.self, data) { environment.settings.value.zoomRibbon = $0 }
             case (ID.stageTextScale, .number(let value)):
                 let range = ShowSettings.stageTextScaleRange
                 let clamped = min(max(value, range.lowerBound), range.upperBound)

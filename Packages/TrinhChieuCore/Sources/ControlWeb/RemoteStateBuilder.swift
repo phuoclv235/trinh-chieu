@@ -46,6 +46,7 @@ public enum RemoteStateBuilder {
         }
         payload.autoAdvancePaused = input.autoAdvancePaused
         payload.ledCountdown = input.ledCountdown
+        payload.zoomRibbon = input.zoomRibbon ? true : nil
         payload.activeQuickSlots = Array(input.activeQuickSlots.prefix(64))
         payload.look = input.look
         payload.warnings = max(input.warnings, 0)
@@ -130,6 +131,8 @@ public enum RemoteStateBuilder {
         public var autoAdvancePaused: Bool?
         /// Khe Đồng hồ của khối đếm ngược trên LED (TB.5).
         public var ledCountdown: Int?
+        /// Dải Zoom đang lên LED (TB.6); không có khi tắt.
+        public var zoomRibbon: Bool?
         public var activeQuickSlots: [Int]?
         public var look: Int?
         public var warnings: Int?

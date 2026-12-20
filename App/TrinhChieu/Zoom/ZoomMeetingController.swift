@@ -60,6 +60,14 @@ import os
     @ObservationIgnored let audio: ZoomAudioOutput?
     /// Bộ dựng Sân khấu (`zoom-stage`).
     @ObservationIgnored let stage: ZoomStageSource
+    /// Bộ dựng Dải Zoom dưới LED (`zoom-ribbon`, TB.6).
+    @ObservationIgnored let ribbon: ZoomRibbonSource
+    /// Dải Zoom đang lên LED (``AppEnvironment`` gán theo `ShowState.zoomRibbon`): xin luồng cho người trong dải.
+    @ObservationIgnored private(set) var ribbonActive = false
+    /// Kiểu Dải Zoom: ẩn người tắt camera lọc danh sách ở đây, phần còn lại do bộ dựng dùng.
+    @ObservationIgnored private(set) var ribbonStyle = ZoomRibbonStyle()
+    /// Hỏi lõi dải có đang lên không, mỗi nhịp chọn luồng: lệnh đi đường khác (khôi phục sau crash, máy con) vẫn khớp.
+    @ObservationIgnored var ribbonWanted: (@MainActor () -> Bool)?
     @ObservationIgnored private(set) var director = StageDirector(
         area: ZoomStageSource.area, parameters: ZoomMeetingController.stageParameters)
     @ObservationIgnored private var plan = ZoomSubscriptionPlan.empty
@@ -78,8 +86,8 @@ import os
     @ObservationIgnored private let logger = Logger(.zoom, "ZoomMeeting")
 
     init(
-        feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, audio: ZoomAudioOutput? = nil,
-        defaults: UserDefaults = .standard, account: ZoomAccount? = nil,
+        feeds: ZoomFeedHub, stage: ZoomStageSource? = nil, ribbon: ZoomRibbonSource? = nil,
+        audio: ZoomAudioOutput? = nil, defaults: UserDefaults = .standard, account: ZoomAccount? = nil,
         makeClient: (@MainActor () -> ZoomBridgeClient)? = nil
     ) {
         let account = account ?? ZoomAccount(defaults: defaults)
@@ -87,6 +95,7 @@ import os
         self.audio = audio
         self.feeds = feeds
         self.stage = stage ?? ZoomStageSource(feeds: feeds)
+        self.ribbon = ribbon ?? ZoomRibbonSource(feeds: feeds)
         self.defaults = defaults
         self.book = Self.loadBook(defaults)
         // Không đọc Keychain trên luồng chính (macOS có thể hỏi quyền và chặn tới khi có người bấm): đọc ở nền.
@@ -104,6 +113,7 @@ import os
         }
         director.setMotion(stageMotion, at: self.stage.now())
         self.stage.setCornerFraction(stageMotion.corner.fraction)
+        self.ribbon.setCornerFraction(stageMotion.corner.fraction)
         Task { [weak self] in await self?.refreshCredentials() }
     }
 
@@ -122,6 +132,7 @@ import os
             defaults.set(data, forKey: Self.stageMotionKey)
         }
         stage.setCornerFraction(motion.corner.fraction)
+        ribbon.setCornerFraction(motion.corner.fraction)
         director.setMotion(motion, at: now)
     }
 
@@ -257,6 +268,7 @@ import os
             area: ZoomStageSource.area, state: director.state, parameters: Self.stageParameters, now: now)
         director.setMotion(stageMotion, at: now)
         stage.publish(nil, names: [:])
+        ribbon.publish(tiles: [], speaker: nil, names: [:])
         board = StageBoardSnapshot(state: director.state, frame: director.frame)
         feeds.assign(.zoomFeed(.speaker), to: nil)
         feeds.assign(.zoomFeed(.share), to: nil)
@@ -373,6 +385,47 @@ import os
             }
         }
         stage.publish(director.transition, names: names)
+        let tiles = ribbonTiles
+        ribbon.publish(tiles: tiles, speaker: ribbonSpeaker(in: tiles), names: names)
+    }
+
+    // MARK: Dải Zoom (TB.6)
+
+    /// Bật, tắt việc xin luồng cho Dải Zoom (khi `ShowState.zoomRibbon` đổi). Bật thì xin ngay, không chờ nhịp sau.
+    func setRibbonActive(_ active: Bool) {
+        guard active != ribbonActive else { return }
+        ribbonActive = active
+        logger.info("Dải Zoom \(active ? "lên LED" : "rời LED", privacy: .public)")
+        pickStreams()
+    }
+
+    /// Kiểu dải mới (Cài đặt đổi): bộ dựng áp ngay; ẩn người tắt camera thì lọc lại danh sách.
+    func setRibbonStyle(_ style: ZoomRibbonStyle) {
+        ribbon.setStyle(style)
+        guard style != ribbonStyle else { return }
+        let refilter = style.hidesNoVideo != ribbonStyle.hidesNoVideo
+        ribbonStyle = style
+        if refilter { publishStage() }
+    }
+
+    /// Người trong dải theo thứ tự Sân khấu: người Sân khấu cho hiện (bỏ người bị ẩn, người mới vào khi khoá), bỏ màn
+    /// chia sẻ, người đã rời, chính Hệ thống; bỏ người tắt camera khi bật tuỳ chọn của dải.
+    var ribbonTiles: [StageTileID] {
+        guard currentRoom != nil else { return [] }
+        let roster = self.roster
+        let state = director.state
+        return state.visibleTiles.filter { id in
+            guard case .participant(let number) = id, let person = roster[number], !person.isSelf else {
+                return false
+            }
+            return !ribbonStyle.hidesNoVideo || person.hasVideo
+        }
+    }
+
+    private func ribbonSpeaker(in tiles: [StageTileID]) -> StageTileID? {
+        guard let current = tracker.current else { return nil }
+        let id = StageTileID.participant(current)
+        return tiles.contains(id) ? id : nil
     }
 
     /// Thoát Hệ thống: rời phòng và đóng cầu nối.
@@ -402,6 +455,9 @@ import os
 
     private func pickStreams() {
         guard let bridge = client, bridge.status == .receiving else { return }
+        if let wanted = ribbonWanted?(), wanted != ribbonActive {
+            ribbonActive = wanted
+        }
         let now = ContinuousClock.now - startedAt
         let excluded = Set(bridge.roster.participants.filter(\.isSelf).map(\.id))
         tracker.excluded = excluded
@@ -416,6 +472,16 @@ import os
         director.update(roster: bridge.roster, speaker: tracked, excluded: excluded, at: stageNow)
         publishStage()
         var demands = director.streamDemands(at: stageNow)
+        if ribbonActive {
+            // Dải đang trên LED: người trong dải đứng trước các ô Sân khấu (Sân khấu không ở trên LED lúc này).
+            let ids = ribbonTiles.compactMap { id -> UInt32? in
+                if case .participant(let number) = id { return number }
+                return nil
+            }
+            let inputs = ZoomDemandInputs(
+                activeFeeds: [.ribbon], roster: bridge.roster, ribbon: ids, ownIDs: excluded)
+            demands.insert(contentsOf: ZoomSubscriptionPlanner.demands(for: inputs, config: Self.receive), at: 0)
+        }
         if let share {
             demands.insert(ZoomStreamDemand(target: .share(share.id), resolution: .p1080, placement: .prominent), at: 0)
         }
