@@ -96,9 +96,10 @@ h2{font-size:18px;font-weight:600;margin:40px 0 6px}
 .lay{display:flex;flex-direction:column;flex:none}
 .lr{height:25px;display:flex;align-items:center;gap:8px;font-size:12px;padding:0 4px;border-radius:4px}
 .lr .gl{width:14px;color:var(--text-3);text-align:center;font-size:11px}
-.lr b{font-weight:500;width:74px}
+.lr b{font-weight:500;width:74px;color:var(--text-2)}
 .lr .st{color:var(--text-3);flex:1}
 .lr .st.live{color:var(--text-2)}
+.nil{display:inline-block;width:10px;height:2px;border-radius:1px;background:var(--line-strong);vertical-align:middle}
 .lr.on{background:var(--bg-raised)}
 .lr.on b{color:var(--accent)}
 .lr .k{color:var(--text-3);font-size:10.5px}
@@ -243,7 +244,7 @@ const looksCell=(v)=>`<div class="cell flex">
 const transport=()=>`<div class="tr"><span class="tb">⏸</span><span class="tm">0:27</span><span class="scrub"><i></i></span><span class="tm" style="color:var(--text-2)">−0:45</span><span class="tb">↻</span></div>`;
 const layersCell=(v)=>`<div class="cell" style="width:${W[v].layers}px">
   <div class="hd"><span class="chev">‹</span><span class="t2">Lớp đang lên màn</span><span class="lamp on" style="margin-left:2px"></span><span class="sp"></span><span class="btn" style="height:22px">Xoá tất cả <span class="kbd">F1</span></span></div>
-  <div class="lay">${layers.map((l,i)=>`<div class="lr${l[4]?' on':''}"><span class="gl">${l[0]}</span><b>${l[1]}</b><span class="st${l[4]?' live':''}">${l[2]}</span><span class="k">${l[3]}</span></div>${l[4]===1?'<div class="prog"><i></i></div>':''}${i===0?'<div class="lsep"></div>':''}`).join('')}</div>
+  <div class="lay">${layers.map((l,i)=>`<div class="lr${l[4]?' on':''}"><span class="gl">${l[0]}</span><b>${l[1]}</b><span class="st${l[4]?' live':''}">${(v!=='now'&&!l[4])?'<i class="nil" title="Trống"></i>':l[2]}</span><span class="k">${l[3]}</span></div>${l[4]===1?'<div class="prog"><i></i></div>':''}${i===0?'<div class="lsep"></div>':''}`).join('')}</div>
   ${W[v].tr==='layers'?'<span class="sp"></span>'+transport():''}
 </div>`;
 const ledCell=(v)=>{const w=W[v].led,fw=w-24,fh=Math.round(fw*9/16);return `<div class="cell" style="width:${w}px">
