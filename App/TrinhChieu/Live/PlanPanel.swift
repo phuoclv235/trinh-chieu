@@ -841,6 +841,11 @@ private struct PlanRow: View {
                                 .accessibilityLabel(Text("On screen"))
                         }
                         actionMarks(isSelected: isSelected)
+                        if let layer = info.layer {
+                            LayerTag(kind: layer, size: 13)
+                                .help(
+                                    Text(verbatim: layer == .audio ? "Phát ở hàng Âm thanh" : "Lên lớp \(layer.title)"))
+                        }
                         if info.isLoop {
                             Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
                                 .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
@@ -1095,6 +1100,9 @@ private struct LiveItemProgress: View {
     var isMissing = false
     /// Vòng trước giờ nhóm (TD.6): biểu tượng lặp, dòng phụ "Lặp 6 trang · tới 8:50 thì chờ bấm", nhãn "Vòng".
     var isLoop = false
+    /// Lớp mục lên khi bấm (Phuoc 2026-12-20 "Đang thiếu thông tin lớp nào, thời lượng, loại"): nhãn lớp màu ở cột
+    /// phải dòng. Tiêu đề, ghi chú không có lớp.
+    var layer: LayerTagKind?
 
     /// "Lặp 6 trang · tới 8:50 thì chờ bấm".
     static func loopSubtitle(slides: Int, start: Date?, behavior: PlannedStartBehavior?) -> String {
@@ -1128,6 +1136,7 @@ private struct LiveItemProgress: View {
         case .presentation(let entry):
             let presentation = library?.presentations[entry.presentationID]
             title = presentation?.title ?? notFound
+            layer = .slide
             symbol = presentation?.kind == .generic ? "rectangle.stack" : "music.note"
             let kind = presentation?.kind == .generic ? String(localized: "Presentation") : String(localized: "Song")
             if let sequence, environment.isPreServiceLoop(item) {
@@ -1144,6 +1153,7 @@ private struct LiveItemProgress: View {
             }
         case .scripture(let entry):
             title = sequence?.title ?? entry.reference
+            layer = .slide
             symbol = "book"
             let name = environment.translations.first { $0.code.lowercased() == entry.translation.lowercased() }?.name
             if sequence != nil {
@@ -1156,16 +1166,12 @@ private struct LiveItemProgress: View {
             let info = library?.media[entry.mediaID]
             title = info?.originalName ?? entry.mediaID.rawValue
             symbol = info?.kind == .image ? "photo" : info?.kind == .audio ? "waveform" : "film"
+            // Media không chọn lớp riêng thì chiếu thay trang, tức lớp Trang chiếu.
+            layer = info?.kind == .audio ? .audio : entry.layer.flatMap(LayerTagKind.init(layer:)) ?? .slide
             if let info {
                 var parts = [info.kind == .image ? String(localized: "Picture") : String(localized: "Video")]
                 if let duration = info.duration {
                     parts.append(LibraryRows.duration(duration))
-                }
-                switch entry.layer {
-                case .clip?: parts.append("Lớp Clip/Ảnh")
-                case .background?: parts.append("Lớp Nền")
-                case .overlay?: parts.append("Lớp phủ")
-                default: break
                 }
                 subtitle = parts.joined(separator: " · ")
             } else {
