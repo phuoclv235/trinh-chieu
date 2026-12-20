@@ -18,6 +18,16 @@ struct OutputCommands: Commands {
             ) {
                 Text(verbatim: "Đầu ra chính: Live")
             }
+            let song = environment.liveBilingualSongID
+            Toggle(
+                isOn: Binding(
+                    get: { song.map { environment.songShowsTranslation($0) } ?? false },
+                    set: { on in if let song { environment.setSongShowsTranslation(song, on) } })
+            ) {
+                Text(verbatim: "Song ngữ cho bài đang chiếu")
+            }
+            .keyboardShortcut("b", modifiers: [.command, .control])
+            .disabled(song == nil)
             Divider()
             Menu {
                 ForEach(Self.testPatternRoles, id: \.self) { role in

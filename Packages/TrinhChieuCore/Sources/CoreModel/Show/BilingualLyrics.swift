@@ -35,6 +35,35 @@ public enum BilingualLyrics {
         return (main, translation)
     }
 
+    /// Chữ chỉ còn lời chính khi tắt song ngữ (``Presentation/translationHidden``); chữ không song ngữ giữ nguyên.
+    public static func mainOnly(_ text: String) -> String {
+        split(text)?.main ?? text
+    }
+
+    /// Trang có lời song ngữ ở ít nhất một ô chữ.
+    public static func hasTranslation(_ slide: Slide) -> Bool {
+        slide.elements.contains { element in
+            guard case .text(let text) = element else { return false }
+            return text.text.contains(separator) && split(text.text) != nil
+        }
+    }
+
+    /// Bài có ít nhất một trang song ngữ (công tắc song ngữ chỉ có nghĩa với bài này).
+    public static func hasTranslation(_ presentation: Presentation) -> Bool {
+        presentation.groups.contains { $0.slides.contains(where: hasTranslation) }
+    }
+
+    /// Trang chỉ còn lời chính ở mọi ô chữ song ngữ; mã trang, mã phần tử, kiểu chữ, ảnh, nền giữ nguyên.
+    public static func withoutTranslation(_ slide: Slide) -> Slide {
+        var copy = slide
+        copy.elements = slide.elements.map { element in
+            guard case .text(var text) = element, let parts = split(text.text) else { return element }
+            text.text = parts.main
+            return .text(text)
+        }
+        return copy
+    }
+
     /// Khoảng hở giữa hai khối cho lời chính cỡ `mainFontSize` trong khung cao `frameHeight` (cùng đơn vị khung vẽ).
     public static func gap(mainFontSize: Double, frameHeight: Double) -> Double {
         max(0, min(mainFontSize * gapRatio, frameHeight * maxGapShare)).rounded()

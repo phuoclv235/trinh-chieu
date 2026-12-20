@@ -15,15 +15,21 @@ public struct SlideSequence: Sendable, Equatable {
         self.slides = slides
     }
 
-    /// Chuỗi phẳng của một bộ trình chiếu theo thứ tự hát `arrangementID` (xem `Presentation.orderedGroups`).
+    /// Chuỗi phẳng của một bộ trình chiếu theo thứ tự hát `arrangementID` (xem `Presentation.orderedGroups`). Bài tắt
+    /// song ngữ (``Presentation/translationHidden``): trang song ngữ chỉ còn lời chính, nên mọi đầu ra, bản xem trước,
+    /// màn nhắc, camera, trang hội chúng đều hiện như nhau. Bộ dịch không dùng lời bài hát làm bối cảnh nên không mất gì.
     public init(presentation: Presentation, source: LiveSource, arrangementID: UUID?, themeID: UUID?) {
         var slides: [SequencedSlide] = []
+        let hidesTranslation = presentation.kind == .song && presentation.translationHidden
         for group in presentation.orderedGroups(arrangementID: arrangementID) {
             for (index, slide) in group.slides.enumerated() {
-                let item = SequencedSlide(
+                var item = SequencedSlide(
                     slide: slide, groupID: group.id, groupLabel: group.label, indexInGroup: index,
                     presentationID: presentation.id
                 )
+                if hidesTranslation {
+                    item.slide = BilingualLyrics.withoutTranslation(slide)
+                }
                 slides.append(item)
             }
         }
@@ -81,7 +87,6 @@ public struct SequencedSlide: Sendable, Equatable {
     public var groupLabel: GroupLabel?
     public var indexInGroup: Int
     public var presentationID: UUID?
-
     public init(slide: Slide, groupID: UUID?, groupLabel: GroupLabel?, indexInGroup: Int, presentationID: UUID?) {
         self.slide = slide
         self.groupID = groupID

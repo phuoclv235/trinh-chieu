@@ -138,6 +138,11 @@ extension AppEnvironment {
                 keywords: ["cues", "markers", "moc cua clip", "moc"], shortcut: nil),
         ]
             + ledCountdownCommands
+            + [
+                PaletteCommand(
+                    id: .toggleSongTranslation, title: "Bật hoặc tắt song ngữ của bài đang chiếu",
+                    keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B")
+            ]
     }
 
     /// "Đếm ngược lên LED: Đồng hồ N" và "Gỡ đếm ngược khỏi LED" (TB.5 PR 2).
@@ -375,6 +380,7 @@ extension AppEnvironment {
         case .ledCountdownSlot3: setLedCountdown(slot: 3)
         case .ledCountdownSlot4: setLedCountdown(slot: 4)
         case .clearLedCountdown: setLedCountdown(slot: nil)
+        case .toggleSongTranslation: toggleLiveSongTranslation()
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.

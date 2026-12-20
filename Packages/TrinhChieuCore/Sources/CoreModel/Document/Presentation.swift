@@ -115,12 +115,16 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
     public var category: PresentationCategory?
     /// Giữ lâu dài (T1.26): không vào nhóm "Cũ hơn 4 tuần", không bị "Dọn…". Chỉ ghi khi `true`.
     public var pinned: Bool
+    /// Tắt song ngữ (Phuoc 2026-12-20: "1 bài, có công tắc on off song ngữ"): trang có dòng `//` chỉ chiếu lời chính,
+    /// lời dịch vẫn giữ trong tệp để bật lại. Chỉ có nghĩa với bài hát; chỉ ghi khi `true`.
+    public var translationHidden: Bool
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), kind: PresentationKind,
         title: String, createdAt: Date, modifiedAt: Date, tags: [String] = [], themeID: UUID? = nil,
         song: SongInfo? = nil, groups: [SlideGroup] = [], arrangements: [Arrangement] = [],
-        activeArrangementID: UUID? = nil, category: PresentationCategory? = nil, pinned: Bool = false
+        activeArrangementID: UUID? = nil, category: PresentationCategory? = nil, pinned: Bool = false,
+        translationHidden: Bool = false
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -136,11 +140,12 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
         self.activeArrangementID = activeArrangementID
         self.category = kind == .song ? nil : category
         self.pinned = pinned
+        self.translationHidden = kind == .song && translationHidden
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, id, kind, title, createdAt, modifiedAt, tags, themeID, song, groups, arrangements
-        case activeArrangementID, category, pinned
+        case activeArrangementID, category, pinned, translationHidden
     }
 
     public init(from decoder: any Decoder) throws {
@@ -163,7 +168,9 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
             arrangements: try container.decode([Arrangement].self, forKey: .arrangements),
             activeArrangementID: try container.decodeIfPresent(UUID.self, forKey: .activeArrangementID),
             category: rawCategory.flatMap(PresentationCategory.init(rawValue:)),
-            pinned: ((try? container.decodeIfPresent(Bool.self, forKey: .pinned)) ?? nil) ?? false)
+            pinned: ((try? container.decodeIfPresent(Bool.self, forKey: .pinned)) ?? nil) ?? false,
+            translationHidden: ((try? container.decodeIfPresent(Bool.self, forKey: .translationHidden)) ?? nil) ?? false
+        )
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -185,6 +192,9 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
         }
         if pinned {
             try container.encode(pinned, forKey: .pinned)
+        }
+        if kind == .song, translationHidden {
+            try container.encode(translationHidden, forKey: .translationHidden)
         }
     }
 
