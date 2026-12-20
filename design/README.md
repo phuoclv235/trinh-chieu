@@ -13,7 +13,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `editor.html` | Soạn thảo |
 | `library.html` | Thư viện (cửa sổ riêng, quản lý) |
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
-| `settings-window.html` | Khung cửa sổ Cài đặt (21/12): A thanh bên đủ 14 mục + nội dung 2 cột (khuyến nghị), B tab trên 2 hàng, C thanh bên + 1 cột + mục lục; đổi ở thanh mẫu, ô Tìm lọc mục |
+| `settings-window.html` | Khung cửa sổ Cài đặt (21/12): A thanh bên đủ 14 mục + nội dung 2 cột (Phuoc chọn 21/12), B tab trên 2 hàng, C thanh bên + 1 cột + mục lục; đổi ở thanh mẫu, ô Tìm lọc mục |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
