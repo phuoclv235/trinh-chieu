@@ -1,0 +1,2 @@
+minor
+Bố cục lại dải màn hình trên cùng của chế độ Trực tiếp: khung LED lớn hơn (dải tua clip chuyển xuống đáy ô Lớp), ô Zoom rộng 420 với khung bên trái và cột nút lên màn bên phải, dòng trạng thái phòng (số người, bật camera, đang nói); nút ⚙ ở ô Màn hình nhắc để bật tắt, chỉnh cỡ các khối thông tin và ở khung LED để mở bảng Màn LED; ô Cảnh có hình bố cục tô màu theo loại vùng; ô Lớp tách hàng, nút xoá to dễ bấm; nút Bắt đầu đếm không còn màu cam.
