@@ -108,6 +108,8 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(
                         .toggleLedCountdown, "Đếm ngược lên LED, gỡ xuống",
                         note: "Khe Đồng hồ đang chọn ở nút Đồng hồ"),
+                    KeyBindingRow(
+                        .toggleZoomRibbon, "Dải Zoom lên LED, gỡ xuống", note: "Cần vào phòng Zoom bằng Cầu nối"),
                 ]),
             KeyBindingGroup(
                 "Bảng Sân khấu (khi đang mở)",

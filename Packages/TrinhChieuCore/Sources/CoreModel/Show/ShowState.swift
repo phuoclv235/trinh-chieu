@@ -43,6 +43,10 @@ public struct ShowState: Sendable, Equatable {
     public var stageMessage: String?
     /// Hình Zoom trên màn hình nhắc (⌃⌘Z): tắt, khung nhỏ ở góc, toàn màn. Không nhớ qua lần khởi động.
     public var stageInput: StageInputMode = .off
+    /// Lớp Zoom ở kiểu Dải (TB.6): người dự thành một hàng khung nhỏ ngay trên phần khuất của Màn LED, chữ co lên
+    /// trên (``ZoomRibbonPlacement``). Chỉ có nghĩa khi lớp Zoom đang có nguồn; bật Zoom toàn màn (`setInputLive`) hay
+    /// gỡ lớp Zoom là về `false`. Khôi phục sau crash.
+    public var zoomRibbon: Bool = false
     /// Độ dài tối đa của thông báo màn hình nhắc.
     public static let maxStageMessage = 200
 
@@ -477,6 +481,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     }
     /// Kiểu đã chọn cho từng khe Đồng hồ (TB.5). Thiếu: kiểu đầu tiên.
     public var countdownSlotStyles: [Int: UUID] = [:]
+    /// Kiểu Dải Zoom dưới màn LED (TB.6): Trôi hay Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất.
+    public var zoomRibbonStyle: ZoomRibbonStyle = ZoomRibbonStyle()
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -520,6 +526,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case followPageTiming
         case countdownStyles
         case countdownSlotStyles
+        case zoomRibbonStyle
     }
 
     /// Phần tử hỏng thì bỏ, phần còn lại vẫn đọc.
@@ -556,6 +563,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
             }
         }
         countdownSlotStyles = slots
+        zoomRibbonStyle =
+            (try? container.decodeIfPresent(ZoomRibbonStyle.self, forKey: .zoomRibbonStyle)) ?? ZoomRibbonStyle()
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -574,6 +583,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
             let raw = Dictionary(uniqueKeysWithValues: countdownSlotStyles.map { (String($0.key), $0.value) })
             try container.encode(raw, forKey: .countdownSlotStyles)
         }
+        try container.encode(zoomRibbonStyle, forKey: .zoomRibbonStyle)
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị

@@ -92,6 +92,20 @@ struct RemoteStateMapperTests {
         #expect(empty.ledCountdown == nil)
     }
 
+    @Test("Dải Zoom (TB.6): chỉ quyền đầy đủ thấy cờ, nút bật tắt được gửi từ remote")
+    func zoomRibbon() {
+        var state = ShowState()
+        state.zoomRibbon = true
+        let input = RemoteStateMapper.input(state: state, sequence: nil, names: .init(), now: Date())
+        #expect(input.zoomRibbon)
+        #expect(RemoteStateBuilder.state(input, role: .operator, rev: 1, serverTime: Date()).zoomRibbon == true)
+        #expect(RemoteStateBuilder.state(input, role: .advance, rev: 1, serverTime: Date()).zoomRibbon == nil)
+        let off = RemoteStateMapper.input(state: ShowState(), sequence: nil, names: .init(), now: Date())
+        #expect(RemoteStateBuilder.state(off, role: .operator, rev: 1, serverTime: Date()).zoomRibbon == nil)
+        #expect(RemoteRole.operator.allows(.toggleZoomRibbon))
+        #expect(!RemoteRole.advance.allows(.toggleZoomRibbon))
+    }
+
     static func device(_ id: String, name: String = "iPhone GIA", seen: Date = Date(timeIntervalSince1970: 0))
         -> RemoteDevice
     {

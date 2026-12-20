@@ -468,6 +468,7 @@ struct ZoomCell: View {
                 SendBridgeRow()
             } else if environment.zoomMeeting.isInMeeting {
                 StageModeRow()
+                ZoomRibbonRow()
                 ZoomAudioRow()
             }
             HStack(spacing: 6) {
