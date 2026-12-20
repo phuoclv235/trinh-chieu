@@ -33,7 +33,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 | `RecordingPanel.swift` | `RecordingPanel`: Bảng chi tiết của nút Ghi (mẫu `design/recording.html`): đầu bảng theo trạng thái, các dòng sự thật (ghi gì, lưu vào đâu, còn trống, tiếng, tên tệp), cảnh báo vàng hay lỗi đỏ, hàng nút cuối. |
 | `WarningBanner.swift` | `WarningBanner`, `WarningList`: Thanh cảnh báo dưới thanh công cụ: cảnh báo khẩn nhất, cách khắc phục, và danh sách đầy đủ khi có nhiều cảnh báo. |
 | `WelcomeView.swift` | `WelcomeView`: Màn chào ba bước khi thư viện còn trống, nằm trong cửa sổ chính. |
-| `WindowChrome.swift` | `WindowConfigurator`, `WindowDragArea`, `FilePicker`: Đặt kiểu cửa sổ chính: thanh tiêu đề trong suốt, nội dung tràn lên vùng tiêu đề, thanh công cụ rỗng kiểu unified để ba nút đỏ vàng xanh nằm giữa thanh công cụ tự vẽ cao 52 điểm (mẫu `design/live.html` |
+| `WindowChrome.swift` | `WindowConfigurator`, `WindowDragArea`, `FilePicker`, `WindowFullScreen`, `FullScreenReader`: Toàn màn hình thì ẩn thanh công cụ rỗng (nếu không nó phủ nền đặc lên thanh tự vẽ) và bỏ khoảng chừa ba nút. Đặt kiểu cửa sổ chính: thanh tiêu đề trong suốt, nội dung tràn lên vùng tiêu đề, thanh công cụ rỗng kiểu unified để ba nút đỏ vàng xanh nằm giữa thanh công cụ tự vẽ cao 52 điểm (mẫu `design/live.html` |
 | `Workspaces.swift` | `LiveWorkspace`, `FocusReporter`: Chế độ Trực tiếp (T1.20 phương án B): dải màn hình trên cùng (``LiveMonitorBand``: khung LED, Lớp, Cảnh, Màn hình nhắc, Zoom, Phiên dịch), mép dưới kéo được |
 
 <!-- /ban-do:tep -->

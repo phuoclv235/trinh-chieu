@@ -7,6 +7,7 @@ struct MainToolbar: View {
     @Binding var mode: WorkspaceMode
     @Binding var showsBand: Bool
     @Environment(AppEnvironment.self) private var environment
+    @State private var isFullScreen = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -17,13 +18,15 @@ struct MainToolbar: View {
                 liveItems
             }
         }
-        .padding(.leading, Metrics.trafficLightInset)
+        // Toàn màn hình không có ba nút đỏ vàng xanh: bỏ khoảng chừa cho chúng.
+        .padding(.leading, isFullScreen ? 12 : Metrics.trafficLightInset)
         .padding(.trailing, 12)
         .frame(height: Metrics.toolbarHeight)
         .background {
             ZStack {
                 Palette.bgPanel
                 WindowDragArea()
+                FullScreenReader(isFullScreen: $isFullScreen)
             }
         }
         .overlay(alignment: .bottom) { Hairline() }

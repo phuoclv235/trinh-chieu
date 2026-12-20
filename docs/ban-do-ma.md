@@ -10,6 +10,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 
 | Triệu chứng | Mở trước | Nhật ký |
 | --- | --- | --- |
+| Toàn màn hình mất thanh công cụ trên cùng (chỉ còn dải trống), thoát toàn màn hình thanh công cụ lệch | `App/TrinhChieu/Views/WindowChrome.swift` (`WindowConfigurator` ẩn hiện thanh công cụ rỗng theo toàn màn hình), `App/TrinhChieu/Views/MainToolbar.swift` | `app` |
 | App đứng, quay cầu vồng, "Không phản hồi" | `treo-*.txt` và `incidents.jsonl` (mục 4) trước, rồi `App/TrinhChieu/Diagnostics/HangSampler.swift`, `App/TrinhChieu/Diagnostics/AppDiagnostics.swift` | `diag` |
 | Đầu ra đen hoặc mất khung khi Hệ thống sập, khởi động lại (Màn chắn) | `App/TrinhChieu/Outputs/CurtainClient.swift`, `Extensions/Curtain/CurtainServer.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainRelaunchPolicy.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainSlots.swift` | `output`; Màn chắn: `app.trinhchieu.TrinhChieu.Curtain` |
 | Hệ thống tự mở lại liên tục, hộp thoại "không tự mở lại được", hoặc ⌘Q mà vẫn mở lại | `Extensions/Curtain/CurtainAppDelegate.swift`, `Packages/TrinhChieuCore/Sources/CurtainKit/CurtainRelaunchPolicy.swift`, `App/TrinhChieu/Outputs/CurtainConnection.swift` | `output` |
