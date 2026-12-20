@@ -69,6 +69,20 @@
   .src-chip.lib { color:var(--src-lib); background:rgb(169 156 240/.13); }
   .src-bar .ttl { font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .src-bar .rv { flex:none; white-space:nowrap; margin-left:auto; font-size:11px; color:var(--text-3); border:1px solid var(--line-strong); border-radius:4px; padding:1px 6px; }
+  .src-grid.gz { border-color:rgb(216 142 162/.75); }
+  .src-chip.cz { color:#d88ea2; background:rgb(216 142 162/.13); }
+  .drawer { display:flex; align-items:stretch; height:30px; border-top:1px solid var(--line); background:var(--bg-panel); font-size:12px; margin-top:8px; border-radius:0 0 8px 8px; }
+  .drawer span { flex:none; display:flex; align-items:center; gap:6px; padding:0 10px; color:var(--text-2); position:relative; white-space:nowrap; }
+  .drawer span.on { color:var(--text); font-weight:600; background:var(--bg-pressed); }
+  .drawer span.on.p::before, .drawer span.on.l::before, .drawer span.on.z::before { content:""; position:absolute; left:0; right:0; top:0; height:2px; }
+  .drawer span.on.p::before { background:var(--src-plan); }
+  .drawer span.on.l::before { background:var(--src-lib); }
+  .drawer span.on.z::before { background:#d88ea2; }
+  .drawer i { font-style:normal; width:7px; height:7px; border-radius:50%; display:inline-block; }
+  .drawer .sep { width:1px; padding:0; margin:6px 0; background:var(--line); }
+  .drawer .st { color:var(--text-3); font-size:11px; flex:1 1 auto !important; overflow:hidden; }
+  .zb { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:10px 10px 0; }
+  .zb i { aspect-ratio:4/3; border-radius:4px; background:#1d1a20; border:1px solid var(--line); display:block; }
   .src-thumbs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:10px 10px 0; }
   .src-thumbs i { aspect-ratio:16/9; border-radius:4px; background:#1d1f26; border:1px solid var(--line); display:block; }
   .src-thumbs i.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
@@ -381,11 +395,31 @@
         <figcaption><b>Mở từ Thư viện</b>Dòng bài trong Thư viện viền tím và vạch tím; khung trang viền tím; nhãn "♪ Thư viện". Dòng 9:16 ở Chương trình không sáng, nên biết ngay sửa trang lúc này là sửa bài trong Thư viện, không phải bản trong chương trình.</figcaption>
       </figure>
     </div>
+    <h3 style="font-size:15px;margin:28px 0 4px">Ngăn kéo dưới: Trang chiếu &amp; Media / Bảng Zoom</h3>
+    <p class="why">Ngăn Bảng Zoom có màu riêng là <b>hồng</b>, đúng màu lớp Zoom đã dùng khắp app (nhãn lớp Zoom, ô Lớp), không trùng cam Chương trình, tím Thư viện hay xanh lam lớp Nền. Ngăn "Trang chiếu &amp; Media" mang một chấm màu kèm tên nguồn, để khi đang xem Bảng Zoom vẫn biết bấm về sẽ gặp bài của Chương trình hay Thư viện. Vạch trên ngăn đang mở đổi theo màu nguồn thay vì luôn cam.</p>
+    <div class="cmp">
+      <figure><div class="src-scene" style="grid-template-columns:170px 1fr;width:600px">
+        <div class="src-col"><div class="src-box"><h4>≡ CHƯƠNG TRÌNH</h4><div class="src-row live"><span class="t">9:12</span>Recap HHS</div><div class="src-row open-plan"><span class="t">9:16</span>Đêm yên lặng</div></div>
+        <div class="src-box"><h4>♪ THƯ VIỆN</h4><div class="src-row">Đêm yên lặng</div><div class="src-row">Hồng ân</div></div></div>
+        <div><div class="src-grid gp"><div class="src-bar"><span class="src-chip cp">≡ Chương trình · 9:16</span><span class="ttl">Đêm yên lặng</span></div><div class="src-thumbs"><i></i><i></i><i></i></div></div><div class="drawer"><span class="on p">▭ Trang chiếu &amp; Media <i style="background:var(--src-plan)"></i><b style="font-weight:500;color:var(--text-3);font-size:11px">Chương trình · 9:16</b></span><span class="sep"></span><span class="z">◫ Bảng Zoom <b style="font-weight:500;color:var(--text-3);font-size:11px">⌥S</b></span></div></div>
+      </div><figcaption><b>Trang chiếu từ Chương trình</b>Ngăn dưới sáng vạch cam, chấm cam "Chương trình · 9:16".</figcaption></figure>
+      <figure><div class="src-scene" style="grid-template-columns:170px 1fr;width:600px">
+        <div class="src-col"><div class="src-box"><h4>≡ CHƯƠNG TRÌNH</h4><div class="src-row live"><span class="t">9:12</span>Recap HHS</div><div class="src-row"><span class="t">9:16</span>Đêm yên lặng</div></div>
+        <div class="src-box"><h4>♪ THƯ VIỆN</h4><div class="src-row open-lib">Đêm yên lặng</div><div class="src-row">Hồng ân</div></div></div>
+        <div><div class="src-grid lib"><div class="src-bar"><span class="src-chip lib">♪ Thư viện</span><span class="ttl">Đêm yên lặng</span></div><div class="src-thumbs"><i></i><i></i><i></i></div></div><div class="drawer"><span class="on l">▭ Trang chiếu &amp; Media <i style="background:var(--src-lib)"></i><b style="font-weight:500;color:var(--text-3);font-size:11px">Thư viện</b></span><span class="sep"></span><span class="z">◫ Bảng Zoom <b style="font-weight:500;color:var(--text-3);font-size:11px">⌥S</b></span></div></div>
+      </div><figcaption><b>Trang chiếu từ Thư viện</b>Ngăn dưới sáng vạch tím, chấm tím "Thư viện".</figcaption></figure>
+      <figure><div class="src-scene" style="grid-template-columns:170px 1fr;width:600px">
+        <div class="src-col"><div class="src-box"><h4>≡ CHƯƠNG TRÌNH</h4><div class="src-row live"><span class="t">9:12</span>Recap HHS</div><div class="src-row open-plan"><span class="t">9:16</span>Đêm yên lặng</div></div>
+        <div class="src-box"><h4>♪ THƯ VIỆN</h4><div class="src-row">Đêm yên lặng</div><div class="src-row">Hồng ân</div></div></div>
+        <div><div class="src-grid gz"><div class="src-bar"><span class="src-chip cz">◫ Bảng Zoom</span><span class="ttl">Sân khấu · 6 người</span></div><div class="zb"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="drawer"><span class="p">▭ Trang chiếu &amp; Media <i style="background:var(--src-plan)"></i><b style="font-weight:500;color:var(--text-3);font-size:11px">Chương trình · 9:16</b></span><span class="sep"></span><span class="on z">◫ Bảng Zoom <b style="font-weight:500;color:var(--text-3);font-size:11px">⌥S</b></span></div></div>
+      </div><figcaption><b>Đang mở Bảng Zoom</b>Khung giữa viền hồng, nhãn "◫ Bảng Zoom"; ngăn Bảng Zoom sáng vạch hồng. Dòng 9:16 ở Chương trình vẫn giữ viền cam mảnh vì đó là bài đang chờ phía sau: bấm ngăn Trang chiếu là về đúng bài đó.</figcaption></figure>
+    </div>
     <table>
       <tr><th>Nguồn</th><th>Nhãn</th><th>Màu</th></tr>
       <tr><td>Chương trình</td><td>≡ Chương trình · giờ mục</td><td>Cam (màu chủ đạo)</td></tr>
       <tr><td>Thư viện, bài hát / trang chiếu</td><td>♪ Thư viện (bài hát) hoặc ▤ Thư viện (trang chiếu)</td><td>Tím oải hương</td></tr>
       <tr><td>Kinh Thánh</td><td>📖 Kinh Thánh</td><td>Tím oải hương (cùng nhóm Thư viện)</td></tr>
+      <tr><td>Bảng Zoom (ngăn dưới)</td><td>◫ Bảng Zoom</td><td>Hồng, màu lớp Zoom có sẵn</td></tr>
     </table>
     <p class="why"><b>Vì sao tím, không phải xanh lam:</b> xanh lam đã là màu lớp Nền và xanh ngọc là màu lớp Clip/Ảnh trên toàn app; dùng lại sẽ khiến người điều khiển tưởng khung trang dính tới lớp media. Tím chưa dùng cho thứ gì đang lên màn. Không chỉ dựa vào màu: nhãn có chữ và biểu tượng nên người khó phân biệt màu vẫn đọc được.</p>
     <p class="confirm">Cần xác nhận: màu Thư viện là tím oải hương (#A99CF0) được không, hay bạn muốn màu khác.</p>
@@ -398,7 +432,7 @@
       <tr><td>1. Dòng đang chạy</td><td>Mục video, ảnh sáng dải đỏ cam khi media của nó đang lên lớp; đổi tên mục media (trường tên tuỳ chọn, tệp cũ đọc được)</td><td>PlanPanel.swift, PlanCommands.swift, ServicePlan.swift</td></tr>
       <tr><td>2. Thanh tua</td><td>A: dải tua hai hàng (khuyến nghị) hoặc B: một hàng biểu tượng</td><td>ClipTransportStrip.swift</td></tr>
       <tr><td>3. Khung Media</td><td>Ô bấm nhanh co giãn, ngăn thu chữ, lưới theo bề ngang thật</td><td>QuickBoardStrip.swift, MediaPanel.swift</td></tr>
-      <tr><td>5. Nguồn khung trang</td><td>Viền khung, nhãn đầu thanh tên bài, dòng nguồn bên trái cùng màu: cam Chương trình, tím Thư viện</td><td>SlideGrid.swift, PlanPanel.swift, khung Thư viện</td></tr>
+      <tr><td>5. Nguồn khung trang</td><td>Viền khung, nhãn đầu thanh tên bài, dòng nguồn bên trái cùng màu: cam Chương trình, tím Thư viện, hồng Bảng Zoom</td><td>SlideGrid.swift, PlanPanel.swift, khung Thư viện, CenterDrawer.swift</td></tr>
       <tr><td>4. Ô Zoom</td><td>Cột nút xếp từ trên, đủ 4 nút, nút chưa dùng được thì mờ</td><td>MonitorBand.swift</td></tr>
     </table>
   </section>
