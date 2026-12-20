@@ -76,10 +76,10 @@ h2{font-size:18px;font-weight:600;margin:40px 0 6px}
 .ico{width:16px;flex:none;color:var(--text-3);font-size:11px;text-align:center}
 .gear{border-color:var(--accent);color:var(--accent)}
 .zw{display:flex;gap:8px;flex:none}
-.zc{width:96px;flex:none;display:flex;flex-direction:column;gap:6px}
+.zc{width:96px;height:164px;flex:none;display:flex;flex-direction:column;justify-content:space-between}
 .zc>.btn{width:100%}
 .zseg{flex:none}.zseg span{flex:none;padding:0 8px;font-size:11.5px}
-.zs{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px;color:var(--text-3);white-space:nowrap}
+.zs{display:flex;align-items:center;gap:6px;margin-top:-2px;font-size:11.5px;color:var(--text-3);white-space:nowrap}
 .zc>.btn.big2{height:46px;flex-direction:column;gap:1px;font-weight:600}
 .zl{font-size:11px;color:var(--text-3);height:14px}
 .hair{height:1px;background:var(--line);flex:none;margin:-2px 0}
@@ -239,9 +239,9 @@ const zoomWide=()=>`<div class="cell" style="width:${W.b.zoom}px">
   <div class="hd"><span class="chev">‹</span><span class="lamp ok"></span><span class="t">Zoom</span>
     <span class="pick" style="max-width:170px">Buổi nhóm Chúa Nhật<i class="dd"></i></span><span class="sp"></span>
     <span class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></span></div>
-  <div class="zw"><div><div class="pv" style="width:292px"><div class="zoomgrid">${'<i></i>'.repeat(6)}</div></div>
-      <div class="zs"><span class="lamp ok"></span>12 người · 6 bật camera<span class="sp"></span>Đang nói: Mục sư</div></div>
-    <div class="zc"><span class="zl">Lên màn</span><div class="btn">LED <span class="kbd">F4</span></div><div class="row" style="gap:4px"><div class="btn g">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div></div><div class="btn">Nhắc: góc</div><span class="sp"></span><div class="btn big2">◫ Bảng<span class="kbd">Sân khấu · ⌥S</span></div></div></div>
+  <div class="zw"><div class="pv" style="width:292px"><div class="zoomgrid">${'<i></i>'.repeat(6)}</div></div>
+    <div class="zc" title="Lên màn"><div class="btn">LED <span class="kbd">F4</span></div><div class="row" style="gap:4px"><div class="btn g">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div></div><div class="btn">Nhắc: góc</div><div class="btn big2">◫ Bảng<span class="kbd">Sân khấu · ⌥S</span></div></div></div>
+  <div class="zs"><span class="lamp ok"></span>12 người · 6 bật camera<span class="sp"></span>Đang nói: Mục sư</div>
   <span class="sp"></span>
   <div class="row"><span class="ico">▦</span><div class="seg zseg"><span class="on">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><span class="sp"></span><span class="ico">🔈︎</span><div class="seg zseg"><span>Theo hình</span><span class="on">Bật</span><span>Tắt</span></div></div>
 </div>`;
