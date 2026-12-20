@@ -876,15 +876,14 @@ private struct PlanRow: View {
             }
         }
         .overlay {
-            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chiếu viền cam, đang chọn viền 1 px.
+            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chọn viền 1 px; đang chiếu là dải nền liền.
             if isLive {
-                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
+                // Dải liền, không viền (Phuoc 2026-12-20).
+                EmptyView()
             } else if isSelected {
                 Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: isLive ? Metrics.radius : 0))
-        .padding(.horizontal, isLive ? 6 : 0)
         .padding(.vertical, isLive ? 4 : 0)
         .opacity(stage == .past && !isSelected ? 0.5 : 1)
         .contentShape(Rectangle())
@@ -1228,32 +1227,46 @@ enum LibraryDrag {
     }
 }
 
-/// Nền của dòng đang chiếu: dải gradient cam nhạt chạy liên tục từ phải sang trái, một vòng 7 giây. Chạy bằng hoạt
-/// ảnh lặp của SwiftUI (dời vị trí, không vẽ lại chữ); Giảm chuyển động thì đứng yên.
+/// Nền của dòng đang chiếu (Phuoc 2026-12-20, góp ý trên mẫu `design/input-sources-compact.html`): dải liền từ mép trái
+/// sang mép phải khung, không bo, nhạt dần về mép phải. Hai lớp: nền tĩnh pha cam sang san hô, và một sóng sáng mềm
+/// (đường cos, không mép gắt) trôi từ phải sang trái, một vòng 7 giây. Chạy bằng hoạt ảnh lặp của SwiftUI (dời vị trí,
+/// không vẽ lại chữ); Giảm chuyển động thì sóng đứng yên.
 private struct LiveRowSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: CGFloat = 0
 
-    /// Hai chu kỳ giống nhau trên bề ngang gấp đôi dòng để nối liền khi lặp. Mỗi chu kỳ lên xuống từ từ (độ đậm
-    /// 0,06 tới 0,18 theo đường cos), không có mép gắt (Phuoc 2026-12-20 "dải gradient nhìn mượt hơn, êm hơn").
-    static var stops: [Gradient.Stop] {
+    /// San hô ấm đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
+    static let coral = Color(red: 0xF2 / 255, green: 0x6D / 255, blue: 0x5B / 255)
+
+    /// Hai chu kỳ sóng giống nhau trên bề ngang gấp đôi dòng để nối liền khi lặp.
+    static var waveStops: [Gradient.Stop] {
         (0...16).map { step in
             let location = Double(step) / 16
             let wave = (1 - cos(location * 4 * .pi)) / 2
-            return Gradient.Stop(color: Palette.accent.opacity(0.06 + 0.12 * wave), location: location)
+            return Gradient.Stop(color: Palette.accent.opacity(0.16 * wave), location: location)
         }
     }
 
     var body: some View {
         GeometryReader { proxy in
             let width = max(proxy.size.width, 1)
-            let band = LinearGradient(
-                stops: Self.stops, startPoint: .leading, endPoint: .trailing)
-            band
-                .frame(width: width * 2)
-                .offset(x: -width * phase)
-                .frame(width: width, alignment: .leading)
-                .clipped()
+            ZStack(alignment: .leading) {
+                LinearGradient(
+                    colors: [Palette.accent.opacity(0.20), Self.coral.opacity(0.12)], startPoint: .leading,
+                    endPoint: .trailing)
+                LinearGradient(stops: Self.waveStops, startPoint: .leading, endPoint: .trailing)
+                    .frame(width: width * 2)
+                    .offset(x: -width * phase)
+                    .frame(width: width, alignment: .leading)
+                    .clipped()
+            }
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0), .init(color: .black, location: 0.6),
+                        .init(color: .black.opacity(0.15), location: 1),
+                    ], startPoint: .leading, endPoint: .trailing)
+            }
         }
         .onAppear {
             guard !reduceMotion else { return }
