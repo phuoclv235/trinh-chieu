@@ -59,6 +59,8 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var itemRestore: ItemRestore?
     /// Bản ghi trả Cảnh Màn LED khi tắt Zoom: mở lại vẫn trả đúng Cảnh cũ.
     public var zoomLookRestore: ZoomLookRestore?
+    /// Lớp Zoom ở kiểu Dải (TB.6): mở lại vẫn là dải, không bung Zoom toàn màn che chữ.
+    public var zoomRibbon: Bool
     /// Nhịp trang đang theo (TA.6). Khôi phục ở trạng thái tạm dừng bởi người trực, chỉ khi bản nhạc của nó còn ở lớp
     /// Âm thanh: người trực bấm "Theo lại nhịp" sau khi phát tiếp.
     public var pageTiming: PageTimingRun?
@@ -70,6 +72,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
         "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore", "pageTiming",
+        "zoomRibbon",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
     public static let notRestoredFields: Set<String> = [
@@ -117,6 +120,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         layerTransport = paused
         itemRestore = state.itemRestore
         zoomLookRestore = state.zoomLookRestore
+        zoomRibbon = state.zoomRibbon
         pageTiming = state.pageTiming
     }
 
@@ -305,6 +309,7 @@ extension ShowSnapshot: Codable {
         case layerTransport
         case itemRestore
         case zoomLookRestore
+        case zoomRibbon
         case pageTiming
     }
 
@@ -374,6 +379,7 @@ extension ShowSnapshot: Codable {
         itemRestore = (try? container.decodeIfPresent(Lossy<ItemRestore>.self, forKey: .itemRestore))??.value
         zoomLookRestore =
             (try? container.decodeIfPresent(Lossy<ZoomLookRestore>.self, forKey: .zoomLookRestore))??.value
+        zoomRibbon = (try? container.decodeIfPresent(Bool.self, forKey: .zoomRibbon)) ?? false
         pageTiming = (try? container.decodeIfPresent(Lossy<PageTimingRun>.self, forKey: .pageTiming))??.value
     }
 
@@ -415,6 +421,9 @@ extension ShowSnapshot: Codable {
         }
         try container.encodeIfPresent(itemRestore, forKey: .itemRestore)
         try container.encodeIfPresent(zoomLookRestore, forKey: .zoomLookRestore)
+        if zoomRibbon {
+            try container.encode(zoomRibbon, forKey: .zoomRibbon)
+        }
         try container.encodeIfPresent(pageTiming, forKey: .pageTiming)
     }
 
@@ -544,6 +553,7 @@ extension ShowSnapshot {
         state.itemRestore = itemRestore
         // Chỉ giữ khi Zoom vẫn đang ghim: không có Zoom thì không còn gì để trả.
         state.zoomLookRestore = state.pinnedInput?.id.isZoom == true ? zoomLookRestore : nil
+        state.zoomRibbon = zoomRibbon && state.pinnedInput?.id.zoomFeed != nil
         state.autoAdvance = restoredAutoAdvance(live: state.live)
         if var run = pageTiming, state.audio?.playbackID == run.playbackID {
             // Không tự chuyển khi chưa ai nhìn, như hẹn giờ tự sang trang.
