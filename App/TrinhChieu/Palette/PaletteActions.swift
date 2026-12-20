@@ -8,6 +8,8 @@ import Scripture
 struct PaletteHost {
     let setMode: @MainActor (WorkspaceMode) -> Void
     let openSettings: @MainActor () -> Void
+    /// Mở cửa sổ Sửa mẫu với mẫu cho trước.
+    var openThemeEditor: @MainActor (UUID) -> Void = { _ in }
 }
 
 /// Kết quả sau khi thực hiện một dòng.
@@ -141,7 +143,10 @@ extension AppEnvironment {
             + [
                 PaletteCommand(
                     id: .toggleSongTranslation, title: "Bật hoặc tắt song ngữ của bài đang chiếu",
-                    keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B")
+                    keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B"),
+                PaletteCommand(
+                    id: .editTheme, title: "Sửa mẫu trình bày…",
+                    keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
             ]
     }
 
@@ -381,6 +386,8 @@ extension AppEnvironment {
         case .ledCountdownSlot4: setLedCountdown(slot: 4)
         case .clearLedCountdown: setLedCountdown(slot: nil)
         case .toggleSongTranslation: toggleLiveSongTranslation()
+        case .editTheme:
+            if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.

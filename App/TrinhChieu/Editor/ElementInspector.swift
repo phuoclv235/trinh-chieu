@@ -216,13 +216,13 @@ private struct TextFields: View {
 }
 
 /// Phông có trên máy, lấy một lần.
-@MainActor private enum FontFamilies {
+@MainActor enum FontFamilies {
     static let all: [String] = NSFontManager.shared.availableFontFamilies.sorted {
         $0.localizedStandardCompare($1) == .orderedAscending
     }
 }
 
-@MainActor private enum FontWeights {
+@MainActor enum FontWeights {
     struct Weight {
         let value: Int
         let title: LocalizedStringKey
@@ -535,7 +535,7 @@ private struct BackgroundFields: View {
 // MARK: - Thành phần chung
 
 /// Lời nhắc khi thẻ chưa có gì để sửa.
-private struct InspectorHint: View {
+struct InspectorHint: View {
     let message: LocalizedStringKey
 
     var body: some View {
@@ -549,7 +549,7 @@ private struct InspectorHint: View {
 }
 
 /// Nhãn trường (`.field__label`), có chấm cam đất khi đang khác mẫu.
-private struct InspectorField<Content: View>: View {
+struct InspectorField<Content: View>: View {
     let title: LocalizedStringKey
     /// Có khi trường đang khác mẫu: chấm cam đất, nhấn để về theo mẫu.
     var reset: (() -> Void)?
@@ -576,7 +576,7 @@ private struct InspectorField<Content: View>: View {
 }
 
 /// Chấm "đang khác mẫu" (`.override-dot`): nhấn để trường đó về theo mẫu.
-private struct OverrideDot: View {
+struct OverrideDot: View {
     let reset: () -> Void
 
     var body: some View {
@@ -594,7 +594,7 @@ private struct OverrideDot: View {
 }
 
 /// Nhóm có vạch kẻ trên (`.insp__group`).
-private struct InspectorGroup<Content: View>: View {
+struct InspectorGroup<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -608,7 +608,7 @@ private struct InspectorGroup<Content: View>: View {
 }
 
 /// Dòng công tắc (`.insp__line`).
-private struct InspectorSwitch: View {
+struct InspectorSwitch: View {
     let title: LocalizedStringKey
     let reset: (() -> Void)?
     @Binding var isOn: Bool
@@ -627,7 +627,7 @@ private struct InspectorSwitch: View {
 }
 
 /// Thanh trượt có giá trị số bên phải nhãn.
-private struct InspectorSlider: View {
+struct InspectorSlider: View {
     let title: LocalizedStringKey
     let reset: (() -> Void)?
     @Binding var value: Double
@@ -654,7 +654,7 @@ private struct InspectorSlider: View {
 }
 
 /// Ô số: gõ rồi nhấn Return hoặc rời ô thì lưu; giá trị kẹp trong `range`.
-private struct NumberField: View {
+struct NumberField: View {
     let title: LocalizedStringKey
     let unit: String?
     @Binding var value: Double
@@ -701,7 +701,7 @@ private struct NumberField: View {
 }
 
 /// Phân đoạn biểu tượng (`.seg--icon`).
-private struct IconChoice<Value: Hashable>: View {
+struct IconChoice<Value: Hashable>: View {
     struct Option {
         let value: Value
         let systemImage: String
@@ -746,7 +746,7 @@ private struct IconChoice<Value: Hashable>: View {
 }
 
 /// Ô màu: ô chọn màu của hệ thống cạnh mã `#RRGGBB`.
-private struct ColorField: View {
+struct ColorField: View {
     let title: LocalizedStringKey
     @Binding var color: RGBA
     @State private var draft = ""

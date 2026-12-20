@@ -1,4 +1,5 @@
 import CoreModel
+import LibraryStore
 import SwiftUI
 
 /// Cột phải của trình soạn: bốn thẻ thuộc tính (mẫu `design/editor.html`, `.insp`): Chữ, Bố cục, Nền trang, Bộ trình
@@ -74,6 +75,7 @@ private struct InspectorTabs: View {
 private struct PresentationFields: View {
     let presentation: Presentation
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -141,6 +143,7 @@ private struct PresentationFields: View {
                     }
                 }
                 .labelsHidden()
+                themeActions
             }
             // Nhịp trang (TA.6 PR 3): chỉ cho bộ đã lưu vào thư viện (nhịp gắn với mã bộ trình chiếu).
             if environment.library?.presentations[presentation.id] != nil {
@@ -150,6 +153,53 @@ private struct PresentationFields: View {
         }
         .textFieldStyle(.roundedBorder)
         .font(Typography.body)
+    }
+
+    /// "Sửa mẫu…", "Mẫu mới…" (mẫu `design/theme-edit.html` trạng thái `entry`): mở cửa sổ Sửa mẫu.
+    @ViewBuilder private var themeActions: some View {
+        let themeID = presentation.themeID ?? environment.library?.info.defaultThemeID
+        let usage = themeID.flatMap { environment.library?.themeUsage($0).presentationTotal } ?? 0
+        HStack(spacing: 6) {
+            Button {
+                if let themeID { ThemeEditorWindow.open(themeID, openWindow: openWindow) }
+            } label: {
+                Text(verbatim: "Sửa mẫu…").frame(maxWidth: .infinity)
+            }
+            .disabled(themeID == nil)
+            Button {
+                newThemeFromPresentation(themeID)
+            } label: {
+                Text(verbatim: "Mẫu mới…").frame(maxWidth: .infinity)
+            }
+            .disabled(themeID == nil)
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        Text(
+            verbatim:
+                "Sửa mẫu đổi cho cả \(usage) bài dùng mẫu này. \"Mẫu mới\" lấy kiểu chữ và nền của bài này làm mẫu."
+        )
+        .font(Typography.caption)
+        .foregroundStyle(Palette.text3)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Nhân bản mẫu của bài, lấy kiểu chữ ô Lời và nền của trang đầu có chữ làm mẫu mới, rồi mở cửa sổ Sửa mẫu.
+    private func newThemeFromPresentation(_ themeID: UUID?) {
+        guard let themeID, let library = environment.library,
+            var theme = library.duplicateTheme(themeID, name: presentation.title)
+        else { return }
+        let slides = presentation.groups.flatMap(\.slides)
+        if let slide = slides.first(where: { slide in
+            slide.elements.contains { if case .text = $0 { return true } else { return false } }
+        }) {
+            for case .text(let text) in slide.elements where (text.slot ?? .body) == .body {
+                theme.slots.body.style = text.resolvedStyle(in: theme)
+                break
+            }
+            if slide.background.kind != .none { theme.background = slide.background }
+            library.save(theme)
+        }
+        ThemeEditorWindow.open(theme.id, openWindow: openWindow)
     }
 
     private var themes: [Theme] {
