@@ -18,13 +18,13 @@ struct EditorToolbarItems: View {
                 mode = .live
             } label: {
                 Label {
-                    Text(verbatim: "Thư viện")
+                    Text(verbatim: "Điều khiển")
                 } icon: {
                     Image(systemName: "chevron.left")
                 }
             }
             .buttonStyle(ControlButtonStyle())
-            .help(Text(verbatim: "Về màn trình chiếu: thư viện bài hát, trang chiếu (bản đang soạn đã tự lưu)"))
+            .help(Text(verbatim: "Về màn Điều khiển trình chiếu (bản đang soạn đã tự lưu)"))
             IconButton(
                 systemImage: "sidebar.left", label: "Đóng, mở khung Thư viện", shortcutHint: "⌃⌘S",
                 isOn: libraryOpen
