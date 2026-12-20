@@ -78,6 +78,10 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case toggleLedCountdown
     /// Đưa Dải Zoom lên dưới màn LED, hoặc gỡ dải đang lên (TB.6, `⌃⌘U`).
     case toggleZoomRibbon
+    /// Đưa các khung của màn điều khiển về đúng thứ đang chiếu (Phuoc 2026-12-20, `⌃⌘L`): lưới trang, mục chương
+    /// trình, khung Media đúng ngăn và thẻ nền, video đang lên. Chỉ đổi cách xem, không đổi gì trên màn; không cho
+    /// remote.
+    case revealLive
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -174,6 +178,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case lightScene
         case toggleLedCountdown
         case toggleZoomRibbon
+        case revealLive
     }
 
     private var kind: Kind {
@@ -215,6 +220,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .lightScene: return .lightScene
         case .toggleLedCountdown: return .toggleLedCountdown
         case .toggleZoomRibbon: return .toggleZoomRibbon
+        case .revealLive: return .revealLive
         }
     }
 
@@ -265,6 +271,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .lightScene: self = .lightScene(try container.decode(Int.self, forKey: .index))
         case .toggleLedCountdown: self = .toggleLedCountdown
         case .toggleZoomRibbon: self = .toggleZoomRibbon
+        case .revealLive: self = .revealLive
         }
     }
 

@@ -35,6 +35,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Control/KeyBindingEditor.swift` | `KeyBindingEditor`: Phần không giao diện của tab Phím tắt (giai đoạn 5, K3): gán, đổi, gỡ, trả mặc định một phím, kèm báo trùng theo `KeyBindingConflicts`. |
 | `Control/KeyChord.swift` | `KeyModifiers`, `KeyChord`, `KeyCode`: Một tổ hợp phím: mã phím vật lý (Carbon `kVK_*`) cộng phím bổ trợ. |
 | `Control/LightingSink.swift` | `LightSceneRef`, `LightSceneDirectory`, `LightingSinkResult`, `LightingSink`, `RecordingLightingSink`, `LightSceneUsage`: Đường duy nhất trình chiếu nói với mảng Đèn (TL.8, kiến trúc mục 9 quy tắc 2): chạy và nhả cảnh, hỏi cảnh đang sáng. |
+| `Control/LiveReveal.swift` | `LiveReveal`: "Về đang chiếu" (Phuoc 2026-12-20, `⌃⌘L`): chọn thẻ media khung Media mở tới (Clip, Nền, Lớp phủ; bấm lặp trong 4 giây sang lớp kế). |
 | `Control/MIDITrigger.swift` | `MIDITrigger`: Nút MIDI (N11): nốt, CC hay đổi chương trình gán cho một hành động; kênh, thiết bị để trống là nhận mọi; khớp lần nhấn, báo chồng. |
 | `Control/OSCMessage.swift` | `OSCArgument`, `OSCMessage`: thông điệp OSC (địa chỉ, tham số `i f s T F N`), dùng chung cho lệnh vào, ra. |
 | `Control/ShowEvent.swift` | `ShowEvent`, `ShowEventDeriver`: Sự kiện phát ra (N11, ĐC14): so hai trạng thái liền nhau thành tin đổi trang, mục, lớp, Cảnh, đóng băng, khoá, đồng hồ; không mang chữ trang. |
