@@ -49,7 +49,8 @@ public struct LyricsComposeOptions: Sendable, Hashable, Codable {
     /// Số ký tự tối đa một dòng của lời chính (`translation == false`) hay lời dịch.
     public func characterLimit(translation: Bool) -> Int {
         guard maxCharactersPerLine > 0 else { return 0 }
-        return translation && maxTranslationCharactersPerLine > 0 ? maxTranslationCharactersPerLine : maxCharactersPerLine
+        return translation && maxTranslationCharactersPerLine > 0
+            ? maxTranslationCharactersPerLine : maxCharactersPerLine
     }
 
     private enum CodingKeys: String, CodingKey {

@@ -141,7 +141,8 @@ struct Paginator {
         if unit.translation.isEmpty || unit.main.isEmpty {
             // Chỉ có lời dịch (thiếu lời chính) thì chia như lời chính, như `LyricsSplit.bilingualPages`, để soạn lại
             // từ bản nháp cho đúng các trang cũ.
-            let lines = breakLines(unit.main.isEmpty ? unit.translation : unit.main, translation: false, counter: &counter)
+            let lines = breakLines(
+                unit.main.isEmpty ? unit.translation : unit.main, translation: false, counter: &counter)
             let maxCharacters = options.characterLimit(translation: false)
             let pages = LyricsSplit.pages(lines, maxLines: options.maxLinesPerSlide).filter { !$0.isEmpty }
             for page in pages where maxCharacters > 0 && page.contains(where: { $0.count > maxCharacters }) {
@@ -197,7 +198,8 @@ struct Paginator {
         for group in groups {
             if group.main.count > limit {
                 // Một dòng gốc rất dài: chia lời chính đều, lời dịch theo tỉ lệ.
-                pages += LyricsSplit.bilingualPages(main: group.main, translation: group.translation, maxMainLines: limit)
+                pages += LyricsSplit.bilingualPages(
+                    main: group.main, translation: group.translation, maxMainLines: limit)
                 continue
             }
             let translationLines = fitted(group.translation, limit: limit)

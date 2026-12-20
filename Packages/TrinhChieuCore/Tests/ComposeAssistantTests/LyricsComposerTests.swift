@@ -296,7 +296,8 @@ struct LyricsBilingualTests {
 
     @Test("Tuỳ chọn cũ chưa có số ký tự lời Anh vẫn đọc được, theo lời chính")
     func decodesOldOptions() throws {
-        let json = #"{"maxLinesPerSlide":4,"maxCharactersPerLine":30,"breakLongLines":true,"removeChords":true,"keepManualPageBreaks":true}"#
+        let json =
+            #"{"maxLinesPerSlide":4,"maxCharactersPerLine":30,"breakLongLines":true,"removeChords":true,"keepManualPageBreaks":true}"#
         let options = try JSONDecoder().decode(LyricsComposeOptions.self, from: Data(json.utf8)).validated
         #expect(options.characterLimit(translation: true) == 30)
         #expect(LyricsComposeOptions().validated.characterLimit(translation: true) == 40)
