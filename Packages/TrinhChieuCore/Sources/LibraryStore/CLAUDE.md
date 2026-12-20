@@ -30,7 +30,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `DraftStore.swift` | `EditingDraft`, `DraftHeader`, `DraftStatus`, `DraftStore`: Kho bản nháp: `<thư viện>/.cache/drafts/<mã bộ>.json`, mỗi bộ một tệp, ghi nguyên tử. |
 | `FileWatching.swift` | `FileChangeEvent`, `FileWatching`, `NoFileWatching`, `ManualFileWatcher`: Theo dõi thay đổi trong thư mục thư viện do chương trình khác gây ra (iCloud Drive, Dropbox). |
 | `IncidentLog.swift` | `IncidentLog`: Nhật ký sự cố cục bộ (TR.4 mục 2): mỗi sự cố một dòng JSON trong `incidents.jsonl`. |
-| `LibraryContentProvider.swift` | `LibraryContentProvider`, `CacheEntry`: Nguồn nội dung thật cho `ShowController` và `SceneResolver`: đọc `LibraryStore` và các bản dịch Kinh Thánh đã mở. |
+| `LibraryContentProvider.swift` | `LibraryContentProvider`, `LiveTextStyle`, `CacheEntry`: Mẫu chữ khi chiếu (`liveTextStyle`) đổi kiểu ô lời chính khi dựng chuỗi. Nguồn nội dung thật cho `ShowController` và `SceneResolver`: đọc `LibraryStore` và các bản dịch Kinh Thánh đã mở. |
 | `LibraryFiles.swift` | `LibraryLayout`, `FileTimestamp`, `Date` (mở rộng), `FileFingerprint`, `AtomicFile`, `WriteGate`, ...: Đường dẫn trong thư mục thư viện (`docs/dinh-dang-tep.md` mục 1). |
 | `LibraryLoader.swift` | `LibraryLoader`, `TrashNaming`: Đọc toàn bộ thư mục thư viện ngoài luồng chính (quy tắc 1 của T1.3). |
 | `LibraryModels.swift` | `LibraryDocumentKind`, `LoadProblem`, `LibraryChange`, `TrashTicket`, `ConflictResolution`, `PortableBundleKind`, ...: Loại tài liệu có mã UUID, mỗi tài liệu một tệp JSON trong thư mục riêng. |
@@ -49,6 +49,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+ServiceLogHistory.swift` | `ServiceLogSummary`, `ServiceLogTrashTicket`, `LibraryStore` (mở rộng): Một buổi nhóm đã ghi trong `logs/` (TS.1), cho danh sách ở màn xem lại. |
 | `LibraryStore+Settings.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+StagePresets.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+Themes.swift` | `ThemeRemoval`, `ThemeUsage`, `LibraryStore` (mở rộng): thêm, sửa, xoá Mẫu trình bày (nhân bản, đổi tên, trả về bản dựng sẵn, đếm chỗ dùng, xoá có mẫu thay và Hoàn tác `restoreTheme`). |
 | `LibraryStore+Trash.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi. |
 | `LibraryStore.swift` | `LibraryStore`, `DocumentKey`: Thư viện trên đĩa: nguồn sự thật duy nhất (`docs/dinh-dang-tep.md`). |

@@ -92,6 +92,17 @@ import Scripture
         }
     }
 
+    /// Mẫu chữ khi chiếu (Phuoc 2026-12-20, mẫu `design/theme-edit.html` trạng thái `live*`): một kiểu chữ áp cho ô
+    /// lời chính (ô mẫu Thân) của mọi trang đang chiếu, để các bài trông đồng nhất. Chỉ đổi chuỗi trang đưa ra đầu ra
+    /// và bản xem trước, không sửa bài trong thư viện. `nil` là "Theo từng bài". Đổi giá trị thì xoá đệm; người gọi gửi
+    /// `ShowCommand.contentDidChange` để màn dựng lại.
+    public var liveTextStyle: LiveTextStyle? {
+        didSet {
+            guard oldValue != liveTextStyle else { return }
+            cache.removeAll()
+        }
+    }
+
     /// Thêm hoặc thay một bản dịch; xoá đệm Kinh Thánh của mã đó (cả mọi chuỗi Kinh Thánh nếu là bản song ngữ).
     public func register(_ translation: BibleTranslation) {
         let code = Self.key(translation.info.code)
@@ -235,8 +246,11 @@ import Scripture
         if let entry = cache[source] {
             return entry.sequence
         }
-        guard let entry = makeEntry(for: source) else {
+        guard var entry = makeEntry(for: source) else {
             return nil
+        }
+        if let liveTextStyle, liveTextStyle.applies(toScripture: entry.translation != nil) {
+            entry.sequence = liveTextStyle.applied(to: entry.sequence, theme: theme(entry.sequence.themeID))
         }
         cache[source] = entry
         return entry.sequence
@@ -363,6 +377,44 @@ import Scripture
 }
 
 /// Chuỗi đã dựng cùng các id nó dựa vào.
+/// Kiểu chữ chung áp khi chiếu (``LibraryContentProvider/liveTextStyle``).
+public struct LiveTextStyle: Sendable, Equatable {
+    /// Kiểu chữ đầy đủ của Mẫu chữ đang chọn.
+    public var style: TextStyle
+    /// Áp cho lời bài hát và bộ trình chiếu khác.
+    public var lyrics: Bool
+    /// Áp cho đoạn Kinh Thánh.
+    public var scripture: Bool
+
+    public init(style: TextStyle, lyrics: Bool = true, scripture: Bool = false) {
+        self.style = style
+        self.lyrics = lyrics
+        self.scripture = scripture
+    }
+
+    public func applies(toScripture isScripture: Bool) -> Bool {
+        isScripture ? scripture : lyrics
+    }
+
+    /// Thay phần đè kiểu chữ của mọi ô lời chính (ô mẫu Thân) bằng phần đè đưa ô về đúng `style` trên nền ô Thân
+    /// của `theme`. Ô tự do, tiêu đề, địa chỉ câu giữ nguyên; vị trí, khung ô không đổi.
+    public func applied(to sequence: SlideSequence, theme: Theme) -> SlideSequence {
+        let base = theme.slots.body.style
+        let override = TextStyleOverride(matching: style, base: base)
+        var sequence = sequence
+        for index in sequence.slides.indices {
+            var slide = sequence.slides[index].slide
+            for elementIndex in slide.elements.indices {
+                guard case .text(var element) = slide.elements[elementIndex], element.slot == .body else { continue }
+                element.style = override.isEmpty ? nil : override
+                slide.elements[elementIndex] = .text(element)
+            }
+            sequence.slides[index].slide = slide
+        }
+        return sequence
+    }
+}
+
 private struct CacheEntry {
     var sequence: SlideSequence
     var documentIDs: Set<UUID>
