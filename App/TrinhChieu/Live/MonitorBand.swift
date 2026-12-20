@@ -95,6 +95,7 @@ struct LiveMonitorBand: View {
             OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+                .returnsToSlidesOnTap()
                 .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
                 .frame(
                     minWidth: isLEDExpanded ? nil : min(240, ledWidth),
@@ -321,6 +322,7 @@ struct StageCell: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { onSwap?() }
+                .returnsToSlidesOnTap()
                 .help(Text(verbatim: onSwap == nil ? "" : "Bấm đúp để đổi chỗ với khung LED"))
             countdownRow
             messageRow
@@ -450,7 +452,7 @@ struct ZoomCell: View {
 
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.zoomCell.sending") private var showsSending = false
-    @AppStorage("live.stageBoard") private var showsStageBoard = false
+    @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -591,7 +593,7 @@ struct ZoomCell: View {
     /// Nút to mở Bảng Sân khấu (Phuoc 2026-12-20 "Nút này to"): cao 46, hai dòng.
     private var boardButton: some View {
         Button {
-            showsStageBoard.toggle()
+            LiveCenterPane.set(boardOpen: !showsStageBoard)
         } label: {
             VStack(spacing: 1) {
                 HStack(spacing: 4) {
@@ -729,7 +731,7 @@ private struct StageModeRow: View {
     /// Ô thẻ hẹp: giãn đủ hàng, kèm ô vuông Bảng ⌥S. Ô rộng: bề rộng tự nhiên, nút Bảng ở cột lên màn.
     var compact = true
     @Environment(AppEnvironment.self) private var environment
-    @AppStorage("live.stageBoard") private var showsStageBoard = false
+    @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
 
     var body: some View {
         let meeting = environment.zoomMeeting
@@ -748,7 +750,7 @@ private struct StageModeRow: View {
                     systemImage: "rectangle.leadinghalf.inset.filled", label: "Bảng Sân khấu", shortcutHint: "⌥S",
                     isOn: showsStageBoard, small: true
                 ) {
-                    showsStageBoard.toggle()
+                    LiveCenterPane.set(boardOpen: !showsStageBoard)
                 }
             }
         }
@@ -900,8 +902,9 @@ private struct SendLookRow: View {
     }
 }
 
-/// Khung Sân khấu thu nhỏ khi đã vào phòng bằng Cầu nối: đúng hình `zoom-stage` (xem trước = LED). Bấm một người
-/// để đưa lên tiêu điểm, bấm lại để về Lưới.
+/// Khung Sân khấu thu nhỏ khi đã vào phòng bằng Cầu nối: đúng hình `zoom-stage` (xem trước = LED). Bấm vào khung thì
+/// vùng giữa chuyển sang Bảng Zoom (Phuoc 2026-12-20); chọn tiêu điểm từng người làm ở khung lớn của Bảng, để một cú bấm
+/// nhầm trên khung nhỏ không đổi hình đang lên LED.
 private struct ZoomMeetingFrame: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -910,17 +913,10 @@ private struct ZoomMeetingFrame: View {
         let stage = environment.zoomStage
         ZStack {
             Palette.bgWindow
-            GeometryReader { proxy in
-                ZoomLiveView { stage.latestSurface() }
-                    .contentShape(Rectangle())
-                    .onTapGesture(coordinateSpace: .local) { location in
-                        guard proxy.size.width > 0, proxy.size.height > 0 else { return }
-                        let point = CGPoint(
-                            x: location.x / proxy.size.width * Double(ZoomStageSource.width),
-                            y: location.y / proxy.size.height * Double(ZoomStageSource.height))
-                        meeting.tapStage(at: point)
-                    }
-            }
+            ZoomLiveView { stage.latestSurface() }
+                .contentShape(Rectangle())
+                .onTapGesture { LiveCenterPane.set(boardOpen: true) }
+                .help(Text(verbatim: "Bấm để mở Bảng Zoom (⌥S)"))
             if meeting.status != .receiving || meeting.speakerID == nil {
                 Text(verbatim: ZoomStatusText.detail(meeting.status))
                     .font(Typography.caption)

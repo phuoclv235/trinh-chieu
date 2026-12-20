@@ -139,3 +139,28 @@ struct LiveClockTests {
         #expect(LiveClock.dayText(monday, calendar: calendar) == "Thứ Hai 30/11/2026")
     }
 }
+
+@Suite("Ngăn kéo vùng giữa: Trang chiếu & Media, Bảng Zoom")
+struct LiveCenterDrawerTests {
+    @Test("Dòng trạng thái chỉ hiện khi đã vào phòng")
+    func zoomStatus() {
+        #expect(LiveCenterPane.zoomStatus(inRoom: false, guests: 5, isLive: true) == nil)
+        #expect(
+            LiveCenterPane.zoomStatus(inRoom: true, guests: 7, isLive: true) == "7 người dự · Sân khấu đang trên LED")
+        #expect(
+            LiveCenterPane.zoomStatus(inRoom: true, guests: 0, isLive: false) == "0 người dự · Sân khấu chưa lên màn")
+    }
+
+    @Test("Mở, đóng Bảng Zoom ghi đúng khoá cũ live.stageBoard")
+    @MainActor
+    func storesInLegacyKey() {
+        let defaults = UserDefaults.standard
+        let before = defaults.object(forKey: LiveCenterPane.storageKey)
+        defer { defaults.set(before, forKey: LiveCenterPane.storageKey) }
+        #expect(LiveCenterPane.storageKey == "live.stageBoard")
+        LiveCenterPane.set(boardOpen: true)
+        #expect(defaults.bool(forKey: LiveCenterPane.storageKey))
+        LiveCenterPane.set(boardOpen: false)
+        #expect(!defaults.bool(forKey: LiveCenterPane.storageKey))
+    }
+}
