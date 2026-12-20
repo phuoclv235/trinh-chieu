@@ -30,6 +30,8 @@ struct MediaPanel: View {
     /// Phần đang chọn ở cột Danh sách phát (``MediaListSelection/raw``).
     @AppStorage("live.media.list") private var listRaw = ""
     @AppStorage("live.media.listsFolded") private var listsFolded = false
+    /// Ngăn "Nguồn vào" đang mở thay cho ngăn media (Phuoc 2026-12-20 chọn phương án B).
+    @AppStorage(InputSourcesSection.tabOpenKey) private var inputsOpen = false
     @State private var playlists: [MediaPlaylist] = []
     /// Số media mỗi ngăn trong phạm vi đang xem (cả thư viện hoặc danh sách đang chọn), không tính chữ tìm.
     @State private var tabCounts: [MediaRoleTab: Int] = [:]
@@ -41,6 +43,9 @@ struct MediaPanel: View {
     /// Bề rộng thẻ đã kéo trong lần mở này, theo ngăn (đọc lại từ cài đặt máy khi chưa có).
     @State private var cardWidths: [MediaRoleTab: Double] = [:]
     @FocusState private var searchFocused: Bool
+    /// Ô tìm đang mở. Đóng thì đầu khung chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
+    /// `⌘F` mở ô, ô trống mà mất con trỏ thì thu về biểu tượng.
+    @State private var isSearchOpen = false
     /// "Về đang chiếu" (`⌃⌘L`): thẻ chờ cuộn tới khi lưới có nó.
     @State private var revealScroll: MediaID?
     /// Thẻ đang nháy viền sau khi về.
@@ -91,6 +96,13 @@ struct MediaPanel: View {
                     perform(row, secondary: secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else if inputsOpen {
+                ScrollView {
+                    InputSourcesSection(columns: columns)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 16)
+                }
+                .scrollIndicators(.visible)
             } else {
                 HStack(spacing: 0) {
                     PlaylistColumn(
@@ -183,6 +195,10 @@ struct MediaPanel: View {
         .onChange(of: listRaw) {
             followPlaylistLayer()
         }
+        // Đổi ngăn media từ nơi khác (ô Lớp, danh sách có lớp mặc định) thì rời ngăn Nguồn vào.
+        .onChange(of: tabRaw) {
+            inputsOpen = false
+        }
         // Khung đang ẩn lúc bấm thì nhận khi hiện lại (`task` chạy cả lúc khung xuất hiện).
         .task(id: environment.pendingMediaReveal) {
             acceptReveal()
@@ -208,6 +224,7 @@ struct MediaPanel: View {
         }
         guard let destination = ownTab ?? MediaRoleTab(revealing: target.layer) else { return }
         query = ""
+        inputsOpen = false
         tabRaw = destination.rawValue
         if let playlist = currentPlaylist, !playlist.items.contains(target.mediaID) {
             listRaw = ""
@@ -225,9 +242,6 @@ struct MediaPanel: View {
     }
 
     @ViewBuilder private var content: some View {
-        if tab == .background && selection == .all {
-            InputSourcesSection(columns: columns)
-        }
         sectionTitle
         if items.isEmpty && rows.isEmpty {
             EmptyStateView(systemImage: "photo.on.rectangle", title: emptyTitle, message: emptyMessage)
@@ -258,16 +272,16 @@ struct MediaPanel: View {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
                 tabSwitch
                 Spacer(minLength: 8)
-                searchField.frame(minWidth: 150, maxWidth: 240)
+                compactSearch
                 tools
             }
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     tabSwitch
                     Spacer(minLength: 4)
+                    compactSearch
                     tools
                 }
-                searchField
             }
         }
         .padding(.horizontal, 16)
@@ -276,13 +290,16 @@ struct MediaPanel: View {
     }
 
     private var tabSwitch: some View {
-        RoleTabs(tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), counts: tabCounts)
+        RoleTabs(
+            tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts)
     }
 
     private var tools: some View {
         HStack(spacing: 6) {
-            IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
-                environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
+            if !inputsOpen {
+                IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
+                    environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
+                }
             }
             IconButton(systemImage: "xmark", label: "Hide the media panel", shortcutHint: "⌥⌘M", small: true) {
                 onHide()
@@ -293,6 +310,30 @@ struct MediaPanel: View {
 
     /// Ô Tìm mọi thứ (`⌘F`): media, bài hát, Kinh Thánh, mẫu. `↑ ↓` chọn dòng, `Enter` làm như bấm, `⌘Enter` lên màn
     /// trang đầu (bài hát, câu), `Esc` xoá chữ và trả lại lưới thẻ.
+    /// Kính lúp khi ô tìm đóng, ô tìm khi đang mở hay còn chữ.
+    @ViewBuilder private var compactSearch: some View {
+        if isSearchOpen || !query.isEmpty {
+            searchField.frame(minWidth: 150, maxWidth: 240)
+                .onChange(of: searchFocused) { _, focused in
+                    if !focused && query.isEmpty { isSearchOpen = false }
+                }
+        } else {
+            IconButton(systemImage: "magnifyingglass", label: "Search everything", shortcutHint: "⌘F", small: true) {
+                openSearch()
+            }
+            .keyboardShortcut("f", modifiers: .command)
+        }
+    }
+
+    private func openSearch() {
+        isSearchOpen = true
+        Task { @MainActor in
+            // Chờ ô tìm dựng xong rồi mới đưa con trỏ vào.
+            try? await Task.sleep(for: .milliseconds(30))
+            searchFocused = true
+        }
+    }
+
     private var searchField: some View {
         SearchField(text: $query, prompt: "Search everything", isFocused: $searchFocused)
             .onKeyPress(.upArrow) { moveResult(-1) }
@@ -510,6 +551,7 @@ struct MediaPanel: View {
         switch environment.performEverything(row, secondary: secondary) {
         case .fill(let text):
             query = text
+            isSearchOpen = true
             searchFocused = true
         case .done, .unavailable:
             break
@@ -563,6 +605,7 @@ struct MediaPanel: View {
 /// có trên màn. Kéo thẻ media thả lên một ngăn hình là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
     @Binding var tab: MediaRoleTab
+    @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
@@ -572,6 +615,7 @@ private struct RoleTabs: View {
             ForEach(MediaRoleTab.allCases) { value in
                 segment(value)
             }
+            inputsSegment
         }
         .padding(3)
         .background(RoundedRectangle(cornerRadius: Metrics.radius + 3).fill(Palette.bgWindow))
@@ -591,11 +635,51 @@ private struct RoleTabs: View {
         }
     }
 
+    /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang ghim lên lớp Zoom.
+    private var inputsSegment: some View {
+        let sources = environment.captureSources.list.sources.count + 1
+        return Button {
+            inputsOpen = true
+        } label: {
+            HStack(spacing: 6) {
+                LayerTag(kind: .zoom, size: 14)
+                Text(verbatim: "Nguồn vào")
+                    .font(inputsOpen ? Typography.controlStrong : Typography.control)
+                Text(verbatim: "\(sources)")
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text3)
+            }
+            .foregroundStyle(inputsOpen ? Palette.text : Palette.text2)
+            .padding(.horizontal, 9)
+            .frame(height: Metrics.controlHeightSmall + 4)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(inputsOpen ? Palette.bgPressed : Color.clear)
+            )
+            .overlay(alignment: .bottom) {
+                if inputsOpen {
+                    Rectangle().fill(LayerTagKind.zoom.color).frame(height: 2)
+                        .clipShape(RoundedRectangle(cornerRadius: 1))
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if environment.show?.state.pinnedInput != nil {
+                    Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(3)
+                        .accessibilityLabel(Text(verbatim: "Đang có trên màn"))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(verbatim: "Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
+        .accessibilityAddTraits(inputsOpen ? .isSelected : [])
+    }
+
     private func segment(_ value: MediaRoleTab) -> some View {
-        let selected = value == tab
+        let selected = value == tab && !inputsOpen
         let targeted = dropTarget == value
         return Button {
             tab = value
+            inputsOpen = false
         } label: {
             HStack(spacing: 6) {
                 LayerTag(kind: value.layerTag, size: 14)
@@ -978,7 +1062,7 @@ struct MediaCard: View {
                         )
                         .padding(6)
                     } else if onClip {
-                        Pill(text: "Trên lớp Clip", foreground: Palette.onAccent, background: Palette.accent)
+                        Pill(text: "Trên lớp Clip/Ảnh", foreground: Palette.onAccent, background: Palette.accent)
                             .padding(6)
                     }
                 }

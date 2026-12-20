@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thu gọn Nguồn vào và khung Thư viện</title>
+<meta name="claude:search" content="Mẫu duyệt giao diện tối của ứng dụng trình chiếu: ba cách thu gọn khu Camera và Zoom trong ngăn Nền của khung Media, và cách gập khung Thư viện bài hát ở cột trái để khung Chương trình cao trọn cột.">
+<style>
+:root{color-scheme:dark;--bg:#060709;--win:#0e0f13;--panel:#121318;--stage:#08090b;--raised:#1a1c22;--hover:#22252c;--line:#23252c;--ls:#363944;--t:#ecebe9;--t2:#a7a6aa;--t3:#8f8e94;--ac:#f0814a;--acs:rgb(240 129 74/.13);--acl:rgb(240 129 74/.5);--late:#e8cf55;--ok:#6fcf86;--zoom:#d88ea2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--t);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;padding:28px 24px 56px}
+h1{font-size:30px;line-height:1.1;margin:0 0 8px;font-weight:600}
+h2{font-size:20px;margin:40px 0 6px;font-weight:600}
+p.lead{color:var(--t2);max-width:820px;margin:0 0 20px;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.opt{display:flex;flex-direction:column;gap:10px;width:460px}
+.opt h3{font-size:16px;margin:0;font-weight:600}.opt h3 .rec{border:1px solid var(--ac);border-radius:8px;padding:1px 8px;color:var(--ac);font-size:12px;margin-left:8px;font-weight:500}
+.meta{color:var(--t2);font-size:13px}.meta b{color:var(--t);font-weight:600}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mhead{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--t2)}
+.mhead .ti{font-size:15px;color:var(--t);font-weight:600;margin-right:4px}
+.seg{display:flex;gap:2px;background:var(--stage);border:1px solid var(--ls);border-radius:6px;padding:2px}
+.seg span{padding:2px 8px;border-radius:4px}.seg .on{background:var(--raised);color:var(--t)}
+.sbtn{margin-left:auto;width:24px;height:24px;border:1px solid var(--ls);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--t2)}
+.body{padding:4px 14px 14px}
+.sh{display:flex;align-items:baseline;gap:8px;padding:12px 0 8px}
+.sh b{font-size:12px;color:var(--t2)}.sh span{font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card .th{aspect-ratio:16/9;background:var(--stage);border:1px solid var(--ls);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:18px}
+.card .nm{font-size:12px;margin-top:5px;display:flex;gap:6px;align-items:center}.card .nm small{margin-left:auto;color:var(--t3)}
+.card .st{font-size:11px;color:var(--t3);display:flex;gap:5px;align-items:center}
+.lamp{width:6px;height:6px;border-radius:50%;background:var(--t3)}.lamp.ok{background:var(--ok)}
+.add .th{border-style:dashed;flex-direction:column;gap:4px;font-size:11px;color:var(--t2)}
+.add .th i{font-style:normal;font-size:16px}
+.bad .add1{width:46%;justify-self:center}.bad .add2 .th{aspect-ratio:auto;height:52px}
+.media .sh2{padding:14px 0 8px;font-size:12px;color:var(--t2);font-weight:600}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mgrid div{aspect-ratio:16/9;border-radius:6px;background:linear-gradient(135deg,#2a2422,#141519)}
+.fold{display:flex;align-items:center;gap:8px;height:34px;padding:0 2px;margin-top:6px;border-bottom:1px solid var(--line)}
+.fold .chev{color:var(--t3);width:12px}
+.fold b{font-size:12px;color:var(--t2)}
+.chip{display:flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid var(--ls);border-radius:6px;background:var(--stage);font-size:11.5px;color:var(--t2);white-space:nowrap}
+.chip.on{border-color:var(--ac);background:var(--acs);color:var(--t)}
+.chip kbd{font:10px ui-monospace,Menlo,monospace;color:var(--t3)}
+.chip.plus{border-style:dashed}
+.mini{display:flex;gap:8px;overflow:hidden;padding:4px 0 6px}
+.mini .card{width:104px;flex:none}.mini .card .nm{font-size:11px}
+.rail{display:flex;flex-direction:column;height:520px}
+.plan{flex:1;padding:10px 12px;display:flex;flex-direction:column;gap:4px;border-bottom:1px solid var(--line)}
+.plan .h{font-size:19px;font-weight:700;margin-bottom:6px}
+.pi{display:flex;gap:8px;align-items:center;min-height:30px;padding:0 8px;border-radius:6px;color:var(--t2);font-size:12.5px}
+.pi .tx{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.pi .tx b{font-weight:500;color:#ece9e3;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:100%}
+.pi .tx small{font-size:10.5px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;flex:0 1000 auto;min-width:0}
+.pi .ly{width:14px;height:14px;flex:none;display:block}
+.pi .du{font:11px ui-monospace,Menlo,monospace;color:var(--t3);width:26px;text-align:right}
+.pi.on{min-height:44px}
+.pi.on .tx{flex-direction:column;align-items:flex-start;gap:1px}
+.pi.on .tx b{color:var(--ac);font-weight:700;font-size:14px}
+.pi .t{font:11px ui-monospace,Menlo,monospace;color:var(--t3);width:38px}
+.pi.on{color:var(--ac);font-weight:700;margin:0 -12px;padding:0 20px;border-radius:0;background:linear-gradient(90deg,transparent,rgb(240 129 74/.04) 6%,rgb(240 129 74/.11) 15%,rgb(240 129 74/.16) 25%,rgb(240 129 74/.11) 35%,rgb(240 129 74/.04) 44%,transparent 50%,rgb(240 129 74/.04) 56%,rgb(240 129 74/.11) 65%,rgb(240 129 74/.16) 75%,rgb(240 129 74/.11) 85%,rgb(240 129 74/.04) 94%,transparent),linear-gradient(90deg,rgb(240 129 74/.20),rgb(242 109 91/.12));background-size:200% 100%,100% 100%;animation:sweep 7s linear infinite;-webkit-mask-image:linear-gradient(90deg,#000 60%,rgb(0 0 0/.15));mask-image:linear-gradient(90deg,#000 60%,rgb(0 0 0/.15))}
+.pi.on .t{color:var(--ac)}
+@keyframes sweep{from{background-position:0 0,0 0}to{background-position:-200% 0,0 0}}
+@media(prefers-reduced-motion:reduce){.pi.on{animation:none}}
+.lib{height:46%;display:flex;flex-direction:column}
+.tabs{display:flex;gap:2px;padding:6px 8px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--t3);align-items:center}
+.tabs span{padding:3px 8px;border-radius:5px}.tabs .on{background:var(--raised);color:var(--t)}
+.tabs .fb{margin-left:auto;width:22px;height:22px;border:1px solid var(--ls);border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--t2)}
+.lr{height:26px;padding:0 12px;font-size:12px;color:var(--t2);display:flex;align-items:center}
+.libbar{height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:19px;font-weight:700;color:var(--t);border-top:1px solid var(--line);background:var(--win)}
+.libbar{cursor:pointer}.libbar .up{color:var(--ac);font-size:20px;line-height:1;display:inline-block;transform:translateY(3px);transition:transform .18s ease-out}.libbar:hover{background:var(--hover)}.libbar:hover .up{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.libbar .up{transition:none}}
+.libbar kbd{margin-left:auto;font:10.5px ui-monospace,Menlo,monospace;color:var(--t3)}
+.narrow{width:300px}
+ul{margin:4px 0 0 18px;padding:0;color:var(--t2)}li{margin:2px 0}
+.pro{color:var(--ok)}.con{color:var(--late)}
+</style>
+</head>
+<body>
+<h1>Thu gọn Nguồn vào và khung Thư viện</h1>
+<p class="lead">Khu Camera và Zoom chiếm gần nửa ngăn Nền dù ít khi dùng, thẻ "Thêm camera" lệch giữa và co nhỏ, thẻ "Thêm nguồn" thấp hơn thẻ Zoom. Phần 1 so ba cách thu gọn (đã sửa xô lệch ở cả ba). Phần 2 là công tắc gập khung Thư viện để cột trái chỉ còn Chương trình. Khung vẽ theo cỡ điểm thật ở cửa sổ 1920.</p>
+
+<h2>1. Khu Camera và Zoom trong ngăn Nền</h2>
+<div class="row" id="p1"></div>
+
+<h2>2. Gập khung Thư viện (Bài hát) ở cột trái</h2>
+<div class="row" id="p2"></div>
+
+<script>
+{
+const seg=(on)=>`<div class="seg">${["Nền","Clip","Lớp phủ"].map(n=>`<span class="${n==on?"on":""}">${n}</span>`).join("")}</div>`;
+const head=(on="Nền",extra="")=>`<div class="mhead"><span class="ti">Media</span>${on.includes("|")?on.split("|")[1]:seg(on)}${extra}<span class="sbtn" title="Tìm mọi thứ (⌘F)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5" stroke-linecap="round"/></svg></span></div>`;
+const zoom=`<div class="card"><div class="th">👥</div><div class="nm"><span style="color:var(--zoom)">●</span>Nguồn Zoom<small>F4</small></div><div class="st"><span class="lamp ok"></span>Sẵn sàng</div></div>`;
+const addCam=(cls="")=>`<div class="card add ${cls}"><div class="th"><i>📹</i>Thêm camera</div></div>`;
+const addSrc=(cls="")=>`<div class="card add ${cls}"><div class="th"><i>＋</i>Thêm nguồn</div></div>`;
+const media=`<div class="sh2">Nền · 24</div><div class="mgrid">${"<div></div>".repeat(6)}</div>`;
+const p1=[
+ {t:"Hiện tại",d:"Hai lưới đầy đủ luôn mở ở đầu ngăn Nền. Thẻ Thêm camera lệch giữa, cắt chữ; thẻ Thêm nguồn thấp hơn thẻ Zoom.",cls:"bad",
+  b:`<div class="sh"><b>Camera</b><span>luôn sẵn sàng · tối đa 2 camera · 0 camera</span></div><div class="grid">${addCam("add1")}</div>
+     <div class="sh"><b>Zoom và bắt hình</b><span>chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · 1 nguồn</span></div><div class="grid">${zoom}${addSrc("add2")}</div>${media}`},
+ {t:"A. Một dải \"Nguồn vào\" gập được",d:"Gập (mặc định): một hàng cao 34 điểm với chip từng nguồn, bấm chip là lên Nền như bấm thẻ, F4 vẫn chạy. Bấm mũi tên mở ra lưới đầy đủ (gộp Camera, Zoom, bắt hình một lưới, thẻ Thêm cùng cỡ, thẳng trái). Hệ thống nhớ gập hay mở.",
+  pro:["Trả lại ~300 điểm cho media, vẫn một lần bấm lên Nền","Nguồn đang trên Nền tô cam ngay trên hàng gập","Không đổi chỗ người dùng đã quen"],con:["Chip không có hình thu nhỏ khi gập"],
+  b:`<div class="fold"><span class="chev">▸</span><b>Nguồn vào</b><div class="chip on">👥 Nguồn Zoom <kbd>F4</kbd></div><div class="chip">📹 Camera bục</div><div class="chip plus">＋</div><span style="margin-left:auto;font-size:11px;color:var(--t3)">1 trên Nền</span></div>${media}
+     <div style="height:16px"></div><div class="fold"><span class="chev">▾</span><b>Nguồn vào</b><span style="font-size:11px;color:var(--t3)">2 camera tối đa · 2 nguồn bắt hình cùng lúc</span></div>
+     <div class="grid" style="padding-top:10px">${zoom}${addCam()}${addSrc()}</div>`},
+ {t:"B. Ngăn riêng \"Nguồn vào\"",chosen:1,d:"Thêm ngăn cạnh Nền, Clip/Ảnh, Lớp phủ, Âm thanh. Ngăn Nền chỉ còn media. Ngăn có chấm cam khi một nguồn đang lên lớp Zoom; bấm hàng Zoom trống ở ô Lớp là mở ngăn này.",
+  pro:["Ngăn Nền sạch hoàn toàn","Lưới nguồn có chỗ rộng, xem hình thu nhỏ rõ"],con:["Thêm một lần bấm đổi ngăn khi đang chiếu","Ở ngăn khác chỉ thấy chấm cam, không thấy hình nguồn"],
+  b:`${head("|"+`<div class="seg"><span class="on">Nền</span><span>Clip/Ảnh</span><span>Lớp phủ</span><span>Âm thanh</span><span>Nguồn vào</span></div>`)}`,nohead:1,
+  b2:`${media}`},
+ {t:"C. Hàng thẻ nhỏ luôn hiện",d:"Giữ thẻ có hình thu nhỏ nhưng thu về 104 điểm, một hàng ngang cuộn được.",
+  pro:["Vẫn thấy hình thu nhỏ"],con:["Vẫn chiếm ~110 điểm lúc không dùng","Nhiều nguồn thì phải cuộn ngang"],
+  b:`<div class="sh"><b>Nguồn vào</b><span>2 camera · 2 nguồn bắt hình</span></div><div class="mini">${zoom}${addCam()}${addSrc()}</div>${media}`},
+];
+document.getElementById("p1").innerHTML=p1.map(o=>`<div class="opt"><h3>${o.t}${o.chosen?'<span class="rec">Phuoc chọn</span>':o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
+ <div class="frame ${o.cls||""}">${o.nohead?o.b:head()}<div class="body">${o.nohead?o.b2:o.b}</div></div>
+ <div class="meta">${o.d}${o.pro?`<ul>${o.pro.map(x=>`<li class="pro"><span style="color:var(--t2)">${x}</span></li>`).join("")}${o.con.map(x=>`<li class="con"><span style="color:var(--t2)">${x}</span></li>`).join("")}</ul>`:""}</div></div>`).join("");
+
+// Dòng thật của app, gọn một hàng (Phuoc: "Đủ thông tin nhưng thon gọn minimalism"): giờ, nhãn lớp màu, tên, loại, thời lượng.
+const LY={slide:["#d9d6cf",'<path d="M5 6.4h6M4.2 9.4h7.6"/>'],clip:["#6fc1c9",'<path d="M6.6 5.7v4.6l3.8-2.3z" fill="#6fc1c9"/>'],bg:["#7f9ed9",'<path d="M2.2 11.6l3.6-3.4 2.6 2.2 2-1.6 3.4 2.6"/>'],audio:["#98ad6c",'<path d="M3 6.5h2.2L8.4 4v8L5.2 9.5H3z"/><path d="M10.6 6.2a2.6 2.6 0 0 1 0 3.6"/>']};
+const lyTag=k=>{const[c,d]=LY[k];const fr=k=="audio"?"":`<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/>`;return`<svg class="ly" viewBox="0 0 16 16" fill="none" stroke="${c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${fr}${d}</svg>`};
+const plan=[["09:00","Dạo đầu","▶","Video · 4:30","clip","5′"],["09:05","Chào mừng","▤","Trình chiếu · 3 trang","slide","3′"],["09:08","Chúa là tình yêu","♪","Bài hát · 8 trang","slide","6′"],["09:14","Ơn Chúa diệu kỳ","♪","Bài hát · 6 trang","slide","6′"],["09:20","Cầu nguyện","▧","Ảnh","bg","5′"],["09:25","Giăng 3:16-21","✚","Kinh Thánh · Bản 1925","slide","5′"],["09:30","Bài giảng","▤","Trình chiếu · 12 trang","slide","35′"],["10:05","Dâng hiến","∿","Âm thanh · 4:50","audio","5′"],["10:10","Thánh ca kết","♪","Bài hát · 5 trang","slide","6′"],["10:16","Chúc phước","▤","Trình chiếu · 1 trang","slide","2′"]];
+const lyName={slide:"Trang chiếu",clip:"Clip/Ảnh",bg:"Nền",audio:"Âm thanh"};
+const planHtml=(n)=>`<div class="plan"><div class="h">Chương trình</div>${plan.slice(0,n).map((p,i)=>{const[t,a,ic,sub,ly,du]=p;return`<div class="pi ${i==3?"on":""}"><span class="t">${t}</span><span title="${ly=="audio"?"Phát ở hàng Âm thanh":"Lên lớp "+lyName[ly]}">${lyTag(ly)}</span><span class="tx"><b>${a}</b><small>${i==3?"Đang chiếu · ":""}${sub}</small></span><span class="du">${du}</span></div>`}).join("")}</div>`;
+const lib=`<div class="lib"><div class="tabs"><span class="on">♪ Bài hát</span><span>Nội dung</span><span>Kinh Thánh</span><span>Mẫu</span><span class="fb" title="Gập Thư viện ⌥⌘B">▾</span></div><div class="lr" style="color:var(--t3)">Tìm không dấu…</div>${["Chúa là tình yêu","Ơn Chúa diệu kỳ","Ngợi khen Đấng Christ","Hằng đêm","Như nai kia"].map(s=>`<div class="lr">${s}</div>`).join("")}</div>`;
+const p2=[
+ {t:"Hiện tại",d:"Thư viện luôn chiếm ~40% cột trái.",b:`${planHtml(7)}${lib}`},
+ {t:"A. Gập về thanh mỏng",chosen:1,d:"Nút ▾ ở góc hàng tab, phím ⌥⌘B, lệnh ở menu Xem. Gập thì còn thanh \"Thư viện\" 46 điểm ở đáy, chữ cỡ tên chương trình, bấm là mở lại; phím / (tìm trong Thư viện) tự mở. Hệ thống nhớ trạng thái.",
+  pro:["Chương trình cao trọn cột, thấy cả buổi nhóm","Mở lại một lần bấm, không lạc chỗ"],con:["Mất 46 điểm cho thanh gập"],
+  b:`${planHtml(10)}<div class="libbar"><span class="up">⌃</span>Thư viện<kbd>⌥⌘B</kbd></div>`},
+ {t:"B. Ẩn hẳn",d:"Chỉ phím ⌥⌘B và menu Xem bật lại.",pro:["Cột trái chỉ còn Chương trình"],con:["Người khác ngồi máy không biết cách mở lại"],b:`${planHtml(10)}`},
+];
+document.getElementById("p2").innerHTML=p2.map(o=>`<div class="opt narrow"><h3>${o.t}${o.chosen?'<span class="rec">Phuoc chọn</span>':o.rec?'<span class="rec">Đề xuất</span>':""}</h3>
+ <div class="frame rail">${o.b}</div><div class="meta">${o.d}${o.pro?`<ul>${o.pro.map(x=>`<li class="pro"><span style="color:var(--t2)">${x}</span></li>`).join("")}${o.con.map(x=>`<li class="con"><span style="color:var(--t2)">${x}</span></li>`).join("")}</ul>`:""}</div></div>`).join("");
+}
+</script>
+</body>
+</html>

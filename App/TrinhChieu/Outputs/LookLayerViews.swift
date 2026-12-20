@@ -16,7 +16,7 @@ enum LookLayerText {
         case .slide: return "Trang chiếu · chỉ có một"
         case .captions: return "Phụ đề · chỉ có một"
         case .foreground: return "Lớp phủ · chỉ có một"
-        case .clip: return "Clip · chỉ có một"
+        case .clip: return "Clip/Ảnh · chỉ có một"
         }
     }
 
@@ -25,7 +25,7 @@ enum LookLayerText {
         (.slide, "Trang chiếu", "chữ của trang"),
         (.captions, "Phụ đề", "phụ đề phiên dịch"),
         (.background, "Nền theo trang", "nền của trang đang chiếu"),
-        (.clip, "Clip", "chỗ của Clip khi chiếu"),
+        (.clip, "Clip/Ảnh", "chỗ của Clip/Ảnh khi chiếu"),
         (.foreground, "Lớp phủ", "chỗ của Lớp phủ khi chiếu"),
     ]
 
@@ -146,7 +146,7 @@ struct LookImagePickerSheet: View {
         switch tab {
         case .overlay: return "Lớp phủ"
         case .background: return "Nền"
-        case .clip: return "Clip"
+        case .clip: return "Clip/Ảnh"
         case .audio: return "Âm thanh"
         }
     }

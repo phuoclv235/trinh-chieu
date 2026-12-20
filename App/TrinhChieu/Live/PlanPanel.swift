@@ -803,35 +803,52 @@ private struct PlanRow: View {
                         .font(.system(size: 12, weight: isLive ? .semibold : .regular, design: .monospaced))
                         .foregroundStyle(isLive ? Palette.accent : Palette.text)
                         .frame(width: 40, alignment: .leading)
-                    Image(systemName: info.symbol)
-                        .font(.system(size: 12))
-                        .foregroundStyle(isLive ? Palette.accent : Palette.text3)
-                        .frame(width: 18)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: info.title)
-                            .font(.system(size: isLive ? 15 : 13, weight: isLive ? .bold : .medium))
-                            .foregroundStyle(info.isMissing ? Palette.text3 : Palette.text)
-                            .strikethrough(info.isMissing)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        HStack(spacing: 6) {
-                            if isLive {
+                    // Phuoc 2026-12-20 "Đủ thông tin nhưng thon gọn minimalism": nhãn lớp màu thay biểu tượng loại
+                    // (loại nằm ở chữ phụ), dòng thường gọn một hàng; dòng đang chiếu giữ hai hàng.
+                    Group {
+                        if let layer = info.layer {
+                            LayerTag(kind: layer, size: 14)
+                                .help(Text(verbatim: Self.layerHelp(layer)))
+                        } else {
+                            Image(systemName: info.symbol)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.text3)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .frame(width: 18)
+                    if isLive {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: info.title)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(info.isMissing ? Palette.text3 : Palette.accent)
+                                .strikethrough(info.isMissing)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            HStack(spacing: 6) {
                                 Pill(text: "Đang chiếu", foreground: Palette.onAccent, background: Palette.accent)
                                     .scaleEffect(0.9, anchor: .leading)
-                            } else if stage == .next {
+                                subtitleText(info)
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            Text(verbatim: info.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(info.isMissing ? Palette.text3 : Palette.text)
+                                .strikethrough(info.isMissing)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .layoutPriority(1)
+                            if stage == .next {
                                 Text(verbatim: "Kế tiếp")
                                     .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(Palette.accent)
-                                    .padding(.horizontal, 6)
-                                    .frame(height: 17)
+                                    .padding(.horizontal, 5)
+                                    .frame(height: 16)
                                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine))
                             }
-                            Text(verbatim: info.subtitle)
-                                .font(Typography.small)
-                                .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                            subtitleText(info)
                         }
                     }
                     Spacer(minLength: 4)
@@ -856,8 +873,8 @@ private struct PlanRow: View {
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, 12)
-                .padding(.vertical, isLive ? 7 : 5)
-                .frame(minHeight: isLive ? 52 : 40)
+                .padding(.vertical, isLive ? 7 : 4)
+                .frame(minHeight: isLive ? 52 : 32)
                 .overlay(alignment: .bottom) {
                     if isLive {
                         LiveItemProgress(
@@ -866,17 +883,24 @@ private struct PlanRow: View {
                 }
             }
         }
-        .background(rowBackground(isSelected: isSelected))
-        .overlay {
-            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chiếu viền cam, đang chọn viền 1 px.
+        .background {
+            // Phuoc 2026-12-20 (góp ý trên mẫu `design/input-sources-compact.html`): dòng đang chiếu nổi bằng chữ cam
+            // đậm và dải gradient cam chạy liên tục, không viền trái.
             if isLive {
-                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
+                LiveRowSweep()
+            } else {
+                rowBackground(isSelected: isSelected)
+            }
+        }
+        .overlay {
+            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chọn viền 1 px; đang chiếu là dải nền liền.
+            if isLive {
+                // Dải liền, không viền (Phuoc 2026-12-20).
+                EmptyView()
             } else if isSelected {
                 Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: isLive ? Metrics.radius : 0))
-        .padding(.horizontal, isLive ? 6 : 0)
         .padding(.vertical, isLive ? 4 : 0)
         .opacity(stage == .past && !isSelected ? 0.5 : 1)
         .contentShape(Rectangle())
@@ -884,7 +908,7 @@ private struct PlanRow: View {
         .onTapGesture {
             environment.selectPlanItem(item)
         }
-        .help(Text(verbatim: info.title))
+        .help(Text(verbatim: info.subtitle.isEmpty ? info.title : info.title + " · " + info.subtitle))
         .contextMenu { contextMenu }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -897,6 +921,18 @@ private struct PlanRow: View {
     }
 
     /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
+    private func subtitleText(_ info: PlanItemInfo) -> some View {
+        Text(verbatim: info.subtitle)
+            .font(Typography.small)
+            .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    static func layerHelp(_ layer: LayerTagKind) -> String {
+        layer == .audio ? "Phát ở hàng Âm thanh" : "Lên lớp \(layer.title)"
+    }
+
     @ViewBuilder private func actionMarks(isSelected: Bool) -> some View {
         let marks = ItemActionText.marks(item, environment: environment)
         if !marks.isEmpty {
@@ -964,7 +1000,7 @@ private struct PlanRow: View {
                     get: { media.layer },
                     set: { environment.setPlanItemLayer($0, for: item.id) })
             ) {
-                Text(verbatim: "Lớp Clip (trên chữ)").tag(LayerKind?.some(.clip))
+                Text(verbatim: "Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
                 Text(verbatim: "Lớp Nền").tag(LayerKind?.some(.background))
                 Text(verbatim: "Lớp phủ").tag(LayerKind?.some(.overlay))
                 Divider()
@@ -1088,6 +1124,9 @@ private struct LiveItemProgress: View {
     var isMissing = false
     /// Vòng trước giờ nhóm (TD.6): biểu tượng lặp, dòng phụ "Lặp 6 trang · tới 8:50 thì chờ bấm", nhãn "Vòng".
     var isLoop = false
+    /// Lớp mục lên khi bấm (Phuoc 2026-12-20 "Đang thiếu thông tin lớp nào, thời lượng, loại"): nhãn lớp màu ở cột
+    /// phải dòng. Tiêu đề, ghi chú không có lớp.
+    var layer: LayerTagKind?
 
     /// "Lặp 6 trang · tới 8:50 thì chờ bấm".
     static func loopSubtitle(slides: Int, start: Date?, behavior: PlannedStartBehavior?) -> String {
@@ -1121,6 +1160,7 @@ private struct LiveItemProgress: View {
         case .presentation(let entry):
             let presentation = library?.presentations[entry.presentationID]
             title = presentation?.title ?? notFound
+            layer = .slide
             symbol = presentation?.kind == .generic ? "rectangle.stack" : "music.note"
             let kind = presentation?.kind == .generic ? String(localized: "Presentation") : String(localized: "Song")
             if let sequence, environment.isPreServiceLoop(item) {
@@ -1137,6 +1177,7 @@ private struct LiveItemProgress: View {
             }
         case .scripture(let entry):
             title = sequence?.title ?? entry.reference
+            layer = .slide
             symbol = "book"
             let name = environment.translations.first { $0.code.lowercased() == entry.translation.lowercased() }?.name
             if sequence != nil {
@@ -1149,16 +1190,12 @@ private struct LiveItemProgress: View {
             let info = library?.media[entry.mediaID]
             title = info?.originalName ?? entry.mediaID.rawValue
             symbol = info?.kind == .image ? "photo" : info?.kind == .audio ? "waveform" : "film"
+            // Media không chọn lớp riêng thì chiếu thay trang, tức lớp Trang chiếu.
+            layer = info?.kind == .audio ? .audio : entry.layer.flatMap(LayerTagKind.init(layer:)) ?? .slide
             if let info {
                 var parts = [info.kind == .image ? String(localized: "Picture") : String(localized: "Video")]
                 if let duration = info.duration {
                     parts.append(LibraryRows.duration(duration))
-                }
-                switch entry.layer {
-                case .clip?: parts.append("Lớp Clip")
-                case .background?: parts.append("Lớp Nền")
-                case .overlay?: parts.append("Lớp phủ")
-                default: break
                 }
                 subtitle = parts.joined(separator: " · ")
             } else {
@@ -1217,5 +1254,55 @@ enum LibraryDrag {
         default:
             return nil
         }
+    }
+}
+
+/// Nền của dòng đang chiếu (Phuoc 2026-12-20, góp ý trên mẫu `design/input-sources-compact.html`): dải liền từ mép trái
+/// sang mép phải khung, không bo, nhạt dần về mép phải. Hai lớp: nền tĩnh pha cam sang san hô, và một sóng sáng mềm
+/// (đường cos, không mép gắt) trôi từ phải sang trái, một vòng 7 giây. Chạy bằng hoạt ảnh lặp của SwiftUI (dời vị trí,
+/// không vẽ lại chữ); Giảm chuyển động thì sóng đứng yên.
+private struct LiveRowSweep: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: CGFloat = 0
+
+    /// San hô ấm đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
+    static let coral = Color(red: 0xF2 / 255, green: 0x6D / 255, blue: 0x5B / 255)
+
+    /// Hai chu kỳ sóng giống nhau trên bề ngang gấp đôi dòng để nối liền khi lặp.
+    static var waveStops: [Gradient.Stop] {
+        (0...16).map { step in
+            let location = Double(step) / 16
+            let wave = (1 - cos(location * 4 * .pi)) / 2
+            return Gradient.Stop(color: Palette.accent.opacity(0.16 * wave), location: location)
+        }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = max(proxy.size.width, 1)
+            ZStack(alignment: .leading) {
+                LinearGradient(
+                    colors: [Palette.accent.opacity(0.20), Self.coral.opacity(0.12)], startPoint: .leading,
+                    endPoint: .trailing)
+                LinearGradient(stops: Self.waveStops, startPoint: .leading, endPoint: .trailing)
+                    .frame(width: width * 2)
+                    .offset(x: -width * phase)
+                    .frame(width: width, alignment: .leading)
+                    .clipped()
+            }
+            .mask {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black, location: 0), .init(color: .black, location: 0.6),
+                        .init(color: .black.opacity(0.15), location: 1),
+                    ], startPoint: .leading, endPoint: .trailing)
+            }
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 7).repeatForever(autoreverses: false)) { phase = 1 }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

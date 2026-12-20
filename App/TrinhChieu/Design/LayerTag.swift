@@ -38,7 +38,7 @@ enum LayerTagKind: String, CaseIterable, Sendable {
         switch self {
         case .audio: "Âm thanh"
         case .overlay: "Lớp phủ"
-        case .clip: "Clip"
+        case .clip: "Clip/Ảnh"
         case .zoom: "Zoom"
         case .slide: "Trang chiếu"
         case .background: "Nền"

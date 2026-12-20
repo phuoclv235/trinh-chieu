@@ -57,6 +57,7 @@ public enum ReservedChords {
             KeyChord(letter("."), .command): "Tạm dừng Tự chạy",
             KeyChord(letter("L"), [.command, .option]): "Cảnh đầu ra",
             KeyChord(letter("M"), [.command, .option]): "Khung Media",
+            KeyChord(letter("B"), [.command, .option]): "Khung Thư viện",
             KeyChord(letter("P"), [.command, .option]): "Kiểm tra trước buổi nhóm",
             KeyChord(letter("G"), .option): "Nhóm thư viện",
             KeyChord(K.returnKey, .command): "Áp dụng lên màn",

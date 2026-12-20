@@ -22,6 +22,7 @@ struct LayerBar: View {
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.media.tab") private var mediaTab = MediaRoleTab.background.rawValue
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
+    @AppStorage(InputSourcesSection.tabOpenKey) private var inputsOpen = false
     /// Đã đọc thông báo "Phím lớp đã đổi" (T1.25, hiện một lần sau khi cập nhật).
     @AppStorage("live.layerKeysNotice.t125") private var keysNoticeSeen = false
     @State private var showsKeyTable = false
@@ -64,7 +65,7 @@ struct LayerBar: View {
                         onClear: { environment.clearAudio() })
                     Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 1)
                     mediaRow(.overlay, summary.overlay, target: .overlay, keys: "F6", clearHelp: "Xoá lớp phủ")
-                    mediaRow(.clip, summary.clip, target: .clip, keys: "F5", clearHelp: "Xoá lớp Clip")
+                    mediaRow(.clip, summary.clip, target: .clip, keys: "F5", clearHelp: "Xoá lớp Clip/Ảnh")
                     row(.zoom, summary.zoom, keys: "F4", clearHelp: "Gỡ Zoom khỏi màn") {
                         clearZoom()
                     }
@@ -206,7 +207,7 @@ struct LayerBar: View {
             onClear: { environment.clearLayerFromButton(layer) })
     }
 
-    /// Hàng trống bấm vào: mở đúng ngăn Media của lớp. Trang chiếu, Zoom thì không làm gì.
+    /// Hàng trống bấm vào: mở đúng ngăn Media của lớp; lớp Zoom mở ngăn Nguồn vào. Trang chiếu thì không làm gì.
     private func openAction(_ kind: LayerTagKind) -> (() -> Void)? {
         let tab: MediaRoleTab
         switch kind {
@@ -214,10 +215,16 @@ struct LayerBar: View {
         case .overlay: tab = .overlay
         case .clip: tab = .clip
         case .background: tab = .background
-        case .zoom, .slide: return nil
+        case .zoom:
+            return {
+                inputsOpen = true
+                showsMediaPanel = true
+            }
+        case .slide: return nil
         }
         return {
             mediaTab = tab.rawValue
+            inputsOpen = false
             showsMediaPanel = true
         }
     }
@@ -240,7 +247,7 @@ struct LayerKeyTable: View {
         ("F2", .background, "Nền · ⇧F2 bỏ ghim nền"),
         ("F3", .slide, "Trang chiếu"),
         ("F4", .zoom, "Zoom (bật, tắt)"),
-        ("F5", .clip, "Clip"),
+        ("F5", .clip, "Clip/Ảnh"),
         ("F6", .overlay, "Lớp phủ"),
         ("F7", .audio, "Âm thanh"),
     ]
@@ -447,7 +454,7 @@ struct LayerItem: Equatable {
         } else if let clipID = state.clipMedia, clip?.playback != nil, state.mediaMuted != true,
             library?.media[clipID]?.hasAudio != false
         {
-            soundSource = "Clip"
+            soundSource = "Clip/Ảnh"
         } else if audio != nil {
             soundSource = "Nền"
         }

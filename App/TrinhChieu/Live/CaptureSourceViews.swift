@@ -6,7 +6,14 @@ import SwiftUI
 
 /// Bộ lọc "Nguồn vào" của khung Media (TZ.4 PR 2b, mẫu `design/input-sources.html`): thẻ Nguồn Zoom, thẻ từng Nguồn
 /// bắt hình, ô Thêm nguồn; dòng báo khi chưa có quyền Ghi màn hình hoặc đang dùng hết 2 nguồn.
+///
+/// Ngăn riêng (Phuoc 2026-12-20 "Không gian này đang chiếm chỗ vì không phải lúc nào cũng dùng, và giao diện cũng xô
+/// lệch"; chọn "Phương án B ngăn riêng nguồn vào", mẫu `design/input-sources-compact.html`): ngăn "Nguồn vào" cạnh Nền,
+/// Clip/Ảnh, Lớp phủ, Âm thanh; ngăn Nền chỉ còn media. Một lưới chung Zoom, camera, bắt hình, hai ô Thêm cùng cỡ, thẳng
+/// trái. Chỉ vẽ hình thu nhỏ của nguồn khi ngăn đang mở.
 struct InputSourcesSection: View {
+    /// Khoá nhớ ngăn "Nguồn vào" đang mở ở khung Media.
+    static let tabOpenKey = "live.media.inputsOpen"
     let columns: [GridItem]
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openSettings) private var openSettings
@@ -17,21 +24,18 @@ struct InputSourcesSection: View {
         let cameras = sources.list.cameras
         let captures = sources.list.sources.filter { !$0.kind.isCamera }
         VStack(alignment: .leading, spacing: 0) {
+            header(cameras: cameras, captures: captures)
             note(sources)
-            // Camera là nhóm riêng vì có ngân sách riêng (TV.1 PR 3, mẫu `cam-*`).
-            header(
-                "Camera",
-                NodeHostText.cameraHeaderDetail(
-                    count: cameras.count, viaNode: cameras.filter { $0.id.isNodeCamera }.count),
-                help:
-                    "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · tối đa 2 camera chạy cùng lúc, không tính vào 2 nguồn bắt hình"
-            )
+            // Một lưới chung; camera vẫn có ngân sách riêng (ghi ở đầu ngăn).
             LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
-                ForEach(cameras) { source in
-                    CaptureSourceCard(source: source)
+                ZoomSourceCard().frame(maxWidth: .infinity, alignment: .topLeading)
+                ForEach(cameras + captures) { source in
+                    CaptureSourceCard(source: source).frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                AddCameraCard()
+                AddCameraCard().frame(maxWidth: .infinity, alignment: .topLeading)
+                AddSourceCard().frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .padding(.top, 10)
             // TV.5: máy bận thì bộ tách nền hạ mức hay tạm tắt; một dòng nhẹ dưới lưới, không làm nhảy danh sách.
             ForEach(cameras.filter { sources.cutoutNotices[$0.id] != nil }) { camera in
                 if let notice = sources.cutoutNotices[camera.id] {
@@ -40,36 +44,36 @@ struct InputSourcesSection: View {
                         .padding(.top, 8)
                 }
             }
-            header(
-                "Zoom và bắt hình", "chỉ bắt khi đang dùng · tối đa 2 nguồn cùng lúc · \(captures.count + 1) nguồn",
-                help:
-                    "Chỉ bắt hình khi nguồn đang có trong cảnh lên màn hoặc xem trước · tối đa 2 nguồn cùng lúc · hình thu nhỏ 5 khung mỗi giây"
-            )
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
-                ZoomSourceCard()
-                ForEach(captures) { source in
-                    CaptureSourceCard(source: source)
-                }
-                AddSourceCard()
-            }
             if let notice = sources.notice {
                 Text(verbatim: notice).font(Typography.caption).foregroundStyle(Palette.late)
                     .padding(.top, 10)
             }
         }
-        .onAppear { sources.setThumbnailsVisible(true, hub: environment.zoomSource.hub) }
-        .onDisappear { sources.setThumbnailsVisible(false, hub: environment.zoomSource.hub) }
+        .padding(.bottom, 4)
+        .onAppear { setThumbnails(true) }
+        .onDisappear { setThumbnails(false) }
     }
 
-    private func header(_ title: String, _ detail: String, help: String) -> some View {
+    private func setThumbnails(_ visible: Bool) {
+        environment.captureSources.setThumbnailsVisible(visible, hub: environment.zoomSource.hub)
+    }
+
+    /// Hàng đầu ngăn: nhãn lớp Zoom, tên, ngân sách nguồn.
+    private func header(cameras: [InputSource], captures: [InputSource]) -> some View {
         HStack(spacing: 8) {
-            Text(verbatim: title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-            Text(verbatim: detail).font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
-                .help(Text(verbatim: help))
+            LayerTag(kind: .zoom, size: 14)
+            Text(verbatim: "Nguồn vào").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                .fixedSize()
+            Text(
+                verbatim: InputSourcesText.budget(
+                    cameras: cameras.count, viaNode: cameras.filter { $0.id.isNodeCamera }.count,
+                    captures: captures.count + 1)
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
+            .help(Text(verbatim: InputSourcesText.budgetHelp))
             Spacer(minLength: 0)
         }
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .frame(height: 34)
     }
 
     /// Sự cố của cả nhóm nguồn: một dòng ngay trên lưới.
@@ -413,6 +417,47 @@ private struct Badge: View {
     }
 }
 
+/// Chữ của dải Nguồn vào.
+enum InputSourcesText {
+    /// "tối đa 2 camera · 2 nguồn bắt hình cùng lúc · 0 camera · 1 nguồn".
+    static func budget(cameras: Int, viaNode: Int = 0, captures: Int) -> String {
+        let node = viaNode > 0 ? " · \(viaNode) qua máy con" : ""
+        return "tối đa \(NodeUplinkBudget.maxCameras) camera · 2 nguồn bắt hình cùng lúc · "
+            + "\(cameras) camera\(node) · \(captures) nguồn"
+    }
+
+    static let budgetHelp =
+        "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có trong cảnh "
+        + "đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình"
+}
+
+/// Ô vẽ nét đứt của hai thẻ Thêm: đúng khung 16:9 của thẻ nguồn, phủ hết bề ngang ô lưới, để mọi thẻ thẳng hàng.
+private struct AddTileBox: View {
+    let symbol: String
+    let title: String
+    let isHovered: Bool
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                VStack(spacing: 6) {
+                    Image(systemName: symbol).font(.system(size: 16))
+                    Text(verbatim: title).font(Typography.caption).lineLimit(1)
+                }
+                .foregroundStyle(isHovered ? Palette.text : Palette.text2)
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(
+                        isHovered ? Palette.accentLine : Palette.lineStrong,
+                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            )
+            .contentShape(Rectangle())
+    }
+}
+
 /// Ô "Thêm camera": mở hộp Thêm camera (TV.1 PR 3).
 private struct AddCameraCard: View {
     @Environment(AppEnvironment.self) private var environment
@@ -422,20 +467,7 @@ private struct AddCameraCard: View {
         Button {
             Task { await environment.chooseCamera() }
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "video.badge.plus").font(.system(size: 16))
-                Text(verbatim: "Thêm camera").font(Typography.caption)
-            }
-            .foregroundStyle(isHovered ? Palette.text : Palette.text2)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        isHovered ? Palette.accentLine : Palette.lineStrong,
-                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            )
-            .contentShape(Rectangle())
+            AddTileBox(symbol: "video.badge.plus", title: "Thêm camera", isHovered: isHovered)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
@@ -457,20 +489,7 @@ private struct AddSourceCard: View {
             Button("Mọi cửa sổ của một ứng dụng…", systemImage: "square.stack") { sources.pick(.application) }
             Button("Cả màn hình…", systemImage: "display") { sources.pick(.display) }
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 16))
-                Text(verbatim: "Thêm nguồn").font(Typography.caption)
-            }
-            .foregroundStyle(isHovered ? Palette.text : Palette.text2)
-            .frame(maxWidth: .infinity)
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        isHovered ? Palette.accentLine : Palette.lineStrong,
-                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            )
-            .contentShape(Rectangle())
+            AddTileBox(symbol: "plus", title: "Thêm nguồn", isHovered: isHovered)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

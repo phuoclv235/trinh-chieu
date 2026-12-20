@@ -46,6 +46,8 @@ enum LiveKey: Equatable, Sendable {
     case quickSlot(Int)
     /// `⌥⌘M`: hiện, ẩn khung Media.
     case toggleMediaPanel
+    /// `⌥⌘B`: gập, mở khung Thư viện ở cột trái để khung Chương trình cao trọn cột (Phuoc 2026-12-20).
+    case toggleLibrary
     /// `⌃⌥1` đến `⌃⌥9`: đổi sang cảnh thứ mấy của dải nút Cảnh, 0 là `⌃⌥1`.
     case look(Int)
     /// `/`: đưa con trỏ vào ô tìm của Thư viện (T1.25 mục 5 điểm 4).
@@ -109,6 +111,7 @@ enum LiveKeyMap {
     static let f6: UInt16 = 97
     static let f7: UInt16 = 98
     static let m: UInt16 = 46
+    static let b: UInt16 = 11
     static let s: UInt16 = 1
     static let l: UInt16 = 37
     static let j: UInt16 = 38
@@ -151,6 +154,9 @@ enum LiveKeyMap {
         }
         if relevant == [.command, .option], keyCode == m {
             return .toggleMediaPanel
+        }
+        if relevant == [.command, .option], keyCode == b {
+            return .toggleLibrary
         }
         guard relevant.isEmpty else { return nil }
         switch keyCode {
