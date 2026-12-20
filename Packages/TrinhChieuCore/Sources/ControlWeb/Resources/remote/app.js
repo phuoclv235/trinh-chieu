@@ -7,7 +7,7 @@
   var KEY_SEQ = "tc.remote.seq";
   var KEY_NAME = "tc.remote.name";
   var GROUPS = [["Dạo đầu", "g-intro"], ["Điệp khúc", "g-chorus"], ["Cầu nối", "g-bridge"], ["Kết", "g-ending"], ["Câu", "g-verse"]];
-  var LAYERS = [["background", "Nền"], ["slide", "Trang chiếu"], ["zoom", "Zoom"], ["clip", "Clip"], ["overlay", "Lớp phủ"]];
+  var LAYERS = [["background", "Nền"], ["slide", "Trang chiếu"], ["zoom", "Zoom"], ["clip", "Clip/Ảnh"], ["overlay", "Lớp phủ"]];
 
   var $ = function (id) { return document.getElementById(id); };
   var store = {

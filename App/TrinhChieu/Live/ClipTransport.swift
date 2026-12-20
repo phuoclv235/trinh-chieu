@@ -25,7 +25,7 @@ enum TransportLayer: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .clip: "Clip"
+        case .clip: "Clip/Ảnh"
         case .background: "Nền"
         case .overlay: "Lớp phủ"
         case .audio: "Âm thanh"

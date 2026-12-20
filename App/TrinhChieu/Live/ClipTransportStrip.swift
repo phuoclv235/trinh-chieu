@@ -36,7 +36,7 @@ struct ClipTransportStrip: View {
                 }
             } else {
                 Label {
-                    Text(verbatim: "Không có clip đang chạy · bấm thẻ ở ngăn Clip để phát")
+                    Text(verbatim: "Không có clip đang chạy · bấm thẻ ở ngăn Clip/Ảnh để phát")
                 } icon: {
                     Image(systemName: "film")
                 }

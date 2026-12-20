@@ -164,7 +164,7 @@ extension EverythingGroup {
     var title: String {
         switch self {
         case .overlay: "Lớp phủ"
-        case .clip: "Clip"
+        case .clip: "Clip/Ảnh"
         case .background: "Nền"
         case .audio: "Âm thanh"
         case .songs: "Bài hát"

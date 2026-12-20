@@ -532,7 +532,7 @@ struct LiveSettingsTab: View {
         ("Clear background", "F2"),
         ("Clear text", "F3"),
         ("Bật, tắt lớp Zoom", "F4"),
-        ("Xoá lớp Clip", "F5"),
+        ("Xoá lớp Clip/Ảnh", "F5"),
         ("Xoá lớp phủ", "F6"),
         ("Tắt âm thanh", "F7"),
         ("Xoá lớp cắt ngay, không mờ", "⇧F3  ⇧F4  ⇧F5  ⇧F6  ⇧F7"),

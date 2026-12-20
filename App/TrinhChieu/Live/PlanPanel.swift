@@ -971,7 +971,7 @@ private struct PlanRow: View {
                     get: { media.layer },
                     set: { environment.setPlanItemLayer($0, for: item.id) })
             ) {
-                Text(verbatim: "Lớp Clip (trên chữ)").tag(LayerKind?.some(.clip))
+                Text(verbatim: "Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
                 Text(verbatim: "Lớp Nền").tag(LayerKind?.some(.background))
                 Text(verbatim: "Lớp phủ").tag(LayerKind?.some(.overlay))
                 Divider()
@@ -1162,7 +1162,7 @@ private struct LiveItemProgress: View {
                     parts.append(LibraryRows.duration(duration))
                 }
                 switch entry.layer {
-                case .clip?: parts.append("Lớp Clip")
+                case .clip?: parts.append("Lớp Clip/Ảnh")
                 case .background?: parts.append("Lớp Nền")
                 case .overlay?: parts.append("Lớp phủ")
                 default: break

@@ -955,7 +955,7 @@ struct MediaCard: View {
                         )
                         .padding(6)
                     } else if onClip {
-                        Pill(text: "Trên lớp Clip", foreground: Palette.onAccent, background: Palette.accent)
+                        Pill(text: "Trên lớp Clip/Ảnh", foreground: Palette.onAccent, background: Palette.accent)
                             .padding(6)
                     }
                 }

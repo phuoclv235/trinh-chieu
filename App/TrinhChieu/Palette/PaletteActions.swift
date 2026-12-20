@@ -73,7 +73,7 @@ extension AppEnvironment {
                 id: .toggleBackgroundVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Nền",
                 keywords: ["pause resume background video", "tam dung nen"], shortcut: nil),
             PaletteCommand(
-                id: .toggleClipVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Clip",
+                id: .toggleClipVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Clip/Ảnh",
                 keywords: ["pause resume clip video", "tam dung clip"], shortcut: nil),
             PaletteCommand(
                 id: .toggleOverlayVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp phủ",

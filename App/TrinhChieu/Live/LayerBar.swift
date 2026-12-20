@@ -58,7 +58,7 @@ struct LayerBar: View {
                         onClear: { environment.clearAudio() })
                     Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 1)
                     mediaRow(.overlay, summary.overlay, target: .overlay, keys: "F6", clearHelp: "Xoá lớp phủ")
-                    mediaRow(.clip, summary.clip, target: .clip, keys: "F5", clearHelp: "Xoá lớp Clip")
+                    mediaRow(.clip, summary.clip, target: .clip, keys: "F5", clearHelp: "Xoá lớp Clip/Ảnh")
                     row(.zoom, summary.zoom, keys: "F4", clearHelp: "Gỡ Zoom khỏi màn") {
                         clearZoom()
                     }
@@ -231,7 +231,7 @@ struct LayerKeyTable: View {
         ("F2", .background, "Nền · ⇧F2 bỏ ghim nền"),
         ("F3", .slide, "Trang chiếu"),
         ("F4", .zoom, "Zoom (bật, tắt)"),
-        ("F5", .clip, "Clip"),
+        ("F5", .clip, "Clip/Ảnh"),
         ("F6", .overlay, "Lớp phủ"),
         ("F7", .audio, "Âm thanh"),
     ]
@@ -438,7 +438,7 @@ struct LayerItem: Equatable {
         } else if let clipID = state.clipMedia, clip?.playback != nil, state.mediaMuted != true,
             library?.media[clipID]?.hasAudio != false
         {
-            soundSource = "Clip"
+            soundSource = "Clip/Ảnh"
         } else if audio != nil {
             soundSource = "Nền"
         }

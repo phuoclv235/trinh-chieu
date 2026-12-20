@@ -64,7 +64,7 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .background: return "Nền"
-        case .clip: return "Clip"
+        case .clip: return "Clip/Ảnh"
         case .overlay: return "Lớp phủ"
         case .audio: return "Âm thanh"
         }
@@ -84,7 +84,7 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
     var hint: String {
         switch self {
         case .background: return "Bấm là lên Nền, dưới chữ, ghim qua các trang"
-        case .clip: return "Bấm là lên Clip, phủ kín trên chữ, dưới Lớp phủ"
+        case .clip: return "Bấm là lên Clip/Ảnh, phủ kín trên chữ, dưới Lớp phủ"
         case .overlay: return "Bấm là lên Lớp phủ, trên cùng; bấm lại để gỡ"
         case .audio: return "Bấm là phát ở lớp Âm thanh; ⌥ bấm để xếp hàng"
         }
@@ -344,7 +344,7 @@ enum MediaPlaylistRules {
     static func layerLabel(_ layer: PlaylistLayer?) -> String? {
         switch layer {
         case .background: return "Nền"
-        case .clip: return "Clip"
+        case .clip: return "Clip/Ảnh"
         case .overlay: return "Lớp phủ"
         case .audio: return "Âm thanh"
         case nil: return nil
