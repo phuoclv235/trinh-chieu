@@ -184,7 +184,18 @@ td.rec{color:var(--accent)}
       <div class="pr"><span>Báo trước khi clip hết</span><span class="sw on"></span><span class="cap">10 giây</span></div>
       <div class="pf"><span class="btn qt">Về mặc định</span><span class="sp"></span><span class="btn">Mở Cài đặt › Màn nhắc…</span></div>
     </div>
-    <p class="sub" style="max-width:52ch">Nút ⚙ mới ở tiêu đề ô Màn hình nhắc (viền cam trong mẫu B) mở bảng nổi này ngay tại chỗ: bật tắt và chỉnh cỡ từng khối thông tin, khung xem trước trong ô đổi theo ngay. Cùng dữ liệu với Cài đặt › Màn hình nhắc nên hai nơi luôn khớp; muốn chỉnh sâu (vị trí hàng ô lớn, bố cục) thì bấm "Mở Cài đặt". Tham khảo: ProPresenter Stage Display, Resolume có nút bánh răng ngay trên từng màn.</p>
+
+    <div class="pop" aria-label="Bảng Cài đặt màn LED">
+      <div class="ph"><b>Màn LED</b><span class="cap">Đầu ra chính</span></div>
+      <div class="pr"><span>Màn gắn</span><span class="pick" style="flex:1">LED · 3840×2160 ⌄</span></div>
+      <div class="pr"><span>Live: gắn màn LED</span><span class="sw on"></span><span class="cap">Tắt là chỉ xem trước</span></div>
+      <div class="pr"><span>Vạch phần khuất</span><span class="sw on"></span><span class="cap">Khuất 0,5 m dưới</span></div>
+      <div class="pr"><span>Ảnh thử</span><span class="pick" style="flex:1">Tắt ⌄</span></div>
+      <div class="pr"><span>Kéo góc</span><span class="btn" style="flex:1">Kéo góc…</span></div>
+      <div class="pr"><span>Đổi chỗ với màn nhắc</span><span class="cap">Bấm đúp khung màn nhắc</span></div>
+      <div class="pf"><span class="sp"></span><span class="btn">Mở Cài đặt › Đầu ra…</span></div>
+    </div>
+    <p class="sub" style="max-width:52ch">Hai nút ⚙ mới (viền cam trong mẫu B). Ở tiêu đề ô Màn hình nhắc (viền cam trong mẫu B) mở bảng bên trái: bật tắt và chỉnh cỡ từng khối thông tin, khung xem trước trong ô đổi theo ngay. Cùng dữ liệu với Cài đặt › Màn hình nhắc nên hai nơi luôn khớp; muốn chỉnh sâu (vị trí hàng ô lớn, bố cục) thì bấm "Mở Cài đặt". Ở tiêu đề khung Đầu ra chính, nút ⚙ mở bảng Màn LED: chọn màn gắn, Live, vạch phần khuất, ảnh thử, kéo góc, đều là chức năng đã có nhưng đang nằm rải ở menu Đầu ra và Cài đặt. Tham khảo: ProPresenter Stage Display, Resolume có nút bánh răng ngay trên từng màn.</p>
   </div>
 
 
@@ -251,7 +262,7 @@ const layersCell=(v)=>`<div class="cell" style="width:${W[v].layers}px">
 </div>`;
 const ledCell=(v)=>{const w=W[v].led,fw=w-24,fh=Math.round(fw*9/16);return `<div class="cell" style="width:${w}px">
   <div class="hd"><span class="lamp on"></span><span class="t">${v==='now'?'Đầu ra c…':'Đầu ra chính'}</span><span class="sp"></span>
-    <span class="q">Mẫu chữ: theo từng bài ⌄</span>${v==='now'?'<span class="cap">Màn…j rút ra</span>':'<span class="cap">LED · 3840×2160</span>'}</div>
+    <span class="q">Mẫu chữ: theo từng bài ⌄</span>${v==='now'?'<span class="cap">Màn…j rút ra</span>':'<span class="cap">LED · 3840×2160</span>'}${v==='b'?'<span class="btn sq gear" style="height:22px;width:22px" title="Cài đặt màn LED">⚙</span>':''}</div>
   <div class="pv" style="width:${fw}px;height:${fh}px"><div class="led"><p style="font-size:${Math.round(fh*.1)}px">Chúa là nơi nương náu<br>và sức lực của chúng ta</p><div class="blind"></div></div></div>
   ${W[v].tr==='led'?transport():''}
 </div>`;};
