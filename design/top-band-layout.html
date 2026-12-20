@@ -255,7 +255,7 @@ const zoomCell=(v)=>v==='b'?zoomWide():`<div class="cell" style="width:${W[v].zo
 const stageCell=(v)=>`<div class="cell" style="width:${W[v].stage}px${v==='now'?';padding:16px':''}">
   <div class="hd" ${v==='now'?'style="height:18px"':''}><span class="chev">‹</span><span class="lamp on"></span><span class="t">Màn hình nhắc</span><span class="sp"></span><span class="btn" style="height:22px">Toàn màn ⌄</span>${v==='b'?'<span class="btn sq gear" style="height:22px;width:22px" title="Khối thông tin trên màn nhắc">⚙</span>':''}</div>
   <div class="pv grow" style="width:100%"><span class="clock">20:09:20</span></div>
-  <div class="row"><span class="mono">–:––</span><span class="sp"></span><div class="btn pri">Bắt đầu đếm</div><div class="btn sq">↺</div></div>
+  <div class="row"><span class="mono">–:––</span><span class="sp"></span><div class="btn${v==='now'?' pri':''}">▶ Bắt đầu đếm</div><div class="btn sq">↺</div></div>
   <div class="row"><div class="field">Thông báo cho người đứng trên bục</div><div class="btn">Gửi</div></div>
 </div>`;
 const looksCell=(v)=>`<div class="cell flex">
