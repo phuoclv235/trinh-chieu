@@ -200,7 +200,8 @@ struct TimersPanel: View {
         .help(
             Text(
                 verbatim: isOn
-                    ? "Đang trên LED; bấm để gỡ (⌃⌘D)" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED (⌃⌘D)"))
+                    ? "Đang trên LED; bấm để gỡ (⌃⌘D)" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED (⌃⌘D)")
+        )
         .accessibilityLabel(Text(verbatim: isOn ? "Gỡ đếm ngược khỏi LED" : "Lên LED"))
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .contextMenu {
