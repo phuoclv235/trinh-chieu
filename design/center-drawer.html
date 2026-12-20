@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu khung dưới: Trang chiếu &amp; Media / Bảng Zoom</title>
+<meta name="claude:search" content="Mẫu giao diện tối của màn điều khiển trình chiếu: cột Chương trình và Thư viện bên trái, vùng giữa đổi giữa lưới Trang chiếu kèm khung Media và Bảng Sân khấu Zoom bằng một ngăn kéo ở đáy. Bấm ngăn, khung Zoom nhỏ, khung LED hay Màn nhắc để thấy vùng giữa tự chuyển.">
+<style>
+:root{color-scheme:dark;--bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-stage:#08090b;--bg-raised:#1a1c22;--bg-hover:#22252c;--bg-pressed:#2a2d35;--line:#23252c;--line-strong:#363944;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;--accent:#f0814a;--accent-soft:rgb(240 129 74/.13);--ok:#6fcf86;--late:#e8cf55;--g-verse:#7f9ed9;--g-chorus:#d88ea2;--g-bridge:#b9a3e0;--g-intro:#6fc1c9;--g-ending:#98ad6c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg-desk);color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip}
+.top{max-width:1240px;margin:0 auto;padding:18px 16px 10px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.top h1{font-size:20px;margin:0;font-weight:600}
+.top p{margin:0;color:var(--text-2);flex:1 1 420px}
+.states{display:flex;gap:6px}
+.states button{background:var(--bg-raised);color:var(--text-2);border:1px solid var(--line-strong);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+.states button[aria-pressed=true]{color:var(--text);background:var(--bg-pressed);border-color:var(--accent)}
+.stagewrap{overflow:hidden;padding:0 16px 24px}
+.win{width:1920px;height:1050px;transform-origin:top left;background:var(--bg-window);border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.toolbar{height:38px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--text-3)}
+.dots{display:flex;gap:7px}.dots i{width:11px;height:11px;border-radius:50%;background:#3a3c44;display:block}
+/* Dải màn hình trên cùng (chỉ để định vị) */
+.band{height:300px;background:var(--bg-panel);border-bottom:1px solid var(--line);display:flex;gap:0;opacity:.96}
+.cell{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px}
+.cell h4{margin:0;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px rgb(111 207 134/.6)}
+.lamp.idle{background:none;border:1px solid var(--text-3);box-shadow:none}
+.lamp.acc{background:var(--accent);box-shadow:0 0 6px rgb(240 129 74/.6)}
+.thumb{aspect-ratio:16/9;border:1px solid var(--line-strong);border-radius:6px;background:#000;position:relative;overflow:hidden;cursor:pointer}
+.thumb:hover{border-color:var(--text-3)}
+.thumb .tip{position:absolute;inset:auto 6px 6px auto;background:rgb(0 0 0/.7);color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;opacity:0;transition:opacity .15s}
+.thumb:hover .tip{opacity:1}
+.zgrid{position:absolute;inset:6px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.zgrid b{border-radius:3px;background:linear-gradient(160deg,#2c3340,#171b22);position:relative}
+.zgrid b::after{content:"";position:absolute;left:35%;top:22%;width:30%;height:42%;border-radius:50% 50% 40% 40%;background:#4a5262}
+.zgrid b.spk{outline:2px solid var(--ok)}
+.btnrow{display:flex;gap:6px}
+.btn{height:24px;border:1px solid var(--line-strong);background:var(--bg-raised);color:var(--text);border-radius:6px;font:inherit;font-size:12px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.btn.on{background:var(--accent);color:#1e0d03;border-color:var(--accent);font-weight:600}
+.btn.sel{background:var(--bg-pressed);border-color:var(--text-3)}
+.btn kbd,.kc{font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--text-3)}
+.btn.on kbd{color:#5a2a10}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;height:24px;flex:1}
+.seg span{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-2);border-left:1px solid var(--line-strong)}
+.seg span:first-child{border-left:0}.seg span.s{background:var(--bg-pressed);color:var(--text);box-shadow:inset 0 -2px var(--accent)}
+.led .thumb{cursor:pointer}
+.slidepic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:600;background:radial-gradient(ellipse at 30% 20%,#3b2a4a,#0b0d12 70%)}
+.mini{font-size:11px;color:var(--text-3)}
+/* Khung dưới */
+.lower{flex:1;display:flex;min-height:0}
+.rail{width:348px;background:var(--bg-panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.zone{position:relative}
+.zone.hit{cursor:pointer}
+.zone.hit:hover{box-shadow:inset 0 0 0 1px var(--line-strong)}
+.plan{flex:0 0 60%;background:var(--bg-window);display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.ph{padding:10px 12px;border-bottom:1px solid var(--line)}
+.ph b{font-size:14px}.ph .mini{display:block;margin-top:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.stats div{background:var(--bg-raised);border-radius:6px;padding:5px 7px}
+.stats strong{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.stats span{font-size:11px;color:var(--text-3)}
+.timeline{height:6px;margin:8px 12px;border-radius:3px;background:var(--bg-raised);overflow:hidden;display:flex}
+.timeline i{display:block;height:100%;border-right:1px solid var(--bg-window)}
+.prow{display:grid;grid-template-columns:44px 1fr 40px;gap:8px;align-items:center;padding:0 12px;height:34px;border-bottom:1px solid var(--line);color:var(--text-2)}
+.prow.live{color:var(--text);background:var(--accent-soft)}
+.prow.live .t{color:var(--accent)}
+.prow .t{font-variant-numeric:tabular-nums;font-size:12px}
+.prow .d{text-align:right;font-size:12px;color:var(--text-3)}
+.lib{flex:1;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;gap:2px;padding:8px 10px 0}
+.tabs span{padding:5px 9px;border-radius:6px 6px 0 0;color:var(--text-2);font-size:12px}
+.tabs span.s{background:var(--bg-raised);color:var(--text)}
+.search{margin:6px 10px;height:26px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg-raised);color:var(--text-3);display:flex;align-items:center;padding:0 8px;font-size:12px}
+.lrow{height:30px;display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--text-2);border-bottom:1px solid var(--line)}
+.lrow em{font-style:normal;font-size:11px;color:var(--text-3);margin-left:auto}
+.center{flex:1;display:flex;flex-direction:column;min-width:0}
+.panes{flex:1;position:relative;overflow:hidden}
+.pane{position:absolute;inset:0;display:flex;transition:transform .18s ease-in-out,opacity .18s ease-in-out}
+#board{transform:translateY(100%);opacity:0;flex-direction:column;background:var(--bg-panel)}
+.show-board #board{transform:none;opacity:1}
+.show-board #slides{opacity:0;pointer-events:none}
+/* Trang chiếu */
+.slides{flex:0 0 58%;background:var(--bg-stage);display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.sh{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--bg-panel)}
+.sh b{font-size:14px}
+.grid{padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-content:start}
+.card{border-radius:6px;overflow:hidden;border:1px solid var(--line-strong);background:#000}
+.card .pic{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:#fff;padding:8px;background:linear-gradient(160deg,#1d2433,#0a0c10)}
+.card .lab{height:22px;display:flex;align-items:center;gap:6px;padding:0 7px;font-size:11px;color:var(--text-2);background:var(--bg-panel);border-top:2px solid var(--g)}
+.card.live{outline:2px solid var(--accent);outline-offset:1px}
+.media{flex:1;display:flex;flex-direction:column;background:var(--bg-panel)}
+.mh{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+.quick{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.quick i{width:64px;aspect-ratio:16/9;border-radius:4px;background:linear-gradient(140deg,#24303e,#11151b);border:1px solid var(--line-strong);display:block}
+.mgrid{padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mcard{border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
+.mcard .pic{aspect-ratio:16/9;background:linear-gradient(var(--a),#0b0e13)}
+.mcard div{font-size:11px;color:var(--text-2);padding:4px 7px}
+/* Bảng Zoom */
+.bh{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}
+.bh b{font-size:14px}
+.pill{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--accent);color:#1e0d03;font-weight:600}
+.btools{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line)}
+.bbody{flex:1;display:flex;min-height:0}
+.canvas{flex:1;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--bg-stage)}
+.canvas .stg{width:100%;max-width:980px;aspect-ratio:16/9;border:1px solid var(--line-strong);border-radius:6px;position:relative;background:#000}
+.canvas .zgrid{inset:14px;gap:10px;grid-template-columns:repeat(4,1fr)}
+.canvas .zgrid b span{position:absolute;left:6px;bottom:5px;font-size:11px;background:rgb(0 0 0/.66);color:#fff;padding:0 5px;border-radius:3px}
+.canvas .safe{position:absolute;left:0;right:0;bottom:0;height:16.6%;border-top:1px dashed rgb(232 207 85/.5);background:rgb(232 207 85/.04)}
+.canvas .safe em{position:absolute;right:6px;top:3px;font-style:normal;font-size:10px;color:var(--late)}
+.people{width:280px;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.people .lrow b{width:22px;height:22px;border-radius:50%;background:#2c3340;display:block}
+.presets{height:46px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 14px}
+/* Ngăn kéo */
+.drawer{height:28px;border-top:1px solid var(--line);background:var(--bg-panel);display:flex;align-items:stretch;padding:0 6px;position:relative}
+.drawer::after{content:"Ngăn kéo mới";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--accent);opacity:.8}
+.dtab{display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--text-2);font:inherit;font-size:12.5px;background:none;border:0;cursor:pointer;position:relative}
+.dtab svg{width:12px;height:12px}
+.dtab[aria-selected=true]{color:var(--text);font-weight:600;background:var(--bg-pressed)}
+.dtab[aria-selected=true]::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--accent)}
+.dsep{width:1px;background:var(--line);margin:6px 0}
+.dstat{display:flex;align-items:center;gap:6px;padding-left:10px;font-size:11px;color:var(--text-3)}
+.flash{animation:fl .6s}
+@keyframes fl{0%{box-shadow:inset 0 0 0 2px var(--accent)}100%{box-shadow:inset 0 0 0 2px transparent}}
+.notes{max-width:1240px;margin:0 auto;padding:0 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.notes div{background:var(--bg-panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;color:var(--text-2)}
+.notes b{color:var(--text);display:block;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){.pane{transition:none}.flash{animation:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Khung dưới chế độ Trực tiếp</h1>
+  <p>Cửa sổ 1920. Bấm thử: ngăn ở đáy vùng giữa, khung Zoom nhỏ, nút Bảng, khung LED, Màn nhắc, khung Chương trình, Thư viện. Chỗ bấm được sẽ loé viền cam.</p>
+  <div class="states" role="group" aria-label="Trạng thái">
+    <button id="sA" aria-pressed="true">A. Trang chiếu &amp; Media</button>
+    <button id="sB" aria-pressed="false">B. Bảng Zoom</button>
+  </div>
+</div>
+<div class="stagewrap" id="wrap">
+<div class="win" id="win">
+  <div class="toolbar"><div class="dots"><i></i><i></i><i></i></div><span>Trực tiếp · Buổi nhóm Chúa Nhật 20/12</span></div>
+
+  <div class="band">
+    <div class="cell" style="width:250px"><h4><span class="lamp idle"></span>Phiên dịch</h4><span class="mini">Đang tắt</span></div>
+    <div class="cell" style="width:322px">
+      <h4><span class="lamp"></span>Zoom <span class="mini" style="margin-left:auto">Nhận về · Gửi đi</span></h4>
+      <div class="thumb" id="zoomThumb" data-hit="board"><div class="zgrid"><b class="spk"></b><b></b><b></b><b></b><b></b><b></b></div><span class="tip">Bấm để mở Bảng Zoom (⌥S)</span></div>
+      <div class="btnrow"><div class="seg"><span class="s">Lưới</span><span>Tiêu điểm</span><span>Người nói</span></div><button class="btn sel" id="boardBtn" data-hit="board-toggle" title="Bảng Sân khấu ⌥S">◫</button></div>
+      <div class="btnrow"><button class="btn on" style="flex:1">LED <kbd>F4</kbd></button><button class="btn">Dải <kbd>⌃⌘U</kbd></button><button class="btn" style="flex:1">Màn nhắc</button></div>
+    </div>
+    <div class="cell" style="width:322px">
+      <h4><span class="lamp acc"></span>Màn hình nhắc</h4>
+      <div class="thumb" data-hit="slides"><div class="slidepic" style="background:#000;font-size:13px">Ta tôn vinh Chúa<br><span class="mini">Trang kế: Ngài là Vua…</span></div><span class="tip">Về Trang chiếu &amp; Media</span></div>
+      <div class="btnrow"><button class="btn">05:00</button><button class="btn">▶ Bắt đầu đếm</button></div>
+    </div>
+    <div class="cell" style="width:300px"><h4>Cảnh</h4><span class="mini">Mặc định · Zoom + chữ dưới · Kinh Thánh…</span></div>
+    <div class="cell" style="flex:1"><h4>Lớp đang lên màn</h4><span class="mini">Lớp phủ · Clip · Zoom · Trang chiếu · Nền</span></div>
+    <div class="cell led" style="width:420px;border-right:0">
+      <h4><span class="lamp acc"></span>Đầu ra chính · LED</h4>
+      <div class="thumb" data-hit="slides"><div class="slidepic">Ta tôn vinh Chúa<br>Đấng muôn đời</div><span class="tip">Về Trang chiếu &amp; Media</span></div>
+    </div>
+  </div>
+
+  <div class="lower">
+    <div class="rail">
+      <div class="plan zone hit" data-hit="slides">
+        <div class="ph"><b>Buổi nhóm Chúa Nhật</b><span class="mini">Bắt đầu 09:00 · 9 mục</span></div>
+        <div class="stats"><div><strong>4/9</strong><span>mục</span></div><div><strong>31′</strong><span>đã chạy</span></div><div><strong>58′</strong><span>còn lại</span></div><div><strong style="color:var(--ok)">−2′</strong><span>xong 10:27</span></div></div>
+        <div class="timeline" id="tl"></div>
+        <div id="plan"></div>
+      </div>
+      <div class="lib zone hit" data-hit="slides">
+        <div class="tabs"><span class="s">Bài hát</span><span>Nội dung</span><span>Kinh Thánh</span></div>
+        <div class="search">Tìm bài hát, không cần dấu…</div>
+        <div id="lib"></div>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="panes" id="panes">
+        <div class="pane" id="slides">
+          <div class="slides">
+            <div class="sh"><b>Ta tôn vinh Chúa</b><span class="mini">Thánh ca · 8 trang</span></div>
+            <div class="grid" id="grid"></div>
+          </div>
+          <div class="media">
+            <div class="mh"><b>Media</b><span class="seg" style="flex:0 0 220px"><span class="s">Nền</span><span>Clip</span><span>Lớp phủ</span></span></div>
+            <div class="quick"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="mgrid" id="mgrid"></div>
+          </div>
+        </div>
+        <div class="pane" id="board">
+          <div class="bh"><b>Sân khấu Zoom</b><span class="mini">Oneway · 7 người dự</span><span style="flex:1"></span><span class="pill">Đang trên LED</span><button class="btn">🔓 Khoá <kbd>⌥L</kbd></button><button class="btn" id="boardClose" data-hit="slides" title="Đóng Bảng Sân khấu ⌥S">✕</button></div>
+          <div class="btools"><div class="seg" style="flex:0 0 420px"><span class="s">Lưới <span class="kc">1</span></span><span>Tiêu điểm <span class="kc">2</span></span><span>Cạnh nhau <span class="kc">3</span></span><span>Chia sẻ kèm người nói <span class="kc">4</span></span></div><button class="btn sel">Tự theo người nói</button><button class="btn">Ẩn người tắt camera</button><span style="flex:1"></span><span class="mini">Trang 1/1</span></div>
+          <div class="bbody">
+            <div class="canvas"><div class="stg"><div class="zgrid" id="zbig"></div><div class="safe"><em>Phần khuất dưới LED</em></div></div></div>
+            <div class="people"><div class="search" style="margin:10px">Tìm người dự…</div><div id="people"></div></div>
+          </div>
+          <div class="presets"><span class="mini">Bố cục đã lưu</span><button class="btn">Mục sư giảng <kbd>⌥1</kbd></button><button class="btn">Ban hát <kbd>⌥2</kbd></button><button class="btn">Cầu nguyện <kbd>⌥3</kbd></button><button class="btn">＋ Lưu bố cục</button></div>
+        </div>
+      </div>
+      <div class="drawer" role="tablist" aria-label="Vùng giữa">
+        <button class="dtab" role="tab" id="tA" aria-selected="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor"><rect x=".5" y="1.5" width="11" height="9" rx="1.5"/><path d="M7 1.5v9"/></svg>Trang chiếu &amp; Media</button>
+        <span class="dsep"></span>
+        <button class="dtab" role="tab" id="tB" aria-selected="false"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="5" height="5" rx="1"/><rect x="6.5" y=".5" width="5" height="5" rx="1"/><rect x=".5" y="6.5" width="11" height="5" rx="1"/></svg>Bảng Zoom <span class="kc">⌥S</span></button>
+        <span class="dstat"><span class="lamp"></span>7 người dự · Sân khấu đang trên LED</span>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="notes">
+  <div><b>Ngăn kéo ở đáy vùng giữa</b>Cao 28 điểm, luôn hiện. Ngăn đang chọn có vạch cam trên cùng. Bảng Zoom trượt lên từ đáy trong 0,18 giây và chiếm chỗ cả hai khung Trang chiếu và Media; cột trái giữ nguyên.</div>
+  <div><b>Sang Bảng Zoom</b>Bấm ngăn Bảng Zoom, nút ◫ ở ô Zoom (bấm lại thì về), bấm khung Zoom nhỏ, hoặc ⌥S. Bấm khung nhỏ không còn đổi tiêu điểm trên LED; chọn tiêu điểm làm ở khung lớn của Bảng.</div>
+  <div><b>Tự về Trang chiếu &amp; Media</b>Bấm khung Chương trình, Thư viện, khung LED hoặc Màn nhắc. Bấm đúp vẫn làm việc cũ: thêm bài vào chương trình, phóng to LED, đổi chỗ Màn nhắc với LED.</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const plan=[["09:00","Chào đón, thông báo","5′"],["09:05","Ta tôn vinh Chúa","6′"],["09:11","Ngài là Vua","5′"],["09:16","Đọc Kinh Thánh: Thi Thiên 23","4′",1],["09:20","Ta tôn vinh Chúa","6′"],["09:26","Bài giảng","35′"],["10:01","Cầu nguyện","5′"],["10:06","Dâng hiến","6′"],["10:12","Chúc phước","3′"]];
+$("plan").innerHTML=plan.map(r=>`<div class="prow${r[3]?" live":""}"><span class="t">${r[0]}</span><span>${r[1]}</span><span class="d">${r[2]}</span></div>`).join("");
+const tlc=["var(--g-verse)","var(--g-chorus)","var(--g-chorus)","var(--accent)","var(--g-chorus)","var(--g-bridge)","var(--g-intro)","var(--g-ending)","var(--g-verse)"];
+$("tl").innerHTML=[5,6,5,4,6,35,5,6,3].map((m,i)=>`<i style="width:${m/75*100}%;background:${tlc[i]};opacity:${i<4?1:.35}"></i>`).join("");
+$("lib").innerHTML=["Ta tôn vinh Chúa","Ngài là Vua","Chúa là sức mạnh","Hồng ân Chúa","Tình yêu thiên thượng","Lạy Cha chúng con","Ân điển lạ lùng"].map((t,i)=>`<div class="lrow">${t}<em>Thánh ca ${120+i*7}</em></div>`).join("");
+const g=["var(--g-intro)","var(--g-verse)","var(--g-verse)","var(--g-chorus)","var(--g-verse)","var(--g-chorus)","var(--g-bridge)","var(--g-ending)"];
+const n=["Dạo đầu","Câu 1","Câu 1b","Điệp khúc","Câu 2","Điệp khúc","Cầu nối","Kết"];
+$("grid").innerHTML=n.map((t,i)=>`<div class="card${i==1?" live":""}" style="--g:${g[i]}"><div class="pic">${i?"Ta tôn vinh Chúa<br>Đấng muôn đời":"♪"}</div><div class="lab">${i+1} · ${t}</div></div>`).join("");
+$("mgrid").innerHTML=["#2b2346","#173244","#3a2a1c","#1d3a2c","#2e1f2f","#22313f"].map((a,i)=>`<div class="mcard"><div class="pic" style="--a:${a}"></div><div>Nền ${i+1}</div></div>`).join("");
+const names=["Mục sư Giảng","Ban hát","Chi nhánh 1","Chi nhánh 2","Gia đình A","Nhóm thanh niên","Khách mời"];
+$("zbig").innerHTML=names.map((t,i)=>`<b class="${i?"":"spk"}"><span>${t}</span></b>`).join("");
+$("people").innerHTML=names.map(t=>`<div class="lrow"><b></b>${t}</div>`).join("");
+const win=$("win"),wrap=$("wrap"),panes=$("panes");
+const set=board=>{panes.classList.toggle("show-board",board);$("tA").setAttribute("aria-selected",!board);$("tB").setAttribute("aria-selected",board);$("sA").setAttribute("aria-pressed",!board);$("sB").setAttribute("aria-pressed",board);$("boardBtn").classList.toggle("on",board);$("boardBtn").classList.toggle("sel",!board)};
+const isBoard=()=>panes.classList.contains("show-board");
+const flash=el=>{el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")};
+$("tA").addEventListener("click",()=>set(false));
+$("tB").addEventListener("click",()=>set(!isBoard()));
+$("sA").addEventListener("click",()=>set(false));
+$("sB").addEventListener("click",()=>set(true));
+document.querySelectorAll("[data-hit]").forEach(el=>el.addEventListener("click",e=>{
+  e.stopPropagation();flash(el);const h=el.dataset.hit;
+  set(h==="board"?true:h==="board-toggle"?!isBoard():false);
+}));
+addEventListener("keydown",e=>{if(e.altKey&&e.code==="KeyS"){e.preventDefault();set(!isBoard())}});
+const fit=()=>{const s=Math.min(1,(wrap.clientWidth-32)/1920);win.style.transform=`scale(${s})`;wrap.style.height=(1050*s+24)+"px"};
+const ro=new ResizeObserver(fit);ro.observe(wrap);fit();
+}
+</script>
+</body>
+</html>

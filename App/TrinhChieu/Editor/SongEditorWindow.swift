@@ -8,7 +8,7 @@ struct SongEditorWindow: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismissWindow) private var dismissWindow
 
-    /// "‹ Thư viện" và "Lên màn" đặt chế độ về Trực tiếp: ở cửa sổ riêng thì đóng cửa sổ, về màn Trực tiếp.
+    /// "‹ Điều khiển" và "Lên màn" đặt chế độ về Trực tiếp: ở cửa sổ riêng thì đóng cửa sổ, về màn Trực tiếp.
     private var mode: Binding<WorkspaceMode> {
         Binding(
             get: { .editor },
