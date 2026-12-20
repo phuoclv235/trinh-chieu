@@ -428,9 +428,19 @@ struct FrameMeter: View {
         } label: {
             HStack(spacing: 8) {
                 Lamp(style: lampStyle(health.level))
-                Text(verbatim: headline(health))
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text2)
+                // Bề rộng cố định theo nhãn dài nhất (Phuoc 2026-12-20: "giữ cố định vị trí các ô ở trên khi độ dài
+                // ngắn của ô khung hình/giây thay đổi"): các nhãn mẫu ẩn giữ chỗ, số đổi không xô các ô bên cạnh.
+                ZStack(alignment: .leading) {
+                    ForEach(Self.widthSamples, id: \.self) { sample in
+                        Text(verbatim: sample).hidden()
+                    }
+                    Text(verbatim: headline(health))
+                        .foregroundStyle(Palette.text2)
+                }
+                .font(Typography.numberSmall.monospacedDigit())
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityHidden(true)
             }
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
@@ -444,6 +454,11 @@ struct FrameMeter: View {
         .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
             FrameDetails(health: health)
         }
+    }
+
+    /// Các nhãn có thể hiện; ô rộng bằng nhãn dài nhất.
+    private static var widthSamples: [String] {
+        [String(localized: "No output"), "Đứng yên", String(format: String(localized: "%lld fps"), 120)]
     }
 
     private func lampStyle(_ level: FrameHealth.Level) -> Lamp.Style {
