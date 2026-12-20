@@ -811,7 +811,7 @@ private struct PlanRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: info.title)
                             .font(.system(size: isLive ? 15 : 13, weight: isLive ? .bold : .medium))
-                            .foregroundStyle(info.isMissing ? Palette.text3 : Palette.text)
+                            .foregroundStyle(info.isMissing ? Palette.text3 : (isLive ? Palette.accent : Palette.text))
                             .strikethrough(info.isMissing)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -866,7 +866,15 @@ private struct PlanRow: View {
                 }
             }
         }
-        .background(rowBackground(isSelected: isSelected))
+        .background {
+            // Phuoc 2026-12-20 (góp ý trên mẫu `design/input-sources-compact.html`): dòng đang chiếu nổi bằng chữ cam
+            // đậm và dải gradient cam chạy liên tục, không viền trái.
+            if isLive {
+                LiveRowSweep()
+            } else {
+                rowBackground(isSelected: isSelected)
+            }
+        }
         .overlay {
             // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chiếu viền cam, đang chọn viền 1 px.
             if isLive {
@@ -1217,5 +1225,37 @@ enum LibraryDrag {
         default:
             return nil
         }
+    }
+}
+
+/// Nền của dòng đang chiếu: dải gradient cam nhạt chạy liên tục từ phải sang trái, một vòng 4 giây. Chạy bằng hoạt
+/// ảnh lặp của SwiftUI (dời vị trí, không vẽ lại chữ); Giảm chuyển động thì đứng yên.
+private struct LiveRowSweep: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var phase: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = max(proxy.size.width, 1)
+            let band = LinearGradient(
+                stops: [
+                    .init(color: Palette.accent.opacity(0.08), location: 0),
+                    .init(color: Palette.accent.opacity(0.30), location: 0.25),
+                    .init(color: Palette.accent.opacity(0.08), location: 0.5),
+                    .init(color: Palette.accent.opacity(0.30), location: 0.75),
+                    .init(color: Palette.accent.opacity(0.08), location: 1),
+                ], startPoint: .leading, endPoint: .trailing)
+            band
+                .frame(width: width * 2)
+                .offset(x: -width * phase)
+                .frame(width: width, alignment: .leading)
+                .clipped()
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: 4).repeatForever(autoreverses: false)) { phase = 1 }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
