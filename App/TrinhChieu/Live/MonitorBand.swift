@@ -149,9 +149,10 @@ struct LiveMonitorBand: View {
                 .padding(12)
                 .frame(width: isWide ? 356 : 330)
         case .looks:
+            // Lưới hai cột ô ngang (thu gọn 20/12, phương án B Phuoc chọn): 260 thay 290 cũ.
             LookStrip(compact: !isWide)
                 .padding(12)
-                .frame(minWidth: isWide ? 290 : 280, maxWidth: looksGrows ? .infinity : (isWide ? 290 : 280))
+                .frame(minWidth: isWide ? 260 : 250, maxWidth: looksGrows ? .infinity : (isWide ? 260 : 250))
         case .stage:
             StageCell(role: swapsStage ? .program : .stage, onSwap: { swapsStage.toggle() })
                 .padding(16)

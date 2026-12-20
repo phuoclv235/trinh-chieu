@@ -2,8 +2,9 @@ import AppKit
 import CoreModel
 import SwiftUI
 
-/// Ô Cảnh ở dải màn hình (T1.20): lưới ba cột, mỗi ô có hình thu nhỏ vẽ từ các vùng của cảnh (``LookThumbnail``), tên
-/// một dòng, số phím ở góc. Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
+/// Ô Cảnh ở dải màn hình (T1.20, thu gọn 20/12 theo phương án B Phuoc chọn): lưới hai cột, ô nằm ngang có hình thu nhỏ
+/// vẽ từ các vùng của cảnh (``LookThumbnail``) bên trái, tên tới hai dòng bên phải, số phím ở góc; ô rộng ra (ô khác
+/// gập) thì thêm cột. Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
 /// nhân bản, đổi tên, xoá, ẩn hoặc mở trình soạn cảnh. Nút "Chọn cảnh" tick các cảnh hiện ở đây; cảnh đang lên LED mà
 /// đã ẩn vẫn hiện cuối lưới (không số) để bạn luôn thấy màn đang chiếu. Nhiều cảnh hơn chỗ chứa thì ô cuộn dọc.
 struct LookStrip: View {
@@ -12,7 +13,8 @@ struct LookStrip: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openWindow) private var openWindow
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+    /// Hai cột ở bề rộng thường (260); ô rộng ra khi ô khác gập thì thêm cột.
+    private let columns = [GridItem(.adaptive(minimum: 108), spacing: 4)]
 
     var body: some View {
         let all = environment.availableLooks(for: .program)
@@ -34,7 +36,7 @@ struct LookStrip: View {
                 .help(Text(verbatim: "Mở trình soạn cảnh (⌥⌘L)"))
             }
             ScrollView {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 4) {
                     ForEach(Array((shown + extra).enumerated()), id: \.element.id) { index, look in
                         LookTile(
                             look: look, number: index < min(9, shown.count) ? index + 1 : nil,
@@ -126,8 +128,8 @@ struct LookStrip: View {
     }
 }
 
-/// Một ô cảnh: số phím ở góc, hình thu nhỏ của bố cục, tên một dòng (đủ chín cảnh 3 × 3 không cuộn). Cảnh đang
-/// lên LED: viền 2 px cam đất, nền `accentSoft`.
+/// Một ô cảnh nằm ngang: hình thu nhỏ của bố cục bên trái, tên tới hai dòng bên phải, số phím ở góc trên trái. Cảnh
+/// đang lên LED: viền 2 px cam đất, nền `accentSoft`.
 private struct LookTile: View {
     let look: OutputLook
     let number: Int?
@@ -150,20 +152,19 @@ private struct LookTile: View {
 
     var body: some View {
         Button(action: select) {
-            VStack(spacing: compact ? 4 : 6) {
+            HStack(spacing: 6) {
                 LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
-                    .frame(width: compact ? 42 : 46, height: compact ? 24 : 26)
+                    .frame(width: compact ? 26 : 28, height: compact ? 15 : 16)
                 Text(verbatim: look.name)
-                    .font(.system(size: compact ? 11 : 12, weight: isOnAir ? .semibold : .regular))
+                    .font(.system(size: 11, weight: isOnAir ? .semibold : .regular))
                     .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.tail)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 6)
-            .padding(.top, compact ? 8 : 10)
-            .frame(maxWidth: .infinity, minHeight: compact ? 70 : 78, maxHeight: compact ? 70 : 78, alignment: .top)
+            .padding(.leading, 8)
+            .padding(.trailing, 5)
+            .frame(maxWidth: .infinity, minHeight: compact ? 38 : 40, maxHeight: compact ? 38 : 40)
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))
@@ -175,10 +176,10 @@ private struct LookTile: View {
             .overlay(alignment: .topLeading) {
                 if let number {
                     Text(verbatim: "\(number)")
-                        .font(Typography.numberSmall)
+                        .font(.system(size: 9, weight: .medium).monospacedDigit())
                         .foregroundStyle(Palette.text3)
-                        .padding(.leading, 6)
-                        .padding(.top, 3)
+                        .padding(.leading, 3)
+                        .padding(.top, 1)
                 }
             }
             .contentShape(Rectangle())
