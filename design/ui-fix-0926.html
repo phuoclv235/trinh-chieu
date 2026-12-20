@@ -148,6 +148,10 @@
   .btn i { font-style:normal; font-size:10.5px; color:var(--text-3); }
   .btn.dim { color:var(--text-disabled); }
   .zcol .lbl { font-size:10.5px; color:var(--text-3); margin:0 0 -1px 2px; }
+  .zoom.even { height:auto; gap:12px; }
+  .zoom.even .zbody { gap:12px; }
+  .zoom.even .zprev { width:288px; }
+  .zoom.even .zcol { flex:1; }
   .note { font-size:10.5px; color:var(--text-3); line-height:1.35; margin-top:auto; }
 </style>
 </head>
@@ -291,12 +295,12 @@
         <figcaption><b>Hiện tại <span class="tag now">0.9.26</span></b>Hai nút cách nhau ~110 điểm.</figcaption>
       </figure>
       <figure>
-        <div class="panel zoom">
+        <div class="panel zoom even">
           <div class="zhead"><span class="lamp"></span><b>Zoom</b><span class="room">Chọn phòng ⌄</span><span class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></span></div>
           <div class="zbody"><div class="zprev">Cần quyền Ghi màn hình<span class="btn">Cấp quyền…</span></div>
-            <div class="zcol"><span class="lbl">Lên màn</span><span class="btn">LED <i>F4</i></span><span class="btn">Màn nhắc</span><span class="btn dim">Dải <i>⌃⌘U</i></span><span class="btn dim">Bảng <i>⌥S</i></span><span class="note">Dải, Bảng dùng được khi vào phòng</span></div></div>
+            <div class="zcol"><span class="lbl">Lên màn</span><span class="btn">LED <i>F4</i></span><span class="btn">Màn nhắc</span><span class="btn dim">Dải <i>⌃⌘U</i></span><span class="btn dim">Bảng <i>⌥S</i></span></div></div>
         </div>
-        <figcaption><b>Sau khi sửa</b>Cột luôn xếp từ trên xuống, khoảng cách 4 điểm, thứ tự cố định LED → Màn nhắc → Dải → Bảng. Chưa vào phòng thì Dải và Bảng mờ, không biến mất, nên vào phòng nút không nhảy chỗ.</figcaption>
+        <figcaption><b>Sau khi sửa</b>Cột luôn xếp từ trên xuống, khoảng cách 4 điểm, thứ tự cố định LED → Màn nhắc → Dải → Bảng. Đệm đều 12 điểm quanh ô và giữa khung với cột nút. Chưa vào phòng thì Dải và Bảng mờ (rê chuột hiện "Dùng được khi vào phòng"), không biến mất, nên vào phòng nút không nhảy chỗ.</figcaption>
       </figure>
     </div>
   </section>
