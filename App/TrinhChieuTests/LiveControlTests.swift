@@ -145,8 +145,10 @@ struct LiveCenterDrawerTests {
     @Test("Dòng trạng thái chỉ hiện khi đã vào phòng")
     func zoomStatus() {
         #expect(LiveCenterPane.zoomStatus(inRoom: false, guests: 5, isLive: true) == nil)
-        #expect(LiveCenterPane.zoomStatus(inRoom: true, guests: 7, isLive: true) == "7 người dự · Sân khấu đang trên LED")
-        #expect(LiveCenterPane.zoomStatus(inRoom: true, guests: 0, isLive: false) == "0 người dự · Sân khấu chưa lên màn")
+        #expect(
+            LiveCenterPane.zoomStatus(inRoom: true, guests: 7, isLive: true) == "7 người dự · Sân khấu đang trên LED")
+        #expect(
+            LiveCenterPane.zoomStatus(inRoom: true, guests: 0, isLive: false) == "0 người dự · Sân khấu chưa lên màn")
     }
 
     @Test("Mở, đóng Bảng Zoom ghi đúng khoá cũ live.stageBoard")
