@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sửa 4 lỗi giao diện 0.9.26</title>
+<meta name="claude:search" content="Mẫu so sánh trước và sau cho bốn chỗ giao diện của ứng dụng trình chiếu tối màu: dòng chương trình đang chạy có dải chuyển màu cam, dải tua clip, lưới ảnh thu nhỏ khung Media và cột nút của ô Zoom. Người xem so sánh hiện tại với bản sửa và chọn phương án.">
+<style>
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --on-accent:#1e0d03; --ok:#6fcf86; --late:#e8cf55; --coral:#f26d5b;
+    --ly-clip:#6fc1c9; --ly-bg:#7f9ed9; --ly-slide:#d9d6cf;
+    --num: ui-monospace, "SF Mono", Menlo, monospace;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; overflow-x:clip; }
+  main { max-width:1240px; margin:0 auto; padding:32px 20px 72px; }
+  h1 { font-size:30px; line-height:1.1; font-weight:650; margin:0 0 8px; letter-spacing:-.01em; }
+  .lead { color:var(--text-2); max-width:76ch; margin:0 0 28px; font-size:14px; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:32px; }
+  nav a { color:var(--text-2); text-decoration:none; border:1px solid var(--line-strong); border-radius:6px; padding:6px 10px; font-size:12.5px; }
+  nav a:hover { color:var(--text); background:var(--bg-raised); }
+  section { border-top:1px solid var(--line); padding:28px 0 8px; }
+  h2 { font-size:18px; margin:0 0 4px; font-weight:600; }
+  h2 small { color:var(--accent); font-weight:600; font-size:12px; margin-left:8px; }
+  .why { color:var(--text-2); max-width:80ch; margin:0 0 18px; }
+  .why b { color:var(--text); font-weight:600; }
+  .cmp { display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { margin-top:10px; color:var(--text-2); max-width:380px; font-size:12.5px; }
+  figcaption b { display:block; color:var(--text); font-size:13.5px; margin-bottom:2px; }
+  .tag { display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:4px; margin-left:6px; vertical-align:1px; }
+  .tag.now { background:var(--bg-pressed); color:var(--text-2); }
+  .tag.rec { background:var(--accent); color:var(--on-accent); }
+  .panel { background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .bad { outline:2px dashed rgb(232 207 85/.55); outline-offset:3px; }
+  table { border-collapse:collapse; width:100%; max-width:980px; margin:18px 0 6px; font-size:12.5px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; }
+  td:first-child { font-weight:600; white-space:nowrap; }
+  .confirm { color:var(--late); font-size:12.5px; margin:8px 0 0; }
+
+  /* ===== 1. Dòng Chương trình ===== */
+  .plan { width:340px; padding:6px 0; }
+  .prow { display:flex; align-items:center; gap:8px; padding:0 12px 0 14px; height:32px; font-size:12.5px; }
+  .prow .t { font-family:var(--num); width:38px; color:var(--text); }
+  .prow .ly { width:6px; height:14px; border-radius:2px; flex:none; }
+  .prow .n { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .prow .k { color:var(--text-3); font-size:11px; white-space:nowrap; }
+  .prow .d { font-family:var(--num); color:var(--text-3); font-size:11px; }
+  .prow.sel { box-shadow:inset 0 0 0 1px rgb(240 129 74/.5); }
+  .prow.live { height:52px; margin:4px 0; position:relative; overflow:hidden;
+    background:linear-gradient(90deg, rgb(240 129 74/.22), rgb(242 109 91/.13) 60%, rgb(242 109 91/.03)); }
+  .prow.live::before { content:""; position:absolute; inset:0; width:200%;
+    background:linear-gradient(90deg, transparent 0, rgb(240 129 74/.16) 25%, transparent 50%, rgb(240 129 74/.16) 75%, transparent 100%);
+    animation:sweep 7s linear infinite; }
+  .prow.live > * { position:relative; }
+  .prow.live .t, .prow.live .n { color:var(--accent); }
+  .prow.live .bar { position:absolute; left:0; right:0; bottom:0; height:2px; background:rgb(255 255 255/.06); }
+  .prow.live .bar i { display:block; height:100%; width:41%; background:var(--accent); }
+  .prow.live .d { color:var(--text); }
+  @keyframes sweep { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion:reduce) { .prow.live::before { animation:none; } }
+  .phead { display:flex; gap:14px; padding:6px 14px 10px; border-bottom:1px solid var(--line); margin-bottom:4px; font-size:11px; color:var(--text-3); }
+  .phead b { display:block; font-size:15px; color:var(--text); font-family:var(--num); font-weight:600; }
+  .phead .on b { color:var(--accent); }
+
+  /* ===== 2. Ô Lớp + dải tua ===== */
+  .layers { width:330px; padding:12px; display:flex; flex-direction:column; gap:6px; }
+  .lhead { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--text-2); height:22px; }
+  .lhead .x { margin-left:auto; font-size:11px; font-weight:500; border:1px solid var(--line-strong); background:var(--bg-raised); border-radius:4px; padding:2px 7px; }
+  .lrow { height:20px; border-radius:4px; background:rgb(255 255 255/.015); display:flex; align-items:center; gap:8px; padding:0 8px; font-size:11.5px; color:var(--text-2); }
+  .lrow .k { margin-left:auto; font-family:var(--num); color:var(--text-3); font-size:10.5px; }
+  .lrow.full { height:27px; background:var(--bg-raised); border:1px solid var(--line-strong); color:var(--text); }
+  .lrow.full .nm { font-weight:600; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .lrow.full .tm { font-family:var(--num); color:var(--text); }
+  .lrow.full .xx { font-size:10.5px; border:1px solid var(--line-strong); border-radius:4px; padding:1px 6px; color:var(--text-2); }
+  .fill { flex:1; min-height:24px; }
+  .strip { border:1px solid var(--line-strong); background:var(--bg-window); border-radius:6px; padding:0 8px 0 4px; }
+  .strip.one { height:34px; display:flex; align-items:center; gap:8px; }
+  .strip.two { padding:7px 8px 5px; display:flex; flex-direction:column; gap:6px; }
+  .srow { display:flex; align-items:center; gap:6px; }
+  .pick { border:1px solid var(--line-strong); background:var(--bg-raised); border-radius:4px; height:24px; padding:0 7px; display:flex; align-items:center; gap:5px; font-size:11px; font-weight:600; white-space:nowrap; }
+  .sb { font-family:var(--num); font-size:10.5px; color:var(--text-2); padding:0 4px; height:24px; display:flex; align-items:center; gap:3px; white-space:nowrap; }
+  .sb i { font-style:normal; color:var(--text-3); }
+  .sb.ico { min-width:26px; justify-content:center; }
+  .clock { font-family:var(--num); font-size:11px; color:var(--text-2); white-space:nowrap; }
+  .cue { border:1px solid var(--line-strong); background:var(--bg-raised); border-radius:4px; height:22px; padding:0 7px; font-size:11px; color:var(--text-2); display:flex; align-items:center; white-space:nowrap; }
+  .scrub { flex:1; height:16px; position:relative; }
+  .scrub::before { content:""; position:absolute; left:0; right:0; top:6px; height:4px; border-radius:2px; background:var(--bg-pressed); }
+  .scrub b { position:absolute; left:0; top:6px; height:4px; width:41%; border-radius:2px; background:var(--accent); }
+  .scrub .m { position:absolute; top:2px; width:2px; height:12px; background:#fff; border-radius:1px; }
+  .scrub .h { position:absolute; left:calc(41% - 1.5px); top:1px; width:3px; height:14px; background:#fff; border-radius:1.5px; box-shadow:0 0 0 2px var(--bg-window); }
+  .zero { width:2px; height:16px; background:var(--text-3); flex:none; }
+  .sp { flex:1; }
+
+  /* ===== 3. Khung Media ===== */
+  .media { width:620px; }
+  .media.narrow { width:520px; }
+  .tabs { display:flex; gap:4px; padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; }
+  .tabs span { font-size:12px; color:var(--text-2); padding:4px 9px; border-radius:5px; display:flex; gap:5px; align-items:center; }
+  .tabs span.on { background:var(--bg-raised); color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+  .tabs .c { font-family:var(--num); color:var(--text-3); font-size:10.5px; }
+  .qb { padding:10px 12px 4px; }
+  .qb .lb { font-size:11.5px; font-weight:600; color:var(--text-2); margin-bottom:6px; }
+  .qb .lb i { font-style:normal; color:var(--text-3); font-weight:400; margin-left:6px; font-family:var(--num); font-size:10.5px; }
+  .slots { display:flex; gap:6px; }
+  .slot { flex:none; width:70px; }
+  .slots.flex .slot { flex:1 1 0; width:auto; }
+  .slot .im { aspect-ratio:16/9; border-radius:4px; border:1px dashed var(--line-strong); font-family:var(--num); font-size:9.5px; color:var(--text-3); display:flex; align-items:center; justify-content:center; }
+  .slot .im.f { border:1px solid var(--line-strong); }
+  .slot .nm { font-size:10px; color:var(--text-3); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mbody { display:flex; border-top:1px solid var(--line); margin-top:8px; }
+  .lists { width:118px; flex:none; border-right:1px solid var(--line); padding:8px; font-size:11.5px; color:var(--text-2); }
+  .lists .on { background:var(--bg-raised); color:var(--text); font-weight:600; border-radius:4px; padding:3px 6px; display:flex; justify-content:space-between; }
+  .lists p { margin:8px 6px 0; }
+  .grid { flex:1; padding:10px 12px 14px; display:grid; gap:12px; }
+  .grid.over { grid-template-columns:repeat(4, 124px); }
+  .grid.fit { grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); }
+  .card .im { aspect-ratio:16/9; border-radius:5px; }
+  .card .nm { font-size:11px; color:var(--text); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .clipbox { overflow:hidden; }
+  .g1 { background:linear-gradient(135deg,#25457f,#1b3363); } .g2 { background:linear-gradient(135deg,#a8362a,#c95d33); }
+  .g3 { background:linear-gradient(135deg,#6c7f3b,#a1a35a); } .g4 { background:linear-gradient(135deg,#5c3a26,#2d1d16); }
+
+  /* ===== 4. Ô Zoom ===== */
+  .zoom { width:420px; height:278px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  .zhead { display:flex; align-items:center; gap:6px; height:24px; }
+  .zhead .lamp { width:7px; height:7px; border-radius:50%; background:var(--text-disabled); }
+  .zhead .room { height:22px; padding:0 8px; border:1px solid var(--line-strong); border-radius:4px; background:var(--bg-raised); font-size:12px; display:flex; align-items:center; width:150px; }
+  .pair { margin-left:auto; display:flex; height:22px; border:1px solid var(--line-strong); border-radius:4px; overflow:hidden; font-size:11px; }
+  .pair span { padding:0 7px; display:flex; align-items:center; color:var(--text-3); }
+  .pair span.on { background:var(--bg-pressed); color:var(--text); }
+  .zbody { display:flex; gap:8px; height:164px; }
+  .zprev { width:292px; flex:none; background:var(--bg-stage); border:1px solid var(--line-strong); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--text-2); font-size:12px; }
+  .zprev .btn { height:24px; }
+  .zcol { width:96px; display:flex; flex-direction:column; gap:4px; }
+  .btn { height:26px; border:1px solid var(--line-strong); border-radius:6px; background:var(--bg-raised); color:var(--text); font-size:12px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:5px; padding:0 8px; white-space:nowrap; }
+  .btn i { font-style:normal; font-size:10.5px; color:var(--text-3); }
+  .btn.dim { color:var(--text-disabled); }
+  .zcol .lbl { font-size:10.5px; color:var(--text-3); margin:0 0 -1px 2px; }
+  .note { font-size:10.5px; color:var(--text-3); line-height:1.35; margin-top:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sửa 4 lỗi giao diện bản 0.9.26</h1>
+  <p class="lead">Mỗi mục: bên trái là hiện tại dựng lại theo ảnh chụp 23:18 (viền vàng gạch đứt là chỗ lỗi), bên phải là bản sửa đề xuất. Mục 1 và 2 có hai phương án, mình khuyến nghị phương án gắn nhãn cam. Kích thước theo điểm thật của app.</p>
+  <nav>
+    <a href="#rundown">1. Dòng đang chạy</a><a href="#seek">2. Thanh tua</a><a href="#media">3. Khung Media</a><a href="#zoom">4. Nút ô Zoom</a><a href="#tom-tat">Tóm tắt</a>
+  </nav>
+
+  <!-- 1 -->
+  <section id="rundown">
+    <h2>1. Dòng Chương trình đang chạy chưa có dải chuyển màu</h2>
+    <p class="why"><b>Nguyên nhân (đọc mã):</b> dải cam chỉ hiện khi mục là <i>trang đang chiếu</i> của chương trình. Mục video "Recap HHS_Final 2.mp4" phát ở lớp Clip/Ảnh nên Hệ thống không coi là mục đang chạy: đầu cột ghi "–/5", "Đã chạy –", dòng 9:12 chỉ có viền chọn. Sửa: mục video, ảnh của chương trình cũng sáng dải cam khi media của nó đang lên lớp Clip/Ảnh hoặc Nền, có giờ đã chạy và vạch tiến độ theo clip.</p>
+    <div class="cmp">
+      <figure>
+        <div class="panel plan bad">
+          <div class="phead"><span><b>–/5</b>Mục</span><span><b>–</b>Đã chạy</span><span><b>16′</b>Còn lại</span></div>
+          <div class="prow"><span class="t">9:00</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">CSCD-SP11_Cscd-Chu-Chut_169…</span><span class="d">4′</span></div>
+          <div class="prow"><span class="t">9:04</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">Recap HHS_Final 2.mp4</span><span class="k">Video · 3:50</span><span class="d">4′</span></div>
+          <div class="prow"><span class="t">9:08</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">CSCD-SP11_Cscd-Chu-Chut_…</span><span class="d">4′</span></div>
+          <div class="prow sel"><span class="t">9:12</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">Recap HHS_Final 2.mp4</span><span class="k">Video</span><span class="d">4′</span></div>
+          <div class="prow"><span class="t">9:16</span><span class="ly" style="background:var(--ly-slide)"></span><span class="n">Đêm yên lặng</span><span class="k">Bài hát · 9 trang</span><span class="d">–</span></div>
+        </div>
+        <figcaption><b>Hiện tại <span class="tag now">0.9.26</span></b>Clip đang phát nhưng dòng 9:12 chỉ có viền chọn, đầu cột không biết mục nào đang chạy.</figcaption>
+      </figure>
+      <figure>
+        <div class="panel plan">
+          <div class="phead"><span class="on"><b>4/5</b>Mục</span><span><b>1:34</b>Đã chạy</span><span><b>12′</b>Còn lại</span></div>
+          <div class="prow" style="opacity:.5"><span class="t">9:00</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">CSCD-SP11_Cscd-Chu-Chut_169…</span><span class="d">4′</span></div>
+          <div class="prow" style="opacity:.5"><span class="t">9:04</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">Recap HHS_Final 2.mp4</span><span class="k">Video · 3:50</span><span class="d">4′</span></div>
+          <div class="prow" style="opacity:.5"><span class="t">9:08</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">CSCD-SP11_Cscd-Chu-Chut_…</span><span class="d">4′</span></div>
+          <div class="prow live"><span class="t">9:12</span><span class="ly" style="background:var(--ly-clip)"></span><span class="n">Recap HHS_Final 2.mp4</span><span class="k">Video</span><span class="d">còn 2:15</span><span class="bar"><i></i></span></div>
+          <div class="prow"><span class="t">9:16</span><span class="ly" style="background:var(--ly-slide)"></span><span class="n">Đêm yên lặng</span><span class="k">Bài hát · 9 trang</span><span class="d">–</span></div>
+        </div>
+        <figcaption><b>Sau khi sửa <span class="tag rec">Khuyến nghị</span></b>Dòng 9:12 có dải cam trôi, chữ cam, giờ còn lại và vạch tiến độ theo clip. Các mục trước mờ đi như đã qua.</figcaption>
+      </figure>
+    </div>
+    <p class="confirm">Cần xác nhận: hai mục cùng tệp (9:04 và 9:12). Mình chọn: sáng mục vừa bấm gần nhất; nếu clip được bấm từ khung Media thì sáng mục đang chọn, không có thì mục chưa qua đầu tiên.</p>
+  </section>
+
+  <!-- 2 -->
+  <section id="seek">
+    <h2>2. Thanh tua không thấy</h2>
+    <p class="why"><b>Nguyên nhân:</b> từ PR 394 dải tua nằm ở đáy ô Lớp (rộng 306 điểm). Một hàng phải chứa chọn lớp, −10 / ⏸ / +10, giờ "1:34 / 3:49" và "+ Mốc" (khoảng 340 điểm), nên thanh tua bị ép còn 0 và chữ nút bị cắt ("‾J", "+L").</p>
+    <div class="cmp">
+      <figure>
+        <div class="panel layers bad">
+          <div class="lhead">Lớp đang lên màn<span class="x">Xoá tất cả F1</span></div>
+          <div class="lrow">Âm thanh<span class="k">F7</span></div>
+          <div class="lrow">Lớp phủ<span class="k">F6</span></div>
+          <div class="lrow full"><span class="nm">Clip/Ảnh · Recap HHS_Final 2</span><span class="tm">2:16</span><span class="xx">✕ F5</span></div>
+          <div class="lrow">Zoom<span class="k">F4</span></div>
+          <div class="lrow">Trang chiếu<span class="k">F3</span></div>
+          <div class="lrow">Nền<span class="k">F2</span></div>
+          <div class="fill"></div>
+          <div class="strip one"><span class="pick">▦ Clip/Ảnh</span><span class="sb">‾<i>J</i></span><span class="sb">⏸<i>K</i></span><span class="sb">+<i>L</i></span><span class="zero"></span><span class="clock">1:34 / 3:49</span><span class="cue">+ Mốc</span></div>
+        </div>
+        <figcaption><b>Hiện tại <span class="tag now">0.9.26</span></b>Thanh tua chỉ còn một vạch, nút −10 / +10 mất chữ.</figcaption>
+      </figure>
+      <figure>
+        <div class="panel layers">
+          <div class="lhead">Lớp đang lên màn<span class="x">Xoá tất cả F1</span></div>
+          <div class="lrow">Âm thanh<span class="k">F7</span></div>
+          <div class="lrow">Lớp phủ<span class="k">F6</span></div>
+          <div class="lrow full"><span class="nm">Clip/Ảnh · Recap HHS_Final 2</span><span class="tm">2:16</span><span class="xx">✕ F5</span></div>
+          <div class="lrow">Zoom<span class="k">F4</span></div>
+          <div class="lrow">Trang chiếu<span class="k">F3</span></div>
+          <div class="lrow">Nền<span class="k">F2</span></div>
+          <div class="fill"></div>
+          <div class="strip two">
+            <div class="srow"><div class="scrub"><b></b><span class="m" style="left:62%"></span><span class="h"></span></div><span class="clock">1:34 / 3:49</span></div>
+            <div class="srow"><span class="pick">▦ Clip/Ảnh</span><span class="sb">−10<i>J</i></span><span class="sb ico">⏸<i>K</i></span><span class="sb">+10<i>L</i></span><span class="sp"></span><span class="cue">+ Mốc</span></div>
+          </div>
+        </div>
+        <figcaption><b>A. Hai hàng <span class="tag rec">Khuyến nghị</span></b>Hàng trên: thanh tua hết bề ngang + giờ. Hàng dưới: chọn lớp, J K L đủ chữ, Mốc. Cao thêm 22 điểm, lấy từ khoảng trống sẵn có của ô Lớp.</figcaption>
+      </figure>
+      <figure>
+        <div class="panel layers">
+          <div class="lhead">Lớp đang lên màn<span class="x">Xoá tất cả F1</span></div>
+          <div class="lrow">Âm thanh<span class="k">F7</span></div>
+          <div class="lrow">Lớp phủ<span class="k">F6</span></div>
+          <div class="lrow full"><span class="nm">Clip/Ảnh · Recap HHS_Final 2</span><span class="tm">2:16</span><span class="xx">✕ F5</span></div>
+          <div class="lrow">Zoom<span class="k">F4</span></div>
+          <div class="lrow">Trang chiếu<span class="k">F3</span></div>
+          <div class="lrow">Nền<span class="k">F2</span></div>
+          <div class="fill"></div>
+          <div class="strip one"><span class="sb ico">⟲</span><span class="sb ico">⏸</span><span class="sb ico">⟳</span><div class="scrub"><b></b><span class="m" style="left:62%"></span><span class="h"></span></div><span class="clock">1:34</span><span class="cue">+</span></div>
+        </div>
+        <figcaption><b>B. Một hàng chỉ biểu tượng</b>Giữ cao 34. Thanh tua còn ~150 điểm, mất chữ phím J K L và tổng thời lượng, bỏ nút chọn lớp (chuyển vào chuột phải). Gọn nhưng khó đọc khi đang chiếu.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="media">
+    <h2>3. Khung Media không thấy trọn ảnh thu nhỏ</h2>
+    <p class="why"><b>Nguyên nhân:</b> Bảng bấm nhanh luôn vẽ đủ 9 ô cỡ cố định (khoảng 680 điểm). Khi khung Media hẹp hơn, cả khung bị đẩy rộng ra ngoài mép cửa sổ: ô ^8, ^9, ngăn "Nguồn vào", và cột thẻ thứ tư (4.jpg) bị cắt. Sửa: 9 ô Bảng bấm nhanh co giãn chia đều bề ngang (vẫn đủ 9 ô, đúng phím ^1–^9), thanh ngăn thu chữ khi hẹp, lưới thẻ tính số cột theo bề ngang thật nên luôn thấy trọn thẻ.</p>
+    <div class="cmp">
+      <figure>
+        <div class="clipbox" style="width:520px">
+          <div class="panel media bad">
+            <div class="tabs"><span class="on">Nền <span class="c">8</span></span><span>Clip/Ảnh <span class="c">6</span></span><span>Lớp phủ <span class="c">0</span></span><span>Âm thanh <span class="c">2</span></span><span>Nguồn vào <span class="c">1</span></span></div>
+            <div class="qb"><div class="lb">Bảng bấm nhanh<i>^1 đến ^9</i></div>
+              <div class="slots"><div class="slot"><div class="im f g3"></div><div class="nm">2026.12…</div></div><div class="slot"><div class="im f g4"></div><div class="nm">vang-loi…</div></div><div class="slot"><div class="im">^3</div><div class="nm">Trống</div></div><div class="slot"><div class="im">^4</div><div class="nm">Trống</div></div><div class="slot"><div class="im">^5</div><div class="nm">Trống</div></div><div class="slot"><div class="im">^6</div><div class="nm">Trống</div></div><div class="slot"><div class="im">^7</div><div class="nm">Trống</div></div><div class="slot"><div class="im">^8</div><div class="nm">Trống</div></div><div class="slot"><div class="im">^9</div><div class="nm">Trống</div></div></div>
+            </div>
+            <div class="mbody"><div class="lists"><div class="on">Tất cả <span>8</span></div><p>Danh sách phát</p><p>11.12 · 3</p></div>
+              <div class="grid over"><div class="card"><div class="im g1"></div><div class="nm">1.png</div></div><div class="card"><div class="im g1"></div><div class="nm">2.png</div></div><div class="card"><div class="im g1"></div><div class="nm">3.png</div></div><div class="card"><div class="im g2"></div><div class="nm">4.jpg</div></div><div class="card"><div class="im g2"></div><div class="nm">2026.12…Đỏ.jpg</div></div><div class="card"><div class="im g3"></div><div class="nm">2026.12…anh.jpg</div></div><div class="card"><div class="im g3"></div><div class="nm">2026.12…anh.jpg</div></div><div class="card"><div class="im g4"></div><div class="nm">vang-loi…</div></div></div>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>Hiện tại <span class="tag now">0.9.26</span></b>Khung rộng hơn chỗ có, mép phải bị cửa sổ cắt.</figcaption>
+      </figure>
+      <figure>
+        <div class="panel media narrow">
+          <div class="tabs"><span class="on">Nền <span class="c">8</span></span><span>Clip/Ảnh <span class="c">6</span></span><span>Lớp phủ <span class="c">0</span></span><span>Âm thanh <span class="c">2</span></span><span>Nguồn vào <span class="c">1</span></span></div>
+          <div class="qb"><div class="lb">Bảng bấm nhanh<i>^1 đến ^9</i></div>
+            <div class="slots flex"><div class="slot"><div class="im f g3"></div><div class="nm">2026.12…</div></div><div class="slot"><div class="im f g4"></div><div class="nm">vang-loi…</div></div><div class="slot"><div class="im">^3</div></div><div class="slot"><div class="im">^4</div></div><div class="slot"><div class="im">^5</div></div><div class="slot"><div class="im">^6</div></div><div class="slot"><div class="im">^7</div></div><div class="slot"><div class="im">^8</div></div><div class="slot"><div class="im">^9</div></div></div>
+          </div>
+          <div class="mbody"><div class="lists"><div class="on">Tất cả <span>8</span></div><p>Danh sách phát</p><p>11.12 · 3</p></div>
+            <div class="grid fit"><div class="card"><div class="im g1"></div><div class="nm">1.png</div></div><div class="card"><div class="im g1"></div><div class="nm">2.png</div></div><div class="card"><div class="im g1"></div><div class="nm">3.png</div></div><div class="card"><div class="im g2"></div><div class="nm">4.jpg</div></div><div class="card"><div class="im g2"></div><div class="nm">2026.12…Đỏ.jpg</div></div><div class="card"><div class="im g3"></div><div class="nm">2026.12…anh.jpg</div></div><div class="card"><div class="im g3"></div><div class="nm">2026.12…anh.jpg</div></div><div class="card"><div class="im g4"></div><div class="nm">vang-loi…</div></div></div>
+          </div>
+        </div>
+        <figcaption><b>Sau khi sửa</b>Cùng bề ngang 520: 9 ô bấm nhanh vừa khít (ô trống bỏ chữ "Trống", chỉ còn phím), lưới tự xuống 3 cột, thấy trọn mọi thẻ. Khung rộng ra thì ô và cột tự tăng lại.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section id="zoom">
+    <h2>4. Nút LED và Màn nhắc ở ô Zoom nằm rời rạc</h2>
+    <p class="why"><b>Nguyên nhân:</b> cột nút được dàn đều theo chiều cao khung 164 điểm cho lúc đang ở phòng (4 nút: LED, Dải, Màn nhắc, Bảng). Khi chưa vào phòng chỉ còn 2 nút nên LED dính mép trên, Màn nhắc dính mép dưới, ở giữa trống.</p>
+    <div class="cmp">
+      <figure>
+        <div class="panel zoom bad">
+          <div class="zhead"><span class="lamp"></span><b>Zoom</b><span class="room">Chọn phòng ⌄</span><span class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></span></div>
+          <div class="zbody"><div class="zprev">Cần quyền Ghi màn hình<span class="btn">Cấp quyền…</span></div>
+            <div class="zcol"><span class="btn">LED <i>F4</i></span><span class="sp"></span><span class="btn">Màn nhắc</span></div></div>
+        </div>
+        <figcaption><b>Hiện tại <span class="tag now">0.9.26</span></b>Hai nút cách nhau ~110 điểm.</figcaption>
+      </figure>
+      <figure>
+        <div class="panel zoom">
+          <div class="zhead"><span class="lamp"></span><b>Zoom</b><span class="room">Chọn phòng ⌄</span><span class="pair"><span class="on">Nhận về</span><span>Gửi đi</span></span></div>
+          <div class="zbody"><div class="zprev">Cần quyền Ghi màn hình<span class="btn">Cấp quyền…</span></div>
+            <div class="zcol"><span class="lbl">Lên màn</span><span class="btn">LED <i>F4</i></span><span class="btn">Màn nhắc</span><span class="btn dim">Dải <i>⌃⌘U</i></span><span class="btn dim">Bảng <i>⌥S</i></span><span class="note">Dải, Bảng dùng được khi vào phòng</span></div></div>
+        </div>
+        <figcaption><b>Sau khi sửa</b>Cột luôn xếp từ trên xuống, khoảng cách 4 điểm, thứ tự cố định LED → Màn nhắc → Dải → Bảng. Chưa vào phòng thì Dải và Bảng mờ, không biến mất, nên vào phòng nút không nhảy chỗ.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="tom-tat">
+    <h2>Tóm tắt</h2>
+    <table>
+      <tr><th>Mục</th><th>Sửa</th><th>Tệp</th></tr>
+      <tr><td>1. Dòng đang chạy</td><td>Mục video, ảnh sáng dải cam khi media của nó đang lên lớp</td><td>PlanPanel.swift, PlanCommands.swift</td></tr>
+      <tr><td>2. Thanh tua</td><td>A: dải tua hai hàng (khuyến nghị) hoặc B: một hàng biểu tượng</td><td>ClipTransportStrip.swift</td></tr>
+      <tr><td>3. Khung Media</td><td>Ô bấm nhanh co giãn, ngăn thu chữ, lưới theo bề ngang thật</td><td>QuickBoardStrip.swift, MediaPanel.swift</td></tr>
+      <tr><td>4. Ô Zoom</td><td>Cột nút xếp từ trên, đủ 4 nút, nút chưa dùng được thì mờ</td><td>MonitorBand.swift</td></tr>
+    </table>
+  </section>
+</main>
+</body>
+</html>
