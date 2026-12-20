@@ -601,8 +601,10 @@ struct MediaPanel: View {
     }
 }
 
-/// Bốn ngăn ở đầu khung Media (mẫu `.roles`): biểu tượng tầng, tên, số media, phím; chấm cam khi lớp của ngăn đang
-/// có trên màn. Kéo thẻ media thả lên một ngăn hình là chuyển media sang ngăn đó.
+/// Bốn ngăn ở đầu khung Media (mẫu `design/ui-fix-0926.html`, Phuoc duyệt 2026-12-20): chữ phẳng, không số, không
+/// hộp phím; ngăn đang mở chữ cam + gạch chân cam 2 điểm; chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
+/// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
+/// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
     @Binding var tab: MediaRoleTab
     @Binding var inputsOpen: Bool
@@ -611,16 +613,13 @@ private struct RoleTabs: View {
     @State private var dropTarget: MediaRoleTab?
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 2) {
             ForEach(MediaRoleTab.allCases) { value in
                 segment(value)
             }
             inputsSegment
         }
-        .padding(3)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius + 3).fill(Palette.bgWindow))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius + 3).strokeBorder(Palette.line, lineWidth: 1))
-        .fixedSize()
+        .layoutPriority(1)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: "Ngăn media"))
     }
@@ -637,37 +636,13 @@ private struct RoleTabs: View {
 
     /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang ghim lên lớp Zoom.
     private var inputsSegment: some View {
-        let sources = environment.captureSources.list.sources.count + 1
-        return Button {
+        Button {
             inputsOpen = true
         } label: {
-            HStack(spacing: 6) {
-                LayerTag(kind: .zoom, size: 14)
-                Text(verbatim: "Nguồn vào")
-                    .font(inputsOpen ? Typography.controlStrong : Typography.control)
-                Text(verbatim: "\(sources)")
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text3)
-            }
-            .foregroundStyle(inputsOpen ? Palette.text : Palette.text2)
-            .padding(.horizontal, 9)
-            .frame(height: Metrics.controlHeightSmall + 4)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius).fill(inputsOpen ? Palette.bgPressed : Color.clear)
+            label(
+                tag: .zoom, title: "Nguồn vào", selected: inputsOpen, targeted: false,
+                live: environment.show?.state.pinnedInput != nil
             )
-            .overlay(alignment: .bottom) {
-                if inputsOpen {
-                    Rectangle().fill(LayerTagKind.zoom.color).frame(height: 2)
-                        .clipShape(RoundedRectangle(cornerRadius: 1))
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if environment.show?.state.pinnedInput != nil {
-                    Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(3)
-                        .accessibilityLabel(Text(verbatim: "Đang có trên màn"))
-                }
-            }
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: "Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
@@ -681,46 +656,48 @@ private struct RoleTabs: View {
             tab = value
             inputsOpen = false
         } label: {
-            HStack(spacing: 6) {
-                LayerTag(kind: value.layerTag, size: 14)
-                Text(verbatim: value.title)
-                    .font(selected ? Typography.controlStrong : Typography.control)
-                Text(verbatim: "\(counts[value] ?? 0)")
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text3)
-                KeyCap(keys: value.key)
-            }
-            .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-            .padding(.horizontal, 9)
-            .frame(height: Metrics.controlHeightSmall + 4)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(targeted ? Palette.accentSoft : (selected ? Palette.bgPressed : Color.clear))
-            )
-            .overlay(alignment: .bottom) {
-                if selected {
-                    // T1.25: gạch chân màu lớp của ngăn đang mở.
-                    Rectangle().fill(value.layerTag.color).frame(height: 2)
-                        .clipShape(RoundedRectangle(cornerRadius: 1))
-                }
-            }
-            .overlay {
-                if targeted {
-                    RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if isLive(value) {
-                    Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(3)
-                        .accessibilityLabel(Text(verbatim: "Đang có trên màn"))
-                }
-            }
-            .contentShape(Rectangle())
+            label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: value.hint))
+        .help(Text(verbatim: "\(value.hint) · phím \(value.key)"))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .modifier(RoleDropModifier(role: value.role, environment: environment, target: $dropTarget, tab: value))
+    }
+
+    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ cam và gạch chân cam.
+    private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
+        HStack(spacing: 5) {
+            LayerTag(kind: tag, size: 13)
+            Text(verbatim: title)
+                .font(selected ? Typography.controlStrong : Typography.control)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .foregroundStyle(selected ? Palette.accent : (targeted ? Palette.text : Palette.text2))
+        .padding(.horizontal, 8)
+        .frame(height: Metrics.controlHeightSmall + 4)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
+        )
+        .overlay(alignment: .bottom) {
+            if selected {
+                Rectangle().fill(Palette.accent).frame(height: 2)
+                    .clipShape(RoundedRectangle(cornerRadius: 1))
+                    .padding(.horizontal, 6)
+            }
+        }
+        .overlay {
+            if targeted {
+                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if live {
+                Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(2)
+                    .accessibilityLabel(Text(verbatim: "Đang có trên màn"))
+            }
+        }
+        .contentShape(Rectangle())
     }
 }
 
@@ -912,7 +889,10 @@ private struct PlaylistRowView: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 if let count {
-                    Text(verbatim: "\(count)").font(Typography.numberSmall).foregroundStyle(Palette.text3)
+                    // Số mờ (Phuoc 2026-12-20): chữ đơn cách nhỏ, màu tắt để không tranh với tên danh sách.
+                    Text(verbatim: "\(count)")
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .foregroundStyle(Palette.textDisabled)
                 }
             }
             .foregroundStyle(isSelected || isHovered ? Palette.text : (isSecondary ? Palette.text3 : Palette.text2))

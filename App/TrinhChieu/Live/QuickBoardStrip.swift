@@ -39,11 +39,10 @@ struct QuickBoardStrip: View {
         .overlay(alignment: .bottom) { Hairline() }
     }
 
-    /// "Bảng bấm nhanh ⌃1 đến ⌃9 · Mở rộng · N ô · N V".
+    /// "Bảng bấm nhanh · Mở rộng · N ô · N V". Phím ⌃1 đến ⌃9 đã in trên từng ô nên không ghi lại ở đây (Phuoc 2026-12-20 "Bỏ text").
     private func header(all: [QuickBoardResolver.Slot]) -> some View {
         HStack(spacing: 8) {
             Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-            Text("⌃1 to ⌃9").font(.system(size: 11, design: .monospaced)).foregroundStyle(Palette.text3)
             Spacer(minLength: 8)
             if all.count > QuickBoardResolver.rowSize || isExpanded {
                 Button {
@@ -153,7 +152,8 @@ private struct EmptyQuickSlot: View {
                         .foregroundStyle(Palette.textDisabled)
                 }
             if size.showsName {
-                Text(verbatim: "Trống").font(.system(size: 11)).foregroundStyle(Palette.text3).lineLimit(1)
+                // Ô trống chỉ in phím (Phuoc 2026-12-20); giữ một dòng ẩn để cao bằng ô có tên.
+                Text(verbatim: " ").font(.system(size: 11)).hidden()
             }
         }
         .frame(maxWidth: .infinity)

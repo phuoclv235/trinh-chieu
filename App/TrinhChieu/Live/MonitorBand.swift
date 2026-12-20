@@ -436,14 +436,16 @@ struct StageCell: View {
 /// hoặc camera ảo đang đưa lên Zoom).
 ///
 /// Ô rộng (dải 1920, Phuoc 2026-12-20 "Bố cục lại để không bị giãn quá", mẫu `design/top-band-layout.html` B): khung
-/// 292 bên trái, cột lên màn 96 bên phải thẳng mép trên dưới khung ("LED F4", "Dải ⌃⌘U" + bánh răng, "Màn nhắc", nút
-/// to "Bảng" ⌥S); dưới khung một dòng trạng thái phòng (số người, bật camera, đang nói) dồn trái; hàng cuối Bố cục
+/// 288 bên trái, cách 12 bằng đệm ô, cột lên màn 96 bên phải xếp từ trên ("LED F4", "Màn nhắc", "Dải ⌃⌘U" + bánh
+/// răng, nút to "Bảng" ⌥S; chưa vào phòng thì Dải và Bảng mờ, sửa 0.9.26); dưới khung một dòng trạng thái phòng (số người, bật camera, đang nói) dồn trái; hàng cuối Bố cục
 /// Sân khấu và Tiếng, mỗi nhóm bề rộng tự nhiên. Ô thẻ hẹp (`compact`): khung trên, ba hàng như PR 392.
 struct ZoomCell: View {
-    /// Bề ngang chung của mọi hàng trong ô rộng (ô 420, đệm 12): khung 292 + khoảng 8 + cột 96.
+    /// Bề ngang chung của mọi hàng trong ô rộng (ô 420, đệm 12): khung 288 + khoảng 12 + cột 96.
     static let width: CGFloat = 396
-    /// Bề ngang khung xem trước ở ô rộng: 292 × 164.
-    static let previewWidth: CGFloat = 292
+    /// Bề ngang khung xem trước ở ô rộng: 288 × 162.
+    static let previewWidth: CGFloat = 288
+    /// Khoảng giữa khung và cột nút, bằng đệm ô (Phuoc 2026-12-20 "Chừa padding đều").
+    static let gap: CGFloat = 12
     /// Cột nút lên màn bên phải khung.
     static let columnWidth: CGFloat = 96
 
@@ -480,31 +482,31 @@ struct ZoomCell: View {
 
     @ViewBuilder private var wideBody: some View {
         let inMeeting = environment.zoomMeeting.isInMeeting
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: Self.gap) {
             preview
                 .frame(maxWidth: Self.previewWidth)
                 .aspectRatio(16 / 9, contentMode: .fit)
-            // Cột lên màn: nút đầu thẳng mép trên khung, nút Bảng thẳng mép dưới khung (Phuoc 2026-12-20).
+            // Cột lên màn xếp từ trên, thứ tự cố định LED → Màn nhắc → Dải → Bảng (mẫu `design/ui-fix-0926.html`,
+            // Phuoc duyệt 2026-12-20). Chưa vào phòng thì Dải và Bảng mờ, không ẩn, để nút không nhảy chỗ.
             VStack(spacing: 4) {
                 ledButton
-                Spacer(minLength: 0)
-                if inMeeting {
-                    HStack(spacing: 4) {
-                        ZoomRibbonButton()
-                        ZoomRibbonStyleButton()
-                    }
-                    Spacer(minLength: 0)
-                }
                 stageButton
-                if inMeeting {
-                    Spacer(minLength: 0)
-                    boardButton
+                HStack(spacing: 4) {
+                    ZoomRibbonButton()
+                    ZoomRibbonStyleButton()
                 }
+                .disabled(!inMeeting)
+                .opacity(inMeeting ? 1 : 0.4)
+                .help(inMeeting ? Text(verbatim: "") : Text(verbatim: "Dùng được khi vào phòng"))
+                boardButton
+                    .disabled(!inMeeting)
+                    .opacity(inMeeting ? 1 : 0.4)
+                    .help(inMeeting ? Text(verbatim: "") : Text(verbatim: "Dùng được khi vào phòng"))
             }
             .frame(width: Self.columnWidth)
             .disabled(environment.show == nil)
         }
-        // Cao tối đa bằng khung 292 × 164; dải thấp hơn thì khung và cột cùng co.
+        // Cao tối đa bằng khung 288 × 162; dải thấp hơn thì khung và cột cùng co.
         .frame(maxWidth: Self.width, maxHeight: Self.previewWidth * 9 / 16, alignment: .topLeading)
         .layoutPriority(1)
         if showsSending {

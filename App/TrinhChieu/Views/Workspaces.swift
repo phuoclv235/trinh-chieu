@@ -110,6 +110,10 @@ struct LiveWorkspace: View {
             }
             environment.noteLiveChange()
         }
+        // Mục media có lớp chiếu riêng lên lớp mà không đổi trang: ghi mục vừa bấm để Chương trình sáng đúng dòng.
+        .onChange(of: environment.show?.state.layers) { _, _ in
+            environment.noteLayerMediaChange()
+        }
         // "Về đang chiếu" (⌃⌘L): đóng Bảng Sân khấu để thấy lưới trang, mở khung Media khi có media đang lên, cuộn
         // Chương trình tới mục đang chiếu.
         .onChange(of: environment.liveReveal) { _, request in
