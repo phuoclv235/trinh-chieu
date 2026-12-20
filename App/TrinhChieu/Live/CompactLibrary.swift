@@ -614,10 +614,20 @@ struct LibraryRowView: View {
         }
         .padding(.leading, 10)
         .padding(.trailing, 12)
-        .background(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))
+        // Dòng đang mở ở khung trang giữa: tím Thư viện, vạch trái 3 điểm (mục 5 mẫu `design/ui-fix-0926.html`).
+        .background(isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : Color.clear))
         .overlay {
             if isSelected {
-                Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
+                Rectangle().strokeBorder(Palette.sourceLibraryLine, lineWidth: 1)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isSelected {
+                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
+                    .fill(Palette.sourceLibrary)
+                    .frame(width: 3)
+                    .padding(.vertical, 4)
+                    .allowsHitTesting(false)
             }
         }
         .contentShape(Rectangle())

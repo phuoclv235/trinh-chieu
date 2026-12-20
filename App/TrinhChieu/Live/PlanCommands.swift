@@ -13,6 +13,9 @@ import Scripture
     /// Giờ mục lên màn lần đầu trong phiên này.
     fileprivate(set) var itemStartedAt: [UUID: Date] = [:]
     @ObservationIgnored fileprivate var lastLiveItemID: UUID?
+    /// Mục media vừa lên lớp từ Chương trình (bấm mục có lớp chiếu riêng): khi chương trình có hai mục cùng tệp thì
+    /// dòng này sáng, không phải mục đầu tiên.
+    fileprivate(set) var cuedMediaItemID: UUID?
 
     var plan: ServicePlan? { editor?.document }
 
@@ -34,6 +37,7 @@ import Scripture
         selectedItemID = nil
         itemStartedAt = [:]
         lastLiveItemID = nil
+        cuedMediaItemID = nil
     }
 }
 
@@ -52,6 +56,7 @@ extension AppEnvironment {
         planEditing.selectedItemID = nil
         planEditing.itemStartedAt = [:]
         planEditing.lastLiveItemID = nil
+        planEditing.cuedMediaItemID = nil
         guard let id, let plan = library.plans[id] else {
             planEditing.editor = nil
             send(.loadPlan(planID: nil))
@@ -255,17 +260,22 @@ extension AppEnvironment {
     /// Đổi chữ của tiêu đề phần hoặc ghi chú.
     func setText(_ text: String, for id: UUID) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
+        // Mục media: để trống là trở về tên tệp.
+        let isMedia = activePlan?.items.contains { if case .media = $0 { $0.id == id } else { false } } ?? false
+        guard !trimmed.isEmpty || isMedia, allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
         editPlan(String(localized: "Rename item")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
             switch plan.items[index] {
+            case .media(var media):
+                media.title = trimmed.isEmpty ? nil : trimmed
+                plan.items[index] = .media(media)
             case .header(var header):
                 header.title = trimmed
                 plan.items[index] = .header(header)
             case .note(var note):
                 note.text = trimmed
                 plan.items[index] = .note(note)
-            case .presentation, .scripture, .media:
+            case .presentation, .scripture:
                 break
             }
         }
@@ -344,17 +354,47 @@ extension AppEnvironment {
         return selected == .planItem(planID: planID, itemID: previousLiveItemID)
     }
 
-    /// Mục chương trình đang chiếu.
+    /// Mục chương trình đang chiếu: mục có trang đang chiếu, hoặc mục media mà media đang trên lớp Clip/Ảnh (hay Nền,
+    /// Lớp phủ khi mục chọn lớp đó), cái nào lên sau thì thắng (Phuoc 2026-12-20: dòng đang chạy chưa có gradient khi
+    /// phát clip).
     var livePlanItemID: UUID? {
-        guard case .planItem(let planID, let itemID)? = show?.state.live?.source, planID == activePlan?.id else {
-            return nil
+        let state = show?.state
+        var pageItem: (id: UUID, since: Date)?
+        if case .planItem(let planID, let itemID)? = state?.live?.source, planID == activePlan?.id,
+            let live = state?.live
+        {
+            pageItem = (itemID, live.wentLiveAt)
         }
-        return itemID
+        guard let media = liveLayerMedia else { return pageItem?.id }
+        if let pageItem, pageItem.since > media.startedAt { return pageItem.id }
+        return media.itemID
     }
 
-    /// Giờ mục đang chiếu bắt đầu thật.
+    /// Mục media của chương trình ứng với media đang trên lớp.
+    var liveLayerMedia: PlanLiveMedia.Hit? {
+        guard let plan = activePlan, let layers = show?.state.layers else { return nil }
+        let preferred = [planEditing.cuedMediaItemID, planEditing.selectedItemID].compactMap { $0 }
+        return PlanLiveMedia.hit(plan: plan, layers: layers, preferred: preferred)
+    }
+
+    /// Lớp đổi media: nếu lưới đang xem một mục media của chương trình có đúng media đó thì ghi mục ấy là mục vừa bấm
+    /// (hai mục cùng tệp vẫn sáng đúng dòng).
+    func noteLayerMediaChange() {
+        guard let plan = activePlan, let state = show?.state,
+            case .planItem(let planID, let itemID)? = state.selected, planID == plan.id,
+            case .media(let media)? = plan.items.first(where: { $0.id == itemID })
+        else { return }
+        let onLayer = state.layers.values.contains { if case .media(media.mediaID, _) = $0 { true } else { false } }
+        if onLayer, planEditing.cuedMediaItemID != itemID {
+            planEditing.cuedMediaItemID = itemID
+        }
+    }
+
+    /// Giờ mục đang chiếu bắt đầu thật; mục media đang trên lớp mà chưa ghi giờ thì lấy lúc media lên lớp.
     func actualStart(of itemID: UUID) -> Date? {
-        planEditing.itemStartedAt[itemID]
+        if let start = planEditing.itemStartedAt[itemID] { return start }
+        if let media = liveLayerMedia, media.itemID == itemID { return media.startedAt }
+        return nil
     }
 
     // MARK: - Kinh Thánh

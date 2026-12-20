@@ -17,11 +17,21 @@ struct LiveCenterDrawer: View {
         let meeting = environment.zoomMeeting
         let isLive = environment.show?.state.pinnedInput?.id == .zoomFeed(.stage)
         HStack(spacing: 0) {
-            tab(title: "Trang chiếu & Media", systemImage: "rectangle.split.2x1", selected: !showsStageBoard) {
+            let origin = environment.browseOrigin
+            tab(
+                title: "Trang chiếu & Media", systemImage: "rectangle.split.2x1", selected: !showsStageBoard,
+                tint: origin?.color ?? Palette.accent,
+                source: origin.map {
+                    (color: $0.color, title: $0.title(planPosition: environment.planPosition(of: $0)))
+                }
+            ) {
                 LiveCenterPane.set(boardOpen: false)
             }
             Rectangle().fill(Palette.line).frame(width: 1).padding(.vertical, 6)
-            tab(title: "Bảng Zoom", systemImage: "rectangle.3.group", selected: showsStageBoard, key: "⌥S") {
+            tab(
+                title: "Bảng Zoom", systemImage: "rectangle.3.group", selected: showsStageBoard, key: "⌥S",
+                tint: Palette.layerZoom
+            ) {
                 LiveCenterPane.set(boardOpen: !showsStageBoard)
             }
             if let status = LiveCenterPane.zoomStatus(
@@ -44,13 +54,22 @@ struct LiveCenterDrawer: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
+    /// `tint`: màu vạch trên ngăn đang mở theo nguồn (cam Chương trình, tím Thư viện, hồng Bảng Zoom). `source`: chấm
+    /// màu và tên nguồn của khung trang, để khi đang xem Bảng Zoom vẫn biết bấm về sẽ gặp bài nào (mục 5 mẫu
+    /// `design/ui-fix-0926.html`).
     private func tab(
-        title: String, systemImage: String, selected: Bool, key: String? = nil, action: @escaping () -> Void
+        title: String, systemImage: String, selected: Bool, key: String? = nil, tint: Color,
+        source: (color: Color, title: String)? = nil, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage).font(.system(size: 11))
                 Text(verbatim: title).font(selected ? Typography.controlStrong : Typography.control).lineLimit(1)
+                if let source {
+                    Circle().fill(source.color).frame(width: 6, height: 6)
+                    Text(verbatim: source.title)
+                        .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
+                }
                 if let key { KeyCap(keys: key, bare: true) }
             }
             .foregroundStyle(selected ? Palette.text : Palette.text2)
@@ -58,7 +77,7 @@ struct LiveCenterDrawer: View {
             .frame(maxHeight: .infinity)
             .background(selected ? Palette.bgPressed : Color.clear)
             .overlay(alignment: .top) {
-                if selected { Rectangle().fill(Palette.accent).frame(height: 2) }
+                if selected { Rectangle().fill(tint).frame(height: 2) }
             }
             .contentShape(Rectangle())
         }

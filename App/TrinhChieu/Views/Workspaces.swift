@@ -110,6 +110,10 @@ struct LiveWorkspace: View {
             }
             environment.noteLiveChange()
         }
+        // Mục media có lớp chiếu riêng lên lớp mà không đổi trang: ghi mục vừa bấm để Chương trình sáng đúng dòng.
+        .onChange(of: environment.show?.state.layers) { _, _ in
+            environment.noteLayerMediaChange()
+        }
         // "Về đang chiếu" (⌃⌘L): đóng Bảng Sân khấu để thấy lưới trang, mở khung Media khi có media đang lên, cuộn
         // Chương trình tới mục đang chiếu.
         .onChange(of: environment.liveReveal) { _, request in
@@ -231,6 +235,11 @@ struct LiveWorkspace: View {
             ZStack {
                 if showsStageBoard {
                     StageBoard { LiveCenterPane.set(boardOpen: false) }
+                        // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`).
+                        .overlay {
+                            Rectangle().strokeBorder(Palette.layerZoom.opacity(0.7), lineWidth: 1)
+                                .allowsHitTesting(false)
+                        }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .zIndex(1)
                 } else {

@@ -62,7 +62,8 @@ struct LayerBar: View {
                         compact: compact, narrow: isNarrow, tight: isTight, onOpenEmpty: openAction(.audio),
                         onPause: summary.audioIsOwnTrack ? { _ = environment.toggleAudioPause() } : nil,
                         onRestart: summary.audioIsOwnTrack ? { _ = environment.send(.seekAudio(to: 0)) } : nil,
-                        onClear: { environment.clearAudio() })
+                        onClear: { environment.clearAudio() },
+                        isTransportActive: showsTransport && environment.activeTransport?.layer == .audio)
                     Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 1)
                     mediaRow(.overlay, summary.overlay, target: .overlay, keys: "F6", clearHelp: "Xoá lớp phủ")
                     mediaRow(.clip, summary.clip, target: .clip, keys: "F5", clearHelp: "Xoá lớp Clip/Ảnh")
@@ -204,7 +205,8 @@ struct LayerBar: View {
             onPause: environment.canPauseMedia(on: target) ? { _ = environment.toggleMediaPause(on: target) } : nil,
             onRestart: { _ = environment.restartMedia(on: target) },
             onEndAction: { environment.setLayerEndAction(layer, $0) },
-            onClear: { environment.clearLayerFromButton(layer) })
+            onClear: { environment.clearLayerFromButton(layer) },
+            isTransportActive: showsTransport && environment.activeTransport?.layer.mediaTarget == target)
     }
 
     /// Hàng trống bấm vào: mở đúng ngăn Media của lớp; lớp Zoom mở ngăn Nguồn vào. Trang chiếu thì không làm gì.
@@ -505,8 +507,13 @@ struct LayerRow: View {
     /// Đổi ý tại chỗ Khi phát hết (T1.19 PR 3); `nil` ở hàng không có video ghim.
     var onEndAction: ((EndAction?) -> Void)?
     let onClear: () -> Void
+    /// Lớp đang được dải tua điều khiển: tô đỏ cam, viền cam (Phuoc 2026-12-20 "Tô dòng đang active để rõ hơn").
+    var isTransportActive = false
     @State private var isDropTargeted = false
     @State private var picksCue = false
+
+    /// Đỏ cam đầu dải tô, cùng tông dòng đang chạy ở Chương trình.
+    static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
 
     /// Hàng có nội dung 28 (26 khi cửa sổ hẹp); hàng trống 20 (phương án C; thấp lại 20/12 để chừa chỗ dải tua clip).
     static let filledHeight: CGFloat = 28
@@ -535,10 +542,22 @@ struct LayerRow: View {
         }
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         // Mỗi hàng một khối bo góc riêng, cách nhau 3 (Phuoc 2026-12-20 "Tách dòng ra, không để dính nhau").
-        .background(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .fill(isOn ? Palette.bgWindow : Palette.bgWindow.opacity(0.4))
-        )
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(isOn ? Palette.bgWindow : Palette.bgWindow.opacity(0.4))
+                if isOn && isTransportActive {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Self.redOrange.opacity(0.26), location: 0),
+                            .init(color: Palette.accent.opacity(0.14), location: 0.7),
+                            .init(color: Palette.accent.opacity(0.06), location: 1),
+                        ], startPoint: .leading, endPoint: .trailing
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+                }
+            }
+        }
         .overlay(alignment: .bottom) {
             if let playback = item?.playback {
                 ProgressStripe(playback: playback)
@@ -548,7 +567,11 @@ struct LayerRow: View {
         .overlay(
             RoundedRectangle(cornerRadius: Metrics.radius)
                 .strokeBorder(
-                    isDropTargeted ? Palette.accent : (isOn ? Palette.lineStrong : Palette.line), lineWidth: 1)
+                    isDropTargeted
+                        ? Palette.accent
+                        : (isOn && isTransportActive
+                            ? Palette.accent.opacity(0.6) : (isOn ? Palette.lineStrong : Palette.line)),
+                    lineWidth: 1)
         )
         .contentShape(Rectangle())
         .onTapGesture {

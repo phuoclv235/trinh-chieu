@@ -237,14 +237,19 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
     /// ở khung cuối" như trước. Chỉ áp cho mục chiếu thay trang (không có ``layer``) và media là video. Chỉ ghi ra JSON
     /// khi là `true`: tệp cũ đọc và ghi lại y nguyên.
     public var advanceOnEnd: Bool?
+    /// Tên riêng của mục trong chương trình (Phuoc 2026-12-20 "Cho phép đổi tên để dễ theo dõi rundown"). Thiếu hay rỗng
+    /// là dùng tên tệp media. Chỉ đổi tên trong chương trình này, tệp media giữ nguyên. Trường thêm sau, tuỳ chọn: tệp
+    /// cũ đọc và ghi lại y nguyên.
+    public var title: String?
 
     public init(
         id: UUID = UUID(), mediaID: MediaID, plannedDuration: Double? = nil, audio: PlanItemAudio? = nil,
         lookID: UUID? = nil, layer: LayerKind? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil,
-        advanceOnEnd: Bool? = nil
+        advanceOnEnd: Bool? = nil, title: String? = nil
     ) {
         self.id = id
         self.mediaID = mediaID
+        self.title = title
         self.plannedDuration = plannedDuration
         self.audio = audio
         self.lookID = lookID
@@ -264,12 +269,14 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         case entryActions
         case restoreOnLeave
         case advanceOnEnd
+        case title
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
         mediaID = try container.decode(MediaID.self, forKey: .mediaID)
+        title = (try? container.decodeIfPresent(String.self, forKey: .title)) ?? nil
         plannedDuration = try container.decodeIfPresent(Double.self, forKey: .plannedDuration)
         audio = try container.decodeIfPresent(PlanItemAudio.self, forKey: .audio)
         lookID = try container.decodeIfPresent(UUID.self, forKey: .lookID)
@@ -291,6 +298,15 @@ public struct PlanMediaItem: Sendable, Hashable, Codable, Identifiable {
         if advanceOnEnd == true {
             try container.encode(true, forKey: .advanceOnEnd)
         }
+        if let title, !title.isEmpty {
+            try container.encode(title, forKey: .title)
+        }
+    }
+
+    /// Tên hiển thị: tên riêng nếu có, không thì `fallback` (tên tệp).
+    public func displayTitle(fallback: String) -> String {
+        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? fallback : trimmed
     }
 }
 

@@ -64,6 +64,12 @@ struct SlideStage: View {
             }
         }
         .background(Palette.bgStage)
+        .overlay {
+            // Viền theo nguồn (mục 5 mẫu `design/ui-fix-0926.html`): cam Chương trình, tím Thư viện.
+            if let origin = source.map(BrowseOrigin.init) {
+                Rectangle().strokeBorder(origin.color.opacity(0.7), lineWidth: 1).allowsHitTesting(false)
+            }
+        }
         .dropDestination(for: String.self) { values, _ in
             // Thả một dòng thư viện vào giữa: xem lưới trang của nó (chưa lên màn).
             guard let row = values.lazy.compactMap({ LibraryDrag.row(from: $0, environment: environment) }).first,
@@ -115,13 +121,17 @@ struct SourceHeader: View {
         // như mẫu, không chen ngang làm chữ "Thứ tự hát" bị bẻ dọc.
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: sequence.title)
-                    .font(Typography.sourceTitle)
-                    .tracking(-0.6)
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .help(Text(verbatim: sequence.title))
+                HStack(alignment: .center, spacing: 10) {
+                    let origin = BrowseOrigin(source)
+                    BrowseOriginChip(origin: origin, position: environment.planPosition(of: origin))
+                    Text(verbatim: sequence.title)
+                        .font(Typography.sourceTitle)
+                        .tracking(-0.6)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(Text(verbatim: sequence.title))
+                }
                 Text(verbatim: meta(presentation))
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)

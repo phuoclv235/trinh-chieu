@@ -5,9 +5,12 @@ import SwiftUI
 /// Dải tua clip (T1.24 phương án B, Phuoc chọn 2026-12-15; mẫu `design/clip-seek.html`), ở đáy ô Lớp của dải màn
 /// hình từ 2026-12-20 (trước nằm dưới khung Đầu ra chính).
 ///
-/// Chọn lớp, −10 / Tạm dừng / +10, thanh tua, giờ. Kéo thanh thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện
-/// hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ; bấm một điểm là tua ngay. Không có gì tua được thì dải
-/// giữ chỗ và ghi "Không có clip đang chạy", để giao diện không nhảy.
+/// Một hàng gọn (Phuoc chọn B trên mẫu `design/ui-fix-0926.html`, 2026-12-20: ô Lớp chỉ rộng 306 điểm nên bản cũ ép
+/// thanh tua còn 0): cụm nút liền ⏮ Phát lại từ đầu, −10 (J), Tạm dừng (K), +10 (L); thanh tua; giờ đang chạy; nút "+"
+/// thêm mốc. Chọn lớp khác ở chuột phải dải; dòng lớp đang tua được tô ở ô Lớp. Kéo thanh
+/// thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ;
+/// bấm một điểm là tua ngay. Không có gì tua được thì dải giữ chỗ và ghi "Không có clip đang chạy", để giao diện không
+/// nhảy.
 struct ClipTransportStrip: View {
     nonisolated static let height: CGFloat = 34
     @Environment(AppEnvironment.self) private var environment
@@ -17,7 +20,6 @@ struct ClipTransportStrip: View {
         let active = environment.activeTransport
         HStack(spacing: 8) {
             if let active {
-                LayerPicker(infos: infos, active: active.layer)
                 buttons(active)
                 TimelineView(DiagnosticSwitches.periodic(by: 0.25)) { context in
                     let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
@@ -25,11 +27,19 @@ struct ClipTransportStrip: View {
                     HStack(spacing: 8) {
                         ScrubBar(
                             info: active, position: position, pending: pending,
-                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : [])
-                        Text(verbatim: "\(Self.clock(pending ?? position)) / \(Self.clock(active.playback.duration))")
+                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : []
+                        )
+                        .frame(minWidth: 60)
+                        .layoutPriority(1)
+                        Text(verbatim: Self.clock(pending ?? position))
                             .font(Typography.numberSmall)
                             .foregroundStyle(Palette.text2)
                             .fixedSize()
+                            .help(
+                                Text(
+                                    verbatim:
+                                        "Đang ở \(Self.clock(pending ?? position)) / \(Self.clock(active.playback.duration))"
+                                ))
                     }
                 }
                 if active.isVideo {
@@ -37,7 +47,7 @@ struct ClipTransportStrip: View {
                 }
             } else {
                 Label {
-                    Text(verbatim: "Không có clip đang chạy · bấm thẻ ở ngăn Clip/Ảnh để phát")
+                    Text(verbatim: "Không có clip đang chạy")
                 } icon: {
                     Image(systemName: "film")
                 }
@@ -47,30 +57,64 @@ struct ClipTransportStrip: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.leading, 4)
+        .padding(.leading, 5)
         .padding(.trailing, 8)
         .frame(height: Self.height)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgWindow))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .contextMenu {
+            if infos.count > 1, let active {
+                Section("Tua lớp") {
+                    ForEach(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, id: \.layer) { info in
+                        Toggle(
+                            "\(info.layer.title) · \(info.title) · còn \(StripClock.remaining(info))",
+                            isOn: Binding(
+                                get: { info.layer == active.layer },
+                                set: { if $0 { environment.transportChoice = info.layer } }))
+                    }
+                }
+            }
+        }
+        .help(Text(verbatim: infos.count > 1 ? "Chuột phải để chọn lớp khác" : ""))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: "Dải tua clip"))
     }
 
+    /// Cụm nút liền (Phuoc 2026-12-20 "Các nút nằm gọn lại", "Thêm nút replay").
     @ViewBuilder private func buttons(_ info: TransportInfo) -> some View {
-        HStack(spacing: 2) {
-            StripButton(label: "−10", key: "J", help: "Lùi 10 giây (J; ⇧J: 30 giây)") {
+        HStack(spacing: 0) {
+            StripButton(systemImage: "backward.end.fill", help: "Phát lại từ đầu") {
+                if let target = info.layer.mediaTarget {
+                    environment.restartMedia(on: target)
+                } else {
+                    environment.seekTransport(info.layer, to: 0)
+                }
+            }
+            divider
+            StripButton(systemImage: "gobackward.10", help: "Lùi 10 giây (J; ⇧J: 30 giây)") {
                 environment.nudgeTransport(by: -AppEnvironment.transportStep)
             }
+            divider
             StripButton(
-                systemImage: info.isPaused ? "play.fill" : "pause.fill", key: "K",
+                systemImage: info.isPaused ? "play.fill" : "pause.fill",
                 help: info.isPaused ? "Phát tiếp (K)" : "Tạm dừng (K)", tint: info.isPaused ? Palette.late : nil
             ) {
                 environment.toggleTransportPause()
             }
-            StripButton(label: "+10", key: "L", help: "Tới 10 giây (L; ⇧L: 30 giây)") {
+            divider
+            StripButton(systemImage: "goforward.10", help: "Tới 10 giây (L; ⇧L: 30 giây)") {
                 environment.nudgeTransport(by: AppEnvironment.transportStep)
             }
         }
+        .frame(height: 22)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .fixedSize()
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Palette.line).frame(width: 1, height: 22)
     }
 
     nonisolated static func clock(_ seconds: Double) -> String {
@@ -87,60 +131,18 @@ private struct AddCueButton: View {
         Button {
             environment.addMediaCueAtTransport()
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "plus").font(.system(size: 9, weight: .semibold))
-                Text(verbatim: "Mốc").font(.system(size: 11))
-            }
-            .foregroundStyle(Palette.text2)
-            .padding(.horizontal, 7)
-            .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-            .contentShape(Rectangle())
+            Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.text2)
+                .frame(width: 22, height: 22)
+                .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .fixedSize()
         .disabled(!environment.canEditMediaCues)
         .help(Text(verbatim: "Thêm mốc ở vị trí đang chạy, rồi đặt tên và việc làm (⌘K: “Thêm mốc”)"))
         .accessibilityLabel(Text(verbatim: "Thêm mốc ở vị trí đang chạy"))
-    }
-}
-
-/// Nút chọn lớp ở đầu dải: một lớp thì chỉ là nhãn; nhiều lớp thì bấm để chọn.
-private struct LayerPicker: View {
-    let infos: [TransportInfo]
-    let active: TransportLayer
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        Menu {
-            ForEach(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, id: \.layer) { info in
-                Button {
-                    environment.transportChoice = info.layer
-                } label: {
-                    Label {
-                        Text(verbatim: "\(info.layer.title) · \(info.title) · còn \(StripClock.remaining(info))")
-                    } icon: {
-                        Image(systemName: info.layer.systemImage)
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: active.systemImage).font(.system(size: 9))
-                Text(verbatim: active.title).font(.system(size: 11, weight: .semibold))
-            }
-        }
-        .menuStyle(.button)
-        .menuIndicator(infos.count > 1 ? .visible : .hidden)
-        .buttonStyle(.plain)
-        .padding(.horizontal, 7)
-        .frame(height: 24)
-        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-        .fixedSize()
-        .disabled(infos.count < 2)
-        .help(Text(verbatim: infos.count > 1 ? "Đang tua lớp này; bấm để chọn lớp khác" : "Đang tua lớp này"))
     }
 }
 
@@ -151,40 +153,18 @@ private enum StripClock {
 }
 
 private struct StripButton: View {
-    var label: String?
-    var systemImage: String?
-    let key: String
+    let systemImage: String
     let help: String
     var tint: Color?
     let action: () -> Void
 
-    init(
-        label: String? = nil, systemImage: String? = nil, key: String, help: String, tint: Color? = nil,
-        action: @escaping () -> Void
-    ) {
-        self.label = label
-        self.systemImage = systemImage
-        self.key = key
-        self.help = help
-        self.tint = tint
-        self.action = action
-    }
-
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 3) {
-                if let systemImage {
-                    Image(systemName: systemImage).font(.system(size: 10, weight: .semibold))
-                }
-                if let label {
-                    Text(verbatim: label).font(.system(size: 10.5, weight: .medium, design: .monospaced))
-                }
-                Text(verbatim: key).font(.system(size: 10, design: .monospaced)).foregroundStyle(Palette.text3)
-            }
-            .foregroundStyle(tint ?? Palette.text2)
-            .padding(.horizontal, 5)
-            .frame(minWidth: 26, minHeight: 24)
-            .contentShape(Rectangle())
+            Image(systemName: systemImage)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(tint ?? Palette.text2)
+                .frame(width: 24, height: 22)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: help))

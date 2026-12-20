@@ -782,6 +782,9 @@ private struct PlanRow: View {
         let info = PlanItemInfo(item: item, environment: environment)
         let isSelected = environment.planEditing.selectedItemID == item.id
         let isLive = stage == .live
+        // Mục đang mở ở khung trang giữa (mục 5 mẫu `design/ui-fix-0926.html`): vạch cam 3 điểm ở mép trái nối với
+        // viền cam của khung trang.
+        let isBrowsed = environment.browseOrigin == .plan(itemID: item.id)
         Group {
             if case .header(let header) = item {
                 VStack(alignment: .leading, spacing: 0) {
@@ -825,6 +828,7 @@ private struct PlanRow: View {
                                 .strikethrough(info.isMissing)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
+                                .help(Text(verbatim: info.fileHelp))
                             HStack(spacing: 6) {
                                 Pill(text: "Đang chiếu", foreground: Palette.onAccent, background: Palette.accent)
                                     .scaleEffect(0.9, anchor: .leading)
@@ -840,6 +844,7 @@ private struct PlanRow: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                                 .layoutPriority(1)
+                                .help(Text(verbatim: info.fileHelp))
                             if stage == .next {
                                 Text(verbatim: "Kế tiếp")
                                     .font(.system(size: 10.5, weight: .semibold))
@@ -897,8 +902,17 @@ private struct PlanRow: View {
             if isLive {
                 // Dải liền, không viền (Phuoc 2026-12-20).
                 EmptyView()
-            } else if isSelected {
+            } else if isSelected || isBrowsed {
                 Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isBrowsed {
+                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
+                    .fill(Palette.accent)
+                    .frame(width: 3)
+                    .padding(.vertical, 4)
+                    .allowsHitTesting(false)
             }
         }
         .padding(.vertical, isLive ? 4 : 0)
@@ -995,6 +1009,15 @@ private struct PlanRow: View {
             .disabled(locked)
             Divider()
         case .media(let media):
+            Button {
+                onPrompt(
+                    TextPrompt(
+                        kind: .rename(item.id), title: "Đổi tên mục (để trống là tên tệp)", confirm: "Rename",
+                        initial: media.title ?? ""))
+            } label: {
+                Text(verbatim: "Đổi tên…")
+            }
+            .disabled(locked)
             Picker(
                 selection: Binding(
                     get: { media.layer },
@@ -1127,6 +1150,14 @@ private struct LiveItemProgress: View {
     /// Lớp mục lên khi bấm (Phuoc 2026-12-20 "Đang thiếu thông tin lớp nào, thời lượng, loại"): nhãn lớp màu ở cột
     /// phải dòng. Tiêu đề, ghi chú không có lớp.
     var layer: LayerTagKind?
+    /// Tên tệp của mục media (rê chuột lên tên đã đổi thì hiện).
+    var fileName: String?
+
+    /// Chú thích khi rê chuột lên tên: tên tệp nếu mục media đã đổi tên.
+    var fileHelp: String {
+        guard let fileName, fileName != title else { return "" }
+        return "Tệp: \(fileName)"
+    }
 
     /// "Lặp 6 trang · tới 8:50 thì chờ bấm".
     static func loopSubtitle(slides: Int, start: Date?, behavior: PlannedStartBehavior?) -> String {
@@ -1188,7 +1219,9 @@ private struct LiveItemProgress: View {
             }
         case .media(let entry):
             let info = library?.media[entry.mediaID]
-            title = info?.originalName ?? entry.mediaID.rawValue
+            let file = info?.originalName ?? entry.mediaID.rawValue
+            fileName = file
+            title = entry.displayTitle(fallback: file)
             symbol = info?.kind == .image ? "photo" : info?.kind == .audio ? "waveform" : "film"
             // Media không chọn lớp riêng thì chiếu thay trang, tức lớp Trang chiếu.
             layer = info?.kind == .audio ? .audio : entry.layer.flatMap(LayerTagKind.init(layer:)) ?? .slide
@@ -1257,23 +1290,24 @@ enum LibraryDrag {
     }
 }
 
-/// Nền của dòng đang chiếu (Phuoc 2026-12-20, góp ý trên mẫu `design/input-sources-compact.html`): dải liền từ mép trái
-/// sang mép phải khung, không bo, nhạt dần về mép phải. Hai lớp: nền tĩnh pha cam sang san hô, và một sóng sáng mềm
-/// (đường cos, không mép gắt) trôi từ phải sang trái, một vòng 7 giây. Chạy bằng hoạt ảnh lặp của SwiftUI (dời vị trí,
+/// Nền của dòng đang chiếu (Phuoc 2026-12-20, góp ý trên mẫu `design/input-sources-compact.html`; sửa theo mẫu
+/// `design/ui-fix-0926.html`: "Gradient đỏ cam trôi từ trái qua phải, mờ dần bên phải"): dải liền từ mép trái sang mép
+/// phải khung, không bo, nhạt dần về mép phải. Hai lớp: nền tĩnh đỏ cam sang cam, và một sóng sáng mềm (đường cos,
+/// không mép gắt) trôi từ trái sang phải, một vòng 7 giây. Chạy bằng hoạt ảnh lặp của SwiftUI (dời vị trí,
 /// không vẽ lại chữ); Giảm chuyển động thì sóng đứng yên.
 private struct LiveRowSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: CGFloat = 0
 
-    /// San hô ấm đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
-    static let coral = Color(red: 0xF2 / 255, green: 0x6D / 255, blue: 0x5B / 255)
+    /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
+    static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
 
     /// Hai chu kỳ sóng giống nhau trên bề ngang gấp đôi dòng để nối liền khi lặp.
     static var waveStops: [Gradient.Stop] {
         (0...16).map { step in
             let location = Double(step) / 16
             let wave = (1 - cos(location * 4 * .pi)) / 2
-            return Gradient.Stop(color: Palette.accent.opacity(0.16 * wave), location: location)
+            return Gradient.Stop(color: Self.redOrange.opacity(0.18 * wave), location: location)
         }
     }
 
@@ -1282,11 +1316,15 @@ private struct LiveRowSweep: View {
             let width = max(proxy.size.width, 1)
             ZStack(alignment: .leading) {
                 LinearGradient(
-                    colors: [Palette.accent.opacity(0.20), Self.coral.opacity(0.12)], startPoint: .leading,
-                    endPoint: .trailing)
+                    stops: [
+                        .init(color: Self.redOrange.opacity(0.30), location: 0),
+                        .init(color: Palette.accent.opacity(0.18), location: 0.45),
+                        .init(color: Palette.accent.opacity(0.06), location: 1),
+                    ], startPoint: .leading, endPoint: .trailing)
                 LinearGradient(stops: Self.waveStops, startPoint: .leading, endPoint: .trailing)
                     .frame(width: width * 2)
-                    .offset(x: -width * phase)
+                    // Trôi trái sang phải: dời từ −width về 0.
+                    .offset(x: -width * (1 - phase))
                     .frame(width: width, alignment: .leading)
                     .clipped()
             }

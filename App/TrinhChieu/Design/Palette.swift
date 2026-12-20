@@ -63,6 +63,12 @@ enum Palette {
     static let layerBackground = groupVerse
     static let layerAudio = groupEnding
 
+    /// Màu nguồn của khung trang (mẫu `design/ui-fix-0926.html` mục 5, Phuoc duyệt 2026-12-20): Chương trình dùng
+    /// `accent`, Thư viện và Kinh Thánh tím oải hương, Bảng Zoom dùng `layerZoom`.
+    static let sourceLibrary = dynamic(dark: 0xA99CF0, light: 0x6E5DC4)
+    static let sourceLibrarySoft = dynamic(dark: 0xA99CF0, light: 0x6E5DC4, darkAlpha: 0.1, lightAlpha: 0.1)
+    static let sourceLibraryLine = dynamic(dark: 0xA99CF0, light: 0x6E5DC4, darkAlpha: 0.6, lightAlpha: 0.5)
+
     /// Bản `NSColor` của một màu (cho lớp Core Animation).
     static func nsColor(_ color: Color) -> NSColor {
         NSColor(color)
