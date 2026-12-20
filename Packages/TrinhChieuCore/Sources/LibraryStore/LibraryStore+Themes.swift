@@ -119,7 +119,8 @@ extension LibraryStore {
         do {
             let ticket = try moveToTrash([id])
             return ThemeRemoval(
-                ticket: ticket, themeID: id, presentationIDs: movedPresentations.sorted { $0.uuidString < $1.uuidString },
+                ticket: ticket, themeID: id,
+                presentationIDs: movedPresentations.sorted { $0.uuidString < $1.uuidString },
                 planItems: movedItems)
         } catch {
             // Không chuyển được vào thùng rác: trả các bài và mục về mẫu cũ rồi báo lỗi.
@@ -189,7 +190,9 @@ extension LibraryStore {
                 save(plan)
             }
         }
-        return moved.sorted { ($0.planID.uuidString, $0.itemID.uuidString) < ($1.planID.uuidString, $1.itemID.uuidString) }
+        return moved.sorted {
+            ($0.planID.uuidString, $0.itemID.uuidString) < ($1.planID.uuidString, $1.itemID.uuidString)
+        }
     }
 
     private func setPlanItemsTheme(_ refs: [ThemeRemoval.PlanItemRef], to themeID: UUID) {

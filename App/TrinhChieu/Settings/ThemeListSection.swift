@@ -157,7 +157,8 @@ struct ThemeListSection: View {
         let usage = library.themeUsage(theme.id).presentationTotal
         let alert = NSAlert()
         alert.messageText = "Trả mẫu \"\(theme.name)\" về bản dựng sẵn?"
-        alert.informativeText = "Kiểu chữ, vị trí ô, nền và cách chia trang về như lúc cài. Tên giữ nguyên. \(usage) bài dùng mẫu này đổi theo."
+        alert.informativeText =
+            "Kiểu chữ, vị trí ô, nền và cách chia trang về như lúc cài. Tên giữ nguyên. \(usage) bài dùng mẫu này đổi theo."
         alert.addButton(withTitle: "Trả về bản dựng sẵn")
         alert.addButton(withTitle: "Huỷ")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -185,7 +186,8 @@ struct ThemeListSection: View {
         alert.informativeText =
             used == 0
             ? "Chưa bài nào chọn mẫu này. Mẫu vào thùng rác thư viện, bấm Hoàn tác ngay sau đó để lấy lại."
-            : "\(used) bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài."
+            : "\(used) bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. "
+                + "Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài."
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26), pullsDown: false)
         for other in others {
             let isDefault = other.id == library.info.defaultThemeID

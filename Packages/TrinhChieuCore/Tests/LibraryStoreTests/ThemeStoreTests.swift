@@ -150,7 +150,8 @@ struct ThemeStoreTests {
         let scriptureBefore = provider.sequence(for: fixture.item(203))
         provider.liveTextStyle = LiveTextStyle(style: style, lyrics: true, scripture: true)
         let scriptureAfter = provider.sequence(for: fixture.item(203))
-        if let scriptureAfter, scriptureAfter.slides.contains(where: { $0.slide.elements.contains(where: Self.isBody) }) {
+        if let scriptureAfter, scriptureAfter.slides.contains(where: { $0.slide.elements.contains(where: Self.isBody) })
+        {
             #expect(scriptureAfter != scriptureBefore)
         }
         // Về "Theo từng bài".
