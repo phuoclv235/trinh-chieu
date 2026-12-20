@@ -14,7 +14,9 @@ struct LibraryIndexRankingTests {
         song("title-mid", "Ôi Ân Điển Chúa Lạ Lùng", lyrics: "Xin dâng lời cảm tạ"),
         song("title-scattered", "Chúa Ban Ân Điển", lyrics: "Ngợi khen danh Ngài"),
         song("lyrics-near", "Bài Ca Mới", lyrics: "Ân sâu rộng thay điển chương Chúa ban cho"),
-        song("lyrics-far", "Bài Ca Cũ", lyrics: "Ân tình xưa nay vẫn luôn còn mãi mãi trong lòng con, điển tích về Chúa"),
+        song(
+            "lyrics-far", "Bài Ca Cũ",
+            lyrics: "Ân tình xưa nay vẫn luôn còn mãi mãi trong lòng con, điển tích về Chúa"),
     ]
 
     static func makeIndex(_ dir: borrowing TemporaryDirectory) async throws -> LibraryIndex {
