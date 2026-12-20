@@ -36,11 +36,13 @@ struct ShortcutsSettingsTab: View {
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(editor.stored == nil)
             }
+            .settingsWide()
             let groups = visibleGroups
             if groups.isEmpty {
                 Text(verbatim: "Không có việc hay phím nào khớp “\(query)”.")
                     .font(Typography.body).foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity).padding(16)
+                    .settingsWide()
             }
             ForEach(groups) { group in
                 VStack(alignment: .leading, spacing: 8) {
@@ -70,6 +72,7 @@ struct ShortcutsSettingsTab: View {
                 )
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             }
+            .settingsWide()
         }
         .overlay(alignment: .bottom) {
             if let undo {

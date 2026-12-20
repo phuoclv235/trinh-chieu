@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cửa sổ Cài đặt: bố cục mới · Mẫu TrinhChieu</title>
+<meta name="claude:search" content="Mẫu giao diện cửa sổ Cài đặt của ứng dụng trình chiếu macOS, giao diện tối. Thanh bên liệt kê đủ 14 mục chia nhóm có ô tìm, nội dung chia hai cột. So sánh ba phương án bố trí A, B, C kèm ưu khuyết.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["a", "A · Thanh bên + 2 cột (đề xuất)"], ["b", "B · Tab trên 2 hàng + 2 cột"], ["c", "C · Thanh bên + 1 cột + mục lục"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Cửa sổ Cài đặt rộng cố định 1240 pt (vừa màn 1280), cao co theo màn. Mọi mục con luôn hiện. */
+html, body { height: auto !important; overflow: auto !important; }
+body { display: flex !important; flex-direction: column; align-items: center; gap: var(--sp-4); padding: 24px 24px 80px; }
+.sw { flex: none; }
+.intro { width: 1240px; max-width: 100%; display: grid; gap: 6px; color: var(--text-2); font-size: var(--fs-12); }
+.intro b { color: var(--text); font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.intro .row { display: flex; gap: var(--sp-5); flex-wrap: wrap; }
+.intro .row span::before { content: "• "; color: var(--accent); }
+.sw { width: 1240px; max-width: 100%; height: min(780px, calc(100vh - 120px)); border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); flex-direction: row; }
+
+/* ---- Thanh bên (A, C) ---- */
+.side { width: 232px; flex: none; display: flex; flex-direction: column; background: var(--bg-panel); border-right: 1px solid var(--line); }
+.side__top { display: flex; align-items: center; height: 44px; padding: 0 14px; }
+.side__search { margin: 0 12px 8px; position: relative; }
+.side__search input { width: 100%; height: 28px; padding: 0 8px 0 28px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text); font: inherit; font-size: var(--fs-13); }
+.side__search svg { position: absolute; left: 8px; top: 7px; color: var(--text-3); }
+.side__search kbd { position: absolute; right: 6px; top: 5px; }
+.side__list { flex: 1 1 auto; overflow: auto; padding: 0 8px 8px; }
+.side__group { margin-top: 10px; }
+.side__group > span { display: block; padding: 4px 8px; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: .02em; }
+.side__item { width: 100%; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-13); text-align: left; cursor: default; position: relative; }
+.side__item svg { color: var(--text-3); flex: none; }
+.side__item:hover { background: var(--bg-hover); color: var(--text); }
+.side__item.is-selected { background: var(--bg-pressed); color: var(--text); }
+.side__item.is-selected::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: var(--accent); }
+.side__item.is-selected svg { color: var(--accent); }
+.side__item .dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--late); }
+.side__item mark { background: none; color: var(--accent); }
+.side__foot { border-top: 1px solid var(--line); padding: 10px 12px; display: grid; gap: 6px; }
+.side__foot .btn { width: 100%; justify-content: flex-start; }
+.side__empty { padding: 12px 8px; font-size: var(--fs-12); color: var(--text-3); }
+
+/* ---- Vùng nội dung ---- */
+.main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--bg-panel); }
+.main__head { height: 52px; flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--bg-window); }
+.main__head h1 { margin: 0; font: var(--fw-semibold) 17px/1.2 var(--font-display); color: var(--text); }
+.main__head small { color: var(--text-3); font-size: var(--fs-12); }
+.main__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 28px 32px; }
+/* Hai cột kiểu xây gạch: mỗi nhóm (tiêu đề + khung) là một viên, viên rộng trải cả hai cột. */
+.cols { columns: 2; column-gap: 24px; }
+.cols > * { break-inside: avoid; margin: 0 0 24px; display: block; }
+.wide { margin-bottom: 24px; }
+.sec h2 { margin: 0 0 8px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }
+.sec h2 span { font-weight: var(--fw-regular); color: var(--text-3); }
+.sec .note { margin: 8px 2px 0; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.form-row__label b { display: block; }
+.form-row__label { flex: 1 1 auto; min-width: 0; }
+.form-row__control { flex: none; display: flex; gap: 6px; align-items: center; }
+/* Hàng hẹp: điều khiển xuống dưới nhãn thay vì bóp chữ (SwiftUI: ViewThatFits). */
+.form-row.is-stack { flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; padding-bottom: 12px; }
+.form-row.is-stack .form-row__control .select { width: 100% !important; }
+.map { position: relative; height: 180px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-stage); background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 16px 16px; }
+.disp { position: absolute; display: grid; place-items: center; align-content: center; gap: 2px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); font-size: var(--fs-11); color: var(--text-2); text-align: center; }
+.disp b { font-size: var(--fs-12); color: var(--text); }
+.disp.is-main { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.disp.is-off { border-style: dashed; background: transparent; }
+.n { width: 22px; height: 22px; flex: none; border-radius: var(--r-xs); border: 1px solid var(--line-strong); display: grid; place-items: center; font: var(--fw-semibold) var(--fs-11) var(--font-num); color: var(--text-2); }
+.meter { width: 150px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ok) 0 55%, var(--late) 55% 62%, var(--bg-pressed) 62%); }
+.kb-table { width: 100%; border-collapse: collapse; font-size: var(--fs-13); }
+.kb-table td { padding: 8px 16px; border-top: 1px solid var(--line); color: var(--text); }
+.kb-table tr:first-child td { border-top: 0; }
+.kb-table td:last-child { text-align: right; }
+.kb-table .grp td { color: var(--text-3); font-size: var(--fs-11); font-weight: var(--fw-semibold); background: var(--bg-window); }
+.stage-prev { aspect-ratio: 16/9; border-radius: var(--r); background: #050506; box-shadow: 0 0 0 1px var(--line-strong); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; gap: 10px; padding: 16px; color: #fff; font-size: 12px; }
+.stage-prev .clk { font: var(--fw-bold) 30px/1 var(--font-num); }
+.stage-prev .cur { grid-column: 1 / -1; font-size: 18px; line-height: 1.35; }
+.stage-prev .nxt { color: #aaa; }
+
+/* ---- Phương án B: tab trên 2 hàng ---- */
+.topnav { display: none; }
+.sw.v-b { flex-direction: column; }
+.sw.v-b .side { display: none; }
+.sw.v-b .topnav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 40px 18px 10px; background: var(--bg-window); border-bottom: 1px solid var(--line); position: relative; }
+.sw.v-b .topnav .traffic { position: absolute; left: 14px; top: 14px; }
+.topnav button { display: grid; justify-items: center; gap: 3px; padding: 6px 0; border: 1px solid transparent; border-radius: var(--r); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.topnav button:hover { background: var(--bg-hover); color: var(--text); }
+.topnav button.is-selected { color: var(--accent); border-color: var(--line-strong); background: var(--bg-raised); }
+.sw.v-b .main__head { display: none; }
+
+/* ---- Phương án C: một cột + mục lục ---- */
+.toc { display: none; }
+.sw.v-c .cols { columns: 1; max-width: 640px; }
+.sw.v-c .main__scroll { display: flex; gap: 32px; }
+.sw.v-c .toc { display: grid; align-content: start; gap: 2px; width: 180px; position: sticky; top: 0; font-size: var(--fs-12); }
+.toc b { color: var(--text-3); font-size: var(--fs-11); margin-bottom: 4px; }
+.toc a { color: var(--text-2); text-decoration: none; padding: 4px 8px; border-left: 2px solid var(--line); }
+.toc a:first-of-type { color: var(--text); border-left-color: var(--accent); }
+.main__scroll > div:first-child { flex: 1 1 auto; min-width: 0; }
+
+/* Bảng so sánh dưới mẫu */
+.cmp { width: 1240px; max-width: 100%; border-collapse: collapse; font-size: var(--fs-12); color: var(--text-2); }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 8px 12px; border-top: 1px solid var(--line); line-height: 1.5; }
+.cmp th { color: var(--text); font-weight: var(--fw-semibold); }
+.cmp tr.is-rec td:first-child { color: var(--accent); font-weight: var(--fw-semibold); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <b>Cửa sổ Cài đặt: hiện đủ 14 mục, rộng cố định 1240 pt, nội dung 2 cột</b>
+  <div class="row"><span>Đổi phương án ở thanh mẫu phía dưới (A / B / C)</span><span>Bấm mục bên trái để xem trang</span><span>Gõ vào ô Tìm để lọc mục (thử "zoom", "phím", "wing")</span></div>
+</div>
+
+<div class="win sw v-a" id="sw">
+  <aside class="side" aria-label="Mục cài đặt">
+    <div class="side__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div></div>
+    <div class="side__search"><svg class="i i--sm" aria-hidden="true"><use href="#i-search"/></svg><input id="q" placeholder="Tìm cài đặt" aria-label="Tìm cài đặt"><kbd class="kbd">⌘F</kbd></div>
+    <nav class="side__list" id="side"></nav>
+    <div class="side__foot">
+      <button class="btn btn--sm" data-icon="import">Nhập cấu hình…</button>
+      <button class="btn btn--sm" data-icon="drive">Xuất cấu hình…</button>
+    </div>
+  </aside>
+  <nav class="topnav" id="top" aria-label="Mục cài đặt"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div></nav>
+  <section class="main">
+    <header class="main__head"><h1 id="title">Đầu ra</h1><small id="sub">Màn hình, Cảnh đầu ra, phần khuất, phát cho Zoom</small></header>
+    <div class="main__body"><div class="main__scroll"><div id="page"></div><nav class="toc" id="toc"></nav></div></div>
+  </section>
+</div>
+
+<table class="cmp">
+  <tr><th style="width:200px">Phương án</th><th>Ưu điểm</th><th>Khuyết điểm</th></tr>
+  <tr class="is-rec"><td>A · Thanh bên + 2 cột (đề xuất)</td><td>Đủ 14 mục luôn thấy, chia 4 nhóm dễ tìm, thêm mục mới không vỡ. Ô tìm lọc theo từ khoá (gõ "zoom" ra Đầu ra, Âm thanh). Chấm vàng báo mục cần để ý (dây đèn rút, máy con mất liên lạc). Xuất, nhập cấu hình ngay chân thanh bên. Giống System Settings, Final Cut, ProPresenter 7.</td><td>Thanh bên lấy 232 pt; mỗi cột còn khoảng 470 pt nên hàng có ô chọn rộng sẽ tự xuống dòng (nhãn trên, ô chọn dưới).</td></tr>
+  <tr><td>B · Tab trên 2 hàng + 2 cột</td><td>Gần cửa sổ hiện tại nhất, cột nội dung rộng hơn (mỗi cột ~580 pt).</td><td>14 biểu tượng 2 hàng nặng mắt, không nhóm, thêm mục thứ 15 là lệch lưới. Không có chỗ cho ô tìm và chấm cảnh báo.</td></tr>
+  <tr><td>C · Thanh bên + 1 cột + mục lục</td><td>Đọc từ trên xuống như cũ, mục lục nhảy nhanh trong trang dài (Đầu ra, Máy con).</td><td>Không phải 2 cột như bạn yêu cầu; phí nửa bề rộng ở màn 1920.</td></tr>
+</table>
+
+<script>
+const ICON = { outputs: "display", stage: "window", live: "live", library: "folder", audio: "speaker", recording: "rec", interpretation: "caption", nodes: "nodes", remote: "phone", audience: "people", devices: "sliders", lighting: "bulb", shortcuts: "key", backup: "drive" };
+const GROUPS = [
+  ["Trình chiếu", [["outputs", "Đầu ra", "màn hình led zoom cảnh đầu ra phần khuất camera ảo kéo góc"], ["stage", "Màn hình nhắc", "đồng hồ lời nhắn bục giảng"], ["live", "Trực tiếp", "chuyển cảnh live phím"], ["library", "Thư viện", "mẫu trình bày bài hát kinh thánh"]]],
+  ["Âm thanh và ghi hình", [["audio", "Âm thanh", "loa wing zoom kênh tiếng"], ["recording", "Ghi hình", "ghi lưu chất lượng"], ["interpretation", "Phiên dịch", "dịch phụ đề micro wing"]]],
+  ["Kết nối", [["nodes", "Máy con", "đồng bộ ghép mạng", true], ["remote", "Từ xa", "điện thoại qr ghép"], ["audience", "Tương tác", "hội chúng qr"], ["devices", "Thiết bị", "midi osc stream deck pjlink máy chiếu"], ["lighting", "Đèn", "dmx usb cảnh đèn", true]]],
+  ["Hệ thống", [["shortcuts", "Phím tắt", "phím gán nút midi"], ["backup", "Sao lưu", "thư mục sao lưu tuần"]]],
+];
+const SUB = { outputs: "Màn hình, Cảnh đầu ra, phần khuất, phát cho Zoom", audio: "Thiết bị ra, tiếng Zoom về và gửi đi", shortcuts: "Bảng phím theo nhóm, ghi phím, báo trùng", stage: "Khối thông tin trên màn bục giảng" };
+let cur = "outputs";
+
+const row = (t, d, ctl, stack) => `<div class="form-row${stack ? " is-stack" : ""}"><span class="form-row__label"><b>${t}</b>${d ? `<span>${d}</span>` : ""}</span><span class="form-row__control">${ctl}</span></div>`;
+const sel = (v, w = 220) => `<select class="select" style="width:${w}px"><option>${v}</option></select>`;
+const sw = (on) => `<label class="switch"><input type="checkbox"${on ? " checked" : ""}><span></span></label>`;
+const sec = (id, t, rows, note, aside) => `<section class="sec" id="s-${id}"><h2>${t}${aside ? `<span>${aside}</span>` : ""}</h2><div class="form-group">${rows.join("")}</div>${note ? `<p class="note">${note}</p>` : ""}</section>`;
+
+const PAGES = {
+  outputs: () => `
+    <section class="sec wide" id="s-map"><h2>Màn hình đang cắm<span>Trải cả hai cột: sơ đồ và vai từng màn cần bề ngang</span></h2>
+      <div class="map"><div class="disp" style="left:5%;top:36%;width:16%;height:36%"><b>1</b><span>MacBook Pro</span><span>Cửa sổ chính</span></div>
+      <div class="disp is-main" style="left:25%;top:14%;width:27%;height:50%"><b>2 · Đầu ra chính</b><span>Bộ xử lý LED · HDMI</span></div>
+      <div class="disp" style="left:56%;top:14%;width:20%;height:38%"><b>3 · Màn hình nhắc</b><span>Màn bục giảng</span></div>
+      <div class="disp is-off" style="left:80%;top:48%;width:15%;height:32%"><b>4</b><span>Không dùng</span></div></div>
+      <div class="form-group" style="margin-top:12px">
+        ${[["2", "Bộ xử lý LED (HDMI)", "3840 × 2160 · 60 Hz", 0], ["3", "Màn bục giảng (DisplayPort)", "1920 × 1080 · 60 Hz", 1], ["4", "Máy chiếu phụ (HDMI qua bộ chia)", "1280 × 800 · 60 Hz", 2]].map(([n, t, d, s]) => `<div class="form-row"><span class="n">${n}</span><span class="form-row__label"><b>${t}</b><span>${d}</span></span><span class="form-row__control"><div class="seg seg--sm">${["Đầu ra chính", "Màn hình nhắc", "Không dùng"].map((x, i) => `<button${i === s ? ' class="is-selected"' : ""}>${x}</button>`).join("")}</div><button class="btn btn--sm">Kéo góc…</button></span></div>`).join("")}
+      </div></section>
+    <div class="cols">
+      ${sec("look", "Cảnh đầu ra", [row("Màn LED", "Thành phần nào hiện ở đâu.", sel("Chúa Nhật · Zoom bên trái")), row("Khung vẽ", "Màn LED dị hình thì nhập điểm ảnh thật.", `<input class="input input--num" style="width:64px" value="3840"><span class="faint">×</span><input class="input input--num" style="width:64px" value="2160">`), row("Cửa sổ phát", "Bố cục riêng cho hình gửi Zoom.", sel("Toàn màn"))], `<a class="btn btn--sm" href="looks.html">Mở trình soạn Cảnh đầu ra</a>`)}
+      ${sec("blind", "Phần khuất của màn", [row("Chiều cao màn", "Chiều cao thật tại hội trường.", `<input class="input input--num" style="width:70px" value="3,0"><span class="faint">m</span>`), row("Phần khuất phía dưới", "Bị bục, người đứng che.", `<input class="input input--num" style="width:70px" value="0,5"><span class="faint">m</span>`)], "Bố cục, phụ đề, dải Zoom tự tránh 360 px dưới cùng.")}
+      ${sec("bc", "Phát cho Zoom và phần mềm họp", [row("Cửa sổ phát", "Cửa sổ 1920 × 1080 để chia sẻ trong Zoom.", sw(true)), row("Camera ảo", "Oneway Studio hiện như một camera.", `<span class="pill pill--neutral">Đang dùng</span>`), row("Khung hình", "Đo trong 10 giây gần nhất.", `<span class="meter"></span>`)])}
+      ${sec("safety", "Khi Live tắt và khi gặp sự cố", [row("Để màn LED đen khi Live tắt", "Tắt: trả màn cho macOS.", sw(true)), row("Giữ hình và tự mở lại khi dừng đột ngột", "Màn chắn giữ khung cuối, mở lại đúng trang.", sw(true))])}
+    </div>`,
+  audio: () => `<div class="cols">
+      ${sec("media", "Tiếng media", [row("Thiết bị ra", "Tiếng video và tệp âm thanh.", sel("WING (USB)", 260), true), row("Cặp kênh", "Kênh 25 RETURN trên Wing.", sel("Kênh 1–2"))])}
+      ${sec("zin", "Tiếng Zoom về", [row("Thiết bị", "Chọn bàn trộn để khỏi cần dây 3.5.", sel("Theo thiết bị media", 260), true), row("Kênh", "Ví dụ Wing USB 27–28.", sel("Kênh 27–28"))])}
+      ${sec("zout", "Tiếng gửi lên Zoom", [row("Thiết bị", "Bus không có tiếng Zoom về để khỏi vọng.", sel("WING (USB)", 260), true), row("Kênh", "Bus B2 ZOOM DI.", sel("Kênh 25–26")), row("Mức tiếng", "", `<span class="meter"></span>`)])}
+      ${sec("mon", "Nghe thử", [row("Phát tiếng thử", "1 kHz trong 3 giây ra thiết bị media.", `<button class="btn btn--sm">Phát thử</button>`)])}
+    </div>`,
+  shortcuts: () => `<div class="sec wide"><h2>Bảng phím<span>Bảng trải cả hai cột</span></h2><div class="form-group"><table class="kb-table">
+      <tr class="grp"><td colspan="2">TRỰC TIẾP</td></tr><tr><td>Trang kế</td><td><kbd class="kbd">→</kbd></td></tr><tr><td>Trang trước</td><td><kbd class="kbd">←</kbd></td></tr><tr><td>Bật tắt Live</td><td><kbd class="kbd">⌘B</kbd></td></tr>
+      <tr class="grp"><td colspan="2">LỚP</td></tr><tr><td>Xoá chữ</td><td><kbd class="kbd">F1</kbd></td></tr><tr><td>Xoá nền</td><td><kbd class="kbd">F2</kbd></td></tr><tr><td>Bật tắt Zoom</td><td><kbd class="kbd">F4</kbd></td></tr>
+      <tr class="grp"><td colspan="2">ĐIỀU HƯỚNG</td></tr><tr><td>Về đang chiếu</td><td><kbd class="kbd">⌃⌘L</kbd></td></tr><tr><td>Bảng lệnh</td><td><kbd class="kbd">⌘K</kbd></td></tr></table></div></div>`,
+  stage: () => `<div class="cols">
+      ${sec("blocks", "Khối thông tin", [row("Đồng hồ", "Góc trên trái.", sw(true)), row("Trang đang chiếu", "", sw(true)), row("Trang kế", "", sw(true)), row("Lời nhắn", "Hiện khi có lời nhắn.", sw(true)), row("Đếm ngược", "", sw(false))])}
+      <section class="sec"><h2>Xem trước<span>giống hệt màn bục giảng</span></h2><div class="stage-prev"><span class="clk">10:24</span><span style="text-align:right">Còn 12:30</span><div class="cur">Ngợi khen Chúa, Đấng ban phước lành<br>Ngợi khen Ngài, hỡi muôn dân trên đất</div><span class="nxt">Kế: Ngợi khen Ngài, hỡi thiên binh trên trời</span></div></section>
+      ${sec("look", "Chữ", [row("Cỡ chữ trang đang chiếu", "", sel("Lớn", 120)), row("Màu nền", "", sel("Đen", 120))])}
+    </div>`,
+};
+function generic(id) {
+  const t = GROUPS.flatMap((g) => g[1]).find((x) => x[0] === id)[1];
+  return `<div class="cols">${[1, 2, 3, 4].map((i) => sec(id + i, ["Chung", "Kết nối", "Nâng cao", "Khi gặp sự cố"][i - 1], [row("Tuỳ chọn " + i + " của " + t, "Mô tả ngắn một dòng.", sw(i % 2)), row("Chọn thiết bị", "", sel("Mặc định")), ...(i % 2 ? [row("Ghi chú", "Dòng thêm để các khối cao thấp khác nhau.", sw(true))] : [])])).join("")}</div>`;
+}
+function render() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const hl = (s) => q ? s.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), (m) => `<mark>${m}</mark>`) : s;
+  let html = "", any = false;
+  for (const [g, items] of GROUPS) {
+    const hits = items.filter(([id, t, k]) => !q || (t + " " + k).toLowerCase().includes(q));
+    if (!hits.length) continue; any = true;
+    html += `<div class="side__group"><span>${g}</span>${hits.map(([id, t, , warn]) => `<button class="side__item${id === cur ? " is-selected" : ""}" data-id="${id}"><svg class="i" aria-hidden="true"><use href="#i-${ICON[id]}"/></svg>${hl(t)}${warn ? '<i class="dot" title="Cần để ý"></i>' : ""}</button>`).join("")}</div>`;
+  }
+  document.getElementById("side").innerHTML = any ? html : `<p class="side__empty">Không có mục nào khớp "${q}".</p>`;
+  document.getElementById("top").innerHTML = '<div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>' + GROUPS.flatMap((g) => g[1]).map(([id, t]) => `<button class="${id === cur ? "is-selected" : ""}" data-id="${id}"><svg class="i i--lg" aria-hidden="true"><use href="#i-${ICON[id]}"/></svg>${t}</button>`).join("");
+  const item = GROUPS.flatMap((g) => g[1]).find((x) => x[0] === cur);
+  document.getElementById("title").textContent = item[1];
+  document.getElementById("sub").textContent = SUB[cur] || "";
+  document.getElementById("page").innerHTML = (PAGES[cur] || (() => generic(cur)))();
+  document.getElementById("toc").innerHTML = "<b>Trong trang này</b>" + [...document.querySelectorAll("#page .sec h2")].map((h) => `<a href="#">${h.firstChild.textContent}</a>`).join("");
+  if (window.TC) TC.fill(document.getElementById("sw"));
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-id]"); if (b) { cur = b.dataset.id; render(); } });
+document.getElementById("q").addEventListener("input", render);
+function applyState(v) { const w = document.getElementById("sw"); w.classList.remove("v-a", "v-b", "v-c"); w.classList.add("v-" + (v || "a")); }
+new MutationObserver(() => applyState(document.documentElement.dataset.state)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-state"] });
+applyState(document.documentElement.dataset.state);
+render();
+</script>
+</body>
+</html>
