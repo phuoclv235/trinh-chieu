@@ -803,35 +803,52 @@ private struct PlanRow: View {
                         .font(.system(size: 12, weight: isLive ? .semibold : .regular, design: .monospaced))
                         .foregroundStyle(isLive ? Palette.accent : Palette.text)
                         .frame(width: 40, alignment: .leading)
-                    Image(systemName: info.symbol)
-                        .font(.system(size: 12))
-                        .foregroundStyle(isLive ? Palette.accent : Palette.text3)
-                        .frame(width: 18)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: info.title)
-                            .font(.system(size: isLive ? 15 : 13, weight: isLive ? .bold : .medium))
-                            .foregroundStyle(info.isMissing ? Palette.text3 : (isLive ? Palette.accent : Palette.text))
-                            .strikethrough(info.isMissing)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        HStack(spacing: 6) {
-                            if isLive {
+                    // Phuoc 2026-12-20 "Đủ thông tin nhưng thon gọn minimalism": nhãn lớp màu thay biểu tượng loại
+                    // (loại nằm ở chữ phụ), dòng thường gọn một hàng; dòng đang chiếu giữ hai hàng.
+                    Group {
+                        if let layer = info.layer {
+                            LayerTag(kind: layer, size: 14)
+                                .help(Text(verbatim: Self.layerHelp(layer)))
+                        } else {
+                            Image(systemName: info.symbol)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Palette.text3)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .frame(width: 18)
+                    if isLive {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: info.title)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(info.isMissing ? Palette.text3 : Palette.accent)
+                                .strikethrough(info.isMissing)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            HStack(spacing: 6) {
                                 Pill(text: "Đang chiếu", foreground: Palette.onAccent, background: Palette.accent)
                                     .scaleEffect(0.9, anchor: .leading)
-                            } else if stage == .next {
+                                subtitleText(info)
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 6) {
+                            Text(verbatim: info.title)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(info.isMissing ? Palette.text3 : Palette.text)
+                                .strikethrough(info.isMissing)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .layoutPriority(1)
+                            if stage == .next {
                                 Text(verbatim: "Kế tiếp")
                                     .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(Palette.accent)
-                                    .padding(.horizontal, 6)
-                                    .frame(height: 17)
+                                    .padding(.horizontal, 5)
+                                    .frame(height: 16)
                                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine))
                             }
-                            Text(verbatim: info.subtitle)
-                                .font(Typography.small)
-                                .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                            subtitleText(info)
                         }
                     }
                     Spacer(minLength: 4)
@@ -841,11 +858,6 @@ private struct PlanRow: View {
                                 .accessibilityLabel(Text("On screen"))
                         }
                         actionMarks(isSelected: isSelected)
-                        if let layer = info.layer {
-                            LayerTag(kind: layer, size: 13)
-                                .help(
-                                    Text(verbatim: layer == .audio ? "Phát ở hàng Âm thanh" : "Lên lớp \(layer.title)"))
-                        }
                         if info.isLoop {
                             Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
                                 .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
@@ -861,8 +873,8 @@ private struct PlanRow: View {
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, 12)
-                .padding(.vertical, isLive ? 7 : 5)
-                .frame(minHeight: isLive ? 52 : 40)
+                .padding(.vertical, isLive ? 7 : 4)
+                .frame(minHeight: isLive ? 52 : 32)
                 .overlay(alignment: .bottom) {
                     if isLive {
                         LiveItemProgress(
@@ -896,7 +908,7 @@ private struct PlanRow: View {
         .onTapGesture {
             environment.selectPlanItem(item)
         }
-        .help(Text(verbatim: info.title))
+        .help(Text(verbatim: info.subtitle.isEmpty ? info.title : info.title + " · " + info.subtitle))
         .contextMenu { contextMenu }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -909,6 +921,18 @@ private struct PlanRow: View {
     }
 
     /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
+    private func subtitleText(_ info: PlanItemInfo) -> some View {
+        Text(verbatim: info.subtitle)
+            .font(Typography.small)
+            .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+
+    static func layerHelp(_ layer: LayerTagKind) -> String {
+        layer == .audio ? "Phát ở hàng Âm thanh" : "Lên lớp \(layer.title)"
+    }
+
     @ViewBuilder private func actionMarks(isSelected: Bool) -> some View {
         let marks = ItemActionText.marks(item, environment: environment)
         if !marks.isEmpty {
