@@ -141,7 +141,13 @@ extension AppEnvironment {
             + [
                 PaletteCommand(
                     id: .toggleSongTranslation, title: "Bật hoặc tắt song ngữ của bài đang chiếu",
-                    keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B")
+                    keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B"),
+                PaletteCommand(
+                    id: .showZoomRibbon, title: "Dải Zoom lên LED",
+                    keywords: ["zoom ribbon", "zoom strip", "dai zoom", "zoom duoi led"], shortcut: "⌃⌘U"),
+                PaletteCommand(
+                    id: .clearZoomRibbon, title: "Gỡ Dải Zoom khỏi LED",
+                    keywords: ["remove zoom ribbon", "go dai zoom", "tat dai zoom"], shortcut: nil),
             ]
     }
 
@@ -381,6 +387,8 @@ extension AppEnvironment {
         case .ledCountdownSlot4: setLedCountdown(slot: 4)
         case .clearLedCountdown: setLedCountdown(slot: nil)
         case .toggleSongTranslation: toggleLiveSongTranslation()
+        case .showZoomRibbon: setZoomRibbon(true)
+        case .clearZoomRibbon: setZoomRibbon(false)
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.

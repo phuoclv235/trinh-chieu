@@ -400,6 +400,19 @@
     cdButton.addEventListener("click", function () { send({ type: "toggleLedCountdown" }); });
     cdRow.appendChild(cdButton);
     box.appendChild(cdRow);
+    // Dải Zoom dưới LED (TB.6): cần máy đã vào phòng Zoom bằng Cầu nối, không thì máy bỏ qua lệnh.
+    var ribbon = !!s.zoomRibbon;
+    var zrRow = el("div", "rm-layer ly-zoom" + (ribbon ? "" : " is-empty"));
+    zrRow.appendChild(el("i"));
+    var zrLabel = el("span");
+    zrLabel.appendChild(el("b", "", "Dải Zoom"));
+    zrLabel.appendChild(el("small", "", ribbon ? "Đang dưới LED" : "Không hiện"));
+    zrRow.appendChild(zrLabel);
+    var zrButton = el("button", "btn", ribbon ? "Gỡ" : "Lên LED");
+    zrButton.disabled = disabled;
+    zrButton.addEventListener("click", function () { send({ type: "toggleZoomRibbon" }); });
+    zrRow.appendChild(zrButton);
+    box.appendChild(zrRow);
     var audio = s.audio;
     var audioRow = el("div", "rm-layer ly-audio" + (audio ? "" : " is-empty"));
     audioRow.appendChild(el("i"));

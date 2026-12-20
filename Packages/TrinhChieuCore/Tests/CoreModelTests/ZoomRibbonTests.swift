@@ -256,4 +256,40 @@ struct ZoomRibbonSceneTests {
         let decoded = try JSONDecoder().decode(ShowSnapshot.self, from: data)
         #expect(decoded.zoomRibbon)
     }
+
+    @Test("Phím ⌃⌘U mặc định là Dải Zoom; hành động mã hoá đi về, remote quyền đầy đủ, không trùng phím")
+    func controlAction() throws {
+        let chord = KeyChord(KeyCode.u, [.control, .command])
+        #expect(KeyBindingResolver.action(for: chord) == .toggleZoomRibbon)
+        let data = try JSONEncoder().encode(ControlAction.toggleZoomRibbon)
+        #expect(String(decoding: data, as: UTF8.self) == #"{"type":"toggleZoomRibbon"}"#)
+        #expect(try JSONDecoder().decode(ControlAction.self, from: data) == .toggleZoomRibbon)
+        #expect(ControlAction.toggleZoomRibbon.isRemoteSafe)
+        #expect(!ControlAction.toggleZoomRibbon.isAdvance)
+        let binding = ControlBinding.key(KeyCode.u, [.control, .command], .toggleZoomRibbon)
+        #expect(KeyBindingConflicts.check(binding, in: KeyBindingDefaults.table).isEmpty)
+    }
+}
+
+/// TB.6 PR 2: ô "Dải Zoom" của Bảng bấm nhanh.
+@MainActor @Suite("TB.6 PR 2: ô Dải Zoom trên Bảng bấm nhanh")
+struct ZoomRibbonQuickTileTests {
+    @Test("Mã hoá đi về; loại ô lạ chỉ bỏ ô đó")
+    func coding() throws {
+        let tile = QuickItem(id: fixedID(902), target: .zoomRibbon)
+        let board = QuickBoard(pinned: [tile])
+        let data = try JSONEncoder().encode(board)
+        #expect(String(decoding: data, as: UTF8.self).contains(#""type":"zoomRibbon""#))
+        #expect(try JSONDecoder().decode(QuickBoard.self, from: data).pinned == [tile])
+    }
+
+    @Test("Bấm ô gửi lệnh bật dải; chưa vào phòng bằng Cầu nối thì lõi bỏ qua, ô không sáng")
+    func tapWithoutBridge() {
+        let world = QuickWorld()
+        #expect(world.tap(.zoomRibbon) == [.setZoomRibbon(true)])
+        #expect(!world.state.zoomRibbon)
+        let slot = world.slots(QuickBoard(pinned: [QuickWorld.item(1, .zoomRibbon)])).first
+        #expect(slot?.isAvailable == true)
+        #expect(slot?.isActive == false)
+    }
 }

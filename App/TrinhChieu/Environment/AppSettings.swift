@@ -99,6 +99,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var externalDevices: [ExternalDevice]
     /// Kiểu đếm ngược trên LED và kiểu của từng khe Đồng hồ (TB.5): lưu theo máy, đi theo `.tccfg`.
     var countdown: CountdownStyleLibrary
+    /// Kiểu Dải Zoom dưới LED (TB.6): Trôi/Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất. Lưu theo máy, đi theo `.tccfg`.
+    var zoomRibbon: ZoomRibbonStyle
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -147,6 +149,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.oscInbound = OSCInboundSettings()
         self.externalDevices = []
         self.countdown = CountdownStyleLibrary()
+        self.zoomRibbon = ZoomRibbonStyle()
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -190,6 +193,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         nodeMode = field(.nodeMode, defaults.nodeMode)
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
+        zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =
             ((try? container.decodeIfPresent(LossyDeviceList.self, forKey: .externalDevices)) ?? nil)?.devices ?? []

@@ -209,6 +209,8 @@ enum QuickBoardEdit {
             return environment.content?.macro(id)?.name ?? "Đích đã xoá"
         case .ledCountdown(let timerSlot):
             return "Đếm ngược LED · Đồng hồ \(timerSlot)"
+        case .zoomRibbon:
+            return "Dải Zoom dưới LED"
         }
     }
 
@@ -220,6 +222,7 @@ enum QuickBoardEdit {
         case .document: return "Bài"
         case .macro: return "Thao tác"
         case .ledCountdown: return "Đồng hồ"
+        case .zoomRibbon: return "Zoom"
         }
     }
 }

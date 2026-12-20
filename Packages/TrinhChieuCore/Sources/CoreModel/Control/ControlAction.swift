@@ -76,6 +76,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case lightScene(Int)
     /// Đưa khối đếm ngược của khe Đồng hồ đang chọn lên LED, hoặc gỡ khối đang lên (TB.5, `⌃⌘D`).
     case toggleLedCountdown
+    /// Đưa Dải Zoom lên dưới màn LED, hoặc gỡ dải đang lên (TB.6, `⌃⌘U`).
+    case toggleZoomRibbon
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -101,7 +103,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         switch self {
         case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .clearAll, .quickSlot, .runMacro, .look,
             .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
-            .toggleRecording, .resumePageTiming, .toggleLedCountdown:
+            .toggleRecording, .resumePageTiming, .toggleLedCountdown, .toggleZoomRibbon:
             // Ghi hình: chỉ thiết bị quyền đầy đủ (không thuộc ``isAdvance``).
             return true
         case .clearLayer(let layer):
@@ -171,6 +173,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case resumePageTiming
         case lightScene
         case toggleLedCountdown
+        case toggleZoomRibbon
     }
 
     private var kind: Kind {
@@ -211,6 +214,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .resumePageTiming: return .resumePageTiming
         case .lightScene: return .lightScene
         case .toggleLedCountdown: return .toggleLedCountdown
+        case .toggleZoomRibbon: return .toggleZoomRibbon
         }
     }
 
@@ -260,6 +264,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .resumePageTiming: self = .resumePageTiming
         case .lightScene: self = .lightScene(try container.decode(Int.self, forKey: .index))
         case .toggleLedCountdown: self = .toggleLedCountdown
+        case .toggleZoomRibbon: self = .toggleZoomRibbon
         }
     }
 
