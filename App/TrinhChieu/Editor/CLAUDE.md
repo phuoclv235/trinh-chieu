@@ -10,7 +10,7 @@ Trình soạn bộ trình chiếu: danh sách đoạn và trang, khung vẽ, b�
 
 ## Kiểu chính
 
-`PresentationEditing`, `EditorWorkspace`, `EditorCanvasView`, `SectionList`, `LyricsPanel`, `TextInspector`, `SongEditorWindow`
+`PresentationEditing`, `EditorWorkspace`, `EditorCanvasView`, `SectionList`, `LyricsPanel`, `TextInspector`, `SongEditorWindow`, `ThemeEditorWindow`
 
 ## Tệp nguy hiểm
 
@@ -48,5 +48,8 @@ Không.
 | `SlideImport.swift` | `DropItem`, `AppEnvironment` (mở rộng), `PPTXImportMode`: Một thứ thả vào danh sách trang hoặc Chương trình: mã kéo trong app (chữ) hoặc tệp từ Finder (TN.1). |
 | `SongEditorWindow.swift` | `SongEditorWindow`: Cửa sổ Soạn thảo riêng (Phuoc 2026-12-03): "Sửa bài hát…" ở màn Trực tiếp mở bài trong cửa sổ này, cửa sổ chính vẫn ở màn Trực tiếp. |
 | `TextTemplatesSection.swift` | `TextTemplatesSection`, `TextTemplateMenu`, `AppEnvironment` (mở rộng): Mục "Mẫu chữ" của thẻ Chữ: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị trong bài (cùng ô mẫu: lời chính, tiêu đề…), xoá mẫu. |
+| `ThemeEditorInspector.swift` | `ThemeEditorTab`, `ThemeEditorInspector`, `ThemeTextFields`, `ThemeBackgroundFields`, `ThemePagingFields`: Cột phải của cửa sổ Sửa mẫu: hàng thẻ Chữ, Nền, Chia trang và các trường của thẻ đang mở. |
+| `ThemeEditorWindow.swift` | `ThemeEditorWindow`, `PreviewKey`: Cửa sổ Sửa mẫu (mẫu `design/theme-edit.html` trạng thái `edit*`, `save*`, `cancel`, Phuoc duyệt 2026-12-20): trái là Trang thử, giữa là khung vẽ có ba ô mẫu (kéo để dời, kéo góc đổi cỡ), phải là thẻ C |
+| `ThemeSamples.swift` | `ThemeSample`: Trang thử của cửa sổ Sửa mẫu (mẫu `design/theme-edit.html`, cột trái): vài trang lời và Kinh Thánh để xem mẫu đang sửa trông ra sao. |
 
 <!-- /ban-do:tep -->

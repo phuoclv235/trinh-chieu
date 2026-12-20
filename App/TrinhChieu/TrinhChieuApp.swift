@@ -63,6 +63,14 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
+        Window(Text(verbatim: "Sửa mẫu"), id: ThemeEditorWindow.windowID) {
+            ThemeEditorWindow()
+                .environment(environment)
+        }
+        .defaultSize(width: 1512, height: 900)
+        // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
+        .restorationBehavior(.disabled)
+
         Window(Text(verbatim: "Trợ lý soạn"), id: ComposeAssistantWindow.windowID) {
             ComposeAssistantWindow()
                 .environment(environment)

@@ -8,6 +8,8 @@ import Scripture
 struct PaletteHost {
     let setMode: @MainActor (WorkspaceMode) -> Void
     let openSettings: @MainActor () -> Void
+    /// Mở cửa sổ Sửa mẫu với mẫu cho trước.
+    var openThemeEditor: @MainActor (UUID) -> Void = { _ in }
 }
 
 /// Kết quả sau khi thực hiện một dòng.
@@ -148,6 +150,9 @@ extension AppEnvironment {
                 PaletteCommand(
                     id: .clearZoomRibbon, title: "Gỡ Dải Zoom khỏi LED",
                     keywords: ["remove zoom ribbon", "go dai zoom", "tat dai zoom"], shortcut: nil),
+                PaletteCommand(
+                    id: .editTheme, title: "Sửa mẫu trình bày…",
+                    keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
             ]
     }
 
@@ -389,6 +394,8 @@ extension AppEnvironment {
         case .toggleSongTranslation: toggleLiveSongTranslation()
         case .showZoomRibbon: setZoomRibbon(true)
         case .clearZoomRibbon: setZoomRibbon(false)
+        case .editTheme:
+            if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:
             Task { @MainActor [weak self] in await self?.addBuiltInGeneratedBackgrounds() }
         // Hộp nhập mở sau khi Bảng lệnh đã đóng.
