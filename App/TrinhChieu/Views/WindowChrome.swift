@@ -48,14 +48,12 @@ struct WindowConfigurator: NSViewRepresentable {
                 NSWindow.willExitFullScreenNotification, NSWindow.didExitFullScreenNotification,
             ]
             fullScreenObservers = names.map { name in
-                center.addObserver(forName: name, object: window, queue: .main) { note in
-                    let entering =
-                        note.name == NSWindow.willEnterFullScreenNotification
-                        || note.name == NSWindow.didEnterFullScreenNotification
-                    MainActor.assumeIsolated {
-                        guard let window = note.object as? NSWindow else { return }
-                        window.toolbar?.isVisible = !entering
-                    }
+                // Chỉ bắt `entering` (Bool) và `window` (MainActor, Sendable): bắt `note` là lỗi Swift 6 (CI-10).
+                let entering =
+                    name == NSWindow.willEnterFullScreenNotification
+                    || name == NSWindow.didEnterFullScreenNotification
+                return center.addObserver(forName: name, object: window, queue: .main) { [weak window] _ in
+                    MainActor.assumeIsolated { window?.toolbar?.isVisible = !entering }
                 }
             }
         }
@@ -111,8 +109,8 @@ struct FullScreenReader: NSViewRepresentable {
             ]
             let center = NotificationCenter.default
             observers = names.map { name in
-                center.addObserver(forName: name, object: window, queue: .main) { [weak self] note in
-                    let entering = note.name == NSWindow.willEnterFullScreenNotification
+                let entering = name == NSWindow.willEnterFullScreenNotification
+                return center.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated { self?.onChange?(entering) }
                 }
             }
