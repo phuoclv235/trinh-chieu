@@ -151,7 +151,7 @@ td.rec{color:var(--accent)}
   <div class="dims" data-d="a"></div>
 
   <h2>B. Như A, thêm dải tua sang đáy ô Lớp, khung LED lớn hơn <span class="tag">Khuyến nghị</span></h2>
-  <p class="sub">Dải tua clip chuyển xuống phần trống của ô Lớp, ngay dưới hàng Clip mà nó điều khiển. Khung LED cao hết ô: 414 × 233, lớn hơn bản hiện tại 48% diện tích, tiêu đề đủ chữ. Dải tua vẫn luôn giữ chỗ nên không có gì nhảy khi clip lên hay xuống.</p>
+  <p class="sub">Dải tua clip chuyển xuống phần trống của ô Lớp, ngay dưới hàng Clip mà nó điều khiển. Ô Zoom rộng 420. Khung LED cao hết ô: 414 × 233, lớn hơn bản hiện tại 48% diện tích, tiêu đề đủ chữ. Dải tua vẫn luôn giữ chỗ nên không có gì nhảy khi clip lên hay xuống.</p>
   <div class="fit"><div class="band" data-v="b"></div></div>
   <div class="dims" data-d="b"></div>
 
@@ -160,8 +160,8 @@ td.rec{color:var(--accent)}
     <thead><tr><th>Mục</th><th>Hiện tại</th><th>A</th><th>B</th></tr></thead>
     <tbody>
       <tr><td>Khung LED</td><td>340 × 191</td><td>340 × 191</td><td class="rec">414 × 233 (+48%)</td></tr>
-      <tr><td>Ô Zoom</td><td>322, chữ bị cắt</td><td>380, đủ chữ</td><td>380, đủ chữ</td></tr>
-      <tr><td>Ô Cảnh (1920)</td><td>~500, 4 cột chữ cắt</td><td>~495, 3 cột đủ tên</td><td>~420, 2 cột đủ tên, cuộn dọc khi có trên 12 cảnh</td></tr>
+      <tr><td>Ô Zoom</td><td>322, chữ bị cắt</td><td>380, đủ chữ</td><td>420, đủ chữ, nút rộng rãi</td></tr>
+      <tr><td>Ô Cảnh (1920)</td><td>~500, 4 cột chữ cắt</td><td>~495, 3 cột đủ tên</td><td>~380, 2 cột đủ tên, cuộn dọc khi có trên 12 cảnh</td></tr>
       <tr><td>Dải tua clip</td><td>Dưới khung LED</td><td>Dưới khung LED</td><td>Đáy ô Lớp, ngay dưới hàng Clip</td></tr>
       <tr><td>Ưu</td><td></td><td>Ít đổi, không đụng quyết định T1.24.</td><td>LED lớn nhất dải như đã chốt ở T1.20; lấp phần trống của ô Lớp; dải tua nằm cạnh hàng lớp nó điều khiển.</td></tr>
       <tr><td>Khuyết</td><td></td><td>LED vẫn nhỏ nhất dải; tiêu đề LED vẫn cắt tên màn.</td><td>Đổi chỗ dải tua mà bạn đã chọn "dưới khung LED" (15/12); dải tua hẹp hơn (296 thay 414) nên kéo tua kém mịn hơn chút. Ô Cảnh hẹp hơn A.</td></tr>
@@ -177,7 +177,7 @@ td.rec{color:var(--accent)}
 {
 const looks=["Toàn màn","Chữ toàn màn, phụ đề","Chữ nửa trên, phụ đề","Phụ đề trên, chữ dưới","Chỉ nền","Camera, chữ dài dưới","Chỉ camera","Người cạnh chữ","Người trước trang chiếu","Clip 1/2","Nền 1/2","Nền mờ","Trang chiếu 1/2","Zoom & Slide"];
 const layers=[["♪","Âm thanh","Không phát","F7"],["◧","Lớp phủ","Trống","F6"],["▶","Clip","Tiếng sóng.mp4 · 1:12","F5",1],["▣","Zoom","Trống","F4"],["▤","Trang chiếu","Chúa là nơi nương náu · 2/6","F3",2],["▨","Nền","Nền mờ tím","F2",2]];
-const W={now:{zoom:322,stage:322,layers:356,led:364,lookMin:108,tr:"led"},a:{zoom:380,stage:322,layers:320,led:364,lookMin:150,tr:"led"},b:{zoom:380,stage:322,layers:320,led:438,lookMin:150,tr:"layers"}};
+const W={now:{zoom:322,stage:322,layers:356,led:364,lookMin:108,tr:"led"},a:{zoom:380,stage:322,layers:320,led:364,lookMin:150,tr:"led"},b:{zoom:420,stage:322,layers:320,led:438,lookMin:150,tr:"layers"}};
 const vr=s=>`<div class="vr${s?' s':''}"></div>`;
 const zoomCell=(v)=>`<div class="cell" style="width:${W[v].zoom}px${v==='now'?';padding:16px':''}">
   <div class="hd"><span class="chev">‹</span><span class="lamp ok"></span><span class="t">Zoom</span>
