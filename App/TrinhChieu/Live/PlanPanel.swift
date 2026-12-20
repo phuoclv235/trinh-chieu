@@ -14,10 +14,12 @@ struct ServicePlanPanel: View {
     @State private var prompt: TextPrompt?
     @State private var promptText = ""
     @State private var savingTemplate = false
+    /// Chương trình đang chờ xác nhận xoá.
+    @State private var deleting: ServicePlan?
 
     var body: some View {
         VStack(spacing: 0) {
-            PlanHeader(onPrompt: show, onSaveTemplate: { savingTemplate = true })
+            PlanHeader(onPrompt: show, onSaveTemplate: { savingTemplate = true }, onDelete: { deleting = $0 })
             if let plan = environment.activePlan, !plan.items.isEmpty {
                 PlanOverviewBar(plan: plan)
             }
@@ -60,6 +62,25 @@ struct ServicePlanPanel: View {
         }
         .sheet(isPresented: $savingTemplate) {
             SaveTemplateSheet()
+        }
+        .confirmationDialog(
+            Text(verbatim: "Xoá chương trình “\(deleting?.title ?? "")” vào thùng rác?"),
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            presenting: deleting
+        ) { plan in
+            Button(role: .destructive) {
+                environment.trashPlan(plan.id)
+                deleting = nil
+            } label: {
+                Text(verbatim: "Xoá chương trình")
+            }
+            Button(role: .cancel) {
+                deleting = nil
+            } label: {
+                Text(verbatim: "Giữ lại")
+            }
+        } message: { plan in
+            Text(verbatim: PlanTrashText.confirmMessage(plan))
         }
         .alert(prompt?.title ?? "", isPresented: isPrompting, presenting: prompt) { prompt in
             TextField(text: $promptText) { Text(prompt.title) }
@@ -253,6 +274,7 @@ struct TextPrompt {
 private struct PlanHeader: View {
     let onPrompt: (TextPrompt) -> Void
     let onSaveTemplate: () -> Void
+    let onDelete: (ServicePlan) -> Void
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -386,6 +408,39 @@ private struct PlanHeader: View {
                         kind: .startTime, title: "Planned start time", confirm: "Change",
                         message: "Hours and minutes, for example 8:50.",
                         initial: current.plannedStart.map(PlanSchedule.displayClock) ?? "9:00"))
+            }
+        }
+        deleteButtons(current: current, plans: plans)
+    }
+
+    /// Xoá chương trình đang mở, và menu con xoá chương trình khác (chương trình cũ) mà không phải mở nó ra.
+    @ViewBuilder private func deleteButtons(current: ServicePlan?, plans: [ServicePlan]) -> some View {
+        let others = plans.filter { $0.id != current?.id }.sorted { ($0.date, $0.title) > ($1.date, $1.title) }
+        if current != nil || !others.isEmpty {
+            Divider()
+        }
+        if let current {
+            let block = environment.planDeletionBlock(current.id)
+            Button(role: .destructive) {
+                onDelete(current)
+            } label: {
+                Text(verbatim: PlanTrashText.menuTitle(block: block))
+            }
+            .disabled(block != nil)
+        }
+        if !others.isEmpty {
+            Menu {
+                ForEach(others) { plan in
+                    let block = environment.planDeletionBlock(plan.id)
+                    Button(role: .destructive) {
+                        onDelete(plan)
+                    } label: {
+                        Text(verbatim: PlanTrashText.otherTitle(plan, block: block))
+                    }
+                    .disabled(block != nil)
+                }
+            } label: {
+                Text(verbatim: "Xoá chương trình khác")
             }
         }
     }

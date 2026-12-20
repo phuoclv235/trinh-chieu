@@ -168,8 +168,8 @@ extension AppEnvironment {
         case .cutAudio: cutAudio()
         case .toggleAudioPause: toggleAudioPause()
         case .undo:
-            return undoPresentationDelete() || undoPlanTemplateDelete() || undoPlaylistDelete() || undoMediaRole()
-                || undoMediaDelete() || undoPlan()
+            return undoPresentationDelete() || undoPlanTemplateDelete() || undoPlanDelete() || undoPlaylistDelete()
+                || undoMediaRole() || undoMediaDelete() || undoPlan()
         case .redo: return redoPlan()
         case .delete: return deleteSelectedPlanItem()
         case .toggleZoomSource: Task { await toggleZoomSource() }

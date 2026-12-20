@@ -103,6 +103,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var presentationUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
+    /// Chương trình buổi nhóm vừa xoá vào thùng rác, để `⌘Z` lấy lại (2026-12-20).
+    @ObservationIgnored var planUndo: PlanUndo?
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
     @ObservationIgnored var macroUndo: TrashTicket?
     /// Bản nháp của trình soạn Cảnh đầu ra (cảnh đang lên màn, chưa áp dụng); giữ khi đóng cửa sổ (TB.2).
