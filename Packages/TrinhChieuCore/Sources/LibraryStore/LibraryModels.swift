@@ -224,6 +224,10 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
     case documentOnAir(UUID)
     /// Tệp xung đột không dùng được (TS.2).
     case conflictUnreadable(String)
+    /// Mẫu trình bày đang là mặc định cho bài hát hay Kinh Thánh: đặt mẫu khác làm mặc định trước khi xoá.
+    case themeIsDefault(UUID)
+    /// Thư viện chỉ còn một mẫu trình bày.
+    case lastTheme
 
     public var message: String {
         switch self {
@@ -254,6 +258,10 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
             return "Tài liệu đang lên màn nên Hệ thống chưa đổi nội dung; bản gộp được đưa vào bản nháp."
         case .conflictUnreadable(let reason):
             return "Không dùng được bản từ máy khác: \(reason)."
+        case .themeIsDefault:
+            return "Mẫu này đang là mặc định. Hãy đặt mẫu khác làm mặc định trước khi xoá."
+        case .lastTheme:
+            return "Thư viện cần giữ ít nhất một mẫu trình bày."
         }
     }
 

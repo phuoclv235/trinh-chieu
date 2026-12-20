@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thêm, sửa, xoá Mẫu trình bày · Mẫu TrinhChieu</title>
+<meta name="claude:search" content="Mẫu giao diện tối của một ứng dụng trình chiếu trên Mac: trình sửa mẫu trình bày với khung vẽ ba ô chữ, danh sách mẫu trong cài đặt, hộp lưu và xoá, ô chọn mẫu chữ chung khi chiếu. Thanh nhỏ góc dưới trái chuyển giữa các trạng thái.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [
+  ["entry", "Trình soạn: lối vào Sửa mẫu"],
+  ["edit", "Sửa mẫu: ô Lời, trang thử bài hát"],
+  ["edit-scripture", "Sửa mẫu: trang thử Kinh Thánh, ô Địa chỉ câu"],
+  ["edit-bg", "Sửa mẫu: thẻ Nền"],
+  ["edit-paging", "Sửa mẫu: thẻ Chia trang"],
+  ["save", "Hộp Lưu mẫu (đổi cho mọi bài dùng mẫu)"],
+  ["save-new", "Hộp Lưu thành mẫu mới"],
+  ["cancel", "Hộp bỏ thay đổi khi Huỷ"],
+  ["manage", "Cài đặt › Thư viện: danh sách Mẫu"],
+  ["manage-menu", "Cài đặt: menu của một mẫu"],
+  ["delete", "Hộp xoá mẫu đang có bài dùng"],
+  ["delete-default", "Mẫu mặc định: không xoá được"],
+  ["live", "Trực tiếp: Mẫu chữ chung, đang Theo từng bài"],
+  ["live-menu", "Trực tiếp: mở ô chọn Mẫu chữ chung"],
+  ["live-on", "Trực tiếp: đang áp Mẫu chữ chung"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Mẫu giao diện: thêm, sửa, xoá Mẫu trình bày (Theme), phương án A Phuoc chọn 2026-12-20.
+   Sửa mẫu dùng lại khung trình soạn: cột trái là Trang thử, giữa là khung vẽ có ba ô mẫu, phải là thẻ Chữ, Nền, Chia trang.
+   Không dùng cam đất cho chế độ sửa mẫu (cam đất chỉ là "đang lên màn"); chế độ sửa mẫu là viền nét đứt xám.
+   Không thêm màu, cỡ chữ, bo góc mới. */
+html, body { height: 100%; }
+body { background: var(--bg-desk); }
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr) var(--rail-right); }
+.left { border-right: 1px solid var(--line); }
+.right { border-left: 1px solid var(--line); }
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-stage); }
+.modebar { flex: none; height: 40px; display: flex; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3) 0 var(--sp-5); border-bottom: 1px solid var(--line); background: var(--bg-panel); font-size: var(--fs-125); box-shadow: inset 2px 0 0 var(--text-3); min-width: 0; }
+.modebar__text { flex: 1 1 auto; min-width: 0; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modebar__text b { color: var(--text); font-weight: var(--fw-semibold); }
+.modebar__tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r); border: 1px dashed var(--text-3); color: var(--text); font-weight: var(--fw-semibold); flex: none; }
+.modebar__sep { width: 1px; height: 16px; background: var(--line-strong); flex: none; }
+.stage-area { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: var(--sp-6) var(--sp-8) var(--sp-5); position: relative; }
+.canvas-box { position: relative; width: min(100%, calc((100vh - 250px) * 16 / 9)); min-width: 360px; }
+.canvas { position: relative; aspect-ratio: 16 / 9; container-type: inline-size; overflow: visible; box-shadow: 0 0 0 1px var(--line-strong); outline: 1px dashed var(--text-3); outline-offset: 6px; }
+.canvas.bg-photo { background: linear-gradient(160deg, #1d2a3a 0%, #0b1119 55%, #2a1f17 100%); }
+.canvas.bg-black { background: #000; }
+.safe { position: absolute; inset: 5%; border: 1px dashed rgb(255 255 255 / 0.18); pointer-events: none; }
+.lowzone { position: absolute; left: 0; right: 0; bottom: 0; height: 16.6%; background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.05) 0 6px, transparent 6px 12px); border-top: 1px dashed rgb(255 255 255 / 0.22); pointer-events: none; }
+.lowzone span { position: absolute; right: 8px; bottom: 6px; font: var(--fs-11) var(--font-ui); color: rgb(255 255 255 / 0.55); }
+.slot { position: absolute; display: grid; color: #fff; text-align: center; outline: 1px dashed rgb(255 255 255 / 0.28); }
+.slot.is-sel { outline: 1.5px solid var(--text); }
+.slot__tag { position: absolute; left: 0; top: -22px; white-space: nowrap; }
+.slot__txt { align-self: end; font-family: var(--font-display); font-weight: var(--fw-semibold); line-height: 1.2; padding: 0.6cqw 1.6cqw; }
+.slot--body { left: 6.25%; top: 53%; width: 87.5%; height: 22.2%; }
+.slot--body .slot__txt { font-size: 2.7cqw; background: rgb(0 0 0 / 0.6); border-radius: 0.6cqw; justify-self: center; }
+.slot--title { left: 6.25%; top: 8%; width: 87.5%; height: 9%; }
+.slot--title .slot__txt { align-self: start; font-size: 2cqw; color: rgb(255 255 255 / 0.85); font-weight: var(--fw-medium); }
+.slot--ref { left: 6.25%; top: 76.5%; width: 87.5%; height: 5.6%; }
+.slot--ref .slot__txt { justify-self: end; font-size: 1.4cqw; color: rgb(255 255 255 / 0.75); font-family: var(--font-ui); font-weight: var(--fw-medium); padding: 0; }
+.slot.is-empty { outline-color: rgb(255 255 255 / 0.14); }
+.slot.is-empty .slot__txt { opacity: 0.35; }
+.handle { position: absolute; width: 9px; height: 9px; background: #fff; border: 1.5px solid var(--text); border-radius: 2px; }
+.handle.tl { left: -5px; top: -5px; } .handle.tr { right: -5px; top: -5px; } .handle.bl { left: -5px; bottom: -5px; } .handle.br { right: -5px; bottom: -5px; }
+.handle.tm { left: calc(50% - 4.5px); top: -5px; } .handle.bm { left: calc(50% - 4.5px); bottom: -5px; }
+.dim { position: absolute; left: 50%; bottom: -28px; transform: translateX(-50%); white-space: nowrap; }
+.canvas-tools { position: absolute; left: var(--sp-5); right: var(--sp-5); bottom: var(--sp-3); display: flex; gap: var(--sp-3); align-items: center; font-size: var(--fs-12); color: var(--text-3); }
+.canvas-tools .seg { margin-left: auto; }
+/* Trang thử (cột trái) */
+.tp { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--sp-2); align-items: center; padding: 6px var(--sp-3) 6px var(--sp-4); border-left: 2px solid transparent; cursor: default; }
+.tp:hover { background: var(--bg-hover); }
+.tp.is-selected { background: var(--bg-raised); border-left-color: var(--text); }
+.tp .mini { aspect-ratio: 16 / 9; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); background: #000; position: relative; container-type: inline-size; overflow: hidden; }
+.tp .mini i { position: absolute; left: 8%; right: 8%; bottom: 20%; height: 18%; border-radius: 2px; background: rgb(255 255 255 / 0.55); }
+.tp .mini i.r { left: auto; width: 30%; bottom: 9%; height: 6%; background: rgb(255 255 255 / 0.35); }
+.tp b { display: block; font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.tp span { font-size: var(--fs-11); color: var(--text-3); line-height: 1.35; }
+.tp.is-warn span { color: var(--late); }
+.tp-note { padding: var(--sp-3) var(--sp-4); font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; border-top: 1px solid var(--line); }
+/* Thuộc tính */
+.insp { padding: var(--sp-3) var(--sp-4); display: grid; gap: var(--sp-4); }
+.insp__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.insp__line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 28px; font-size: var(--fs-125); }
+.insp__group { display: grid; gap: var(--sp-2); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.insp__title { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.insp__hint { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; margin: 0; }
+.slotpick { display: grid; grid-template-columns: repeat(3, 1fr); }
+.bgcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bgcards button { aspect-ratio: 16 / 9; border-radius: var(--r); border: 1px solid var(--line-strong); padding: 0; }
+.bgcards button.is-selected { outline: 1.5px solid var(--text); outline-offset: 2px; }
+/* Lối vào ở thẻ Bộ trình chiếu */
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail-right); gap: 0; min-height: 0; flex: 1 1 auto; }
+.entry__hint { display: grid; place-items: center; color: var(--text-3); font-size: var(--fs-125); padding: var(--sp-8); text-align: center; line-height: 1.6; background: var(--bg-stage); }
+.entry__hint p { max-width: 520px; margin: 0; }
+.entry__hint b { color: var(--text); }
+.callout { outline: 1.5px dashed var(--text-2); outline-offset: 3px; border-radius: var(--r); }
+/* Cài đặt › Thư viện */
+.settings { width: min(900px, calc(100% - 48px)); margin: 24px auto; }
+.settings__tabs button { width: 86px; }
+.th { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto auto; gap: var(--sp-4); align-items: center; padding: 10px var(--sp-4); border-bottom: 1px solid var(--line); font-size: var(--fs-125); position: relative; }
+.th:last-child { border-bottom: 0; }
+.th .mini { aspect-ratio: 16 / 9; border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); position: relative; overflow: hidden; background: #000; }
+.th .mini i { position: absolute; left: 8%; right: 8%; height: 16%; border-radius: 2px; background: rgb(255 255 255 / 0.6); }
+.th__name b { display: block; font-weight: var(--fw-semibold); }
+.th__name span { font-size: var(--fs-12); color: var(--text-3); }
+.th__tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.th__acts { display: flex; gap: 6px; }
+.th.is-open { background: var(--bg-raised); }
+.th .menu { position: absolute; right: var(--sp-4); top: 46px; z-index: 5; }
+.menu button[disabled] { color: var(--text-disabled); }
+.menu button[disabled]:hover { background: none; color: var(--text-disabled); }
+.menu .sub { font-size: var(--fs-11); color: var(--text-3); padding: 2px var(--sp-2) 4px; }
+.gtitle { display: flex; align-items: center; gap: var(--sp-3); }
+.gtitle .btn { margin-left: auto; }
+.dialog .field { margin-top: var(--sp-1); }
+.dialog ul { margin: 0; padding-left: 18px; color: var(--text-2); font-size: var(--fs-125); line-height: 1.55; }
+/* Trực tiếp: ô Mẫu chữ chung (Phuoc 2026-12-20) */
+.livecol { width: 420px; margin: 24px auto; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); display: grid; gap: var(--sp-3); position: relative; }
+.livecol .slide-render { aspect-ratio: 16 / 9; background: #000; position: relative; container-type: inline-size; }
+.lv-text { position: absolute; left: 6%; right: 6%; bottom: 18%; text-align: center; color: #fff; font-family: var(--font-display); line-height: 1.25; }
+.lv-text.a { font-size: 4.6cqw; font-weight: var(--fw-semibold); }
+.lv-text.b { font-size: 3.4cqw; font-weight: var(--fw-regular); bottom: 40%; text-shadow: 0 1px 6px #000; }
+.lv-text.u { font-size: 4.2cqw; font-weight: var(--fw-semibold); bottom: 18%; background: rgb(0 0 0 / .6); border-radius: 1cqw; padding: .6cqw 1.6cqw; left: 10%; right: 10%; }
+.tstyle { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); }
+.tstyle .select { width: auto; flex: 1 1 auto; height: var(--control-h-sm); font-size: var(--fs-12); }
+.tstyle.is-on .select { border-color: var(--text); color: var(--text); }
+.livecol .menu { position: absolute; right: var(--sp-4); top: 64px; z-index: 5; min-width: 300px; }
+.menu .sub { display: block; }
+.thumbs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.thumbs .slide-render { border-radius: 4px; box-shadow: 0 0 0 1px var(--line-strong); }
+.thumbs span { font-size: var(--fs-11); color: var(--text-3); }
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script>
+(function () {
+  const root = document.documentElement;
+  const st = () => root.getAttribute("data-state") || "edit";
+  const sw = (on, l) => `<label class="switch"><input type="checkbox"${on ? " checked" : ""} aria-label="${l}"><span></span></label>`;
+  const sel = (opts, i, l) => `<select class="select" aria-label="${l}">${opts.map((o, k) => `<option${k === i ? " selected" : ""}>${o}</option>`).join("")}</select>`;
+  const tb = (title, extra) => `<header class="toolbar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>${title}<div class="toolbar__spacer"></div>${extra}</header>`;
+
+  /* ---------- Trình soạn ở chế độ Sửa mẫu ---------- */
+  function editView(s) {
+    const scripture = s === "edit-scripture";
+    const tab = s === "edit-bg" ? 1 : s === "edit-paging" || scripture ? 2 : 0;
+    const slotSel = scripture ? "ref" : "body";
+    const tps = [
+      ["Lời 2 dòng", "Câu 1 · Đấng Chăn Giữ Tôi", !scripture],
+      ["Lời dài nhất trong thư viện", "Điệp khúc · 4 dòng, co còn 78%", false, true],
+      ["Lời song ngữ", "Việt // Anh", false],
+      ["Kinh Thánh ngắn", "Thi Thiên 23:1", scripture],
+      ["Kinh Thánh dài", "Rô-ma 8:38-39 · 2 trang", false],
+      ["Tiêu đề", "Tên bài · thông báo", false]];
+    const left = `<aside class="left panel" aria-label="Trang thử">
+      <div class="panel__head"><span class="panel__title" style="font-size:var(--fs-15)">Trang thử</span><span class="panel__meta" style="margin-left:auto">6</span></div>
+      <div class="panel__body">${tps.map(([t, sub, on, warn]) => `<div class="tp${on ? " is-selected" : ""}${warn ? " is-warn" : ""}"><span class="mini" aria-hidden="true"><i></i>${t.startsWith("Kinh") ? '<i class="r"></i>' : ""}</span><span><b>${t}</b><span>${sub}</span></span></div>`).join("")}
+      <p class="tp-note">Trang thử chỉ để xem mẫu với lời thật trong thư viện. Không bài nào bị sửa ở đây.</p></div></aside>`;
+
+    const body = scripture
+      ? "Đức Giê-hô-va là Đấng chăn giữ tôi;<br>tôi sẽ chẳng thiếu thốn gì."
+      : "Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi";
+    const ref = scripture ? "Thi Thiên 23:1" : "";
+    const handles = '<i class="handle tl"></i><i class="handle tm"></i><i class="handle tr"></i><i class="handle bl"></i><i class="handle bm"></i><i class="handle br"></i>';
+    const slot = (k, name, txt, dim) => `<div class="slot slot--${k}${slotSel === k ? " is-sel" : ""}${txt ? "" : " is-empty"}">
+        <span class="slot__tag"><span class="pill pill--neutral">${name}</span></span>
+        <span class="slot__txt">${txt || (k === "title" ? "Tiêu đề" : "Địa chỉ câu")}</span>
+        ${slotSel === k ? handles + `<span class="pill pill--neutral dim num">${dim}</span>` : ""}</div>`;
+    const canvas = `<div class="canvas ${s === "edit-bg" ? "bg-photo" : "bg-black"}">
+        <div class="safe" aria-hidden="true"></div>
+        <div class="lowzone" aria-hidden="true"><span>Phần dễ bị khuất dưới LED</span></div>
+        ${slot("title", "Ô Tiêu đề", "", "X 120 · Y 86 · 1680 × 100")}
+        ${slot("body", "Ô Lời", body, "X 120 · Y 572 · 1680 × 240")}
+        ${slot("ref", "Ô Địa chỉ câu", ref, "X 120 · Y 826 · 1680 × 60")}
+      </div>`;
+
+    const tabs = ["Chữ", "Nền", "Chia trang"];
+    const slotNames = ["Lời", "Tiêu đề", "Địa chỉ câu"];
+    const slotIdx = slotSel === "ref" ? 2 : 0;
+    let insp;
+    if (tab === 0) {
+      insp = `<div class="field"><span class="field__label">Ô mẫu đang sửa</span>
+          <div class="seg seg--block slotpick" role="group" aria-label="Ô mẫu">${slotNames.map((n, i) => `<button class="${i === slotIdx ? "is-selected" : ""}">${n}</button>`).join("")}</div></div>
+        <div class="field"><span class="field__label">Phông chữ</span>${sel(["Hệ thống", "SF Pro Display", "Be Vietnam Pro"], 0, "Phông chữ")}</div>
+        <div class="insp__row">
+          <div class="field"><span class="field__label">Độ đậm</span>${sel(["Đậm vừa", "Đậm", "Thường"], 0, "Độ đậm")}</div>
+          <div class="field"><span class="field__label">Cỡ chữ</span><div class="input-unit"><input class="input input--num" value="52" aria-label="Cỡ chữ"><span>pt</span></div></div>
+        </div>
+        <div class="insp__row">
+          <div class="field"><span class="field__label">Căn ngang</span><div class="seg seg--block seg--icon" role="group" aria-label="Căn ngang"><button aria-label="Trái" data-icon="align-left"></button><button class="is-selected" aria-label="Giữa" data-icon="align-center"></button><button aria-label="Phải" data-icon="align-right"></button></div></div>
+          <div class="field"><span class="field__label">Căn dọc</span><div class="seg seg--block seg--icon" role="group" aria-label="Căn dọc"><button aria-label="Trên" data-icon="valign-top"></button><button aria-label="Giữa" data-icon="valign-middle"></button><button class="is-selected" aria-label="Dưới" data-icon="valign-bottom"></button></div></div>
+        </div>
+        <div class="field"><span class="field__label">Màu chữ</span><div style="display:flex;gap:6px;align-items:center"><span class="swatch" style="--c:#ffffff"><span></span></span><input class="input num" value="#FFFFFF" aria-label="Mã màu chữ" style="font-family:var(--font-num);font-size:12px"></div></div>
+        <div class="field"><span class="field__label" style="justify-content:space-between">Khoảng dòng<span class="num faint">1,20</span></span><input class="slider" type="range" value="30" style="--v:30%" aria-label="Khoảng dòng"></div>
+        <div class="insp__group">
+          <div class="insp__line"><span>Chữ hoa</span>${sw(false, "Chữ hoa")}</div>
+          <div class="insp__line"><span>Viền chữ</span>${sw(false, "Viền chữ")}</div>
+          <div class="insp__line"><span>Bóng chữ</span>${sw(false, "Bóng chữ")}</div>
+          <div class="insp__line"><span>Hộp nền sau chữ</span>${sw(true, "Hộp nền sau chữ")}</div>
+          <div class="insp__line"><span>Co chữ cho vừa ô</span>${sw(true, "Co chữ cho vừa ô")}</div>
+        </div>
+        <div class="insp__group"><div class="insp__title">Vị trí và cỡ ô</div>
+          <div class="insp__row"><div class="field"><span class="field__label">X</span><input class="input input--num" value="120" aria-label="X"></div><div class="field"><span class="field__label">Y</span><input class="input input--num" value="${slotIdx ? 826 : 572}" aria-label="Y"></div></div>
+          <div class="insp__row"><div class="field"><span class="field__label">Rộng</span><input class="input input--num" value="1680" aria-label="Rộng"></div><div class="field"><span class="field__label">Cao</span><input class="input input--num" value="${slotIdx ? 60 : 240}" aria-label="Cao"></div></div>
+          <p class="insp__hint">Kéo ô trên khung vẽ hoặc gõ số. Vạch sọc là phần dễ bị khuất dưới LED, tránh đặt chữ vào đó.</p></div>`;
+    } else if (tab === 1) {
+      insp = `<div class="field"><span class="field__label">Kiểu nền</span><div class="seg seg--block" role="group" aria-label="Kiểu nền"><button>Màu</button><button class="is-selected">Ảnh</button><button>Video</button><button>Trong suốt</button></div></div>
+        <div class="bgcards" role="group" aria-label="Chọn nền"><button class="is-selected" style="background:linear-gradient(160deg,#1d2a3a,#0b1119 55%,#2a1f17)" aria-label="Nền đang chọn"></button><button style="background:#000" aria-label="Đen"></button><button style="background:linear-gradient(180deg,#22302a,#0c1210)" aria-label="Xanh rêu"></button></div>
+        <button class="btn btn--block" data-icon="photo">Chọn từ Media…</button>
+        <div class="field"><span class="field__label" style="justify-content:space-between">Làm tối nền<span class="num faint">35%</span></span><input class="slider" type="range" value="35" style="--v:35%" aria-label="Làm tối nền"></div>
+        <div class="insp__group"><p class="insp__hint">Chọn "Trong suốt" để chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng thường ngày ở buổi nhóm.</p></div>`;
+    } else {
+      insp = `<div class="insp__group" style="border-top:0;padding-top:0"><div class="insp__title">Bài hát</div>
+          <div class="insp__line"><span>Số dòng tối đa mỗi trang</span><div class="input-unit" style="width:80px"><input class="input input--num" value="2" aria-label="Số dòng"><span>dòng</span></div></div>
+          <p class="insp__hint">Bấm "Chia trang theo mẫu" trong bài để chia lại theo số này. Bài đã chia tay giữ nguyên.</p></div>
+        <div class="insp__group"><div class="insp__title">Kinh Thánh</div>
+          <div class="insp__line"><span>Số ký tự tối đa mỗi trang</span><div class="input-unit" style="width:80px"><input class="input input--num" value="220" aria-label="Số ký tự"></div></div>
+          <div class="insp__line"><span>Hiện địa chỉ câu</span>${sw(true, "Hiện địa chỉ câu")}</div>
+          <div class="field"><span class="field__label">Vị trí địa chỉ câu</span><div class="seg seg--block" role="group" aria-label="Vị trí địa chỉ câu"><button>Trên</button><button class="is-selected">Dưới</button></div></div>
+          <div class="field"><span class="field__label">Số câu</span>${sel(["Chỉ số nhỏ phía trên", "Số thường", "Ẩn"], 0, "Số câu")}</div></div>`;
+    }
+    const right = `<aside class="right panel" aria-label="Thuộc tính mẫu"><nav class="tabs" aria-label="Nhóm thuộc tính">${tabs.map((t, i) => `<button class="${i === tab ? "is-selected" : ""}">${t}</button>`).join("")}</nav><div class="panel__body"><div class="insp">${insp}</div></div></aside>`;
+
+    const toolbar = tb(`<div class="toolbar__group" style="margin-left:var(--sp-3)"><span class="toolbar__title">Sửa mẫu: Lời bài hát dưới màn</span></div>
+      <div class="toolbar__group" style="margin-left:var(--sp-3)"><button class="ibtn" aria-label="Hoàn tác" data-tip="Hoàn tác" data-kbd="⌘Z" data-icon="undo"></button><button class="ibtn" aria-label="Làm lại" data-tip="Làm lại" data-kbd="⇧⌘Z" data-icon="redo"></button></div>`,
+      `<div class="toolbar__group"><button class="btn btn--quiet" id="b-cancel">Huỷ<span class="kbd">Esc</span></button><button class="btn" id="b-savenew">Lưu thành mẫu mới…</button><button class="btn btn--primary" id="b-save" data-icon="check">Lưu mẫu<span class="kbd">⌘S</span></button></div>`);
+    const modebar = `<div class="modebar" role="status"><span class="modebar__tag"><svg class="i i--sm" aria-hidden="true"><use href="#i-pencil"/></svg>Đang sửa mẫu</span>
+      <span class="modebar__text"><b>214 bài</b> dùng mẫu này · mặc định cho Bài hát · 3 thay đổi chưa lưu</span><span class="modebar__sep"></span>
+      <span class="faint" style="font-size:12px;white-space:nowrap">Màn LED không đổi khi đang sửa</span></div>`;
+    return `<div class="win">${toolbar}<div class="cols">${left}
+      <main class="center" aria-label="Khung vẽ mẫu">${modebar}<div class="stage-area"><div class="canvas-box">${canvas}</div>
+        <div class="canvas-tools"><span>Kéo ô để dời, kéo góc để đổi cỡ · giữ ⇧ để giữ tỉ lệ</span>
+          <div class="seg seg--sm" role="group" aria-label="Xem trên"><button class="is-selected">Màn LED</button><button>Cửa sổ phát</button><button>Màn hình nhắc</button></div></div></div></main>
+      ${right}</div>${dialogs(s)}</div>`;
+  }
+
+  /* ---------- Lối vào: thẻ Bộ trình chiếu trong trình soạn ---------- */
+  function entryView() {
+    const toolbar = tb(`<div class="seg mode-seg" role="tablist" aria-label="Chế độ" style="margin-left:var(--sp-3)"><a role="tab">Trực tiếp</a><a class="is-selected" role="tab">Soạn thảo</a></div>`,
+      `<div class="toolbar__group"><span class="meter"><i class="lamp is-ok"></i>Đã lưu 9:41</span><a class="btn btn--primary" data-icon="live">Lên màn<span class="kbd">⌘↵</span></a></div>`);
+    const insp = `<div class="field"><span class="field__label">Tiêu đề</span><input class="input" value="Đấng Chăn Giữ Tôi" aria-label="Tiêu đề"></div>
+      <div class="insp__row"><div class="field"><span class="field__label">Loại</span>${sel(["Bài hát", "Nội dung"], 0, "Loại")}</div><div class="field"><span class="field__label">Số</span><input class="input input--num" value="23" aria-label="Số"></div></div>
+      <div class="field"><span class="field__label">Tác giả</span><input class="input" value="" placeholder="Tên tác giả" aria-label="Tác giả"></div>
+      <div class="insp__group callout"><div class="insp__title">Mẫu trình bày</div>
+        ${sel(["Lời bài hát dưới màn", "Lời bài hát giữa màn", "Kinh Thánh", "Lời song ngữ Chúa Nhật"], 0, "Mẫu trình bày")}
+        <div class="insp__row"><button class="btn" data-icon="pencil">Sửa mẫu…</button><button class="btn" data-icon="plus">Mẫu mới…</button></div>
+        <p class="insp__hint">Sửa mẫu đổi cho cả 214 bài dùng mẫu này. "Mẫu mới" lấy kiểu chữ, vị trí ô và nền của bài này làm mẫu.</p></div>`;
+    return `<div class="win">${toolbar}<div class="entry"><div class="entry__hint"><p>Trình soạn bài <b>Đấng Chăn Giữ Tôi</b>.<br>Lối vào nằm ở cột phải, thẻ <b>Bộ trình chiếu</b> (khung nét đứt). Cũng mở được bằng <b>⌘K</b> gõ "Sửa mẫu", và ở <b>Cài đặt › Thư viện</b>.</p></div>
+      <aside class="right panel" aria-label="Thuộc tính"><nav class="tabs" aria-label="Nhóm thuộc tính"><button>Chữ</button><button>Bố cục</button><button>Nền trang</button><button class="is-selected">Bộ trình chiếu</button></nav><div class="panel__body"><div class="insp">${insp}</div></div></aside></div></div>`;
+  }
+
+  /* ---------- Cài đặt › Thư viện: quản lý mẫu ---------- */
+  function manageView(s) {
+    const tabs = [["outputs", "display", "Đầu ra"], ["audio", "speaker", "Âm thanh"], ["live", "live", "Trực tiếp"], ["translate", "caption", "Phiên dịch"], ["library", "folder", "Thư viện"]];
+    const themes = [
+      ["Lời bài hát dưới màn", "214 bài · sửa 9:40 hôm nay", ["Mặc định bài hát", "Dựng sẵn"], "bottom"],
+      ["Lời bài hát giữa màn", "31 bài", ["Dựng sẵn"], "mid"],
+      ["Kinh Thánh", "Mọi đoạn Kinh Thánh", ["Mặc định Kinh Thánh", "Dựng sẵn"], "bottom"],
+      ["Lời song ngữ Chúa Nhật", "12 bài · tạo 20/12", [], "bottom2"]];
+    const openIdx = s === "manage-menu" ? 3 : s === "delete-default" ? 0 : -1;
+    const menu = (i) => {
+      const isDefault = themes[i][2].some((t) => t.startsWith("Mặc định"));
+      const builtIn = themes[i][2].includes("Dựng sẵn");
+      return `<div class="menu" role="menu"><button>Sửa mẫu…</button><button>Nhân bản<span class="kbd">⌘D</span></button><button>Đổi tên…</button><hr>
+        <button>Đặt làm mặc định cho Bài hát</button><button>Đặt làm mặc định cho Kinh Thánh</button>${builtIn ? "<hr><button>Trả về bản dựng sẵn…</button>" : ""}<hr>
+        <button class="is-danger"${isDefault ? " disabled" : ""}>Xoá vào thùng rác…<span class="kbd">⌫</span></button>${isDefault ? '<span class="sub">Đang là mặc định: đặt mẫu khác làm mặc định trước</span>' : ""}</div>`;
+    };
+    const mini = (k) => k === "mid" ? '<i style="top:42%"></i>' : k === "bottom2" ? '<i style="bottom:30%;height:10%;left:8%;right:52%"></i><i style="bottom:30%;height:10%;left:52%;right:8%;opacity:.6"></i>' : '<i style="bottom:20%"></i>';
+    const rows = themes.map(([n, sub, tags, k], i) => `<div class="th${i === openIdx ? " is-open" : ""}"><span class="mini" aria-hidden="true">${mini(k)}</span>
+      <span class="th__name"><b>${n}</b><span>${sub}</span></span>
+      <span class="th__tags">${tags.map((t) => `<span class="pill pill--neutral">${t}</span>`).join("")}</span>
+      <span class="th__acts"><button class="btn btn--sm" data-icon="pencil">Sửa</button><button class="ibtn ibtn--sm" aria-label="Thêm thao tác" data-icon="ellipsis"></button></span>
+      ${i === openIdx ? menu(i) : ""}</div>`).join("");
+    const body = `<section><h2 class="form-title gtitle">Mẫu trình bày<button class="btn btn--sm" data-icon="plus">Mẫu mới</button></h2>
+        <div class="form-group">${rows}</div>
+        <p class="faint" style="font-size:12px;margin:8px 4px 0">"Mẫu mới" nhân bản mẫu đang chọn rồi mở trình Sửa mẫu. Mẫu xoá nằm trong thùng rác thư viện 30 ngày, ⌘Z lấy lại ngay.</p></section>
+      <section><h2 class="form-title">Mẫu mặc định</h2><div class="form-group">
+        <div class="form-row"><span class="form-row__label"><b>Bài hát mới</b></span><span class="form-row__control">${sel(themes.map((t) => t[0]), 0, "Mẫu cho bài hát")}</span></div>
+        <div class="form-row"><span class="form-row__label"><b>Đoạn Kinh Thánh</b></span><span class="form-row__control">${sel(themes.map((t) => t[0]), 2, "Mẫu cho Kinh Thánh")}</span></div></div></section>`;
+    return `<div class="win settings"><header class="toolbar"><div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Thư viện</span></div>
+      <nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([k, ic, l]) => `<button class="${k === "library" ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav></header>
+      <div class="settings__body">${body}</div>${dialogs(s)}</div>`;
+  }
+
+  /* ---------- Trực tiếp: Mẫu chữ chung cho mọi trang đang chiếu ---------- */
+  function liveView(s) {
+    const on = s === "live-on", menuOpen = s === "live-menu";
+    const opts = ["Theo từng bài", "Lời LED Chúa Nhật", "Chữ to cho người lớn tuổi", "Lời song ngữ"];
+    const cls = on ? "u" : "a";
+    const menu = `<div class="menu" role="menu">${opts.map((o, i) => `<button>${i === 0 ? "✓ " : ""}${o}</button>${i === 0 ? "<hr>" : ""}`).join("")}
+      <hr><span class="sub">Áp cho</span><button>✓ Lời bài hát</button><button>Kinh Thánh</button><hr><button>Quản lý Mẫu chữ…</button></div>`;
+    return `<div class="livecol">
+      <div class="preview__head"><i class="lamp is-on"></i><span class="preview__name">Đầu ra chính</span><span class="preview__screen">Bộ xử lý LED · HDMI 1920×1080</span></div>
+      <div class="tstyle${on ? " is-on" : ""}"><span class="faint" style="white-space:nowrap">Mẫu chữ khi chiếu</span>${sel(opts, on ? 1 : 0, "Mẫu chữ khi chiếu")}${on ? '<button class="ibtn ibtn--sm" aria-label="Về Theo từng bài" data-tip="Về Theo từng bài" data-icon="x"></button>' : ""}</div>
+      ${menuOpen ? menu : ""}
+      <div class="slide-render"><div class="lv-text ${cls}">Dù qua trũng bóng tối tăm<br>Tôi chẳng sợ điều chi</div>${on ? '<span class="pill pill--neutral" style="position:absolute;left:6px;top:6px">Mẫu chữ: Lời LED Chúa Nhật</span>' : ""}</div>
+      <div class="thumbs"><div><div class="slide-render" style="aspect-ratio:16/9;background:#000;position:relative;container-type:inline-size"><div class="lv-text ${on ? "u" : "a"}">Đấng Chăn Giữ Tôi</div></div><span>Bài 1 · ${on ? "theo mẫu chung" : "kiểu riêng của bài"}</span></div>
+        <div><div class="slide-render" style="aspect-ratio:16/9;background:#000;position:relative;container-type:inline-size"><div class="lv-text ${on ? "u" : "b"}">Ngợi khen Chúa<br>hỡi linh hồn ta</div></div><span>Bài 2 · ${on ? "theo mẫu chung" : "kiểu riêng của bài"}</span></div></div>
+      <p class="insp__hint">Chỉ đổi cách hiện khi chiếu, không sửa bài trong thư viện. Chọn lại "Theo từng bài" là mọi bài về kiểu riêng. Lựa chọn giữ theo chương trình buổi nhóm, xem trước luôn giống màn LED.</p></div>`;
+  }
+
+  /* ---------- Hộp thoại ---------- */
+  function dialogs(s) {
+    if (s === "save") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d1" style="width:min(460px, calc(100% - 32px))">
+      <h2 class="dialog__title" id="d1">Lưu mẫu "Lời bài hát dưới màn" cho 214 bài?</h2>
+      <ul><li>Mọi bài dùng mẫu này đổi theo ngay trong thư viện.</li><li>6 bài có ô chữ chỉnh riêng giữ phần chỉnh riêng đó.</li><li>Bài đang lên màn đổi ở lần bấm trang kế tiếp, không nháy giữa chừng.</li></ul>
+      <div class="dialog__actions"><button class="btn btn--quiet">Huỷ</button><span style="flex:1"></span><button class="btn">Lưu thành mẫu mới…</button><button class="btn btn--primary">Lưu cho 214 bài</button></div></div></div>`;
+    if (s === "save-new") return `<div class="scrim"><div class="dialog" role="dialog" aria-labelledby="d2">
+      <h2 class="dialog__title" id="d2">Lưu thành mẫu mới</h2>
+      <p class="dialog__body">Mẫu "Lời bài hát dưới màn" giữ nguyên. Mẫu mới chưa gắn với bài nào.</p>
+      <div class="field"><span class="field__label">Tên mẫu</span><input class="input" value="Lời bài hát dưới màn (bản sao)" aria-label="Tên mẫu"></div>
+      <div class="insp__line" style="font-size:var(--fs-125)"><span>Dùng mẫu mới cho bài đang soạn</span>${sw(true, "Dùng cho bài đang soạn")}</div>
+      <div class="dialog__actions"><button class="btn">Huỷ</button><button class="btn btn--primary">Lưu mẫu mới</button></div></div></div>`;
+    if (s === "cancel") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d3">
+      <h2 class="dialog__title" id="d3">Bỏ 3 thay đổi của mẫu?</h2>
+      <p class="dialog__body">Mẫu trở về như lúc mở. 214 bài dùng mẫu này không bị ảnh hưởng.</p>
+      <div class="dialog__actions"><button class="btn">Bỏ thay đổi</button><button class="btn btn--primary">Tiếp tục sửa</button></div></div></div>`;
+    if (s === "delete") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="d4" style="width:min(440px, calc(100% - 32px))">
+      <h2 class="dialog__title" id="d4">Xoá mẫu "Lời song ngữ Chúa Nhật"?</h2>
+      <p class="dialog__body">12 bài đang dùng mẫu này. Chọn mẫu thay cho các bài đó:</p>
+      <div class="field">${sel(["Lời bài hát dưới màn (mặc định bài hát)", "Lời bài hát giữa màn"], 0, "Mẫu thay thế")}</div>
+      <p class="dialog__body" style="font-size:var(--fs-12);color:var(--text-3)">Mẫu vào thùng rác thư viện 30 ngày. ⌘Z ngay sau đó lấy lại cả mẫu lẫn mẫu cũ của 12 bài.</p>
+      <div class="dialog__actions"><button class="btn">Giữ lại</button><button class="btn btn--danger">Xoá và đổi 12 bài</button></div></div></div>`;
+    return "";
+  }
+
+  function render() {
+    const s = st();
+    document.getElementById("host").innerHTML = s === "entry" ? entryView() : s.startsWith("live") ? liveView(s) : s.startsWith("manage") || s.startsWith("delete") ? manageView(s) : editView(s);
+    if (window.TC && TC.hydrate) TC.hydrate(document.getElementById("host"));
+    const go = (id, v) => { const b = document.getElementById(id); if (b) b.onclick = () => { root.setAttribute("data-state", v); render(); }; };
+    go("b-save", "save"); go("b-savenew", "save-new"); go("b-cancel", "cancel");
+    document.querySelectorAll(".scrim .btn").forEach((b) => { b.addEventListener("click", () => { root.setAttribute("data-state", st().startsWith("delete") ? "manage" : "edit"); render(); }); });
+  }
+  new MutationObserver(render).observe(root, { attributes: true, attributeFilter: ["data-state"] });
+  render();
+})();
+</script>
+</body>
+</html>

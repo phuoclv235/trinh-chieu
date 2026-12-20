@@ -414,6 +414,29 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         contentRevision &+= 1
     }
 
+    /// Đổi Mẫu chữ khi chiếu (`nil` là "Theo từng bài"). Trang đang chiếu và bản xem trước dựng lại ngay.
+    func setLiveTextChoice(_ choice: LiveTextChoice?) {
+        settings.value.liveTextChoice = choice
+        applyLiveTextStyle()
+    }
+
+    /// Đưa Mẫu chữ khi chiếu đang chọn vào nguồn nội dung. Gọi lại khi Mẫu chữ được sửa hay xoá. Mẫu đã xoá thì về
+    /// "Theo từng bài" ở đầu ra (lựa chọn vẫn giữ để menu báo).
+    func applyLiveTextStyle() {
+        guard let content else { return }
+        let style: LiveTextStyle? = settings.value.liveTextChoice.flatMap { choice in
+            settings.value.textTemplates.first { $0.id == choice.templateID }.map {
+                LiveTextStyle(style: $0.style, lyrics: choice.lyrics, scripture: choice.scripture)
+            }
+        }
+        guard content.liveTextStyle != style else { return }
+        content.liveTextStyle = style
+        if let live = show?.state.live {
+            show?.send(.contentDidChange(ids: [live.slideID]))
+        }
+        contentRevision &+= 1
+    }
+
     /// Bản tiếng Anh để làm bối cảnh dịch câu Kinh Thánh: bản song ngữ đang chọn nếu là tiếng Anh, không thì `kjv`,
     /// không thì bản tiếng Anh đầu tiên đã mở.
     var englishTranslationCode: String? {
@@ -443,6 +466,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         translations = opened
         openedTranslations = byCode
         content.bilingualTranslation = settings.value.bilingualTranslation
+        applyLiveTextStyle()
         let current = settings.value.defaultTranslation
         if !opened.contains(where: { $0.code == current }) {
             settings.value.defaultTranslation = opened.first?.code
