@@ -10,7 +10,8 @@ struct StageSettingsTab: View {
     @State private var options = AppEnvironment.storedStageDisplay
     @State private var textScale = AppEnvironment.storedStageTextScale
 
-    private static let blocks: [(block: StageDisplayOptions.Block, title: String, detail: String)] = [
+    /// Bảy khối thông tin, dùng chung với bảng ⚙ ở ô Màn hình nhắc (``StageBlocksPanel``).
+    static let blocks: [(block: StageDisplayOptions.Block, title: String, detail: String)] = [
         (.title, "Tiêu đề", "Tên mục và nhãn đoạn"),
         (.clock, "Giờ thật", "HH:mm:ss"),
         (.countdown, "Đếm ngược", "Menu Đồng hồ"),

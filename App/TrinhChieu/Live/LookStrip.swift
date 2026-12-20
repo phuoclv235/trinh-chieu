@@ -4,7 +4,9 @@ import SwiftUI
 
 /// Ô Cảnh ở dải màn hình (T1.20, thu gọn 20/12 theo phương án B Phuoc chọn): lưới hai cột, ô nằm ngang có hình thu nhỏ
 /// vẽ từ các vùng của cảnh (``LookThumbnail``) bên trái, tên tới hai dòng bên phải, số phím ở góc; ô rộng ra (ô khác
-/// gập) thì thêm cột. Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
+/// gập) thì thêm cột. Dải trên cùng phương án B (Phuoc 2026-12-20): hình thu nhỏ 50 × 28 cao bằng hai dòng tên, mỗi
+/// vùng tô màu theo loại (``LookThumbnail/Tint``), số phím ở góc trên phải, cột tự thêm theo bề rộng tối thiểu 130.
+/// Bấm một ô là LED đổi cảnh ngay; chín cảnh đầu có `⌃⌥1` đến `⌃⌥9`. Chuột phải trên ô để
 /// nhân bản, đổi tên, xoá, ẩn hoặc mở trình soạn cảnh. Nút "Chọn cảnh" tick các cảnh hiện ở đây; cảnh đang lên LED mà
 /// đã ẩn vẫn hiện cuối lưới (không số) để bạn luôn thấy màn đang chiếu. Nhiều cảnh hơn chỗ chứa thì ô cuộn dọc.
 struct LookStrip: View {
@@ -13,8 +15,8 @@ struct LookStrip: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openWindow) private var openWindow
 
-    /// Hai cột ở bề rộng thường (260); ô rộng ra khi ô khác gập thì thêm cột.
-    private let columns = [GridItem(.adaptive(minimum: 108), spacing: 4)]
+    /// Ô rộng tối thiểu 130 (hình 50 + tên hai dòng): hai cột ở ô ~300, thêm cột khi ô rộng ra.
+    private let columns = [GridItem(.adaptive(minimum: 130), spacing: 4)]
 
     var body: some View {
         let all = environment.availableLooks(for: .program)
@@ -128,7 +130,7 @@ struct LookStrip: View {
     }
 }
 
-/// Một ô cảnh nằm ngang: hình thu nhỏ của bố cục bên trái, tên tới hai dòng bên phải, số phím ở góc trên trái. Cảnh
+/// Một ô cảnh nằm ngang: hình thu nhỏ của bố cục bên trái, tên tới hai dòng bên phải, số phím ở góc trên phải. Cảnh
 /// đang lên LED: viền 2 px cam đất, nền `accentSoft`.
 private struct LookTile: View {
     let look: OutputLook
@@ -154,7 +156,7 @@ private struct LookTile: View {
         Button(action: select) {
             HStack(spacing: 6) {
                 LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
-                    .frame(width: compact ? 26 : 28, height: compact ? 15 : 16)
+                    .frame(width: compact ? 43 : 50, height: compact ? 24 : 28)
                 Text(verbatim: look.name)
                     .font(.system(size: 11, weight: isOnAir ? .semibold : .regular))
                     .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
@@ -162,8 +164,8 @@ private struct LookTile: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.leading, 8)
-            .padding(.trailing, 5)
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
             .frame(maxWidth: .infinity, minHeight: compact ? 38 : 40, maxHeight: compact ? 38 : 40)
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius)
@@ -173,13 +175,13 @@ private struct LookTile: View {
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .strokeBorder(isOnAir ? Palette.accent : Palette.lineStrong, lineWidth: isOnAir ? 2 : 1)
             )
-            .overlay(alignment: .topLeading) {
+            .overlay(alignment: .topTrailing) {
                 if let number {
                     Text(verbatim: "\(number)")
                         .font(.system(size: 9, weight: .medium).monospacedDigit())
                         .foregroundStyle(Palette.text3)
-                        .padding(.leading, 3)
-                        .padding(.top, 1)
+                        .padding(.trailing, 4)
+                        .padding(.top, 2)
                 }
             }
             .contentShape(Rectangle())
@@ -209,37 +211,55 @@ private struct LookTile: View {
     }
 }
 
-/// Hình thu nhỏ của một cảnh: nền là mảng mờ, vùng hình là mảng đặc, vùng chữ là vài vạch ngang. Vẽ bằng `Canvas`,
-/// không giải mã media nào.
+/// Hình thu nhỏ của một cảnh: nền là mảng mờ, vùng hình là mảng đặc, vùng chữ là vài vạch ngang, mỗi vùng tô màu theo
+/// loại (Phuoc 2026-12-20 "Có hình preview layout khung"): chữ trắng, phụ đề vàng, camera xanh dương, nguồn vào khác
+/// xám, clip xanh lá, Zoom xanh đậm, nền tím, lớp phủ cam nhạt. Vẽ bằng `Canvas`, không giải mã media nào.
 struct LookThumbnailView: View {
     let shapes: [LookThumbnail.Shape]
     var isOnAir = false
 
     var body: some View {
         Canvas { context, size in
-            let ink = isOnAir ? Palette.accent : Palette.text2
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Palette.bgWindow))
             for shape in shapes {
                 let rect = CGRect(
                     x: shape.frame.x * size.width, y: shape.frame.y * size.height,
                     width: shape.frame.width * size.width, height: shape.frame.height * size.height)
+                let color = Self.color(shape.tint)
                 switch shape.kind {
                 case .backdrop:
-                    context.fill(Path(rect), with: .color(Palette.text3.opacity(shape.opacity)))
+                    context.fill(Path(rect), with: .color(color.opacity(shape.opacity)))
                 case .picture:
-                    context.fill(
-                        Path(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 1),
-                        with: .color(ink.opacity(0.75 * shape.opacity)))
+                    let box = Path(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 1.5)
+                    context.fill(box, with: .color(color.opacity(0.55 * shape.opacity)))
+                    context.stroke(box, with: .color(color.opacity(0.9 * shape.opacity)), lineWidth: 0.75)
                 case .fill:
                     context.fill(Path(rect), with: .color(Color.black.opacity(shape.opacity)))
                 case .text:
-                    Self.drawLines(in: rect, context: context, color: ink.opacity(shape.opacity))
+                    Self.drawLines(in: rect, context: context, color: color.opacity(shape.opacity))
                 }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 2))
-        .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 3))
+        .overlay(
+            RoundedRectangle(cornerRadius: 3).strokeBorder(isOnAir ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+        )
         .accessibilityHidden(true)
+    }
+
+    /// Màu của từng loại vùng, dịu để không lấn tên cảnh (mẫu `design/top-band-layout.html`).
+    static func color(_ tint: LookThumbnail.Tint) -> Color {
+        switch tint {
+        case .background: Color(red: 0.49, green: 0.40, blue: 0.78)
+        case .slide: Color(white: 0.92)
+        case .caption: Color(red: 0.95, green: 0.80, blue: 0.30)
+        case .camera: Color(red: 0.36, green: 0.60, blue: 0.95)
+        case .zoom: Color(red: 0.20, green: 0.36, blue: 0.80)
+        case .input: Color(white: 0.58)
+        case .clip: Color(red: 0.36, green: 0.78, blue: 0.50)
+        case .overlay: Color(red: 0.92, green: 0.62, blue: 0.40)
+        case .fill: Color.black
+        }
     }
 
     /// Hai hoặc ba vạch chữ căn giữa trong vùng.
