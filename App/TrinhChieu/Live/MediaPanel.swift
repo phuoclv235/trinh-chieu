@@ -46,6 +46,10 @@ struct MediaPanel: View {
     /// Ô tìm đang mở. Đóng thì đầu khung chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
     /// `⌘F` mở ô, ô trống mà mất con trỏ thì thu về biểu tượng.
     @State private var isSearchOpen = false
+    /// "Về đang chiếu" (`⌃⌘L`): thẻ chờ cuộn tới khi lưới có nó.
+    @State private var revealScroll: MediaID?
+    /// Thẻ đang nháy viền sau khi về.
+    @State private var revealFlash: MediaID?
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
@@ -105,16 +109,22 @@ struct MediaPanel: View {
                         selectionRaw: $listRaw, folded: $listsFolded, playlists: playlists,
                         width: MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded),
                         allCount: libraryTabCount, counts: playlistCounts)
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            content
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                content
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 16)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 16)
+                        // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
+                        // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát
+                        // (2026-12-10).
+                        .scrollIndicators(.visible)
+                        // "Về đang chiếu": thẻ có trong lưới (ngay, hoặc sau khi đổi ngăn nạp xong) thì cuộn tới.
+                        .onChange(of: revealScroll) { scrollToRevealed(proxy) }
+                        .onChange(of: items.map(\.id)) { scrollToRevealed(proxy) }
                     }
-                    // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
-                    // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát (2026-12-10).
-                    .scrollIndicators(.visible)
                 }
             }
         }
@@ -188,6 +198,46 @@ struct MediaPanel: View {
         // Đổi ngăn media từ nơi khác (ô Lớp, danh sách có lớp mặc định) thì rời ngăn Nguồn vào.
         .onChange(of: tabRaw) {
             inputsOpen = false
+        }
+        // Khung đang ẩn lúc bấm thì nhận khi hiện lại (`task` chạy cả lúc khung xuất hiện).
+        .task(id: environment.pendingMediaReveal) {
+            acceptReveal()
+        }
+        .task(id: revealFlash) {
+            guard revealFlash != nil else { return }
+            try? await Task.sleep(for: .milliseconds(1400))
+            withAnimation(.easeOut(duration: 0.4)) { revealFlash = nil }
+        }
+    }
+
+    // MARK: - Về đang chiếu
+
+    /// Mở ngăn chứa thẻ media đang lên (ngăn của media, không có thì theo lớp), bỏ chữ tìm, về "Tất cả" nếu danh sách
+    /// đang chọn không có thẻ, rồi chờ lưới có thẻ để cuộn và nháy viền.
+    private func acceptReveal() {
+        guard let target = environment.pendingMediaReveal else { return }
+        environment.pendingMediaReveal = nil
+        let info = environment.library?.media[target.mediaID]
+        let hasAlpha = environment.mediaThumbnails.hasAlpha(target.mediaID)
+        let ownTab = info.flatMap { info in
+            MediaRoleTab.allCases.first { $0.role != nil && $0.includes(info, hasAlpha: hasAlpha) }
+        }
+        guard let destination = ownTab ?? MediaRoleTab(revealing: target.layer) else { return }
+        query = ""
+        inputsOpen = false
+        tabRaw = destination.rawValue
+        if let playlist = currentPlaylist, !playlist.items.contains(target.mediaID) {
+            listRaw = ""
+        }
+        revealScroll = target.mediaID
+        revealFlash = target.mediaID
+    }
+
+    private func scrollToRevealed(_ proxy: ScrollViewProxy) {
+        guard let id = revealScroll, items.contains(where: { $0.id == id }) else { return }
+        revealScroll = nil
+        withAnimation(.easeInOut(duration: 0.25)) {
+            proxy.scrollTo(id, anchor: .center)
         }
     }
 
@@ -365,6 +415,7 @@ struct MediaPanel: View {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                 ForEach(rows) { row in
                     playlistCell(row, playlist: playlist)
+                        .overlay { RevealFlash(active: revealFlash == row.id) }
                 }
             }
         } else {
@@ -373,6 +424,7 @@ struct MediaPanel: View {
                     MediaCard(info: info, playlists: playlists) {
                         send(info)
                     }
+                    .overlay { RevealFlash(active: revealFlash == info.id) }
                 }
                 if tab == .background {
                     NewGeneratedBackgroundTile()
@@ -1612,5 +1664,19 @@ extension View {
         } else {
             self
         }
+    }
+}
+
+/// Viền nháy quanh thẻ media sau "Về đang chiếu" (`⌃⌘L`): chỉ đổi độ đục, không đổi bố cục, không chặn bấm.
+private struct RevealFlash: View {
+    let active: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Metrics.radius + 3)
+            .strokeBorder(Palette.accent, lineWidth: 3)
+            .padding(-4)
+            .opacity(active ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

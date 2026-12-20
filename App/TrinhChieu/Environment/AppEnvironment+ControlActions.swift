@@ -58,6 +58,7 @@ extension AppEnvironment {
         case .toggleRehearsal: done = send(.setRehearsal(!(show?.state.isRehearsal ?? false))) == .applied
         case .runQuickItem(let id): done = runQuickItem(id)
         case .resumePageTiming: done = send(.resumePageTiming) == .applied
+        case .revealLive: done = revealLive()
         case .toggleLedCountdown: done = toggleLedCountdown()
         case .toggleZoomRibbon: done = toggleZoomRibbon()
         case .lightScene(let index):

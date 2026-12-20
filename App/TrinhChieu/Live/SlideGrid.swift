@@ -20,6 +20,8 @@ struct SlideGrid: NSViewRepresentable {
     var countdown: SlideCountdown?
     /// Chế độ "Chỉ chữ" (T1.25, `⌘T`): thẻ hiện lời trang chữ rõ trên nền tối, không theo bố cục mẫu.
     var textOnly = false
+    /// Đổi giá trị: cuộn thẻ đang lên màn vào vùng nhìn dù thẻ đang chiếu không đổi ("Về đang chiếu", `⌃⌘L`).
+    var revealToken = 0
     /// Chữ của mục "Ghim trang vào Bảng bấm nhanh" trong trình đơn chuột phải của thẻ (TD.7); `nil`: không có mục.
     var pinTitle: (@MainActor (Int) -> String?)?
     /// Bấm mục ghim của thẻ thứ `index`.
@@ -52,6 +54,7 @@ struct SlideGrid: NSViewRepresentable {
     private weak var thumbnails: SlideThumbnailCache?
     private var countdown: SlideCountdown?
     private var textOnly = false
+    private var revealToken = 0
     private var onActivate: @MainActor (Int, Bool) -> Void = { _, _ in }
     private var pinTitle: (@MainActor (Int) -> String?)?
     private var onPin: (@MainActor (Int) -> Void)?
@@ -112,6 +115,14 @@ struct SlideGrid: NSViewRepresentable {
         }
         if liveChanged, let live = grid.liveIndex {
             reveal(live)
+        }
+        if revealToken != grid.revealToken {
+            revealToken = grid.revealToken
+            // Lưới có thể vừa nạp lại thẻ của nguồn đang chiếu: đợi bố cục xong rồi mới cuộn.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let live = self.liveIndex else { return }
+                self.reveal(live)
+            }
         }
     }
 

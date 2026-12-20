@@ -22,6 +22,8 @@ struct KeyBindingParityTests {
         if relevant == [.control, .command], keyCode == KeyCode.d { return .action(.toggleLedCountdown) }
         // TB.6 PR 2: ⌃⌘U đưa Dải Zoom lên dưới LED (phím mới).
         if relevant == [.control, .command], keyCode == KeyCode.u { return .action(.toggleZoomRibbon) }
+        // Về đang chiếu (2026-12-20): ⌃⌘L (phím mới).
+        if relevant == [.control, .command], keyCode == KeyCode.l { return .action(.revealLive) }
         if relevant == [.control, .option], let index = K.digits.firstIndex(of: keyCode) { return .look(index) }
         if relevant == .control, let index = K.digits.firstIndex(of: keyCode) { return .quickSlot(index) }
         if relevant == .option {

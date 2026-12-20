@@ -73,6 +73,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
     /// Bảng "Mốc của clip" đang mở (N3b.2). Khung Media trình bày bảng này.
     var mediaCueEdit: MediaCueEditRequest?
+    /// Lần bấm "Về đang chiếu" gần nhất (`⌃⌘L`): khung Chương trình, lưới trang, vùng giữa theo dõi số đếm để quay về.
+    var liveReveal: LiveRevealRequest?
+    /// Thẻ media khung Media phải mở tới, chờ khung Media nhận (khung đang ẩn thì nhận khi hiện lại).
+    var pendingMediaReveal: LiveReveal.MediaTarget?
 
     private(set) var engine: RenderEngine?
     private(set) var library: LibraryStore?
@@ -190,6 +194,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var indexedScriptureKey: String??
     /// Trang chiếu gần nhất (giữ lại sau khi xoá chữ F2 hoặc xoá tất cả F1), để `→` đi tiếp trang kế thay vì về trang đầu.
     @ObservationIgnored var lastLivePosition: LivePosition?
+    /// Lần "Về đang chiếu" trước: giờ bấm và lớp media đã mở tới, để bấm lặp sang lớp media kế.
+    @ObservationIgnored var lastLiveReveal: (at: Date, layer: LayerKind?)?
 
     @ObservationIgnored private let mediaLocator: LibraryMediaLocator
     @ObservationIgnored private var sink: AppSceneSink?
