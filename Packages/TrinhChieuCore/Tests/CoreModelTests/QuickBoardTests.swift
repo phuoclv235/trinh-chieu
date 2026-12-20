@@ -97,6 +97,28 @@ struct QuickBoardCodingTests {
         }
     }
 
+    @Test("Media ẩn: khứ hồi, bỏ trùng, mã hỏng bỏ từng mã; bảng chưa ẩn gì không ghi trường mới; tệp cũ đọc được")
+    func hiddenMediaCoding() throws {
+        var board = QuickBoard(pinned: [QuickItem(id: fixedID(10), target: .macro(fixedID(4)))])
+        let plain = String(decoding: try DocumentCoding.encode(board), as: UTF8.self)
+        #expect(!plain.contains("hiddenMedia"))
+        board.setHiddenMedia(["0123456789ab", "fedcba987654", "0123456789ab"])
+        #expect(board.hiddenMedia == ["0123456789ab", "fedcba987654"])
+        let data = try DocumentCoding.encode(board)
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: data) == board)
+
+        let old = #"{"schemaVersion":1,"pinned":[]}"#
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: Data(old.utf8)).hiddenMedia.isEmpty)
+        let mixed = #"{"schemaVersion":1,"pinned":[],"hiddenMedia":["0123456789ab",7,{"x":1}]}"#
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: Data(mixed.utf8)).hiddenMedia == ["0123456789ab"])
+        let wrongType = #"{"schemaVersion":1,"pinned":[],"hiddenMedia":"abc"}"#
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: Data(wrongType.utf8)).hiddenMedia.isEmpty)
+
+        board.setHiddenMedia((0..<(QuickBoard.maxHidden + 5)).map { MediaID(String(format: "%012x", $0)) })
+        #expect(board.hiddenMedia.count == QuickBoard.maxHidden)
+        #expect(board.hiddenMedia.last == MediaID(String(format: "%012x", QuickBoard.maxHidden + 4)))
+    }
+
     @Test("Trần 27 ô; mã trùng giữ ô đầu; setPinned trả số ô bị bỏ")
     func capAndDuplicates() {
         let items = (0..<30).map { QuickItem(id: fixedID($0), target: .document(fixedID(100 + $0))) }
@@ -147,6 +169,17 @@ struct QuickBoardResolverTests {
         let again = world.slots(QuickBoard(pinned: withPlanMedia))
         #expect(again.count == 4)
         #expect(again.allSatisfy { $0.isPinned })
+    }
+
+    @Test("Media đã ẩn (Phuoc 20/12): không lấp ô tự lấp; ghim tay thì vẫn hiện")
+    func hiddenMediaSkipsAutofill() {
+        let world = QuickWorld()
+        let hidden = QuickBoard(hiddenMedia: [world.library.media])
+        #expect(world.slots(hidden).isEmpty)
+        let pinned = QuickBoard(
+            pinned: [QuickWorld.item(1, .media(world.library.media, layer: .background))],
+            hiddenMedia: [world.library.media])
+        #expect(world.slots(pinned).map(\.isPinned) == [true])
     }
 
     @Test("Giới hạn ô: ô ghim chiếm trước; giới hạn kẹp 0...27")

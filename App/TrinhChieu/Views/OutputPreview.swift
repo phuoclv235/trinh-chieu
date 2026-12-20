@@ -211,6 +211,9 @@ struct OutputPreviewCard: View {
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 8)
+            if role == .program {
+                LiveTextStyleMenu()
+            }
             Text(verbatim: screenDescription)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)

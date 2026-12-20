@@ -103,6 +103,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var presentationUndo: TrashTicket?
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
     @ObservationIgnored var templateUndo: TrashTicket?
+    /// Chương trình buổi nhóm vừa xoá vào thùng rác, để `⌘Z` lấy lại (2026-12-20).
+    @ObservationIgnored var planUndo: PlanUndo?
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
     @ObservationIgnored var macroUndo: TrashTicket?
     /// Bản nháp của trình soạn Cảnh đầu ra (cảnh đang lên màn, chưa áp dụng); giữ khi đóng cửa sổ (TB.2).
@@ -119,6 +121,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaRemainingTask: Task<Void, Never>?
     /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.
     @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
+    /// Media vừa xoá khỏi thư viện từ khung Media (2026-12-20): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác media.
+    @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
     @ObservationIgnored var pendingOverlayRoles: Set<MediaID> = []
 
@@ -412,6 +416,29 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         contentRevision &+= 1
     }
 
+    /// Đổi Mẫu chữ khi chiếu (`nil` là "Theo từng bài"). Trang đang chiếu và bản xem trước dựng lại ngay.
+    func setLiveTextChoice(_ choice: LiveTextChoice?) {
+        settings.value.liveTextChoice = choice
+        applyLiveTextStyle()
+    }
+
+    /// Đưa Mẫu chữ khi chiếu đang chọn vào nguồn nội dung. Gọi lại khi Mẫu chữ được sửa hay xoá. Mẫu đã xoá thì về
+    /// "Theo từng bài" ở đầu ra (lựa chọn vẫn giữ để menu báo).
+    func applyLiveTextStyle() {
+        guard let content else { return }
+        let style: LiveTextStyle? = settings.value.liveTextChoice.flatMap { choice in
+            settings.value.textTemplates.first { $0.id == choice.templateID }.map {
+                LiveTextStyle(style: $0.style, lyrics: choice.lyrics, scripture: choice.scripture)
+            }
+        }
+        guard content.liveTextStyle != style else { return }
+        content.liveTextStyle = style
+        if let live = show?.state.live {
+            show?.send(.contentDidChange(ids: [live.slideID]))
+        }
+        contentRevision &+= 1
+    }
+
     /// Bản tiếng Anh để làm bối cảnh dịch câu Kinh Thánh: bản song ngữ đang chọn nếu là tiếng Anh, không thì `kjv`,
     /// không thì bản tiếng Anh đầu tiên đã mở.
     var englishTranslationCode: String? {
@@ -441,6 +468,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         translations = opened
         openedTranslations = byCode
         content.bilingualTranslation = settings.value.bilingualTranslation
+        applyLiveTextStyle()
         let current = settings.value.defaultTranslation
         if !opened.contains(where: { $0.code == current }) {
             settings.value.defaultTranslation = opened.first?.code

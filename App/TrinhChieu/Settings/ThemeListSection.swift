@@ -1,0 +1,230 @@
+import AppKit
+import CoreModel
+import LibraryStore
+import SwiftUI
+
+/// Cài đặt › Thư viện, nhóm "Mẫu trình bày" (mẫu `design/theme-edit.html` trạng thái `manage*`, Phuoc duyệt
+/// 2026-12-20): danh sách mẫu kèm số bài đang dùng, nhãn Mặc định và Dựng sẵn; menu mỗi mẫu: Nhân bản, Đổi tên, Đặt
+/// làm mặc định, Trả về bản dựng sẵn, Xoá vào thùng rác (chọn mẫu thay cho bài đang dùng; mẫu mặc định không xoá
+/// được). Xoá xong có nút Hoàn tác. "Sửa mẫu" mở trình soạn ở chế độ Sửa mẫu (PR sau).
+struct ThemeListSection: View {
+    @Environment(AppEnvironment.self) private var environment
+    @State private var lastRemoval: (removal: ThemeRemoval, name: String)?
+    @State private var errorText: String?
+
+    var body: some View {
+        if let library = environment.library {
+            SectionHeader(title: "Mẫu trình bày") {
+                Button {
+                    newTheme(library)
+                } label: {
+                    Text(verbatim: "Mẫu mới")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Nhân bản mẫu mặc định của bài hát thành một mẫu mới"))
+            }
+            SettingsGroup {
+                let themes = library.sortedThemes
+                ForEach(Array(themes.enumerated()), id: \.element.id) { index, theme in
+                    row(theme, library: library, last: index == themes.count - 1)
+                }
+            }
+            if let lastRemoval {
+                HStack(spacing: 8) {
+                    Text(verbatim: "Đã xoá mẫu \"\(lastRemoval.name)\" vào thùng rác.")
+                        .font(Typography.caption).foregroundStyle(Palette.text2)
+                    Button {
+                        undo(library)
+                    } label: {
+                        Text(verbatim: "Hoàn tác")
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                }
+            }
+            if let errorText {
+                Text(verbatim: errorText).font(Typography.caption).foregroundStyle(Palette.danger)
+            }
+        }
+    }
+
+    private func row(_ theme: Theme, library: LibraryStore, last: Bool) -> some View {
+        let usage = library.themeUsage(theme.id)
+        let isDefault = library.isDefaultTheme(theme.id)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: theme.name).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: usageText(usage, scriptureDefault: library.info.defaultScriptureThemeID == theme.id))
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if library.info.defaultThemeID == theme.id {
+                Pill(text: "Mặc định bài hát", foreground: Palette.text2, background: Palette.bgRaised)
+            }
+            if library.info.defaultScriptureThemeID == theme.id {
+                Pill(text: "Mặc định Kinh Thánh", foreground: Palette.text2, background: Palette.bgRaised)
+            }
+            if library.isBuiltInTheme(theme.id) {
+                Pill(text: "Dựng sẵn", foreground: Palette.text2, background: Palette.bgRaised)
+            }
+            Menu {
+                Button {
+                    duplicate(theme, library)
+                } label: {
+                    Text(verbatim: "Nhân bản")
+                }
+                Button {
+                    rename(theme, library)
+                } label: {
+                    Text(verbatim: "Đổi tên…")
+                }
+                Divider()
+                Button {
+                    setDefault(library, presentation: theme.id, scripture: library.info.defaultScriptureThemeID)
+                } label: {
+                    Text(verbatim: "Đặt làm mặc định cho Bài hát")
+                }
+                Button {
+                    setDefault(library, presentation: library.info.defaultThemeID, scripture: theme.id)
+                } label: {
+                    Text(verbatim: "Đặt làm mặc định cho Kinh Thánh")
+                }
+                if library.isBuiltInTheme(theme.id) {
+                    Divider()
+                    Button {
+                        resetBuiltIn(theme, library)
+                    } label: {
+                        Text(verbatim: "Trả về bản dựng sẵn…")
+                    }
+                }
+                Divider()
+                Button(role: .destructive) {
+                    trash(theme, library: library, usage: usage)
+                } label: {
+                    Text(verbatim: isDefault ? "Xoá (đặt mẫu khác làm mặc định trước)" : "Xoá vào thùng rác…")
+                }
+                .disabled(isDefault || library.themes.count < 2)
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .accessibilityLabel(Text(verbatim: "Thao tác với mẫu \(theme.name)"))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) {
+            if !last {
+                Rectangle().fill(Palette.line).frame(height: 1)
+            }
+        }
+    }
+
+    private func usageText(_ usage: ThemeUsage, scriptureDefault: Bool) -> String {
+        var parts: [String] = []
+        parts.append(usage.presentationTotal == 0 ? "Chưa bài nào dùng" : "\(usage.presentationTotal) bài")
+        if usage.planItems > 0 { parts.append("\(usage.planItems) mục chương trình") }
+        if scriptureDefault { parts.append("mọi đoạn Kinh Thánh") }
+        return parts.joined(separator: " · ")
+    }
+
+    // MARK: - Việc
+
+    private func newTheme(_ library: LibraryStore) {
+        let source = library.info.defaultThemeID ?? library.sortedThemes.first?.id
+        guard let source, let copy = library.duplicateTheme(source) else { return }
+        rename(copy, library)
+    }
+
+    private func duplicate(_ theme: Theme, _ library: LibraryStore) {
+        library.duplicateTheme(theme.id)
+    }
+
+    private func rename(_ theme: Theme, _ library: LibraryStore) {
+        let alert = NSAlert()
+        alert.messageText = "Đổi tên mẫu"
+        alert.informativeText = "Trùng tên mẫu khác thì Hệ thống thêm số."
+        alert.addButton(withTitle: "Đổi tên")
+        alert.addButton(withTitle: "Huỷ")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
+        field.stringValue = theme.name
+        alert.accessoryView = field
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        library.renameTheme(theme.id, to: field.stringValue)
+    }
+
+    private func resetBuiltIn(_ theme: Theme, _ library: LibraryStore) {
+        let usage = library.themeUsage(theme.id).presentationTotal
+        let alert = NSAlert()
+        alert.messageText = "Trả mẫu \"\(theme.name)\" về bản dựng sẵn?"
+        alert.informativeText =
+            "Kiểu chữ, vị trí ô, nền và cách chia trang về như lúc cài. Tên giữ nguyên. \(usage) bài dùng mẫu này đổi theo."
+        alert.addButton(withTitle: "Trả về bản dựng sẵn")
+        alert.addButton(withTitle: "Huỷ")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        library.resetBuiltInTheme(theme.id)
+    }
+
+    private func setDefault(_ library: LibraryStore, presentation: UUID?, scripture: UUID?) {
+        Task {
+            do {
+                try await library.setDefaultThemes(presentation: presentation, scripture: scripture)
+                errorText = nil
+            } catch {
+                errorText = String(describing: error)
+            }
+        }
+    }
+
+    /// Hỏi mẫu thay cho các bài đang dùng (mặc định là mẫu mặc định của bài hát), rồi xoá vào thùng rác.
+    private func trash(_ theme: Theme, library: LibraryStore, usage: ThemeUsage) {
+        let others = library.sortedThemes.filter { $0.id != theme.id }
+        guard !others.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = "Xoá mẫu \"\(theme.name)\"?"
+        let used = usage.presentations + usage.planItems
+        alert.informativeText =
+            used == 0
+            ? "Chưa bài nào chọn mẫu này. Mẫu vào thùng rác thư viện, bấm Hoàn tác ngay sau đó để lấy lại."
+            : "\(used) bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. "
+                + "Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài."
+        let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26), pullsDown: false)
+        for other in others {
+            let isDefault = other.id == library.info.defaultThemeID
+            popup.addItem(withTitle: isDefault ? "\(other.name) (mặc định bài hát)" : other.name)
+        }
+        if let index = others.firstIndex(where: { $0.id == library.info.defaultThemeID }) {
+            popup.selectItem(at: index)
+        }
+        if used > 0 {
+            alert.accessoryView = popup
+        }
+        alert.addButton(withTitle: used == 0 ? "Xoá mẫu" : "Xoá và đổi \(used) chỗ")
+        alert.addButton(withTitle: "Giữ lại")
+        alert.buttons.first?.hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let replacement = others[max(0, popup.indexOfSelectedItem)].id
+        do {
+            let removal = try library.trashTheme(theme.id, replacement: replacement)
+            lastRemoval = (removal, theme.name)
+            errorText = nil
+        } catch let error as LibraryStoreError {
+            errorText = error.message
+        } catch {
+            errorText = String(describing: error)
+        }
+    }
+
+    private func undo(_ library: LibraryStore) {
+        guard let lastRemoval else { return }
+        do {
+            try library.restoreTheme(lastRemoval.removal)
+            self.lastRemoval = nil
+            errorText = nil
+        } catch let error as LibraryStoreError {
+            errorText = error.message
+        } catch {
+            errorText = String(describing: error)
+        }
+    }
+}

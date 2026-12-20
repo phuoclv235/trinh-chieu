@@ -11,6 +11,8 @@ public enum DefaultThemes {
     public static let lyricsLowerThirdID = UUID(uuidString: "7C0A0001-0000-4000-8000-000000000002")!
     /// "Kinh Thánh": mẫu mặc định của Kinh Thánh.
     public static let scriptureID = UUID(uuidString: "7C0A0001-0000-4000-8000-000000000003")!
+    /// Mã ba mẫu tạo sẵn: trả về được bản gốc ở Cài đặt › Thư viện.
+    public static let builtInIDs: Set<UUID> = [lyricsCenterID, lyricsLowerThirdID, scriptureID]
 
     /// Đọc ba mẫu từ tài nguyên của gói.
     public static func load() throws -> [Theme] {

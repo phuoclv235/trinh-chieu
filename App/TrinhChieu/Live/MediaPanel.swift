@@ -876,6 +876,10 @@ struct MediaCard: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
     @State private var picksCue = false
+    /// Hộp xác nhận xoá media (2026-12-20): chỗ đang dùng, quét xong mới mở hộp.
+    @State private var deleteReferences: [MediaReference] = []
+    @State private var confirmsDelete = false
+    @State private var deleteNote: String?
 
     var body: some View {
         let state = environment.show?.state
@@ -1113,8 +1117,12 @@ struct MediaCard: View {
             }
             .disabled(isMissing || environment.activePlan == nil)
             if environment.isQuickPinned(info.id) {
-                Button("Unpin from the quick board") { environment.toggleQuickPin(info.id, layer: .background) }
-                    .disabled(!environment.canEditQuickBoard)
+                Button {
+                    environment.toggleQuickPin(info.id, layer: .background)
+                } label: {
+                    Text(verbatim: "Gỡ khỏi Bảng bấm nhanh")
+                }
+                .disabled(!environment.canEditQuickBoard)
             } else {
                 // TD.7 (mẫu `design/live.html`): ghim vào ô kế sau các ô đã ghim, chọn lớp đích.
                 Menu {
@@ -1135,6 +1143,42 @@ struct MediaCard: View {
                 }
                 .disabled(!environment.canEditQuickBoard)
             }
+            Divider()
+            Button(role: .destructive) {
+                Task {
+                    deleteReferences = await environment.mediaDeleteReferences(info.id)
+                    confirmsDelete = true
+                }
+            } label: {
+                Text(verbatim: isLive ? "Xoá khỏi thư viện… (gỡ khỏi màn trước)" : "Xoá khỏi thư viện…")
+            }
+            .disabled(!environment.canDeleteMedia(info.id))
+        }
+        .alert(
+            Text(verbatim: MediaDeleteText.title(info.originalName)), isPresented: $confirmsDelete
+        ) {
+            Button(role: .destructive) {
+                Task { deleteNote = await environment.deleteMedia(info.id) }
+            } label: {
+                Text(verbatim: "Xoá")
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: "Giữ lại")
+            }
+        } message: {
+            Text(verbatim: MediaDeleteText.message(references: deleteReferences))
+        }
+        .alert(
+            Text(verbatim: "Chưa xoá được media"),
+            isPresented: Binding(get: { deleteNote != nil }, set: { if !$0 { deleteNote = nil } })
+        ) {
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: "Đóng")
+            }
+        } message: {
+            Text(verbatim: deleteNote ?? "")
         }
         .help(Text(verbatim: info.originalName))
         .draggable(info.id.rawValue)
