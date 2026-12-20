@@ -27,14 +27,19 @@ struct ClipTransportStrip: View {
                     HStack(spacing: 8) {
                         ScrubBar(
                             info: active, position: position, pending: pending,
-                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : [])
+                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : []
+                        )
                         .frame(minWidth: 60)
                         .layoutPriority(1)
                         Text(verbatim: Self.clock(pending ?? position))
                             .font(Typography.numberSmall)
                             .foregroundStyle(Palette.text2)
                             .fixedSize()
-                            .help(Text(verbatim: "Đang ở \(Self.clock(pending ?? position)) / \(Self.clock(active.playback.duration))"))
+                            .help(
+                                Text(
+                                    verbatim:
+                                        "Đang ở \(Self.clock(pending ?? position)) / \(Self.clock(active.playback.duration))"
+                                ))
                     }
                 }
                 if active.isVideo {
@@ -129,9 +134,9 @@ private struct AddCueButton: View {
             Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(Palette.text2)
                 .frame(width: 22, height: 22)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-            .contentShape(Rectangle())
+                .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .fixedSize()
