@@ -891,7 +891,10 @@ import os
             center.addObserver(forName: NSWindow.willBeginSheetNotification, object: window, queue: .main) {
                 [weak self] _ in
                 MainActor.assumeIsolated {
-                    Task { @MainActor [weak self] in self?.applyControlLevel() }
+                    // Kiểu ghi rõ: `Task { }` là biểu thức duy nhất của closure thì trình biên dịch không chọn được
+                    // `init` (CI-10).
+                    let task: Task<Void, Never> = Task { @MainActor [weak self] in self?.applyControlLevel() }
+                    _ = task
                 }
             },
         ]

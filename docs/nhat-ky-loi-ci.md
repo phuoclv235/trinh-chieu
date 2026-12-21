@@ -122,6 +122,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Lần gặp:** 17 job (27/11 đến 10/12).
 - **Cách sửa:** `static let` chứa kiểu không Sendable (ví dụ `LocalizedStringKey`) thêm `@MainActor`; biến bắt trong `Task` đổi thành `let` chụp trước; đọc thuộc tính actor trong `#expect` thì `let x = await actor.x` trước. Khối `NotificationCenter.addObserver(..., queue: .main) { note in MainActor.assumeIsolated { ... note ... } }` báo `sending 'note' risks causing data races` (PR 379): tính sẵn giá trị từ `name` bên ngoài, bắt `[weak window]` (kiểu MainActor), bỏ `note`.
 - **Phòng:** mã App không build được trên Linux, nên tự soát từng `Task {}` / closure `@Sendable` trước khi đẩy.
+- **Thêm 21/12 (PR 406):** `MainActor.assumeIsolated { Task { … } }` báo `ambiguous use of 'init(priority:operation:)'` vì `Task` là biểu thức trả về duy nhất của closure. Sửa: gán `let task: Task<Void, Never> = Task { … }` rồi `_ = task`.
 
 ### CI-11. Trùng tên kiểu
 
