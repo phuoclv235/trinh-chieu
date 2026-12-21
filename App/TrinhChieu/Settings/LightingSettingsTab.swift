@@ -13,6 +13,7 @@ struct LightingSettingsTab: View {
 
     var body: some View {
         SettingsPage {
+            SectionHeader(title: "Điều khiển đèn", systemImage: "lightbulb")
             SettingsGroup {
                 SettingsRow(
                     title: "Dùng điều khiển đèn", detail: LightingSettingsText.switchDetail(enabled: enabled),
@@ -27,7 +28,8 @@ struct LightingSettingsTab: View {
                 if let problem = module.startProblem {
                     startProblemBanner(problem)
                 }
-                SectionHeader(title: "Đường xuất")
+                SectionHeader(
+                    title: "Đường xuất", systemImage: "cable.connector", detail: "Dây USB-DMX nối máy với đèn.")
                 SettingsGroup {
                     cableRow
                     cableChoices
@@ -51,7 +53,8 @@ struct LightingSettingsTab: View {
                 } else if module.session == nil, module.startProblem == nil {
                     note(LightingSettingsText.noLibraryNote)
                 }
-                SectionHeader(title: "Khi mở và thoát")
+                SectionHeader(
+                    title: "Khi mở và thoát", systemImage: "power", detail: "Đèn làm gì khi mở và khi thoát Hệ thống.")
                 SettingsGroup {
                     SettingsRow(title: "Mở lại Hệ thống", detail: LightingSettingsText.reopenDetail) {
                         EmptyView()

@@ -56,9 +56,9 @@ struct StageSettingsTab: View {
 
     private var lookSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Bố cục") {
-                Text(verbatim: "Chọn được cả ở ô Màn hình nhắc trên màn Trực tiếp")
-            }
+            SectionHeader(
+                title: "Bố cục", systemImage: "rectangle.3.group",
+                detail: "Chọn được cả ở ô Màn hình nhắc trên màn Trực tiếp.")
             let current = environment.stageLookID
             let looks = environment.availableLooks(for: .stage)
             Picker(
@@ -80,9 +80,9 @@ struct StageSettingsTab: View {
 
     private var blocksSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Khối thông tin") {
-                Text(verbatim: "Bật tắt, kéo to nhỏ. Áp cho mọi bố cục")
-            }
+            SectionHeader(
+                title: "Khối thông tin", systemImage: "list.bullet.rectangle",
+                detail: "Bật tắt, kéo to nhỏ. Áp cho mọi bố cục.")
             SettingsGroup {
                 ForEach(Array(Self.blocks.enumerated()), id: \.offset) { index, item in
                     blockRow(item.block, title: item.title, detail: item.detail, last: index == Self.blocks.count - 1)

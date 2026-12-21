@@ -17,7 +17,9 @@ struct BackupSettingsTab: View {
     var body: some View {
         let backup = environment.backup
         SettingsPage {
-            SectionHeader(title: "Sao lưu chương trình")
+            SectionHeader(
+                title: "Sao lưu chương trình", systemImage: "externaldrive",
+                detail: "Tự sao lưu theo lịch, bản cũ tự xoá.")
             SettingsGroup {
                 SettingsRow(
                     title: "Tự sao lưu",
@@ -94,7 +96,7 @@ struct BackupSettingsTab: View {
                     }
                 }
             }
-            SectionHeader(title: "Gần đây")
+            SectionHeader(title: "Gần đây", systemImage: "clock.arrow.circlepath", detail: "Các bản sao lưu mới nhất.")
             SettingsGroup {
                 SettingsRow(title: "Trạng thái", detail: backup.problem ?? backup.status, showsDivider: false) {
                     Button {

@@ -14,7 +14,7 @@ struct InterpretationSettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            SectionHeader(title: "Nguồn tiếng")
+            SectionHeader(title: "Nguồn tiếng", systemImage: "mic", detail: "Micro của người giảng đưa vào bộ dịch.")
             SettingsGroup {
                 SettingsRow(
                     title: "Thiết bị",
@@ -32,7 +32,7 @@ struct InterpretationSettingsTab: View {
                         Text(verbatim: "Thiết bị")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(
                     title: "Kênh",
@@ -46,7 +46,7 @@ struct InterpretationSettingsTab: View {
                         Text(verbatim: "Kênh")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(title: "Mức âm", detail: levelDetail, showsDivider: false) {
                     HStack(spacing: 10) {
@@ -60,7 +60,9 @@ struct InterpretationSettingsTab: View {
                     .frame(width: 280, alignment: .trailing)
                 }
             }
-            SectionHeader(title: "Gợi ý Kinh Thánh")
+            SectionHeader(
+                title: "Gợi ý Kinh Thánh", systemImage: "book",
+                detail: "Nghe câu Kinh Thánh được đọc và gợi ý thẻ để bạn bấm.")
             SettingsGroup {
                 SettingsRow(
                     title: "Gợi ý cả khi Mục sư diễn ý (dùng AI)", detail: paraphraseDetail, showsDivider: false
@@ -71,7 +73,8 @@ struct InterpretationSettingsTab: View {
                         .disabled(hasAnthropicKey == false && !controller.suggestParaphrase)
                 }
             }
-            SectionHeader(title: "Lời buổi nhóm")
+            SectionHeader(
+                title: "Lời buổi nhóm", systemImage: "text.quote", detail: "Bản chữ của buổi nhóm, lưu trên máy này.")
             SettingsGroup {
                 SettingsRow(
                     title: "Lưu lời buổi nhóm",

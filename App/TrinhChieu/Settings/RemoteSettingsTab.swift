@@ -22,7 +22,8 @@ struct RemoteSettingsTab: View {
             if enabled, let notice = notice {
                 noticeBanner(notice)
             }
-            SectionHeader(title: "Điều khiển từ xa")
+            SectionHeader(
+                title: "Điều khiển từ xa", systemImage: "iphone", detail: "Quét mã bằng điện thoại cùng mạng Wi-Fi.")
             SettingsGroup {
                 SettingsRow(
                     title: "Cho điện thoại điều khiển",
@@ -49,13 +50,16 @@ struct RemoteSettingsTab: View {
                 systemImage: "lock",
                 "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện "
                     + "trên LED, màn hình nhắc hay hình gửi Zoom.")
-            SectionHeader(title: "Thiết bị đã ghép")
+            SectionHeader(
+                title: "Thiết bị đã ghép", systemImage: "person.crop.circle.badge.checkmark",
+                detail: "Đổi quyền hoặc gỡ từng thiết bị.")
             SettingsGroup {
                 deviceList
             }
             .disabled(!enabled)
             .opacity(enabled ? 1 : 0.5)
-            SectionHeader(title: "Khi điều khiển từ xa")
+            SectionHeader(
+                title: "Khi điều khiển từ xa", systemImage: "lock", detail: "Quyền mặc định và khi Hệ thống đang Khoá.")
             SettingsGroup {
                 SettingsRow(
                     title: "Quyền mặc định của thiết bị mới",

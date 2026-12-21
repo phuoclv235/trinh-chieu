@@ -140,20 +140,43 @@ struct KeyCap: View {
 /// Tiêu đề khối trong cột: tên bên trái (15, đậm vừa), ghi chú phụ bên phải.
 struct SectionHeader<Trailing: View>: View {
     let title: LocalizedStringKey
+    /// Biểu tượng SF Symbols trước tiêu đề (khuôn trang Cài đặt, mẫu `design/settings-pages.html`).
+    var systemImage: String?
+    /// Một câu nói khối này để làm gì, dưới tiêu đề.
+    var detail: LocalizedStringKey?
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title).font(Typography.bodyStrong).foregroundStyle(Palette.text)
-            Spacer(minLength: 8)
-            trailing.font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .frame(width: 16)
+                        .accessibilityHidden(true)
+                }
+                Text(title).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Spacer(minLength: 8)
+                trailing.font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
+            }
+            if let detail {
+                Text(detail)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        // Trang Cài đặt tách khối tại mỗi tiêu đề để xếp hai cột; ngoài Cài đặt giá trị này không có tác dụng.
+        .containerValue(\.settingsSectionStart, true)
     }
 }
 
 extension SectionHeader where Trailing == EmptyView {
-    init(title: LocalizedStringKey) {
+    init(title: LocalizedStringKey, systemImage: String? = nil, detail: LocalizedStringKey? = nil) {
         self.title = title
+        self.systemImage = systemImage
+        self.detail = detail
         trailing = EmptyView()
     }
 }

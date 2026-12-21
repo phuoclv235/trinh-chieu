@@ -32,26 +32,32 @@ struct DevicesSettingsTab: View {
             if let problem = environment.warnings.controlProblem {
                 banner(problem)
             }
-            SectionHeader(title: "Bàn MIDI đang cắm")
+            SectionHeader(
+                title: "Bàn MIDI đang cắm", systemImage: "pianokeys",
+                detail: "Rút ra cắm lại thì tự nhận, giữ nút đã gán.")
             SettingsGroup { midiList }
             footnote(
                 systemImage: "keyboard",
                 "Gán nút cho từng việc ở thẻ Phím tắt › Gán nút. Rút bàn ra cắm lại thì nút chạy tiếp, không phải gán "
                     + "lại.")
-            SectionHeader(title: "Nhận lệnh OSC")
+            SectionHeader(
+                title: "Nhận lệnh OSC", systemImage: "network", detail: "Cho bàn trộn, Companion gửi lệnh vào.")
             SettingsGroup { oscRows }
             footnote(
                 systemImage: "lock",
                 "OSC không có mật khẩu: ai trong cùng Wi-Fi cũng gửi được. Vì vậy chỉ nhận các việc an toàn như remote "
                     + "(sang trang, xoá lớp, Cảnh, Thao tác nhanh), không nhận Khoá hay đổi đầu ra. Nên dùng Wi-Fi "
                     + "riêng của ban kỹ thuật. Bảng địa chỉ OSC: docs/giao-thuc-osc.md.")
-            SectionHeader(title: "Bộ điều khiển")
+            SectionHeader(
+                title: "Bộ điều khiển", systemImage: "square.grid.3x3", detail: "Stream Deck và bộ điều khiển khác.")
             SettingsGroup { controllerList }
             footnote(
                 systemImage: "slider.horizontal.3",
                 "Bitfocus Companion (Stream Deck), kịch bản gọi /api/v1/do bằng mã này. Mã tính vào trần "
                     + "\(PairingRegistry.Limits().maxDevices) thiết bị cùng điện thoại ở thẻ Từ xa.")
-            SectionHeader(title: "Thiết bị ngoài")
+            SectionHeader(
+                title: "Thiết bị ngoài", systemImage: "videoprojector",
+                detail: "Máy chiếu, thiết bị điều khiển qua mạng.")
             SettingsGroup { externalList }
             footnote(
                 systemImage: "antenna.radiowaves.left.and.right",
@@ -190,7 +196,7 @@ struct DevicesSettingsTab: View {
         SettingsRow(title: "Chỉ nhận từ", detail: "Để trống là mọi máy trong mạng nội bộ", showsDivider: false) {
             TextField("", text: $hostsText, prompt: Text(verbatim: "192.168.1.40, 192.168.1.41"))
                 .textFieldStyle(.roundedBorder)
-                .frame(width: 220)
+                .frame(width: SettingsMetrics.controlWidth)
                 .accessibilityLabel(Text(verbatim: "Máy được phép gửi OSC"))
                 .onSubmit(commitHosts)
         }

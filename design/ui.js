@@ -113,6 +113,7 @@
     ["library.html", "Thư viện"],
     ["settings-outputs.html", "Cài đặt đầu ra"],
     ["settings-window.html", "Cửa sổ Cài đặt"],
+    ["settings-pages.html", "Cài đặt từng trang"],
     ["stage.html", "Màn hình nhắc"],
     ["translation.html", "Phiên dịch"],
     ["settings-translation.html", "Cài đặt phiên dịch"],
