@@ -69,6 +69,10 @@ import os
     @ObservationIgnored private var lastCaptions: NodeCaptions?
     @ObservationIgnored private var captionsTask: Task<Void, Never>?
     @ObservationIgnored private var captionsMailbox: AsyncStream<CaptionsPush>.Continuation?
+    /// Nhạc nền (TM.13): nơi nhận lớp Âm thanh bọc bộ phát thật, hộp thư giữ bản mới nhất tới `NodeHub`.
+    @ObservationIgnored private var audioForwarder: NodeAudioForwarder?
+    @ObservationIgnored private var audioTask: Task<Void, Never>?
+    @ObservationIgnored private var audioMailbox: AsyncStream<NodeAudio>.Continuation?
     /// Cảnh đầu ra riêng (TM.8): bộ dựng cảnh kênh riêng (luồng chính, như bộ dựng chính), cảnh vừa dựng, hộp thư tới
     /// `NodeHub`, vùng phụ đề theo Cảnh, tên Cảnh (kể cả tên lần cuối của Cảnh đã xoá), ảnh nhỏ.
     @ObservationIgnored private weak var environment: AppEnvironment?
@@ -245,6 +249,17 @@ import os
                 await hub.setCaptions(push.captions, lookPlacements: push.placements)
             }
         }
+        // TM.13: nhạc nền, cùng lối hộp thư giữ bản mới nhất. Luôn đặt bản hiện tại (kể cả dừng) để máy con nối vào
+        // epoch mới không giữ nhạc của lần chạy trước.
+        let (audioStream, audioContinuation) = AsyncStream.makeStream(
+            of: NodeAudio.self, bufferingPolicy: .bufferingNewest(1))
+        audioMailbox = audioContinuation
+        audioTask = Task {
+            for await audio in audioStream {
+                await hub.setAudio(audio)
+            }
+        }
+        audioContinuation.yield(audioForwarder?.current ?? .stopped)
         // TM.8: cảnh các kênh riêng, cùng lối hộp thư giữ bản mới nhất.
         let (lookStream, lookContinuation) = AsyncStream.makeStream(
             of: LookPush.self, bufferingPolicy: .bufferingNewest(1))
@@ -314,6 +329,10 @@ import os
         captionsMailbox?.finish()
         captionsMailbox = nil
         lastCaptions = nil
+        audioTask?.cancel()
+        audioTask = nil
+        audioMailbox?.finish()
+        audioMailbox = nil
         lookTask?.cancel()
         lookTask = nil
         lookMailbox?.finish()
@@ -582,6 +601,25 @@ import os
         captionsMailbox?.yield(CaptionsPush(captions: next, placements: lookPlacements))
     }
 
+    // MARK: - Nhạc nền (TM.13)
+
+    /// Nơi nhận lớp Âm thanh cho `ShowController`: bộ phát thật nhận trước, máy con nhận cùng trạng thái qua hộp thư (chỉ
+    /// khi máy con đang bật; tắt thì chỉ giữ bản mới nhất, không tốn gì thêm). Gọi lại trả cùng một bộ.
+    func audioSink(wrapping player: any AudioSink) -> any AudioSink {
+        if let audioForwarder, audioForwarder.inner === player {
+            return audioForwarder
+        }
+        let forwarder = NodeAudioForwarder(inner: player)
+        forwarder.onChange = { [weak self] audio in self?.audioMailbox?.yield(audio) }
+        audioForwarder = forwarder
+        return forwarder
+    }
+
+    /// Tập dượt (tiếng không ra loa ở máy chủ): máy con dừng nhạc nền; hết Tập dượt thì phát lại đúng vị trí.
+    func setAudioRehearsal(_ on: Bool) {
+        audioForwarder?.setRehearsal(on)
+    }
+
     // MARK: - Ghép, vai, gỡ
 
     /// Gõ mã 6 số của một yêu cầu ghép.
@@ -710,6 +748,10 @@ import os
         refreshThumbnails()
         if ticks % 5 == 0 {
             await router.hub.sendKeepAlives()
+        }
+        // TM.13: gửi lại nhạc nền đang phát để máy con sửa trôi.
+        if ticks % Int(NodeAudioSync.resendInterval) == 0 {
+            await router.hub.resendAudio()
         }
         if ticks % 10 == 0 {
             await saveArchiveIfNeeded(router.registry)
@@ -1096,8 +1138,12 @@ import os
         if wholeLibrary, let library {
             extra.append(contentsOf: library.media.keys.sorted { $0.rawValue < $1.rawValue })
         }
+        // TM.13: nhạc đang phát (đứng đầu nhóm đang lên màn) và hàng chờ nhạc (nhóm còn lại).
+        let showState = environment.show?.state
+        extra.append(contentsOf: showState?.audioQueue ?? [])
         let groups = NodeManifestSources.groups(
-            scenes: scenes, lookScenes: lookScenes, planItems: planItems, liveItemID: liveItemID, extra: extra)
+            scenes: scenes, lookScenes: lookScenes, planItems: planItems, liveItemID: liveItemID, extra: extra,
+            audio: showState?.audio.map { [$0.mediaID] } ?? [])
         return ManifestInputs(groups: groups, fonts: programFonts(environment), wholeLibrary: wholeLibrary)
     }
 
@@ -1114,7 +1160,16 @@ import os
         return fonts
     }
 
+    /// Media của một mục, kể cả nhạc của mục (TM.13: tự phát hay không).
     private static func media(of item: ServicePlanItem, library: LibraryStore?) -> [MediaID] {
+        var ids = visualMedia(of: item, library: library)
+        if let audio = item.audio?.mediaID, !ids.contains(audio) {
+            ids.append(audio)
+        }
+        return ids
+    }
+
+    private static func visualMedia(of item: ServicePlanItem, library: LibraryStore?) -> [MediaID] {
         switch item {
         case .media(let value):
             return [value.mediaID]

@@ -1,0 +1,74 @@
+   0.000 thêm máy con A: màn D1, lệch +1500.0 ms
+   0.000 thêm máy con B: màn D2, lệch -400.0 ms
+   0.002 A hiện mã ghép 250383
+   0.002 A pha: đang ghép
+   0.022 B hiện mã ghép 684553
+   0.022 B pha: đang ghép
+   0.500 máy chủ đổi Danh sách cần có v1 (2 mục)
+   0.800 máy chủ nhạc nền: phát nhac-1 lần 0001 từ 0.0 giây
+   1.000 máy chủ: người trực gõ mã 250383, A ghép xong
+   1.500 máy chủ: người trực gõ mã 684553, B ghép xong
+   2.010 A lưu mã thiết bị
+   2.010 A ẩn mã ghép
+   2.010 A pha: đang nối
+   2.014 A pha: đã nối
+   2.014 A nhạc nền: phát nhac-1 lần 0001 từ 0.0 giây
+   2.018 A nhận Danh sách cần có v1 (2 mục)
+   2.099 B lưu mã thiết bị
+   2.099 B ẩn mã ghép
+   2.099 B pha: đang nối
+   2.141 B pha: đã nối
+   2.141 B nhạc nền: phát nhac-1 lần 0001 từ 0.0 giây
+   2.178 B nhận Danh sách cần có v1 (2 mục)
+   3.000 máy chủ gán A·D1 → program
+   3.000 máy chủ gán B·D2 → stage
+   3.000 máy chủ cảnh báo A: thiếu 2 media
+   3.000 máy chủ cảnh báo B: thiếu 2 media
+   3.002 A gán vai: D1→program
+   3.018 B gán vai: D2→stage
+   5.000 máy chủ nhạc nền: tạm dừng nhac-1 lần 0001 từ 4.2 giây
+   5.002 A nhạc nền: tạm dừng nhac-1 lần 0001 từ 4.2 giây
+   5.023 B nhạc nền: tạm dừng nhac-1 lần 0001 từ 4.2 giây
+   6.000 máy chủ nhạc nền: phát nhac-1 lần 0001 từ 4.2 giây
+   6.002 A nhạc nền: phát nhac-1 lần 0001 từ 4.2 giây
+   6.016 B nhạc nền: phát nhac-1 lần 0001 từ 4.2 giây
+   8.000 B đứt mạng
+   8.001 B pha: nối lại lần 1
+   8.502 B pha: nối lại lần 2
+   9.000 máy chủ nhạc nền: phát nhac-2 lần 0002 từ 0.0 giây
+   9.002 A nhạc nền: phát nhac-2 lần 0002 từ 0.0 giây
+   9.503 B pha: nối lại lần 3
+  11.000 máy chủ cảnh báo B: chậm; thiếu 2 media
+  11.504 B pha: nối lại lần 4
+  13.000 B nối lại mạng
+  13.063 B pha: đã nối
+  13.063 B nhạc nền: phát nhac-2 lần 0002 từ 0.0 giây
+  14.000 máy chủ cảnh báo B: thiếu 2 media
+  16.000 máy chủ mở lại
+  16.000 máy chủ cảnh báo A: mất liên lạc
+  16.000 máy chủ cảnh báo B: mất liên lạc
+  16.002 A pha: nối lại lần 1
+  16.006 A pha: đã nối
+  16.006 A nhạc nền: phát nhac-2 lần 0002 từ 0.0 giây
+  16.010 A nhận Danh sách cần có v1 (2 mục)
+  16.024 B pha: nối lại lần 1
+  16.558 B pha: đã nối
+  16.559 B nhạc nền: phát nhac-2 lần 0002 từ 0.0 giây
+  16.598 B nhận Danh sách cần có v1 (2 mục)
+  17.000 máy chủ cảnh báo A: thiếu 2 media
+  17.000 máy chủ cảnh báo B: thiếu 2 media
+  20.000 máy chủ dừng nhạc nền
+  20.002 A nhạc nền: dừng
+  20.021 B nhạc nền: dừng
+  21.000 máy chủ nhạc nền: phát nhac-2 lần 0003 từ 0.0 giây
+  21.002 A nhạc nền: phát nhac-2 lần 0003 từ 0.0 giây
+  21.025 B nhạc nền: phát nhac-2 lần 0003 từ 0.0 giây
+  23.000 máy chủ gỡ A
+  23.002 A nhạc nền: dừng
+  23.002 A xoá mã thiết bị
+  23.002 A pha: bị gỡ
+  23.002 A hiện mã ghép 668214
+  23.002 A pha: đang ghép
+  26.000 trạng thái B: online, đang nối, cảnh báo: thiếu 2 media
+  26.000 đồng hồ A: lệch ước lượng +1500.0 ms, thật +1500.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
+  26.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 32.5 ms

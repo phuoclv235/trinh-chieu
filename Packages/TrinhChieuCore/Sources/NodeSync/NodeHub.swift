@@ -70,6 +70,10 @@ public actor NodeHub {
     /// (không gửi `uplinks`, lời chào giữ như cũ).
     private var uplinks: [NodeID: NodeUplinks] = [:]
     private var uplinksLines: [NodeID: String] = [:]
+    /// Lớp Âm thanh của máy chủ (TM.13), bản mới nhất; `nil` khi máy chủ chưa từng đặt (không gửi `audio`, lời chào giữ
+    /// như cũ).
+    private var audio: NodeAudio?
+    private var audioLine: String?
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -82,10 +86,10 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, testPattern, ba cảnh, captions, inputs,
-        // uplinks, manifest.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, audio, testPattern, ba cảnh, captions,
+        // inputs, uplinks, manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 11),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 12),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -500,6 +504,36 @@ public actor NodeHub {
     /// Danh sách nguồn chuyển tiếp mới nhất (đã đặt ít nhất một lần).
     public var currentInputs: NodeInputs? { inputs }
 
+    // MARK: - Nhạc nền (TM.13)
+
+    /// Lớp Âm thanh của máy chủ. Trùng bản trước thì không phát; khác thì giữ làm bản mới nhất (máy nối mới nhận trong
+    /// lời chào sau `config`, `GET /node/scene` trả kèm) và mọi máy con nhận `audio`. Không lọc theo kênh hay màn: nhạc
+    /// nền là của cả máy.
+    public func setAudio(_ next: NodeAudio) async {
+        guard next != audio, let line = NodeCoding.encodeLine(next) else {
+            return
+        }
+        audio = next
+        audioLine = line
+        for fanout in fanouts.values {
+            await fanout.publish(event: NodeEventName.audio, data: line)
+        }
+    }
+
+    /// Gửi lại bản đang phát cho máy con đang nối (máy chủ gọi mỗi ``NodeAudioSync/resendInterval`` giây) để máy con
+    /// sửa trôi. Không có bản, đang dừng hay tạm dừng thì không gửi.
+    public func resendAudio() async {
+        guard let state = audio?.state, !state.isPaused, let audioLine else {
+            return
+        }
+        for (nodeID, fanout) in fanouts where !(listeners[nodeID] ?? []).isEmpty {
+            await fanout.publish(event: NodeEventName.audio, data: audioLine)
+        }
+    }
+
+    /// Lớp Âm thanh mới nhất (đã đặt ít nhất một lần).
+    public var currentAudio: NodeAudio? { audio }
+
     // MARK: - Camera máy con (TM.12)
 
     /// Camera của một máy con mà máy chủ đang cần (theo ``NodeUplinkPlanner``). Trùng bản trước thì không phát; khác
@@ -720,6 +754,10 @@ public actor NodeHub {
         // TM.7: chỉ khi máy chủ đã đặt (bản mô phỏng không đặt, lời chào giữ như cũ).
         if let options, let data = NodeCoding.encodeLine(options) {
             await fanout.publish(event: NodeEventName.config, data: data)
+        }
+        // TM.13: nhạc nền, chỉ khi máy chủ đã từng đặt.
+        if let audioLine {
+            await fanout.publish(event: NodeEventName.audio, data: audioLine)
         }
         if let pattern = testPatterns[nodeID], let data = NodeCoding.encodeLine(pattern) {
             await fanout.publish(event: NodeEventName.testPattern, data: data)

@@ -110,6 +110,15 @@ import os
     @ObservationIgnored private let inputReceiver: NodeInputReceiver
     /// Camera cắm ở máy này gửi về máy chủ (TM.12); khung tại chỗ vào cùng `InputFrameHub` với ``inputReceiver``.
     @ObservationIgnored private let cameraUplink: NodeCameraUplink
+    /// Nhạc nền (TM.13): bộ phát lớp Âm thanh riêng của máy con (loa mặc định), bản máy chủ gửi, bản đang đưa cho bộ
+    /// phát (mốc đã đổi sang giờ máy con), tệp nhạc hỏng đang chờ tải lại, hẹn so vị trí lần đầu, việc mờ dần khi máy
+    /// chủ thoát.
+    @ObservationIgnored private let audioPlayer = AudioLayerPlayer()
+    @ObservationIgnored private var masterAudio: NodeAudio?
+    @ObservationIgnored private var playingAudio: (master: NodeAudioState, local: AudioLayerState)?
+    @ObservationIgnored private var brokenAudio: Set<MediaID> = []
+    @ObservationIgnored private var audioCheckDue: TimeInterval?
+    @ObservationIgnored private var audioFadeTask: Task<Void, Never>?
     /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
     @ObservationIgnored private var manualProbe: Task<Void, Never>?
 
@@ -155,6 +164,11 @@ import os
         self.engine = engine
         // "Tiếng trên máy con" (TM.7): tắt tới khi máy chủ gửi `config` bật tiếng.
         engine.setAudioSilenced(!options.audio)
+        // TM.13: nhạc nền đọc tệp đã chép đủ; máy chủ quyết định bản kế nên `onEnded` chỉ lo lặp khi mất máy chủ.
+        let audioFiles = locator
+        audioPlayer.url = { audioFiles.url(for: $0) }
+        audioPlayer.onEnded = { [weak self] id in self?.audioEnded(id) }
+        audioPlayer.onFailed = { [weak self] id in self?.audioFailed(id) }
         curtain.onProblem = { [weak self] text in
             if let text { self?.logger.warning("Màn chắn: \(text, privacy: .public)") }
         }
@@ -235,6 +249,8 @@ import os
         guard next != options else { return }
         options = next
         engine?.setAudioSilenced(!next.audio)
+        // TM.13: công tắc "Tiếng trên máy con" điều khiển luôn nhạc nền: tắt là dừng, bật là phát ở đúng vị trí.
+        applyAudio(crossfade: 0)
         logger.notice(
             "Tuỳ chọn máy chủ: tiếng \(next.audio ? "bật" : "tắt", privacy: .public), khi máy chủ thoát \(next.onMasterExit.rawValue, privacy: .public)"
         )
@@ -245,6 +261,7 @@ import os
     private func masterSaidBye() {
         // TM.10: máy chủ thoát có chủ ý thì phụ đề không còn ai cập nhật.
         dropCaptions()
+        fadeOutAudio()
         guard options.onMasterExit == .black, let engine else {
             logger.info("Máy chủ thoát có chủ ý; giữ khung cuối")
             return
@@ -321,6 +338,135 @@ import os
         }
     }
 
+    // MARK: - Nhạc nền (TM.13)
+
+    /// Sự kiện `audio`: bản khác bản đang phát thì đưa cho bộ phát; cùng bản (máy chủ gửi lại mỗi 10 giây) thì so vị trí.
+    private func receiveAudio(_ next: NodeAudio) {
+        masterAudio = next
+        if let state = next.state, let playing = playingAudio, playing.master == state {
+            guard playing.local.fadeOutUntil != nil, state.fadeOutUntil == nil else {
+                checkAudioDrift()
+                return
+            }
+            // Đang mờ dần vì máy chủ vừa `bye` mà máy chủ nối lại ngay: phát lại ở đúng vị trí.
+            stopAudio()
+        }
+        applyAudio(crossfade: next.crossfade)
+    }
+
+    /// Đưa bản của máy chủ (mốc đổi sang giờ máy con) cho bộ phát. Công tắc tắt hay không có bản thì dừng; tệp chưa chép
+    /// xong hay đang hỏng thì lớp Âm thanh im, các lớp hình không đổi (phát ngay khi tệp về, ``mediaDidChange(_:)``).
+    private func applyAudio(crossfade: Double) {
+        guard let state = masterAudio?.state, NodeAudioSync.shouldPlay(options: options, state: state) else {
+            stopAudio()
+            return
+        }
+        guard playingAudio?.master != state else { return }
+        guard !brokenAudio.contains(state.mediaID), locator.url(for: state.mediaID) != nil else {
+            if playingAudio != nil {
+                logger.info("Tệp nhạc nền chưa có trên máy con; lớp Âm thanh im tới khi tệp về")
+            }
+            stopAudio()
+            return
+        }
+        audioFadeTask?.cancel()
+        audioFadeTask = nil
+        let local = NodeAudioSync.localState(state, masterNow: masterNow(), localNow: Date())
+        playingAudio = (master: state, local: local)
+        audioCheckDue = state.isPaused ? nil : NodeSession.now.uptime + NodeAudioSync.firstCheckDelay
+        audioPlayer.audioDidChange(local, crossfade: crossfade)
+    }
+
+    private func stopAudio() {
+        audioFadeTask?.cancel()
+        audioFadeTask = nil
+        audioCheckDue = nil
+        guard playingAudio != nil else { return }
+        playingAudio = nil
+        audioPlayer.audioDidChange(nil, crossfade: 0)
+    }
+
+    /// Bị gỡ, về ghép, rời máy chủ, thoát: dừng hẳn và quên bản của máy chủ.
+    private func dropAudio() {
+        masterAudio = nil
+        stopAudio()
+    }
+
+    /// Máy chủ gửi `bye`: mờ dần ``NodeAudioSync/byeFade`` giây rồi dừng. Nối lại thì máy chủ gửi bản thật trong lời chào.
+    private func fadeOutAudio() {
+        masterAudio = nil
+        guard let playing = playingAudio else { return }
+        var local = playing.local
+        local.fadeOutUntil = Date().addingTimeInterval(NodeAudioSync.byeFade)
+        playingAudio = (master: playing.master, local: local)
+        audioCheckDue = nil
+        audioPlayer.audioDidChange(local, crossfade: 0)
+        let playbackID = local.playbackID
+        audioFadeTask?.cancel()
+        audioFadeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(NodeAudioSync.byeFade))
+            guard !Task.isCancelled, let self, self.playingAudio?.local.playbackID == playbackID else { return }
+            self.stopAudio()
+        }
+    }
+
+    /// Bản trên máy con đã hết. Máy chủ quyết định bản kế; chỉ khi mất máy chủ mà bản đang lặp thì tự lặp lại (giống
+    /// máy chủ) tới khi nối lại.
+    private func audioEnded(_ playbackID: UUID) {
+        guard let playing = playingAudio, playing.local.playbackID == playbackID,
+            !brokenAudio.contains(playing.master.mediaID), phase != .online, playing.master.loop,
+            playing.local.fadeOutUntil == nil, options.audio
+        else { return }
+        let local = AudioLayerState(mediaID: playing.master.mediaID, startedAt: Date(), loop: true)
+        playingAudio = (master: playing.master, local: local)
+        audioCheckDue = nil
+        logger.info("Mất máy chủ; nhạc nền tự lặp lại")
+        audioPlayer.audioDidChange(local, crossfade: 0)
+    }
+
+    /// Tệp nhạc thiếu, hỏng hay quá hạn mở: chỉ lớp Âm thanh im. Cách ly như video hỏng: tải lại một lần mỗi `etag`.
+    private func audioFailed(_ media: MediaID) {
+        if playingAudio?.master.mediaID == media {
+            playingAudio = nil
+            audioCheckDue = nil
+        }
+        guard brokenAudio.insert(media).inserted else { return }
+        guard let syncer else {
+            logger.warning("Nhạc nền không phát được trên máy con; lớp Âm thanh im")
+            return
+        }
+        let logger = logger
+        Task {
+            let retry = await syncer.quarantine(media)
+            logger.warning(
+                "Nhạc nền giải mã hỏng trên máy con, \(retry ? "tải lại một lần" : "thôi tải tới khi máy chủ có tệp khác", privacy: .public)"
+            )
+        }
+    }
+
+    /// So vị trí thật của bộ phát với vị trí máy chủ đang phát; lệch từ 0,15 giây thì tua (không chỉnh tốc độ).
+    private func checkAudioDrift() {
+        guard let playing = playingAudio, playing.local.playbackID == playing.master.playbackID,
+            !playing.master.isPaused, playing.master.fadeOutUntil == nil, playing.local.fadeOutUntil == nil,
+            let masterNow = masterNow(), let actual = audioPlayer.playingPosition,
+            actual.playbackID == playing.local.playbackID
+        else { return }
+        let expected = NodeAudioSync.position(state: playing.master, nowMaster: masterNow)
+        // Gần hết bản: máy chủ sắp sang bản kế, tua lúc này chỉ làm hụt đuôi bản.
+        if let duration = actual.duration, expected >= duration - 0.5 { return }
+        guard case .seek(let target) = NodeAudioSync.correction(expected: expected, actual: actual.seconds) else {
+            return
+        }
+        let milliseconds = Int(((actual.seconds - expected) * 1000).rounded())
+        logger.info("Nhạc nền lệch máy chủ \(milliseconds, privacy: .public) ms; tua lại")
+        audioPlayer.seekCurrent(actual.playbackID, to: target)
+    }
+
+    /// Giờ máy chủ ước lượng lúc này; chưa đo được đồng hồ thì `nil`.
+    private func masterNow() -> Date? {
+        session?.client.clock.masterDate(atNodeUptime: NodeSession.now.uptime)
+    }
+
     // MARK: - Tệp media giải mã hỏng (TM.7)
 
     private func notePlaybackMedia() {
@@ -389,6 +535,7 @@ import os
         cameraUplink.shutdown()
         manualProbe?.cancel()
         manualProbe = nil
+        dropAudio()
         session?.stop()
         session = nil
         syncTask?.cancel()
@@ -600,6 +747,8 @@ import os
             inputReceiver.setInputs(next)
         case .uplinks(let next):
             cameraUplink.setUplinks(next)
+        case .audio(let next):
+            receiveAudio(next)
         default:
             break
         }
@@ -625,6 +774,7 @@ import os
             testPattern.clear()
             refreshTestPattern()
             dropCaptions()
+            dropAudio()
         default:
             break
         }
@@ -698,6 +848,11 @@ import os
         let changed = status.files != media.files || status.report != media.report
         media = status
         locator.update(files: status.files)
+        // TM.13: tệp nhạc hỏng đã bị cách ly (xoá khỏi bộ đệm) thì lần tải lại được phát thử; tệp vừa về thì phát ngay.
+        brokenAudio = brokenAudio.filter { status.files[$0] != nil }
+        if masterAudio?.state != nil, playingAudio == nil {
+            applyAudio(crossfade: 0)
+        }
         if changed {
             session?.send(.mediaChanged(available: status.available, plan: status.report))
         }
@@ -863,6 +1018,10 @@ import os
                 if !self.testPattern.displays.isEmpty { self.refreshTestPattern() }
                 self.checkCaptionExpiry()
                 self.inputReceiver.tick()
+                if let due = self.audioCheckDue, NodeSession.now.uptime >= due {
+                    self.audioCheckDue = nil
+                    self.checkAudioDrift()
+                }
             }
         }
     }
@@ -901,6 +1060,7 @@ import os
         testPattern.clear()
         refreshTestPattern()
         dropCaptions()
+        dropAudio()
         inputReceiver.setMaster(nil, token: nil)
         cameraUplink.setUplinks(.none)
         session?.stop()

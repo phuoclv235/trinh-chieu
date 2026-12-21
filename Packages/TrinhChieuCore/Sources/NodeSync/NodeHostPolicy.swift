@@ -104,12 +104,17 @@ public enum NodeManifestSources {
     /// - `planItems`: media của từng mục chương trình theo thứ tự (mã mục, media).
     /// - `liveItemID`: mục đang chiếu; `nil` thì "mục kế tiếp" là mục đầu có media.
     /// - `extra`: Bảng bấm nhanh, danh sách phát đang ghim, cả thư viện khi bật "Chép cả thư viện media".
+    /// - `audio`: nhạc đang ở lớp Âm thanh (TM.13), đứng đầu nhóm "đang lên màn". Nhạc của mục chương trình (tự phát hay
+    ///   không) nằm trong `media` của mục đó nên theo nhóm của mục.
     public static func groups(
         scenes: [RenderScene], lookScenes: [RenderScene] = [], planItems: [(id: UUID, media: [MediaID])],
-        liveItemID: UUID?, extra: [MediaID]
+        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = []
     ) -> Groups {
         var onAir: [MediaID] = []
         var seen = Set<MediaID>()
+        for id in audio where seen.insert(id).inserted {
+            onAir.append(id)
+        }
         for scene in scenes + lookScenes {
             for id in MediaManifestBuilder.mediaIDs(in: scene) where seen.insert(id).inserted {
                 onAir.append(id)

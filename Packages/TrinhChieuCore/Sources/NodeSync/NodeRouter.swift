@@ -132,10 +132,13 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     /// Camera của máy con này máy chủ đang cần (TM.12), khi máy chủ đã từng đặt cho nó; vắng thì không có khoá. Máy
     /// con nhận `resync` lấy lại ở đây (sự kiện `uplinks` có thể đã rơi khỏi hàng).
     public var uplinks: NodeUplinks?
+    /// Lớp Âm thanh hiện tại (TM.13), khi máy chủ đã từng đặt; vắng thì không có khoá. Máy con nhận `resync` lấy lại ở
+    /// đây.
+    public var audio: NodeAudio?
 
     public init(
         epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil,
-        lookCaptions: [NodeCaptions]? = nil, uplinks: NodeUplinks? = nil
+        lookCaptions: [NodeCaptions]? = nil, uplinks: NodeUplinks? = nil, audio: NodeAudio? = nil
     ) {
         self.epoch = epoch
         self.scenes = scenes
@@ -143,6 +146,7 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
         self.inputs = inputs
         self.lookCaptions = lookCaptions
         self.uplinks = uplinks
+        self.audio = audio
     }
 }
 
@@ -316,7 +320,8 @@ public actor NodeRouter {
             let snapshot = NodeSceneSnapshot(
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
                 captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks), inputs: await hub.currentInputs,
-                lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID))
+                lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID),
+                audio: await hub.currentAudio)
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)

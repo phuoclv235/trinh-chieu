@@ -77,10 +77,12 @@ public enum NodeEventName {
     /// `NodeUplinks`: camera của máy con này mà máy chủ đang cần gửi về (TM.12, gửi riêng từng máy con). Máy con bản
     /// cũ bỏ qua.
     public static let uplinks = "uplinks"
+    /// `NodeAudio`: lớp Âm thanh (nhạc nền) của máy chủ (TM.13). Máy con bản cũ bỏ qua.
+    public static let audio = "audio"
 
     public static let all: [String] = [
         hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock, captions, inputs,
-        uplinks,
+        uplinks, audio,
     ]
 }
 

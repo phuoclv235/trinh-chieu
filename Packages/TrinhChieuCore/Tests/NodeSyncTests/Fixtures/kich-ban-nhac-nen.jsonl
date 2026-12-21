@@ -1,0 +1,26 @@
+# Kịch bản nhạc nền trên máy con (TM.13). Máy, màn, tên tệp đều là mẫu trung tính.
+# A: màn D1 chiếu Đầu ra chính. B: màn D2 chiếu Màn hình nhắc, đường 15 ms nhiễu 10 ms.
+{"at":0,"op":"seed","seed":2026}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":1.5,"latency":2,"jitter":0}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":-0.4,"latency":15,"jitter":10}
+{"at":0.5,"op":"manifest","items":[{"id":"nhac-1","bytes":300000,"ext":"mp3"},{"id":"nhac-2","bytes":300000,"ext":"mp3"}]}
+# Máy chủ phát nhạc trước khi máy con ghép: máy con nhận bản đang phát trong lời chào.
+{"at":0.8,"op":"audio","media":"nhac-1"}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.5,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D2","target":"stage"}
+{"at":5,"op":"audio","media":"nhac-1","paused":true}
+{"at":6,"op":"audio","media":"nhac-1"}
+# B đứt mạng; trong lúc đó máy chủ đổi bản. Nối lại phải nhận bản mới nhất.
+{"at":8,"op":"link-down","node":"B"}
+{"at":9,"op":"audio","media":"nhac-2"}
+{"at":13,"op":"link-up","node":"B"}
+# Máy chủ mở lại: lời chào của epoch mới mang lại bản đang phát.
+{"at":16,"op":"master-restart"}
+{"at":20,"op":"audio"}
+# Thu hồi A khi nhạc đang phát: A dừng nhạc.
+{"at":21,"op":"audio","media":"nhac-2"}
+{"at":23,"op":"revoke","node":"A"}
+{"at":26,"op":"status"}
+{"at":28,"op":"end"}

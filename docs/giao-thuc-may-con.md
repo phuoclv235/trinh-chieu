@@ -16,7 +16,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `POST /node/pair` thân `NodePairBody` | Không | `202 {"requestID","status":"pending"}`; mã không đúng 6 chữ số `400 {"error":"code"}`; khác phiên bản `409 {"error":"version","proto":1}`; đủ 8 máy con `409 {"error":"too-many-nodes"}`; đủ 8 yêu cầu đang chờ `429 {"error":"busy"}` kèm `Retry-After: 30`; quá 6 lần mỗi phút từ một địa chỉ `429 {"error":"rate"}` kèm `Retry-After: 60` |
 | `GET /node/pair/<requestID>` | Không (máy con chưa có mã) | `202` còn chờ; `200 {"masterID","masterName","proto","token"}` đúng một lần; `410 {"error":"gone"}` khi bị từ chối, hết 5 phút, sai mã 3 lần, đã lấy mã rồi hay không có; `requestID` không phải UUID `400` |
 | `GET /node/events` | Có | `text/event-stream` (mục "Luồng sự kiện"); đủ 8 máy con có luồng `503` kèm `Retry-After: 5` |
-| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene`. Từ TM.10 có thêm khoá `captions` (y như `data` của sự kiện `captions`) khi máy con được gán Đầu ra chính và máy chủ đã từng gửi phụ đề; không có thì không có khoá. Từ TM.8: theo kênh (mục "Kênh riêng"); yêu cầu có tiêu đề `X-Node-Channels: 1` thì trả cả cảnh kênh riêng (khoá `look`) và khoá `lookCaptions` (mảng gói `captions` có `look`) |
+| `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene`. Từ TM.10 có thêm khoá `captions` (y như `data` của sự kiện `captions`) khi máy con được gán Đầu ra chính và máy chủ đã từng gửi phụ đề; không có thì không có khoá. Từ TM.8: theo kênh (mục "Kênh riêng"); yêu cầu có tiêu đề `X-Node-Channels: 1` thì trả cả cảnh kênh riêng (khoá `look`) và khoá `lookCaptions` (mảng gói `captions` có `look`). Từ TM.13: khoá `audio` (y như `data` của sự kiện `audio`) khi máy chủ đã từng đặt |
 | `POST /node/clock` thân `{"t1":<số>}` | Có | `200 {"t1","t2","t3"}`; `t1` không phải số hữu hạn `400` |
 | `POST /node/report` thân `NodeReport` | Có | `200 {"result":"ok"}`; `nodeID` khác máy con của mã thiết bị `403 {"error":"node-id"}` |
 | `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
@@ -79,7 +79,9 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 
 | `uplinks` (TM.12) | `{"items":[{"bitrate":6000000,"fps":30,"height":720,"id":"camera-node-cccccccc-3f9a0c","key":"3f9a0c","width":1280}]}`: các camera của **chính máy con này** mà máy chủ đang cần (mục "Camera máy con"), thay cả danh sách; rỗng là thôi gửi hết. Chỉ gửi cho máy con có camera được cần, gói trùng không gửi; tối đa 8 mục, mục hỏng (mã không phải `camera-node-`, `key` lạ, cỡ ngoài 16 đến 4096, `fps` ngoài 1 đến 60, `bitrate` ngoài 100 000 đến 50 000 000) bị bỏ riêng. Gửi lúc nối mới sau `inputs` (trước `manifest`) khi máy chủ đã từng đặt cho máy con này; `GET /node/scene` trả kèm khoá `uplinks` |
 
-Sự kiện mới của TM.7, TM.9, TM.10, TM.12 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
+| `audio` (TM.13) | `{"crossfade":2,"state":{"isPaused":false,"loop":true,"mediaID":"nhac-1","offset":12.5,"playbackID":"AAAAAAAA-…","startedAt":1800000000000}}`: lớp Âm thanh (nhạc nền) của máy chủ, trạng thái đầy đủ (`NodeAudio`, mục "Nhạc nền"). Vắng `state` là dừng hẳn (cũng gửi khi máy chủ đang Tập dượt). `startedAt`, `fadeOutUntil` (tuỳ chọn) là giờ máy chủ, mili giây; vị trí lúc `t` là `offset + (t − startedAt)` (tạm dừng thì `offset`). `playbackID` đổi là một lần phát mới; `crossfade` (giây, 0 đến 60) là mờ chéo từ bản cũ. Không có `volume`: lớp Âm thanh ở máy chủ không có mức âm lượng riêng. Gửi mọi máy con (không lọc vai) mỗi khi đổi, gói trùng không gửi; gửi lại mỗi 10 giây khi đang phát (không tạm dừng) để máy con sửa trôi. Đọc khoan dung: `offset`, `loop`, `isPaused`, `fadeOutUntil`, `crossfade` hỏng về mặc định; `mediaID` hỏng (luật mã của Danh sách cần có), thiếu `playbackID` hay `startedAt` thì coi như dừng. `GET /node/scene` trả kèm khoá `audio` |
+
+Sự kiện mới của TM.7, TM.9, TM.10, TM.12, TM.13 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -92,7 +94,7 @@ data: {"displays":{"D1":"program"}}
 
 ### Thứ tự lúc nối
 
-- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`. Từ TM.9: sau `captions` có `inputs` (nếu máy chủ đã từng đặt), trước `manifest`. Từ TM.12: sau `inputs` có `uplinks` (nếu máy chủ đã từng đặt cho máy con này), trước `manifest`.
+- **Nối mới** (không gửi `Last-Event-ID`, gửi số không còn trong bộ đệm, hoặc `epoch` không khớp): `hello`, `assign`, rồi một `scene` cho mỗi Đầu ra đích được gán đã có cảnh (thứ tự `program`, `broadcast`, `stage`), rồi `manifest` nếu máy chủ đã có Danh sách cần có, rồi các sự kiện mới. Từ TM.7: sau `assign` có thêm `config` (nếu máy chủ đã đặt) và `testPattern` (nếu đang bật cho máy này), trước các `scene`. Từ TM.10: sau các `scene` có `captions` (nếu máy chủ đã từng gửi và máy con có Đầu ra chính), trước `manifest`. Từ TM.9: sau `captions` có `inputs` (nếu máy chủ đã từng đặt), trước `manifest`. Từ TM.12: sau `inputs` có `uplinks` (nếu máy chủ đã từng đặt cho máy con này), trước `manifest`. Từ TM.13: ngay sau `config` có `audio` (nếu máy chủ đã từng đặt; máy chủ bật cho máy con nối vào là đặt ngay, kể cả bản dừng), trước `testPattern`.
 - **Nối lại:** gửi `Last-Event-ID: <id cuối đã nhận>` **và** `X-Node-Epoch: <epoch của hello đã nhận>`. Cùng `epoch` và số còn trong bộ đệm (64 sự kiện) thì nhận tiếp từ sau số đó, không lặp, không sót, không có `hello`. Thiếu `X-Node-Epoch` hay khác `epoch` thì coi như nối mới: số `id` đếm lại từ đầu mỗi lần máy chủ mở, nên số cũ của lần mở trước không được dùng.
 - **Máy con chậm:** hàng đợi của nó quá 32 sự kiện thì bị bỏ cả hàng, thay bằng một `resync`; máy con khác không bị ảnh hưởng. Máy chủ không bao giờ chờ máy con.
 - Một máy con có tối đa 2 kết nối luồng cùng lúc (kết nối cũ chưa kịp đóng khi nối lại); kết nối thứ ba làm kết nối cũ nhất đóng.
@@ -157,6 +159,7 @@ Máy trạng thái `NodeClient` (TM.4) làm đúng các nhịp dưới đây; t�
 | `manifest` | `version` khác bản đang có thì lấy `GET /node/manifest` |
 | Nhiều cảnh dồn trong một khối byte (vừa nối lại) | Chỉ áp cảnh mới nhất của mỗi Đầu ra đích |
 | Nhiều `captions` dồn trong một khối byte (máy con chậm) | Chỉ áp gói cuối (TM.10) |
+| Nhiều `audio` dồn trong một khối byte | Chỉ áp bản cuối (TM.13) |
 | `revoked`, `bye`, đứt mạng, máy chủ mở lại | Không bao giờ xoá màn: cảnh đang vẽ giữ nguyên |
 | Trần | Thân trả lời và một sự kiện luồng 4 MB; 16 yêu cầu đang chờ (đầy thì bỏ yêu cầu đồng hồ, báo cáo trước) |
 
@@ -209,6 +212,16 @@ Connection: Upgrade   Upgrade: trinhchieu-input   Content-Length: 0
 - **Máy con** (`NodeUplinkSenderState`): mở camera và kết nối cho mỗi mục `uplinks` có trong danh sách camera tại chỗ; mục rời `uplinks` thì đóng ngay, camera tắt (đèn camera tắt). Đứt kết nối: nối lại theo `NodeReconnectPolicy` (0,5, 1, 2, 4, 5 giây); `503` chờ `Retry-After`; bộ nén lỗi thử lại sau 30 giây. Hàng chờ gửi dùng `NodeInputOutbox` của TM.9 (chậm thì bỏ tới khung khoá). Mất máy chủ quá 10 giây, bị gỡ hay máy chủ mở lại (`epoch` mới) thì `NodeClient` ra `uplinks` rỗng: thôi gửi, tắt camera.
 - **Bản cũ:** máy con bản cũ bỏ sự kiện `uplinks`, không báo `cameras`: máy chủ không có Camera máy con nào. Máy chủ bản cũ không gửi `uplinks`, trả `404` cho đường gửi. Không tăng `proto`.
 
+### Nhạc nền (TM.13)
+
+Đặc tả: `plans/giai-doan-2b/TM.13-nhac-nen-tren-may-con.md`. Máy con tự phát tệp nhạc đã chép, khớp vị trí với máy chủ; không truyền tiếng qua mạng.
+
+- **Máy chủ** (`NodeAudioForwarder` ở lõi, `NodeBridge.audioSink(wrapping:)`): `ShowController` giao lớp Âm thanh cho bộ chuyển tiếp; bộ phát thật nhận trước, rồi cùng trạng thái vào hộp thư giữ bản mới nhất tới `NodeHub.setAudio`. Tập dượt: máy con nhận bản dừng, hết Tập dượt nhận lại bản thật (không mờ chéo). Nhịp 1 giây của `NodeBridge` gọi `NodeHub.resendAudio` mỗi 10 giây. Danh sách cần có: nhạc đang phát đứng đầu nhóm `onAir`; nhạc của mục chương trình (tự phát hay không) theo nhóm của mục (`next` cho mục kế tiếp); hàng chờ nhạc vào nhóm `rest`.
+- **Máy con** (`NodeModeController`, `AudioLayerPlayer` riêng, loa mặc định): chỉ phát khi `config.audio` bật (`NodeAudioSync.shouldPlay`); tắt là dừng ngay, bật là phát ở đúng vị trí. Mốc đổi sang giờ máy con bằng `ClockEstimator` (`NodeAudioSync.localState`; chưa đo được đồng hồ thì coi hai đồng hồ như nhau). Cùng bản gửi lại thì so vị trí thật với vị trí mong đợi (`NodeAudioSync.correction`): lệch từ 0,15 giây thì tua thẳng, không chỉnh tốc độ; bản mới mở thì so thêm một lần sau 2 giây. Tệp chưa chép xong: lớp Âm thanh im, phát ngay khi tệp về. Tệp hỏng: cách ly như video hỏng (`NodeMediaSyncer.quarantine`, tải lại một lần mỗi `etag`). Hết bản: máy chủ quyết định bản kế; chỉ khi mất máy chủ mà bản đang lặp thì máy con tự lặp lại.
+- **Mất máy chủ** (đứt mạng, sập): nhạc chạy tiếp; `NodeClient` không ra việc gì, kể cả khi máy chủ mở lại (`epoch` mới): máy chủ gửi bản thật trong lời chào. `bye`: mờ dần 1 giây rồi dừng. Bị gỡ, `401`: `NodeClient` ra bản dừng; về ghép, rời máy chủ: dừng.
+- **Bản cũ:** máy con bản cũ bỏ sự kiện `audio` (không phát nhạc nền như trước); máy chủ bản cũ không gửi. Không tăng `proto`.
+- **Giới hạn:** hai máy lệch vài chục mili giây, phòng nghe được nhau sẽ vọng; vì vậy "Tiếng trên máy con" vẫn mặc định tắt.
+
 ### Khớp vị trí video (TM.7)
 
 Máy con tự phát video từ tệp đã chép; vị trí đích là vị trí thật của máy chủ (mốc `videoClock` cùng `playbackID`, cùng `seekID`, không quá 10 giây, cộng thời gian trôi theo giờ máy chủ ước bằng `ClockEstimator`). Chưa có mốc thì dùng `VideoRef.seek` rồi `startedAt`. Lặp thì quấn theo độ dài; không lặp mà còn dưới 0,25 giây thì thôi chỉnh. Chưa đo được đồng hồ thì không chỉnh. Tạm dừng thì bộ phát tự đứng ở `pausedAt`.
@@ -231,7 +244,7 @@ Bằng remote web hiện nay: HTTP không mã hoá trong mạng nội bộ, **ch
 
 ## Danh sách cần có (`GET /node/manifest`)
 
-Máy chủ dựng bằng `MediaManifestBuilder` từ ba nhóm mã media: đang lên màn (`MediaManifestBuilder.mediaIDs(in:)` của các cảnh trong `ScenePublication`), mục kế tiếp trong chương trình buổi nhóm, phần còn lại (chương trình đang mở, Bảng bấm nhanh, danh sách phát đang ghim; cả thư viện khi bật "Chép cả thư viện media"). Trùng thì giữ nhóm ưu tiên cao nhất; trong nhóm giữ thứ tự gặp. Media không tra được tệp bị bỏ và đếm. Đợt đầu mọi máy con dùng chung một danh sách (`NodeHub.setManifest`).
+Máy chủ dựng bằng `MediaManifestBuilder` từ ba nhóm mã media: đang lên màn (`MediaManifestBuilder.mediaIDs(in:)` của các cảnh trong `ScenePublication`), mục kế tiếp trong chương trình buổi nhóm, phần còn lại (chương trình đang mở, Bảng bấm nhanh, danh sách phát đang ghim; cả thư viện khi bật "Chép cả thư viện media"). Từ TM.13: nhạc đang ở lớp Âm thanh đứng đầu nhóm đang lên màn, nhạc của mục chương trình theo nhóm của mục, hàng chờ nhạc vào phần còn lại. Trùng thì giữ nhóm ưu tiên cao nhất; trong nhóm giữ thứ tự gặp. Media không tra được tệp bị bỏ và đếm. Đợt đầu mọi máy con dùng chung một danh sách (`NodeHub.setManifest`).
 
 ```text
 200 {"fonts":["BeVietnamPro-Bold"],"items":[{"byteCount":1048576,"etag":"1048576-1","fileExtension":"mp4","id":"a1b2c3d4e5f6","priority":"onAir"},{"byteCount":20,"etag":"20-1","fileExtension":"mp4","id":"l-0a1b2c3d4e","priority":"rest"}],"truncated":false,"version":3,"wholeLibrary":false}
