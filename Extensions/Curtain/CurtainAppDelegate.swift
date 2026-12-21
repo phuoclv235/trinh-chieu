@@ -161,7 +161,9 @@ final class CurtainAppDelegate: NSObject, NSApplicationDelegate {
         configuration.arguments = ["-TCRelaunchedByCurtain", "1"]
         configuration.activates = true
         configuration.addsToRecentItems = false
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { [logger] _, error in
+        // Hàm gọi lại chạy trên hàng đợi nền của LaunchServices: `@Sendable` để Swift 6 không coi là thuộc MainActor
+        // (không có thì Màn chắn văng mỗi lần mở lại Hệ thống, 21/12).
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { @Sendable [logger] _, error in
             if let error { logger.error("Không mở lại được Hệ thống: \(error.localizedDescription, privacy: .public)") }
         }
     }

@@ -297,9 +297,12 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
         let content: SCShareableContent
     }
 
+    /// Hàm gọi lại của ScreenCaptureKit chạy trên hàng đợi XPC nền (replayd), nên phải `@Sendable`: closure viết trong
+    /// lớp `@MainActor` mà không đánh dấu thì Swift 6 coi là thuộc MainActor và dừng app khi nó chạy ở luồng khác (app
+    /// văng khi bấm Nguồn Zoom lúc chưa vào phòng, 0.9.29, 21/12).
     private static func shareableContent() async throws -> SCShareableContent {
         let box: ShareableBox = try await withCheckedThrowingContinuation { continuation in
-            SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { content, error in
+            SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { @Sendable content, error in
                 if let content {
                     continuation.resume(returning: ShareableBox(content: content))
                 } else {
@@ -331,9 +334,10 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
         configuration.height = Int((width * aspect).rounded())
         configuration.showsCursor = false
         let filter = SCContentFilter(desktopIndependentWindow: window)
-        // Bản completion handler: SDK macOS 15 chưa đánh dấu SCContentFilter là Sendable cho bản async.
+        // Bản completion handler: SDK macOS 15 chưa đánh dấu SCContentFilter là Sendable cho bản async. Hàm gọi lại chạy
+        // trên hàng đợi nền nên phải `@Sendable` (xem `shareableContent`).
         let box: ImageBox = await withCheckedContinuation { continuation in
-            SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) { image, _ in
+            SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) { @Sendable image, _ in
                 continuation.resume(returning: ImageBox(image: image))
             }
         }
