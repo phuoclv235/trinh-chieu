@@ -18,7 +18,7 @@ Không.
 
 ## Test
 
-`App/TrinhChieuTests/AppSettingsTests.swift`.
+`App/TrinhChieuTests/AppSettingsTests.swift`, `App/TrinhChieuTests/SettingsSidebarTests.swift` (thanh bên, ô Tìm).
 
 ## Tệp
 
