@@ -143,6 +143,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let mediaThumbnails = MediaThumbnails()
     /// Bộ phát lớp Âm thanh (T1.18).
     let audioPlayer = AudioLayerPlayer()
+    /// Nơi `ShowController` giao lớp Âm thanh: bộ phát trên, kèm chuyển sang máy con (TM.13, ``NodeBridge``).
+    @ObservationIgnored private var audioSink: (any AudioSink)?
     /// Nghe cắm, rút thiết bị âm thanh (TR.6 PR 2).
     @ObservationIgnored let deviceWatcher = DeviceWatcher()
     /// Giữ vai thiết bị âm thanh đã chọn: vắng thì im lặng, có lại thì gắn lại (TR.6 PR 2).
@@ -322,10 +324,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let resolver = SceneResolver(log: log)
             let lightingBridge = self.lightingBridge ?? LightingShowBridge(module: lighting)
             self.lightingBridge = lightingBridge
+            let audioSink = nodes.audioSink(wrapping: audioPlayer)
+            self.audioSink = audioSink
             let show = ShowController(
                 provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
-                audioSink: audioPlayer, journal: journal, commandObserver: diagnostics.breadcrumbs,
+                audioSink: audioSink, journal: journal, commandObserver: diagnostics.breadcrumbs,
                 deviceSink: devices, lightingSink: lightingBridge)
             if let check = pendingLaunchCheck {
                 pendingLaunchCheck = nil
@@ -396,7 +400,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await lighting.libraryDidChange(root: nil)
         content?.stopObserving()
         clock?.stopTicking()
-        audioPlayer.audioDidChange(nil, crossfade: 0)
+        // Qua nơi nhận chung để máy con cũng dừng nhạc nền (TM.13).
+        let audioOut: any AudioSink = audioSink ?? audioPlayer
+        audioOut.audioDidChange(nil, crossfade: 0)
         await library.close()
         self.library = nil
         content = nil
@@ -525,6 +531,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         let result = show?.send(command)
         let rehearsal = show?.state.isRehearsal == true
         audioPlayer.setMuted(rehearsal)
+        nodes.setAudioRehearsal(rehearsal)
         updateZoomAudio()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result

@@ -153,6 +153,7 @@ Hai chuỗi: Linux (TM.1 đến TM.4, làm ngay, không cần Mac) và Mac (TM.5
 - **TM.8 Đầu ra thêm:** máy con có Cảnh đầu ra riêng (màn sảnh chỉ có lời, màn ngang dài). Cần `ScenePublication` và `ShowState.looks` nhận thêm đầu ra ngoài ba Đầu ra đích: đụng tệp nguy hiểm, có migration.
 - **TM.9 Chuyển tiếp Nguồn vào:** máy chủ nén H.264 (VideoToolbox, không thư viện ngoài) hình của từng nguồn Zoom, camera đang lên màn; máy con giải nén thành Nguồn vào cùng mã. Đo tải trên Mac mini trước khi chốt.
 - **TM.10 Phụ đề hiệu ứng trên máy con:** phụ đề hai chiều vẽ bằng lớp Core Animation ngoài `RenderScene`, nên máy con chưa có; gửi thêm khung phụ đề qua sự kiện `captions`. Cần để giữ đúng quy tắc "máy con chiếu lại màn LED thì giống hệt màn LED".
+- **TM.13 Nhạc nền trên máy con:** lớp Âm thanh của máy chủ phát trên máy con, khớp vị trí, theo công tắc "Tiếng trên máy con" (Phuoc chọn "b" 2026-12-21): [TM.13-nhac-nen-tren-may-con.md](TM.13-nhac-nen-tren-may-con.md).
 - **TM.11 Máy dự phòng nóng (ĐC12):** máy thứ hai theo dõi `ShowState` qua cùng kênh, sẵn sàng làm máy chủ khi máy chính hỏng.
 - **TM.3b** máy con tải thẳng từ NAS; **đề xuất** kênh TLS, tự chép phông, phương án C trang web toàn màn hình.
 

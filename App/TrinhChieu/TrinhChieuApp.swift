@@ -46,9 +46,11 @@ struct TrinhChieuApp: App {
             AboutCommands()
             UpdateCommands(updater: updater)
             // TM.7: menu và phím tắt của chế độ đầy đủ trỏ vào `AppEnvironment` chưa khởi động; ở Chế độ máy con và màn
-            // chọn chế độ thì ẩn hết để không bấm nhầm vào phần chưa chạy.
+            // chọn chế độ thì ẩn hết để không bấm nhầm vào phần chưa chạy. Chế độ máy con chỉ có mục "Về chế độ đầy đủ…".
             if launch.mode == .full {
                 FullModeCommands(environment: environment, interpretation: interpretation)
+            } else if launch.mode == .node {
+                NodeModeCommands(controller: launch.nodeController(settings: environment.settings))
             } else {
                 EmptyCommands()
             }
@@ -165,7 +167,17 @@ struct TrinhChieuApp: App {
 
     init(defaults: UserDefaults = .standard) {
         let settings = SettingsStore.load(from: defaults)
-        mode = settings.appModeChosen ? settings.appMode : nil
+        // Giữ ⌥ (Option) lúc mở: hiện lại màn chọn chế độ (lối thoát khi Chế độ máy con che hết màn). Chỉ hỏi lại,
+        // không xoá cài đặt nào; chọn xong mới ghi chế độ mới.
+        mode = Self.initialMode(
+            chosen: settings.appModeChosen, saved: settings.appMode,
+            optionHeld: NSEvent.modifierFlags.contains(.option))
+    }
+
+    /// Chế độ lúc mở: `nil` là hiện màn chọn chế độ (chưa chọn lần nào, hay giữ ⌥ lúc mở).
+    nonisolated static func initialMode(chosen: Bool, saved: AppMode, optionHeld: Bool) -> AppMode? {
+        guard chosen, !optionHeld else { return nil }
+        return saved
     }
 
     func choose(_ mode: AppMode, settings: SettingsStore) {
@@ -192,6 +204,14 @@ struct TrinhChieuApp: App {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         // Máy con: đóng cửa sổ tình trạng không tắt hình trên màn (bấm biểu tượng trên Dock để mở lại cửa sổ).
         nodeMode == nil
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // Máy con: màn ghép, màn chờ, đầu ra là cửa sổ đang hiện nên macOS không tự mở lại cửa sổ tình trạng; tự đưa
+        // nó ra trước (mở lại nếu đã đóng). Chế độ đầy đủ giữ cách cũ.
+        guard let nodeMode else { return true }
+        nodeMode.showControlWindow()
+        return false
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -227,6 +247,23 @@ struct TrinhChieuApp: App {
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
+    }
+}
+
+/// Menu của Chế độ máy con: chỉ "Về chế độ đầy đủ…" (⇧⌘M), cùng hộp hỏi với nút ở cửa sổ máy con; lối thoát khi cửa
+/// sổ bị che hay đã đóng (Phuoc báo 2026-12-21: máy một màn mở lên chỉ thấy nền đen). Mục Thoát mặc định giữ nguyên.
+private struct NodeModeCommands: Commands {
+    let controller: NodeModeController
+
+    var body: some Commands {
+        CommandGroup(after: .appSettings) {
+            Button {
+                controller.requestFullMode()
+            } label: {
+                Text(verbatim: "Về chế độ đầy đủ…")
+            }
+            .keyboardShortcut("m", modifiers: [.command, .shift])
+        }
     }
 }
 

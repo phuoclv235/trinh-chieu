@@ -309,6 +309,9 @@ public actor NodeSimulation {
     private var scheduledApply: [NodeChannel: (epoch: UUID, revision: UInt64, at: Date)] = [:]
     /// TM.12: camera máy con máy chủ đang cần, kế hoạch gần nhất, bộ nhận.
     private var cameraDemands: [NodeScriptCameraDemand] = []
+    /// Lớp Âm thanh của máy chủ (TM.13) và số lần phát (cho `playbackID` tất định).
+    private var audio: NodeAudio?
+    private var audioPlays: UInt64 = 0
     private var uplinkPlan = NodeUplinkPlan()
     private var intake: NodeUplinkIntake
     private let uplinkLog = NodeSimUplinkLog()
@@ -562,6 +565,9 @@ public actor NodeSimulation {
             case .inputs(let inputs):
                 // TM.9: kịch bản mẫu không chuyển tiếp nguồn vào nên dòng này không có trong đầu ra mẫu.
                 log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)")
+            case .audio(let audio):
+                // TM.13: chỉ kịch bản nhạc nền có dòng này.
+                log("\(node.name) nhạc nền: " + Self.describe(audio))
             case .uplinks(let uplinks):
                 // TM.12: chỉ kịch bản camera máy con có dòng này.
                 log("\(node.name) máy chủ cần camera: " + Self.list(uplinks.items.map(\.key)))
@@ -856,6 +862,8 @@ public actor NodeSimulation {
             if serverUp {
                 schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
             }
+        case .audio(let media, let paused):
+            await setAudio(media: media, paused: paused)
         case .frameSync(let on):
             frameSync = on
             log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
@@ -905,6 +913,42 @@ public actor NodeSimulation {
         case .status:
             await printStatus()
         }
+    }
+
+    /// Máy chủ đổi lớp Âm thanh (TM.13): bản khác là một lần phát mới; cùng bản thì chỉ tạm dừng hay phát tiếp.
+    private func setAudio(media: MediaID?, paused: Bool) async {
+        guard let media else {
+            audio = .stopped
+            log("máy chủ dừng nhạc nền")
+            await hub.setAudio(.stopped)
+            return
+        }
+        let date = clock.date
+        var state: NodeAudioState
+        if let current = audio?.state, current.mediaID == media {
+            state = current
+            state.offset = NodeAudioSync.position(state: current, nowMaster: date)
+            state.startedAt = date
+            state.isPaused = paused
+        } else {
+            audioPlays += 1
+            state = NodeAudioState(
+                mediaID: media, playbackID: Self.countedUUID(prefix: "AAAAAAAA", audioPlays), startedAt: date,
+                isPaused: paused)
+        }
+        let next = NodeAudio(state: state)
+        audio = next
+        log("máy chủ nhạc nền: " + Self.describe(next))
+        await hub.setAudio(next)
+    }
+
+    static func describe(_ audio: NodeAudio) -> String {
+        guard let state = audio.state else {
+            return "dừng"
+        }
+        let play = "lần \(state.playbackID.uuidString.suffix(4))"
+        return (state.isPaused ? "tạm dừng " : "phát ") + state.mediaID.rawValue + " " + play
+            + String(format: " từ %.1f giây", state.offset)
     }
 
     private func find(_ name: String) -> SimNode? {
@@ -1111,6 +1155,10 @@ public actor NodeSimulation {
         serverUp = true
         if let manifest {
             await hub.setManifest(manifest)
+        }
+        // TM.13: ứng dụng mở lại đặt lớp Âm thanh khôi phục được ngay khi bật máy con.
+        if let audio {
+            await hub.setAudio(audio)
         }
         if published {
             // Ứng dụng mở lại dựng cảnh hiện tại từ đầu: `revision` đếm lại trong `epoch` mới.

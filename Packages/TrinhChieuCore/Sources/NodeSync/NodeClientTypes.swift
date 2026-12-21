@@ -183,4 +183,7 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Camera của máy này máy chủ đang cần (sự kiện `uplinks`, TM.12): ứng dụng đưa vào ``NodeUplinkSenderState``.
     /// Cũng ra rỗng khi bị thu hồi, khi máy chủ mở lại và khi mất máy chủ quá ``NodeClient/uplinkHold`` giây.
     case uplinks(NodeUplinks)
+    /// Lớp Âm thanh của máy chủ (sự kiện `audio`, TM.13): ứng dụng đổi mốc sang giờ máy con rồi đưa cho bộ phát (chỉ khi
+    /// "Tiếng trên máy con" bật). Cũng ra `NodeAudio.stopped` khi bị thu hồi. Mất máy chủ thì không ra gì: nhạc chạy tiếp.
+    case audio(NodeAudio)
 }

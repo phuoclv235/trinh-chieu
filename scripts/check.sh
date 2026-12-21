@@ -188,7 +188,11 @@ replay_node() {
   # TM.12: camera cắm ở máy con gửi hình về máy chủ, tệp mẫu riêng.
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-camera-may-con.jsonl" \
     2>/dev/null) || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-camera-may-con.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-camera-may-con.txt")") || return 1
+  # TM.13: nhạc nền trên máy con, tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-nhac-nen.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-nhac-nen.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests

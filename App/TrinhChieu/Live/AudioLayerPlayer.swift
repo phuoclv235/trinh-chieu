@@ -62,6 +62,25 @@ import os
         runTimerIfNeeded()
     }
 
+    /// Vị trí thật (giây) của bản đang phát, kèm độ dài khi đã biết (TM.13: máy con sửa trôi so với máy chủ). `nil` khi
+    /// chưa mở xong, đang tạm dừng hay không có bản. Chỉ đọc thuộc tính của `AVPlayer`, không chờ.
+    var playingPosition: (playbackID: UUID, seconds: Double, duration: Double?)? {
+        guard let current, current.player.rate > 0, let item = current.player.currentItem,
+            item.status == .readyToPlay
+        else { return nil }
+        let seconds = current.player.currentTime().seconds
+        guard seconds.isFinite else { return nil }
+        let duration = item.duration.seconds
+        return (current.playbackID, seconds, duration.isFinite ? duration : nil)
+    }
+
+    /// Tua bản đang phát tới `seconds` (TM.13: máy con sửa trôi). Khác lần phát hay số hỏng thì thôi.
+    func seekCurrent(_ playbackID: UUID, to seconds: Double) {
+        guard let current, current.playbackID == playbackID, seconds.isFinite, seconds >= 0 else { return }
+        current.player.seek(
+            to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
     /// Đổi thiết bị phát (Cài đặt). Đổi khi đang phát: các đĩa chuyển sang thiết bị mới.
     func setDevice(_ uniqueID: String?) {
         deviceID = uniqueID

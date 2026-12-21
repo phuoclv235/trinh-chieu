@@ -94,6 +94,8 @@ public struct NodeClient: Sendable {
     private var inputsShown = false
     /// Đã đưa ra một `uplinks` không rỗng (TM.12).
     private var uplinksShown = false
+    /// Đã đưa ra một `audio` có bản nhạc (TM.13).
+    private var audioShown = false
     /// Lúc mất luồng sự kiện (đồng hồ đơn điệu); `nil` khi đang nối hay chưa từng nối.
     private var offlineSince: TimeInterval?
     private var cameraShare: NodeCameraShare?
@@ -505,8 +507,15 @@ public struct NodeClient: Sendable {
         var latestCaptions: [UUID?: Int] = [:]
         var latestInputs: Int?
         var latestUplinks: Int?
+        var latestAudio: Int?
         for (index, message) in messages.enumerated() {
             switch message.event {
+            case NodeEventName.audio:
+                // TM.13: trạng thái đầy đủ, chỉ bản cuối của khối có nghĩa.
+                if let previous = latestAudio {
+                    result.insert(previous)
+                }
+                latestAudio = index
             case NodeEventName.uplinks:
                 if let previous = latestUplinks {
                     result.insert(previous)
@@ -615,6 +624,12 @@ public struct NodeClient: Sendable {
                 return
             }
             emitUplinks(value)
+        case NodeEventName.audio:
+            guard let value = NodeCoding.decode(NodeAudio.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            emitAudio(value)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -720,6 +735,19 @@ public struct NodeClient: Sendable {
         out.append(.uplinks(value))
     }
 
+    private mutating func emitAudio(_ value: NodeAudio) {
+        audioShown = value.state != nil
+        out.append(.audio(value))
+    }
+
+    /// Dừng nhạc nền (nếu đang có). Không gọi khi mất máy chủ hay máy chủ mở lại: nhạc chạy tiếp, máy chủ gửi bản thật
+    /// trong lời chào (TM.13).
+    private mutating func clearAudio() {
+        if audioShown {
+            emitAudio(.stopped)
+        }
+    }
+
     /// Dừng mọi camera đang gửi về (nếu có).
     private mutating func clearUplinks() {
         if uplinksShown {
@@ -740,6 +768,7 @@ public struct NodeClient: Sendable {
 
     private mutating func revoked(now: TimeInterval) {
         clearCaptions()
+        clearAudio()
         if inputsShown {
             emitInputs(.none)
         }
@@ -758,6 +787,7 @@ public struct NodeClient: Sendable {
 
     private mutating func credentialsRejected(now: TimeInterval) {
         clearUplinks()
+        clearAudio()
         out.append(.clearCredentials)
         token = nil
         savedMasterID = nil
@@ -1013,6 +1043,10 @@ public struct NodeClient: Sendable {
         if let uplinks = snapshot.uplinks {
             emitUplinks(uplinks)
         }
+        // TM.13: nhạc nền hiện tại (máy chủ bản cũ không có khoá này).
+        if let audio = snapshot.audio {
+            emitAudio(audio)
+        }
     }
 
     private mutating func mediaChanged(_ newSet: Set<MediaID>, plan: NodeMediaReport?, now: TimeInterval) {
@@ -1208,6 +1242,8 @@ private struct LenientSnapshot: Decodable {
     var lookCaptions: [NodeCaptions]
     /// TM.12: khoá vắng hay hỏng là không có.
     var uplinks: NodeUplinks?
+    /// TM.13: khoá vắng hay hỏng là không có.
+    var audio: NodeAudio?
 
     private enum CodingKeys: String, CodingKey {
         case scenes
@@ -1215,6 +1251,7 @@ private struct LenientSnapshot: Decodable {
         case inputs
         case lookCaptions
         case uplinks
+        case audio
     }
 
     init(from decoder: any Decoder) throws {
@@ -1224,6 +1261,7 @@ private struct LenientSnapshot: Decodable {
         inputs = (try? container.decodeIfPresent(NodeInputs.self, forKey: .inputs)) ?? nil
         lookCaptions = ((try? container.decodeIfPresent([NodeCaptions].self, forKey: .lookCaptions)) ?? nil) ?? []
         uplinks = (try? container.decodeIfPresent(NodeUplinks.self, forKey: .uplinks)) ?? nil
+        audio = (try? container.decodeIfPresent(NodeAudio.self, forKey: .audio)) ?? nil
     }
 }
 

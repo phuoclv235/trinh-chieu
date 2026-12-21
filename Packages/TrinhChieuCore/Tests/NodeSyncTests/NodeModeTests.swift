@@ -115,6 +115,35 @@ struct NodeModeTests {
         #expect(unplugged == ["D2": .output(.stage)])
     }
 
+    @Test("Màn cửa sổ máy con bị phủ (màn ghép, màn chờ, đầu ra, Ảnh thử) thì phải nâng cửa sổ lên trên")
+    func controlScreenCovered() {
+        // Máy một màn đang ghép: màn ghép đen phủ cả màn có cửa sổ (lỗi Phuoc báo 2026-12-21).
+        let single = NodeScreenPlan.plan(
+            displayIDs: ["D1"], controlDisplayID: "D1", phase: .searching, hasCredentials: false,
+            assignment: NodeAssignment())
+        #expect(NodeScreenPlan.coversControl(single, controlDisplayID: "D1"))
+        let singleWaiting = NodeScreenPlan.plan(
+            displayIDs: ["D1"], controlDisplayID: "D1", phase: .online, hasCredentials: true,
+            assignment: NodeAssignment())
+        #expect(NodeScreenPlan.coversControl(singleWaiting, controlDisplayID: "D1"))
+        // Hai màn, màn cửa sổ trống: không nâng.
+        let pairing = NodeScreenPlan.plan(
+            displayIDs: ["D1", "D2"], controlDisplayID: "D1", phase: .pairing(code: "123456"), hasCredentials: false,
+            assignment: NodeAssignment())
+        #expect(!NodeScreenPlan.coversControl(pairing, controlDisplayID: "D1"))
+        // Màn cửa sổ được gán vai: cửa sổ đầu ra phủ lên.
+        let online = NodeScreenPlan.plan(
+            displayIDs: ["D1", "D2"], controlDisplayID: "D1", phase: .online, hasCredentials: true,
+            assignment: NodeAssignment(displays: ["D1": .program]))
+        #expect(NodeScreenPlan.coversControl(online, controlDisplayID: "D1"))
+        // Ảnh thử trên màn cửa sổ, kể cả khi màn đó không dùng.
+        #expect(NodeScreenPlan.coversControl(pairing, controlDisplayID: "D1", testPatternDisplays: ["D1"]))
+        #expect(!NodeScreenPlan.coversControl(pairing, controlDisplayID: "D1", testPatternDisplays: ["D2"]))
+        // Chưa biết màn cửa sổ, hay màn đã rút: không nâng.
+        #expect(!NodeScreenPlan.coversControl(single, controlDisplayID: nil, testPatternDisplays: ["D1"]))
+        #expect(!NodeScreenPlan.coversControl(single, controlDisplayID: "D9"))
+    }
+
     @Test("Màn ghép: mã tách 3 + 3, còn mấy phút; đang tìm thì chưa có mã; màn chờ chỉ đường ở máy chủ")
     func cards() throws {
         let display = NodeDisplay(id: "D1", name: "Tivi sảnh", pixelSize: .fullHD, refreshRate: 60)

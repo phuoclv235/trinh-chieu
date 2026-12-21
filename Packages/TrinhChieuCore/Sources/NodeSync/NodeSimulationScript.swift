@@ -94,6 +94,8 @@ public struct NodeScriptStep: Sendable, Hashable {
         case cameras(node: String, share: NodeCameraShare, cameras: [NodeCameraInfo])
         /// Các camera máy con máy chủ đang cần, theo thứ tự (TM.12); rỗng là thôi cần.
         case cameraDemand([NodeScriptCameraDemand])
+        /// Lớp Âm thanh của máy chủ (TM.13): `media` là bản đang phát (`nil` là dừng hẳn), `paused` tạm dừng.
+        case audio(media: MediaID?, paused: Bool)
         case status
         case end
     }
@@ -174,6 +176,7 @@ public enum NodeScript {
         var share: String?
         var cameras: [RawCamera]?
         var demand: [RawDemand]?
+        var paused: Bool?
     }
 
     private struct RawCamera: Decodable {
@@ -368,6 +371,12 @@ public enum NodeScript {
                 list.append(NodeScriptCameraDemand(node: entry.node, key: entry.key, rank: rank))
             }
             action = .cameraDemand(list)
+        case "audio":
+            let media = raw.media.map { MediaID($0) }
+            if let media, !MediaFileName.isValidID(media) {
+                return fail("audio: `media` chỉ chữ, số, `-`, `_`")
+            }
+            action = .audio(media: media, paused: raw.paused ?? false)
         case "bye":
             action = .bye
         case "status":
