@@ -401,8 +401,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         content?.stopObserving()
         clock?.stopTicking()
         // Qua nơi nhận chung để máy con cũng dừng nhạc nền (TM.13).
-        let sink: any AudioSink = audioSink ?? audioPlayer
-        sink.audioDidChange(nil, crossfade: 0)
+        let audioOut: any AudioSink = audioSink ?? audioPlayer
+        audioOut.audioDidChange(nil, crossfade: 0)
         await library.close()
         self.library = nil
         content = nil
