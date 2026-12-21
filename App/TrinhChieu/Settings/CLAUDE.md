@@ -49,5 +49,6 @@ Không.
 | `StageSettingsTab.swift` | `StageSettingsTab`: Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11, mẫu `design/stage-settings.html` duyệt 2026-12-15). |
 | `ThemeListSection.swift` | `ThemeListSection`: Cài đặt › Thư viện, nhóm "Mẫu trình bày" (mẫu `design/theme-edit.html` trạng thái `manage*`, Phuoc duyệt 2026-12-20): danh sách mẫu kèm số bài đang dùng, nhãn Mặc định và Dựng sẵn |
 | `VirtualCameraSettings.swift` | `VirtualCameraRow`, `VirtualCameraApprovalSteps`: Dòng "Camera ảo" trong Cài đặt > Đầu ra > Phát cho Zoom (TZ.2), theo mẫu `design/settings-outputs.html`. |
+| `ZoomSettingsTab.swift` | `ZoomSettingsTab`: Cài đặt › Zoom (Phuoc chọn A 2026-12-21, mẫu `design/settings-pages.html`): gom mọi cài đặt Zoom về một trang |
 
 <!-- /ban-do:tep -->

@@ -376,19 +376,12 @@ struct LibrarySettingsTab: View {
     }
 }
 
-/// Cài đặt > Trực tiếp: Cầu nối Zoom, cách chuyển trang, mờ dần khi xoá lớp; phím tắt dẫn sang trang Phím tắt.
+/// Cài đặt > Trực tiếp: cách chuyển trang, mờ dần khi xoá lớp; phím tắt dẫn sang trang Phím tắt.
 struct LiveSettingsTab: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         SettingsPage {
-            SectionHeader(
-                title: "Cầu nối Zoom", systemImage: "video",
-                detail: "Oneway Studio vào phòng Zoom để nhận và gửi hình, tiếng."
-            ) { EmptyView() }
-            SettingsGroup {
-                ZoomBridgeKitPanel().padding(16)
-            }
             SectionHeader(
                 title: "Chuyển trang", systemImage: "play.rectangle",
                 detail: "Cách Hệ thống đi tiếp khi bạn bấm trang kế.")
@@ -399,42 +392,6 @@ struct LiveSettingsTab: View {
                 ) {
                     Toggle(isOn: advance) {
                         Text("Move to the next item after the last slide")
-                    }
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                }
-                // Phuoc 2026-12-16 chọn A: bật Zoom (F4, hàng Zoom, hành động) thì Màn LED đổi Cảnh, tắt thì trả về.
-                SettingsRow(
-                    title: "Cảnh Màn LED khi bật Zoom",
-                    detail: "Bật Zoom thì Màn LED đổi sang Cảnh này, tắt Zoom thì trả về Cảnh trước đó."
-                ) {
-                    Picker(
-                        selection: Binding(
-                            get: { environment.settings.value.zoomLookID },
-                            set: { environment.setZoomLook($0) })
-                    ) {
-                        Text(verbatim: "Không đổi Cảnh").tag(UUID?.none)
-                        Divider()
-                        ForEach(environment.availableLooks(for: .program), id: \.id) { look in
-                            Text(verbatim: look.name).tag(UUID?.some(look.id))
-                        }
-                    } label: {
-                        Text(verbatim: "Cảnh Màn LED khi bật Zoom")
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                // Phuoc 2026-12-16: "Khi chuyển Zoom thì tự động blur và tối nền đang chiếu để làm BG cho màn Zoom".
-                SettingsRow(
-                    title: "Làm mờ, tối nền khi bật Zoom",
-                    detail: "Zoom trên Màn LED thì Nền và Trang chiếu mờ, tối đi làm phông; tắt Zoom là rõ lại."
-                ) {
-                    Toggle(
-                        isOn: Binding(
-                            get: { environment.settings.value.zoomBackdrop },
-                            set: { environment.setZoomBackdrop($0) })
-                    ) {
-                        Text(verbatim: "Làm mờ, tối nền khi bật Zoom")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)

@@ -3,6 +3,7 @@ import SwiftUI
 /// Mục của cửa sổ Cài đặt (`⌘,`). Lưu mục đang mở để "Chọn lại màn hình" mở thẳng mục Đầu ra.
 enum SettingsTab: String, CaseIterable {
     case outputs
+    case zoom
     case audio
     case recording
     case backup
@@ -22,6 +23,7 @@ enum SettingsTab: String, CaseIterable {
     var title: String {
         switch self {
         case .outputs: "Đầu ra"
+        case .zoom: "Zoom"
         case .audio: "Âm thanh"
         case .recording: "Ghi hình"
         case .backup: "Sao lưu"
@@ -41,12 +43,13 @@ enum SettingsTab: String, CaseIterable {
     /// Dòng phụ dưới tiêu đề trang.
     var summary: String {
         switch self {
-        case .outputs: "Vai từng màn, Cảnh đầu ra, phần khuất, phát cho Zoom"
+        case .outputs: "Vai từng màn, Cảnh đầu ra, phần khuất"
+        case .zoom: "Cầu nối, hình gửi lên Zoom, khi bật Zoom"
         case .audio: "Thiết bị ra cho media, tiếng Zoom về và gửi lên Zoom"
         case .recording: "Ghi gì, lưu vào đâu, chất lượng, tiếng"
         case .backup: "Tự sao lưu chương trình sắp tới mỗi tuần"
         case .library: "Thư mục thư viện, Mẫu trình bày, mặc định"
-        case .live: "Cầu nối Zoom, khi trình chiếu"
+        case .live: "Chuyển trang và xoá lớp khi trình chiếu"
         case .stage: "Khối thông tin trên màn bục giảng"
         case .interpretation: "Nguồn tiếng, gợi ý Kinh Thánh, lời buổi nhóm"
         case .lighting: "Điều khiển đèn qua dây USB-DMX"
@@ -61,6 +64,7 @@ enum SettingsTab: String, CaseIterable {
     var systemImage: String {
         switch self {
         case .outputs: "display"
+        case .zoom: "video"
         case .audio: "speaker.wave.2"
         case .recording: "record.circle"
         case .backup: "externaldrive"
@@ -80,12 +84,13 @@ enum SettingsTab: String, CaseIterable {
     /// Từ khoá cho ô Tìm ở thanh bên, viết không dấu (so khớp bằng ``SettingsTab/fold(_:)``).
     var keywords: String {
         switch self {
-        case .outputs: "man hinh led zoom canh dau ra phan khuat camera ao keo goc cua so phat live"
+        case .outputs: "man hinh led canh dau ra phan khuat keo goc live"
+        case .zoom: "zoom cau noi camera ao cua so phat oneway studio lam mo nen"
         case .audio: "loa wing zoom kenh tieng media"
         case .recording: "ghi luu chat luong video"
         case .backup: "thu muc sao luu tuan"
         case .library: "mau trinh bay bai hat kinh thanh thu muc"
-        case .live: "chuyen canh cau noi zoom trinh chieu"
+        case .live: "chuyen canh chuyen trang xoa lop trinh chieu do loi hat"
         case .stage: "dong ho loi nhan buc giang dem nguoc"
         case .interpretation: "dich phu de micro wing kinh thanh"
         case .lighting: "dmx usb canh den"
@@ -128,7 +133,7 @@ enum SettingsSidebarSection: CaseIterable {
 
     var tabs: [SettingsTab] {
         switch self {
-        case .presenting: [.outputs, .stage, .live, .library]
+        case .presenting: [.outputs, .zoom, .stage, .live, .library]
         case .audioVideo: [.audio, .recording, .interpretation]
         case .connections: [.nodes, .remote, .audience, .devices, .lighting]
         case .system: [.shortcuts, .backup]
@@ -298,6 +303,7 @@ struct SettingsView: View {
         case .devices: return warnings.controlProblem ?? warnings.deviceProblem
         case .remote: return warnings.remoteProblem
         case .audio: return warnings.zoomAudioProblem
+        case .zoom: return warnings.zoomCaptionProblem
         default: return nil
         }
     }
@@ -346,6 +352,13 @@ struct SettingsView: View {
             if let stage = router.attached[.stage] {
                 chips.append(.init(tone: .ok, label: "Màn hình nhắc", value: stage.name))
             }
+        case .zoom:
+            let window = settings.broadcastWindow
+            chips.append(
+                .init(
+                    tone: window.enabled ? .ok : .off, label: "Cửa sổ phát",
+                    value: window.enabled ? "bật · \(window.pixelHeight == 720 ? "1280 × 720" : "1920 × 1080")" : "tắt")
+            )
         case .lighting:
             let on = settings.lighting.isEnabled
             chips.append(.init(tone: on ? .ok : .off, label: "Điều khiển đèn", value: on ? "bật" : "tắt"))
@@ -368,6 +381,7 @@ struct SettingsView: View {
     private func page(_ item: SettingsTab) -> some View {
         switch item {
         case .outputs: OutputsSettingsTab()
+        case .zoom: ZoomSettingsTab()
         case .audio: AudioSettingsTab()
         case .recording: RecordingSettingsTab()
         case .backup: BackupSettingsTab()

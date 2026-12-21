@@ -77,7 +77,6 @@ struct OutputsSettingsTab: View {
                     .toggleStyle(.switch)
                 }
             }
-            BroadcastSettings().settingsSection()
         }
     }
 
