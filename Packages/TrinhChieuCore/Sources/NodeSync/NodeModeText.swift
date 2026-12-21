@@ -59,6 +59,26 @@ public enum NodeScreenPlan {
         }
         return result
     }
+
+    /// Màn chứa cửa sổ máy con có đang bị phủ không (màn ghép, màn chờ, đầu ra hay Ảnh thử). Bị phủ thì tầng ứng dụng
+    /// nâng cửa sổ máy con lên trên các lớp đó, để người trực luôn thấy nút "Về chế độ đầy đủ…" (máy một màn mở lên
+    /// chỉ thấy màn ghép đen, Phuoc báo 2026-12-21).
+    /// - Parameters:
+    ///   - plan: kết quả ``plan(displayIDs:controlDisplayID:phase:hasCredentials:assignment:)``.
+    ///   - controlDisplayID: màn chứa cửa sổ máy con; `nil` khi chưa biết thì coi như không phủ.
+    ///   - testPatternDisplays: các màn đang hiện Ảnh thử.
+    public static func coversControl(
+        _ plan: [String: NodeScreenContent], controlDisplayID: String?, testPatternDisplays: Set<String> = []
+    ) -> Bool {
+        guard let controlDisplayID else { return false }
+        if testPatternDisplays.contains(controlDisplayID) { return true }
+        switch plan[controlDisplayID] {
+        case .none, .some(.unused):
+            return false
+        case .some(.pairing), .some(.waiting), .some(.output):
+            return true
+        }
+    }
 }
 
 /// Vai dựng hình của từng kênh trên máy con (TM.8 PR 2, `plans/giai-doan-2b/TM.8-bo-cuc-rieng.md` mục 3.3). Lõi dựng

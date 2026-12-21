@@ -75,7 +75,13 @@ import os
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
     @ObservationIgnored private var screenObserver: (any NSObjectProtocol)?
     @ObservationIgnored private weak var controlWindow: NSWindow?
-    @ObservationIgnored private var windowObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var windowObservers: [any NSObjectProtocol] = []
+    /// Màn đang hiện Ảnh thử (để biết màn cửa sổ máy con có bị phủ không).
+    @ObservationIgnored private var testPatternOnScreens: Set<String> = []
+    /// Mở lại cửa sổ máy con sau khi bạn đóng nó (`openWindow` của SwiftUI, gắn từ ``NodeModeRoot``).
+    @ObservationIgnored var reopenControlWindow: (@MainActor () -> Void)?
+    /// Bạn chọn "Về chế độ đầy đủ…" ở menu lúc cửa sổ máy con đang đóng: hỏi ngay khi cửa sổ hiện lại.
+    @ObservationIgnored private var fullModeRequested = false
     @ObservationIgnored private let logger = Logger(.node, "NodeMode")
     /// Khớp vị trí video (TM.7): cảnh đang vẽ theo Đầu ra đích, sổ khớp, nhịp 250 ms.
     @ObservationIgnored private var drawn: [OutputTarget: RenderScene] = [:]
@@ -111,6 +117,9 @@ import os
     static let pairingLifetime: TimeInterval = 300
     /// Nhịp khớp vị trí video (ngoài vòng dựng hình, trên luồng chính, chỉ đọc vị trí và đặt tốc độ).
     static let videoSyncInterval: Duration = .milliseconds(250)
+    /// Mức cửa sổ máy con khi màn của nó bị phủ: trên màn ghép, màn chờ, cửa sổ đầu ra (`.screenSaver`) và Ảnh thử
+    /// (`.screenSaver + 1`), để nút "Về chế độ đầy đủ…" luôn với tới (máy một màn, Phuoc báo 2026-12-21).
+    static let raisedControlLevel = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue + 2)
 
     init(settings: SettingsStore) {
         self.settings = settings
@@ -363,6 +372,8 @@ import os
                 content: screens[display.uuid] ?? .unused, masterName: masterName, seconds: seconds)
         }
         testPatternWindows.show(shown, screens: { [weak self] uuid in self?.outputs.screen(for: uuid) })
+        testPatternOnScreens = Set(shown.keys)
+        applyControlLevel()
     }
 
     /// Thoát ứng dụng: ghi bộ đệm, đóng đầu ra. Gọi từ `AppDelegate`.
@@ -704,15 +715,69 @@ import os
 
     /// Cửa sổ máy con báo nó đang ở màn nào (màn ghép, màn chờ không phủ màn này khi máy có hơn một màn).
     func setControlWindow(_ window: NSWindow) {
-        guard window !== controlWindow else { return }
-        controlWindow = window
-        if let windowObserver { NotificationCenter.default.removeObserver(windowObserver) }
-        windowObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didChangeScreenNotification, object: window, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshScreens() }
+        guard window !== controlWindow else {
+            controlWindowShown()
+            return
         }
+        controlWindow = window
+        let center = NotificationCenter.default
+        for observer in windowObservers { center.removeObserver(observer) }
+        windowObservers = [
+            center.addObserver(forName: NSWindow.didChangeScreenNotification, object: window, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshScreens() }
+            },
+            // Mở lại sau khi đóng (Dock, menu) hay được chọn: nâng mức lại, hỏi "Về chế độ đầy đủ?" nếu đang chờ.
+            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.controlWindowShown() }
+            },
+            // Hộp hỏi (sheet) của cửa sổ phải cùng mức với cửa sổ, kẻo nằm dưới màn ghép.
+            center.addObserver(forName: NSWindow.willBeginSheetNotification, object: window, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated {
+                    Task { @MainActor [weak self] in self?.applyControlLevel() }
+                }
+            },
+        ]
         refreshScreens()
+        controlWindowShown()
+    }
+
+    private func controlWindowShown() {
+        applyControlLevel()
+        guard fullModeRequested, let window = controlWindow, window.isVisible else { return }
+        fullModeRequested = false
+        presentFullModeQuestion(on: window)
+    }
+
+    /// Màn chứa cửa sổ máy con đang có màn ghép, màn chờ, đầu ra hay Ảnh thử thì nâng cửa sổ (và hộp hỏi của nó) lên
+    /// trên các lớp đó; không thì trả về mức thường. Máy một màn mở lên chỉ thấy màn ghép đen là vì thiếu bước này.
+    private func applyControlLevel() {
+        guard let window = controlWindow else { return }
+        let covered = NodeScreenPlan.coversControl(
+            screens, controlDisplayID: controlDisplayUUID, testPatternDisplays: testPatternOnScreens)
+        let level: NSWindow.Level = covered ? Self.raisedControlLevel : .normal
+        if window.level != level {
+            window.level = level
+            if covered, window.isVisible { window.orderFrontRegardless() }
+            logger.notice("Cửa sổ máy con \(covered ? "nâng lên trên màn phủ" : "về mức thường", privacy: .public)")
+        }
+        if let sheet = window.attachedSheet, sheet.level != level { sheet.level = level }
+    }
+
+    /// Bấm biểu tượng trên Dock: đưa cửa sổ máy con ra trước, hay mở lại nếu bạn đã đóng nó.
+    func showControlWindow() {
+        NSApp.activate()
+        if let window = controlWindow, window.isVisible {
+            window.makeKeyAndOrderFront(nil)
+            applyControlLevel()
+        } else if let reopenControlWindow {
+            reopenControlWindow()
+        } else if let window = controlWindow {
+            window.makeKeyAndOrderFront(nil)
+            applyControlLevel()
+        }
     }
 
     private var controlDisplayUUID: String? {
@@ -762,6 +827,7 @@ import os
         refreshCards()
         refreshTestPattern()
         drawCaptions()
+        applyControlLevel()
     }
 
     private func refreshCards() {
@@ -853,7 +919,36 @@ import os
         startSession(credentials: nil)
     }
 
-    /// "Về chế độ đầy đủ…": lưu chế độ rồi mở lại ứng dụng.
+    /// "Về chế độ đầy đủ…" (nút ở cửa sổ máy con và mục menu, ⇧⌘M): một đường hỏi chung. Cửa sổ đang đóng thì mở lại
+    /// rồi hỏi khi nó hiện.
+    func requestFullMode() {
+        if let window = controlWindow, window.isVisible {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            presentFullModeQuestion(on: window)
+        } else {
+            fullModeRequested = true
+            showControlWindow()
+        }
+    }
+
+    private func presentFullModeQuestion(on window: NSWindow) {
+        // Đang có hộp hỏi khác trên cửa sổ (hỏi rời máy chủ, hay hỏi này rồi): chỉ đưa cửa sổ ra trước.
+        guard window.attachedSheet == nil else { return }
+        let alert = NSAlert()
+        alert.messageText = NodeModeText.toFullTitle
+        alert.informativeText = NodeModeText.toFullBody
+        alert.addButton(withTitle: "Thoát và mở lại")
+        let cancel = alert.addButton(withTitle: "Huỷ")
+        cancel.keyEquivalent = "\u{1b}"
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            MainActor.assumeIsolated { self?.switchToFullMode() }
+        }
+        applyControlLevel()
+    }
+
+    /// Lưu chế độ đầy đủ rồi mở lại ứng dụng (sau khi bạn đồng ý ở ``requestFullMode()``).
     func switchToFullMode() {
         settings.value.appMode = .full
         settings.value.appModeChosen = true

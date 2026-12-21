@@ -6,10 +6,16 @@ import SwiftUI
 /// Gốc cửa sổ chính khi máy ở Chế độ máy con: khởi động ``NodeModeController`` một lần rồi hiện ``NodeModeWindow``.
 struct NodeModeRoot: View {
     let controller: NodeModeController
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         NodeModeWindow(controller: controller)
             .task { await controller.start() }
+            .onAppear {
+                // Bấm Dock hay mục menu "Về chế độ đầy đủ…" sau khi bạn đã đóng cửa sổ máy con: mở lại cửa sổ.
+                let openWindow = openWindow
+                controller.reopenControlWindow = { openWindow(id: "main") }
+            }
     }
 }
 
@@ -19,7 +25,6 @@ struct NodeModeRoot: View {
 struct NodeModeWindow: View {
     let controller: NodeModeController
     @State private var confirmLeave = false
-    @State private var confirmFull = false
     /// Ô "Nhập địa chỉ máy chủ…" (mẫu `node-pairing-manual`): mở ra khi bấm, hay sẵn mở khi đã lưu địa chỉ.
     @State private var manualOpen: Bool?
     @State private var manualText: String?
@@ -66,19 +71,6 @@ struct NodeModeWindow: View {
             }
         } message: {
             Text(verbatim: NodeModeText.leaveBody(displayCount: max(controller.outputs.displays.count, 1)))
-        }
-        .alert(Text(verbatim: NodeModeText.toFullTitle), isPresented: $confirmFull) {
-            Button(role: .cancel) {
-            } label: {
-                Text(verbatim: "Huỷ")
-            }
-            Button {
-                controller.switchToFullMode()
-            } label: {
-                Text(verbatim: "Thoát và mở lại")
-            }
-        } message: {
-            Text(verbatim: NodeModeText.toFullBody)
         }
     }
 
@@ -528,7 +520,8 @@ struct NodeModeWindow: View {
                 .tint(Palette.accent)
                 Spacer(minLength: 8)
                 Button {
-                    confirmFull = true
+                    // Cùng đường hỏi với mục menu (⇧⌘M): hộp hỏi nổi cùng mức với cửa sổ, không bị màn ghép che.
+                    controller.requestFullMode()
                 } label: {
                     Text(verbatim: "Về chế độ đầy đủ…")
                 }

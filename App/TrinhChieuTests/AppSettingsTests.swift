@@ -85,6 +85,14 @@ struct AppSettingsTests {
         #expect(again == saved)
     }
 
+    @Test("Giữ ⌥ lúc mở ứng dụng thì hiện lại màn chọn chế độ; không giữ thì theo chế độ đã lưu")
+    func optionAtLaunchRechoosesMode() {
+        #expect(AppLaunch.initialMode(chosen: true, saved: .node, optionHeld: false) == .node)
+        #expect(AppLaunch.initialMode(chosen: true, saved: .node, optionHeld: true) == nil)
+        #expect(AppLaunch.initialMode(chosen: true, saved: .full, optionHeld: true) == nil)
+        #expect(AppLaunch.initialMode(chosen: false, saved: .full, optionHeld: false) == nil)
+    }
+
     @Test("TM.5: Máy con mặc định tắt; trường hỏng chỉ phần đó về mặc định; mã máy chủ đọc lại được")
     func nodeHostDefaultsOff() throws {
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"libraryPath":"/tmp/a"}"#.utf8))
