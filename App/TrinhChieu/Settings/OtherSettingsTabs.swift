@@ -10,7 +10,8 @@ struct AudioSettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            SectionHeader(title: "Media audio")
+            SectionHeader(
+                title: "Tiếng media", systemImage: "speaker.wave.2", detail: "Tiếng video, Clip và tệp âm thanh.")
             SettingsGroup {
                 SettingsRow(
                     title: "Output device",
@@ -30,10 +31,11 @@ struct AudioSettingsTab: View {
                         Text("Output device")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
             }
-            SectionHeader(title: "Tiếng Zoom về")
+            SectionHeader(
+                title: "Tiếng Zoom về", systemImage: "headphones", detail: "Tiếng người dự Zoom ra hội trường.")
             SettingsGroup {
                 SettingsRow(
                     title: "Thiết bị",
@@ -52,7 +54,7 @@ struct AudioSettingsTab: View {
                         Text(verbatim: "Thiết bị")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(
                     title: "Kênh",
@@ -67,10 +69,11 @@ struct AudioSettingsTab: View {
                         Text(verbatim: "Kênh")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
             }
-            SectionHeader(title: "Tiếng gửi lên Zoom")
+            SectionHeader(
+                title: "Tiếng gửi lên Zoom", systemImage: "mic", detail: "Tiếng hội trường gửi cho người dự Zoom.")
             SettingsGroup {
                 SettingsRow(
                     title: "Thiết bị",
@@ -89,7 +92,7 @@ struct AudioSettingsTab: View {
                         Text(verbatim: "Thiết bị")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(
                     title: "Kênh",
@@ -103,7 +106,7 @@ struct AudioSettingsTab: View {
                         Text(verbatim: "Kênh")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                     .disabled(sendRoute.deviceUID == nil)
                 }
                 // Phuoc 2026-12-19: "Tiếng trên zoom hi end hi quality luôn" → chọn công tắc, mặc định tắt.
@@ -236,7 +239,8 @@ struct LibrarySettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            SectionHeader(title: "Library folder")
+            SectionHeader(
+                title: "Thư mục thư viện", systemImage: "folder", detail: "Nơi lưu bài hát, trang chiếu, media.")
             SettingsGroup {
                 SettingsRow(title: "Location", detail: environment.library?.root.path, showsDivider: true) {
                     HStack(spacing: 8) {
@@ -271,7 +275,9 @@ struct LibrarySettingsTab: View {
                 }
             }
             ThemeListSection()
-            SectionHeader(title: "Defaults")
+            SectionHeader(
+                title: "Mặc định", systemImage: "book",
+                detail: "Dùng khi thêm bài hoặc câu Kinh Thánh mới vào chương trình.")
             SettingsGroup {
                 SettingsRow(title: "Theme for songs") {
                     themePicker(\.defaultThemeID)
@@ -291,7 +297,7 @@ struct LibrarySettingsTab: View {
                         Text("Default Bible translation")
                     }
                     .labelsHidden()
-                    .frame(width: 260)
+                    .frame(width: SettingsMetrics.controlWidth)
                     .disabled(environment.translations.isEmpty)
                     Button {
                         environment.chooseAndImportBible()
@@ -321,7 +327,7 @@ struct LibrarySettingsTab: View {
             Text("Theme")
         }
         .labelsHidden()
-        .frame(width: 260)
+        .frame(width: SettingsMetrics.controlWidth)
         .disabled(environment.library == nil)
     }
 
@@ -370,17 +376,22 @@ struct LibrarySettingsTab: View {
     }
 }
 
-/// Cài đặt > Trực tiếp: sang mục kế khi hết trang, giao diện sáng tối, phím tắt (chỉ hiển thị ở giai đoạn 1).
+/// Cài đặt > Trực tiếp: Cầu nối Zoom, cách chuyển trang, mờ dần khi xoá lớp; phím tắt dẫn sang trang Phím tắt.
 struct LiveSettingsTab: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         SettingsPage {
-            SectionHeader(title: "Cầu nối Zoom") { EmptyView() }
+            SectionHeader(
+                title: "Cầu nối Zoom", systemImage: "video",
+                detail: "Oneway Studio vào phòng Zoom để nhận và gửi hình, tiếng."
+            ) { EmptyView() }
             SettingsGroup {
                 ZoomBridgeKitPanel().padding(16)
             }
-            SectionHeader(title: "Presenting")
+            SectionHeader(
+                title: "Chuyển trang", systemImage: "play.rectangle",
+                detail: "Cách Hệ thống đi tiếp khi bạn bấm trang kế.")
             SettingsGroup {
                 SettingsRow(
                     title: "Move to the next item after the last slide",
@@ -464,7 +475,7 @@ struct LiveSettingsTab: View {
                         Text(verbatim: "Dò theo lời hát mặc định")
                     }
                     .labelsHidden()
-                    .frame(width: 200)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
                 // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
                 SettingsRow(
@@ -483,26 +494,27 @@ struct LiveSettingsTab: View {
                     }
                 }
             }
-            SectionHeader(title: "Keyboard shortcuts")
+            // Bảng phím đầy đủ ở trang Phím tắt; ở đây chỉ dẫn sang, không chép lại (mẫu `settings-pages.html`).
+            SectionHeader(
+                title: "Phím tắt", systemImage: "keyboard",
+                detail: "Bảng phím đầy đủ, ghi phím mới và báo trùng ở trang Phím tắt.")
             SettingsGroup {
-                ForEach(Array(Self.shortcuts.enumerated()), id: \.offset) { index, shortcut in
-                    HStack {
-                        Text(shortcut.title).font(Typography.body).foregroundStyle(Palette.text)
-                        Spacer()
-                        KeyCap(keys: shortcut.keys)
+                SettingsRow(
+                    title: "Phím hay dùng", detail: "→ ← sang trang, F1 xoá hết, F4 bật tắt Zoom, ⌘K bảng lệnh",
+                    showsDivider: false
+                ) {
+                    Button {
+                        settingsTab = SettingsTab.shortcuts.rawValue
+                    } label: {
+                        Text(verbatim: "Mở Phím tắt")
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 9)
-                    .overlay(alignment: .bottom) {
-                        if index < Self.shortcuts.count - 1 {
-                            Hairline()
-                        }
-                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
                 }
             }
         }
     }
 
+    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
     @State private var clearFadeValue = AppEnvironment.storedClearFade
 
     private var clearFade: Binding<Double> {
@@ -521,25 +533,4 @@ struct LiveSettingsTab: View {
             set: { environment.setAdvanceToNextItem($0) }
         )
     }
-
-    private static let shortcuts: [(title: LocalizedStringKey, keys: String)] = [
-        ("Live", "⌘1"),
-        ("Editor", "⌘2"),
-        ("Open command palette", "⌘K"),
-        ("Next slide", "→  Space"),
-        ("Previous slide", "←"),
-        ("Clear all", "F1"),
-        ("Clear background", "F2"),
-        ("Clear text", "F3"),
-        ("Bật, tắt lớp Zoom", "F4"),
-        ("Xoá lớp Clip/Ảnh", "F5"),
-        ("Xoá lớp phủ", "F6"),
-        ("Tắt âm thanh", "F7"),
-        ("Xoá lớp cắt ngay, không mờ", "⇧F3  ⇧F4  ⇧F5  ⇧F6  ⇧F7"),
-        ("Nền trở về theo trang (bỏ ghim)", "⇧F2"),
-        ("Rehearsal", "⌘R"),
-        ("Freeze", "⌘⇧F"),
-        ("Show or hide right column", "⌥⌘0"),
-        ("Settings", "⌘,"),
-    ]
 }

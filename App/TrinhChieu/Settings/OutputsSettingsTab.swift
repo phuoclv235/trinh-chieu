@@ -8,37 +8,49 @@ struct OutputsSettingsTab: View {
     var body: some View {
         let displays = environment.outputs.displays
         SettingsPage {
+            // Sơ đồ và vai từng màn cần bề ngang: một khối trải hai cột.
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Connected screens") {
+                SectionHeader(
+                    title: "Màn hình đang cắm", systemImage: "display.2",
+                    detail: "Chọn vai cho từng màn. Rút ra cắm lại thì Hệ thống tự gắn đúng vai cũ."
+                ) {
                     Text("Positions follow the macOS arrangement")
                 }
                 ScreenArrangement(displays: displays)
-            }
-            SettingsGroup {
-                ForEach(Array(displays.enumerated()), id: \.element.uuid) { index, display in
-                    ScreenRow(number: index + 1, display: display, isLast: index == displays.count - 1)
+                SettingsGroup {
+                    ForEach(Array(displays.enumerated()), id: \.element.uuid) { index, display in
+                        ScreenRow(number: index + 1, display: display, isLast: index == displays.count - 1)
+                    }
+                    ForEach(missingAssignments, id: \.displayUUID) { assignment in
+                        MissingScreenRow(assignment: assignment)
+                    }
                 }
-                ForEach(missingAssignments, id: \.displayUUID) { assignment in
-                    MissingScreenRow(assignment: assignment)
-                }
-            }
-            HStack(spacing: 12) {
-                Button {
-                    environment.outputs.identifyScreens()
-                } label: {
-                    Label("Show number on each screen", systemImage: "number")
-                }
-                .buttonStyle(ControlButtonStyle())
-                Text("Each screen shows a large number for 3 seconds so you know which is which.")
+                HStack(spacing: 12) {
+                    Button {
+                        environment.outputs.identifyScreens()
+                    } label: {
+                        Label("Show number on each screen", systemImage: "number")
+                    }
+                    .buttonStyle(ControlButtonStyle())
+                    Text("Each screen shows a large number for 3 seconds so you know which is which.")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                    Spacer(minLength: 0)
+                    Label(
+                        "Choosing \"Main output\" for another screen moves the screen that had it to \"Not used\".",
+                        systemImage: "display"
+                    )
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
+                    .lineLimit(2)
+                }
             }
-            Label(
-                "Choosing \"Main output\" for another screen moves the screen that had it to \"Not used\".",
-                systemImage: "display"
-            )
-            .font(Typography.caption)
-            .foregroundStyle(Palette.text3)
+            .settingsWide()
+            OutputLookSettings().settingsSection()
+            BlindZoneSettingsView().settingsSection()
+            SectionHeader(
+                title: "Khi Live tắt và khi gặp sự cố", systemImage: "lock.shield",
+                detail: "Giữ màn LED an toàn khi không chiếu hoặc khi Hệ thống dừng đột ngột.")
             SettingsGroup {
                 SettingsRow(
                     title: "Khi Live tắt: để màn LED đen",
@@ -65,8 +77,6 @@ struct OutputsSettingsTab: View {
                     .toggleStyle(.switch)
                 }
             }
-            OutputLookSettings().settingsWide()
-            BlindZoneSettingsView().settingsSection()
             BroadcastSettings().settingsSection()
         }
     }

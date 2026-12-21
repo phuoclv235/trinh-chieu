@@ -9,7 +9,9 @@ struct AudienceSettingsTab: View {
     var body: some View {
         let bridge = environment.audienceWeb
         SettingsPage {
-            SectionHeader(title: "Trang hội chúng")
+            SectionHeader(
+                title: "Trang hội chúng", systemImage: "person.3",
+                detail: "Cho người dự theo dõi trên điện thoại, trong Wi-Fi của Hội Thánh.")
             SettingsGroup {
                 SettingsRow(
                     title: "Cho người dự theo dõi trên điện thoại",
@@ -46,7 +48,8 @@ struct AudienceSettingsTab: View {
                     }
                 }
             }
-            SectionHeader(title: "Người dự thấy gì")
+            SectionHeader(
+                title: "Người dự thấy gì", systemImage: "eye", detail: "Chọn nội dung hiện trên trang hội chúng.")
             SettingsGroup {
                 row("Lời bài hát", detail: nil, \.showSongs)
                 row("Câu Kinh Thánh", detail: nil, \.showScripture)

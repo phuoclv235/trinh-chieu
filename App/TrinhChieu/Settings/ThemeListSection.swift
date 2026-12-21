@@ -15,7 +15,7 @@ struct ThemeListSection: View {
 
     var body: some View {
         if let library = environment.library {
-            SectionHeader(title: "Mẫu trình bày") {
+            SectionHeader(title: "Mẫu trình bày", systemImage: "paintbrush", detail: "Thêm, sửa, nhân bản, xoá mẫu.") {
                 Button {
                     newTheme(library)
                 } label: {

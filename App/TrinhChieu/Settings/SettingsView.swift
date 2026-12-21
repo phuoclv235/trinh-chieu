@@ -305,19 +305,63 @@ struct SettingsView: View {
     // MARK: - Trang
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(verbatim: current.title)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Palette.text)
-            Text(verbatim: current.summary)
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        let chips = statusChips(for: current)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(verbatim: current.title)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                Text(verbatim: current.summary)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            if !chips.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(chips) { SettingsStatusChipView(chip: $0) }
+                }
+            }
         }
         .padding(.horizontal, 28)
-        .frame(height: 52)
+        .padding(.vertical, 14)
+        .frame(minHeight: 52)
         .background(Palette.bgWindow)
+    }
+
+    /// Dải trạng thái đầu trang: điều quan trọng nhất của trang đang đúng hay sai, đọc trong 2 giây
+    /// (mẫu `design/settings-pages.html`). Chỉ hiện điều Hệ thống biết chắc, không đoán.
+    private func statusChips(for item: SettingsTab) -> [SettingsStatusChip] {
+        let settings = environment.settings.value
+        var chips: [SettingsStatusChip] = []
+        switch item {
+        case .outputs:
+            let router = environment.outputs
+            chips.append(.init(tone: .ok, label: "Màn đang cắm", value: "\(router.displays.count)"))
+            if let led = router.attached[.program] {
+                chips.append(.init(tone: .ok, label: "Màn LED", value: "\(led.pixelWidth) × \(led.pixelHeight)"))
+            } else {
+                chips.append(.init(tone: .off, label: "Màn LED", value: "chưa gắn"))
+            }
+            if let stage = router.attached[.stage] {
+                chips.append(.init(tone: .ok, label: "Màn hình nhắc", value: stage.name))
+            }
+        case .lighting:
+            let on = settings.lighting.isEnabled
+            chips.append(.init(tone: on ? .ok : .off, label: "Điều khiển đèn", value: on ? "bật" : "tắt"))
+        case .nodes:
+            let on = settings.nodeHost.enabled
+            chips.append(.init(tone: on ? .ok : .off, label: "Cho máy con nối vào", value: on ? "bật" : "tắt"))
+        case .audience:
+            let on = environment.audienceWeb.settings.enabled
+            chips.append(.init(tone: on ? .ok : .off, label: "Trang hội chúng", value: on ? "bật" : "tắt"))
+        default:
+            break
+        }
+        if let problem = problem(for: item) {
+            chips.append(.init(tone: .warn, label: "Cần để ý", value: problem))
+        }
+        return chips
     }
 
     @ViewBuilder
@@ -479,6 +523,94 @@ struct SettingsGroup<Content: View>: View {
 
 /// Một hàng trong nhóm: nhãn và mô tả bên trái, điều khiển bên phải. Cột hẹp (nhãn còn dưới 180 pt) thì điều khiển
 /// xuống dưới nhãn (``SettingsRowLayout``) thay vì bóp chữ.
+/// Một chip ở dải trạng thái đầu trang Cài đặt.
+struct SettingsStatusChip: Identifiable, Equatable {
+    enum Tone: Equatable {
+        case ok
+        case warn
+        case off
+    }
+
+    let tone: Tone
+    let label: String
+    let value: String
+    var id: String { label }
+}
+
+struct SettingsStatusChipView: View {
+    let chip: SettingsStatusChip
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(dotColor)
+                .overlay(Circle().strokeBorder(Palette.text3, lineWidth: chip.tone == .off ? 1 : 0))
+                .frame(width: 6, height: 6)
+            Text(verbatim: chip.label).foregroundStyle(Palette.text2)
+            Text(verbatim: chip.value)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .font(Typography.caption)
+        .padding(.leading, 8)
+        .padding(.trailing, 10)
+        .frame(height: 24)
+        .background(Capsule().fill(Palette.bgRaised))
+        .overlay(Capsule().strokeBorder(chip.tone == .warn ? Palette.late.opacity(0.5) : Palette.lineStrong))
+        .help(Text(verbatim: "\(chip.label): \(chip.value)"))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var dotColor: Color {
+        switch chip.tone {
+        case .ok: Palette.ok
+        case .warn: Palette.late
+        case .off: .clear
+        }
+    }
+}
+
+/// Số đo chung của trang Cài đặt: mọi ô chọn cùng rộng để hai cột thẳng hàng (mẫu `design/settings-pages.html`).
+enum SettingsMetrics {
+    static let controlWidth: CGFloat = 200
+}
+
+/// Dòng gập "Nâng cao: …" cuối một ``SettingsGroup``: việc hiếm dùng hoặc rộng (bảng vùng, kiểm đèn) ẩn đến khi cần.
+struct SettingsDisclosure<Content: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder var content: Content
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .foregroundStyle(Palette.text3)
+                    Text(title).font(Typography.caption).foregroundStyle(Palette.text2)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text(verbatim: "Đang mở") : Text(verbatim: "Đang gập"))
+            if isExpanded {
+                Hairline()
+                content
+            }
+        }
+    }
+}
+
 struct SettingsRow<Control: View>: View {
     let title: LocalizedStringKey
     var detail: String?
@@ -493,7 +625,7 @@ struct SettingsRow<Control: View>: View {
                     Text(verbatim: detail)
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
-                        .lineLimit(2)
+                        .lineLimit(3)
                         .truncationMode(.middle)
                         .help(Text(verbatim: detail))
                 }

@@ -11,7 +11,9 @@ struct RecordingSettingsTab: View {
 
     var body: some View {
         SettingsPage {
-            SectionHeader(title: "Ghi gì") { EmptyView() }
+            SectionHeader(title: "Ghi gì", systemImage: "record.circle", detail: "Chọn hình nào được ghi.") {
+                EmptyView()
+            }
             SettingsGroup {
                 SettingsRow(
                     title: "Hình",
@@ -33,7 +35,10 @@ struct RecordingSettingsTab: View {
                     Text(verbatim: "1920 × 1080").font(Typography.number).foregroundStyle(Palette.text2)
                 }
             }
-            SectionHeader(title: "Lưu vào") { EmptyView() }
+            SectionHeader(
+                title: "Lưu vào", systemImage: "folder",
+                detail: "Tên tệp theo ngày, giờ và tên chương trình, không bao giờ ghi đè."
+            ) { EmptyView() }
             SettingsGroup {
                 SettingsRow(title: "Thư mục", detail: prospect.map { RecordingFormat.path($0.folder) }) {
                     HStack(spacing: 8) {
@@ -80,7 +85,10 @@ struct RecordingSettingsTab: View {
             note(
                 "Ổ ghi bị rút hoặc lỗi: Hệ thống ghi tiếp phần 2 vào ~/Movies/TrinhChieu trong vòng 2 giây. Còn dưới 15 phút thì báo vàng; dưới 2 GB thì dừng ghi sạch.",
                 warn: false)
-            SectionHeader(title: "Chất lượng") { EmptyView() }
+            SectionHeader(
+                title: "Chất lượng", systemImage: "gauge.with.dots.needle.67percent",
+                detail: "Mã hoá và tần số khung hình."
+            ) { EmptyView() }
             SettingsGroup {
                 SettingsRow(
                     title: "Mã hoá",
@@ -112,7 +120,7 @@ struct RecordingSettingsTab: View {
                     .frame(width: 160)
                 }
             }
-            SectionHeader(title: "Tiếng") { EmptyView() }
+            SectionHeader(title: "Tiếng", systemImage: "mic", detail: "Nguồn tiếng cho bản ghi.") { EmptyView() }
             SettingsGroup {
                 SettingsRow(
                     title: "Nguồn tiếng",
@@ -128,7 +136,7 @@ struct RecordingSettingsTab: View {
                         Text(verbatim: "Nguồn tiếng")
                     }
                     .labelsHidden()
-                    .frame(width: 280)
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
                 if case .device(let uid, let first) = settings.audio {
                     SettingsRow(title: "Thiết bị") {
@@ -143,7 +151,7 @@ struct RecordingSettingsTab: View {
                             Text(verbatim: "Thiết bị")
                         }
                         .labelsHidden()
-                        .frame(width: 260)
+                        .frame(width: SettingsMetrics.controlWidth)
                     }
                     SettingsRow(title: "Kênh", detail: "Bus riêng cho bản ghi, ví dụ có thêm micrô hội chúng.") {
                         Picker(selection: ownChannel) {
@@ -158,7 +166,7 @@ struct RecordingSettingsTab: View {
                             Text(verbatim: "Kênh")
                         }
                         .labelsHidden()
-                        .frame(width: 260)
+                        .frame(width: SettingsMetrics.controlWidth)
                     }
                 }
                 SettingsRow(

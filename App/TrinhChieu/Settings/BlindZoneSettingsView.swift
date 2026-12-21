@@ -9,9 +9,10 @@ struct BlindZoneSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Phần khuất của màn") {
-                Text(verbatim: "Chữ, người, phụ đề nằm trên phần này; chỉ nền kéo xuống.")
-            }
+            SectionHeader(
+                title: "Phần khuất của màn", systemImage: "eye.slash",
+                detail: "Phần dưới màn bị bục, người đứng che. Chữ, người, phụ đề nằm trên phần này; chỉ nền kéo xuống."
+            )
             ForEach(AppEnvironment.blindZoneTargets, id: \.self) { target in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

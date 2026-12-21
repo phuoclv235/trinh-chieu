@@ -9,9 +9,9 @@ struct OutputLookSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Output look") {
-                Text("Which parts show where: slides, background, Zoom source, captions.")
-            }
+            SectionHeader(
+                title: "Cảnh đầu ra", systemImage: "rectangle.on.rectangle",
+                detail: "Mỗi màn hiện những thành phần nào, đặt ở đâu: trang chiếu, nền, nguồn Zoom, phụ đề.")
             SettingsGroup {
                 SettingsRow(
                     title: "Main output",
@@ -25,7 +25,7 @@ struct OutputLookSettings: View {
                         Text("Main output")
                     }
                     .labelsHidden()
-                    .frame(width: 300)
+                    .frame(width: SettingsMetrics.controlWidth)
                     .disabled(environment.show == nil)
                 }
                 SettingsRow(title: "Canvas", detail: canvasDetail) {
@@ -44,7 +44,10 @@ struct OutputLookSettings: View {
                     .disabled(environment.show == nil)
                 }
                 if environment.show != nil {
-                    OutputLookQuickEditor()
+                    // Bảng vùng X, Y, Rộng, Cao ít dùng và rộng: gập để khối vừa một cột (mẫu `settings-pages.html`).
+                    SettingsDisclosure(title: "Nâng cao: bảng vùng X, Y, Rộng, Cao") {
+                        OutputLookQuickEditor()
+                    }
                 }
             }
         }

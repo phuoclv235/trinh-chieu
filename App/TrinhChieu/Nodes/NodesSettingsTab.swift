@@ -23,7 +23,9 @@ struct NodesSettingsTab: View {
             if enabled, let notice {
                 noticeBanner(notice)
             }
-            SectionHeader(title: "Máy chủ")
+            SectionHeader(
+                title: "Máy chủ", systemImage: "server.rack",
+                detail: "Máy này gửi Cảnh cho các máy con trong mạng nội bộ.")
             SettingsGroup {
                 SettingsRow(
                     title: "Cho máy con nối vào",
@@ -52,18 +54,23 @@ struct NodesSettingsTab: View {
                 .opacity(enabled ? 1 : 0.5)
             }
             if enabled, !bridge.pending.isEmpty {
-                SectionHeader(title: "Máy muốn ghép") { Text(verbatim: "yêu cầu tự huỷ sau 5 phút") }
+                SectionHeader(title: "Máy muốn ghép", systemImage: "plus.circle") {
+                    Text(verbatim: "yêu cầu tự huỷ sau 5 phút")
+                }
                 ForEach(bridge.pending) { request in
                     NodePairRequestView(request: request)
                 }
             }
-            SectionHeader(title: "Máy con đã ghép") { Text(verbatim: listMeta) }
+            SectionHeader(
+                title: "Máy con đã ghép", systemImage: "desktopcomputer",
+                detail: "Máy mất liên lạc tự nối lại khi có mạng."
+            ) { Text(verbatim: listMeta) }
             SettingsGroup {
                 nodeList
             }
             .disabled(!enabled)
             .opacity(enabled ? 1 : 0.5)
-            SectionHeader(title: "Khi có máy con")
+            SectionHeader(title: "Khi có máy con", systemImage: "gearshape")
             SettingsGroup {
                 SettingsRow(
                     title: "Chép cả thư viện media sang máy con",

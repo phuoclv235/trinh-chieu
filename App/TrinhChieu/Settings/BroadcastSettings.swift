@@ -8,7 +8,10 @@ struct BroadcastSettings: View {
     var body: some View {
         let config = environment.settings.value.broadcastWindow
         VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Broadcast to Zoom and meeting apps") { EmptyView() }
+            SectionHeader(
+                title: "Phát cho Zoom và phần mềm họp", systemImage: "macwindow",
+                detail: "Hình gửi lên Zoom khi không dùng Cầu nối."
+            ) { EmptyView() }
             SettingsGroup {
                 SettingsRow(
                     title: "Broadcast window",
