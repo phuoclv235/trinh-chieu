@@ -337,7 +337,8 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
         // Bản completion handler: SDK macOS 15 chưa đánh dấu SCContentFilter là Sendable cho bản async. Hàm gọi lại chạy
         // trên hàng đợi nền nên phải `@Sendable` (xem `shareableContent`).
         let box: ImageBox = await withCheckedContinuation { continuation in
-            SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) { @Sendable image, _ in
+            SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) {
+                @Sendable image, _ in
                 continuation.resume(returning: ImageBox(image: image))
             }
         }
