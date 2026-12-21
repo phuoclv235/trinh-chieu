@@ -12,7 +12,7 @@ Mac mini M4 base chỉ nối được ba màn: màn điều khiển, màn LED, m
 
 **Làm sau, có đặc tả riêng:** TM.8 đầu ra thêm có Cảnh đầu ra riêng cho máy con; TM.9 đưa Zoom, camera sang máy con; TM.10 phụ đề hiệu ứng trên máy con; TM.11 máy dự phòng nóng (ĐC12).
 
-**Không làm:** qua Internet (Phuoc chốt 2026-11-26 chỉ mạng nội bộ); máy con không phải máy Mac (xem phương án C mục 2); soạn hay điều khiển từ máy con (việc đó đã có remote web).
+**Không làm:** qua Internet (Phuoc chốt 2026-11-26 chỉ mạng nội bộ; Phuoc hỏi lại 2026-12-21 về phòng nhóm phụ ở thành phố khác qua VPN, xem [phong-nhom-phu-tu-xa.md](phong-nhom-phu-tu-xa.md), chờ chọn phương án); máy con không phải máy Mac (xem phương án C mục 2); soạn hay điều khiển từ máy con (việc đó đã có remote web).
 
 ## 2. Ba phương án
 
