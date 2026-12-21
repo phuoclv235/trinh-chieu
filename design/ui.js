@@ -112,6 +112,7 @@
     ["editor.html", "Soạn thảo"],
     ["library.html", "Thư viện"],
     ["settings-outputs.html", "Cài đặt đầu ra"],
+    ["settings-window.html", "Cửa sổ Cài đặt"],
     ["stage.html", "Màn hình nhắc"],
     ["translation.html", "Phiên dịch"],
     ["settings-translation.html", "Cài đặt phiên dịch"],

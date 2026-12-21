@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Các tab Cài đặt: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Thiết bị (bàn MIDI, OSC, bộ điều khiển; N11.4), Phím tắt (cả "Gán nút" MIDI, OSC); xuất nhập cấu hình.
+Cửa sổ Cài đặt có thanh bên đủ mọi mục (nhóm, ô Tìm, chấm cảnh báo, Nhập/Xuất cấu hình), rộng cố định 1240; trang tự xếp 2 cột (`SettingsPage` chia khối theo `SectionHeader`, `.settingsSection()`, `.settingsWide()`; `SettingsColumns`; hàng hẹp `SettingsRowLayout`). Các mục: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Thiết bị (bàn MIDI, OSC, bộ điều khiển; N11.4), Phím tắt (cả "Gán nút" MIDI, OSC); xuất nhập cấu hình.
 
 ## Kiểu chính
 
@@ -18,7 +18,7 @@ Không.
 
 ## Test
 
-`App/TrinhChieuTests/AppSettingsTests.swift`.
+`App/TrinhChieuTests/AppSettingsTests.swift`, `App/TrinhChieuTests/SettingsSidebarTests.swift` (thanh bên, ô Tìm).
 
 ## Tệp
 
@@ -43,7 +43,7 @@ Không.
 | `RecordingSettingsTab.swift` | `RecordingSettingsTab`: Cài đặt › Ghi hình (TG.1 PR 3, mẫu `design/recording.html` trạng thái "settings"): ghi gì, lưu vào đâu, chất lượng, tiếng. |
 | `RemoteSettingsTab.swift` | `RemoteSettingsTab`, `JoinInfoProbe`, `RemotePairSheet`, `ProgressBar`, `QRCodeView`, `QRCodeRenderer`: Cài đặt > Từ xa (giai đoạn 5, X5, mẫu `design/settings-remote.html`): bật tắt, địa chỉ, thiết bị đã ghép (quyền, gỡ), hộp Ghép có mã QR Core Image và đếm ngược. |
 | `SettingsTransfer.swift` | `SettingsTransferCommands`, `SettingsTransferController`, `TransferColumnView`: Menu Tệp: "Xuất cấu hình…", "Nhập cấu hình…" (TC.1). |
-| `SettingsView.swift` | `SettingsTab`, `SettingsView`, `SettingsPage`, `SettingsGroup`, `SettingsRow`: Tab của cửa sổ Cài đặt (`⌘,`). |
+| `SettingsView.swift` | `SettingsTab`, `SettingsSidebarSection`, `SettingsView`, `SettingsPage`, `SettingsBlock`, `SettingsColumns`, `SettingsGroup`, `SettingsRow`, `SettingsRowLayout`: Cửa sổ Cài đặt (`⌘,`, mẫu `design/settings-window.html`): thanh bên đủ mục, trang 2 cột kiểu xây gạch, hàng tự xuống dòng khi hẹp. |
 | `ShortcutAssignment.swift` | `AppEnvironment` (mở rộng), `AssignShortcutMenuItem`: Mục "Gán phím tắt…" (hoặc "Đổi phím tắt (⌃1)…") trong menu chuột phải của Thao tác nhanh, ô Bảng bấm nhanh, ô Cảnh (giai đoạn 5, K3b): mở Cài đặt > Phím tắt, lọc tới đúng dòng và bật sẵn ô ghi phím. |
 | `ShortcutsSettingsTab.swift` | `ShortcutsSettingsTab`, `ShortcutMessage`: Cài đặt > Phím tắt (giai đoạn 5, K3; mẫu `design/settings-shortcuts.html`): bảng việc theo nhóm, tìm, ghi phím, báo trùng, trả mặc định từng dòng và cả bảng (hoàn tác) |
 | `StageSettingsTab.swift` | `StageSettingsTab`: Cài đặt › Màn hình nhắc: bảng chỉnh nhanh từng khối thông tin (bước A của phương án C, Phuoc chọn 2026-12-11, mẫu `design/stage-settings.html` duyệt 2026-12-15). |

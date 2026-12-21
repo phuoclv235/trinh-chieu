@@ -1,0 +1,2 @@
+minor
+Cửa sổ Cài đặt làm lại: thanh bên trái hiện đủ 14 mục chia 4 nhóm (Trình chiếu, Âm thanh và ghi hình, Kết nối, Hệ thống), có ô Tìm gõ không dấu (⌘F, Enter mở mục đầu), chấm vàng ở mục đang có lời báo (Đèn, Máy con, Thiết bị, Từ xa, Âm thanh) và nút Nhập, Xuất cấu hình ở chân. Cửa sổ rộng cố định 1240 điểm, không còn nhảy bề rộng khi đổi mục. Nội dung tự xếp hai cột: mỗi nhóm cài đặt là một khối, khối mới vào cột đang thấp hơn; sơ đồ màn, lời báo, thanh tìm phím trải cả hai cột. Hàng có ô chọn rộng thì ô chọn xuống dưới nhãn để chữ không bị bóp.
