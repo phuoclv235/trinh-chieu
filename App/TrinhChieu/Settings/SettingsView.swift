@@ -444,7 +444,9 @@ struct SettingsColumns: Layout {
         var bottoms = [CGFloat](repeating: 0, count: columns)
         var frames: [CGRect] = []
         for subview in subviews {
-            if columns == 1 || subview[SettingsWideKey.self] {
+            // Khối có phần không co được (bảng, hàng ô số) rộng hơn một cột thì trải cả hai cột, không đè cột bên.
+            let fitted = subview.sizeThatFits(ProposedViewSize(width: columnWidth, height: nil))
+            if columns == 1 || subview[SettingsWideKey.self] || fitted.width > columnWidth + 0.5 {
                 let top = bottoms.max() ?? 0
                 let height = subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
                 frames.append(CGRect(x: 0, y: top, width: width, height: height))
@@ -452,7 +454,7 @@ struct SettingsColumns: Layout {
             } else {
                 let column = bottoms.firstIndex(of: bottoms.min() ?? 0) ?? 0
                 let top = bottoms[column]
-                let height = subview.sizeThatFits(ProposedViewSize(width: columnWidth, height: nil)).height
+                let height = fitted.height
                 frames.append(
                     CGRect(x: CGFloat(column) * (columnWidth + spacing), y: top, width: columnWidth, height: height))
                 bottoms[column] = top + height + spacing
@@ -527,7 +529,9 @@ struct SettingsRowLayout: Layout {
         if stacks(width: width, controlWidth: control.width) {
             let label = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
             let stacked = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil))
-            return CGSize(width: width, height: label.height + stackedSpacing + stacked.height)
+            // Điều khiển không co được thì báo đúng bề rộng thật để khối chứa biết mà trải rộng ra.
+            return CGSize(
+                width: max(width, stacked.width, label.width), height: label.height + stackedSpacing + stacked.height)
         }
         let label = subviews[0].sizeThatFits(ProposedViewSize(width: width - control.width - spacing, height: nil))
         return CGSize(width: width, height: max(label.height, control.height))

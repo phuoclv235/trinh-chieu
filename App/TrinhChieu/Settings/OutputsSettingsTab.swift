@@ -65,7 +65,7 @@ struct OutputsSettingsTab: View {
                     .toggleStyle(.switch)
                 }
             }
-            OutputLookSettings().settingsSection()
+            OutputLookSettings().settingsWide()
             BlindZoneSettingsView().settingsSection()
             BroadcastSettings().settingsSection()
         }
