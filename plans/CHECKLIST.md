@@ -295,6 +295,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-22 | "Chạy hết tốc lực để hoàn chỉnh app" (17:41 giờ VN); coordinator giao hai đề xuất từ đối chiếu ProPresenter, Resolume 20/12 | TE.1 Hiệu ứng chữ khi đổi trang và TV.6 Mờ phông camera: [đặc tả](giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md), mẫu `design/text-motion.html` chờ Phuoc duyệt; lõi Linux làm trước |
 | 2026-12-22 | "A: hộp riêng, đủ tính năng" (21:23 giờ VN, thẻ "Chọn kiểu chỗ đặt 'Lệnh thiết bị khi nhận quyền' cho máy dự phòng"); "Duyệt như mẫu" (21:23 giờ VN, thẻ "Duyệt mẫu các hộp và nút của phần 'Lấy lại quyền điều khiển'") | TM.11, mẫu TM.11n ở `design/nodes.html` đã duyệt: hộp "Lệnh thiết bị khi nhận quyền" (`standby-steps-a…`) và các trạng thái `standby-reclaim-…`. Code xong 2026-12-22, chờ CI macOS và thử tay |
 | 2026-12-22 | "Duyệt như mẫu" (18:09 giờ VN, thẻ quyết định mẫu TM.14m) | Code giao diện theo đúng 8 màn mẫu: công tắc gửi tiếng, tiếng theo từng máy con, máy con đường xa, nút "Gửi tiếng" trên thanh công cụ. PR 3 của TM.14, TM.15, TM.16 |
+| 2026-12-22 | "Các chức năng còn lại code xuyên đêm, nhắc hàng giờ để không ngủ quên" (23:32 giờ VN) | Đối chiếu lại lộ trình với main tới PR 433: phần trăm mục 3 cột 22/12, việc code được còn lại G1 đến G8 và đánh giá tách tiến trình dựng hình ở mục 4.10; coordinator giao các gói cho thread và nhắc mỗi giờ |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -318,22 +319,24 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 
 ## 3. Mức hoàn thành theo giai đoạn của kế hoạch gốc
 
-Phần trăm là ước lượng theo phạm vi đã có trên main, không phải số đo. Ước lượng lại 2026-12-16 sau khi đối chiếu với mã; chi tiết từng giai đoạn (đã có, còn thiếu) ở [doi-chieu-ke-hoach-goc-2026-12-16.md](doi-chieu-ke-hoach-goc-2026-12-16.md) mục 3.
+Phần trăm là ước lượng theo phạm vi đã có trên main, không phải số đo. Cột 22/12 đối chiếu với main tới PR 433 (thread "Đối chiếu lộ trình tổng với việc còn lại"); phần lớn mục còn mở ở mục 4 là đã có mã, chỉ chờ thử tay hoặc thiết bị. Ước lượng lại 2026-12-16 sau khi đối chiếu với mã; chi tiết từng giai đoạn (đã có, còn thiếu) ở [doi-chieu-ke-hoach-goc-2026-12-16.md](doi-chieu-ke-hoach-goc-2026-12-16.md) mục 3.
 
-| Giai đoạn | Phạm vi gốc | 01/12 | 16/12 | Còn thiếu chính |
-| --- | --- | --- | --- | --- |
-| 0. Nền móng | Khung repo, CI, mẫu giao diện, bản thử Metal, lõi lệnh | 100% | 100% | |
-| 1. MVP | Thư viện, Kinh Thánh, chương trình buổi nhóm, trình soạn, lưới trực tiếp, đầu ra chính và màn hình nhắc | 90% | 95% | Nghiệm thu T1.11a trên Mac mini, T1.13, T1.15 PR 2, T1.16, bài hướng dẫn |
-| 2. Đa đầu ra và LED | Khung vẽ tuỳ ý, trình soạn bố cục, kéo góc, mặt nạ, cảnh đầu ra, màn hình nhắc tuỳ biến, đồng hồ, thông báo, lớp phủ | 25% | 60% | Kéo góc, mặt nạ, ảnh thử, nền shader (ĐC9), thêm lớp ảnh và logo (TB.3 PR 3) |
-| 2b. Đồng bộ nhiều máy | Máy chủ và các nút trình chiếu | 5% | 5% | Toàn bộ; ĐC12 |
-| 3. Nguồn vào và âm thanh | Camera, chụp màn hình, NDI, card thu hình, khoá màu, lõi âm thanh, ghi hình | 10% | 25% | Camera, ghi hình, NDI, khoá màu, lõi âm thanh, ĐC10, ĐC11 phần nguồn vào |
-| 4. Zoom và tương tác | Camera ảo, âm thanh ảo, mix-minus, nhận người từ Zoom, trang tương tác | 30% | 80% | Trang tương tác hội chúng; Cầu nối Lưới 1; một buổi chạy trọn không cần ứng dụng Zoom |
-| 5. Remote | API, remote web, MIDI, OSC, Stream Deck | 0% | 50% | MIDI, OSC, Stream Deck, API cho bên ngoài, ĐC14 |
-| 6. Nhập nâng cao | PPTX, ProPresenter, EasyWorship, SongSelect, ChordPro | 0% | 30% | ProPresenter, EasyWorship, SongSelect, ChordPro, ĐC19 |
-| 7. AI | Chia trang, tìm theo nghĩa, dựng chương trình, gợi ý câu Kinh Thánh, dò lời hát, phụ đề | 15% | 60% | TP.7 PR 2, tìm theo nghĩa, dò theo lời hát, ĐC17, TA.1 PR 4 |
-| 8. Mở rộng và phát hành | Lớp web, kịch bản, tách tiến trình, ký, notarize, tự cập nhật | 10% | 45% | Lớp web, kịch bản, tách tiến trình dựng hình |
+| Giai đoạn | Phạm vi gốc | 01/12 | 16/12 | 22/12 | Còn thiếu chính (22/12) |
+| --- | --- | --- | --- | --- | --- |
+| 0. Nền móng | Khung repo, CI, mẫu giao diện, bản thử Metal, lõi lệnh | 100% | 100% | 100% |  |
+| 1. MVP | Thư viện, Kinh Thánh, chương trình buổi nhóm, trình soạn, lưới trực tiếp, đầu ra chính và màn hình nhắc | 90% | 95% | 98% | Nghiệm thu T1.11a ở hội trường, T1.13 (chờ tệp 2010) |
+| 2. Đa đầu ra và LED | Khung vẽ tuỳ ý, trình soạn bố cục, kéo góc, mặt nạ, cảnh đầu ra, màn hình nhắc tuỳ biến, đồng hồ, thông báo, lớp phủ | 25% | 60% | 90% | Lớp phủ Core Animation (phụ đề hiệu ứng) chưa theo kéo góc; vùng riêng của màn nhắc trong trình soạn bố cục; nhiều cửa sổ soạn (Phuoc để sau); ĐC15, ĐC16 đang làm |
+| 2b. Đồng bộ nhiều máy | Máy chủ và các nút trình chiếu | 5% | 5% | 85% | Mã TM.1 đến TM.18 đã có; còn đo và thử tay hai máy, TM.11 chờ Phuoc chọn phương án |
+| 3. Nguồn vào và âm thanh | Camera, chụp màn hình, NDI, card thu hình, khoá màu, lõi âm thanh, ghi hình | 10% | 25% | 70% | TZ.18 phần Mac (chờ phòng Zoom thử), Đo trễ và Trễ tiếng (TV.3b, chờ card thu), PTZ (chờ camera), NDI/OMT, khoá màu, bộ trộn âm thanh (ngoài lộ trình) |
+| 4. Zoom và tương tác | Camera ảo, âm thanh ảo, mix-minus, nhận người từ Zoom, trang tương tác | 30% | 80% | 85% | Lời nhắn hội chúng (TI.1 PR 4 hoãn, cần lõi `ControlWeb` mang địa chỉ máy gọi), Cầu nối Lưới 1, tiếng từng người (TZ.9, TZ.13a), mix-minus và âm thanh ảo bằng phần mềm |
+| 5. Remote | API, remote web, MIDI, OSC, Stream Deck | 0% | 50% | 90% | MCP và grandMA2 đang làm; tệp xuất gốc của Companion |
+| 6. Nhập nâng cao | PPTX, ProPresenter, EasyWorship, SongSelect, ChordPro | 0% | 30% | 75% | Giao diện mở gói mang đi (mới có xuất), ProPresenter 7 và EasyWorship (TN.3 PR 2, hoãn tới khi có tệp mẫu) |
+| 7. AI | Chia trang, tìm theo nghĩa, dựng chương trình, gợi ý câu Kinh Thánh, dò lời hát, phụ đề | 15% | 60% | 85% | TA.4 PR 2 (chờ Wing tách kênh mic), các phần nhỏ ở mục 4.10 |
+| 8. Mở rộng và phát hành | Lớp web, kịch bản, tách tiến trình, ký, notarize, tự cập nhật | 10% | 45% | 50% | Lớp web, kịch bản; tách tiến trình dựng hình: đánh giá 22/12 ở mục 4.10, khuyến nghị chưa làm |
 
-Chưa có dòng mã nào (2026-12-16): camera, ghi hình, NDI, bộ trộn âm thanh, kéo góc, mặt nạ, ảnh thử, nền shader, đồng bộ nhiều máy, MIDI, OSC, Stream Deck, điều khiển đèn, trang tương tác hội chúng, tìm theo nghĩa, dò theo lời hát, nhập ProPresenter và EasyWorship, xuất PDF.
+Chưa có dòng mã nào (2026-12-22): NDI hay OMT, khoá màu, bộ trộn âm thanh, âm thanh ảo và mix-minus bằng phần mềm, điều khiển camera PTZ, Đo trễ và Trễ tiếng, nhập ProPresenter 7 và EasyWorship, lớp web, kịch bản, tách tiến trình dựng hình, phát trực tiếp RTMP (ĐC18). Đang có thread làm: MCP, Syphon và đầu ra trong suốt (ĐC15, ĐC16), grandMA2 và MIDI.
+
+Bản 2026-12-16 (để đối chiếu): camera, ghi hình, NDI, bộ trộn âm thanh, kéo góc, mặt nạ, ảnh thử, nền shader, đồng bộ nhiều máy, MIDI, OSC, Stream Deck, điều khiển đèn, trang tương tác hội chúng, tìm theo nghĩa, dò theo lời hát, nhập ProPresenter và EasyWorship, xuất PDF.
 
 ## 4. Lộ trình theo thứ tự làm
 
@@ -577,6 +580,27 @@ Thứ tự, mẫu cần duyệt và câu hỏi: [README-led-nang-cao-dieu-khien-
 - [ ] **TA.7 Dò theo lời hát** (rủi ro cao). [Đặc tả](giai-doan-7/TA.7-do-theo-loi-hat.md). PR 1 bộ dò và `caption-replay --follow` (Linux, L16) **xong 2026-12-17** (`LyricFollower`, `LyricFollowEvaluation`, `SyntheticSinging`, loại dòng `partial` trong Bản chép; bản tổng hợp rơi 50% từ, 20 hạt giống: gợi ý đúng 83%, sai 0; lệch đặc tả: cửa sổ nghe 8 giây thay 6, thêm gợi ý theo dự đoán nhịp hát khi từ cuối trang bị rơi (chỉ gợi ý, không tự chuyển), từ dừng theo ngôn ngữ của trang vì khoá gộp dấu tiếng Việt trùng từ tiếng Anh; số đo thật chờ bản ghi buổi hát); PR 2 chế độ Gợi ý (Mac) **code xong 2026-12-18** (`LyricFollowCoordinator`, viền gợi ý trên thẻ ở `SlideGrid`, đèn "Dò theo lời hát" kèm nút Chỉ nghe ở đầu khung trang, mục Tắt/Gợi ý trong Nhịp trang của trình soạn, mặc định chung ở Cài đặt › Trực tiếp; chờ CI macOS và thử tay); PR 3 Tự chuyển chỉ khi đo trên ba bản ghi thật đạt 90% đúng và không lần nào nhảy sai
 - [ ] **TN.3 Nhập ProPresenter, EasyWorship** (làm gọn, nhãn "Thử nghiệm"). [Đặc tả](giai-doan-6/TN.3-nhap-propresenter-easyworship.md). PR 1 bóc chữ RTF, ProPresenter 6 (Linux, L17; **xong 2026-12-17**: `RTFPlainText`, `ProPresenter6Importer` đăng ký sau OpenLyrics, 8 test gồm bảng 30 mẫu RTF và 300 biến thể hỏng; lệch: thứ tự hát lấy mọi `RVSongArrangement`, không có thì "Mặc định"); PR 2 ProPresenter 7 không dùng `swift-protobuf`, EasyWorship 6, 7 (Linux, L18, **hoãn nếu Phuoc không có kho bài cũ**; 2026-12-17: Phuoc chưa trả lời câu (1) nên theo mặc định HOÃN, mở lại khi Phuoc gửi tệp mẫu); PR 3 (Mac, cần tệp thật)
 - [x] **Mẫu giao diện M1 đến M6** (**Phuoc duyệt cả 7 mẫu 2026-12-17 21:34 giờ VN**, qua trang artifact) (README mục 4.2): `design/service-log.html`, `design/library-care.html`, `design/audience-web.html` (390 / 820 / 1280) và ô Lời nhắn hội chúng, bổ sung `library.html`, `live.html`, `settings-translation.html`. *Cần Phuoc duyệt trước khi code giao diện*
+
+### 4.10 Việc code được còn lại (đối chiếu 2026-12-22)
+
+Phuoc 2026-12-22 23:32 giờ VN: "Các chức năng còn lại code xuyên đêm, nhắc hàng giờ để không ngủ quên". Đối chiếu main tới PR 433. Chỉ ghi việc **code được ngay**, không chờ Phuoc, thiết bị hay phòng Zoom, và **chưa thread nào giữ** (thread đang làm: MCP; Syphon và đầu ra trong suốt; grandMA2 và MIDI; camera, TZ.18, TV.5; máy con và phòng nhóm phụ; máy dự phòng nóng). Gom thành gói để mỗi thread một PR.
+
+- [ ] **G1 Xem trước = LED khi kéo góc** (quy tắc CLAUDE.md): lớp phủ Core Animation (phụ đề hiệu ứng, đếm ngược kính mờ nếu có) biến đổi theo `OutputWarp` của màn, cả ô xem trước. Mac, cần thử tay trên màn thật
+- [ ] **G2 Mở gói mang đi** (`.tcbundle`): giao diện nhập có so sánh xem trước, dùng `inspectBundle` sẵn có (mới có xuất). Phát hiện ở T1.11b. Kiểm cả trùng phím ⌥⌘M, ⌥⌘N mỗi phím gán hai việc
+- [ ] **G3 Sao lưu và thư viện, phần còn lại**: TS.4 cảnh báo `WarningCenter` khi quá 24 giờ chưa sao lưu, phép kiểm trước buổi nhóm, tự huỷ khi buổi nhóm bắt đầu giữa lúc xuất; TS.3 hình nhỏ media trong bảng Dọn; TS.2 nút "Xem và chọn"; TA.5 trạng thái chỉ mục ở Cài đặt; TN.4 mục chuột phải
+- [ ] **G4 Phiên dịch và AI, phần còn lại**: TA.3 nút "Xuất lời buổi này…" ở bảng Phiên dịch và mốc từ bản ghi hình TG.1; TA.6 vạch tiến tới trang kế và biểu tượng nhịp trong chương trình; TA.2 đo số ký tự mỗi dòng theo mẫu thật, hình thu nhỏ bằng đường dựng của lưới trang; TP.7 ô cổng và tên Hội Thánh ở Cài đặt
+- [ ] **G5 Lời nhắn hội chúng** (TI.1 PR 4): mở rộng lõi `ControlWeb` cho `OtherRoutes` mang địa chỉ máy gọi (Linux), rồi ô gửi theo mẫu M3 đã duyệt và trang theo mẫu M3 (hiện là trang tạm của PR 1)
+- [ ] **G6 Khung Media và lớp, phím còn thiếu**: phím B, C, O, A đổi ngăn và Tab giữa hai khung (T1.17, T1.23), ⌥ bấm là xem trước, kéo media lên thẻ trang; phím `/` vào ô tìm và dấu bút chì bản nháp (T1.26); "Lên Lớp phủ", "Ghim vào Bảng bấm nhanh" cho thẻ Nguồn vào (TZ.4 PR 2b); TD.9 "Gắn vào trang đang chọn"
+- [ ] **G7 Trình soạn, phần còn lại**: TB.3 "Nhập ảnh mới…" trong bảng chọn, cắt bằng ⌥ kéo tay nắm, ⌘D, ⌘], ⌘[; N7.3 "Lấy màu theo Mẫu trình bày"; N3b phím M thêm mốc (cần `ControlAction`); N3a lệnh ⌘K Chỉnh hình; T1.14 hộp ba nút khi đóng Cửa sổ Soạn thảo; vùng riêng của màn nhắc (trang kế, ghi chú) trong trình soạn bố cục
+- [ ] **G8 Độ bền nhỏ**: TR.4 20 lệnh cuối cho `uncleanExit` (sổ trạng thái chưa lưu lệnh)
+
+Không đưa vào đêm nay: nhiều cửa sổ soạn (T1.14 PR 3, PR 5, TB.2 PR 3, PR 5, PR 7; Phuoc để sau 2026-12-16), TN.3 PR 2 (chờ tệp mẫu), TA.4 PR 2 (chờ Wing tách kênh mic), TV.3b, TV.4 (chờ thiết bị), TZ.15 PR 3 (chờ số người bật camera), ĐC18 (Phuoc chưa trả lời có phát trực tiếp không), mảng TW (chờ 10 văn bản mẫu), lớp web và kịch bản giai đoạn 8 (chưa có đặc tả; cần Fable 5.2 nếu Phuoc muốn).
+
+**Tách tiến trình dựng hình (giai đoạn 8, TR.3 phương án B): đánh giá 2026-12-22, khuyến nghị CHƯA làm.**
+- Lợi: app giao diện sập hay đứng thì LED vẫn chạy tiếp có chuyển động (Màn chắn hiện chỉ giữ khung đứng rồi tự mở lại); lỗi giải mã ở bộ dựng chỉ khởi động lại bộ dựng.
+- Khuyết: 10 ngày công trở lên, đụng `RenderEngine`, `RenderLoop`, lớp phủ Core Animation, ô xem trước, Zoom gửi đi, ghi hình, máy con, tức gần như mọi thread đang chạy; phải chuyền texture qua IOSurface giữa hai tiến trình, đồng bộ trạng thái hai chiều, tăng bộ nhớ trên Mac mini M4 base; thêm một chỗ có thể hỏng (kênh XPC).
+- Đã có thay thế: vòng dựng hình chạy luồng riêng (`RenderLoop`), nên luồng chính đứng không tự làm đứng LED; Màn chắn TR.3 giữ khung cuối và tự mở lại; sổ trạng thái khôi phục đúng trang dưới 3 giây; giám sát treo và MetricKit ghi lại nguyên nhân.
+- Điều kiện xét lại: nhật ký sự cố (MetricKit, `renderStall`, Màn chắn) cho thấy app sập hoặc LED đứng trong buổi nhóm thật từ hai lần trong một tháng sau 0.9.31, hoặc Phuoc cần LED chạy tiếp có chuyển động (video) khi app sập. Khi đó làm bước rẻ trước: đưa bộ giải mã dễ hỏng (nhập PPTX, PDF, ảnh lạ) sang dịch vụ XPC nhỏ, chưa tách cả bộ dựng. **Cần xác nhận:** lần đứng 39,6 s ngày 11/12 LED có đứng theo không (nếu không, càng ít lý do tách)
 
 ## 5. Hai chuỗi và các đợt Mac
 
