@@ -86,6 +86,14 @@ public actor NodeHub {
     private var links: [NodeID: NodeLink] = [:]
     private var linkGrades: [NodeID: NodeLinkGradeTracker] = [:]
 
+    /// Độ trễ phát tầng ứng dụng đặt cho từng máy con (TM.16) và bản đã gửi; máy con chưa từng phải trễ thì không có bản đã
+    /// gửi (không gửi `playout`, tin gửi nó giữ như cũ).
+    private var playouts: [NodeID: NodePlayout] = [:]
+    private var sentPlayouts: [NodeID: NodePlayout] = [:]
+    /// Các `revision` phát gần đây theo Đầu ra đích, cũ trước (TM.16): máy con có độ trễ phát chưa vẽ cảnh vừa phát thì
+    /// chưa phải là chậm.
+    private var recentRevisions: [OutputTarget: [(revision: UInt64, sentAt: Date)]] = [:]
+
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
         masterID: UUID,
@@ -97,10 +105,10 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, audio, programAudio, testPattern, ba cảnh,
-        // captions, inputs, uplinks, manifest.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, playout, audio, programAudio, testPattern, ba
+        // cảnh, captions, inputs, uplinks, manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 13),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 14),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -205,6 +213,7 @@ public actor NodeHub {
                 continue
             }
             published[target] = (scene, now)
+            noteRevision(scene.revision, of: target, now: now)
             let envelope = NodeSceneEnvelope(
                 epoch: epoch, target: target, scene: scene, sentAt: now, applyAt: applyAt)
             guard let data = NodeCoding.encodeLine(envelope) else {
@@ -370,6 +379,8 @@ public actor NodeHub {
         uplinks[nodeID] = nil
         uplinksLines[nodeID] = nil
         nodeOptions[nodeID] = nil
+        playouts[nodeID] = nil
+        sentPlayouts[nodeID] = nil
         programAudioMissing[nodeID] = nil
         links[nodeID] = nil
         linkGrades[nodeID] = nil
@@ -435,12 +446,12 @@ public actor NodeHub {
         }
         links[nodeID] = link
         linkGrades[nodeID] = nil
-        guard let fanout = fanouts[nodeID], let options = currentOptions(for: nodeID),
+        if let fanout = fanouts[nodeID], let options = currentOptions(for: nodeID),
             let data = NodeCoding.encodeLine(options)
-        else {
-            return
+        {
+            await fanout.publish(event: NodeEventName.config, data: data)
         }
-        await fanout.publish(event: NodeEventName.config, data: data)
+        await refreshPlayout(nodeID)
     }
 
     /// Máy con đã ghép vừa nạp từ danh sách lưu (hay vừa ghép xong): đăng ký kèm đường nối lần gần nhất, để tình trạng hiện
@@ -607,13 +618,85 @@ public actor NodeHub {
         }
         programAudio = next
         programAudioLine = line
-        for fanout in fanouts.values {
+        for (nodeID, fanout) in fanouts {
+            await fanout.publish(event: NodeEventName.programAudio, data: programAudioLine(for: nodeID) ?? line)
+        }
+    }
+
+    /// Bản mới nhất (đã đặt ít nhất một lần), chung cho mạng nội bộ.
+    public var currentProgramAudio: NodeProgramAudio? { programAudio }
+
+    /// Bản gửi một máy con: có độ trễ phát (TM.16) thì `delayMs` lấy đúng độ trễ đó, không thì bản chung.
+    public func currentProgramAudio(for nodeID: NodeID) -> NodeProgramAudio? {
+        guard var value = programAudio else {
+            return nil
+        }
+        if let playout = sentPlayouts[nodeID], playout.delayMs > 0 {
+            value.delayMs = playout.delayMs
+        }
+        return value
+    }
+
+    private func programAudioLine(for nodeID: NodeID) -> String? {
+        guard sentPlayouts[nodeID] != nil else {
+            return programAudioLine
+        }
+        return currentProgramAudio(for: nodeID).flatMap { NodeCoding.encodeLine($0) }
+    }
+
+    // MARK: - Độ trễ phát (TM.16)
+
+    /// Độ trễ phát của một máy con. Hub tự cấp `serial` (số trong `next` chỉ dùng khi lớn hơn), bỏ bản trùng độ trễ. Chỉ
+    /// có hiệu lực khi máy con ở đường xa: máy nội bộ luôn phát ngay và không nhận sự kiện nào; đổi đường nối thì hub tự
+    /// gửi lại. Đổi thì máy con đó nhận `playout`, rồi `programAudio` với `delayMs` mới nếu máy chủ đã từng đặt.
+    public func setPlayout(_ next: NodePlayout, for nodeID: NodeID) async {
+        let known = assignments[nodeID] != nil || fanouts[nodeID] != nil || playouts[nodeID] != nil
+        guard known || playouts.count < Self.maxNodes else {
+            return
+        }
+        playouts[nodeID] = next
+        await refreshPlayout(nodeID)
+    }
+
+    /// Bản đã gửi máy con (thân `GET /node/scene`); `nil` khi máy con chưa từng có độ trễ.
+    public func currentPlayout(for nodeID: NodeID) -> NodePlayout? {
+        sentPlayouts[nodeID]
+    }
+
+    private func refreshPlayout(_ nodeID: NodeID) async {
+        let wanted = playouts[nodeID]
+        let delayMs = link(of: nodeID) == .far ? wanted?.delayMs ?? 0 : 0
+        let sent = sentPlayouts[nodeID]
+        guard delayMs != sent?.delayMs ?? 0 else {
+            return
+        }
+        let playout = NodePlayout(delayMs: delayMs, serial: max((sent?.serial ?? 0) &+ 1, wanted?.serial ?? 0))
+        sentPlayouts[nodeID] = playout
+        guard let fanout = fanouts[nodeID] else {
+            return
+        }
+        if let data = NodeCoding.encodeLine(playout) {
+            await fanout.publish(event: NodeEventName.playout, data: data)
+        }
+        if let line = programAudioLine(for: nodeID) {
             await fanout.publish(event: NodeEventName.programAudio, data: line)
         }
     }
 
-    /// Bản mới nhất (đã đặt ít nhất một lần).
-    public var currentProgramAudio: NodeProgramAudio? { programAudio }
+    private func noteRevision(_ revision: UInt64, of target: OutputTarget, now: Date) {
+        var recent = recentRevisions[target] ?? []
+        recent.append((revision, now))
+        recentRevisions[target] = Array(recent.suffix(NodeApplySchedule.maxHeld))
+    }
+
+    /// `revision` máy con đáng lẽ đã vẽ lúc `now`: có độ trễ phát thì chỉ tính cảnh đã tới mốc.
+    private func expectedRevision(_ target: OutputTarget, nodeID: NodeID, now: Date) -> UInt64? {
+        guard let playout = sentPlayouts[nodeID], playout.delayMs > 0 else {
+            return published[target]?.scene.revision
+        }
+        let shown = now.addingTimeInterval(-playout.delay)
+        return recentRevisions[target]?.last { $0.sentAt <= shown }?.revision
+    }
 
     /// Máy con **đang có luồng mở** ở chế độ nhận tiếng chương trình: rỗng thì bộ thu và bộ nén không cần chạy.
     public var programAudioNodes: Set<NodeID> {
@@ -767,9 +850,10 @@ public actor NodeHub {
     }
 
     /// Tình trạng mọi máy con hub biết (đã `register`, đã nối, đã báo), xếp theo mã.
-    /// Có ít nhất một máy con đang nối luồng sự kiện ("Đổi đồng khung" chỉ hoãn khi có, TM.7b).
+    /// Có ít nhất một máy con **trong mạng nội bộ** đang nối luồng sự kiện ("Đổi đồng khung" chỉ hoãn đầu ra máy chủ khi
+    /// có, TM.7b). Máy đường xa phát theo độ trễ riêng nên máy chủ không cần chờ (TM.16).
     public var hasConnectedNodes: Bool {
-        listeners.values.contains { !$0.isEmpty }
+        listeners.contains { !$0.value.isEmpty && link(of: $0.key) == .lan }
     }
 
     public func statuses(now: Date) -> [NodeStatus] {
@@ -791,7 +875,7 @@ public actor NodeHub {
             if report.epoch == epoch {
                 for channel in channels(of: nodeID) where !channel.isPrivate {
                     let target = channel.target
-                    guard let sent = published[target]?.scene.revision else {
+                    guard let sent = expectedRevision(target, nodeID: nodeID, now: now) else {
                         continue
                     }
                     let applied = report.applied[target] ?? 0
@@ -859,13 +943,17 @@ public actor NodeHub {
         if let options = currentOptions(for: nodeID), let data = NodeCoding.encodeLine(options) {
             await fanout.publish(event: NodeEventName.config, data: data)
         }
+        // TM.16: trước mọi thứ phải trễ, chỉ khi máy con này từng có độ trễ phát.
+        if let playout = sentPlayouts[nodeID], let data = NodeCoding.encodeLine(playout) {
+            await fanout.publish(event: NodeEventName.playout, data: data)
+        }
         // TM.13: nhạc nền, chỉ khi máy chủ đã từng đặt.
         if let audioLine {
             await fanout.publish(event: NodeEventName.audio, data: audioLine)
         }
         // TM.15: tiếng chương trình, chỉ khi máy chủ đã từng đặt.
-        if let programAudioLine {
-            await fanout.publish(event: NodeEventName.programAudio, data: programAudioLine)
+        if let line = programAudioLine(for: nodeID) {
+            await fanout.publish(event: NodeEventName.programAudio, data: line)
         }
         if let pattern = testPatterns[nodeID], let data = NodeCoding.encodeLine(pattern) {
             await fanout.publish(event: NodeEventName.testPattern, data: data)

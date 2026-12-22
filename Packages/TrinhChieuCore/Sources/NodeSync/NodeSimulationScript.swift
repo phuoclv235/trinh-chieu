@@ -103,6 +103,8 @@ public struct NodeScriptStep: Sendable, Hashable {
         case link(node: String, link: NodeLink)
         /// Phần trăm lượt yêu cầu của máy con bị mất trên đường (TM.14); byte luồng bị mất thì tới trễ 200 ms (TCP gửi lại).
         case loss(node: String, percent: Double)
+        /// Máy chủ đặt độ trễ phát cho một máy con (mili giây, TM.16); chỉ có hiệu lực ở đường xa.
+        case playout(node: String, delayMs: Int)
         case status
         case end
     }
@@ -149,6 +151,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":4,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"}]}   (TM.12: onAir, keepWarm, preview)
 /// {"at":3,"op":"program-audio","on":true,"delay":200,"sources":{"A":"program","B":"local"}}   (TM.15)
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
+/// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -412,6 +415,11 @@ public enum NodeScript {
                 return fail("loss cần `node` đã khai báo và `percent` từ 0 tới 100")
             }
             action = .loss(node: node, percent: percent)
+        case "playout":
+            guard let node = known(raw.node), let delay = raw.delay, NodePlayout.range.contains(delay) else {
+                return fail("playout cần `node` đã khai báo và `delay` từ 0 tới \(NodePlayout.range.upperBound)")
+            }
+            action = .playout(node: node, delayMs: delay)
         case "bye":
             action = .bye
         case "status":

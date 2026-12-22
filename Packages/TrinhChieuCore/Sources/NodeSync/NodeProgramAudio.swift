@@ -53,6 +53,16 @@ public struct NodeProgramAudio: Sendable, Hashable, Codable {
         return TimeInterval(min(max(delayMs, range.lowerBound), range.upperBound)) / 1000
     }
 
+    /// Độ trễ phát khi máy con đang có độ trễ chung `playout` (giây, ``NodeClient/playoutDelay(now:)``, TM.16): theo đúng
+    /// giá trị đang trượt để tiếng và hình đi cùng nhau. `playout` bằng 0 (mạng nội bộ) thì theo `delayMs`.
+    public func playbackDelay(playout: TimeInterval) -> TimeInterval {
+        guard playout.isFinite, playout > 0 else {
+            return playbackDelay
+        }
+        let range = Self.delayRangeMs
+        return min(max(playout, TimeInterval(range.lowerBound) / 1000), TimeInterval(range.upperBound) / 1000)
+    }
+
     /// Máy con này giải mã được luồng (codec lạ của máy chủ bản sau thì không mở đường).
     public var isPlayable: Bool { on && codec == Self.aacCodec }
 

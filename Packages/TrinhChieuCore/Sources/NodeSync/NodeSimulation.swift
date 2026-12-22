@@ -32,6 +32,8 @@ public struct NodeSimulationNode: Sendable {
     public var presented: [OutputTarget: NodePresentedScene]
     /// Cảnh đang vẽ theo kênh, kể cả kênh riêng (TM.8).
     public var presentedChannels: [NodeChannel: NodePresentedScene] = [:]
+    /// Lệch mốc phát (mili giây, lúc vẽ trừ mốc của máy chủ trừ độ trễ phát) của từng cảnh vẽ khi có độ trễ (TM.16).
+    public var playoutLags: [Double] = []
 }
 
 /// Bộ sinh số có hạt giống (SplitMix64) cho mô phỏng: tất định, cùng hạt giống cùng dãy số.
@@ -270,6 +272,7 @@ public actor NodeSimulation {
         /// TM.14: đường nối và phần trăm mất gói.
         var linkKind = NodeLink.lan
         var loss = 0.0
+        var playoutLags: [Double] = []
 
         init(
             name: String,
@@ -333,6 +336,9 @@ public actor NodeSimulation {
     private var hostFrameSync = NodeHostFrameSync()
     /// Mốc áp đã hẹn của cảnh mới nhất từng kênh (`epoch`, `revision`), để in độ lệch lúc máy con vẽ.
     private var scheduledApply: [NodeChannel: (epoch: UUID, revision: UInt64, at: Date)] = [:]
+    /// TM.16: độ trễ phát đặt cho từng máy con, và mốc máy chủ (`applyAt`, không có thì giờ phát) của các cảnh gần đây.
+    private var playouts: [String: Int] = [:]
+    private var sentScenes: [NodeChannel: [(epoch: UUID, revision: UInt64, at: Date)]] = [:]
     /// TM.12: camera máy con máy chủ đang cần, kế hoạch gần nhất, bộ nhận.
     private var cameraDemands: [NodeScriptCameraDemand] = []
     /// Lớp Âm thanh của máy chủ (TM.13) và số lần phát (cho `playbackID` tất định).
@@ -626,6 +632,9 @@ public actor NodeSimulation {
                     "\(node.name) lựa chọn tiếng: \(options.audioSource.rawValue)"
                         + (options.link == .far ? ", đường xa" : ""))
                 await programAudioActions(node.programAudio.setOptions(options, now: uptime(node)), node: node)
+            case .playout(let playout):
+                // TM.16: chỉ kịch bản mốc phát chung có dòng này.
+                log("\(node.name) độ trễ phát \(playout.delayMs) ms")
             case .programAudio(let value):
                 log("\(node.name) tiếng chương trình: " + Self.describe(value))
                 await programAudioActions(node.programAudio.setProgramAudio(value, now: uptime(node)), node: node)
@@ -671,7 +680,7 @@ public actor NodeSimulation {
         stats.presents += 1
         let state = scene.isComplete ? "đủ" : "thiếu " + scene.pendingMedia.map(\.rawValue).joined(separator: ", ")
         let name = label(scene.channel)
-        log("\(node.name) vẽ \(name) \(epochTag(scene.epoch)) r\(scene.revision) \(state)" + applyNote(scene))
+        log("\(node.name) vẽ \(name) \(epochTag(scene.epoch)) r\(scene.revision) \(state)" + applyNote(scene, on: node))
         if !assignedChannels(node).contains(scene.channel) {
             violations.append(String(format: "%.3f", now) + " \(node.name) vẽ \(name) dù không được gán")
         }
@@ -699,12 +708,35 @@ public actor NodeSimulation {
     }
 
     /// Phần đuôi dòng "vẽ" khi cảnh có mốc hẹn: lệch (giờ máy chủ thật lúc vẽ trừ mốc), mili giây.
-    private func applyNote(_ scene: NodePresentedScene) -> String {
+    private func applyNote(_ scene: NodePresentedScene, on node: SimNode) -> String {
+        let delay = node.client.playoutDelay(now: NodeClientTime(uptime: uptime(node)))
+        if delay > 0 {
+            guard
+                let sent = sentScenes[scene.channel]?.last(where: {
+                    $0.epoch == scene.epoch && $0.revision == scene.revision
+                })
+            else {
+                return ""
+            }
+            let lag = clock.date.timeIntervalSince(sent.at) - delay
+            node.playoutLags.append(lag * 1000)
+            return Self.lagNote(lag)
+        }
         guard let entry = scheduledApply[scene.channel], entry.epoch == scene.epoch, entry.revision == scene.revision
         else {
             return ""
         }
-        let rounded = (clock.date.timeIntervalSince(entry.at) * 10_000).rounded() / 10
+        return Self.lagNote(clock.date.timeIntervalSince(entry.at))
+    }
+
+    private func noteSent(_ channel: NodeChannel, revision: UInt64, applyAt: Date?) {
+        var recent = sentScenes[channel] ?? []
+        recent.append((hub.epoch, revision, applyAt ?? clock.date))
+        sentScenes[channel] = Array(recent.suffix(200))
+    }
+
+    private static func lagNote(_ seconds: TimeInterval) -> String {
+        let rounded = (seconds * 10_000).rounded() / 10
         // Không in "-0.0".
         let lag = rounded == 0 ? 0 : rounded
         return String(format: " lệch mốc %+.1f ms", lag)
@@ -955,6 +987,16 @@ public actor NodeSimulation {
             }
             node.loss = percent
             log("\(name) mất gói " + String(format: "%.1f%%", percent))
+        case .playout(let name, let delayMs):
+            guard let node = find(name) else {
+                return
+            }
+            playouts[name] = delayMs
+            log("máy chủ đặt độ trễ phát \(name) \(delayMs) ms")
+            if serverUp {
+                await hub.setPlayout(NodePlayout(delayMs: delayMs), for: node.nodeID)
+                await pump()
+            }
         case .frameSync(let on):
             frameSync = on
             log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
@@ -1119,6 +1161,7 @@ public actor NodeSimulation {
         if let applyAt {
             noteScheduled(.shared(target), revision: revision, applyAt: applyAt)
         }
+        noteSent(.shared(target), revision: revision, applyAt: applyAt)
         log("máy chủ phát \(target.rawValue) r\(revision)" + (applyAt == nil ? "" : " hẹn +100 ms"))
         await hub.publish(publication(), now: clock.date, applyAt: applyAt)
         await pump()
@@ -1139,6 +1182,9 @@ public actor NodeSimulation {
             if let revision {
                 if revision != before, let applyAt {
                     noteScheduled(channel, revision: revision, applyAt: applyAt)
+                }
+                if revision != before {
+                    noteSent(channel, revision: revision, applyAt: applyAt)
                 }
                 note =
                     revision == before
@@ -1267,6 +1313,10 @@ public actor NodeSimulation {
         uplinkPlan = NodeUplinkPlan()
         for paired in await registry.nodes {
             await hub.register(nodeID: paired.id, assignment: paired.assignment)
+            // TM.16: tầng ứng dụng lưu độ trễ theo máy con và đặt lại khi mở.
+            if let name = nodes.first(where: { $0.nodeID == paired.id })?.name, let delayMs = playouts[name] {
+                await hub.setPlayout(NodePlayout(delayMs: delayMs), for: paired.id)
+            }
         }
         serverUp = true
         if let manifest {
@@ -1503,7 +1553,9 @@ public actor NodeSimulation {
         let time = uptime(node)
         node.programAudio.heard(now: time)
         let clock = node.client.clock
-        let delay = node.programAudio.programAudio?.playbackDelay ?? 0
+        let delay =
+            node.programAudio.programAudio?.playbackDelay(
+                playout: node.client.playoutDelay(now: NodeClientTime(uptime: uptime(node)))) ?? 0
         for event in node.programAudioReceiver.receive(data, now: time, clock: clock, delay: delay) {
             switch event {
             case .configure(let config):
@@ -1747,7 +1799,7 @@ public actor NodeSimulation {
             fastestRoundTrip: estimate?.roundTrip,
             presented: Dictionary(
                 uniqueKeysWithValues: node.presented.filter { !$0.key.isPrivate }.map { ($0.key.target, $0.value) }),
-            presentedChannels: node.presented)
+            presentedChannels: node.presented, playoutLags: node.playoutLags)
     }
 
     private func statLines() -> [String] {

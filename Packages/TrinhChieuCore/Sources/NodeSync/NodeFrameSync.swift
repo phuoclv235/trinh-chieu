@@ -45,10 +45,9 @@ public enum NodeApplyDecision: Sendable, Equatable {
     case hold(until: TimeInterval)
 }
 
-/// Phía máy con: giữ cảnh có `applyAt` tới đúng mốc. Thuần, giữ nhiều nhất một cảnh chờ mỗi kênh (cảnh là giá trị đầy
-/// đủ, chỉ cảnh mới nhất có nghĩa); thứ tự trong một kênh không bao giờ đảo.
+/// Phía máy con: giữ cảnh có `applyAt` tới đúng mốc. Thuần; thứ tự trong một kênh không bao giờ đảo.
 ///
-/// Luật:
+/// Luật khi không có độ trễ phát (``delay`` bằng 0, mạng nội bộ, TM.7b):
 /// 1. Không có `applyAt`, đồng hồ chưa tin được (dưới ``NodeFrameSync/minClockSamples`` mẫu), mốc đã qua, hay mốc xa
 ///    hơn ``NodeFrameSync/maxLead``: áp ngay.
 /// 2. Cảnh tới sau thắng: áp ngay thì bỏ cảnh đang giữ của kênh; có mốc thì thay cảnh đang giữ và lấy mốc sớm hơn
@@ -57,25 +56,37 @@ public enum NodeApplyDecision: Sendable, Equatable {
 ///    vậy ở `AppSceneSink`).
 /// 3. Mỗi kênh nhiều nhất một cảnh chờ.
 /// 4. `resync`, `revoked`, mất máy chủ, đổi `epoch`: ``flush()`` trả các cảnh đang giữ để áp ngay (xem ghi chú ở đó).
+///
+/// Có độ trễ phát (TM.16): mốc của mọi cảnh là (`applyAt`, không có thì `sentAt`) + ``delay``, trần mốc nới thêm
+/// ``delay``. Mỗi kênh là một hàng có thứ tự tối đa ``maxHeld`` cảnh, mỗi cảnh lên đúng mốc của nó; mất máy chủ thì
+/// `NodeClient` để hàng chạy nốt thay vì ``flush()``.
 public struct NodeApplySchedule: Sendable {
-    private struct Held: Sendable {
-        var scene: NodePresentedScene
-        var due: TimeInterval
-    }
+    /// Số cảnh chờ tối đa mỗi kênh. Đầy thì bỏ cảnh cũ nhất sau cảnh sắp lên (cảnh là giá trị đầy đủ nên hình cuối
+    /// không sai; bỏ chính cảnh sắp lên thì cảnh đổi dồn dập sẽ không bao giờ lên màn).
+    public static let maxHeld = 64
 
-    private var held: [NodeChannel: Held] = [:]
+    private var held: [NodeChannel: NodePlayoutQueue<NodePresentedScene>] = [:]
+    /// Độ trễ phát đang áp (giây, ``NodePlayoutSlew``). Đổi thì mọi cảnh đang chờ dời mốc theo.
+    public var delay: TimeInterval = 0
 
     public init() {}
 
     /// Mốc trên đồng hồ đơn điệu của máy con của một `applyAt`, hay `nil` khi phải áp ngay (luật 1).
     public static func dueTime(applyAt: Date?, clock: ClockEstimator, now: TimeInterval) -> TimeInterval? {
-        guard let applyAt, let estimate = clock.estimate, estimate.sampleCount >= NodeFrameSync.minClockSamples,
-            let due = clock.nodeUptime(forMasterDate: applyAt), now.isFinite
+        dueTime(applyAt: applyAt, sentAt: nil, delay: 0, clock: clock, now: now)
+    }
+
+    /// Như trên, cộng độ trễ phát `delay` (TM.16); `sentAt` thay `applyAt` khi có độ trễ mà cảnh không có mốc hẹn.
+    public static func dueTime(
+        applyAt: Date?, sentAt: Date?, delay: TimeInterval, clock: ClockEstimator, now: TimeInterval
+    ) -> TimeInterval? {
+        guard let at = applyAt ?? (delay > 0 ? sentAt : nil), now.isFinite,
+            let due = NodePlayoutClock(delay: delay, clock: clock).due(serverTime: at)
         else {
             return nil
         }
         let lead = due - now
-        guard lead > NodeFrameSync.fireTolerance, lead <= NodeFrameSync.maxLead else {
+        guard lead > NodeFrameSync.fireTolerance, lead <= NodeFrameSync.maxLead + delay else {
             return nil
         }
         return due
@@ -83,48 +94,52 @@ public struct NodeApplySchedule: Sendable {
 
     /// Xét một cảnh vừa qua cổng (`NodeSceneGate` trả `.apply`).
     public mutating func admit(
-        _ scene: NodePresentedScene, applyAt: Date?, clock: ClockEstimator, now: TimeInterval
+        _ scene: NodePresentedScene, applyAt: Date?, sentAt: Date? = nil, clock: ClockEstimator, now: TimeInterval
     ) -> NodeApplyDecision {
-        guard let due = Self.dueTime(applyAt: applyAt, clock: clock, now: now) else {
-            held[scene.channel] = nil
+        let channel = scene.channel
+        guard let due = Self.dueTime(applyAt: applyAt, sentAt: sentAt, delay: delay, clock: clock, now: now) else {
+            held[channel] = nil
             return .presentNow
         }
-        let kept = min(due, held[scene.channel]?.due ?? due)
-        held[scene.channel] = Held(scene: scene, due: kept)
-        return .hold(until: kept)
+        var queue = held[channel] ?? NodePlayoutQueue(limit: Self.maxHeld)
+        guard delay > 0 else {
+            let kept = min(due, queue.nextBase ?? due)
+            queue.replace(with: scene, base: kept)
+            held[channel] = queue
+            return .hold(until: kept)
+        }
+        queue.add(scene, base: due - delay)
+        held[channel] = queue
+        return .hold(until: due)
     }
 
     /// Cổng dựng lại cảnh khi media tới (`NodeSceneGate.mediaArrived`). Cảnh đang giữ cùng kênh, cùng `epoch` và
     /// `revision` thì thay nội dung, giữ mốc, trả `true` (chưa vẽ); không thì `false` (vẽ ngay như cũ).
     public mutating func refresh(_ scene: NodePresentedScene) -> Bool {
-        guard var current = held[scene.channel], current.scene.epoch == scene.epoch,
-            current.scene.revision == scene.revision
-        else {
-            return false
-        }
-        current.scene = scene
-        held[scene.channel] = current
-        return true
+        held[scene.channel]?.update(
+            where: { $0.epoch == scene.epoch && $0.revision == scene.revision }, to: scene) ?? false
     }
 
-    /// Lấy các cảnh đã tới mốc (kể cả sớm trong ``NodeFrameSync/fireTolerance``), theo thứ tự kênh.
+    /// Lấy cảnh mới nhất đã tới mốc của mỗi kênh (kể cả sớm trong ``NodeFrameSync/fireTolerance``), theo thứ tự kênh.
     public mutating func takeDue(now: TimeInterval) -> [NodePresentedScene] {
         var result: [NodePresentedScene] = []
         for channel in held.keys.sorted() {
-            guard let entry = held[channel], entry.due <= now + NodeFrameSync.fireTolerance else {
+            guard let scene = held[channel]?.takeDue(now: now, delay: delay) else {
                 continue
             }
-            held[channel] = nil
-            result.append(entry.scene)
+            if held[channel]?.isEmpty == true {
+                held[channel] = nil
+            }
+            result.append(scene)
         }
         return result
     }
 
-    /// Bỏ giữ mọi cảnh, trả chúng theo thứ tự kênh để áp ngay. Không vứt: `NodeSceneGate` đã nhận `revision` của chúng,
-    /// vứt đi thì `GET /node/scene` sau `resync` (hay nối lại cùng `epoch`) trả cùng `revision`, cổng bỏ như cảnh cũ và
-    /// màn kẹt ở trang trước.
+    /// Bỏ giữ mọi cảnh, trả cảnh mới nhất của mỗi kênh theo thứ tự kênh để áp ngay. Không vứt: `NodeSceneGate` đã nhận
+    /// `revision` của chúng, vứt đi thì `GET /node/scene` sau `resync` (hay nối lại cùng `epoch`) trả cùng `revision`,
+    /// cổng bỏ như cảnh cũ và màn kẹt ở trang trước.
     public mutating func flush() -> [NodePresentedScene] {
-        let result = held.keys.sorted().compactMap { held[$0]?.scene }
+        let result = held.keys.sorted().compactMap { held[$0]?.flush() }
         held = [:]
         return result
     }
@@ -137,10 +152,13 @@ public struct NodeApplySchedule: Sendable {
     }
 
     /// Mốc sớm nhất đang chờ.
-    public var nextDue: TimeInterval? { held.values.map(\.due).min() }
+    public var nextDue: TimeInterval? { held.values.compactMap(\.nextBase).min().map { $0 + delay } }
 
     /// Các kênh đang có cảnh chờ.
     public var heldChannels: Set<NodeChannel> { Set(held.keys) }
+
+    /// Số cảnh đang chờ của một kênh.
+    public func heldCount(_ channel: NodeChannel) -> Int { held[channel]?.entries.count ?? 0 }
 
     public var isEmpty: Bool { held.isEmpty }
 }

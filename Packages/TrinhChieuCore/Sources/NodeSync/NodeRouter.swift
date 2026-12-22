@@ -153,11 +153,13 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     public var audio: NodeAudio?
     /// Tiếng chương trình (TM.15), khi máy chủ đã từng đặt; vắng thì không có khoá.
     public var programAudio: NodeProgramAudio?
+    /// Độ trễ phát của máy con này (TM.16), khi máy chủ đã gửi `playout` cho nó; vắng thì không có khoá.
+    public var playout: NodePlayout?
 
     public init(
         epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil,
         lookCaptions: [NodeCaptions]? = nil, uplinks: NodeUplinks? = nil, audio: NodeAudio? = nil,
-        programAudio: NodeProgramAudio? = nil
+        programAudio: NodeProgramAudio? = nil, playout: NodePlayout? = nil
     ) {
         self.epoch = epoch
         self.scenes = scenes
@@ -167,6 +169,7 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
         self.uplinks = uplinks
         self.audio = audio
         self.programAudio = programAudio
+        self.playout = playout
     }
 }
 
@@ -347,7 +350,8 @@ public actor NodeRouter {
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
                 captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks), inputs: await hub.currentInputs,
                 lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID),
-                audio: await hub.currentAudio, programAudio: await hub.currentProgramAudio)
+                audio: await hub.currentAudio, programAudio: await hub.currentProgramAudio(for: nodeID),
+                playout: await hub.currentPlayout(for: nodeID))
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)

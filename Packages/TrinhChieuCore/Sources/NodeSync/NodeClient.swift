@@ -142,6 +142,17 @@ public struct NodeClient: Sendable {
     /// `revision` đã thật sự đưa ra vẽ theo kênh (cho báo cáo `applied` khi có cảnh đang giữ).
     private var shownRevisions: [NodeChannel: UInt64] = [:]
 
+    /// Độ trễ phát đang áp (TM.16). Không có thì mọi thứ dưới đây rỗng và máy con chạy như trước.
+    private var playoutSlew = NodePlayoutSlew()
+    /// Phụ đề (theo kênh) và nhạc nền đang chờ tới mốc.
+    private var heldCaptions: [UUID?: NodePlayoutQueue<NodeCaptions>] = [:]
+    private var heldAudio = NodePlayoutQueue<NodeAudio>(limit: 16, merges: true)
+    private var lastHandledAt: TimeInterval?
+    static let maxHeldCaptions = 32
+    static let maxCaptionChannels = 8
+    /// Hai lần xét cách nhau quá chừng này giây mà còn hàng chờ: máy vừa ngủ dậy hay đồng hồ nhảy.
+    static let playoutStall: TimeInterval = 5
+
     /// `random` sinh mã ghép (mỗi lần một số 64 bit); mặc định lấy từ hệ thống. Công cụ phát lại truyền bộ sinh có hạt
     /// giống.
     public init(
@@ -170,6 +181,20 @@ public struct NodeClient: Sendable {
     /// Số đo đường nối (cửa sổ máy con, TM.14); `nil` khi chưa đo.
     public func linkStats(now: NodeClientTime) -> NodeLinkStats? {
         linkMeter.stats(now: now.uptime)
+    }
+
+    /// Độ trễ phát máy chủ đặt cho máy này (TM.16); `.immediate` ở mạng nội bộ.
+    public var playout: NodePlayout { playoutSlew.playout }
+
+    /// Độ trễ phát đang áp (giây), kể cả khi đang trượt: cho video, nhạc nền (``VideoSyncBook``, ``NodeAudioSync``) và tiếng
+    /// chương trình (``NodeProgramAudio/playbackDelay(playout:)``).
+    public func playoutDelay(now: NodeClientTime) -> TimeInterval {
+        playoutSlew.delay(at: now.uptime)
+    }
+
+    /// Đổi giờ máy chủ sang mốc trình trên máy này (nguồn vào, ``NodeInputPlayoutQueue``).
+    public func playoutClock(now: NodeClientTime) -> NodePlayoutClock {
+        NodePlayoutClock(delay: playoutDelay(now: now), clock: clock)
     }
 
     /// Đã có mã thiết bị (không lộ mã).
@@ -214,6 +239,7 @@ public struct NodeClient: Sendable {
     public mutating func handle(_ event: NodeClientEvent, now: NodeClientTime) -> [NodeClientEffect] {
         out = []
         let t = now.uptime
+        advancePlayout(now: t)
         switch event {
         case .start(let savedToken, let savedMasterID):
             start(token: savedToken, masterID: savedMasterID)
@@ -289,6 +315,9 @@ public struct NodeClient: Sendable {
         case .streamStalled:
             linkMeter.stalled(now: t)
         }
+        if playoutSlew.isActive(at: t) {
+            rearmApply(now: t)
+        }
         let result = out
         out = []
         return result
@@ -305,7 +334,8 @@ public struct NodeClient: Sendable {
             out.append(.cancelRequest(id))
         }
         inFlight = [:]
-        flushHeld()
+        flushPlayout()
+        resetPlayout()
         clearUplinks()
         offlineSince = nil
         started = true
@@ -525,7 +555,15 @@ public struct NodeClient: Sendable {
         }
         stream = current
         lastHeardUptime = now
-        let superseded = Self.supersededScenes(messages)
+        // Có độ trễ phát thì cảnh chưa tới mốc không thay cảnh trước nó: mỗi cảnh lên đúng lúc của mình.
+        let delay = playoutSlew.delay(at: now)
+        let superseded = Self.supersededScenes(messages) { [clock] message in
+            guard delay > 0, let timing = NodeCoding.decode(NodeSceneTiming.self, from: message.data) else {
+                return false
+            }
+            return NodeApplySchedule.dueTime(
+                applyAt: timing.applyAt, sentAt: timing.sentAt, delay: delay, clock: clock, now: now) != nil
+        }
         for (index, message) in messages.enumerated() where !superseded.contains(index) {
             guard stream?.id == id else {
                 // `revoked`, `bye` hay `hello` khác phiên bản đã đóng luồng: bỏ phần còn lại.
@@ -537,10 +575,13 @@ public struct NodeClient: Sendable {
 
     /// Chỉ áp cảnh mới nhất của mỗi kênh trong một khối byte (nối lại nhận dồn nhiều cảnh cũ): cảnh bị một cảnh sau
     /// cùng kênh thay thế, không có `hello`, `assign`, `resync` xen giữa, thì bỏ. Phụ đề (`captions`, TM.10) chỉ gói
-    /// cuối của mỗi kênh trong khối có nghĩa: máy con chậm nhận dồn nhiều gói thì vẽ một lần.
-    static func supersededScenes(_ messages: [SSEMessage]) -> Set<Int> {
+    /// cuối của mỗi kênh trong khối có nghĩa: máy con chậm nhận dồn nhiều gói thì vẽ một lần. `waits`: cảnh còn phải chờ
+    /// mốc (TM.16) nên không thay cảnh trước nó.
+    static func supersededScenes(
+        _ messages: [SSEMessage], waits: (SSEMessage) -> Bool = { _ in false }
+    ) -> Set<Int> {
         var result = Set<Int>()
-        var latest: [NodeChannel: Int] = [:]
+        var latest: [NodeChannel: [Int]] = [:]
         var latestCaptions: [UUID?: Int] = [:]
         var latestInputs: Int?
         var latestUplinks: Int?
@@ -579,10 +620,12 @@ public struct NodeClient: Sendable {
                 guard let header = NodeCoding.decode(NodeSceneHeader.self, from: message.data) else {
                     continue
                 }
-                if let previous = latest[header.channel] {
-                    result.insert(previous)
+                if waits(message) {
+                    latest[header.channel, default: []].append(index)
+                } else {
+                    result.formUnion(latest[header.channel] ?? [])
+                    latest[header.channel] = [index]
                 }
-                latest[header.channel] = index
             case NodeEventName.manifest:
                 continue
             default:
@@ -621,13 +664,17 @@ public struct NodeClient: Sendable {
                 fetchManifest(now: now)
             }
         case NodeEventName.resync:
-            flushHeld()
+            flushPlayout()
             if !hasInFlight(where: { $0 == .scene }) {
                 send(.scene, method: "GET", path: "/node/scene", now: now)
             }
         case NodeEventName.revoked:
             revoked(now: now)
         case NodeEventName.bye:
+            if playoutSlew.isActive(at: now) {
+                // "Khi máy chủ thoát" có thể là về đen: không để cảnh đang chờ hiện lên sau đó.
+                flushPlayout()
+            }
             out.append(.masterSaysBye)
             closeStream()
             scheduleReconnect(after: nil, now: now)
@@ -658,7 +705,7 @@ public struct NodeClient: Sendable {
                 ignoredEvents += 1
                 return
             }
-            emitCaptions(value)
+            receiveCaptions(value, now: now)
         case NodeEventName.inputs:
             guard let value = NodeCoding.decode(NodeInputs.self, from: message.data) else {
                 ignoredEvents += 1
@@ -676,13 +723,19 @@ public struct NodeClient: Sendable {
                 ignoredEvents += 1
                 return
             }
-            emitAudio(value)
+            receiveAudio(value, now: now)
         case NodeEventName.programAudio:
             guard let value = NodeCoding.decode(NodeProgramAudio.self, from: message.data) else {
                 ignoredEvents += 1
                 return
             }
             emitProgramAudio(value)
+        case NodeEventName.playout:
+            guard let value = NodeCoding.decode(NodePlayout.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            receivePlayout(value, now: now)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -721,7 +774,8 @@ public struct NodeClient: Sendable {
                 clearUplinks()
                 clearProgramAudio()
             }
-            flushHeld()
+            flushPlayout()
+            resetPlayout()
             epoch = hello.epoch
             manifestVersion = nil
             clock.reset()
@@ -736,7 +790,9 @@ public struct NodeClient: Sendable {
         let media = available
         switch gate.receive(data, hasMedia: { media.contains($0) }) {
         case .apply(let presented):
-            switch applySchedule.admit(presented, applyAt: gate.lastApplyAt, clock: clock, now: now) {
+            switch applySchedule.admit(
+                presented, applyAt: gate.lastApplyAt, sentAt: gate.lastSentAt, clock: clock, now: now)
+            {
             case .presentNow:
                 present(presented)
                 reportSoon(now: now)
@@ -750,6 +806,122 @@ public struct NodeClient: Sendable {
         case .dropStale, .unassigned:
             break
         }
+    }
+
+    // MARK: - Độ trễ phát (TM.16)
+
+    private mutating func receivePlayout(_ value: NodePlayout, now: TimeInterval) {
+        if playoutSlew.receive(value, now: now) {
+            out.append(.playout(playoutSlew.playout))
+        }
+        applySchedule.delay = playoutSlew.delay(at: now)
+    }
+
+    /// Đầu mỗi lần xét: áp bản đang giữ, cập nhật độ trễ đang trượt, nhận ra máy vừa ngủ dậy.
+    private mutating func advancePlayout(now: TimeInterval) {
+        defer { lastHandledAt = now }
+        guard playoutSlew.isActive(at: now) || applySchedule.delay > 0 else {
+            return
+        }
+        if playoutSlew.advance(now: now) {
+            out.append(.playout(playoutSlew.playout))
+        }
+        applySchedule.delay = playoutSlew.delay(at: now)
+        guard let lastHandledAt, abs(now - lastHandledAt) > Self.playoutStall, hasHeldPlayout else {
+            return
+        }
+        flushPlayout()
+        if isOnline, !hasInFlight(where: { $0 == .scene }) {
+            send(.scene, method: "GET", path: "/node/scene", now: now)
+        }
+    }
+
+    private var hasHeldPlayout: Bool {
+        !applySchedule.isEmpty || !heldCaptions.isEmpty || !heldAudio.isEmpty
+    }
+
+    private mutating func resetPlayout() {
+        if playoutSlew.playout.delayMs != 0 {
+            out.append(.playout(.immediate))
+        }
+        playoutSlew.reset()
+        applySchedule.delay = 0
+    }
+
+    /// Đưa ra ngay bản mới nhất của mọi thứ đang chờ.
+    private mutating func flushPlayout() {
+        flushHeld()
+        for key in captionKeys {
+            if let value = heldCaptions.removeValue(forKey: key)?.entries.last?.value {
+                emitCaptions(value)
+            }
+        }
+        if let audio = heldAudio.flush() {
+            emitAudio(audio)
+        }
+    }
+
+    /// Kênh phụ đề đang có gói chờ, thứ tự cố định.
+    private var captionKeys: [UUID?] {
+        heldCaptions.keys.sorted { ($0?.uuidString ?? "") < ($1?.uuidString ?? "") }
+    }
+
+    /// Mốc (chưa cộng độ trễ) của một tin không mang giờ máy chủ: lúc nhận trừ nửa khứ hồi. `nil` thì đưa ra ngay.
+    private func arrivalBase(now: TimeInterval) -> TimeInterval? {
+        guard applySchedule.delay > 0, let estimate = clock.estimate,
+            estimate.sampleCount >= NodeFrameSync.minClockSamples
+        else {
+            return nil
+        }
+        return now - estimate.roundTrip / 2
+    }
+
+    private mutating func receiveCaptions(_ value: NodeCaptions, now: TimeInterval) {
+        guard value.look == nil || acceptsLooks else {
+            return
+        }
+        guard let base = arrivalBase(now: now),
+            heldCaptions[value.look] != nil || heldCaptions.count < Self.maxCaptionChannels
+        else {
+            heldCaptions[value.look] = nil
+            emitCaptions(value)
+            return
+        }
+        heldCaptions[value.look, default: NodePlayoutQueue(limit: Self.maxHeldCaptions, merges: true)].add(
+            value, base: base)
+        rearmApply(now: now)
+    }
+
+    private mutating func receiveAudio(_ value: NodeAudio, now: TimeInterval) {
+        guard let base = arrivalBase(now: now) else {
+            _ = heldAudio.flush()
+            emitAudio(value)
+            return
+        }
+        heldAudio.add(value, base: base)
+        rearmApply(now: now)
+    }
+
+    /// Phụ đề, nhạc nền đã tới mốc.
+    private mutating func releasePlayout(now: TimeInterval) {
+        for key in captionKeys {
+            if let value = heldCaptions[key]?.takeDue(now: now, delay: applySchedule.delay) {
+                emitCaptions(value)
+            }
+            if heldCaptions[key]?.isEmpty == true {
+                heldCaptions[key] = nil
+            }
+        }
+        if let audio = heldAudio.takeDue(now: now, delay: applySchedule.delay) {
+            emitAudio(audio)
+        }
+    }
+
+    /// Mốc sớm nhất cần hẹn giờ `.apply`.
+    private var nextPlayoutDue: TimeInterval? {
+        let bases = heldCaptions.values.compactMap(\.nextBase) + [heldAudio.nextBase].compactMap { $0 }
+        let waiting = bases.min().map { $0 + applySchedule.delay }
+        return [applySchedule.nextDue, waiting, playoutSlew.nextDeadline].compactMap { $0 }.min()
     }
 
     private mutating func emitCaptions(_ value: NodeCaptions) {
@@ -771,6 +943,7 @@ public struct NodeClient: Sendable {
 
     /// Bỏ mọi lớp phủ phụ đề đang hiện (kênh chung và từng kênh riêng).
     private mutating func clearCaptions() {
+        heldCaptions = [:]
         if captionsShown {
             emitCaptions(.off)
         }
@@ -797,6 +970,7 @@ public struct NodeClient: Sendable {
     /// Dừng nhạc nền (nếu đang có). Không gọi khi mất máy chủ hay máy chủ mở lại: nhạc chạy tiếp, máy chủ gửi bản thật
     /// trong lời chào (TM.13).
     private mutating func clearAudio() {
+        _ = heldAudio.flush()
         if audioShown {
             emitAudio(.stopped)
         }
@@ -847,6 +1021,7 @@ public struct NodeClient: Sendable {
         lastEventID = nil
         closeStream()
         goOffline()
+        resetPlayout()
         setPhase(.revoked)
         // Cảnh đang vẽ giữ nguyên; về màn ghép với mã mới.
         beginPairing(newCode: true, now: now)
@@ -863,11 +1038,13 @@ public struct NodeClient: Sendable {
         lastEventID = nil
         closeStream()
         goOffline()
+        resetPlayout()
         beginPairing(newCode: true, now: now)
     }
 
     private mutating func scheduleReconnect(after: TimeInterval?, now: TimeInterval) {
-        goOffline()
+        // Có độ trễ phát thì người xem còn thấy nốt phần đã nhận rồi mới đứng hình (TM.16).
+        goOffline(keepsPlayout: playoutSlew.isActive(at: now) && token != nil)
         checkUplinkHold(now: now)
         guard token != nil else {
             beginPairing(newCode: false, now: now)
@@ -879,9 +1056,11 @@ public struct NodeClient: Sendable {
         arm(.reconnect, after: delay)
     }
 
-    private mutating func goOffline() {
+    private mutating func goOffline(keepsPlayout: Bool = false) {
         // Mất máy chủ, bị thu hồi, đổi phiên bản: cảnh đang giữ áp ngay (``NodeApplySchedule/flush()``).
-        flushHeld()
+        if !keepsPlayout {
+            flushPlayout()
+        }
         disarm(.silence)
         disarm(.clock)
         disarm(.report)
@@ -931,6 +1110,7 @@ public struct NodeClient: Sendable {
             for scene in due {
                 present(scene)
             }
+            releasePlayout(now: now)
             rearmApply(now: now)
             if !due.isEmpty {
                 reportSoon(now: now)
@@ -969,14 +1149,15 @@ public struct NodeClient: Sendable {
 
     /// Hẹn giờ `.apply` theo mốc sớm nhất đang chờ; hết cảnh chờ thì huỷ.
     private mutating func rearmApply(now: TimeInterval) {
-        guard let next = applySchedule.nextDue else {
+        guard let next = nextPlayoutDue else {
             if applyArmedAt != nil {
                 applyArmedAt = nil
                 disarm(.apply)
             }
             return
         }
-        guard applyArmedAt != next else {
+        // Độ trễ đang trượt làm mốc nhích dần: chỉ hẹn lại khi lệch đáng kể.
+        if let armed = applyArmedAt, abs(armed - next) < (playoutSlew.isActive(at: now) ? 0.0005 : .ulpOfOne) {
             return
         }
         applyArmedAt = next
@@ -1093,6 +1274,10 @@ public struct NodeClient: Sendable {
         guard let snapshot = NodeCoding.decode(LenientSnapshot.self, from: body) else {
             return
         }
+        // TM.16: trước cảnh, để cảnh chờ đúng mốc (máy chủ bản cũ không có khoá này).
+        if let playout = snapshot.playout {
+            receivePlayout(playout, now: now)
+        }
         for entry in snapshot.scenes {
             let json: String
             if let envelope = entry.envelope, let line = NodeCoding.encodeLine(envelope) {
@@ -1107,11 +1292,11 @@ public struct NodeClient: Sendable {
         }
         // TM.10: sau `resync` lấy lại phụ đề hiện tại (máy chủ bản cũ không có khoá này).
         if let captions = snapshot.captions {
-            emitCaptions(captions)
+            receiveCaptions(captions, now: now)
         }
         // TM.8: phụ đề các kênh riêng (máy chủ bản cũ không có khoá này).
         for captions in snapshot.lookCaptions where captions.look != nil {
-            emitCaptions(captions)
+            receiveCaptions(captions, now: now)
         }
         // TM.9: danh sách nguồn chuyển tiếp hiện tại (máy chủ bản cũ không có khoá này).
         if let inputs = snapshot.inputs {
@@ -1123,7 +1308,7 @@ public struct NodeClient: Sendable {
         }
         // TM.13: nhạc nền hiện tại (máy chủ bản cũ không có khoá này).
         if let audio = snapshot.audio {
-            emitAudio(audio)
+            receiveAudio(audio, now: now)
         }
         // TM.15: tiếng chương trình hiện tại (máy chủ bản cũ không có khoá này).
         if let programAudio = snapshot.programAudio {
@@ -1332,6 +1517,8 @@ private struct LenientSnapshot: Decodable {
     var audio: NodeAudio?
     /// TM.15: khoá vắng hay hỏng là không có.
     var programAudio: NodeProgramAudio?
+    /// TM.16: khoá vắng hay hỏng là không có.
+    var playout: NodePlayout?
 
     private enum CodingKeys: String, CodingKey {
         case scenes
@@ -1341,6 +1528,7 @@ private struct LenientSnapshot: Decodable {
         case uplinks
         case audio
         case programAudio
+        case playout
     }
 
     init(from decoder: any Decoder) throws {
@@ -1352,7 +1540,14 @@ private struct LenientSnapshot: Decodable {
         uplinks = (try? container.decodeIfPresent(NodeUplinks.self, forKey: .uplinks)) ?? nil
         audio = (try? container.decodeIfPresent(NodeAudio.self, forKey: .audio)) ?? nil
         programAudio = (try? container.decodeIfPresent(NodeProgramAudio.self, forKey: .programAudio)) ?? nil
+        playout = (try? container.decodeIfPresent(NodePlayout.self, forKey: .playout)) ?? nil
     }
+}
+
+/// Chỉ các mốc giờ của một sự kiện `scene` (TM.16).
+private struct NodeSceneTiming: Decodable {
+    var sentAt: Date
+    var applyAt: Date?
 }
 
 /// Chỉ khoá `look` của một gói `captions`, để gộp gói theo kênh trong một khối byte (TM.8).
