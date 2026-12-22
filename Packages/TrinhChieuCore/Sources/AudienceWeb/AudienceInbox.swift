@@ -244,11 +244,24 @@ public actor AudienceInbox {
     /// Khoá người gửi: FNV-1a 64 của muối riêng lần mở, mã buổi và địa chỉ. Không đảo ngược ra địa chỉ.
     func senderKey(_ address: String) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in (salt + "|" + (sessionCode ?? "") + "|" + address.lowercased()).utf8 {
+        for byte in (salt + "|" + (sessionCode ?? "") + "|" + Self.canonicalAddress(address)).utf8 {
             hash ^= UInt64(byte)
             hash = hash &* 0x100_0000_01b3
         }
         return "s" + String(hash, radix: 16)
+    }
+
+    /// Một máy một dạng địa chỉ: bỏ vùng (`%en0`), bỏ tiền tố IPv4 trong IPv6 (`::ffff:`), viết thường. Không thế thì
+    /// một điện thoại đổi qua lại hai dạng sẽ được tính là hai người gửi và vượt nhịp chặn gửi dồn.
+    static func canonicalAddress(_ address: String) -> String {
+        var text = address.trimmingCharacters(in: .whitespaces).lowercased()
+        if let zone = text.firstIndex(of: "%") {
+            text = String(text[..<zone])
+        }
+        if text.hasPrefix("::ffff:"), text.dropFirst(7).contains(".") {
+            text = String(text.dropFirst(7))
+        }
+        return text
     }
 
     static func seconds(_ interval: TimeInterval) -> Int {

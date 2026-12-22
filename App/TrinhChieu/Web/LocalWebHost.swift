@@ -52,9 +52,9 @@ import Observation
         case (let captions?, nil):
             routes.other = captions
         case (let captions, let audience?):
-            routes.other = { request in
-                if AudienceRouter.handles(request.path) { return await audience(request) }
-                return await captions?(request)
+            routes.other = { request, peer in
+                if AudienceRouter.handles(request.path) { return await audience(request, peer) }
+                return await captions?(request, peer)
             }
         }
         apply()
