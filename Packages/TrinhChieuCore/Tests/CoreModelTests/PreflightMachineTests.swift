@@ -180,7 +180,9 @@ struct PreflightMachineTests {
         // Thread Sanitizer chậm 5 đến 15 lần và bể luồng bị test khác chiếm: nhân mọi hạn với hệ số thời gian
         // (docs/nhat-ky-loi-ci.md CI-14). Chạy thường hệ số là 1, giữ nguyên số cũ.
         let factor = CorpusBudget.timeFactor
-        let quick = await Preflight.withDeadline(.seconds(5 * factor)) { 42 }
+        // Việc nhanh trả ngay, nên hạn rộng không làm test chậm; hạn 5 giây từng thua khi bể luồng bị chiếm cả
+        // bước test (CI-14, PR 445: test chạy 98 giây).
+        let quick = await Preflight.withDeadline(.seconds(60 * factor)) { 42 }
         #expect(quick == 42)
         let clock = ContinuousClock()
         let start = clock.now
