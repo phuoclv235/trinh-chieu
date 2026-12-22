@@ -30,6 +30,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `AppEnvironment.swift` | `WorkspaceMode`, `AppEnvironment`: Mọi thành phần sống suốt phiên chạy, tạo đúng thứ tự ở ``start()`` và truyền qua `environment`. |
 | `AppSettings.swift` | `OutputAssignment`, `AppSettings`, `OutputRole` (mở rộng), `BlindZoneSettings`, `BroadcastWindowSettings`, `SettingsStore`, ...: Toàn bộ cài đặt của ứng dụng, lưu một khoá `app.settings.v1` trong `UserDefaults`. |
 | `AudioDevices.swift` | `AudioOutputDevice`, `AudioInputDevice`, `AudioDevices`: Một thiết bị Core Audio có đầu ra (loa, giao diện âm thanh, HDMI). |
+| `ClipAudioRoute.swift` | `ClipAudioRoute`: Đưa tiếng clip, video nền, video trong trang và lớp Âm thanh ra một cặp kênh của thiết bị nhiều kênh (TK.1 PR 2, đường A của `plans/giai-doan-3/TK.1-cap-kenh-tieng-clip.md`). |
 | `CoreBridges.swift` | `OSLogSink`, `LibraryMediaLocator`, `AppSceneSink`: Ghi log của lõi (`LogSink`) vào nhật ký hệ thống (`Logger`); `AppSceneSink` đưa cảnh vào lõi dựng hình, hoãn đầu ra tới mốc `applyAt` khi "Đổi đồng khung" bật (TM.7b, `outputDelay`, bộ đếm thế hệ). |
 | `DebugCaptionCommands.swift` | `DebugCaptionCommands`, `DebugCaptionFeeder`: Menu "Gỡ lỗi" (chỉ bản Debug, TP.1 PR 2): đẩy phụ đề mẫu vào lõi để thử lớp phụ đề trên đầu ra trước khi có dịch vụ phiên dịch (TP.2). |
 | `DeviceWatcher.swift` | `DeviceWatcher`, `AudioOutputGuard`: Chỗ duy nhất nghe cắm, rút thiết bị âm thanh (TR.6 PR 2, `plans/do-ben/README.md` quy tắc 0b). |
