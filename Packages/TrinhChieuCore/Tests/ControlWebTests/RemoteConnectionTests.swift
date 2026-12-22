@@ -226,7 +226,7 @@ struct RemoteConnectionTests {
     @Test("Trang khác gắn cùng máy chủ (TP.7 PR 2): trả một lần, giữ luồng, remote tắt thì /remote là 404")
     func otherRoutes() async throws {
         let flag = ClosedFlag()
-        let other: RemoteConnection.OtherRoutes = { request in
+        let other: RemoteConnection.OtherRoutes = { request, _ in
             switch request.path {
             case "/":
                 return .full(status: 200, headers: ["Content-Type": "text/html"], body: Data("trang".utf8))
@@ -261,9 +261,21 @@ struct RemoteConnectionTests {
         #expect(await RemoteConnection.serve(unknown, peer: peer, router: nil, other: other) == .answered(404))
     }
 
+    @Test("Trang khác nhận địa chỉ máy gọi (TI.1 PR 4: khoá người gửi lời nhắn)")
+    func otherRoutesReceivePeer() async {
+        let seen = PeerBox()
+        let other: RemoteConnection.OtherRoutes = { _, peer in
+            await seen.set(peer.address)
+            return .full(status: 202, headers: [:], body: Data())
+        }
+        let post = FakeTransport("POST /live/messages HTTP/1.1\r\nHost: 192.168.1.20:8717\r\nContent-Length: 0\r\n\r\n")
+        #expect(await RemoteConnection.serve(post, peer: peer, router: nil, other: other) == .answered(202))
+        #expect(await seen.value == peer.address)
+    }
+
     @Test("Ba trang cùng máy chủ: /node/ tới takeover, trang phụ đề tới other, trang phụ đề vẫn giữ trần 4 KB")
     func nodeWithOtherRoutes() async {
-        let other: RemoteConnection.OtherRoutes = { request in
+        let other: RemoteConnection.OtherRoutes = { request, _ in
             request.path == "/" ? .full(status: 200, headers: [:], body: Data("trang".utf8)) : nil
         }
         let node = FakeTransport("GET /node/scene HTTP/1.1\r\nHost: 192.168.1.20:8717\r\n\r\n")
@@ -285,7 +297,7 @@ struct RemoteConnectionTests {
     @Test("Luồng của trang khác: điện thoại đi giữa chừng thì đóng và trả chỗ đúng một lần")
     func otherStreamWriteFailure() async throws {
         let flag = ClosedFlag()
-        let other: RemoteConnection.OtherRoutes = { _ in
+        let other: RemoteConnection.OtherRoutes = { _, _ in
             let chunks = AsyncStream<Data> { continuation in
                 for index in 0..<100 {
                     continuation.yield(Data("data: \(index)\n\n".utf8))
@@ -314,4 +326,10 @@ extension String {
     fileprivate func repeated(_ count: Int) -> String {
         String(repeating: self, count: count)
     }
+}
+
+/// Giữ địa chỉ máy gọi mà trang khác nhận được, cho test.
+actor PeerBox {
+    private(set) var value: String?
+    func set(_ address: String) { value = address }
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e0f13">
+<meta name="theme-color" content="#121318">
 <meta name="referrer" content="no-referrer">
 <title>Buổi nhóm</title>
 <link rel="stylesheet" href="/live/app.css">
@@ -11,23 +11,63 @@
 </head>
 <body>
 <header class="au-head">
-  <div class="au-head__item" id="au-item"></div>
+  <div class="au-head__name"><b>Buổi nhóm</b><span id="au-item"></span></div>
+  <span class="au-live" id="au-live" role="status"><i class="lamp"></i><span id="au-status">Đang nối…</span></span>
   <div class="au-size">
     <button id="au-smaller" aria-label="Chữ nhỏ hơn">A−</button>
     <button id="au-bigger" aria-label="Chữ lớn hơn">A+</button>
   </div>
 </header>
-<main class="au-main" aria-live="polite">
-  <h1 class="au-title" id="au-title"></h1>
-  <div class="au-lines" id="au-lines"></div>
-  <div class="au-secondary" id="au-secondary"></div>
-  <p class="au-wait" id="au-wait">Đang chờ nội dung</p>
-</main>
-<nav class="au-program" id="au-program" aria-label="Chương trình buổi nhóm" hidden><ol id="au-program-list"></ol></nav>
-<footer class="au-foot">
-  <a id="au-captions" class="au-link" hidden>Mở phụ đề dịch</a>
-  <span class="au-status" id="au-status" role="status"></span>
-</footer>
-<noscript><p class="au-wait">Trang này cần JavaScript.</p></noscript>
+<div class="alert is-late offline" id="au-offline" hidden><span><b>Mất kết nối với máy chiếu.</b> Trang tự nối lại; kiểm tra bạn đang dùng Wi-Fi của Hội Thánh, không phải 4G.</span></div>
+<div class="au-body">
+  <main class="now" id="au-now" aria-live="polite" aria-label="Đang chiếu">
+    <h1 class="now__title" id="au-title"></h1>
+    <div class="now__lines" id="au-lines"></div>
+    <div class="now__lines now__lines--sec" id="au-secondary"></div>
+    <div class="now__note" id="au-wait"><i class="lamp"></i><b>Đang chờ nội dung</b><span>Lời bài hát và câu Kinh Thánh sẽ hiện ở đây khi được chiếu lên màn.</span></div>
+  </main>
+  <div class="links"><a id="au-captions" class="btn" hidden>Phụ đề dịch</a></div>
+  <aside class="side">
+    <section class="card" id="au-program" data-tab="prog" hidden>
+      <h2>Chương trình</h2>
+      <ol class="prog" id="au-program-list"></ol>
+    </section>
+    <section class="card" id="au-message" data-tab="msg" hidden>
+      <h2>Gửi lời nhắn</h2>
+      <p>Gửi câu hỏi cho bài giảng, điều cảm tạ, hay nan đề cầu nguyện. Ban điều hành đọc trước; không lời nhắn nào tự hiện lên màn.</p>
+      <div class="alert" id="m-closed" hidden><span><b>Đã đóng nhận lời nhắn.</b> Ban điều hành sẽ mở lại khi cần. Bạn vẫn theo dõi được lời bài hát.</span></div>
+      <div id="m-sent" hidden>
+        <div class="alert is-ok"><span><b>Đã gửi.</b> Cảm ơn bạn. Ban điều hành sẽ đọc lời nhắn của bạn.</span></div>
+        <button class="btn" id="m-again" type="button">Gửi lời nhắn khác</button>
+      </div>
+      <form id="m-form" novalidate>
+        <div class="kinds" role="radiogroup" aria-label="Loại lời nhắn">
+          <button type="button" role="radio" aria-checked="false" data-kind="question">Câu hỏi</button>
+          <button type="button" role="radio" aria-checked="false" data-kind="thanks">Cảm tạ</button>
+          <button type="button" role="radio" aria-checked="true" data-kind="prayer">Cầu nguyện</button>
+        </div>
+        <div class="field">
+          <label for="m-text">Lời nhắn</label>
+          <textarea id="m-text" maxlength="500" rows="5"></textarea>
+          <span class="count" id="m-count">0 / 500</span>
+        </div>
+        <div class="field">
+          <label for="m-name">Tên của bạn <span class="opt">(không bắt buộc)</span></label>
+          <input id="m-name" maxlength="40" autocomplete="off" placeholder="Để trống nếu muốn ẩn danh">
+        </div>
+        <div class="alert is-late" id="m-error" role="alert" hidden><span id="m-error-text"></span></div>
+        <button class="btn btn--primary send" id="m-send" type="submit" disabled>Gửi lời nhắn</button>
+        <p class="fineprint">Lời nhắn đi qua Wi-Fi của Hội Thánh, không mã hoá; đừng ghi thông tin nhạy cảm. Hệ thống xoá hết khi buổi nhóm kết thúc.</p>
+      </form>
+    </section>
+  </aside>
+</div>
+<p class="foot">Trang này chỉ có trong mạng Wi-Fi của Hội Thánh. Hệ thống không lưu lời nhắn sau buổi nhóm.</p>
+<nav class="tabs-bottom" id="au-tabs" role="tablist" aria-label="Trang">
+  <button type="button" role="tab" aria-selected="true" data-tab="now">Đang chiếu</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="prog" id="tab-prog">Chương trình</button>
+  <button type="button" role="tab" aria-selected="false" data-tab="msg" id="tab-msg">Lời nhắn</button>
+</nav>
+<noscript><p class="now__note">Trang này cần JavaScript.</p></noscript>
 </body>
 </html>
