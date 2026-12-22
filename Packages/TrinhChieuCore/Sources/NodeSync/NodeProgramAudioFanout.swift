@@ -17,6 +17,8 @@ struct NodeProgramAudioBacklog: Sendable {
     private(set) var bytes = 0
     /// Số khung đã bỏ vì máy con chậm (thống kê).
     private(set) var droppedFrames = 0
+    /// Số lần tràn từ lần đọc trước (TM.17); không tính khung bỏ vì bộ nén mở lại hay `đứt quãng`.
+    fileprivate(set) var overflows = 0
 
     var count: Int { entries.count }
 
@@ -47,6 +49,7 @@ struct NodeProgramAudioBacklog: Sendable {
             if bytes > Self.maxBytes || span > Self.maxDuration {
                 clear(keepConfig: true)
                 droppedFrames -= 1
+                overflows += 1
                 let gap = NodeProgramAudioRecord.gap(pts: record.pts)
                 if let marker = NodeInputRecordWriter.encode(gap) {
                     append(Entry(data: marker, type: .gap, pts: record.pts))
@@ -91,6 +94,13 @@ public final class NodeProgramAudioOutbox: @unchecked Sendable {
 
     public var isClosed: Bool { lock.withLock { closed } }
     public var droppedFrames: Int { lock.withLock { backlog.droppedFrames } }
+    fileprivate func takeOverflows() -> Int {
+        lock.withLock {
+            defer { backlog.overflows = 0 }
+            return backlog.overflows
+        }
+    }
+
     /// Bên gửi đã xong hẳn (kết nối mạng đã thôi dùng hàng này).
     var isFinished: Bool { lock.withLock { finished } }
 
@@ -280,6 +290,13 @@ public final class NodeProgramAudioFanout: NodeProgramAudioServing, @unchecked S
     /// Máy con đang nhận ("Đang gửi tới N máy con").
     public var subscribers: Set<NodeID> {
         lock.withLock { Set(outboxes.filter { $0.value.contains { !$0.isClosed } }.keys) }
+    }
+
+    /// Số lần hàng chờ tiếng của từng máy con tràn từ lần gọi trước (TM.17, cộng vào ``NodeFarInputPlanner/Node/drops``).
+    public func takeOverflows() -> [NodeID: Int] {
+        lock.withLock {
+            outboxes.mapValues { $0.reduce(0) { $0 + $1.takeOverflows() } }.filter { $0.value > 0 }
+        }
     }
 
     /// Bỏ hàng mà bên gửi đã xong. Gọi trong khoá.

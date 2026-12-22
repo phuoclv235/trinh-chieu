@@ -1,0 +1,39 @@
+   0.000 thêm máy con A: màn D1, lệch +800.0 ms
+   0.000 A nối bằng đường xa
+   0.150 A hiện mã ghép 752216
+   0.150 A pha: đang ghép
+   1.000 máy chủ: người trực gõ mã 752216, A ghép xong
+   2.750 A lưu mã thiết bị
+   2.750 A ẩn mã ghép
+   2.750 A pha: đang nối
+   3.050 A pha: đã nối
+   3.050 A lựa chọn tiếng: off, đường xa
+   4.000 máy chủ gán A·D1 → program
+   4.150 A gán vai: D1→program
+   5.000 máy chủ phát program r1
+   5.000 máy chủ cảnh báo A: đường yếu
+   5.150 A vẽ program e1 r1 đủ
+   6.000 A đường xa còn 10.0 Mb/s
+   6.000 máy chủ cảnh báo A: không có nguồn vào camera-chinh; đường yếu
+   6.150 A nguồn chuyển tiếp: 1
+   7.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
+   7.000 A xin hình camera-chinh hồ sơ lan: 200
+   7.150 A nguồn chuyển tiếp: 1; đường xa: camera-chinh 1080p
+   8.000 máy chủ cảnh báo A: đường yếu
+   8.000 A xin hình camera-chinh hồ sơ far: 200
+  66.000 hình đường xa camera-chinh: bậc 6, 1920×1080 30 khung/giây hevc, 8.0 Mb/s
+  66.150 A nguồn chuyển tiếp: 1; đường xa: camera-chinh 1080p
+ 120.000 trạng thái A: online, đang nối, cảnh báo: đường yếu
+ 120.000 đường A: đường xa, weak, khứ hồi 300.0 ms, dao động 0.0 ms, mất gói 0.0%
+ 120.000 đồng hồ A: lệch ước lượng +800.0 ms, thật +800.0 ms, sai +0.0 ms, khứ hồi 300.0 ms
+ 150.000 A nghẽn 1 giây
+ 150.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
+ 150.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
+ 150.150 A nguồn chuyển tiếp: 1; đường xa: camera-chinh 1080p
+ 180.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
+ 180.150 A nguồn chuyển tiếp: 1; đường xa: camera-chinh 1080p
+ 210.000 hình đường xa camera-chinh: bậc 6, 1920×1080 30 khung/giây hevc, 8.0 Mb/s
+ 210.150 A nguồn chuyển tiếp: 1; đường xa: camera-chinh 1080p
+ 300.000 trạng thái A: online, đang nối, cảnh báo: đường yếu
+ 300.000 đường A: đường xa, weak, khứ hồi 300.0 ms, dao động 0.0 ms, mất gói 0.0%
+ 300.000 đồng hồ A: lệch ước lượng +800.0 ms, thật +800.0 ms, sai +0.0 ms, khứ hồi 300.0 ms

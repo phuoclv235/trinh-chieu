@@ -101,6 +101,9 @@ public enum NodeTimer: String, Sendable, Hashable, CaseIterable {
     /// Tới mốc áp của cảnh đang giữ ("Đổi đồng khung", TM.7b, ``NodeApplySchedule``), và của phụ đề, nhạc nền đang chờ độ
     /// trễ phát (TM.16).
     case apply
+    /// Mất máy chủ đủ lâu để hiện Trang chờ, hay đủ lâu sau khi nối lại để thôi hiện (TM.18). Chỉ hẹn khi máy chủ có đặt
+    /// Trang chờ.
+    case holding
 }
 
 /// Trạng thái chính của máy con, lộ ra cho giao diện.
@@ -156,6 +159,14 @@ public enum NodeClientEvent: Sendable {
     case programAudioStatus(NodeProgramAudioReport?)
     /// Luồng nguồn vào hay tiếng vừa đứng quá ``NodeLinkMeter/stallAfter`` giây (TM.14; mỗi lần đứng báo một lần).
     case streamStalled
+    /// Hệ thống có đang giữ được máy thức không (TM.18), cho báo cáo của máy con đường xa.
+    case awake(Bool)
+    /// Máy con đang phát gì (TM.18), cho báo cáo của máy con đường xa.
+    case presenting(NodePresentingReport?)
+    /// Máy này giải nén được gì (TM.17), cho báo cáo của máy con đường xa. Chưa báo thì máy chủ không cấp hồ sơ `far`.
+    case decodeCapability(NodeDecodeReport)
+    /// Các nguồn đang nhận, theo hồ sơ (TM.17), cho báo cáo của máy con đường xa; đi theo nhịp 2 giây.
+    case inputsReceived([NodeReceivedInput])
 }
 
 /// Việc `NodeClient` yêu cầu tầng ứng dụng làm.
@@ -212,6 +223,12 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Hàng chờ của độ trễ phát vừa bị bỏ (`resync`, `bye`, máy chủ mở lại, bị gỡ, máy ngủ dậy): ứng dụng bỏ khung
     /// Nguồn vào đang chờ (``NodeInputPlayoutQueue/flush()``). Không ra khi không có độ trễ.
     case playoutFlushed
+    /// Mất máy chủ quá lâu: hiện Trang chờ (TM.18, ``NodeHoldingPage/scene(media:fileExtension:canvas:playbackID:startedAt:)``)
+    /// trên mọi màn đang được gán. `nil`: Trang chờ cấp sẵn (``NodeHoldingPage/builtInScene(canvas:)``); tệp hỏng hay mất
+    /// thì ứng dụng cũng dùng bản cấp sẵn.
+    case showHolding(MediaID?)
+    /// Thôi Trang chờ: vẽ lại cảnh đang có của từng màn. Luôn ra trước cảnh đầu tiên sau khi nối lại.
+    case leaveHolding
     /// Nhiệm kỳ cao nhất từng thấy vừa đổi (TM.11): ghi xuống đĩa cạnh mã thiết bị, đưa lại ở `start`. Về 0 khi mã thiết
     /// bị bị xoá (máy chủ sau có thể là máy khác).
     case termRaised(Int)

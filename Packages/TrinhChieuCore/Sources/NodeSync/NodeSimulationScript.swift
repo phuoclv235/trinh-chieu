@@ -2,12 +2,14 @@ import CoreModel
 import Foundation
 
 /// Một lớp cảnh viết gọn trong kịch bản `node-replay`: `text:"…"`, `image:<MediaID>`, `video:<MediaID>`,
-/// `input:<id>`.
+/// `input:<id>`, `pip:<id>` (nguồn vào ở ô nhỏ góc màn).
 public enum NodeScriptLayer: Sendable, Hashable {
     case text(String)
     case image(MediaID)
     case video(MediaID)
     case input(InputSourceID)
+    /// Nguồn vào ở ô nhỏ góc dưới phải (TM.17: nguồn phụ của máy con đường xa).
+    case inset(InputSourceID)
 
     /// Đọc dạng gọn; `nil` khi không hiểu.
     public init?(compact: String) {
@@ -22,13 +24,14 @@ public enum NodeScriptLayer: Sendable, Hashable {
                 value = String(value.dropFirst().dropLast())
             }
             self = .text(value)
-        case "image", "video", "input":
+        case "image", "video", "input", "pip":
             guard !value.isEmpty, !value.contains(where: { $0.isWhitespace || $0 == "\"" }) else {
                 return nil
             }
             switch kind {
             case "image": self = .image(MediaID(value))
             case "video": self = .video(MediaID(value))
+            case "pip": self = .inset(InputSourceID(value))
             default: self = .input(InputSourceID(value))
             }
         default:
@@ -105,6 +108,18 @@ public struct NodeScriptStep: Sendable, Hashable {
         case loss(node: String, percent: Double)
         /// Máy chủ đặt độ trễ phát cho một máy con (mili giây, TM.16); chỉ có hiệu lực ở đường xa.
         case playout(node: String, delayMs: Int)
+        /// Trễ mạng mỗi chiều của một máy con từ lúc này (mili giây, TM.18): đường yếu rồi tốt lại giữa buổi.
+        case latency(node: String, ms: Double)
+        /// Trang chờ khi mất liên lạc máy chủ đặt cho máy con đường xa (TM.18); `media` `nil` là chưa đặt.
+        case holding(media: MediaID?, afterSeconds: Int)
+        /// Bật, tắt LIVE ở máy chủ (TM.18): có bước này thì mô phỏng ghi nhật ký buổi nhóm.
+        case live(Bool)
+        /// Sức chứa đường tới một máy con đường xa (Mb/giây, TM.17): có bước này thì mô phỏng chạy cả hồ sơ hình đường xa.
+        case farCapacity(node: String, megabits: Double)
+        /// Hàng chờ hình của máy con bỏ dữ liệu mỗi giây trong chừng này giây (TM.17).
+        case congest(node: String, seconds: Double)
+        /// In nhật ký các buổi nhóm (TM.18).
+        case journal
         /// Đánh dấu máy con làm máy dự phòng (`nil`: bỏ), kèm "Tự nhận sau" (giây) (TM.11).
         case standby(node: String?, autoTakeover: Int?)
         /// Luồng chính của máy chủ đứng (nhịp vẫn tới, `uiAge` tăng) hay chạy lại.
@@ -168,12 +183,15 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":3,"op":"program-audio","on":true,"delay":200,"sources":{"A":"program","B":"local"}}   (TM.15)
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
+/// {"at":2,"op":"holding","media":"trang-cho","after":30}   {"at":5,"op":"latency","node":"A","ms":160}   (TM.18)
+/// {"at":4,"op":"far-cap","node":"A","mbps":3}   {"at":9,"op":"congest","node":"A","seconds":5}   (TM.17: hình đường xa)
+/// {"at":3,"op":"live","on":true}   {"at":99,"op":"journal"}   (TM.18: nhật ký buổi nhóm phòng phụ)
 /// {"at":5,"op":"standby","node":"B","auto":5}   (TM.11: B là máy dự phòng; `node` vắng là bỏ; `auto` vắng là hỏi)
 /// {"at":8,"op":"beat-stall","on":true}   {"at":9,"op":"kill-master","silent":true}   (TM.11: đứng; mất điện)
 /// {"at":12,"op":"takeover","node":"B","confirm":true}   {"at":30,"op":"master-returns"}   (TM.11)
 /// {"at":20,"op":"handover"}   {"at":20,"op":"split","on":true}   (TM.11: chuyển quyền; đứt dây giữa hai máy)
 /// {"at":18,"op":"request-handover","node":"B"}   (TM.11: máy dự phòng xin lấy lại quyền; máy chính trả lời bằng `handover`)
-/// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\","image:nen-1"],"repeat":50,"every":0.2}
+/// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
 /// {"at":5,"op":"link-down","node":"A"}    {"op":"link-up"}    {"op":"master-restart"}    {"op":"revoke"}
@@ -214,6 +232,10 @@ public enum NodeScript {
         var sources: [String: String]?
         var link: String?
         var percent: Double?
+        var ms: Double?
+        var after: Int?
+        var mbps: Double?
+        var seconds: Double?
         var auto: Int?
         var silent: Bool?
         var confirm: Bool?
@@ -444,6 +466,34 @@ public enum NodeScript {
                 return fail("playout cần `node` đã khai báo và `delay` từ 0 tới \(NodePlayout.range.upperBound)")
             }
             action = .playout(node: node, delayMs: delay)
+        case "latency":
+            guard let node = known(raw.node), let ms = raw.ms, (0...5000).contains(ms) else {
+                return fail("latency cần `node` đã khai báo và `ms` từ 0 tới 5000")
+            }
+            action = .latency(node: node, ms: ms)
+        case "far-cap":
+            guard let node = known(raw.node), let mbps = raw.mbps, (0...1000).contains(mbps) else {
+                return fail("far-cap cần `node` đã khai báo và `mbps` từ 0 tới 1000")
+            }
+            action = .farCapacity(node: node, megabits: mbps)
+        case "congest":
+            guard let node = known(raw.node), let seconds = raw.seconds, (0...3600).contains(seconds) else {
+                return fail("congest cần `node` đã khai báo và `seconds` từ 0 tới 3600")
+            }
+            action = .congest(node: node, seconds: seconds)
+        case "holding":
+            let media = raw.media.map { MediaID($0) }
+            if let media, !MediaFileName.isValidID(media) {
+                return fail("holding: `media` chỉ chữ, số, `-`, `_`")
+            }
+            action = .holding(media: media, afterSeconds: raw.after ?? NodeHoldingPage.defaultAfterSeconds)
+        case "live":
+            guard let on = raw.on else {
+                return fail("live cần `on` là true hay false")
+            }
+            action = .live(on)
+        case "journal":
+            action = .journal
         case "standby":
             if raw.node != nil, known(raw.node) == nil {
                 return fail("standby: `node` chưa khai báo")

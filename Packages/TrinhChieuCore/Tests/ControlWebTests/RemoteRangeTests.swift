@@ -10,6 +10,18 @@ struct RemoteRangeTests {
         RemoteAccess(enabled: enabled, ranges: try RemoteAccess.parse(field).get())
     }
 
+    @Test("TM.14m: ô dải VPN để trống là tắt; bỏ một dải đang bật thì phải hỏi ngắt máy con")
+    func fieldState() throws {
+        let both = try Self.access("10.8.0.0/24, 100.64.0.0/24")
+        #expect(both.fieldText == "10.8.0.0/24, 100.64.0.0/24")
+        let one = RemoteAccess(field: Array(both.ranges.prefix(1)))
+        let none = RemoteAccess(field: [])
+        #expect(one.enabled && !none.enabled && none.fieldText.isEmpty)
+        #expect(both.losesRange(changingTo: one) && both.losesRange(changingTo: none))
+        #expect(!one.losesRange(changingTo: both) && !none.losesRange(changingTo: one))
+        #expect(RemoteAccess(enabled: false, ranges: both.ranges).fieldText.isEmpty)
+    }
+
     @Test("Dải đúng: chuẩn hoá bit ngoài tiền tố, IPv6 viết gọn")
     func normalized() {
         let cases = [

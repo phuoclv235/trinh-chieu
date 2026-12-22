@@ -298,6 +298,21 @@ public struct RemoteAccess: Sendable, Hashable, Codable {
         return result.count <= maxRanges ? .success(result) : .failure(.tooMany)
     }
 
+    /// Từ các dải của ô nhập: để trống là tắt.
+    public init(field ranges: [RemoteRange]) {
+        self.init(enabled: !ranges.isEmpty, ranges: ranges)
+    }
+
+    /// Chữ hiện trong ô "Cho nối từ xa qua VPN"; đang tắt thì trống.
+    public var fieldText: String {
+        enabled ? ranges.map(\.text).joined(separator: ", ") : ""
+    }
+
+    /// Đổi sang `next` có bỏ dải nào đang được nối không (máy con ở dải đó sẽ bị ngắt).
+    public func losesRange(changingTo next: RemoteAccess) -> Bool {
+        enabled && ranges.contains { !next.enabled || !next.ranges.contains($0) }
+    }
+
     private enum CodingKeys: String, CodingKey {
         case enabled
         case ranges

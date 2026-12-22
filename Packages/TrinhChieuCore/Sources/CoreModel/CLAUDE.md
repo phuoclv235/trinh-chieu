@@ -96,6 +96,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |
 | `Preflight/PreflightChecks.swift` | `MissingContentCheck`, `MediaFileCheck`, `EmptyContentCheck`, `ThemeLookCheck`, `InputSourceCheck`, `PlannedTimeCheck`, ...: Mục trỏ tới bài, media, bản dịch Kinh Thánh không còn (mức Chặn). |
 | `Preflight/PreflightContent.swift` | `PreflightContent`, `ServicePlanItem` (mở rộng): Dữ liệu một chương trình cần cho kiểm tra trước buổi nhóm (TD.8), chụp một lần trên luồng chính rồi kiểm ở nền. |
+| `Preflight/PreflightExternal.swift` | `PreflightExternalFinding`: Một dòng kết quả do phần khác của Hệ thống kiểm (TM.18: phòng phụ, xét ở `NodeSync`) đưa vào Kiểm tra trước buổi nhóm. |
 | `Preflight/PreflightMachine.swift` | `PreflightMachineFacts`, `PreflightFontUse`, `PreflightContent` (mở rộng), `MachineFactsCheck`: Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). |
 | `Preflight/PreflightReport.swift` | `PreflightFinding`, `PreflightGroup`, `PreflightReport`: Kết quả một lần kiểm tra trước buổi nhóm. |
 | `Preflight/PreflightStandby.swift` | `PreflightStandbyFacts`, `PreflightStandbyIssue`: phép kiểm Máy dự phòng trước buổi nhóm (TM.11): chưa nối, khác phiên bản, thiếu tệp, chưa có khoá API, chưa cài Cầu nối Zoom, chưa diễn tập trong 30 ngày; chưa nối vào `PreflightFinding.Kind` (làm cùng câu chữ ở ứng dụng). |
@@ -129,6 +130,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Resilience/MediaFileAccess.swift` | `MediaFileAccess`: Đọc tệp media ở nền, có thời hạn, dùng chung cho cả tiến trình (TR.6 mục 3.1, quy tắc độ bền 1). |
 | `Show/AudioSink.swift` | `AudioSink`, `RecordingAudioSink`: Nơi nhận lớp Âm thanh (T1.18): bộ phát tiếng ở `TrinhChieuMedia`. |
 | `Show/BilingualLyrics.swift` | `BilingualLyrics`: Lời song ngữ (sự kiện 2026-12-03, chưa đổi định dạng tệp): trong ô chữ của trang, một dòng chỉ có `//` tách lời chính (trên) và lời dịch (dưới). |
+| `Show/BroadcastOverrides.swift` | `BroadcastOverrides`, `RenderScene` (mở rộng): ghi đè riêng cho hình gửi Zoom cả buổi (TE.1, TV.6): chữ chỉ Mờ chéo, mờ phông camera nhanh; áp sau khi dựng cảnh Cửa sổ phát. |
 | `Show/Captions.swift` | `CaptionFrameSnapshot`, `CaptionStyle`, `CaptionState`: Khung phụ đề mà dịch vụ phiên dịch đẩy vào lõi (TP.1): mã ngôn ngữ ("vi", "en") tới các dòng chữ, dòng cũ trước. |
 | `Show/CountdownStyleLibrary.swift` | `CountdownStyleLibrary`: Các Kiểu đếm ngược của máy này và kiểu của từng khe Đồng hồ (TB.5 PR 2) |
 | `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |

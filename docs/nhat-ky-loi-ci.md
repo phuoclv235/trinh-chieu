@@ -124,6 +124,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Phòng:** mã App không build được trên Linux, nên tự soát từng `Task {}` / closure `@Sendable` trước khi đẩy.
 - **Thêm 22/12 (PR 413):** `instance method 'lock' is unavailable from asynchronous contexts`: hàm `async` gọi `NSLock.lock()`/`unlock()`. Sửa: `lock.withLock { … }` (hoặc dời phần khoá sang hàm đồng bộ).
 - **Thêm 21/12 (PR 406):** `MainActor.assumeIsolated { Task { … } }` báo `ambiguous use of 'init(priority:operation:)'` vì `Task` là biểu thức trả về duy nhất của closure. Sửa: gán `let task: Task<Void, Never> = Task { … }` rồi `_ = task`.
+- **Thêm 22/12 (PR 424):** `member 'reconnecting(attempt:)' expects argument of type 'Int'`: so `phase == .reconnecting` với case có tham số (`NodeClientPhase.reconnecting(attempt:)`). Sửa: `if case .reconnecting = phase`. Phòng: trước khi viết `== .tênCase` ở App, mở khai báo enum xem case có tham số không.
 
 ### CI-11. Trùng tên kiểu
 

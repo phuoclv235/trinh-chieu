@@ -41,6 +41,13 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Mẫu chữ khi chiếu (mẫu `design/theme-edit.html` trạng thái `live*`): một Mẫu chữ áp cho ô lời chính của mọi
     /// trang đang chiếu. `nil` là "Theo từng bài". Giữ tới khi bạn đổi lại.
     var liveTextChoice: LiveTextChoice?
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1, mẫu `design/text-motion.html`): "Theo mẫu", "Tắt" hay một kiểu cho mọi
+    /// trang. Lưu trên máy này, giữ tới khi bạn đổi lại.
+    var liveTextMotion: TextMotionChoice
+    /// "Bấm nhanh thì bỏ hiệu ứng" (Cài đặt › Trực tiếp, TE.1): giây giữa hai lần đổi trang; 0 là không bao giờ bỏ.
+    var textMotionBurst: Double
+    /// "Hiệu ứng trên hình gửi Zoom" (Cài đặt › Trực tiếp, TE.1): `true` giống LED, `false` chỉ Mờ chéo.
+    var broadcastTextMotion: Bool
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -137,6 +144,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.bilingualTranslation = nil
         self.textTemplates = []
         self.liveTextChoice = nil
+        self.liveTextMotion = .theme
+        self.textMotionBurst = TextMotionBurst.defaultThreshold
+        self.broadcastTextMotion = true
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
@@ -183,6 +193,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
         liveTextChoice = field(.liveTextChoice, defaults.liveTextChoice)
+        liveTextMotion = field(.liveTextMotion, defaults.liveTextMotion)
+        textMotionBurst = field(.textMotionBurst, defaults.textMotionBurst)
+        broadcastTextMotion = field(.broadcastTextMotion, defaults.broadcastTextMotion)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
@@ -334,7 +347,8 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Tiếng trên máy con" (TM.7, ba lựa chọn từ TM.15): mặc định tắt để tiếng không vọng giữa các phòng. Cài đặt cũ có
     /// `nodeAudio` bật thì đọc thành ``NodeAudioSource/local``.
     var audioSource = NodeAudioSource.off
-    /// Lựa chọn riêng của từng máy con (TM.15); không có thì theo ``audioSource``. Giao diện ở PR 3 (mẫu TM.14m).
+    /// Lựa chọn riêng của từng máy con (TM.15); không có thì theo ``audioSource``, lựa chọn
+    /// của máy con mới ghép (mẫu TM.14m).
     var audioSourceByNode: [NodeID: NodeAudioSource] = [:]
     /// "Gửi tiếng chương trình" (TM.15): mặc định tắt; tắt thì máy chủ không thu, không nén, không gửi gì.
     var programAudioOn = false
@@ -351,10 +365,13 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
     var frameSync = false
     /// "Độ trễ phát" của từng máy con đường xa (TM.16): tự chỉnh hay chỉnh tay, và mức mili giây. Không có thì tự chỉnh.
-    /// Máy con mạng nội bộ không dùng. Giao diện ở PR 3 (mẫu TM.14m).
+    /// Máy con mạng nội bộ không dùng.
     var playoutByNode: [NodeID: NodePlayoutSetting] = [:]
+    /// "Trang chờ" của từng máy con đường xa (TM.18, mẫu TM.18m); không có thì mặc định ``NodeHoldingPage/builtIn``: ảnh cấp
+    /// sẵn, sau 30 giây. Máy con mạng nội bộ không dùng.
+    var holdingByNode: [NodeID: NodeHoldingPage] = [:]
     /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
-    /// bỏ dải đó. Giao diện ở PR 3 (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
+    /// bỏ dải đó. Ô nhập để trống là tắt (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
     var remoteAccess = RemoteAccess.off
     /// Máy dự phòng (TM.11): mặc định không có.
     var standby = StandbyHostSettings()
@@ -374,6 +391,50 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
 
     static var playoutTestDelayMs: Int? {
         NodePlayoutPlanner.testDelay(UserDefaults.standard.object(forKey: playoutTestKey))
+    }
+
+    /// Khoá `UserDefaults` dự phòng cho Trang chờ của mọi phòng phụ (TM.18), thắng ``holdingByNode``: mã media hay tên tệp
+    /// gốc trong thư viện. Không tìm thấy là ảnh cấp sẵn; vắng cả hai khoá thì theo cài đặt từng máy con.
+    static let holdingMediaKey = "TCNodeStandbyMedia"
+    /// Số giây mất liên lạc trước khi hiện Trang chờ (10 đến 120, vắng là 30, 0 là không bao giờ).
+    static let holdingSecondsKey = "TCNodeStandbyAfter"
+
+    static var holdingTestMedia: String? {
+        UserDefaults.standard.string(forKey: holdingMediaKey)
+    }
+
+    static var holdingTestSeconds: Int? {
+        guard UserDefaults.standard.object(forKey: holdingSecondsKey) != nil else { return nil }
+        return UserDefaults.standard.integer(forKey: holdingSecondsKey)
+    }
+
+    /// Khoá `UserDefaults` để **tắt** mục "Phòng phụ" trong Kiểm tra trước buổi nhóm và cảnh báo mất liên lạc có số giây
+    /// (TM.18) khi chúng gây phiền giữa buổi nhóm: đặt `false`. Vắng là bật.
+    static let farRoomChecksKey = "TCNodeFarRoomChecks"
+
+    static var farRoomChecks: Bool { UserDefaults.standard.object(forKey: farRoomChecksKey) as? Bool ?? true }
+
+    /// Khoá `UserDefaults` dự phòng cho nút "Thử phòng phụ": đặt `true` thì máy chủ thử một lượt 30 giây rồi tự xoá khoá.
+    static let farRoomProbeKey = "TCNodeFarRoomProbe"
+
+    /// Có yêu cầu thử thì nhận và xoá khoá.
+    static func takeFarRoomProbeRequest() -> Bool {
+        guard UserDefaults.standard.bool(forKey: farRoomProbeKey) else { return false }
+        UserDefaults.standard.removeObject(forKey: farRoomProbeKey)
+        return true
+    }
+
+    /// Lựa chọn tiếng đang áp cho một máy con.
+    func audioSource(for nodeID: NodeID) -> NodeAudioSource {
+        audioSourceByNode[nodeID] ?? audioSource
+    }
+
+    /// ``audioSourceByNode`` sau khi ghi lựa chọn đang dùng của các máy đã ghép, để đổi lựa chọn cho máy mới không đụng
+    /// tới chúng.
+    func audioSources(frozenFor nodes: [NodeID]) -> [NodeID: NodeAudioSource] {
+        nodes.reduce(into: audioSourceByNode) { result, id in
+            result[id] = result[id] ?? audioSource
+        }
     }
 
     var effectiveRemoteAccess: RemoteAccess {
@@ -423,6 +484,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         playoutByNode =
             ((try? container.decodeIfPresent([NodeID: NodePlayoutSetting].self, forKey: .playoutByNode)) ?? nil)
             ?? [:]
+        holdingByNode =
+            ((try? container.decodeIfPresent([NodeID: NodeHoldingPage].self, forKey: .holdingByNode)) ?? nil)
+            ?? [:]
         programAudioOn = ((try? container.decodeIfPresent(Bool.self, forKey: .programAudioOn)) ?? nil) ?? false
         programAudioDeviceUID =
             (try? container.decodeIfPresent(String.self, forKey: .programAudioDeviceUID)) ?? nil
@@ -467,6 +531,11 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     /// "Cho máy chủ dùng camera của máy này" (TM.12, mẫu `node-window-camera-off`): mặc định tắt (quyền riêng tư); bật
     /// thì macOS mới hỏi quyền Camera và máy chủ mới thấy camera của máy này.
     var shareCameras: Bool
+    /// Lần nối gần nhất là đường xa (TM.18): mở lại máy thì giữ máy thức ngay, không chờ nối được.
+    var wasFar = false
+    /// "Phát ra" (TM.15, mẫu `node-window-audio`): UID thiết bị phát tiếng chương trình; `nil` là loa mặc định của máy.
+    /// Khoá `UserDefaults` cũ `NodeProgramAudioOutput.deviceKey` chỉ còn dùng khi trường này trống.
+    var programAudioDeviceUID: String?
     /// Thư mục thư viện bản sao khi máy này là máy dự phòng (TM.11); `nil` là thư mục mặc định trong Application Support.
     var standbyFolder: String?
 
@@ -498,6 +567,9 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         masterAddress =
             ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
         shareCameras = ((try? container.decodeIfPresent(Bool.self, forKey: .shareCameras)) ?? nil) ?? false
+        wasFar = ((try? container.decodeIfPresent(Bool.self, forKey: .wasFar)) ?? nil) ?? false
+        programAudioDeviceUID =
+            (try? container.decodeIfPresent(String.self, forKey: .programAudioDeviceUID)) ?? nil
         let folder = (try? container.decodeIfPresent(String.self, forKey: .standbyFolder)) ?? nil
         standbyFolder = folder.flatMap { $0.hasPrefix("/") ? $0 : nil }
     }

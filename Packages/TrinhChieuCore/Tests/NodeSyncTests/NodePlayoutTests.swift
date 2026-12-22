@@ -452,7 +452,7 @@ struct NodePlayoutTests {
 
     // MARK: - NodeClient
 
-    private static func scene(_ revision: UInt64, sent: TimeInterval) -> String {
+    static func scene(_ revision: UInt64, sent: TimeInterval) -> String {
         H.json(
             NodeSceneEnvelope(
                 epoch: F.epochA, target: .program, scene: F.scene(revision, [F.textLayer("T\(revision)")]),
@@ -460,7 +460,7 @@ struct NodePlayoutTests {
     }
 
     /// Máy con có đồng hồ tin được và độ trễ 1000 ms.
-    private static func delayedClient() throws -> (ClientHarness, NodeRequestID) {
+    static func delayedClient() throws -> (ClientHarness, NodeRequestID) {
         var harness = ClientHarness()
         let stream = try NodeFrameSyncTests.onlineWithClock(&harness)
         let effects = harness.send(

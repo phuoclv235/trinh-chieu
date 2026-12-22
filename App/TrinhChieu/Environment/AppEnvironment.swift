@@ -75,6 +75,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var mediaCueEdit: MediaCueEditRequest?
     /// Lần bấm "Về đang chiếu" gần nhất (`⌃⌘L`): khung Chương trình, lưới trang, vùng giữa theo dõi số đếm để quay về.
     var liveReveal: LiveRevealRequest?
+    /// "Phông camera: Mờ" ở ô Zoom (TV.6): làm mờ phông camera trên hình gửi Zoom cho buổi này. Không lưu: mở lại app
+    /// thì về theo bố cục.
+    private(set) var broadcastBlurCamera = false
     /// Thẻ media khung Media phải mở tới, chờ khung Media nhận (khung đang ẩn thì nhận khi hiện lại).
     var pendingMediaReveal: LiveReveal.MediaTarget?
 
@@ -479,6 +482,61 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         applyLiveTextStyle()
     }
 
+    /// Đổi Hiệu ứng chữ ghi đè cả buổi (TE.1). Trang đang chiếu và bản xem trước dựng lại ngay (lần đổi trang sau mới
+    /// chạy hiệu ứng mới).
+    func setLiveTextMotion(_ choice: TextMotionChoice) {
+        settings.value.liveTextMotion = choice
+        applyLiveTextMotion()
+        applyBroadcastOverrides()
+    }
+
+    /// "Bấm nhanh thì bỏ hiệu ứng" (TE.1): áp ngay cho mọi đầu ra.
+    func setTextMotionBurst(_ seconds: Double) {
+        settings.value.textMotionBurst = seconds
+        TextMotionBurst.threshold = seconds
+    }
+
+    /// "Hiệu ứng trên hình gửi Zoom": Giống LED hay chỉ Mờ chéo.
+    func setBroadcastTextMotion(_ on: Bool) {
+        settings.value.broadcastTextMotion = on
+        applyBroadcastOverrides()
+    }
+
+    /// Bật tắt "Phông camera: Mờ" trên hình gửi Zoom (ô Zoom, ⌘K "Mờ phông camera").
+    func toggleBroadcastBlurCamera() {
+        broadcastBlurCamera.toggle()
+        applyBroadcastOverrides()
+    }
+
+    /// Đưa ghi đè của hình gửi Zoom vào nguồn nội dung; dựng lại trang đang chiếu nếu có đổi.
+    func applyBroadcastOverrides() {
+        TextMotionBurst.threshold = settings.value.textMotionBurst
+        let overrides = BroadcastOverrides(
+            textMotion: settings.value.broadcastTextMotion, blurCamera: broadcastBlurCamera)
+        guard let content, content.broadcastOverrides != overrides else { return }
+        content.broadcastOverrides = overrides
+        if let live = show?.state.live {
+            show?.send(.contentDidChange(ids: [live.slideID]))
+        }
+        contentRevision &+= 1
+    }
+
+    /// Nhịp của kiểu ghi đè đang chọn (giữ khi đổi kiểu bằng ⌘K); chưa chọn kiểu thì Vừa.
+    var liveTextMotionPace: TextMotion.Pace {
+        if case .fixed(let motion) = settings.value.liveTextMotion { return motion.pace }
+        return .normal
+    }
+
+    /// Đưa Hiệu ứng chữ ghi đè vào nguồn nội dung.
+    func applyLiveTextMotion() {
+        guard let content, content.textMotionChoice != settings.value.liveTextMotion else { return }
+        content.textMotionChoice = settings.value.liveTextMotion
+        if let live = show?.state.live {
+            show?.send(.contentDidChange(ids: [live.slideID]))
+        }
+        contentRevision &+= 1
+    }
+
     /// Đưa Mẫu chữ khi chiếu đang chọn vào nguồn nội dung. Gọi lại khi Mẫu chữ được sửa hay xoá. Mẫu đã xoá thì về
     /// "Theo từng bài" ở đầu ra (lựa chọn vẫn giữ để menu báo).
     func applyLiveTextStyle() {
@@ -526,6 +584,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         openedTranslations = byCode
         content.bilingualTranslation = settings.value.bilingualTranslation
         applyLiveTextStyle()
+        applyLiveTextMotion()
         let current = settings.value.defaultTranslation
         if !opened.contains(where: { $0.code == current }) {
             settings.value.defaultTranslation = opened.first?.code

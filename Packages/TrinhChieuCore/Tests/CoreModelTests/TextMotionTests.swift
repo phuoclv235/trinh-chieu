@@ -224,6 +224,23 @@ struct TextMotionSceneTests {
         }
     }
 
+    @Test("Ghi đè cả buổi: Tắt bỏ hiệu ứng của mẫu, một kiểu cố định áp cả khi mẫu không có")
+    func override() {
+        let harness = ResolverHarness()
+        var theme = harness.library.theme
+        theme.textMotion = TextMotion(kind: .focus)
+        harness.library.provider.themes[theme.id] = theme
+        harness.library.provider.textMotionChoice = .off
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        #expect(harness.layer(.slide)?.textMotion == nil)
+
+        theme.textMotion = nil
+        harness.library.provider.themes[theme.id] = theme
+        harness.library.provider.textMotionChoice = .fixed(TextMotion(kind: .sweep))
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 1))
+        #expect(harness.layer(.slide)?.textMotion == TextMotion(kind: .sweep))
+    }
+
     @Test("Bố cục nhiều vùng: vùng trang chiếu cũng mang hiệu ứng")
     func lookRegion() throws {
         let harness = ResolverHarness()

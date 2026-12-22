@@ -43,7 +43,7 @@ enum PreflightText {
         case .textOverflow: return "text.badge.xmark"
         case .outputLowRefresh, .outputResolutionMismatch: return "display.trianglebadge.exclamationmark"
         case .busyCPU: return "cpu"
-        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return "display.2"
+        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts, .farRoom: return "display.2"
         case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyRehearsalDue:
             return "display.2"
         case .standbyNoAPIKey: return "key"
@@ -186,6 +186,8 @@ enum PreflightText {
             let (name, value) = nodeParts(first)
             let title = count == 1 ? "Máy con “\(name)” thiếu phông" : "\(count) máy con thiếu phông"
             return (title, count == 1 ? "\(value). Cài tay trên máy con" : "Cài tay trên từng máy con")
+        case .farRoom:
+            return farRoomLines(group.findings.map(PreflightExternalFinding.init))
         case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyNoAPIKey,
             .standbyNoZoomBridge, .standbyRehearsalDue:
             // Lõi đã soạn sẵn hai dòng (`StandbyText.preflightFindings`).
@@ -209,6 +211,21 @@ enum PreflightText {
         }
     }
 
+    /// Phòng phụ (TM.18): một dòng thì hiện thẳng; nhiều dòng thì mỗi kết quả một hàng, tên phòng chỉ ghi khi có từ hai phòng.
+    private static func farRoomLines(_ rows: [PreflightExternalFinding]) -> (title: String, detail: String) {
+        guard let first = rows.first else { return ("Phòng phụ", "Không có gì cần xem") }
+        let name = first.source.isEmpty ? "" : " “\(first.source)”"
+        if rows.count == 1 {
+            let title = first.title.isEmpty ? "Phòng phụ\(name)" : "Phòng phụ\(name): \(first.title)"
+            return (title, first.detail.isEmpty ? "Xem ở Cài đặt › Máy con" : first.detail)
+        }
+        let isSingleRoom = Set(rows.map(\.source)).count == 1
+        let details = rows.map { row in
+            isSingleRoom ? "\(row.title): \(row.detail)" : "\(row.source) · \(row.title): \(row.detail)"
+        }
+        return ("Phòng phụ\(isSingleRoom ? name : ""): \(rows.count) điểm cần xem", details.joined(separator: "\n"))
+    }
+
     /// Việc chung của cả nhóm (nút ở dòng gộp), khi các điểm không gắn với mục nào.
     static func groupAction(_ kind: PreflightFinding.Kind) -> Action? {
         switch kind {
@@ -216,7 +233,7 @@ enum PreflightText {
             .outputResolutionMismatch:
             return .openOutputSettings
         case .audioDeviceMissing: return .openAudioSettings
-        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return .openNodeSettings
+        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts, .farRoom: return .openNodeSettings
         case .standbyOffline, .standbyMissingFiles, .standbyLibraryUnknown: return .openNodeSettings
         case .standbyVersion: return .showStandbyUpdate
         case .standbyRehearsalDue: return .rehearseStandby

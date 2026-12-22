@@ -156,6 +156,11 @@
 | Máy con ở nơi khác, nối về máy chủ qua VPN (TM.14) | Đường xa | `NodeLink.far` | Remote node, WAN |
 | Các địa chỉ VPN mà máy chủ cho máy con nối vào (TM.14) | Dải địa chỉ VPN | `RemoteRange` | Subnet, CIDR |
 | Máy con đường xa trình mọi thứ chậm hơn máy chủ chừng nào, để hình, tiếng, phụ đề đi cùng nhau (TM.16) | Độ trễ phát | `NodePlayout` | Delay, buffer, latency |
+| Phòng nhóm ở nơi khác, xem hình và nghe tiếng của hội trường chính qua máy con đường xa (TM.18) | Phòng phụ | `NodeRemoteReadiness` | Remote room, overflow room |
+| Ảnh hay video máy con đường xa hiện khi mất liên lạc đủ lâu (TM.18) | Trang chờ | `NodeHoldingPage` | Standby, holding slide |
+| Bản nén riêng của một Nguồn vào cho máy con đường xa, tới 1080p, tốc độ theo đường truyền (TM.17) | Hồ sơ đường xa | `NodeInputProfile.far` | Profile far, luồng phụ |
+| Nguồn vào lớn nhất trên màn máy con đường xa, được giữ hình trước khi đường yếu; các nguồn còn lại là nguồn phụ (TM.17) | Nguồn chính | `NodeFarGrant.isMain` | Main source, primary |
+| Danh sách sự cố của phòng phụ trong một buổi nhóm (TM.18) | Nhật ký phòng phụ | `NodeServiceJournal` | Log, history |
 | Máy đang điều khiển buổi nhóm khi có cặp dự phòng (TM.11) | Máy chính | (vẫn là máy chủ, `NodeHub`) | Primary, master |
 | Máy con giữ sẵn thư viện, trạng thái để điều khiển thay (TM.11) | Máy dự phòng | `Standby` | Backup, slave, failover |
 | Việc máy dự phòng trở thành máy điều khiển (TM.11) | Nhận điều khiển | `Takeover` | Failover |

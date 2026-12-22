@@ -26,6 +26,8 @@ public actor NodeFarMediaThrottle {
     private let clock: @Sendable () -> Date
     private var isLive: Bool
     private var weak: Set<NodeID> = []
+    /// Máy con vừa bị giảm trần tốc độ (TM.17).
+    private var yielding: Set<NodeID> = []
     /// Mức riêng của từng máy con; không có là ``defaultMegabits``.
     private var idleLimits: [NodeID: NodeMediaThrottle.Limits] = [:]
     private var throttles: [NodeID: NodeMediaThrottle] = [:]
@@ -53,16 +55,23 @@ public actor NodeFarMediaThrottle {
         weak = nodes
     }
 
+    /// Các máy con vừa bị giảm trần tốc độ (``NodeFarInputPlanner/Plan/yielding``, TM.17), thay cả danh sách: dừng chép kể
+    /// cả khi không LIVE, nhường đường cho hình đang gửi.
+    public func setYielding(_ nodes: Set<NodeID>) {
+        yielding = nodes
+    }
+
     /// Máy con bị gỡ.
     public func forget(_ nodeID: NodeID) {
         weak.remove(nodeID)
+        yielding.remove(nodeID)
         idleLimits[nodeID] = nil
         throttles[nodeID] = nil
     }
 
     /// Được chép lúc này không.
     public func admits(_ nodeID: NodeID) -> Bool {
-        !(isLive && weak.contains(nodeID))
+        !(isLive && weak.contains(nodeID)) && !yielding.contains(nodeID)
     }
 
     public func throttle(for nodeID: NodeID) -> NodeMediaThrottle {
