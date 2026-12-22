@@ -1293,54 +1293,138 @@ enum LibraryDrag {
 /// Nền của dòng đang chiếu (Phuoc 2026-12-20, góp ý trên mẫu `design/input-sources-compact.html`; sửa theo mẫu
 /// `design/ui-fix-0926.html`: "Gradient đỏ cam trôi từ trái qua phải, mờ dần bên phải"): dải liền từ mép trái sang mép
 /// phải khung, không bo, nhạt dần về mép phải. Hai lớp: nền tĩnh đỏ cam sang cam, và một sóng sáng mềm (đường cos,
-/// không mép gắt) trôi từ trái sang phải, một vòng 7 giây. Chạy bằng hoạt ảnh lặp của SwiftUI (dời vị trí,
-/// không vẽ lại chữ); Giảm chuyển động thì sóng đứng yên.
+/// không mép gắt) trôi từ trái sang phải, một vòng 7 giây. Sóng chạy bằng hoạt ảnh Core Animation (``LiveRowWaveView``):
+/// bộ ghép hình của macOS dời lớp, tiến trình Hệ thống không phải tính lại khung nhìn mỗi khung hình như hoạt ảnh lặp
+/// của SwiftUI (T1.16: dòng đang chiếu hiện suốt buổi nhóm, nên đây là chi phí lúc đứng yên). Giảm chuyển động thì
+/// sóng đứng yên.
 private struct LiveRowSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase: CGFloat = 0
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
     static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
 
-    /// Hai chu kỳ sóng giống nhau trên bề ngang gấp đôi dòng để nối liền khi lặp.
-    static var waveStops: [Gradient.Stop] {
-        (0...16).map { step in
-            let location = Double(step) / 16
-            let wave = (1 - cos(location * 4 * .pi)) / 2
-            return Gradient.Stop(color: Self.redOrange.opacity(0.18 * wave), location: location)
-        }
-    }
-
     var body: some View {
-        GeometryReader { proxy in
-            let width = max(proxy.size.width, 1)
-            ZStack(alignment: .leading) {
-                LinearGradient(
-                    stops: [
-                        .init(color: Self.redOrange.opacity(0.30), location: 0),
-                        .init(color: Palette.accent.opacity(0.18), location: 0.45),
-                        .init(color: Palette.accent.opacity(0.06), location: 1),
-                    ], startPoint: .leading, endPoint: .trailing)
-                LinearGradient(stops: Self.waveStops, startPoint: .leading, endPoint: .trailing)
-                    .frame(width: width * 2)
-                    // Trôi trái sang phải: dời từ −width về 0.
-                    .offset(x: -width * (1 - phase))
-                    .frame(width: width, alignment: .leading)
-                    .clipped()
-            }
-            .mask {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: 0), .init(color: .black, location: 0.6),
-                        .init(color: .black.opacity(0.15), location: 1),
-                    ], startPoint: .leading, endPoint: .trailing)
-            }
-        }
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.linear(duration: 7).repeatForever(autoreverses: false)) { phase = 1 }
+        ZStack(alignment: .leading) {
+            LinearGradient(
+                stops: [
+                    .init(color: Self.redOrange.opacity(0.30), location: 0),
+                    .init(color: Palette.accent.opacity(0.18), location: 0.45),
+                    .init(color: Palette.accent.opacity(0.06), location: 1),
+                ], startPoint: .leading, endPoint: .trailing
+            )
+            .mask { LiveRowWaveView.fadeGradient }
+            LiveRowWaveRepresentable(animates: !reduceMotion)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+private struct LiveRowWaveRepresentable: NSViewRepresentable {
+    var animates: Bool
+
+    func makeNSView(context: Context) -> LiveRowWaveView {
+        LiveRowWaveView()
+    }
+
+    func updateNSView(_ view: LiveRowWaveView, context: Context) {
+        view.animates = animates
+    }
+}
+
+/// Sóng sáng của dòng đang chiếu: một `CAGradientLayer` rộng gấp đôi dòng (hai chu kỳ giống nhau để nối liền khi
+/// lặp), dời từ −bề ngang về 0 trong 7 giây, lặp mãi; mặt nạ nhạt dần về mép phải như nền.
+final class LiveRowWaveView: NSView {
+    static let period: CFTimeInterval = 7
+    private static let animationKey = "sweep"
+
+    /// Mặt nạ nhạt dần về mép phải, dùng chung cho nền (SwiftUI) và sóng (Core Animation).
+    static var fadeGradient: LinearGradient {
+        LinearGradient(
+            stops: [
+                .init(color: .black, location: 0), .init(color: .black, location: 0.6),
+                .init(color: .black.opacity(0.15), location: 1),
+            ], startPoint: .leading, endPoint: .trailing)
+    }
+
+    var animates = true {
+        didSet {
+            guard animates != oldValue else { return }
+            restartAnimation()
+        }
+    }
+
+    private let wave = CAGradientLayer()
+    private let fade = CAGradientLayer()
+    private var animatedWidth: CGFloat = 0
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        let color = CGColor(srgbRed: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255, alpha: 1)
+        // Hai chu kỳ sóng cos trên bề ngang gấp đôi dòng (17 điểm như bản SwiftUI).
+        let steps = (0...16).map { Double($0) / 16 }
+        wave.colors = steps.map { location in
+            color.copy(alpha: 0.18 * (1 - cos(location * 4 * .pi)) / 2) ?? color
+        }
+        wave.locations = steps.map { NSNumber(value: $0) }
+        wave.startPoint = CGPoint(x: 0, y: 0.5)
+        wave.endPoint = CGPoint(x: 1, y: 0.5)
+        wave.anchorPoint = .zero
+        fade.colors = [
+            CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 1), CGColor(gray: 0, alpha: 0.15),
+        ]
+        fade.locations = [0, 0.6, 1]
+        fade.startPoint = CGPoint(x: 0, y: 0.5)
+        fade.endPoint = CGPoint(x: 1, y: 0.5)
+        layer?.addSublayer(wave)
+        layer?.mask = fade
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
+    override func layout() {
+        super.layout()
+        let width = max(bounds.width, 1)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fade.frame = bounds
+        wave.bounds = CGRect(x: 0, y: 0, width: width * 2, height: bounds.height)
+        wave.position = CGPoint(x: -width, y: 0)
+        CATransaction.commit()
+        if width != animatedWidth {
+            restartAnimation()
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // Core Animation bỏ hoạt ảnh khi lớp rời cây hiển thị: gắn lại khi về cửa sổ.
+        if window != nil {
+            restartAnimation()
+        }
+    }
+
+    private func restartAnimation() {
+        wave.removeAnimation(forKey: Self.animationKey)
+        let width = max(bounds.width, 1)
+        animatedWidth = width
+        guard animates, window != nil else { return }
+        let animation = CABasicAnimation(keyPath: "position.x")
+        animation.fromValue = -width
+        animation.toValue = 0
+        animation.duration = Self.period
+        animation.repeatCount = .infinity
+        animation.timingFunction = CAMediaTimingFunction(name: .linear)
+        animation.isRemovedOnCompletion = false
+        wave.add(animation, forKey: Self.animationKey)
     }
 }

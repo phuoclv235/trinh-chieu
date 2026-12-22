@@ -498,9 +498,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     private func listen(to engine: RenderEngine) {
         let stream = engine.statistics
+        // TR.7, T1.16: `TC_DIAG_FRAME_CSV` bật thì ghi số đo mỗi giây ra CSV cho kịch bản đo.
+        let csv = FrameStatsCSV.fromEnvironment()
         statisticsTask = Task { [weak self] in
             for await statistics in stream {
                 guard let self else { return }
+                csv?.record(statistics)
                 self.frameHealth.record(statistics)
                 // TV.5, TZ.18: áp lực lên Màn LED (khung rớt của đầu ra chính), cho việc phụ nhường LED.
                 let drops = statistics.outputs.filter { $0.role == .program }.reduce(0) { $0 + $1.droppedFrames }
