@@ -210,7 +210,7 @@ struct AppSettingsTests {
     @Test("Máy con: địa chỉ máy chủ nhập tay lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
     func nodeModeMasterAddress() throws {
         var saved = AppSettings()
-        saved.nodeMode = NodeModeSettings(masterAddress: "192.0.2.10:8717")
+        saved.nodeMode = NodeModeSettings(masterAddress: "192.0.2.10:8717", standbyFolder: "/Volumes/Phu/Ban sao")
         let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
         #expect(again.nodeMode.masterAddress == "192.0.2.10:8717")
         saved.nodeMode.masterAddress = ""

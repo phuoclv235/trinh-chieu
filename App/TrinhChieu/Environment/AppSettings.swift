@@ -469,6 +469,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     /// "Cho máy chủ dùng camera của máy này" (TM.12, mẫu `node-window-camera-off`): mặc định tắt (quyền riêng tư); bật
     /// thì macOS mới hỏi quyền Camera và máy chủ mới thấy camera của máy này.
     var shareCameras: Bool
+    /// Thư mục thư viện bản sao khi máy này là máy dự phòng (TM.11); `nil` là thư mục mặc định trong Application Support.
+    var standbyFolder: String?
 
     /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
     static let legacyMasterAddressKey = "TCNodeMasterAddress"
@@ -479,13 +481,14 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
 
     init(
         nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil,
-        masterAddress: String? = nil, shareCameras: Bool = false
+        masterAddress: String? = nil, shareCameras: Bool = false, standbyFolder: String? = nil
     ) {
         self.nodeID = nodeID
         self.lastAssignment = lastAssignment
         self.lastMasterName = lastMasterName
         self.masterAddress = masterAddress ?? Self.legacyMasterAddress
         self.shareCameras = shareCameras
+        self.standbyFolder = standbyFolder
     }
 
     init(from decoder: any Decoder) throws {
@@ -497,6 +500,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         masterAddress =
             ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
         shareCameras = ((try? container.decodeIfPresent(Bool.self, forKey: .shareCameras)) ?? nil) ?? false
+        let folder = (try? container.decodeIfPresent(String.self, forKey: .standbyFolder)) ?? nil
+        standbyFolder = folder.flatMap { $0.hasPrefix("/") ? $0 : nil }
     }
 }
 

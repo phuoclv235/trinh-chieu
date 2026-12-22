@@ -33,29 +33,15 @@ struct NodeModeWindow: View {
         let text = controller.windowText
         VStack(alignment: .leading, spacing: 0) {
             titleBar
-            if case .failed(let reason) = controller.stage {
-                failure(reason)
-            } else {
-                head(text)
-                facts(text)
-                Hairline()
-                if controller.phase == .searching {
-                    manualSection
-                    Hairline()
-                }
-                screens(text)
-            }
-            Spacer(minLength: 0)
-            Hairline()
-            footer(text)
+            content(text)
         }
-        .frame(width: 560)
+        .frame(width: width)
         .frame(minHeight: 420)
         .background(Palette.bgWindow)
         .preferredColorScheme(.dark)
         .background(
             WindowConfigurator { window in
-                window.title = NodeModeText.windowTitle
+                window.title = title
                 controller.setControlWindow(window)
             }
         )
@@ -74,8 +60,51 @@ struct NodeModeWindow: View {
         }
     }
 
+    private var standby: StandbyReplica { controller.standby }
+
+    private var title: String { standby.isActive ? StandbyText.windowTitle : NodeModeText.windowTitle }
+
+    /// Máy dự phòng rộng hơn; bảng báo lớn rộng nhất (mẫu `standby-window`, `standby-alert-*`).
+    private var width: CGFloat {
+        guard standby.isActive else { return 560 }
+        return standby.isAsking || standby.isTakingOver ? 760 : 600
+    }
+
+    @ViewBuilder private func content(_ text: NodeWindowText) -> some View {
+        if case .takingOver = standby.phase {
+            StandbyTakingOverPanel()
+        } else if let alert = standby.alert {
+            StandbyAlertPanel(controller: controller, alert: alert)
+        } else {
+            normal(text)
+            Spacer(minLength: 0)
+            Hairline()
+            footer(text)
+        }
+    }
+
+    @ViewBuilder private func normal(_ text: NodeWindowText) -> some View {
+        if case .failed(let reason) = controller.stage {
+            failure(reason)
+        } else {
+            if standby.isActive {
+                StandbyWindowHead(controller: controller)
+            } else {
+                head(text)
+                facts(text)
+            }
+            Hairline()
+            if controller.phase == .searching {
+                manualSection
+                Hairline()
+            }
+            screens(text)
+            if standby.isActive { StandbyCopies(standby: standby) }
+        }
+    }
+
     private var titleBar: some View {
-        Text(verbatim: NodeModeText.windowTitle)
+        Text(verbatim: title)
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)
             .frame(maxWidth: .infinity)
@@ -519,20 +548,13 @@ struct NodeModeWindow: View {
                 .controlSize(.small)
                 .tint(Palette.accent)
                 Spacer(minLength: 8)
-                Button {
-                    // Cùng đường hỏi với mục menu (⇧⌘M): hộp hỏi nổi cùng mức với cửa sổ, không bị màn ghép che.
-                    controller.requestFullMode()
-                } label: {
-                    Text(verbatim: "Về chế độ đầy đủ…")
-                }
-                .buttonStyle(ControlButtonStyle(small: true))
-                if text.canLeave {
-                    Button {
-                        confirmLeave = true
-                    } label: {
-                        Text(verbatim: "Rời máy chủ này…")
-                    }
-                    .buttonStyle(ControlButtonStyle(small: true))
+                if standby.isActive {
+                    // Về chế độ đầy đủ vẫn có ở menu (⇧⌘M); rời máy chủ chỉ hiện khi đang mất nối.
+                    if text.canLeave, controller.phase != .online { leaveButton }
+                    StandbyTakeoverButton(standby: standby)
+                } else {
+                    fullModeButton
+                    if text.canLeave { leaveButton }
                 }
             }
             if let problem = controller.launchAtLoginProblem {
@@ -543,6 +565,25 @@ struct NodeModeWindow: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
+    }
+
+    private var fullModeButton: some View {
+        Button {
+            // Cùng đường hỏi với mục menu (⇧⌘M): hộp hỏi nổi cùng mức với cửa sổ, không bị màn ghép che.
+            controller.requestFullMode()
+        } label: {
+            Text(verbatim: "Về chế độ đầy đủ…")
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+    }
+
+    private var leaveButton: some View {
+        Button {
+            confirmLeave = true
+        } label: {
+            Text(verbatim: "Rời máy chủ này…")
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
     }
 
     // MARK: - Màu theo tình trạng

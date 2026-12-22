@@ -18,7 +18,11 @@ import os
     /// Vừa xử lý xong các sự kiện đang chờ (TM.16: cảnh còn giữ tới mốc cũng cho biết trước nguồn vào nó cần).
     var onHandled: (() -> Void)?
 
-    private let http = NodeHTTP()
+    /// Kết nối tới máy chủ bị từ chối ngay (TM.11: máy dự phòng nhận ra máy chính đã tắt).
+    var onRefused: (() -> Void)?
+
+    private let http: NodeHTTP
+    private var refusals: Task<Void, Never>?
     private var browser: NodeMasterBrowser?
     private var requests: [NodeRequestID: Task<Void, Never>] = [:]
     private var timers: [NodeTimer: Task<Void, Never>] = [:]
@@ -29,6 +33,14 @@ import os
 
     init(client: NodeClient) {
         self.client = client
+        let (stream, continuation) = AsyncStream.makeStream(of: Bool.self, bufferingPolicy: .bufferingNewest(4))
+        http = NodeHTTP(onRefused: { continuation.yield(true) })
+        refusals = Task { [weak self] in
+            for await _ in stream {
+                guard let self else { return }
+                self.onRefused?()
+            }
+        }
     }
 
     nonisolated static var now: NodeClientTime {
@@ -59,6 +71,7 @@ import os
     /// Dừng hẳn (thoát ứng dụng, đổi chế độ): huỷ mọi yêu cầu, hẹn giờ, Bonjour.
     func stop() {
         stopped = true
+        refusals?.cancel()
         queue.removeAll()
         for task in requests.values { task.cancel() }
         requests.removeAll()

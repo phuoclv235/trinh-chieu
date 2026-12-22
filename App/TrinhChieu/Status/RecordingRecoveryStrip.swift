@@ -51,12 +51,13 @@ struct RecordingRecoveryStrip: View {
     }
 }
 
-/// Hai dải báo sau khi mở lại: khôi phục buổi chiếu và bản ghi dở. Gộp thành một view để `MainWindow.body` không
+/// Các dải báo sau khi mở lại: khôi phục buổi chiếu, vừa nhận điều khiển (TM.11), bản ghi dở. Gộp thành một view để `MainWindow.body` không
 /// thêm biểu thức (CI-09).
 struct StartupBanners: View {
     var body: some View {
         VStack(spacing: 0) {
             RecoveryBanner()
+            StandbyTookBand()
             RecordingRecoveryStrip()
         }
     }
