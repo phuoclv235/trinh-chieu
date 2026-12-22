@@ -19,13 +19,16 @@ public enum ShowJournalWarning: Sendable, Equatable {
 
 /// Sổ trạng thái buổi nhóm (TR.2): giữ ảnh chụp mới nhất trên đĩa để mở lại sau crash, và dấu thoát sạch.
 ///
-/// Thư mục chứa `show.json` (ảnh chụp mới nhất), `show.prev.json` (bản trước) và `session.json` (dấu thoát). `record`
+/// Thư mục chứa `show.json` (ảnh chụp mới nhất), `show.prev.json` (bản trước), `session.json` (dấu thoát) và
+/// `commands.json` (tên loại 20 lệnh gần nhất, cho bản ghi `uncleanExit` của TR.4). `record`
 /// trả về ngay trên luồng gọi; actor gộp các lần gọi rồi ghi nguyên tử ở nền. Lỗi ghi không bao giờ chặn trình
 /// chiếu: nuốt lỗi và báo qua ``warnings``.
 public actor ShowJournal: ShowJournaling {
     public static let snapshotName = "show.json"
     public static let previousName = "show.prev.json"
     public static let sessionName = "session.json"
+    /// Tên loại các lệnh gần nhất lúc ghi ảnh chụp (TR.4): lần mở sau ghi vào bản ghi `uncleanExit`.
+    public static let commandsName = "commands.json"
 
     /// Ảnh chụp cũ hơn thì không khôi phục (buổi nhóm tuần trước không tự hiện lại).
     public static let maxSnapshotAge: TimeInterval = 12 * 60 * 60
@@ -61,6 +64,9 @@ public actor ShowJournal: ShowJournaling {
     private nonisolated let appBuild: String
     private nonisolated let timing: Timing
     private nonisolated let now: @Sendable () -> Date
+    /// Nguồn tên loại lệnh gần nhất (``CoreModel/CommandBreadcrumbs/names()``), `nil` thì không ghi `commands.json`.
+    private nonisolated let commandNames: (@Sendable () -> [String])?
+    private var lastCommandNames: [String]?
     private nonisolated let pending = LockedValue(Pending())
     private let warningContinuation: AsyncStream<ShowJournalWarning>.Continuation
 
@@ -73,9 +79,11 @@ public actor ShowJournal: ShowJournaling {
     public private(set) var warningCount = 0
 
     public init(
-        directory: URL, appBuild: String, timing: Timing = Timing(), now: @escaping @Sendable () -> Date = { Date() }
+        directory: URL, appBuild: String, timing: Timing = Timing(), now: @escaping @Sendable () -> Date = { Date() },
+        commandNames: (@Sendable () -> [String])? = nil
     ) {
         self.directory = directory
+        self.commandNames = commandNames
         self.appBuild = appBuild
         self.timing = timing
         self.now = now
@@ -91,6 +99,7 @@ public actor ShowJournal: ShowJournaling {
     private nonisolated var snapshotURL: URL { directory.appendingPathComponent(Self.snapshotName) }
     private nonisolated var previousURL: URL { directory.appendingPathComponent(Self.previousName) }
     private nonisolated var sessionURL: URL { directory.appendingPathComponent(Self.sessionName) }
+    private nonisolated var commandsURL: URL { directory.appendingPathComponent(Self.commandsName) }
 
     // MARK: - Ghi
 
@@ -140,6 +149,8 @@ public actor ShowJournal: ShowJournaling {
     }
 
     private func write(_ state: ShowState) {
+        // Trước phép so ảnh chụp: lệnh không đổi trạng thái (bấm lại trang đang chiếu) vẫn vào danh sách.
+        writeCommands()
         let snapshot = ShowSnapshot(state: state, savedAt: now(), appBuild: appBuild)
         if let lastWritten, lastWritten.sameContent(as: snapshot) {
             guard snapshot.hasRunningAudio, let lastWriteAt,
@@ -164,6 +175,57 @@ public actor ShowJournal: ShowJournaling {
             // Lỗi ghi không chặn trình chiếu; lần ghi sau thử lại.
             lastWriteAt = .now
             warn(error)
+        }
+    }
+
+    /// Ghi `commands.json` khi danh sách đổi. Chỉ tên loại lệnh (`next`, `goLive`), không tham số (riêng tư, TR.4).
+    /// Lỗi ghi chỉ báo qua ``warnings`` như ảnh chụp.
+    private func writeCommands() {
+        guard let commandNames else {
+            return
+        }
+        let names = Array(commandNames().suffix(Self.maxCommandNames))
+        guard names != lastCommandNames else {
+            return
+        }
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            let data = try encoder.encode(CommandsFile(savedAt: now(), names: names))
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try AtomicFile.write(data, to: commandsURL)
+            lastCommandNames = names
+        } catch {
+            warn(error)
+        }
+    }
+
+    /// Số tên lệnh tối đa giữ trong `commands.json`.
+    public static let maxCommandNames = 20
+
+    struct CommandsFile: Codable, Equatable {
+        var savedAt: Date
+        var names: [String]
+    }
+
+    /// Tên loại các lệnh gần nhất lần chạy trước còn ghi được, cũ nhất trước. Gọi lúc mở, **trước** khi phiên này ghi
+    /// ảnh chụp đầu tiên. Tệp thiếu hay hỏng thì rỗng; tên lạ (quá dài, có ký tự ngoài chữ và số) bị bỏ, để tệp bị sửa
+    /// tay không đưa được nội dung lạ vào nhật ký sự cố.
+    public func lastCommands() -> [String] {
+        guard let data = try? Data(contentsOf: commandsURL),
+            let file = try? JSONDecoder().decode(CommandsFile.self, from: data)
+        else {
+            return []
+        }
+        return Array(file.names.filter(Self.isCommandName).suffix(Self.maxCommandNames))
+    }
+
+    static func isCommandName(_ name: String) -> Bool {
+        guard !name.isEmpty, name.count <= 64 else {
+            return false
+        }
+        return name.unicodeScalars.allSatisfy { scalar in
+            scalar.isASCII && (scalar.properties.isAlphabetic || ("0"..."9").contains(scalar))
         }
     }
 
