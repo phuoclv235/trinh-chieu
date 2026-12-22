@@ -63,6 +63,7 @@ Luật chia:
 2. Cấp cho nguồn chính trước tới bậc khởi đầu, rồi nguồn phụ tới bậc khởi đầu, rồi phần dư nâng nguồn chính, sau đó nguồn phụ.
 3. Thiếu: hạ nguồn phụ trước, từng bậc, tới "tạm dừng"; rồi mới hạ nguồn chính tới bậc 0. Nguồn chính không bao giờ tạm dừng.
 4. Giữ ổn định: đổi hạng nguồn chính cần chênh diện tích 10% (đúng `stickiness` của TM.9), không đổi bậc quá một lần mỗi 2 giây cho một nguồn.
+5. Chống nháy "tạm dừng": vào tạm dừng thì ngay; **ra** tạm dừng chỉ khi trần đủ cho nguồn chính ở bậc đang chạy cộng 1,3 lần tốc độ bậc 0 của nguồn phụ đó, liền 20 giây. Trong 20 giây đó phần dư không dùng để nâng nguồn chính quá bậc 3 (nếu không, luật 2 nuốt hết phần dư và ô nhỏ chạy rồi dừng lặp lại khi đường hồi). Nguồn phụ đã chạy lại thì theo luật 3 như thường.
 
 Nhiều máy con đường xa: một bộ nén `far` dùng chung mỗi nguồn; bậc lấy theo máy con yếu nhất đang xin nguồn đó. Giả định một phòng phụ (**Cần xác nhận**); từ hai phòng phụ có đường chênh nhau nhiều thì cần bộ nén theo từng phòng, để TM.17b sau khi có số đo tải trên Mac mini.
 
@@ -71,8 +72,11 @@ Nhiều máy con đường xa: một bộ nén `far` dùng chung mỗi nguồn; 
 Gọi mỗi giây với: `NodeLinkStats` máy con báo, `NodeLinkGrade`, số lần hàng chờ gửi của máy con đó bỏ dữ liệu trong giây qua (`NodeInputOutbox`, hàng chờ tiếng), `NodeSendMeter`, trần cài đặt. Trả trần tổng (bit/giây) cho `NodeFarBudget`.
 
 - Khởi đầu: 6,5 Mb/s (đủ nguồn chính bậc 5 và tiếng), hoặc trần cài đặt nếu thấp hơn. **Cần xác nhận** theo tốc độ lên thật của hội trường.
-- Giảm (nhân 0,7, không dưới 1 Mb/s) ngay khi một trong các điều: hàng chờ bỏ dữ liệu; `grade == weak`; `stalls` tăng; khứ hồi trung vị vượt 1,5 lần mức nền 60 giây trước (dấu hiệu nghẽn hàng đợi của đường). Sau mỗi lần giảm giữ nguyên ít nhất 5 giây.
-- Tăng (cộng 0,5 Mb/s mỗi 10 giây) khi 30 giây liền không có điều nào ở trên và tốc độ đang gửi đạt ít nhất 80% trần hiện tại (không tăng khi chưa dùng tới, tránh trần ảo). Không vượt trần cài đặt; "Tự động" trần 9 Mb/s cho một nguồn chính, 12 Mb/s tổng.
+- Giảm (không dưới 1 Mb/s) ngay khi có một trong các dấu hiệu. Sau mỗi lần giảm giữ nguyên ít nhất 5 giây.
+  - **Dấu hiệu cứng** (hàng chờ bỏ dữ liệu; `stalls` tăng): trần mới = nhỏ hơn giữa trần × 0,7 và 0,85 × tốc độ thật gửi được trong 2 giây gần nhất (`NodeSendMeter`). Nhờ vậy một bước là về đúng sức đường, không phải nhân 0,7 nhiều lần (mô phỏng của thread máy con 2026-12-22: chỉ nhân 0,7 thì đường tụt còn 3 Mb/s phải 12 giây mới về 720p).
+  - **Dấu hiệu mềm** (mất gói dò: `lostRecent ≥ 3` hoặc `lostInRow ≥ 2`; khứ hồi trung vị vượt 1,5 lần mức nền 60 giây trước): trần × 0,7.
+  - **Không dùng `grade == weak` nguyên khối.** Mức khứ hồi tuyệt đối (ví dụ đường luôn trên 250 ms) không phải dấu hiệu nghẽn: chỉ so với mức nền của chính đường đó. `NodeLinkGrade` vẫn dùng để hiện nhãn "Đường yếu" như TM.14, không đổi.
+- Tăng khi 30 giây liền không có dấu hiệu nào và tốc độ đang gửi đạt ít nhất 80% trần hiện tại (không tăng khi chưa dùng tới, tránh trần ảo): cộng 0,5 Mb/s mỗi 5 giây khi trần còn dưới 85% **mức tốt gần nhất** (trần đã giữ được ít nhất 60 giây không giảm), mỗi 10 giây khi đã trên mức đó. Không vượt trần cài đặt; "Tự động" trần 9 Mb/s cho một nguồn chính, 12 Mb/s tổng. Với số này đường hồi lại thì về 1080p sau khoảng 1 phút (30 giây chờ sạch, rồi khoảng 25 giây leo từ 2,5 lên 5 Mb/s).
 - Mất liên lạc: về mức khởi đầu chia đôi khi nối lại, rồi tăng dần.
 - Chép media (TM.14 mục 6) dừng khi bộ điều khiển vừa giảm trong 30 giây qua.
 
@@ -102,7 +106,7 @@ Tiếng chương trình không bao giờ bị hạ; khi trần dưới 1 Mb/s m�
 
 ## 8. Test (Linux)
 
-`NodeFarLadderTests`: chọn bậc theo cỡ nguồn, không phóng to, H.264 thay HEVC. `NodeFarBudgetTests`: bảng trần 12, 8, 6, 4, 2,5, 1 Mb/s với 1, 2, 4 nguồn; nguồn chính không tạm dừng; tối đa hai nguồn 1080p; ổn định khi diện tích dao động; tất định 20 hạt giống. `NodeFarRateControllerTests`: giảm khi hàng chờ bỏ dữ liệu, giữ 5 giây, tăng sau 30 giây sạch, không tăng khi chưa dùng 80%, trần cài đặt, nối lại. Giao thức: `far` trong `inputs` tương thích ngược so byte, `configHEVC` vòng kín và cụt ở mọi độ dài, `?profile=` lạ, `409`, máy con bản cũ. `node-replay`: bước `far-cap <máy con> <Mb/s>` và `congest <máy con> <giây>`; kịch bản `kich-ban-hinh-duong-xa.jsonl` (đường 10 Mb/s tụt 3 rồi 1 rồi hồi) in bậc từng nguồn theo thời gian; bất biến: tiếng không bị bỏ, nguồn chính không tạm dừng, số lần đổi bậc mỗi phút dưới 12.
+`NodeFarLadderTests`: chọn bậc theo cỡ nguồn, không phóng to, H.264 thay HEVC. `NodeFarBudgetTests`: bảng trần 12, 8, 6, 4, 2,5, 1 Mb/s với 1, 2, 4 nguồn; nguồn chính không tạm dừng; tối đa hai nguồn 1080p; ổn định khi diện tích dao động; tất định 20 hạt giống. `NodeFarRateControllerTests`: giảm khi hàng chờ bỏ dữ liệu, giữ 5 giây, tăng sau 30 giây sạch, không tăng khi chưa dùng 80%, trần cài đặt, nối lại. Giao thức: `far` trong `inputs` tương thích ngược so byte, `configHEVC` vòng kín và cụt ở mọi độ dài, `?profile=` lạ, `409`, máy con bản cũ. `node-replay`: bước `far-cap <máy con> <Mb/s>` và `congest <máy con> <giây>`; kịch bản `kich-ban-hinh-duong-xa.jsonl` (đường 10 Mb/s tụt 3 rồi 1 rồi hồi) in bậc từng nguồn theo thời gian; bất biến: tiếng không bị bỏ, nguồn chính không tạm dừng, số lần đổi bậc mỗi phút dưới 12; mỗi nguồn phụ vào ra "tạm dừng" không quá 2 lần mỗi phút; thêm kịch bản `kich-ban-duong-khu-hoi-cao.jsonl` (khứ hồi đều 300 ms, không mất gói, 10 Mb/s): phải lên tới 1080p và giữ.
 
 ## 9. Chia PR
 
@@ -117,7 +121,7 @@ Danh sách thử tay (PR 2; hai Mac, Network Link Conditioner trên máy chủ):
 
 1. Máy con đường xa, một camera 1080p: nhật ký `node` ghi hồ sơ `far`, HEVC, bậc 5.
 2. So hình máy con với máy chủ trên cùng cảnh: chữ nhỏ trong khung camera đọc được.
-3. Đặt đường lên 3 Mb/s: trong 5 giây hình hạ xuống 720p, không đứng quá một lần; tiếng không ngắt.
+3. Đặt đường lên 3 Mb/s: trong 5 giây (một bước giảm theo tốc độ thật gửi được) hình hạ xuống 720p, không đứng quá một lần; tiếng không ngắt.
 4. Thêm nguồn Zoom làm ô nhỏ, đặt đường 1 Mb/s: ô nhỏ tạm dừng, camera chính còn chạy.
 5. Bỏ giới hạn: sau khoảng 1 phút về 1080p.
 6. Máy con nội bộ thứ hai cùng lúc: vẫn 720p H.264 như trước, không giật theo.

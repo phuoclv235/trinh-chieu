@@ -83,6 +83,7 @@ Chữ hiển thị ở `NodeHostText` (tiếng Việt, xưng "Hệ thống"). `P
 
 - `awake: Bool` (đang giữ được máy thức).
 - `standby: Bool` (đang hiện Trang chờ).
+- **Tên trong mã (2026-12-22):** TM.11 dự phòng nóng đã dùng `standby`, nên phần Trang chờ trong mã và giao thức tên là `holding` (`NodeOptions.holding`, báo cáo `holding`, cảnh báo `holdingShown`). Chỗ nào trong đặc tả này ghi `standby` thì đọc là `holding`; chữ trên giao diện vẫn là "Trang chờ".
 - `presenting: { video: Int? (chiều cao nguồn chính), lateFrames: Int, audio: "playing" | "waiting" | "off" }` gom từ số đã có của TM.15, TM.16, TM.17 để máy chủ không phải suy ra.
 
 ### 3.3 Trang chờ (`NodeStandby`, thuần)
