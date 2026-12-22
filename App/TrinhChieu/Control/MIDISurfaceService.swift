@@ -1,6 +1,7 @@
 import ControlLink
 import CoreModel
 import Foundation
+import Observation
 import os
 
 /// Cần gạt và đèn nút của bàn MIDI (TL.13 PR 2, đặc tả `plans/den/TL.13-cau-grandma2-va-ban-midi.md` mục 5, 6).
@@ -12,22 +13,40 @@ import os
 ///
 /// Độ bền: không đọc ghi đĩa; gửi MIDI ra chạy ở nền; lỗi chỉ ghi nhật ký `remote`.
 @MainActor
+@Observable
 final class MIDISurfaceService {
     static let padInterval: Duration = .milliseconds(250)
+    static let captureTimeout: TimeInterval = 10
+
+    /// Đang chờ kéo một cần để gán ("Gán cần" ở Cài đặt › Thiết bị).
+    struct Capture: Equatable {
+        let id = UUID()
+        var target: MIDIFaderBinding.Target
+        let deadline: Date
+    }
+
+    /// Vị trí cần trên bàn (0...1) theo cần đã gán: vạch "tay" trên thước ở Cài đặt.
+    private(set) var hands: [UUID: Double] = [:]
+    /// Cần đang điều khiển mức (đã bắt kịp).
+    private(set) var caught: Set<UUID> = []
+    /// Mức đã gửi tới fader executor MA2 (0...1), theo cần.
+    private(set) var ma2Levels: [UUID: Double] = [:]
+    private(set) var capture: Capture?
+    /// Lời báo của lần gán cần gần nhất (CC đang gán cho nút, đủ 16 cần).
+    private(set) var captureNote: String?
 
     private let logger = Logger(.remote, "MIDISurface")
-    private weak var environment: AppEnvironment?
-    private var pickups: [UUID: MIDIFaderPickup] = [:]
-    /// Mức đã gửi tới fader executor MA2 (0...1), theo cần.
-    private var ma2Levels: [UUID: Double] = [:]
-    private var throttles: [UUID: GrandMA2FaderThrottle] = [:]
-    private var flushes: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private weak var environment: AppEnvironment?
+    @ObservationIgnored private var pickups: [UUID: MIDIFaderPickup] = [:]
+    @ObservationIgnored private var throttles: [UUID: GrandMA2FaderThrottle] = [:]
+    @ObservationIgnored private var flushes: [UUID: Task<Void, Never>] = [:]
     /// Mức cần tổng do cần gạt đặt lần cuối: khác mức hiện tại là có nơi khác vừa đổi, cần phải bắt kịp lại.
-    private var lastMaster: Double?
+    @ObservationIgnored private var lastMaster: Double?
     /// Đèn nút đã gửi, theo bàn.
-    private var sentPads: [String: [MIDIPadFeedbackPlanner.Pad: MIDIPadState]] = [:]
-    private var padTask: Task<Void, Never>?
-    private var connected: [String] = []
+    @ObservationIgnored private var sentPads: [String: [MIDIPadFeedbackPlanner.Pad: MIDIPadState]] = [:]
+    @ObservationIgnored private var padTask: Task<Void, Never>?
+    @ObservationIgnored private var captureTimer: Task<Void, Never>?
+    @ObservationIgnored private var connected: [String] = []
 
     nonisolated init() {}
 
@@ -62,8 +81,68 @@ final class MIDISurfaceService {
 
     // MARK: - Cần gạt
 
+    /// Chờ kéo một cần trên bàn (tối đa 10 giây) rồi gán cho `target`. Gọi lại thì thay lần chờ cũ.
+    func beginCapture(_ target: MIDIFaderBinding.Target) {
+        cancelCapture()
+        captureNote = nil
+        let capture = Capture(target: target, deadline: Date().addingTimeInterval(Self.captureTimeout))
+        self.capture = capture
+        captureTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.captureTimeout))
+            guard !Task.isCancelled, self?.capture?.id == capture.id else { return }
+            self?.cancelCapture()
+        }
+    }
+
+    /// Đổi đích của cần đang chờ gán (ô "Đích" ở dòng Cần mới).
+    func setCaptureTarget(_ target: MIDIFaderBinding.Target) {
+        capture?.target = target
+    }
+
+    func cancelCapture() {
+        captureTimer?.cancel()
+        captureTimer = nil
+        capture = nil
+    }
+
+    /// Gỡ một cần đã gán.
+    func remove(_ id: UUID) {
+        guard let environment else { return }
+        environment.settings.value.midiFaders.removeAll { $0.id == id }
+        pickups[id] = nil
+        hands[id] = nil
+        caught.remove(id)
+        ma2Levels[id] = nil
+    }
+
+    private func assign(_ change: MIDIControlChange, to target: MIDIFaderBinding.Target) {
+        guard let environment else { return }
+        cancelCapture()
+        let trigger = MIDITrigger(
+            .controlChange, number: change.controller, channel: change.channel, device: change.device)
+        let binding = MIDIFaderBinding(trigger: trigger, target: target)
+        let buttons = binding.conflicts(with: environment.settings.value.effectiveKeyBindings)
+        guard buttons.isEmpty else {
+            captureNote =
+                "CC \(change.controller) đang gán cho một nút ở thẻ Phím tắt. Gỡ nút đó trước, hay kéo cần khác."
+            return
+        }
+        var list = environment.settings.value.midiFaders.filter { !$0.trigger.overlaps(trigger) }
+        guard list.count < MIDIFaderBinding.maxFaders else {
+            captureNote = "Đã đủ \(MIDIFaderBinding.maxFaders) cần. Gỡ bớt một cần rồi gán lại."
+            return
+        }
+        list.append(binding)
+        environment.settings.value.midiFaders = MIDIFaderBinding.normalized(list)
+        hands[binding.id] = Double(change.value) / 127
+    }
+
     func receive(_ changes: [MIDIControlChange]) {
         guard let environment else { return }
+        if let capture, let change = changes.first {
+            assign(change, to: capture.target)
+            return
+        }
         let faders = environment.settings.value.midiFaders
         guard !faders.isEmpty else { return }
         for change in changes {
@@ -76,7 +155,11 @@ final class MIDISurfaceService {
 
     private func apply(_ value: UInt8, to binding: MIDIFaderBinding, environment: AppEnvironment) {
         var pickup = pickups[binding.id] ?? MIDIFaderPickup()
-        defer { pickups[binding.id] = pickup }
+        hands[binding.id] = Double(value) / 127
+        defer {
+            pickups[binding.id] = pickup
+            if pickup.isCaught { caught.insert(binding.id) } else { caught.remove(binding.id) }
+        }
         switch binding.target {
         case .lightingGrandMaster:
             guard let current = environment.lighting.grandMasterLevel else { return }

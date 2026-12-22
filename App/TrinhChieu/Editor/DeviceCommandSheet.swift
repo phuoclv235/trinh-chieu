@@ -1,3 +1,4 @@
+import ControlLink
 import CoreModel
 import SwiftUI
 
@@ -28,6 +29,24 @@ struct DeviceCommandSheet: View {
         var text = "0"
     }
 
+    /// Loại lệnh grandMA2 (mẫu `design/grandma2-midi.html` trạng thái `ma2-cmd`).
+    enum MA2Kind: String, CaseIterable, Identifiable {
+        case go, goBack, off, gotoCue, fader, macro, raw
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .go: return "Chạy (Go)"
+            case .goBack: return "Lùi (GoBack)"
+            case .off: return "Tắt (Off)"
+            case .gotoCue: return "Tới cue"
+            case .fader: return "Đặt fader"
+            case .macro: return "Macro"
+            case .raw: return "Gõ lệnh"
+            }
+        }
+        var needsExecutor: Bool { ![.macro, .raw].contains(self) }
+    }
+
     static let pjlinkOptions: [(PJLinkCommand, String)] = [
         (.powerOn, "Bật"), (.powerOff, "Tắt"), (.shutter(true), "Che hình"), (.shutter(false), "Bỏ che"),
     ]
@@ -40,6 +59,10 @@ struct DeviceCommandSheet: View {
     @State private var midiNumber = "36"
     @State private var midiValue = "127"
     @State private var midiChannel = "1"
+    @State private var ma2Kind = MA2Kind.gotoCue
+    @State private var ma2Executor = "1.1"
+    @State private var ma2Value = "1"
+    @State private var ma2Line = ""
     @State private var testResult: DeviceCommandDispatcher.Status?
     @State private var testing = false
 
@@ -60,8 +83,9 @@ struct DeviceCommandSheet: View {
             else { return nil }
             return .midi(MIDIOutMessage(midiKind, channel: channel - 1, number: number, value: value))
         case .grandMA2:
-            // TL.13: ô soạn lệnh grandMA2 làm sau khi mẫu được duyệt.
-            return nil
+            return Self.ma2Command(ma2Kind, executor: ma2Executor, value: ma2Value, line: ma2Line).map {
+                .grandMA2($0)
+            }
         }
     }
 
@@ -93,7 +117,9 @@ struct DeviceCommandSheet: View {
                 oscFields
             case .midi:
                 midiFields
-            case .grandMA2, nil:
+            case .grandMA2:
+                ma2Fields
+            case nil:
                 EmptyView()
             }
             if let testResult {
@@ -118,7 +144,7 @@ struct DeviceCommandSheet: View {
                 .disabled(command == nil || testing)
                 Button("Huỷ", action: onClose).buttonStyle(ControlButtonStyle(small: true))
                     .keyboardShortcut(.cancelAction)
-                Button("Thêm") {
+                Button("Thêm hành động") {
                     guard let device, let command else { return }
                     onAdd(.sendDeviceCommand(device: device.id, command))
                     onClose()
@@ -203,6 +229,75 @@ struct DeviceCommandSheet: View {
         }
     }
 
+    private var ma2Fields: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            field("Lệnh") {
+                ChipFlow(spacing: 6) {
+                    ForEach(MA2Kind.allCases) { kind in
+                        Button {
+                            ma2Kind = kind
+                            if kind == .fader, Double(ma2Value) == nil || ma2Value == "1" { ma2Value = "100" }
+                            if kind == .gotoCue || kind == .macro, ma2Value == "100" { ma2Value = "1" }
+                        } label: {
+                            Text(verbatim: kind.title)
+                                .font(Typography.caption)
+                                .foregroundStyle(ma2Kind == kind ? Palette.text : Palette.text2)
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 28)
+                                .background(
+                                    RoundedRectangle(cornerRadius: Metrics.radius)
+                                        .fill(ma2Kind == kind ? Palette.accentSoft : Palette.bgRaised)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: Metrics.radius)
+                                        .strokeBorder(ma2Kind == kind ? Palette.accent : Palette.lineStrong))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            if ma2Kind == .raw {
+                field("Dòng lệnh (một dòng, như gõ trên MA2)") {
+                    TextField("", text: $ma2Line, prompt: Text(verbatim: "Go Sequence 3 Cue 2"))
+                        .textFieldStyle(.roundedBorder)
+                        .font(Typography.number)
+                }
+            } else {
+                HStack(spacing: 10) {
+                    if ma2Kind.needsExecutor {
+                        field("Executor (trang.số)") {
+                            TextField("", text: $ma2Executor).textFieldStyle(.roundedBorder).font(Typography.number)
+                        }
+                    }
+                    switch ma2Kind {
+                    case .gotoCue: field("Cue") { valueField }
+                    case .fader: field("Mức (%)") { valueField }
+                    case .macro: field("Số macro") { valueField }
+                    default: EmptyView()
+                    }
+                }
+            }
+            field("Hệ thống sẽ gửi") {
+                HStack(spacing: 6) {
+                    Text(verbatim: "[Channel]>").foregroundStyle(Palette.text3)
+                    Text(verbatim: command.flatMap(\.ma2Text) ?? "lệnh chưa đủ")
+                        .foregroundStyle(command == nil ? Palette.late : Palette.text)
+                    Spacer(minLength: 0)
+                }
+                .font(Typography.number)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 32)
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgStage))
+                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line))
+            }
+            note("Gửi thử chạy lệnh thật trên MA2. Tập dượt không gửi lệnh.")
+        }
+    }
+
+    private var valueField: some View {
+        TextField("", text: $ma2Value).textFieldStyle(.roundedBorder).font(Typography.number)
+    }
+
     private var midiFields: some View {
         VStack(alignment: .leading, spacing: 8) {
             field("Loại tin") {
@@ -244,6 +339,28 @@ struct DeviceCommandSheet: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// Lệnh grandMA2 từ ô nhập; `nil` khi executor, số hay dòng lệnh không hợp lệ.
+    static func ma2Command(_ kind: MA2Kind, executor: String, value: String, line: String) -> GrandMA2Command? {
+        let number = Double(value.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        let command: GrandMA2Command?
+        if kind == .raw {
+            command = .raw(line)
+        } else if kind == .macro {
+            command = number.flatMap { $0 == $0.rounded() ? .macro(Int($0)) : nil }
+        } else {
+            guard let executor = GrandMA2Command.Executor(parsing: executor) else { return nil }
+            switch kind {
+            case .go: command = .go(executor)
+            case .goBack: command = .goBack(executor)
+            case .off: command = .off(executor)
+            case .gotoCue: command = number.map { .gotoCue(cue: $0, executor) }
+            case .fader: command = number.map { .fader(executor, percent: $0) }
+            case .macro, .raw: command = nil
+            }
+        }
+        return command?.validated
+    }
+
     /// Tham số OSC từ ô nhập; `nil` khi một ô sai kiểu.
     static func oscArguments(_ drafts: [ArgumentDraft]) -> [OSCArgument]? {
         var values: [OSCArgument] = []
@@ -269,5 +386,13 @@ struct DeviceCommandSheet: View {
             }
         }
         return values
+    }
+}
+
+extension DeviceCommand {
+    /// Dòng lệnh grandMA2 (ô "Hệ thống sẽ gửi"); `nil` với loại khác.
+    fileprivate var ma2Text: String? {
+        if case .grandMA2(let command) = self { return command.text }
+        return nil
     }
 }

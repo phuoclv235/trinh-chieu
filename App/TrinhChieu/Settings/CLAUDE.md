@@ -18,7 +18,7 @@ Không.
 
 ## Test
 
-`App/TrinhChieuTests/AppSettingsTests.swift`, `App/TrinhChieuTests/SettingsSidebarTests.swift` (thanh bên, ô Tìm).
+`App/TrinhChieuTests/AppSettingsTests.swift`, `App/TrinhChieuTests/SettingsSidebarTests.swift` (thanh bên, ô Tìm), `App/TrinhChieuTests/MIDISurfaceSettingsTests.swift` (chữ cần gạt, lệnh grandMA2).
 
 ## Tệp
 
@@ -30,11 +30,12 @@ Không.
 | `BackupSettingsTab.swift` | `BackupSettingsTab`: Cài đặt › Sao lưu (TS.4 PR 2, mẫu `design/library-care.html` trạng thái Sao lưu): tự xuất gói mang đi của chương trình sắp tới mỗi tuần, thư mục, số bản giữ, "Sao lưu ngay", dòng trạng thái. |
 | `BlindZoneSettingsView.swift` | `BlindZoneSettingsView`, `MetreField`: Cài đặt > Đầu ra > Phần khuất của màn (TB.4, mẫu `design/settings-outputs.html`): chiều cao màn và phần khuất phía dưới, nhập theo mét, cho đầu ra chính và cửa sổ phát. |
 | `BroadcastSettings.swift` | `BroadcastSettings`, `ZoomShareHelpSheet`, `BroadcastMeter`: Cài đặt > Đầu ra > Phát cho Zoom và phần mềm họp (TZ.1), theo mẫu `design/settings-outputs.html` (`#bc-title`). |
-| `DevicesSettingsTab.swift` | `DevicesSettingsTab`, `ControllerTokenSheet`: Cài đặt › Thiết bị (N11.4, mẫu `design/settings-control-devices.html`): bàn MIDI đang cắm, Nhận lệnh OSC, mã Bộ điều khiển hiện một lần. |
-| `ExternalDeviceEditor.swift` | `ExternalDeviceEdit`, `ExternalDeviceText`, `ExternalDeviceEditor`: Hộp thêm, sửa thiết bị ngoài (mẫu `design/settings-control-devices.html` trạng thái `add`): tên, loại, địa chỉ, cổng, mật khẩu PJLink (lưu Keychain), Gửi thử, Gỡ. |
+| `DevicesSettingsTab.swift` | `DevicesSettingsTab`, `ControllerTokenSheet`: Cài đặt › Thiết bị (N11.4, mẫu `design/settings-control-devices.html`): bàn MIDI đang cắm, Cần gạt MIDI, Đèn trên nút, Nhận lệnh OSC, mã Bộ điều khiển hiện một lần. |
+| `ExternalDeviceEditor.swift` | `ExternalDeviceEdit`, `ExternalDeviceText`, `ExternalDeviceEditor`: Hộp thêm, sửa thiết bị ngoài (mẫu `design/settings-control-devices.html` trạng thái `add`): tên, loại, địa chỉ, cổng, mật khẩu PJLink, người dùng và mật khẩu grandMA2 (lưu Keychain), Gửi thử, Gỡ. |
 | `InterpretationSettingsTab.swift` | `InterpretationSettingsTab`, `InputLevelMeter`: Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe. |
 | `KeyRecorder.swift` | `KeyRecorder`: Ô ghi phím của Cài đặt > Phím tắt (giai đoạn 5, K3): bắt một tổ hợp phím vật lý bằng bộ nghe phím cục bộ. |
 | `LightingSettingsTab.swift` | `LightingSettingsTab`, `LightingSettingsText`: Cài đặt › Đèn (TL.5 PR 2, mẫu `design/lighting.html?view=settings`): công tắc "Dùng điều khiển đèn", Đường xuất (dây USB-DMX, "Dùng dây này"), Khi mở và thoát. |
+| `MIDISurfaceSettings.swift` | `MIDISurfaceText`, `MIDIFaderList`, `PadFeedbackRows`: Cài đặt › Thiết bị, phần Cần gạt MIDI (gán cần, thước mức và vị trí cần, bắt mềm) và Đèn trên nút (lưới xem thử 8x8) của TL.13 (mẫu `design/grandma2-midi.html`, Phuoc duyệt 2026-12-23). |
 | `OtherSettingsTabs.swift` | `AudioSettingsTab`, `LibrarySettingsTab`, `LiveSettingsTab`: Cài đặt > Âm thanh: thiết bị ra cho âm thanh media. |
 | `OutputLookQuickEditor.swift` | `OutputLookQuickEditor`, `PixelField`: Sửa nhanh bố cục đang áp cho đầu ra chính (bản tối giản trước trình soạn kéo thả TB.2, cho sự kiện 2026-12-03): bố cục dựng sẵn thì nhân bản |
 | `OutputLookSettings.swift` | `OutputLookSettings`, `CanvasSizeField`: Cài đặt > Đầu ra > Cảnh đầu ra (TB.1): chọn bố cục và khung vẽ của đầu ra chính. |

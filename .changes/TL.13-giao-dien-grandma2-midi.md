@@ -1,0 +1,2 @@
+minor
+Cài đặt › Thiết bị thêm loại thiết bị "grandMA2" (địa chỉ PC chạy MA2, người dùng, mật khẩu Telnet, Gửi thử), phần "Cần gạt MIDI" (gán cần cho cần tổng đèn hay fader executor MA2, thước mức và vị trí cần) và "Đèn trên nút" (nút bàn MIDI sáng theo Cảnh đèn, xem thử lưới nút). Hộp "Gửi lệnh ra thiết bị" có lệnh grandMA2: Chạy, Lùi, Tắt, Tới cue, Đặt fader, Macro, Gõ lệnh, kèm xem trước dòng lệnh. Tất cả tắt sẵn.
