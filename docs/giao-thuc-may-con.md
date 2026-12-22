@@ -228,7 +228,7 @@ Connection: Upgrade   Upgrade: trinhchieu-input   Content-Length: 0
 
 ### Tiếng chương trình (TM.15)
 
-Máy chủ lấy tiếng chung của buổi nhóm (đường ra của bàn trộn hay card tiếng), nén AAC-LC 48 kHz stereo 256 kb/s một lần, phát cho mọi máy con đang chọn nhận. Lõi: `NodeProgramAudio.swift` (gói tin, bản ghi), `NodeProgramAudioFanout.swift` (hàng chờ, phát), `NodeProgramAudioPlayback.swift` (mốc, quyết định phát, máy trạng thái đường). Phần thu, nén, phát ra loa ở tầng ứng dụng là PR 2 của TM.15.
+Máy chủ lấy tiếng chung của buổi nhóm (đường ra của bàn trộn hay card tiếng), nén AAC-LC 48 kHz stereo 256 kb/s một lần, phát cho mọi máy con đang chọn nhận. Lõi: `NodeProgramAudio.swift` (gói tin, bản ghi), `NodeProgramAudioFanout.swift` (hàng chờ, phát), `NodeProgramAudioPlayback.swift` (mốc, quyết định phát, máy trạng thái đường). Phần thuần của PR 2: `NodeProgramAudioHost.swift` (vòng đệm thu, giờ của mẫu), `NodeProgramAudioRenderer.swift` (dựng tiếng ở máy con). Thu, nén, giải mã, phát ra loa ở `App/TrinhChieu/Nodes/NodeProgramAudioSender.swift` và `App/TrinhChieu/NodeMode/NodeProgramAudioPlayer.swift`.
 
 - **Bản ghi:** đúng phần đầu 14 byte của TM.9 (loại, cờ, `pts` mili giây giờ máy chủ, độ dài), số big-endian, loại lạ bị bỏ qua, thân quá 64 KB là luồng hỏng (đóng, nối lại).
 
@@ -243,6 +243,7 @@ Máy chủ lấy tiếng chung của buổi nhóm (đường ra của bàn trộ
 - **Mốc phát:** giờ thu của mẫu 0 là trung vị 32 khung gần nhất của `pts − sampleIndex / sampleRate`; mẫu ra loa lúc giờ thu + `delayMs` − trễ bộ nén, đổi sang giờ máy con bằng `ClockEstimator`. Dưới 4 mẫu đo đồng hồ thì tạm theo giờ nhận khung đầu + `delayMs`, có đồng hồ thì neo lại một lần.
 - **Quyết định phát** (`NodeProgramAudioPlanner`): lệch dưới 5 ms phát thường; 5 đến 80 ms chỉnh tốc độ tối đa ±0,5% tới khi dưới 2 ms; quá 80 ms hay gặp `đứt quãng` thì neo lại, mờ 20 ms; hết đệm thì mờ rồi im, có lại thì phát đúng vị trí. Khung tới muộn bị bỏ và đếm.
 - **Đường nối** (`NodeProgramAudioSubscription`): đóng ngay khi công tắc tắt, máy con đổi chế độ hay mất luồng sự kiện; lỗi thì nối lại theo `NodeReconnectPolicy` (tôn trọng `Retry-After`); mở quá 8 giây hay im quá 6 giây là đứt.
+- **Thiết bị thu rút ra (PR 2):** `programAudio` giữ `on: true`, đường vẫn mở và chỉ có nhịp mỗi 2 giây; có tiếng lại thì tới bản ghi cấu hình mới (`sampleIndex` về 0). Khối thu bị mất hay giờ máy chủ nhảy quá 50 ms cũng ra cấu hình mới.
 - **Chọn một nguồn:** ở chế độ `program` máy con không tự phát tiếng video và nhạc nền (`NodeAudioSync.shouldPlay`), vì tiếng đó đã có trong tiếng chương trình.
 - **Báo cáo:** khoá tuỳ chọn `programAudio` của `NodeReport`, ví dụ `{"bufferMs":150,"state":"playing","underruns":0}`; `state` là `playing`, `silent`, `off`, `noDevice`; hỏng thì chỉ bỏ khoá này. Máy con ở chế độ `program` không `playing` 15 giây liền khi máy chủ đang gửi thì máy chủ cảnh báo "không nhận được tiếng chương trình".
 - **Mất máy chủ, máy chủ mở lại, bị gỡ:** luồng đứt thì im; `NodeClient` ra việc `.programAudio(nil)` khi `epoch` đổi, `revoked`, `401`.

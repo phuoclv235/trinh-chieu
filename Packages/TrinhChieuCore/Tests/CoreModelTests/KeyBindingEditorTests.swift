@@ -18,6 +18,21 @@ struct KeyBindingEditorTests {
         #expect(Set(ids).count == ids.count)
     }
 
+    @Test("TM.15: Gửi tiếng chương trình có dòng để gán, không phím mặc định; mã hoá đi về, remote quyền đầy đủ")
+    func programAudio() throws {
+        let action = ControlAction.toggleProgramAudio
+        let rows = KeyBindingCatalog.groups(macros: [], bindings: KeyBindingDefaults.table).flatMap(\.rows)
+        #expect(rows.contains { $0.action == action && $0.title == "Gửi tiếng chương trình: bật / tắt" })
+        #expect(!KeyBindingDefaults.table.contains { $0.action == action })
+        let data = try JSONEncoder().encode(action)
+        #expect(String(decoding: data, as: UTF8.self) == #"{"type":"toggleProgramAudio"}"#)
+        #expect(try JSONDecoder().decode(ControlAction.self, from: data) == action)
+        #expect(action.isRemoteSafe && !action.isAdvance && !action.isSafeWhileTyping)
+        // Phím gợi ý ⌃⌘G còn trống.
+        let suggested = ControlBinding.key(5, [.control, .command], action)
+        #expect(KeyBindingConflicts.check(suggested, in: KeyBindingDefaults.table).isEmpty)
+    }
+
     @Test("Thao tác nhanh có dòng; phím trỏ tới Thao tác nhanh đã xoá thành dòng mờ")
     func macroRows() {
         let kept = UUID()

@@ -82,6 +82,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     /// trình, khung Media đúng ngăn và thẻ nền, video đang lên. Chỉ đổi cách xem, không đổi gì trên màn; không cho
     /// remote.
     case revealLive
+    /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15). Mặc định không gán phím (gợi ý `⌃⌘G`).
+    case toggleProgramAudio
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -107,7 +109,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
         switch self {
         case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .clearAll, .quickSlot, .runMacro, .look,
             .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
-            .toggleRecording, .resumePageTiming, .toggleLedCountdown, .toggleZoomRibbon:
+            .toggleRecording, .resumePageTiming, .toggleLedCountdown, .toggleZoomRibbon,
+            .toggleProgramAudio:
             // Ghi hình: chỉ thiết bị quyền đầy đủ (không thuộc ``isAdvance``).
             return true
         case .clearLayer(let layer):
@@ -179,6 +182,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case toggleLedCountdown
         case toggleZoomRibbon
         case revealLive
+        case toggleProgramAudio
     }
 
     private var kind: Kind {
@@ -221,6 +225,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleLedCountdown: return .toggleLedCountdown
         case .toggleZoomRibbon: return .toggleZoomRibbon
         case .revealLive: return .revealLive
+        case .toggleProgramAudio: return .toggleProgramAudio
         }
     }
 
@@ -272,6 +277,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleLedCountdown: self = .toggleLedCountdown
         case .toggleZoomRibbon: self = .toggleZoomRibbon
         case .revealLive: self = .revealLive
+        case .toggleProgramAudio: self = .toggleProgramAudio
         }
     }
 
