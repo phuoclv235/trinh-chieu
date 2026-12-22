@@ -850,6 +850,9 @@ public struct NodeClient: Sendable {
 
     /// Đưa ra ngay bản mới nhất của mọi thứ đang chờ.
     private mutating func flushPlayout() {
+        if applySchedule.delay > 0 {
+            out.append(.playoutFlushed)
+        }
         flushHeld()
         for key in captionKeys {
             if let value = heldCaptions.removeValue(forKey: key)?.entries.last?.value {

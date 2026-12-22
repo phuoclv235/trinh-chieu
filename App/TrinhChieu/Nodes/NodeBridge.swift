@@ -127,6 +127,8 @@ import os
     @ObservationIgnored private var nodesWithOwnOptions: Set<NodeID> = []
     @ObservationIgnored private var programAudioMissingSince: Date?
     @ObservationIgnored private var programAudioProblems: [WarningCenter.NodeProblem] = []
+    /// Độ trễ phát của máy con đường xa (TM.16): bộ đề nghị theo đường truyền của từng máy.
+    @ObservationIgnored private var playoutPlanner = NodePlayoutPlanner()
 
     /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
     /// Concurrency).
@@ -235,6 +237,53 @@ import os
         } else {
             programAudioMissingSince = nil
             programAudioProblems = []
+        }
+    }
+
+    // MARK: - Độ trễ phát (TM.16)
+
+    /// "Độ trễ phát" của một máy con đường xa: lưu và áp ngay khi chỉnh tay; tự chỉnh thì nhịp kế quyết định. Giao diện ở
+    /// PR 3 (mẫu TM.14m).
+    func setPlayout(_ value: NodePlayoutSetting, node nodeID: NodeID, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.playoutByNode[nodeID] = value
+        guard let router, value.mode == .manual, value.delayMs > 0, NodeHostSettings.playoutTestDelayMs == nil else {
+            return
+        }
+        Task { await router.hub.setPlayout(NodePlayout(delayMs: value.delayMs), for: nodeID) }
+    }
+
+    /// Trước khi mở đường: đưa mức đã lưu cho hub, để lời chào đầu tiên của máy con đường xa đã mang đúng độ trễ. Hub bỏ
+    /// qua máy con mạng nội bộ.
+    private func restorePlayouts(_ environment: AppEnvironment, router: NodeRouter) async {
+        let nodes = await router.registry.nodes.map(\.id)
+        let changes = NodePlayoutPlanner.restore(
+            nodes: nodes, settings: environment.settings.value.nodeHost.playoutByNode,
+            testDelayMs: NodeHostSettings.playoutTestDelayMs)
+        for change in changes {
+            await router.hub.setPlayout(NodePlayout(delayMs: change.delayMs), for: change.nodeID)
+        }
+    }
+
+    /// Mỗi 5 giây (hay ngay khi có máy con đường xa chưa được đặt): chọn độ trễ theo đường truyền đo được, lưu theo máy
+    /// con. Đang LIVE thì chỉ tăng (``NodePlayoutAdvisor``). Không có máy con đường xa thì không làm gì.
+    private func updatePlayouts(_ environment: AppEnvironment, router: NodeRouter, ticks: Int, now: Date) async {
+        let nodes = statuses.values.map { NodePlayoutPlanner.Node(status: $0) }
+        guard ticks % 5 == 0 || playoutPlanner.needsFirstDelay(nodes) else { return }
+        let changes = playoutPlanner.plan(
+            nodes: nodes, settings: environment.settings.value.nodeHost.playoutByNode,
+            testDelayMs: NodeHostSettings.playoutTestDelayMs, isLive: environment.settings.value.mainOutputAttached,
+            now: now)
+        for change in changes {
+            if let setting = change.setting {
+                environment.settings.value.nodeHost.playoutByNode[change.nodeID] = setting
+            }
+            let reason = change.reason == .weakLink ? " (đường yếu)" : ""
+            logger.notice(
+                "Độ trễ phát của một máy con đường xa: \(change.delayMs, privacy: .public) ms\(reason, privacy: .public)"
+            )
+        }
+        for change in changes {
+            await router.hub.setPlayout(NodePlayout(delayMs: change.delayMs), for: change.nodeID)
         }
     }
 
@@ -348,6 +397,7 @@ import os
         programAudioMissingSince = nil
         programAudioProblems = []
         nodesWithOwnOptions = []
+        playoutPlanner = NodePlayoutPlanner()
         let sendsProgramAudio = environment.settings.value.nodeHost.programAudioOn
         audioSender.setRoute(programAudioRoute(environment))
         audioSender.setOn(sendsProgramAudio)
@@ -437,6 +487,9 @@ import os
         self.host = host
         loop = Task { [weak self, weak environment, weak host] in
             await self?.loadArchive(into: registry, hub: hub)
+            if let environment {
+                await self?.restorePlayouts(environment, router: router)
+            }
             guard !Task.isCancelled else { return }
             host?.setNodes(takeover, advertisement: advertisement)
             self?.logger.notice("Máy con: đã mở đường /node/ và quảng bá Bonjour")
@@ -547,9 +600,10 @@ import os
         logger.info("Đổi đồng khung: \(value ? "bật" : "tắt", privacy: .public)")
     }
 
-    /// Có máy con đang nối luồng sự kiện (theo tình trạng đọc mỗi giây).
+    /// Có máy con **trong mạng nội bộ** đang nối luồng sự kiện (theo tình trạng đọc mỗi giây). Máy con đường xa phát
+    /// theo độ trễ riêng nên đầu ra máy chủ không cần chờ (TM.16).
     var hasConnectedNodes: Bool {
-        isRunning && statuses.values.contains { $0.connected }
+        isRunning && statuses.values.contains { $0.connected && $0.link == .lan }
     }
 
     /// Mốc áp cho cảnh sắp giao cho đầu ra (``AppSceneSink/outputDelay``): `nil` (áp ngay) khi chưa bật máy con, công
@@ -827,6 +881,7 @@ import os
         programAudio?.close(for: nodeID)
         nodesWithOwnOptions.remove(nodeID)
         environment?.settings.value.nodeHost.audioSourceByNode[nodeID] = nil
+        environment?.settings.value.nodeHost.playoutByNode[nodeID] = nil
         let farThrottle = farThrottle
         let sendLedger = sendLedger
         Task { [weak self] in
@@ -882,6 +937,7 @@ import os
         }
         await updateProgramAudio(environment, router: router, now: now)
         await refresh(router, now: now)
+        await updatePlayouts(environment, router: router, ticks: ticks, now: now)
         if !testPatterns.entries.isEmpty {
             for (nodeID, pattern) in testPatterns.expire(now: now) {
                 await router.hub.setTestPattern(pattern, for: nodeID)

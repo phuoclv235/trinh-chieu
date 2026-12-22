@@ -635,6 +635,9 @@ public actor NodeSimulation {
             case .playout(let playout):
                 // TM.16: chỉ kịch bản mốc phát chung có dòng này.
                 log("\(node.name) độ trễ phát \(playout.delayMs) ms")
+            case .playoutFlushed:
+                // TM.16: mô phỏng không có khung nguồn vào.
+                break
             case .programAudio(let value):
                 log("\(node.name) tiếng chương trình: " + Self.describe(value))
                 await programAudioActions(node.programAudio.setProgramAudio(value, now: uptime(node)), node: node)

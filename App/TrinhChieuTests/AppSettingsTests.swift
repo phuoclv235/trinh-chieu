@@ -150,6 +150,21 @@ struct AppSettingsTests {
         #expect(lenient == NodeHostSettings(enabled: true))
     }
 
+    @Test("TM.16: độ trễ phát theo máy con mặc định trống; vòng kín; trường hỏng thì về mặc định")
+    func nodePlayout() throws {
+        let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))
+        #expect(old.playoutByNode.isEmpty)
+        var saved = NodeHostSettings(enabled: true)
+        saved.playoutByNode = [
+            NodeID(UUID()): NodePlayoutSetting(mode: .manual, delayMs: 700), NodeID(UUID()): NodePlayoutSetting(),
+        ]
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        let broken = #"{"enabled":true,"playoutByNode":"x"}"#
+        let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
+        #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
     @Test("TM.14: nối từ xa qua VPN mặc định tắt; vòng kín; dải hỏng bị bỏ, trường hỏng là tắt")
     func nodeHostRemoteAccess() throws {
         func decode(_ json: String) throws -> NodeHostSettings {

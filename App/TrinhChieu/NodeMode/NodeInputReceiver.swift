@@ -19,6 +19,8 @@ import os
     var onReceivingChange: ((Set<InputSourceID>) -> Void)?
     /// Một luồng nguồn vừa đứng (TM.14, `NodeClientEvent.streamStalled`).
     var onStreamStalled: (() -> Void)?
+    /// Đồng hồ trình của phiên (TM.16, `NodeClient.playoutClock`); `nil` khi chưa có phiên.
+    var playoutClock: (() -> NodePlayoutClock?)?
 
     private var subscriptions = NodeInputSubscriptions()
     private var inputs = NodeInputs.none
@@ -30,6 +32,8 @@ import os
     private var receiving: Set<InputSourceID> = []
     /// Mã đầu của camera chính máy này (TM.12, `camera-node-<máy này>-`): có tại chỗ nên không mở đường TM.9.
     private var ownPrefix: String?
+    /// Lần cập nhật trước có độ trễ phát: lần về 0 vẫn phải báo các luồng.
+    private var hadPlayoutDelay = false
     private let http = NodeHTTP()
     private let device = MTLCreateSystemDefaultDevice()
     private let logger = Logger(.node, "InputReceiver")
@@ -68,6 +72,26 @@ import os
         refresh()
     }
 
+    /// Độ trễ phát (TM.16): đưa đồng hồ và độ trễ đang trượt cho các luồng. Mạng nội bộ thì không làm gì.
+    func refreshPlayout() {
+        guard let clock = playoutClock?(), clock.delay > 0 || hadPlayoutDelay else { return }
+        hadPlayoutDelay = clock.delay > 0
+        for (id, link) in links {
+            link.playout.update(clock: clock, offsetMs: offsetMs(id))
+        }
+    }
+
+    /// `NodeClientEffect.playoutFlushed`: bỏ khung đang chờ, giữ khung đang hiện.
+    func flushPlayout() {
+        for link in links.values {
+            link.playout.flush()
+        }
+    }
+
+    private func offsetMs(_ id: InputSourceID) -> Int {
+        inputs.items.first { $0.id == id }?.offsetMs ?? 0
+    }
+
     /// Nhịp 1 giây: đóng trễ, cập nhật tập nguồn đang có hình.
     func tick() {
         refresh()
@@ -91,12 +115,17 @@ import os
         if let ownPrefix {
             available = available.filter { !$0.rawValue.hasPrefix(ownPrefix) }
         }
-        let changes = subscriptions.update(wanted: wanted, available: available, now: NodeSession.now.uptime)
+        // Có độ trễ phát thì nguồn máy chủ vừa thôi chuyển tiếp còn mở thêm chừng đó để trình nốt khung đã nhận.
+        let changes = subscriptions.update(
+            wanted: wanted, available: available, now: NodeSession.now.uptime, delay: playoutClock?()?.delay ?? 0)
         for id in changes.close {
             close(id)
         }
         for id in changes.open {
             open(id)
+        }
+        for id in changes.retry {
+            links[id]?.retryNow()
         }
         noteReceiving()
     }
@@ -110,8 +139,12 @@ import os
             return
         }
         hub.register(source)
+        let playout = NodeInputPlayout(
+            id: id, decoder: decoder,
+            clock: playoutClock?() ?? NodePlayoutClock(playout: .immediate, clock: ClockEstimator()),
+            offsetMs: offsetMs(id))
         let link = NodeInputLink(
-            id: id, endpoint: endpoint, token: token, http: http, decoder: decoder, logger: logger,
+            id: id, endpoint: endpoint, token: token, http: http, playout: playout, logger: logger,
             onStall: { [weak self] in
                 Task { @MainActor in self?.onStreamStalled?() }
             })
@@ -146,34 +179,39 @@ import os
 }
 
 /// Một luồng `GET /node/input/<id>` (TM.9): tác vụ nền đọc khúc byte, tách bản ghi (``NodeInputRecordParser``, lõi),
-/// giải nén. Im quá 10 giây (thời hạn của yêu cầu), luồng hỏng (bản ghi sai, giải nén lỗi 3 khung liền), đứt mạng:
-/// đóng rồi nối lại theo `NodeReconnectPolicy`. `404` (máy chủ thôi chuyển tiếp): chờ sự kiện `inputs` mới, thử lại
-/// chậm. `503`: chờ `Retry-After`. Không chạm luồng chính.
+/// đưa cho ``NodeInputPlayout`` giải nén (ngay, hay sát mốc khi có độ trễ phát, TM.16). Im quá 10 giây (thời hạn của
+/// yêu cầu), luồng hỏng (bản ghi sai, giải nén lỗi 3 khung liền), đứt mạng: đóng rồi nối lại theo
+/// `NodeReconnectPolicy`. `404` (máy chủ thôi chuyển tiếp): chờ sự kiện `inputs` mới, thử lại chậm. `503`: chờ
+/// `Retry-After`. Không chạm luồng chính.
 final class NodeInputLink: @unchecked Sendable {
     /// Trần byte đã nhận chưa xử lý (một khung khoá 720p dưới 1 MB).
     static let maxPending = 8 * 1024 * 1024
     /// `404` thì thử lại sau chừng này giây (sự kiện `inputs` thường đóng luồng trước).
     static let notRelayedRetry: TimeInterval = 5
+    /// Mở lại đường để xin khung khoá (TM.16) thì nối lại sau chừng này giây.
+    static let keyFrameRetry: TimeInterval = 0.2
 
     let id: InputSourceID
     private let endpoint: NodeMasterEndpoint
     private let token: String
     private let http: NodeHTTP
-    private let decoder: NodeInputDecoder
+    let playout: NodeInputPlayout
     private let logger: Logger
     private let onStall: @Sendable () -> Void
     private let lock = NSLock()
     private var task: Task<Void, Never>?
+    /// Đang chờ trước lượt nối sau.
+    private var nap: Task<Void, Never>?
 
     init(
-        id: InputSourceID, endpoint: NodeMasterEndpoint, token: String, http: NodeHTTP, decoder: NodeInputDecoder,
+        id: InputSourceID, endpoint: NodeMasterEndpoint, token: String, http: NodeHTTP, playout: NodeInputPlayout,
         logger: Logger, onStall: @escaping @Sendable () -> Void = {}
     ) {
         self.id = id
         self.endpoint = endpoint
         self.token = token
         self.http = http
-        self.decoder = decoder
+        self.playout = playout
         self.logger = logger
         self.onStall = onStall
     }
@@ -186,6 +224,13 @@ final class NodeInputLink: @unchecked Sendable {
     func stop() {
         let running = lock.withLock { task }
         running?.cancel()
+        playout.stop()
+    }
+
+    /// Nguồn vừa có lại: thôi chờ, nối ngay (đang có luồng thì không làm gì).
+    func retryNow() {
+        let waiting = lock.withLock { nap }
+        waiting?.cancel()
     }
 
     private func run() async {
@@ -193,9 +238,22 @@ final class NodeInputLink: @unchecked Sendable {
         while !Task.isCancelled {
             let wait = await session(&policy)
             guard !Task.isCancelled else { return }
-            decoder.reset()
-            try? await Task.sleep(nanoseconds: UInt64(max(min(wait, 120), 0.1) * 1_000_000_000))
+            playout.streamClosed()
+            await pause(max(min(wait, 120), 0.1))
         }
+    }
+
+    private func pause(_ seconds: TimeInterval) async {
+        let waiting = Task<Void, Never> {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        }
+        lock.withLock { nap = waiting }
+        await withTaskCancellationHandler {
+            await waiting.value
+        } onCancel: {
+            waiting.cancel()
+        }
+        lock.withLock { nap = nil }
     }
 
     /// Một lượt nối. Trả số giây chờ trước lượt sau.
@@ -230,7 +288,7 @@ final class NodeInputLink: @unchecked Sendable {
         }
         policy.reset()
         var parser = NodeInputRecordParser()
-        var health = NodeInputStreamHealth(now: NodeSession.now.uptime)
+        var wantsKeyFrame = false
         var stalls = NodeStreamStallDetector()
         do {
             for try await chunk in exchange.body {
@@ -243,10 +301,16 @@ final class NodeInputLink: @unchecked Sendable {
                 }
                 var broken = false
                 for record in records {
-                    if stalls.received(pts: record.pts, now: receivedAt) { onStall() }
-                    health.heard(now: NodeSession.now.uptime)
-                    if health.decoded(ok: decoder.handle(record)) {
+                    let stalled = stalls.received(pts: record.pts, now: receivedAt)
+                    let outcome = playout.receive(record)
+                    // Cùng một lần đứng có thể thấy ở cả hai chỗ: chỉ báo một lần.
+                    if stalled || outcome.stalled { onStall() }
+                    if outcome.isBroken {
                         broken = true
+                        break
+                    }
+                    if outcome.needsKeyFrame {
+                        wantsKeyFrame = true
                         break
                     }
                 }
@@ -254,11 +318,15 @@ final class NodeInputLink: @unchecked Sendable {
                     logger.warning("Giải nén nguồn \(self.id.rawValue, privacy: .public) lỗi 3 khung liền; nối lại")
                     break
                 }
+                if wantsKeyFrame {
+                    logger.info("Nguồn \(self.id.rawValue, privacy: .public) bỏ khung chờ; mở lại để xin khung khoá")
+                    break
+                }
             }
         } catch {
             // Đứt mạng, hết thời hạn im lặng, quá trần byte: nối lại.
         }
         exchange.cancel()
-        return policy.nextDelay()
+        return wantsKeyFrame ? Self.keyFrameRetry : policy.nextDelay()
     }
 }

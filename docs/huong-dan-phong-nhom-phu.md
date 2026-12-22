@@ -40,6 +40,10 @@ Bản thử dùng mã ứng dụng khác thì thay `app.trinhchieu.TrinhChieu` b
 3. Gõ mã 6 số hiện ở máy con vào máy chủ, rồi gán vai cho màn như máy con nội bộ.
 4. Mở máy con sớm, trước buổi nhóm, để media chép xong: khi không chiếu chép tối đa 16 Mb/s, khi LIVE chỉ 2 Mb/s và dừng hẳn nếu đường yếu.
 
+### Độ trễ phát
+
+Phòng phụ ở xa phát chậm hơn hội trường chính một khoảng cố định để hình, lời và tiếng ra cùng lúc. Hệ thống tự chọn (ít nhất 1 giây) và khi đang LIVE chỉ tăng. Để thử một mức khác, gõ ở **máy chủ** (mili giây, từ 0 đến 3000, có hiệu lực trong khoảng 5 giây): `defaults write app.trinhchieu.TrinhChieu TCNodePlayoutMs -int 1000`. Về tự chỉnh: `defaults delete app.trinhchieu.TrinhChieu TCNodePlayoutMs`. Máy con trong mạng nội bộ không bị ảnh hưởng.
+
 ## 5. Khi có trục trặc
 
 | Hiện tượng | Xem |

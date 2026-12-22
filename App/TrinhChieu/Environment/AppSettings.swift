@@ -315,6 +315,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Đổi đồng khung" (TM.7b): khi có máy con đang nối, mọi màn (cả màn của máy chủ) đổi trang cùng một khung hình,
     /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
     var frameSync = false
+    /// "Độ trễ phát" của từng máy con đường xa (TM.16): tự chỉnh hay chỉnh tay, và mức mili giây. Không có thì tự chỉnh.
+    /// Máy con mạng nội bộ không dùng. Giao diện ở PR 3 (mẫu TM.14m).
+    var playoutByNode: [NodeID: NodePlayoutSetting] = [:]
     /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
     /// bỏ dải đó. Giao diện ở PR 3 (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
     var remoteAccess = RemoteAccess.off
@@ -326,6 +329,14 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// Giá trị của ``remoteRangesKey``; giá trị không phải chữ đọc là rỗng (tắt).
     static var remoteRangesTestField: String? {
         UserDefaults.standard.object(forKey: remoteRangesKey).map { $0 as? String ?? "" }
+    }
+
+    /// Khoá `UserDefaults` để thử khi chưa có giao diện: độ trễ phát (mili giây, 0 đến 3000) cho mọi máy con đường xa,
+    /// thắng ``playoutByNode``. Vắng hay không phải số: theo cài đặt từng máy con.
+    static let playoutTestKey = "TCNodePlayoutMs"
+
+    static var playoutTestDelayMs: Int? {
+        NodePlayoutPlanner.testDelay(UserDefaults.standard.object(forKey: playoutTestKey))
     }
 
     var effectiveRemoteAccess: RemoteAccess {
@@ -371,6 +382,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
             ?? (legacyAudio ? .local : .off)
         audioSourceByNode =
             ((try? container.decodeIfPresent([NodeID: NodeAudioSource].self, forKey: .audioSourceByNode)) ?? nil)
+            ?? [:]
+        playoutByNode =
+            ((try? container.decodeIfPresent([NodeID: NodePlayoutSetting].self, forKey: .playoutByNode)) ?? nil)
             ?? [:]
         programAudioOn = ((try? container.decodeIfPresent(Bool.self, forKey: .programAudioOn)) ?? nil) ?? false
         programAudioDeviceUID =

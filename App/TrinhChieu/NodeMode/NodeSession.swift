@@ -15,6 +15,8 @@ import os
     /// khi Bonjour bị chặn trong mạng: mỗi lần tìm đều thử, Bonjour mất cũng giữ.
     var manualEndpoint: NodeMasterEndpoint?
     var onEffect: ((NodeClientEffect) -> Void)?
+    /// Vừa xử lý xong các sự kiện đang chờ (TM.16: cảnh còn giữ tới mốc cũng cho biết trước nguồn vào nó cần).
+    var onHandled: (() -> Void)?
 
     private let http = NodeHTTP()
     private var browser: NodeMasterBrowser?
@@ -38,6 +40,11 @@ import os
         guard !stopped else { return }
         queue.append(event)
         guard !dispatching else { return }
+        dispatch()
+        onHandled?()
+    }
+
+    private func dispatch() {
         dispatching = true
         defer { dispatching = false }
         while !queue.isEmpty, !stopped {

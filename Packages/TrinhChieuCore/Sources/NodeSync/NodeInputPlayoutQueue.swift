@@ -159,3 +159,49 @@ public struct NodeInputPlayoutQueue: Sendable {
         }
     }
 }
+
+/// Khung đã giải nén của một Nguồn vào chờ tới mốc trình (TM.16), thuần: bộ giải nén đưa vào sớm hơn mốc
+/// ``NodeInputPlayoutQueue/decodeLead`` giây, vòng dựng hình hỏi ``latest(now:)`` mỗi khung hình nên khung lên đúng mốc
+/// mà không cần hẹn giờ. Khung cuối giữ mãi (mất luồng thì màn đứng ở đó).
+public struct NodeTimedFrames<Frame: Sendable>: Sendable {
+    /// Khung chờ tối đa; đầy (không ai hỏi) thì khung cũ nhất lên ngay để nhả bộ nhớ.
+    public static var maxPending: Int { 8 }
+
+    private struct Entry: Sendable {
+        var due: TimeInterval
+        var frame: Frame
+    }
+
+    private var shown: Frame?
+    private var pending: [Entry] = []
+
+    public init() {}
+
+    public var pendingCount: Int { pending.count }
+
+    /// Trình ngay; khung đang chờ là khung cũ hơn nên bị bỏ.
+    public mutating func show(_ frame: Frame) {
+        pending.removeAll()
+        shown = frame
+    }
+
+    /// Trình từ lúc `due` (đồng hồ đơn điệu của máy con). Khung tới sau thắng khung trước có mốc không sớm hơn.
+    public mutating func hold(_ frame: Frame, until due: TimeInterval) {
+        while let last = pending.last, last.due >= due {
+            pending.removeLast()
+        }
+        pending.append(Entry(due: due, frame: frame))
+        if pending.count > Self.maxPending {
+            shown = pending.removeFirst().frame
+        }
+    }
+
+    /// Khung phải đang hiện lúc `now`; `nil` khi chưa khung nào tới mốc.
+    public mutating func latest(now: TimeInterval) -> Frame? {
+        if let index = pending.lastIndex(where: { $0.due <= now + NodeFrameSync.fireTolerance }) {
+            shown = pending[index].frame
+            pending.removeFirst(index + 1)
+        }
+        return shown
+    }
+}
