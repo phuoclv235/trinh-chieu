@@ -75,6 +75,10 @@ import Scripture
         lightSceneSource?() ?? .unavailable
     }
 
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1): "Theo mẫu", "Tắt" hay một kiểu cho mọi trang. Lưu theo máy ở cài đặt ứng
+    /// dụng; người gọi gửi `ShowCommand.contentDidChange` sau khi đổi để trang đang chiếu dựng lại.
+    public var textMotionChoice: TextMotionChoice = .theme
+
     /// Bí danh (`camera-main`) đổi ra mã thật qua ``inputs`` trước khi tra.
     public func allowsCutout(_ id: InputSourceID) -> Bool {
         cutoutCameras.contains(inputs[id]?.id ?? id)

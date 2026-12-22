@@ -446,6 +446,23 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         applyLiveTextStyle()
     }
 
+    /// Đổi Hiệu ứng chữ ghi đè cả buổi (TE.1). Trang đang chiếu và bản xem trước dựng lại ngay (lần đổi trang sau mới
+    /// chạy hiệu ứng mới).
+    func setLiveTextMotion(_ choice: TextMotionChoice) {
+        settings.value.liveTextMotion = choice
+        applyLiveTextMotion()
+    }
+
+    /// Đưa Hiệu ứng chữ ghi đè vào nguồn nội dung.
+    func applyLiveTextMotion() {
+        guard let content, content.textMotionChoice != settings.value.liveTextMotion else { return }
+        content.textMotionChoice = settings.value.liveTextMotion
+        if let live = show?.state.live {
+            show?.send(.contentDidChange(ids: [live.slideID]))
+        }
+        contentRevision &+= 1
+    }
+
     /// Đưa Mẫu chữ khi chiếu đang chọn vào nguồn nội dung. Gọi lại khi Mẫu chữ được sửa hay xoá. Mẫu đã xoá thì về
     /// "Theo từng bài" ở đầu ra (lựa chọn vẫn giữ để menu báo).
     func applyLiveTextStyle() {
@@ -493,6 +510,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         openedTranslations = byCode
         content.bilingualTranslation = settings.value.bilingualTranslation
         applyLiveTextStyle()
+        applyLiveTextMotion()
         let current = settings.value.defaultTranslation
         if !opened.contains(where: { $0.code == current }) {
             settings.value.defaultTranslation = opened.first?.code

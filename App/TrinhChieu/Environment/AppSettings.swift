@@ -41,6 +41,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Mẫu chữ khi chiếu (mẫu `design/theme-edit.html` trạng thái `live*`): một Mẫu chữ áp cho ô lời chính của mọi
     /// trang đang chiếu. `nil` là "Theo từng bài". Giữ tới khi bạn đổi lại.
     var liveTextChoice: LiveTextChoice?
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1, mẫu `design/text-motion.html`): "Theo mẫu", "Tắt" hay một kiểu cho mọi
+    /// trang. Lưu trên máy này, giữ tới khi bạn đổi lại.
+    var liveTextMotion: TextMotionChoice
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -137,6 +140,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.bilingualTranslation = nil
         self.textTemplates = []
         self.liveTextChoice = nil
+        self.liveTextMotion = .theme
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
@@ -183,6 +187,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
         liveTextChoice = field(.liveTextChoice, defaults.liveTextChoice)
+        liveTextMotion = field(.liveTextMotion, defaults.liveTextMotion)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)

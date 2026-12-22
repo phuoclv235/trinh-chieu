@@ -269,7 +269,7 @@ import Foundation
                 layers.append(
                     RenderLayer(
                         kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed,
-                        textMotion: theme.textMotion))
+                        textMotion: provider.textMotionChoice.resolve(theme.textMotion)))
             case .captions:
                 // Phụ đề thêm sau cùng (`addCaptions`).
                 continue

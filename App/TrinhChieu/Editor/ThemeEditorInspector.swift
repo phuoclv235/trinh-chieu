@@ -170,6 +170,7 @@ private struct ThemeTextFields: View {
                     title: "Co chữ cho vừa ô", reset: nil,
                     isOn: toggle(\.autoFit, key: "autoFit", off: .none, on: AutoFit(mode: .shrink, minScale: 0.5)))
             }
+            motionFields
             InspectorGroup {
                 Text(verbatim: "Vị trí và cỡ ô").font(Typography.caption).foregroundStyle(Palette.text2)
                 HStack(alignment: .top, spacing: 8) {
@@ -188,6 +189,55 @@ private struct ThemeTextFields: View {
                 .foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    /// "Hiệu ứng chữ" và "Nhịp" (TE.1, mẫu `design/text-motion.html`): cả mẫu, không theo ô. "Mờ chéo" là không có
+    /// hiệu ứng riêng, chữ đổi cùng nền theo kiểu chuyển trang.
+    private var motionFields: some View {
+        let motion = theme.textMotion
+        return InspectorGroup {
+            InspectorField("Hiệu ứng chữ") {
+                Picker(
+                    selection: Binding<TextMotion.Kind?>(
+                        get: { motion?.kind },
+                        set: { kind in
+                            edit("Đổi hiệu ứng chữ", "textMotion") { theme in
+                                theme.textMotion = kind.map { TextMotion(kind: $0, pace: motion?.pace ?? .normal) }
+                            }
+                        })
+                ) {
+                    Text(verbatim: "Mờ chéo").tag(TextMotion.Kind?.none)
+                    ForEach(TextMotion.Kind.allCases, id: \.self) { kind in
+                        Text(verbatim: kind.title).tag(TextMotion.Kind?.some(kind))
+                    }
+                } label: {
+                    Text(verbatim: "Hiệu ứng chữ")
+                }
+                .labelsHidden()
+            }
+            if let motion {
+                InspectorField("Nhịp") {
+                    SegmentedChoice(
+                        options: TextMotion.Pace.allCases.map { .init(value: $0, title: $0.title) },
+                        selection: Binding(
+                            get: { motion.pace },
+                            set: { pace in
+                                edit("Đổi nhịp hiệu ứng chữ", "textMotion") { theme in
+                                    theme.textMotion = TextMotion(kind: motion.kind, pace: pace)
+                                }
+                            }),
+                        accessibilityTitle: Text(verbatim: "Nhịp"))
+                }
+            }
+            Text(
+                verbatim: motion == nil
+                    ? "Chữ đổi cùng nền theo kiểu chuyển trang. Chọn một hiệu ứng để lời hiện theo từng dòng."
+                    : "Hiệu ứng chữ thay Mờ chéo cho riêng lớp chữ; nền vẫn theo kiểu chuyển trang. Bấm nhanh liền nhau thì chữ hiện ngay."
+            )
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

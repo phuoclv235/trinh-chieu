@@ -24,6 +24,8 @@ import Foundation
     /// Camera `id` (mã thật hay bí danh `camera-main`) được phép tách nền trên máy này (TV.5, công tắc "Tách nền" của
     /// camera). Mặc định `false`: mọi vùng xin tách vẽ nguyên khung.
     func allowsCutout(_ id: InputSourceID) -> Bool
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1, ô "Hiệu ứng chữ" dưới khung LED): áp lên mẫu khi dựng lớp Trang chiếu.
+    var textMotionChoice: TextMotionChoice { get }
     /// Bộ trình chiếu chứa trang `slideID`, để biết lớp nền hay lớp chữ đang lấy từ bộ nào (T1.14a). Chỉ
     /// ``ShowState/presentationsOnAir(provider:)`` dùng, khi trạng thái đổi; đường xử lý lệnh và `SceneResolver` không
     /// gọi. `nil` là không thuộc bộ nào (mẫu, media, Kinh Thánh) hoặc nguồn không tra được.
@@ -46,6 +48,8 @@ import Foundation
 }
 
 extension ShowContentProvider {
+    public var textMotionChoice: TextMotionChoice { .theme }
+
     public func lightSceneDirectory() -> LightSceneDirectory {
         .unavailable
     }
@@ -165,6 +169,9 @@ extension ShowContentProvider {
     public func allowsCutout(_ id: InputSourceID) -> Bool {
         cutoutCameras.contains(inputs[id]?.id ?? id)
     }
+
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1).
+    public var textMotionChoice: TextMotionChoice = .theme
 
     public func macro(_ id: UUID) -> Macro? {
         macros[id]
