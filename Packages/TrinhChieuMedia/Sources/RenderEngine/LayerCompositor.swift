@@ -123,6 +123,9 @@ final class LayerCompositor {
     private let video: any VideoFrameProvider
     private let consumer: VideoConsumer
     private let inputs: any InputFrameProvider
+    /// Xoá khung bằng màu trong suốt (alpha 0) thay vì đen (TX.1, Hình chia sẻ có Kiểu nền trong suốt): phần không
+    /// có lớp nào và phần thừa ngoài khung vẽ đều trong suốt. Tắt (mặc định): không đổi một lệnh vẽ nào.
+    var transparentClear = false
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
 
@@ -221,7 +224,7 @@ final class LayerCompositor {
     func encode(into commandBuffer: any MTLCommandBuffer, target: any MTLTexture, time: Double) {
         let targetSize = CGSize(width: target.width, height: target.height)
         guard let scene else {
-            clear(commandBuffer, target: target, color: .black)
+            clear(commandBuffer, target: target, color: transparentClear ? Self.transparent : .black)
             return
         }
         let layout = CanvasLayout(canvasSize: scene.canvasSize.cgSize, targetSize: targetSize)
@@ -932,6 +935,7 @@ final class LayerCompositor {
     /// Màu phần thừa khi tỉ lệ khung vẽ khác tỉ lệ màn: màu nền của lớp `background` đang hiện nếu là màu
     /// phủ kín, không thì đen. Lớp nền đang hoà tan thì phần thừa cũng chuyển màu theo cùng nhịp.
     func letterboxColor(at time: Double) -> RGBA {
+        if transparentClear { return Self.transparent }
         let background = scene.flatMap { $0.layers.first { $0.kind == .background } }
         let key = background.map(SlotKey.init) ?? .kind(.background)
         guard let slot = slots[key] else { return .black }
@@ -946,6 +950,9 @@ final class LayerCompositor {
             return to?.letterbox ?? .black
         }
     }
+
+    /// Màu xoá của chế độ ``transparentClear``.
+    static let transparent = RGBA(red: 0, green: 0, blue: 0, alpha: 0)
 
     /// Màu của phần tử đầu tiên nếu là màu phủ kín khung vẽ (luôn đục).
     static func coveringColor(_ layer: RenderLayer, canvas: PixelSize) -> RGBA? {

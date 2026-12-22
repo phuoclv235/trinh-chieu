@@ -16,6 +16,8 @@ final class SurfaceLoop: @unchecked Sendable {
     let label: String
     let pixelSize: PixelSize
     let frameRate: Float
+    /// Kiểu nền (TX.1): khác ``SharedOutputFill/asOutput`` thì lọc lớp ở lõi và xoá khung trong suốt.
+    let fill: SharedOutputFill
 
     private let commandQueue: any MTLCommandQueue
     private let compositor: LayerCompositor
@@ -48,6 +50,7 @@ final class SurfaceLoop: @unchecked Sendable {
         video: any VideoFrameProvider,
         inputs: any InputFrameProvider,
         mailbox: SceneMailbox<RenderScene>,
+        fill: SharedOutputFill = .asOutput,
         onFrame: @escaping @Sendable (CVPixelBuffer, CMTime) -> Void
     ) throws {
         guard let queue = gpu.device.makeCommandQueue() else {
@@ -59,10 +62,12 @@ final class SurfaceLoop: @unchecked Sendable {
         self.pixelSize = pixelSize
         self.frameRate = max(1, frameRate)
         self.mailbox = mailbox
+        self.fill = fill
         self.onFrame = onFrame
         compositor = LayerCompositor(
             gpu: gpu, pipelines: pipelines, cache: cache, blocking: false, video: video,
             consumer: VideoConsumer(role: role, audible: false), inputs: inputs)
+        compositor.transparentClear = fill.isTransparent
         pool = try Self.makePool(pixelSize: pixelSize)
         var cache: CVMetalTextureCache?
         guard CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, gpu.device, nil, &cache) == kCVReturnSuccess,
@@ -124,7 +129,7 @@ final class SurfaceLoop: @unchecked Sendable {
             if entry.revision != lastRevision || compositor.isAnimating || compositor.hasPendingLayers {
                 changed = true
                 lastRevision = entry.revision
-                compositor.update(scene: entry.scene, targetSize: size, time: time)
+                compositor.update(scene: entry.scene.filtered(for: fill), targetSize: size, time: time)
             }
         } else {
             changed = true
