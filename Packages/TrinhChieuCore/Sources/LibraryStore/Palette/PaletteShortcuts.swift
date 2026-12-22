@@ -15,6 +15,7 @@ public enum PaletteShortcuts {
         case .toggleClipVideoPause: return .toggleLayerMediaPause(.clip)
         case .toggleOverlayVideoPause: return .toggleLayerMediaPause(.overlay)
         case .toggleProgramAudio: return .toggleProgramAudio
+        case .addMediaCue: return .addMediaCue
         case .runMacro: return command.macroID.map { .runMacro($0) }
         default: return nil
         }

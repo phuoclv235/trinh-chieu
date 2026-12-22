@@ -129,7 +129,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-11. Trùng tên kiểu
 
 - **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of`
-- **Lần gặp:** 6 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets`, `TextStyle`, `StageLayout`).
+- **Lần gặp:** 7 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`).
 - **Cách sửa:** trong App ghi `CoreModel.TextStyle`; trong lõi tra `docs/thuat-ngu.md` trước khi đặt tên kiểu mới (bài học TZ.10: dùng `StageLayoutSolver`).
 
 ### CI-12. App dùng API không public của gói

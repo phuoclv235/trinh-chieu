@@ -98,6 +98,13 @@ extension AppEnvironment {
         editMediaCues(info.mediaID, addAt: info.position(at: .now))
     }
 
+    /// Phím `M` (N3b, G7): như ⌘K "Thêm mốc…". `false` khi không có clip video ở dải tua, để phím đi tiếp.
+    func addMediaCueByKey() -> Bool {
+        guard let info = activeTransport, info.isVideo else { return false }
+        editMediaCues(info.mediaID, addAt: info.position(at: .now))
+        return true
+    }
+
     /// ⌘K "Mốc của clip đang chạy…".
     func editTransportMediaCues() {
         guard let info = activeTransport, info.isVideo else { return }

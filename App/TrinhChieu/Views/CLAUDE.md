@@ -35,6 +35,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 | `WarningBanner.swift` | `WarningBanner`, `WarningList`: Thanh cảnh báo dưới thanh công cụ: cảnh báo khẩn nhất, cách khắc phục, và danh sách đầy đủ khi có nhiều cảnh báo. |
 | `WelcomeView.swift` | `WelcomeView`: Màn chào ba bước khi thư viện còn trống, nằm trong cửa sổ chính. |
 | `WindowChrome.swift` | `WindowConfigurator`, `WindowDragArea`, `FilePicker`, `WindowFullScreen`, `FullScreenReader`: Toàn màn hình thì ẩn thanh công cụ rỗng (nếu không nó phủ nền đặc lên thanh tự vẽ) và bỏ khoảng chừa ba nút. Đặt kiểu cửa sổ chính: thanh tiêu đề trong suốt, nội dung tràn lên vùng tiêu đề, thanh công cụ rỗng kiểu unified để ba nút đỏ vàng xanh nằm giữa thanh công cụ tự vẽ cao 52 điểm (mẫu `design/live.html` |
+| `WindowCloseGuard.swift` | `WindowCloseGuard`, `WindowCloseGuardView`: Chặn đóng cửa sổ chứa view này khi `shouldClose` trả `false` (nút đỏ và `⌘W`), để hỏi bạn trước (T1.14, hộp đóng Cửa sổ Soạn thảo). |
 | `Workspaces.swift` | `LiveWorkspace`, `FocusReporter`: Chế độ Trực tiếp (T1.20 phương án B): dải màn hình trên cùng (``LiveMonitorBand``: khung LED, Lớp, Cảnh, Màn hình nhắc, Zoom, Phiên dịch), mép dưới kéo được |
 
 <!-- /ban-do:tep -->

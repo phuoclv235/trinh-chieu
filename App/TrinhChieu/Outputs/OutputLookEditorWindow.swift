@@ -68,6 +68,7 @@ struct OutputLookEditorWindow: View {
                         self.look = updated
                     }
                     .onDeleteCommand { deleteSelectedRegion() }
+                    .background { regionKeyButtons(look) }
                     .onExitCommand { selectedRegionID = nil }
                     .padding(24)
                 } else {
@@ -167,7 +168,7 @@ struct OutputLookEditorWindow: View {
                     Text(verbatim: "Nhân bản")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .keyboardShortcut("d", modifiers: .command)
+                .help(Text(verbatim: "Nhân bản cảnh (⌘D khi chưa chọn vùng nào)"))
                 Spacer()
                 Button {
                     confirmDelete = true
@@ -649,6 +650,7 @@ struct OutputLookEditorWindow: View {
         } label: {
             Text(verbatim: "Nhân bản")
         }
+        .keyboardShortcut("d", modifiers: .command)
         .disabled(!editable || !region.component.allowsCopies || !look.canAddRegion)
         Divider()
         Button {
@@ -681,6 +683,7 @@ struct OutputLookEditorWindow: View {
         } label: {
             Text(verbatim: "Lên trên một bậc")
         }
+        .keyboardShortcut("]", modifiers: .command)
         .disabled(!editable || region.locked || index >= look.regions.count - 1)
         Button {
             var updated = look
@@ -689,6 +692,7 @@ struct OutputLookEditorWindow: View {
         } label: {
             Text(verbatim: "Xuống dưới một bậc")
         }
+        .keyboardShortcut("[", modifiers: .command)
         .disabled(!editable || region.locked || index == 0)
         Divider()
         Button(role: .destructive) {
@@ -700,6 +704,44 @@ struct OutputLookEditorWindow: View {
             Text(verbatim: "Xoá vùng")
         }
         .disabled(!editable || region.locked)
+    }
+
+    /// Phím của mẫu TB.3 (`looks.html`, menu chuột phải vùng): `⌘D` nhân bản vùng đang chọn (chưa chọn vùng thì nhân
+    /// bản cảnh, như trước), `⌘]` lên trên một bậc, `⌘[` xuống dưới một bậc. Nút ẩn, không chiếm chỗ.
+    @ViewBuilder
+    private func regionKeyButtons(_ look: OutputLook) -> some View {
+        let region = selectedRegionID.flatMap { id in look.regions.first { $0.id == id } }
+        let index = region.flatMap { region in look.regions.firstIndex { $0.id == region.id } }
+        let movable = !look.builtIn && region.map { !$0.locked } == true
+        Group {
+            Button("") {
+                if let region {
+                    guard !look.builtIn, region.component.allowsCopies, look.canAddRegion else { return }
+                    duplicateRegion(region.id, in: look)
+                } else {
+                    duplicate(look)
+                }
+            }
+            .keyboardShortcut("d", modifiers: .command)
+            Button("") {
+                guard movable, let region, let index, index < look.regions.count - 1 else { return }
+                var updated = look
+                updated.bringForward(region.id)
+                commit(updated)
+            }
+            .keyboardShortcut("]", modifiers: .command)
+            Button("") {
+                guard movable, let region, let index, index > 0 else { return }
+                var updated = look
+                updated.sendBackward(region.id)
+                commit(updated)
+            }
+            .keyboardShortcut("[", modifiers: .command)
+        }
+        .buttonStyle(.plain)
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 
     private func duplicateRegion(_ regionID: UUID, in look: OutputLook) {
@@ -1443,6 +1485,8 @@ private struct LookCanvas: View {
 
     @State private var dragStart: (look: OutputLook, frame: PixelRect)?
     @State private var guides: [CanvasGuide] = []
+    /// Đang giữ ⌥ kéo tay nắm để cắt (TB.3).
+    @State private var cropping = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -1468,6 +1512,19 @@ private struct LookCanvas: View {
             }
             .frame(width: size.width, height: size.height)
             .overlay(Rectangle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .overlay(alignment: .top) {
+                if cropping {
+                    Text(verbatim: "⌥ Đang cắt: kéo tay nắm để cắt, thả chuột để giữ")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Palette.bgRaised, in: Capsule())
+                        .overlay(Capsule().strokeBorder(Palette.line))
+                        .padding(.top, 8)
+                        .allowsHitTesting(false)
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .focusable()
@@ -1533,6 +1590,7 @@ private struct LookCanvas: View {
             shape.strokeBorder(
                 selected ? Palette.accent : Self.color(for: region.component).opacity(0.8),
                 lineWidth: selected ? 2 : 1)
+            cropMark(region.filters.crop, width: shown.width * scale, height: shown.height * scale)
             Text(verbatim: OutputLookQuickEditor.title(of: region))
                 .font(Typography.caption)
                 .foregroundStyle(.white)
@@ -1574,6 +1632,21 @@ private struct LookCanvas: View {
                 })
     }
 
+    /// Khung nét đứt chỉ phần hình còn lại sau khi cắt (TB.3); không cắt thì không vẽ.
+    @ViewBuilder private func cropMark(_ crop: CoreModel.EdgeInsets, width: Double, height: Double) -> some View {
+        if crop != .zero {
+            Rectangle()
+                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .foregroundStyle(Color.white.opacity(0.8))
+                .frame(
+                    width: max(1, width * (1 - crop.left - crop.right)),
+                    height: max(1, height * (1 - crop.top - crop.bottom))
+                )
+                .offset(x: width * crop.left, y: height * crop.top)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func handleView(_ handle: ResizeHandle, regionID: UUID, frame: PixelRect, scale: Double) -> some View {
         let x =
             handle.contains(.left)
@@ -1590,8 +1663,23 @@ private struct LookCanvas: View {
             .gesture(
                 DragGesture(minimumDistance: 1)
                     .onChanged { value in
-                        if dragStart == nil { dragStart = (look, frame) }
+                        if dragStart == nil {
+                            dragStart = (look, frame)
+                            // TB.3: giữ ⌥ khi bắt đầu kéo là cắt hình, khung đứng yên.
+                            cropping = NSEvent.modifierFlags.contains(.option)
+                        }
                         guard let start = dragStart else { return }
+                        if cropping {
+                            guard let region = start.look.regions.first(where: { $0.id == regionID }) else { return }
+                            var filters = region.filters
+                            filters.crop = LookEditing.cropped(
+                                region.filters.crop, handle: handle, dx: value.translation.width / scale,
+                                dy: value.translation.height / scale, frame: start.frame)
+                            var updated = start.look
+                            updated.setFilters(filters, of: regionID)
+                            preview(updated)
+                            return
+                        }
                         let keepAspect = NSEvent.modifierFlags.contains(.shift)
                         let resized = LookEditing.resized(
                             start.frame, handle: handle, dx: value.translation.width / scale,
@@ -1626,6 +1714,7 @@ private struct LookCanvas: View {
     private func finishDrag() {
         guard dragStart != nil else { return }
         dragStart = nil
+        cropping = false
         guides = []
         commit(look)
     }

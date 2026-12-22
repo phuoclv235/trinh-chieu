@@ -251,6 +251,21 @@ struct GeneratedBackgroundEditor: View {
                         }
                         .labelsHidden()
                     }
+                    Spacer(minLength: 8)
+                    // G7: bộ màu theo Mẫu trình bày đang chiếu (hoặc mẫu mặc định của thư viện), hạ sáng tới khi chữ
+                    // thân đủ tương phản. Không có mẫu nào thì nút mờ.
+                    let theme = paletteTheme
+                    Button {
+                        if let theme { spec.palette = GeneratedPalette.derived(from: theme, dim: spec.dim) }
+                    } label: {
+                        Label("Lấy màu theo Mẫu trình bày", systemImage: "paintpalette")
+                    }
+                    .controlSize(.small)
+                    .disabled(theme == nil)
+                    .help(
+                        Text(
+                            verbatim: theme.map { "Lấy tông màu từ Mẫu trình bày “\($0.name)”, đủ tối cho chữ dễ đọc" }
+                                ?? "Thư viện chưa có Mẫu trình bày"))
                 }
             }
             VStack(spacing: 10) {
@@ -405,6 +420,20 @@ struct GeneratedBackgroundEditor: View {
 }
 
 /// Dải màu theo bộ màu của Nền chuyển động: ảnh nhỏ của thẻ và ô chọn kiểu, bộ màu (không cần GPU).
+extension GeneratedBackgroundEditor {
+    /// Mẫu trình bày để lấy màu: mẫu của trang đang lên LED, rồi mẫu mặc định của thư viện, rồi mẫu đầu tiên.
+    var paletteTheme: Theme? {
+        if let live = environment.show?.state.live, let sequence = environment.sequence(for: live.source),
+            let theme = environment.theme(for: sequence)
+        {
+            return theme
+        }
+        guard let library = environment.library else { return nil }
+        if let id = library.info.defaultThemeID, let theme = library.themes[id] { return theme }
+        return library.sortedThemes.first
+    }
+}
+
 struct GeneratedSwatch: View {
     let palette: [RGBA]
 

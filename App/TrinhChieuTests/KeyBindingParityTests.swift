@@ -24,6 +24,8 @@ struct KeyBindingParityTests {
         if relevant == [.control, .command], keyCode == KeyCode.u { return .action(.toggleZoomRibbon) }
         // Về đang chiếu (2026-12-20): ⌃⌘L (phím mới).
         if relevant == [.control, .command], keyCode == KeyCode.l { return .action(.revealLive) }
+        // G7 (N3b): M thêm mốc ở vị trí đang chạy của clip (phím mới).
+        if relevant.isEmpty, keyCode == KeyCode.m { return .action(.addMediaCue) }
         // TM.15 PR 3: ⌃⌘G bật tắt gửi tiếng chương trình tới máy con (phím mới).
         if relevant == [.control, .command], keyCode == KeyCode.g { return .action(.toggleProgramAudio) }
         if relevant == [.control, .option], let index = K.digits.firstIndex(of: keyCode) { return .look(index) }

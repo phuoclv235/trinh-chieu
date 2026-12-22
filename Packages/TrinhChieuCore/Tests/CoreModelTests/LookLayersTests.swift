@@ -468,4 +468,20 @@ struct LookLayersTests {
         #expect(!look.canAddRegion)
         #expect(!OutputLook.fullScreen(canvas: .fullHD).canAddRegion)
     }
+
+    @Test("Giữ ⌥ kéo tay nắm: cắt cạnh theo quãng kéo, kéo ra bớt cắt, kẹp 0 đến 45%")
+    func optionDragCrops() {
+        let frame = PixelRect(x: 100, y: 100, width: 400, height: 200)
+        let corner = LookEditing.cropped(.zero, handle: [.left, .top], dx: 40, dy: 20, frame: frame)
+        #expect(abs(corner.left - 0.1) < 1e-9)
+        #expect(abs(corner.top - 0.1) < 1e-9)
+        #expect(corner.right == 0 && corner.bottom == 0)
+        let right = LookEditing.cropped(corner, handle: .right, dx: -80, dy: 50, frame: frame)
+        #expect(abs(right.right - 0.2) < 1e-9)
+        #expect(right.top == corner.top && right.left == corner.left)
+        let back = LookEditing.cropped(corner, handle: .left, dx: -400, dy: 0, frame: frame)
+        #expect(back.left == 0)
+        let far = LookEditing.cropped(.zero, handle: .bottom, dx: 0, dy: -1_000, frame: frame)
+        #expect(far.bottom == LookFilters.maximumCrop)
+    }
 }

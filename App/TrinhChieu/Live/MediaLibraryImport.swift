@@ -42,12 +42,13 @@ extension AppEnvironment {
 
     /// Nhập tệp và thư mục vào thư viện media (khung Media: kéo thả, nút Nhập…). Tệp đã có thì dùng bản có sẵn.
     /// `playlist`: thêm vào cuối danh sách phát này (T1.21). `role`: ngăn đang mở khi nhập (T1.23); ảnh, video nhập
-    /// vào ngăn đó (ý bạn thắng ngăn gợi ý), âm thanh luôn ở ngăn Âm thanh. Trả số tệp nhập được và tên các tệp lỗi.
+    /// vào ngăn đó (ý bạn thắng ngăn gợi ý), âm thanh luôn ở ngăn Âm thanh. Trả số tệp nhập được, tên các tệp lỗi và
+    /// mã các media đã nhập (theo thứ tự tệp).
     @discardableResult
     func importLibraryMedia(
         _ urls: [URL], playlist: UUID?, role: MediaRole? = nil
-    ) async -> (imported: Int, failed: [String]) {
-        guard let library else { return (0, []) }
+    ) async -> (imported: Int, failed: [String], ids: [MediaID]) {
+        guard let library else { return (0, [], []) }
         let files = MediaFiles.mediaFiles(in: urls)
         var imported = 0
         var importedIDs: [MediaID] = []
@@ -83,7 +84,28 @@ extension AppEnvironment {
                 mediaImportLog.error("Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
             }
         }
-        return (imported, failed)
+        return (imported, failed, importedIDs)
+    }
+
+    /// "Nhập ảnh mới…" của bảng chọn ảnh (TB.3, mẫu `design/looks.html`): chọn một ảnh, nhập vào ngăn `role`, trả
+    /// media vừa nhập để dùng ngay. Huỷ hay lỗi thì `nil` (lỗi có hộp báo).
+    func chooseAndImportImage(role: MediaRole?) async -> MediaAssetInfo? {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.image]
+        panel.message = "Chọn một ảnh để nhập vào thư viện"
+        panel.prompt = "Nhập"
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        let result = await importLibraryMedia([url], playlist: nil, role: role)
+        guard let id = result.ids.first, let info = library?.media[id], info.kind == .image else {
+            let alert = NSAlert()
+            alert.messageText = "Hệ thống chưa nhập được ảnh này"
+            alert.informativeText = "Bạn thử ảnh PNG, JPEG hay HEIC khác, hoặc kiểm tra ổ chứa thư viện còn chỗ trống."
+            alert.runModal()
+            return nil
+        }
+        return info
     }
 
     /// Thêm 6 Nền chuyển động dựng sẵn vào ngăn Nền (N7.2). Nền đã có (kể cả đã sửa) giữ nguyên.
