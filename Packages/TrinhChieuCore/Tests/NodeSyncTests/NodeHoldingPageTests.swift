@@ -13,18 +13,20 @@ struct NodeHoldingPageTests {
 
     // MARK: - Kiểu và luật
 
-    @Test("NodeHoldingPage: kẹp số giây, đọc khoan dung, mã media lạ là chưa đặt")
+    @Test("NodeHoldingPage: kẹp số giây, đọc khoan dung, mã media lạ là ảnh cấp sẵn")
     func coding() {
         #expect(NodeHoldingPage(mediaID: "a", afterSeconds: 3).afterSeconds == 10)
         #expect(NodeHoldingPage(mediaID: "a", afterSeconds: 900).afterSeconds == 120)
         #expect(!NodeHoldingPage(mediaID: "a", afterSeconds: 0).isActive)
         #expect(NodeHoldingPage(mediaID: "../a").mediaID == nil)
         #expect(!NodeHoldingPage.none.isActive)
+        #expect(NodeHoldingPage.builtIn.isActive && NodeHoldingPage.builtIn.afterSeconds == 30)
         let cases: [(String, NodeHoldingPage)] = [
             (#"{"mediaID":"a","afterSeconds":45}"#, NodeHoldingPage(mediaID: "a", afterSeconds: 45)),
             (#"{"mediaID":"a"}"#, NodeHoldingPage(mediaID: "a", afterSeconds: 30)),
-            (#"{"mediaID":7,"afterSeconds":"x"}"#, .none),
-            ("{}", .none),
+            (#"{"mediaID":7,"afterSeconds":"x"}"#, .builtIn),
+            (#"{"afterSeconds":0}"#, .none),
+            ("{}", .builtIn),
         ]
         for (text, expected) in cases {
             #expect(NodeCoding.decode(NodeHoldingPage.self, from: text) == expected, "\(text)")
@@ -36,8 +38,14 @@ struct NodeHoldingPageTests {
         #expect(NodeCoding.encodeLine(NodeOptions(audio: true)) == #"{"audio":true,"onMasterExit":"hold"}"#)
         var options = NodeOptions(audio: true)
         options.link = .far
-        options.holding = NodeHoldingPage(mediaID: nil, afterSeconds: 60)
         #expect(NodeCoding.encodeLine(options) == #"{"audio":true,"link":"far","onMasterExit":"hold"}"#)
+        #expect(options.effectiveHolding == .builtIn)
+        #expect(NodeOptions(audio: true).effectiveHolding == .none)
+        // "Không bao giờ" phải tới được máy con, nếu không nó dùng mặc định.
+        options.holding = NodeHoldingPage.none
+        let never = try #require(NodeCoding.encodeLine(options))
+        #expect(never == #"{"audio":true,"holding":{"afterSeconds":0},"link":"far","onMasterExit":"hold"}"#)
+        #expect(NodeCoding.decode(NodeOptions.self, from: never)?.effectiveHolding == NodeHoldingPage.none)
         options.holding = Self.page
         let line = try #require(NodeCoding.encodeLine(options))
         #expect(
@@ -50,7 +58,9 @@ struct NodeHoldingPageTests {
             NodeCoding.decode(NodeOptions.self, from: odd) == NodeOptions(audio: true, onMasterExit: .black))
     }
 
-    @Test("Bảng 2.3: chạy nốt, giữ khung cuối, Trang chờ; không bao giờ khi máy chủ báo thoát hay thiếu tệp")
+    @Test(
+        "Bảng 2.3: chạy nốt, giữ khung cuối, Trang chờ; chưa chọn hay thiếu tệp thì ảnh cấp sẵn; không khi máy chủ báo thoát"
+    )
     func policy() {
         func decide(
             _ lost: TimeInterval, drained: Bool = true, _ page: NodeHoldingPage = Self.page, media: Bool = true,
@@ -65,7 +75,9 @@ struct NodeHoldingPageTests {
         #expect(decide(30, drained: false) == .keepLast)
         #expect(decide(4000, .none) == .keepLast)
         #expect(decide(4000, NodeHoldingPage(mediaID: "a", afterSeconds: 0)) == .keepLast)
-        #expect(decide(4000, media: false) == .keepLast)
+        #expect(decide(29.9, .builtIn) == .keepLast)
+        #expect(decide(30, .builtIn) == .builtIn)
+        #expect(decide(30, media: false) == .builtIn)
         #expect(decide(4000, bye: true) == .keepLast)
         #expect(decide(.infinity) == .keepLast)
     }
@@ -95,11 +107,36 @@ struct NodeHoldingPageTests {
         let scene = F.scene(1, [F.imageLayer("nen")])
         let set = NodeManifestSources.groups(
             scenes: [scene], planItems: [], liveItemID: nil, extra: ["trang-cho"], audio: ["nhac"],
-            holding: "trang-cho")
+            holding: ["trang-cho"])
         #expect(set.onAir == ["trang-cho", "nhac", "nen"])
         let unset = NodeManifestSources.groups(
             scenes: [scene], planItems: [], liveItemID: nil, extra: [], audio: ["nhac"])
         #expect(unset.onAir == ["nhac", "nen"])
+    }
+
+    @Test("Trang chờ cấp sẵn: nền tối và một dòng chữ, không cần tệp nào")
+    func builtInScene() throws {
+        let scene = NodeHoldingPage.builtInScene(canvas: .fullHD)
+        #expect(MediaManifestBuilder.mediaIDs(in: scene).isEmpty)
+        let items = try #require(scene.layers.first).items
+        #expect(scene.layers.count == 1 && items.count == 2)
+        #expect(items.first == .color(NodeHoldingPage.builtInColor, frame: PixelRect(size: .fullHD)))
+        guard case .text(let block, _) = items.last else {
+            Issue.record("phải là chữ")
+            return
+        }
+        #expect(block.string == "Đang nối lại với hội trường chính")
+    }
+
+    @Test("Máy chủ không gửi khoá holding: đường xa hiện cấp sẵn sau 30 giây, mạng nội bộ không bao giờ")
+    func missingField() throws {
+        for (link, shown) in [(NodeLink.far, ["hiện"]), (.lan, [])] {
+            var (harness, stream) = try NodePlayoutTests.delayedClient()
+            var value = NodeOptions()
+            value.link = link
+            harness.send(.streamBytes(stream, H.sse([(4, "config", H.json(value))])))
+            #expect(Self.lose(&harness, stream, wait: 40).holdings == shown)
+        }
     }
 
     // MARK: - Hub
@@ -228,14 +265,12 @@ struct NodeHoldingPageTests {
         #expect(Self.lose(&harness, next).holdings == ["hiện"])
     }
 
-    @Test("Chưa có tệp thì giữ khung cuối, tệp tới sau thì hiện; chưa đặt, đặt không bao giờ thì không hẹn giờ")
+    @Test("Chưa chọn hay chưa có tệp thì hiện Trang chờ cấp sẵn; đặt không bao giờ thì không hẹn giờ")
     func missingFile() throws {
         var (harness, stream) = try Self.farClient(media: [])
-        let missing = Self.lose(&harness, stream)
-        #expect(missing.holdings.isEmpty)
-        #expect(missing.timer(.holding) == NodeClient.holdingRetry)
-        harness.send(.mediaChanged(available: ["trang-cho"], plan: nil))
-        #expect(harness.send(.timerFired(.holding), after: 1).holdings == ["hiện"])
+        #expect(Self.lose(&harness, stream) == [.showHolding(nil)])
+        var (plain, next) = try Self.farClient(page: .builtIn, media: [])
+        #expect(Self.lose(&plain, next) == [.showHolding(nil)])
         for page in [NodeHoldingPage.none, NodeHoldingPage(mediaID: "trang-cho", afterSeconds: 0)] {
             var (plain, stream) = try Self.farClient(page: page)
             #expect(Self.lose(&plain, stream, wait: 600).holdings.isEmpty)

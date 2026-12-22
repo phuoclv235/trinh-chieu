@@ -43,7 +43,7 @@ extension NodeHostText {
         case .version: "Bản ứng dụng"
         case .clock: "Đồng hồ"
         case .link: "Đường truyền"
-        case .media: "Media của chương trình"
+        case .media: "Media hôm nay"
         case .fonts: "Phông chữ"
         case .programAudio: "Tiếng chương trình"
         case .picture: "Hình"
@@ -59,35 +59,40 @@ extension NodeHostText {
             finding.values.indices.contains(index) ? finding.values[index] : "—"
         }
         switch (finding.check, finding.detailKey) {
-        case (.connection, "ok"): return "Máy con đang nối."
+        case (.connection, "ok"): return (finding.values.first.map { $0.isEmpty ? "" : $0 + " · " } ?? "") + "đường xa"
         case (.connection, "offline"):
             return "Máy con chưa nối. Mở Hệ thống trên máy con và kiểm tra VPN ở hai đầu."
-        case (.version, "ok"): return "Cùng bản với máy chủ."
+        case (.version, "ok"): return finding.values.first.map { "Cùng bản \($0)" } ?? "Cùng bản với máy chủ"
         case (.version, "app"): return "Khác bản với máy chủ nhưng vẫn dùng được. Nên cập nhật sau buổi nhóm."
         case (.version, "protocol"):
             return "Khác bản quá xa, máy con không đọc được cảnh. Cập nhật Hệ thống trên máy con."
-        case (.clock, "ok"): return "Đồng hồ khớp, sai số \(value(0)) ms."
+        case (.clock, "ok"): return "\(value(1)) mẫu · sai số \(value(0)) ms"
         case (.clock, "settling"): return "Hệ thống đang đo đồng hồ. Chờ 20 giây rồi kiểm lại."
         case (.clock, "samples"): return "Hệ thống chưa đo được đồng hồ. Kiểm tra VPN rồi mở lại máy con."
         case (.clock, "uncertain"):
             return "Sai số đồng hồ \(value(0)) ms: hình và tiếng có thể lệch nhẹ. Dùng dây mạng thay Wi-Fi nếu được."
-        case (.link, "ok"): return "Đường tốt, khứ hồi \(value(0)) ms, dao động \(value(1)) ms."
+        case (.link, "ok"): return linkNumbers(finding.values)
         case (.link, "lost"): return "Mất liên lạc trong lúc thử. Kiểm tra mạng và VPN của phòng phụ."
-        case (.link, "roundTrip"): return "Đường chậm, khứ hồi \(value(0)) ms. Tắt bớt máy đang dùng mạng ở phòng phụ."
-        case (.link, "jitter"): return "Đường không đều, dao động \(value(0)) ms. Dùng dây mạng thay Wi-Fi nếu được."
-        case (.link, "loss"): return "Đường có \(value(0)) lượt mất gần đây. Dùng dây mạng thay Wi-Fi nếu được."
-        case (.media, "ok"): return "Đủ media."
+        case (.link, "roundTrip"):
+            return linkNumbers(finding.values) + ". Đường chậm: tắt bớt máy đang dùng mạng ở phòng phụ"
+        case (.link, "jitter"):
+            return linkNumbers(finding.values) + ". Đường không đều: dùng dây mạng thay Wi-Fi nếu được"
+        case (.link, "loss"):
+            return linkNumbers(finding.values)
+                + ". Vẫn dùng được; Hệ thống tự tăng độ trễ phát nếu cần"
+        case (.media, "ok"): return "Đủ media"
         case (.media, "missing"):
             return "Thiếu \(value(0)) tệp của chương trình. Dọn ổ của máy con, hay thay tệp hỏng trên máy chủ."
         case (.media, "stuck"): return "\(value(0)) tệp ngoài chương trình không chép được (ổ đầy hay tệp hỏng)."
         case (.media, "copying"):
-            let size = Int(value(1)).map { ", " + bytes($0) } ?? ""
-            let left = Int(value(2)).map { ", khoảng \(span($0)) nữa" } ?? ""
-            return "Đang chép, còn \(value(0)) tệp\(size)\(left). Chờ chép xong trước giờ nhóm."
-        case (.fonts, "ok"): return "Đủ phông."
+            let left = Int(value(2)).map { " · " + roughly($0) } ?? Int(value(1)).map { " · còn " + bytes($0) } ?? ""
+            return "Còn đang chép \(value(0)) tệp\(left)"
+        case (.fonts, "ok"): return finding.values.first.map { "Đủ \($0) phông" } ?? "Đủ phông"
         case (.fonts, "missing"):
             return "Thiếu phông \(finding.values.joined(separator: ", ")). Cài phông trên máy con."
-        case (.programAudio, "ok"): return "Phòng phụ đang nhận tiếng chương trình."
+        case (.programAudio, "ok"): return "Phòng phụ đang nhận tiếng chương trình"
+        case (.programAudio, "switchOffSelected"):
+            return "Máy con đặt Tiếng chương trình nhưng công tắc Gửi tiếng chương trình đang tắt"
         case (.programAudio, "switchOff"): return "Đang tắt gửi tiếng chương trình. Bật nếu phòng phụ cần nghe."
         case (.programAudio, "notSelected"):
             return "Máy con không đặt nhận tiếng chương trình. Chọn lại nếu phòng phụ cần nghe."
@@ -97,22 +102,71 @@ extension NodeHostText {
         case (.programAudio, "hostSilent"): return "Nguồn tiếng im suốt lúc thử. Kiểm tra bus gửi trên bàn trộn."
         case (.programAudio, "underruns"):
             return "Tiếng bị hụt \(value(0)) lần trong một phút qua. Tăng độ trễ phát nếu còn lặp lại."
-        case (.picture, "ok"): return "Hình \(value(0))p."
-        case (.picture, "noVideo"): return "Cảnh đang chiếu không có camera hay Zoom."
+        case (.picture, "ok"):
+            let names = finding.values.dropFirst().joined(separator: ", ")
+            return names.isEmpty ? "Đang nhận hình \(value(0))p" : "\(names) \(value(0))p"
+        case (.picture, "noVideo"): return "Cảnh đang chiếu không có camera hay Zoom"
         case (.picture, "low"): return "Hình chỉ \(value(0))p vì đường yếu. Tắt bớt máy đang dùng mạng ở phòng phụ."
         case (.picture, "undecodable"):
             return "Máy con chưa hiện được \(value(0)) nguồn hình. Mở lại Hệ thống trên máy con."
-        case (.playout, "ok"): return "Độ trễ phát \(value(0)) ms."
+        case (.playout, "ok"):
+            return (value(1) == "manual" ? "Chỉnh tay" : "Tự chỉnh") + " · " + seconds(Int(value(0)) ?? 0)
         case (.playout, "low"):
-            return "Độ trễ phát chỉnh tay \(value(0)) ms, thấp hơn mức đề nghị \(value(1)) ms. Chuyển về tự chỉnh."
-        case (.displays, "ok"): return "Đủ \(value(0)) màn."
+            return "Chỉnh tay · \(seconds(Int(value(0)) ?? 0)), thấp hơn mức nên có \(seconds(Int(value(1)) ?? 0)). "
+                + "Bấm Tự chỉnh ở Cài đặt › Máy con"
+        case (.displays, "ok"):
+            return "\(value(0)) màn đã gán" + (finding.values.count > 1 ? ", \(value(1)) Hz" : "")
         case (.displays, "unassigned"): return "Chưa gán vai cho màn nào của máy con."
         case (.displays, "missing"): return "Máy con thấy \(value(0)) trên \(value(1)) màn đã gán. Cắm lại dây hình."
         case (.displays, "slow"): return "Màn chạy \(value(0)) Hz, hình có thể giật. Chọn 60 Hz trong cài đặt macOS."
-        case (.awake, "ok"): return "Máy con không tự ngủ."
+        case (.awake, "ok"): return "Máy con đang giữ máy thức"
         case (.awake, "sleeps"):
             return "Máy con có thể tự ngủ giữa buổi. Tắt chế độ ngủ trong cài đặt macOS của máy đó."
         default: return "Chưa có số liệu. Cập nhật Hệ thống trên máy con nếu nó đang ở bản cũ."
         }
+    }
+
+    /// "Thử 30 giây: khứ hồi 38 ms, dao động 6 ms, mất 1 lượt"; chưa thử thì không có phần đầu.
+    private static func linkNumbers(_ values: [String]) -> String {
+        func value(_ index: Int) -> String { values.indices.contains(index) ? values[index] : "—" }
+        let lost = Int(value(2)).map { $0 > 0 ? ", mất \($0) lượt" : "" } ?? ""
+        let start = values.count > 3 ? "Thử 30 giây: khứ hồi" : "Khứ hồi"
+        return "\(start) \(value(0)) ms, dao động \(value(1)) ms\(lost)"
+    }
+
+    /// "khoảng 6 phút", "dưới 1 phút".
+    static func roughly(_ seconds: Int) -> String {
+        seconds < 60 ? "dưới 1 phút" : "khoảng \(span(Int((Double(seconds) / 60).rounded(.up)) * 60))"
+    }
+
+    // MARK: - Mục "Phòng phụ" của Kiểm tra trước buổi nhóm (mẫu `preflight-remote`)
+
+    public static let farRoomTitle = "Phòng phụ"
+    public static let probeButton = "Thử phòng phụ"
+    public static let probeRunning = "Đang thử…"
+    public static let probeHint =
+        "Thử phòng phụ chạy 30 giây: hiện Ảnh thử và phát tiếng bíp ở phòng phụ để người phụ trách xác nhận thấy và nghe. "
+        + "Không chạy được khi LIVE đang bật."
+
+    public static func readinessFix(_ fix: NodeReadinessFinding.Fix) -> String {
+        switch fix {
+        case .turnOnProgramAudio: "Bật gửi tiếng"
+        case .openNodeSettings: "Mở Cài đặt"
+        }
+    }
+
+    /// "**1 lỗi** · 2 lưu ý · thử lúc 8:52": phần đậm (rỗng khi không có Lỗi) và phần thường.
+    public static func readinessSummary(
+        _ findings: [NodeReadinessFinding], probedAt: Date?, timeZone: TimeZone = .current
+    ) -> (lead: String, text: String) {
+        let errors = findings.filter { $0.level == .error }.count
+        let notes = findings.filter { $0.level == .note }.count
+        var parts = notes > 0 ? ["\(notes) lưu ý"] : []
+        if errors == 0, notes == 0 {
+            parts.append("Đạt cả \(findings.count) dòng")
+        }
+        parts.append(probedAt.map { "thử lúc \(shortTime($0, timeZone: timeZone))" } ?? "chưa thử")
+        let text = parts.joined(separator: " · ")
+        return errors > 0 ? ("\(errors) lỗi", " · " + text) : ("", text)
     }
 }

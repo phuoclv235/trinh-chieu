@@ -381,29 +381,22 @@
 7650.000 đồng hồ A: lệch ước lượng +0.0 ms, thật +0.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
 7650.000 đồng hồ B: lệch ước lượng +2499.4 ms, thật +2500.0 ms, sai +0.6 ms, khứ hồi 41.0 ms
 7651.000 nhật ký: Nhật ký phòng phụ, buổi nhóm ngày 15/1/2027, từ 8:01:00 đến 9:56:39
-7651.000 nhật ký: 8:01:00 B: đã nối
-7651.000 nhật ký: 8:10:23 B: đường yếu 4 phút 14 giây
-7651.000 nhật ký: 8:14:37 B: đường tốt lại sau 4 phút 14 giây
-7651.000 nhật ký: 8:20:01 B: mất liên lạc
-7651.000 nhật ký: 8:20:08 B: nối lại sau 7 giây
-7651.000 nhật ký: 8:25:23 B: đường yếu 4 phút 14 giây
-7651.000 nhật ký: 8:29:37 B: đường tốt lại sau 4 phút 14 giây
-7651.000 nhật ký: 8:40:23 B: đường yếu 4 phút 14 giây
-7651.000 nhật ký: 8:44:37 B: đường tốt lại sau 4 phút 14 giây
-7651.000 nhật ký: 8:49:58 B: mất liên lạc
-7651.000 nhật ký: 8:50:28 B: hiện Trang chờ
-7651.000 nhật ký: 8:50:41 B: nối lại sau 43 giây
-7651.000 nhật ký: 8:50:41 B: đường yếu 20 giây
-7651.000 nhật ký: 8:51:01 B: đường tốt lại sau 20 giây
-7651.000 nhật ký: 9:05:23 B: đường yếu 4 phút 14 giây
-7651.000 nhật ký: 9:09:37 B: đường tốt lại sau 4 phút 14 giây
-7651.000 nhật ký: 9:16:38 B: mất liên lạc
-7651.000 nhật ký: 9:17:08 B: hiện Trang chờ
-7651.000 nhật ký: 9:20:41 B: nối lại sau 4 phút 2 giây
-7651.000 nhật ký: 9:20:41 B: đường yếu 20 giây
-7651.000 nhật ký: 9:21:01 B: đường tốt lại sau 20 giây
-7651.000 nhật ký: 9:25:23 B: đường yếu 4 phút 14 giây
-7651.000 nhật ký: 9:29:37 B: đường tốt lại sau 4 phút 14 giây
-7651.000 nhật ký: 9:36:40 B: độ trễ phát đổi thành 1500 ms
-7651.000 nhật ký: 9:45:21 B: đường yếu 4 phút 16 giây
-7651.000 nhật ký: 9:49:37 B: đường tốt lại sau 4 phút 16 giây
+7651.000 nhật ký: 8:01:00 B đã nối, đường xa
+7651.000 nhật ký: 8:10:23 Đường yếu 4 phút 14 giây
+7651.000 nhật ký: 8:20:01 Mất liên lạc 7 giây
+7651.000 nhật ký: 8:20:08 Đã nối lại
+7651.000 nhật ký: 8:25:23 Đường yếu 4 phút 14 giây
+7651.000 nhật ký: 8:40:23 Đường yếu 4 phút 14 giây
+7651.000 nhật ký: 8:49:58 Mất liên lạc 43 giây
+7651.000 nhật ký: 8:50:28 Hiện Trang chờ 13 giây
+7651.000 nhật ký: 8:50:41 Đã nối lại
+7651.000 nhật ký: 8:50:41 Đường yếu 20 giây
+7651.000 nhật ký: 9:05:23 Đường yếu 4 phút 14 giây
+7651.000 nhật ký: 9:16:38 Mất liên lạc 4 phút 2 giây
+7651.000 nhật ký: 9:17:08 Hiện Trang chờ 3 phút 32 giây
+7651.000 nhật ký: 9:20:41 Đã nối lại
+7651.000 nhật ký: 9:20:41 Đường yếu 20 giây
+7651.000 nhật ký: 9:25:23 Đường yếu 4 phút 14 giây
+7651.000 nhật ký: 9:36:40 Tăng độ trễ phát lên 1,5 giây
+7651.000 nhật ký: 9:45:21 Đường yếu 4 phút 16 giây
+7651.000 nhật ký: 9:56:39 Hết buổi · 3 lần mất liên lạc, 8 lần đường yếu, tiếng hụt 0 lần ngoài lúc mất liên lạc

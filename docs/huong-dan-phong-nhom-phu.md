@@ -66,30 +66,49 @@ Khoá cũ `TCNodeProgramAudioDevice` ở máy con chỉ còn dùng khi chưa ch�
 | --- | --- |
 | Máy con báo không nối được | VPN đã lên chưa, địa chỉ và cổng đúng chưa, dải đã khai có chứa địa chỉ VPN **của máy con** không. Nhật ký máy chủ (nhóm `node`) ghi "Cho nối từ xa qua VPN: bật" kèm số dải |
 | Nhật ký ghi "Khoá thử dải VPN rỗng hay không hợp lệ" | Có dải viết sai hay quá rộng |
-| VPN rớt giữa buổi nhóm | Màn của máy con giữ hình cuối (hay hiện Trang chờ nếu đã đặt, mục 6), có mạng lại thì tự nối, không ghép lại |
+| VPN rớt giữa buổi nhóm | Màn của máy con giữ hình cuối, quá 30 giây thì hiện Trang chờ (mục 6), có mạng lại thì tự nối, không ghép lại |
 | Remote web, trang phụ đề hay OSC không dùng được từ một máy | Máy đó nằm trong dải VPN đã khai: thu hẹp dải |
 | Tắt mà máy con vẫn nối được | Dải VPN thuộc địa chỉ nội bộ (`10.x`, `172.16.x` đến `172.31.x`, `192.168.x`): máy con nối lại như máy nội bộ, đúng như trước khi có tính năng này. Muốn chặn hẳn thì gỡ máy con hoặc tắt "Cho máy con nối vào" |
 
-## 6. Kiểm tra trước giờ và Trang chờ (bản thử)
+## 6. Kiểm tra trước giờ, Trang chờ và nhật ký
 
-Giao diện chưa có, nên dùng Terminal ở **máy chủ**. Bản thử dùng mã ứng dụng khác thì thay như ở mục 3.
+### Kiểm tra và thử phòng phụ
+
+1. Ở máy chủ, trước buổi nhóm và khi **chưa bật LIVE**, bấm "Kiểm tra" (`⌥⌘P`). Mục **Phòng phụ** có 11 dòng: Đạt, Lưu ý, Lỗi. Dòng có nút thì bấm để sửa ngay, ví dụ "Bật gửi tiếng".
+2. Bấm **Thử phòng phụ**: trong 30 giây, màn phòng phụ hiện Ảnh thử và loa phát tiếng bíp. Nhờ người phụ trách xác nhận thấy và nghe. Đợi thử xong rồi mới bật LIVE.
+3. Tiếng bíp chỉ có khi "Gửi tiếng chương trình" đang bật; mọi máy con đang nhận tiếng chương trình đều nghe, loa hội trường chính thì không.
+
+### Trang chờ
+
+Mặc định đã bật: phòng phụ mất liên lạc quá 30 giây thì màn hiện ảnh nền tối có dòng "Đang nối lại với hội trường chính". Không cần chọn ảnh trước. Nối lại là tự về cảnh đang chiếu.
+
+Muốn đổi: Cài đặt › Máy con, dòng **Trang chờ** ở thẻ của phòng phụ.
+
+- Ô thời gian: 10, 30, 60, 120 giây, hoặc "Không bao giờ, giữ hình cuối".
+- **Chọn ảnh…** để dùng ảnh trong thư viện. Chọn sớm để máy con chép xong; ảnh chưa chép xong hay hỏng thì Hệ thống hiện ảnh cấp sẵn. "Dùng ảnh cấp sẵn" để bỏ ảnh đã chọn.
+
+### Theo dõi và nhật ký
+
+- Thẻ của phòng phụ có dòng "Đang phát" (hình, tiếng, chữ) và "Gần đây" (5 việc mới nhất kể từ lúc bật LIVE). Mất liên lạc thì thẻ hiện khung đỏ kèm nút "Xem hướng dẫn dự phòng".
+- **Nhật ký phòng phụ…** mở khối nhật ký 10 buổi gần nhất; bấm **Chép** để gửi cho người lo mạng. Nhật ký không có địa chỉ mạng. Tệp nằm ở máy chủ: `~/Library/Application Support/TrinhChieu/nhat-ky-phong-phu.json`.
+- Cửa sổ của máy con có khối tình trạng lớn, đọc được từ xa: xanh là đang nhận, vàng chanh là đường yếu, đỏ là mất liên lạc.
+- Hệ thống tự giữ máy con phòng phụ không ngủ và không tắt màn. Vẫn cần cắm sạc và không gập nắp máy.
+
+### Dự phòng bằng Terminal
+
+Dùng ở **máy chủ** khi không mở được giao diện. Bản thử dùng mã ứng dụng khác thì thay như ở mục 3.
 
 ```bash
-# Hiện dòng "Phòng phụ" trong Kiểm tra trước buổi nhóm và cảnh báo có số giây
-defaults write app.trinhchieu.TrinhChieu TCNodeFarRoomChecks -bool true
-# Thử phòng phụ một lượt 30 giây: Ảnh thử và tiếng bíp ở phòng phụ
+# Thử phòng phụ một lượt 30 giây
 defaults write app.trinhchieu.TrinhChieu TCNodeFarRoomProbe -bool true
-# Trang chờ: tên tệp ảnh hay video đã nhập vào thư viện, hiện sau 30 giây mất liên lạc
+# Trang chờ cho mọi phòng phụ, kể cả video đã nhập vào thư viện; lấn lựa chọn trên giao diện tới khi xoá khoá
 defaults write app.trinhchieu.TrinhChieu TCNodeStandbyMedia "trang-cho.png"
 defaults write app.trinhchieu.TrinhChieu TCNodeStandbyAfter -int 30
+# Tắt mục "Phòng phụ" trong Kiểm tra trước buổi nhóm
+defaults write app.trinhchieu.TrinhChieu TCNodeFarRoomChecks -bool false
 ```
 
-- Thử trước buổi nhóm, khi **chưa bật LIVE**. Đang LIVE thì Hệ thống không thử. Tiếng bíp chỉ có khi "Gửi tiếng chương trình" đang bật; mọi máy con đang nhận tiếng chương trình đều nghe, loa hội trường chính thì không. Đợi thử xong rồi mới bật LIVE.
-- Sau 30 giây, mở Kiểm tra trước buổi nhóm (`⌥⌘P`). Chỉ các dòng cần xem mới hiện; không có dòng "Phòng phụ" là mọi thứ Đạt.
-- Đặt Trang chờ sớm để máy con chép xong tệp. Chưa đặt, chưa chép xong hay tệp hỏng thì phòng phụ giữ hình cuối.
-- Hệ thống tự giữ máy con phòng phụ không ngủ và không tắt màn. Vẫn cần cắm sạc và không gập nắp máy.
-- Nhật ký 10 buổi gần nhất (mất liên lạc, nối lại, đường yếu, Trang chờ) nằm ở máy chủ: `~/Library/Application Support/TrinhChieu/nhat-ky-phong-phu.json`. Tệp không có địa chỉ mạng.
-- Bỏ một khoá: `defaults delete app.trinhchieu.TrinhChieu <tên khoá>`.
+Bỏ một khoá: `defaults delete app.trinhchieu.TrinhChieu <tên khoá>`.
 
 ## 7. Dành cho người phụ trách phòng phụ: thấy gì thì làm gì
 

@@ -116,12 +116,12 @@ struct NodeFarRoomProbeTests {
                 NodeReadinessFinding(check: .media, level: .error, detailKey: "missing", values: ["2"]),
                 NodeReadinessFinding(check: .programAudio, level: .note, detailKey: "switchOff"),
             ])
-        #expect(rows.map(\.title) == ["Media của chương trình", "Tiếng chương trình"])
+        #expect(rows.map(\.title) == ["Media hôm nay", "Tiếng chương trình"])
         #expect(rows.map(\.severity) == [.shouldFix, .info])
         #expect(rows.map(\.order) == [1, 2])
     }
 
-    @Test("Khoá thử Trang chờ: theo mã hay tên tệp; nhạc, tên lạ, rỗng là chưa đặt")
+    @Test("Khoá thử Trang chờ: theo mã hay tên tệp; nhạc, tên lạ, rỗng là ảnh cấp sẵn; không khoá nào là nil")
     func testValue() {
         func asset(_ id: MediaID, _ kind: MediaKind, _ name: String) -> MediaAssetInfo {
             MediaAssetInfo(id: id, kind: kind, originalName: name, fileExtension: "x", importedAt: F.t0)
@@ -131,11 +131,12 @@ struct NodeFarRoomProbeTests {
             asset("dddd", .audio, "nhac.m4a"),
         ]
         #expect(NodeHoldingPage.testValue("cccc", seconds: nil, library: library) == NodeHoldingPage(mediaID: "cccc"))
-        #expect(NodeHoldingPage.testValue(" cho.png ", seconds: 15, library: library).mediaID == "aaaa")
-        #expect(NodeHoldingPage.testValue("cho.png", seconds: 15, library: library).afterSeconds == 15)
-        #expect(!NodeHoldingPage.testValue("cho.png", seconds: 0, library: library).isActive)
+        #expect(NodeHoldingPage.testValue(" cho.png ", seconds: 15, library: library)?.mediaID == "aaaa")
+        #expect(NodeHoldingPage.testValue("cho.png", seconds: 15, library: library)?.afterSeconds == 15)
+        #expect(NodeHoldingPage.testValue("cho.png", seconds: 0, library: library)?.isActive == false)
         for text in ["nhac.m4a", "dddd", "khong-co", "", nil] {
-            #expect(NodeHoldingPage.testValue(text, seconds: 30, library: library).mediaID == nil)
+            #expect(NodeHoldingPage.testValue(text, seconds: 30, library: library) == .builtIn)
         }
+        #expect(NodeHoldingPage.testValue("", seconds: nil, library: library) == nil)
     }
 }

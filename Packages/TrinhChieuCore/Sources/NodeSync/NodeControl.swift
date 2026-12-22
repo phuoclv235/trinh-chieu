@@ -22,8 +22,12 @@ public struct NodeOptions: Sendable, Hashable, Codable {
     public var onMasterExit: MasterExit
     /// Máy con đang nối bằng đường nào (TM.14); ``NodeHub`` tự điền theo đường nối của từng máy con.
     public var link: NodeLink = .lan
-    /// Trang chờ khi mất liên lạc (TM.18); ``NodeHub`` chỉ gửi cho máy con đường xa.
-    public var holding = NodeHoldingPage.none
+    /// Trang chờ khi mất liên lạc (TM.18); ``NodeHub`` chỉ gửi cho máy con đường xa. `nil`: máy chủ chưa đặt, xem
+    /// ``effectiveHolding``.
+    public var holding: NodeHoldingPage?
+
+    /// Trang chờ có hiệu lực: chưa đặt thì đường xa hiện ảnh cấp sẵn sau 30 giây, mạng nội bộ giữ khung cuối.
+    public var effectiveHolding: NodeHoldingPage { NodeHoldingPage.effective(holding, link: link) }
 
     /// Máy con tự phát tiếng clip và nhạc nền (trường `audio` của TM.7, máy con bản cũ chỉ đọc trường này).
     public var audio: Bool { audioSource == .local }
@@ -59,7 +63,7 @@ public struct NodeOptions: Sendable, Hashable, Codable {
         onMasterExit = MasterExit(rawValue: raw) ?? .hold
         let rawLink = ((try? container.decodeIfPresent(String.self, forKey: .link)) ?? nil) ?? ""
         link = NodeLink(rawValue: rawLink) ?? .lan
-        holding = ((try? container.decodeIfPresent(NodeHoldingPage.self, forKey: .holding)) ?? nil) ?? .none
+        holding = (try? container.decodeIfPresent(NodeHoldingPage.self, forKey: .holding)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -75,9 +79,7 @@ public struct NodeOptions: Sendable, Hashable, Codable {
             try container.encode(link, forKey: .link)
         }
         // Chưa đặt thì không ghi: JSON giống từng byte bản trước TM.18.
-        if holding.mediaID != nil {
-            try container.encode(holding, forKey: .holding)
-        }
+        try container.encodeIfPresent(holding, forKey: .holding)
     }
 }
 

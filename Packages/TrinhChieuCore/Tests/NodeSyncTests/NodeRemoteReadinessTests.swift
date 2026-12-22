@@ -98,7 +98,14 @@ struct NodeRemoteReadinessTests {
                 }
             ),
             (.fonts, .error, "missing", { $0.missingFonts = ["Phông mẫu"] }),
-            (.programAudio, .note, "switchOff", { $0.programAudioOn = false }),
+            (.programAudio, .error, "switchOffSelected", { $0.programAudioOn = false }),
+            (
+                .programAudio, .note, "switchOff",
+                {
+                    $0.programAudioOn = false
+                    $0.audioSource = .local
+                }
+            ),
             (.programAudio, .error, "hostDevice", { $0.hostAudioDevicePresent = false }),
             (.programAudio, .note, "notSelected", { $0.audioSource = .local }),
             (.programAudio, .error, "noStream", { $0.programAudio?.state = .silent }),
@@ -189,10 +196,10 @@ struct NodeRemoteReadinessTests {
         let row = NodeRemoteReadiness.findings(copying).first { $0.check == .media }
         #expect(
             row.map(NodeHostText.readinessDetail)
-                == "Đang chép, còn 2 tệp, 350 MB, khoảng 2 phút 20 giây nữa. Chờ chép xong trước giờ nhóm.")
+                == "Còn đang chép 2 tệp · khoảng 3 phút")
         copying.copyBitsPerSecond = nil
         let unknown = NodeRemoteReadiness.findings(copying).first { $0.check == .media }
-        #expect(unknown.map(NodeHostText.readinessDetail)?.contains("khoảng") == false)
+        #expect(unknown.map(NodeHostText.readinessDetail) == "Còn đang chép 2 tệp · còn 350 MB")
         let odd = NodeReadinessFinding(check: .link, level: .note, detailKey: "loss")
         #expect(NodeHostText.readinessDetail(odd).contains("—"))
     }

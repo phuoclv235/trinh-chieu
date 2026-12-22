@@ -649,11 +649,11 @@ public actor NodeSimulation {
                 break
             case .showHolding(let media):
                 // TM.18: chỉ kịch bản buổi nhóm phòng phụ có hai dòng này.
-                if !node.available.contains(media) {
+                if let media, !node.available.contains(media) {
                     violations.append(String(format: "%.3f", now) + " \(node.name) hiện Trang chờ dù chưa có tệp")
                 }
                 node.isHolding = true
-                log("\(node.name) hiện Trang chờ \(media.rawValue)")
+                log("\(node.name) hiện Trang chờ \(media?.rawValue ?? "cấp sẵn")")
             case .leaveHolding:
                 node.isHolding = false
                 // Không bao giờ đen: phải có cảnh để về.
@@ -1036,7 +1036,9 @@ public actor NodeSimulation {
         case .holding(let media, let afterSeconds):
             let page = NodeHoldingPage(mediaID: media, afterSeconds: afterSeconds)
             holding = page
-            log("máy chủ đặt Trang chờ: " + (media.map { "\($0.rawValue) sau \(page.afterSeconds) giây" } ?? "không"))
+            log(
+                "máy chủ đặt Trang chờ: "
+                    + (page.isActive ? "\(media?.rawValue ?? "cấp sẵn") sau \(page.afterSeconds) giây" : "không"))
             if serverUp {
                 await applyHolding()
                 await pump()
@@ -1411,9 +1413,10 @@ public actor NodeSimulation {
             return
         }
         let delays = playouts.compactMap { name, delay in find(name).map { ($0.nodeID, delay) } }
+        let holdings = holding.map { page in Dictionary(nodes.map { ($0.nodeID, page) }) { $1 } } ?? [:]
         let snapshot = NodeStatusSnapshot(
             live: live, statuses: await hub.statuses(now: clock.date), playouts: Dictionary(delays) { $1 },
-            holding: holding ?? .none, now: clock.date)
+            holding: holdings, now: clock.date)
         journals.observe(snapshot, now: clock.date)
     }
 

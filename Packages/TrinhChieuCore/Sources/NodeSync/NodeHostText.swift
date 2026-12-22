@@ -485,6 +485,11 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     public var playout: Playout?
     /// Dòng "Tiếng" (TM.15).
     public var audio = Audio(source: .off, note: nil, isWaiting: false)
+    /// Lần cuối nghe được máy con (báo cáo, hay lần nối trước đã lưu).
+    public var lastHeard: Date?
+    /// Phần của phòng phụ (TM.18, ``attachFarRoom(status:holding:playoutMs:recent:now:timeZone:)``); `nil` với máy mạng
+    /// nội bộ.
+    public var farRoom: FarRoom?
 
     public var rolesText: String {
         roles.isEmpty ? "Chưa gán màn nào" : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")
@@ -523,6 +528,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         let far = (status?.link ?? node.link) == .far
         let weak = far && !lost && status?.linkGrade == .weak
         isFar = far
+        self.lastHeard = lastHeard
         isWeak = weak
         lamp = lost ? .lost : (lagging || weak ? .late : .ok)
 

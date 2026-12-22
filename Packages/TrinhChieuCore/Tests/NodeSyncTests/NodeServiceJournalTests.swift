@@ -94,11 +94,11 @@ struct NodeServiceJournalTests {
             (3, Self.snapshot { $0.audioMissing = true }),
             (4, Self.snapshot { $0.audioMissing = true }),
             (9, Self.snapshot { $0.missingMedia = 2 }),
-            (10, Self.snapshot { $0.missingMedia = 1 }),
+            (10, Self.snapshot { $0.missingMedia = 1 }), (11, Self.snapshot()),
         ])
         #expect(
             Self.kinds(book) == [
-                .connected, .videoLevel, .playoutChanged, .audioLost, .audioRestored, .mediaMissing,
+                .connected, .videoLevel, .playoutChanged, .audioLost, .audioRestored, .mediaMissing, .mediaReady,
             ])
         #expect(book.current?.entries[1].value == "720")
         #expect(book.current?.entries[4].seconds == 6)
@@ -171,7 +171,7 @@ struct NodeServiceJournalTests {
         let lan = NodeStatus(nodeID: F.nodeB, health: .online, connected: true)
         let page = NodeHoldingPage(mediaID: "a", afterSeconds: 20)
         let snapshot = NodeStatusSnapshot(
-            live: true, statuses: [far, lan], playouts: [F.nodeA: 1200], holding: page, now: F.t0)
+            live: true, statuses: [far, lan], playouts: [F.nodeA: 1200], holding: [F.nodeA: page], now: F.t0)
         #expect(Array(snapshot.nodes.keys) == [F.nodeA])
         let node = snapshot.nodes[F.nodeA]
         #expect(node?.weak == true && node?.videoHeight == 540 && node?.playoutMs == 1200)
@@ -194,7 +194,7 @@ struct NodeServiceJournalTests {
         #expect(noted)
         #expect(book.current?.entries.last?.value == "fonts")
         #expect(
-            book.current?.text(names: [F.nodeA: "Mẫu"], timeZone: .gmt).contains("kiểm tra báo Lỗi ở dòng Phông chữ")
+            book.current?.text(names: [F.nodeA: "Mẫu"], timeZone: .gmt).contains("Kiểm tra báo Lỗi ở dòng Phông chữ")
                 == true)
     }
 
@@ -226,10 +226,13 @@ struct NodeServiceJournalTests {
         let start = NodeHostText.clockTime(F.t0, timeZone: .gmt)
         let text = journal.text(names: [F.nodeA: "Phòng mẫu"], timeZone: .gmt)
         #expect(
-            text.hasPrefix("Nhật ký phòng phụ, buổi nhóm ngày 15/1/2027, từ \(start)\n\(start) Phòng mẫu: đã nối\n"))
-        #expect(text.contains("Phòng mẫu: nối lại sau 2 phút"))
-        #expect(journal.text(names: [:], timeZone: .gmt).contains(" Máy con: mất liên lạc"))
-        #expect(NodeServiceJournal(startedAt: F.t0).text(names: [:], timeZone: .gmt).contains("Không có sự kiện nào"))
+            text.hasPrefix(
+                "Nhật ký phòng phụ, buổi nhóm ngày 15/1/2027, từ \(start)\n\(start) Phòng mẫu đã nối, đường xa\n"))
+        #expect(text.contains("Mất liên lạc 2 phút\n"))
+        #expect(journal.text(names: [:], timeZone: .gmt).contains(" Máy con đã nối"))
+        #expect(
+            NodeServiceJournal(startedAt: F.t0).text(names: [:], timeZone: .gmt).contains(
+                "Đang ghi · 0 lần mất liên lạc"))
     }
 
     @Test("20 kịch bản hạt giống: văn bản không có địa chỉ mạng, số mục không quá trần, mọi lần mất đều khớp cặp")

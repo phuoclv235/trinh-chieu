@@ -210,8 +210,9 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Nguồn vào đang chờ (``NodeInputPlayoutQueue/flush()``). Không ra khi không có độ trễ.
     case playoutFlushed
     /// Mất máy chủ quá lâu: hiện Trang chờ (TM.18, ``NodeHoldingPage/scene(media:fileExtension:canvas:playbackID:startedAt:)``)
-    /// trên mọi màn đang được gán. Tệp hỏng hay mất thì ứng dụng giữ khung cuối.
-    case showHolding(MediaID)
+    /// trên mọi màn đang được gán. `nil`: Trang chờ cấp sẵn (``NodeHoldingPage/builtInScene(canvas:)``); tệp hỏng hay mất
+    /// thì ứng dụng cũng dùng bản cấp sẵn.
+    case showHolding(MediaID?)
     /// Thôi Trang chờ: vẽ lại cảnh đang có của từng màn. Luôn ra trước cảnh đầu tiên sau khi nối lại.
     case leaveHolding
 }

@@ -14,6 +14,17 @@ import os
         var audioStatus: NodeProgramAudioHostStatus
         var manifestCount: Int
         var programCount: Int
+        /// Số phông các mẫu đang dùng cần.
+        var fontCount: Int
+        /// Tên Nguồn vào từng máy con đang nhận.
+        var pictures: [NodeID: [String]]
+    }
+
+    /// Kết quả của một phòng phụ, cho mục "Phòng phụ" của Kiểm tra trước buổi nhóm.
+    struct Room: Identifiable, Equatable {
+        let id: NodeID
+        let name: String
+        let findings: [NodeReadinessFinding]
     }
 
     private enum Store {
@@ -36,7 +47,9 @@ import os
     }
 
     private var store = Store.idle
-    private var book = NodeServiceJournalBook()
+    private(set) var book = NodeServiceJournalBook()
+    /// Tăng mỗi khi ``book`` có gì mới, để giao diện chép lại chỉ khi cần.
+    private(set) var revision = 0
     private var lastSave = Date.distantPast
     private var reportedSaveFailure = false
     private var nodes: [PairedNode] = []
@@ -44,7 +57,9 @@ import os
     private var playouts: [NodeID: NodePlayout] = [:]
     private var onlineSince: [NodeID: Date] = [:]
     private var probeResults: [NodeID: NodeFarRoomProbe.Result] = [:]
-    private var probedAt = Date.distantPast
+    /// Số đo đường truyền lúc thử xong.
+    private var probeLinks: [NodeID: NodeLinkStats] = [:]
+    private var finishedAt = Date.distantPast
     private let logger = Logger(.node, "FarRoom")
 
     /// Còn máy con đường xa để theo dõi.
@@ -58,7 +73,7 @@ import os
     /// Một nhịp. `far`: tình trạng các máy con đường xa; `nodes`: chính các máy đó trong danh sách đã ghép.
     func update(
         far: [NodeStatus], nodes next: [PairedNode], playouts nextPlayouts: [NodeID: NodePlayout],
-        holding: NodeHoldingPage, live: Bool, now: Date
+        holding: [NodeID: NodeHoldingPage], live: Bool, now: Date
     ) {
         nodes = next
         playouts = nextPlayouts
@@ -80,6 +95,7 @@ import os
                 live: live, statuses: far, playouts: nextPlayouts.mapValues(\.delayMs), holding: holding, now: now)
             let changed = book.observe(snapshot, now: now)
             let due = book.current != nil && now.timeIntervalSince(lastSave) >= Self.saveInterval
+            if changed { revision += 1 }
             if changed || due { saveJournal(now: now) }
         }
     }
@@ -88,20 +104,31 @@ import os
 
     func finishProbe(_ results: [NodeID: NodeFarRoomProbe.Result], now: Date) {
         probeResults = results
-        probedAt = now
+        probeLinks = statuses.compactMapValues(\.linkStats)
+        finishedAt = now
     }
 
-    /// Các dòng của từng phòng phụ theo bảng 2.1; Lỗi ghi vào nhật ký khi đang trong buổi nhóm.
-    func readiness(_ host: Host, now: Date) -> [(name: String, findings: [NodeReadinessFinding])] {
-        var rows: [(name: String, findings: [NodeReadinessFinding])] = []
+    /// Lúc thử gần nhất khi kết quả còn dùng được.
+    func probedAt(now: Date) -> Date? {
+        let age = now.timeIntervalSince(finishedAt)
+        return age >= 0 && age < NodeFarRoomProbe.resultLifetime ? finishedAt : nil
+    }
+
+    /// Các dòng của từng phòng phụ theo bảng 2.1. `noting`: Lỗi ghi vào nhật ký khi đang trong buổi nhóm (chỉ khi bạn bấm
+    /// Kiểm tra hay vừa thử xong, không phải mỗi lần vẽ lại).
+    func readiness(_ host: Host, noting: Bool, now: Date) -> [Room] {
+        var rows: [Room] = []
         var noted = false
         for node in nodes {
             guard let status = statuses[node.id] else { continue }
             let findings = NodeRemoteReadiness.findings(input(node, status: status, host: host, now: now))
-            if book.note(readiness: findings, node: node.id, now: now) { noted = true }
-            rows.append((name: node.name, findings: findings))
+            if noting, book.note(readiness: findings, node: node.id, now: now) { noted = true }
+            rows.append(Room(id: node.id, name: node.name, findings: findings))
         }
-        if noted, store == .ready { saveJournal(now: now) }
+        if noted {
+            revision += 1
+            if store == .ready { saveJournal(now: now) }
+        }
         return rows
     }
 
@@ -109,6 +136,9 @@ import os
         var input = NodeRemoteReadinessInput(
             status: status, masterVersion: host.masterVersion, assigned: node.assignment,
             manifestCount: host.manifestCount, programCount: host.programCount)
+        input.name = node.name
+        input.fontCount = host.fontCount
+        input.pictureNames = host.pictures[node.id] ?? []
         input.connectedFor = onlineSince[node.id].map { now.timeIntervalSince($0) } ?? 0
         input.programAudioOn = host.settings.programAudioOn
         input.audioSource = host.settings.audioSourceByNode[node.id] ?? host.settings.audioSource
@@ -116,14 +146,27 @@ import os
         input.playout = playouts[node.id] ?? .immediate
         input.playoutManual =
             NodeHostSettings.playoutTestDelayMs != nil || host.settings.playoutByNode[node.id]?.mode == .manual
-        if now.timeIntervalSince(probedAt) < NodeFarRoomProbe.resultLifetime, let result = probeResults[node.id] {
+        if probedAt(now: now) != nil, let result = probeResults[node.id] {
             input.probeLostContact = result.lostContact
             input.hostLevelSilent = result.hostSilent
+            // Đường đang yếu thì nói số đo mới nhất, không giữ kết quả thử đẹp của ít phút trước.
+            if let link = probeLinks[node.id], status.linkGrade != .weak {
+                input.link = link
+                input.linkProbed = true
+            }
         }
         return input
     }
 
     // MARK: - Nhật ký
+
+    /// "Gần đây" trên thẻ của một máy con.
+    func recent(for node: NodeID, holding: NodeHoldingPage, now: Date) -> [NodeJournalLine] {
+        guard let service = book.services.last else { return [] }
+        return service.recent(
+            for: node, playoutMs: playouts[node]?.delayMs ?? 0,
+            holdingAfter: holding.isActive ? holding.afterSeconds : nil, now: now)
+    }
 
     private func loadJournal() {
         store = .loading
@@ -139,6 +182,7 @@ import os
         switch result {
         case .loaded(let saved):
             book = saved
+            revision += 1
         case .none:
             break
         case .broken:

@@ -135,12 +135,12 @@ public enum NodeManifestSources {
     ///   dùng chung cho mọi máy con nên máy nội bộ cũng chép tệp này; chưa đặt thì danh sách như cũ.
     public static func groups(
         scenes: [RenderScene], lookScenes: [RenderScene] = [], planItems: [(id: UUID, media: [MediaID])],
-        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = [], holding: MediaID? = nil
+        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = [], holding: [MediaID] = []
     ) -> Groups {
         var onAir: [MediaID] = []
         var seen = Set<MediaID>()
-        if let holding, seen.insert(holding).inserted {
-            onAir.append(holding)
+        for id in holding where seen.insert(id).inserted {
+            onAir.append(id)
         }
         for id in audio where seen.insert(id).inserted {
             onAir.append(id)

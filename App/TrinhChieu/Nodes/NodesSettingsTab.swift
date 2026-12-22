@@ -14,11 +14,26 @@ struct NodesSettingsTab: View {
     @State private var renaming: NodeRow?
     @State private var newName = ""
     @State private var confirmNodeMode = false
+    /// Khối "Nhật ký phòng phụ" (TM.18) hiện sau lần bấm đầu; mỗi lần bấm thì cuộn tới nó.
+    @State private var journalRequest = 0
 
     private var bridge: NodeBridge { environment.nodes }
     private var enabled: Bool { environment.settings.value.nodeHost.enabled }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                .onChange(of: journalRequest) {
+                    // Khối vừa thêm cần một nhịp để có chỗ trên trang.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(80))
+                        withAnimation { proxy.scrollTo(NodeJournalSection.anchor, anchor: .center) }
+                    }
+                }
+        }
+    }
+
+    private var page: some View {
         SettingsPage {
             if enabled, let notice {
                 noticeBanner(notice)
@@ -74,6 +89,9 @@ struct NodesSettingsTab: View {
             }
             .disabled(!enabled)
             .opacity(enabled ? 1 : 0.5)
+            if journalRequest > 0 {
+                NodeJournalSection()
+            }
             SectionHeader(title: "Khi có máy con", systemImage: "gearshape")
             SettingsGroup {
                 SettingsRow(
@@ -367,6 +385,9 @@ struct NodesSettingsTab: View {
                         toggleTestPattern: { display in bridge.toggleTestPattern(node: row.id, display: display) },
                         setAudio: { bridge.setAudioSource($0, node: row.id, environment: environment) },
                         setPlayout: { bridge.setPlayout($0, node: row.id, environment: environment) },
+                        setHolding: { bridge.setHolding($0, node: row.id, environment: environment) },
+                        holdingForced: bridge.isHoldingForced,
+                        openJournal: { journalRequest += 1 },
                         rename: {
                             newName = row.name
                             renaming = row
@@ -441,6 +462,9 @@ private struct NodeBlock: View {
     let toggleTestPattern: (String) -> Void
     let setAudio: (NodeAudioSource) -> Void
     let setPlayout: (NodePlayoutSetting) -> Void
+    let setHolding: (NodeHoldingPage) -> Void
+    let holdingForced: Bool
+    let openJournal: () -> Void
     let rename: () -> Void
     let remove: () -> Void
 
@@ -558,10 +582,13 @@ private struct NodeBlock: View {
                 .font(Typography.caption).foregroundStyle(Palette.text2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if row.farRoom?.showsBackupGuide == true {
+                NodeBackupGuideButton()
+            }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(tint, lineWidth: 1))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: row.farRoom?.showsBackupGuide == true ? .contain : .combine)
     }
 
     /// Một màn (mẫu `settings-look`): ảnh nhỏ vẽ đúng cảnh màn đó đang chiếu, tên và cỡ; hàng trên chọn vai và Ảnh thử,
@@ -751,6 +778,13 @@ private struct NodeBlock: View {
 
     private var facts: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+            // TM.18m: phòng phụ đang phát gì.
+            if let playing = row.farRoom?.playing {
+                GridRow {
+                    label(NodeHostText.playingField)
+                    fact(playing)
+                }
+            }
             // TM.14m: đường xa và tiếng đứng đầu.
             if let network = row.network {
                 GridRow {
@@ -768,6 +802,14 @@ private struct NodeBlock: View {
             GridRow(alignment: .center) {
                 label("Tiếng")
                 audioControl
+            }
+            if let farRoom = row.farRoom {
+                GridRow(alignment: .center) {
+                    label(NodeHostText.holdingField)
+                    NodeHoldingControl(
+                        name: row.name, holding: farRoom.holding, isShowing: farRoom.isHolding,
+                        interactive: interactive && !holdingForced, onChange: setHolding)
+                }
             }
             GridRow {
                 label("Media")
@@ -788,6 +830,12 @@ private struct NodeBlock: View {
                 GridRow {
                     label("Camera")
                     fact(camera)
+                }
+            }
+            if let farRoom = row.farRoom {
+                GridRow {
+                    label(NodeHostText.recentField)
+                    NodeRecentEvents(lines: farRoom.recent, openJournal: openJournal)
                 }
             }
         }

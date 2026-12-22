@@ -319,6 +319,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Độ trễ phát" của từng máy con đường xa (TM.16): tự chỉnh hay chỉnh tay, và mức mili giây. Không có thì tự chỉnh.
     /// Máy con mạng nội bộ không dùng.
     var playoutByNode: [NodeID: NodePlayoutSetting] = [:]
+    /// "Trang chờ" của từng máy con đường xa (TM.18, mẫu TM.18m); không có thì mặc định ``NodeHoldingPage/builtIn``: ảnh cấp
+    /// sẵn, sau 30 giây. Máy con mạng nội bộ không dùng.
+    var holdingByNode: [NodeID: NodeHoldingPage] = [:]
     /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
     /// bỏ dải đó. Ô nhập để trống là tắt (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
     var remoteAccess = RemoteAccess.off
@@ -340,8 +343,8 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         NodePlayoutPlanner.testDelay(UserDefaults.standard.object(forKey: playoutTestKey))
     }
 
-    /// Khoá `UserDefaults` để thử Trang chờ của phòng phụ (TM.18) khi chưa có ô chọn: mã media hay tên tệp gốc trong thư
-    /// viện. Vắng, rỗng hay không tìm thấy là chưa đặt (máy con giữ khung cuối).
+    /// Khoá `UserDefaults` dự phòng cho Trang chờ của mọi phòng phụ (TM.18), thắng ``holdingByNode``: mã media hay tên tệp
+    /// gốc trong thư viện. Không tìm thấy là ảnh cấp sẵn; vắng cả hai khoá thì theo cài đặt từng máy con.
     static let holdingMediaKey = "TCNodeStandbyMedia"
     /// Số giây mất liên lạc trước khi hiện Trang chờ (10 đến 120, vắng là 30, 0 là không bao giờ).
     static let holdingSecondsKey = "TCNodeStandbyAfter"
@@ -355,13 +358,13 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         return UserDefaults.standard.integer(forKey: holdingSecondsKey)
     }
 
-    /// Khoá `UserDefaults` bật phần nhìn thấy được của TM.18 ở máy chủ khi mẫu TM.14m chưa duyệt: dòng "Phòng phụ" trong
-    /// Kiểm tra trước buổi nhóm và cảnh báo mất liên lạc có số giây. Vắng là tắt, giao diện như cũ.
+    /// Khoá `UserDefaults` để **tắt** mục "Phòng phụ" trong Kiểm tra trước buổi nhóm và cảnh báo mất liên lạc có số giây
+    /// (TM.18) khi chúng gây phiền giữa buổi nhóm: đặt `false`. Vắng là bật.
     static let farRoomChecksKey = "TCNodeFarRoomChecks"
 
-    static var farRoomChecks: Bool { UserDefaults.standard.bool(forKey: farRoomChecksKey) }
+    static var farRoomChecks: Bool { UserDefaults.standard.object(forKey: farRoomChecksKey) as? Bool ?? true }
 
-    /// Khoá `UserDefaults` thay nút "Thử phòng phụ": đặt `true` thì máy chủ thử một lượt 30 giây rồi tự xoá khoá.
+    /// Khoá `UserDefaults` dự phòng cho nút "Thử phòng phụ": đặt `true` thì máy chủ thử một lượt 30 giây rồi tự xoá khoá.
     static let farRoomProbeKey = "TCNodeFarRoomProbe"
 
     /// Có yêu cầu thử thì nhận và xoá khoá.
@@ -430,6 +433,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
             ?? [:]
         playoutByNode =
             ((try? container.decodeIfPresent([NodeID: NodePlayoutSetting].self, forKey: .playoutByNode)) ?? nil)
+            ?? [:]
+        holdingByNode =
+            ((try? container.decodeIfPresent([NodeID: NodeHoldingPage].self, forKey: .holdingByNode)) ?? nil)
             ?? [:]
         programAudioOn = ((try? container.decodeIfPresent(Bool.self, forKey: .programAudioOn)) ?? nil) ?? false
         programAudioDeviceUID =

@@ -723,8 +723,8 @@ public struct NodeClient: Sendable {
                 link = value.link
                 linkMeter.reset()
             }
-            if value.holding != holdingOptions {
-                holdingOptions = value.holding
+            if value.effectiveHolding != holdingOptions {
+                holdingOptions = value.effectiveHolding
                 if !isHolding {
                     disarm(.holding)
                     watchHolding()
@@ -920,14 +920,14 @@ public struct NodeClient: Sendable {
             lostFor: now - heard + NodeFrameSync.fireTolerance, playoutDrained: !hasHeldPlayout,
             options: holdingOptions,
             mediaAvailable: holdingOptions.mediaID.map(available.contains) ?? false, masterSaidBye: masterSaidBye)
-        guard decision == .holding, let media = holdingOptions.mediaID else {
-            // Còn phần đang chạy nốt, hay tệp chưa có: giữ khung cuối, xét lại sau.
+        guard decision != .keepLast else {
+            // Còn phần đang chạy nốt: giữ khung cuối, xét lại sau.
             watchHolding(after: Self.holdingRetry)
             return
         }
         isHolding = true
         leaveHoldingAt = nil
-        out.append(.showHolding(media))
+        out.append(.showHolding(decision == .holding ? holdingOptions.mediaID : nil))
     }
 
     /// Vừa nghe được máy chủ qua luồng sự kiện trong lúc đang hiện Trang chờ.

@@ -14,6 +14,8 @@ public struct NodeJournalEntry: Sendable, Hashable, Codable {
         case audioRestored
         case holdingShown
         case mediaMissing
+        /// Đã chép đủ sau khi thiếu.
+        case mediaReady
         case readinessFailed
     }
 
@@ -24,13 +26,18 @@ public struct NodeJournalEntry: Sendable, Hashable, Codable {
     public var seconds: Int?
     /// Số hay khoá ngắn: chiều cao hình, độ trễ phát, số media, dòng kiểm tra bị Lỗi.
     public var value: String?
+    /// Mức trước khi đổi (`videoLevel`, `playoutChanged`), để đọc được là lên hay xuống; mục cũ không có.
+    public var from: String?
 
-    public init(at: Date, node: NodeID, kind: Kind, seconds: Int? = nil, value: String? = nil) {
+    public init(
+        at: Date, node: NodeID, kind: Kind, seconds: Int? = nil, value: String? = nil, from: String? = nil
+    ) {
         self.at = at
         self.node = node
         self.kind = kind
         self.seconds = seconds
         self.value = value
+        self.from = from
     }
 }
 
@@ -65,9 +72,11 @@ public struct NodeStatusSnapshot: Sendable, Equatable {
         self.nodes = nodes
     }
 
-    /// `playouts`: độ trễ phát (mili giây) máy chủ đang đặt; `holding`: Trang chờ đang đặt.
+    /// `playouts`: độ trễ phát (mili giây) máy chủ đang đặt; `holding`: Trang chờ đang đặt của
+    /// từng máy, máy không có mặt thì theo mặc định của đường xa.
     public init(
-        live: Bool, statuses: [NodeStatus], playouts: [NodeID: Int] = [:], holding: NodeHoldingPage = .none, now: Date
+        live: Bool, statuses: [NodeStatus], playouts: [NodeID: Int] = [:],
+        holding: [NodeID: NodeHoldingPage] = [:], now: Date
     ) {
         self.live = live
         nodes = [:]
@@ -81,7 +90,8 @@ public struct NodeStatusSnapshot: Sendable, Equatable {
                     now.timeIntervalSince($0) >= NodeWarningGate.programAudioGrace
                 } ?? false
             node.holding = status.report?.holding == true
-            node.holdingAfter = holding.isActive ? holding.afterSeconds : nil
+            let page = NodeHoldingPage.effective(holding[status.nodeID], link: .far)
+            node.holdingAfter = page.isActive ? page.afterSeconds : nil
             node.missingMedia = status.missingMediaCount
             nodes[status.nodeID] = node
         }
@@ -224,14 +234,18 @@ public struct NodeServiceJournal: Sendable, Hashable, Codable {
         }
         if let height = node.videoHeight, height != state.video {
             // Mức đầu tiên là mốc so, không phải thay đổi.
-            if state.video != nil {
-                append(NodeJournalEntry(at: now, node: id, kind: .videoLevel, value: String(height)))
+            if let old = state.video {
+                append(
+                    NodeJournalEntry(
+                        at: now, node: id, kind: .videoLevel, value: String(height), from: String(old)))
             }
             state.video = height
         }
         if let playout = node.playoutMs, playout != state.playout {
-            if state.playout != nil {
-                append(NodeJournalEntry(at: now, node: id, kind: .playoutChanged, value: String(playout)))
+            if let old = state.playout {
+                append(
+                    NodeJournalEntry(
+                        at: now, node: id, kind: .playoutChanged, value: String(playout), from: String(old)))
             }
             state.playout = playout
         }
@@ -248,6 +262,8 @@ public struct NodeServiceJournal: Sendable, Hashable, Codable {
             state.mediaMissing = node.missingMedia > 0
             if state.mediaMissing {
                 append(NodeJournalEntry(at: now, node: id, kind: .mediaMissing, value: String(node.missingMedia)))
+            } else {
+                append(NodeJournalEntry(at: now, node: id, kind: .mediaReady))
             }
         }
         states[id] = state
@@ -299,7 +315,9 @@ public struct NodeServiceJournal: Sendable, Hashable, Codable {
         var merged: [NodeJournalEntry] = []
         for entry in entries {
             if entry.kind == .videoLevel, let last = merged.last, last.kind == .videoLevel, last.node == entry.node {
-                merged[merged.count - 1] = entry
+                var joined = entry
+                joined.from = last.from
+                merged[merged.count - 1] = joined
             } else {
                 merged.append(entry)
             }
@@ -309,59 +327,21 @@ public struct NodeServiceJournal: Sendable, Hashable, Codable {
 
     // MARK: - Đọc
 
-    /// Văn bản tiếng Việt để đọc hay chép đi, một dòng một sự kiện theo giờ. Không có địa chỉ mạng, kể cả khi tên máy con
-    /// có chứa.
+    /// Văn bản tiếng Việt để đọc hay chép đi: đúng các dòng của khối "Nhật ký phòng phụ" (``lines(names:timeZone:)``). Không
+    /// có địa chỉ mạng, kể cả khi tên máy con có chứa.
     public func text(names: [NodeID: String], timeZone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let day = calendar.dateComponents([.day, .month, .year], from: startedAt)
-        var lines = [
+        var result = [
             "Nhật ký phòng phụ, buổi nhóm ngày \(day.day ?? 0)/\(day.month ?? 0)/\(day.year ?? 0), từ "
                 + NodeHostText.clockTime(startedAt, timeZone: timeZone)
                 + (endedAt.map { " đến " + NodeHostText.clockTime($0, timeZone: timeZone) } ?? "")
         ]
-        let sorted = entries.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }
-        for (_, entry) in sorted {
-            let name = names[entry.node].map(Self.withoutAddresses) ?? "Máy con"
-            lines.append(
-                NodeHostText.clockTime(entry.at, timeZone: timeZone) + " \(name): " + Self.describe(entry))
+        for line in lines(names: names, timeZone: timeZone) {
+            result.append([line.time, line.text].filter { !$0.isEmpty }.joined(separator: " "))
         }
-        if entries.isEmpty {
-            lines.append("Không có sự kiện nào.")
-        }
-        return lines.joined(separator: "\n") + "\n"
-    }
-
-    static func describe(_ entry: NodeJournalEntry) -> String {
-        let length = entry.seconds.map(NodeHostText.span)
-        let number = entry.value.flatMap(Int.init)
-        switch entry.kind {
-        case .connected:
-            return "đã nối"
-        case .lost:
-            return "mất liên lạc"
-        case .restored:
-            return "nối lại" + (length.map { " sau \($0)" } ?? "")
-        case .weak:
-            return "đường yếu" + (length.map { " \($0)" } ?? "")
-        case .weakEnded:
-            return "đường tốt lại" + (length.map { " sau \($0)" } ?? "")
-        case .videoLevel:
-            return "hình đổi sang " + (number.map { "\($0)p" } ?? "mức khác")
-        case .playoutChanged:
-            return "độ trễ phát đổi thành " + (number.map { "\($0) ms" } ?? "mức khác")
-        case .audioLost:
-            return "mất tiếng chương trình"
-        case .audioRestored:
-            return "có lại tiếng chương trình" + (length.map { " sau \($0)" } ?? "")
-        case .holdingShown:
-            return "hiện Trang chờ"
-        case .mediaMissing:
-            return "còn thiếu " + (number.map { "\($0) media" } ?? "media")
-        case .readinessFailed:
-            let check = entry.value.flatMap(NodeReadinessFinding.Check.init(rawValue:))
-            return "kiểm tra báo Lỗi" + (check.map { " ở dòng " + NodeHostText.readinessTitle($0) } ?? "")
-        }
+        return result.joined(separator: "\n") + "\n"
     }
 
     /// Bỏ các từ trông như địa chỉ mạng khỏi tên máy con (người dùng có thể đặt tên bằng địa chỉ).

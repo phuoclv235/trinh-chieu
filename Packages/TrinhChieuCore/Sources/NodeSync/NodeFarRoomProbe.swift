@@ -138,12 +138,12 @@ extension NodeRemoteReadiness {
 }
 
 extension NodeHoldingPage {
-    /// Giá trị khoá thử Trang chờ (khi chưa có ô chọn): mã media, hay tên tệp gốc lúc nhập vào thư viện (trùng tên thì lấy mã
-    /// nhỏ nhất). Chỉ nhận ảnh và video; không tìm thấy là chưa đặt.
-    public static func testValue(_ text: String?, seconds: Int?, library: [MediaAssetInfo]) -> NodeHoldingPage {
+    /// Giá trị khoá thử Trang chờ, thắng ô chọn trên giao diện: mã media, hay tên tệp gốc lúc nhập vào thư viện (trùng tên thì
+    /// lấy mã nhỏ nhất). Chỉ nhận ảnh và video; không tìm thấy là ảnh cấp sẵn. `nil`: không đặt khoá nào.
+    public static func testValue(_ text: String?, seconds: Int?, library: [MediaAssetInfo]) -> NodeHoldingPage? {
         let wanted = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !wanted.isEmpty else {
-            return .none
+        guard !wanted.isEmpty || seconds != nil else {
+            return nil
         }
         let usable = library.filter { $0.kind == .image || $0.kind == .video }
         let found =

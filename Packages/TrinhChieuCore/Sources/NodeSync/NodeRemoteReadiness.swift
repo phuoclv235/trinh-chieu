@@ -4,21 +4,29 @@ import Foundation
 /// Số liệu để xét phòng phụ (một máy con đường xa) đã sẵn sàng chưa (TM.18, mục 2.1). Trường tuỳ chọn `nil` là máy con bản cũ
 /// không gửi, hay chưa có số đo.
 public struct NodeRemoteReadinessInput: Sendable, Equatable {
+    /// Tên máy con, cho dòng "Đang nối".
+    public var name = ""
     public var connected = true
     /// Đã nối liên tục bao lâu (giây): đồng hồ cần vài lượt đo đầu.
     public var connectedFor: TimeInterval = .infinity
     public var protocolMatches = true
     public var appVersionMatches = true
+    /// Bản của máy con; `nil` khi chưa báo.
+    public var appVersion: String?
     public var clock: NodeClockReport?
     public var link: NodeLinkStats?
     /// Có lúc mất liên lạc trong 30 giây thử.
     public var probeLostContact = false
+    /// ``link`` là số đo lúc thử 30 giây.
+    public var linkProbed = false
     public var media: NodeMediaReport?
     /// Số tệp của chương trình hôm nay (và đang lên màn) máy con còn thiếu.
     public var missingProgramMedia = 0
     /// Tốc độ chép gần nhất, bit mỗi giây, để ước thời gian còn lại.
     public var copyBitsPerSecond: Double?
     public var missingFonts: [String] = []
+    /// Số phông các mẫu đang dùng cần; 0 là chưa biết.
+    public var fontCount = 0
     public var programAudioOn = false
     public var audioSource = NodeAudioSource.off
     public var programAudio: NodeProgramAudioReport?
@@ -30,6 +38,8 @@ public struct NodeRemoteReadinessInput: Sendable, Equatable {
     public var reportsPresenting = true
     /// Chiều cao nguồn hình thấp nhất đang nhận; `nil` khi cảnh không có Nguồn vào.
     public var lowestVideoHeight: Int?
+    /// Tên các Nguồn vào máy con đang nhận.
+    public var pictureNames: [String] = []
     public var playout = NodePlayout.immediate
     public var playoutManual = false
     public var advisedDelayMs = 0
@@ -53,6 +63,7 @@ public struct NodeRemoteReadinessInput: Sendable, Equatable {
         connected = status.connected && status.health != .offline
         protocolMatches = !status.incompatible
         appVersionMatches = report.map { $0.app.version == masterVersion } ?? true
+        appVersion = report?.app.version
         clock = status.clock
         link = status.linkStats
         media = status.media
@@ -105,6 +116,24 @@ public struct NodeReadinessFinding: Sendable, Hashable {
     public var detailKey: String
     public var values: [String]
 
+    /// Việc nút ở cuối dòng làm; `nil` là không có nút (sửa ở phòng phụ, hay không có gì để sửa).
+    public var fix: Fix? {
+        switch (check, detailKey) {
+        case (.programAudio, "switchOffSelected"): .turnOnProgramAudio
+        case (.programAudio, "notSelected"), (.programAudio, "hostDevice"), (.playout, "low"),
+            (.displays, "unassigned"):
+            .openNodeSettings
+        default: nil
+        }
+    }
+
+    public enum Fix: Sendable, Hashable, CaseIterable {
+        /// Bật công tắc "Gửi tiếng chương trình".
+        case turnOnProgramAudio
+        /// Mở Cài đặt › Máy con.
+        case openNodeSettings
+    }
+
     public init(check: Check, level: Level, detailKey: String, values: [String] = []) {
         self.check = check
         self.level = level
@@ -130,7 +159,7 @@ public enum NodeRemoteReadiness {
             return [NodeReadinessFinding(check: .connection, level: .error, detailKey: "offline")]
         }
         return [
-            NodeReadinessFinding(check: .connection, level: .ok, detailKey: "ok"),
+            NodeReadinessFinding(check: .connection, level: .ok, detailKey: "ok", values: [input.name]),
             version(input), clock(input), link(input), media(input), fonts(input), programAudio(input),
             picture(input), playout(input), displays(input), awake(input),
         ]
@@ -151,7 +180,7 @@ public enum NodeRemoteReadiness {
         }
         return NodeReadinessFinding(
             check: .version, level: input.appVersionMatches ? .ok : .note,
-            detailKey: input.appVersionMatches ? "ok" : "app")
+            detailKey: input.appVersionMatches ? "ok" : "app", values: input.appVersion.map { [$0] } ?? [])
     }
 
     private static func milliseconds(_ seconds: Double) -> String {
@@ -171,7 +200,7 @@ public enum NodeRemoteReadiness {
         return NodeReadinessFinding(
             check: .clock, level: clock.uncertainty > maxClockUncertainty ? .note : .ok,
             detailKey: clock.uncertainty > maxClockUncertainty ? "uncertain" : "ok",
-            values: [milliseconds(clock.uncertainty)])
+            values: [milliseconds(clock.uncertainty), String(clock.samples)])
     }
 
     private static func link(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {
@@ -181,21 +210,20 @@ public enum NodeRemoteReadiness {
         guard let link = input.link else {
             return noData(.link)
         }
+        // Khoá nào cũng có đủ ba số; phần tử thứ tư là đã thử 30 giây.
+        let values =
+            [milliseconds(link.roundTrip), milliseconds(link.jitter), String(link.lostRecent)]
+            + (input.linkProbed ? ["probe"] : [])
+        func row(_ level: NodeReadinessFinding.Level, _ key: String) -> NodeReadinessFinding {
+            NodeReadinessFinding(check: .link, level: level, detailKey: key, values: values)
+        }
         if link.roundTrip > NodeLinkGrading.weakRoundTrip {
-            return NodeReadinessFinding(
-                check: .link, level: .note, detailKey: "roundTrip", values: [milliseconds(link.roundTrip)])
+            return row(.note, "roundTrip")
         }
         if link.jitter > NodeLinkGrading.weakJitter {
-            return NodeReadinessFinding(
-                check: .link, level: .note, detailKey: "jitter", values: [milliseconds(link.jitter)])
+            return row(.note, "jitter")
         }
-        if link.lostRecent > 0 {
-            return NodeReadinessFinding(
-                check: .link, level: .note, detailKey: "loss", values: [String(link.lostRecent)])
-        }
-        return NodeReadinessFinding(
-            check: .link, level: .ok, detailKey: "ok",
-            values: [milliseconds(link.roundTrip), milliseconds(link.jitter)])
+        return link.lostRecent > 0 ? row(.note, "loss") : row(.ok, "ok")
     }
 
     private static func media(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {
@@ -229,7 +257,9 @@ public enum NodeRemoteReadiness {
 
     private static func fonts(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {
         input.missingFonts.isEmpty
-            ? NodeReadinessFinding(check: .fonts, level: .ok, detailKey: "ok")
+            ? NodeReadinessFinding(
+                check: .fonts, level: .ok, detailKey: "ok",
+                values: input.fontCount > 0 ? [String(input.fontCount)] : [])
             : NodeReadinessFinding(
                 check: .fonts, level: .error, detailKey: "missing", values: Array(input.missingFonts.prefix(3)))
     }
@@ -239,7 +269,8 @@ public enum NodeRemoteReadiness {
             NodeReadinessFinding(check: .programAudio, level: level, detailKey: key, values: values)
         }
         guard input.programAudioOn else {
-            return row(.note, "switchOff")
+            // Máy con đang chờ tiếng mà không ai gửi: phòng phụ sẽ im (mẫu TM.18m). Máy con không đặt nhận thì chỉ nhắc.
+            return input.audioSource == .program ? row(.error, "switchOffSelected") : row(.note, "switchOff")
         }
         if !input.hostAudioDevicePresent {
             return row(.error, "hostDevice")
@@ -277,7 +308,8 @@ public enum NodeRemoteReadiness {
         }
         return NodeReadinessFinding(
             check: .picture, level: height < minVideoHeight ? .note : .ok,
-            detailKey: height < minVideoHeight ? "low" : "ok", values: [String(height)])
+            detailKey: height < minVideoHeight ? "low" : "ok",
+            values: [String(height)] + input.pictureNames.prefix(3))
     }
 
     private static func playout(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {
@@ -285,7 +317,7 @@ public enum NodeRemoteReadiness {
         let low = input.playoutManual && current + playoutShortfallMs <= input.advisedDelayMs
         return NodeReadinessFinding(
             check: .playout, level: low ? .note : .ok, detailKey: low ? "low" : "ok",
-            values: low ? [String(current), String(input.advisedDelayMs)] : [String(current)])
+            values: [String(current), low ? String(input.advisedDelayMs) : input.playoutManual ? "manual" : "auto"])
     }
 
     private static func displays(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {
@@ -302,7 +334,8 @@ public enum NodeRemoteReadiness {
                 check: .displays, level: .note, detailKey: "slow", values: [String(Int(refresh.rounded()))])
         }
         return NodeReadinessFinding(
-            check: .displays, level: .ok, detailKey: "ok", values: [String(input.assignedDisplays)])
+            check: .displays, level: .ok, detailKey: "ok",
+            values: [String(input.assignedDisplays)] + (input.minRefreshHz.map { [String(Int($0.rounded()))] } ?? []))
     }
 
     private static func awake(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {

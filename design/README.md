@@ -619,7 +619,7 @@ Lệch mẫu khi code (PR 3 của TM.14, TM.15, TM.16):
 - Cửa sổ chính hẹp hơn 1400 px: nút "Gửi tiếng" bỏ chữ phím và ô mở Bảng lệnh được co thêm để thanh công cụ không tràn.
 - Khối "Tiếng của máy này" chỉ hiện khi máy chủ đặt máy đó nhận tiếng chương trình. Thanh mức ở máy chủ rỗng khi chưa máy nào nhận, vì lúc đó Hệ thống không giữ thiết bị.
 
-## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật")
+## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật", đã code trừ dòng "Hình gửi đi")
 
 Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-nguon-vao-duong-xa.md` mục 2. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-1512-toi.png`. Bản xem được: artifact https://claude.ai/artifact/B8o94BnaUhjM3BZF1W6HVh (bản chép ở `/mnt/project-files/mau-may-con/tm18m/`).
 
@@ -634,4 +634,14 @@ Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-
 | `node-window-audio-status-lost` | Khối đỏ "Mất liên lạc 01:12, đang tự nối lại", màn ghi đang hiện Trang chờ, tiếng ghi đang im |
 
 Ghi chú: không thêm biến vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.evts`, `.stby`, `.bigst`, `.pf`, `.pf__row`, `.pf__lv`). Ba trạng thái Cài đặt tự cuộn tới phần mới vì cửa sổ Cài đặt cao cố định.
+
+Lệch mẫu khi code (PR 3 của TM.18):
+
+- Dòng "Hình gửi đi" chưa có: thuộc TM.17. Khối vàng chanh ở máy con vì vậy bỏ câu "Hình tạm hạ độ nét.".
+- Nhật ký ghi "Đã nối lại", không ghi tiếng lên lại sau mấy giây: máy chủ chưa có số này. "Gần đây" chỉ có việc từ lúc bật LIVE; chưa có thì ghi "Chưa có việc nào trong buổi này".
+- Mất liên lạc thì máy con không báo được: "Đang hiện Trang chờ" và "Giữ hình cuối" ở máy chủ suy từ số giây im lặng. Trước mốc của Trang chờ, khung đỏ ghi "Màn phòng phụ giữ hình cuối". Câu nhắc Zoom ở máy con chỉ hiện sau 60 giây.
+- Ảnh Trang chờ cấp sẵn nền một màu (cảnh dựng hình không có nền chuyển màu); ảnh nhỏ trên thẻ giữ nền chuyển màu như mẫu. Thêm nút "Dùng ảnh cấp sẵn" khi đã chọn ảnh riêng. "Chọn ảnh…" chỉ chọn ảnh, video lặp vẫn đặt được bằng khoá thử.
+- Kiểm tra trước buổi nhóm là tấm mở dưới nút như cũ, rộng 760 khi có phòng phụ, không phải cửa sổ riêng. Các điểm khác của buổi nhóm nằm trên mục "Phòng phụ".
+- "Xem hướng dẫn dự phòng" mở bảng năm bước ngay tại chỗ, rút từ `docs/huong-dan-phong-nhom-phu.md` mục 7.
+- Khối "Nhật ký phòng phụ" chỉ hiện sau khi bấm "Nhật ký phòng phụ…"; quá 16 dòng thì cuộn riêng.
 
