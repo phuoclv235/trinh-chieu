@@ -149,6 +149,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored let deviceWatcher = DeviceWatcher()
     /// Giữ vai thiết bị âm thanh đã chọn: vắng thì im lặng, có lại thì gắn lại (TR.6 PR 2).
     @ObservationIgnored let audioOutputGuard = AudioOutputGuard()
+    /// Cặp kênh cho tiếng clip và lớp Âm thanh (TK.1): quyết định bộ phát ra thiết bị thật hay thiết bị gộp riêng tư.
+    @ObservationIgnored let clipRoute = ClipAudioRoute()
     /// Chương trình buổi nhóm đang mở ở chế độ Trực tiếp.
     let planEditing = PlanEditing()
     /// Phản hồi của Khoá khi đang nhóm: thao tác bị chặn, lời nhắc đã bỏ qua (TD.2).
@@ -254,8 +256,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                     self.show?.send(.contentDidChange(ids: []))
                 })
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
-            engine.setAudioOutputDevice(settings.value.audioOutputDeviceID)
-            audioPlayer.setDevice(settings.value.audioOutputDeviceID)
+            clipRoute.onDevice = { [weak self, weak engine] uid in
+                engine?.setAudioOutputDevice(uid)
+                self?.audioPlayer.setDevice(uid)
+            }
+            clipRoute.apply(device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
             zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             syncZoomRibbon()
@@ -613,12 +618,22 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     func setAudioOutputDevice(_ uniqueID: String?) {
         settings.value.audioOutputDeviceID = uniqueID
-        engine?.setAudioOutputDevice(uniqueID)
-        audioPlayer.setDevice(uniqueID)
+        if engine != nil {
+            clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair)
+        } else {
+            audioPlayer.setDevice(uniqueID)
+        }
         zoomAudio.setDevice(uniqueID)
         // Trước khi lõi dựng hình chạy thì `watchAudioDevice` sẽ kiểm; kiểm sớm hơn làm bộ giữ nhớ trạng thái mà chưa
         // có ai nhận báo.
         if engine != nil { audioOutputGuard.evaluate(wanted: uniqueID) }
+    }
+
+    /// Đổi cặp kênh tiếng clip (TK.1). Có hiệu lực ngay, kể cả khi clip đang phát.
+    func setClipAudioPair(_ pair: ChannelPair) {
+        settings.value.clipAudioPair = pair.first == 0 ? nil : pair
+        guard engine != nil else { return }
+        clipRoute.apply(device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
     }
 
     // MARK: - Thiết bị âm thanh (TR.6 PR 2)
@@ -643,6 +658,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         if let audio = show?.state.audio, !audio.isPaused {
             show?.send(.setAudioPaused(true))
         }
+        // Sau khi đã tắt tiếng: rời thiết bị gộp (nếu có) rồi mới huỷ nó, để bộ phát không hỏng item (TK.1).
+        clipRoute.deviceLost()
         warnings.audioDeviceMissing = audioOutputGuard.displayName(of: uniqueID)
         logger.warning("Thiết bị âm thanh đã chọn vắng, giữ im lặng")
         diagnostics.audioDeviceLost(uniqueID)
@@ -650,10 +667,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Thiết bị có lại (hoặc bạn chọn thiết bị khác): gắn lại đúng thiết bị khi còn tắt tiếng, rồi mở tiếng.
     private func audioDeviceRegained(_ uniqueID: String?) {
-        engine?.setAudioOutputDevice(uniqueID)
-        audioPlayer.setDevice(uniqueID)
-        engine?.setAudioSilenced(false)
-        audioPlayer.setSilenced(false)
+        // Dựng lại thiết bị gộp của cặp kênh (TK.1) rồi mới mở tiếng, để tiếng không lọt một nhịp ra kênh 1–2.
+        clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair) { [weak self] in
+            self?.engine?.setAudioSilenced(false)
+            self?.audioPlayer.setSilenced(false)
+        }
         warnings.audioDeviceMissing = nil
         logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
         diagnostics.audioDeviceRegained()

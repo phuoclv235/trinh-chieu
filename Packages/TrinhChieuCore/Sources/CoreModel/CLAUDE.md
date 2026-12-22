@@ -123,6 +123,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Render/SceneActivity.swift` | `SceneActivity`: Cảnh của một đầu ra đang đứng yên hay đang đổi (T1.16 mục 3): **định nghĩa duy nhất**, mọi biện pháp tiết kiệm (nhịp giữ ấm chỉ đưa lại khung cũ, ô xem trước vẽ theo thay đổi, nhịp của Cửa sổ phát ở T |
 | `Render/SceneSink.swift` | `ScenePublication`, `SceneResolving`, `SceneSink`: Nơi nhận cảnh: lõi dựng hình (đầu ra) và giao diện (xem trước). |
 | `Render/TestPattern.swift` | `TestPattern`: Ảnh thử cho một đầu ra (N6, chặng K2): dùng khi lắp đặt, chỉnh bộ xử lý LED, máy chiếu, kiểm khung hình bị cắt hay méo. |
+| `Render/TextMotion.swift` | `TextMotion`, `TextMotionChoice`, `Theme` (mở rộng), `TextLinePose`, `TextMotionPose`, `TextMotionBurst`, `TextLineBands`: Hiệu ứng chữ khi đổi trang (TE.1): kiểu, nhịp, ghi đè cả buổi, dáng từng dòng theo thời gian, bấm nhanh nhảy cuối, tách dòng từ hàng có mực của ảnh chữ. |
 | `Render/VideoAudioFade.swift` | `VideoAudioFade`: Tiếng của video mờ dần khi video rời đầu ra chính (Phuoc báo 2026-12-11: xoá clip khỏi màn thì tiếng bị cắt ngang). |
 | `Resilience/BoundedFileReader.swift` | `BoundedReadError`, `BoundedFileReader`, `RetrySchedule`, `Guarded`: Đọc tệp ở nền, có thời hạn (TR.6 mục 3.1, quy tắc độ bền 0 và 1). |
 | `Resilience/MediaFileAccess.swift` | `MediaFileAccess`: Đọc tệp media ở nền, có thời hạn, dùng chung cho cả tiến trình (TR.6 mục 3.1, quy tắc độ bền 1). |

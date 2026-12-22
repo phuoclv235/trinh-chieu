@@ -13,7 +13,7 @@ private let sheetLog = Logger(.lib, "SheetExport")
 /// HTML bằng `WKWebView` không hiện ra màn (tắt JavaScript, chặn tải mạng) qua `NSPrintOperation` để ngắt trang đúng.
 struct SheetExportWindow: View {
     static let windowID = "sheet-export"
-    /// Việc đang mở: "lyrics:<mã bộ>", "planLyrics:<mã chương trình>" hay "plan:<mã chương trình>".
+    /// Việc đang mở: "lyrics:<mã bộ>", "planLyrics:<mã chương trình>", "plan:<mã chương trình>" hay "images:<mã bộ>".
     static let requestKey = "sheetExport.request"
 
     enum Format: String, CaseIterable, Identifiable {
@@ -30,6 +30,21 @@ struct SheetExportWindow: View {
     @State private var isSaving = false
 
     var body: some View {
+        Group {
+            if request.hasPrefix("images:"),
+                let id = UUID(uuidString: String(request.dropFirst("images:".count)))
+            {
+                SlideImageExportPane(presentationID: id)
+            } else {
+                sheetBody
+            }
+        }
+        .background(Palette.bgWindow)
+        .preferredColorScheme(.dark)
+        .frame(minWidth: 900, minHeight: 600)
+    }
+
+    private var sheetBody: some View {
         HStack(spacing: 0) {
             form
                 .frame(width: 320)
@@ -39,9 +54,6 @@ struct SheetExportWindow: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.white)
         }
-        .background(Palette.bgWindow)
-        .preferredColorScheme(.dark)
-        .frame(minWidth: 900, minHeight: 600)
     }
 
     // MARK: - Nội dung
@@ -314,7 +326,7 @@ private struct SheetPreview: NSViewRepresentable {
     }
 }
 
-/// Menu Tệp › "Tờ lời…", "Tờ lời cả chương trình…", "Tờ chương trình…".
+/// Menu Tệp › "Tờ lời…", "Tờ lời cả chương trình…", "Tờ chương trình…", "Ảnh các trang…".
 struct SheetExportCommands: Commands {
     let environment: AppEnvironment
 
@@ -350,6 +362,12 @@ struct SheetExportCommands: Commands {
                 Text(verbatim: "Tờ chương trình…")
             }
             .disabled(planID == nil)
+            Button {
+                if let presentationID { open("images:\(presentationID.uuidString)") }
+            } label: {
+                Text(verbatim: "Ảnh các trang của bài đang soạn…")
+            }
+            .disabled(presentationID == nil)
         }
 
         private func open(_ value: String) {

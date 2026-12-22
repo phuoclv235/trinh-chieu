@@ -30,6 +30,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var outputAssignments: [OutputAssignment]
     /// `uniqueID` của thiết bị Core Audio cho âm thanh media; `nil` theo hệ thống.
     var audioOutputDeviceID: String?
+    /// Cặp kênh cho tiếng clip, video và lớp Âm thanh trên thiết bị nhiều kênh (TK.1); `nil` là kênh 1–2 như trước.
+    var clipAudioPair: ChannelPair?
     /// Mã bản dịch Kinh Thánh mặc định.
     var defaultTranslation: String?
     /// Mã bản dịch thứ hai khi chiếu Kinh Thánh song ngữ (ví dụ `kjv`), hiện dưới bản đang chiếu; `nil` là một bản.
@@ -155,6 +157,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.externalDevices = []
         self.countdown = CountdownStyleLibrary()
         self.zoomRibbon = ZoomRibbonStyle()
+        self.clipAudioPair = nil
     }
 
     /// Mỗi trường đọc riêng: một trường hỏng hoặc sai kiểu chỉ trường đó về mặc định, các trường khác giữ nguyên.
@@ -200,6 +203,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
+        clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =
             ((try? container.decodeIfPresent(LossyDeviceList.self, forKey: .externalDevices)) ?? nil)?.devices ?? []
