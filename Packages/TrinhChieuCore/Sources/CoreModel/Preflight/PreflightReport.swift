@@ -140,6 +140,10 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case lightMasterLow
         /// Đang xem thử một Cảnh đèn chưa lưu.
         case lightPreviewing
+
+        /// Tự sao lưu đang bật mà chương trình sắp tới chưa có bản sao lưu mới (TS.4); `subject` là câu đã dựng
+        /// (``PreflightMachineFacts/backupMissing``).
+        case backupMissing
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

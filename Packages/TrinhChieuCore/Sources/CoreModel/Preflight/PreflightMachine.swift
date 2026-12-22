@@ -56,6 +56,9 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var standby: [PreflightFinding] = []
     /// Mảng Đèn (TL.8); `nil` khi công tắc "Dùng điều khiển đèn" tắt.
     public var lighting: LightingFacts?
+    /// Tự sao lưu (TS.4) đang bật mà chương trình đang mở chưa có bản mới: câu ngắn cho dòng phụ ("Bản gần nhất:
+    /// 13/12 20:00", "Chưa có bản nào"); `nil` khi đã có bản mới hay tự sao lưu tắt.
+    public var backupMissing: String?
 
     public init() {}
 
@@ -298,6 +301,9 @@ public struct MachineFactsCheck: PreflightCheck {
         }
         found.append(contentsOf: facts.farRooms.map { $0.finding(.farRoom) })
         found += facts.standby
+        if let backup = facts.backupMissing {
+            found.append(PreflightFinding(kind: .backupMissing, severity: .shouldFix, subject: backup))
+        }
         if let free = facts.freeDiskBytes, free >= 0, free < PreflightMachineFacts.lowDiskThreshold {
             found.append(PreflightFinding(kind: .lowDiskSpace, severity: .info, subject: String(free)))
         }
