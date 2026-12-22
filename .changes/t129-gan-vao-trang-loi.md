@@ -1,0 +1,2 @@
+minor
+Lõi T1.29: gắn media, Cảnh, Cảnh đèn vào một trang ngay từ màn Trực tiếp. Thả thẻ Nền lên trang là nền riêng của trang đó (giữ ⌥ là ghim nền cho các trang sau); Lớp phủ, Âm thanh, Cảnh, Cảnh đèn thành hành động của trang, cùng loại thì thay. Gắn cho trang chưa lên màn của bài đang hát thì lưu ngay, trang đang chiếu thì giữ ở bản nháp để LED không đổi bất ngờ. Có Hoàn tác, và không hoàn tác đè lên bài đã sửa ở chỗ khác. Giao diện thả lên thẻ trang làm ở bản Mac kế tiếp.

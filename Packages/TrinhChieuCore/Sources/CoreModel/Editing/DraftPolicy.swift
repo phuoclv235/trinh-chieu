@@ -22,11 +22,15 @@ public enum DraftPolicy {
     ///   - mode: cách sửa tài liệu đang lên màn.
     ///   - isOnAir: tài liệu đang lên ít nhất một đầu ra.
     ///   - hasDraft: đã có bản nháp chưa áp dụng. Thôi lên màn mà nháp còn thì vẫn giữ ở nháp, không lặng lẽ lưu.
-    public static func route(mode: LiveEditMode, isOnAir: Bool, hasDraft: Bool) -> DraftRoute {
+    ///   - changesLiveOutput: thay đổi làm đổi hình đang chiếu (``LiveEditImpact``). `false` (vd gắn nền cho trang kế
+    ///     của bài đang hát, T1.29) thì lưu thư viện ngay dù đang lên màn ở chế độ nháp.
+    public static func route(
+        mode: LiveEditMode, isOnAir: Bool, hasDraft: Bool, changesLiveOutput: Bool = true
+    ) -> DraftRoute {
         if hasDraft {
             return .holdAsDraft
         }
-        if isOnAir && mode == .manualApply {
+        if isOnAir && mode == .manualApply && changesLiveOutput {
             return .holdAsDraft
         }
         return .saveToLibrary
