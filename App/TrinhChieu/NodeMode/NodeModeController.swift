@@ -153,6 +153,8 @@ import os
     /// Đường nối đang yếu (cùng cách chấm hạng với máy chủ), nguồn hình thấp nhất và độ trễ phát: khối tình trạng lớn.
     private(set) var isLinkWeak = false
     private(set) var receivingHeight: Int?
+    /// Đường xa đang ép hình xuống (TM.17), cho câu "Hình tạm hạ độ nét.".
+    private(set) var isPictureLowered = false
     private(set) var playoutMs = 0
     @ObservationIgnored private var linkGrade = NodeLinkGradeTracker()
     /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
@@ -908,6 +910,8 @@ import os
             self?.receivingInputs = receiving.count
         }
         inputReceiver.onStreamStalled = { [weak session] in session?.send(.streamStalled) }
+        inputReceiver.currentLink = { [weak session] in session?.client.link ?? .lan }
+        inputReceiver.onReceivedInputs = { [weak session] in session?.send(.inputsReceived($0)) }
         inputReceiver.playoutClock = { [weak session] in session?.client.playoutClock(now: NodeSession.now) }
         session.onHandled = { [weak self] in self?.prepareHeldInputs() }
         hasCredentials = credentials != nil
@@ -915,6 +919,11 @@ import os
             .start(
                 savedToken: credentials?.token, savedMasterID: credentials?.masterID,
                 savedTerm: credentials == nil ? 0 : savedTerm))
+        // TM.17: máy chủ chỉ cấp hồ sơ đường xa cho máy đã báo giải nén được gì. Hỏi VideoToolbox ngoài luồng chính.
+        Task { [weak session] in
+            let report = await Task.detached(priority: .utility) { NodeInputDecoder.capability() }.value
+            session?.send(.decodeCapability(report))
+        }
         // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
         inputReceiver.setOwnCameraPrefix(NodeCameraUplink.ownPrefix(node: client.nodeID))
         cameraUplink.report()
@@ -1544,6 +1553,8 @@ import os
         if isLinkWeak != weak { isLinkWeak = weak }
         let height = inputReceiver.lowestReceivingHeight
         if receivingHeight != height { receivingHeight = height }
+        let lowered = inputReceiver.isPictureLowered
+        if isPictureLowered != lowered { isPictureLowered = lowered }
         let delay = session?.client.playout.delayMs ?? 0
         if playoutMs != delay { playoutMs = delay }
     }
@@ -1558,6 +1569,7 @@ import os
         input.videoHeight = receivingHeight
         input.programAudio = programAudioReport
         input.playoutMs = playoutMs
+        input.isPictureLowered = isPictureLowered
         return NodeModeText.statusBlock(input)
     }
 

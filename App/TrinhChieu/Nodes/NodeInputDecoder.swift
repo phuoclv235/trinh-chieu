@@ -47,17 +47,23 @@ final class NodeInputFrameSource: InputFrameSource, @unchecked Sendable {
     }
 }
 
-/// Giải nén H.264 phần cứng một nguồn (không lùi về phần mềm), dùng chung cho TM.9 (máy con, ``NodeInputLink``) và
-/// TM.12 (máy chủ, ``NodeUplinkReceiver``). Chỉ dùng tuần tự từ một tác vụ hay một hàng đợi; giải nén đồng bộ (gọi lại
+/// Giải nén phần cứng một nguồn (không lùi về phần mềm), H.264 hay HEVC theo bản ghi cấu hình (TM.17), dùng chung cho
+/// TM.9 (máy con, ``NodeInputLink``) và TM.12 (máy chủ, ``NodeUplinkReceiver``). Chỉ dùng tuần tự từ một tác vụ hay một hàng đợi; giải nén đồng bộ (gọi lại
 /// xong trước khi `decode` trả) nên không có trạng thái chia sẻ với luồng khác ngoài ``NodeInputFrameSource``.
 final class NodeInputDecoder: @unchecked Sendable {
     private let source: NodeInputFrameSource
     private let cache: CVMetalTextureCache
     private var config: NodeInputConfig?
+    private var codec = NodeInputCodec.h264
     private var format: CMVideoFormatDescription?
     private var session: VTDecompressionSession?
     /// Chờ khung khoá (mới mở, vừa đổi cấu hình, vừa lỗi): khung thường bị bỏ.
     private var waitingForKeyFrame = true
+
+    /// Máy này giải nén phần cứng được gì (TM.17, `NodeClientEvent.decodeCapability`). Gọi ngoài luồng chính.
+    static func capability() -> NodeDecodeReport {
+        NodeDecodeReport(hevc: VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC))
+    }
 
     init?(device: any MTLDevice, source: NodeInputFrameSource) {
         var created: CVMetalTextureCache?
@@ -91,16 +97,21 @@ final class NodeInputDecoder: @unchecked Sendable {
             }
             waitingForKeyFrame = false
             return true
+        case nil where record.isConfig:
+            // Cấu hình HEVC của hồ sơ đường xa (TM.17).
+            guard let next = NodeInputConfig(hevcPayload: record.payload) else { return false }
+            return configure(next, codec: .hevc)
         case .heartbeat, nil:
             return true
         }
     }
 
-    /// Cấu hình (SPS, PPS) đã đọc: tạo lại phiên giải nén khi khác cấu hình đang dùng. `false` khi không tạo được.
-    func configure(_ next: NodeInputConfig) -> Bool {
-        guard next != config || session == nil else { return true }
+    /// Cấu hình (bộ tham số) đã đọc: tạo lại phiên giải nén khi khác cấu hình đang dùng. `false` khi không tạo được.
+    func configure(_ next: NodeInputConfig, codec nextCodec: NodeInputCodec = .h264) -> Bool {
+        guard next != config || nextCodec != codec || session == nil else { return true }
         reset()
         config = next
+        codec = nextCodec
         return makeSession(next)
     }
 
@@ -134,11 +145,18 @@ final class NodeInputDecoder: @unchecked Sendable {
         }
         let pointers = buffers.map { UnsafePointer($0) }
         let sizes = sets.map(\.count)
+        let isHEVC = codec == .hevc
         var created: CMFormatDescription?
         let status = pointers.withUnsafeBufferPointer { pointerBuffer -> OSStatus in
             sizes.withUnsafeBufferPointer { sizeBuffer -> OSStatus in
                 guard let pointerBase = pointerBuffer.baseAddress, let sizeBase = sizeBuffer.baseAddress else {
                     return -1
+                }
+                if isHEVC {
+                    return CMVideoFormatDescriptionCreateFromHEVCParameterSets(
+                        allocator: kCFAllocatorDefault, parameterSetCount: sets.count,
+                        parameterSetPointers: pointerBase, parameterSetSizes: sizeBase, nalUnitHeaderLength: 4,
+                        extensions: nil, formatDescriptionOut: &created)
                 }
                 return CMVideoFormatDescriptionCreateFromH264ParameterSets(
                     allocator: kCFAllocatorDefault, parameterSetCount: sets.count, parameterSetPointers: pointerBase,

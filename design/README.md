@@ -612,7 +612,7 @@ Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp
 
 Lệch mẫu khi code (PR 3 của TM.14, TM.15, TM.16):
 
-- Đường yếu chưa ghi "Hình hạ còn … Mb/s, đã tạm bỏ camera": chờ TM.17 hạ tốc độ bit. Cửa sổ máy con không ghi tên mạng ("mạng dây …"): báo cáo chưa có dữ liệu này.
+- **Đã xong ở TM.17 (2026-12-22):** đường yếu ghi "Hình hạ còn … Mb/s, đã tạm bỏ …" ở dòng "Nguồn vào". Cửa sổ máy con không ghi tên mạng ("mạng dây …"): báo cáo chưa có dữ liệu này.
 - Thêm các tình trạng mẫu chưa vẽ: đang mở thiết bị, chưa máy nào nhận, không có tín hiệu, chưa chọn thiết bị, thử loa không được; dùng lại màu đèn đã có.
 - Bỏ dải VPN khi còn máy con đường xa đang nối thì hỏi trước (theo đặc tả TM.14). Ô dải để trống là tắt như mẫu, không có công tắc riêng.
 - Thiết bị đã rút chỉ gọi đúng tên khi đã thấy nó từ lúc mở trang, không thì ghi "Bàn trộn". Bàn Wing ghi "USB 25–26", thiết bị khác ghi "kênh 1–2".
@@ -631,7 +631,7 @@ Theo `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md`. Tệp `text-moti
 - Cột phải: Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng, Hiện từng từ (chỉ phương án B), Nhịp, Trang kế, Bấm nhanh 3 lần, công tắc song ngữ.
 - Camera: Giữ nguyên, Làm mờ, Bỏ phông; ba mức mờ; giả lập máy bận (lùi về nguyên phông, thanh cảnh báo vàng).
 
-## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật", đã code trừ dòng "Hình gửi đi")
+## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật", đã code; dòng "Hình gửi đi" xong ở TM.17)
 
 Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-nguon-vao-duong-xa.md` mục 2. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-1512-toi.png`. Bản xem được: artifact https://claude.ai/artifact/B8o94BnaUhjM3BZF1W6HVh (bản chép ở `/mnt/project-files/mau-may-con/tm18m/`).
 
@@ -649,7 +649,8 @@ Ghi chú: không thêm biến vào `tokens.css`; lớp mới chỉ trong `nodes.
 
 Lệch mẫu khi code (PR 3 của TM.18):
 
-- Dòng "Hình gửi đi" chưa có: thuộc TM.17. Khối vàng chanh ở máy con vì vậy bỏ câu "Hình tạm hạ độ nét.".
+- **Đã xong ở TM.17 (2026-12-22):** dòng "Hình gửi đi" (ô chọn sáu mức, bậc đang gửi của từng nguồn) và câu "Hình tạm hạ độ nét." ở khối vàng chanh. Câu này chỉ hiện khi hình thật sự bị hạ so với mức tốt nhất của lần nối đó.
+- "Hình gửi đi" thêm lời mẫu chưa vẽ: "… tạm dừng" cho nguồn đang nhường đường, "Không có camera hay Zoom" khi cảnh không có nguồn. Nhãn "tạm dừng" trên ô xem trước ở màn điều khiển (đặc tả TM.17 mục 2) chưa có mẫu nên chưa làm.
 - Nhật ký ghi "Đã nối lại", không ghi tiếng lên lại sau mấy giây: máy chủ chưa có số này. "Gần đây" chỉ có việc từ lúc bật LIVE; chưa có thì ghi "Chưa có việc nào trong buổi này".
 - Mất liên lạc thì máy con không báo được: "Đang hiện Trang chờ" và "Giữ hình cuối" ở máy chủ suy từ số giây im lặng. Trước mốc của Trang chờ, khung đỏ ghi "Màn phòng phụ giữ hình cuối". Câu nhắc Zoom ở máy con chỉ hiện sau 60 giây.
 - Ảnh Trang chờ cấp sẵn nền một màu (cảnh dựng hình không có nền chuyển màu); ảnh nhỏ trên thẻ giữ nền chuyển màu như mẫu. Thêm nút "Dùng ảnh cấp sẵn" khi đã chọn ảnh riêng. "Chọn ảnh…" chỉ chọn ảnh, video lặp vẫn đặt được bằng khoá thử.

@@ -17,6 +17,20 @@ final class NodeInputPlayout: @unchecked Sendable {
         var stalled = false
     }
 
+    /// Đang nhận gì (TM.17), cho báo cáo của máy đường xa.
+    struct Received: Sendable, Equatable {
+        /// Theo bản ghi cấu hình gần nhất; `nil` khi chưa có.
+        var height: Int?
+        /// Số khung không trình vì tới muộn, từ lúc mở luồng.
+        var lateFrames = 0
+    }
+
+    private let lock = NSLock()
+    private var current = Received()
+
+    /// Đọc từ luồng bất kỳ.
+    var received: Received { lock.withLock { current } }
+
     private let queue: DispatchQueue
     private let decoder: NodeInputDecoder
     // Từ đây xuống chỉ chạm trên `queue`.
@@ -45,6 +59,9 @@ final class NodeInputPlayout: @unchecked Sendable {
                 _ = health.decoded(ok: true)
             }
             if record.isKeyFrame { needsKeyFrame = false }
+            if record.isConfig, let config = NodeInputConfig(payload: record.payload) {
+                lock.withLock { current.height = config.height }
+            }
             decode(waiting.add(record, clock: clock, now: Self.now))
             noteKeyFrameRequest()
             scheduleWake()
@@ -98,6 +115,11 @@ final class NodeInputPlayout: @unchecked Sendable {
         }
     }
 
+    /// Đổi hồ sơ, nguồn vừa tạm dừng (TM.17): không nhận thêm, trình nốt khung đang chờ rồi mới dừng.
+    func finish(after seconds: TimeInterval) {
+        queue.asyncAfter(deadline: .now() + min(max(seconds, 0), 5)) { self.stop() }
+    }
+
     // MARK: - Trên `queue`
 
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -121,6 +143,7 @@ final class NodeInputPlayout: @unchecked Sendable {
 
     private func decode(_ items: [NodeInputPlayoutQueue.Item]) {
         for item in items where !isBroken {
+            if item.presentation == .never { lock.withLock { current.lateFrames += 1 } }
             isBroken = health.decoded(ok: decoder.handle(item.record, presentation: item.presentation))
         }
     }

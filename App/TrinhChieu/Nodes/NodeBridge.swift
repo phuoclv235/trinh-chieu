@@ -111,6 +111,12 @@ import os
     @ObservationIgnored private var relayPlan: [InputSourceID] = []
     @ObservationIgnored private var relayRate = NodeInputRateGovernor()
     @ObservationIgnored private var inputProblems: [WarningCenter.NodeProblem] = []
+    /// Hình đường xa (TM.17): bộ nén thứ hai của mỗi nguồn, bộ chọn bậc, nguồn đang gửi từng máy con đường xa cho dòng "Hình
+    /// gửi đi", máy con đang bị đường truyền ép dưới mức đầu.
+    @ObservationIgnored private var farRelay: NodeFarInputRelay?
+    @ObservationIgnored private var farPlanner = NodeFarInputPlanner()
+    @ObservationIgnored private var pictureParts: [NodeID: [NodeHostText.PictureEntry]] = [:]
+    @ObservationIgnored private var reducedPictures: Set<NodeID> = []
     /// Camera máy con gửi về (TM.12): bên nhận, nhu cầu từ `CaptureSourcesController`, kế hoạch đang áp, máy con đang
     /// có `uplinks` không rỗng, mã đã nhận nhu cầu (gỡ khỏi hub khi thôi cần), mốc bắt đầu bị giữ, cảnh báo.
     @ObservationIgnored private var uplinkReceiver: NodeUplinkReceiver?
@@ -285,6 +291,8 @@ import os
         row.attachRemote(status: status, setting: setting, raisedFrom: playoutRaisedFrom[row.id])
         row.attachAudio(
             source: settings.audioSource(for: row.id), host: programAudioShown, report: status?.report?.programAudio)
+        // TM.17: "Hình gửi đi".
+        row.attachPicture(setting: settings.pictureRateByNode[row.id], sources: pictureParts[row.id] ?? [])
         guard row.isFar else { return row }
         // TM.18m: "Đang phát", "Trang chờ", "Gần đây", hộp mất liên lạc.
         let page = NodeHoldingPage.effective(holdingTest ?? settings.holdingByNode[row.id], link: .far)
@@ -341,6 +349,12 @@ import os
             return
         }
         Task { await router.hub.setPlayout(NodePlayout(delayMs: value.delayMs), for: nodeID) }
+    }
+
+    /// "Hình gửi đi" của một máy con đường xa (TM.17): lưu; nhịp kế áp trần mới.
+    func setPictureRate(_ value: NodeFarRateSetting, node nodeID: NodeID, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.pictureRateByNode[nodeID] = value == .automatic ? nil : value
+        reattachRows(environment)
     }
 
     /// Trước khi mở đường: đưa mức đã lưu cho hub, để lời chào đầu tiên của máy con đường xa đã mang đúng độ trễ. Hub bỏ
@@ -785,9 +799,16 @@ import os
         }
 
         // TM.9: nén Nguồn vào cho máy con ở hàng đợi riêng; chỉ chạy khi có máy con mở luồng nguồn.
-        let relay = NodeInputRelay(hub: environment.zoomSource.hub)
+        let farKeyFrames = NodeFarKeyFrameBox()
+        let relay = NodeInputRelay(hub: environment.zoomSource.hub, farKeyFrames: farKeyFrames)
         relay.start()
         self.relay = relay
+        // TM.17: bộ nén thứ hai cho máy con đường xa; không có máy nào nối đường xa thì không chạy gì.
+        farRelay = NodeFarInputRelay(
+            hub: environment.zoomSource.hub, fanout: relay.fanout, keyFrames: farKeyFrames)
+        farPlanner = NodeFarInputPlanner()
+        pictureParts = [:]
+        reducedPictures = []
         relayPlan = []
         relayParts = [:]
         heldInputNames = []
@@ -861,6 +882,11 @@ import os
         thumbnails = [:]
         manifestTask?.cancel()
         manifestTask = nil
+        farRelay?.stop()
+        farRelay = nil
+        farPlanner = NodeFarInputPlanner()
+        pictureParts = [:]
+        reducedPictures = []
         relay?.stop()
         relay = nil
         relayPlan = []
@@ -1227,6 +1253,7 @@ import os
         environment?.settings.value.nodeHost.audioSourceByNode[nodeID] = nil
         environment?.settings.value.nodeHost.playoutByNode[nodeID] = nil
         environment?.settings.value.nodeHost.holdingByNode[nodeID] = nil
+        environment?.settings.value.nodeHost.pictureRateByNode[nodeID] = nil
         playoutRaisedFrom[nodeID] = nil
         if environment?.settings.value.nodeHost.standby.node == nodeID {
             environment?.settings.value.nodeHost.standby = StandbyHostSettings()
@@ -1355,6 +1382,8 @@ import os
             var row = NodeRow(
                 node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now,
                 lookNames: lookNames)
+            row.attachLoweredPicture(
+                sources: pictureParts[node.id] ?? [], isReduced: reducedPictures.contains(node.id))
             if let part = relayParts[node.id] {
                 row.attachInputs(received: part.received, held: part.held)
             }
@@ -1448,7 +1477,12 @@ import os
         relay.update(
             plan: Self.withoutOriginOnly(plan, nodeScenes: nodeScenes, nodes: rows.map(\.id)), adjusts: adjusts,
             frameRate: rate)
-        await router.hub.setInputs(relay.inputs)
+        let far = planFarPictures(
+            environment, relay: relay, plan: plan, nodeScenes: nodeScenes,
+            isReduced: rate < NodeInputBudget.fullFrameRate, name: name)
+        await router.hub.setInputs(relay.inputs.attaching(far.far))
+        if let farThrottle { await farThrottle.setYielding(far.yielding) }
+        guard self.relay === relay else { return }
         var problems: [WarningCenter.NodeProblem] = []
         if !plan.dropped.isEmpty {
             problems.append(
@@ -1460,8 +1494,109 @@ import os
             problems.append(
                 WarningCenter.NodeProblem(key: "node-input-encoder", message: NodeHostText.inputEncoderWarning))
         }
+        if let failed = farRelay?.failedSources, !failed.isEmpty {
+            problems.append(
+                WarningCenter.NodeProblem(
+                    key: "node-far-encoder", message: NodeHostText.farEncoderWarning(failed.sorted().map(name))))
+        }
         if problems != inputProblems {
             inputProblems = problems
+        }
+    }
+
+    /// Hình đường xa (TM.17), nhịp 1 giây: đưa số liệu đường truyền của từng máy con đường xa cho ``NodeFarInputPlanner``
+    /// (lõi), áp bậc cho bộ nén thứ hai, ghi phần đang gửi cho dòng "Hình gửi đi". Không có máy con đường xa thì không
+    /// làm gì, danh sách nguồn như TM.9.
+    private func planFarPictures(
+        _ environment: AppEnvironment, relay: NodeInputRelay, plan: NodeInputPlan, nodeScenes: [NodeID: [RenderScene]],
+        isReduced: Bool, name: (InputSourceID) -> String
+    ) -> NodeFarInputPlanner.Plan {
+        guard let farRelay else { return NodeFarInputPlanner.Plan() }
+        let pictureDrops = relay.fanout.takeOverflows()
+        let audioDrops = programAudio?.takeOverflows() ?? [:]
+        let before = farPlanner.plan
+        let farRows = rows.filter { statuses[$0.id]?.link == .far }
+        guard !farRows.isEmpty else {
+            if before != NodeFarInputPlanner.Plan() || !pictureParts.isEmpty {
+                farPlanner = NodeFarInputPlanner()
+                pictureParts = [:]
+                reducedPictures = []
+                farRelay.update(NodeFarInputPlanner.Plan())
+            }
+            return NodeFarInputPlanner.Plan()
+        }
+        let inputs = relay.inputs
+        let sizes = relay.sourceSizes
+        let settings = environment.settings.value.nodeHost
+        let testCeiling = NodeHostSettings.farRateTestCeiling
+        // Máy này không dựng được bộ nén HEVC thì coi như máy con nào cũng chỉ giải nén được H.264.
+        let blocksHEVC = farRelay.isHEVCUnavailable
+        var sources: [NodeID: [InputSourceID]] = [:]
+        var ceilings: [NodeID: Double] = [:]
+        var nodes: [NodeFarInputPlanner.Node] = []
+        for row in farRows {
+            guard let status = statuses[row.id] else { continue }
+            let scenes = nodeScenes[row.id] ?? []
+            let areas = NodeInputPlanner.areas(in: scenes)
+            // Camera cắm ở chính máy con đó vẽ thẳng tại chỗ (TM.12).
+            let own = InputSourceID.nodeCamera(node: row.id, key: "").rawValue
+            let ids = plan.split(for: scenes).received.filter { id in
+                inputs.ids.contains(id) && !id.rawValue.hasPrefix(own)
+            }
+            sources[row.id] = ids
+            var decode = status.report?.decode
+            if blocksHEVC { decode?.hevc = false }
+            let ceiling = testCeiling ?? settings.pictureRateByNode[row.id]?.bitsPerSecond
+            ceilings[row.id] = ceiling
+            nodes.append(
+                NodeFarInputPlanner.Node(
+                    id: row.id, decode: decode,
+                    demands: ids.compactMap { id in
+                        sizes[id].map {
+                            NodeFarDemand(id: id, area: areas[id] ?? 0, width: $0.width, height: $0.height)
+                        }
+                    },
+                    stats: status.linkStats, grade: status.linkGrade, isConnected: status.connected,
+                    drops: (pictureDrops[row.id] ?? 0) + (audioDrops[row.id] ?? 0),
+                    sentBitsPerSecond: sendLedger?.bitsPerSecond(row.id) ?? 0,
+                    recentBitsPerSecond: sendLedger?.recentBitsPerSecond(row.id), ceiling: ceiling))
+        }
+        let next = farPlanner.step(
+            nodes, held: farRelay.failedSources, lanPixelRate: relay.activePixelRate, isReduced: isReduced,
+            now: ProcessInfo.processInfo.systemUptime)
+        farRelay.update(next)
+        logFarPictures(before: before, after: next)
+        let attached = inputs.attaching(next.far)
+        pictureParts = sources.mapValues { ids in
+            ids.compactMap { id in
+                attached.item(id).map { NodeHostText.PictureEntry(name: name(id), item: $0) }
+            }
+        }
+        reducedPictures = Set(
+            next.limits.filter { id, limit in
+                let start = NodeFarAssumptions.startLimit
+                return limit < min(ceilings[id] ?? start, start)
+            }.keys)
+        return next
+    }
+
+    /// Nhật ký khi bậc của một nguồn hay trần của một máy con đổi.
+    private func logFarPictures(before: NodeFarInputPlanner.Plan, after: NodeFarInputPlanner.Plan) {
+        for (id, far) in after.far.sorted(by: { $0.key < $1.key }) where before.far[id] != far {
+            if far.paused {
+                logger.notice("Hình đường xa \(id.rawValue, privacy: .public): tạm dừng, nhường nguồn chính")
+            } else {
+                logger.notice(
+                    "Hình đường xa \(id.rawValue, privacy: .public): bậc \(after.levels[id] ?? 0, privacy: .public), \(far.height, privacy: .public)p\(far.fps, privacy: .public) \(far.codec.rawValue, privacy: .public) \(far.bitrate / 1000, privacy: .public) kb/s"
+                )
+            }
+        }
+        for (id, limit) in after.limits {
+            guard let old = before.limits[id], limit < old else { continue }
+            let sign = farPlanner.lastCongestion(id)?.rawValue ?? "cài đặt"
+            logger.notice(
+                "Trần hình gửi \(id.description, privacy: .public) hạ còn \(Int(limit / 1000), privacy: .public) kb/s (\(sign, privacy: .public))"
+            )
         }
     }
 

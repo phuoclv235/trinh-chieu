@@ -389,6 +389,7 @@ struct NodesSettingsTab: View {
                         setPlayout: { bridge.setPlayout($0, node: row.id, environment: environment) },
                         setHolding: { bridge.setHolding($0, node: row.id, environment: environment) },
                         holdingForced: bridge.isHoldingForced,
+                        setPictureRate: { bridge.setPictureRate($0, node: row.id, environment: environment) },
                         openJournal: { journalRequest += 1 },
                         rename: {
                             newName = row.name
@@ -470,6 +471,7 @@ private struct NodeBlock: View {
     let setPlayout: (NodePlayoutSetting) -> Void
     let setHolding: (NodeHoldingPage) -> Void
     let holdingForced: Bool
+    let setPictureRate: (NodeFarRateSetting) -> Void
     let openJournal: () -> Void
     let rename: () -> Void
     let remove: () -> Void
@@ -800,13 +802,7 @@ private struct NodeBlock: View {
                     fact(network)
                 }
             }
-            if let playout = row.playout {
-                GridRow(alignment: .center) {
-                    label("Độ trễ phát")
-                    NodePlayoutControl(name: row.name, playout: playout, onChange: setPlayout)
-                        .disabled(!interactive)
-                }
-            }
+            farPictureRows
             GridRow(alignment: .center) {
                 label("Tiếng")
                 audioControl
@@ -845,6 +841,24 @@ private struct NodeBlock: View {
                     label(NodeHostText.recentField)
                     NodeRecentEvents(lines: farRoom.recent, openJournal: openJournal)
                 }
+            }
+        }
+    }
+
+    /// "Độ trễ phát" (TM.16) và "Hình gửi đi" (TM.17) của máy con đường xa.
+    @ViewBuilder private var farPictureRows: some View {
+        if let playout = row.playout {
+            GridRow(alignment: .center) {
+                label("Độ trễ phát")
+                NodePlayoutControl(name: row.name, playout: playout, onChange: setPlayout)
+                    .disabled(!interactive)
+            }
+        }
+        if let picture = row.picture {
+            GridRow(alignment: .center) {
+                label(NodeHostText.pictureField)
+                NodePictureRateControl(name: row.name, picture: picture, onChange: setPictureRate)
+                    .disabled(!interactive || NodeHostSettings.farRateTestCeiling != nil)
             }
         }
     }

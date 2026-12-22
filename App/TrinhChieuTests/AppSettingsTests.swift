@@ -204,6 +204,19 @@ struct AppSettingsTests {
         #expect(lenient == NodeHostSettings(enabled: true))
     }
 
+    @Test("TM.17: Hình gửi đi theo máy con mặc định trống (Tự động); vòng kín; trường hỏng thì về mặc định")
+    func nodePictureRate() throws {
+        let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))
+        #expect(old.pictureRateByNode.isEmpty)
+        var saved = NodeHostSettings(enabled: true)
+        saved.pictureRateByNode = [NodeID(UUID()): .max4, NodeID(UUID()): .automatic]
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        let broken = #"{"enabled":true,"pictureRateByNode":"x"}"#
+        let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
+        #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
     @Test("TM.14: nối từ xa qua VPN mặc định tắt; vòng kín; dải hỏng bị bỏ, trường hỏng là tắt")
     func nodeHostRemoteAccess() throws {
         func decode(_ json: String) throws -> NodeHostSettings {

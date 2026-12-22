@@ -7,27 +7,36 @@ import NodeSync
 import RenderEngine
 import VideoToolbox
 
-/// Một phiên nén H.264 phần cứng cho một Nguồn vào chuyển tiếp sang máy con (TM.9). Chỉ dùng bộ nén phần cứng: không
+/// Một phiên nén phần cứng cho một Nguồn vào chuyển tiếp sang máy con: H.264 của TM.9, TM.12, hay HEVC (H.264 khi có máy
+/// con không giải nén được HEVC) của hồ sơ đường xa TM.17. Chỉ dùng bộ nén phần cứng: không
 /// có hay tạo phiên lỗi thì `init` trả `nil` (bên gọi tắt chuyển tiếp nguồn đó, không rơi về nén phần mềm).
 ///
 /// Gọi ``encode(_:pts:forceKeyFrame:)`` từ một hàng đợi riêng của bên gọi (không phải luồng chính, không phải vòng
 /// dựng hình). Kết quả tới ``onRecord`` trên luồng của VideoToolbox: chỉ dựng bản ghi, không chạm trạng thái
-/// `@MainActor`. Trước mỗi khung khoá có một bản ghi cấu hình (SPS, PPS, cỡ) để máy con vừa mở hay vừa bị bỏ khung giải
-/// nén được ngay.
+/// `@MainActor`. Trước mỗi khung khoá có một bản ghi cấu hình (bộ tham số, cỡ) để máy con vừa mở hay vừa bị bỏ khung giải
+/// nén được ngay. Có `callbackQueue` (TM.17) thì luồng của VideoToolbox chỉ chuyển mẫu sang đó, bản ghi dựng ở đó.
 final class NodeInputEncoder: @unchecked Sendable {
     let width: Int
     let height: Int
+    let codec: NodeInputCodec
     private let session: VTCompressionSession
+    private let callbackQueue: DispatchQueue?
+    /// Đặt trần dồn dập theo tốc độ trung bình (hồ sơ đường xa).
+    private let limitsBurst: Bool
+    /// Số khung lỗi liền nhau thì coi bộ nén là hỏng.
+    private let maxErrors: Int
     private let lock = NSLock()
     private var invalidated = false
-    /// Bản ghi mới (cấu hình, khung). Gọi trên luồng của VideoToolbox.
+    private var errorsInRow = 0
+    /// Bản ghi mới (cấu hình, khung). Gọi trên luồng của VideoToolbox, hay `callbackQueue`.
     private let onRecord: @Sendable (NodeInputRecord) -> Void
-    /// Bộ nén báo lỗi một khung (phần cứng bận, hỏng). Gọi trên luồng của VideoToolbox, một lần.
+    /// Bộ nén báo lỗi (phần cứng bận, hỏng) đủ `maxErrors` khung liền. Gọi trên luồng của VideoToolbox, một lần.
     private let onFailure: @Sendable (OSStatus) -> Void
     private var failed = false
 
     init?(
-        width: Int, height: Int, bitRate: Int, frameRate: Int,
+        width: Int, height: Int, bitRate: Int, frameRate: Int, codec: NodeInputCodec = .h264,
+        limitsBurst: Bool = false, maxErrors: Int = 1, callbackQueue: DispatchQueue? = nil,
         onRecord: @escaping @Sendable (NodeInputRecord) -> Void,
         onFailure: @escaping @Sendable (OSStatus) -> Void
     ) {
@@ -38,13 +47,17 @@ final class NodeInputEncoder: @unchecked Sendable {
         var created: VTCompressionSession?
         let status = VTCompressionSessionCreate(
             allocator: kCFAllocatorDefault, width: Int32(width), height: Int32(height),
-            codecType: kCMVideoCodecType_H264, encoderSpecification: specification as CFDictionary,
+            codecType: codec == .hevc ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264,
+            encoderSpecification: specification as CFDictionary,
             imageBufferAttributes: nil, compressedDataAllocator: nil, outputCallback: nil, refcon: nil,
             compressionSessionOut: &created)
         guard status == noErr, let created else { return nil }
         let properties: [(CFString, CFTypeRef)] = [
             (kVTCompressionPropertyKey_RealTime, NSNumber(value: true)),
-            (kVTCompressionPropertyKey_ProfileLevel, kVTProfileLevel_H264_High_AutoLevel),
+            (
+                kVTCompressionPropertyKey_ProfileLevel,
+                codec == .hevc ? kVTProfileLevel_HEVC_Main_AutoLevel : kVTProfileLevel_H264_High_AutoLevel
+            ),
             (kVTCompressionPropertyKey_AllowFrameReordering, NSNumber(value: false)),
             (
                 kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration,
@@ -61,12 +74,20 @@ final class NodeInputEncoder: @unchecked Sendable {
                 return nil
             }
         }
+        if limitsBurst {
+            _ = VTSessionSetProperty(
+                created, key: kVTCompressionPropertyKey_DataRateLimits, value: Self.burstLimit(bitRate))
+        }
         guard VTCompressionSessionPrepareToEncodeFrames(created) == noErr else {
             VTCompressionSessionInvalidate(created)
             return nil
         }
         self.width = width
         self.height = height
+        self.codec = codec
+        self.callbackQueue = callbackQueue
+        self.limitsBurst = limitsBurst
+        self.maxErrors = max(maxErrors, 1)
         session = created
         self.onRecord = onRecord
         self.onFailure = onFailure
@@ -82,6 +103,22 @@ final class NodeInputEncoder: @unchecked Sendable {
             session, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: NSNumber(value: frameRate))
     }
 
+    /// Đổi tốc độ khi đang chạy, không dựng lại phiên (TM.17: đổi bậc trong cùng cỡ hình).
+    func setBitRate(_ bitRate: Int) {
+        guard bitRate > 0 else { return }
+        _ = VTSessionSetProperty(
+            session, key: kVTCompressionPropertyKey_AverageBitRate, value: NSNumber(value: bitRate))
+        if limitsBurst {
+            _ = VTSessionSetProperty(
+                session, key: kVTCompressionPropertyKey_DataRateLimits, value: Self.burstLimit(bitRate))
+        }
+    }
+
+    /// Một cặp (byte, giây): không quá 1,5 lần tốc độ trung bình trong 1 giây.
+    private static func burstLimit(_ bitRate: Int) -> CFArray {
+        [NSNumber(value: bitRate * 3 / 16), NSNumber(value: 1)] as CFArray
+    }
+
     /// Nén một khung. `pixelBuffer` có cỡ khác phiên thì bộ nén tự thu nhỏ. `pts` là mili giây theo đồng hồ máy chủ,
     /// tăng dần. `false` khi phiên đã đóng hay từ chối khung.
     @discardableResult
@@ -95,7 +132,15 @@ final class NodeInputEncoder: @unchecked Sendable {
             session, imageBuffer: pixelBuffer, presentationTimeStamp: time, duration: .invalid,
             frameProperties: properties, infoFlagsOut: nil
         ) { [weak self] status, _, sample in
-            self?.output(status: status, sample: sample, pts: pts)
+            guard let self else { return }
+            guard let callbackQueue = self.callbackQueue else {
+                self.output(status: status, sample: sample, pts: pts)
+                return
+            }
+            let box = SampleBox(sample: sample)
+            callbackQueue.async { [weak self] in
+                self?.output(status: status, sample: box.sample, pts: pts)
+            }
         }
         if status != noErr {
             fail(status)
@@ -105,19 +150,38 @@ final class NodeInputEncoder: @unchecked Sendable {
     }
 
     func invalidate() {
-        let first: Bool = lock.withLock {
+        guard markInvalidated() else { return }
+        finish()
+    }
+
+    /// Thôi phát bản ghi ngay, còn việc chờ VideoToolbox xong rồi huỷ phiên thì làm ở `queue` (TM.17: không chặn nhịp).
+    func close(on queue: DispatchQueue) {
+        guard markInvalidated() else { return }
+        queue.async { self.finish() }
+    }
+
+    private func markInvalidated() -> Bool {
+        lock.withLock {
             guard !invalidated else { return false }
             invalidated = true
             return true
         }
-        guard first else { return }
+    }
+
+    private func finish() {
         VTCompressionSessionCompleteFrames(session, untilPresentationTimeStamp: .invalid)
         VTCompressionSessionInvalidate(session)
     }
 
-    // MARK: - Bên trong (luồng của VideoToolbox)
+    // MARK: - Bên trong (luồng của VideoToolbox, hay `callbackQueue`)
+
+    /// Mẫu đã nén chuyển sang ``callbackQueue``: chỉ đọc, một bên dùng.
+    private struct SampleBox: @unchecked Sendable {
+        let sample: CMSampleBuffer?
+    }
 
     private func output(status: OSStatus, sample: CMSampleBuffer?, pts: UInt64) {
+        if callbackQueue != nil, lock.withLock({ invalidated }) { return }
         guard status == noErr else {
             fail(status)
             return
@@ -128,14 +192,17 @@ final class NodeInputEncoder: @unchecked Sendable {
         guard let format = CMSampleBufferGetFormatDescription(sample) else { return }
         var headerLength: Int32 = 4
         if keyFrame {
-            guard let config = Self.config(of: format, headerLength: &headerLength),
-                let record = NodeInputRecord.config(config, pts: pts)
+            guard let config = Self.config(of: format, codec: codec, headerLength: &headerLength),
+                let record = codec == .hevc
+                    ? NodeInputRecord.configHEVC(config, pts: pts) : NodeInputRecord.config(config, pts: pts)
             else {
+                // Không có cấu hình thì máy con không giải nén được gì: tính như một khung lỗi.
+                if callbackQueue != nil { fail(kVTInvalidSessionErr) }
                 return
             }
             onRecord(record)
         } else {
-            _ = Self.parameterSets(of: format, headerLength: &headerLength)
+            _ = Self.parameterSets(of: format, codec: codec, headerLength: &headerLength)
         }
         guard let raw = Self.bytes(of: sample),
             let avcc = NodeH264.normalized(raw, headerLength: Int(headerLength))
@@ -143,11 +210,14 @@ final class NodeInputEncoder: @unchecked Sendable {
             return
         }
         onRecord(NodeInputRecord(type: .frame, isKeyFrame: keyFrame, pts: pts, payload: avcc))
+        if maxErrors > 1 { lock.withLock { errorsInRow = 0 } }
     }
 
     private func fail(_ status: OSStatus) {
         let first: Bool = lock.withLock {
             guard !failed, !invalidated else { return false }
+            errorsInRow += 1
+            guard errorsInRow >= maxErrors else { return false }
             failed = true
             return true
         }
@@ -168,7 +238,48 @@ final class NodeInputEncoder: @unchecked Sendable {
         return !((first[kCMSampleAttachmentKey_NotSync as String] as? Bool) ?? false)
     }
 
-    /// Bộ tham số (SPS, PPS) và độ dài tiền tố NAL của định dạng.
+    static func parameterSets(
+        of format: CMFormatDescription, codec: NodeInputCodec, headerLength: inout Int32
+    ) -> [Data]? {
+        codec == .hevc
+            ? hevcParameterSets(of: format, headerLength: &headerLength)
+            : parameterSets(of: format, headerLength: &headerLength)
+    }
+
+    /// VPS, SPS, PPS theo đúng thứ tự (bỏ các bộ khác bộ nén có thể kèm) và độ dài tiền tố NAL.
+    private static func hevcParameterSets(of format: CMFormatDescription, headerLength: inout Int32) -> [Data]? {
+        var count = 0
+        var length: Int32 = 4
+        guard
+            CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(
+                format, parameterSetIndex: 0, parameterSetPointerOut: nil, parameterSetSizeOut: nil,
+                parameterSetCountOut: &count, nalUnitHeaderLengthOut: &length) == noErr,
+            count >= 3, count <= 16
+        else {
+            return nil
+        }
+        headerLength = length
+        var sets: [UInt8: Data] = [:]
+        for index in 0..<count {
+            var pointer: UnsafePointer<UInt8>?
+            var size = 0
+            guard
+                CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(
+                    format, parameterSetIndex: index, parameterSetPointerOut: &pointer, parameterSetSizeOut: &size,
+                    parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil) == noErr,
+                let pointer, size > 0
+            else {
+                return nil
+            }
+            // Loại NAL là 6 bit sau bit đầu: 32 VPS, 33 SPS, 34 PPS.
+            let type = (pointer[0] >> 1) & 0x3F
+            if sets[type] == nil { sets[type] = Data(bytes: pointer, count: size) }
+        }
+        guard let vps = sets[32], let sps = sets[33], let pps = sets[34] else { return nil }
+        return [vps, sps, pps]
+    }
+
+    /// Bộ tham số H.264 (SPS, PPS) và độ dài tiền tố NAL của định dạng.
     static func parameterSets(of format: CMFormatDescription, headerLength: inout Int32) -> [Data]? {
         var count = 0
         var length: Int32 = 4
@@ -198,8 +309,10 @@ final class NodeInputEncoder: @unchecked Sendable {
         return sets
     }
 
-    static func config(of format: CMFormatDescription, headerLength: inout Int32) -> NodeInputConfig? {
-        guard let sets = parameterSets(of: format, headerLength: &headerLength) else { return nil }
+    static func config(
+        of format: CMFormatDescription, codec: NodeInputCodec = .h264, headerLength: inout Int32
+    ) -> NodeInputConfig? {
+        guard let sets = parameterSets(of: format, codec: codec, headerLength: &headerLength) else { return nil }
         let dimensions = CMVideoFormatDescriptionGetDimensions(format)
         return NodeInputConfig(width: Int(dimensions.width), height: Int(dimensions.height), parameterSets: sets)
     }
