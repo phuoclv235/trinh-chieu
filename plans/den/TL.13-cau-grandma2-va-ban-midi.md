@@ -156,6 +156,15 @@ Cần gạt kéo nhanh có thể sinh hàng chục tin mỗi giây. `GrandMA2Ses
 5. Bật đèn nút. Chạy Cảnh đèn 1, nút gán cho nó phải sáng xanh.
 6. Rút dây mạng của PC: Hệ thống chỉ báo cảnh báo nhẹ, không treo. Cắm lại dây: Hệ thống tự nối lại.
 
+## 10b. Ghi chú PR 2 (23/12)
+
+- Lần gửi quá 2 giây mà chưa vào được MA2 thì báo lỗi **và bỏ lệnh đang chờ** (`GrandMA2Session.discardQueue()`), để PC nối lại giữa buổi nhóm không chạy "Go" cũ muộn. Lệch mục 4.2 (ban đầu giữ hàng chờ khi mất kết nối).
+- Sai mật khẩu: không tự nối lại; lần gửi sau thử đăng nhập lại từ đầu (`restart()`), vì bạn có thể vừa sửa người dùng trên MA2.
+- Tự nối lại chỉ khi có lệnh trong 10 phút gần nhất.
+- Mật khẩu MA2 dùng chung kho Keychain của PJLink (`PJLinkPasswordStore`, theo mã thiết bị).
+- Chưa biết mức fader trên MA2 thì cần gạt bắt ngay ở lần chạm đầu.
+- `.tccfg` chưa mang `midiFaders`, `midiPadFeedback` (theo máy, như bàn MIDI gắn với máy).
+
 ## 11. Nhật ký QC mẫu `design/grandma2-midi.html` (tự chấm, 22/12)
 
 Chấm theo oneway-design-qc (UI, UX, A11Y; HS không áp dụng vì là công cụ nội bộ). Cỡ 1280, 1512, 1920, chỉ giao diện tối (CLAUDE.md mục 3; cỡ 375 không áp dụng cho ứng dụng Mac). Không tra được Dribbble (mạng của máy đám mây chặn); đối chiếu sản phẩm thật: dòng lệnh grandMA2, bảng gán MIDI của Ableton, Bitfocus Companion, QLab.

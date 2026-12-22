@@ -40,9 +40,15 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
         let ids = Set(list.map(\.id))
         for id in queues.keys where !ids.contains(id) { queues[id] = nil }
         status = status.filter { ids.contains($0.key) }
-        let pjlink = list.filter { if case .pjlink = $0.link { true } else { false } }.map(\.id)
+        let secured = list.filter(\.link.usesPassword).map(\.id)
+        let ma2 = Set(
+            list.compactMap { device -> String? in
+                guard case .grandMA2(let host, let port, _) = device.link else { return nil }
+                return GrandMA2Links.address(host: host, port: port)
+            })
+        GrandMA2Links.shared.keep(only: ma2)
         Task { [weak self] in
-            for id in pjlink {
+            for id in secured {
                 let password = await PJLinkPasswordStore.load(id)
                 self?.passwords[id] = password
             }
@@ -84,7 +90,7 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
     func deliver(_ command: DeviceCommand, to id: UUID) async -> Status? {
         guard let device = device(id), device.link.accepts(command) else { return nil }
         var password = passwords[id]
-        if password == nil, case .pjlink = device.link {
+        if password == nil, device.link.usesPassword {
             // Vừa mở ứng dụng, danh sách mật khẩu có thể chưa đọc xong.
             password = await PJLinkPasswordStore.load(id)
         }
@@ -192,8 +198,8 @@ actor DeviceQueue {
     }
 }
 
-/// Mật khẩu PJLink trong Keychain (mục `TrinhChieu.pjlink`, tài khoản là mã thiết bị): không vào `AppSettings`, không
-/// ra `.tccfg`, không ghi nhật ký. Đọc ghi ở nền có thời hạn.
+/// Mật khẩu PJLink và mật khẩu người dùng Telnet của grandMA2 (TL.13) trong Keychain (mục `TrinhChieu.pjlink`, tài
+/// khoản là mã thiết bị): không vào `AppSettings`, không ra `.tccfg`, không ghi nhật ký. Đọc ghi ở nền có thời hạn.
 enum PJLinkPasswordStore {
     static let service = "TrinhChieu.pjlink"
 
@@ -285,5 +291,15 @@ extension AppEnvironment {
         let list = settings.value.externalDevices
         devices.update(list)
         content?.externalDevices = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+}
+
+extension ExternalDevice.Link {
+    /// Thiết bị có mật khẩu ở Keychain (``PJLinkPasswordStore``): máy chiếu PJLink, grandMA2.
+    var usesPassword: Bool {
+        switch self {
+        case .pjlink, .grandMA2: true
+        case .osc, .midi: false
+        }
     }
 }

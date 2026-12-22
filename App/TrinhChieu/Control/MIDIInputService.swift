@@ -16,10 +16,13 @@ final class MIDIInputService: @unchecked Sendable {
     typealias Handler = @MainActor @Sendable (MIDITrigger) -> Void
     /// Danh sách bàn đang nối đổi (cắm, rút): tên các bàn, gọi trên luồng chính.
     typealias DevicesHandler = @MainActor @Sendable ([String]) -> Void
+    /// Cần gạt (CC) vừa đổi (TL.13): giá trị cuối của mỗi cần trong một gói, gọi trên luồng chính.
+    typealias ControlHandler = @MainActor @Sendable ([MIDIControlChange]) -> Void
 
     private let logger = Logger(.remote, "MIDI")
     private let handler: Handler
     private let onDevices: DevicesHandler?
+    private let onControl: ControlHandler?
     private var client = MIDIClientRef()
     private var port = MIDIPortRef()
     /// Nguồn đang nối: mã nối (refCon) → tên thiết bị. Đọc ghi dưới khoá vì hàm gọi lại chạy trên luồng CoreMIDI.
@@ -32,9 +35,10 @@ final class MIDIInputService: @unchecked Sendable {
         var detector = MIDIPressDetector()
     }
 
-    init(handler: @escaping Handler, onDevices: DevicesHandler? = nil) {
+    init(handler: @escaping Handler, onDevices: DevicesHandler? = nil, onControl: ControlHandler? = nil) {
         self.handler = handler
         self.onDevices = onDevices
+        self.onControl = onControl
     }
 
     /// Tên các bàn MIDI đang nối (cho nhật ký và Cài đặt sau này).
@@ -145,9 +149,27 @@ final class MIDIInputService: @unchecked Sendable {
         let events = MIDIParser.events(fromUMP: words)
         guard !events.isEmpty else { return }
         let now = ProcessInfo.processInfo.systemUptime
-        let presses = state.withLockUnchecked { state -> [MIDITrigger] in
-            guard let device = state.names[tag] else { return [] }
-            return events.compactMap { state.detector.press(for: $0, device: device, at: now) }
+        let (presses, device) = state.withLockUnchecked { state -> ([MIDITrigger], String?) in
+            guard let device = state.names[tag] else { return ([], nil) }
+            return (events.compactMap { state.detector.press(for: $0, device: device, at: now) }, device)
+        }
+        if let onControl, let device {
+            // Cần gạt gửi dày: mỗi cần chỉ giữ giá trị cuối của gói.
+            var latest: [MIDIControlChange] = []
+            for case .controlChange(let channel, let controller, let value) in events {
+                let change = MIDIControlChange(device: device, channel: channel, controller: controller, value: value)
+                if let index = latest.firstIndex(where: { $0.sameControl(as: change) }) {
+                    latest[index] = change
+                } else {
+                    latest.append(change)
+                }
+            }
+            if !latest.isEmpty {
+                let changes = latest
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { onControl(changes) }
+                }
+            }
         }
         guard !presses.isEmpty else { return }
         let handler = self.handler
@@ -156,5 +178,22 @@ final class MIDIInputService: @unchecked Sendable {
                 for press in presses { handler(press) }
             }
         }
+    }
+}
+
+/// Một cần gạt (CC) đổi giá trị trên một bàn MIDI (TL.13).
+struct MIDIControlChange: Sendable, Hashable {
+    var device: String
+    var channel: UInt8
+    var controller: UInt8
+    var value: UInt8
+
+    func sameControl(as other: MIDIControlChange) -> Bool {
+        device == other.device && channel == other.channel && controller == other.controller
+    }
+
+    /// Tin dạng nút để so với cần đã gán (``MIDIFaderBinding/matches(_:)``).
+    var trigger: MIDITrigger {
+        MIDITrigger(.controlChange, number: controller, channel: channel, device: device)
     }
 }
