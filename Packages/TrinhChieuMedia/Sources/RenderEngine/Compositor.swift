@@ -276,13 +276,23 @@ public final class Compositor: @unchecked Sendable {
         _ encoder: any MTLRenderCommandEncoder, texture: any MTLTexture, adjust: SourceAdjust, matte: InputMatte?,
         rect: CGRect, targetSize: CGSize, mask: MaskParams?
     ) {
+        drawSource(
+            encoder, texture: texture, matrix: adjust.colorMatrix, rotate180: adjust.rotate180, matte: matte,
+            rect: rect, targetSize: targetSize, mask: mask)
+    }
+
+    /// Như trên với ma trận màu cho sẵn: phông camera mờ (TV.6) dùng ma trận đã nhân hệ số làm tối.
+    func drawSource(
+        _ encoder: any MTLRenderCommandEncoder, texture: any MTLTexture, matrix: ColorMatrix3x4, rotate180: Bool,
+        matte: InputMatte?, rect: CGRect, targetSize: CGSize, mask: MaskParams?
+    ) {
         var params = Self.params(
             textureSize: CGSize(width: texture.width, height: texture.height), rect: rect, targetSize: targetSize,
             fit: .stretch, opacity: 1, mixT: 0)
-        if adjust.rotate180 { params.uvRect = Self.rotated180(params.uvRect) }
+        if rotate180 { params.uvRect = Self.rotated180(params.uvRect) }
         let everywhere = CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6)
         var layerMask = mask ?? MaskParams(rect: everywhere, radius: 0, opacity: 1)
-        var source = SourceParams(adjust.colorMatrix)
+        var source = SourceParams(matrix)
         encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
         encoder.setFragmentBytes(&layerMask, length: MemoryLayout<MaskParams>.stride, index: 1)
