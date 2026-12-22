@@ -1412,13 +1412,8 @@ import os
         let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let problems = current.compactMap { warning -> WarningCenter.NodeProblem? in
             let id = NodeHostText.nodeID(of: warning)
-            // TM.11: máy dự phòng rớt hay khác phiên bản đã có một dòng riêng nói rõ hậu quả.
-            switch warning {
-            case .offline, .versionMismatch:
-                if standby.coversWarning(of: id, now: now) { return nil }
-            default:
-                break
-            }
+            // TM.11: máy dự phòng rớt (kể cả ở đường xa) hay khác phiên bản đã có một dòng riêng nói rõ hậu quả.
+            if warning.isCoveredByStandbyBanner, standby.coversWarning(of: id, now: now) { return nil }
             return WarningCenter.NodeProblem(
                 key: NodeHostText.warningKey(warning),
                 message: NodeHostText.warning(
