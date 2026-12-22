@@ -242,9 +242,25 @@ struct ServiceLogExportSheet: View {
     let browser: ServiceLogBrowser
     let report: ServiceLogReport
     let title: String
+    /// Lúc bắt đầu ghi hình cùng ngày (TG.1); có thì thêm lựa chọn mốc "Lúc bắt đầu ghi hình" và chọn sẵn.
+    let recordingStart: Date?
     @Environment(\.dismiss) private var dismiss
-    @State private var kind: ServiceLogBrowser.ExportKind = .summary
+    @State private var kind: ServiceLogBrowser.ExportKind
     @State private var transcript = ServiceLogBrowser.TranscriptChoice()
+
+    init(
+        browser: ServiceLogBrowser, report: ServiceLogReport, title: String,
+        initialKind: ServiceLogBrowser.ExportKind = .summary, recordingStart: Date? = nil
+    ) {
+        self.browser = browser
+        self.report = report
+        self.title = title
+        self.recordingStart = recordingStart
+        _kind = State(initialValue: initialKind)
+        var choice = ServiceLogBrowser.TranscriptChoice()
+        if let recordingStart { choice.origin = .recordingStart(recordingStart) }
+        _transcript = State(initialValue: choice)
+    }
 
     private var kinds: [ServiceLogBrowser.ExportKind] {
         ServiceLogBrowser.ExportKind.allCases.filter { $0 != .transcript || !browser.transcriptFiles.isEmpty }
@@ -333,17 +349,22 @@ struct ServiceLogExportSheet: View {
                 GridRow {
                     Text(verbatim: "Tính giờ từ").font(Typography.caption).foregroundStyle(Palette.text3)
                     SegmentedChoice(
-                        options: [
-                            SegmentedChoice<ServiceLogBrowser.TranscriptOrigin>.Option(
-                                value: .serviceStart, title: "Lúc bắt đầu buổi"),
-                            SegmentedChoice<ServiceLogBrowser.TranscriptOrigin>.Option(
-                                value: .interpretationStart, title: "Lúc bật phiên dịch"),
-                        ],
-                        selection: $transcript.origin, accessibilityTitle: Text(verbatim: "Mốc gốc"))
+                        options: originOptions, selection: $transcript.origin,
+                        accessibilityTitle: Text(verbatim: "Mốc gốc"))
                 }
             }
         }
         .padding(.leading, 34)
+    }
+
+    private var originOptions: [SegmentedChoice<ServiceLogBrowser.TranscriptOrigin>.Option] {
+        var options: [SegmentedChoice<ServiceLogBrowser.TranscriptOrigin>.Option] = []
+        if let recordingStart {
+            options.append(.init(value: .recordingStart(recordingStart), title: "Lúc bắt đầu ghi hình"))
+        }
+        options.append(.init(value: .serviceStart, title: "Lúc bắt đầu buổi"))
+        options.append(.init(value: .interpretationStart, title: "Lúc bật phiên dịch"))
+        return options
     }
 
     private func name(_ kind: ServiceLogBrowser.ExportKind) -> String {
