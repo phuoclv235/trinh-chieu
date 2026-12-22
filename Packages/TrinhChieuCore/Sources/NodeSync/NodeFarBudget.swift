@@ -97,7 +97,16 @@ public struct NodeFarBudget: Sendable {
             let current = levels[ranked[0].id]?.level ?? 0
             usable[0] = min(caps[0], max(current, NodeFarLadder.highestBelowFullHD))
         }
-        let targets = Self.split(limit: limit, caps: usable, codec: codec)
+        var targets = Self.split(limit: limit, caps: usable, codec: codec)
+        // Luật 6: không nâng nguồn chính bằng cách cho nguồn phụ đang chạy tạm dừng; lấy bậc cao nhất còn chừa chỗ cho mọi
+        // nguồn phụ đang chạy, thấp nhất là bậc đang giữ. Trần giảm thì nguồn chính không lên, nên luật 3 không đổi.
+        if let current = levels[ranked[0].id].map({ $0.level ?? 0 }) {
+            let running = ranked.indices.dropFirst().filter { levels[ranked[$0].id]?.level != nil }
+            while let main = targets[0], main > current, running.contains(where: { targets[$0] == nil }) {
+                usable[0] = main - 1
+                targets = Self.split(limit: limit, caps: usable, codec: codec)
+            }
+        }
         var result = Allocation()
         result.isSaturated = zip(targets, caps).allSatisfy { $0 == $1 }
         var next: [InputSourceID: Held] = [:]

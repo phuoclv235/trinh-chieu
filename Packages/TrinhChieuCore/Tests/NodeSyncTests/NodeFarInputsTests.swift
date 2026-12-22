@@ -509,6 +509,7 @@ struct NodeFarInputsTests {
                 let script = text.replacingOccurrences(of: "\"mbps\":10}", with: "\"mbps\":\(wide)}")
                     .replacingOccurrences(of: drop, with: drop.replacingOccurrences(of: "120", with: "\(moment)"))
                 let result = await NodeSimulation(steps: try NodeScript.parse(script).get()).run()
+                #expect(result.violations.isEmpty, "đường \(wide) Mb/s, tụt lúc \(moment): \(result.violations)")
                 let down = try #require(Self.seconds(result.lines, from: moment, toLevels: 0...3))
                 #expect(down <= 5, "đường \(wide) Mb/s, tụt lúc \(moment)")
                 let up = try #require(Self.seconds(result.lines, from: 240, toLevels: 4...6))
