@@ -119,7 +119,9 @@ extension SceneResolver {
                         provider: provider)
                     placed = items.map { $0.transformed(by: transform) }
                 }
-                layer = RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed)
+                layer = RenderLayer(
+                    kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed,
+                    textMotion: theme.textMotion)
             case .captions:
                 continue
             case .clip:

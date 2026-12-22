@@ -61,10 +61,13 @@ public struct RenderLayer: Sendable, Equatable, Codable {
     /// Cách lớp này hiện, ẩn và đổi nội dung (TB.5). `nil`: theo chuyển cảnh của cảnh như trước. Chỉ có nghĩa với
     /// lớp có `key`. Không ghi ra JSON khi `nil`; bộ giải mã cũ gặp khoá này thì bỏ qua (lớp vẫn vẽ, không chuyển động).
     public var motion: LayerMotion?
+    /// Hiệu ứng chữ khi lớp đổi `contentID` (TE.1): chỉ lớp Trang chiếu mang, lấy từ Mẫu trình bày. `nil`: theo chuyển
+    /// cảnh như trước. Không ghi ra JSON khi `nil`; bộ vẽ cũ bỏ qua (về mờ chéo).
+    public var textMotion: TextMotion?
 
     public init(
         kind: LayerKind, contentID: UUID, items: [RenderItem], key: UUID? = nil, effects: LayerEffects? = nil,
-        motion: LayerMotion? = nil
+        motion: LayerMotion? = nil, textMotion: TextMotion? = nil
     ) {
         self.kind = kind
         self.contentID = contentID
@@ -72,6 +75,7 @@ public struct RenderLayer: Sendable, Equatable, Codable {
         self.key = key
         self.effects = effects
         self.motion = motion
+        self.textMotion = textMotion
     }
 }
 
@@ -284,21 +288,34 @@ public struct InputRef: Sendable, Hashable, Codable {
     /// ngang. `nil`: toàn phần, không lật. Không ghi ra JSON khi `nil`.
     public var source: UnitRect?
 
-    /// Tách nền (TV.5): `nil` vẽ nguyên khung như cũ. Khác `nil` thì mục `.input` này **không đục**, kể cả khi phủ kín
-    /// khung vẽ; lõi dựng hình chưa có mặt nạ (máy con, bản cũ) vẫn vẽ nguyên khung. Không ghi ra JSON khi `nil`.
+    /// Tách nền (TV.5): `nil` vẽ nguyên khung như cũ. `.person` thì mục `.input` này **không đục**, kể cả khi phủ kín
+    /// khung vẽ; `.blur` (TV.6) vẫn đục vì phông chỉ bị làm mờ. Lõi dựng hình chưa có mặt nạ (máy con, bản cũ) vẫn vẽ
+    /// nguyên khung. Không ghi ra JSON khi `nil`.
     public var cutout: InputCutout?
 
-    public init(id: InputSourceID, crop: UnitRect = .full, source: UnitRect? = nil, cutout: InputCutout? = nil) {
+    /// Mức mờ phông khi `cutout == .blur` (TV.6). `nil`: mức Vừa. Không ghi ra JSON khi `nil`.
+    public var backdropBlur: BackdropBlur?
+
+    public init(
+        id: InputSourceID, crop: UnitRect = .full, source: UnitRect? = nil, cutout: InputCutout? = nil,
+        backdropBlur: BackdropBlur? = nil
+    ) {
         self.id = id
         self.crop = crop.clamped
         self.source = source
         self.cutout = cutout
+        self.backdropBlur = backdropBlur
+    }
+
+    /// Mức mờ phông thật khi vẽ: chỉ có nghĩa khi `cutout == .blur`.
+    public var effectiveBackdropBlur: BackdropBlur? {
+        cutout == .blur ? (backdropBlur ?? .medium) : nil
     }
 
     // Mã hoá viết tay (TV.5): ba khoá cũ ghi đúng như bản tự sinh trước đây (cảnh cũ giống từng byte); `cutout` chỉ ghi
     // khi khác `nil`, giá trị lạ đọc thành `nil` để không làm hỏng cả cảnh.
     private enum CodingKeys: String, CodingKey {
-        case id, crop, source, cutout
+        case id, crop, source, cutout, backdropBlur
     }
 
     public init(from decoder: any Decoder) throws {
@@ -307,6 +324,7 @@ public struct InputRef: Sendable, Hashable, Codable {
         crop = try container.decode(UnitRect.self, forKey: .crop)
         source = try container.decodeIfPresent(UnitRect.self, forKey: .source)
         cutout = (try? container.decodeIfPresent(InputCutout.self, forKey: .cutout)) ?? nil
+        backdropBlur = (try? container.decodeIfPresent(BackdropBlur.self, forKey: .backdropBlur)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -315,13 +333,42 @@ public struct InputRef: Sendable, Hashable, Codable {
         try container.encode(crop, forKey: .crop)
         try container.encodeIfPresent(source, forKey: .source)
         try container.encodeIfPresent(cutout, forKey: .cutout)
+        try container.encodeIfPresent(backdropBlur, forKey: .backdropBlur)
     }
 }
 
-/// Kiểu tách nền của một nguồn vào (TV.5). Chỉ một giá trị; thêm kiểu mới (khoá màu) thì thêm case.
+/// Kiểu tách nền của một nguồn vào (TV.5, TV.6). Bản cũ gặp giá trị lạ thì đọc thành `nil` (nguyên khung).
 public enum InputCutout: String, Sendable, Hashable, Codable {
     /// Giữ người, bỏ phông.
     case person
+    /// Giữ người nét, làm mờ phông phía sau (TV.6), dùng chung mặt nạ của bộ tách người. Vùng vẫn đục.
+    case blur
+}
+
+/// Mức mờ phông camera (TV.6). Bán kính tính ở khung 1080 dòng, đổi theo cỡ khung thật; phông tối đi một chút để
+/// người nổi hơn.
+public enum BackdropBlur: String, Sendable, Hashable, Codable, CaseIterable {
+    case light
+    case medium
+    case strong
+
+    /// Bán kính nhoè (điểm ảnh) ở khung cao 1080.
+    public var radiusAt1080: Double {
+        switch self {
+        case .light: return 12
+        case .medium: return 24
+        case .strong: return 40
+        }
+    }
+
+    /// Bán kính nhoè cho khung cao `height` điểm ảnh.
+    public func radius(forHeight height: Double) -> Double {
+        guard height.isFinite, height > 0 else { return 0 }
+        return radiusAt1080 * height / 1080
+    }
+
+    /// Hệ số nhân độ sáng của phông đã mờ.
+    public static let darken = 0.85
 }
 
 /// Kiểu chữ đã giải xong (không còn tham chiếu tới mẫu), mọi trường bắt buộc.

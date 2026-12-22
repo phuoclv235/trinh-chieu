@@ -47,7 +47,7 @@ public struct TextMotion: Sendable, Hashable, Codable {
 }
 ```
 
-- Giải mã khoan dung: `kind` lạ thì cả `TextMotion` thành `nil` ở chỗ chứa nó (bản sau thêm kiểu không làm hỏng mẫu, cảnh ở bản cũ); `pace` lạ thành `.normal`.
+- Giải mã khoan dung: `kind` lạ đọc thành `.rise` (kiểu gần nhất, bản sau thêm kiểu không làm hỏng mẫu, cảnh ở bản cũ); `pace` lạ thành `.normal`. (PR 1 chốt `.rise` thay cho `nil` để mẫu có hiệu ứng vẫn có hiệu ứng.)
 - `Theme.textMotion: TextMotion?` (tệp nguy hiểm `Document/Theme.swift`): trường tuỳ chọn, `nil` không ghi ra JSON, tệp cũ đọc giống từng byte, **không tăng `schemaVersion`, không cần migration**. `nil` = chỉ Mờ chéo như cũ.
 - `RenderLayer.textMotion: TextMotion?` (tệp nguy hiểm `Render/RenderScene.swift`): chỉ đặt trên lớp `.slide`; không ghi khi `nil`. Máy con bản cũ bỏ qua khoá này nên vẫn Mờ chéo (an toàn).
 - `SceneResolver`: lớp `.slide` (cả cảnh thường và cảnh theo Cảnh đầu ra) mang `theme.textMotion` của mẫu đang dùng cho trang đó. Kinh Thánh và lời bài hát cùng theo mẫu. Lớp chữ của Đếm ngược, phụ đề, lời nhắn không mang.

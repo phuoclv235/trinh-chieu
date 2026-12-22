@@ -604,7 +604,8 @@ final class LayerCompositor {
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
         // Tách nền (TV.5): có mặt nạ và đang trộn thì nhân mặt nạ; không thì nguyên khung. Không bao giờ chờ mặt nạ.
-        let matte = ref.cutout == nil ? nil : inputs.latestMatte(for: ref.id, at: CACurrentMediaTime())
+        // Mờ phông (TV.6) vẽ ở PR 2; tới lúc đó vẽ nguyên khung.
+        let matte = ref.cutout != .person ? nil : inputs.latestMatte(for: ref.id, at: CACurrentMediaTime())
         if let adjust = frame.adjust, !adjust.isNone {
             // Chỉnh hình nguồn (N3a.2): cùng một lượt vẽ, thêm ma trận màu và xoay.
             pipelines.drawSource(
