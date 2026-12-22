@@ -143,7 +143,10 @@ final class ZoomAudioCapture: @unchecked Sendable {
 
     /// Chạy trên `engineQueue`. Đã `stop()` hay đang có bộ máy thì không dựng thêm.
     private func attach() {
-        guard lock.withLock({ wantsRunning && engine == nil }) else { return }
+        lock.lock()
+        let ready = wantsRunning && engine == nil
+        lock.unlock()
+        guard ready else { return }
         let (uid, first) = route
         guard let uid, let device = AudioDevices.deviceID(forUniqueID: uid) else {
             logger.info("Tiếng gửi lên Zoom: thiết bị chưa cắm, chờ cắm lại")
@@ -182,8 +185,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
         configObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
-            guard let self else { return }
-            engineQueue.async { self.configurationChanged() }
+            self?.configurationNotified()
         }
         engine.prepare()
         do {
@@ -199,6 +201,11 @@ final class ZoomAudioCapture: @unchecked Sendable {
     /// Đổi cấu hình (đổi tần số, thiết bị ngủ dậy): gắn lại một lần sau 1 giây. Tin tới ngay sau khi gắn thường do chính
     /// việc chọn thiết bị, nhưng AVAudioEngine vẫn tự dừng khi nhận tin đó (đo 11/12: bộ thu chết im ngay lúc vào phòng,
     /// không gói tiếng nào lên Zoom): khi ấy chỉ gắn lại nếu bộ thu đã dừng thật, tối đa 3 lần liền để không lặp vô hạn.
+    /// Tin đổi cấu hình tới trên luồng bất kỳ: chuyển sang `engineQueue`.
+    private func configurationNotified() {
+        engineQueue.async { [weak self] in self?.configurationChanged() }
+    }
+
     /// Chạy trên `engineQueue`.
     private func configurationChanged() {
         lock.lock()

@@ -91,13 +91,15 @@ final class MicrophoneCapture: @unchecked Sendable {
 
     /// Chạy trên `engineQueue`.
     private func startOnQueue() -> Bool {
-        guard lock.withLock({ running }) else { return false }
+        lock.lock()
+        let shouldRun = running
+        lock.unlock()
+        guard shouldRun else { return false }
         if observer == nil {
             observer = NotificationCenter.default.addObserver(
                 forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
             ) { [weak self] _ in
-                guard let self else { return }
-                engineQueue.async { self.restart() }
+                self?.configurationNotified()
             }
         }
         if devicesListener == nil {
@@ -152,6 +154,11 @@ final class MicrophoneCapture: @unchecked Sendable {
             engine.inputNode.removeTap(onBus: 0)
             engine.stop()
         }
+    }
+
+    /// Tin đổi cấu hình tới trên luồng bất kỳ: chuyển sang `engineQueue`.
+    private func configurationNotified() {
+        engineQueue.async { [weak self] in self?.restart() }
     }
 
     /// Chạy trên `engineQueue`.

@@ -110,7 +110,10 @@ final class RecordingAudioCapture: @unchecked Sendable {
 
     /// Chạy trên `engineQueue`. Đang có bộ máy thì không dựng thêm.
     private func attach() {
-        guard lock.withLock({ engine == nil }) else { return }
+        lock.lock()
+        let busy = engine != nil
+        lock.unlock()
+        guard !busy else { return }
         guard let (uid, first) = lock.withLock({ route }),
             let device = AudioDevices.deviceID(forUniqueID: uid)
         else {
@@ -146,12 +149,7 @@ final class RecordingAudioCapture: @unchecked Sendable {
         configObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
-            // Đổi cấu hình (ngủ dậy, đổi tần số): gắn lại sau 1 giây.
-            self?.engineQueue.asyncAfter(deadline: .now() + 1) {
-                guard let self, self.lock.withLock({ self.route != nil }) else { return }
-                self.detach()
-                self.attach()
-            }
+            self?.configurationChanged()
         }
         engine.prepare()
         do {
@@ -160,6 +158,15 @@ final class RecordingAudioCapture: @unchecked Sendable {
         } catch {
             logger.error("Tiếng bản ghi: không mở được thiết bị (\(String(describing: error), privacy: .public))")
             detach()
+        }
+    }
+
+    /// Đổi cấu hình (ngủ dậy, đổi tần số): gắn lại sau 1 giây, trên `engineQueue`.
+    private func configurationChanged() {
+        engineQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, lock.withLock({ route != nil }) else { return }
+            detach()
+            attach()
         }
     }
 

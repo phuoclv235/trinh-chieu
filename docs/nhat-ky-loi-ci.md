@@ -327,6 +327,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `scripts/check.sh --full` chạy gói Media với `--skip CorruptMedia`, rồi bước riêng `--filter CorruptMedia --no-parallel` (như test hiệu năng). Hai suite `CorruptMediaImportTests`, `CorruptMediaRenderTests` có chú thích giữ tên bắt đầu bằng `CorruptMedia`. Bước TSan của `macos.yml` vốn chạy `--no-parallel` nên không đổi.
 - **Phòng:** test mới có kiểm `peakGrowthBytes` hay `isWithin` của `CorpusBudget` phải chạy tuần tự: trong gói Media đặt tên suite bắt đầu bằng `CorruptMedia`; trong gói lõi thêm `.serialized` và báo nếu chập chờn để tách bước tương tự. Đừng nâng trần 200 MB để chữa.
 
+### CI-37. Trình biên dịch Swift sập ở bước SendNonSendable
+
+- **Dấu hiệu:** `SILFunctionTransform "SendNonSendable" on SILFunction|swift::Partition::assignElement`
+- **Lần gặp:** 1 (22/12, PR 413, Xcode 16.4): `attach()` của `ZoomAudioCapture` và `RecordingAudioCapture` sau khi chuyển vòng đời `AVAudioEngine` sang hàng đợi riêng; log chỉ có "Command SwiftCompile failed", không có dòng `error:`.
+- **Nguyên nhân:** phân tích vùng (region analysis) của Swift 6 sập trên hàm có closure lồng nhau bắt `self` yếu rồi gửi tiếp sang `DispatchQueue` (khối `addObserver { [weak self] in … queue.async { self… } }`), kèm `lock.withLock { … }` đọc thuộc tính không Sendable (`AVAudioEngine`) trong cùng hàm.
+- **Cách sửa:** đưa phần gửi sang hàng đợi ra một hàm riêng (`self?.configurationNotified()`, trong đó `queue.async { [weak self] in self?.… }`); đọc thuộc tính dưới khoá bằng `lock.lock()`/`unlock()` gán vào biến thường thay vì `withLock` trong `guard`.
+- **Phòng:** tìm stack bằng `grep -n "on SILFunction" <log>` để biết hàm nào; trong App tránh closure lồng closure gửi `self` qua hàng đợi, tách thành phương thức.
+
 ## 5. Mẫu thêm mục mới
 
 ```
