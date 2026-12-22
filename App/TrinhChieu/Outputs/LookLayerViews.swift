@@ -137,6 +137,14 @@ struct LookImagePickerSheet: View {
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                 Spacer()
+                Button {
+                    Task { @MainActor in
+                        if let info = await environment.chooseAndImportImage(role: tab.role) { choose(info) }
+                    }
+                } label: {
+                    Text(verbatim: "Nhập ảnh mới…")
+                }
+                .help(Text(verbatim: "Chọn một ảnh trên máy, nhập vào ngăn \(Self.tabName(tab)) và dùng ngay"))
                 Button("Huỷ") { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }

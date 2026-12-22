@@ -121,6 +121,23 @@ public enum LookEditing {
             start, handle: handle, dx: dx, dy: dy, keepAspect: keepAspect, minSize: minimumFraction * side)
     }
 
+    /// Cắt khi giữ ⌥ kéo tay nắm (TB.3, mẫu `design/looks.html` trạng thái "l3-crop"): khung vùng đứng yên, cạnh của
+    /// tay nắm ăn vào hình theo quãng kéo, tính theo tỉ lệ cỡ khung lúc bắt đầu kéo. Kéo vào trong là cắt thêm, kéo ra
+    /// là bớt cắt; mỗi cạnh kẹp trong `0...LookFilters.maximumCrop`.
+    public static func cropped(
+        _ start: EdgeInsets, handle: ResizeHandle, dx: Double, dy: Double, frame: PixelRect
+    ) -> EdgeInsets {
+        func clamp(_ value: Double) -> Double { min(max(value, 0), LookFilters.maximumCrop) }
+        var crop = start
+        let width = max(frame.width, 1)
+        let height = max(frame.height, 1)
+        if handle.contains(.left) { crop.left = clamp(start.left + dx / width) }
+        if handle.contains(.right) { crop.right = clamp(start.right - dx / width) }
+        if handle.contains(.top) { crop.top = clamp(start.top + dy / height) }
+        if handle.contains(.bottom) { crop.bottom = clamp(start.bottom - dy / height) }
+        return crop
+    }
+
     /// Khung điểm ảnh (trong khung soạn) của các vùng đang hiện, trừ `regionID`.
     static func others(in look: OutputLook, excluding regionID: UUID, area: ViewingArea = .full) -> [PixelRect] {
         let canvas = look.editingCanvas(area: area)
