@@ -134,6 +134,8 @@ public struct StandbyHandover: Sendable, Hashable, Codable {
 /// Thân `POST /node/standby/ack`: tiến độ bản sao, để máy chính hiện tình trạng; `term` bằng nhiệm kỳ của `handover`
 /// kèm `ready` là nhận bàn giao.
 /// `{"library":{"bytesLeft":0,"have":120,"need":120},"ready":true,"seq":42,"term":7}`
+///
+/// Bốn trường cuối (PR 3) tuỳ chọn: vắng là chưa biết, không ghi ra JSON.
 public struct StandbyAck: Sendable, Hashable, Codable {
     public struct Library: Sendable, Hashable, Codable {
         /// Số tệp đã đúng phiên bản.
@@ -168,12 +170,35 @@ public struct StandbyAck: Sendable, Hashable, Codable {
     public var library: Library
     /// Bản sao đủ để nhận quyền.
     public var ready: Bool
+    /// Máy dự phòng đã có khoá API của nó (khoá không bao giờ đi qua mạng, chỉ có câu trả lời có hay không).
+    public var hasAPIKeys: Bool?
+    /// Cầu nối Zoom đã cài và đã đăng nhập ở máy dự phòng.
+    public var hasZoomBridge: Bool?
+    /// Ảnh chụp mới nhất không đọc được (hai máy khác bản): máy dự phòng vẫn giữ bản đọc được gần nhất.
+    public var isStateUnreadable: Bool?
+    /// Bản Hệ thống của máy dự phòng, tối đa ``maxVersionLength`` ký tự.
+    public private(set) var version: String?
 
-    public init(term: Int, seq: UInt64, library: Library = Library(), ready: Bool) {
+    public static let maxVersionLength = 32
+
+    public init(
+        term: Int, seq: UInt64, library: Library = Library(), ready: Bool, hasAPIKeys: Bool? = nil,
+        hasZoomBridge: Bool? = nil, isStateUnreadable: Bool? = nil, version: String? = nil
+    ) {
         self.term = term
         self.seq = seq
         self.library = library
         self.ready = ready
+        self.hasAPIKeys = hasAPIKeys
+        self.hasZoomBridge = hasZoomBridge
+        self.isStateUnreadable = isStateUnreadable
+        self.version = Self.cleaned(version)
+    }
+
+    /// Chữ này hiện trên giao diện máy chính nên chỉ giữ ký tự ASCII in được và cắt ngắn; rỗng là chưa biết.
+    private static func cleaned(_ version: String?) -> String? {
+        let scalars = (version ?? "").unicodeScalars.filter { $0.isASCII && $0.value > 32 && $0.value < 127 }
+        return scalars.isEmpty ? nil : String(String.UnicodeScalarView(scalars.prefix(maxVersionLength)))
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -181,6 +206,10 @@ public struct StandbyAck: Sendable, Hashable, Codable {
         case seq
         case library
         case ready
+        case hasAPIKeys = "apiKeys"
+        case hasZoomBridge = "zoomBridge"
+        case isStateUnreadable = "stateUnreadable"
+        case version = "app"
     }
 
     /// `term` bắt buộc (nhận nhầm bàn giao là nặng); phần tiến độ đọc khoan dung.
@@ -190,6 +219,10 @@ public struct StandbyAck: Sendable, Hashable, Codable {
         seq = ((try? container.decodeIfPresent(UInt64.self, forKey: .seq)) ?? nil) ?? 0
         library = ((try? container.decodeIfPresent(Library.self, forKey: .library)) ?? nil) ?? Library()
         ready = ((try? container.decodeIfPresent(Bool.self, forKey: .ready)) ?? nil) ?? false
+        hasAPIKeys = (try? container.decodeIfPresent(Bool.self, forKey: .hasAPIKeys)) ?? nil
+        hasZoomBridge = (try? container.decodeIfPresent(Bool.self, forKey: .hasZoomBridge)) ?? nil
+        isStateUnreadable = (try? container.decodeIfPresent(Bool.self, forKey: .isStateUnreadable)) ?? nil
+        version = Self.cleaned((try? container.decodeIfPresent(String.self, forKey: .version)) ?? nil)
     }
 }
 

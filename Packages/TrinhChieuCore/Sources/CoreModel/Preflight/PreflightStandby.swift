@@ -30,9 +30,6 @@ public struct PreflightStandbyFacts: Sendable, Equatable {
 }
 
 /// Một điểm cần xem về Máy dự phòng. Không điểm nào ở mức Chặn: máy dự phòng hỏng không cản buổi nhóm.
-///
-/// Chưa thành ``PreflightFinding/Kind``: thêm loại ở đó làm các `switch` đủ ca của `PreflightText` (ứng dụng) không biên
-/// dịch được, nên PR nối vào giao diện thêm loại và câu chữ cùng lúc.
 public enum PreflightStandbyIssue: Sendable, Hashable {
     /// Chưa nối.
     case offline
@@ -46,6 +43,19 @@ public enum PreflightStandbyIssue: Sendable, Hashable {
     case noZoomBridge
     /// Chưa diễn tập chuyển máy trong 30 ngày.
     case rehearsalDue
+
+    /// Loại trong báo cáo Kiểm tra trước buổi nhóm.
+    public var kind: PreflightFinding.Kind {
+        switch self {
+        case .offline: .standbyOffline
+        case .version: .standbyVersion
+        case .missingFiles: .standbyMissingFiles
+        case .libraryUnknown: .standbyLibraryUnknown
+        case .noAPIKey: .standbyNoAPIKey
+        case .noZoomBridge: .standbyNoZoomBridge
+        case .rehearsalDue: .standbyRehearsalDue
+        }
+    }
 
     public var severity: PreflightFinding.Severity {
         switch self {

@@ -196,9 +196,11 @@ public enum StandbyText {
         if let bridge = facts.hasZoomBridge {
             cells.append(
                 bridge
-                    ? Cell(label: "Zoom", level: .ok, value: "Đã cài Cầu nối", note: "Nhận xong thì bấm vào phòng")
+                    ? Cell(
+                        label: "Zoom", level: .ok, value: "Cầu nối đã cài, đã đăng nhập",
+                        note: "Nhận xong thì bấm vào phòng")
                     : Cell(
-                        label: "Zoom", level: .warning, value: "Chưa cài Cầu nối",
+                        label: "Zoom", level: .warning, value: "Cầu nối chưa sẵn sàng",
                         note: "Cài và đăng nhập Zoom ở máy dự phòng"))
         }
         cells.append(versionCell(facts))
@@ -251,7 +253,85 @@ public enum StandbyText {
         "Còn \(count(files)) tệp" + (bytes > 0 ? " · \(NodeHostText.bytes(bytes))" : "")
     }
 
+    /// Các lựa chọn "Tự nhận sau": Tắt rồi ``StandbyNotice/autoTakeoverChoices``.
+    public static func autoTakeoverOption(_ seconds: Int?) -> String {
+        seconds.map { "\($0) giây" } ?? "Tắt"
+    }
+
+    /// Tóm tắt "Lệnh thiết bị khi nhận quyền": "2 lệnh · Bộ chuyển HDMI, WING". Tên lặp chỉ hiện một lần.
+    public static func deviceCommandSummary(count number: Int, devices: [String]) -> String {
+        guard number > 0 else {
+            return "Chưa có lệnh nào"
+        }
+        var seen: Set<String> = []
+        let names = devices.filter { !$0.isEmpty && seen.insert($0).inserted }
+        return "\(count(number)) lệnh" + (names.isEmpty ? "" : " · " + names.joined(separator: ", "))
+    }
+
+    public static let editCommands = "Sửa lệnh…"
+    public static let badge = "Máy dự phòng"
+    public static let gridLabel = "Tình trạng bản sao ở máy dự phòng"
+
+    /// Câu đọc cho VoiceOver của vạch nhịp tim: `missed` nhịp gần nhất máy dự phòng không nhận.
+    public static func beatsLabel(missed: Int) -> String {
+        missed > 0 ? "\(count(missed)) nhịp gần nhất không tới" : "Nhịp tim máy chính đều"
+    }
+
+    /// Dải trong thẻ khi chưa gánh được; `nil` khi sẵn sàng hay đang chép. `lead` in đậm.
+    public static func cardAlert(_ facts: StandbyReplicaFacts) -> (lead: String, text: String)? {
+        guard case .notReady(let why) = StandbyReadiness(facts) else {
+            return nil
+        }
+        let versions = why == .version ? "Máy dự phòng \(facts.version), máy chính \(facts.masterVersion). " : ""
+        return (
+            "Chưa sẵn sàng: \(reason(why)).",
+            versions
+                + (why == .disconnected
+                    ? "Nếu máy chính hỏng lúc này, chưa có máy điều khiển thay."
+                    : "Nếu máy chính hỏng lúc này, máy dự phòng chỉ giữ được hình cuối, chưa điều khiển thay được.")
+        )
+    }
+
+    public static let updateHelpButton = "Cách cập nhật"
+    public static let updateHelp = Line(
+        title: "Cập nhật máy dự phòng",
+        detail: "Ở máy dự phòng, mở menu Hệ thống › Kiểm tra cập nhật… và cài cùng bản với máy này. Máy đó đang chiếu "
+            + "thì Hệ thống chờ hết buổi nhóm rồi mới cài.")
+
+    /// Dòng cạnh nút "Chuyển sang máy dự phòng…" ở chân khối.
+    public static func handoverFootnote(_ facts: StandbyReplicaFacts, timeZone: TimeZone) -> String {
+        if let blocked = handoverBlocked(StandbyReadiness(facts)) {
+            return blocked + "."
+        }
+        let last =
+            facts.lastRehearsal.map { "Diễn tập chuyển máy lần cuối: \(day($0, timeZone: timeZone))." }
+            ?? "Chưa diễn tập chuyển máy lần nào."
+        return last + " Máy này sẽ mở lại làm máy dự phòng của máy kia."
+    }
+
     // MARK: - Thanh công cụ
+
+    /// Phần thêm vào "3 / 3 đang nối" ở đầu bảng nhỏ.
+    public static func popoverMeta(_ readiness: StandbyReadiness) -> String {
+        switch readiness {
+        case .ready: "máy dự phòng sẵn sàng"
+        case .copying: "máy dự phòng đang chép"
+        case .notReady: "máy dự phòng chưa sẵn sàng"
+        }
+    }
+
+    /// Chữ bên phải dòng máy dự phòng ở bảng nhỏ: "Sẵn sàng · trễ 0,3 giây", "Còn 12 tệp · 1,2 GB", "Khác phiên bản".
+    public static func popoverStatus(_ facts: StandbyReplicaFacts) -> String {
+        switch StandbyReadiness(facts) {
+        case .ready:
+            return "Sẵn sàng" + (facts.stateLag.map { " · trễ \(NodeHostText.decimal(max($0, 0))) giây" } ?? "")
+        case .copying(let files, let bytes):
+            return filesLeft(files, bytes)
+        case .notReady(let why):
+            let text = reason(why)
+            return text.prefix(1).uppercased() + text.dropFirst()
+        }
+    }
 
     public static func level(_ readiness: StandbyReadiness) -> Level {
         switch readiness {
@@ -498,6 +578,31 @@ public enum StandbyText {
     // MARK: - Chuyển quyền điều khiển
 
     public static let handoverButton = "Chuyển sang máy dự phòng…"
+    public static let handoverTip =
+        "Chuyển quyền điều khiển có chủ ý: để diễn tập, hoặc để khởi động lại máy này"
+    public static let confirmHandoverButton = "Chuyển quyền điều khiển"
+    /// Đang khoá khi đang nhóm: giữ ⌥ mới bấm được.
+    public static let handoverLocked = "Đang khoá khi đang nhóm. Giữ ⌥ rồi bấm nếu bạn vẫn muốn chuyển"
+    public static let handoverNotSaved =
+        "Hệ thống chưa ghi được mã nối cho máy này nên đã huỷ việc chuyển. Máy này vẫn đang điều khiển"
+    public static let handoverNotSent =
+        "Máy dự phòng vừa rớt kết nối nên chưa chuyển được. Máy này vẫn đang điều khiển"
+
+    /// Thêm vào hộp xác nhận khi đang ghi hình.
+    public static let handoverRecording = "Bản ghi hình đang chạy sẽ dừng và được lưu lại."
+    /// Bấm chuyển khi chưa đánh dấu máy nào.
+    public static let handoverNoStandby = Line(
+        title: "Chưa có máy dự phòng",
+        detail: "Mở Cài đặt › Máy con và bật “Dùng làm máy dự phòng” ở một máy con trước.")
+    /// Hộp báo khi chưa chuyển được.
+    public static let handoverRefused = "Chưa chuyển được quyền điều khiển"
+    /// Để hộp hỏi ``returnPrompt(standbyName:since:isPresenting:timeZone:)`` lại sau, chỉ khi máy này đang chiếu.
+    public static let postpone = "Để sau"
+
+    /// Lệnh ở Bảng lệnh ⌘K.
+    public static let handoverKeywords = [
+        "standby", "handover", "may du phong", "chuyen quyen dieu khien", "dien tap chuyen may",
+    ]
 
     public static func confirmHandover(standbyName: String) -> Line {
         Line(
@@ -575,6 +680,21 @@ public enum StandbyText {
                     + "Nên diễn tập trước giờ nhóm")
         }
     }
+
+    /// Các điểm cần xem cho `PreflightMachineFacts.standby`, `subject` là tiêu đề và mô tả ngăn bằng `\u{1F}`.
+    public static func preflightFindings(
+        _ facts: StandbyReplicaFacts, now: Date, timeZone: TimeZone
+    ) -> [PreflightFinding] {
+        facts.preflight.issues(now: now).map { issue in
+            let line = preflight(issue, facts: facts, timeZone: timeZone)
+            return PreflightFinding(
+                kind: issue.kind, severity: issue.severity, subject: "\(line.title)\u{1F}\(line.detail)")
+        }
+    }
+
+    public static let rehearseButton = "Diễn tập…"
+    /// Nhãn nhóm chứa ``preflightReady(_:timeZone:)``.
+    public static let preflightChecked = "ĐÃ KIỂM · không có gì cần xem"
 
     /// Dòng "đã kiểm" khi không có điểm nào nặng hơn nhắc nhẹ.
     public static func preflightReady(_ facts: StandbyReplicaFacts, timeZone: TimeZone) -> Line {

@@ -95,9 +95,9 @@ public actor NodeHub {
     private var recentRevisions: [OutputTarget: [(revision: UInt64, sentAt: Date)]] = [:]
 
     /// Nhiệm kỳ của máy chủ này (TM.11), không đổi trong một lần chạy; 0 khi chưa từng có cặp dự phòng.
-    public let term: Int
+    public nonisolated let term: Int
     /// Từ lúc nào máy này cầm nhiệm kỳ đó (`GET /node/term`).
-    public let termSince: Date?
+    public nonisolated let termSince: Date?
     /// Máy dự phòng (TM.11), tối đa một; `nil` thì mọi thứ dưới đây chỉ được giữ, không gửi ai.
     public private(set) var standbyNode: NodeID?
     private var standbyState: StandbyStateEnvelope?
@@ -106,6 +106,8 @@ public actor NodeHub {
     private var standbySettings: Data?
     private var standbyRegistry: Data?
     private var standbyAck: StandbyAck?
+    /// Lúc máy dự phòng báo giữ ảnh chụp `seq` lần đầu, để tính độ trễ trạng thái.
+    private var standbyAckMark: StandbyAckMark?
     private var handover: StandbyHandover?
     private var handoverAccepted = false
     private var highestNodeTerm = 0
@@ -414,11 +416,23 @@ public actor NodeHub {
     }
 
     /// Máy chủ thoát có chủ ý: mọi luồng nhận `bye` rồi đóng.
-    public func shutdown() async {
-        let data = NodeCoding.encodeLine(["reason": "shutdown"]) ?? "{}"
+    ///
+    /// `keepsPicture` (TM.11, chuyển quyền hay dựng lại máy chủ giữa buổi): máy con đặt "Về đen" không nhận `bye` mà nhận
+    /// `config` giữ hình làm sự kiện cuối rồi đóng luồng, nên nó coi như rớt kết nối: giữ hình cuối và nối lại.
+    public func shutdown(keepsPicture: Bool = false) async {
+        let bye = NodeCoding.encodeLine(["reason": "shutdown"]) ?? "{}"
         for (nodeID, fanout) in fanouts {
+            var event = NodeEventName.bye
+            var data = bye
+            if keepsPicture, var options = currentOptions(for: nodeID), options.onMasterExit == .black {
+                options.onMasterExit = .hold
+                if let hold = NodeCoding.encodeLine(options) {
+                    event = NodeEventName.config
+                    data = hold
+                }
+            }
             for listener in listeners[nodeID] ?? [] {
-                await fanout.sendFinal(event: NodeEventName.bye, data: data, to: listener)
+                await fanout.sendFinal(event: event, data: data, to: listener)
             }
         }
         listeners = [:]
@@ -958,6 +972,9 @@ public actor NodeHub {
     /// Tiến độ bản sao máy dự phòng báo lần cuối.
     public var currentStandbyAck: StandbyAck? { standbyAck }
 
+    /// `seq` máy dự phòng báo đang giữ và lúc báo lần đầu (``StandbyStateLag``).
+    public var currentStandbyAckMark: StandbyAckMark? { standbyAckMark }
+
     public var currentStandbyState: StandbyStateEnvelope? { standbyState }
 
     public var currentStandbyNotice: StandbyNotice? { standbyNotice }
@@ -980,6 +997,9 @@ public actor NodeHub {
                 return false
             }
             handoverAccepted = true
+        }
+        if standbyAckMark?.seq != ack.seq {
+            standbyAckMark = StandbyAckMark(seq: ack.seq, at: now)
         }
         standbyAck = ack
         return true
@@ -1004,6 +1024,7 @@ public actor NodeHub {
 
     private func forgetStandbyProgress() {
         standbyAck = nil
+        standbyAckMark = nil
         handover = nil
         handoverAccepted = false
     }
