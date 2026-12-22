@@ -73,7 +73,19 @@ public struct ChannelPair: Sendable, Hashable, Codable {
 
 ## 6. Kết quả bản thử
 
-Chưa chạy. Người làm PR 0 điền: máy, thiết bị, phiên bản macOS, năm điều đạt hay không, đường được chọn.
+Chạy 2026-12-22 trên Mac mini M4 (máy chiếu buổi nhóm), macOS 27.2.1, bằng `Tools/channel-probe` (commit 7f62189). Không có Wing cắm lúc thử nên dùng thiết bị gộp riêng tư [LCD kênh 1–2 + BlackHole 2ch kênh 3–4], đo tiếng vào BlackHole (không cần nghe). Bản ghi: `ket-qua-3.txt` trong thư mục đo trên máy.
+
+| Điều | Kết quả |
+| --- | --- |
+| (1) Tiếng ra đúng cặp đã đặt | **Đạt.** Cặp 3–4: BlackHole −20 dBFS (đúng mức tệp thử); cặp 1–2: −120 (im). `kAudioDevicePropertyPreferredChannelsForStereo` đặt được trên thiết bị gộp, `AVPlayer` theo ngay |
+| (2) Đổi cặp khi đang phát | **Đạt.** Có tác dụng tức thì, thời gian phát chạy liền (3,52 → 5,96 s trong 2,4 s) |
+| (3) Thiết bị gộp mất dưới chân bộ phát | **Không đạt nếu để mất đột ngột:** item hỏng hẳn (−11800 / −12746, status failed), gán lại UID không cứu được |
+| (3b) Chuyển bộ phát sang thiết bị khác trước khi huỷ, dựng lại, gán lại | **Đạt.** Item lành suốt, tiếng về sau 1,1 s, thời gian phát chạy tiếp |
+| (4a) Không hiện với ứng dụng khác | **Đạt** (`system_profiler` không thấy) |
+| (4b) Mất khi `kill -9` | Chưa thử (chờ cho phép chạy lệnh trên máy). Theo tài liệu Apple thiết bị gộp riêng tư gắn với tiến trình tạo ra nó |
+| (5) Trễ hình tiếng | Chưa đo; đo ở PR 2 với clip thật |
+
+**Chọn đường A**, kèm hai luật cho PR 2: (a) app chủ động đổi hay dựng lại thiết bị gộp thì chuyển bộ phát sang thiết bị thật (hoặc "theo hệ thống") **trước** khi huỷ; (b) thiết bị con biến mất đột ngột (rút cáp Wing) thì item có thể hỏng như điều (3): dùng đúng đường loa vắng đã có (PR 238, `AbsentAudioDevicePoolTests`) là thay item mới và tua về chỗ cũ, hình không đứng. Điều (3) phải thử lại với Wing thật trước khi merge PR 2.
 
 ## 7. Không làm trong task này
 
