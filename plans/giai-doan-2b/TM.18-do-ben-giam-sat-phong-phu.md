@@ -1,6 +1,6 @@
 # TM.18 Độ bền và giám sát phòng nhóm phụ
 
-Trạng thái: đặc tả code (Fable 5.2, 2026-12-22). Thuộc phương án B của `plans/giai-doan-2b/phong-nhom-phu-tu-xa.md` mục 6. Dựa trên TM.14 (đo đường, `NodeWarning.linkWeak`), TM.15 (`NodeProgramAudioReport`), TM.16 (độ trễ phát), TM.17 (bậc hình). Phần lõi và Kiểm tra trước buổi nhóm không cần giao diện mới; bảng tình trạng và Trang chờ cần bổ sung mẫu TM.14m.
+Trạng thái: đặc tả code (Fable 5.2, 2026-12-22). Mẫu TM.18m Phuoc duyệt 2026-12-22 18:21 giờ VN kèm lựa chọn Trang chờ mặc định bật. Thuộc phương án B của `plans/giai-doan-2b/phong-nhom-phu-tu-xa.md` mục 6. Dựa trên TM.14 (đo đường, `NodeWarning.linkWeak`), TM.15 (`NodeProgramAudioReport`), TM.16 (độ trễ phát), TM.17 (bậc hình). Phần lõi và Kiểm tra trước buổi nhóm không cần giao diện mới; bảng tình trạng và Trang chờ cần bổ sung mẫu TM.14m.
 
 ## 1. Việc cần giải
 
@@ -45,10 +45,10 @@ Nút "Thử phòng phụ" chạy lại riêng mục này (30 giây), kèm Ảnh 
 | --- | --- | --- |
 | 0 đến D | Chạy nốt phần đã nhận (TM.16) | Chạy nốt |
 | D đến 30 giây | Giữ khung cuối | Tắt dần 20 ms rồi im (TM.15) |
-| Sau 30 giây (cài đặt được 10 đến 120, hoặc Không bao giờ) | **Trang chờ của phòng phụ** nếu đã đặt; chưa đặt thì giữ khung cuối | Im |
+| Sau 30 giây (cài đặt được 10 đến 120, hoặc Không bao giờ) | **Trang chờ của phòng phụ** (mặc định bật, ảnh Hệ thống cấp sẵn) | Im |
 | Nối lại | Bỏ hàng chờ cũ, lấy cảnh hiện tại, hiện ngay; hình nguồn vào có lại ở khung khoá đầu | Lên dần 200 ms khi đủ đệm |
 
-Trang chờ của phòng phụ: một ảnh hoặc video lặp không tiếng do máy chủ chọn (Cài đặt › Máy con › thẻ máy con đường xa › "Trang chờ khi mất liên lạc"), nằm trong Danh sách cần có ở nhóm ưu tiên cao nhất để luôn có sẵn trên đĩa máy con. Mặc định: chưa đặt (giữ khung cuối, đúng luật "không bao giờ đen"). Trang chờ không bao giờ hiện khi máy chủ chủ động gửi `bye` (khi đó theo "Khi máy chủ thoát" sẵn có).
+Trang chờ của phòng phụ: một ảnh hoặc video lặp không tiếng do máy chủ chọn (Cài đặt › Máy con › thẻ máy con đường xa › "Trang chờ khi mất liên lạc"), nằm trong Danh sách cần có ở nhóm ưu tiên cao nhất để luôn có sẵn trên đĩa máy con. **Mặc định bật (Phuoc chọn 2026-12-22 18:21 giờ VN: "Duyệt, Trang chờ mặc định bật"):** chưa chọn ảnh thì dùng ảnh Hệ thống cấp sẵn (nền tối, dòng "Đang nối lại với hội trường chính", vẽ tại máy con bằng bộ dựng chữ sẵn có nên không cần chép tệp), hiện sau 30 giây. Chọn "Không bao giờ, giữ hình cuối" thì về hành vi giữ khung cuối. Ảnh cấp sẵn không dùng hình, biểu tượng tôn giáo hay tên Hội Thánh; người dùng muốn thì chọn ảnh riêng. Trang chờ không bao giờ hiện khi máy chủ chủ động gửi `bye` (khi đó theo "Khi máy chủ thoát" sẵn có).
 
 Không tự chuyển sang Zoom: Zoom dự phòng do người phụ trách phòng phụ mở theo `docs/huong-dan-phong-nhom-phu.md`; ứng dụng chỉ nhắc.
 
@@ -87,7 +87,7 @@ Chữ hiển thị ở `NodeHostText` (tiếng Việt, xưng "Hệ thống"). `P
 
 ### 3.3 Trang chờ (`NodeStandby`, thuần)
 
-- `NodeOptions` thêm `standby: { mediaID: MediaID?, afterSeconds: Int }` (đọc khoan dung; `afterSeconds` kẹp 10 đến 120, 0 là không bao giờ).
+- `NodeOptions` thêm `standby: { mediaID: MediaID?, afterSeconds: Int }` (đọc khoan dung; `afterSeconds` kẹp 10 đến 120, 0 là không bao giờ; **thiếu trường là 30 giây với ảnh cấp sẵn** cho máy con `far`, máy con `lan` thiếu trường là không bao giờ). `mediaID == nil` và `afterSeconds > 0`: dùng ảnh cấp sẵn.
 - `NodeStandbyPolicy.decide(lostFor:, playoutDrained:, options:, mediaAvailable:, masterSaidBye:) -> .keepLast | .standby`.
 - `MediaManifestBuilder`: tệp Trang chờ vào nhóm ưu tiên cao nhất của máy con đó.
 - Nối lại: `NodeClient` ra việc `.leaveStandby` trước cảnh đầu tiên; cảnh đầu tiên sau nối lại áp ngay (không chờ D) để thoát Trang chờ nhanh, các cảnh sau theo D.
@@ -122,7 +122,7 @@ Sự kiện sinh từ so sánh hai ảnh chụp tình trạng liên tiếp (khô
 ## 5. Độ bền
 
 - Kiểm tra, nhật ký, cảnh báo đều là hàm thuần trên ảnh chụp tình trạng; không gọi mạng, không chặn luồng chính.
-- Trang chờ thiếu tệp hoặc tệp hỏng: giữ khung cuối.
+- Trang chờ thiếu tệp hoặc tệp hỏng: dùng ảnh cấp sẵn; ảnh cấp sẵn cũng không vẽ được thì giữ khung cuối.
 - Nhật ký đầy, đĩa đầy, tệp hỏng: bỏ qua lặng lẽ, ghi một dòng nhật ký hệ thống mã `node`.
 - Tiếng bíp thử không bao giờ phát khi đang LIVE (nút bị khoá, kèm lý do).
 - Không `try!`, `fatalError`, ép mở.
@@ -159,5 +159,4 @@ Danh sách thử tay (PR 2; hai Mac qua VPN thử):
 ## 9. Cần xác nhận
 
 - Người phụ trách phòng phụ là ai, mức quen máy (quyết định độ chi tiết của tài liệu hướng dẫn và có cần "Mở cùng máy" mặc định bật).
-- Có muốn Trang chờ mặc định là một ảnh do Hệ thống cấp sẵn (nền tối, dòng "Đang nối lại với hội trường chính") thay cho giữ khung cuối không. Đang đặt mặc định giữ khung cuối.
 - Thời gian chờ trước khi hiện Trang chờ: đang đặt 30 giây.

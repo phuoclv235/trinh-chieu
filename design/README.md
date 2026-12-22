@@ -610,7 +610,7 @@ Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-do
 
 Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.lvl`, `.far`, `.autob`, `.state-btn--send`, `.nw-aud__row`). Xanh lá = đang gửi, có tín hiệu; vàng chanh = đường yếu; đỏ chữ = mất thiết bị. Phím `⌃⌘G` là gợi ý, gán lại được (`⌃⌘T` đã dùng cho đếm ngược màn nhắc).
 
-## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, chờ Phuoc duyệt)
+## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật")
 
 Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-nguon-vao-duong-xa.md` mục 2. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-1512-toi.png`. Bản xem được: artifact https://claude.ai/artifact/B8o94BnaUhjM3BZF1W6HVh (bản chép ở `/mnt/project-files/mau-may-con/tm18m/`).
 
