@@ -31,6 +31,12 @@ public enum NodeFarAssumptions {
     public static let decreaseFactor = 0.7
     /// Dấu hiệu cứng: trần mới không quá chừng này phần tốc độ thật gửi được.
     public static let hardDecreaseShare = 0.85
+    /// Giả định: sau mỗi lần giảm giữ nguyên chừng này giây.
+    public static let decreaseHold = 5.0
+    /// Giả định: hàng chờ còn bỏ dữ liệu thì giảm tiếp, cách lần giảm trước chừng này giây.
+    public static let hardDecreaseInterval = 2.0
+    /// Giả định: leo lại gần mức tốt mà bị giảm sớm thì mức tốt còn chừng này phần.
+    public static let goodLimitDecay = 0.85
     /// Trần còn dưới chừng này phần mức tốt gần nhất thì tăng nhanh.
     public static let fastIncreaseShare = 0.85
     /// Nguồn phụ ra "tạm dừng" chỉ khi còn chỗ bằng chừng này lần tốc độ bậc 0 của nó.

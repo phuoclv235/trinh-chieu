@@ -261,13 +261,17 @@ public struct NodeSendMeter: Sendable, Hashable {
         rate(now: now, slots: Self.slots)
     }
 
-    /// Tốc độ trong ``recentWindow`` giây gần nhất: khi đường vừa nghẽn, đây là sức đường thật (TM.17).
+    /// Giây gửi được ít hơn trong ``recentWindow`` giây gần nhất: khi đường vừa nghẽn, đây là sức đường thật; lấy trung bình
+    /// thì còn lẫn dữ liệu của trước lúc nghẽn (TM.17). Ô 0,25 giây đang ghi dở nên số này có thể hụt tới một phần tư.
     public func recentBitsPerSecond(now: TimeInterval) -> Double {
-        rate(now: now, slots: Int(Self.recentWindow / Self.slotLength))
+        let second = Int(1 / Self.slotLength)
+        let starts = stride(from: 0, to: Int(Self.recentWindow / Self.slotLength), by: second)
+        return starts.map { rate(now: now, slots: second, skipping: $0) }.min() ?? 0
     }
 
-    private func rate(now: TimeInterval, slots: Int) -> Double {
-        guard let index = Self.index(now) else {
+    /// Tốc độ của `slots` ô gần nhất, bỏ qua `skipping` ô mới nhất.
+    private func rate(now: TimeInterval, slots: Int, skipping: Int = 0) -> Double {
+        guard let index = Self.index(now).map({ $0 - skipping }) else {
             return 0
         }
         let bytes = recent.reduce(0.0) { sum, slot in
@@ -305,7 +309,7 @@ public final class NodeSendLedger: @unchecked Sendable {
         return lock.withLock { meters[nodeID]?.bitsPerSecond(now: now) }
     }
 
-    /// Như ``bitsPerSecond(_:)`` nhưng chỉ ``NodeSendMeter/recentWindow`` giây gần nhất, cho ``NodeFarRateController``.
+    /// Giây gửi được ít hơn trong hai giây gần nhất (``NodeSendMeter/recentBitsPerSecond(now:)``), cho ``NodeFarRateController``.
     public func recentBitsPerSecond(_ nodeID: NodeID) -> Double? {
         let now = clock()
         return lock.withLock { meters[nodeID]?.recentBitsPerSecond(now: now) }

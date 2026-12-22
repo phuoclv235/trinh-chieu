@@ -5,7 +5,9 @@ import Foundation
 /// mức tốt gần nhất. Thuần, gọi mỗi giây; mỗi máy con một bộ. Mọi con số tốc độ nằm ở ``NodeFarAssumptions``.
 public struct NodeFarRateController: Sendable {
     /// Sau mỗi lần giảm giữ nguyên ít nhất chừng này giây.
-    public static let decreaseHold: TimeInterval = 5
+    public static let decreaseHold: TimeInterval = NodeFarAssumptions.decreaseHold
+    /// Trong lúc giữ, hàng chờ còn bỏ dữ liệu thì được giảm tiếp sau chừng này giây.
+    public static let hardDecreaseInterval: TimeInterval = NodeFarAssumptions.hardDecreaseInterval
     /// Tăng sau chừng này giây liền không có dấu hiệu nghẽn, rồi cách nhau ``fastIncreaseInterval`` khi trần còn dưới
     /// ``NodeFarAssumptions/fastIncreaseShare`` của ``goodLimit``, ``increaseInterval`` khi đã trên mức đó.
     public static let cleanBeforeIncrease: TimeInterval = 30
@@ -29,7 +31,8 @@ public struct NodeFarRateController: Sendable {
         case dropped
         /// Máy con vừa báo thêm lần luồng đứng.
         case stalled
-        /// Mất từ 3 trong 60 lượt đo, hay 2 lượt liền nhau (cùng ngưỡng với ``NodeLinkGrading``).
+        /// Vừa mất thêm lượt đo, và đang mất từ 3 trong 60 lượt hay 2 lượt liền nhau (cùng ngưỡng với
+        /// ``NodeLinkGrading``). Là biến cố, không phải mức: lượt mất cũ còn trong cửa sổ thì không tính lại.
         case lost
         /// Khứ hồi vượt mức nền của chính đường này. Khứ hồi cao mà đều thì không phải nghẽn.
         case roundTrip
@@ -48,7 +51,8 @@ public struct NodeFarRateController: Sendable {
         /// Số lần hàng chờ (hình và tiếng) của máy con bỏ dữ liệu trong giây qua.
         public var drops: Int
         public var sentBitsPerSecond: Double
-        /// Tốc độ gửi trong ``NodeSendMeter/recentWindow`` giây gần nhất; `nil` khi không đo được (chỉ nhân 0,7).
+        /// Giây gửi được ít hơn trong hai giây gần nhất (``NodeSendMeter/recentBitsPerSecond(now:)``); `nil` khi không đo
+        /// được (chỉ nhân 0,7).
         public var recentBitsPerSecond: Double?
         /// Tốc độ hình các bộ nén đang được đặt cho máy con này; `nil` thì so với cả trần.
         public var plannedBitsPerSecond: Double?
@@ -80,17 +84,22 @@ public struct NodeFarRateController: Sendable {
     public private(set) var limit = NodeFarAssumptions.startLimit
     /// Dấu hiệu của lần giảm gần nhất, cho nhật ký.
     public private(set) var lastCongestion: Congestion?
-    /// Mức tốt gần nhất: trần của ``goodAfter`` giây trước, khi từ đó tới nay không giảm lần nào. `nil` khi chưa có.
+    /// Mức tốt gần nhất: trần cao nhất từng giữ được ``goodAfter`` giây không giảm. Một lần giảm không kéo nó xuống; chỉ hạ
+    /// khi trần leo lại tới gần nó mà bị giảm sớm (``noteGoodLost(now:)``). `nil` khi chưa có, hay vừa nối lại.
     public private(set) var goodLimit: Double?
+    /// Lúc trần leo lại tới ``NodeFarAssumptions/fastIncreaseShare`` của ``goodLimit``; `nil` khi chưa, hay đã giảm từ đó.
+    private var regainedAt: TimeInterval?
     /// Các lần trần đổi từ lần giảm (hay nối lại) gần nhất, cũ trước.
     private var held: [(at: TimeInterval, limit: Double)] = []
     private var hasConnected = false
     private var isLost = false
     private var lastDecrease: TimeInterval?
     private var lastIncrease: TimeInterval?
-    private var holdUntil: TimeInterval?
+    /// Lần giảm hay nối lại gần nhất.
+    private var holdSince: TimeInterval?
     private var cleanSince: TimeInterval?
     private var lastStalls: Int?
+    private var lastLoss: (recent: Int, inRow: Int)?
     private var roundTrips: [(at: TimeInterval, value: Double)] = []
 
     public init() {}
@@ -111,12 +120,15 @@ public struct NodeFarRateController: Sendable {
             // Nối lại: đường vừa đứt, dò từ nửa mức khởi đầu.
             isLost = false
             limit = min(NodeFarAssumptions.startLimit, ceiling) / 2
-            holdUntil = now + Self.decreaseHold
+            holdSince = now
             cleanSince = now
             lastIncrease = nil
             lastStalls = nil
+            lastLoss = nil
             roundTrips = []
             held = []
+            goodLimit = nil
+            regainedAt = nil
         }
         hasConnected = true
         if cleanSince == nil {
@@ -125,20 +137,47 @@ public struct NodeFarRateController: Sendable {
         let floor = min(NodeFarAssumptions.minimumLimit, ceiling)
         if let congestion = congestion(sample, now: now) {
             cleanSince = now
-            if holdUntil.map({ now >= $0 }) ?? true {
+            if mayDecrease(congestion, now: now) {
+                noteGoodLost(now: now)
                 limit = Self.decreased(limit, congestion: congestion, recent: sample.recentBitsPerSecond)
                 held = []
                 lastDecrease = now
-                holdUntil = now + Self.decreaseHold
+                holdSince = now
                 lastCongestion = congestion
             }
         } else if canIncrease(sample, now: now) {
-            limit += NodeFarAssumptions.increaseStep
-            lastIncrease = now
+            increase(ceiling: ceiling, now: now)
         }
         limit = min(max(limit, floor), ceiling)
         noteHeld(now: now)
         return limit
+    }
+
+    /// Còn trong thời gian giữ thì chỉ hàng chờ đang bỏ dữ liệu mới giảm tiếp được: số đo của máy con (đứng, mất gói, khứ
+    /// hồi) tới trễ, có thể là chuyện của trước lần giảm.
+    private func mayDecrease(_ congestion: Congestion, now: TimeInterval) -> Bool {
+        let hold = congestion == .dropped ? Self.hardDecreaseInterval : Self.decreaseHold
+        return holdSince.map { now - $0 >= hold } ?? true
+    }
+
+    private mutating func increase(ceiling: Double, now: TimeInterval) {
+        let old = limit
+        limit = min(limit + NodeFarAssumptions.increaseStep, ceiling)
+        lastIncrease = now
+        if let goodLimit {
+            let near = goodLimit * NodeFarAssumptions.fastIncreaseShare
+            if old < near, limit >= near {
+                regainedAt = now
+            }
+        }
+    }
+
+    /// Sắp giảm: trần vừa leo lại gần ``goodLimit`` chưa được ``goodAfter`` giây thì đường không còn chịu được mức đó.
+    private mutating func noteGoodLost(now: TimeInterval) {
+        if let good = goodLimit, let regainedAt, now - regainedAt < Self.goodAfter {
+            goodLimit = good * NodeFarAssumptions.goodLimitDecay
+        }
+        regainedAt = nil
     }
 
     private static func decreased(_ limit: Double, congestion: Congestion, recent: Double?) -> Double {
@@ -156,7 +195,7 @@ public struct NodeFarRateController: Sendable {
             held.append((now, limit))
         }
         if let index = held.lastIndex(where: { now - $0.at >= Self.goodAfter }) {
-            goodLimit = held[index].limit
+            goodLimit = max(goodLimit ?? 0, held[index].limit)
             held.removeFirst(index)
         }
         held.removeFirst(max(held.count - Self.maxHistory, 0))
@@ -175,9 +214,10 @@ public struct NodeFarRateController: Sendable {
     }
 
     private mutating func congestion(_ sample: Sample, now: TimeInterval) -> Congestion? {
-        // Luôn cập nhật mức nền và số lần đứng, kể cả khi dấu hiệu khác thắng.
+        // Luôn cập nhật mức nền, số lần đứng và số lượt mất, kể cả khi dấu hiệu khác thắng.
         let stalled = sample.stats.map { stats in lastStalls.map { stats.stalls > $0 } ?? false } ?? false
         lastStalls = sample.stats?.stalls ?? lastStalls
+        let lost = noteLoss(sample.stats)
         let queued = noteRoundTrip(sample.stats?.roundTrip ?? 0, now: now)
         if sample.drops > 0 {
             return .dropped
@@ -185,12 +225,26 @@ public struct NodeFarRateController: Sendable {
         if stalled {
             return .stalled
         }
-        if let stats = sample.stats,
-            stats.lostRecent >= NodeLinkGrading.weakLostRecent || stats.lostInRow >= NodeLinkGrading.weakLostInRow
-        {
+        if lost {
             return .lost
         }
         return queued ? .roundTrip : nil
+    }
+
+    /// Vừa mất thêm lượt đo từ lần gọi trước, và số lượt mất đang tới ngưỡng. Lần đầu có số chỉ ghi mốc.
+    private mutating func noteLoss(_ stats: NodeLinkStats?) -> Bool {
+        guard let stats else {
+            return false
+        }
+        defer { lastLoss = (stats.lostRecent, stats.lostInRow) }
+        guard let lastLoss else {
+            return false
+        }
+        // Lượt mất mới vào đúng lúc lượt mất cũ ra khỏi cửa sổ thì `lostRecent` đứng yên, nhưng chuỗi mất liền nhau đổi.
+        let isNew =
+            stats.lostRecent > lastLoss.recent || (stats.lostInRow > 0 && stats.lostInRow != lastLoss.inRow)
+        return isNew
+            && (stats.lostRecent >= NodeLinkGrading.weakLostRecent || stats.lostInRow >= NodeLinkGrading.weakLostInRow)
     }
 
     /// Mức nền là khứ hồi nhỏ nhất trong ``baselineWindow`` giây qua. 0 là chưa có số.

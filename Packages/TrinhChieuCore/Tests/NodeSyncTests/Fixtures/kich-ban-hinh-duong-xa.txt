@@ -58,74 +58,78 @@
  120.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
  120.000 A đường xa còn 3.0 Mb/s
  120.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 120.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
- 120.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
- 120.020 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
- 122.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 124.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 126.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 126.000 hình đường xa camera-chinh: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
- 126.000 hình đường xa zoom-1: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
- 126.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 540p
- 156.000 hình đường xa camera-chinh: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
- 156.000 hình đường xa zoom-1: tạm dừng
- 156.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
+ 120.000 hình đường xa camera-chinh: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 120.000 hình đường xa zoom-1: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
+ 120.020 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 540p
+ 150.000 hình đường xa camera-chinh: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
+ 150.000 hình đường xa zoom-1: tạm dừng
+ 150.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
  180.000 A đường xa còn 1.0 Mb/s
+ 180.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
+ 180.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 180.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
  181.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 181.000 hình đường xa camera-chinh: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
- 181.015 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
- 211.000 hình đường xa camera-chinh: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
- 211.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
- 215.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 215.000 hình đường xa camera-chinh: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
- 215.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
+ 181.000 hình đường xa zoom-1: tạm dừng
+ 181.000 A xin hình zoom-1 hồ sơ far: 409
+ 181.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 tạm dừng
+ 182.000 hình đường xa camera-chinh: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
+ 182.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
+ 183.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
+ 213.000 hình đường xa camera-chinh: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
+ 213.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
+ 217.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
+ 217.000 hình đường xa camera-chinh: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
+ 217.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
  240.000 trạng thái A: online, đang nối, cảnh báo: không
- 240.000 đường A: đường xa, good, khứ hồi 36.3 ms, dao động 2.2 ms, mất gói 0.0%
+ 240.000 đường A: đường xa, good, khứ hồi 35.0 ms, dao động 1.9 ms, mất gói 0.0%
  240.000 trạng thái B: online, đang nối, cảnh báo: không
- 240.000 đồng hồ A: lệch ước lượng +799.9 ms, thật +800.0 ms, sai +0.1 ms, khứ hồi 31.6 ms
+ 240.000 đồng hồ A: lệch ước lượng +799.8 ms, thật +800.0 ms, sai +0.2 ms, khứ hồi 31.6 ms
  240.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
  240.000 A đường xa còn 10.0 Mb/s
- 245.000 hình đường xa camera-chinh: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
- 245.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
- 250.000 hình đường xa camera-chinh: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
- 250.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
- 260.000 hình đường xa camera-chinh: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
- 260.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
- 290.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
- 290.000 hình đường xa zoom-1: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
- 290.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
- 291.000 A xin hình zoom-1 hồ sơ far: 200
- 295.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
- 295.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
- 305.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
- 305.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
- 315.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
- 315.000 hình đường xa zoom-1: tạm dừng
- 315.015 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 tạm dừng
- 355.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
- 355.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
- 356.000 A xin hình zoom-1 hồ sơ far: 200
- 365.000 hình đường xa zoom-1: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
- 365.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
- 405.000 hình đường xa camera-chinh: bậc 6, 1920×1080 30 khung/giây hevc, 8.0 Mb/s
- 405.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
- 416.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 416.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
- 416.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
- 416.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
- 446.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
- 446.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
- 466.000 hình đường xa zoom-1: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
- 466.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 247.000 hình đường xa camera-chinh: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
+ 247.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 540p, zoom-1 tạm dừng
+ 252.000 hình đường xa camera-chinh: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 252.018 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
+ 262.000 hình đường xa camera-chinh: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
+ 262.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
+ 292.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
+ 292.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 292.020 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 293.000 A xin hình zoom-1 hồ sơ far: 200
+ 297.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
+ 297.000 hình đường xa zoom-1: tạm dừng
+ 297.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 tạm dừng
+ 332.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 332.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 333.000 A xin hình zoom-1 hồ sơ far: 200
+ 342.000 hình đường xa zoom-1: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
+ 342.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 382.000 hình đường xa camera-chinh: bậc 6, 1920×1080 30 khung/giây hevc, 8.0 Mb/s
+ 382.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 393.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
+ 393.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
+ 393.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
+ 393.020 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
+ 423.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 423.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 443.000 hình đường xa zoom-1: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
+ 443.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
  480.000 A nghẽn 3 giây
  480.000 hàng chờ hình của A bỏ dữ liệu (2 nguồn)
- 480.000 hình đường xa zoom-1: tạm dừng
- 480.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 tạm dừng
+ 480.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
+ 480.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
  481.000 hàng chờ hình của A bỏ dữ liệu (2 nguồn)
- 482.000 hàng chờ hình của A bỏ dữ liệu (1 nguồn)
- 532.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
- 532.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
- 533.000 A xin hình zoom-1 hồ sơ far: 200
+ 482.000 hàng chờ hình của A bỏ dữ liệu (2 nguồn)
+ 482.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
+ 482.000 hình đường xa zoom-1: bậc 0, 960×540 15 khung/giây hevc, 0.6 Mb/s
+ 482.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
+ 512.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
+ 512.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 540p
+ 517.000 hình đường xa zoom-1: bậc 2, 1280×720 30 khung/giây hevc, 1.5 Mb/s
+ 517.019 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 720p
+ 522.000 hình đường xa camera-chinh: bậc 5, 1920×1080 30 khung/giây hevc, 6.0 Mb/s
+ 522.000 hình đường xa zoom-1: tạm dừng
+ 522.017 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 1080p, zoom-1 tạm dừng
  540.000 A đứt mạng
  540.001 A pha: nối lại lần 1
  540.502 A pha: nối lại lần 2
@@ -137,16 +141,11 @@
  550.050 A pha: đã nối
  551.000 máy chủ cảnh báo A: hết
  551.000 hình đường xa camera-chinh: bậc 3, 1280×720 30 khung/giây hevc, 2.5 Mb/s
- 551.000 hình đường xa zoom-1: tạm dừng
  551.000 A xin hình camera-chinh hồ sơ far: 200
- 551.000 A xin hình zoom-1 hồ sơ far: 409
- 551.020 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
- 552.000 máy chủ cảnh báo A: không có nguồn vào zoom-1
- 554.000 máy chủ cảnh báo A: hết
+ 551.016 A nguồn chuyển tiếp: 2; đường xa: camera-chinh 720p, zoom-1 tạm dừng
  600.000 trạng thái A: online, đang nối, cảnh báo: không
- 600.000 đường A: đường xa, good, khứ hồi 34.6 ms, dao động 3.2 ms, mất gói 0.0%
+ 600.000 đường A: đường xa, good, khứ hồi 34.8 ms, dao động 2.0 ms, mất gói 0.0%
  600.000 trạng thái B: online, đang nối, cảnh báo: không
- 600.000 đồng hồ A: lệch ước lượng +800.1 ms, thật +800.0 ms, sai -0.1 ms, khứ hồi 30.4 ms
+ 600.000 đồng hồ A: lệch ước lượng +800.0 ms, thật +800.0 ms, sai +0.0 ms, khứ hồi 31.6 ms
  600.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
  601.000 hình đường xa camera-chinh: bậc 4, 1920×1080 30 khung/giây hevc, 4.0 Mb/s
- 601.000 hình đường xa zoom-1: bậc 1, 960×540 30 khung/giây hevc, 1.0 Mb/s
