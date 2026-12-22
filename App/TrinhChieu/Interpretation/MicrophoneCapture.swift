@@ -79,9 +79,8 @@ final class MicrophoneCapture: @unchecked Sendable {
     /// Bắt đầu thu; `false` khi không mở được thiết bị (thiếu thiết bị, lỗi hệ thống). Việc mở chạy trên
     /// `engineQueue`, người gọi chỉ chờ kết quả (không giữ luồng chính).
     @discardableResult func start() async -> Bool {
-        lock.lock()
-        running = true
-        lock.unlock()
+        // `NSLock.lock()` bị cấm trong hàm async: dùng `withLock`.
+        lock.withLock { running = true }
         return await withCheckedContinuation { continuation in
             engineQueue.async { [self] in
                 continuation.resume(returning: startOnQueue())
