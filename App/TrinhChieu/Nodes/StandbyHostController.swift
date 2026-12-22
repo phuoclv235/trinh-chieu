@@ -419,12 +419,13 @@ import os
         noticeUntil = Date().addingTimeInterval(30)
     }
 
-    // MARK: - Vào vai máy dự phòng của máy kia (điểm nối cho PR 4)
+    // MARK: - Vào vai máy dự phòng của máy kia (mục 5.4, 5.5)
 
     /// Ghi dấu ``StandbyReturnMarker`` rồi mở lại ứng dụng. Mã nối phải đã cất (``saveCredentials(_:masterName:)``).
     ///
-    /// **PR 4 nối ở đây:** hiện máy này mở lại ở Chế độ máy con trỏ vào máy kia; PR 4 đọc `StandbyFiles.loadReturn()` lúc
-    /// mở để vào thẳng vai máy dự phòng, nạp `term` của dấu làm nhiệm kỳ cao nhất từng thấy, rồi `clearReturn()`.
+    /// Lần mở sau, ``NodeModeController`` đọc dấu, coi `term` là nhiệm kỳ cao nhất từng thấy (không theo nhầm máy cũ), nối
+    /// được thì bỏ dấu. Máy kia đã chọn sẵn máy này làm máy dự phòng (``StandbyTakeover``). Thư viện đang có dùng luôn làm
+    /// bản sao: chỉ chép ngược phần đổi, tệp bị thay nằm thùng rác 30 ngày.
     private func becomeStandby(_ environment: AppEnvironment, term: Int, name: String?, address: String?) async {
         let host = environment.settings.value.nodeHost
         guard let masterID = host.masterID else { return }
@@ -436,6 +437,7 @@ import os
         var mode = environment.settings.value.nodeMode
         mode.lastMasterName = name
         mode.lastAssignment = Self.ownAssignment(environment).displays
+        mode.standbyFolder = environment.settings.value.libraryURL.path
         // Chỉ dùng địa chỉ đọc được; không thì Chế độ máy con tự tìm bằng Bonjour.
         if let address, case .valid = NodeManualAddress.check(address) {
             mode.masterAddress = address
@@ -446,7 +448,8 @@ import os
         environment.settings.value.appMode = .node
         environment.settings.value.appModeChosen = true
         isRelaunching = true
-        AppRelaunch.relaunch()
+        // Màn chắn giữ hình thì chính nó mở lại; lời hẹn chậm hơn chỉ để phòng nó không mở được.
+        AppRelaunch.relaunch(delay: environment.curtain.isHolding ? 3 : 0)
     }
 
     private func saveCredentials(_ environment: AppEnvironment, masterName: String?) async -> Bool {
@@ -468,9 +471,15 @@ import os
 
     /// Lúc mở ứng dụng, trước khi mở thư viện và phát cảnh. `false`: máy sắp mở lại làm máy dự phòng, đừng chạy tiếp.
     /// Chưa từng có máy dự phòng thì chỉ đọc một tệp nhỏ.
-    func prepareToStart(_ environment: AppEnvironment) async -> Bool {
+    /// `takenOver`: máy này vừa nhận điều khiển theo lệnh của người trực; không dò, không hỏi, và không chạy dưới nhiệm kỳ
+    /// đó dù tệp nhiệm kỳ hỏng.
+    func prepareToStart(_ environment: AppEnvironment, takenOver: StandbyTermRecord? = nil) async -> Bool {
         let loaded = await StandbyFiles.loadTerm()
         term = loaded.record
+        if let takenOver {
+            term.raise(to: takenOver.term, since: takenOver.since)
+            return true
+        }
         if loaded.recovered { logger.warning("Tệp nhiệm kỳ hỏng hay đọc quá hạn; coi như chưa chắc đang cầm quyền") }
         let host = environment.settings.value.nodeHost
         guard host.enabled, host.standby.node != nil || loaded.recovered || term.term > 0, let masterID = host.masterID

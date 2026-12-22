@@ -8,6 +8,9 @@ import os
 /// nhật ký. Đọc ghi ở nền có thời hạn, không chặn luồng chính. Hỏng thì coi như chưa ghép máy nào và báo nhẹ.
 enum NodeKeychainStore {
     static let service = "TrinhChieu.node"
+    /// Danh sách máy con **nhận từ máy chính** khi máy này là máy dự phòng (TM.11); nhận điều khiển mới thành danh sách
+    /// của máy này.
+    static let standbyAccount = "standby.registry"
     private static let logger = Logger(.node, "NodeKeychainStore")
 
     enum Loaded: Sendable {
@@ -18,9 +21,9 @@ enum NodeKeychainStore {
         case unreadable
     }
 
-    static func load() async -> Loaded {
+    static func load(account: String = NodeRegistryArchive.keychainName) async -> Loaded {
         let read = await KeychainVault.inBackground(timeout: .seconds(4), fallback: ReadResult.timedOut) {
-            blockingRead()
+            blockingRead(account)
         }
         switch read {
         case .missing:
@@ -39,15 +42,23 @@ enum NodeKeychainStore {
         }
     }
 
-    @discardableResult static func save(_ archive: NodeRegistryArchive) async -> Bool {
+    @discardableResult static func save(
+        _ archive: NodeRegistryArchive, account: String = NodeRegistryArchive.keychainName
+    ) async -> Bool {
         let text = archive.encoded()
         let saved = await KeychainVault.inBackground(timeout: .seconds(4), fallback: false) {
-            blockingWrite(text)
+            blockingWrite(text, account)
         }
         if !saved {
             logger.warning("Không lưu được danh sách máy con đã ghép")
         }
         return saved
+    }
+
+    static func clear(account: String) async {
+        _ = await KeychainVault.inBackground(timeout: .seconds(4), fallback: false) {
+            SecItemDelete(base(account) as CFDictionary) == errSecSuccess
+        }
     }
 
     private enum ReadResult: Sendable {
@@ -56,15 +67,15 @@ enum NodeKeychainStore {
         case timedOut
     }
 
-    private static var base: [String: Any] {
+    private static func base(_ account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-            kSecAttrAccount as String: NodeRegistryArchive.keychainName,
+            kSecAttrAccount as String: account,
         ]
     }
 
-    private static func blockingRead() -> ReadResult {
-        var query = base
+    private static func blockingRead(_ account: String) -> ReadResult {
+        var query = base(account)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
@@ -74,9 +85,9 @@ enum NodeKeychainStore {
         return .text(String(decoding: data, as: UTF8.self))
     }
 
-    private static func blockingWrite(_ text: String) -> Bool {
-        SecItemDelete(base as CFDictionary)
-        var item = base
+    private static func blockingWrite(_ text: String, _ account: String) -> Bool {
+        SecItemDelete(base(account) as CFDictionary)
+        var item = base(account)
         item[kSecValueData as String] = Data(text.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess

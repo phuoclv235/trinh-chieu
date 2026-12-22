@@ -17,8 +17,12 @@ final class NodeHTTP: Sendable {
     static let rejectedBodyLimit = 64 * 1_024
 
     let session: URLSession
+    /// Máy chủ từ chối kết nối ngay (cổng đóng, máy không có trên mạng), khác hết giờ chờ: máy dự phòng tính là máy chính
+    /// đã tắt sau vài lần liền (TM.11). Gọi ở luồng nền bất kỳ.
+    let onRefused: (@Sendable () -> Void)?
 
-    init() {
+    init(onRefused: (@Sendable () -> Void)? = nil) {
+        self.onRefused = onRefused
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.urlCache = nil
@@ -78,15 +82,20 @@ final class NodeHTTP: Sendable {
             return Reply(
                 status: http.statusCode, headers: Self.headers(of: http), body: String(decoding: data, as: UTF8.self))
         } catch {
+            if Self.isRefused(error) { onRefused?() }
             return nil
         }
+    }
+
+    static func isRefused(_ error: any Error) -> Bool {
+        (error as? URLError)?.code == .cannotConnectToHost
     }
 
     /// Mở một lượt nhận theo khúc (luồng SSE, tệp media). `maxPending` (TM.7): trần số byte đã nhận mà bên đọc chưa
     /// báo ``NodeHTTPExchange/consumed(_:)``; quá trần thì lượt bị huỷ, ``NodeHTTPExchange/body`` ném
     /// ``NodeStreamOverflow``.
     func open(_ request: URLRequest, maxPending: Int? = nil) -> NodeHTTPExchange {
-        NodeHTTPExchange(session: session, request: request, maxPending: maxPending)
+        NodeHTTPExchange(session: session, request: request, maxPending: maxPending, onRefused: onRefused)
     }
 
     static func headers(of response: HTTPURLResponse) -> [String: String] {
@@ -116,8 +125,12 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     private var task: URLSessionDataTask?
     /// Byte đã nhận chưa xử lý (chỉ khi có trần), giữ dưới `lock`.
     private var backlog: NodeStreamBacklog?
+    private let onRefused: (@Sendable () -> Void)?
 
-    init(session: URLSession, request: URLRequest, maxPending: Int? = nil) {
+    init(
+        session: URLSession, request: URLRequest, maxPending: Int? = nil, onRefused: (@Sendable () -> Void)? = nil
+    ) {
+        self.onRefused = onRefused
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: Data.self, throwing: (any Error).self)
         body = stream
         self.continuation = continuation
@@ -209,6 +222,7 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         resolveHead(nil)
         if let error {
+            if NodeHTTP.isRefused(error) { onRefused?() }
             continuation.finish(throwing: error)
         } else {
             continuation.finish()

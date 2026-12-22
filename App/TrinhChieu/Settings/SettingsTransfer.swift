@@ -28,6 +28,16 @@ struct SettingsTransferCommands: Commands {
 struct StandbyDeviceSteps: Codable, Equatable, Sendable {
     var steps: [StandbyHostSettings.DeviceStep]
     var devices: [ExternalDevice]
+
+    /// Mục này trong gói nhận từ máy chính; `nil` khi không có hay đọc không được.
+    static func find(in bundle: SettingsBundle) -> StandbyDeviceSteps? {
+        for entry in bundle.entries where entry.id == SettingsTransferController.standbyStepsID {
+            if case .json(let data) = entry.value {
+                return try? JSONDecoder().decode(StandbyDeviceSteps.self, from: data)
+            }
+        }
+        return nil
+    }
 }
 
 /// Xuất, nhập cấu hình của máy (khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom, mẫu chữ) ra một tệp
@@ -91,7 +101,23 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         Task { await runImport() }
     }
 
-    private func runImport() async {
+    /// Nhập ở máy dự phòng (TM.11): chỉ khoá API và khoá Zoom của tệp, phần còn lại máy chính tự gửi. Gọi `done` khi
+    /// xong hay bị huỷ.
+    func importKeys(done: @escaping @MainActor () -> Void) {
+        Task {
+            await runImport(only: .apiKeys)
+            done()
+        }
+    }
+
+    /// Áp gói cài đặt của máy chính khi nhận điều khiển, không hỏi. Khoá API, thiết bị ngoài và màn của máy này giữ
+    /// nguyên. Trả tên các mục không ghi được.
+    func applyStandby(_ bundle: SettingsBundle) -> [String] {
+        let entries = StandbySettings.filtered(bundle).entries.filter { $0.id != Self.standbyStepsID }
+        return apply(entries.filter { ID.fixed.contains($0.id) })
+    }
+
+    private func runImport(only group: SettingsTransfer.SettingsGroup? = nil) async {
         let panel = NSOpenPanel()
         panel.title = "Nhập cấu hình"
         panel.allowedContentTypes = [Self.fileType]
@@ -112,7 +138,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             }.value
             switch result {
             case .success(let bundle):
-                opened = (bundle, password)
+                var kept = bundle
+                if let group { kept.entries = bundle.entries.filter { $0.group == group } }
+                opened = (kept, password)
             case .failure(let error as SettingsTransferError) where error == .wrongPassword:
                 note = error.message
             case .failure(let error):
@@ -271,8 +299,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         return makeBundle(entries)
     }
 
-    /// Mục chỉ có trong gói gửi máy dự phòng; nội dung là ``StandbyDeviceSteps`` (PR 4 đọc).
-    static let standbyStepsID = "standby.deviceSteps"
+    /// Mục chỉ có trong gói gửi máy dự phòng; nội dung là ``StandbyDeviceSteps``.
+    nonisolated static let standbyStepsID = "standby.deviceSteps"
 
     /// Phần cấu hình không bí mật.
     private func sharedEntries() -> [SettingsEntry] {

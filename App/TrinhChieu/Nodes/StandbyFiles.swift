@@ -38,16 +38,61 @@ private final class StandbyOnce<T: Sendable>: Sendable {
     }
 }
 
-/// Hai tệp nhỏ của Máy dự phòng, cạnh sổ trạng thái (`Application Support/TrinhChieu/Journal`): nhiệm kỳ máy này đang cầm
+/// Các tệp nhỏ của Máy dự phòng, cạnh sổ trạng thái (`Application Support/TrinhChieu/Journal`): nhiệm kỳ máy này đang cầm
 /// (`standby-term.json`) và dấu "mở lại làm máy dự phòng của máy kia" (`standby-return.json`). Ghi nguyên tử, ở nền, có
 /// thời hạn. Hỏng thì theo `StandbyTermRecord.load` (không tự nhận mình đang cầm quyền).
+///
+/// Bản sao ở máy dự phòng nằm thư mục riêng `Standby` cạnh đó (``replicaDirectory``): ảnh chụp buổi nhóm của máy chính
+/// không bao giờ trộn với sổ của chính máy này.
 enum StandbyFiles {
     static let timeout: TimeInterval = 3
     static let termName = "standby-term.json"
     static let returnName = "standby-return.json"
 
+    /// Gói cài đặt nhận từ máy chính (`StandbySettings`, không có khoá API).
+    static let settingsName = "standby-settings.json"
+    /// `StandbyTakeoverRecord`: vừa nhận điều khiển, lần mở kế mở thẳng buổi nhóm.
+    static let takeoverName = "standby-takeover.json"
+    /// `StandbySeenTerm`: nhiệm kỳ cao nhất từng thấy của máy chủ đã ghép.
+    static let seenName = "standby-seen.json"
+
     static func url(_ name: String) -> URL {
         AppEnvironment.journalDirectory().appendingPathComponent(name)
+    }
+
+    /// Sổ của bản sao: `Application Support/TrinhChieu/Standby` (bản thử có đuôi mã gói như sổ thường).
+    static var replicaDirectory: URL {
+        let journal = AppEnvironment.journalDirectory()
+        let name = journal.lastPathComponent.replacingOccurrences(of: "Journal", with: "Standby")
+        return journal.deletingLastPathComponent().appendingPathComponent(name, isDirectory: true)
+    }
+
+    /// Thư viện bản sao mặc định: `Application Support/TrinhChieu/Thư viện dự phòng`.
+    static var defaultLibrary: URL {
+        replicaDirectory.deletingLastPathComponent()
+            .appendingPathComponent(StandbyFolder.defaultName, isDirectory: true)
+    }
+
+    static func replicaURL(_ name: String) -> URL {
+        replicaDirectory.appendingPathComponent(name)
+    }
+
+    /// Đọc một tệp nhỏ của bản sao; `nil` khi không có, đọc lỗi hay quá hạn.
+    static func loadReplica(_ name: String) async -> Data? {
+        let url = replicaURL(name)
+        return await StandbyBackground.run(timeout: timeout, fallback: nil) { try? Data(contentsOf: url) }
+    }
+
+    static func saveReplica(_ data: Data?, _ name: String) async -> Bool {
+        guard let data else { return false }
+        return await write(data, to: replicaURL(name))
+    }
+
+    static func removeReplica(_ name: String) async {
+        let url = replicaURL(name)
+        _ = await StandbyBackground.run(timeout: timeout, fallback: false) {
+            (try? FileManager.default.removeItem(at: url)) != nil
+        }
     }
 
     static func loadTerm() async -> StandbyTermLoad {
@@ -65,13 +110,13 @@ enum StandbyFiles {
         return await write(data, to: url(termName))
     }
 
-    /// Dấu cho lần mở kế: máy này vào vai máy dự phòng của `marker.masterID` (điểm nối của TM.11 PR 4).
+    /// Dấu cho lần mở kế: máy này vào vai máy dự phòng của `marker.masterID`.
     static func saveReturn(_ marker: StandbyReturnMarker) async -> Bool {
         guard let data = try? NodeCoding.makeEncoder().encode(marker) else { return false }
         return await write(data, to: url(returnName))
     }
 
-    /// PR 4 đọc ở Chế độ máy con; `nil` khi không có hay hỏng.
+    /// Đọc ở Chế độ máy con (``StandbyReplica/prepare(masterID:)``); `nil` khi không có hay hỏng.
     static func loadReturn() async -> StandbyReturnMarker? {
         let url = url(returnName)
         return await StandbyBackground.run(timeout: timeout, fallback: nil) {

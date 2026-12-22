@@ -59,6 +59,8 @@ import os
     let outputs = OutputRouter()
     @ObservationIgnored let curtain = CurtainClient()
     @ObservationIgnored private(set) var engine: RenderEngine?
+    /// Máy dự phòng (TM.11): chỉ chạy khi máy chính đánh dấu máy này.
+    let standby: StandbyReplica
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let locator = NodeMediaLocator()
     @ObservationIgnored private let cards = NodeScreenCards()
@@ -67,7 +69,16 @@ import os
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var mediaHTTP: NodeHTTP?
     @ObservationIgnored private var pendingManifest: MediaManifest?
-    @ObservationIgnored private var token: String?
+    @ObservationIgnored private(set) var token: String?
+    /// Mã máy chủ đã ghép và nhiệm kỳ cao nhất từng thấy của nó (TM.11), nạp cùng mã thiết bị.
+    @ObservationIgnored private(set) var masterID: UUID?
+    @ObservationIgnored private var savedTerm = 0
+    /// Máy này vừa thôi làm máy chính (``StandbyReturnMarker``): bỏ dấu sau lần nối đầu.
+    @ObservationIgnored private var returnMarker: StandbyReturnMarker?
+    /// Đang mở lại để nhận điều khiển: thoát mà giữ nguyên hình trên các màn.
+    @ObservationIgnored private var isRelaunchingForTakeover = false
+    /// Dấu tệp của từng media, để máy dự phòng chép trước tệp cảnh đang cần.
+    @ObservationIgnored private var mediaTags: [MediaID: String] = [:]
     @ObservationIgnored private var pairingShownAt: Date?
     @ObservationIgnored private var outputAssignments: [OutputAssignment] = []
     @ObservationIgnored private var sentDisplays: [NodeDisplay]?
@@ -141,6 +152,8 @@ import os
         let receiver = NodeInputReceiver()
         inputReceiver = receiver
         cameraUplink = NodeCameraUplink(hub: receiver.hub)
+        standby = StandbyReplica(settings: settings)
+        standby.node = self
     }
 
     /// Thư mục bộ đệm media của máy con: `~/Library/Application Support/TrinhChieu/NodeCache/media`.
@@ -195,6 +208,10 @@ import os
 
         let credentials = await NodeCredentialStore.load()
         token = credentials?.token
+        masterID = credentials?.masterID
+        let resumed = await standby.prepare(masterID: credentials?.masterID)
+        savedTerm = resumed.seen
+        returnMarker = resumed.marker
         masterName = credentials?.masterName ?? settings.value.nodeMode.lastMasterName
         wireCameraUplink()
         wireProgramAudio()
@@ -268,6 +285,8 @@ import os
     /// Máy chủ thoát có chủ ý: theo "Khi máy chủ thoát". Giữ hình thì không làm gì (`NodeClient` tự nối lại); về đen
     /// thì mọi đầu ra nhận cảnh trống. Sập hay rớt mạng không qua đây: luôn giữ hình cuối.
     private func masterSaidBye() {
+        // TM.11: máy này đang nhận điều khiển, hình trên màn phải giữ nguyên.
+        guard !standby.isTakingOver else { return }
         // TM.10: máy chủ thoát có chủ ý thì phụ đề không còn ai cập nhật.
         dropCaptions()
         fadeOutAudio()
@@ -566,6 +585,17 @@ import os
 
     /// Thoát ứng dụng: ghi bộ đệm, đóng đầu ra. Gọi từ `AppDelegate`.
     func shutdown() async {
+        standby.shutdown()
+        guard !isRelaunchingForTakeover else {
+            // TM.11: không gửi `bye` cho Màn chắn, không đóng cửa sổ đầu ra: Màn chắn thấy mất kết nối thì giữ khung cuối
+            // trên các màn cho tới khi bản mở lại lên hình.
+            tickTask?.cancel()
+            session?.stop()
+            session = nil
+            syncTask?.cancel()
+            if let syncer { await syncer.flush() }
+            return
+        }
         tickTask?.cancel()
         statisticsTask?.cancel()
         videoSyncTask?.cancel()
@@ -671,6 +701,7 @@ import os
         let client = NodeClient(nodeID: nodeID(), name: nodeName, app: Self.appInfo, acceptsLooks: true)
         let session = NodeSession(client: client)
         session.onEffect = { [weak self] effect in self?.handle(effect) }
+        session.onRefused = { [weak self] in self?.standby.connectionRefused() }
         if case .valid(let endpoint) = NodeManualAddress.check(settings.value.nodeMode.masterAddress) {
             session.manualEndpoint = endpoint
         }
@@ -683,7 +714,10 @@ import os
         inputReceiver.playoutClock = { [weak session] in session?.client.playoutClock(now: NodeSession.now) }
         session.onHandled = { [weak self] in self?.prepareHeldInputs() }
         hasCredentials = credentials != nil
-        session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
+        session.send(
+            .start(
+                savedToken: credentials?.token, savedMasterID: credentials?.masterID,
+                savedTerm: credentials == nil ? 0 : savedTerm))
         // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
         inputReceiver.setOwnCameraPrefix(NodeCameraUplink.ownPrefix(node: client.nodeID))
         cameraUplink.report()
@@ -753,6 +787,7 @@ import os
             refreshScreens()
         case .saveCredentials(let token, let masterID):
             self.token = token
+            self.masterID = masterID
             hasCredentials = true
             let name = session?.client.endpoint?.name ?? masterName
             masterName = name
@@ -763,12 +798,15 @@ import os
             refreshScreens()
         case .clearCredentials:
             token = nil
+            masterID = nil
             hasCredentials = false
+            standby.forget()
             Task { await NodeCredentialStore.clear() }
             Task { await self.updateMediaSource() }
             refreshScreens()
         case .manifestReceived(let manifest):
             manifestCount = manifest.items.count
+            mediaTags = Dictionary(manifest.items.map { ($0.id, $0.etag) }, uniquingKeysWith: { first, _ in first })
             if let syncer {
                 Task { await syncer.setManifest(manifest) }
             } else {
@@ -801,6 +839,13 @@ import os
             playoutChanged(next)
         case .playoutFlushed:
             inputReceiver.flushPlayout()
+        case .termRaised(let next):
+            savedTerm = next
+            standby.saveSeen(next)
+        case .staleMaster(let term):
+            logger.warning("Bỏ qua máy chủ nhiệm kỳ cũ \(term, privacy: .public); tìm máy đang cầm quyền")
+        case .standby(let effect):
+            standby.receive(effect)
         default:
             break
         }
@@ -819,6 +864,7 @@ import os
         case .online:
             lostSince = nil
             retryAt = nil
+            finishReturn()
         case .reconnecting:
             if lostSince == nil { lostSince = Date() }
         case .revoked, .pairing:
@@ -852,6 +898,7 @@ import os
         guard let syncer else { return }
         let used = MediaManifestBuilder.mediaIDs(in: presented.scene)
         let urgent = session?.client.gate.missingMedia ?? presented.pendingMedia
+        if standby.isActive { standby.setUrgent(Set(urgent.compactMap { mediaTags[$0] })) }
         Task {
             await syncer.markUsed(used)
             await syncer.setUrgent(urgent)
@@ -1117,6 +1164,9 @@ import os
                     "Báo rời máy chủ: \(reply.map { String($0.status) } ?? "không gửi được", privacy: .public)")
             }
         }
+        standby.forget()
+        standby.saveSeen(0)
+        savedTerm = 0
         testPattern.clear()
         refreshTestPattern()
         dropCaptions()
@@ -1128,6 +1178,7 @@ import os
         session?.stop()
         session = nil
         token = nil
+        masterID = nil
         pairingCode = nil
         pairingShownAt = nil
         assignment = NodeAssignment()
@@ -1175,6 +1226,76 @@ import os
         settings.value.appMode = .full
         settings.value.appModeChosen = true
         AppRelaunch.relaunch()
+    }
+
+    // MARK: - Máy dự phòng (TM.11)
+
+    /// Trạng thái giao thức hiện tại, cho ``StandbyReplica`` dựng yêu cầu và đọc giờ máy chủ.
+    var client: NodeClient? { session?.client }
+
+    /// Máy này vừa thôi làm máy chính và đã nối được máy kia: bỏ dấu, và bỏ địa chỉ lấy từ dấu để lần sau tự tìm.
+    private func finishReturn() {
+        guard let marker = returnMarker else { return }
+        returnMarker = nil
+        logger.notice("Đã nối lại làm máy dự phòng, nhiệm kỳ \(marker.term, privacy: .public)")
+        if let address = marker.address, address == settings.value.nodeMode.masterAddress {
+            settings.value.nodeMode.masterAddress = ""
+            manualAddress = ""
+            session?.manualEndpoint = nil
+        }
+        Task { await StandbyFiles.clearReturn() }
+    }
+
+    /// Cửa sổ để gắn hộp hỏi; `nil` khi cửa sổ đang đóng.
+    var sheetWindow: NSWindow? {
+        controlWindow.flatMap { $0.isVisible && $0.attachedSheet == nil ? $0 : nil }
+    }
+
+    /// Hiện bảng báo lớn: đưa cửa sổ máy con ra trước, dời khỏi màn đang chiếu nếu còn màn trống, để không che hình hội
+    /// chúng đang thấy.
+    func presentStandbyAlert() {
+        if let window = controlWindow, let uuid = controlDisplayUUID, isShowing(uuid),
+            let free = outputs.displays.first(where: { !isShowing($0.uuid) }),
+            let screen = outputs.screen(for: free.uuid)
+        {
+            let area = screen.visibleFrame
+            window.setFrameOrigin(
+                NSPoint(x: area.midX - window.frame.width / 2, y: area.midY - window.frame.height / 2))
+        }
+        showControlWindow()
+    }
+
+    private func isShowing(_ uuid: String) -> Bool {
+        if case .output = screens[uuid] { return true }
+        return false
+    }
+
+    /// Màn đang chiếu và vai của nó, để máy này lên làm máy chính vẫn ra đúng màn (mỗi vai một màn).
+    var takeoverRoles: [(display: DisplayDescriptor, role: OutputRole)] {
+        var used: Set<OutputTarget> = []
+        var found: [(display: DisplayDescriptor, role: OutputRole)] = []
+        for display in outputs.displays {
+            guard let target = assignment.channel(for: display.uuid)?.target, target != .broadcast,
+                used.insert(target).inserted
+            else { continue }
+            found.append((display: display, role: Self.role(target)))
+        }
+        return found
+    }
+
+    /// Bước cuối trước khi thoát: hẹn mở lại rồi thoát mà giữ hình. `false` khi không hẹn được (vẫn chạy tiếp).
+    func relaunchForTakeover() -> Bool {
+        // Màn chắn đang giữ hình thì chính nó mở lại; lời hẹn chậm hơn chỉ để phòng Màn chắn không mở được.
+        let isHeld = curtain.isHolding
+        if !isHeld { logger.warning("Màn chắn chưa sẵn sàng: màn có thể tối vài giây trong lúc mở lại") }
+        guard AppRelaunch.schedule(delay: isHeld ? 3 : 0) else { return false }
+        isRelaunchingForTakeover = true
+        AppRelaunch.quit()
+        return true
+    }
+
+    func takeoverCancelled() {
+        isRelaunchingForTakeover = false
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
@@ -1233,21 +1354,38 @@ import os
 /// Mở lại ứng dụng (đổi chế độ). Chép cách của `VirtualCameraController.relaunch()`: `open` chạy sau khi ứng dụng
 /// này thoát hẳn.
 @MainActor enum AppRelaunch {
-    static func relaunch() {
+    static func relaunch(delay: Int = 0) {
+        _ = schedule(delay: delay)
+        quit()
+    }
+
+    /// Thoát từ vòng chạy của ứng dụng, không từ trong một việc của luồng chính: `terminate` chờ các việc đóng (cũng ở
+    /// luồng chính) nên gọi từ trong đó là chờ lẫn nhau.
+    static func quit() {
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
+        CFRunLoopWakeUp(CFRunLoopGetMain())
+    }
+
+    /// Hẹn mở lại ứng dụng sau khi bản này thoát hẳn, thêm `delay` giây. `false` khi không chạy được lệnh hẹn.
+    static func schedule(delay: Int = 0) -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         // Chờ bản đang chạy thoát hẳn (tối đa 20 giây: đóng tệp ghi hình), không thì `open` chỉ gọi lại bản sắp thoát.
         let script =
             "n=0; while kill -0 \"$1\" 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; "
-            + "/usr/bin/open \"$0\""
+            + "sleep \"$2\"; /usr/bin/open \"$0\""
         process.arguments = [
             "-c", script, Bundle.main.bundleURL.path, "\(ProcessInfo.processInfo.processIdentifier)",
+            "\(max(delay, 0))",
         ]
         do {
             try process.run()
+            return true
         } catch {
             Logger(.node, "NodeMode").error("Không mở lại được: \(String(describing: error), privacy: .public)")
+            return false
         }
-        NSApp.terminate(nil)
     }
 }

@@ -181,6 +181,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private var lightingBridge: LightingShowBridge?
     /// Máy chủ của Máy con (TM.5): mặc định tắt; bật ở Cài đặt › Máy con. Gắn `/node/…` vào ``webHost``.
     let nodes = NodeBridge()
+    /// Lần mở ngay sau khi máy dự phòng nhận điều khiển (TM.11): mở thư viện bản sao, dải "Đã nhận điều khiển".
+    let takeover = StandbyTakeover()
     /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
     let controlLink = ControlLinkService()
     /// Lệnh ra thiết bị ngoài (N11.5): nơi nhận `DeviceCommandSink` của `ShowController`.
@@ -285,13 +287,19 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         // TM.11 mục 5.4: máy dự phòng đang điều khiển thì hỏi trước khi phát cảnh nào. `false`: sắp mở lại làm máy dự
         // phòng của máy đó.
-        guard await nodes.standby.prepareToStart(self) else { return }
-        let url = settings.value.libraryURL
-        if settings.value.libraryPath != nil, !FileManager.default.fileExists(atPath: url.path) {
-            phase = .libraryMissing(url)
-            return
+        // Vừa nhận điều khiển thì khỏi hỏi: mở thẳng buổi nhóm của máy chính.
+        await takeover.load()
+        guard await nodes.standby.prepareToStart(self, takenOver: takeover.term) else { return }
+        if takeover.isResuming {
+            await takeover.open(self)
+        } else {
+            let url = settings.value.libraryURL
+            if settings.value.libraryPath != nil, !FileManager.default.fileExists(atPath: url.path) {
+                phase = .libraryMissing(url)
+                return
+            }
+            await openLibrary(at: url)
         }
-        await openLibrary(at: url)
         remoteWeb.startIfEnabled(self)
         captionWeb.startIfEnabled(self)
         audienceWeb.startIfEnabled(self)
@@ -302,6 +310,25 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         devices.warnings = warnings
         devices.update(settings.value.externalDevices)
         showEvents.start(self)
+        await takeover.finish(self)
+    }
+
+    /// Nhận điều khiển (TM.11): mở thư viện bản sao với trạng thái của máy chính. Không hỏi khôi phục, không đụng tới sổ
+    /// cũ của máy này, nhạc đang phát ở máy chính thì phát tiếp. `false` khi không mở được thư viện.
+    func openAfterTakeover(at url: URL, snapshot: ShowSnapshot?) async -> Bool {
+        let journal = self.journal ?? Self.makeJournal()
+        self.journal = journal
+        didCheckRecovery = true
+        await journal.markLaunched(now: Date())
+        // Màn chắn đang giữ khung cuối: chờ hình đứng yên rồi mới lên trên nó.
+        outputs.revealNextAttachWhenSettled = true
+        await openLibrary(at: url, forcedRecovery: snapshot)
+        recovery = nil
+        guard show != nil else { return false }
+        if snapshot?.hasRunningAudio == true, show?.state.audio?.isPaused == true {
+            send(.setAudioPaused(false))
+        }
+        return true
     }
 
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
@@ -716,6 +743,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         await closeLibrary()
         await journal?.flush()
         await journal?.markCleanExit()
+        guard !nodes.standby.isRelaunching || !curtain.isHolding else {
+            // TM.11: mở lại làm máy dự phòng. Không gửi `bye`, không đóng cửa sổ đầu ra: Màn chắn giữ khung cuối trên các
+            // màn của máy này rồi mở lại Hệ thống.
+            virtualCamera.stop()
+            await diagnostics.shutdown()
+            return
+        }
         // Sau khi sổ đã ghi thoát sạch: Màn chắn đóng cửa sổ, không mở lại.
         curtain.shutdown()
         outputs.stop()
