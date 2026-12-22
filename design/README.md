@@ -16,6 +16,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `settings-window.html` | Khung cửa sổ Cài đặt (21/12): A thanh bên đủ 14 mục + nội dung 2 cột (Phuoc chọn 21/12), B tab trên 2 hàng, C thanh bên + 1 cột + mục lục; đổi ở thanh mẫu, ô Tìm lọc mục |
 | `settings-pages.html` | Làm đẹp 14 trang Cài đặt (21/12): khuôn chung (dải trạng thái, khối có mô tả, cột điều khiển 200, 2 cột cân đối); A thêm mục Zoom riêng (đề xuất), B giữ chỗ cũ, so với bản hiện tại |
 | `settings-claude.html` | TY.1 Kết nối Claude (22/12): Cài đặt › Claude, thang quyền 4 bậc có vạch "Hội chúng thấy" (A, đề xuất), B hai công tắc, C từng công cụ; thẻ "Claude muốn kết nối"; chờ duyệt |
+| `live-leftovers.html` | T1.27, T1.28, T1.29, TB.7 (23/12): ô Xem thử khi `⌥` bấm (A ô nổi cạnh thẻ, đề xuất; B khay cố định), thả thẻ lên thẻ trang và ba trình đơn chuột phải, khối màn nhắc trong trình soạn Cảnh (A kéo thả, đề xuất; B ba bố cục dựng sẵn); trang đứng một mình, ba mục theo `#xem-thu`, `#gan-vao-trang`, `#khoi-man-nhac`; mục 1 và 3 chờ duyệt |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
@@ -165,7 +166,7 @@ Phuoc (2026-12-01) muốn tự dàn vị trí các thành phần trên màn LED,
 - **Hàng Hay dùng** `⌃1` đến `⌃8`: media của chương trình hôm nay rồi mục gắn sao. Mỗi ô nhớ lớp đích của nó (ô ghi "Phủ" luôn lên Lớp phủ, ô âm thanh luôn lên lớp Âm thanh), không phụ thuộc công tắc. Nguồn Zoom và Máy quay giữa là thẻ trong khung này (bộ lọc "Nguồn vào").
 - **Thẻ media:** "Trên nền", "Trên lớp phủ", "Đang phát" là nhãn cam như "Trên màn" của thẻ trang; video có thanh thời gian và "còn 1:42"; rê chuột hiện nút lặp và tắt tiếng; tệp thiếu bị gạch và có nhãn "Thiếu tệp", bấm vào thì màn không đổi.
 - **`⌥` bấm:** ô Xem trước ghép đúng chữ của trang đang chiếu trên media đó (kiểm chữ có dễ đọc không), có "Lên Nền ↩" và "Lên Lớp phủ ⇧↩". `⌥` bấm tệp âm thanh thì xếp vào hàng chờ (T1.18).
-- **Kéo thả:** thả lên thẻ trang là đặt nền riêng của trang đó (đi qua bản nháp); thả lên ô Nền hoặc Lớp phủ của dải lớp là lên lớp đó. Khi đang kéo, hai ô này có viền đứt.
+- **Kéo thả:** thả thẻ Nền lên thẻ trang là đặt nền riêng của trang đó, giữ `⌥` là hành động ghim nền; thẻ Lớp phủ, Âm thanh, Cảnh thành hành động của trang; lưu ngay hay giữ ở bản nháp theo T1.29 mục 4.2; thả lên ô Nền hoặc Lớp phủ của dải lớp là lên lớp đó. Khi đang kéo, hai ô này có viền đứt.
 - **Nền ghim hiện trên hình thu nhỏ** của mọi thẻ trang; trang có nền riêng có góc nhỏ biểu tượng ảnh (mờ đi khi nền ghim đang thay nó).
 - **Phím:** `Tab` chuyển khung nhận phím (vạch cam ở đầu khung). Trong khung Media, mũi tên chỉ dời ô chọn, `↩` mới lên màn. `Space`, `PageDown`, `PageUp` luôn đổi trang dù khung nào nhận phím.
 - Lớp phủ trên xem trước đầu ra nằm dưới phụ đề; khung tên diễn giả tự lùi lên khi phụ đề đang hiện.
