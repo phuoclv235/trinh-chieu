@@ -51,6 +51,9 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var nodes: [Node] = []
     /// Phòng phụ (TM.18): các dòng Lưu ý và Lỗi đã xét ở `NodeSync`.
     public var farRooms: [PreflightExternalFinding] = []
+    /// Điểm cần xem của Máy dự phòng (TM.11), đã có câu chữ (`StandbyText.preflightFindings`); rỗng khi không đánh dấu máy
+    /// nào hay đã sẵn sàng.
+    public var standby: [PreflightFinding] = []
     /// Mảng Đèn (TL.8); `nil` khi công tắc "Dùng điều khiển đèn" tắt.
     public var lighting: LightingFacts?
 
@@ -294,6 +297,7 @@ public struct MachineFactsCheck: PreflightCheck {
             }
         }
         found.append(contentsOf: facts.farRooms.map { $0.finding(.farRoom) })
+        found += facts.standby
         if let free = facts.freeDiskBytes, free >= 0, free < PreflightMachineFacts.lowDiskThreshold {
             found.append(PreflightFinding(kind: .lowDiskSpace, severity: .info, subject: String(free)))
         }

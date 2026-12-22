@@ -25,6 +25,12 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `GET /node/input/<InputSourceID>` (TM.9) | Có | `200`, `Content-Type: application/x-trinhchieu-input`, không `Content-Length`: luồng bản ghi vô hạn của một Nguồn vào (mục "Chuyển tiếp Nguồn vào"). Nguồn không đang chuyển tiếp (hay máy chủ không có bộ nén) `404 {"error":"not-relayed"}`; quá 32 kết nối luồng nguồn `503 {"error":"busy"}` kèm `Retry-After: 5`. Mã nguồn giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 128 ký tự `400 {"error":"input-id"}`. `?profile=far` (TM.17, mục "Hình đường xa"): hồ sơ riêng của máy con đường xa; nguồn không có hồ sơ đó, hay máy gọi từ mạng nội bộ, thì `409 {"error":"no-profile"}`; tham số thiếu hay lạ là `lan`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 | `POST /node/uplink/<InputSourceID>` (TM.12) | Có | Máy con gửi camera của nó về máy chủ (mục "Camera máy con"). Cần `Connection: Upgrade`, `Upgrade: trinhchieu-input`, `Content-Length: 0`; đúng thì `101 Switching Protocols` rồi máy con ghi luồng bản ghi TM.9 trên chính kết nối đó. Mã nguồn không phải `camera-node-…` `400 {"error":"input-id"}`; thiếu `Upgrade` `400 {"error":"upgrade"}`; có thân `413`; nguồn không thuộc máy con này hay không nằm trong `uplinks` của nó `404 {"error":"not-requested"}`; nguồn đã có kết nối đang gửi `409`; quá ngân sách `503` kèm `Retry-After: 5`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 | `GET /node/program-audio` (TM.15) | Có | `200`, `Content-Type: application/x-trinhchieu-audio`, luồng bản ghi tiếng không có độ dài (mục "Tiếng chương trình"). Công tắc gửi tắt hay bộ nén chưa chạy `404 {"error":"not-running"}` (xét trước); máy con này không ở chế độ `program` `409 {"error":"not-program"}`; quá 2 kết nối của một máy con (tính cả kết nối cũ chưa đóng xong) hay 16 kết nối cả hệ thống `503` kèm `Retry-After: 5`. Kết nối mới thay kết nối cũ của cùng máy con. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
+| `GET /node/term` (TM.11) | Có, mọi máy con | `200 {"masterID","since","term"}`: nhiệm kỳ của máy chủ; `since` vắng khi không biết |
+| `GET /node/standby/library` (TM.11) | Có, máy dự phòng | `200` danh sách tệp thư viện `{"items":[{"byteCount","etag","modifiedAt","path"}],"truncated","version"}`; chưa có `404 {"error":"no-library"}` |
+| `GET /node/standby/file/<đường dẫn>` (TM.11) | Có, máy dự phòng | Tệp thư viện, `Range`, `If-Range`, `If-None-Match` như "Tải media". Đường dẫn mã hoá phần trăm, giữ dấu `/`. Đường dẫn xấu `400 {"error":"path"}`; ngoài danh sách `404 {"error":"not-in-library"}`; tệp vừa đổi hay mất `503 {"error":"stale"}` |
+| `GET /node/standby/settings` (TM.11) | Có, máy dự phòng | `200` gói cài đặt đã lọc (không có khoá API); chưa có `404 {"error":"no-settings"}` |
+| `GET /node/standby/registry` (TM.11) | Có, máy dự phòng | `200` danh sách máy con đã ghép kèm mã thiết bị (`NodeRegistryArchive`); chưa có `404 {"error":"no-registry"}` |
+| `POST /node/standby/ack` thân `StandbyAck` (TM.11) | Có, máy dự phòng | `200 {"result":"ok"}`; `term` cao hơn của máy chủ là câu nhận bàn giao: không ai mời, quá hạn hay `ready` là `false` thì `409 {"error":"handover"}` |
 
 Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con là ứng dụng (`URLSession`), không phải trình duyệt, nên không có đường nào nhận mã qua truy vấn.
 
@@ -35,8 +41,8 @@ Kiểm theo thứ tự, trước việc của từng đường:
 1. Máy gọi ngoài mạng nội bộ: `403 {"error":"not-local"}`. Tầng ứng dụng lọc bằng `PeerPolicy` và kiểm `Host` (như remote web) rồi đưa kết quả vào `NodePeer.isLocal`; `NodeSync` không dùng `ControlWeb`. Máy gọi từ dải VPN đã khai báo (TM.14) chỉ được chuyển vào `/node/…`; đường khác của máy chủ web trả `403` thân rỗng rồi đóng (mục "Đường xa").
 2. Đường lạ dưới `/node/` (kể cả `/node/media/a/b`): `404 {"error":"not-found"}`. Đúng đường sai phương thức: `405 {"error":"method"}`.
 3. `POST /node/pair` quá giới hạn tốc độ: `429`.
-4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`.
-5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB.
+4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`. Đường `/node/standby/…` gọi bằng mã của máy con không phải máy dự phòng: `403 {"error":"not-standby"}` (TM.11).
+5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB, `POST /node/standby/ack` 4 KB.
 6. Thân không đọc được: `400 {"error":"body"}`.
 
 Mọi trả lời mang `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`; thân JSON một dòng, khoá xếp theo chữ cái, ngày là số mili giây từ 1970 (có phần lẻ). Lỗi trả `{"error":"<mã>"}`. Bảng đường không ném lỗi: mọi thân rác thành mã HTTP.
@@ -84,8 +90,12 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 
 | `programAudio` (TM.15) | `{"bitrate":256000,"channels":2,"codec":"aac","delayMs":200,"on":true,"sampleRate":48000}`: công tắc "Gửi tiếng chương trình" của máy chủ và độ trễ phát (mục "Tiếng chương trình"). Gửi mọi máy con khi đổi, gói trùng không gửi; máy con mở đường `GET /node/program-audio` khi `on`, `codec` là `aac` và `config.audioSource` là `program`. Thiếu, hỏng thì về mặc định (`on` là `false`); `delayMs` kẹp 80 đến 3000 lúc dùng. Gửi lúc nối mới ngay sau `audio` khi máy chủ đã từng đặt; `GET /node/scene` trả kèm khoá `programAudio` |
 | `playout` (TM.16) | `{"delayMs":1000,"serial":2}`: độ trễ phát của **chính máy con này** (mục "Mốc phát chung"), chỉ gửi cho máy đường xa đã được đặt độ trễ, và gửi `delayMs` 0 khi máy đó về mạng nội bộ. `serial` tăng mỗi lần đổi, máy con bỏ số nhỏ hơn số đang dùng. Trường thiếu, hỏng là 0; `delayMs` kẹp 0 đến 3000. Đổi thì máy con nhận `playout` rồi `programAudio` có cùng `delayMs`. Gửi lúc nối mới ngay sau `config`; `GET /node/scene` trả kèm khoá `playout` |
+| `beat` (TM.11) | `{"at":1800000000000,"frameAge":16,"live":true,"term":7,"uiAge":40}`: nhịp tim mỗi giây, chỉ gửi máy dự phòng. `uiAge`, `frameAge` là mili giây từ lần cuối luồng chính chạy và từ khung hình cuối. Trường hỏng là 0 |
+| `standbyState` (TM.11) | `{"seq":12,"snapshot":{…},"term":7}`: ảnh chụp trạng thái buổi nhóm, `snapshot` là đúng JSON của sổ trạng thái, tối đa 2 MB, chỉ bản mới nhất có nghĩa (`term` rồi `seq` lớn hơn) |
+| `standby` (TM.11) | `{"autoTakeover":10,"library":5,"registry":2,"settings":3}`: số phiên bản các phần phải kéo; số nào khác số đang giữ thì kéo phần đó. `autoTakeover` là "Tự nhận sau" 5, 10 hay 30 giây, vắng là tắt |
+| `handover` (TM.11) | `{"deadline":1800000010000,"term":8}`: máy chính giao quyền; máy dự phòng trả lời bằng `POST /node/standby/ack` trước `deadline` (giờ máy chủ). Thiếu hay hỏng một trường thì bỏ cả tin |
 
-Khoá `link` của `config` và của báo cáo (TM.14) cũng là thêm vào. Sự kiện mới của TM.7, TM.9, TM.10, TM.12, TM.13, TM.15, TM.16 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
+Khoá `link` của `config` và của báo cáo (TM.14) cũng là thêm vào. Sự kiện mới của TM.7, TM.9, TM.10, TM.11, TM.12, TM.13, TM.15, TM.16 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -131,7 +141,7 @@ Máy con gửi `POST /node/clock` với `t1` là đồng hồ đơn điệu củ
 
 ## Tìm máy chủ (Bonjour)
 
-Máy chủ bật "Cho máy con nối vào" thì quảng bá dịch vụ `_trinhchieu-node._tcp` trên cổng của máy chủ web chung (8717, bận thì cổng kế), tên dịch vụ là tên máy. Bản ghi TXT (`NodeBonjour.txt`): `masterID` (UUID của máy chủ, giữ mãi theo máy), `name` (tên máy), `proto` (`NodeProtocolVersion.current`). Máy con đọc bằng `NodeBonjour.parse`; TXT hỏng thì bỏ khoá đó. Tắt công tắc thì thôi quảng bá và đóng `/node/…` (`404`); máy con đang nối nhận `bye` và giữ hình cuối.
+Máy chủ bật "Cho máy con nối vào" thì quảng bá dịch vụ `_trinhchieu-node._tcp` trên cổng của máy chủ web chung (8717, bận thì cổng kế), tên dịch vụ là tên máy. Bản ghi TXT (`NodeBonjour.txt`): `masterID` (UUID của máy chủ, giữ mãi theo máy), `name` (tên máy), `proto` (`NodeProtocolVersion.current`), và `term` (nhiệm kỳ, TM.11) khi lớn hơn 0. Máy con đọc bằng `NodeBonjour.parse`; TXT hỏng thì bỏ khoá đó. Tắt công tắc thì thôi quảng bá và đóng `/node/…` (`404`); máy con đang nối nhận `bye` và giữ hình cuối.
 
 ## Ghép máy con
 
@@ -335,6 +345,27 @@ GET /node/input/camera-a?profile=far   Authorization: Bearer <mã>
 - **Trần tốc độ** (`NodeFarRateController`): bắt đầu 6,5 Mb/s; hàng chờ bỏ dữ liệu hay luồng đứng (dấu hiệu cứng) thì về nhỏ hơn giữa 0,7 lần trần và 0,85 lần tốc độ gửi được trong 2 giây gần nhất; mất từ 3 trong 60 lượt đo, 2 lượt liền nhau, hay khứ hồi vượt 1,5 lần mức nền 60 giây của chính đường đó (dấu hiệu mềm) thì nhân 0,7; giữ 5 giây sau mỗi lần giảm, không dưới 1 Mb/s. Khứ hồi cao mà đều không phải nghẽn. 30 giây sạch thì cộng 0,5 mỗi 5 giây khi còn dưới 85% mức tốt gần nhất (trần giữ được 60 giây không giảm), mỗi 10 giây khi đã trên, tới 9 Mb/s (12 khi có từ hai nguồn). Vừa giảm thì ngưng chép media sang máy đó 30 giây.
 - **Tương thích ngược:** không tăng `proto`, không có sự kiện mới. Máy con bản cũ không báo `decode` nên nhận như TM.9; máy chủ bản cũ bỏ tham số `profile`.
 - **`node-replay`:** bước `far-cap` (sức chứa đường, Mb/s), `congest` (hàng chờ bỏ dữ liệu trong n giây), lớp `pip:<id>` (ô nhỏ), kịch bản `kich-ban-hinh-duong-xa.jsonl`, `kich-ban-duong-khu-hoi-cao.jsonl`.
+
+### Máy dự phòng (TM.11)
+
+Một máy con được máy chủ đánh dấu làm **máy dự phòng** (tối đa một) giữ sẵn bản sao thư viện, trạng thái buổi nhóm, cài đặt và danh sách máy con để nhận điều khiển khi máy chính hỏng (đặc tả `plans/giai-doan-2b/TM.11-may-du-phong-nong.md`). Mã ở `NodeSync/Standby/`.
+
+- **Đánh dấu:** `NodeHub.setStandby(_:)` gửi lại `assign` có `"standby":true` (vắng là `false`), rồi `standby` và `standbyState` đang có. Lời chào của máy dự phòng cũng có hai sự kiện này sau `uplinks`, kèm `handover` còn hạn. Máy con không phải máy dự phòng không nhận gì, và nếu nhận thì bỏ qua.
+- **Bản mới nhất thắng:** bốn sự kiện của máy dự phòng thay bản cùng loại còn chờ gửi, nên máy chậm không ứ hàng. Sau `resync`, `GET /node/scene` của máy dự phòng có thêm khoá `standby` và `standbyState`; máy con khác nhận thân như cũ.
+- **Nhiệm kỳ `term`:** tăng một mỗi lần quyền điều khiển đổi máy, không bao giờ lùi, ghi xuống đĩa trước mọi việc khác. Có trong `hello` và TXT Bonjour, chỉ ghi khi lớn hơn 0; vắng là 0 (máy chủ bản cũ). Máy con nhớ số cao nhất từng thấy ở `hello` của máy chủ đã ghép (việc `.termRaised`, ứng dụng ghi đĩa rồi đưa lại ở `.start`), từ chối `hello` có số thấp hơn, không áp gì của máy đó và tìm máy khác. Thấy trong Bonjour một máy cùng `masterID` có `term` cao hơn thì sang ngay, không chờ đường cũ đứt; nối không được sau 3 lần thì chịu lại máy còn sống.
+- **Tiêu đề `X-Node-Term`** của `GET /node/events`: số cao nhất máy con từng thấy, chỉ gửi khi lớn hơn 0. Máy chủ có số thấp hơn nhờ đó biết đã có máy khác nhận quyền (`NodeHub.higherTermSeen`), kể cả khi máy kia đang tắt, để hỏi người trực.
+- **Phát hiện** (`MasterLossDetector`): không có nhịp từ 2 giây, hay `uiAge` từ 2 giây, là nghi ngờ; không có nhịp từ 4 giây hay 3 lần kết nối bị từ chối liên tiếp là mất; `uiAge` từ 5 giây, hay `frameAge` từ 5 giây khi LIVE, là đứng. Đủ 3 nhịp tốt liên tiếp mới về bình thường. Không dùng giờ trong tin.
+- **Nhận quyền** (`TakeoverPolicy`): mặc định chỉ hỏi. "Tự nhận sau" chỉ chạy khi máy chủ bật và bản sao đã đủ. Máy chính còn sống mà bấm nhận thì phải xác nhận.
+- **Chuyển quyền có chủ ý:** `NodeHub.handOver(_:now:)` gửi `handover` với `term` cộng một, hạn 10 giây. Máy dự phòng gửi `ack` có `term` đó và `ready` là `true`; máy chính trả `200` thì mới được nhận quyền, `409` thì thôi. Mất trả lời thì gửi lại, máy chính đã nhận vẫn trả `200`.
+- **Máy con đặt "Về đen"** ("Khi máy chủ thoát"): lúc chuyển quyền hay dựng lại máy chủ với nhiệm kỳ mới, máy chính không gửi `bye` cho máy đó mà gửi `config` có `onMasterExit` là `hold` rồi đóng luồng; máy con giữ hình cuối và nối lại.
+- **Máy chính mở lại** (`MasterStartup.decide`): dò 2 giây, thấy máy cùng `masterID` có `term` cao hơn thì không làm máy chủ mà hỏi.
+- **Thư viện:** danh sách tối đa 100 000 tệp, bỏ tệp tạm, bản sao cũ, bản xung đột, thùng rác và bộ đệm (trừ ảnh nhỏ). Đường dẫn tương đối, không `..`, không ký tự điều khiển, tối đa 512 ký tự và 1900 byte sau mã hoá. Danh sách rỗng, bị cắt hay có mục hỏng thì máy dự phòng không chuyển tệp nào vào thùng rác.
+- **`StandbyAck`** ngoài `term`, `seq`, `ready`, `library` có bốn trường tuỳ chọn: `apiKeys` (đã có khoá API), `zoomBridge` (Cầu nối Zoom đã cài và đã đăng nhập), `stateUnreadable` (không đọc được ảnh chụp mới nhất), `app` (phiên bản Hệ thống, tối đa 32 ký tự). Vắng hay sai kiểu là chưa biết, máy chính không báo động. Chỉ báo có hay không, không bao giờ gửi giá trị khoá.
+- **Danh sách máy con gửi đi** bỏ chính máy dự phòng và thêm một mục cho **máy chính**: mã máy con của máy chính, tên, vai các màn đang cắm ở nó, và một mã thiết bị riêng 32 byte (sinh một lần, cất Keychain của máy chính). Nhờ vậy máy chính cũ mở lại là vào làm máy con của máy vừa nhận quyền, không phải gõ mã 6 số.
+- **Số thứ tự và số phiên bản** (`seq` của `standbyState`, `library`, `settings`, `registry` của `standby`) bắt đầu từ giờ hiện tại tính bằng mili giây chứ không từ 1: máy chính mở lại cùng nhiệm kỳ thì số mới vẫn lớn hơn số máy dự phòng đang giữ.
+- **Gói cài đặt** có thể kèm mục `standby.deviceSteps` (`{"devices":[…],"steps":[{"command","device"}]}`): lệnh thiết bị gửi khi nhận quyền và các thiết bị liên quan. Mục này không có trong tệp `.tccfg`.
+- **Bảo vệ:** `GET /node/standby/registry` chở mã thiết bị của mọi máy con trên HTTP không mã hoá; chỉ máy dự phòng lấy được, không ghi nhật ký thân.
+- **Tương thích ngược:** không tăng `proto`. Không đặt máy dự phòng và `term` là 0 thì mọi tin giữ nguyên từng byte. Máy chủ bản cũ trả `404` cho các đường trên: máy con chạy như máy con thường.
 
 ## Mức bảo vệ
 

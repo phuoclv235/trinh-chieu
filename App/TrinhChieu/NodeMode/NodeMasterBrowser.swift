@@ -140,9 +140,10 @@ final class NodeMasterBrowser: @unchecked Sendable {
         resolving[key] = connection
         tokens[key] = token
         let masterID = info.masterID
+        let term = info.term
         // Kết nối chạy trên `queue`: hàm gọi lại đã ở đúng hàng đợi.
         connection.stateUpdateHandler = { [weak self] state in
-            self?.connectionState(state, key: key, token: token, masterID: masterID, name: name)
+            self?.connectionState(state, key: key, token: token, masterID: masterID, name: name, term: term)
         }
         connection.start(queue: queue)
         queue.asyncAfter(deadline: .now() + Self.resolveTimeout) { [weak self] in
@@ -154,7 +155,7 @@ final class NodeMasterBrowser: @unchecked Sendable {
     }
 
     private func connectionState(
-        _ state: NWConnection.State, key: String, token: UInt64, masterID: UUID?, name: String?
+        _ state: NWConnection.State, key: String, token: UInt64, masterID: UUID?, name: String?, term: Int?
     ) {
         guard tokens[key] == token, let connection = resolving[key] else { return }
         switch state {
@@ -166,7 +167,9 @@ final class NodeMasterBrowser: @unchecked Sendable {
             guard let endpoint, case .hostPort(let host, let port) = endpoint, let text = Self.text(host) else {
                 return
             }
-            onFound(NodeMasterEndpoint(masterID: masterID, name: name, host: text, port: Int(port.rawValue)))
+            onFound(
+                NodeMasterEndpoint(
+                    masterID: masterID, name: name, host: text, port: Int(port.rawValue), term: term))
         case .failed, .cancelled:
             resolving[key] = nil
             tokens[key] = nil

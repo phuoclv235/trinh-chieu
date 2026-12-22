@@ -86,6 +86,8 @@ public struct NodeClient: Sendable {
     public private(set) var endpoint: NodeMasterEndpoint?
     /// `epoch` của `hello` gần nhất.
     public private(set) var epoch: UUID?
+    /// Nhiệm kỳ cao nhất từng thấy ở `hello` của máy chủ đã ghép (TM.11): máy chủ có số thấp hơn bị từ chối.
+    public private(set) var highestTerm = 0
     /// Sự kiện luồng bị bỏ (tên lạ, `hello` hỏng) và sự kiện quá trần, để thống kê.
     public private(set) var ignoredEvents = 0
 
@@ -112,6 +114,8 @@ public struct NodeClient: Sendable {
     private var offlineSince: TimeInterval?
     private var cameraShare: NodeCameraShare?
     private var cameras: [NodeCameraInfo] = []
+    /// Ảnh chụp của máy chính đã đưa ra (TM.11), để bỏ bản cũ tới muộn; đặt lại khi máy chủ mở lại (`seq` đếm lại).
+    private var standbyStateSeen: (term: Int, seq: UInt64)?
     private var token: String?
     private var savedMasterID: UUID?
     private var helloMasterID: UUID?
@@ -148,6 +152,10 @@ public struct NodeClient: Sendable {
     private var heldCaptions: [UUID?: NodePlayoutQueue<NodeCaptions>] = [:]
     private var heldAudio = NodePlayoutQueue<NodeAudio>(limit: 16, merges: true)
     private var lastHandledAt: TimeInterval?
+    /// Máy chủ có nhiệm kỳ thấp: chờ ít nhất chừng này giây rồi mới thử lại (TM.11).
+    static let staleMasterRetry: TimeInterval = 1
+    /// Cứ chừng này lần nối hỏng thì tìm lại, chịu cả máy chủ quảng bá nhiệm kỳ thấp hơn (TM.11).
+    static let rediscoverAttempts = 3
     static let maxHeldCaptions = 32
     static let maxCaptionChannels = 8
     /// Hai lần xét cách nhau quá chừng này giây mà còn hàng chờ: máy vừa ngủ dậy hay đồng hồ nhảy.
@@ -274,13 +282,14 @@ public struct NodeClient: Sendable {
         let t = now.uptime
         advancePlayout(now: t)
         switch event {
-        case .start(let savedToken, let savedMasterID):
-            start(token: savedToken, masterID: savedMasterID)
+        case .start(let savedToken, let savedMasterID, let savedTerm):
+            start(token: savedToken, masterID: savedMasterID, term: savedTerm)
         case .masterFound(let found):
             masterFound(found, now: t)
         case .masterLost:
-            // Chỉ ghi nhận: đường nối tự biết khi đứt; địa chỉ mới tới bằng `masterFound`.
-            break
+            // Chỉ ghi nhận: đường nối tự biết khi đứt; địa chỉ mới tới bằng `masterFound`. Nhiệm kỳ quảng bá không còn
+            // giá trị (TM.11).
+            endpoint?.term = nil
         case .displaysChanged(let list):
             if list != displays {
                 displays = list
@@ -376,7 +385,7 @@ public struct NodeClient: Sendable {
 
     // MARK: - Tìm, ghép
 
-    private mutating func start(token saved: String?, masterID: UUID?) {
+    private mutating func start(token saved: String?, masterID: UUID?, term: Int) {
         closeStream()
         for timer in NodeTimer.allCases {
             disarm(timer)
@@ -395,6 +404,8 @@ public struct NodeClient: Sendable {
         started = true
         token = saved.flatMap { NodeRegistry.isWellFormedToken($0) ? $0 : nil }
         savedMasterID = token == nil ? nil : masterID
+        highestTerm = token != nil && StandbyTerm.isValid(term) ? term : 0
+        standbyStateSeen = nil
         pairingCode = nil
         pairRequestID = nil
         endpoint = nil
@@ -408,6 +419,19 @@ public struct NodeClient: Sendable {
         }
         if token != nil, let saved = savedMasterID, let id = found.masterID, id != saved {
             // Máy chủ khác máy đã ghép: bỏ qua, tiếp tục tìm.
+            return
+        }
+        // TM.11: máy chính cũ quay lại (hay máy có nhiệm kỳ thấp hơn máy đang nối tới): bỏ qua.
+        if token != nil, let term = found.term, term < max(highestTerm, endpoint?.term ?? 0) {
+            return
+        }
+        // TM.11: máy dự phòng vừa nhận quyền: bỏ máy cũ, sang ngay, không chờ đường cũ đứt.
+        if stream != nil, savedMasterID != nil, found.masterID == savedMasterID, let term = found.term,
+            term > max(highestTerm, endpoint?.term ?? 0), let endpoint, !endpoint.isSameAddress(as: found)
+        {
+            self.endpoint = found
+            cancelRequests()
+            connect(now: now)
             return
         }
         switch phase {
@@ -545,6 +569,9 @@ public struct NodeClient: Sendable {
         if acceptsLooks {
             headers[NodeChannel.header] = NodeChannel.headerValue
         }
+        if highestTerm > 0 {
+            headers[NodeHello.termHeader] = String(highestTerm)
+        }
         let sameMaster = savedMasterID == nil || helloMasterID == savedMasterID
         var resumed = false
         if let lastEventID, let epoch, sameMaster {
@@ -645,8 +672,15 @@ public struct NodeClient: Sendable {
         var latestUplinks: Int?
         var latestAudio: Int?
         var latestProgramAudio: Int?
+        var latestStandby: [String: Int] = [:]
         for (index, message) in messages.enumerated() {
             switch message.event {
+            case NodeEventName.beat, NodeEventName.standbyState, NodeEventName.standby, NodeEventName.handover:
+                // TM.11: chỉ bản cuối của mỗi loại có nghĩa; không đụng cảnh.
+                if let previous = latestStandby[message.event] {
+                    result.insert(previous)
+                }
+                latestStandby[message.event] = index
             case NodeEventName.audio:
                 // TM.13: trạng thái đầy đủ, chỉ bản cuối của khối có nghĩa.
                 if let previous = latestAudio {
@@ -706,8 +740,16 @@ public struct NodeClient: Sendable {
             applySchedule.retain(gate.assignedChannels)
             rearmApply(now: now)
             if value != assignment {
+                let wasStandby = assignment.standby
                 assignment = value
                 out.append(.assignment(value))
+                if value.standby != wasStandby {
+                    out.append(.standby(.role(value.standby)))
+                    if value.standby {
+                        // `hello` tới trước `assign` nên lúc đó chưa biết vai.
+                        out.append(.standby(.connected(term: highestTerm)))
+                    }
+                }
                 reportSoon(now: now)
             }
         case NodeEventName.scene:
@@ -803,6 +845,8 @@ public struct NodeClient: Sendable {
                 return
             }
             receivePlayout(value, now: now)
+        case NodeEventName.beat, NodeEventName.standbyState, NodeEventName.standby, NodeEventName.handover:
+            receiveStandby(message)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -820,6 +864,14 @@ public struct NodeClient: Sendable {
             setPhase(.incompatible(masterProto: hello.proto))
             arm(.reconnect, after: Self.incompatibleRetry)
             return
+        }
+        // Nhiệm kỳ chỉ so được trong cùng một cặp máy chủ (cùng `masterID`).
+        if savedMasterID == nil || savedMasterID == hello.masterID {
+            guard StandbyTerm.follows(hello.term, highest: highestTerm) else {
+                staleMaster(hello.term, now: now)
+                return
+            }
+            raiseTerm(to: hello.term)
         }
         helloMasterID = hello.masterID
         offlineSince = nil
@@ -844,6 +896,7 @@ public struct NodeClient: Sendable {
             flushPlayout()
             resetPlayout()
             epoch = hello.epoch
+            standbyStateSeen = nil
             manifestVersion = nil
             clock.reset()
             disarm(.clock)
@@ -851,6 +904,116 @@ public struct NodeClient: Sendable {
         } else if !armed.contains(.clock), !hasInFlight(where: { if case .clock = $0 { true } else { false } }) {
             sendClock(now: now)
         }
+        if assignment.standby {
+            out.append(.standby(.connected(term: highestTerm)))
+        }
+    }
+
+    // MARK: - Máy dự phòng (TM.11)
+
+    /// Máy chính cũ: không áp gì của nó, tìm máy khác. `lastEventID`, mẫu đồng hồ vừa nhận là của nó nên bỏ.
+    private mutating func staleMaster(_ term: Int, now: TimeInterval) {
+        out.append(.staleMaster(term: term))
+        closeStream()
+        cancelRequests()
+        lastEventID = nil
+        clock.reset()
+        endpoint?.term = nil
+        out.append(.browse)
+        scheduleReconnect(after: max(reconnect.nextDelay(), Self.staleMasterRetry), now: now)
+    }
+
+    private mutating func raiseTerm(to next: Int) {
+        if next > highestTerm {
+            highestTerm = next
+            out.append(.termRaised(next))
+        }
+    }
+
+    /// Mã thiết bị bị xoá: máy chủ sau có thể là máy khác, đếm lại từ đầu.
+    private mutating func forgetStandby() {
+        if assignment.standby {
+            assignment.standby = false
+            out.append(.standby(.role(false)))
+        }
+        standbyStateSeen = nil
+        if highestTerm > 0 {
+            highestTerm = 0
+            out.append(.termRaised(0))
+        }
+    }
+
+    private mutating func receiveStandby(_ message: SSEMessage) {
+        guard assignment.standby else {
+            ignoredEvents += 1
+            return
+        }
+        switch message.event {
+        case NodeEventName.beat:
+            if let value = NodeCoding.decode(StandbyBeat.self, from: message.data) {
+                out.append(.standby(.beat(value)))
+                return
+            }
+        case NodeEventName.standby:
+            if let value = NodeCoding.decode(StandbyNotice.self, from: message.data) {
+                out.append(.standby(.notice(value)))
+                return
+            }
+        case NodeEventName.handover:
+            if let value = NodeCoding.decode(StandbyHandover.self, from: message.data) {
+                out.append(.standby(.handover(value)))
+                return
+            }
+        default:
+            if let value = StandbyStateEnvelope(line: message.data) {
+                receiveStandbyState(value)
+                return
+            }
+        }
+        ignoredEvents += 1
+    }
+
+    private mutating func receiveStandbyState(_ value: StandbyStateEnvelope) {
+        if let seen = standbyStateSeen, (value.term, value.seq) <= (seen.term, seen.seq) {
+            return
+        }
+        standbyStateSeen = (value.term, value.seq)
+        out.append(.standby(.state(value)))
+    }
+
+    /// Yêu cầu của máy dự phòng tới máy chính đang theo (``StandbyPath``, `GET /node/term`); tầng ứng dụng tự gửi, có thời
+    /// hạn. `id` không dùng. `nil` khi chưa có mã thiết bị hay chưa biết máy chủ.
+    public func standbyRequest(path: String, headers extra: [String: String] = [:]) -> NodeRequest? {
+        guard let token, let endpoint else {
+            return nil
+        }
+        var headers = extra
+        headers["Authorization"] = "Bearer " + token
+        return NodeRequest(
+            id: NodeRequestID(UInt64.max), endpoint: endpoint, method: "GET", path: path, headers: headers)
+    }
+
+    /// `POST /node/standby/ack`: tiến độ bản sao, hay câu nhận bàn giao (``TakeoverPolicy/Effect/answerHandover(term:)``).
+    public func standbyAckRequest(_ ack: StandbyAck) -> NodeRequest? {
+        guard var request = standbyRequest(path: StandbyPath.ack), let body = NodeCoding.encodeLine(ack) else {
+            return nil
+        }
+        request.method = "POST"
+        request.headers["Content-Type"] = "application/json"
+        request.body = body
+        return request
+    }
+
+    /// Giờ máy chủ ước lượng lúc này; `nil` khi chưa đo được đồng hồ.
+    public func masterDate(now: NodeClientTime) -> Date? {
+        clock.masterDate(atNodeUptime: now.uptime)
+    }
+
+    private mutating func cancelRequests() {
+        for id in inFlight.keys.sorted() {
+            out.append(.cancelRequest(id))
+        }
+        inFlight = [:]
     }
 
     private mutating func scene(_ data: String, now: TimeInterval) {
@@ -1181,6 +1344,7 @@ public struct NodeClient: Sendable {
         savedMasterID = nil
         helloMasterID = nil
         lastEventID = nil
+        forgetStandby()
         closeStream()
         goOffline()
         resetPlayout()
@@ -1199,6 +1363,7 @@ public struct NodeClient: Sendable {
         savedMasterID = nil
         helloMasterID = nil
         lastEventID = nil
+        forgetStandby()
         closeStream()
         goOffline()
         resetPlayout()
@@ -1214,6 +1379,11 @@ public struct NodeClient: Sendable {
             return
         }
         reconnectAttempt += 1
+        if let term = endpoint?.term, term > highestTerm, reconnectAttempt % Self.rediscoverAttempts == 0 {
+            // TM.11: máy quảng bá nhiệm kỳ cao hơn mà không nối được: đừng bỏ rơi máy chủ còn sống.
+            endpoint?.term = nil
+            out.append(.browse)
+        }
         setPhase(.reconnecting(attempt: reconnectAttempt))
         let delay = after ?? reconnect.nextDelay()
         arm(.reconnect, after: delay)
@@ -1488,6 +1658,18 @@ public struct NodeClient: Sendable {
         if let programAudio = snapshot.programAudio {
             emitProgramAudio(programAudio)
         }
+        // TM.11: chỉ máy dự phòng có hai khoá này; ảnh chụp giữ nguyên byte, không mã hoá lại.
+        if assignment.standby {
+            if let notice = snapshot.standby {
+                out.append(.standby(.notice(notice)))
+            }
+            let bytes = Array(body.utf8)
+            if let raw = StandbyJSON.fields(bytes)?["standbyState"],
+                let state = StandbyStateEnvelope(bytes: bytes[raw])
+            {
+                receiveStandbyState(state)
+            }
+        }
     }
 
     private mutating func mediaChanged(_ newSet: Set<MediaID>, plan: NodeMediaReport?, now: TimeInterval) {
@@ -1693,9 +1875,12 @@ private struct LenientSnapshot: Decodable {
     var programAudio: NodeProgramAudio?
     /// TM.16: khoá vắng hay hỏng là không có.
     var playout: NodePlayout?
+    /// TM.11: khoá vắng hay hỏng là không có.
+    var standby: StandbyNotice?
 
     private enum CodingKeys: String, CodingKey {
         case scenes
+        case standby
         case captions
         case inputs
         case lookCaptions
@@ -1715,6 +1900,7 @@ private struct LenientSnapshot: Decodable {
         audio = (try? container.decodeIfPresent(NodeAudio.self, forKey: .audio)) ?? nil
         programAudio = (try? container.decodeIfPresent(NodeProgramAudio.self, forKey: .programAudio)) ?? nil
         playout = (try? container.decodeIfPresent(NodePlayout.self, forKey: .playout)) ?? nil
+        standby = (try? container.decodeIfPresent(StandbyNotice.self, forKey: .standby)) ?? nil
     }
 }
 

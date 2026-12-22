@@ -8,17 +8,28 @@ public enum NodeBonjour {
     public static let masterIDKey = "masterID"
     public static let nameKey = "name"
     public static let protoKey = "proto"
+    /// Nhiệm kỳ (TM.11); chỉ ghi khi lớn hơn 0.
+    public static let termKey = "term"
 
     /// Bản ghi TXT của máy chủ: `masterID` để máy con tìm lại khi địa chỉ đổi, tên hiện cạnh mã ghép, phiên bản giao
     /// thức. Tên đã làm sạch, tối đa 64 ký tự (một mục TXT tối đa 255 byte).
-    public static func txt(masterID: UUID, name: String, proto: Int = NodeProtocolVersion.current) -> [String: String] {
-        [masterIDKey: masterID.uuidString, nameKey: NodeRegistry.cleanName(name), protoKey: String(proto)]
+    public static func txt(
+        masterID: UUID, name: String, proto: Int = NodeProtocolVersion.current, term: Int = 0
+    ) -> [String: String] {
+        var record = [
+            masterIDKey: masterID.uuidString, nameKey: NodeRegistry.cleanName(name), protoKey: String(proto),
+        ]
+        if term > 0 {
+            record[termKey] = String(term)
+        }
+        return record
     }
 
-    /// Đọc bản ghi TXT khoan dung: trường thiếu hay sai dạng là `nil`.
-    public static func parse(_ txt: [String: String]) -> (masterID: UUID?, name: String?, proto: Int?) {
+    /// Đọc bản ghi TXT khoan dung: trường thiếu hay sai dạng là `nil`; `term` thiếu hay sai là 0 (máy chủ bản cũ).
+    public static func parse(_ txt: [String: String]) -> (masterID: UUID?, name: String?, proto: Int?, term: Int) {
         let name = txt[nameKey].map { NodeRegistry.cleanName($0) }
-        return (txt[masterIDKey].flatMap(UUID.init(uuidString:)), name, txt[protoKey].flatMap { Int($0) })
+        let term = txt[termKey].flatMap { Int($0) }.flatMap { StandbyTerm.isValid($0) ? $0 : nil } ?? 0
+        return (txt[masterIDKey].flatMap(UUID.init(uuidString:)), name, txt[protoKey].flatMap { Int($0) }, term)
     }
 }
 

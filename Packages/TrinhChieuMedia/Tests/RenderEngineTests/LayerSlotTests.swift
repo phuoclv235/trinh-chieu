@@ -12,6 +12,8 @@ private struct FakeSource: LayerSource {
     var fade: Double = 0
     /// Chuyển động riêng của lớp (TB.5).
     var motion: LayerMotion?
+    /// Hiệu ứng chữ (TE.1).
+    var textMotion: TextMotion?
 
     func inPlaceFade(from previous: FakeSource) -> Double { fade }
 }
@@ -277,6 +279,81 @@ struct LayerSlotTests {
         #expect(slot.transition == nil)
         guard case .steady("1v0") = slot.plan(at: 0) else {
             Issue.record("Phải thay ngay")
+            return
+        }
+    }
+}
+
+@Suite("LayerSlot: hiệu ứng chữ (TE.1)")
+struct LayerSlotTextMotionTests {
+    static let rise = TextMotion(kind: .rise)
+
+    fileprivate static func source(_ number: Int, motion: TextMotion? = rise) -> FakeSource {
+        FakeSource(contentID: SceneKit.id(number), textMotion: motion)
+    }
+
+    @Test("Đổi trang có hiệu ứng: kế hoạch text, thời lượng theo số dòng, hết thì hiện ổn định")
+    func runsAndSettles() {
+        var slot = Slot()
+        slot.update(source: Self.source(1), spec: dissolve, time: 0, resolve: name)
+        slot.update(source: Self.source(2), spec: dissolve, time: 10, lineCount: { _ in 4 }, resolve: name)
+        guard case .text(let motion, let from, let to, let elapsed) = slot.plan(at: 10.3) else {
+            Issue.record("Phải chạy hiệu ứng chữ")
+            return
+        }
+        #expect(motion == Self.rise && from == "1v0" && to == "2v0")
+        #expect(abs(elapsed - 0.3) < 1e-9)
+        // 0,1 + 0,5 + 3 x 0,08 = 0,84 giây.
+        let duration = slot.transition?.duration ?? 0
+        #expect(abs(duration - 0.84) < 1e-9)
+        slot.finishTransitionIfDone(at: 10.9)
+        guard case .steady(let content) = slot.plan(at: 10.9) else {
+            Issue.record("Phải hiện ổn định")
+            return
+        }
+        #expect(content == "2v0")
+    }
+
+    @Test("Bấm nhanh dưới 0,25 giây: thay ngay, kể cả lần bấm thứ ba liên tiếp")
+    func burstSnaps() {
+        var slot = Slot()
+        slot.update(source: Self.source(1), spec: dissolve, time: 0, resolve: name)
+        slot.update(source: Self.source(2), spec: dissolve, time: 5, resolve: name)
+        #expect(slot.transition?.textMotion != nil)
+        slot.update(source: Self.source(3), spec: dissolve, time: 5.1, resolve: name)
+        #expect(slot.transition == nil)
+        slot.update(source: Self.source(4), spec: dissolve, time: 5.2, resolve: name)
+        #expect(slot.transition == nil)
+        guard case .steady(let content) = slot.plan(at: 5.2) else {
+            Issue.record("Phải hiện ổn định")
+            return
+        }
+        #expect(content == "4v0")
+        slot.update(source: Self.source(5), spec: dissolve, time: 9, resolve: name)
+        #expect(slot.transition?.textMotion != nil)
+    }
+
+    @Test("Xoá chữ khi trang có hiệu ứng: chỉ mờ ra 0,2 giây")
+    func clearFadesOut() {
+        var slot = Slot()
+        slot.update(source: Self.source(1), spec: dissolve, time: 0, resolve: name)
+        slot.update(source: nil, spec: dissolve, time: 3, resolve: name)
+        #expect(slot.transition?.duration == TextMotionPose.outDuration)
+        guard case .text(_, let from, let to, _) = slot.plan(at: 3.1) else {
+            Issue.record("Phải chạy hiệu ứng chữ")
+            return
+        }
+        #expect(from == "1v0" && to == nil)
+    }
+
+    @Test("Trang mới không có hiệu ứng: về hoà tan của cảnh")
+    func withoutMotionDissolves() {
+        var slot = Slot()
+        slot.update(source: Self.source(1), spec: dissolve, time: 0, resolve: name)
+        slot.update(source: Self.source(2, motion: nil), spec: dissolve, time: 3, resolve: name)
+        #expect(slot.transition?.textMotion == nil)
+        guard case .dissolve = slot.plan(at: 3.5) else {
+            Issue.record("Phải hoà tan")
             return
         }
     }

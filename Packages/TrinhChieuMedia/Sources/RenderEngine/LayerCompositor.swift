@@ -12,6 +12,7 @@ struct LayerTarget: LayerSource {
 
     var contentID: UUID { layer.contentID }
     var motion: LayerMotion? { layer.motion }
+    var textMotion: TextMotion? { layer.textMotion }
 
     /// Thời lượng hoà tan khi lớp chỉ bật hoặc tắt làm mờ (phông Zoom, Phuoc 2026-12-16), nội dung giữ nguyên.
     static let blurFade: Double = 0.4
@@ -42,6 +43,8 @@ struct DrawCommand {
     let source: Source
     let rect: CGRect
     let fit: QuadFit
+    /// Dải hàng của từng dòng chữ trong texture (TE.1); rỗng khi không phải chữ.
+    var lineBands: [ClosedRange<Int>] = []
 
     init(texture: any MTLTexture, rect: CGRect, fit: QuadFit) {
         source = .texture(texture)
@@ -72,7 +75,7 @@ struct DrawCommand {
 
 /// Lớp đã dựng xong: giữ texture của chính nó, nên đệm có bỏ bớt cũng không mất hình trên màn.
 struct ResolvedLayer {
-    let commands: [DrawCommand]
+    var commands: [DrawCommand]
     /// Màu phủ kín khung vẽ của lớp (chỉ lớp nền dùng để tô phần thừa ngoài khung vẽ).
     var letterbox: RGBA?
     /// Bo góc, độ mờ, viền, bóng của lớp (TB.3), theo điểm ảnh của khung vẽ logic; nhân `scale` khi vẽ.
@@ -83,6 +86,9 @@ struct ResolvedLayer {
     var bounds: PixelRect?
 
     var hasVideo: Bool { commands.contains { $0.hasVideo } }
+
+    /// Số dòng chữ nhiều nhất trong một ô chữ của lớp (TE.1): thời lượng hiệu ứng chữ tính theo số này.
+    var textLineCount: Int { commands.map(\.lineBands.count).max() ?? 0 }
 }
 
 /// Khe của bộ trộn: theo `key` (mã vùng của Cảnh đầu ra, TB.3) khi có, để một cảnh có nhiều lớp cùng loại (hai
@@ -193,8 +199,9 @@ final class LayerCompositor {
             slots[key, default: LayerSlot()].update(
                 source: source,
                 spec: scene.transition,
-                time: time
-            ) { resolve($0, canvas: scene.canvasSize, layout: layout) }
+                time: time,
+                lineCount: { $0.textLineCount },
+                resolve: { resolve($0, canvas: scene.canvasSize, layout: layout) })
             if slots[key]?.target.source != source { pending = true }
         }
         hasPendingLayers = pending
@@ -231,6 +238,8 @@ final class LayerCompositor {
             case dissolve(from: any MTLTexture, to: any MTLTexture, t: Double)
             /// Chuyển động riêng (TB.5): vẽ thẳng lên đích với dáng đã tính, không qua texture trung gian.
             case motion(ResolvedLayer, LayerMotionPose)
+            /// Hiệu ứng chữ (TE.1): trang cũ mờ ra, dòng trang mới vào lần lượt; vẽ thẳng lên đích.
+            case text(TextMotion, from: ResolvedLayer?, to: ResolvedLayer?, elapsed: Double)
         }
         var steps: [Step] = []
         var used = 0
@@ -263,6 +272,8 @@ final class LayerCompositor {
                 if let to {
                     steps.append(.motion(to, Self.pose(kind, role: .incoming, progress: progress, layer: to)))
                 }
+            case .text(let textMotion, let from, let to, let elapsed):
+                steps.append(.text(textMotion, from: from, to: to, elapsed: elapsed))
             }
         }
 
@@ -299,6 +310,18 @@ final class LayerCompositor {
                 drawPosed(
                     layer, pose: pose, encoder: encoder, origin: layout.offset, targetSize: targetSize,
                     canvasRect: canvasRect, time: time)
+            case .text(let textMotion, let from, let to, let elapsed):
+                if let from {
+                    let opacity = TextMotionPose.outgoingOpacity(elapsed: elapsed)
+                    drawPosed(
+                        from, pose: LayerMotionPose(opacity: opacity), encoder: encoder, origin: layout.offset,
+                        targetSize: targetSize, canvasRect: canvasRect, time: time)
+                }
+                if let to {
+                    drawTextIn(
+                        to, motion: textMotion, elapsed: elapsed - TextMotionPose.inDelay, encoder: encoder,
+                        origin: layout.offset, targetSize: targetSize, canvasRect: canvasRect, time: time)
+                }
             }
         }
         encoder.endEncoding()
@@ -365,7 +388,9 @@ final class LayerCompositor {
                         origin: origin,
                         size: CGSize(width: cached.texture.width, height: cached.texture.height)
                     )
-                    commands.append(DrawCommand(texture: cached.texture, rect: rect, fit: .stretch))
+                    var command = DrawCommand(texture: cached.texture, rect: rect, fit: .stretch)
+                    command.lineBands = target.layer.textMotion == nil ? [] : cached.lineBands
+                    commands.append(command)
                 case .pending:
                     return nil
                 case .failed:
@@ -393,7 +418,8 @@ final class LayerCompositor {
         return ResolvedLayer(
             commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas),
             effects: target.layer.effects, scale: scale,
-            bounds: target.layer.motion == nil ? nil : LayerMotionPose.bounds(of: target.layer.items))
+            bounds: target.layer.motion == nil && target.layer.textMotion == nil
+                ? nil : LayerMotionPose.bounds(of: target.layer.items))
     }
 
     static func imageCommand(_ texture: any MTLTexture, rect: CGRect, fit: ContentFit) -> DrawCommand {
@@ -524,6 +550,116 @@ final class LayerCompositor {
             pose: (pixelPose, bounds: pixelBounds))
         if clipped, let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+        }
+    }
+
+    // MARK: - Hiệu ứng chữ (TE.1)
+
+    /// Số lát dọc của Quét sáng: mép mềm 25% bề ngang phủ khoảng 12 lát.
+    static let sweepSlices = 48
+    /// Số bản sao lệch của Nhoè rõ quanh tâm (cộng một bản ở tâm).
+    static let focusTaps = 8
+
+    /// Vẽ trang mới đang vào theo hiệu ứng chữ: mỗi dòng của mỗi ô chữ là một dải của texture, vẽ với dáng riêng.
+    /// Phần không phải chữ (ảnh, video, mảng màu của trang) và lớp có hiệu ứng lớp (bo góc, viền) mờ vào cả khối theo
+    /// dòng đầu. Không cấp phát texture nào: chỉ thêm lượt vẽ dải.
+    private func drawTextIn(
+        _ layer: ResolvedLayer, motion: TextMotion, elapsed: Double, encoder: any MTLRenderCommandEncoder,
+        origin: CGPoint, targetSize: CGSize, canvasRect: CGRect, time: Double
+    ) {
+        let lead = TextMotionPose.pose(motion, line: 0, elapsed: elapsed)
+        let leadOpacity = lead.sweepEdge.map { min(1, max(0, $0 + TextLinePose.sweepSoftness)) } ?? lead.opacity
+        guard layer.effects == nil else {
+            drawPosed(
+                layer, pose: LayerMotionPose(opacity: leadOpacity), encoder: encoder, origin: origin,
+                targetSize: targetSize, canvasRect: canvasRect, time: time)
+            return
+        }
+        var rest = layer
+        rest.commands = layer.commands.filter { $0.lineBands.isEmpty }
+        if !rest.commands.isEmpty, leadOpacity > 0.001 {
+            drawPosed(
+                rest, pose: LayerMotionPose(opacity: leadOpacity), encoder: encoder, origin: origin,
+                targetSize: targetSize, canvasRect: canvasRect, time: time)
+        }
+        for command in layer.commands where !command.lineBands.isEmpty {
+            guard case .texture(let texture) = command.source else { continue }
+            let rect = command.rect.offsetBy(dx: origin.x, dy: origin.y)
+            let rows = Double(max(1, texture.height))
+            let bands = command.lineBands
+            for (index, band) in bands.enumerated() {
+                let pose = TextMotionPose.pose(motion, line: index, elapsed: elapsed)
+                guard pose.opacity > 0.001 else { continue }
+                // Dải vẽ trải tới giữa khe với dòng kề, để phần mờ viền chữ không bị cắt.
+                let top = index == 0 ? 0 : Double(bands[index - 1].upperBound + band.lowerBound + 1) / 2
+                let bottom =
+                    index == bands.count - 1 ? rows : Double(band.upperBound + bands[index + 1].lowerBound + 1) / 2
+                guard bottom > top else { continue }
+                let rowScale = rect.height / rows
+                let bandHeight = Double(band.count) * rowScale
+                let strip = CGRect(
+                    x: rect.minX, y: rect.minY + top * rowScale + pose.offsetY * bandHeight, width: rect.width,
+                    height: (bottom - top) * rowScale)
+                let uv = CGRect(x: 0, y: top / rows, width: 1, height: (bottom - top) / rows)
+                drawStrip(
+                    texture, uv: uv, rect: strip, pose: pose, blurRadius: pose.blur * bandHeight, encoder: encoder,
+                    targetSize: targetSize)
+            }
+        }
+    }
+
+    /// Một dải dòng chữ: Quét sáng chia lát dọc theo mép mềm; Nhoè rõ vẽ thêm bản sao lệch quanh tâm (nhoè rẻ, không
+    /// cần lượt làm mờ riêng); còn lại vẽ một lần.
+    private func drawStrip(
+        _ texture: any MTLTexture, uv: CGRect, rect: CGRect, pose: TextLinePose, blurRadius: Double,
+        encoder: any MTLRenderCommandEncoder, targetSize: CGSize
+    ) {
+        if let edge = pose.sweepEdge {
+            let soft = TextLinePose.sweepSoftness
+            // Phần đã hiện đủ: một lượt.
+            let solid = min(1, max(0, edge))
+            if solid > 0 {
+                pipelines.drawQuad(
+                    encoder, texture: texture,
+                    uv: CGRect(x: uv.minX, y: uv.minY, width: uv.width * solid, height: uv.height),
+                    rect: CGRect(x: rect.minX, y: rect.minY, width: rect.width * solid, height: rect.height),
+                    targetSize: targetSize, opacity: Float(pose.opacity))
+            }
+            let count = Self.sweepSlices
+            for slice in 0..<count {
+                let start = Double(slice) / Double(count)
+                let end = Double(slice + 1) / Double(count)
+                guard end > solid else { continue }
+                let from = max(start, solid)
+                let center = (from + end) / 2
+                let alpha = min(1, max(0, 1 - (center - edge) / soft))
+                guard alpha > 0.001 else { break }
+                pipelines.drawQuad(
+                    encoder, texture: texture,
+                    uv: CGRect(
+                        x: uv.minX + uv.width * from, y: uv.minY, width: uv.width * (end - from), height: uv.height),
+                    rect: CGRect(
+                        x: rect.minX + rect.width * from, y: rect.minY, width: rect.width * (end - from),
+                        height: rect.height),
+                    targetSize: targetSize, opacity: Float(alpha * pose.opacity))
+            }
+            return
+        }
+        guard blurRadius > 0.5, blurRadius.isFinite else {
+            pipelines.drawQuad(
+                encoder, texture: texture, uv: uv, rect: rect, targetSize: targetSize, opacity: Float(pose.opacity))
+            return
+        }
+        // Mỗi bản đục sao cho chồng đủ ``focusTaps`` + 1 bản thì đạt độ đục của dáng.
+        let taps = Self.focusTaps + 1
+        let each = 1 - pow(1 - min(0.999, pose.opacity), 1 / Double(taps))
+        pipelines.drawQuad(
+            encoder, texture: texture, uv: uv, rect: rect, targetSize: targetSize, opacity: Float(each))
+        for tap in 0..<Self.focusTaps {
+            let angle = Double(tap) / Double(Self.focusTaps) * 2 * Double.pi
+            let moved = rect.offsetBy(dx: cos(angle) * blurRadius, dy: sin(angle) * blurRadius)
+            pipelines.drawQuad(
+                encoder, texture: texture, uv: uv, rect: moved, targetSize: targetSize, opacity: Float(each))
         }
     }
 
@@ -806,7 +942,7 @@ final class LayerCompositor {
             return layer.letterbox ?? .black
         case .dissolve(let from, let to, let t):
             return (from?.letterbox ?? .black).mixed(with: to?.letterbox ?? .black, t: t)
-        case .motion(_, _, let to, _):
+        case .motion(_, _, let to, _), .text(_, _, let to, _):
             return to?.letterbox ?? .black
         }
     }

@@ -99,6 +99,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Preflight/PreflightExternal.swift` | `PreflightExternalFinding`: Một dòng kết quả do phần khác của Hệ thống kiểm (TM.18: phòng phụ, xét ở `NodeSync`) đưa vào Kiểm tra trước buổi nhóm. |
 | `Preflight/PreflightMachine.swift` | `PreflightMachineFacts`, `PreflightFontUse`, `PreflightContent` (mở rộng), `MachineFactsCheck`: Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). |
 | `Preflight/PreflightReport.swift` | `PreflightFinding`, `PreflightGroup`, `PreflightReport`: Kết quả một lần kiểm tra trước buổi nhóm. |
+| `Preflight/PreflightStandby.swift` | `PreflightStandbyFacts`, `PreflightStandbyIssue`: phép kiểm Máy dự phòng trước buổi nhóm (TM.11): chưa nối, khác phiên bản, thiếu tệp, chưa có khoá API, chưa cài Cầu nối Zoom, chưa diễn tập trong 30 ngày; chưa nối vào `PreflightFinding.Kind` (làm cùng câu chữ ở ứng dụng). |
 | `Preflight/PreflightTextFit.swift` | `PreflightTextBox`, `PreflightContent` (mở rộng), `TextOverflowCheck`: Một ô chữ của chương trình cần đo xem có tràn không (TD.8 PR 3): khối chữ đúng như lúc lên màn và khung của nó theo điểm ảnh khung vẽ của mẫu. |
 | `Primitives/ChannelPair.swift` | `ChannelPair`: Một cặp kênh liền nhau của thiết bị âm thanh (TK.1): kênh `first` là trái, `first + 1` là phải, đếm từ 0. |
 | `Primitives/Geometry.swift` | `PixelSize`, `PixelPoint`, `PixelRect`, `EdgeInsets`, `ContentFit`: Kích thước tính bằng điểm ảnh. |

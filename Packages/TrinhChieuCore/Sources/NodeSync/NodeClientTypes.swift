@@ -23,12 +23,21 @@ public struct NodeMasterEndpoint: Sendable, Hashable {
     public var name: String?
     public var host: String
     public var port: Int
+    /// Nhiệm kỳ quảng bá trong TXT Bonjour (TM.11, ``NodeBonjour/parse(_:)``); `nil` khi không biết (địa chỉ nhập tay):
+    /// đợi `hello`.
+    public var term: Int?
 
-    public init(masterID: UUID?, name: String? = nil, host: String, port: Int) {
+    public init(masterID: UUID?, name: String? = nil, host: String, port: Int, term: Int? = nil) {
         self.masterID = masterID
         self.name = name
         self.host = host
         self.port = port
+        self.term = term
+    }
+
+    /// Cùng địa chỉ (không kể tên, nhiệm kỳ).
+    func isSameAddress(as other: NodeMasterEndpoint) -> Bool {
+        host == other.host && port == other.port
     }
 }
 
@@ -118,7 +127,8 @@ public enum NodeClientPhase: Sendable, Hashable {
 /// Sự kiện tầng ứng dụng (hay công cụ phát lại) đưa vào `NodeClient`.
 public enum NodeClientEvent: Sendable {
     /// Mở ứng dụng ở chế độ máy con, với mã thiết bị và máy chủ đã lưu (Keychain), nếu có.
-    case start(savedToken: String?, savedMasterID: UUID?)
+    /// `savedTerm`: nhiệm kỳ cao nhất từng thấy của máy chủ đó (``NodeClientEffect/termRaised(_:)``, TM.11).
+    case start(savedToken: String?, savedMasterID: UUID?, savedTerm: Int = 0)
     case masterFound(NodeMasterEndpoint)
     case masterLost
     /// Các màn đang cắm vào máy con.
@@ -219,4 +229,26 @@ public enum NodeClientEffect: Sendable, Equatable {
     case showHolding(MediaID?)
     /// Thôi Trang chờ: vẽ lại cảnh đang có của từng màn. Luôn ra trước cảnh đầu tiên sau khi nối lại.
     case leaveHolding
+    /// Nhiệm kỳ cao nhất từng thấy vừa đổi (TM.11): ghi xuống đĩa cạnh mã thiết bị, đưa lại ở `start`. Về 0 khi mã thiết
+    /// bị bị xoá (máy chủ sau có thể là máy khác).
+    case termRaised(Int)
+    /// Máy chủ vừa nối có nhiệm kỳ thấp hơn số từng thấy (máy chính cũ quay lại): đã đóng luồng, không áp gì của nó, đang
+    /// tìm máy khác và nối lại (TM.11).
+    case staleMaster(term: Int)
+    /// Việc của máy dự phòng (TM.11), cho ``TakeoverPolicy`` và bản sao. Máy con thường không bao giờ nhận việc này.
+    case standby(StandbyClientEffect)
+}
+
+/// Việc `NodeClient` ra khi máy này là máy dự phòng (TM.11).
+public enum StandbyClientEffect: Sendable, Equatable {
+    /// `assign.standby` đổi. Mất vai (máy chủ bỏ đánh dấu, bị gỡ) là `false`.
+    case role(Bool)
+    /// `hello` của máy chủ được chấp nhận.
+    case connected(term: Int)
+    case beat(StandbyBeat)
+    /// Ảnh chụp mới hơn bản đang giữ: giữ trong bộ nhớ và ghi vào sổ của bản sao.
+    case state(StandbyStateEnvelope)
+    /// Số phiên bản các phần phải kéo.
+    case notice(StandbyNotice)
+    case handover(StandbyHandover)
 }

@@ -161,6 +161,11 @@
 | Bản nén riêng của một Nguồn vào cho máy con đường xa, tới 1080p, tốc độ theo đường truyền (TM.17) | Hồ sơ đường xa | `NodeInputProfile.far` | Profile far, luồng phụ |
 | Nguồn vào lớn nhất trên màn máy con đường xa, được giữ hình trước khi đường yếu; các nguồn còn lại là nguồn phụ (TM.17) | Nguồn chính | `NodeFarGrant.isMain` | Main source, primary |
 | Danh sách sự cố của phòng phụ trong một buổi nhóm (TM.18) | Nhật ký phòng phụ | `NodeServiceJournal` | Log, history |
+| Máy đang điều khiển buổi nhóm khi có cặp dự phòng (TM.11) | Máy chính | (vẫn là máy chủ, `NodeHub`) | Primary, master |
+| Máy con giữ sẵn thư viện, trạng thái để điều khiển thay (TM.11) | Máy dự phòng | `Standby` | Backup, slave, failover |
+| Việc máy dự phòng trở thành máy điều khiển (TM.11) | Nhận điều khiển | `Takeover` | Failover |
+| Việc chủ động giao quyền sang máy kia (TM.11) | Chuyển quyền điều khiển | `Handover` | Switchover |
+| Số thứ tự của lần cầm quyền (TM.11) | (không hiện) | `term` | |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
 | Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
 | Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |

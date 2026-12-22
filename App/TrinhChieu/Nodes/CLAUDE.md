@@ -49,13 +49,15 @@ Bíp trộn vào mẫu đã thu ngay trước bộ nén (`NodeProgramAudioSender
 
 TM.18 PR 3 (mẫu TM.18m, `NodeFarRoomViews.swift`). Trang chờ riêng từng máy ở `NodeHostSettings.holdingByNode` (`setHolding`), không có mục là máy con tự dùng ảnh cấp sẵn sau 30 giây; gửi qua `pushOptions`, tệp đã chọn vào Danh sách cần có. Thẻ đọc `NodeRow.farRoom` (gắn ở `attachRemote`). Khối "Nhật ký phòng phụ" đọc `farRoomJournal` (bản chép trong bộ nhớ, không đọc tệp), chỉ hiện sau khi bấm "Nhật ký phòng phụ…". Tấm Kiểm tra đọc `farRoomReport`, tính lại mỗi giây khi `farRoomReportWanted`; nút "Thử phòng phụ" gọi `probeFarRooms`, bị từ chối khi LIVE.
 
+TM.11 PR 3: máy dự phòng nhìn từ **máy chính**. `NodeBridge.standby` (`StandbyHostController`) giữ vai theo `NodeHostSettings.standby` (tối đa một máy con). Chưa chọn máy nào thì không chạy gì. Đã chọn: nhịp tim mỗi giây ở nền (`uiAge` từ `MainThreadBeacon.busyMilliseconds`, `frameAge` từ `RenderStallMonitor.stuckSeconds(role:)`), trạng thái qua `StandbyJournalTee` (đưa cho `ShowController` ở `AppEnvironment.openLibrary`; sổ thật nhận trước), thư viện qua `StandbyLibraryFeed`, cài đặt qua `SettingsTransferController.standbyBundle()` (không đọc Keychain), danh sách máy con qua `StandbyRegistry.bundle` (thêm mục của chính máy này). Nhịp 1 giây `tick` gọi từ `NodeBridge.tick`; cảnh báo `node-standby*` nối vào `setNodeProblems`. Nhiệm kỳ nạp ở `prepareToStart`, gọi trong `AppEnvironment.start()` **trước khi mở thư viện**; thấy nhiệm kỳ cao hơn thì chờ người trực chọn ở `StandbyReturnOverlay`. Chuyển quyền: `requestHandover` (nút, ⌘K, "Diễn tập…"), hạn 10 giây, xong thì `becomeStandby` ghi `StandbyReturnMarker`, đổi `appMode` và mở lại ở Chế độ máy con. **Điểm nối cho PR 4:** `StandbyFiles.loadReturn()` / `clearReturn()`, mục cài đặt `SettingsTransferController.standbyStepsID` (`StandbyDeviceSteps`), `NodeCredentialStore` đã có mã nối.
+
 ## Kiểu chính
 
-`NodeBridge`, `NodeInputRelay`, `NodeInputEncoder`, `NodeInputDecoder`, `NodeUplinkReceiver`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`, `NodeProgramAudioSender`, `NodeProgramAudioCapture`, `NodeProgramAudioEncoder`
+`NodeBridge`, `NodeInputRelay`, `NodeInputEncoder`, `NodeInputDecoder`, `NodeUplinkReceiver`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`, `NodeProgramAudioSender`, `NodeProgramAudioCapture`, `NodeProgramAudioEncoder`, `StandbyHostController`
 
 ## Tệp nguy hiểm
 
-Không. Các lời gọi trong `Environment/AppEnvironment.swift`: `nodes.startIfEnabled` sau `openLibrary`, `sink.onOutputs` và `nodes.audioSink(wrapping:)` khi mở thư viện, `nodes.setAudioRehearsal` trong `send`, `nodes.shutdown()` trước `library?.flush()`.
+Không. Các lời gọi trong `Environment/AppEnvironment.swift`: `nodes.startIfEnabled` sau `openLibrary`, `sink.onOutputs` và `nodes.audioSink(wrapping:)` khi mở thư viện, `nodes.setAudioRehearsal` trong `send`, `nodes.shutdown()` trước `library?.flush()`, `nodes.standby.prepareToStart` đầu `start()`, `StandbyJournalTee` ở `openLibrary`.
 
 ## Test
 
@@ -81,5 +83,10 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.sw
 | `NodeProgramAudioSender.swift` | `NodeProgramAudioSender`: bộ gửi tiếng chương trình (TM.15) trên một hàng đợi riêng: chỉ giữ thiết bị khi công tắc bật và có máy con nhận, hạn mở 8 giây, hỏi lại khi rút, nhịp 2 giây khi không có khung, mở lại bộ nén khi đứt quãng, tình trạng; phục vụ `NodeConnection` qua `NodeProgramAudioFanout`. |
 | `NodeUplinkReceiver.swift` | `NodeUplinkReceiver`, `DeliverForward`: nhận camera máy con gửi về (TM.12, máy chủ): bọc `NodeUplinkIntake` của lõi (`404`, `409`, `503`), mỗi nguồn một làn giải nén tuần tự bằng `NodeInputDecoder`, khung vào `InputFrameHub` của máy chủ dưới đúng mã nguồn; làn chậm thì bỏ tới khung khoá; kết nối đóng thì giữ khung cuối, chỉ gỡ khi thôi được cần. |
 | `NodesSettingsTab.swift` | `NodesSettingsTab`, `NodeBlock`, `NodePairRequestView`: Cài đặt › Máy con theo mẫu `design/nodes.html`: công tắc Máy chủ, yêu cầu ghép kèm ô mã 6 số và lời báo sai mã, máy con đã ghép (vai từng màn, ảnh nhỏ, Cảnh đầu ra riêng và Sửa Cảnh…, độ lệch, bản, media, phông, nguồn vào, gỡ), trạng thái rỗng, chép cả thư viện; `NodeLookContext`. |
+| `StandbyFeeds.swift` | `StandbyJournalTee` (bọc sổ trạng thái), `StandbyStateFeed` (gộp 400 ms, mã hoá `ShowSnapshot` ở nền), `StandbyAccess` (thư viện cho đường tệp, địa chỉ máy dự phòng), `StandbyLibraryFeed` (theo dõi và quét thư viện ở nền) |
+| `StandbyFiles.swift` | `StandbyBackground` (việc nền có thời hạn), `StandbyFiles` (`standby-term.json`, `standby-return.json`), `StandbyMasterToken` (mã thiết bị của chính máy chính, Keychain `standby.master`) |
+| `StandbyHostController.swift` | `StandbyHostController`: máy dự phòng nhìn từ máy chính: vai, nhịp tim, ba bản sao, tình trạng, chuyển quyền, dò nhiệm kỳ lúc mở, hộp hỏi |
+| `StandbyProbe.swift` | `StandbyProbe`: dò 2 giây lúc máy chính mở, tìm máy khác cùng `masterID` có nhiệm kỳ (Bonjour và `GET /node/term`) |
+| `StandbyViews.swift` | `StandbySection` (khối trong thẻ máy con), `StandbyHandoverButton`, `StandbyBeats` (vạch nhịp), `StandbyBadge`, `StandbyReturnOverlay` (hộp hỏi phủ cửa sổ chính) |
 
 <!-- /ban-do:tep -->

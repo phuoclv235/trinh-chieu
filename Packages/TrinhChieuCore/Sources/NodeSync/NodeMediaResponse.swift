@@ -65,17 +65,26 @@ public enum NodeMediaResponse {
             headers["Content-Length"] = String(body.count)
             return NodeMediaReply(status: 404, headers: headers, body: body)
         }
-        let total = max(item.byteCount, 0)
+        return plan(
+            byteCount: item.byteCount, etag: item.etag, rangeHeader: rangeHeader, ifRange: ifRange,
+            ifNoneMatch: ifNoneMatch)
+    }
+
+    /// Cùng luật cho một tệp bất kỳ đã biết số byte và `etag` (TM.11: tệp thư viện của máy dự phòng).
+    static func plan(
+        byteCount: Int, etag: String, rangeHeader: String?, ifRange: String?, ifNoneMatch: String?
+    ) -> NodeMediaReply {
+        let total = max(byteCount, 0)
         var headers = NodeRouter.securityHeaders
-        headers["ETag"] = quoted(item.etag)
+        headers["ETag"] = quoted(etag)
         headers["Accept-Ranges"] = "bytes"
-        if let ifNoneMatch, matches(list: ifNoneMatch, etag: item.etag) {
+        if let ifNoneMatch, matches(list: ifNoneMatch, etag: etag) {
             headers["Content-Length"] = "0"
             return NodeMediaReply(status: 304, headers: headers)
         }
         headers["Content-Type"] = "application/octet-stream"
         var range = HTTPRange.parse(header: rangeHeader, totalBytes: total)
-        if let ifRange, unquoted(ifRange) != item.etag || item.etag.isEmpty {
+        if let ifRange, unquoted(ifRange) != etag || etag.isEmpty {
             range = .whole
         }
         switch range {

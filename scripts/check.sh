@@ -217,7 +217,11 @@ replay_node() {
   # TM.17: khứ hồi đều 300 ms, không mất gói: hình phải lên 1080p và giữ, tệp mẫu riêng.
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-duong-khu-hoi-cao.jsonl" \
     2>/dev/null) || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-duong-khu-hoi-cao.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-duong-khu-hoi-cao.txt")") || return 1
+  # TM.11: máy dự phòng (đứng, chết, nhận quyền, máy chính cũ mở lại), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-du-phong.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-du-phong.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests

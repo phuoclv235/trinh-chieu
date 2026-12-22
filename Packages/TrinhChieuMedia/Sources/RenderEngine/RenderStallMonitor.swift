@@ -82,6 +82,17 @@ public final class RenderStallMonitor: @unchecked Sendable {
         }
     }
 
+    /// Lần vẽ đang chạy lâu nhất trong các đầu ra của `role` đã chạy bao nhiêu giây; 0 khi rảnh hay không có đầu ra nào
+    /// của vai đó. Nhịp tim của máy chính (TM.11) đọc mỗi giây. Gọi từ hàng đợi nền: chờ một mẫu đang lấy (vài micrô
+    /// giây), không khoá vòng vẽ.
+    public func stuckSeconds(role: OutputRole) -> Double {
+        queue.sync {
+            let current = now()
+            return watched.values.filter { $0.role == role }.compactMap { $0.busySince() }
+                .map { max(current - $0, 0) }.max() ?? 0
+        }
+    }
+
     /// Lấy một mẫu cho mọi đầu ra (bộ hẹn giờ gọi; test gọi thẳng qua ``sampleNow()``).
     private func sample() {
         let current = now()

@@ -25,11 +25,14 @@ public enum NodeResponse: Sendable, Hashable {
     /// Tiếng chương trình (TM.15, `GET /node/program-audio`): bảng đường đã soát mã thiết bị, công tắc và lựa chọn tiếng
     /// của máy con; tầng ứng dụng hỏi ``NodeProgramAudioServing`` (``NodeConnection/serveProgramAudio``).
     case programAudio(nodeID: NodeID)
+    /// Tệp thư viện cho máy dự phòng (TM.11, `GET /node/standby/file/<đường dẫn>`): bảng đường đã soát vai, đường dẫn và
+    /// tra mục trong ``LibraryManifest``; tầng ứng dụng đọc tệp ở nền (``NodeConnection/serveLibraryFile``).
+    case standbyFile(nodeID: NodeID, request: StandbyFileRequest)
 
     public var status: Int {
         switch self {
         case .full(let status, _, _): status
-        case .eventStream, .media, .input, .programAudio: 200
+        case .eventStream, .media, .input, .programAudio, .standbyFile: 200
         case .uplink: 101
         }
     }
@@ -39,7 +42,9 @@ public enum NodeResponse: Sendable, Hashable {
         switch self {
         case .full: nil
         case .eventStream(_, let subscription): subscription.nodeID
-        case .media(let nodeID, _), .input(let nodeID, _, _), .uplink(let nodeID, _), .programAudio(let nodeID): nodeID
+        case .media(let nodeID, _), .input(let nodeID, _, _), .uplink(let nodeID, _), .programAudio(let nodeID),
+            .standbyFile(let nodeID, _):
+            nodeID
         }
     }
 
@@ -47,7 +52,7 @@ public enum NodeResponse: Sendable, Hashable {
         switch self {
         case .full(_, let headers, _): headers
         case .eventStream(let headers, _): headers
-        case .media, .input, .uplink, .programAudio: NodeRouter.securityHeaders
+        case .media, .input, .uplink, .programAudio, .standbyFile: NodeRouter.securityHeaders
         }
     }
 
@@ -156,6 +161,9 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     public var programAudio: NodeProgramAudio?
     /// Độ trễ phát của máy con này (TM.16), khi máy chủ đã gửi `playout` cho nó; vắng thì không có khoá.
     public var playout: NodePlayout?
+    /// Số phiên bản các phần bản sao (TM.11), chỉ cho máy dự phòng. Ảnh chụp trạng thái (`standbyState`) là JSON thô nên
+    /// bảng đường ghép vào sau (``NodeRouter/scene(_:standbyState:)``), không nằm ở kiểu này.
+    public var standby: StandbyNotice?
 
     public init(
         epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil,
@@ -216,6 +224,7 @@ public actor NodeRouter {
     public static let pairBodyLimit = 4 * 1024
     public static let clockBodyLimit = 1024
     public static let reportBodyLimit = 256 * 1024
+    public static let standbyAckBodyLimit = 4 * 1024
     /// Số lần `POST /node/pair` tối đa từ một địa chỉ trong `pairWindow` giây.
     public static let pairAttemptsPerWindow = 6
     public static let pairWindow: TimeInterval = 60
@@ -269,11 +278,28 @@ public actor NodeRouter {
         case uplink(String)
         /// TM.15: luồng tiếng chương trình (`GET /node/program-audio`).
         case programAudio
+        /// TM.11: nhiệm kỳ của máy chủ (`GET /node/term`), mọi máy có mã thiết bị.
+        case term
+        /// TM.11: các đường `/node/standby/…`, chỉ máy dự phòng.
+        case standbyLibrary
+        case standbyFile(String)
+        case standbySettings
+        case standbyRegistry
+        case standbyAck
 
         var method: String {
             switch self {
-            case .pair, .clock, .report, .leave, .uplink: "POST"
-            case .pairPoll, .events, .scene, .manifest, .media, .input, .programAudio: "GET"
+            case .pair, .clock, .report, .leave, .uplink, .standbyAck: "POST"
+            case .pairPoll, .events, .scene, .manifest, .media, .input, .programAudio, .term, .standbyLibrary,
+                .standbyFile, .standbySettings, .standbyRegistry:
+                "GET"
+            }
+        }
+
+        var isStandbyOnly: Bool {
+            switch self {
+            case .standbyLibrary, .standbyFile, .standbySettings, .standbyRegistry, .standbyAck: true
+            default: false
             }
         }
 
@@ -287,6 +313,14 @@ public actor NodeRouter {
             case "/node/manifest": self = .manifest
             case "/node/leave": self = .leave
             case NodeProgramAudio.path: self = .programAudio
+            case "/node/term": self = .term
+            case StandbyPath.library: self = .standbyLibrary
+            case StandbyPath.settings: self = .standbySettings
+            case StandbyPath.registry: self = .standbyRegistry
+            case StandbyPath.ack: self = .standbyAck
+            case _ where path.hasPrefix(StandbyPath.file):
+                // Đường dẫn tệp có dấu `/`; rỗng hay xấu thì `400` sau khi soát vai.
+                self = .standbyFile(String(path.dropFirst(StandbyPath.file.count)))
             default:
                 if let rest = Self.suffix(path, after: "/node/pair/") {
                     self = .pairPoll(rest)
@@ -336,6 +370,9 @@ public actor NodeRouter {
         guard let nodeID = await authenticate(request) else {
             return Self.error(401, "token")
         }
+        if route.isStandbyOnly, await hub.standbyNode != nodeID {
+            return Self.error(403, "not-standby")
+        }
         await registry.touch(nodeID, now: now)
         await hub.noteHeard(nodeID, now: now)
         switch route {
@@ -343,18 +380,26 @@ public actor NodeRouter {
             // TM.14: ghi trước lời chào để `config` mang đúng đường nối.
             await registry.setLink(peer.link, for: nodeID)
             await hub.setLink(peer.link, for: nodeID)
+            // TM.11: máy con đã theo một máy chủ nhiệm kỳ cao hơn thì máy này biết để hỏi người trực.
+            if let seen = request.headers[NodeHello.termHeader.lowercased()].flatMap({ Int($0) }) {
+                await hub.noteNodeTerm(seen)
+            }
             return await events(request, nodeID: nodeID, now: now)
         case .scene:
             let looks = Self.acceptsLooks(request)
             let lookCaptions = await hub.currentLookCaptions(for: nodeID, acceptsLooks: looks)
-            let snapshot = NodeSceneSnapshot(
+            var snapshot = NodeSceneSnapshot(
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
                 captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks),
                 inputs: await hub.currentInputs(for: nodeID),
                 lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID),
                 audio: await hub.currentAudio, programAudio: await hub.currentProgramAudio(for: nodeID),
                 playout: await hub.currentPlayout(for: nodeID))
-            return Self.encoded(200, snapshot)
+            guard await hub.standbyNode == nodeID else {
+                return Self.encoded(200, snapshot)
+            }
+            snapshot.standby = await hub.currentStandbyNotice
+            return Self.scene(snapshot, standbyState: await hub.currentStandbyState)
         case .clock:
             return clockSample(request, now: now)
         case .report:
@@ -415,6 +460,28 @@ public actor NodeRouter {
                 return Self.error(409, "not-program")
             }
             return .programAudio(nodeID: nodeID)
+        case .term:
+            return Self.encoded(200, await hub.termReply)
+        case .standbyLibrary:
+            return Self.standbyBody(await hub.standbyLibraryBody, missing: "no-library")
+        case .standbySettings:
+            return Self.standbyBody(await hub.standbySettingsBody, missing: "no-settings")
+        case .standbyRegistry:
+            return Self.standbyBody(await hub.standbyRegistryBody, missing: "no-registry")
+        case .standbyFile(let raw):
+            guard let path = raw.removingPercentEncoding, LibraryPath.isSafe(path) else {
+                return Self.error(400, "path")
+            }
+            guard let item = await hub.standbyLibraryItem(path) else {
+                return Self.error(404, "not-in-library")
+            }
+            return .standbyFile(
+                nodeID: nodeID,
+                request: StandbyFileRequest(
+                    item: item, range: request.headers["range"], ifRange: request.headers["if-range"],
+                    ifNoneMatch: request.headers["if-none-match"]))
+        case .standbyAck:
+            return await standbyAck(request, now: now)
         case .leave:
             // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
             await revoke(nodeID)
@@ -550,7 +617,37 @@ public actor NodeRouter {
         return Self.encoded(200, ["result": "ok"])
     }
 
+    /// Tiến độ bản sao, hay câu nhận bàn giao (TM.11). Nhận bàn giao khi máy chính không (còn) chờ thì `409`: máy dự phòng
+    /// không được nhận quyền.
+    private func standbyAck(_ request: HTTPRequest, now: Date) async -> NodeResponse {
+        guard request.body.count <= Self.standbyAckBodyLimit else {
+            return Self.error(413, "too-large")
+        }
+        guard let ack = Self.decode(StandbyAck.self, request.body) else {
+            return Self.error(400, "body")
+        }
+        guard await hub.record(standbyAck: ack, now: now) else {
+            return Self.error(409, "handover")
+        }
+        return Self.encoded(200, ["result": "ok"])
+    }
+
     // MARK: - Bên trong
+
+    private static func standbyBody(_ body: Data?, missing: String) -> NodeResponse {
+        guard let body else {
+            return error(404, missing)
+        }
+        return json(200, body)
+    }
+
+    /// Thân `GET /node/scene` của máy dự phòng: thêm khoá `standbyState` là ảnh chụp thô (không mã hoá lại).
+    static func scene(_ snapshot: NodeSceneSnapshot, standbyState: StandbyStateEnvelope?) -> NodeResponse {
+        guard let standbyState, let line = NodeCoding.encodeLine(snapshot), line.hasSuffix("}"), line.count > 2 else {
+            return encoded(200, snapshot)
+        }
+        return raw(200, line.dropLast() + ",\"standbyState\":" + standbyState.line + "}")
+    }
 
     private func authenticate(_ request: HTTPRequest) async -> NodeID? {
         guard let header = request.headers["authorization"], header.hasPrefix("Bearer ") else {
@@ -603,9 +700,13 @@ public actor NodeRouter {
     }
 
     static func raw(_ status: Int, _ json: String) -> NodeResponse {
+        Self.json(status, Data(json.utf8))
+    }
+
+    static func json(_ status: Int, _ body: Data) -> NodeResponse {
         var headers = securityHeaders
         headers["Content-Type"] = "application/json; charset=utf-8"
-        return .full(status: status, headers: headers, body: Data(json.utf8))
+        return .full(status: status, headers: headers, body: body)
     }
 
     static func withHeader(_ response: NodeResponse, _ name: String, _ value: String) -> NodeResponse {

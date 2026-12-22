@@ -108,6 +108,24 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         /// Một dòng Lưu ý hay Lỗi của phòng phụ (TM.18); `subject` theo ``PreflightExternalFinding/finding(_:)``.
         case farRoom
 
+        // Máy dự phòng (TM.11 mục 9). Không điểm nào ở mức Chặn: máy dự phòng hỏng không cản buổi nhóm. `subject` là
+        // tiêu đề, `\u{1F}`, mô tả: hai câu dựng ở `StandbyText.preflightFindings` vì cần tên máy, số tệp, phiên bản.
+
+        /// Máy dự phòng chưa nối.
+        case standbyOffline
+        /// Máy dự phòng khác phiên bản, hay không đọc được trạng thái buổi nhóm.
+        case standbyVersion
+        /// Máy dự phòng còn thiếu tệp thư viện.
+        case standbyMissingFiles
+        /// Máy dự phòng chưa báo tình trạng thư viện.
+        case standbyLibraryUnknown
+        /// Máy dự phòng chưa có khoá API.
+        case standbyNoAPIKey
+        /// Máy dự phòng chưa cài Cầu nối Zoom hay chưa đăng nhập.
+        case standbyNoZoomBridge
+        /// Chưa diễn tập chuyển máy trong 30 ngày.
+        case standbyRehearsalDue
+
         // Đèn (TL.8 mục 5.5). Không điểm nào ở mức Chặn: đèn hỏng không được cản việc chiếu.
 
         /// Chương trình có hành động đèn mà điều khiển đèn đang tắt trên máy này; `subject` là số hành động.

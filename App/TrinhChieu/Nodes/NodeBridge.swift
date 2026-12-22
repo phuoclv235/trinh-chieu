@@ -56,6 +56,9 @@ import os
         didSet { if thumbnailsWanted { refreshThumbnails() } }
     }
 
+    /// Máy dự phòng nhìn từ máy chính (TM.11): vai, nhịp tim, bản sao, chuyển quyền, hộp hỏi khi máy khác cầm quyền.
+    let standby = StandbyHostController()
+
     @ObservationIgnored private var router: NodeRouter?
     @ObservationIgnored private weak var host: LocalWebHost?
     @ObservationIgnored private var throttle: NodeMediaThrottle?
@@ -689,8 +692,13 @@ import os
         let name = Self.computerName
         masterName = name
         let registry = NodeRegistry(masterID: masterID, masterName: name)
-        let hub = NodeHub(masterID: masterID, masterName: name, epoch: UUID())
+        // TM.11: nhiệm kỳ đã nạp từ đĩa lúc mở ứng dụng (``StandbyHostController/prepareToStart(_:)``); 0 là chưa từng
+        // chuyển quyền, mọi tin giữ nguyên như trước.
+        let term = standby.term
+        let hub = NodeHub(
+            masterID: masterID, masterName: name, epoch: UUID(), term: term.term, termSince: term.since)
         let router = NodeRouter(registry: registry, hub: hub)
+        standby.attach(router)
         let throttle = NodeMediaThrottle(
             limits: environment.settings.value.mainOutputAttached ? .live : .idle)
         let farThrottle = NodeFarMediaThrottle(isLive: environment.settings.value.mainOutputAttached)
@@ -796,8 +804,8 @@ import os
         uplinkProblems = []
         let takeover = Self.takeover(
             router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver, programAudio: audioSender,
-            sent: sendLedger)
-        let advertisement = Self.advertisement(masterID: masterID, name: name)
+            sent: sendLedger, standby: standby.access)
+        let advertisement = Self.advertisement(masterID: masterID, name: name, term: term.term)
         // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
         let host = environment.webHost
         self.host = host
@@ -820,9 +828,11 @@ import os
         }
     }
 
-    func stop() {
+    /// `keepsPicture`: dựng lại ngay sau đó, máy con giữ hình dù đặt "Về đen" (TM.11).
+    func stop(keepsPicture: Bool = false) {
         guard let router else { return }
         cancelFarRoomProbe(hub: nil, now: Date())
+        standby.detach()
         loop?.cancel()
         loop = nil
         publisher?.cancel()
@@ -889,17 +899,28 @@ import os
         warnings?.setNodeProblems([])
         logger.notice("Máy con: đã đóng đường /node/")
         Task { [weak self] in
-            await router.hub.shutdown()
+            await router.hub.shutdown(keepsPicture: keepsPicture)
             await self?.farRooms.flush()
             await self?.saveArchiveIfNeeded(router.registry, force: true)
         }
     }
 
+    /// Dựng lại máy chủ với nhiệm kỳ mới (TM.11, "Lấy lại quyền điều khiển"): máy con nối lại, giữ hình trong lúc chờ. Đầu
+    /// ra của máy này không đổi.
+    func restart(_ environment: AppEnvironment) async {
+        guard let router else { return }
+        await saveArchiveIfNeeded(router.registry, force: true)
+        guard self.router === router else { return }
+        stop(keepsPicture: true)
+        start(environment)
+    }
+
     /// Khi thoát: báo `bye` cho máy con (chúng giữ hình cuối) và lưu lần cuối.
     func shutdown() async {
         guard let router else { return }
+        standby.detach()
         programAudio?.setOn(false)
-        await router.hub.shutdown()
+        await router.hub.shutdown(keepsPicture: standby.isRelaunching)
         await farRooms.flush()
         await saveArchiveIfNeeded(router.registry, force: true)
     }
@@ -1207,6 +1228,9 @@ import os
         environment?.settings.value.nodeHost.playoutByNode[nodeID] = nil
         environment?.settings.value.nodeHost.holdingByNode[nodeID] = nil
         playoutRaisedFrom[nodeID] = nil
+        if environment?.settings.value.nodeHost.standby.node == nodeID {
+            environment?.settings.value.nodeHost.standby = StandbyHostSettings()
+        }
         let farThrottle = farThrottle
         let sendLedger = sendLedger
         Task { [weak self] in
@@ -1264,6 +1288,7 @@ import os
         }
         await updateProgramAudio(environment, router: router, now: now)
         await refresh(router, now: now)
+        await standby.tick(environment, router: router, statuses: statuses, now: now)
         await updatePlayouts(environment, router: router, ticks: ticks, now: now)
         await updateFarRooms(environment, router: router, now: now)
         if !testPatterns.entries.isEmpty {
@@ -1356,15 +1381,23 @@ import os
         }
         if current != activeWarnings { activeWarnings = current }
         let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        let problems = current.map { warning in
+        let problems = current.compactMap { warning -> WarningCenter.NodeProblem? in
             let id = NodeHostText.nodeID(of: warning)
+            // TM.11: máy dự phòng rớt hay khác phiên bản đã có một dòng riêng nói rõ hậu quả.
+            switch warning {
+            case .offline, .versionMismatch:
+                if standby.coversWarning(of: id, now: now) { return nil }
+            default:
+                break
+            }
             return WarningCenter.NodeProblem(
                 key: NodeHostText.warningKey(warning),
                 message: NodeHostText.warning(
                     warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
         }
         warnings?.setNodeProblems(
-            problems + inputProblems + uplinkProblems + lookProblems + programAudioProblems)
+            problems + inputProblems + uplinkProblems + lookProblems + programAudioProblems
+                + standby.problems(now: now))
     }
 
     // MARK: - Chuyển tiếp Nguồn vào (TM.9)
@@ -1822,7 +1855,7 @@ import os
     nonisolated static func takeover(
         router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil,
         uplinks: (any NodeUplinkServing)? = nil, programAudio: (any NodeProgramAudioServing)? = nil,
-        sent: NodeSendLedger? = nil
+        sent: NodeSendLedger? = nil, standby: StandbyAccess? = nil
     ) -> RemoteConnection.Takeover {
         RemoteConnection.Takeover(
             maxBody: HTTPRequestParser.maxBodyLimit,
@@ -1840,7 +1873,11 @@ import os
                     programAudio: programAudio, now: Date(),
                     receive: { maximum in await transport.receive(maximum: maximum) },
                     close: { await transport.close() }, identify: identify, sent: isFar ? sent : nil,
+                    library: standby?.files,
                     send: { data in await transport.send(data) })
+                if case .answered(let status) = outcome {
+                    standby?.served(path: request.path, status: status, address: peer.address)
+                }
                 switch outcome {
                 case .answered(let status): return .answered(status)
                 case .streamed: return .streamed
@@ -1854,9 +1891,10 @@ import os
 
     /// Quảng bá Bonjour: tên máy chủ, TXT có mã máy chủ, tên, phiên bản giao thức. `NWListener.Service` dựng ở hàng
     /// đợi của máy chủ (``LocalWebServer/Advertisement``).
-    nonisolated static func advertisement(masterID: UUID, name: String) -> LocalWebServer.Advertisement {
+    nonisolated static func advertisement(masterID: UUID, name: String, term: Int = 0) -> LocalWebServer.Advertisement {
         LocalWebServer.Advertisement(
-            name: name, type: NodeBonjour.serviceType, txt: NodeBonjour.txt(masterID: masterID, name: name))
+            name: name, type: NodeBonjour.serviceType,
+            txt: NodeBonjour.txt(masterID: masterID, name: name, term: term))
     }
 }
 

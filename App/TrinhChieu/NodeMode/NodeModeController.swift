@@ -1485,7 +1485,13 @@ import os
     static func relaunch() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundleURL.path]
+        // Chờ bản đang chạy thoát hẳn (tối đa 20 giây: đóng tệp ghi hình), không thì `open` chỉ gọi lại bản sắp thoát.
+        let script =
+            "n=0; while kill -0 \"$1\" 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; "
+            + "/usr/bin/open \"$0\""
+        process.arguments = [
+            "-c", script, Bundle.main.bundleURL.path, "\(ProcessInfo.processInfo.processIdentifier)",
+        ]
         do {
             try process.run()
         } catch {

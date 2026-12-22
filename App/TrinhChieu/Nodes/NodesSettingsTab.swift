@@ -372,7 +372,9 @@ struct NodesSettingsTab: View {
             VStack(spacing: 0) {
                 ForEach(rows) { row in
                     NodeBlock(
-                        row: row, open: !folded.contains(row.id), interactive: bridge.isRunning,
+                        row: row, isStandby: environment.settings.value.nodeHost.standby.node == row.id,
+                        standbyAlerts: bridge.standby.facts.map { StandbyText.cardAlert($0) != nil } ?? false,
+                        open: !folded.contains(row.id), interactive: bridge.isRunning,
                         toggle: {
                             if folded.contains(row.id) { folded.remove(row.id) } else { folded.insert(row.id) }
                         },
@@ -452,6 +454,10 @@ struct NodesSettingsTab: View {
 /// Một máy con: dòng đầu (đèn, tên, vai, độ lệch, bản, lần cuối thấy, Gỡ) và phần mở (lời báo, màn, media, phông).
 private struct NodeBlock: View {
     let row: NodeRow
+    /// Đang là máy dự phòng (TM.11).
+    let isStandby: Bool
+    /// Khối máy dự phòng đã có dải báo riêng: không lặp dải của máy con.
+    let standbyAlerts: Bool
     let open: Bool
     let interactive: Bool
     let toggle: () -> Void
@@ -473,9 +479,10 @@ private struct NodeBlock: View {
             head
             if open {
                 VStack(alignment: .leading, spacing: 10) {
-                    if let alert = row.alert {
+                    if let alert = row.alert, !(isStandby && standbyAlerts) {
                         alertView(alert)
                     }
+                    StandbySection(node: row.id, name: row.name, interactive: interactive)
                     if !row.displays.isEmpty {
                         VStack(spacing: 0) {
                             ForEach(row.displays) { display in
@@ -527,6 +534,7 @@ private struct NodeBlock: View {
                     if row.isFar {
                         NodeFarLabel().padding(.leading, 4)
                     }
+                    if isStandby { StandbyBadge() }
                     if interactive {
                         Button(action: rename) {
                             Image(systemName: "pencil")

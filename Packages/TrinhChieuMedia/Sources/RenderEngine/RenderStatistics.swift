@@ -16,11 +16,22 @@ public struct OutputStatistics: Sendable, Equatable {
     /// Trễ lớn nhất từ lúc gửi cảnh mới (`setScene`) tới lúc khung có cảnh đó lên màn, trong chu kỳ (giây).
     /// `nil` khi chu kỳ không có cảnh mới. Dùng để đo "bấm thẻ đến lên màn" (T1.8 tiêu chí 2).
     public let sceneLatencyMax: Double?
+    /// Tách `droppedFrames` (TR.7 mục 1, giả thuyết H2): khung không lên màn (không kịp dựng) và khung lên trễ.
+    public let notPresentedFrames: Int
+    public let lateFrames: Int
+    /// Thời gian CPU của một lần gọi vẽ, phân vị 50 và 95 (giây), để tách phần của Hệ thống khi đo dưới tải.
+    public let callbackP50: Double
+    public let callbackP95: Double
 
     public init(
         id: OutputID, role: OutputRole, refreshRate: Double, framesPresented: Int, droppedFrames: Int,
-        gpuTimeP95: Double, pipelineLatencyP99: Double, sceneLatencyMax: Double? = nil
+        gpuTimeP95: Double, pipelineLatencyP99: Double, sceneLatencyMax: Double? = nil,
+        notPresentedFrames: Int = 0, lateFrames: Int = 0, callbackP50: Double = 0, callbackP95: Double = 0
     ) {
+        self.notPresentedFrames = notPresentedFrames
+        self.lateFrames = lateFrames
+        self.callbackP50 = callbackP50
+        self.callbackP95 = callbackP95
         self.id = id
         self.role = role
         self.refreshRate = refreshRate
