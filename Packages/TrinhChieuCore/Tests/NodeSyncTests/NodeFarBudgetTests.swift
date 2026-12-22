@@ -149,6 +149,64 @@ struct NodeFarBudgetTests {
         #expect(budget.allocate(two, limit: 8_000_000, now: 1).grants.map(\.level) == [5, 2])
     }
 
+    @Test(
+        "Luật 6: trần leo mà bậc mới của nguồn chính làm nguồn phụ đang chạy phải dừng thì giữ; đủ chỗ cả hai mới nâng")
+    func raiseKeepsRunningSecondary() {
+        var budget = NodeFarBudget()
+        func levels(_ megabits: Double, _ now: TimeInterval) -> [Int?] {
+            budget.allocate(Self.demands(2), limit: megabits * 1_000_000, now: now).grants.map(\.level)
+        }
+        #expect(levels(5, 0) == [4, 0])
+        // Bậc 5 (6,0 Mb/s) cộng bậc 0 (0,6) cộng tiếng là 6,89 Mb/s: 6,5 chưa đủ, phần dư về nguồn phụ.
+        for second in 2...60 {
+            #expect(levels(6.5, TimeInterval(second)) == [4, 2])
+        }
+        #expect(levels(6.9, 62) == [5, 0])
+    }
+
+    @Test("Luật 6: trần nhảy nhiều bậc thì lấy bậc cao nhất còn chừa chỗ, không đứng ở bậc cũ")
+    func raiseToHighestThatFits() {
+        var budget = NodeFarBudget()
+        #expect(budget.allocate(Self.demands(2), limit: 3_600_000, now: 0).grants.map(\.level) == [3, 0])
+        #expect(budget.allocate(Self.demands(2), limit: 6_500_000, now: 2).grants.map(\.level) == [4, 2])
+    }
+
+    @Test("Luật 6 không đụng luật 3: trần giảm thì nguồn phụ xuống tới tạm dừng trước, rồi mới tới nguồn chính")
+    func decreaseStillPausesSecondaryFirst() {
+        var budget = NodeFarBudget()
+        func levels(_ megabits: Double, _ now: TimeInterval) -> [Int?] {
+            budget.allocate(Self.demands(2), limit: megabits * 1_000_000, now: now).grants.map(\.level)
+        }
+        #expect(levels(8, 0) == [5, 2])
+        #expect(levels(6.9, 2) == [5, 0])
+        #expect(levels(6.5, 4) == [5, nil])
+        #expect(levels(4.5, 6) == [4, nil])
+        #expect(levels(1, 8) == [0, nil])
+    }
+
+    @Test("Luật 6, 20 hạt giống: nguồn chính lên bậc thì không nguồn phụ đang chạy nào vào tạm dừng cùng lúc")
+    func raiseNeverPauses() {
+        for seed in UInt64(1)...20 {
+            var random = SeededGenerator(seed: seed)
+            var budget = NodeFarBudget()
+            var limit = 6_000_000.0
+            var levels = budget.allocate(Self.demands(3), limit: limit, now: 0).grants.map(\.level)
+            var raises = 0
+            for second in 1...600 {
+                limit = min(max(limit + Double.random(in: -600_000...600_000, using: &random), 500_000), 14_000_000)
+                let next = budget.allocate(Self.demands(3), limit: limit, now: TimeInterval(second)).grants.map(\.level)
+                if (next[0] ?? 0) > (levels[0] ?? 0) {
+                    raises += 1
+                    #expect(
+                        !zip(levels, next).dropFirst().contains { $0 != nil && $1 == nil },
+                        "hạt giống \(seed), giây \(second)")
+                }
+                levels = next
+            }
+            #expect(raises > 0, "hạt giống \(seed)")
+        }
+    }
+
     @Test("Không đổi bậc quá một lần mỗi 2 giây; nguồn vừa thành chính khi đang dừng thì chạy ngay")
     func levelHold() {
         var budget = NodeFarBudget()
