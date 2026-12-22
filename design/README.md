@@ -592,3 +592,21 @@ Phuoc 2026-12-20: "Không gian này đang chiếm chỗ vì không phải lúc n
 ## Dải màn hình trên cùng (`top-band-layout.html`)
 
 Phuoc 2026-12-20: "Tối ưu lại bố cục toàn phần trên này", "Cho không gian chỗ Zoom rộng chiều ngang hơn". Mẫu ở cỡ thật (cửa sổ 1920, dải 300): Hiện tại, A (đệm 12 đều, Zoom rộng hơn), B (A + dải tua clip xuống đáy ô Lớp để khung LED cao hết ô, 414 × 233). Phuoc chỉnh trên mẫu B bằng bình luận rồi chốt "Đã chỉnh xong, code đi": ô Zoom 420 (khung 292 trái, cột Lên màn 96 thẳng mép trên dưới khung, nút to Bảng ⌥S, dòng trạng thái phòng dồn trái, hàng Bố cục + Tiếng bề rộng tự nhiên); ⚙ ở ô Màn nhắc (7 khối) và khung LED (bảng Màn LED); ô Cảnh hình 50 × 28 tô màu theo loại vùng, số góc phải; ô Lớp hàng tách, hàng trống chỉ vạch, nút "✕ F5" to; nút Bắt đầu đếm bỏ màu cam; mũi tên ô chọn theo chuẩn macOS.
+
+## TM.14m Phòng nhóm phụ ở xa và tiếng chương trình (bổ sung `nodes.html`, chờ Phuoc duyệt)
+
+Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-doan-2b/phong-nhom-phu-tu-xa.md` mục 5 đến 7. Chỉ thêm trạng thái vào `nodes.html`, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-<cỡ>-toi.png`. Bản xem được: artifact https://claude.ai/artifact/Nm7FDvhrZwej99ovGbEejV (bản chép ở `/mnt/project-files/mau-may-con/tm14m/`).
+
+| Trạng thái | Nội dung |
+| --- | --- |
+| `settings-audio` | Khối mới "Tiếng chương trình" giữa "Máy chủ" và "Máy con đã ghép": công tắc "Gửi tiếng chương trình" kèm dòng tình trạng và phím gợi ý `⌃⌘G`; dòng "Lấy tiếng từ" có đồng hồ mức hai kênh và ô chọn thiết bị, cặp kênh; dòng nhắc tiếng vọng. Mỗi máy con có dòng "Tiếng" ba lựa chọn Tắt · Tự phát · Tiếng chương trình. Dòng chung "Tiếng trên máy con" đổi thành "Tiếng cho máy con mới ghép" |
+| `settings-audio-off` | Công tắc tắt; máy con đặt Tiếng chương trình ghi "Máy chủ đang tắt gửi" |
+| `settings-audio-nodevice` | Mất thiết bị tiếng: tình trạng đỏ "Không thấy thiết bị tiếng", dòng nguồn ghi cắm lại là tự gửi tiếp |
+| `settings-remote` | Dòng mới "Cho nối từ xa qua VPN" (ô dải địa chỉ) ở khối Máy chủ. Máy con có nhãn "Đường xa"; thêm dòng "Mạng" (khứ hồi, mất gói, tốc độ đang gửi) và "Độ trễ phát" (thanh trượt 0,5 đến 3 giây, nút "Tự chỉnh") |
+| `settings-remote-weak` | Đường yếu: đèn vàng, "Đường yếu", độ trễ tự tăng, hình tự hạ tốc độ bit và tạm bỏ camera thứ hai; chữ và tiếng không đổi |
+| `toolbar-audio` | Nút trạng thái "Gửi tiếng" trên thanh công cụ (viền xanh lá khi đang gửi), đặt trước Tập dượt; bảng nhỏ Máy con ghi chế độ tiếng từng máy |
+| `node-window-audio` | Cửa sổ máy con: dòng tình trạng đường xa; khối "Tiếng của máy này" có đồng hồ mức, nhãn Đang phát, ô chọn thiết bị phát, nút "Thử loa" |
+| `node-window-audio-wait` | Máy chủ đang tắt gửi: nhãn "Đang chờ", không cần bấm gì ở máy con |
+
+Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.lvl`, `.far`, `.autob`, `.state-btn--send`, `.nw-aud__row`). Xanh lá = đang gửi, có tín hiệu; vàng chanh = đường yếu; đỏ chữ = mất thiết bị. Phím `⌃⌘G` là gợi ý, gán lại được (`⌃⌘T` đã dùng cho đếm ngược màn nhắc).
+
