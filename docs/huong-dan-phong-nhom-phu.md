@@ -19,9 +19,15 @@ Khi bật, máy ở dải đã khai chỉ vào được đường của máy con
 3. Từ máy con, `ping` địa chỉ VPN của máy chủ. Nên dưới 100 ms và không mất gói. Khứ hồi quá 250 ms, dao động quá 60 ms hay mất nhiều gói thì Hệ thống coi là đường yếu.
 4. Tường lửa của máy chủ cho Hệ thống nhận kết nối.
 
-## 3. Bật ở máy chủ (bản thử)
+## 3. Bật ở máy chủ
 
-Công tắc trên giao diện chưa có. Để thử, mở Terminal ở máy chủ và khai dải địa chỉ VPN, nhiều dải cách nhau dấu phẩy, tối đa 4 dải:
+Mở Cài đặt › Máy con, khối "Máy chủ", ô **Cho nối từ xa qua VPN**: gõ dải địa chỉ VPN rồi bấm Return, ví dụ `100.64.0.0/24`. Nhiều dải thì cách nhau dấu phẩy, tối đa 4 dải.
+
+- IPv4 từ `/16` đến `/32`, IPv6 từ `/48` đến `/128`. Dải viết sai hay quá rộng thì ô báo đỏ kèm lý do và **giữ nguyên dải đang dùng**.
+- Có hiệu lực ngay khi "Cho máy con nối vào" đang bật.
+- Tắt: xoá trống ô rồi bấm Return. Còn máy con đường xa đang nối thì Hệ thống hỏi trước khi ngắt.
+
+Dự phòng khi không mở được giao diện, dùng Terminal ở máy chủ. **Có khoá này thì một mình nó quyết định, ô trên giao diện không có tác dụng**; đã từng thử bằng khoá thì xoá khoá trước khi dùng ô:
 
 ```bash
 defaults write app.trinhchieu.TrinhChieu TCNodeRemoteRanges "100.64.0.0/24"
@@ -29,9 +35,9 @@ defaults write app.trinhchieu.TrinhChieu TCNodeRemoteRanges "100.64.0.0/24"
 
 Bản thử dùng mã ứng dụng khác thì thay `app.trinhchieu.TrinhChieu` bằng mã đó (ví dụ `app.trinhchieu.TrinhChieu.thu`).
 
-- IPv4 từ `/16` đến `/32`, IPv6 từ `/48` đến `/128`. Có một dải sai thì **cả khoá coi như tắt**.
-- Công tắc "Cho máy con nối vào" đang bật thì khoá có hiệu lực trong khoảng 1 giây; không thì từ lần mở ứng dụng sau.
-- Tắt: `defaults write app.trinhchieu.TrinhChieu TCNodeRemoteRanges ""`, hoặc `defaults delete app.trinhchieu.TrinhChieu TCNodeRemoteRanges` để về cài đặt đã lưu (mặc định tắt).
+- Có một dải sai thì **cả khoá coi như tắt**.
+- "Cho máy con nối vào" đang bật thì khoá có hiệu lực trong khoảng 1 giây; không thì từ lần mở ứng dụng sau.
+- Xoá khoá để về ô trên giao diện: `defaults delete app.trinhchieu.TrinhChieu TCNodeRemoteRanges`.
 
 ## 4. Nối máy con
 
@@ -42,7 +48,17 @@ Bản thử dùng mã ứng dụng khác thì thay `app.trinhchieu.TrinhChieu` b
 
 ### Độ trễ phát
 
-Phòng phụ ở xa phát chậm hơn hội trường chính một khoảng cố định để hình, lời và tiếng ra cùng lúc. Hệ thống tự chọn (ít nhất 1 giây) và khi đang LIVE chỉ tăng. Để thử một mức khác, gõ ở **máy chủ** (mili giây, từ 0 đến 3000, có hiệu lực trong khoảng 5 giây): `defaults write app.trinhchieu.TrinhChieu TCNodePlayoutMs -int 1000`. Về tự chỉnh: `defaults delete app.trinhchieu.TrinhChieu TCNodePlayoutMs`. Máy con trong mạng nội bộ không bị ảnh hưởng.
+Phòng phụ ở xa phát chậm hơn hội trường chính một khoảng cố định để hình, lời và tiếng ra cùng lúc. Hệ thống tự chọn (ít nhất 1 giây) và khi đang LIVE chỉ tăng. Muốn đặt tay: Cài đặt › Máy con, dòng **Độ trễ phát** của máy đó, kéo thanh trượt (0,5 đến 3 giây) rồi thả; bấm **Tự chỉnh** để Hệ thống lo lại. Đổi mức làm hình, tiếng ở phòng phụ có thể khựng một nhịp, nên chỉnh trước buổi nhóm.
+
+Dự phòng bằng Terminal ở **máy chủ**, áp cho mọi máy con đường xa và lấn thanh trượt (mili giây, từ 0 đến 3000, có hiệu lực trong khoảng 5 giây): `defaults write app.trinhchieu.TrinhChieu TCNodePlayoutMs -int 1000`. Về tự chỉnh: `defaults delete app.trinhchieu.TrinhChieu TCNodePlayoutMs`. Máy con trong mạng nội bộ không bị ảnh hưởng.
+
+### Tiếng chương trình
+
+1. Ở máy chủ, Cài đặt › Máy con, khối "Tiếng chương trình": chọn thiết bị và cặp kênh ở **Lấy tiếng từ** (mặc định như "Tiếng gửi lên Zoom"), rồi bật **Gửi tiếng chương trình**. Lúc nhóm thì bấm nút "Gửi tiếng" trên thanh công cụ hay `⌃⌘G`.
+2. Ở thẻ của từng máy con, dòng **Tiếng**: chọn "Tiếng chương trình" cho phòng ở xa. Phòng nghe được loa hội trường thì chọn "Tắt" hoặc "Tự phát" để không vọng.
+3. Ở máy con, mục **Tiếng của máy này**: chọn loa ở **Phát ra**, bấm **Thử loa** để nghe tiếng bíp. Rút loa rồi cắm lại là tự phát tiếp.
+
+Khoá cũ `TCNodeProgramAudioDevice` ở máy con chỉ còn dùng khi chưa chọn "Phát ra" trên giao diện.
 
 ## 5. Khi có trục trặc
 

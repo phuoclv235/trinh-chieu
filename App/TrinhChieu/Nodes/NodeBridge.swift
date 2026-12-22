@@ -124,6 +124,10 @@ import os
     /// Tiếng chương trình gửi máy con (TM.15): bộ thu và nén, máy con có lựa chọn tiếng riêng đã báo hub, thiết bị thu vắng
     /// từ lúc nào, cảnh báo.
     @ObservationIgnored private var programAudio: NodeProgramAudioSender?
+    /// Bản sao của ``programAudioStatus`` cho giao diện (bộ gửi đổi tình trạng trên hàng đợi riêng).
+    private(set) var programAudioShown = NodeProgramAudioHostStatus.off
+    /// Mức độ trễ trước khi Hệ thống tự tăng vì đường yếu ("tự tăng từ 1,0 vì đường rung"); bỏ khi đường tốt lại.
+    @ObservationIgnored private var playoutRaisedFrom: [NodeID: Int] = [:]
     @ObservationIgnored private var nodesWithOwnOptions: Set<NodeID> = []
     @ObservationIgnored private var programAudioMissingSince: Date?
     @ObservationIgnored private var programAudioProblems: [WarningCenter.NodeProblem] = []
@@ -161,7 +165,7 @@ import os
     func startIfEnabled(_ environment: AppEnvironment, mediaURL: @escaping @Sendable (MediaID) -> URL?) {
         self.mediaURL = mediaURL
         guard environment.settings.value.nodeHost.enabled else {
-            loadStoredForDisplay()
+            loadStoredForDisplay(environment)
             return
         }
         start(environment)
@@ -174,7 +178,7 @@ import os
             start(environment)
         } else {
             stop()
-            loadStoredForDisplay()
+            loadStoredForDisplay(environment)
         }
     }
 
@@ -184,16 +188,21 @@ import os
         manifestDirty = true
     }
 
-    /// "Tiếng trên máy con" (TM.7, ba lựa chọn từ TM.15; mặc định tắt): lưu và báo ngay mọi máy con.
+    /// "Tiếng cho máy con mới ghép" (TM.15, mẫu TM.14m; mặc định tắt). Máy đã ghép mà chưa chọn riêng thì giữ lựa chọn
+    /// đang dùng: đổi ô này không làm phòng nào bỗng có tiếng hay mất tiếng.
     func setAudioSource(_ value: NodeAudioSource, environment: AppEnvironment) {
+        let settings = environment.settings.value.nodeHost
+        guard value != settings.audioSource else { return }
+        environment.settings.value.nodeHost.audioSourceByNode = settings.audioSources(frozenFor: rows.map(\.id))
         environment.settings.value.nodeHost.audioSource = value
         pushOptions(environment)
     }
 
-    /// Lựa chọn riêng của một máy con (TM.15); `nil` là theo lựa chọn chung. Giao diện ở PR 3 (mẫu TM.14m).
+    /// Dòng "Tiếng" của một máy con (TM.15); `nil` là theo lựa chọn chung.
     func setAudioSource(_ value: NodeAudioSource?, node nodeID: NodeID, environment: AppEnvironment) {
         environment.settings.value.nodeHost.audioSourceByNode[nodeID] = value
         pushOptions(environment)
+        reattachRows(environment)
     }
 
     // MARK: - Tiếng chương trình (TM.15)
@@ -205,6 +214,7 @@ import os
     func setProgramAudioOn(_ value: Bool, environment: AppEnvironment) {
         environment.settings.value.nodeHost.programAudioOn = value
         logger.notice("Gửi tiếng chương trình: \(value ? "bật" : "tắt", privacy: .public)")
+        refreshProgramAudioSoon(environment, expected: value ? .starting : .off)
         guard let router, let programAudio else { return }
         programAudio.setRoute(programAudioRoute(environment))
         programAudio.setOn(value)
@@ -219,6 +229,54 @@ import os
         return true
     }
 
+    /// "Lấy tiếng từ": `uid` và `pair` `nil` là dùng chung với "Tiếng gửi lên Zoom". Đang gửi thì đổi nguồn ngay.
+    func setProgramAudioSource(uid: String?, pair: ChannelPair?, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.programAudioDeviceUID = uid
+        environment.settings.value.nodeHost.programAudioPair = pair
+        programAudio?.setRoute(programAudioRoute(environment))
+        refreshProgramAudioSoon(environment, expected: nil)
+    }
+
+    /// Thanh mức của nguồn đang thu; `nil` khi máy con tắt.
+    var programAudioMeter: NodeAudioLevelMeter? { programAudio?.meter }
+
+    /// Đưa tình trạng của bộ gửi lên giao diện. Vừa bấm công tắc thì hiện ngay tình trạng sắp tới rồi đọc lại sau 0,3
+    /// giây, không chờ nhịp 1 giây.
+    private func refreshProgramAudioSoon(_ environment: AppEnvironment, expected: NodeProgramAudioHostStatus?) {
+        guard isRunning else { return }
+        if let expected { programAudioShown = expected }
+        reattachRows(environment)
+        Task { [weak self, weak environment] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, let environment else { return }
+            self.showProgramAudio()
+            self.reattachRows(environment)
+        }
+    }
+
+    private func showProgramAudio() {
+        let status = programAudioStatus
+        if status != programAudioShown { programAudioShown = status }
+    }
+
+    /// Dựng lại các dòng "Mạng", "Độ trễ phát", "Tiếng" từ tình trạng đã có, để bấm là thấy ngay.
+    private func reattachRows(_ environment: AppEnvironment) {
+        let next = rows.map { attachRemote($0, status: statuses[$0.id], settings: environment.settings.value.nodeHost) }
+        if next != rows { rows = next }
+    }
+
+    private func attachRemote(_ row: NodeRow, status: NodeStatus?, settings: NodeHostSettings) -> NodeRow {
+        var row = row
+        var setting = settings.playoutByNode[row.id]
+        if let test = NodeHostSettings.playoutTestDelayMs {
+            setting = NodePlayoutSetting(mode: .manual, delayMs: test)
+        }
+        row.attachRemote(status: status, setting: setting, raisedFrom: playoutRaisedFrom[row.id])
+        row.attachAudio(
+            source: settings.audioSource(for: row.id), host: programAudioShown, report: status?.report?.programAudio)
+        return row
+    }
+
     private func programAudioRoute(_ environment: AppEnvironment) -> NodeProgramAudioSender.Route {
         NodeProgramAudioSender.Route(
             settings: environment.settings.value.nodeHost, zoom: environment.zoomSend.audioCapture.route)
@@ -231,6 +289,7 @@ import os
         sender.setRoute(programAudioRoute(environment))
         await router.hub.setProgramAudio(NodeProgramAudio(on: isOn))
         guard programAudio === sender else { return }
+        showProgramAudio()
         if sender.status == .noDevice {
             let since = programAudioMissingSince ?? now
             programAudioMissingSince = since
@@ -250,10 +309,11 @@ import os
 
     // MARK: - Độ trễ phát (TM.16)
 
-    /// "Độ trễ phát" của một máy con đường xa: lưu và áp ngay khi chỉnh tay; tự chỉnh thì nhịp kế quyết định. Giao diện ở
-    /// PR 3 (mẫu TM.14m).
+    /// "Độ trễ phát" của một máy con đường xa: lưu và áp ngay khi chỉnh tay; tự chỉnh thì nhịp kế quyết định.
     func setPlayout(_ value: NodePlayoutSetting, node nodeID: NodeID, environment: AppEnvironment) {
         environment.settings.value.nodeHost.playoutByNode[nodeID] = value
+        playoutRaisedFrom[nodeID] = nil
+        reattachRows(environment)
         guard let router, value.mode == .manual, value.delayMs > 0, NodeHostSettings.playoutTestDelayMs == nil else {
             return
         }
@@ -284,6 +344,9 @@ import os
         for change in changes {
             if let setting = change.setting {
                 environment.settings.value.nodeHost.playoutByNode[change.nodeID] = setting
+            }
+            if change.reason == .weakLink, playoutRaisedFrom[change.nodeID] == nil, let previous = change.previousMs {
+                playoutRaisedFrom[change.nodeID] = previous
             }
             let reason = change.reason == .weakLink ? " (đường yếu)" : ""
             logger.notice(
@@ -476,7 +539,7 @@ import os
     // MARK: - Đường xa qua VPN (TM.14)
 
     /// "Cho nối từ xa qua VPN": lưu và áp ngay. Tắt hay bỏ dải thì đóng các kết nối từ dải đó; máy con giữ hình cuối và
-    /// tự nối lại khi bật lại. Giao diện ở PR 3 (mẫu TM.14m).
+    /// tự nối lại khi bật lại.
     func setRemoteAccess(_ value: RemoteAccess, environment: AppEnvironment) {
         environment.settings.value.nodeHost.remoteAccess = value
         applyRemoteAccess(environment)
@@ -576,6 +639,7 @@ import os
         programAudioProblems = []
         nodesWithOwnOptions = []
         playoutPlanner = NodePlayoutPlanner()
+        playoutRaisedFrom = [:]
         let sendsProgramAudio = environment.settings.value.nodeHost.programAudioOn
         audioSender.setRoute(programAudioRoute(environment))
         audioSender.setOn(sendsProgramAudio)
@@ -730,6 +794,8 @@ import os
         uplinkProblems = []
         programAudio?.setOn(false)
         programAudio = nil
+        programAudioShown = .off
+        playoutRaisedFrom = [:]
         programAudioMissingSince = nil
         programAudioProblems = []
         host?.setNodes(nil, advertisement: nil)
@@ -1063,6 +1129,7 @@ import os
         nodesWithOwnOptions.remove(nodeID)
         environment?.settings.value.nodeHost.audioSourceByNode[nodeID] = nil
         environment?.settings.value.nodeHost.playoutByNode[nodeID] = nil
+        playoutRaisedFrom[nodeID] = nil
         let farThrottle = farThrottle
         let sendLedger = sendLedger
         Task { [weak self] in
@@ -1180,6 +1247,8 @@ import os
             byID[status.nodeID] = status
         }
         let known = Set(nodes.map(\.id))
+        playoutRaisedFrom = playoutRaisedFrom.filter { byID[$0.key]?.linkGrade == .weak }
+        let settings = environment?.settings.value.nodeHost ?? NodeHostSettings()
         let fresh = nodes.map { node in
             var row = NodeRow(
                 node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now,
@@ -1191,7 +1260,8 @@ import os
             if let report = byID[node.id]?.report {
                 row.attachCamera(share: report.cameraShare, cameras: cameraEntries(node: node.id, report.cameras ?? []))
             }
-            return row
+            // TM.14m: dòng "Mạng", "Độ trễ phát", "Tiếng".
+            return attachRemote(row, status: byID[node.id], settings: settings)
         }
         if fresh != rows { rows = fresh }
         updateLookProblems()
@@ -1604,7 +1674,7 @@ import os
     // MARK: - Keychain
 
     /// Khi tắt, đọc danh sách đã lưu để thẻ Máy con vẫn hiện (mờ, chỉ xem).
-    func loadStoredForDisplay() {
+    func loadStoredForDisplay(_ environment: AppEnvironment) {
         guard router == nil else { return }
         Task { [weak self] in
             let loaded = await NodeKeychainStore.load()
@@ -1612,8 +1682,11 @@ import os
             switch loaded {
             case .archive(let archive):
                 let now = Date()
+                let settings = environment.settings.value.nodeHost
                 self.rows = archive.nodes.map {
-                    NodeRow(node: $0.node, status: nil, manifest: nil, masterVersion: Self.appVersion, now: now)
+                    self.attachRemote(
+                        NodeRow(node: $0.node, status: nil, manifest: nil, masterVersion: Self.appVersion, now: now),
+                        status: nil, settings: settings)
                 }
             case .empty:
                 self.rows = []

@@ -39,7 +39,7 @@ struct NodesSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Máy này là Máy chủ",
-                    detail: "\(bridge.masterName) · chỉ nhận máy trong cùng mạng nội bộ", showsDivider: false
+                    detail: "\(bridge.masterName) · chỉ nhận máy trong cùng mạng nội bộ"
                 ) {
                     HStack(spacing: 12) {
                         statusLabel
@@ -52,6 +52,9 @@ struct NodesSettingsTab: View {
                     }
                 }
                 .opacity(enabled ? 1 : 0.5)
+                NodeRemoteAccessRow()
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.5)
             }
             if enabled, !bridge.pending.isEmpty {
                 SectionHeader(title: "Máy muốn ghép", systemImage: "plus.circle") {
@@ -61,6 +64,7 @@ struct NodesSettingsTab: View {
                     NodePairRequestView(request: request)
                 }
             }
+            NodeProgramAudioSection()
             SectionHeader(
                 title: "Máy con đã ghép", systemImage: "desktopcomputer",
                 detail: "Máy mất liên lạc tự nối lại khi có mạng."
@@ -101,19 +105,19 @@ struct NodesSettingsTab: View {
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.5)
                 SettingsRow(
-                    title: "Tiếng trên máy con",
-                    detail: "Tắt mặc định để tiếng không vọng giữa các phòng"
+                    title: "Tiếng cho máy con mới ghép",
+                    detail: NodeHostText.newNodeAudioHint
                 ) {
-                    // TM.15: ba lựa chọn thay công tắc Tắt, Bật; lựa chọn riêng từng máy con chờ mẫu TM.14m.
+                    // TM.14m: chỉ cho máy ghép sau này; máy đã ghép chọn ở dòng "Tiếng" của nó.
                     SegmentedChoice<NodeAudioSource>(
                         options: NodeAudioSource.allCases.map {
                             SegmentedChoice<NodeAudioSource>.Option(
-                                value: $0, title: NodeHostText.audioSourceOption($0))
+                                value: $0, title: NodeHostText.audioSourceShort($0))
                         },
                         selection: Binding(
                             get: { environment.settings.value.nodeHost.audioSource },
                             set: { bridge.setAudioSource($0, environment: environment) }),
-                        accessibilityTitle: Text(verbatim: "Tiếng trên máy con")
+                        accessibilityTitle: Text(verbatim: NodeHostText.newNodeAudioField)
                     )
                     .frame(height: 24)
                 }
@@ -220,7 +224,7 @@ struct NodesSettingsTab: View {
             Text(verbatim: removeMessage(row))
         }
         .onAppear {
-            bridge.loadStoredForDisplay()
+            bridge.loadStoredForDisplay(environment)
             bridge.thumbnailsWanted = true
         }
         .onDisappear { bridge.thumbnailsWanted = false }
@@ -361,6 +365,8 @@ struct NodesSettingsTab: View {
                         looks: lookContext,
                         testPatternOn: { display in bridge.isTestPatternOn(node: row.id, display: display) },
                         toggleTestPattern: { display in bridge.toggleTestPattern(node: row.id, display: display) },
+                        setAudio: { bridge.setAudioSource($0, node: row.id, environment: environment) },
+                        setPlayout: { bridge.setPlayout($0, node: row.id, environment: environment) },
                         rename: {
                             newName = row.name
                             renaming = row
@@ -433,6 +439,8 @@ private struct NodeBlock: View {
     let looks: NodeLookContext
     let testPatternOn: (String) -> Bool
     let toggleTestPattern: (String) -> Void
+    let setAudio: (NodeAudioSource) -> Void
+    let setPlayout: (NodePlayoutSetting) -> Void
     let rename: () -> Void
     let remove: () -> Void
 
@@ -492,6 +500,9 @@ private struct NodeBlock: View {
                         .font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
                         .lineLimit(1).truncationMode(.tail)
                         .help(Text(verbatim: row.name))
+                    if row.isFar {
+                        NodeFarLabel().padding(.leading, 4)
+                    }
                     if interactive {
                         Button(action: rename) {
                             Image(systemName: "pencil")
@@ -740,6 +751,24 @@ private struct NodeBlock: View {
 
     private var facts: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+            // TM.14m: đường xa và tiếng đứng đầu.
+            if let network = row.network {
+                GridRow {
+                    label("Mạng")
+                    fact(network)
+                }
+            }
+            if let playout = row.playout {
+                GridRow(alignment: .center) {
+                    label("Độ trễ phát")
+                    NodePlayoutControl(name: row.name, playout: playout, onChange: setPlayout)
+                        .disabled(!interactive)
+                }
+            }
+            GridRow(alignment: .center) {
+                label("Tiếng")
+                audioControl
+            }
             GridRow {
                 label("Media")
                 fact(row.media)
@@ -760,6 +789,27 @@ private struct NodeBlock: View {
                     label("Camera")
                     fact(camera)
                 }
+            }
+        }
+    }
+
+    /// Dòng "Tiếng" (TM.15): ba lựa chọn riêng của máy này và đang ra sao.
+    private var audioControl: some View {
+        HStack(alignment: .center, spacing: 8) {
+            SegmentedChoice<NodeAudioSource>(
+                options: NodeAudioSource.allCases.map {
+                    SegmentedChoice<NodeAudioSource>.Option(value: $0, title: NodeHostText.audioSourceShort($0))
+                },
+                selection: Binding(get: { row.audio.source }, set: { setAudio($0) }),
+                accessibilityTitle: Text(verbatim: "Tiếng của \(row.name)"),
+                small: true
+            )
+            .disabled(!interactive)
+            if let note = row.audio.note {
+                Text(verbatim: note)
+                    .font(Typography.caption)
+                    .foregroundStyle(row.audio.isWaiting ? Palette.late : Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

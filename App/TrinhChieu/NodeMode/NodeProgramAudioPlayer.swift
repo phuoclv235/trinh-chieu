@@ -44,6 +44,7 @@ import os
     private let logger = Logger(.node, "ProgramAudioPlayer")
     private var subscription = NodeProgramAudioSubscription()
     private var health = NodeProgramAudioHealth()
+    private var underruns = NodeUnderrunHistory()
     private var link: Task<Void, Never>?
     private var linkID = 0
     private var loggedCounts = NodeProgramAudioHealth.Counts()
@@ -53,6 +54,23 @@ import os
         self.renderer = renderer
         output = NodeProgramAudioOutput(renderer: renderer)
     }
+
+    // MARK: - Cho cửa sổ máy con (mẫu `node-window-audio`)
+
+    /// Mức tiếng đang ra loa.
+    var meter: NodeAudioLevelMeter { renderer.meter }
+
+    /// Số lần hụt trong 30 phút gần nhất và số phút đã theo dõi.
+    var misses: (count: Int, minutes: Int)? { underruns.summary(now: Self.now) }
+
+    /// Thiết bị đang dùng; `nil` là loa mặc định của máy.
+    var chosenDevice: String? { output.chosenDevice }
+
+    func setDevice(_ uid: String?, dropsLegacyKey: Bool = false) {
+        output.setDevice(uid, dropsLegacyKey: dropsLegacyKey)
+    }
+
+    func playTestTone() async -> Bool { await output.playTestTone() }
 
     // MARK: - Từ NodeModeController
 
@@ -92,6 +110,7 @@ import os
         let late = timing.withLock { $0.lateFrames }
         let counts = renderer.counts(lateFrames: late)
         health.sample(counts, bufferMs: renderer.bufferMs, now: now)
+        if receives { underruns.sample(total: counts.underruns, now: now) }
         if counts != loggedCounts {
             loggedCounts = counts
             logger.info(

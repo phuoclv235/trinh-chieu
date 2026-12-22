@@ -299,7 +299,8 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Tiếng trên máy con" (TM.7, ba lựa chọn từ TM.15): mặc định tắt để tiếng không vọng giữa các phòng. Cài đặt cũ có
     /// `nodeAudio` bật thì đọc thành ``NodeAudioSource/local``.
     var audioSource = NodeAudioSource.off
-    /// Lựa chọn riêng của từng máy con (TM.15); không có thì theo ``audioSource``. Giao diện ở PR 3 (mẫu TM.14m).
+    /// Lựa chọn riêng của từng máy con (TM.15); không có thì theo ``audioSource``, lựa chọn
+    /// của máy con mới ghép (mẫu TM.14m).
     var audioSourceByNode: [NodeID: NodeAudioSource] = [:]
     /// "Gửi tiếng chương trình" (TM.15): mặc định tắt; tắt thì máy chủ không thu, không nén, không gửi gì.
     var programAudioOn = false
@@ -316,10 +317,10 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
     var frameSync = false
     /// "Độ trễ phát" của từng máy con đường xa (TM.16): tự chỉnh hay chỉnh tay, và mức mili giây. Không có thì tự chỉnh.
-    /// Máy con mạng nội bộ không dùng. Giao diện ở PR 3 (mẫu TM.14m).
+    /// Máy con mạng nội bộ không dùng.
     var playoutByNode: [NodeID: NodePlayoutSetting] = [:]
     /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
-    /// bỏ dải đó. Giao diện ở PR 3 (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
+    /// bỏ dải đó. Ô nhập để trống là tắt (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
     var remoteAccess = RemoteAccess.off
 
     /// Khoá `UserDefaults` để thử khi chưa có giao diện: các dải CIDR cách nhau dấu phẩy. Có khoá thì một mình nó quyết
@@ -368,6 +369,19 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         guard UserDefaults.standard.bool(forKey: farRoomProbeKey) else { return false }
         UserDefaults.standard.removeObject(forKey: farRoomProbeKey)
         return true
+    }
+
+    /// Lựa chọn tiếng đang áp cho một máy con.
+    func audioSource(for nodeID: NodeID) -> NodeAudioSource {
+        audioSourceByNode[nodeID] ?? audioSource
+    }
+
+    /// ``audioSourceByNode`` sau khi ghi lựa chọn đang dùng của các máy đã ghép, để đổi lựa chọn cho máy mới không đụng
+    /// tới chúng.
+    func audioSources(frozenFor nodes: [NodeID]) -> [NodeID: NodeAudioSource] {
+        nodes.reduce(into: audioSourceByNode) { result, id in
+            result[id] = result[id] ?? audioSource
+        }
     }
 
     var effectiveRemoteAccess: RemoteAccess {
@@ -460,6 +474,9 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     var shareCameras: Bool
     /// Lần nối gần nhất là đường xa (TM.18): mở lại máy thì giữ máy thức ngay, không chờ nối được.
     var wasFar = false
+    /// "Phát ra" (TM.15, mẫu `node-window-audio`): UID thiết bị phát tiếng chương trình; `nil` là loa mặc định của máy.
+    /// Khoá `UserDefaults` cũ `NodeProgramAudioOutput.deviceKey` chỉ còn dùng khi trường này trống.
+    var programAudioDeviceUID: String?
 
     /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
     static let legacyMasterAddressKey = "TCNodeMasterAddress"
@@ -489,6 +506,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
             ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
         shareCameras = ((try? container.decodeIfPresent(Bool.self, forKey: .shareCameras)) ?? nil) ?? false
         wasFar = ((try? container.decodeIfPresent(Bool.self, forKey: .wasFar)) ?? nil) ?? false
+        programAudioDeviceUID =
+            (try? container.decodeIfPresent(String.self, forKey: .programAudioDeviceUID)) ?? nil
     }
 }
 

@@ -131,9 +131,13 @@ public enum NodeHostText {
         }
     }
 
-    /// "2 / 3 đang nối" ở đầu bảng nhỏ của thanh công cụ.
-    public static func popoverMeta(rows: [NodeRow]) -> String {
-        "\(rows.filter { $0.lamp != .lost }.count) / \(rows.count) đang nối"
+    /// "2 / 3 đang nối" ở đầu bảng nhỏ của thanh công cụ; đang gửi tiếng thì thêm "· đang gửi tiếng tới 2 máy".
+    public static func popoverMeta(rows: [NodeRow], audio: NodeProgramAudioHostStatus = .off) -> String {
+        let text = "\(rows.filter { $0.lamp != .lost }.count) / \(rows.count) đang nối"
+        guard let count = audio.receivingNodes, count > 0 else {
+            return text
+        }
+        return text + " · đang gửi tiếng tới \(count) máy"
     }
 
     /// Chữ bên phải một dòng của bảng nhỏ: mất liên lạc, đang chép media, hay độ lệch.
@@ -146,6 +150,12 @@ public enum NodeHostText {
         }
         if row.lamp == .late {
             return (row.seenText, .late)
+        }
+        if let playout = row.playout {
+            return ("trễ \(seconds(playout.delayMs))", .normal)
+        }
+        if let buffer = row.audio.bufferMs {
+            return ("đệm \(bufferText(buffer))", .normal)
         }
         return (row.clockText, row.clockLate ? .late : .normal)
     }
@@ -184,7 +194,7 @@ public enum NodeHostText {
         "Quá \(NodeInputBudget.maxSources) nguồn hình gửi máy con, \(dropped) nguồn nhỏ nhất giữ hình cũ trên máy con."
     }
 
-    /// "Tiếng trên máy con" (TM.15): ba lựa chọn, thay công tắc Tắt, Bật của TM.7.
+    /// Ba lựa chọn tiếng của máy con (TM.15), tên đầy đủ (lời khi rê chuột, trợ năng).
     public static func audioSourceOption(_ source: NodeAudioSource) -> String {
         switch source {
         case .off: "Tắt"
@@ -193,8 +203,7 @@ public enum NodeHostText {
         }
     }
 
-    /// Dòng tình trạng gửi tiếng chương trình (TM.15 mục 2); `nil` khi công tắc tắt. Hiện mới dùng cho nhật ký, giao diện
-    /// ở PR 3 (mẫu TM.14m).
+    /// Dòng tình trạng gửi tiếng chương trình (TM.15 mục 2); `nil` khi công tắc tắt.
     public static func programAudioStatus(_ status: NodeProgramAudioHostStatus) -> String? {
         switch status {
         case .off: nil
@@ -466,6 +475,16 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     public var camera: Fact?
     /// Đang chép: đã có, tổng.
     public var copyProgress: (done: Int, total: Int)?
+    /// Nối bằng "Đường xa" (TM.14, mẫu `settings-remote`).
+    public var isFar = false
+    /// Đường xa đang yếu.
+    public var isWeak = false
+    /// Dòng "Mạng" của máy con đường xa; `nil` khi mất liên lạc hay máy mạng nội bộ.
+    public var network: Fact?
+    /// Dòng "Độ trễ phát" (TM.16); `nil` với máy mạng nội bộ.
+    public var playout: Playout?
+    /// Dòng "Tiếng" (TM.15).
+    public var audio = Audio(source: .off, note: nil, isWaiting: false)
 
     public var rolesText: String {
         roles.isEmpty ? "Chưa gán màn nào" : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")
@@ -478,7 +497,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             && lhs.alert == rhs.alert && lhs.displays == rhs.displays && lhs.media == rhs.media
             && lhs.fonts == rhs.fonts && lhs.inputs == rhs.inputs && lhs.camera == rhs.camera
             && lhs.copyProgress?.done == rhs.copyProgress?.done
-            && lhs.copyProgress?.total == rhs.copyProgress?.total
+            && lhs.copyProgress?.total == rhs.copyProgress?.total && remotePartsEqual(lhs, rhs)
     }
 
     /// Dựng dòng từ máy con đã ghép, tình trạng của hub (`nil` khi hub chưa biết), Danh sách cần có hiện tại và bản
@@ -501,7 +520,11 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         let report = status?.report
         let lagging =
             health == .lagging || (status?.behind.values.contains { $0 >= NodeStatus.laggingRevisions } ?? false)
-        lamp = lost ? .lost : (lagging ? .late : .ok)
+        let far = (status?.link ?? node.link) == .far
+        let weak = far && !lost && status?.linkGrade == .weak
+        isFar = far
+        isWeak = weak
+        lamp = lost ? .lost : (lagging || weak ? .late : .ok)
 
         // Màn: các màn máy con báo, rồi các màn đã gán mà không còn báo (đã rút).
         var displays: [Display] = []
@@ -536,7 +559,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             clockLate = false
         } else if let clock = status?.clock, clock.samples > 0 {
             clockText = "lệch \(NodeHostText.decimal(clock.uncertainty * 1000)) ms"
-            clockLate = clock.uncertainty > 0.001
+            // Đường xa: sai số luôn vài chục mili giây, chỉ đánh dấu khi đường yếu.
+            clockLate = isFar ? isWeak : clock.uncertainty > 0.001
         } else {
             clockText = "lệch —"
             clockLate = false
@@ -554,7 +578,10 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                 lead: "Mất liên lạc từ \(time).",
                 text: "Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng.")
         } else {
-            if lagging {
+            if weak {
+                seenText = "Đường yếu"
+                seenTone = .late
+            } else if lagging {
                 if let roundTrip = status?.clock?.roundTrip, roundTrip >= 0.05 {
                     seenText = "Chậm · trễ \(Int((roundTrip * 1000).rounded())) ms"
                 } else {

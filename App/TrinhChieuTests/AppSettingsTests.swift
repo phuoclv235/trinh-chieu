@@ -198,6 +198,31 @@ struct AppSettingsTests {
         #expect(old.nodeMode.masterAddress == NodeModeSettings.legacyMasterAddress)
     }
 
+    @Test("TM.15: thiết bị phát của máy con lưu trong cài đặt; cài đặt cũ thiếu trường là loa mặc định")
+    func nodeModeAudioDevice() throws {
+        var saved = AppSettings()
+        saved.nodeMode.programAudioDeviceUID = "LOA-PHONG-PHU"
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeMode.programAudioDeviceUID == "LOA-PHONG-PHU")
+        let old = try JSONDecoder().decode(
+            AppSettings.self, from: Data(#"{"nodeMode":{"programAudioDeviceUID":7,"shareCameras":true}}"#.utf8))
+        #expect(old.nodeMode.programAudioDeviceUID == nil)
+        #expect(old.nodeMode.shareCameras)
+    }
+
+    @Test("TM.14m: đổi tiếng cho máy con mới ghép không đụng lựa chọn đang dùng của máy đã ghép")
+    func nodeAudioDefaultFreezes() {
+        let first = NodeID(UUID())
+        let second = NodeID(UUID())
+        var settings = NodeHostSettings(audioSource: .local)
+        settings.audioSourceByNode[second] = .program
+        settings.audioSourceByNode = settings.audioSources(frozenFor: [first, second])
+        settings.audioSource = .off
+        #expect(settings.audioSource(for: first) == .local)
+        #expect(settings.audioSource(for: second) == .program)
+        #expect(settings.audioSource(for: NodeID(UUID())) == .off)
+    }
+
     @Test("TM.9: Zoom và camera trên máy con lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
     func nodeHostRelayInputs() throws {
         var saved = AppSettings()

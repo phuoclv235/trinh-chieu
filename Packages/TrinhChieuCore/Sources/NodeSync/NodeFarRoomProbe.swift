@@ -85,6 +85,19 @@ public struct NodeTestTone: Sendable, Equatable {
 
     public init() {}
 
+    /// Tiếng bíp ngắn của nút "Thử loa" ở cửa sổ máy con (TM.15 PR 3): một kênh, vào và ra êm.
+    public static func beep(sampleRate: Double, seconds: Double = 0.6) -> [Float] {
+        guard sampleRate.isFinite, (8_000...384_000).contains(sampleRate), seconds.isFinite else {
+            return []
+        }
+        let length = min(max(seconds, 0.1), Self.seconds)
+        return (0..<Int(length * sampleRate)).map { index in
+            let time = Double(index) / sampleRate
+            let edge = min(time, length - time) / fade
+            return Float(sin(2 * .pi * frequency * time) * level * min(max(edge, 0), 1))
+        }
+    }
+
     /// Trộn phần kế tiếp vào khối. Trả `false` khi đã phát hết.
     public mutating func mix(into block: inout NodeProgramAudioCaptureRing.Block, sampleRate: Double) -> Bool {
         guard sampleRate.isFinite, sampleRate >= 8_000, position < Self.seconds else {

@@ -6,9 +6,9 @@ import Synchronization
 import os
 
 /// Loa của tiếng chương trình trên máy con (TM.15 mục 6): giữ một ``NodeProgramAudioSpeaker`` trên thiết bị ra mặc định của
-/// máy, hay thiết bị ghi ở khoá `UserDefaults` ``deviceKey``. Mở, hỏi, đóng thiết bị chạy ở hàng đợi riêng có thời hạn 8
-/// giây; luồng chính chỉ gửi việc. Rút thiết bị thì im và hỏi lại mỗi giây; đổi thiết bị mặc định thì mở lại trên thiết
-/// bị mới.
+/// máy, hay thiết bị chọn ở "Phát ra" (`NodeModeSettings.programAudioDeviceUID`). Mở, hỏi, đóng thiết bị chạy ở hàng đợi
+/// riêng có thời hạn 8 giây; luồng chính chỉ gửi việc. Rút thiết bị thì im và hỏi lại mỗi giây; đổi thiết bị mặc định
+/// thì mở lại trên thiết bị mới.
 @MainActor final class NodeProgramAudioOutput {
     enum State: Equatable {
         case stopped
@@ -18,7 +18,7 @@ import os
         case failed
     }
 
-    /// UID thiết bị ra riêng cho tiếng chương trình; chọn trên giao diện ở PR 3.
+    /// Khoá cũ của UID thiết bị ra (trước khi có ô "Phát ra"); chỉ còn dùng khi cài đặt trống.
     nonisolated static let deviceKey = "TCNodeProgramAudioDevice"
     nonisolated static let openDeadline: TimeInterval = 8
     nonisolated static let missingRetry: TimeInterval = 1
@@ -28,6 +28,8 @@ import os
     private let defaults: UserDefaults
     private let logger = Logger(.node, "ProgramAudioOutput")
     private var wanted = false
+    /// Thiết bị chọn ở cửa sổ máy con; `nil` là theo khoá cũ, không có thì loa mặc định.
+    private var deviceUID: String?
     private var speaker: NodeProgramAudioSpeaker?
     private var deviceQueue = NodeProgramAudioOutput.makeQueue()
     private var generation = 0
@@ -56,6 +58,35 @@ import os
         }
     }
 
+    /// UID đang dùng; `nil` là loa mặc định.
+    var chosenDevice: String? { deviceUID ?? defaults.string(forKey: Self.deviceKey) }
+
+    /// "Phát ra": đổi thiết bị; đang phát thì đóng loa cũ (mờ xuống) rồi mở loa mới ngay ở hàng đợi riêng.
+    /// `dropsLegacyKey`: người dùng vừa tự chọn, nên bỏ khoá cũ (để "Loa mặc định" thật sự là mặc định).
+    func setDevice(_ uid: String?, dropsLegacyKey: Bool = false) {
+        let previous = chosenDevice
+        if dropsLegacyKey { defaults.removeObject(forKey: Self.deviceKey) }
+        deviceUID = uid
+        guard wanted, chosenDevice != previous else { return }
+        logger.notice("Tiếng chương trình: đổi thiết bị phát")
+        policy.reset()
+        close()
+        state = .opening
+        open()
+    }
+
+    /// "Thử loa": phát một tiếng bíp ngắn ra thiết bị đang chọn bằng một bộ phát riêng, không đụng luồng tiếng đang phát.
+    /// Chạy ở hàng đợi riêng của lần thử, nên loa kẹt không giữ luồng chính hay bộ phát. `false` khi không mở được.
+    func playTestTone() async -> Bool {
+        let uid = chosenDevice
+        let queue = Self.makeQueue()
+        return await withCheckedContinuation { continuation in
+            queue.async {
+                continuation.resume(returning: NodeProgramAudioSpeaker.beep(uid: uid))
+            }
+        }
+    }
+
     /// Nhịp 1 giây.
     func tick(now: TimeInterval) {
         guard wanted else { return }
@@ -77,7 +108,7 @@ import os
         openingSince = NodeSession.now.uptime
         if state != .noDevice { state = .opening }
         let id = generation
-        let uid = defaults.string(forKey: Self.deviceKey)
+        let uid = chosenDevice
         let renderer = renderer
         deviceQueue.async { [weak self] in
             let result = NodeProgramAudioSpeaker.open(uid: uid, renderer: renderer)
@@ -190,6 +221,26 @@ final class NodeProgramAudioSpeaker: @unchecked Sendable {
     }
 
     static func open(uid: String?, renderer: NodeProgramAudioRenderer) -> OpenResult {
+        let gate = Gate()
+        switch start(uid: uid, node: { makeSource(format: $0, renderer: renderer, gate: gate) }) {
+        case .missing: return .missing
+        case .failed(let reason): return .failed(reason)
+        case .started(let engine, let device):
+            return .opened(
+                NodeProgramAudioSpeaker(
+                    engine: engine, device: device, uid: uid, latency: engine.outputNode.presentationLatency,
+                    gate: gate, renderer: renderer))
+        }
+    }
+
+    private enum StartResult {
+        case started(AVAudioEngine, AudioDeviceID)
+        case missing
+        case failed(String)
+    }
+
+    /// Mở một bộ phát trên thiết bị `uid` (`nil`: mặc định) với nút nguồn `node`.
+    private static func start(uid: String?, node: (AVAudioFormat) -> AVAudioSourceNode) -> StartResult {
         let found: AudioDeviceID?
         if let uid {
             found = AudioDevices.deviceID(forUniqueID: uid)
@@ -212,8 +263,7 @@ final class NodeProgramAudioSpeaker: @unchecked Sendable {
         guard status == noErr else {
             return .failed("không chọn được thiết bị (\(status))")
         }
-        let gate = Gate()
-        let source = makeSource(format: format, renderer: renderer, gate: gate)
+        let source = node(format)
         engine.attach(source)
         engine.connect(source, to: engine.mainMixerNode, format: format)
         engine.prepare()
@@ -223,10 +273,45 @@ final class NodeProgramAudioSpeaker: @unchecked Sendable {
             engine.stop()
             return .failed(String(describing: error))
         }
-        return .opened(
-            NodeProgramAudioSpeaker(
-                engine: engine, device: device, uid: uid, latency: engine.outputNode.presentationLatency,
-                gate: gate, renderer: renderer))
+        return .started(engine, device)
+    }
+
+    /// Mẫu của tiếng bíp thử và chỗ đang phát tới.
+    private final class Beep: Sendable {
+        let samples = NodeTestTone.beep(sampleRate: NodeProgramAudioSpeaker.sampleRate)
+        let position = Atomic<Int>(0)
+    }
+
+    /// Phát một tiếng bíp ngắn ra thiết bị rồi đóng. Chặn hàng đợi gọi nó khoảng một giây: chỉ gọi ở hàng đợi riêng.
+    static func beep(uid: String?) -> Bool {
+        let beep = Beep()
+        guard case .started(let engine, _) = start(uid: uid, node: { makeBeepSource(format: $0, beep: beep) })
+        else { return false }
+        let length = Double(beep.samples.count) / sampleRate
+        Thread.sleep(forTimeInterval: length + min(max(engine.outputNode.presentationLatency, 0), 1) + 0.15)
+        engine.stop()
+        return beep.position.load(ordering: .relaxed) > 0
+    }
+
+    /// Khối chạy trên luồng thời gian thực: chỉ đọc mẫu dựng sẵn, không cấp phát, không khoá.
+    nonisolated private static func makeBeepSource(format: AVAudioFormat, beep: Beep) -> AVAudioSourceNode {
+        AVAudioSourceNode(format: format) { @Sendable _, _, frameCount, buffers in
+            let list = UnsafeMutableAudioBufferListPointer(buffers)
+            let frames = Int(frameCount)
+            guard list.count >= 2, let left = list[0].mData?.assumingMemoryBound(to: Float.self),
+                let right = list[1].mData?.assumingMemoryBound(to: Float.self)
+            else { return noErr }
+            let from = beep.position.load(ordering: .relaxed)
+            beep.samples.withUnsafeBufferPointer { samples in
+                for frame in 0..<frames {
+                    let value = from + frame < samples.count ? samples[from + frame] : 0
+                    left[frame] = value
+                    right[frame] = value
+                }
+            }
+            beep.position.store(min(from + frames, beep.samples.count), ordering: .relaxed)
+            return noErr
+        }
     }
 
     func activate() {

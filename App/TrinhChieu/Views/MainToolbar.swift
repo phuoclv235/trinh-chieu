@@ -8,6 +8,8 @@ struct MainToolbar: View {
     @Binding var showsBand: Bool
     @Environment(AppEnvironment.self) private var environment
     @State private var isFullScreen = false
+    /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
+    @State private var isNarrow = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -22,6 +24,11 @@ struct MainToolbar: View {
         .padding(.leading, isFullScreen ? 12 : Metrics.trafficLightInset)
         .padding(.trailing, 12)
         .frame(height: Metrics.toolbarHeight)
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width < 1400
+        } action: {
+            isNarrow = $0
+        }
         .background {
             ZStack {
                 Palette.bgPanel
@@ -35,15 +42,18 @@ struct MainToolbar: View {
     @ViewBuilder private var liveItems: some View {
         Spacer(minLength: 12)
         PaletteLauncher()
-            .frame(minWidth: 220, maxWidth: 440)
+            .frame(minWidth: isNarrow && environment.nodes.indicator != nil ? 120 : 220, maxWidth: 440)
         Spacer(minLength: 12)
         HStack(spacing: 8) {
             ToolbarClock()
             FrameMeter()
             RecordButton()
             BroadcastMeter()
-            RemoteIndicator()
-            NodeIndicator()
+            Group {
+                RemoteIndicator()
+                NodeIndicator()
+                ProgramAudioToggle(isCompact: isNarrow)
+            }
             LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()

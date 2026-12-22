@@ -164,11 +164,14 @@ public struct NodeWindowInput: Sendable, Equatable {
     public var appVersion: String
     /// Số Đầu ra đích đang kẹt ở cảnh không đọc được (máy chủ khác bản).
     public var unreadableScenes: Int
+    /// Nối qua VPN (TM.14, mẫu `node-window-audio`).
+    public var isFar: Bool
 
     public init(
         nodeName: String, phase: NodeClientPhase, hasCredentials: Bool, masterName: String? = nil,
         masterHost: String? = nil, lostSince: String? = nil, retryIn: Int? = nil, clock: ClockEstimate? = nil,
-        media: NodeMediaReport? = nil, manifestCount: Int? = nil, appVersion: String, unreadableScenes: Int = 0
+        media: NodeMediaReport? = nil, manifestCount: Int? = nil, appVersion: String, unreadableScenes: Int = 0,
+        isFar: Bool = false
     ) {
         self.nodeName = nodeName
         self.phase = phase
@@ -182,6 +185,7 @@ public struct NodeWindowInput: Sendable, Equatable {
         self.manifestCount = manifestCount
         self.appVersion = appVersion
         self.unreadableScenes = unreadableScenes
+        self.isFar = isFar
     }
 }
 
@@ -353,7 +357,10 @@ public enum NodeModeText {
         case .online:
             tone = .ok
             pill = "Đang nối"
-            subtitle = ["Đang nối với máy chủ ", master, input.masterHost.map { " · " + $0 } ?? ""]
+            subtitle = [
+                "Đang nối với máy chủ ", master,
+                (input.isFar ? " qua VPN" : "") + (input.masterHost.map { " · " + $0 } ?? ""),
+            ]
             status = "Đang nhận cảnh"
         case .connecting:
             tone = .idle

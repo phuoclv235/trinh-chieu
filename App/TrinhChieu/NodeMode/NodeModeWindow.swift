@@ -169,13 +169,17 @@ struct NodeModeWindow: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 screenRow(index: index, display: row.display, content: row.content, holds: text.holdsLastFrame)
             }
+            // TM.14: đường xa qua VPN (mẫu `node-window-audio`).
+            if let far = controller.farLine {
+                checkLine(far)
+            }
             // TM.9: Zoom, camera máy chủ chuyển tiếp đang có hình trên máy này (mẫu `node-window-look`).
             if let inputs = NodeModeText.inputsLine(count: controller.receivingInputs) {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Palette.ok).accessibilityHidden(true)
-                    Text(verbatim: inputs).font(Typography.caption).foregroundStyle(Palette.text2)
-                }
+                checkLine(inputs)
+            }
+            // TM.15: tiếng chương trình của máy này (mẫu `node-window-audio`, `node-window-audio-wait`).
+            if controller.receivesProgramAudio {
+                NodeAudioBox(controller: controller)
             }
             // TM.12: camera cắm ở máy này (mẫu `node-window-camera-*`); chỉ khi đã ghép máy chủ.
             if controller.hasCredentials {
@@ -187,6 +191,14 @@ struct NodeModeWindow: View {
             }
         }
         .padding(20)
+    }
+
+    private func checkLine(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.ok).accessibilityHidden(true)
+            Text(verbatim: text).font(Typography.caption).monospacedDigit().foregroundStyle(Palette.text2)
+        }
     }
 
     // MARK: - Camera của máy này (TM.12)

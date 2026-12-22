@@ -123,7 +123,13 @@ import os
     @ObservationIgnored private let programAudio = NodeProgramAudioPlayer()
     /// Phòng phụ (TM.18): việc giữ máy thức, tiếng chương trình đang ra sao, số khung rớt, báo cáo gửi gần nhất.
     @ObservationIgnored private var awakeActivity: (any NSObjectProtocol)?
-    @ObservationIgnored private var programAudioReport: NodeProgramAudioReport?
+    /// Tình trạng tiếng của máy này cho mục "Tiếng của máy này"; `nil` khi máy chủ không đặt máy này nhận tiếng chương
+    /// trình.
+    private(set) var programAudioReport: NodeProgramAudioReport?
+    /// "Phát ra" (TM.15): UID thiết bị phát; `nil` là loa mặc định của máy.
+    private(set) var audioDeviceUID: String?
+    private(set) var testingAudio = false
+    private(set) var audioTestFailed = false
     @ObservationIgnored private var droppedFrames = 0
     @ObservationIgnored private var sentPresenting: NodePresentingReport?
     /// Trang chờ đang được yêu cầu hiện; việc mở thử tệp trước khi vẽ.
@@ -151,6 +157,8 @@ import os
         let receiver = NodeInputReceiver()
         inputReceiver = receiver
         cameraUplink = NodeCameraUplink(hub: receiver.hub)
+        programAudio.setDevice(settings.value.nodeMode.programAudioDeviceUID)
+        audioDeviceUID = programAudio.chosenDevice
     }
 
     /// Thư mục bộ đệm media của máy con: `~/Library/Application Support/TrinhChieu/NodeCache/media`.
@@ -518,9 +526,48 @@ import os
         programAudio.masterClock = { [weak self] in self?.session?.client.clock }
         programAudio.onStalled = { [weak self] in self?.session?.send(.streamStalled) }
         programAudio.onStatus = { [weak self] report in
-            self?.programAudioReport = report
-            self?.session?.send(.programAudioStatus(report))
+            guard let self else { return }
+            if report != self.programAudioReport { self.programAudioReport = report }
+            self.session?.send(.programAudioStatus(report))
         }
+    }
+
+    /// Máy chủ đang đặt máy này nhận tiếng chương trình.
+    var receivesProgramAudio: Bool { hasCredentials && programAudioReport != nil }
+
+    var audioMeter: NodeAudioLevelMeter { programAudio.meter }
+
+    var audioStatus: (text: String, pill: String, isPlaying: Bool) {
+        NodeModeText.audioStatus(programAudioReport, misses: programAudio.misses)
+    }
+
+    /// Chọn ở ô "Phát ra": lưu, xoá khoá thử cũ (để "Loa mặc định" thật sự là mặc định), đổi loa ngay.
+    func setAudioDevice(_ uid: String?) {
+        settings.value.nodeMode.programAudioDeviceUID = uid
+        audioDeviceUID = uid
+        audioTestFailed = false
+        programAudio.setDevice(uid, dropsLegacyKey: true)
+    }
+
+    /// Nút "Thử loa".
+    func testAudioDevice() {
+        guard !testingAudio else { return }
+        testingAudio = true
+        audioTestFailed = false
+        let player = programAudio
+        Task { [weak self] in
+            let played = await player.playTestTone()
+            guard let self else { return }
+            self.testingAudio = false
+            self.audioTestFailed = !played
+        }
+    }
+
+    /// "Đường xa · khứ hồi 38 ms · …" ở cửa sổ máy con; `nil` khi mạng nội bộ hay chưa nối.
+    var farLine: String? {
+        guard phase == .online, let client = session?.client else { return nil }
+        return NodeModeText.farLine(
+            link: client.link, stats: client.linkStats(now: NodeSession.now), playoutMs: client.playout.delayMs)
     }
 
     // MARK: - Phòng phụ (TM.18)
@@ -1326,7 +1373,7 @@ import os
                 nodeName: nodeName, phase: phase, hasCredentials: hasCredentials, masterName: masterName,
                 masterHost: masterHost, lostSince: lostSince.map(formatter.string(from:)), retryIn: retryIn,
                 clock: clock, media: media.report, manifestCount: manifestCount, appVersion: Self.appInfo.version,
-                unreadableScenes: unreadableScenes))
+                unreadableScenes: unreadableScenes, isFar: session?.client.link == .far))
     }
 
     /// Màn đang cắm kèm nội dung, theo thứ tự trái sang phải.
