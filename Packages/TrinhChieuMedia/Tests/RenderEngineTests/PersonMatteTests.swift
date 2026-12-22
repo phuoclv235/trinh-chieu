@@ -43,7 +43,10 @@ struct PersonMatteTests {
         let engine = PersonMatteEngine(device: device) { requested in requested == id ? source : nil }
         engine.setDemand([id], ceilings: [id: .fast])
         var matte: InputMatte?
-        for _ in 0..<60 {
+        // Lần đầu Vision nạp mô hình (0,06 đến 1 giây khi máy rảnh) và chạy chung cả bộ test thì lâu hơn nhiều: hạn
+        // 30 giây chỉ là chốt chống treo, có mặt nạ là thoát ngay (CI-39).
+        let deadline = ContinuousClock.now + .seconds(30)
+        while ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
             matte = engine.latestMatte(for: id, at: CACurrentMediaTime() + 1)
             if matte != nil { break }
