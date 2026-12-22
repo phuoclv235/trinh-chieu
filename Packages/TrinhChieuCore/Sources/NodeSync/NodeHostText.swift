@@ -171,6 +171,32 @@ public enum NodeHostText {
         "Quá \(NodeInputBudget.maxSources) nguồn hình gửi máy con, \(dropped) nguồn nhỏ nhất giữ hình cũ trên máy con."
     }
 
+    /// "Tiếng trên máy con" (TM.15): ba lựa chọn, thay công tắc Tắt, Bật của TM.7.
+    public static func audioSourceOption(_ source: NodeAudioSource) -> String {
+        switch source {
+        case .off: "Tắt"
+        case .local: "Tự phát tiếng clip và nhạc nền"
+        case .program: "Tiếng chương trình từ máy chủ"
+        }
+    }
+
+    /// Dòng tình trạng gửi tiếng chương trình (TM.15 mục 2); `nil` khi công tắc tắt. Hiện mới dùng cho nhật ký, giao diện
+    /// ở PR 3 (mẫu TM.14m).
+    public static func programAudioStatus(_ status: NodeProgramAudioHostStatus) -> String? {
+        switch status {
+        case .off: nil
+        case .waiting: "Đã bật, chưa máy con nào nhận"
+        case .starting: "Đang mở thiết bị tiếng"
+        case .noDevice: "Không thấy thiết bị tiếng"
+        case .noSignal: "Chưa có tín hiệu từ Wing"
+        case .sending(let nodes): "Đang gửi tới \(nodes) máy con"
+        }
+    }
+
+    /// Cảnh báo nhẹ khi đang bật gửi mà thiết bị thu không cắm (TM.15).
+    public static let programAudioDeviceWarning =
+        "Không thấy thiết bị tiếng để gửi tiếng chương trình; máy con đang im, cắm lại là có tiếng."
+
     /// Công tắc "Zoom và camera trên máy con" (TM.9, mẫu `settings-inputs`).
     public static let relayInputsField = "Zoom và camera trên máy con"
     public static let relayInputsHint =

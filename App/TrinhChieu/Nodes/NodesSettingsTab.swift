@@ -104,11 +104,15 @@ struct NodesSettingsTab: View {
                     title: "Tiếng trên máy con",
                     detail: "Tắt mặc định để tiếng không vọng giữa các phòng"
                 ) {
-                    SegmentedChoice<Bool>(
-                        options: [.init(value: false, title: "Tắt"), .init(value: true, title: "Bật")],
+                    // TM.15: ba lựa chọn thay công tắc Tắt, Bật; lựa chọn riêng từng máy con chờ mẫu TM.14m.
+                    SegmentedChoice<NodeAudioSource>(
+                        options: NodeAudioSource.allCases.map {
+                            SegmentedChoice<NodeAudioSource>.Option(
+                                value: $0, title: NodeHostText.audioSourceOption($0))
+                        },
                         selection: Binding(
-                            get: { environment.settings.value.nodeHost.nodeAudio },
-                            set: { bridge.setNodeAudio($0, environment: environment) }),
+                            get: { environment.settings.value.nodeHost.audioSource },
+                            set: { bridge.setAudioSource($0, environment: environment) }),
                         accessibilityTitle: Text(verbatim: "Tiếng trên máy con")
                     )
                     .frame(height: 24)

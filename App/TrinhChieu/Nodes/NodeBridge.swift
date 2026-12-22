@@ -117,6 +117,13 @@ import os
     /// "Nguồn vào" (mẫu `settings-inputs`).
     @ObservationIgnored private var relayParts: [NodeID: (received: [String], held: [String])] = [:]
 
+    /// Tiếng chương trình gửi máy con (TM.15): bộ thu và nén, máy con có lựa chọn tiếng riêng đã báo hub, thiết bị thu vắng
+    /// từ lúc nào, cảnh báo.
+    @ObservationIgnored private var programAudio: NodeProgramAudioSender?
+    @ObservationIgnored private var nodesWithOwnOptions: Set<NodeID> = []
+    @ObservationIgnored private var programAudioMissingSince: Date?
+    @ObservationIgnored private var programAudioProblems: [WarningCenter.NodeProblem] = []
+
     /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
     /// Concurrency).
     nonisolated private static let factsQueue = DispatchQueue(label: "app.trinhchieu.node.manifest", qos: .utility)
@@ -163,11 +170,71 @@ import os
         manifestDirty = true
     }
 
-    /// "Tiếng trên máy con" (TM.7, mặc định tắt): lưu và báo ngay mọi máy con.
-    func setNodeAudio(_ value: Bool, environment: AppEnvironment) {
-        environment.settings.value.nodeHost.nodeAudio = value
+    /// "Tiếng trên máy con" (TM.7, ba lựa chọn từ TM.15; mặc định tắt): lưu và báo ngay mọi máy con.
+    func setAudioSource(_ value: NodeAudioSource, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.audioSource = value
         pushOptions(environment)
     }
+
+    /// Lựa chọn riêng của một máy con (TM.15); `nil` là theo lựa chọn chung. Giao diện ở PR 3 (mẫu TM.14m).
+    func setAudioSource(_ value: NodeAudioSource?, node nodeID: NodeID, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.audioSourceByNode[nodeID] = value
+        pushOptions(environment)
+    }
+
+    // MARK: - Tiếng chương trình (TM.15)
+
+    /// Tình trạng gửi tiếng chương trình.
+    var programAudioStatus: NodeProgramAudioHostStatus { programAudio?.status ?? .off }
+
+    /// Công tắc "Gửi tiếng chương trình": lưu, báo máy con, mở hay đóng bộ thu ngay.
+    func setProgramAudioOn(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.programAudioOn = value
+        logger.notice("Gửi tiếng chương trình: \(value ? "bật" : "tắt", privacy: .public)")
+        guard let router, let programAudio else { return }
+        programAudio.setRoute(programAudioRoute(environment))
+        programAudio.setOn(value)
+        Task { await router.hub.setProgramAudio(NodeProgramAudio(on: value)) }
+    }
+
+    /// ⌘K, phím gán được, remote web: đổi công tắc. `false` khi máy con chưa bật (không có gì để gửi).
+    @discardableResult
+    func toggleProgramAudio(_ environment: AppEnvironment) -> Bool {
+        guard isRunning else { return false }
+        setProgramAudioOn(!environment.settings.value.nodeHost.programAudioOn, environment: environment)
+        return true
+    }
+
+    private func programAudioRoute(_ environment: AppEnvironment) -> NodeProgramAudioSender.Route {
+        NodeProgramAudioSender.Route(
+            settings: environment.settings.value.nodeHost, zoom: environment.zoomSend.audioCapture.route)
+    }
+
+    /// Nhịp 1 giây: nguồn theo cài đặt (kể cả khi đổi "Tiếng gửi lên Zoom"), công tắc trên hub, cảnh báo thiết bị vắng.
+    private func updateProgramAudio(_ environment: AppEnvironment, router: NodeRouter, now: Date) async {
+        guard let sender = programAudio else { return }
+        let isOn = environment.settings.value.nodeHost.programAudioOn
+        sender.setRoute(programAudioRoute(environment))
+        await router.hub.setProgramAudio(NodeProgramAudio(on: isOn))
+        guard programAudio === sender else { return }
+        if sender.status == .noDevice {
+            let since = programAudioMissingSince ?? now
+            programAudioMissingSince = since
+            // Ân hạn 15 giây như cảnh báo máy con.
+            programAudioProblems =
+                now.timeIntervalSince(since) < 15
+                ? []
+                : [
+                    WarningCenter.NodeProblem(
+                        key: "node-program-audio-device", message: NodeHostText.programAudioDeviceWarning)
+                ]
+        } else {
+            programAudioMissingSince = nil
+            programAudioProblems = []
+        }
+    }
+
+    // MARK: - Tuỳ chọn khác gửi máy con
 
     /// "Khi máy chủ thoát" (TM.7): `true` là Về đen, `false` là Giữ hình (mặc định).
     func setBlackOnExit(_ value: Bool, environment: AppEnvironment) {
@@ -183,13 +250,35 @@ import os
     }
 
     nonisolated static func options(_ settings: NodeHostSettings) -> NodeOptions {
-        NodeOptions(audio: settings.nodeAudio, onMasterExit: settings.blackOnExit ? .black : .hold)
+        NodeOptions(audioSource: settings.audioSource, onMasterExit: settings.blackOnExit ? .black : .hold)
     }
 
     private func pushOptions(_ environment: AppEnvironment) {
         guard let router else { return }
-        let options = Self.options(environment.settings.value.nodeHost)
-        Task { await router.hub.setOptions(options) }
+        let settings = environment.settings.value.nodeHost
+        let options = Self.options(settings)
+        let own = settings.audioSourceByNode.mapValues {
+            NodeOptions(audioSource: $0, onMasterExit: options.onMasterExit)
+        }
+        let removed = nodesWithOwnOptions.subtracting(own.keys)
+        nodesWithOwnOptions = Set(own.keys)
+        let hub = router.hub
+        let sender = programAudio
+        Task {
+            await hub.setOptions(options)
+            for (nodeID, value) in own {
+                await hub.setOptions(value, for: nodeID)
+            }
+            for nodeID in removed {
+                await hub.setOptions(nil, for: nodeID)
+            }
+            // TM.15: máy con thôi nhận tiếng chương trình thì đóng đường của nó ngay, không chờ nó tự đóng.
+            guard let sender else { return }
+            for nodeID in sender.subscribers {
+                let current = await hub.currentOptions(for: nodeID)
+                if current?.audioSource != .program { sender.close(for: nodeID) }
+            }
+        }
     }
 
     func start(_ environment: AppEnvironment) {
@@ -218,8 +307,17 @@ import os
         self.router = router
         self.throttle = throttle
         testPatterns = NodeTestPatternSchedule()
-        let options = Self.options(environment.settings.value.nodeHost)
-        Task { await hub.setOptions(options) }
+        // TM.15: bộ gửi tiếng chương trình. Chỉ thu khi công tắc bật và có máy con đang nhận.
+        let audioSender = NodeProgramAudioSender()
+        programAudio = audioSender
+        programAudioMissingSince = nil
+        programAudioProblems = []
+        nodesWithOwnOptions = []
+        let sendsProgramAudio = environment.settings.value.nodeHost.programAudioOn
+        audioSender.setRoute(programAudioRoute(environment))
+        audioSender.setOn(sendsProgramAudio)
+        Task { await hub.setProgramAudio(NodeProgramAudio(on: sendsProgramAudio)) }
+        pushOptions(environment)
         isRunning = true
         archiveUnreadable = false
         gate = NodeWarningGate(startedAt: Date())
@@ -295,7 +393,8 @@ import os
         uplinkHeldSince = [:]
         uplinkHeld = [:]
         uplinkProblems = []
-        let takeover = Self.takeover(router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver)
+        let takeover = Self.takeover(
+            router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver, programAudio: audioSender)
         let advertisement = Self.advertisement(masterID: masterID, name: name)
         // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
         let host = environment.webHost
@@ -361,6 +460,10 @@ import os
         uplinkHeld = [:]
         uplinkSending = []
         uplinkProblems = []
+        programAudio?.setOn(false)
+        programAudio = nil
+        programAudioMissingSince = nil
+        programAudioProblems = []
         host?.setNodes(nil, advertisement: nil)
         host = nil
         self.router = nil
@@ -382,6 +485,7 @@ import os
     /// Khi thoát: báo `bye` cho máy con (chúng giữ hình cuối) và lưu lần cuối.
     func shutdown() async {
         guard let router else { return }
+        programAudio?.setOn(false)
         await router.hub.shutdown()
         await saveArchiveIfNeeded(router.registry, force: true)
     }
@@ -682,6 +786,9 @@ import os
         guard let router else { return }
         rows.removeAll { $0.id == nodeID }
         testPatterns.forget(nodeID)
+        programAudio?.close(for: nodeID)
+        nodesWithOwnOptions.remove(nodeID)
+        environment?.settings.value.nodeHost.audioSourceByNode[nodeID] = nil
         Task { [weak self] in
             await router.revoke(nodeID)
             await self?.saveArchiveIfNeeded(router.registry, force: true)
@@ -727,6 +834,7 @@ import os
         if let throttle {
             await throttle.setLimits(environment.settings.value.mainOutputAttached ? .live : .idle)
         }
+        await updateProgramAudio(environment, router: router, now: now)
         await refresh(router, now: now)
         if !testPatterns.entries.isEmpty {
             for (nodeID, pattern) in testPatterns.expire(now: now) {
@@ -798,7 +906,11 @@ import os
         if requests != pending { pending = requests }
         // Lời báo của yêu cầu đã biến mất (đã ghép, huỷ) giữ tới khi thẻ xoá; yêu cầu còn chờ thì giữ.
         let assigned = Set(nodes.filter { !$0.assignment.displays.isEmpty }.map(\.id))
-        let current = gate.warnings(statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now)
+        var current = gate.warnings(statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now)
+        // TM.15: thiết bị thu đang vắng thì lỗi ở máy chủ (một cảnh báo riêng), không báo từng máy con.
+        if programAudioStatus == .noDevice {
+            current.removeAll { if case .noProgramAudio = $0 { true } else { false } }
+        }
         if current != activeWarnings { activeWarnings = current }
         let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let problems = current.map { warning in
@@ -808,7 +920,8 @@ import os
                 message: NodeHostText.warning(
                     warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
         }
-        warnings?.setNodeProblems(problems + inputProblems + uplinkProblems + lookProblems)
+        warnings?.setNodeProblems(
+            problems + inputProblems + uplinkProblems + lookProblems + programAudioProblems)
     }
 
     // MARK: - Chuyển tiếp Nguồn vào (TM.9)
@@ -1251,7 +1364,7 @@ import os
     /// đã giữ mọi đường trừ ghép.
     nonisolated static func takeover(
         router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil,
-        uplinks: (any NodeUplinkServing)? = nil
+        uplinks: (any NodeUplinkServing)? = nil, programAudio: (any NodeProgramAudioServing)? = nil
     ) -> RemoteConnection.Takeover {
         RemoteConnection.Takeover(
             maxBody: HTTPRequestParser.maxBodyLimit,
@@ -1260,7 +1373,8 @@ import os
                 let nodePeer = NodePeer(address: peer.address, isLocal: PeerPolicy.isLocal(peer.address))
                 let outcome = await NodeConnection.serve(
                     request, peer: nodePeer, router: router, files: files, inputs: inputs, uplinks: uplinks,
-                    now: Date(), receive: { maximum in await transport.receive(maximum: maximum) },
+                    programAudio: programAudio, now: Date(),
+                    receive: { maximum in await transport.receive(maximum: maximum) },
                     close: { await transport.close() }, send: { data in await transport.send(data) })
                 switch outcome {
                 case .answered(let status): return .answered(status)

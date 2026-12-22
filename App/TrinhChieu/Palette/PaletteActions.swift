@@ -153,6 +153,10 @@ extension AppEnvironment {
                 PaletteCommand(
                     id: .editTheme, title: "Sửa mẫu trình bày…",
                     keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
+                PaletteCommand(
+                    id: .toggleProgramAudio, title: "Gửi tiếng chương trình: bật / tắt",
+                    keywords: ["program audio", "send audio", "tieng chuong trinh", "tieng wing", "may con"],
+                    shortcut: nil),
             ]
     }
 
@@ -394,6 +398,7 @@ extension AppEnvironment {
         case .toggleSongTranslation: toggleLiveSongTranslation()
         case .showZoomRibbon: setZoomRibbon(true)
         case .clearZoomRibbon: setZoomRibbon(false)
+        case .toggleProgramAudio: nodes.toggleProgramAudio(self)
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:
