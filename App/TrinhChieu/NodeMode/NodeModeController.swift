@@ -547,7 +547,7 @@ import os
     var audioMeter: NodeAudioLevelMeter { programAudio.meter }
 
     var audioStatus: (text: String, pill: String, isPlaying: Bool) {
-        if phase == .reconnecting { return (NodeModeText.audioLostText, "Đang chờ", false) }
+        if case .reconnecting = phase { return (NodeModeText.audioLostText, "Đang chờ", false) }
         return NodeModeText.audioStatus(programAudioReport, misses: programAudio.misses)
     }
 
