@@ -146,7 +146,7 @@ struct InterpretationSettingsTab: View {
                 testNote = "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)"
                 return
             }
-            guard capture.start() else {
+            guard await capture.start() else {
                 testNote = "Không mở được thiết bị này"
                 return
             }
