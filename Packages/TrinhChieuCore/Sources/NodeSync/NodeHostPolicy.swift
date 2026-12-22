@@ -50,7 +50,7 @@ public struct NodeWarningGate: Sendable, Hashable {
                 switch warning {
                 case .offline(let id):
                     return !grace && assigned.contains(id)
-                case .lagging:
+                case .lagging, .linkWeak:
                     return !grace
                 case .versionMismatch, .missingMedia, .missingFonts, .noInputs:
                     return true

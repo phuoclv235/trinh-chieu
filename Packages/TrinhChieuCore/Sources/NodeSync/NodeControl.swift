@@ -20,6 +20,8 @@ public struct NodeOptions: Sendable, Hashable, Codable {
     /// "Tiếng trên máy con" (TM.15): mặc định tắt để tiếng không vọng giữa các phòng.
     public var audioSource: NodeAudioSource
     public var onMasterExit: MasterExit
+    /// Máy con đang nối bằng đường nào (TM.14); ``NodeHub`` tự điền theo đường nối của từng máy con.
+    public var link: NodeLink = .lan
 
     /// Máy con tự phát tiếng clip và nhạc nền (trường `audio` của TM.7, máy con bản cũ chỉ đọc trường này).
     public var audio: Bool { audioSource == .local }
@@ -37,6 +39,7 @@ public struct NodeOptions: Sendable, Hashable, Codable {
         case audio
         case audioSource
         case onMasterExit
+        case link
     }
 
     public init(from decoder: any Decoder) throws {
@@ -51,6 +54,8 @@ public struct NodeOptions: Sendable, Hashable, Codable {
         }
         let raw = ((try? container.decodeIfPresent(String.self, forKey: .onMasterExit)) ?? nil) ?? ""
         onMasterExit = MasterExit(rawValue: raw) ?? .hold
+        let rawLink = ((try? container.decodeIfPresent(String.self, forKey: .link)) ?? nil) ?? ""
+        link = NodeLink(rawValue: rawLink) ?? .lan
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -61,6 +66,10 @@ public struct NodeOptions: Sendable, Hashable, Codable {
             try container.encode(audioSource, forKey: .audioSource)
         }
         try container.encode(onMasterExit, forKey: .onMasterExit)
+        // Mạng nội bộ không ghi: JSON giống từng byte bản trước TM.14.
+        if link != .lan {
+            try container.encode(link, forKey: .link)
+        }
     }
 }
 

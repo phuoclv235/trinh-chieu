@@ -39,11 +39,15 @@ public struct RemotePeer: Sendable, Hashable {
     public var localAddresses: [String]
     /// Tên máy trong mạng (`<tên>.local`), nếu có.
     public var hostName: String?
+    /// Mạng nội bộ hay dải VPN (TM.14). ``RemoteConnection`` luôn tính lại từ địa chỉ và cài đặt; mặc định như khi
+    /// chưa bật "Cho nối từ xa qua VPN".
+    public var origin: PeerOrigin
 
     public init(address: String, localAddresses: [String], hostName: String? = nil) {
         self.address = address
         self.localAddresses = localAddresses
         self.hostName = hostName
+        origin = PeerPolicy.origin(address, access: .off)
     }
 }
 
@@ -132,7 +136,8 @@ public actor ControlWebRouter {
     }
 
     public func respond(to request: HTTPRequest, from peer: RemotePeer) async -> RemoteResponse {
-        guard PeerPolicy.isLocal(peer.address) else {
+        // Máy ở dải VPN không bao giờ tới remote web, kể cả khi địa chỉ thuộc RFC1918 (TM.14).
+        guard peer.origin == .local, PeerPolicy.isLocal(peer.address) else {
             return Self.json(403, ["error": "not-local"])
         }
         guard

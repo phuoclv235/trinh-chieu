@@ -17,6 +17,8 @@ public enum NodeWarning: Sendable, Hashable {
     case noInputs(NodeID, [InputSourceID])
     /// Máy chủ đang gửi tiếng chương trình, máy con được đặt nhận mà không phát được (TM.15).
     case noProgramAudio(NodeID)
+    /// Đường xa tới máy con đang yếu (TM.14).
+    case linkWeak(NodeID)
 }
 
 /// Tình trạng một máy con ở máy chủ (chấm trên thanh công cụ, dòng ở Cài đặt › Máy con).
@@ -50,6 +52,15 @@ public struct NodeStatus: Sendable, Equatable {
     /// Từ lúc nào máy con đáng lẽ phát tiếng chương trình mà báo cáo nói không phát (TM.15); `nil` khi đang phát hay
     /// không được đặt nhận. ``NodeWarningGate`` chỉ báo sau ``NodeWarningGate/programAudioGrace`` giây.
     public var programAudioMissingSince: Date?
+    /// Đường nối của máy con (TM.14).
+    public var link: NodeLink
+    /// Số đo của máy con đường xa (dòng "Mạng"); `nil` là "Chưa đo" hay máy nội bộ.
+    public var linkStats: NodeLinkStats?
+    /// Hạng đường của máy con đường xa; `nil` khi chưa đo hay máy nội bộ.
+    public var linkGrade: NodeLinkGrade?
+    /// Tốc độ máy chủ đang gửi cho máy con này, bit mỗi giây (tầng ứng dụng điền từ ``NodeSendMeter``); `nil` khi chưa
+    /// đo.
+    public var sendBitsPerSecond: Double?
 
     public init(
         nodeID: NodeID,
@@ -65,7 +76,11 @@ public struct NodeStatus: Sendable, Equatable {
         unsupportedInputs: [InputSourceID] = [],
         clock: NodeClockReport? = nil,
         report: NodeReport? = nil,
-        programAudioMissingSince: Date? = nil
+        programAudioMissingSince: Date? = nil,
+        link: NodeLink = .lan,
+        linkStats: NodeLinkStats? = nil,
+        linkGrade: NodeLinkGrade? = nil,
+        sendBitsPerSecond: Double? = nil
     ) {
         self.nodeID = nodeID
         self.health = health
@@ -81,6 +96,10 @@ public struct NodeStatus: Sendable, Equatable {
         self.clock = clock
         self.report = report
         self.programAudioMissingSince = programAudioMissingSince
+        self.link = link
+        self.linkStats = linkStats
+        self.linkGrade = linkGrade
+        self.sendBitsPerSecond = sendBitsPerSecond
     }
 
     /// Cảnh báo dựng từ tình trạng. Máy con đỏ (mất liên lạc) chỉ có `offline`: báo cáo cũ không còn đáng tin.
@@ -106,6 +125,9 @@ public struct NodeStatus: Sendable, Equatable {
         }
         if programAudioMissingSince != nil {
             result.append(.noProgramAudio(nodeID))
+        }
+        if linkGrade == .weak {
+            result.append(.linkWeak(nodeID))
         }
         return result
     }

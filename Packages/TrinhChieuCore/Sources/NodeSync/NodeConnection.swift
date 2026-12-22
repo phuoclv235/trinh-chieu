@@ -61,9 +61,10 @@ public enum NodeConnection {
             }
             await hub.unsubscribe(subscription)
             return .streamed
-        case .media(_, let media):
+        case .media(let nodeID, let media):
             let item = await router.hub.manifestItem(media.id)
-            return await serveMedia(media, item: item, files: files, send: send)
+            return await serveMedia(
+                media, item: item, files: files, farNode: peer.link == .far ? nodeID : nil, send: send)
         case .input(let nodeID, let source):
             return await serveInput(source, nodeID: nodeID, inputs: inputs, send: send)
         case .uplink(let nodeID, let source):
@@ -217,11 +218,13 @@ public enum NodeConnection {
         }
     }
 
-    /// Trả một tệp media theo mục của Danh sách cần có. Tách riêng để test không cần bảng đường.
+    /// Trả một tệp media theo mục của Danh sách cần có. Tách riêng để test không cần bảng đường. `farNode`: máy con ở
+    /// đường xa (TM.14), chép theo ``NodeFarMediaThrottle``.
     public static func serveMedia(
         _ request: NodeMediaRequest,
         item: MediaManifestItem?,
         files: NodeMediaFiles,
+        farNode: NodeID? = nil,
         send: Send
     ) async -> Outcome {
         let reply = NodeMediaResponse.plan(
@@ -231,6 +234,10 @@ public enum NodeConnection {
             _ = await send(HTTPHead.full(status: reply.status, headers: reply.headers, body: reply.body))
             return .media(status: reply.status, bytes: 0)
         }
+        let far = farNode.flatMap { nodeID in files.farThrottle.map { (nodeID: nodeID, limiter: $0) } }
+        if let far, !(await far.limiter.admits(far.nodeID)) {
+            return await answerError(503, "busy", retryAfter: NodeFarMediaThrottle.weakRetryAfter, send: send)
+        }
         guard let url = files.url(item.id),
             let reader = NodeMediaFileReader(url: url, queue: files.queue),
             await reader.size() == item.byteCount
@@ -239,7 +246,13 @@ public enum NodeConnection {
             files.onStale?(item.id)
             return await answerError(503, "stale", retryAfter: busyRetryAfter, send: send)
         }
-        let throttle = files.throttle
+        let throttle: NodeMediaThrottle?
+        if let far {
+            throttle = await far.limiter.throttle(for: far.nodeID)
+        } else {
+            throttle = files.throttle
+        }
+        let chunkSize = far == nil ? Self.chunkSize : NodeFarMediaThrottle.chunkSize
         if let throttle, !(await throttle.acquire()) {
             reader.close()
             return await answerError(503, "busy", retryAfter: busyRetryAfter, send: send)
@@ -249,6 +262,10 @@ public enum NodeConnection {
             var offset = reply.offset
             var remaining = reply.length
             while remaining > 0 {
+                // Đường xa yếu đi giữa buổi: thôi chép, máy con nối tiếp sau từ byte đã nhận.
+                if let far, !(await far.limiter.admits(far.nodeID)) {
+                    break
+                }
                 let count = min(chunkSize, remaining)
                 guard let chunk = await reader.read(offset: offset, count: count), !chunk.isEmpty else {
                     // Tệp cụt giữa chừng: đóng kết nối; máy con thấy thiếu byte và nối tiếp sau.
@@ -291,6 +308,8 @@ public enum NodeConnection {
 public struct NodeMediaFiles: Sendable {
     public var url: @Sendable (MediaID) -> URL?
     public var throttle: NodeMediaThrottle?
+    /// Bộ hãm riêng cho máy con ở đường xa (TM.14); `nil` thì chúng dùng chung `throttle`.
+    public var farThrottle: NodeFarMediaThrottle?
     /// Tệp mất hay đổi so với Danh sách cần có (tầng ứng dụng lập lại danh sách).
     public var onStale: (@Sendable (MediaID) -> Void)?
     /// Hàng đợi đọc tệp: không đọc trên luồng chính, vòng dựng hình hay luồng của Swift Concurrency (ổ NAS chậm có thể
@@ -300,11 +319,13 @@ public struct NodeMediaFiles: Sendable {
     public init(
         url: @escaping @Sendable (MediaID) -> URL?,
         throttle: NodeMediaThrottle? = nil,
+        farThrottle: NodeFarMediaThrottle? = nil,
         onStale: (@Sendable (MediaID) -> Void)? = nil,
         queue: DispatchQueue = DispatchQueue(label: "app.trinhchieu.node.media", qos: .utility)
     ) {
         self.url = url
         self.throttle = throttle
+        self.farThrottle = farThrottle
         self.onStale = onStale
         self.queue = queue
     }

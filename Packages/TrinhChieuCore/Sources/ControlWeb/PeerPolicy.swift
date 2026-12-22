@@ -7,6 +7,15 @@ public enum PeerPolicy {
     /// Địa chỉ máy gọi thuộc mạng nội bộ: IPv4 10/8, 172.16/12, 192.168/16, 169.254/16, 127/8; IPv6 `::1`, fe80::/10,
     /// fc00::/7 và IPv4 ánh xạ (`::ffff:a.b.c.d`). Phần vùng (`%en0`) bị bỏ qua. Địa chỉ khác, hoặc chuỗi lạ, là không.
     public static func isLocal(_ address: String) -> Bool {
+        let text = bareAddress(address)
+        if let octets = JoinInfo.ipv4(text) {
+            return isLocalIPv4(octets)
+        }
+        return isLocalIPv6(text)
+    }
+
+    /// Địa chỉ viết thường, bỏ khoảng trắng hai đầu, ngoặc vuông và phần vùng (`%en0`).
+    static func bareAddress(_ address: String) -> String {
         var text = address.trimmingCharacters(in: .whitespaces).lowercased()
         if text.hasPrefix("["), text.hasSuffix("]") {
             text = String(text.dropFirst().dropLast())
@@ -14,10 +23,7 @@ public enum PeerPolicy {
         if let zone = text.firstIndex(of: "%") {
             text = String(text[..<zone])
         }
-        if let octets = JoinInfo.ipv4(text) {
-            return isLocalIPv4(octets)
-        }
-        return isLocalIPv6(text)
+        return text
     }
 
     static func isLocalIPv4(_ octets: [Int]) -> Bool {

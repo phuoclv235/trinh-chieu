@@ -99,6 +99,10 @@ public struct NodeScriptStep: Sendable, Hashable {
         /// Công tắc "Gửi tiếng chương trình" ở máy chủ (TM.15) và lựa chọn tiếng riêng của các máy con nêu tên (máy không
         /// nêu giữ lựa chọn cũ).
         case programAudio(on: Bool, delayMs: Int, sources: [String: NodeAudioSource])
+        /// Máy con nối bằng đường nào từ lần mở kết nối kế tiếp (TM.14): `far` là địa chỉ trong dải VPN.
+        case link(node: String, link: NodeLink)
+        /// Phần trăm lượt yêu cầu của máy con bị mất trên đường (TM.14); byte luồng bị mất thì tới trễ 200 ms (TCP gửi lại).
+        case loss(node: String, percent: Double)
         case status
         case end
     }
@@ -144,6 +148,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":3,"op":"cameras","node":"A","share":"on","cameras":[{"key":"c1","name":"Camera 1"}]}   (TM.12)
 /// {"at":4,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"}]}   (TM.12: onAir, keepWarm, preview)
 /// {"at":3,"op":"program-audio","on":true,"delay":200,"sources":{"A":"program","B":"local"}}   (TM.15)
+/// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -183,6 +188,8 @@ public enum NodeScript {
         var paused: Bool?
         var delay: Int?
         var sources: [String: String]?
+        var link: String?
+        var percent: Double?
     }
 
     private struct RawCamera: Decodable {
@@ -395,6 +402,16 @@ public enum NodeScript {
                 sources[name] = source
             }
             action = .programAudio(on: on, delayMs: raw.delay ?? NodeProgramAudio.defaultDelayMs, sources: sources)
+        case "link":
+            guard let node = known(raw.node), let link = raw.link.flatMap(NodeLink.init(rawValue:)) else {
+                return fail("link cần `node` đã khai báo và `link` là lan hay far")
+            }
+            action = .link(node: node, link: link)
+        case "loss":
+            guard let node = known(raw.node), let percent = raw.percent, (0...100).contains(percent) else {
+                return fail("loss cần `node` đã khai báo và `percent` từ 0 tới 100")
+            }
+            action = .loss(node: node, percent: percent)
         case "bye":
             action = .bye
         case "status":

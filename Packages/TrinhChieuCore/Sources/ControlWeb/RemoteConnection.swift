@@ -51,12 +51,18 @@ public enum RemoteConnection {
     }
 
     /// `router` `nil`: remote web đang tắt (máy chủ chỉ mở cho máy con), đường `/remote/…` trả `404`.
+    ///
+    /// `access` (TM.14): dải VPN được nối vào đường máy con. Máy gọi ở dải đó chỉ tới được `takeover` (mọi đường khác
+    /// `403` thân rỗng rồi đóng); không có `takeover` thì đóng ngay như máy lạ. Mặc định tắt: như trước TM.14.
     public static func serve(
         _ transport: some WebTransport, peer: RemotePeer, router: ControlWebRouter?,
-        policy: ConnectionPolicy = .standard, other: OtherRoutes? = nil, takeover: Takeover? = nil
+        policy: ConnectionPolicy = .standard, other: OtherRoutes? = nil, takeover: Takeover? = nil,
+        access: RemoteAccess = .off
     ) async -> Outcome {
+        var peer = peer
+        peer.origin = PeerPolicy.origin(peer.address, access: access)
         // Máy ngoài mạng nội bộ: đóng ngay, không đọc gì (mục 2.3 bước 5).
-        guard PeerPolicy.isLocal(peer.address) else {
+        guard peer.origin == .local || (peer.origin == .remote && takeover != nil) else {
             await transport.close()
             return .abandoned
         }
@@ -83,6 +89,9 @@ public enum RemoteConnection {
                 let outcome = await takeover.serve(request, peer, transport)
                 await transport.close()
                 return outcome
+            }
+            guard peer.origin == .local else {
+                return await answer(transport, status: 403, headers: ControlWebRouter.securityHeaders, body: Data())
             }
             // Bộ đọc có thể đã nhận thân lớn hơn cho đường của `takeover`: đường khác giữ trần cũ.
             guard request.body.count <= HTTPRequestParser.remoteBodyLimit else {

@@ -81,6 +81,10 @@ public actor NodeHub {
     private var programAudioLine: String?
     /// Từ lúc nào máy con đáng lẽ có tiếng chương trình mà báo cáo nói không phát (TM.15).
     private var programAudioMissing: [NodeID: Date] = [:]
+    /// Đường nối của các máy con từng ở đường xa (TM.14; máy chưa từng thì không có mục, tin gửi nó giữ như cũ) và hạng
+    /// đường của chúng.
+    private var links: [NodeID: NodeLink] = [:]
+    private var linkGrades: [NodeID: NodeLinkGradeTracker] = [:]
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -367,6 +371,8 @@ public actor NodeHub {
         uplinksLines[nodeID] = nil
         nodeOptions[nodeID] = nil
         programAudioMissing[nodeID] = nil
+        links[nodeID] = nil
+        linkGrades[nodeID] = nil
         channelAware.remove(nodeID)
         forgetUnusedLooks()
         return drained
@@ -411,8 +417,34 @@ public actor NodeHub {
     public var currentOptions: NodeOptions? { options }
 
     /// Bản đang dùng của một máy con: bản riêng, không có thì mặc định chung.
+    /// Khoá `link` luôn theo đường nối thật của máy con (TM.14): máy từng ở đường xa có `config` kể cả khi máy chủ chưa
+    /// đặt gì, để nó biết lúc nào về ngưỡng mạng nội bộ.
     public func currentOptions(for nodeID: NodeID) -> NodeOptions? {
-        nodeOptions[nodeID] ?? options
+        guard var value = nodeOptions[nodeID] ?? options ?? links[nodeID].map({ _ in NodeOptions() }) else {
+            return nil
+        }
+        value.link = link(of: nodeID)
+        return value
+    }
+
+    /// Đường nối của một máy con (TM.14; ``NodeRouter`` gọi trước mỗi lần mở luồng). Đổi thì máy con nhận `config` có
+    /// khoá `link`, và hạng đường tính lại từ đầu.
+    public func setLink(_ link: NodeLink, for nodeID: NodeID) async {
+        guard link != self.link(of: nodeID), links[nodeID] != nil || links.count < Self.maxNodes else {
+            return
+        }
+        links[nodeID] = link
+        linkGrades[nodeID] = nil
+        guard let fanout = fanouts[nodeID], let options = currentOptions(for: nodeID),
+            let data = NodeCoding.encodeLine(options)
+        else {
+            return
+        }
+        await fanout.publish(event: NodeEventName.config, data: data)
+    }
+
+    public func link(of nodeID: NodeID) -> NodeLink {
+        links[nodeID] ?? .lan
     }
 
     /// Ảnh thử trên các màn của một máy con (trạng thái đầy đủ; rỗng là tắt hết). Máy con nối lại nhận lại trong lời
@@ -739,8 +771,11 @@ public actor NodeHub {
     public func status(of nodeID: NodeID, now: Date) -> NodeStatus {
         let heard = lastHeard[nodeID]
         let health = NodeLinkHealth.health(
-            secondsSinceLastHeard: heard.map { now.timeIntervalSince($0) } ?? .infinity)
+            secondsSinceLastHeard: heard.map { now.timeIntervalSince($0) } ?? .infinity, link: link(of: nodeID))
         let report = reports[nodeID]
+        // TM.14: chỉ xếp hạng đường xa đã có số đo.
+        let linkStats = link(of: nodeID) == .far ? report?.link : nil
+        let linkGrade = linkStats.map { linkGrades[nodeID, default: .init()].update($0, health: health, now: now) }
         var behind: [OutputTarget: UInt64] = [:]
         var epochMismatch = false
         if let report {
@@ -776,7 +811,10 @@ public actor NodeHub {
             unsupportedInputs: report?.unsupportedInputs ?? [],
             clock: report?.clock,
             report: report,
-            programAudioMissingSince: expectsProgramAudio(nodeID) ? programAudioMissing[nodeID] : nil
+            programAudioMissingSince: expectsProgramAudio(nodeID) ? programAudioMissing[nodeID] : nil,
+            link: link(of: nodeID),
+            linkStats: linkStats,
+            linkGrade: linkGrade
         )
     }
 

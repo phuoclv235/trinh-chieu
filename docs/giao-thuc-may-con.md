@@ -32,7 +32,7 @@ Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con l
 
 Kiểm theo thứ tự, trước việc của từng đường:
 
-1. Máy gọi ngoài mạng nội bộ: `403 {"error":"not-local"}`. Tầng ứng dụng lọc bằng `PeerPolicy` và kiểm `Host` (như remote web) rồi đưa kết quả vào `NodePeer.isLocal`; `NodeSync` không dùng `ControlWeb`.
+1. Máy gọi ngoài mạng nội bộ: `403 {"error":"not-local"}`. Tầng ứng dụng lọc bằng `PeerPolicy` và kiểm `Host` (như remote web) rồi đưa kết quả vào `NodePeer.isLocal`; `NodeSync` không dùng `ControlWeb`. Máy gọi từ dải VPN đã khai báo (TM.14) chỉ được chuyển vào `/node/…`; đường khác của máy chủ web trả `403` thân rỗng rồi đóng (mục "Đường xa").
 2. Đường lạ dưới `/node/` (kể cả `/node/media/a/b`): `404 {"error":"not-found"}`. Đúng đường sai phương thức: `405 {"error":"method"}`.
 3. `POST /node/pair` quá giới hạn tốc độ: `429`.
 4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`.
@@ -70,7 +70,7 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 | `resync` | `{"epoch":"AAAAAAAA-0000-0000-0000-000000000001","scene":"/node/scene"}`: hàng đợi bị cắt, lấy lại cảnh bằng `GET /node/scene` |
 | `revoked` | `{"reason":"revoked"}`: máy con bị gỡ ở máy chủ; luồng đóng ngay sau đó, máy con về màn ghép |
 | `bye` | `{"reason":"shutdown"}`: máy chủ thoát có chủ ý; luồng đóng; máy con làm theo cài đặt "Khi máy chủ thoát" (`config`) |
-| `config` (TM.7) | `{"audio":true,"onMasterExit":"black"}`: "Tiếng trên máy con" (`audio`, mặc định `false`: tắt tiếng mọi video) và "Khi máy chủ thoát" (`onMasterExit`: `hold` giữ hình, mặc định; `black` về đen, chỉ khi nhận `bye`). Thiếu, hỏng, giá trị lạ thì về mặc định. Gửi lúc nối mới (sau `assign`) khi máy chủ đã đặt, và cho mọi máy con mỗi lần đổi. Từ TM.15: khoá tuỳ chọn `audioSource` (`off`, `local` máy con tự phát, `program` nhận tiếng chương trình), chỉ ghi khi là `program`, lúc đó `audio` là `false` nên máy con bản cũ im thay vì phát chồng; vắng thì suy từ `audio`, giá trị lạ là `off`. Máy chủ đặt được riêng từng máy con (`NodeHub.setOptions(_:for:)`) |
+| `config` (TM.7) | `{"audio":true,"onMasterExit":"black"}`: "Tiếng trên máy con" (`audio`, mặc định `false`: tắt tiếng mọi video) và "Khi máy chủ thoát" (`onMasterExit`: `hold` giữ hình, mặc định; `black` về đen, chỉ khi nhận `bye`). Thiếu, hỏng, giá trị lạ thì về mặc định. Gửi lúc nối mới (sau `assign`) khi máy chủ đã đặt, và cho mọi máy con mỗi lần đổi. Từ TM.15: khoá tuỳ chọn `audioSource` (`off`, `local` máy con tự phát, `program` nhận tiếng chương trình), chỉ ghi khi là `program`, lúc đó `audio` là `false` nên máy con bản cũ im thay vì phát chồng; vắng thì suy từ `audio`, giá trị lạ là `off`. Máy chủ đặt được riêng từng máy con (`NodeHub.setOptions(_:for:)`). Từ TM.14: khoá tuỳ chọn `link` là `"far"` khi máy con nối từ dải VPN (mục "Đường xa"), chỉ ghi khi là `far`; vắng hay giá trị lạ là mạng nội bộ |
 | `testPattern` (TM.7) | `{"displays":["D1"],"seconds":30}`: Ảnh thử trên các màn (UUID màn) của máy con này; mảng rỗng là tắt hết. Thay cả trạng thái, không cộng dồn. `seconds` kẹp 0 đến 120 (máy con tự tắt khi hết), tối đa 8 màn, mục rỗng hay dài quá 64 ký tự bị bỏ. Gửi lúc nối mới khi đang bật |
 | `videoClock` (TM.7) | `{"at":1800000000000,"items":[{"paused":false,"playbackID":"469B10B0-…","position":12.5,"seekID":"…"}]}`: vị trí thật (giây từ đầu clip) của các video đang lên màn ở máy chủ lúc `at` (giờ máy chủ, mili giây), đọc mỗi giây, chỉ gửi tới máy con đang có luồng mở, không gửi khi rỗng. `seekID` là `VideoRef.seek?.id` lúc đọc (thiếu khi chưa tua). Tối đa 16 mục; mục hỏng chỉ bỏ mục đó, vị trí âm thành 0. Không vào bộ đệm phát lại có nghĩa: mốc cũ quá 10 giây máy con bỏ |
 
@@ -84,7 +84,7 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 
 | `programAudio` (TM.15) | `{"bitrate":256000,"channels":2,"codec":"aac","delayMs":200,"on":true,"sampleRate":48000}`: công tắc "Gửi tiếng chương trình" của máy chủ và độ trễ phát (mục "Tiếng chương trình"). Gửi mọi máy con khi đổi, gói trùng không gửi; máy con mở đường `GET /node/program-audio` khi `on`, `codec` là `aac` và `config.audioSource` là `program`. Thiếu, hỏng thì về mặc định (`on` là `false`); `delayMs` kẹp 80 đến 3000 lúc dùng. Gửi lúc nối mới ngay sau `audio` khi máy chủ đã từng đặt; `GET /node/scene` trả kèm khoá `programAudio` |
 
-Sự kiện mới của TM.7, TM.9, TM.10, TM.12, TM.13, TM.15 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
+Khoá `link` của `config` và của báo cáo (TM.14) cũng là thêm vào. Sự kiện mới của TM.7, TM.9, TM.10, TM.12, TM.13, TM.15 là thêm vào, không tăng `proto`: máy con bản cũ bỏ sự kiện lạ (`NodeClient.ignoredEvents`), máy chủ bản cũ không gửi chúng.
 
 Ví dụ một sự kiện trên dây:
 
@@ -265,9 +265,32 @@ Cài đặt › Máy con, công tắc chung "Đổi đồng khung" (mặc địn
 - **Máy con** (`NodeApplySchedule`, sau `NodeSceneGate`): đổi `applyAt` sang đồng hồ đơn điệu bằng `ClockEstimator`, giữ cảnh tới mốc rồi mới vẽ. Áp ngay khi: không có `applyAt`, đồng hồ chưa đủ 4 mẫu, mốc đã qua (cảnh tới trễ, nối lại nhận dồn), mốc xa hơn 0,5 giây (`NodeFrameSync.maxLead`). Mỗi kênh giữ nhiều nhất một cảnh; cảnh tới sau luôn thắng (áp ngay thì bỏ cảnh đang giữ; có mốc thì thay cảnh đang giữ và lấy mốc sớm hơn trong hai mốc, nên cảnh đổi liên tục nhanh hơn 100 ms vẫn lên màn ít nhất mỗi 100 ms; máy chủ giữ cùng luật), nên thứ tự không bao giờ đảo. `resync`, `revoked`, mất máy chủ, đổi `epoch`: cảnh đang giữ áp ngay (vứt đi thì `GET /node/scene` trả cùng `revision`, cổng bỏ, màn kẹt trang cũ). Kênh bị gỡ khỏi `assign` thì bỏ cảnh đang giữ của nó. Báo cáo `applied` chỉ tính cảnh đã thật sự vẽ.
 - **Tương thích ngược:** không tăng `proto`. Máy con bản cũ bỏ qua `applyAt` và áp ngay khi nhận (sớm hơn màn máy chủ khoảng 100 ms, chấp nhận). Máy chủ bản cũ không gửi `applyAt`.
 
+### Đường xa: máy con nối qua VPN (TM.14)
+
+Đặc tả: `plans/giai-doan-2b/TM.14-noi-qua-vpn.md`. Máy chủ khai tối đa 4 dải địa chỉ VPN (`RemoteAccess`, `RemoteRange` ở `ControlWeb`; IPv4 `/16` đến `/32`, IPv6 `/48` đến `/128`). Mặc định tắt: tắt hay chưa khai dải nào thì mọi thứ như trước. Phần lõi có ở PR 1; ứng dụng dùng nó ở PR 2.
+
+- **Ai là đường xa:** `PeerPolicy.origin(_:access:)` trả `local`, `remote` hay `outside`. Dải VPN đang bật thắng luật mạng nội bộ, kể cả dải riêng như `10.8.0.0/24`. Địa chỉ của chính máy (`127.0.0.0/8`, `::1`) và địa chỉ tự cấp (`169.254.0.0/16`, `fe80::/10`) không bao giờ là `remote`.
+- **Lối được mở:** máy `remote` chỉ vào được `/node/…`, và vẫn cần mã thiết bị như máy nội bộ (trừ ghép máy). Trang phụ đề, remote web, Bộ điều khiển trả `403` thân rỗng. Máy con chưa bật thì kết nối đóng ngay. Máy `outside` bị đóng ngay, không trả gì.
+- **Máy chủ báo máy con:** `config` có `"link":"far"`, gửi lúc nối mới và mỗi khi đường đổi (máy con về mạng nội bộ thì `config` không còn khoá này). Máy chưa từng ở đường xa nhận đúng từng byte như trước.
+- **Máy con báo máy chủ:** khi `link` là `far`, `NodeReport` thêm khoá `link`, ví dụ `{"jitter":0.01,"lossPercent":0,"roundTrip":0.04,"stalls":0}`: khứ hồi (trung vị 16 lượt đo đồng hồ, giây), dao động (trung bình chênh giữa hai lượt liền nhau, giây), phần trăm lượt không trả lời trong 2 giây (30 lượt gần nhất), số lần luồng hình hay tiếng đứng quá 500 ms trong 60 giây. Vắng là chưa đo; số không hữu hạn về 0.
+- **Xếp hạng đường** (`NodeLinkGrading`): yếu khi khứ hồi quá 250 ms, dao động quá 60 ms, mất quá 2% hay đứng từ 3 lần; tốt lại sau 20 giây liền không còn dấu hiệu nào. Yếu sinh cảnh báo nhẹ `NodeWarning.linkWeak`.
+
+| Ngưỡng | Nội bộ | Đường xa |
+| --- | --- | --- |
+| Chậm (chấm vàng) | 3 giây | 5 giây |
+| Mất liên lạc (chấm đỏ) | 10 giây | 15 giây |
+| Hạn yêu cầu ngắn của máy con (`NodeClient.requestTimeout`) | 5 giây | 8 giây |
+| Im lặng thì nối lại, nhịp nối lại | 35 giây; 0,5, 1, 2, 4, 5 giây | như nội bộ |
+| Chép media khi không chiếu | 3 lượt | 1 lượt, mặc định 16 Mb/s (4, 8, 16, 32 hay không giới hạn) |
+| Chép media khi LIVE | 1 lượt, 8 MB/giây | 1 lượt, 250 KB/giây; đường yếu thì dừng |
+
+Bộ hãm chép media tính riêng từng máy con đường xa (`NodeFarMediaThrottle`), không chung với máy nội bộ.
+
 ## Mức bảo vệ
 
 Bằng remote web hiện nay: HTTP không mã hoá trong mạng nội bộ, **chưa có TLS**. Mã thiết bị đi trong tiêu đề `Authorization` dạng văn bản; ai nghe lén được mạng có thể lấy mã và nhận cảnh (chính thứ đang chiếu công khai) hay gửi báo cáo giả, nhưng không điều khiển được buổi nhóm. Giữ trong mạng nội bộ bằng `PeerPolicy` ở tầng ứng dụng; nên nối máy con bằng dây hoặc Wi-Fi riêng của ban kỹ thuật. Mã 6 số chỉ hiện trên màn của máy con và chỉ dùng được một lần trong 5 phút, sai 3 lần là huỷ; `POST /node/pair` bị giới hạn 6 lần mỗi phút mỗi địa chỉ. Kênh TLS là việc để sau (kế hoạch giai đoạn 2b mục 4.4 và 7), chưa ghi vào `docs/de-xuat.md`.
+
+Máy con đường xa (TM.14) cũng đi HTTP không mã hoá, nên bí mật trên đường dài do lớp VPN giữ: không mở cổng của máy chủ ra Internet, không chuyển tiếp cổng trên bộ định tuyến. Dải VPN mặc định tắt, chỉ mở `/node/…`.
 
 ## Danh sách cần có (`GET /node/manifest`)
 
@@ -303,6 +326,7 @@ Bảng đường chỉ trả mô tả `NodeResponse.media(nodeID, NodeMediaReque
 | Không có `Range`, `Range` không hiểu hay nhiều dải, hoặc `If-Range` khác `etag` | `200` cả tệp |
 | `Range: bytes=a-b`, `bytes=a-`, `bytes=-n` trong tệp (cuối dải quá cuối tệp thì cắt về cuối) | `206` kèm `Content-Range: bytes a-b/tổng` |
 | Dải ngoài tệp (`a` từ tổng trở lên, tệp rỗng, `bytes=-0`) | `416` kèm `Content-Range: bytes */tổng` |
+| Máy con đường xa (TM.14) đang có đường yếu lúc LIVE bật | `503 {"error":"busy"}` kèm `Retry-After: 30`; lượt đang chép dừng giữa chừng, máy con nối tiếp sau |
 | Máy chủ đang chép đủ số lượt (khi rảnh 3 lượt cùng lúc; khi LIVE bật 1 lượt, 8 MB/giây) | `503 {"error":"busy"}` kèm `Retry-After: 5` |
 | Tệp trên máy chủ mất, đổi cỡ hay không đọc được so với Danh sách cần có | `503 {"error":"stale"}` kèm `Retry-After: 5`; máy chủ lập lại danh sách (phiên bản mới, sự kiện `manifest`) |
 
