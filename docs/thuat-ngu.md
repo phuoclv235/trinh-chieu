@@ -30,6 +30,9 @@
 | Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
 | Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Đầu ra mà phần mềm họp thấy như webcam | Camera ảo | `VirtualCamera` | Webcam ảo |
+| Đầu ra gửi sang app khác trên cùng máy qua Syphon (OBS, Resolume, Millumin) | Hình chia sẻ | `SharedOutput` | Syphon output, chia sẻ màn hình (trùng nghĩa chia sẻ màn Zoom) |
+| Lớp nào của cảnh được giữ khi gửi một Hình chia sẻ: Như màn chiếu, Bỏ nền, Chỉ chữ và lớp phủ | Kiểu nền | `SharedOutputFill` | Alpha mode, key/fill |
+| Vùng không có nội dung của một khung có alpha 0, để app nhận đè lên hình khác | Nền trong suốt | `SharedOutputFill.isTransparent` | Nền alpha, khoá alpha |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
@@ -127,7 +130,7 @@
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
-| Cho Claude (hay khách MCP khác) trên chính máy này tìm bài, soạn chương trình, đưa lên Xem trước qua máy chủ MCP không mạng (TX.1) | Kết nối Claude | `AgentLink`, `AgentSession`, cầu `trinhchieu-mcp` | Plugin AI, API cho AI |
+| Cho Claude (hay khách MCP khác) trên chính máy này tìm bài, soạn chương trình, đưa lên Xem trước qua máy chủ MCP không mạng (TY.1) | Kết nối Claude | `AgentLink`, `AgentSession`, cầu `trinhchieu-mcp` | Plugin AI, API cho AI |
 | Một trong bốn phạm vi Claude được làm: Đọc, Soạn, Xem trước, Lên Màn LED | Quyền của Claude | `AgentToolGroup` | Scope |
 | Công tắc của một bài hát: bật thì trang có dòng `//` chiếu lời chính và lời dịch, tắt thì chỉ chiếu lời chính | Song ngữ (công tắc) | `Presentation.translationHidden` (ngược nghĩa: `true` là tắt) | Đơn ngữ/song ngữ mode, bilingual flag |
 | Thiết bị Core Audio phát tiếng của video và lớp Âm thanh (Wing qua USB, loa), nhận theo `uniqueID` | Thiết bị âm thanh | `AudioOutputDevice`, giữ vai bằng `AudioOutputGuard` | Sound card, loa ngoài |

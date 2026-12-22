@@ -1,6 +1,6 @@
 import Foundation
 
-/// Một kết nối MCP (TX.1 mục 5): đọc từng dòng JSON-RPC, trả các dòng trả lời.
+/// Một kết nối MCP (TY.1 mục 5): đọc từng dòng JSON-RPC, trả các dòng trả lời.
 ///
 /// Không ném lỗi, không đụng mạng hay tệp. Dòng hỏng nhận lỗi JSON-RPC; thông báo không có trả lời. Mọi lệnh đi qua
 /// thứ tự kiểm: bật công tắc → bạn cho phép → công cụ có → nhóm bật → hạn mức → đối số → Khoá → chạy.

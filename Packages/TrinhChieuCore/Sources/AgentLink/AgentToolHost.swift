@@ -1,6 +1,6 @@
 import Foundation
 
-/// Cài đặt Kết nối Claude (TX.1 mục 4). Ứng dụng lưu ở `AppSettings.agentLink`; không vào `.tccfg`.
+/// Cài đặt Kết nối Claude (TY.1 mục 4). Ứng dụng lưu ở `AppSettings.agentLink`; không vào `.tccfg`.
 public struct AgentLinkSettings: Sendable, Hashable, Codable {
     /// Công tắc tổng. Mặc định tắt.
     public var enabled: Bool
@@ -113,7 +113,7 @@ public struct AgentPlanItemRef: Sendable, Hashable {
 
 /// Phần ứng dụng cài đặt: đọc thư viện, sửa chương trình, gửi lệnh trình chiếu (PR 2).
 ///
-/// Mọi hàm chạy được từ luồng nền; ứng dụng tự chuyển việc sang luồng chính và có hạn giờ (TX.1, độ bền).
+/// Mọi hàm chạy được từ luồng nền; ứng dụng tự chuyển việc sang luồng chính và có hạn giờ (TY.1, độ bền).
 public protocol AgentToolHost: Sendable {
     func gate() async -> AgentGate
     /// Gọi mỗi lệnh cho tới khi trả `.allowed`; lần đầu thì hiện thẻ cho phép.

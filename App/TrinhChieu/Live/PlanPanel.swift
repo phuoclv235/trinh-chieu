@@ -385,7 +385,8 @@ private struct PlanHeader: View {
             Button("New service plan") {
                 environment.createPlan()
             }
-            .keyboardShortcut("n", modifiers: [.command, .option])
+            // ⇧⌥⌘N: ⌥⌘N là "Bài hát mới từ văn bản…" ở menu Tệp (G2, 22/12).
+            .keyboardShortcut("n", modifiers: [.command, .option, .shift])
             templateButtons
         }
         ComposePlanOpenButton {

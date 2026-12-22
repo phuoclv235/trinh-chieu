@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Chương trình nhỏ Claude Desktop, Claude Code chạy như máy chủ MCP stdio (TX.1 mục 4.12). Chỉ chép dòng giữa stdin/stdout và ổ cắm `agent.sock`; gửi dòng mã `AgentHello` trước. Kiểm ổ cắm là ổ cắm thật của đúng người dùng, tệp mã chỉ chủ đọc được. Chưa nối được: trả lỗi `-32000` cho từng yêu cầu (`AgentRelayLogic.unavailableReply`). Biến `TRINHCHIEU_AGENT_DIR` đổi thư mục để thử. Đóng gói vào `Contents/Helpers` ở PR 2.
+Chương trình nhỏ Claude Desktop, Claude Code chạy như máy chủ MCP stdio (TY.1 mục 4.12). Chỉ chép dòng giữa stdin/stdout và ổ cắm `agent.sock`; gửi dòng mã `AgentHello` trước. Kiểm ổ cắm là ổ cắm thật của đúng người dùng, tệp mã chỉ chủ đọc được. Chưa nối được: trả lỗi `-32000` cho từng yêu cầu (`AgentRelayLogic.unavailableReply`). Biến `TRINHCHIEU_AGENT_DIR` đổi thư mục để thử. Đóng gói vào `Contents/Helpers` ở PR 2.
 
 ## Kiểu chính
 

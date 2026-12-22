@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dòng mở đầu của mỗi kết nối ổ cắm từ cầu `trinhchieu-mcp` (TX.1 mục 4.4): `{"agentLink":1,"token":"<mã>"}`.
+/// Dòng mở đầu của mỗi kết nối ổ cắm từ cầu `trinhchieu-mcp` (TY.1 mục 4.4): `{"agentLink":1,"token":"<mã>"}`.
 public enum AgentHello {
     public static let version: Int64 = 1
 
@@ -44,7 +44,7 @@ public enum AgentToken {
     }
 }
 
-/// Chặn dò mã: sai 5 lần trong 1 phút thì ngừng nhận kết nối mới 1 phút (TX.1 mục 4.4).
+/// Chặn dò mã: sai 5 lần trong 1 phút thì ngừng nhận kết nối mới 1 phút (TY.1 mục 4.4).
 public struct AgentHelloGuard: Sendable {
     public static let maxFailures = 5
     public static let window: TimeInterval = 60

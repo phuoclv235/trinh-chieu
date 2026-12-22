@@ -1,6 +1,6 @@
 import Foundation
 
-/// Nhóm quyền của công cụ (TX.1 mục 4.6). Thứ tự khai báo là thứ tự hiện ở Cài đặt.
+/// Nhóm quyền của công cụ (TY.1 mục 4.6). Thứ tự khai báo là thứ tự hiện ở Cài đặt.
 public enum AgentToolGroup: String, Sendable, Hashable, Codable, CaseIterable {
     /// Tìm, đọc thư viện, Kinh Thánh, chương trình, trạng thái.
     case read

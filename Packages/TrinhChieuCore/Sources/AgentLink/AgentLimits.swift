@@ -1,6 +1,6 @@
 import Foundation
 
-/// Giới hạn tốc độ theo cửa sổ trượt cho một kết nối (TX.1 mục 4.9). Đồng hồ truyền vào để test.
+/// Giới hạn tốc độ theo cửa sổ trượt cho một kết nối (TY.1 mục 4.9). Đồng hồ truyền vào để test.
 public struct AgentRateLimiter: Sendable {
     public struct Rule: Sendable, Hashable {
         public var count: Int

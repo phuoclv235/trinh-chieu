@@ -1,6 +1,6 @@
 import Foundation
 
-/// Phiên bản giao thức MCP mà Kết nối Claude phục vụ (TX.1 mục 5).
+/// Phiên bản giao thức MCP mà Kết nối Claude phục vụ (TY.1 mục 5).
 ///
 /// Danh sách đối chiếu `Sources/MCP/Base/Versioning.swift` của SDK Swift chính thức (22/12/2026). Bỏ `2024-11-05`:
 /// bản đó chưa có `structuredContent`, `annotations` mà mọi khách Claude hiện tại đều đã vượt qua.

@@ -1,4 +1,4 @@
-# TX.1 Kết nối Claude (máy chủ MCP)
+# TY.1 Kết nối Claude (máy chủ MCP)
 
 Đặc tả code. Người viết: Opus 5.5 theo khung đã thống nhất với coordinator, 22/12/2026. Trạng thái: **dự thảo, chờ Phuoc duyệt mẫu giao diện** (`design/settings-claude.html`). PR 1 lõi Linux làm ngay, không đụng giao diện.
 

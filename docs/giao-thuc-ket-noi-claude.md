@@ -1,6 +1,6 @@
-# Giao thức Kết nối Claude (máy chủ MCP, TX.1)
+# Giao thức Kết nối Claude (máy chủ MCP, TY.1)
 
-Claude Desktop hay Claude Code chạy cầu `trinhchieu-mcp` như một máy chủ MCP stdio. Cầu nối ổ cắm Unix của Hệ thống; mọi việc MCP nằm ở `AgentSession` (target `AgentLink`). Không có cổng mạng nào. Đặc tả: `plans/giai-doan-5/TX.1-ket-noi-claude-mcp.md`.
+Claude Desktop hay Claude Code chạy cầu `trinhchieu-mcp` như một máy chủ MCP stdio. Cầu nối ổ cắm Unix của Hệ thống; mọi việc MCP nằm ở `AgentSession` (target `AgentLink`). Không có cổng mạng nào. Đặc tả: `plans/giai-doan-5/TY.1-ket-noi-claude-mcp.md`.
 
 Tên công cụ, tên trường và mã lý do dưới đây là hợp đồng với khách MCP. Thêm được; đổi tên là thay đổi phá vỡ.
 

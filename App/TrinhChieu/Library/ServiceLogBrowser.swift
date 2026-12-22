@@ -11,6 +11,12 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
 /// Trạng thái mục "Nhật ký buổi nhóm" của cửa sổ Thư viện (TS.1 PR 2, mẫu `design/service-log.html`): danh sách buổi
 /// quét ở nền, báo cáo của buổi đang chọn dựng ở nền, xoá có hoàn tác, xuất. Không giữ luồng chính khi đọc tệp.
 @MainActor @Observable final class ServiceLogBrowser {
+    /// Buổi đã đọc xong (để giao diện chờ trước khi mở hộp Xuất).
+    var loadedID: String? {
+        if case .loaded(let summary, _) = detail { return summary.id }
+        return nil
+    }
+
     enum Detail {
         case none
         case loading(ServiceLogSummary)
@@ -56,6 +62,8 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
         case serviceStart
         /// Lúc bật phiên dịch (dòng đầu tệp).
         case interpretationStart
+        /// Lúc bắt đầu ghi hình (TG.1) cùng ngày, để phụ đề khớp bản ghi.
+        case recordingStart(Date)
     }
 
     /// Lựa chọn của mục Bản chép buổi nhóm trong hộp Xuất.
@@ -82,7 +90,9 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
 
     // MARK: - Danh sách
 
-    func refresh(library: LibraryStore) {
+    /// `selectNewest`: chọn buổi mới nhất thay vì giữ buổi đang chọn (nút "Xuất lời buổi này…" của bảng Phiên dịch).
+    func refresh(library: LibraryStore, selectNewest: Bool = false) {
+        if selectNewest { selectedID = nil }
         scanTask?.cancel()
         isScanning = true
         scanTask = Task { [weak self] in
@@ -245,6 +255,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
                 switch choice.origin {
                 case .serviceStart: origin = serviceStart
                 case .interpretationStart: origin = document.header?.at ?? document.entries[0].at
+                case .recordingStart(let start): origin = start
                 }
                 let text: String
                 switch choice.format {

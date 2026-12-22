@@ -37,6 +37,8 @@ public final class RenderEngine {
         /// Màn chứa đầu ra; `nil` với cửa sổ phát (không gỡ khi rút màn).
         let screenNumber: UInt32?
         let role: OutputRole
+        /// Lớp chứa lớp phủ Core Animation, biến đổi theo kéo góc của màn (G1); `nil` với cửa sổ phát.
+        let overlay: WarpedOverlayHost?
     }
 
     /// Tần số của cửa sổ phát: phần mềm họp gửi tối đa 30 khung/giây.
@@ -149,8 +151,10 @@ public final class RenderEngine {
             audible: true,
             onDemand: true
         )
+        let overlay = WarpedOverlayHost(on: window.metalLayer)
+        overlay.setWarp(warps[id])
         displays[id] = DisplayOutput(
-            window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role)
+            window: window, loop: loop, screenNumber: Self.screenNumber(screen), role: role, overlay: overlay)
         loop.setFrameTap(frameTaps[id])
         loop.setWarp(warps[id])
         if revealWhenSettled {
@@ -179,6 +183,7 @@ public final class RenderEngine {
         guard warps[id] != effective else { return }
         warps[id] = effective
         displays[id]?.loop.setWarp(effective)
+        displays[id]?.overlay?.setWarp(effective)
     }
 
     private func revealAfterSettled(_ window: OutputWindow, loop: RenderLoop) {
@@ -219,7 +224,7 @@ public final class RenderEngine {
             audible: false,
             onDemand: true
         )
-        displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil, role: role)
+        displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil, role: role, overlay: nil)
         window.show()
         loop.start()
         renderStalls.watch(id, role: role) { [weak loop] in loop?.callbackStartedAt }
@@ -253,6 +258,7 @@ public final class RenderEngine {
         }
         guard let output = displays.removeValue(forKey: id) else { return }
         renderStalls.unwatch(id)
+        output.overlay?.remove()
         output.loop.stop()
         output.window.close()
     }
@@ -261,10 +267,15 @@ public final class RenderEngine {
     /// Core Animation lên trên hình (lớp hiệu ứng phụ đề). Lớp phủ do macOS ghép, không qua vòng vẽ Metal. Đầu ra
     /// gắn lại (rút, cắm màn) là lớp mới: người gọi kiểm lại mỗi lần cập nhật. Gồm cả lớp xem trước của vai trên màn
     /// điều khiển, để người trực thấy đúng phụ đề đang lên đầu ra (thử trên Mac 2026-12-03).
+    ///
+    /// Lớp trả về của đầu ra màn hình là lớp chứa đã biến đổi theo kéo góc và mặt nạ của màn (G1): lớp phủ đặt vào đó
+    /// nằm đúng chỗ trên hình đã kéo góc. Ô xem trước không bị kéo góc (nó cho thấy hình người xem thấy sau khi máy
+    /// chiếu đã được chỉnh), nên lớp phủ trên ô xem trước cũng thẳng.
     public func overlayHosts(for role: OutputRole) -> [CALayer] {
         var hosts: [CALayer] = displays.values.compactMap { output in
-            guard output.role == role, output.screenNumber != nil else { return nil }
-            return output.window.metalLayer
+            guard output.role == role, output.screenNumber != nil, let overlay = output.overlay else { return nil }
+            overlay.sync()
+            return overlay.layer
         }
         if let preview = previews[role]?.layer { hosts.append(preview) }
         return hosts

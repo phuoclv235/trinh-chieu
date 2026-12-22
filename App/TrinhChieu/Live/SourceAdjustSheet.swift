@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Hộp Chỉnh hình một Nguồn vào (N3a.3, mẫu `design/input-sources.html` trạng thái `adjust`, `adjust-pick`,
 /// `adjust-compare`, `adjust-copy`): ô xem lớn bên trái (Lấy trắng, giữ So với gốc, Xoay 180°), năm thanh trượt bên
-/// phải, ô Trễ tiếng chưa dùng được (TV.3b), Chép sang nguồn khác. Kéo là LED và hình gửi Zoom đổi ngay (đẩy vào bộ
+/// phải, ô Trễ tiếng của camera (TV.3b; Đo trễ còn chờ card thu), Chép sang nguồn khác. Kéo là LED và hình gửi Zoom đổi ngay (đẩy vào bộ
 /// trộn); lưu cài đặt sau 0,3 giây ngừng kéo.
 struct SourceAdjustSheet: View {
     let request: SourceAdjustRequest
@@ -18,6 +18,7 @@ struct SourceAdjustSheet: View {
     @State private var hoverColor: RGBA?
     @State private var saveTask: Task<Void, Never>?
     @State private var loaded = false
+    @State private var audioDelay: Double = 0
     @State private var shown: CGImage?
     @State private var context = SourceAdjustImaging.makeContext()
 
@@ -82,6 +83,7 @@ struct SourceAdjustSheet: View {
             // Đóng bằng cách nào cũng lưu, và bộ trộn trở về đúng phép chỉnh đã lưu (thôi So với gốc).
             saveTask?.cancel()
             if source != nil { sources.commitAdjust(adjust, for: request.sourceID) }
+            commitAudioDelay()
             if sources.adjusting?.id == request.id { sources.closeAdjust() }
         }
         .sheet(isPresented: $isCopying) {
@@ -309,29 +311,53 @@ struct SourceAdjustSheet: View {
         }
     }
 
-    /// TV.3b: vẽ sẵn, chưa dùng được.
+    /// TV.3b: Trễ tiếng của camera (lùi tiếng gửi Zoom khi camera đang chạy). Đo trễ vẫn chờ card thu. Nguồn cửa sổ
+    /// không có tiếng đi kèm: ô vẽ mờ như mẫu.
     private var audioSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let isCamera = source?.kind.isCamera == true
+        let range = InputSource.audioDelayRange
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(verbatim: "Âm thanh đi kèm hình").font(Typography.caption.weight(.semibold))
                 Spacer()
                 Button("Đo trễ…") {}.buttonStyle(ControlButtonStyle(small: true)).disabled(true)
+                    .help(Text(verbatim: "Cần card thu HDMI và camera chĩa vào màn LED. Chưa dùng được."))
             }
             HStack(spacing: 8) {
                 Text(verbatim: "Trễ tiếng").font(Typography.control).frame(width: 78, alignment: .leading)
-                Slider(value: .constant(0), in: 0...400).controlSize(.small).disabled(true)
-                    .accessibilityLabel(Text(verbatim: "Trễ tiếng"))
-                Text(verbatim: "0 ms").font(.system(size: 11).monospacedDigit()).frame(width: 40, alignment: .trailing)
+                Slider(
+                    value: $audioDelay, in: Double(range.lowerBound)...Double(range.upperBound), step: 10
+                ) { editing in
+                    if !editing { commitAudioDelay() }
+                }
+                .controlSize(.small).disabled(!isCamera)
+                .accessibilityLabel(Text(verbatim: "Trễ tiếng"))
+                .accessibilityValue(Text(verbatim: "\(Int(audioDelay)) mili giây"))
+                Text(verbatim: "\(Int(audioDelay)) ms").font(.system(size: 11).monospacedDigit())
+                    .frame(width: 44, alignment: .trailing)
+            }
+            .contextMenu {
+                Button("Về 0 ms") {
+                    audioDelay = 0
+                    commitAudioDelay()
+                }
             }
             Text(
-                verbatim:
-                    "Dùng được khi có card thu và tiếng gửi Zoom đi qua Hệ thống: làm tiếng khớp miệng người nói trên Zoom và bản ghi."
+                verbatim: isCamera
+                    ? "Tiếng gửi Zoom lùi lại chừng này khi camera đang chạy, để khớp miệng người nói. Nghe tiếng sớm hơn môi thì tăng; card thu thường cần 40 đến 120 ms. Bản ghi có ô Bù trễ tiếng riêng ở Cài đặt › Ghi hình."
+                    : "Chỉ camera mới có Trễ tiếng."
             )
-            .font(.system(size: 11)).fixedSize(horizontal: false, vertical: true)
+            .font(.system(size: 11)).foregroundStyle(isCamera ? Palette.text3 : Palette.textDisabled)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Palette.textDisabled)
+        .foregroundStyle(isCamera ? Palette.text2 : Palette.textDisabled)
         .padding(10)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+    }
+
+    private func commitAudioDelay() {
+        guard source?.kind.isCamera == true else { return }
+        sources.commitAudioDelay(Int(audioDelay.rounded()), for: request.sourceID)
     }
 
     // MARK: - Dữ liệu
@@ -357,6 +383,7 @@ struct SourceAdjustSheet: View {
         guard !loaded else { return }
         loaded = true
         adjust = source?.adjust ?? .none
+        audioDelay = Double(source?.audioDelayMilliseconds ?? 0)
     }
 
     private func pushPreview() {

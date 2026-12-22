@@ -183,6 +183,68 @@ public struct OutputWarp: Sendable, Hashable, Codable {
         return Self.isUsable(moved.corners) ? moved : self
     }
 
+    // MARK: Lớp phủ Core Animation (G1)
+
+    /// Có che mép hay ô che (sau ``repaired()``): lớp phủ cần mặt nạ.
+    public var hasMask: Bool {
+        guard enabled else { return false }
+        let fixed = repaired()
+        return fixed.edgeMask != .zero || !fixed.blocks.isEmpty
+    }
+
+    /// Độ phủ mặt nạ tại điểm `(x, y)` của khung (tỉ lệ, gốc trên trái, trước khi kéo góc): 1 là hiện, 0 là che. Chép
+    /// đúng `warp_mask` trong `Compose.metal`, để lớp phủ Core Animation (phụ đề hiệu ứng) bị che y như hình Metal.
+    public func maskCoverage(x: Double, y: Double) -> Double {
+        guard enabled else { return 1 }
+        let fixed = repaired()
+        let f = max(fixed.feather, 1e-5)
+        let e = fixed.edgeMask
+        let horizontal: Double = Self.smoothstep(e.left, e.left + f, x) * Self.smoothstep(e.right, e.right + f, 1 - x)
+        let vertical: Double = Self.smoothstep(e.top, e.top + f, y) * Self.smoothstep(e.bottom, e.bottom + f, 1 - y)
+        var keep = horizontal * vertical
+        for block in fixed.blocks {
+            let right = block.x + block.width
+            let bottom = block.y + block.height
+            let insideX: Double = Self.smoothstep(block.x - f, block.x, x) * Self.smoothstep(right + f, right, x)
+            let insideY: Double = Self.smoothstep(block.y - f, block.y, y) * Self.smoothstep(bottom + f, bottom, y)
+            let inside = insideX * insideY
+            keep *= 1 - inside
+        }
+        return keep
+    }
+
+    /// Ma trận chiếu cho một lớp Core Animation rộng `width`, cao `height` điểm, gốc dưới trái (lớp không lật của
+    /// macOS), neo ở gốc: điểm của lớp phủ đi tới đúng chỗ hình Metal của cùng điểm trên màn đã kéo góc. Ma trận theo
+    /// hàng, nhân với vectơ cột `[x, y, 1]`. Tắt kéo góc hay cỡ hỏng: ma trận đơn vị.
+    public func layerProjection(width: Double, height: Double) -> Matrix3x3 {
+        guard enabled, width > 0, height > 0, width.isFinite, height.isFinite else { return .identity }
+        let h = homography.values
+        // A: điểm lớp → tỉ lệ khung gốc trên trái; B = A⁻¹. Kết quả B · H · A.
+        let a = [1 / width, 0, 0, 0, -1 / height, 1, 0, 0, 1]
+        let b = [width, 0, 0, 0, -height, height, 0, 0, 1]
+        let result = Self.multiply(b, Self.multiply(h, a))
+        guard result.allSatisfy(\.isFinite) else { return .identity }
+        return Matrix3x3(result)
+    }
+
+    static func smoothstep(_ edge0: Double, _ edge1: Double, _ x: Double) -> Double {
+        guard edge0 != edge1 else { return x < edge0 ? 0 : 1 }
+        let t = min(max((x - edge0) / (edge1 - edge0), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    static func multiply(_ l: [Double], _ r: [Double]) -> [Double] {
+        var result = [Double](repeating: 0, count: 9)
+        for row in 0..<3 {
+            for column in 0..<3 {
+                var sum = 0.0
+                for k in 0..<3 { sum += l[row * 3 + k] * r[k * 3 + column] }
+                result[row * 3 + column] = sum
+            }
+        }
+        return result
+    }
+
     // MARK: Bên trong
 
     static func clamp(_ point: Point) -> Point {

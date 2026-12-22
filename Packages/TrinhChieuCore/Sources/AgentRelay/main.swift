@@ -1,4 +1,4 @@
-// trinhchieu-mcp: cầu stdio ↔ ổ cắm Unix của Kết nối Claude (TX.1 mục 4.12).
+// trinhchieu-mcp: cầu stdio ↔ ổ cắm Unix của Kết nối Claude (TY.1 mục 4.12).
 //
 // Claude Desktop hay Claude Code chạy tệp này như một máy chủ MCP stdio. Cầu chỉ chép dòng giữa stdin/stdout và
 // ổ cắm `agent.sock` của Hệ thống; mọi việc MCP nằm trong ứng dụng (`AgentSession`). Cầu không gọi mạng.

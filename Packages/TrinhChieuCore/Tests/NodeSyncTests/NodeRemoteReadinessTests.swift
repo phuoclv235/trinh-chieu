@@ -268,4 +268,20 @@ struct NodeRemoteReadinessTests {
                 == NodeHostText.warningKey(.remoteLost(F.nodeA, seconds: 2)))
         #expect(NodeHostText.nodeID(of: .holdingShown(F.nodeB)) == F.nodeB)
     }
+
+    @Test("Máy dự phòng đường xa mất liên lạc: dải riêng của nó thay cảnh báo máy con, các cảnh báo khác giữ nguyên")
+    func standbyBannerCovers() {
+        let gate = NodeWarningGate(startedAt: F.t0 - 100)
+        for link in [NodeLink.lan, .far] {
+            let lost = NodeStatus(nodeID: F.nodeA, health: .offline, lastHeard: F.t0 - 20, link: link)
+            let shown = gate.warnings(statuses: [lost], assigned: [F.nodeA], now: F.t0, farRoom: true)
+            #expect(shown.count == 1 && shown.allSatisfy(\.isCoveredByStandbyBanner), "\(link)")
+        }
+        #expect(NodeWarning.versionMismatch(F.nodeA).isCoveredByStandbyBanner)
+        let kept: [NodeWarning] = [
+            .lagging(F.nodeA), .missingMedia(F.nodeA, count: 2), .missingFonts(F.nodeA, ["A"]), .noInputs(F.nodeA, []),
+            .noProgramAudio(F.nodeA), .linkWeak(F.nodeA), .holdingShown(F.nodeA),
+        ]
+        #expect(kept.allSatisfy { !$0.isCoveredByStandbyBanner })
+    }
 }

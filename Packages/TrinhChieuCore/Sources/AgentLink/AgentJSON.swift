@@ -1,6 +1,6 @@
 import Foundation
 
-/// Giá trị JSON tuỳ ý của Kết nối Claude (TX.1): thân JSON-RPC, đối số công cụ, lược đồ.
+/// Giá trị JSON tuỳ ý của Kết nối Claude (TY.1): thân JSON-RPC, đối số công cụ, lược đồ.
 ///
 /// Số nguyên giữ riêng (`integer`) để mã yêu cầu `"id": 7` trả về đúng `7`, không thành `7.0`.
 public indirect enum AgentJSON: Sendable, Hashable, Codable {

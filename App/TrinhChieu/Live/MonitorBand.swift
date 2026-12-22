@@ -156,7 +156,12 @@ struct LiveMonitorBand: View {
                 .frame(width: 420)
         case .interpretation:
             ScrollView {
-                InterpretationCompactBlock().padding(12)
+                VStack(alignment: .leading, spacing: 12) {
+                    InterpretationCompactBlock()
+                    // Lời nhắn hội chúng (TI.1 PR 4) ngay dưới Phiên dịch, như mẫu M3; tự ẩn khi chưa bật.
+                    AudienceMessagesBlock()
+                }
+                .padding(12)
             }
             .scrollIndicators(.never)
             .frame(minWidth: Self.interpretationMinimum, maxWidth: looksGrows ? 215 : .infinity)
@@ -1089,7 +1094,14 @@ private struct BandTabs: View {
             Group {
                 switch tab {
                 case .interpretation:
-                    ScrollView { InterpretationCompactBlock().padding(12) }.scrollIndicators(.never)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            InterpretationCompactBlock()
+                            AudienceMessagesBlock()
+                        }
+                        .padding(12)
+                    }
+                    .scrollIndicators(.never)
                 case .lighting:
                     ScrollView { LightingLiveBlock().padding(12) }.scrollIndicators(.never)
                 case .stage:

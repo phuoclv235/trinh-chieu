@@ -198,7 +198,8 @@ struct AutoRunCommands: Commands {
             } label: {
                 Text(verbatim: "Thao tác nhanh…")
             }
-            .keyboardShortcut("m", modifiers: [.command, .option])
+            // ⌃⌥⌘M: ⌥⌘M đã là hiện, ẩn khung Media (LiveKeyMap), hai việc không chung một phím (G2, 22/12).
+            .keyboardShortcut("m", modifiers: [.command, .option, .control])
             .disabled(environment.library == nil)
         }
     }

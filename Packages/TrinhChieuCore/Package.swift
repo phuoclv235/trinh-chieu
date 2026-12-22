@@ -169,11 +169,11 @@ let package = Package(
             name: "ControlWebTests", dependencies: ["ControlWeb", "CoreModel"], exclude: ["Fixtures"],
             swiftSettings: commonSettings
         ),
-        // Kết nối Claude (TX.1): máy chủ MCP không qua mạng, phần thuần (giao thức, phiên, công cụ, quyền, hạn mức).
+        // Kết nối Claude (TY.1): máy chủ MCP không qua mạng, phần thuần (giao thức, phiên, công cụ, quyền, hạn mức).
         // Target lá, chỉ Foundation. Tầng ổ cắm Unix ở ứng dụng (PR 2).
         .target(name: "AgentLink", swiftSettings: commonSettings),
         .testTarget(name: "AgentLinkTests", dependencies: ["AgentLink"], swiftSettings: commonSettings),
-        // Cầu stdio ↔ ổ cắm Unix `trinhchieu-mcp` (TX.1 mục 4.12), đóng gói vào `Contents/Helpers` (PR 2).
+        // Cầu stdio ↔ ổ cắm Unix `trinhchieu-mcp` (TY.1 mục 4.12), đóng gói vào `Contents/Helpers` (PR 2).
         .executableTarget(name: "AgentRelay", dependencies: ["AgentLink"], swiftSettings: commonSettings),
         // Nút MIDI, OSC vào, sự kiện và lệnh ra thiết bị (N11): phần thuần. Tầng CoreMIDI, mạng ở ứng dụng.
         .target(name: "ControlLink", dependencies: ["CoreModel", "VietText"], swiftSettings: commonSettings),
