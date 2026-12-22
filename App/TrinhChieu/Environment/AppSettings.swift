@@ -5,6 +5,7 @@ import CoreModel
 import Foundation
 import LibraryStore
 import Lighting
+import NodeSync
 import Observation
 import RenderEngine
 
@@ -295,8 +296,17 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     var copyWholeLibrary = false
     /// Mã máy chủ (máy con nhận ra đúng máy chủ đã ghép); tạo lần đầu bật, giữ mãi.
     var masterID: UUID?
-    /// "Tiếng trên máy con" (TM.7): mặc định tắt để tiếng không vọng giữa các phòng.
-    var nodeAudio = false
+    /// "Tiếng trên máy con" (TM.7, ba lựa chọn từ TM.15): mặc định tắt để tiếng không vọng giữa các phòng. Cài đặt cũ có
+    /// `nodeAudio` bật thì đọc thành ``NodeAudioSource/local``.
+    var audioSource = NodeAudioSource.off
+    /// Lựa chọn riêng của từng máy con (TM.15); không có thì theo ``audioSource``. Giao diện ở PR 3 (mẫu TM.14m).
+    var audioSourceByNode: [NodeID: NodeAudioSource] = [:]
+    /// "Gửi tiếng chương trình" (TM.15): mặc định tắt; tắt thì máy chủ không thu, không nén, không gửi gì.
+    var programAudioOn = false
+    /// Thiết bị thu tiếng chương trình (UID); `nil` là theo "Tiếng gửi lên Zoom".
+    var programAudioDeviceUID: String?
+    /// Cặp kênh thu tiếng chương trình; `nil` là theo "Tiếng gửi lên Zoom".
+    var programAudioPair: ChannelPair?
     /// "Khi máy chủ thoát" (TM.7): `true` là Về đen; mặc định Giữ hình.
     var blackOnExit = false
     /// "Zoom và camera trên máy con" (TM.9): chuyển tiếp Nguồn vào sang máy con; mặc định bật. Cài đặt cũ chưa có
@@ -305,6 +315,22 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Đổi đồng khung" (TM.7b): khi có máy con đang nối, mọi màn (cả màn của máy chủ) đổi trang cùng một khung hình,
     /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
     var frameSync = false
+    /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
+    /// bỏ dải đó. Giao diện ở PR 3 (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
+    var remoteAccess = RemoteAccess.off
+
+    /// Khoá `UserDefaults` để thử khi chưa có giao diện: các dải CIDR cách nhau dấu phẩy. Có khoá thì một mình nó quyết
+    /// định; rỗng hay có dải sai là **tắt**.
+    static let remoteRangesKey = "TCNodeRemoteRanges"
+
+    /// Giá trị của ``remoteRangesKey``; giá trị không phải chữ đọc là rỗng (tắt).
+    static var remoteRangesTestField: String? {
+        UserDefaults.standard.object(forKey: remoteRangesKey).map { $0 as? String ?? "" }
+    }
+
+    var effectiveRemoteAccess: RemoteAccess {
+        RemoteAccess.effective(saved: remoteAccess, testField: Self.remoteRangesTestField)
+    }
 
     /// Khoá `UserDefaults` cũ tắt chuyển tiếp Nguồn vào (TM.9 trước mẫu `settings-inputs`); chỉ còn đọc làm giá trị đầu.
     static let legacyRelayInputsKey = "TCNodeRelayInputs"
@@ -314,16 +340,23 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     }
 
     init(
-        enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil, nodeAudio: Bool = false,
-        blackOnExit: Bool = false, relayInputs: Bool? = nil, frameSync: Bool = false
+        enabled: Bool = false, copyWholeLibrary: Bool = false, masterID: UUID? = nil,
+        audioSource: NodeAudioSource = .off, blackOnExit: Bool = false, relayInputs: Bool? = nil,
+        frameSync: Bool = false, programAudioOn: Bool = false
     ) {
         self.enabled = enabled
         self.copyWholeLibrary = copyWholeLibrary
         self.masterID = masterID
-        self.nodeAudio = nodeAudio
+        self.audioSource = audioSource
         self.blackOnExit = blackOnExit
         self.relayInputs = relayInputs ?? Self.legacyRelayInputs
         self.frameSync = frameSync
+        self.programAudioOn = programAudioOn
+    }
+
+    /// Khoá của bản trước TM.15, chỉ đọc.
+    private enum LegacyKeys: String, CodingKey {
+        case nodeAudio
     }
 
     init(from decoder: any Decoder) throws {
@@ -331,11 +364,23 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         enabled = ((try? container.decodeIfPresent(Bool.self, forKey: .enabled)) ?? nil) ?? false
         copyWholeLibrary = ((try? container.decodeIfPresent(Bool.self, forKey: .copyWholeLibrary)) ?? nil) ?? false
         masterID = (try? container.decodeIfPresent(UUID.self, forKey: .masterID)) ?? nil
-        nodeAudio = ((try? container.decodeIfPresent(Bool.self, forKey: .nodeAudio)) ?? nil) ?? false
+        let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+        let legacyAudio = ((try? legacy.decodeIfPresent(Bool.self, forKey: .nodeAudio)) ?? nil) ?? false
+        audioSource =
+            ((try? container.decodeIfPresent(NodeAudioSource.self, forKey: .audioSource)) ?? nil)
+            ?? (legacyAudio ? .local : .off)
+        audioSourceByNode =
+            ((try? container.decodeIfPresent([NodeID: NodeAudioSource].self, forKey: .audioSourceByNode)) ?? nil)
+            ?? [:]
+        programAudioOn = ((try? container.decodeIfPresent(Bool.self, forKey: .programAudioOn)) ?? nil) ?? false
+        programAudioDeviceUID =
+            (try? container.decodeIfPresent(String.self, forKey: .programAudioDeviceUID)) ?? nil
+        programAudioPair = (try? container.decodeIfPresent(ChannelPair.self, forKey: .programAudioPair)) ?? nil
         blackOnExit = ((try? container.decodeIfPresent(Bool.self, forKey: .blackOnExit)) ?? nil) ?? false
         relayInputs =
             ((try? container.decodeIfPresent(Bool.self, forKey: .relayInputs)) ?? nil) ?? Self.legacyRelayInputs
         frameSync = ((try? container.decodeIfPresent(Bool.self, forKey: .frameSync)) ?? nil) ?? false
+        remoteAccess = ((try? container.decodeIfPresent(RemoteAccess.self, forKey: .remoteAccess)) ?? nil) ?? .off
     }
 }
 

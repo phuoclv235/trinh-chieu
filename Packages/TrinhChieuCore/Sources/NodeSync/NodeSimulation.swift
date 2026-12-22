@@ -146,6 +146,8 @@ public actor NodeSimulation {
     /// Lỗi tức thời của đường nối (máy biết ngay cáp rút, máy chủ tắt).
     static let instantFailure: TimeInterval = 0.001
     static let tickInterval: TimeInterval = 1
+    /// Gói của luồng bị mất tới trễ thêm chừng này (TCP gửi lại, TM.14).
+    static let retransmitDelay: TimeInterval = 0.2
     static let appInfo = NodeAppInfo(version: "1.0", build: "100")
 
     enum Kind: Sendable {
@@ -265,6 +267,9 @@ public actor NodeSimulation {
         var programAudioDeliveredAt: TimeInterval = 0
         var programAudioTickToken = 0
         var programAudioState: NodeProgramAudioReport.State?
+        /// TM.14: đường nối và phần trăm mất gói.
+        var linkKind = NodeLink.lan
+        var loss = 0.0
 
         init(
             name: String,
@@ -287,7 +292,15 @@ public actor NodeSimulation {
             self.random = random
         }
 
-        var address: String { "192.168.1.\(100 + index)" }
+        var address: String { linkKind == .far ? "10.8.0.\(10 + index)" : "192.168.1.\(100 + index)" }
+
+        /// Bên gọi như `NodeBridge` dựng ở máy chủ thật.
+        var peer: NodePeer { NodePeer(address: address, isLocal: true, link: linkKind) }
+
+        /// Một gói có mất không; không đặt `loss` thì không rút số ngẫu nhiên (kịch bản cũ giữ nguyên từng byte).
+        func isLost() -> Bool {
+            loss > 0 && random.unit() * 100 < loss
+        }
     }
 
     private let steps: [NodeScriptStep]
@@ -608,8 +621,10 @@ public actor NodeSimulation {
                 // TM.7: mô phỏng không đặt Ảnh thử hay vị trí video; đầu ra mẫu giữ như cũ.
                 break
             case .options(let options):
-                // TM.15: chỉ kịch bản tiếng chương trình đặt tuỳ chọn.
-                log("\(node.name) lựa chọn tiếng: \(options.audioSource.rawValue)")
+                // TM.15, TM.14: chỉ kịch bản tiếng chương trình và máy con đường xa có dòng này.
+                log(
+                    "\(node.name) lựa chọn tiếng: \(options.audioSource.rawValue)"
+                        + (options.link == .far ? ", đường xa" : ""))
                 await programAudioActions(node.programAudio.setOptions(options, now: uptime(node)), node: node)
             case .programAudio(let value):
                 log("\(node.name) tiếng chương trình: " + Self.describe(value))
@@ -639,6 +654,12 @@ public actor NodeSimulation {
         }
         guard node.linkUp, serverUp else {
             schedule(now + Self.instantFailure, .client(index, .requestFailed(request.id), link: node.link))
+            return
+        }
+        if !stream, node.isLost() {
+            schedule(
+                now + NodeClient.requestTimeout(node.client.link),
+                .client(index, .requestFailed(request.id), link: node.link))
             return
         }
         schedule(
@@ -744,7 +765,7 @@ public actor NodeSimulation {
         let response: NodeResponse
         switch parsed {
         case .request(let http):
-            let peer = NodePeer(address: node.address, isLocal: true)
+            let peer = node.peer
             response = await router.respond(to: http, from: peer, now: clock.date)
         case .reject(let status):
             response = .full(status: status, headers: [:], body: Data())
@@ -807,7 +828,8 @@ public actor NodeSimulation {
         guard let request = node.streamRequest, node.linkUp else {
             return
         }
-        let at = max(now + delay(node), node.streamDeliveredAt)
+        let resend = node.isLost() ? Self.retransmitDelay : 0
+        let at = max(now + delay(node) + resend, node.streamDeliveredAt)
         node.streamDeliveredAt = at
         schedule(at, .client(node.index, .streamBytes(request, Data(text.utf8)), link: node.link))
         if close {
@@ -921,6 +943,18 @@ public actor NodeSimulation {
             await setAudio(media: media, paused: paused)
         case .programAudio(let on, let delayMs, let sources):
             await setProgramAudio(on: on, delayMs: delayMs, sources: sources)
+        case .link(let name, let link):
+            guard let node = find(name) else {
+                return
+            }
+            node.linkKind = link
+            log("\(name) nối bằng " + (link == .far ? "đường xa" : "mạng nội bộ"))
+        case .loss(let name, let percent):
+            guard let node = find(name) else {
+                return
+            }
+            node.loss = percent
+            log("\(name) mất gói " + String(format: "%.1f%%", percent))
         case .frameSync(let on):
             frameSync = on
             log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
@@ -1276,6 +1310,9 @@ public actor NodeSimulation {
                 let warnings = status.warnings.map(Self.describe)
                 parts.append("cảnh báo: " + (warnings.isEmpty ? "không" : warnings.joined(separator: "; ")))
                 log(parts.joined(separator: ", "))
+                if status.link == .far {
+                    log("đường \(name): đường xa, " + Self.describe(status.linkStats, grade: status.linkGrade))
+                }
             }
         } else {
             log("trạng thái: máy chủ đang tắt")
@@ -1440,7 +1477,7 @@ public actor NodeSimulation {
         var status = 400
         var retryAfter: TimeInterval?
         if case .request(let http) = parser.feed(Self.httpBytes(request)[...]) {
-            let peer = NodePeer(address: node.address, isLocal: true)
+            let peer = node.peer
             switch await router.respond(to: http, from: peer, now: clock.date) {
             case .programAudio(let nodeID):
                 switch await programAudioFanout.open(for: nodeID) {
@@ -1539,7 +1576,7 @@ public actor NodeSimulation {
         var status = 400
         var retryAfter: TimeInterval?
         if case .request(let http) = parser.feed(Array(head)) {
-            let peer = NodePeer(address: node.address, isLocal: true)
+            let peer = node.peer
             switch await router.respond(to: http, from: peer, now: clock.date) {
             case .uplink(let nodeID, let source):
                 switch await intake.open(source, from: nodeID) {
@@ -1762,6 +1799,16 @@ public actor NodeSimulation {
         }
     }
 
+    static func describe(_ stats: NodeLinkStats?, grade: NodeLinkGrade?) -> String {
+        guard let stats, let grade else {
+            return "chưa đo"
+        }
+        return grade.rawValue
+            + String(
+                format: ", khứ hồi %.1f ms, dao động %.1f ms, mất gói %.1f%%", stats.roundTrip * 1000,
+                stats.jitter * 1000, stats.lossPercent)
+    }
+
     static func describe(_ warning: NodeWarning) -> String {
         switch warning {
         case .offline: "mất liên lạc"
@@ -1771,6 +1818,7 @@ public actor NodeSimulation {
         case .missingFonts(_, let fonts): "thiếu phông " + fonts.joined(separator: ", ")
         case .noInputs(_, let inputs): "không có nguồn vào " + inputs.map(\.rawValue).joined(separator: ", ")
         case .noProgramAudio: "không nhận được tiếng chương trình"
+        case .linkWeak: "đường yếu"
         }
     }
 }

@@ -14,7 +14,7 @@ Danh sách máy con đã ghép và mã thiết bị nằm trong Keychain (mục 
 
 Đổi tên máy con (TM.6): bút chì cạnh tên ở Cài đặt › Máy con, `NodeBridge.rename`, lưu Keychain ngay. Dòng "Chế độ của máy này" (TM.6) mở lại ứng dụng ở Chế độ máy con; phía máy con nằm ở `App/TrinhChieu/NodeMode/`. Yêu cầu ghép kèm địa chỉ và số màn của máy con (trường `displays` tuỳ chọn).
 
-TM.7: "Khi máy chủ thoát" và "Tiếng trên máy con" (`AppSettings.nodeHost.blackOnExit`, `nodeAudio`, gửi bằng `NodeHub.setOptions`), nút "Ảnh thử" từng màn (`NodeTestPatternSchedule`, tự tắt 30 giây), mỗi giây gửi mốc vị trí video thật đọc từ `RenderEngine.videoPlaybackStates` (`NodeVideoClock.anchors`, `NodeHub.publishVideoClock`); dòng Media báo "Tệp hỏng" khi máy con có tệp giải mã hỏng.
+TM.7: "Khi máy chủ thoát" và "Tiếng trên máy con" (`AppSettings.nodeHost.blackOnExit`, `audioSource`, gửi bằng `NodeHub.setOptions`), nút "Ảnh thử" từng màn (`NodeTestPatternSchedule`, tự tắt 30 giây), mỗi giây gửi mốc vị trí video thật đọc từ `RenderEngine.videoPlaybackStates` (`NodeVideoClock.anchors`, `NodeHub.publishVideoClock`); dòng Media báo "Tệp hỏng" khi máy con có tệp giải mã hỏng.
 
 TM.10: phụ đề lớp hiệu ứng trên máy con. `InterpretationController.refreshOverlay` (và mọi lần bỏ lớp phủ, `clearOverlay`) gọi `NodeBridge.publishCaptions` / `clearCaptions` với đúng đầu vào của `CaptionOverlay.update`; bridge bỏ gói trùng liên tiếp, đẩy vào hộp thư giữ bản mới nhất, `NodeHub.setCaptions` phát `captions` cho máy con có màn vai Đầu ra chính. Máy con tắt thì không làm gì.
 
@@ -28,9 +28,13 @@ TM.12: camera cắm ở máy con gửi về máy chủ. `CaptureSourcesControlle
 
 TM.13: nhạc nền (lớp Âm thanh) trên máy con (đặc tả `plans/giai-doan-2b/TM.13-nhac-nen-tren-may-con.md`). `NodeBridge.audioSink(wrapping:)` trả `NodeAudioForwarder` (lõi) bọc `AudioLayerPlayer`; `AppEnvironment` giao nó cho `ShowController` thay bộ phát. Bộ phát thật nhận trước, rồi `NodeAudio` vào hộp thư giữ bản mới nhất tới `NodeHub.setAudio` (máy con tắt thì không có hộp thư, không tốn gì). Lúc bật máy con luôn đặt bản hiện tại (kể cả dừng). Tập dượt (`AppEnvironment.send` gọi `setAudioRehearsal`): máy con nhận bản dừng. Nhịp 1 giây gọi `NodeHub.resendAudio` mỗi 10 giây. Danh sách cần có: nhạc đang phát (`show.state.audio`) đứng đầu nhóm đang lên màn, nhạc của mục chương trình theo nhóm của mục, hàng chờ nhạc (`audioQueue`) vào phần còn lại. Không có công tắc mới: "Tiếng trên máy con" điều khiển luôn nhạc nền.
 
+TM.15 PR 2: tiếng chương trình (tiếng bàn trộn) gửi máy con. Công tắc `NodeHostSettings.programAudioOn` (mặc định tắt), bật tắt bằng ⌘K "Gửi tiếng chương trình: bật / tắt", phím gán ở Cài đặt › Phím tắt (`ControlAction.toggleProgramAudio`, gợi ý `⌃⌘G`) hay remote quyền đầy đủ, đều qua `NodeBridge.toggleProgramAudio`. Nguồn: `programAudioDeviceUID`, `programAudioPair`, không đặt thì theo "Tiếng gửi lên Zoom" (`ZoomAudioCapture.route`). "Tiếng trên máy con" có ba lựa chọn (`audioSource`; `nodeAudio` cũ bật đọc thành `local`), lựa chọn riêng từng máy ở `audioSourceByNode` chưa có giao diện (PR 3, mẫu TM.14m). `NodeProgramAudioSender` thu, nén, phát; `updateProgramAudio` (nhịp 1 giây) cập nhật nguồn, `NodeHub.setProgramAudio`, cảnh báo thiết bị vắng sau 15 giây. Đổi lựa chọn hay gỡ máy con thì đóng đường của nó ngay. Thiết bị rút: đường giữ, gửi nhịp, cắm lại thì chạy tiếp với bản ghi cấu hình mới. Tập dượt không ảnh hưởng.
+
+TM.14 PR 2: máy con đường xa qua VPN (`docs/huong-dan-phong-nhom-phu.md`). Cài đặt `NodeHostSettings.remoteAccess` (mặc định tắt, giao diện ở PR 3 qua `NodeBridge.setRemoteAccess`). Để thử: khoá `UserDefaults` `TCNodeRemoteRanges`, các dải CIDR cách nhau dấu phẩy (`defaults write app.trinhchieu.TrinhChieu TCNodeRemoteRanges "100.64.0.0/24"`); có khoá thì một mình nó quyết định, rỗng hay có dải sai là tắt. `applyRemoteAccess` áp lúc mở ứng dụng (trước máy chủ web và OSC) và mỗi giây khi máy con bật. `takeover` đổi `RemotePeer.origin` thành `NodePeer.link`; chỉ đường xa có trần theo thiết bị (`identify`) và đếm byte (`NodeSendLedger` vào `NodeStatus.sendBitsPerSecond`). `refresh` đưa máy con đường yếu vào `NodeFarMediaThrottle.setWeak`. `loadArchive` khôi phục cả đường nối lần trước (`NodeHub.restore`).
+
 ## Kiểu chính
 
-`NodeBridge`, `NodeInputRelay`, `NodeInputEncoder`, `NodeInputDecoder`, `NodeUplinkReceiver`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`
+`NodeBridge`, `NodeInputRelay`, `NodeInputEncoder`, `NodeInputDecoder`, `NodeUplinkReceiver`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`, `NodeProgramAudioSender`, `NodeProgramAudioCapture`, `NodeProgramAudioEncoder`
 
 ## Tệp nguy hiểm
 
@@ -38,7 +42,7 @@ Không. Các lời gọi trong `Environment/AppEnvironment.swift`: `nodes.startI
 
 ## Test
 
-Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.swift`, `NodeConnectionTests.swift`, `NodeAudioTests.swift` (bộ chuyển tiếp nhạc nền, Tập dượt gửi dừng); đường chung với remote ở `Packages/TrinhChieuCore/Tests/ControlWebTests/RemoteConnectionTests.swift`.
+Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.swift`, `NodeConnectionTests.swift`, `NodeAudioTests.swift` (bộ chuyển tiếp nhạc nền, Tập dượt gửi dừng); đường chung với remote ở `Packages/TrinhChieuCore/Tests/ControlWebTests/RemoteConnectionTests.swift`; tiếng chương trình ở `NodeProgramAudioHostTests.swift` (lõi) và `App/TrinhChieuTests/NodeProgramAudioTests.swift` (nén, giải mã thật, bộ gửi).
 
 ## Tệp
 
@@ -52,6 +56,9 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.sw
 | `NodeInputEncoder.swift` | `NodeInputEncoder`, `NodeInputSurfaceCopier`: một phiên nén H.264 phần cứng (VideoToolbox) cho một Nguồn vào chuyển tiếp (TM.9): High AutoLevel, thời gian thực, không khung B, khoá mỗi 2 giây, gửi bản ghi cấu hình (SPS, PPS) trước mỗi khung khoá; lỗi thì báo một lần. Kèm `nodeInputPixelBuffer(of:copier:)`: khung `InputFrame` thành `CVPixelBuffer` (IOSurface hoặc chép GPU sang bể), dùng chung cho TM.9 và camera máy con gửi về (TM.12). |
 | `NodeInputRelay.swift` | `NodeInputRelay`, `KeyFrameMailbox`: chuyển tiếp Nguồn vào sang máy con (TM.9): hàng đợi riêng theo nhịp 30 hay 15 khung/giây, lấy khung mới nhất từ `InputFrameHub`, IOSurface hoặc chép GPU sang bể `CVPixelBuffer`, nén khi có người nhận, nhịp giữ kết nối, đẩy vào `NodeInputFanout`; lỗi một nguồn chỉ tắt nguồn đó. |
 | `NodeKeychainStore.swift` | `NodeKeychainStore`: danh sách máy con đã ghép kèm mã thiết bị trong Keychain (mục `TrinhChieu.node`), đọc ghi ở nền có thời hạn; hỏng hay quá hạn thì coi như chưa ghép và báo nhẹ. |
+| `NodeProgramAudioCapture.swift` | `NodeProgramAudioCapture`: bộ thu riêng của tiếng chương trình (TM.15): `AVAudioEngine` với `AVAudioSinkNode` trên thiết bị và cặp kênh đã chọn, luồng thời gian thực chỉ chép vào `NodeProgramAudioCaptureRing` (lõi); mở, hỏi, đóng chỉ ở hàng đợi thiết bị. |
+| `NodeProgramAudioEncoder.swift` | `NodeProgramAudioFormat`, `NodeProgramAudioEncoder`: nén AAC-LC 48 kHz stereo 256 kb/s (TM.15), đổi tần số khi thiết bị khác 48 kHz, đọc trễ thật của bộ nén (`primeInfo`) cho bản ghi cấu hình. |
+| `NodeProgramAudioSender.swift` | `NodeProgramAudioSender`: bộ gửi tiếng chương trình (TM.15) trên một hàng đợi riêng: chỉ giữ thiết bị khi công tắc bật và có máy con nhận, hạn mở 8 giây, hỏi lại khi rút, nhịp 2 giây khi không có khung, mở lại bộ nén khi đứt quãng, tình trạng; phục vụ `NodeConnection` qua `NodeProgramAudioFanout`. |
 | `NodeUplinkReceiver.swift` | `NodeUplinkReceiver`, `DeliverForward`: nhận camera máy con gửi về (TM.12, máy chủ): bọc `NodeUplinkIntake` của lõi (`404`, `409`, `503`), mỗi nguồn một làn giải nén tuần tự bằng `NodeInputDecoder`, khung vào `InputFrameHub` của máy chủ dưới đúng mã nguồn; làn chậm thì bỏ tới khung khoá; kết nối đóng thì giữ khung cuối, chỉ gỡ khi thôi được cần. |
 | `NodesSettingsTab.swift` | `NodesSettingsTab`, `NodeBlock`, `NodePairRequestView`: Cài đặt › Máy con theo mẫu `design/nodes.html`: công tắc Máy chủ, yêu cầu ghép kèm ô mã 6 số và lời báo sai mã, máy con đã ghép (vai từng màn, ảnh nhỏ, Cảnh đầu ra riêng và Sửa Cảnh…, độ lệch, bản, media, phông, nguồn vào, gỡ), trạng thái rỗng, chép cả thư viện; `NodeLookContext`. |
 

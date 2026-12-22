@@ -106,6 +106,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case clearZoomRibbon
     /// Mở cửa sổ Sửa mẫu với mẫu của bài đang soạn, không thì mẫu mặc định (Phuoc 2026-12-20).
     case editTheme
+    /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15).
+    case toggleProgramAudio
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

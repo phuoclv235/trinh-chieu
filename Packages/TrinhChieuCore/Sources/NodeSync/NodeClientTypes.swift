@@ -143,6 +143,8 @@ public enum NodeClientEvent: Sendable {
     /// Tình trạng phát tiếng chương trình (TM.15, ``NodeProgramAudioHealth/report(state:now:)``), cho báo cáo. `state` đổi
     /// thì báo cáo ngay; số đổi thì đi theo nhịp 2 giây.
     case programAudioStatus(NodeProgramAudioReport?)
+    /// Luồng nguồn vào hay tiếng vừa đứng quá ``NodeLinkMeter/stallAfter`` giây (TM.14; mỗi lần đứng báo một lần).
+    case streamStalled
 }
 
 /// Việc `NodeClient` yêu cầu tầng ứng dụng làm.

@@ -163,6 +163,8 @@ public enum NodeHostText {
             return "Máy con \(name) chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng."
         case .noProgramAudio:
             return "Máy con \(name) không nhận được tiếng chương trình; hình trên màn của nó vẫn đúng."
+        case .linkWeak:
+            return "Đường xa tới máy con \(name) đang yếu: hình, tiếng trên máy đó có thể trễ hay khựng."
         }
     }
 
@@ -170,6 +172,32 @@ public enum NodeHostText {
     public static func inputBudgetWarning(dropped: Int) -> String {
         "Quá \(NodeInputBudget.maxSources) nguồn hình gửi máy con, \(dropped) nguồn nhỏ nhất giữ hình cũ trên máy con."
     }
+
+    /// "Tiếng trên máy con" (TM.15): ba lựa chọn, thay công tắc Tắt, Bật của TM.7.
+    public static func audioSourceOption(_ source: NodeAudioSource) -> String {
+        switch source {
+        case .off: "Tắt"
+        case .local: "Tự phát tiếng clip và nhạc nền"
+        case .program: "Tiếng chương trình từ máy chủ"
+        }
+    }
+
+    /// Dòng tình trạng gửi tiếng chương trình (TM.15 mục 2); `nil` khi công tắc tắt. Hiện mới dùng cho nhật ký, giao diện
+    /// ở PR 3 (mẫu TM.14m).
+    public static func programAudioStatus(_ status: NodeProgramAudioHostStatus) -> String? {
+        switch status {
+        case .off: nil
+        case .waiting: "Đã bật, chưa máy con nào nhận"
+        case .starting: "Đang mở thiết bị tiếng"
+        case .noDevice: "Không thấy thiết bị tiếng"
+        case .noSignal: "Chưa có tín hiệu từ Wing"
+        case .sending(let nodes): "Đang gửi tới \(nodes) máy con"
+        }
+    }
+
+    /// Cảnh báo nhẹ khi đang bật gửi mà thiết bị thu không cắm (TM.15).
+    public static let programAudioDeviceWarning =
+        "Không thấy thiết bị tiếng để gửi tiếng chương trình; máy con đang im, cắm lại là có tiếng."
 
     /// Công tắc "Zoom và camera trên máy con" (TM.9, mẫu `settings-inputs`).
     public static let relayInputsField = "Zoom và camera trên máy con"
@@ -230,13 +258,14 @@ public enum NodeHostText {
         case .missingFonts(let id, _): "fonts.\(id)"
         case .noInputs(let id, _): "inputs.\(id)"
         case .noProgramAudio(let id): "program-audio.\(id)"
+        case .linkWeak(let id): "link.\(id)"
         }
     }
 
     public static func nodeID(of warning: NodeWarning) -> NodeID {
         switch warning {
         case .offline(let id), .lagging(let id), .versionMismatch(let id), .missingMedia(let id, _),
-            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id):
+            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id), .linkWeak(let id):
             id
         }
     }

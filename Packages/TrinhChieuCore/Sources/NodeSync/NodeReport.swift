@@ -126,6 +126,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public var cameraShare: NodeCameraShare?
     /// Tình trạng phát tiếng chương trình (TM.15, tuỳ chọn); `nil` thì không ghi ra JSON.
     public var programAudio: NodeProgramAudioReport?
+    /// Số đo đường nối (TM.14, tuỳ chọn): chỉ máy con đường xa gửi; `nil` thì không ghi ra JSON.
+    public var link: NodeLinkStats?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -145,6 +147,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         cameras: [NodeCameraInfo]? = nil,
         cameraShare: NodeCameraShare? = nil,
         programAudio: NodeProgramAudioReport? = nil,
+        link: NodeLinkStats? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -158,6 +161,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.cameras = cameras.map(NodeCameraInfo.cleaned)
         self.cameraShare = cameraShare
         self.programAudio = programAudio
+        self.link = link
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
@@ -195,6 +199,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case cameras
         case cameraShare
         case programAudio
+        case link
         case truncated
     }
 
@@ -234,6 +239,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
                 .compactMap(\.value),
             cameraShare: (try? container.decodeIfPresent(NodeCameraShare.self, forKey: .cameraShare)) ?? nil,
             programAudio: (try? container.decodeIfPresent(NodeProgramAudioReport.self, forKey: .programAudio)) ?? nil,
+            link: (try? container.decodeIfPresent(NodeLinkStats.self, forKey: .link)) ?? nil,
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -259,6 +265,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encodeIfPresent(cameras, forKey: .cameras)
         try container.encodeIfPresent(cameraShare, forKey: .cameraShare)
         try container.encodeIfPresent(programAudio, forKey: .programAudio)
+        try container.encodeIfPresent(link, forKey: .link)
         try container.encode(truncated, forKey: .truncated)
     }
 }

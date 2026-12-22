@@ -17,6 +17,8 @@ import os
     let hub = InputFrameHub()
     /// Tập nguồn đang có hình đổi (cho `NodeClientEvent.inputsReceiving`).
     var onReceivingChange: ((Set<InputSourceID>) -> Void)?
+    /// Một luồng nguồn vừa đứng (TM.14, `NodeClientEvent.streamStalled`).
+    var onStreamStalled: (() -> Void)?
 
     private var subscriptions = NodeInputSubscriptions()
     private var inputs = NodeInputs.none
@@ -109,7 +111,10 @@ import os
         }
         hub.register(source)
         let link = NodeInputLink(
-            id: id, endpoint: endpoint, token: token, http: http, decoder: decoder, logger: logger)
+            id: id, endpoint: endpoint, token: token, http: http, decoder: decoder, logger: logger,
+            onStall: { [weak self] in
+                Task { @MainActor in self?.onStreamStalled?() }
+            })
         links[id] = link
         link.start()
         logger.info("Mở luồng nguồn \(id.rawValue, privacy: .public)")
@@ -156,12 +161,13 @@ final class NodeInputLink: @unchecked Sendable {
     private let http: NodeHTTP
     private let decoder: NodeInputDecoder
     private let logger: Logger
+    private let onStall: @Sendable () -> Void
     private let lock = NSLock()
     private var task: Task<Void, Never>?
 
     init(
         id: InputSourceID, endpoint: NodeMasterEndpoint, token: String, http: NodeHTTP, decoder: NodeInputDecoder,
-        logger: Logger
+        logger: Logger, onStall: @escaping @Sendable () -> Void = {}
     ) {
         self.id = id
         self.endpoint = endpoint
@@ -169,6 +175,7 @@ final class NodeInputLink: @unchecked Sendable {
         self.http = http
         self.decoder = decoder
         self.logger = logger
+        self.onStall = onStall
     }
 
     func start() {
@@ -224,9 +231,11 @@ final class NodeInputLink: @unchecked Sendable {
         policy.reset()
         var parser = NodeInputRecordParser()
         var health = NodeInputStreamHealth(now: NodeSession.now.uptime)
+        var stalls = NodeStreamStallDetector()
         do {
             for try await chunk in exchange.body {
                 exchange.consumed(chunk.count)
+                let receivedAt = NodeSession.now.uptime
                 let records = parser.feed(chunk)
                 if parser.isBroken {
                     logger.warning("Luồng nguồn \(self.id.rawValue, privacy: .public) hỏng (bản ghi sai); nối lại")
@@ -234,6 +243,7 @@ final class NodeInputLink: @unchecked Sendable {
                 }
                 var broken = false
                 for record in records {
+                    if stalls.received(pts: record.pts, now: receivedAt) { onStall() }
                     health.heard(now: NodeSession.now.uptime)
                     if health.decoded(ok: decoder.handle(record)) {
                         broken = true

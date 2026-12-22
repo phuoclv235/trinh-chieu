@@ -1,0 +1,25 @@
+# Kịch bản máy con ở đường xa qua VPN (TM.14). Máy, màn, dải địa chỉ đều là mẫu trung tính.
+# A: đường xa, khứ hồi khoảng 40 ms dao động 10 ms, chiếu Đầu ra chính. B: mạng nội bộ, để thấy không bị ảnh hưởng.
+{"at":0,"op":"seed","seed":3}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":1.5,"latency":15,"jitter":10}
+{"at":0,"op":"link","node":"A","link":"far"}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":-0.4,"latency":1,"jitter":0}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.5,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D2","target":"program"}
+{"at":5,"op":"loss","node":"A","percent":1}
+{"at":6,"op":"publish","target":"program","layers":["text:\"Trang {n}\""],"repeat":10,"every":1.5}
+{"at":25,"op":"status"}
+{"at":26,"op":"loss","node":"A","percent":5}
+{"at":27,"op":"publish","target":"program","layers":["text:\"Đoạn {n}\""],"repeat":10,"every":1.5}
+{"at":60,"op":"status"}
+# VPN rớt 20 giây trong lúc máy chủ vẫn đổi trang: A giữ hình cuối, nối lại không ghép lại.
+{"at":61,"op":"loss","node":"A","percent":0}
+{"at":62,"op":"link-down","node":"A"}
+{"at":65,"op":"publish","target":"program","layers":["text:\"Khi đứt {n}\""],"repeat":4,"every":2}
+{"at":74,"op":"status"}
+{"at":82,"op":"link-up","node":"A"}
+{"at":85,"op":"publish","target":"program","layers":["text:\"Sau khi nối lại\""]}
+{"at":180,"op":"status"}
+{"at":181,"op":"end"}

@@ -33,6 +33,10 @@ public struct NodeClient: Sendable {
     public static let pairDisplayLimit = 8
     /// Yêu cầu đồng hồ, báo cáo chờ quá chừng này thì coi như mất, gửi cái mới.
     public static let staleRequestAge: TimeInterval = 5
+    /// Hạn yêu cầu HTTP ngắn theo đường nối (TM.14, mục 5.4).
+    public static func requestTimeout(_ link: NodeLink) -> TimeInterval {
+        link == .far ? 8 : staleRequestAge
+    }
 
     enum Purpose: Sendable, Hashable {
         case pair
@@ -84,6 +88,11 @@ public struct NodeClient: Sendable {
     public private(set) var epoch: UUID?
     /// Sự kiện luồng bị bỏ (tên lạ, `hello` hỏng) và sự kiện quá trần, để thống kê.
     public private(set) var ignoredEvents = 0
+
+    /// Đường nối theo `config` gần nhất của máy chủ (TM.14).
+    public private(set) var link: NodeLink = .lan
+    /// Số đo đường từ các lượt đo đồng hồ (TM.14); chỉ đi trong báo cáo khi ở đường xa.
+    private var linkMeter = NodeLinkMeter()
 
     private var started = false
     /// Đã đưa ra tầng ứng dụng một gói phụ đề có chữ (TM.10): máy chủ mở lại thì bỏ lớp phủ cũ.
@@ -154,7 +163,13 @@ public struct NodeClient: Sendable {
 
     /// Đường nối theo lần cuối nghe được máy chủ (chưa nghe bao giờ là `offline`).
     public func linkHealth(now: NodeClientTime) -> NodeLinkHealth {
-        NodeLinkHealth.health(secondsSinceLastHeard: lastHeardUptime.map { now.uptime - $0 } ?? .infinity)
+        NodeLinkHealth.health(
+            secondsSinceLastHeard: lastHeardUptime.map { now.uptime - $0 } ?? .infinity, link: link)
+    }
+
+    /// Số đo đường nối (cửa sổ máy con, TM.14); `nil` khi chưa đo.
+    public func linkStats(now: NodeClientTime) -> NodeLinkStats? {
+        linkMeter.stats(now: now.uptime)
     }
 
     /// Đã có mã thiết bị (không lộ mã).
@@ -271,6 +286,8 @@ public struct NodeClient: Sendable {
             if changed {
                 reportSoon(now: t)
             }
+        case .streamStalled:
+            linkMeter.stalled(now: t)
         }
         let result = out
         out = []
@@ -618,6 +635,10 @@ public struct NodeClient: Sendable {
             guard let value = NodeCoding.decode(NodeOptions.self, from: message.data) else {
                 ignoredEvents += 1
                 return
+            }
+            if value.link != link {
+                link = value.link
+                linkMeter.reset()
             }
             out.append(.options(value))
         case NodeEventName.testPattern:
@@ -998,7 +1019,14 @@ public struct NodeClient: Sendable {
 
     private mutating func clockResponded(t1: Double, status: Int, body: String, now: TimeInterval) {
         if status == 200, let reply = NodeCoding.decode(NodeClockReply.self, from: body), abs(reply.t1 - t1) < 1e-9 {
-            clock.add(ClockSample(t1: t1, t2: reply.t2, t3: reply.t3, t4: now))
+            let sample = ClockSample(t1: t1, t2: reply.t2, t3: reply.t3, t4: now)
+            clock.add(sample)
+            // Trả lời tới sau hạn là mất, kể cả khi thời gian nằm ở phía máy chủ.
+            if now - t1 > NodeLinkMeter.timeout {
+                linkMeter.lost()
+            } else {
+                linkMeter.answered(roundTrip: sample.roundTrip)
+            }
         }
         if isOnline {
             arm(.clock, after: clock.nextSampleDelay())
@@ -1038,6 +1066,8 @@ public struct NodeClient: Sendable {
             report.cameraShare = cameraShare
             report.setCameras(cameraShare == .on ? cameras : nil)
             report.programAudio = programAudioReport
+            // TM.14: máy nội bộ không gửi, báo cáo giữ như cũ.
+            report.link = link == .far ? linkMeter.stats(now: now) : nil
             // `applied` chỉ tính cảnh đã thật sự lên màn: kênh có cảnh đang giữ báo `revision` đã vẽ trước đó.
             for channel in applySchedule.heldChannels where !channel.isPrivate {
                 report.applied[channel.target] = shownRevisions[channel]
@@ -1132,15 +1162,18 @@ public struct NodeClient: Sendable {
         inFlight.values.contains { match($0.purpose) }
     }
 
-    /// Bỏ yêu cầu cùng loại đã chờ quá `staleRequestAge`.
+    /// Bỏ yêu cầu cùng loại đã chờ quá ``requestTimeout(_:)``.
     private mutating func dropStale(where match: (Purpose) -> Bool, now: TimeInterval) {
         for id in inFlight.keys.sorted() {
-            guard let request = inFlight[id], match(request.purpose), now - request.sentAt >= Self.staleRequestAge
+            guard let request = inFlight[id], match(request.purpose), now - request.sentAt >= Self.requestTimeout(link)
             else {
                 continue
             }
             inFlight[id] = nil
             out.append(.cancelRequest(id))
+            if case .clock = request.purpose {
+                linkMeter.lost()
+            }
         }
     }
 
@@ -1236,6 +1269,7 @@ public struct NodeClient: Sendable {
                 arm(.pairPoll, after: Self.pairPollInterval)
             }
         case .clock:
+            linkMeter.lost()
             if isOnline {
                 arm(.clock, after: clock.nextSampleDelay())
             }

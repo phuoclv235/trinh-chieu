@@ -119,6 +119,8 @@ import os
     @ObservationIgnored private var brokenAudio: Set<MediaID> = []
     @ObservationIgnored private var audioCheckDue: TimeInterval?
     @ObservationIgnored private var audioFadeTask: Task<Void, Never>?
+    /// Tiếng chương trình máy chủ thu từ bàn trộn (TM.15): chỉ chạy khi "Tiếng trên máy con" là `program`.
+    @ObservationIgnored private let programAudio = NodeProgramAudioPlayer()
     /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
     @ObservationIgnored private var manualProbe: Task<Void, Never>?
 
@@ -195,6 +197,7 @@ import os
         token = credentials?.token
         masterName = credentials?.masterName ?? settings.value.nodeMode.lastMasterName
         wireCameraUplink()
+        wireProgramAudio()
         startSession(credentials: credentials)
         cameraUplink.setEnabled(shareCameras)
         startTicking()
@@ -251,8 +254,10 @@ import os
         engine?.setAudioSilenced(!next.audio)
         // TM.13: công tắc "Tiếng trên máy con" điều khiển luôn nhạc nền: tắt là dừng, bật là phát ở đúng vị trí.
         applyAudio(crossfade: 0)
+        // TM.15: chế độ `program` thì hai dòng trên đã tắt tiếng clip và nhạc nền (đã có trong bản trộn), luồng tiếng mở.
+        programAudio.setOptions(next)
         logger.notice(
-            "Tuỳ chọn máy chủ: tiếng \(next.audio ? "bật" : "tắt", privacy: .public), khi máy chủ thoát \(next.onMasterExit.rawValue, privacy: .public)"
+            "Tuỳ chọn máy chủ: tiếng \(next.audioSource.rawValue, privacy: .public), khi máy chủ thoát \(next.onMasterExit.rawValue, privacy: .public)"
         )
     }
 
@@ -467,6 +472,15 @@ import os
         session?.client.clock.masterDate(atNodeUptime: NodeSession.now.uptime)
     }
 
+    // MARK: - Tiếng chương trình (TM.15)
+
+    private func wireProgramAudio() {
+        programAudio.makeRequest = { [weak self] in self?.session?.client.programAudioRequest() }
+        programAudio.masterClock = { [weak self] in self?.session?.client.clock }
+        programAudio.onStalled = { [weak self] in self?.session?.send(.streamStalled) }
+        programAudio.onStatus = { [weak self] report in self?.session?.send(.programAudioStatus(report)) }
+    }
+
     // MARK: - Tệp media giải mã hỏng (TM.7)
 
     private func notePlaybackMedia() {
@@ -536,6 +550,7 @@ import os
         manualProbe?.cancel()
         manualProbe = nil
         dropAudio()
+        programAudio.shutdown()
         session?.stop()
         session = nil
         syncTask?.cancel()
@@ -636,6 +651,7 @@ import os
             session?.send(.inputsReceiving(receiving))
             self?.receivingInputs = receiving.count
         }
+        inputReceiver.onStreamStalled = { [weak session] in session?.send(.streamStalled) }
         hasCredentials = credentials != nil
         session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
         // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
@@ -749,6 +765,8 @@ import os
             cameraUplink.setUplinks(next)
         case .audio(let next):
             receiveAudio(next)
+        case .programAudio(let next):
+            programAudio.setProgramAudio(next)
         default:
             break
         }
@@ -775,9 +793,11 @@ import os
             refreshTestPattern()
             dropCaptions()
             dropAudio()
+            programAudio.setProgramAudio(nil)
         default:
             break
         }
+        programAudio.setPhase(next)
         checkCaptionExpiry()
         Task { await updateMediaSource() }
         refreshScreens()
@@ -1021,6 +1041,7 @@ import os
                 if !self.testPattern.displays.isEmpty { self.refreshTestPattern() }
                 self.checkCaptionExpiry()
                 self.inputReceiver.tick()
+                self.programAudio.tick()
                 if let due = self.audioCheckDue, NodeSession.now.uptime >= due {
                     self.audioCheckDue = nil
                     self.checkAudioDrift()
@@ -1064,6 +1085,8 @@ import os
         refreshTestPattern()
         dropCaptions()
         dropAudio()
+        programAudio.setPhase(.searching)
+        programAudio.setProgramAudio(nil)
         inputReceiver.setMaster(nil, token: nil)
         cameraUplink.setUplinks(.none)
         session?.stop()

@@ -24,25 +24,34 @@ public struct NodeReconnectPolicy: Sendable, Hashable {
 
 /// Tình trạng đường nối tới một máy con, theo lần cuối nghe được nó (chấm trên máy chủ).
 public enum NodeLinkHealth: String, Sendable, Hashable, CaseIterable {
-    /// Xanh: nghe được dưới 3 giây trước.
+    /// Xanh: nghe được dưới 3 giây trước (đường xa: 5).
     case online
-    /// Vàng: 3 đến dưới 10 giây.
+    /// Vàng: 3 đến dưới 10 giây (đường xa: 5 đến dưới 15).
     case lagging
-    /// Đỏ: từ 10 giây.
+    /// Đỏ: từ 10 giây (đường xa: 15).
     case offline
 
     public static let laggingAfter: TimeInterval = 3
     public static let offlineAfter: TimeInterval = 10
 
+    /// Ngưỡng theo đường nối (TM.14, mục 5.4).
+    public static func laggingAfter(_ link: NodeLink) -> TimeInterval {
+        link == .far ? 5 : laggingAfter
+    }
+
+    public static func offlineAfter(_ link: NodeLink) -> TimeInterval {
+        link == .far ? 15 : offlineAfter
+    }
+
     /// Số âm (đồng hồ lùi, vừa nghe xong) coi như vừa nghe: `online`. Số không hữu hạn (NaN, vô cực: chưa từng nghe)
     /// coi như `offline`.
-    public static func health(secondsSinceLastHeard seconds: TimeInterval) -> NodeLinkHealth {
+    public static func health(secondsSinceLastHeard seconds: TimeInterval, link: NodeLink = .lan) -> NodeLinkHealth {
         guard seconds.isFinite else {
             return .offline
         }
-        if seconds < laggingAfter {
+        if seconds < laggingAfter(link) {
             return .online
         }
-        return seconds < offlineAfter ? .lagging : .offline
+        return seconds < offlineAfter(link) ? .lagging : .offline
     }
 }

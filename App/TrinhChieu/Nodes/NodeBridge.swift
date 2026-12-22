@@ -59,6 +59,10 @@ import os
     @ObservationIgnored private var router: NodeRouter?
     @ObservationIgnored private weak var host: LocalWebHost?
     @ObservationIgnored private var throttle: NodeMediaThrottle?
+    /// Máy con đường xa (TM.14): hãm chép media riêng từng máy, tốc độ đang gửi, giá trị khoá thử đã báo sai.
+    @ObservationIgnored private var farThrottle: NodeFarMediaThrottle?
+    @ObservationIgnored private var sendLedger: NodeSendLedger?
+    @ObservationIgnored private var reportedRangesField: String?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var publisher: Task<Void, Never>?
     @ObservationIgnored private var publications: AsyncStream<OutputPush>.Continuation?
@@ -117,6 +121,13 @@ import os
     /// "Nguồn vào" (mẫu `settings-inputs`).
     @ObservationIgnored private var relayParts: [NodeID: (received: [String], held: [String])] = [:]
 
+    /// Tiếng chương trình gửi máy con (TM.15): bộ thu và nén, máy con có lựa chọn tiếng riêng đã báo hub, thiết bị thu vắng
+    /// từ lúc nào, cảnh báo.
+    @ObservationIgnored private var programAudio: NodeProgramAudioSender?
+    @ObservationIgnored private var nodesWithOwnOptions: Set<NodeID> = []
+    @ObservationIgnored private var programAudioMissingSince: Date?
+    @ObservationIgnored private var programAudioProblems: [WarningCenter.NodeProblem] = []
+
     /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
     /// Concurrency).
     nonisolated private static let factsQueue = DispatchQueue(label: "app.trinhchieu.node.manifest", qos: .utility)
@@ -163,11 +174,71 @@ import os
         manifestDirty = true
     }
 
-    /// "Tiếng trên máy con" (TM.7, mặc định tắt): lưu và báo ngay mọi máy con.
-    func setNodeAudio(_ value: Bool, environment: AppEnvironment) {
-        environment.settings.value.nodeHost.nodeAudio = value
+    /// "Tiếng trên máy con" (TM.7, ba lựa chọn từ TM.15; mặc định tắt): lưu và báo ngay mọi máy con.
+    func setAudioSource(_ value: NodeAudioSource, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.audioSource = value
         pushOptions(environment)
     }
+
+    /// Lựa chọn riêng của một máy con (TM.15); `nil` là theo lựa chọn chung. Giao diện ở PR 3 (mẫu TM.14m).
+    func setAudioSource(_ value: NodeAudioSource?, node nodeID: NodeID, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.audioSourceByNode[nodeID] = value
+        pushOptions(environment)
+    }
+
+    // MARK: - Tiếng chương trình (TM.15)
+
+    /// Tình trạng gửi tiếng chương trình.
+    var programAudioStatus: NodeProgramAudioHostStatus { programAudio?.status ?? .off }
+
+    /// Công tắc "Gửi tiếng chương trình": lưu, báo máy con, mở hay đóng bộ thu ngay.
+    func setProgramAudioOn(_ value: Bool, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.programAudioOn = value
+        logger.notice("Gửi tiếng chương trình: \(value ? "bật" : "tắt", privacy: .public)")
+        guard let router, let programAudio else { return }
+        programAudio.setRoute(programAudioRoute(environment))
+        programAudio.setOn(value)
+        Task { await router.hub.setProgramAudio(NodeProgramAudio(on: value)) }
+    }
+
+    /// ⌘K, phím gán được, remote web: đổi công tắc. `false` khi máy con chưa bật (không có gì để gửi).
+    @discardableResult
+    func toggleProgramAudio(_ environment: AppEnvironment) -> Bool {
+        guard isRunning else { return false }
+        setProgramAudioOn(!environment.settings.value.nodeHost.programAudioOn, environment: environment)
+        return true
+    }
+
+    private func programAudioRoute(_ environment: AppEnvironment) -> NodeProgramAudioSender.Route {
+        NodeProgramAudioSender.Route(
+            settings: environment.settings.value.nodeHost, zoom: environment.zoomSend.audioCapture.route)
+    }
+
+    /// Nhịp 1 giây: nguồn theo cài đặt (kể cả khi đổi "Tiếng gửi lên Zoom"), công tắc trên hub, cảnh báo thiết bị vắng.
+    private func updateProgramAudio(_ environment: AppEnvironment, router: NodeRouter, now: Date) async {
+        guard let sender = programAudio else { return }
+        let isOn = environment.settings.value.nodeHost.programAudioOn
+        sender.setRoute(programAudioRoute(environment))
+        await router.hub.setProgramAudio(NodeProgramAudio(on: isOn))
+        guard programAudio === sender else { return }
+        if sender.status == .noDevice {
+            let since = programAudioMissingSince ?? now
+            programAudioMissingSince = since
+            // Ân hạn 15 giây như cảnh báo máy con.
+            programAudioProblems =
+                now.timeIntervalSince(since) < 15
+                ? []
+                : [
+                    WarningCenter.NodeProblem(
+                        key: "node-program-audio-device", message: NodeHostText.programAudioDeviceWarning)
+                ]
+        } else {
+            programAudioMissingSince = nil
+            programAudioProblems = []
+        }
+    }
+
+    // MARK: - Tuỳ chọn khác gửi máy con
 
     /// "Khi máy chủ thoát" (TM.7): `true` là Về đen, `false` là Giữ hình (mặc định).
     func setBlackOnExit(_ value: Bool, environment: AppEnvironment) {
@@ -182,14 +253,62 @@ import os
         logger.info("Chuyển tiếp Nguồn vào sang máy con: \(value ? "bật" : "tắt", privacy: .public)")
     }
 
+    // MARK: - Đường xa qua VPN (TM.14)
+
+    /// "Cho nối từ xa qua VPN": lưu và áp ngay. Tắt hay bỏ dải thì đóng các kết nối từ dải đó; máy con giữ hình cuối và
+    /// tự nối lại khi bật lại. Giao diện ở PR 3 (mẫu TM.14m).
+    func setRemoteAccess(_ value: RemoteAccess, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.remoteAccess = value
+        applyRemoteAccess(environment)
+    }
+
+    /// Áp cài đặt (hay khoá thử ``NodeHostSettings/remoteRangesKey``) vào máy chủ web và OSC. Gọi lúc mở ứng dụng, khi
+    /// đổi, và mỗi giây khi máy con bật (khoá thử đổi được khi đang chạy). Áp cả khi máy con tắt: dải VPN đã khai không
+    /// bao giờ mở remote web hay OSC.
+    func applyRemoteAccess(_ environment: AppEnvironment) {
+        let settings = environment.settings.value.nodeHost
+        let access = settings.effectiveRemoteAccess
+        let field = NodeHostSettings.remoteRangesTestField
+        if !access.enabled, let field, field != reportedRangesField {
+            logger.warning("Khoá thử dải VPN rỗng hay không hợp lệ: coi như tắt")
+        }
+        reportedRangesField = field
+        guard environment.webHost.setRemoteAccess(access) else { return }
+        let state = access.enabled ? "bật" : "tắt"
+        logger.notice(
+            "Cho nối từ xa qua VPN: \(state, privacy: .public), \(access.ranges.count, privacy: .public) dải")
+    }
+
     nonisolated static func options(_ settings: NodeHostSettings) -> NodeOptions {
-        NodeOptions(audio: settings.nodeAudio, onMasterExit: settings.blackOnExit ? .black : .hold)
+        NodeOptions(audioSource: settings.audioSource, onMasterExit: settings.blackOnExit ? .black : .hold)
     }
 
     private func pushOptions(_ environment: AppEnvironment) {
         guard let router else { return }
-        let options = Self.options(environment.settings.value.nodeHost)
-        Task { await router.hub.setOptions(options) }
+        let settings = environment.settings.value.nodeHost
+        let options = Self.options(settings)
+        let own = settings.audioSourceByNode.mapValues {
+            NodeOptions(audioSource: $0, onMasterExit: options.onMasterExit)
+        }
+        let removed = nodesWithOwnOptions.subtracting(own.keys)
+        nodesWithOwnOptions = Set(own.keys)
+        let hub = router.hub
+        let sender = programAudio
+        Task {
+            await hub.setOptions(options)
+            for (nodeID, value) in own {
+                await hub.setOptions(value, for: nodeID)
+            }
+            for nodeID in removed {
+                await hub.setOptions(nil, for: nodeID)
+            }
+            // TM.15: máy con thôi nhận tiếng chương trình thì đóng đường của nó ngay, không chờ nó tự đóng.
+            guard let sender else { return }
+            for nodeID in sender.subscribers {
+                let current = await hub.currentOptions(for: nodeID)
+                if current?.audioSource != .program { sender.close(for: nodeID) }
+            }
+        }
     }
 
     func start(_ environment: AppEnvironment) {
@@ -210,16 +329,30 @@ import os
         let router = NodeRouter(registry: registry, hub: hub)
         let throttle = NodeMediaThrottle(
             limits: environment.settings.value.mainOutputAttached ? .live : .idle)
+        let farThrottle = NodeFarMediaThrottle(isLive: environment.settings.value.mainOutputAttached)
+        let sendLedger = NodeSendLedger()
         let files = NodeMediaFiles(
-            url: mediaURL, throttle: throttle,
+            url: mediaURL, throttle: throttle, farThrottle: farThrottle,
             onStale: { [weak self] _ in
                 Task { @MainActor in self?.manifestDirty = true }
             })
         self.router = router
         self.throttle = throttle
+        self.farThrottle = farThrottle
+        self.sendLedger = sendLedger
+        applyRemoteAccess(environment)
         testPatterns = NodeTestPatternSchedule()
-        let options = Self.options(environment.settings.value.nodeHost)
-        Task { await hub.setOptions(options) }
+        // TM.15: bộ gửi tiếng chương trình. Chỉ thu khi công tắc bật và có máy con đang nhận.
+        let audioSender = NodeProgramAudioSender()
+        programAudio = audioSender
+        programAudioMissingSince = nil
+        programAudioProblems = []
+        nodesWithOwnOptions = []
+        let sendsProgramAudio = environment.settings.value.nodeHost.programAudioOn
+        audioSender.setRoute(programAudioRoute(environment))
+        audioSender.setOn(sendsProgramAudio)
+        Task { await hub.setProgramAudio(NodeProgramAudio(on: sendsProgramAudio)) }
+        pushOptions(environment)
         isRunning = true
         archiveUnreadable = false
         gate = NodeWarningGate(startedAt: Date())
@@ -295,7 +428,9 @@ import os
         uplinkHeldSince = [:]
         uplinkHeld = [:]
         uplinkProblems = []
-        let takeover = Self.takeover(router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver)
+        let takeover = Self.takeover(
+            router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver, programAudio: audioSender,
+            sent: sendLedger)
         let advertisement = Self.advertisement(masterID: masterID, name: name)
         // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
         let host = environment.webHost
@@ -361,10 +496,16 @@ import os
         uplinkHeld = [:]
         uplinkSending = []
         uplinkProblems = []
+        programAudio?.setOn(false)
+        programAudio = nil
+        programAudioMissingSince = nil
+        programAudioProblems = []
         host?.setNodes(nil, advertisement: nil)
         host = nil
         self.router = nil
         throttle = nil
+        farThrottle = nil
+        sendLedger = nil
         testPatterns = NodeTestPatternSchedule()
         isRunning = false
         pending = []
@@ -382,6 +523,7 @@ import os
     /// Khi thoát: báo `bye` cho máy con (chúng giữ hình cuối) và lưu lần cuối.
     func shutdown() async {
         guard let router else { return }
+        programAudio?.setOn(false)
         await router.hub.shutdown()
         await saveArchiveIfNeeded(router.registry, force: true)
     }
@@ -628,7 +770,7 @@ import os
         Task { [weak self] in
             let result = await router.registry.approve(requestID: requestID, typedCode: code, now: Date())
             if case .approved(let node) = result {
-                await router.hub.register(nodeID: node.id, assignment: node.assignment)
+                await router.hub.restore([node])
             }
             guard let self else { return }
             let note = NodeHostText.approval(result)
@@ -682,8 +824,15 @@ import os
         guard let router else { return }
         rows.removeAll { $0.id == nodeID }
         testPatterns.forget(nodeID)
+        programAudio?.close(for: nodeID)
+        nodesWithOwnOptions.remove(nodeID)
+        environment?.settings.value.nodeHost.audioSourceByNode[nodeID] = nil
+        let farThrottle = farThrottle
+        let sendLedger = sendLedger
         Task { [weak self] in
             await router.revoke(nodeID)
+            await farThrottle?.forget(nodeID)
+            sendLedger?.forget(nodeID)
             await self?.saveArchiveIfNeeded(router.registry, force: true)
             await self?.refresh(router, now: Date())
         }
@@ -724,9 +873,14 @@ import os
     private func tick(_ environment: AppEnvironment, router: NodeRouter, ticks: Int) async {
         guard self.router === router else { return }
         let now = Date()
+        applyRemoteAccess(environment)
         if let throttle {
             await throttle.setLimits(environment.settings.value.mainOutputAttached ? .live : .idle)
         }
+        if let farThrottle {
+            await farThrottle.setLive(environment.settings.value.mainOutputAttached)
+        }
+        await updateProgramAudio(environment, router: router, now: now)
         await refresh(router, now: now)
         if !testPatterns.entries.isEmpty {
             for (nodeID, pattern) in testPatterns.expire(now: now) {
@@ -768,13 +922,21 @@ import os
         let list = await router.hub.statuses(now: now)
         let requests = await router.registry.pendingRequests(now: now)
         let privateChannels = await router.hub.privateChannels
+        // TM.14: đường yếu lúc LIVE thì thôi chép media sang máy con đó.
+        if let farThrottle {
+            await farThrottle.setWeak(Set(list.filter { $0.linkGrade == .weak }.map(\.nodeID)))
+        }
         guard self.router === router else { return }
         if privateChannels != usedPrivateChannels {
             usedPrivateChannels = privateChannels
             renderLooks()
         }
         var byID: [NodeID: NodeStatus] = [:]
-        for status in list {
+        for var status in list {
+            // Chỉ đường xa: tình trạng của máy nội bộ không đổi mỗi giây vì tốc độ gửi.
+            if status.link == .far {
+                status.sendBitsPerSecond = sendLedger?.bitsPerSecond(status.nodeID)
+            }
             byID[status.nodeID] = status
         }
         let known = Set(nodes.map(\.id))
@@ -798,7 +960,11 @@ import os
         if requests != pending { pending = requests }
         // Lời báo của yêu cầu đã biến mất (đã ghép, huỷ) giữ tới khi thẻ xoá; yêu cầu còn chờ thì giữ.
         let assigned = Set(nodes.filter { !$0.assignment.displays.isEmpty }.map(\.id))
-        let current = gate.warnings(statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now)
+        var current = gate.warnings(statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now)
+        // TM.15: thiết bị thu đang vắng thì lỗi ở máy chủ (một cảnh báo riêng), không báo từng máy con.
+        if programAudioStatus == .noDevice {
+            current.removeAll { if case .noProgramAudio = $0 { true } else { false } }
+        }
         if current != activeWarnings { activeWarnings = current }
         let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         let problems = current.map { warning in
@@ -808,7 +974,8 @@ import os
                 message: NodeHostText.warning(
                     warning, name: names[id] ?? NodeRegistry.defaultName, status: byID[id], now: now))
         }
-        warnings?.setNodeProblems(problems + inputProblems + uplinkProblems + lookProblems)
+        warnings?.setNodeProblems(
+            problems + inputProblems + uplinkProblems + lookProblems + programAudioProblems)
     }
 
     // MARK: - Chuyển tiếp Nguồn vào (TM.9)
@@ -1213,9 +1380,8 @@ import os
         switch await NodeKeychainStore.load() {
         case .archive(let archive):
             let dropped = await registry.load(archive)
-            for node in await registry.nodes {
-                await hub.register(nodeID: node.id, assignment: node.assignment)
-            }
+            // Kèm đường nối lần trước (TM.14): máy con đường xa hiện đúng trước khi nối lại.
+            await hub.restore(await registry.nodes)
             savedArchive = await registry.archive
             lastSave = Date()
             let count = savedArchive.nodes.count
@@ -1247,21 +1413,31 @@ import os
 
     // MARK: - Mạng
 
-    /// Đường `/node/…` trên máy chủ chung. `NodePeer.isLocal` theo địa chỉ máy gọi (chỉ mạng nội bộ); mã thiết bị
+    /// Đường `/node/…` trên máy chủ chung. `RemotePeer.origin` do ``RemoteConnection`` tính từ địa chỉ và cài đặt lúc nhận
+    /// kết nối: mạng nội bộ, hay dải VPN đang bật (TM.14, đường xa: có trần theo thiết bị và đếm byte đã gửi). Mã thiết bị
     /// đã giữ mọi đường trừ ghép.
     nonisolated static func takeover(
         router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil,
-        uplinks: (any NodeUplinkServing)? = nil
+        uplinks: (any NodeUplinkServing)? = nil, programAudio: (any NodeProgramAudioServing)? = nil,
+        sent: NodeSendLedger? = nil
     ) -> RemoteConnection.Takeover {
         RemoteConnection.Takeover(
             maxBody: HTTPRequestParser.maxBodyLimit,
             handles: { NodeRouter.handles($0) },
             serve: { request, peer, transport in
-                let nodePeer = NodePeer(address: peer.address, isLocal: PeerPolicy.isLocal(peer.address))
+                let isFar = peer.origin == .remote
+                let nodePeer = NodePeer(
+                    address: peer.address, isLocal: peer.origin != .outside, link: isFar ? .far : .lan)
+                var identify: NodeConnection.Identify?
+                if isFar {
+                    identify = { nodeID in await transport.identify(device: nodeID.description) }
+                }
                 let outcome = await NodeConnection.serve(
                     request, peer: nodePeer, router: router, files: files, inputs: inputs, uplinks: uplinks,
-                    now: Date(), receive: { maximum in await transport.receive(maximum: maximum) },
-                    close: { await transport.close() }, send: { data in await transport.send(data) })
+                    programAudio: programAudio, now: Date(),
+                    receive: { maximum in await transport.receive(maximum: maximum) },
+                    close: { await transport.close() }, identify: identify, sent: isFar ? sent : nil,
+                    send: { data in await transport.send(data) })
                 switch outcome {
                 case .answered(let status): return .answered(status)
                 case .streamed: return .streamed

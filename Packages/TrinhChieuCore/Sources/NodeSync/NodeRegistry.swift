@@ -13,6 +13,8 @@ public struct PairedNode: Sendable, Hashable, Codable, Identifiable {
     public var assignment: NodeAssignment
     /// Các màn máy con báo lần gần nhất.
     public var displays: [NodeDisplay]
+    /// Đường nối lần ghép hay lần nối gần nhất (TM.14): nhãn "Đường xa".
+    public var link: NodeLink
 
     public init(
         id: NodeID,
@@ -20,7 +22,8 @@ public struct PairedNode: Sendable, Hashable, Codable, Identifiable {
         pairedAt: Date,
         lastSeen: Date,
         assignment: NodeAssignment = NodeAssignment(),
-        displays: [NodeDisplay] = []
+        displays: [NodeDisplay] = [],
+        link: NodeLink = .lan
     ) {
         self.id = id
         self.name = name
@@ -28,6 +31,45 @@ public struct PairedNode: Sendable, Hashable, Codable, Identifiable {
         self.lastSeen = lastSeen
         self.assignment = assignment
         self.displays = displays
+        self.link = link
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case pairedAt
+        case lastSeen
+        case assignment
+        case displays
+        case link
+    }
+
+    /// `link` đọc khoan dung (danh sách lưu từ bản trước TM.14 không có): thiếu hay lạ là `lan`.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let rawLink = ((try? container.decodeIfPresent(String.self, forKey: .link)) ?? nil) ?? ""
+        self.init(
+            id: try container.decode(NodeID.self, forKey: .id),
+            name: try container.decode(String.self, forKey: .name),
+            pairedAt: try container.decode(Date.self, forKey: .pairedAt),
+            lastSeen: try container.decode(Date.self, forKey: .lastSeen),
+            assignment: try container.decode(NodeAssignment.self, forKey: .assignment),
+            displays: try container.decode([NodeDisplay].self, forKey: .displays),
+            link: NodeLink(rawValue: rawLink) ?? .lan)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(pairedAt, forKey: .pairedAt)
+        try container.encode(lastSeen, forKey: .lastSeen)
+        try container.encode(assignment, forKey: .assignment)
+        try container.encode(displays, forKey: .displays)
+        // Mạng nội bộ không ghi: chuỗi lưu giống từng byte bản trước.
+        if link != .lan {
+            try container.encode(link, forKey: .link)
+        }
     }
 }
 
@@ -58,10 +100,12 @@ public struct NodePairingRequestInfo: Sendable, Hashable, Identifiable {
     public var address: String?
     /// Số màn máy con báo kèm yêu cầu (TM.6); `nil` khi máy con bản cũ không gửi.
     public var displayCount: Int?
+    /// Yêu cầu tới từ đường nào (TM.14).
+    public var link: NodeLink
 
     public init(
         requestID: UUID, nodeID: NodeID, name: String, app: NodeAppInfo, secondsLeft: Int, address: String? = nil,
-        displayCount: Int? = nil
+        displayCount: Int? = nil, link: NodeLink = .lan
     ) {
         self.requestID = requestID
         self.nodeID = nodeID
@@ -70,6 +114,7 @@ public struct NodePairingRequestInfo: Sendable, Hashable, Identifiable {
         self.secondsLeft = secondsLeft
         self.address = address
         self.displayCount = displayCount
+        self.link = link
     }
 }
 
@@ -111,6 +156,8 @@ public actor NodeRegistry {
         public var maxNodes = 8
         /// Số yêu cầu ghép đang chờ tối đa.
         public var maxPending = 8
+        /// Trong đó, số yêu cầu chờ duyệt từ đường xa tối đa (TM.14): một máy trong VPN không làm đầy danh sách.
+        public var maxPendingFar = 3
         /// Yêu cầu cũ hơn chừng này giây mới được bỏ để nhường chỗ khi đầy.
         public var evictableAfter: TimeInterval = 30
         /// Thời hạn của một yêu cầu (chờ duyệt, rồi chờ máy con lấy mã).
@@ -142,6 +189,7 @@ public actor NodeRegistry {
         /// Địa chỉ máy gọi và các màn máy con báo kèm (TM.6, tuỳ chọn).
         var address: String?
         var displays: [NodeDisplay]?
+        var link: NodeLink
         var wrongAttempts = 0
         /// Mã thiết bị đã cấp, chờ máy con lấy.
         var token: String?
@@ -191,6 +239,7 @@ public actor NodeRegistry {
         app: NodeAppInfo,
         address: String? = nil,
         displays: [NodeDisplay]? = nil,
+        link: NodeLink = .lan,
         now: Date
     ) -> NodePairingRequestResult {
         guard Self.isSixDigits(code) else {
@@ -205,8 +254,13 @@ public actor NodeRegistry {
         }
         dropExpired(now: now)
         pending.removeAll { $0.nodeID == nodeID }
+        if link == .far, pending.filter({ $0.link == .far && $0.token == nil }).count >= limits.maxPendingFar {
+            return .busy
+        }
         if pending.count >= limits.maxPending {
-            let oldest = pending.indices.min { pending[$0].createdAt < pending[$1].createdAt }
+            // Yêu cầu từ đường xa chỉ đẩy được yêu cầu đường xa khác, không đẩy yêu cầu của mạng nội bộ.
+            let oldest = pending.indices.filter { link == .lan || pending[$0].link == .far }
+                .min { pending[$0].createdAt < pending[$1].createdAt }
             guard let oldest, now.timeIntervalSince(pending[oldest].createdAt) > limits.evictableAfter else {
                 return .busy
             }
@@ -215,7 +269,7 @@ public actor NodeRegistry {
         let request = Pending(
             requestID: makeUUID(), nodeID: nodeID, name: Self.cleanName(name), app: app, code: code, createdAt: now,
             address: address.flatMap(Self.cleanAddress),
-            displays: displays.map { Array($0.prefix(limits.maxDisplays)) })
+            displays: displays.map { Array($0.prefix(limits.maxDisplays)) }, link: link)
         pending.append(request)
         return .accepted(requestID: request.requestID)
     }
@@ -228,7 +282,7 @@ public actor NodeRegistry {
             return NodePairingRequestInfo(
                 requestID: request.requestID, nodeID: request.nodeID, name: request.name, app: request.app,
                 secondsLeft: max(Int(left.rounded(.up)), 0), address: request.address,
-                displayCount: request.displays?.count
+                displayCount: request.displays?.count, link: request.link
             )
         }
     }
@@ -260,6 +314,7 @@ public actor NodeRegistry {
             entries[existing].token = token
             entries[existing].node.name = request.name
             entries[existing].node.lastSeen = now
+            entries[existing].node.link = request.link
             if let displays = request.displays, !displays.isEmpty {
                 entries[existing].node.displays = displays
             }
@@ -271,7 +326,7 @@ public actor NodeRegistry {
             // Màn máy con báo kèm yêu cầu: người trực gán vai được ngay, không chờ báo cáo đầu tiên.
             node = PairedNode(
                 id: request.nodeID, name: request.name, pairedAt: now, lastSeen: now,
-                displays: request.displays ?? [])
+                displays: request.displays ?? [], link: request.link)
             entries.append(Entry(node: node, token: token))
         }
         pending[index].token = token
@@ -323,6 +378,14 @@ public actor NodeRegistry {
             return
         }
         entries[index].node.lastSeen = now
+    }
+
+    /// Đường nối của lần mở luồng gần nhất (TM.14).
+    public func setLink(_ link: NodeLink, for nodeID: NodeID) {
+        guard let index = index(of: nodeID) else {
+            return
+        }
+        entries[index].node.link = link
     }
 
     public var nodes: [PairedNode] { entries.map(\.node) }

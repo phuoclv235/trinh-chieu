@@ -7,7 +7,8 @@ import os
 
 /// Nhận OSC qua UDP trong mạng nội bộ (N11.3, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.3). Mọi
 /// việc mạng chạy trên hàng đợi riêng; mỗi gói qua ``OSCInboundPolicy`` (mạng nội bộ, danh sách máy được phép, trần 30
-/// thông điệp mỗi giây mỗi máy) rồi mới giải mã và chuyển sang luồng chính.
+/// thông điệp mỗi giây mỗi máy) rồi mới giải mã và chuyển sang luồng chính. Máy ở dải VPN đang bật (TM.14,
+/// ``RemoteAccessBox``) không gửi lệnh được, kể cả khi dải đó thuộc địa chỉ nội bộ; soát lại ở từng gói.
 ///
 /// Độ bền: cổng bận hay máy chủ lỗi thì báo qua `onStatus` và thử lại sau 1, 2, 5 giây (rồi 5 giây mãi); mạng có lại
 /// thì nghe lại. Gói hỏng, cụt, quá 4 KB bị ``OSCCodec`` bỏ. Tối đa 32 máy gửi giữ kết nối; quá thì đóng máy cũ nhất.
@@ -27,6 +28,7 @@ final class OSCServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "app.trinhchieu.osc", qos: .userInitiated)
     private let logger = Logger(.remote, "OSC")
     private let handler: Handler
+    private let access: RemoteAccessBox
     private let onStatus: @Sendable (Status) -> Void
     // Mọi trạng thái dưới đây chỉ đụng trên `queue`.
     private var policy: OSCInboundPolicy
@@ -40,10 +42,11 @@ final class OSCServer: @unchecked Sendable {
     private var dropped = 0
 
     init(
-        settings: OSCInboundSettings, handler: @escaping Handler,
+        settings: OSCInboundSettings, access: RemoteAccessBox = RemoteAccessBox(), handler: @escaping Handler,
         onStatus: @escaping @Sendable (Status) -> Void = { _ in }
     ) {
-        self.policy = OSCInboundPolicy(settings: settings, isLocalAddress: { PeerPolicy.isLocal($0) })
+        self.policy = OSCInboundPolicy(settings: settings, isLocalAddress: { access.allowsControl($0) })
+        self.access = access
         self.handler = handler
         self.onStatus = onStatus
     }
@@ -151,7 +154,7 @@ final class OSCServer: @unchecked Sendable {
     // MARK: - Nhận
 
     private func accept(_ connection: NWConnection) {
-        guard let host = LocalWebServer.address(of: connection.endpoint), PeerPolicy.isLocal(host) else {
+        guard let host = LocalWebServer.address(of: connection.endpoint), access.allowsControl(host) else {
             connection.cancel()
             return
         }

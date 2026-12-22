@@ -53,7 +53,7 @@ public struct OSCInboundPolicy: Sendable {
     let isLocalAddress: @Sendable (String) -> Bool
     private var recent: [String: [Double]] = [:]
 
-    /// `isLocalAddress`: ở ứng dụng là `PeerPolicy.isLocal`.
+    /// `isLocalAddress`: ở ứng dụng là `RemoteAccessBox.allowsControl` (mạng nội bộ, trừ dải VPN đang bật).
     public init(settings: OSCInboundSettings, isLocalAddress: @escaping @Sendable (String) -> Bool) {
         self.settings = settings
         self.isLocalAddress = isLocalAddress

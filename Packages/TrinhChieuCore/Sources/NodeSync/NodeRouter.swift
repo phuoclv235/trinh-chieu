@@ -33,6 +33,15 @@ public enum NodeResponse: Sendable, Hashable {
         }
     }
 
+    /// Máy con đã xác thực của các trả lời kéo dài (luồng, media); `nil` với trả lời trọn một lần.
+    public var nodeID: NodeID? {
+        switch self {
+        case .full: nil
+        case .eventStream(_, let subscription): subscription.nodeID
+        case .media(let nodeID, _), .input(let nodeID, _), .uplink(let nodeID, _), .programAudio(let nodeID): nodeID
+        }
+    }
+
     public var headers: [String: String] {
         switch self {
         case .full(_, let headers, _): headers
@@ -54,11 +63,15 @@ public enum NodeResponse: Sendable, Hashable {
 public struct NodePeer: Sendable, Hashable {
     /// Địa chỉ máy gọi (khoá giới hạn tốc độ ghép).
     public var address: String
+    /// Được phép nối: trong mạng nội bộ, hay (TM.14) trong dải VPN đang bật.
     public var isLocal: Bool
+    /// Đường nối (TM.14): `far` khi máy gọi ở dải VPN. Tầng ứng dụng đổi từ `PeerOrigin.remote`.
+    public var link: NodeLink
 
-    public init(address: String, isLocal: Bool) {
+    public init(address: String, isLocal: Bool, link: NodeLink = .lan) {
         self.address = address
         self.isLocal = isLocal
+        self.link = link
     }
 }
 
@@ -323,6 +336,9 @@ public actor NodeRouter {
         await hub.noteHeard(nodeID, now: now)
         switch route {
         case .events:
+            // TM.14: ghi trước lời chào để `config` mang đúng đường nối.
+            await registry.setLink(peer.link, for: nodeID)
+            await hub.setLink(peer.link, for: nodeID)
             return await events(request, nodeID: nodeID, now: now)
         case .scene:
             let looks = Self.acceptsLooks(request)
@@ -450,7 +466,7 @@ public actor NodeRouter {
         }
         let result = await registry.requestPairing(
             nodeID: body.nodeID, name: body.name, code: body.code, app: body.app, address: peer.address,
-            displays: body.displays, now: now)
+            displays: body.displays, link: peer.link, now: now)
         switch result {
         case .accepted(let requestID):
             return Self.encoded(202, NodePairPending(requestID: requestID))

@@ -1,6 +1,8 @@
+import ControlWeb
 import CoreModel
 import Foundation
 import Lighting
+import NodeSync
 import RenderEngine
 import Testing
 
@@ -115,16 +117,57 @@ struct AppSettingsTests {
     func nodeHostOptions() throws {
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeHost":{"enabled":true}}"#.utf8))
         #expect(old.nodeHost.enabled)
-        #expect(!old.nodeHost.nodeAudio)
+        #expect(old.nodeHost.audioSource == .off)
+        #expect(!old.nodeHost.programAudioOn)
         #expect(!old.nodeHost.blackOnExit)
         var saved = AppSettings()
-        saved.nodeHost = NodeHostSettings(enabled: true, nodeAudio: true, blackOnExit: true)
+        saved.nodeHost = NodeHostSettings(enabled: true, audioSource: .local, blackOnExit: true)
         let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
-        #expect(again.nodeHost.nodeAudio)
+        #expect(again.nodeHost.audioSource == .local)
         #expect(again.nodeHost.blackOnExit)
         let broken = #"{"nodeHost":{"nodeAudio":"có","blackOnExit":1}}"#
         let lenient = try JSONDecoder().decode(AppSettings.self, from: Data(broken.utf8))
-        #expect(!lenient.nodeHost.nodeAudio)
+        #expect(lenient.nodeHost.audioSource == .off)
+    }
+
+    @Test("TM.15: cài đặt cũ có nodeAudio đọc thành tự phát; trường mới vòng kín, đọc khoan dung")
+    func nodeProgramAudio() throws {
+        let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"nodeAudio":true}"#.utf8))
+        #expect(old.audioSource == .local)
+        #expect(old.programAudioPair == nil)
+        let both = #"{"nodeAudio":true,"audioSource":"program"}"#
+        #expect(try JSONDecoder().decode(NodeHostSettings.self, from: Data(both.utf8)).audioSource == .program)
+        var saved = NodeHostSettings(enabled: true, audioSource: .program, programAudioOn: true)
+        saved.audioSourceByNode = [NodeID(UUID()): .local, NodeID(UUID()): .off]
+        saved.programAudioDeviceUID = "WING-USB"
+        saved.programAudioPair = ChannelPair(first: 24)
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        let broken = """
+            {"enabled":true,"audioSource":"x","programAudioOn":3,"programAudioPair":"y","audioSourceByNode":1}
+            """
+        let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
+        #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
+    @Test("TM.14: nối từ xa qua VPN mặc định tắt; vòng kín; dải hỏng bị bỏ, trường hỏng là tắt")
+    func nodeHostRemoteAccess() throws {
+        func decode(_ json: String) throws -> NodeHostSettings {
+            try JSONDecoder().decode(NodeHostSettings.self, from: Data(json.utf8))
+        }
+        #expect(NodeHostSettings().remoteAccess == .off)
+        #expect(try decode(#"{"enabled":true}"#).remoteAccess == .off)
+        #expect(try decode(#"{"enabled":true,"remoteAccess":7}"#).remoteAccess == .off)
+        #expect(try decode(#"{"enabled":true,"remoteAccess":7}"#).enabled)
+        guard case .success(let ranges) = RemoteAccess.parse("100.64.0.0/24, 10.8.0.0/24") else {
+            Issue.record("Dải ví dụ phải đọc được")
+            return
+        }
+        var saved = NodeHostSettings(enabled: true)
+        saved.remoteAccess = RemoteAccess(enabled: true, ranges: ranges)
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        #expect(again.remoteAccess.ranges.count == 2)
     }
 
     @Test("Máy con: địa chỉ máy chủ nhập tay lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")

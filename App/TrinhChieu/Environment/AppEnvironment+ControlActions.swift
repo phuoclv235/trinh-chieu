@@ -61,6 +61,7 @@ extension AppEnvironment {
         case .revealLive: done = revealLive()
         case .toggleLedCountdown: done = toggleLedCountdown()
         case .toggleZoomRibbon: done = toggleZoomRibbon()
+        case .toggleProgramAudio: done = nodes.toggleProgramAudio(self)
         case .lightScene(let index):
             // Đang Khoá vẫn chạy như các phím chiếu; Tập dượt không đụng đèn (TL.8 mục 6.2).
             done = show?.state.isRehearsal == true ? false : lighting.pressScene(at: index)
