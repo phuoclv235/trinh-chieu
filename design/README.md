@@ -615,6 +615,14 @@ Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp
 
 Năm trạng thái: A cửa sổ riêng (thanh bên 9 bài theo ba nhóm Làm quen, Trong buổi nhóm, Khi cần; ô tìm toàn văn tô chữ khớp; vùng đọc một cột 620), A đang tìm, A tìm từ ô Tìm của menu Trợ giúp macOS; B ngăn trượt 440 mở từ Bảng lệnh ⌘K; C sổ trợ giúp Help Viewer của macOS. Đề xuất A. Tên nút trong bài hiện như nút thật (khung mảnh, chữ đậm), phím tắt dạng phím. Không thêm màu, cỡ chữ, bo góc mới.
 
+## TE.1 Hiệu ứng chữ và TV.6 Mờ phông camera (mẫu) · chờ Phuoc duyệt
+
+Theo `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md`. Tệp `text-motion.html` tự chứa (artifact cho Phuoc xem); màu chép từ `tokens.css`.
+
+- Khung LED và khung xem trước chạy cùng một phép tính (`pose()` trong tệp khớp bảng nhịp ở đặc tả mục 3.1); đèn "Đang vẽ / Đứng yên" cho thấy chỉ vẽ trong lúc chuyển.
+- Cột phải: Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng, Hiện từng từ (chỉ phương án B), Nhịp, Trang kế, Bấm nhanh 3 lần, công tắc song ngữ.
+- Camera: Giữ nguyên, Làm mờ, Bỏ phông; ba mức mờ; giả lập máy bận (lùi về nguyên phông, thanh cảnh báo vàng).
+
 ## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật")
 
 Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-nguon-vao-duong-xa.md` mục 2. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-1512-toi.png`. Bản xem được: artifact https://claude.ai/artifact/B8o94BnaUhjM3BZF1W6HVh (bản chép ở `/mnt/project-files/mau-may-con/tm18m/`).

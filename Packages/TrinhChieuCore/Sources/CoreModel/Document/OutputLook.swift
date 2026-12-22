@@ -344,12 +344,14 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
     /// Tách nền (TV.5). `nil`: nguyên khung. Chỉ có nghĩa với ``LookComponent/input(_:)`` là camera; vùng khác bị
     /// ``OutputLook/repaired()`` bỏ. Chỉ thành thật khi camera của máy cho phép (``ShowContentProvider/allowsCutout(_:)``).
     public var cutout: InputCutout?
+    /// Mức mờ phông (TV.6) khi `cutout == .blur`. `nil`: mức Vừa. Vùng khác bị ``OutputLook/repaired()`` bỏ.
+    public var backdropBlur: BackdropBlur?
 
     public init(
         id: UUID = UUID(), component: LookComponent, frame: UnitRect = .full, visible: Bool = true,
         locked: Bool = false, fit: ContentFit? = nil, opacity: Double = 1, name: String? = nil,
         filters: LookFilters = .none, bleed: Bool? = nil, textLayout: SlideTextLayout? = nil,
-        cutout: InputCutout? = nil
+        cutout: InputCutout? = nil, backdropBlur: BackdropBlur? = nil
     ) {
         self.id = id
         self.component = component
@@ -363,6 +365,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         self.bleed = bleed
         self.textLayout = textLayout
         self.cutout = cutout
+        self.backdropBlur = backdropBlur
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -378,6 +381,7 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         case bleed
         case textLayout
         case cutout
+        case backdropBlur
     }
 
     /// Trường tuỳ chọn thiếu thì lấy mặc định, để tệp viết tay ngắn gọn vẫn đọc được.
@@ -397,7 +401,8 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
             // Giá trị lạ (bản sau thêm cách dựng mới) đọc thành co cả trang, không từ chối cả bố cục.
             textLayout: (try? container.decodeIfPresent(SlideTextLayout.self, forKey: .textLayout)) ?? nil,
             // Giá trị lạ (bản sau thêm kiểu tách mới) đọc thành nguyên khung.
-            cutout: (try? container.decodeIfPresent(InputCutout.self, forKey: .cutout)) ?? nil)
+            cutout: (try? container.decodeIfPresent(InputCutout.self, forKey: .cutout)) ?? nil,
+            backdropBlur: (try? container.decodeIfPresent(BackdropBlur.self, forKey: .backdropBlur)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -421,9 +426,11 @@ public struct LookRegion: Sendable, Hashable, Codable, Identifiable {
         try container.encodeIfPresent(textLayout, forKey: .textLayout)
         // Chỉ ghi khi có (TV.5), cùng lý do.
         try container.encodeIfPresent(cutout, forKey: .cutout)
+        // Chỉ ghi khi có (TV.6), cùng lý do.
+        try container.encodeIfPresent(backdropBlur, forKey: .backdropBlur)
     }
 
-    /// Vùng camera xin tách nền.
+    /// Vùng camera xin tách nền (bỏ phông hay mờ phông).
     public var isCameraCutout: Bool {
         guard cutout != nil, case .input(let id) = component else { return false }
         return id.isCamera
@@ -596,6 +603,10 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
             if region.cutout != nil, !region.isCameraCutout {
                 region.cutout = nil
                 fixes.append("Vùng thứ \(index + 1) không phải camera, bỏ tách nền.")
+            }
+            if region.backdropBlur != nil, region.cutout != .blur {
+                region.backdropBlur = nil
+                fixes.append("Vùng thứ \(index + 1) không mờ phông, bỏ mức mờ.")
             }
             kept.append(region)
         }

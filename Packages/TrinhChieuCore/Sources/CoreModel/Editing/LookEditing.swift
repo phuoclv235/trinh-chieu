@@ -175,7 +175,7 @@ public enum LookEditing {
             }
         }
         if let slide, slide.visible {
-            for region in look.regions where region.visible && region.isCameraCutout {
+            for region in look.regions where region.visible && region.isCameraCutout && region.cutout == .person {
                 let overlap = area(region.frame.intersection(slide.frame))
                 if overlap > tolerance * tolerance {
                     issues.append(
@@ -210,8 +210,8 @@ public enum LookEditing {
 
     /// Vùng đặc che được vùng bên dưới: nền, nguồn vào, ảnh, mảng màu không trong suốt; độ mờ 1, không bo góc.
     static func isOpaque(_ region: LookRegion) -> Bool {
-        // Người đã tách nền (TV.5) để lộ phần bên dưới: nền vẫn phải được vẽ.
-        guard region.opacity >= 1, region.filters.cornerRadius <= 0, region.cutout == nil else { return false }
+        // Người đã tách nền (TV.5) để lộ phần bên dưới: nền vẫn phải được vẽ. Mờ phông (TV.6) vẫn đục.
+        guard region.opacity >= 1, region.filters.cornerRadius <= 0, region.cutout != .person else { return false }
         switch region.component {
         case .background, .input, .image: return true
         case .color(let color): return color.alpha == 255
@@ -413,6 +413,16 @@ extension OutputLook {
     public mutating func resetFilters(of regionID: UUID) {
         guard let index = editableIndex(regionID) else { return }
         regions[index].filters = .none
+    }
+
+    /// Phông camera của vùng (TV.5, TV.6): `nil` giữ nguyên khung, `.person` bỏ phông, `.blur` mờ phông ở mức `level`
+    /// (`nil` là Vừa). Vùng không phải camera, bố cục dựng sẵn thì không đổi.
+    public mutating func setBackdrop(_ cutout: InputCutout?, level: BackdropBlur? = nil, of regionID: UUID) {
+        guard let index = editableIndex(regionID), case .input(let id) = regions[index].component, id.isCamera else {
+            return
+        }
+        regions[index].cutout = cutout
+        regions[index].backdropBlur = cutout == .blur ? level : nil
     }
 
     /// Đặt độ mờ, kẹp trong 0...1; giá trị không phải số thì không đổi.

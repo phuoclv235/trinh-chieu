@@ -37,6 +37,24 @@ final class LayerBlurrer {
     /// Ghi lệnh thu nhỏ và làm mờ texture của ô `index`. `radius` là bán kính mờ theo điểm ảnh của đích.
     func blur(_ commandBuffer: any MTLCommandBuffer, index: Int, radius: Double) -> (any MTLTexture)? {
         guard isSupported, let source = sources[index] else { return nil }
+        return blur(commandBuffer, texture: source, index: index, radius: radius)
+    }
+
+    /// Ô dành cho phông camera mờ (TV.6), sau các ô của lớp.
+    static let maximumBackdrops = 2
+
+    /// Làm mờ phông camera (TV.6): thu nhỏ thẳng khung camera `texture` (BGRA) vào ô phông `slot`, không cần lượt dựng
+    /// lớp. `radius` theo điểm ảnh của `texture`.
+    func blurBackdrop(
+        _ commandBuffer: any MTLCommandBuffer, texture: any MTLTexture, slot: Int, radius: Double
+    ) -> (any MTLTexture)? {
+        guard isSupported, slot >= 0, slot < Self.maximumBackdrops else { return nil }
+        return blur(commandBuffer, texture: texture, index: Self.maximumSlots + slot, radius: radius)
+    }
+
+    private func blur(
+        _ commandBuffer: any MTLCommandBuffer, texture source: any MTLTexture, index: Int, radius: Double
+    ) -> (any MTLTexture)? {
         let width = max(1, (source.width + Self.downsample - 1) / Self.downsample)
         let height = max(1, (source.height + Self.downsample - 1) / Self.downsample)
         let usage: MTLTextureUsage = [.shaderRead, .shaderWrite]

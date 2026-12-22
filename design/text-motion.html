@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiệu ứng chữ và mờ phông camera</title>
+<meta name="claude:search" content="Mẫu thiết kế cho phần mềm trình chiếu: hiệu ứng chữ khi đổi trang lời bài hát trên màn LED (nổi từng dòng, nhoè rõ, quét sáng, hiện từng từ) và làm mờ phông camera gửi lên Zoom bằng bộ tách người. Có nút chạy thử, so sánh phương án, giao diện tối.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Be+Vietnam+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0f13;--panel:#121318;--raised:#1a1c22;--line:#23252c;--line2:#363944;--ink:#ecebe9;--ink2:#a7a6aa;--ink3:#8f8e94;--ac:#f0814a;--acs:rgb(240 129 74/.13);--acl:rgb(240 129 74/.5);--ok:#6fcf86;--warn:#e8c25a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;line-height:1.15;margin:0 0 6px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:20px;margin:44px 0 8px;font-weight:600}
+h3{font-size:15px;margin:22px 0 8px;font-weight:600}
+p{margin:0 0 10px;color:var(--ink2);max-width:72ch}
+.lead{color:var(--ink);font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:16px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stagewrap{display:flex;flex-direction:column;gap:10px}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden;outline:1px solid var(--line2);container-type:inline-size}
+.cap{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ink3);gap:8px;flex-wrap:wrap}
+.cap b{color:var(--ink2);font-weight:500}
+.mini{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:560px){.mini{grid-template-columns:minmax(0,1fr)}}
+.hall{position:absolute;inset:0;background:radial-gradient(110% 80% at 20% 10%,#2a3d55 0,#101a2a 48%,#05080e 100%)}
+.hall::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 45% at 82% 78%,rgb(240 160 90/.16),transparent 70%)}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:"Be Vietnam Pro",sans-serif;color:#fff;padding:0 7cqw 9.4cqw;text-shadow:0 .2cqw 1.2cqw rgb(0 0 0/.5)}
+.slide .ln{display:block;font-weight:500;font-size:4.3cqw;line-height:1.28;will-change:transform,opacity,filter}
+.slide .ln.en{font-weight:300;font-size:3cqw;color:#d9dde4;line-height:1.3}
+.slide .gap{height:1.6cqw}
+.slide .w{display:inline-block;white-space:pre}
+.blind{position:absolute;left:0;right:0;bottom:0;height:16.667%;background:repeating-linear-gradient(135deg,rgb(255 255 255/.045) 0 6px,transparent 6px 14px);border-top:1px dashed rgb(255 255 255/.22)}
+.blind span{position:absolute;right:1.4cqw;bottom:1cqw;font-size:max(9px,1.15cqw);color:rgb(255 255 255/.5)}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.side h4{margin:0;font-size:13px;color:var(--ink3);font-weight:500}
+.list{display:flex;flex-direction:column;gap:4px}
+.list button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink2);font:500 14px Inter;cursor:pointer;text-align:left}
+.list button:hover{background:var(--raised)}
+.list button[aria-pressed=true]{background:var(--acs);color:var(--ac);border-color:var(--acl)}
+.list button small{font-weight:400;font-size:12px;color:var(--ink3)}
+.list button[aria-pressed=true] small{color:var(--acl)}
+.tagB{font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--line2);color:var(--ink3)}
+.seg{display:flex;background:var(--raised);border:1px solid var(--line2);border-radius:7px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:34px;border:0;border-radius:5px;background:transparent;color:var(--ink2);font:500 13px Inter;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acs);color:var(--ac);outline:1px solid var(--acl)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.big{min-height:44px;border-radius:7px;border:1px solid var(--line2);background:var(--raised);color:var(--ink);font:600 14px Inter;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.big.pri{background:var(--ac);color:#1e0d03;border-color:var(--ac)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meter{display:flex;align-items:center;gap:8px;font:500 12px Inter;color:var(--ink3);font-variant-numeric:tabular-nums}
+.meter i{width:8px;height:8px;border-radius:50%;background:#4a4c55}
+.meter.on i{background:var(--ok);box-shadow:0 0 0 3px rgb(111 207 134/.18)}
+.meter.on{color:var(--ink2)}
+.note{font-size:13px;color:var(--ink3);margin:0}
+label.r{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;min-height:34px}
+input[type=range]{width:140px;accent-color:var(--ac)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:820px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.opt.rec{border-color:var(--acl);background:linear-gradient(var(--acs),var(--acs)),var(--panel)}
+.opt h4{margin:0 0 4px;font-size:16px}
+.opt .tag{font-size:12px;color:var(--ac);font-weight:600}
+.opt ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--ink2)}
+.opt li.p::marker{content:"+ ";color:var(--ok)}.opt li.m::marker{content:"– ";color:#f47272}
+.tbl{overflow-x:auto;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink3);font-weight:500;font-size:13px}
+td:first-child{color:var(--ink);white-space:nowrap}
+td{color:var(--ink2)}
+/* Mẫu giao diện chỗ chọn */
+.ui{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px}
+.ui .hd{font-size:12px;color:var(--ink3);margin-bottom:8px;display:flex;justify-content:space-between}
+.ui .fr{display:flex;justify-content:space-between;align-items:center;min-height:32px;gap:10px;border-top:1px solid var(--line)}
+.ui .fr:first-of-type{border-top:0}
+.ui .pick{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--line2);border-radius:5px;background:var(--raised);color:var(--ink)}
+.ui .pick::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(45deg) translateY(-2px)}
+.ui .dim{color:var(--ink3)}
+.uigrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}
+@media(max-width:820px){.uigrid{grid-template-columns:minmax(0,1fr)}}
+/* Camera */
+.cam{position:absolute;inset:0}
+.cam svg{position:absolute;inset:0;width:100%;height:100%}
+.cam .bgl{transition:filter .3s ease-out,opacity .3s ease-out}
+.cam .ppl{transition:opacity .3s}
+.cam{transition:transform .3s ease-out}
+.cam.right{transform:translateX(24%)}
+.checker{position:absolute;inset:0;background:repeating-conic-gradient(#202228 0 25%,#16171b 0 50%) 0 0/24px 24px;opacity:0;transition:opacity .3s}
+.band{position:absolute;left:0;right:0;bottom:0;height:24%;background:linear-gradient(to top,rgb(6 9 16/.92),rgb(6 9 16/.7) 70%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:"Be Vietnam Pro";color:#fff;text-align:center;padding:0 4cqw}
+.band b{font-weight:500;font-size:3cqw;line-height:1.25}
+.band small{font-weight:300;font-size:2.1cqw;color:#cfd3da}
+.overslide{position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.overslide .slide{padding-bottom:0;align-items:flex-start;text-align:left;padding-left:6cqw;padding-right:46cqw}
+.badge{position:absolute;left:1.2cqw;top:1.2cqw;font:500 max(9px,1.2cqw) Inter;padding:.2cqw .7cqw;border-radius:.4cqw;background:rgb(0 0 0/.55);color:#fff}
+.warnbar{display:none;align-items:center;gap:8px;font-size:13px;color:var(--warn);background:rgb(232 194 90/.08);border:1px solid rgb(232 194 90/.3);border-radius:6px;padding:6px 10px}
+.warnbar.on{display:flex}
+code{font:12.5px ui-monospace,Menlo,monospace;color:#d8c7b8}
+@media(prefers-reduced-motion:reduce){.cam,.cam .bgl,.cam .ppl,.checker,.overslide{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Hiệu ứng chữ và mờ phông camera</h1>
+<p class="lead">Mẫu để bạn duyệt hai tính năng đề xuất khi đối chiếu với ProPresenter và Resolume. Bấm <b>Trang kế</b> để xem chữ đổi trang đúng nhịp sẽ code. Đổi kiểu ở cột phải. Khung xem trước nhỏ và khung LED lớn chạy cùng một phép tính, như quy tắc "xem trước giống hệt LED".</p>
+<p>Chữ là Thi Thiên 23:1–3, Kinh Thánh bản 1925 và bản KJV (cả hai đã hết bản quyền). Đèn "đang vẽ" cho thấy máy chỉ vẽ trong lúc hiệu ứng chạy; xong là đứng yên, không tốn thêm gì.</p>
+
+<h2>1. Hiệu ứng chữ khi đổi trang</h2>
+<div class="grid">
+  <div class="stagewrap">
+    <div class="screen" id="led"><div class="hall"></div><div class="blind"><span>Phần khuất dưới LED</span></div></div>
+    <div class="cap"><span><b>Màn LED</b> · 3840 × 2160</span><span class="meter" id="meter"><i></i><span id="meterTxt">Đứng yên · 0 khung/giây</span></span></div>
+    <div class="mini">
+      <div class="stagewrap">
+        <div class="screen" id="pv"><div class="hall"></div><div class="blind"><span>Phần khuất</span></div></div>
+        <div class="cap"><span><b>Xem trước</b> ở màn điều khiển</span></div>
+      </div>
+      <p class="note">Bấm nhanh liên tiếp (dưới 0,25 giây một lần) thì trang đang hiện nhảy thẳng tới cuối và trang mới bắt đầu ngay: người trực không bao giờ phải chờ hiệu ứng. Thử nút "Bấm nhanh 3 lần".</p>
+    </div>
+  </div>
+  <aside class="side" aria-label="Chọn hiệu ứng">
+    <h4>Hiệu ứng chữ</h4>
+    <div class="list" id="fx"></div>
+    <h4>Nhịp</h4>
+    <div class="seg" id="spd"><button data-v="0.75">Nhanh</button><button data-v="1" aria-pressed="true">Vừa</button><button data-v="1.35">Chậm</button></div>
+    <div class="row2"><button class="big pri" id="next">Trang kế</button><button class="big" id="burst">Bấm nhanh 3 lần</button></div>
+    <label class="r">Song ngữ (Việt // Anh)<input type="checkbox" id="bi" checked></label>
+    <p class="note">"Hiện từng từ" chỉ có ở phương án B.</p>
+  </aside>
+</div>
+
+<h3>Nhịp từng kiểu (ở mức "Vừa")</h3>
+<div class="tbl"><table>
+<thead><tr><th>Kiểu</th><th>Mỗi dòng (hoặc từ)</th><th>Dòng sau trễ</th><th>Trang 4 dòng xong sau</th><th>Hợp với</th></tr></thead>
+<tbody>
+<tr><td>Mờ chéo (đang có)</td><td>Cả trang mờ chéo 0,35 s</td><td>Không</td><td>0,35 s</td><td>Mặc định, Kinh Thánh đọc nhanh</td></tr>
+<tr><td>Nổi từng dòng</td><td>Mờ vào và nổi lên 0,45 em, 0,5 s</td><td>0,08 s</td><td>0,74 s</td><td>Thờ phượng nhịp vừa, khuyến nghị làm mặc định cho lời bài hát</td></tr>
+<tr><td>Nhoè rõ</td><td>Từ nhoè 0,5 em về nét, 0,6 s</td><td>0,07 s</td><td>0,81 s</td><td>Bài chậm, cầu nguyện</td></tr>
+<tr><td>Quét sáng</td><td>Mép mềm quét trái sang phải, 0,7 s</td><td>0,12 s</td><td>1,06 s</td><td>Câu gốc, tựa bài, lời mở đầu</td></tr>
+<tr><td>Hiện từng từ (B)</td><td>Từng từ mờ vào và nổi 0,15 em, 0,35 s</td><td>0,06 s mỗi từ</td><td>Theo số từ, trần 1,4 s</td><td>Đọc Kinh Thánh chậm, câu gốc</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:8px">Trang cũ luôn mờ ra 0,2 s; trang mới bắt đầu sau 0,1 s. Đường cong chung <code>cubic-bezier(0.2, 0.8, 0.2, 1)</code>, cùng đường cong của Đếm ngược trên LED. Xoá chữ (F2) dùng cùng nhịp mờ ra. "Nhịp" nhân mọi thời lượng với 0,75 / 1 / 1,35.</p>
+
+<h3>Chỗ chọn trong app</h3>
+<div class="uigrid">
+  <div class="ui"><div class="hd"><span>Sửa mẫu › thẻ Chữ</span><span>Mẫu "Lời bài hát"</span></div>
+    <div class="fr"><span>Chuyển trang</span><span class="pick">Mờ chéo · 0,35 s</span></div>
+    <div class="fr"><span>Hiệu ứng chữ</span><span class="pick">Nổi từng dòng</span></div>
+    <div class="fr"><span>Nhịp</span><span class="dim">Nhanh · <b style="color:var(--ac)">Vừa</b> · Chậm</span></div>
+    <div class="fr"><span class="dim">Hiệu ứng chữ thay Mờ chéo cho riêng lớp chữ; nền vẫn theo Chuyển trang.</span></div>
+  </div>
+  <div class="ui"><div class="hd"><span>Trực tiếp › dưới khung LED</span><span>Mẫu chữ khi chiếu</span></div>
+    <div class="fr"><span>Mẫu chữ</span><span class="pick">Theo từng bài</span></div>
+    <div class="fr"><span>Hiệu ứng chữ</span><span class="pick">Theo mẫu</span></div>
+    <div class="fr"><span class="dim">Chọn "Tắt" ở đây là cả buổi về Mờ chéo, kể cả bài có hiệu ứng. ⌘K "Hiệu ứng chữ: …" làm được cùng việc.</span></div>
+  </div>
+  <div class="ui"><div class="hd"><span>Cài đặt › Trực tiếp</span><span></span></div>
+    <div class="fr"><span>Bấm nhanh thì bỏ hiệu ứng</span><span class="pick">Dưới 0,25 s</span></div>
+    <div class="fr"><span>Hiệu ứng trên hình gửi Zoom</span><span class="pick">Giống LED</span></div>
+    <div class="fr"><span class="dim">"Chỉ Mờ chéo" cho Zoom nếu thấy hình gửi bị nén nhoè lúc chuyển (Zoom nén mạnh khi hình đổi nhiều).</span></div>
+  </div>
+</div>
+
+<h3>Ba phương án hiệu ứng chữ</h3>
+<div class="opts">
+  <div class="opt rec"><span class="tag">Khuyến nghị</span><h4>A. Ba kiểu theo dòng</h4><p class="note">Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng; chọn ở Mẫu trình bày, ghi đè cả buổi ở ô Mẫu chữ khi chiếu.</p>
+    <ul><li class="p">Tách dòng từ chính ảnh chữ đã dựng, không đổi bộ dựng chữ</li><li class="p">Dùng lại khung chuyển động riêng của lớp (Đếm ngược LED) và bộ làm mờ đang có</li><li class="p">Tiết chế, hợp thờ phượng; lõi kiểm được trên Linux</li><li class="m">Không có hiệu ứng từng từ</li></ul></div>
+  <div class="opt"><h4>B. A + Hiện từng từ</h4><p class="note">Thêm kiểu từng từ cho đọc Kinh Thánh và câu gốc.</p>
+    <ul><li class="p">Đẹp cho câu gốc, đọc chậm</li><li class="m">Bộ dựng chữ phải trả vị trí từng từ (thêm việc ở Core Text, thêm một PR Mac)</li><li class="m">Trang dài thì chờ lâu; dễ làm phân tâm khi hát</li></ul></div>
+  <div class="opt"><h4>C. Chỉ hiệu ứng cả khối</h4><p class="note">Nổi lên, Nhoè rõ cho cả trang cùng lúc, không theo dòng.</p>
+    <ul><li class="p">Ít việc nhất (một PR lõi nhỏ)</li><li class="m">Trông như Mờ chéo đổi tên, ít khác biệt</li><li class="m">Không có cảm giác "chữ dẫn mắt" như ProPresenter, Resolume</li></ul></div>
+</div>
+
+<h2>2. Mờ phông camera</h2>
+<p>Dùng lại bộ tách người của "Tách nền" (Vision của macOS, đã đo trên Mac mini M4: 17–18 ms mỗi khung 1080p ở mức cân bằng). Thay vì bỏ hẳn phông, phần sau người được làm mờ ở một phần tư độ phân giải rồi đặt người nét lên trên. Ví dụ dưới là bố cục "Camera, chữ dải dưới" của hình gửi Zoom.</p>
+<div class="grid">
+  <div class="stagewrap">
+    <div class="screen" id="camScreen">
+      <div class="hall"></div>
+      <div class="overslide" id="overslide"><div class="slide"><span class="ln" style="font-size:3.6cqw">Đức Giê-hô-va là Đấng chăn giữ tôi;</span><span class="ln" style="font-size:3.6cqw">Tôi sẽ chẳng thiếu thốn gì.</span></div></div>
+      <div class="checker" id="checker"></div>
+      <div class="cam" id="cam"></div>
+      <div class="band" id="band"><b>Đức Giê-hô-va là Đấng chăn giữ tôi;</b><small>The LORD is my shepherd; I shall not want.</small></div>
+      <span class="badge" id="camBadge">Camera chính · mờ phông</span>
+    </div>
+    <div class="cap"><span><b>Hình gửi Zoom</b> · 1920 × 1080 · xem trước giống hệt</span><span id="camCost">Tách người 17–18 ms + làm mờ dưới 1 ms mỗi khung</span></div>
+    <div class="warnbar" id="warn">Máy đang bận: camera tạm hiện nguyên phông, tự mờ lại khi máy rảnh (chuyển mềm 0,3 s).</div>
+  </div>
+  <aside class="side" aria-label="Phông camera">
+    <h4>Phông camera</h4>
+    <div class="seg" id="mode"><button data-v="keep">Giữ nguyên</button><button data-v="blur" aria-pressed="true">Làm mờ</button><button data-v="cut">Bỏ phông</button></div>
+    <h4>Độ mờ</h4>
+    <div class="seg" id="lvl"><button data-v="4">Nhẹ</button><button data-v="9" aria-pressed="true">Vừa</button><button data-v="16">Mạnh</button></div>
+    <label class="r">Giả lập máy bận<input type="checkbox" id="busy"></label>
+    <p class="note">"Bỏ phông" là Tách nền đã có (người đứng trước trang chiếu). "Làm mờ" mới: hình vẫn đục, chỉ phông nhoè, nên dùng được cho mọi bố cục camera, kể cả toàn khung.</p>
+  </aside>
+</div>
+
+<h3>Chỗ chọn trong app</h3>
+<div class="uigrid">
+  <div class="ui"><div class="hd"><span>Trình soạn Cảnh đầu ra › vùng Camera</span><span></span></div>
+    <div class="fr"><span>Phông camera</span><span class="pick">Làm mờ · Vừa</span></div>
+    <div class="fr"><span class="dim">Thay công tắc "Tách nền" bằng ô ba lựa chọn. Camera chưa cho phép tách thì ô mờ và có liên kết "Cho phép ở Nguồn vào".</span></div>
+  </div>
+  <div class="ui"><div class="hd"><span>Trực tiếp › ô Zoom › hàng Gửi đi</span><span></span></div>
+    <div class="fr"><span>Phông camera</span><span class="pick">Mờ</span></div>
+    <div class="fr"><span class="dim">Bật tắt nhanh cho cảnh đang gửi; ⌘K "Mờ phông camera". Chỉ hiện khi bố cục gửi đi có camera.</span></div>
+  </div>
+  <div class="ui"><div class="hd"><span>Khung Media › Nguồn vào › camera</span><span></span></div>
+    <div class="fr"><span>Cho phép tách người</span><span class="pick">Bật</span></div>
+    <div class="fr"><span class="dim">Đã có từ Tách nền (mặc định tắt). Mờ phông dùng chung công tắc này và chung bộ điều tiết.</span></div>
+  </div>
+</div>
+
+<h3>Ba phương án mờ phông</h3>
+<div class="opts">
+  <div class="opt rec"><span class="tag">Khuyến nghị</span><h4>A. Mờ phông bằng bộ tách người có sẵn</h4><p class="note">Thêm kiểu "Làm mờ" cạnh "Bỏ phông", ba mức mờ, theo từng vùng camera.</p>
+    <ul><li class="p">Lõi tách người, bộ điều tiết, mặt nạ đã có; chỉ thêm một lượt mờ và một cách trộn</li><li class="p">Áp cho đúng đầu ra mình chọn (Zoom mờ, LED nét), xem trước giống hệt</li><li class="p">Máy bận thì lùi về camera nguyên phông, không rớt khung LED</li><li class="m">Viền tóc, micro còn phải chấm với đoạn quay FX30 thật</li></ul></div>
+  <div class="opt"><h4>B. Hiệu ứng Chân dung của macOS</h4><p class="note">Bật ở Trung tâm điều khiển › Hiệu ứng video.</p>
+    <ul><li class="p">Gần như không phải code; Apple tự lo viền</li><li class="m">App không bật tắt được, người trực phải mở menu hệ thống</li><li class="m">Áp cho mọi chỗ dùng camera đó, cả LED, ghi hình</li><li class="m">Card thu HDMI có được hỗ trợ không: Cần xác nhận trên Mac mini</li></ul></div>
+  <div class="opt"><h4>C. A + thay phông bằng ảnh, video</h4><p class="note">Thêm kiểu thứ tư: phông là ảnh hay nền chuyển động của Hội Thánh.</p>
+    <ul><li class="p">Đẹp, nhận diện thương hiệu</li><li class="m">Lỗi viền lộ rõ hơn mờ; người đi lại hay bị "cắt tay"</li><li class="m">Thêm ô chọn media, thêm một lớp giải mã; nên làm sau khi A chạy thật</li></ul></div>
+</div>
+<p class="note" style="margin-top:14px">Không làm (cố ý): hiệu ứng chạy liên tục khi trang đứng yên (chữ "thở", lấp lánh). Chúng bắt máy vẽ mỗi khung suốt bài hát, trái quy tắc nhẹ máy khi đứng yên, và dễ làm hội chúng phân tâm.</p>
+</main>
+
+<script>
+(()=>{
+const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+const ease=p=>{p=Math.min(1,Math.max(0,p));return 1-Math.pow(1-p,3)}; // gần cubic-bezier(.2,.8,.2,1)
+const FX=[
+ {id:"dissolve",name:"Mờ chéo",sub:"Đang có"},
+ {id:"rise",name:"Nổi từng dòng",sub:"Khuyến nghị"},
+ {id:"focus",name:"Nhoè rõ",sub:""},
+ {id:"sweep",name:"Quét sáng",sub:""},
+ {id:"words",name:"Hiện từng từ",sub:"B"}
+];
+const PAGES=[
+ [["Đức Giê-hô-va là Đấng chăn giữ tôi;","Tôi sẽ chẳng thiếu thốn gì."],["The LORD is my shepherd;","I shall not want."]],
+ [["Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,","Dẫn tôi đến mé nước bình tịnh."],["He maketh me to lie down in green pastures:","he leadeth me beside the still waters."]],
+ [["Ngài bổ lại linh hồn tôi,","Dẫn tôi vào các lối công bình,","Vì cớ danh Ngài."],["He restoreth my soul:","he leadeth me in the paths of righteousness","for his name's sake."]]
+];
+// Thời lượng gốc (giây) ở mức Vừa; khớp bảng.
+const T={dissolve:{dur:.35,stag:0},rise:{dur:.5,stag:.08},focus:{dur:.6,stag:.07},sweep:{dur:.7,stag:.12},words:{dur:.35,stag:.06,cap:1.4}};
+const OUT=.2,START=.1,BURST=.25;
+let fx="rise",spd=1,page=0,bi=true,anim=null,lastPress=-1,raf=0,frames=0,fpsT=0;
+const screens=[document.getElementById("led"),document.getElementById("pv")];
+const fxBox=document.getElementById("fx");
+FX.forEach(f=>{const b=document.createElement("button");b.dataset.v=f.id;b.setAttribute("aria-pressed",f.id===fx);b.innerHTML="";const s=document.createElement("span");s.textContent=f.name;b.append(s);if(f.sub){const m=document.createElement(f.sub==="B"?"span":"small");m.textContent=f.sub==="B"?"Phương án B":f.sub;if(f.sub==="B")m.className="tagB";b.append(m)}b.onclick=()=>{fx=f.id;[...fxBox.children].forEach(x=>x.setAttribute("aria-pressed",x===b));go(true)};fxBox.append(b)});
+document.querySelectorAll("#spd button").forEach(b=>b.onclick=()=>{spd=+b.dataset.v;document.querySelectorAll("#spd button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+document.getElementById("bi").onchange=e=>{bi=e.target.checked;go(true)};
+function build(p){
+ // Một trang: các dòng, mỗi dòng chia từ.
+ const el=document.createElement("div");el.className="slide";
+ const lines=[];
+ const add=(t,en)=>{const s=document.createElement("span");s.className="ln"+(en?" en":"");t.split(/(\s+)/).forEach(w=>{if(!w)return;const x=document.createElement("span");x.className="w";x.textContent=w;s.append(x)});el.append(s);lines.push(s)};
+ PAGES[p][0].forEach(t=>add(t,false));
+ if(bi){const g=document.createElement("span");g.className="gap";el.append(g);PAGES[p][1].forEach(t=>add(t,true))}
+ return {el,lines};
+}
+function pose(kind,lines,t,s){
+ // t: giây kể từ lúc trang mới bắt đầu. Trả về true khi đã xong.
+ const k=T[kind];let done=true;
+ if(kind==="dissolve"){const e=ease(t/(k.dur*s));lines.forEach(l=>{l.style.opacity=e;l.style.transform="";l.style.filter="";l.style.webkitMaskImage=l.style.maskImage=""});return e>=1}
+ if(kind==="words"){let i=0;const all=lines.flatMap(l=>[...l.children].filter(w=>w.textContent.trim()));const n=all.length;const stag=Math.min(k.stag,(k.cap-k.dur)/Math.max(1,n-1));
+  all.forEach(w=>{const e=ease((t-i*stag*s)/(k.dur*s));if(e<1)done=false;w.style.opacity=e;w.style.transform=`translateY(${(1-e)*.15}em)`;i++});return done}
+ lines.forEach((l,i)=>{const p=(t-i*k.stag*s)/(k.dur*s);const e=ease(p);if(e<1)done=false;
+  if(kind==="rise"){l.style.opacity=e;l.style.transform=`translateY(${(1-e)*.45}em)`}
+  else if(kind==="focus"){l.style.opacity=Math.min(1,p*1.7);l.style.filter=e<1?`blur(${(1-e)*.5}em)`:"";}
+  else if(kind==="sweep"){const x=-25+125*e;const m=e>=1?"":`linear-gradient(90deg,#000 ${x}%,transparent ${x+25}%)`;l.style.webkitMaskImage=l.style.maskImage=m;l.style.opacity=p>0?1:0}
+ });
+ return done;
+}
+function clearWords(lines){lines.forEach(l=>[...l.children].forEach(w=>{w.style.opacity="";w.style.transform=""}))}
+function go(instant){
+ const now=performance.now()/1000;
+ const quick=!instant&&lastPress>0&&now-lastPress<BURST;lastPress=now;
+ const next=instant?page:(page+1)%PAGES.length;page=next;
+ screens.forEach((sc,idx)=>{
+  const old=sc.querySelector(".slide.cur");
+  if(old){old.classList.remove("cur");old.classList.add("out");old.dataset.t0=now;old.dataset.o0=getComputedStyle(old).opacity}
+  sc.querySelectorAll(".slide.out").forEach(o=>{if(o!==old)o.remove()});
+  const b=build(next);b.el.classList.add("cur");sc.insertBefore(b.el,sc.querySelector(".blind"));
+  sc._cur=b;
+ });
+ anim={t0:now+(instant?0:START),kind:fx,s:spd,snap:quick||instant||reduce.matches};
+ // Bấm nhanh: trang trước nhảy về cuối (đã gỡ), trang mới vẫn chạy để không mất chữ.
+ if(anim.snap){screens.forEach(sc=>{sc.querySelectorAll(".slide.out").forEach(o=>o.remove());pose(anim.kind,sc._cur.lines,99,1)});if(instant||reduce.matches){anim=null;setMeter(false);return}}
+ else screens.forEach(sc=>pose(anim.kind,sc._cur.lines,-1,anim.s));
+ if(!raf){fpsT=now;frames=0;raf=requestAnimationFrame(tick)}
+}
+function tick(){
+ const now=performance.now()/1000;let busy=false;
+ screens.forEach(sc=>{
+  sc.querySelectorAll(".slide.out").forEach(o=>{const e=Math.min(1,(now-o.dataset.t0)/OUT);o.style.opacity=(1-e)*o.dataset.o0;if(e>=1)o.remove();else busy=true});
+ });
+ if(anim){let d=true;screens.forEach(sc=>{if(!pose(anim.kind,sc._cur.lines,now-anim.t0,anim.s))d=false});if(d)anim=null;else busy=true}
+ frames++;setMeter(true,now);
+ if(busy)raf=requestAnimationFrame(tick);else{raf=0;setMeter(false)}
+}
+const meter=document.getElementById("meter"),mt=document.getElementById("meterTxt");
+function setMeter(on,now){meter.classList.toggle("on",on);if(!on){mt.textContent="Đứng yên · 0 khung/giây";return}if(now-fpsT>.25){mt.textContent=`Đang vẽ · ${Math.round(frames/(now-fpsT))} khung/giây`;fpsT=now;frames=0}}
+document.getElementById("next").onclick=()=>go(false);
+document.getElementById("burst").onclick=()=>{go(false);setTimeout(()=>go(false),120);setTimeout(()=>go(false),240)};
+go(true);
+
+/* ---------- Camera ---------- */
+const cam=document.getElementById("cam");
+cam.innerHTML=`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><radialGradient id="g1" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="#3a3f4c"/><stop offset="1" stop-color="#14161c"/></radialGradient>
+<linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5a4330"/><stop offset="1" stop-color="#2c2018"/></linearGradient>
+<radialGradient id="spot" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe7c2" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7c2" stop-opacity="0"/></radialGradient>
+<linearGradient id="led" x1="0" x2="1"><stop offset="0" stop-color="#1d4e7a"/><stop offset="1" stop-color="#7a3d6b"/></linearGradient>
+<linearGradient id="skin" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c99778"/><stop offset="1" stop-color="#a6765a"/></linearGradient>
+<filter id="feather"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+<g class="bgl" id="bgl">
+<rect width="1600" height="900" fill="url(#g1)"/>
+<rect x="0" y="520" width="1600" height="380" fill="url(#wood)"/>
+<rect x="880" y="120" width="620" height="350" rx="6" fill="url(#led)"/>
+<rect x="920" y="230" width="540" height="22" rx="4" fill="#fff" opacity=".75"/><rect x="980" y="270" width="420" height="22" rx="4" fill="#fff" opacity=".6"/>
+<g fill="#20232b">${Array.from({length:9},(_,i)=>`<rect x="${60+i*90}" y="${420-(i%3)*18}" width="14" height="${110+(i%3)*18}" rx="7"/>`).join("")}</g>
+<circle cx="180" cy="60" r="70" fill="url(#spot)"/><circle cx="520" cy="40" r="60" fill="url(#spot)"/><circle cx="1260" cy="50" r="80" fill="url(#spot)"/>
+<g fill="#7a8a5a" opacity=".85"><ellipse cx="120" cy="560" rx="70" ry="110"/><ellipse cx="1520" cy="580" rx="80" ry="120"/></g>
+<rect x="0" y="700" width="1600" height="200" fill="#1a130e" opacity=".6"/>
+</g>
+<g class="ppl" filter="url(#feather)">
+<path d="M520 900 C530 700 600 640 700 615 L760 600 L840 600 L900 615 C1000 640 1070 700 1080 900 Z" fill="#1d2433"/>
+<path d="M760 600 L800 690 L840 600 Z" fill="#e9e5dc"/>
+<rect x="760" y="520" width="80" height="95" rx="30" fill="url(#skin)"/>
+<ellipse cx="800" cy="440" rx="105" ry="128" fill="url(#skin)"/>
+<path d="M695 430 C690 330 760 290 815 295 C890 300 915 360 905 430 C890 380 860 350 800 352 C745 354 715 380 695 430 Z" fill="#221a14"/>
+<path d="M930 760 L990 610" stroke="#111" stroke-width="22" stroke-linecap="round"/><ellipse cx="997" cy="595" rx="24" ry="30" fill="#2a2a2e"/>
+<ellipse cx="955" cy="745" rx="34" ry="26" fill="url(#skin)"/>
+</g></svg>`;
+const bgl=document.getElementById("bgl"),checker=document.getElementById("checker"),over=document.getElementById("overslide"),band=document.getElementById("band"),badge=document.getElementById("camBadge"),warn=document.getElementById("warn");
+let mode="blur",lvl=9,busy=false;
+function camApply(){
+ const eff=busy?"keep":mode;
+ const px=document.getElementById("camScreen").clientWidth/1600*lvl*4; // mức gốc tính ở khung 1080p
+ bgl.style.filter=eff==="blur"?`blur(${px}px) brightness(.85)`:"";
+ bgl.style.opacity=eff==="cut"?0:1;
+ cam.classList.toggle("right",eff==="cut");
+ checker.style.opacity=0;
+ over.style.opacity=eff==="cut"?1:0;
+ band.style.opacity=eff==="cut"?0:1;
+ badge.textContent="Camera chính · "+({keep:"nguyên phông",blur:"mờ phông",cut:"bỏ phông, người trước trang chiếu"})[eff];
+ warn.classList.toggle("on",busy&&mode!=="keep");
+}
+const segs=(id,fn)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{fn(b.dataset.v);document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed",x===b));camApply()});
+segs("mode",v=>mode=v);segs("lvl",v=>lvl=+v);
+document.getElementById("busy").onchange=e=>{busy=e.target.checked;camApply()};
+addEventListener("resize",camApply);camApply();
+})();
+</script>
+</body>
+</html>
