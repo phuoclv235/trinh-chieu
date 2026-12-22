@@ -156,6 +156,8 @@ public actor NodeRegistry {
         public var maxNodes = 8
         /// Số yêu cầu ghép đang chờ tối đa.
         public var maxPending = 8
+        /// Trong đó, số yêu cầu chờ duyệt từ đường xa tối đa (TM.14): một máy trong VPN không làm đầy danh sách.
+        public var maxPendingFar = 3
         /// Yêu cầu cũ hơn chừng này giây mới được bỏ để nhường chỗ khi đầy.
         public var evictableAfter: TimeInterval = 30
         /// Thời hạn của một yêu cầu (chờ duyệt, rồi chờ máy con lấy mã).
@@ -252,8 +254,13 @@ public actor NodeRegistry {
         }
         dropExpired(now: now)
         pending.removeAll { $0.nodeID == nodeID }
+        if link == .far, pending.filter({ $0.link == .far && $0.token == nil }).count >= limits.maxPendingFar {
+            return .busy
+        }
         if pending.count >= limits.maxPending {
-            let oldest = pending.indices.min { pending[$0].createdAt < pending[$1].createdAt }
+            // Yêu cầu từ đường xa chỉ đẩy được yêu cầu đường xa khác, không đẩy yêu cầu của mạng nội bộ.
+            let oldest = pending.indices.filter { link == .lan || pending[$0].link == .far }
+                .min { pending[$0].createdAt < pending[$1].createdAt }
             guard let oldest, now.timeIntervalSince(pending[oldest].createdAt) > limits.evictableAfter else {
                 return .busy
             }

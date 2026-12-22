@@ -63,7 +63,6 @@
   28.500 máy chủ phát program r12
   28.501 B vẽ program e1 r12 đủ
   28.521 A vẽ program e1 r12 đủ
-  29.000 máy chủ cảnh báo A: đường yếu
   30.000 máy chủ phát program r13
   30.001 B vẽ program e1 r13 đủ
   30.019 A vẽ program e1 r13 đủ
@@ -88,8 +87,8 @@
   40.500 máy chủ phát program r20
   40.501 B vẽ program e1 r20 đủ
   40.515 A vẽ program e1 r20 đủ
-  60.000 trạng thái A: online, đang nối, cảnh báo: đường yếu
-  60.000 đường A: đường xa, weak, khứ hồi 39.6 ms, dao động 3.6 ms, mất gói 7.4%
+  60.000 trạng thái A: online, đang nối, cảnh báo: không
+  60.000 đường A: đường xa, good, khứ hồi 39.6 ms, dao động 3.6 ms, mất gói 7.4%
   60.000 trạng thái B: online, đang nối, cảnh báo: không
   60.000 đồng hồ A: lệch ước lượng +1500.1 ms, thật +1500.0 ms, sai -0.1 ms, khứ hồi 34.1 ms
   60.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
@@ -102,15 +101,15 @@
   65.001 B vẽ program e1 r21 đủ
   65.504 A pha: nối lại lần 4
   67.000 máy chủ phát program r22
-  67.000 máy chủ cảnh báo A: chậm; đường yếu
+  67.000 máy chủ cảnh báo A: chậm
   67.001 B vẽ program e1 r22 đủ
   69.000 máy chủ phát program r23
   69.001 B vẽ program e1 r23 đủ
   69.505 A pha: nối lại lần 5
   71.000 máy chủ phát program r24
   71.001 B vẽ program e1 r24 đủ
-  74.000 trạng thái A: lagging, không nối, chậm program 4, cảnh báo: chậm; đường yếu
-  74.000 đường A: đường xa, weak, khứ hồi 39.9 ms, dao động 3.6 ms, mất gói 7.1%
+  74.000 trạng thái A: lagging, không nối, chậm program 4, cảnh báo: chậm
+  74.000 đường A: đường xa, good, khứ hồi 39.9 ms, dao động 3.6 ms, mất gói 7.1%
   74.000 trạng thái B: online, đang nối, cảnh báo: không
   74.000 đồng hồ A: lệch ước lượng +1500.1 ms, thật +1500.0 ms, sai -0.1 ms, khứ hồi 34.1 ms
   74.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
@@ -124,9 +123,9 @@
   85.000 máy chủ phát program r25
   85.001 B vẽ program e1 r25 đủ
   85.017 A vẽ program e1 r25 đủ
- 146.000 máy chủ cảnh báo A: hết
+ 103.000 máy chủ cảnh báo A: hết
  180.000 trạng thái A: online, đang nối, cảnh báo: không
- 180.000 đường A: đường xa, good, khứ hồi 40.3 ms, dao động 3.9 ms, mất gói 0.0%
+ 180.000 đường A: đường xa, good, khứ hồi 40.3 ms, dao động 3.9 ms, mất gói 1.7%
  180.000 trạng thái B: online, đang nối, cảnh báo: không
  180.000 đồng hồ A: lệch ước lượng +1500.2 ms, thật +1500.0 ms, sai -0.2 ms, khứ hồi 34.1 ms
  180.000 đồng hồ B: lệch ước lượng -400.0 ms, thật -400.0 ms, sai +0.0 ms, khứ hồi 2.0 ms

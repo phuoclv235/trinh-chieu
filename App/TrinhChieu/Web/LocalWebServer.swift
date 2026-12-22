@@ -14,6 +14,10 @@ import os
 /// Độ bền: cổng bận thì thử cổng kế; hết cổng hay máy chủ lỗi chỉ báo qua `onStatus`, đầu ra không đổi. Mạng đổi
 /// (rớt Wi-Fi, đổi mạng) thì nghe lại trong 2 giây; thiết bị đã ghép nối lại bằng mã cũ. Máy ngoài mạng nội bộ bị
 /// đóng ngay; mỗi địa chỉ tối đa `ConnectionPolicy.maxConnectionsPerAddress` kết nối.
+///
+/// TM.14: máy ở dải VPN đang bật (``RemoteAccessBox``, mặc định tắt) chỉ vào được `/node/…` (``RemoteConnection`` giữ
+/// luật đó), có trần riêng (`RemoteConnectionLimiter`) và bị đóng ngay khi dải không còn được mở. Kết nối mạng nội bộ
+/// không đi qua phần này.
 final class LocalWebServer: @unchecked Sendable {
     enum Status: Equatable, Sendable {
         case stopped
@@ -49,20 +53,43 @@ final class LocalWebServer: @unchecked Sendable {
     private let policy: ConnectionPolicy
     private let onStatus: @Sendable (Status) -> Void
     private let logger = Logger(.remote, "LocalWebServer")
+    private let nodeLogger = Logger(.node, "LocalWebServer")
+    /// "Cho nối từ xa qua VPN" đang áp; đọc ở từng kết nối.
+    private let access: RemoteAccessBox
+    private let limiter = RemoteConnectionLimiter()
     // Mọi trạng thái dưới đây chỉ đụng trên `queue`.
     private var listener: NWListener?
     private var portIndex = 0
     private var running = false
     private var perAddress: [String: Int] = [:]
+    /// Kết nối đang mở từ dải VPN.
+    private var remoteLinks: [RemoteConnectionLimiter.Ticket: RemoteLink] = [:]
+    private var refusals: [Refusal: RefusalLog] = [:]
     private var pathMonitor: NWPathMonitor?
     private var restartPending = false
     private var lastPathStatus: NWPath.Status?
     /// Quảng bá Bonjour của máy con (chỉ đụng trên `queue`).
     private var advertisement: Advertisement?
 
-    init(routes: Routes, policy: ConnectionPolicy = .standard, onStatus: @escaping @Sendable (Status) -> Void) {
+    private struct RemoteLink {
+        var address: String
+        var transport: NWTransport
+    }
+
+    /// Lý do từ chối, chữ ghi nhật ký (không bao giờ kèm địa chỉ).
+    private enum Refusal: String {
+        case path = "từ chối đường ngoài máy con từ dải VPN"
+        case tooMany = "từ chối kết nối quá trần của máy ở dải VPN"
+        case outside = "đóng kết nối ngoài mạng nội bộ và ngoài dải VPN đã khai"
+    }
+
+    init(
+        routes: Routes, policy: ConnectionPolicy = .standard, access: RemoteAccessBox = RemoteAccessBox(),
+        onStatus: @escaping @Sendable (Status) -> Void
+    ) {
         routesValue = routes
         self.policy = policy
+        self.access = access
         self.onStatus = onStatus
     }
 
@@ -191,11 +218,22 @@ final class LocalWebServer: @unchecked Sendable {
     // MARK: - Kết nối
 
     private func accept(_ connection: NWConnection) {
-        let address = Self.address(of: connection.endpoint)
-        guard let address, PeerPolicy.isLocal(address) else {
-            // Máy ngoài mạng nội bộ: đóng ngay, không ghi địa chỉ (mục 2.3 bước 5).
+        let access = access.value
+        guard let address = Self.address(of: connection.endpoint) else {
             connection.cancel()
             return
+        }
+        switch PeerPolicy.origin(address, access: access) {
+        case .outside:
+            // Máy ngoài mạng nội bộ: đóng ngay, không ghi địa chỉ (mục 2.3 bước 5).
+            connection.cancel()
+            if access.enabled { note(.outside) }
+            return
+        case .remote:
+            acceptRemote(connection, address: address, access: access)
+            return
+        case .local:
+            break
         }
         let count = perAddress[address, default: 0]
         guard count < policy.maxConnectionsPerAddress else {
@@ -212,13 +250,82 @@ final class LocalWebServer: @unchecked Sendable {
         Task.detached(priority: .userInitiated) { [weak self] in
             _ = await RemoteConnection.serve(
                 transport, peer: peer, router: routes.remote, policy: policy, other: routes.other,
-                takeover: routes.node)
+                takeover: routes.node, access: access)
             self?.queue.async {
                 guard let self else { return }
                 let left = (self.perAddress[address] ?? 1) - 1
                 self.perAddress[address] = left > 0 ? left : nil
             }
         }
+    }
+
+    // MARK: - Dải VPN (TM.14)
+
+    /// Kết nối từ dải VPN đang bật: chỉ khi máy con bật, trong trần riêng, và nhớ lại để đóng được khi dải bị tắt.
+    private func acceptRemote(_ connection: NWConnection, address: String, access: RemoteAccess) {
+        let routes = routes
+        guard routes.node != nil else {
+            connection.cancel()
+            return
+        }
+        guard let ticket = limiter.open(address: address) else {
+            connection.cancel()
+            note(.tooMany)
+            return
+        }
+        let limiter = limiter
+        let policy = policy
+        let transport = NWTransport(
+            connection: connection, queue: queue, writeTimeout: policy.writeTimeout,
+            onIdentify: { [weak self] device in
+                let admitted = limiter.identify(ticket, device: device)
+                if !admitted {
+                    self?.noteLater(.tooMany)
+                }
+                return admitted
+            })
+        remoteLinks[ticket] = RemoteLink(address: address, transport: transport)
+        let peer = RemotePeer(
+            address: address, localAddresses: LocalAddresses.current(), hostName: Self.localHostName)
+        connection.start(queue: queue)
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let outcome = await RemoteConnection.serve(
+                transport, peer: peer, router: routes.remote, policy: policy, other: routes.other,
+                takeover: routes.node, access: access)
+            limiter.close(ticket)
+            self?.remoteEnded(ticket, refused: outcome == .refused)
+        }
+    }
+
+    private func remoteEnded(_ ticket: RemoteConnectionLimiter.Ticket, refused: Bool) {
+        queue.async { [self] in
+            remoteLinks[ticket] = nil
+            if refused { note(.path) }
+        }
+    }
+
+    /// ``RemoteAccessBox`` vừa đổi: đóng các kết nối từ dải VPN không còn được mở. Kết nối mạng nội bộ không bị đụng.
+    /// Máy con giữ hình cuối và tự nối lại (không gửi `revoked`).
+    func accessChanged() {
+        queue.async { [self] in
+            // Đọc trên `queue`: kết nối nhận trước lúc này (theo bản cũ) đều đã nằm trong `remoteLinks`.
+            let access = self.access.value
+            let closing = remoteLinks.values.filter { PeerPolicy.origin($0.address, access: access) != .remote }
+            guard !closing.isEmpty else { return }
+            for link in closing { link.transport.closeNow() }
+            nodeLogger.notice("Dải VPN đổi hay tắt: đã đóng \(closing.count, privacy: .public) kết nối đường xa")
+        }
+    }
+
+    private func noteLater(_ refusal: Refusal) {
+        queue.async { [self] in note(refusal) }
+    }
+
+    /// Đếm một lần từ chối; tối đa một dòng mỗi phút mỗi lý do. Chỉ gọi trên `queue`.
+    private func note(_ refusal: Refusal) {
+        guard let count = refusals[refusal, default: RefusalLog()].note(now: ProcessInfo.processInfo.systemUptime)
+        else { return }
+        nodeLogger.notice("\(refusal.rawValue, privacy: .public): \(count, privacy: .public) lần")
     }
 
     static func address(of endpoint: NWEndpoint) -> String? {
@@ -244,13 +351,23 @@ final class NWTransport: WebTransport, @unchecked Sendable {
     private let connection: NWConnection
     private let queue: DispatchQueue
     private let writeTimeout: TimeInterval
+    /// Trần theo thiết bị của kết nối ở dải VPN (TM.14); mạng nội bộ không có.
+    private let onIdentify: (@Sendable (String) -> Bool)?
     private let lock = NSLock()
     private var closed = false
 
-    init(connection: NWConnection, queue: DispatchQueue, writeTimeout: TimeInterval) {
+    init(
+        connection: NWConnection, queue: DispatchQueue, writeTimeout: TimeInterval,
+        onIdentify: (@Sendable (String) -> Bool)? = nil
+    ) {
         self.connection = connection
         self.queue = queue
         self.writeTimeout = writeTimeout
+        self.onIdentify = onIdentify
+    }
+
+    func identify(device: String) async -> Bool {
+        onIdentify?(device) ?? true
     }
 
     func receive(maximum: Int) async -> [UInt8]? {
@@ -283,6 +400,11 @@ final class NWTransport: WebTransport, @unchecked Sendable {
     }
 
     func close() async {
+        closeNow()
+    }
+
+    /// Đóng ngay từ luồng bất kỳ; lần đọc, ghi đang chờ trả về với lỗi. Gọi nhiều lần không sao.
+    func closeNow() {
         let first = lock.withLock { () -> Bool in
             defer { closed = true }
             return !closed

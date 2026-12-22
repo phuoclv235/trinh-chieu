@@ -1,0 +1,51 @@
+# Hướng dẫn: phòng nhóm phụ ở nơi khác nối qua VPN
+
+Dùng khi máy con đặt ở một phòng nhóm khác, không cùng mạng với máy chủ, và hai nơi đã có VPN nối với nhau (TM.14). Máy con ở cùng mạng nội bộ thì không cần gì trong tài liệu này.
+
+## 1. Quy tắc an toàn bắt buộc
+
+- **Chỉ đi trong VPN.** Đường giữa máy chủ và máy con chưa được mã hoá riêng; VPN (WireGuard, IPsec) là lớp giữ kín hình, tiếng và mã thiết bị.
+- **Không mở cổng 8717 đến 8726 ra Internet.** Không đặt chuyển tiếp cổng, UPnP hay DMZ trên bộ định tuyến tới máy chủ.
+- **Khai dải hẹp nhất có thể.** Tốt nhất là đúng địa chỉ VPN của máy con (`/32`). Không khai dải của mạng Wi-Fi hay mạng nội bộ của hội trường: máy trong dải đã khai không dùng được remote web, trang phụ đề hay OSC.
+- **Khoá VPN là bí mật.** Mỗi máy một khoá; máy mất hay thôi dùng thì xoá khoá của nó khỏi VPN và gỡ máy con ở Cài đặt › Máy con.
+- Hệ thống không kiểm được VPN có mã hoá hay không. Người cài mạng chịu trách nhiệm phần này.
+
+Khi bật, máy ở dải đã khai chỉ vào được đường của máy con và vẫn phải ghép bằng mã 6 số. Trang điều khiển từ xa, trang phụ đề, trang hội chúng, Bộ điều khiển và OSC đều đóng với dải đó.
+
+## 2. Chuẩn bị mạng
+
+1. Lập VPN giữa hai nơi, hoặc cài VPN thẳng trên hai máy. Ghi lại địa chỉ VPN của máy chủ và của máy con.
+2. Bộ định tuyến VPN nên giữ địa chỉ gốc của máy con. Nếu nó đổi địa chỉ (NAT) thành một địa chỉ của mạng nội bộ hội trường thì máy chủ coi máy con như máy nội bộ, không đo và không hãm đường.
+3. Từ máy con, `ping` địa chỉ VPN của máy chủ. Nên dưới 100 ms và không mất gói. Khứ hồi quá 250 ms, dao động quá 60 ms hay mất nhiều gói thì Hệ thống coi là đường yếu.
+4. Tường lửa của máy chủ cho Hệ thống nhận kết nối.
+
+## 3. Bật ở máy chủ (bản thử)
+
+Công tắc trên giao diện chưa có. Để thử, mở Terminal ở máy chủ và khai dải địa chỉ VPN, nhiều dải cách nhau dấu phẩy, tối đa 4 dải:
+
+```bash
+defaults write app.trinhchieu.TrinhChieu TCNodeRemoteRanges "100.64.0.0/24"
+```
+
+Bản thử dùng mã ứng dụng khác thì thay `app.trinhchieu.TrinhChieu` bằng mã đó (ví dụ `app.trinhchieu.TrinhChieu.thu`).
+
+- IPv4 từ `/16` đến `/32`, IPv6 từ `/48` đến `/128`. Có một dải sai thì **cả khoá coi như tắt**.
+- Công tắc "Cho máy con nối vào" đang bật thì khoá có hiệu lực trong khoảng 1 giây; không thì từ lần mở ứng dụng sau.
+- Tắt: `defaults write app.trinhchieu.TrinhChieu TCNodeRemoteRanges ""`, hoặc `defaults delete app.trinhchieu.TrinhChieu TCNodeRemoteRanges` để về cài đặt đã lưu (mặc định tắt).
+
+## 4. Nối máy con
+
+1. Ở máy chủ, mở Cài đặt › Máy con và bật "Cho máy con nối vào".
+2. Ở máy con, mở "Nhập địa chỉ máy chủ…", gõ địa chỉ VPN của máy chủ kèm cổng, ví dụ `100.64.0.1:8717`. Tự tìm (Bonjour) không đi qua VPN.
+3. Gõ mã 6 số hiện ở máy con vào máy chủ, rồi gán vai cho màn như máy con nội bộ.
+4. Mở máy con sớm, trước buổi nhóm, để media chép xong: khi không chiếu chép tối đa 16 Mb/s, khi LIVE chỉ 2 Mb/s và dừng hẳn nếu đường yếu.
+
+## 5. Khi có trục trặc
+
+| Hiện tượng | Xem |
+| --- | --- |
+| Máy con báo không nối được | VPN đã lên chưa, địa chỉ và cổng đúng chưa, dải đã khai có chứa địa chỉ VPN **của máy con** không. Nhật ký máy chủ (nhóm `node`) ghi "Cho nối từ xa qua VPN: bật" kèm số dải |
+| Nhật ký ghi "Khoá thử dải VPN rỗng hay không hợp lệ" | Có dải viết sai hay quá rộng |
+| VPN rớt giữa buổi nhóm | Màn của máy con giữ hình cuối, có mạng lại thì tự nối, không ghép lại |
+| Remote web, trang phụ đề hay OSC không dùng được từ một máy | Máy đó nằm trong dải VPN đã khai: thu hẹp dải |
+| Tắt mà máy con vẫn nối được | Dải VPN thuộc địa chỉ nội bộ (`10.x`, `172.16.x` đến `172.31.x`, `192.168.x`): máy con nối lại như máy nội bộ, đúng như trước khi có tính năng này. Muốn chặn hẳn thì gỡ máy con hoặc tắt "Cho máy con nối vào" |

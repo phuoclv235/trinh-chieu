@@ -28,11 +28,16 @@ public enum NodeConnection {
     /// Đóng kết nối (một lần `Receive` đang chờ phải trả `nil`).
     public typealias Close = @Sendable () async -> Void
 
+    /// Kết nối này là của máy con đã xác thực (TM.14); `false` khi máy con đã đủ kết nối.
+    public typealias Identify = @Sendable (NodeID) async -> Bool
+
     /// Cỡ một khúc đọc tệp.
     public static let chunkSize = 256 * 1024
     /// Giây máy con chờ trước khi hỏi lại khi máy chủ đang bận chép (`503`).
     public static let busyRetryAfter = 5
 
+    /// `identify`, `sent` (TM.14, tầng ứng dụng chỉ đưa cho máy con đường xa): hỏi trần kết nối theo mã thiết bị trước khi
+    /// mở luồng hay gửi tệp (đủ thì `503 busy`), và đếm byte đã ghi của các trả lời đó.
     public static func serve(
         _ request: HTTPRequest,
         peer: NodePeer,
@@ -44,9 +49,31 @@ public enum NodeConnection {
         now: Date,
         receive: Receive? = nil,
         close: Close? = nil,
-        send: @escaping Send
+        identify: Identify? = nil,
+        sent: NodeSendLedger? = nil,
+        send rawSend: @escaping Send
     ) async -> Outcome {
-        switch await router.respond(to: request, from: peer, now: now) {
+        let response = await router.respond(to: request, from: peer, now: now)
+        var send = rawSend
+        if let nodeID = response.nodeID {
+            if let identify, !(await identify(nodeID)) {
+                if case .eventStream(_, let subscription) = response {
+                    await router.hub.unsubscribe(subscription)
+                }
+                _ = await answerError(503, "busy", retryAfter: busyRetryAfter, send: rawSend)
+                return .answered(503)
+            }
+            if let sent {
+                send = { data in
+                    let ok = await rawSend(data)
+                    if ok {
+                        sent.record(bytes: data.count, nodeID: nodeID)
+                    }
+                    return ok
+                }
+            }
+        }
+        switch response {
         case .full(let status, let headers, let body):
             _ = await send(HTTPHead.full(status: status, headers: headers, body: body))
             return .answered(status)

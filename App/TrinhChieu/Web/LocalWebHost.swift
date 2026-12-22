@@ -12,6 +12,8 @@ import Observation
 /// Độ bền: không mở được cổng chỉ đổi ``status``; mỗi trang tự báo cảnh báo của mình. Đầu ra không đổi.
 @MainActor @Observable final class LocalWebHost {
     private(set) var status: LocalWebServer.Status = .stopped
+    /// "Cho nối từ xa qua VPN" đang áp (TM.14), dùng chung cho máy chủ web và máy nhận OSC. Mặc định tắt.
+    @ObservationIgnored let access = RemoteAccessBox()
 
     @ObservationIgnored private var server: LocalWebServer?
     @ObservationIgnored private var routes = LocalWebServer.Routes()
@@ -65,6 +67,15 @@ import Observation
         apply()
     }
 
+    /// Áp "Cho nối từ xa qua VPN" (TM.14): kết nối mới theo ngay, kết nối từ dải không còn mở bị đóng, mạng nội bộ không
+    /// đổi. `false` khi không có gì đổi.
+    @discardableResult
+    func setRemoteAccess(_ next: RemoteAccess) -> Bool {
+        guard access.set(next) else { return false }
+        server?.accessChanged()
+        return true
+    }
+
     /// Đổi quảng bá (tên máy đổi) mà không đụng đường; bỏ qua khi máy con tắt.
     func advertise(_ advertisement: LocalWebServer.Advertisement?) {
         guard routes.node != nil else { return }
@@ -94,7 +105,7 @@ import Observation
             server.advertise(advertisement)
             return
         }
-        let created = LocalWebServer(routes: routes) { [weak self] status in
+        let created = LocalWebServer(routes: routes, access: access) { [weak self] status in
             Task { @MainActor in self?.update(status) }
         }
         server = created

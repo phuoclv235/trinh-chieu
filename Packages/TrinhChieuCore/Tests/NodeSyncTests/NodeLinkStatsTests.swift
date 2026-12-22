@@ -12,7 +12,7 @@ struct NodeLinkStatsTests {
 
     // MARK: - Đo
 
-    @Test("Trung vị, dao động, mất gói; cửa sổ 16 mẫu và 30 lượt")
+    @Test("Trung vị, dao động, mất gói; cửa sổ 16 mẫu và 60 lượt")
     func meter() throws {
         var meter = NodeLinkMeter()
         #expect(meter.stats(now: 0) == nil)
@@ -24,7 +24,8 @@ struct NodeLinkStatsTests {
         #expect(abs(stats.roundTrip - 0.04) < 1e-9)
         #expect(abs(stats.jitter - 0.015) < 1e-9)
         #expect(stats.lossPercent == 25)
-        // 16 mẫu mới đẩy hết mẫu cũ; lượt mất còn trong cửa sổ 30 lượt.
+        #expect(stats.lostRecent == 1 && stats.lostInRow == 1)
+        // 16 mẫu mới đẩy hết mẫu cũ; lượt mất còn trong cửa sổ 60 lượt.
         for _ in 0..<16 {
             meter.answered(roundTrip: 0.1)
         }
@@ -32,10 +33,14 @@ struct NodeLinkStatsTests {
         #expect(abs(stats.roundTrip - 0.1) < 1e-9)
         #expect(stats.jitter < 1e-9)
         #expect(stats.lossPercent == 5)
-        for _ in 0..<30 {
+        #expect(stats.lostRecent == 1 && stats.lostInRow == 0)
+        for _ in 0..<43 {
             meter.answered(roundTrip: 0.1)
         }
+        #expect(meter.stats(now: 0)?.lostRecent == 1)
+        meter.answered(roundTrip: 0.1)
         #expect(meter.stats(now: 0)?.lossPercent == 0)
+        #expect(meter.stats(now: 0)?.lostRecent == 0)
         meter.reset()
         #expect(meter.stats(now: 0) == nil)
     }
@@ -46,7 +51,7 @@ struct NodeLinkStatsTests {
         for value in [2.5, .nan, .infinity, -1] {
             meter.answered(roundTrip: value)
         }
-        #expect(meter.stats(now: 0) == NodeLinkStats(lossPercent: 100))
+        #expect(meter.stats(now: 0) == NodeLinkStats(lossPercent: 100, lostRecent: 4, lostInRow: 4))
         meter.stalled(now: 10)
         meter.stalled(now: 40)
         meter.stalled(now: .nan)
@@ -66,13 +71,56 @@ struct NodeLinkStatsTests {
         func grade(_ stats: NodeLinkStats, _ health: NodeLinkHealth = .online) -> NodeLinkGrade {
             NodeLinkGrading.grade(stats, health: health, previous: .good, sinceChange: 0)
         }
-        #expect(grade(NodeLinkStats(roundTrip: 0.25, jitter: 0.06, lossPercent: 2, stalls: 2)) == .good)
+        let edge = NodeLinkStats(
+            roundTrip: 0.25, jitter: 0.06, lossPercent: 100, lostRecent: 2, lostInRow: 1, stalls: 2)
+        #expect(grade(edge) == .good)
         #expect(grade(NodeLinkStats(roundTrip: 0.251)) == .weak)
         #expect(grade(NodeLinkStats(jitter: 0.061)) == .weak)
-        #expect(grade(NodeLinkStats(lossPercent: 2.1)) == .weak)
+        #expect(grade(NodeLinkStats(lostRecent: 3)) == .weak)
+        #expect(grade(NodeLinkStats(lostInRow: 2)) == .weak)
         #expect(grade(NodeLinkStats(stalls: 3)) == .weak)
         #expect(grade(NodeLinkStats(), .lagging) == .good)
         #expect(grade(NodeLinkStats(), .offline) == .down)
+    }
+
+    @Test(
+        "Một lượt mất đơn lẻ không bao giờ làm đường yếu, ở bất cứ lúc nào; hai lượt liền hay ba lượt rải rác thì yếu")
+    func isolatedLoss() throws {
+        for position in 0..<70 {
+            var meter = NodeLinkMeter()
+            for index in 0..<70 {
+                if index == position {
+                    meter.lost()
+                } else {
+                    meter.answered(roundTrip: 0.04)
+                }
+                #expect(!NodeLinkGrading.isWeak(try #require(meter.stats(now: 0))), "\(position) \(index)")
+            }
+        }
+        var pair = NodeLinkMeter()
+        for _ in 0..<20 {
+            pair.answered(roundTrip: 0.04)
+        }
+        pair.lost()
+        pair.lost()
+        #expect(NodeLinkGrading.isWeak(try #require(pair.stats(now: 0))))
+        pair.answered(roundTrip: 0.04)
+        #expect(!NodeLinkGrading.isWeak(try #require(pair.stats(now: 0))))
+        pair.lost()
+        #expect(NodeLinkGrading.isWeak(try #require(pair.stats(now: 0))))
+    }
+
+    @Test("Luồng đứng: trễ thêm quá 0,5 giây so với lúc gửi; nguồn đứng yên, dồn cục, giờ máy chủ lùi thì không")
+    func streamStall() {
+        var detector = NodeStreamStallDetector()
+        var results: [Bool] = []
+        for (pts, now) in [
+            (1_000, 10), (1_033, 10.04), (3_033, 12.05), (3_066, 12.7), (3_099, 12.71), (2_000, 12.75), (2_033, 13.4),
+            (2_066, .nan), (2_100, 13.45),
+        ] as [(UInt64, TimeInterval)] {
+            results.append(detector.received(pts: pts, now: now))
+        }
+        #expect(results == [false, false, false, true, false, false, true, false, false])
     }
 
     @Test("Về tốt chỉ sau 20 giây liền sạch; dấu hiệu yếu xen giữa đếm lại; sau mất liên lạc cũng chờ")
@@ -130,9 +178,10 @@ struct NodeLinkStatsTests {
         #expect(!plainLine.contains("\"link\""))
         #expect(NodeCoding.decode(NodeReport.self, from: plainLine)?.link == nil)
         var measured = plain
-        measured.link = NodeLinkStats(roundTrip: 0.5, jitter: 0.25, lossPercent: 1.5, stalls: 2)
+        measured.link = NodeLinkStats(
+            roundTrip: 0.5, jitter: 0.25, lossPercent: 1.5, lostRecent: 1, lostInRow: 1, stalls: 2)
         let line = try #require(NodeCoding.encodeLine(measured))
-        let part = #""link":{"jitter":0.25,"lossPercent":1.5,"roundTrip":0.5,"stalls":2},"#
+        let part = #""link":{"jitter":0.25,"lossPercent":1.5,"lostInRow":1,"lostRecent":1,"roundTrip":0.5,"stalls":2},"#
         #expect(line.contains(part))
         #expect(line.replacingOccurrences(of: part, with: "") == plainLine)
         #expect(NodeCoding.decode(NodeReport.self, from: line) == measured)
@@ -143,6 +192,7 @@ struct NodeLinkStatsTests {
         #expect(
             read(#"{"jitter":"x","lossPercent":900,"roundTrip":-4,"stalls":-1}"#)?.link
                 == NodeLinkStats(lossPercent: 100))
+        #expect(read(#"{"lostInRow":"x","lostRecent":-3,"roundTrip":0.5}"#)?.link == NodeLinkStats(roundTrip: 0.5))
         #expect(NodeLinkStats(roundTrip: .nan, jitter: .infinity, lossPercent: -.infinity) == NodeLinkStats())
     }
 
@@ -227,6 +277,95 @@ struct NodeLinkStatsTests {
         #expect(await router.registry.node(F.nodeA)?.link == .lan)
         #expect(await router.hub.link(of: F.nodeA) == .lan)
         #expect(await router.hub.currentOptions(for: F.nodeA) == NodeOptions())
+    }
+
+    @Test(
+        "Tối đa 3 yêu cầu ghép từ đường xa cùng lúc; mạng nội bộ không bị chiếm chỗ hay bị đẩy; duyệt, từ chối trả chỗ")
+    func pendingFarCap() async throws {
+        let router = makeRouter()
+        func ask(_ nodeID: NodeID, from address: String, _ link: NodeLink, at seconds: TimeInterval) async throws
+            -> NodeResponse
+        {
+            let body = try #require(
+                NodeCoding.encodeLine(NodePairBody(nodeID: nodeID, name: "Máy", code: "123456", app: F.app)))
+            let request = HTTPRequest(method: "POST", path: "/node/pair", headers: [:], body: Array(body.utf8))
+            return await router.respond(
+                to: request, from: NodePeer(address: address, isLocal: true, link: link), now: F.t0 + seconds)
+        }
+        let far = (0..<4).map { _ in NodeID(UUID()) }
+        #expect(try await ask(NodeID(UUID()), from: "192.168.1.60", .lan, at: 0).status == 202)
+        for index in 0..<3 {
+            #expect(try await ask(far[index], from: "10.8.0.\(index)", .far, at: 1).status == 202)
+        }
+        let fourth = try await ask(far[3], from: "10.8.0.9", .far, at: 60)
+        #expect(fourth.status == 429 && fourth.headers["Retry-After"] == "30")
+        // Cùng máy gửi lại thì thay yêu cầu cũ của nó.
+        #expect(try await ask(far[0], from: "10.8.0.0", .far, at: 61).status == 202)
+        for index in 0..<4 {
+            #expect(try await ask(NodeID(UUID()), from: "192.168.1.7\(index)", .lan, at: 62).status == 202)
+        }
+        var waiting = await router.registry.pendingRequests(now: F.t0 + 63)
+        #expect(waiting.count == 8)
+        // Danh sách đầy: từ chối một máy ở xa thì máy ở xa khác vào được; yêu cầu nội bộ cũ nhất vẫn còn.
+        let lan = waiting.filter { $0.link == .lan }.map(\.requestID)
+        let removed = try #require(waiting.first { $0.link == .far })
+        await router.registry.deny(requestID: removed.requestID)
+        #expect(try await ask(NodeID(UUID()), from: "192.168.1.80", .lan, at: 64).status == 202)
+        #expect(try await ask(far[3], from: "10.8.0.9", .far, at: 100).status == 202)
+        waiting = await router.registry.pendingRequests(now: F.t0 + 101)
+        #expect(waiting.count == 8)
+        #expect(Set(lan).isSubset(of: waiting.map(\.requestID)))
+        #expect(waiting.filter { $0.link == .far }.count == 2)
+    }
+
+    @Test(
+        "Máy chủ mở lại: máy con lưu far hiện đường xa ngay khi chưa nối, dùng ngưỡng 15 giây; nối lại từ LAN thì về lan"
+    )
+    func restoreLink() async {
+        let router = makeRouter()
+        let token = await NodeConnectionTests().pair(router)
+        await router.registry.setLink(.far, for: F.nodeA)
+        let archive = await router.registry.archive
+        let next = makeRouter()
+        await next.registry.load(archive)
+        await next.hub.restore(await next.registry.nodes)
+        let status = await next.hub.status(of: F.nodeA, now: F.t0)
+        #expect(status.link == .far && !status.connected && status.linkGrade == nil)
+        #expect(await open(next, token, .lan).contains("event: config"))
+        #expect(await next.hub.status(of: F.nodeA, now: F.t0).link == .lan)
+        // Máy nội bộ: nạp lại không tạo config thừa.
+        let plain = makeRouter()
+        let plainToken = await NodeConnectionTests().pair(plain)
+        await plain.hub.restore(await plain.registry.nodes)
+        #expect(!(await open(plain, plainToken, .lan)).contains("event: config"))
+    }
+
+    @Test("Kết nối đường xa: hỏi trần theo mã thiết bị rồi mới mở; đủ thì 503, không giữ luồng; đếm byte đã ghi")
+    func identifyAndMeter() async {
+        let router = makeRouter()
+        let token = await NodeConnectionTests().pair(router)
+        let ledger = NodeSendLedger(clock: { 100 })
+        let far = NodePeer(address: "10.8.0.12", isLocal: true, link: .far)
+        func serve(_ path: String, token: String?, sent: SentBytes, admits: Bool) async -> NodeConnection.Outcome {
+            await NodeConnection.serve(
+                NodeConnectionTests().request("GET", path, token: token), peer: far, router: router,
+                files: NodeConnectionTests().noFiles(), now: F.t0, identify: { $0 == F.nodeA && admits }, sent: ledger,
+                send: { await sent.send($0) })
+        }
+        let refused = SentBytes()
+        #expect(await serve("/node/events", token: token, sent: refused, admits: false) == .answered(503))
+        #expect(await refused.text.contains("Retry-After: 5\r\n"))
+        #expect(await router.hub.status(of: F.nodeA, now: F.t0).connected == false)
+        #expect(ledger.bitsPerSecond(F.nodeA) == nil)
+        // Sai mã: không hỏi trần, trả 401 như cũ.
+        #expect(await serve("/node/events", token: "sai", sent: SentBytes(), admits: false) == .answered(401))
+        let opened = SentBytes(failAfter: 2)
+        #expect(await serve("/node/events", token: token, sent: opened, admits: true) == .streamed)
+        let bytes = await opened.data.count
+        #expect(bytes > 0)
+        #expect(ledger.bitsPerSecond(F.nodeA) == Double(bytes) * 8 / NodeSendMeter.window)
+        ledger.forget(F.nodeA)
+        #expect(ledger.bitsPerSecond(F.nodeA) == nil)
     }
 
     @Test("Máy nội bộ: không có config thừa, tình trạng không có hạng đường kể cả khi báo cáo có link")
@@ -330,6 +469,7 @@ struct NodeLinkStatsTests {
         #expect(abs(stats.roundTrip - 0.05) < 1e-6)
         #expect(abs(stats.jitter - 0.02) < 1e-6)
         #expect(stats.lossPercent == 50)
+        #expect(stats.lostRecent == 2 && stats.lostInRow == 2)
         #expect(stats.stalls == 1)
         _ = answer(&harness, effects, roundTrip: 0.01)
         #expect(harness.client.linkHealth(now: NodeClientTime(uptime: harness.time + 4)) == .online)

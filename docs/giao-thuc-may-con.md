@@ -13,7 +13,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 
 | Đường | Cần mã thiết bị | Trả |
 | --- | --- | --- |
-| `POST /node/pair` thân `NodePairBody` | Không | `202 {"requestID","status":"pending"}`; mã không đúng 6 chữ số `400 {"error":"code"}`; khác phiên bản `409 {"error":"version","proto":1}`; đủ 8 máy con `409 {"error":"too-many-nodes"}`; đủ 8 yêu cầu đang chờ `429 {"error":"busy"}` kèm `Retry-After: 30`; quá 6 lần mỗi phút từ một địa chỉ `429 {"error":"rate"}` kèm `Retry-After: 60` |
+| `POST /node/pair` thân `NodePairBody` | Không | `202 {"requestID","status":"pending"}`; mã không đúng 6 chữ số `400 {"error":"code"}`; khác phiên bản `409 {"error":"version","proto":1}`; đủ 8 máy con `409 {"error":"too-many-nodes"}`; đủ 8 yêu cầu đang chờ, hay đủ 3 yêu cầu đang chờ từ đường xa (TM.14), `429 {"error":"busy"}` kèm `Retry-After: 30`; quá 6 lần mỗi phút từ một địa chỉ `429 {"error":"rate"}` kèm `Retry-After: 60` |
 | `GET /node/pair/<requestID>` | Không (máy con chưa có mã) | `202` còn chờ; `200 {"masterID","masterName","proto","token"}` đúng một lần; `410 {"error":"gone"}` khi bị từ chối, hết 5 phút, sai mã 3 lần, đã lấy mã rồi hay không có; `requestID` không phải UUID `400` |
 | `GET /node/events` | Có | `text/event-stream` (mục "Luồng sự kiện"); đủ 8 máy con có luồng `503` kèm `Retry-After: 5` |
 | `GET /node/scene` | Có | `200 {"epoch","scenes":[...]}`: cảnh hiện tại của các Đầu ra đích được gán, mỗi phần tử y như `data` của một sự kiện `scene`. Từ TM.10 có thêm khoá `captions` (y như `data` của sự kiện `captions`) khi máy con được gán Đầu ra chính và máy chủ đã từng gửi phụ đề; không có thì không có khoá. Từ TM.8: theo kênh (mục "Kênh riêng"); yêu cầu có tiêu đề `X-Node-Channels: 1` thì trả cả cảnh kênh riêng (khoá `look`) và khoá `lookCaptions` (mảng gói `captions` có `look`). Từ TM.13: khoá `audio` (y như `data` của sự kiện `audio`) khi máy chủ đã từng đặt; từ TM.15: khoá `programAudio` (y như `data` của sự kiện `programAudio`) khi máy chủ đã từng đặt |
@@ -267,13 +267,15 @@ Cài đặt › Máy con, công tắc chung "Đổi đồng khung" (mặc địn
 
 ### Đường xa: máy con nối qua VPN (TM.14)
 
-Đặc tả: `plans/giai-doan-2b/TM.14-noi-qua-vpn.md`. Máy chủ khai tối đa 4 dải địa chỉ VPN (`RemoteAccess`, `RemoteRange` ở `ControlWeb`; IPv4 `/16` đến `/32`, IPv6 `/48` đến `/128`). Mặc định tắt: tắt hay chưa khai dải nào thì mọi thứ như trước. Phần lõi có ở PR 1; ứng dụng dùng nó ở PR 2.
+Đặc tả: `plans/giai-doan-2b/TM.14-noi-qua-vpn.md`. Máy chủ khai tối đa 4 dải địa chỉ VPN (`RemoteAccess`, `RemoteRange` ở `ControlWeb`; IPv4 `/16` đến `/32`, IPv6 `/48` đến `/128`). Mặc định tắt: tắt hay chưa khai dải nào thì mọi thứ như trước. Lõi ở PR 1, ứng dụng ở PR 2; công tắc trên giao diện ở PR 3, trước đó thử bằng khoá `TCNodeRemoteRanges` (`docs/huong-dan-phong-nhom-phu.md`).
 
 - **Ai là đường xa:** `PeerPolicy.origin(_:access:)` trả `local`, `remote` hay `outside`. Dải VPN đang bật thắng luật mạng nội bộ, kể cả dải riêng như `10.8.0.0/24`. Địa chỉ của chính máy (`127.0.0.0/8`, `::1`) và địa chỉ tự cấp (`169.254.0.0/16`, `fe80::/10`) không bao giờ là `remote`.
-- **Lối được mở:** máy `remote` chỉ vào được `/node/…`, và vẫn cần mã thiết bị như máy nội bộ (trừ ghép máy). Trang phụ đề, remote web, Bộ điều khiển trả `403` thân rỗng. Máy con chưa bật thì kết nối đóng ngay. Máy `outside` bị đóng ngay, không trả gì.
+- **Lối được mở:** máy `remote` chỉ vào được `/node/…`, và vẫn cần mã thiết bị như máy nội bộ (trừ ghép máy). Trang phụ đề, remote web, Bộ điều khiển trả `403` thân rỗng. Máy con chưa bật thì kết nối đóng ngay. Máy `outside` bị đóng ngay, không trả gì. OSC từ dải VPN đang bật bị bỏ.
+- **Trần kết nối:** 12 kết nối chưa xác thực mỗi địa chỉ (quá thì đóng ngay), rồi 12 kết nối mỗi máy con sau khi xác thực (quá thì kết nối mới nhận `503 {"error":"busy"}` kèm `Retry-After: 5`). Máy nội bộ giữ trần cũ.
+- **Tắt hay đổi dải:** máy chủ đóng ngay mọi kết nối không còn thuộc dải nào đang mở, không gửi `revoked`: máy con giữ hình cuối và tự nối lại khi được mở lại, không ghép lại.
 - **Máy chủ báo máy con:** `config` có `"link":"far"`, gửi lúc nối mới và mỗi khi đường đổi (máy con về mạng nội bộ thì `config` không còn khoá này). Máy chưa từng ở đường xa nhận đúng từng byte như trước.
-- **Máy con báo máy chủ:** khi `link` là `far`, `NodeReport` thêm khoá `link`, ví dụ `{"jitter":0.01,"lossPercent":0,"roundTrip":0.04,"stalls":0}`: khứ hồi (trung vị 16 lượt đo đồng hồ, giây), dao động (trung bình chênh giữa hai lượt liền nhau, giây), phần trăm lượt không trả lời trong 2 giây (30 lượt gần nhất), số lần luồng hình hay tiếng đứng quá 500 ms trong 60 giây. Vắng là chưa đo; số không hữu hạn về 0.
-- **Xếp hạng đường** (`NodeLinkGrading`): yếu khi khứ hồi quá 250 ms, dao động quá 60 ms, mất quá 2% hay đứng từ 3 lần; tốt lại sau 20 giây liền không còn dấu hiệu nào. Yếu sinh cảnh báo nhẹ `NodeWarning.linkWeak`.
+- **Máy con báo máy chủ:** khi `link` là `far`, `NodeReport` thêm khoá `link`, ví dụ `{"jitter":0.01,"lossPercent":0,"lostInRow":0,"lostRecent":0,"roundTrip":0.04,"stalls":0}`: khứ hồi (trung vị 16 lượt đo đồng hồ, giây), dao động (trung bình chênh giữa hai lượt liền nhau, giây), phần trăm và số lượt không trả lời trong 2 giây (60 lượt gần nhất; `lostRecent`), số lượt mất liền nhau tính tới lượt mới nhất (`lostInRow`), số lần luồng hình hay tiếng đứng quá 500 ms trong 60 giây. Vắng là chưa đo; số không hữu hạn về 0.
+- **Xếp hạng đường** (`NodeLinkGrading`): yếu khi khứ hồi quá 250 ms, dao động quá 60 ms, mất từ 3 lượt trong 60 lượt gần nhất hay 2 lượt liền nhau, đứng từ 3 lần (một lượt mất đơn lẻ không bao giờ làm đường thành yếu); tốt lại sau 20 giây liền không còn dấu hiệu nào. Yếu sinh cảnh báo nhẹ `NodeWarning.linkWeak`.
 
 | Ngưỡng | Nội bộ | Đường xa |
 | --- | --- | --- |

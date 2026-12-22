@@ -225,6 +225,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard phase == .starting, engine == nil, !Self.isRunningTests else { return }
         applyAppearance()
         startDiagnostics()
+        // TM.14: trước mọi trang web và OSC, để máy ở dải VPN không lọt vào lúc khởi động.
+        nodes.applyRemoteAccess(self)
         KeychainSecrets.onWaitingChange = { [weak self] waiting in
             guard let self else { return }
             self.warnings.keychainWaiting = waiting

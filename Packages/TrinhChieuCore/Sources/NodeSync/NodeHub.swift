@@ -443,6 +443,15 @@ public actor NodeHub {
         await fanout.publish(event: NodeEventName.config, data: data)
     }
 
+    /// Máy con đã ghép vừa nạp từ danh sách lưu (hay vừa ghép xong): đăng ký kèm đường nối lần gần nhất, để tình trạng hiện
+    /// đúng "Đường xa" trước khi máy con nối lại (TM.14).
+    public func restore(_ nodes: [PairedNode]) async {
+        for node in nodes {
+            register(nodeID: node.id, assignment: node.assignment)
+            await setLink(node.link, for: node.id)
+        }
+    }
+
     public func link(of nodeID: NodeID) -> NodeLink {
         links[nodeID] ?? .lan
     }

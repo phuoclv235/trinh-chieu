@@ -477,6 +477,7 @@ import os
     private func wireProgramAudio() {
         programAudio.makeRequest = { [weak self] in self?.session?.client.programAudioRequest() }
         programAudio.masterClock = { [weak self] in self?.session?.client.clock }
+        programAudio.onStalled = { [weak self] in self?.session?.send(.streamStalled) }
         programAudio.onStatus = { [weak self] report in self?.session?.send(.programAudioStatus(report)) }
     }
 
@@ -650,6 +651,7 @@ import os
             session?.send(.inputsReceiving(receiving))
             self?.receivingInputs = receiving.count
         }
+        inputReceiver.onStreamStalled = { [weak session] in session?.send(.streamStalled) }
         hasCredentials = credentials != nil
         session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
         // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.

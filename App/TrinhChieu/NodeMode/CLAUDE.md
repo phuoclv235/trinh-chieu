@@ -14,6 +14,8 @@ Luồng: `NodeSession` chạy `NodeClient` (lõi) bằng mạng thật: Bonjour 
 
 TM.15 PR 2: tiếng chương trình. `NodeModeController` đưa `config`, `programAudio`, pha và nhịp 1 giây cho `NodeProgramAudioPlayer`. Lựa chọn `program`: `setAudioSilenced(true)` tắt tiếng video, `NodeAudioSync.shouldPlay` dừng nhạc nền tự phát, đường `GET /node/program-audio` mở, loa mở; `local` hay `off` thì đóng cả hai. Luồng nhận và giải mã không chạm luồng chính; luồng kéo mẫu của loa chỉ gọi `NodeProgramAudioRenderer.render`. Mất đường thì phát hết phần đã có rồi im, nối lại theo `NodeReconnectPolicy`. Loa: thiết bị mặc định, hay UID ở khoá `TCNodeProgramAudioDevice` (`defaults write`; chọn trên giao diện ở PR 3).
 
+TM.14 PR 2: `NodeInputLink` (`NodeStreamStallDetector`) và `NodeProgramAudioPlayer` (`NodeProgramAudioReceiver.stalls`) báo luồng đứng thành `NodeClientEvent.streamStalled`; yêu cầu ngắn ở đường xa hạn 8 giây (`NodeClient.requestTimeout`), mạng nội bộ giữ 10 giây.
+
 ## Kiểu chính
 
 `NodeModeController`, `NodeSession`, `NodeHTTP`, `NodeInputReceiver`, `NodeCameraUplink`, `NodeUplinkStreamer`, `NodeUplinkLink`, `NodeInputLink`, `NodeHTTPExchange`, `NodeMasterBrowser`, `NodeCredentialStore`, `NodeMediaLocator`, `NodeScreenCards`, `NodeTestPatternWindows`, `NodeTestPatternView`, `NodeModeWindow`, `AppModeChooser`, `NodeProgramAudioPlayer`, `NodeProgramAudioOutput`, `NodeProgramAudioSpeaker`, `NodeProgramAudioDecoder`

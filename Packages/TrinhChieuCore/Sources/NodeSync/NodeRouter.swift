@@ -33,6 +33,15 @@ public enum NodeResponse: Sendable, Hashable {
         }
     }
 
+    /// Máy con đã xác thực của các trả lời kéo dài (luồng, media); `nil` với trả lời trọn một lần.
+    public var nodeID: NodeID? {
+        switch self {
+        case .full: nil
+        case .eventStream(_, let subscription): subscription.nodeID
+        case .media(let nodeID, _), .input(let nodeID, _), .uplink(let nodeID, _), .programAudio(let nodeID): nodeID
+        }
+    }
+
     public var headers: [String: String] {
         switch self {
         case .full(_, let headers, _): headers

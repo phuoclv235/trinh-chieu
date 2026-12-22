@@ -234,7 +234,7 @@ struct RemoteAccessConnectionTests {
                 #expect(
                     await RemoteConnection.serve(
                         transport, peer: peer(address), router: router, other: other, takeover: takeover,
-                        access: access) == .answered(403), "\(address) \(path)")
+                        access: access) == .refused, "\(address) \(path)")
                 let text = await transport.text
                 #expect(text.hasPrefix("HTTP/1.1 403"))
                 #expect(text.hasSuffix("\r\n\r\n"), "thân phải rỗng: \(path)")
@@ -305,6 +305,6 @@ struct RemoteAccessConnectionTests {
         #expect(
             await RemoteConnection.serve(
                 get("/remote/"), peer: remote, router: router, takeover: base.nodeTakeover(), access: access)
-                == .answered(403))
+                == .refused)
     }
 }

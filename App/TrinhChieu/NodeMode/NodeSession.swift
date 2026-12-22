@@ -119,8 +119,10 @@ import os
     private func startRequest(_ request: NodeRequest) {
         let id = request.id
         let http = self.http
+        // TM.14, mục 5.4: đường xa theo hạn của lõi; mạng nội bộ giữ như cũ.
+        let timeout = client.link == .far ? NodeClient.requestTimeout(.far) : NodeHTTP.requestTimeout
         requests[id] = Task { [weak self] in
-            let reply = await http.send(request)
+            let reply = await http.send(request, timeout: timeout)
             guard !Task.isCancelled, let self, self.requests.removeValue(forKey: id) != nil else { return }
             if let reply {
                 self.send(.response(id, status: reply.status, headers: reply.headers, body: reply.body))

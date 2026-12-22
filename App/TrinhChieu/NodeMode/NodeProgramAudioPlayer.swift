@@ -9,6 +9,8 @@ import os
 @MainActor final class NodeProgramAudioPlayer {
     /// Đưa sự kiện `programAudioStatus` cho `NodeClient`; `nil` khi máy này không nhận tiếng chương trình.
     var onStatus: ((NodeProgramAudioReport?) -> Void)?
+    /// Luồng tiếng vừa đứng (TM.14, `NodeClientEvent.streamStalled`).
+    var onStalled: (() -> Void)?
     /// Yêu cầu mở đường (`NodeClient.programAudioRequest()`); `nil` khi chưa có máy chủ hay mã thiết bị.
     var makeRequest: (() -> NodeRequest?)?
     /// Đồng hồ máy chủ mới nhất (`NodeClient.clock`).
@@ -29,6 +31,7 @@ import os
     private enum LinkEvent: Sendable {
         case opened
         case heard
+        case stalled
         case ended(status: Int?, retryAfter: TimeInterval?)
     }
 
@@ -149,6 +152,8 @@ import os
             logger.notice("Tiếng chương trình: đã nối luồng")
         case .heard:
             subscription.heard(now: now)
+        case .stalled:
+            onStalled?()
         case .ended(let status, let retryAfter):
             link = nil
             subscription.failed(status: status, retryAfter: retryAfter, now: now)
@@ -175,6 +180,7 @@ import os
         var decoder: NodeProgramAudioDecoder?
         var badPackets = 0
         var countedLate = 0
+        var countedStalls = 0
         var heardAt: TimeInterval = 0
         do {
             for try await chunk in exchange.body {
@@ -206,6 +212,10 @@ import os
                 if late > 0 {
                     countedLate = receiver.lateFrames
                     timing.withLock { $0.lateFrames += late }
+                }
+                if receiver.stalls > countedStalls {
+                    countedStalls = receiver.stalls
+                    await notify(.stalled)
                 }
                 if receiver.isBroken || badPackets >= maxBadPackets {
                     logger.warning("Tiếng chương trình: luồng hỏng, nối lại")
