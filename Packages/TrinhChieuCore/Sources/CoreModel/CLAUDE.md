@@ -65,6 +65,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Document/ServicePlan.swift` | `PlanHeaderItem`, `PlanItemAudio`, `PlannedStartBehavior`, `PlanPresentationItem`, `PlanScriptureItem`, `PlanMediaItem`, ...: Chương trình buổi nhóm. |
 | `Document/Slide.swift` | `BackgroundKind`, `SlideBackground`, `Slide`: Một trang chiếu. |
 | `Document/SlideAction.swift` | `AdvanceTarget`, `SlideAction`, `LossyAction`, `Macro`: Một việc trang chiếu làm khi nó lên màn (TD.4). |
+| `Document/StageBlockRegion.swift` | `StageBlockRegion`, `LossyStageBlock`: Một khối màn nhắc đặt trong Cảnh đầu ra (TB.7) |
 | `Document/TextStyle.swift` | `TextAlignment`, `VerticalAlignment`, `TextTransform`, `TextStroke`, `TextShadow`, `TextBox`, ...: Kiểu chữ đầy đủ, mọi trường bắt buộc. |
 | `Document/Theme.swift` | `ThemeSlot`, `ThemeSlots`, `LyricsSettings`, `ReferencePosition`, `VerseNumberStyle`, `ScriptureSettings`, ...: Mẫu trình bày: hình thức áp cho nội dung. |
 | `Editing/CanvasEditing.swift` | `GuideAxis`, `GuideSource`, `CanvasGuide`, `ResizeHandle`, `CanvasSnapping`, `Element` (mở rộng), ...: Hướng của một đường gióng: dọc (theo trục x) hoặc ngang (theo trục y). |
@@ -82,6 +83,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/PresentationEdits.swift` | `SlideLocation`, `Presentation` (mở rộng), `Arrangement` (mở rộng): Vị trí của một trang trong bộ trình chiếu: chỉ số đoạn và chỉ số trang trong đoạn. |
 | `Editing/SlideAttachEditing.swift` | `SlideAttachment`, `SlideAttachEditing`, `LiveEditImpact`: Gắn, gỡ nền riêng và hành động của một trang (T1.29). |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
+| `Editing/StageBlockEditing.swift` | `LookEditing` (mở rộng): Phép soạn khối màn nhắc của một Cảnh (TB.7, ``OutputLook/stageBlocks``): thêm, xoá, dời, đổi cỡ, ẩn hiện, bộ khối mặc định. |
 | `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
 | `Input/CameraFormatPicker.swift` | `CameraFormat`, `CameraFormatPicker`: Chọn định dạng xin camera (TV.1): mặc định 1080p 30, không tự lấy định dạng dưới 24 khung (FX30 qua USB khai cả 4K 15). |
 | `Input/CameraMatcher.swift` | `CameraIdentity`, `CameraCandidate`, `CameraMatcher`: Nhận lại đúng camera của một nguồn sau khi rút cắm, đổi cổng hay khởi động lại (TV.1): khớp mã, rồi kiểu máy + tên; `assign` cho cả danh sách, `missing` cho phép kiểm trước buổi nhóm. |
@@ -159,6 +161,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/SceneResolver+EndAction.swift` | `LivePlayback`, `LayerKind` (mở rộng), `SceneResolver` (mở rộng): Một lần phát video đang trên màn (T1.19): bộ phát báo hết theo `playbackID`, bộ điều khiển tra ở đây để biết video đó nằm đâu và phải làm gì. |
 | `Show/SceneResolver+Layers.swift` | `SceneResolver` (mở rộng), `RenderItem` (mở rộng): Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2). |
 | `Show/SceneResolver+PinnedInput.swift` | `SceneResolver` (mở rộng): Nguồn vào ghim ở lớp Nền hoặc Lớp phủ (T1.27): camera làm nền dưới lời, khung người tách nền trên cùng. |
+| `Show/SceneResolver+StageBlocks.swift` | `SceneResolver` (mở rộng), `Double` (mở rộng): Khối màn nhắc đặt trong Cảnh đầu ra (TB.7, ``OutputLook/stageBlocks``): chỉ dựng cho màn hình nhắc. |
 | `Show/SceneResolver.swift` | `SceneResolver`, `BackgroundPlayback`, `LiveContext`, `StageLayout`, `RenderScene` (mở rộng): Biến `ShowState` thành ba cảnh: đầu ra chính, cửa sổ phát và màn hình nhắc. |
 | `Show/ServiceLog.swift` | `ServiceLogEventType`, `ServiceLogEvent`, `ServiceLog`, `ServiceLogSink`, `InMemoryServiceLog`: Tệp nhật ký buổi nhóm (`logs/<yyyy-mm-dd>-<uuid>.json`). |
 | `Show/ServiceLogReport.swift` | `ServiceLogCatalog`, `ServiceLogReport`, `Builder`, `ServiceLogExport`: Báo cáo một buổi nhóm đã qua, dựng từ nhật ký (TS.1): dòng thời gian theo mục, bài hát đã dùng, sự cố. |
