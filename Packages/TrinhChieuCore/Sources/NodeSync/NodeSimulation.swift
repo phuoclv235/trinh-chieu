@@ -160,6 +160,11 @@ public actor NodeSimulation {
         case uplinkResult(Int, InputSourceID, status: Int?, retryAfter: TimeInterval?, link: Int)
         /// TM.12: hẹn giờ của ``NodeUplinkSenderState`` trên máy con.
         case uplinkTick(Int, token: Int)
+        /// TM.15: đường `GET /node/program-audio` của máy con; `attempt` là lần mở (việc của lần mở cũ bị bỏ).
+        case programAudioArrive(Int, link: Int, generation: Int, attempt: Int)
+        case programAudioResult(Int, status: Int?, retryAfter: TimeInterval?, link: Int, attempt: Int)
+        case programAudioBytes(Int, Data, link: Int, attempt: Int)
+        case programAudioTick(Int, token: Int)
     }
 
     struct Entry: Sendable {
@@ -252,6 +257,14 @@ public actor NodeSimulation {
         var sender = NodeUplinkSenderState()
         var uplinkTickToken = 0
         var uplinkSessions: [InputSourceID: NodeUplinkSession] = [:]
+        /// TM.15: đường tiếng chương trình của máy con, bộ nhận, và hàng chờ của nó ở máy chủ.
+        var programAudio = NodeProgramAudioSubscription()
+        var programAudioReceiver = NodeProgramAudioReceiver()
+        var programAudioOutbox: NodeProgramAudioOutbox?
+        var programAudioAttempt = 0
+        var programAudioDeliveredAt: TimeInterval = 0
+        var programAudioTickToken = 0
+        var programAudioState: NodeProgramAudioReport.State?
 
         init(
             name: String,
@@ -312,6 +325,11 @@ public actor NodeSimulation {
     /// Lớp Âm thanh của máy chủ (TM.13) và số lần phát (cho `playbackID` tất định).
     private var audio: NodeAudio?
     private var audioPlays: UInt64 = 0
+    /// Tiếng chương trình (TM.15): công tắc, lựa chọn riêng theo tên máy con, bộ phát, giờ bộ nén mở.
+    private var programAudio: NodeProgramAudio?
+    private var audioSources: [String: NodeAudioSource] = [:]
+    private var programAudioFanout = NodeProgramAudioFanout()
+    private var encoderOpenedAt: TimeInterval?
     private var uplinkPlan = NodeUplinkPlan()
     private var intake: NodeUplinkIntake
     private let uplinkLog = NodeSimUplinkLog()
@@ -450,6 +468,7 @@ public actor NodeSimulation {
                 await pump()
                 await noteWarnings()
                 await uplinkUpkeep()
+                programAudioFrame()
             }
         case .uplinkArrive(let index, let id, let link, let generation):
             await uplinkArrive(index, id, link: link, generation: generation)
@@ -473,6 +492,34 @@ public actor NodeSimulation {
                 return
             }
             senderActions(node.sender.tick(now: uptime(node)), node: node)
+        case .programAudioArrive(let index, let link, let generation, let attempt):
+            await programAudioArrive(index, link: link, generation: generation, attempt: attempt)
+        case .programAudioResult(let index, let status, let retryAfter, let link, let attempt):
+            let node = nodes[index]
+            guard link == node.link, attempt == node.programAudioAttempt else {
+                return
+            }
+            if status == 200 {
+                log("\(node.name) mở đường tiếng chương trình")
+                node.programAudio.opened(now: uptime(node))
+                await programAudioActions([], node: node)
+            } else {
+                log("\(node.name) đường tiếng chương trình: " + (status.map { "máy chủ trả \($0)" } ?? "đứt kết nối"))
+                node.programAudio.failed(status: status, retryAfter: retryAfter, now: uptime(node))
+                await programAudioActions([], node: node)
+            }
+        case .programAudioBytes(let index, let data, let link, let attempt):
+            let node = nodes[index]
+            guard link == node.link, attempt == node.programAudioAttempt else {
+                return
+            }
+            await programAudioReceive(data, node: node)
+        case .programAudioTick(let index, let token):
+            let node = nodes[index]
+            guard node.programAudioTickToken == token else {
+                return
+            }
+            await programAudioActions(node.programAudio.tick(now: uptime(node)), node: node)
         }
     }
 
@@ -554,11 +601,19 @@ public actor NodeSimulation {
                     stats.reconnects += 1
                 }
                 log("\(node.name) pha: \(Self.describe(phase))")
+                await programAudioActions(node.programAudio.setPhase(phase, now: uptime(node)), node: node)
             case .masterSaysBye:
                 log("\(node.name) máy chủ báo thoát")
-            case .options, .testPattern, .videoClock:
-                // TM.7: mô phỏng không đặt tuỳ chọn, Ảnh thử hay vị trí video; đầu ra mẫu giữ như cũ.
+            case .testPattern, .videoClock:
+                // TM.7: mô phỏng không đặt Ảnh thử hay vị trí video; đầu ra mẫu giữ như cũ.
                 break
+            case .options(let options):
+                // TM.15: chỉ kịch bản tiếng chương trình đặt tuỳ chọn.
+                log("\(node.name) lựa chọn tiếng: \(options.audioSource.rawValue)")
+                await programAudioActions(node.programAudio.setOptions(options, now: uptime(node)), node: node)
+            case .programAudio(let value):
+                log("\(node.name) tiếng chương trình: " + Self.describe(value))
+                await programAudioActions(node.programAudio.setProgramAudio(value, now: uptime(node)), node: node)
             case .captions(let captions):
                 // TM.10: kịch bản mẫu không đặt phụ đề nên dòng này không có trong đầu ra mẫu.
                 log("\(node.name) phụ đề: " + (captions.isVisible ? "hiện" : "bỏ"))
@@ -712,7 +767,7 @@ public actor NodeSimulation {
             node.subscriptionGeneration = generation
             node.streamDeliveredAt = max(back, node.streamDeliveredAt)
             schedule(node.streamDeliveredAt, .client(index, .streamOpened(request.id), link: link))
-        case .media, .input, .uplink:
+        case .media, .input, .uplink, .programAudio:
             let body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
             schedule(back, .client(index, .response(request.id, status: 404, headers: [:], body: body), link: link))
         }
@@ -864,6 +919,8 @@ public actor NodeSimulation {
             }
         case .audio(let media, let paused):
             await setAudio(media: media, paused: paused)
+        case .programAudio(let on, let delayMs, let sources):
+            await setProgramAudio(on: on, delayMs: delayMs, sources: sources)
         case .frameSync(let on):
             frameSync = on
             log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
@@ -875,6 +932,8 @@ public actor NodeSimulation {
             }
             log("máy chủ gỡ \(name)")
             await registry.revoke(node.nodeID)
+            programAudioFanout.close(for: node.nodeID)
+            audioSources[name] = nil
             let drained = await hub.revokeAndDrain(node.nodeID)
             if let subscription = node.subscription, node.subscriptionGeneration == generation,
                 let messages = drained[subscription]
@@ -884,6 +943,9 @@ public actor NodeSimulation {
             node.subscription = nil
         case .bye:
             log("máy chủ thoát (bye)")
+            programAudioFanout.setRunning(false)
+            encoderOpenedAt = nil
+            pumpProgramAudio()
             await hub.shutdown()
             await pump()
             serverUp = false
@@ -940,6 +1002,13 @@ public actor NodeSimulation {
         audio = next
         log("máy chủ nhạc nền: " + Self.describe(next))
         await hub.setAudio(next)
+    }
+
+    static func describe(_ value: NodeProgramAudio?) -> String {
+        guard let value else {
+            return "không có"
+        }
+        return value.on ? "đang gửi, trễ \(value.delayMs) ms" : "tắt"
     }
 
     static func describe(_ audio: NodeAudio) -> String {
@@ -1104,6 +1173,14 @@ public actor NodeSimulation {
                 now + Self.instantFailure,
                 .uplinkResult(node.index, item.id, status: nil, retryAfter: nil, link: node.link))
         }
+        node.programAudioOutbox?.finish()
+        node.programAudioOutbox = nil
+        if node.programAudio.isOpen {
+            schedule(
+                now + Self.instantFailure,
+                .programAudioResult(
+                    node.index, status: nil, retryAfter: nil, link: node.link, attempt: node.programAudioAttempt))
+        }
         // Máy con biết ngay (cáp rút): luồng đóng, yêu cầu đang chờ hỏng.
         if let stream = node.streamRequest {
             let event: NodeClientEvent = node.streamOpened ? .streamClosed(stream) : .requestFailed(stream)
@@ -1144,6 +1221,11 @@ public actor NodeSimulation {
                 )
             }
         }
+        // TM.15: luồng tiếng của lần chạy trước đứt; tuỳ chọn và công tắc đọc lại từ cài đặt trước khi máy con nối.
+        programAudioFanout.setRunning(false)
+        pumpProgramAudio()
+        programAudioFanout = NodeProgramAudioFanout()
+        encoderOpenedAt = nil
         intake.closeAll()
         _ = uplinkLog.take()
         let log = uplinkLog
@@ -1160,6 +1242,7 @@ public actor NodeSimulation {
         if let audio {
             await hub.setAudio(audio)
         }
+        await applyProgramAudio()
         if published {
             // Ứng dụng mở lại dựng cảnh hiện tại từ đầu: `revision` đếm lại trong `epoch` mới.
             for target in OutputTarget.allCases {
@@ -1213,6 +1296,199 @@ public actor NodeSimulation {
 
     private func trueOffset(_ node: SimNode) -> TimeInterval {
         Self.masterBase - Self.nodeUptimeBase - node.skew
+    }
+
+    // MARK: - Tiếng chương trình (TM.15)
+
+    private func setProgramAudio(on: Bool, delayMs: Int, sources: [String: NodeAudioSource]) async {
+        programAudio = NodeProgramAudio(on: on, delayMs: delayMs)
+        audioSources.merge(sources) { $1 }
+        let chosen = sources.keys.sorted().map { "\($0) \(sources[$0]?.rawValue ?? "")" }
+        log(
+            "máy chủ " + (on ? "bật gửi" : "tắt gửi") + " tiếng chương trình"
+                + (chosen.isEmpty ? "" : "; " + chosen.joined(separator: ", ")))
+        guard serverUp else {
+            return
+        }
+        await applyProgramAudio()
+        await pump()
+    }
+
+    /// Như tầng ứng dụng: đặt tuỳ chọn từng máy con, mở hay đóng bộ nén rồi mới báo máy con.
+    private func applyProgramAudio() async {
+        guard let programAudio else {
+            return
+        }
+        for name in audioSources.keys.sorted() {
+            guard let node = find(name), let source = audioSources[name] else {
+                continue
+            }
+            await hub.setOptions(NodeOptions(audioSource: source), for: node.nodeID)
+            if source != .program {
+                programAudioFanout.close(for: node.nodeID)
+            }
+        }
+        programAudioFanout.setRunning(programAudio.on)
+        if !programAudio.on {
+            encoderOpenedAt = nil
+        } else if encoderOpenedAt == nil {
+            encoderOpenedAt = now
+            if let config = NodeProgramAudioRecord.config(NodeProgramAudioConfig(), pts: masterMs) {
+                programAudioFanout.publish(config)
+            }
+        }
+        pumpProgramAudio()
+        await hub.setProgramAudio(programAudio)
+    }
+
+    private var masterMs: UInt64 { UInt64((clock.date.timeIntervalSince1970 * 1000).rounded()) }
+
+    /// Mỗi nhịp 1 giây máy chủ phát một khung giả (khung thật mỗi 21 ms) thu đúng lúc này.
+    private func programAudioFrame() {
+        guard let encoderOpenedAt else {
+            return
+        }
+        let index = Int64(((now - encoderOpenedAt) * 48_000).rounded())
+        let frame = NodeProgramAudioFrame(sampleIndex: index, pts: masterMs, packet: Data([0x21, 0x00]))
+        if let record = NodeProgramAudioRecord.frame(frame) {
+            programAudioFanout.publish(record)
+        }
+        pumpProgramAudio()
+    }
+
+    /// Đưa bản ghi đang chờ tới máy con; hàng máy chủ đã đóng thì máy con thấy đứt.
+    private func pumpProgramAudio() {
+        for node in nodes {
+            guard let outbox = node.programAudioOutbox else {
+                continue
+            }
+            let data = outbox.takePending().reduce(into: Data()) { $0.append($1) }
+            node.programAudioDeliveredAt = max(now + delay(node), node.programAudioDeliveredAt)
+            let at = node.programAudioDeliveredAt
+            let attempt = node.programAudioAttempt
+            if outbox.isClosed {
+                outbox.finish()
+                node.programAudioOutbox = nil
+                schedule(
+                    at,
+                    .programAudioResult(
+                        node.index, status: nil, retryAfter: nil, link: node.link, attempt: attempt))
+            } else if !data.isEmpty {
+                schedule(at, .programAudioBytes(node.index, data, link: node.link, attempt: attempt))
+            }
+        }
+    }
+
+    /// Thực hiện việc của đường tiếng ở máy con, hẹn lần xét kế tiếp, báo tình trạng khi đổi.
+    private func programAudioActions(_ actions: [NodeProgramAudioSubscription.Action], node: SimNode) async {
+        for action in actions {
+            switch action {
+            case .connect:
+                node.programAudioAttempt += 1
+                node.programAudioReceiver = NodeProgramAudioReceiver()
+                let attempt = node.programAudioAttempt
+                if node.linkUp, serverUp {
+                    schedule(
+                        now + delay(node),
+                        .programAudioArrive(node.index, link: node.link, generation: generation, attempt: attempt))
+                } else {
+                    schedule(
+                        now + Self.instantFailure,
+                        .programAudioResult(
+                            node.index, status: nil, retryAfter: nil, link: node.link, attempt: attempt))
+                }
+            case .disconnect:
+                log("\(node.name) đóng đường tiếng chương trình")
+                node.programAudioAttempt += 1
+                node.programAudioOutbox?.finish()
+                node.programAudioOutbox = nil
+            }
+        }
+        node.programAudioTickToken += 1
+        if let deadline = node.programAudio.nextDeadline {
+            let at = max(deadline - Self.nodeUptimeBase - node.skew, now)
+            schedule(at, .programAudioTick(node.index, token: node.programAudioTickToken))
+        }
+        if !node.programAudio.isWanted {
+            await noteProgramAudio(.off, node: node)
+        } else if !node.programAudio.isOpen {
+            await noteProgramAudio(.silent, node: node)
+        }
+    }
+
+    private func noteProgramAudio(_ state: NodeProgramAudioReport.State, node: SimNode) async {
+        guard state != node.programAudioState, node.programAudioState != nil || state != .off else {
+            return
+        }
+        node.programAudioState = state
+        await deliver(node.index, .programAudioStatus(NodeProgramAudioReport(state: state)))
+    }
+
+    /// Máy chủ nhận `GET /node/program-audio`: qua `HTTPRequestParser`, bảng đường và bộ phát thật.
+    private func programAudioArrive(_ index: Int, link: Int, generation: Int, attempt: Int) async {
+        let node = nodes[index]
+        guard link == node.link, node.linkUp, attempt == node.programAudioAttempt else {
+            return
+        }
+        let back = now + delay(node)
+        guard generation == self.generation, serverUp, let request = node.client.programAudioRequest() else {
+            schedule(
+                back, .programAudioResult(index, status: nil, retryAfter: nil, link: link, attempt: attempt))
+            return
+        }
+        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+        var status = 400
+        var retryAfter: TimeInterval?
+        if case .request(let http) = parser.feed(Self.httpBytes(request)[...]) {
+            let peer = NodePeer(address: node.address, isLocal: true)
+            switch await router.respond(to: http, from: peer, now: clock.date) {
+            case .programAudio(let nodeID):
+                switch await programAudioFanout.open(for: nodeID) {
+                case .notRunning: status = 404
+                case .busy(let seconds):
+                    status = 503
+                    retryAfter = TimeInterval(seconds)
+                case .stream(let outbox):
+                    status = 200
+                    node.programAudioOutbox = outbox
+                    node.programAudioDeliveredAt = back
+                }
+            case let other:
+                status = other.status
+            }
+        }
+        schedule(
+            back, .programAudioResult(index, status: status, retryAfter: retryAfter, link: link, attempt: attempt))
+        pumpProgramAudio()
+    }
+
+    private func programAudioReceive(_ data: Data, node: SimNode) async {
+        let time = uptime(node)
+        node.programAudio.heard(now: time)
+        let clock = node.client.clock
+        let delay = node.programAudio.programAudio?.playbackDelay ?? 0
+        for event in node.programAudioReceiver.receive(data, now: time, clock: clock, delay: delay) {
+            switch event {
+            case .configure(let config):
+                log("\(node.name) nhận cấu hình tiếng \(config.sampleRate) Hz, \(config.channels) kênh")
+            case .gap:
+                log("\(node.name) tiếng đứt quãng, neo lại")
+            case .decode(let frame):
+                guard node.programAudioState != .playing,
+                    let anchor = node.programAudioReceiver.anchor(clock: clock, delay: delay)
+                else {
+                    continue
+                }
+                // Giờ máy chủ thật lúc mẫu ra loa trừ lúc thu: đúng bằng độ trễ phát trừ trễ bộ nén, cộng sai đồng hồ.
+                let played = anchor.playTime(ofSample: frame.sampleIndex) + trueOffset(node)
+                let lag = played - Double(frame.pts) / 1000
+                log(
+                    "\(node.name) phát tiếng chương trình, trễ \(Self.ms(lag)) ms"
+                        + (anchor.isSynced ? "" : " (đồng hồ chưa sẵn sàng)"))
+                await noteProgramAudio(.playing, node: node)
+            }
+        }
+        await programAudioActions([], node: node)
     }
 
     // MARK: - Camera máy con (TM.12)
@@ -1494,6 +1770,7 @@ public actor NodeSimulation {
         case .missingMedia(_, let count): "thiếu \(count) media"
         case .missingFonts(_, let fonts): "thiếu phông " + fonts.joined(separator: ", ")
         case .noInputs(_, let inputs): "không có nguồn vào " + inputs.map(\.rawValue).joined(separator: ", ")
+        case .noProgramAudio: "không nhận được tiếng chương trình"
         }
     }
 }

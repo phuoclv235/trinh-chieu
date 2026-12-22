@@ -140,6 +140,9 @@ public enum NodeClientEvent: Sendable {
     /// Công tắc "Cho máy chủ dùng camera của máy này" và các camera đang cắm (TM.12), cho báo cáo. Danh sách chỉ gửi
     /// khi `share` là `on`.
     case camerasChanged(share: NodeCameraShare, cameras: [NodeCameraInfo])
+    /// Tình trạng phát tiếng chương trình (TM.15, ``NodeProgramAudioHealth/report(state:now:)``), cho báo cáo. `state` đổi
+    /// thì báo cáo ngay; số đổi thì đi theo nhịp 2 giây.
+    case programAudioStatus(NodeProgramAudioReport?)
 }
 
 /// Việc `NodeClient` yêu cầu tầng ứng dụng làm.
@@ -186,4 +189,7 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Lớp Âm thanh của máy chủ (sự kiện `audio`, TM.13): ứng dụng đổi mốc sang giờ máy con rồi đưa cho bộ phát (chỉ khi
     /// "Tiếng trên máy con" bật). Cũng ra `NodeAudio.stopped` khi bị thu hồi. Mất máy chủ thì không ra gì: nhạc chạy tiếp.
     case audio(NodeAudio)
+    /// Tiếng chương trình (sự kiện `programAudio`, TM.15): đưa vào ``NodeProgramAudioSubscription``. `nil` khi bị thu hồi
+    /// và khi máy chủ mở lại (bản mới tới trong lời chào).
+    case programAudio(NodeProgramAudio?)
 }

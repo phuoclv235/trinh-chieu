@@ -91,8 +91,21 @@ public struct NodeInputRecordParser: Sendable {
     public private(set) var isBroken = false
     /// Số bản ghi loại lạ đã bỏ.
     public private(set) var skippedRecords = 0
+    private let knownTypes: Set<UInt8>
+    private let maxPayload: Int
 
-    public init() {}
+    /// Luồng Nguồn vào (TM.9).
+    public init() {
+        self.init(
+            knownTypes: Set([NodeInputRecordType.config, .frame, .heartbeat].map(\.rawValue)),
+            maxPayload: NodeInputRecord.maxPayload)
+    }
+
+    /// Luồng khác dùng chung phần đầu bản ghi (tiếng chương trình, TM.15): loại đã biết và trần thân riêng.
+    init(knownTypes: Set<UInt8>, maxPayload: Int) {
+        self.knownTypes = knownTypes
+        self.maxPayload = maxPayload
+    }
 
     /// Byte đang giữ chờ đủ một bản ghi.
     public var bufferedBytes: Int { buffer.count }
@@ -118,13 +131,13 @@ public struct NodeInputRecordParser: Sendable {
             let flags = buffer[base + 1]
             let pts = Self.readBigEndian(UInt64.self, buffer, at: base + 2)
             let length = Int(Self.readBigEndian(UInt32.self, buffer, at: base + 10))
-            guard length <= NodeInputRecord.maxPayload else {
+            guard length <= maxPayload else {
                 isBroken = true
                 buffer = Data()
                 return records
             }
             let bodyStart = offset + NodeInputRecord.headerSize
-            guard NodeInputRecordType(rawValue: rawType) != nil else {
+            guard knownTypes.contains(rawType) else {
                 // Loại lạ (máy chủ mới hơn): bỏ thân, kể cả phần chưa tới.
                 skippedRecords += 1
                 let available = count - bodyStart

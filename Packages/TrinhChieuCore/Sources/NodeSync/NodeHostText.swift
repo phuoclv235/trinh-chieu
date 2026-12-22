@@ -161,6 +161,8 @@ public enum NodeHostText {
             return "Máy con \(name) thiếu phông \(fonts.prefix(3).joined(separator: ", ")); chữ dùng phông thay thế."
         case .noInputs:
             return "Máy con \(name) chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng."
+        case .noProgramAudio:
+            return "Máy con \(name) không nhận được tiếng chương trình; hình trên màn của nó vẫn đúng."
         }
     }
 
@@ -227,13 +229,14 @@ public enum NodeHostText {
         case .missingMedia(let id, _): "media.\(id)"
         case .missingFonts(let id, _): "fonts.\(id)"
         case .noInputs(let id, _): "inputs.\(id)"
+        case .noProgramAudio(let id): "program-audio.\(id)"
         }
     }
 
     public static func nodeID(of warning: NodeWarning) -> NodeID {
         switch warning {
         case .offline(let id), .lagging(let id), .versionMismatch(let id), .missingMedia(let id, _),
-            .missingFonts(let id, _), .noInputs(let id, _):
+            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id):
             id
         }
     }

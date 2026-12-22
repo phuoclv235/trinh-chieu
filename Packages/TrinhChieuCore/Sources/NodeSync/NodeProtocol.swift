@@ -79,10 +79,12 @@ public enum NodeEventName {
     public static let uplinks = "uplinks"
     /// `NodeAudio`: lớp Âm thanh (nhạc nền) của máy chủ (TM.13). Máy con bản cũ bỏ qua.
     public static let audio = "audio"
+    /// `NodeProgramAudio`: máy chủ có đang gửi tiếng chương trình không (TM.15). Máy con bản cũ bỏ qua.
+    public static let programAudio = "programAudio"
 
     public static let all: [String] = [
         hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock, captions, inputs,
-        uplinks, audio,
+        uplinks, audio, programAudio,
     ]
 }
 

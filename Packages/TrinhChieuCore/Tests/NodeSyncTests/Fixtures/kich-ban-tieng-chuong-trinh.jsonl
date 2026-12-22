@@ -1,0 +1,28 @@
+# Kịch bản tiếng chương trình trên máy con (TM.15). Máy, màn đều là mẫu trung tính.
+# A nhận tiếng chương trình. B tự phát clip và nhạc nền, sau đổi sang tiếng chương trình (đường 15 ms nhiễu 10 ms).
+{"at":0,"op":"seed","seed":2026}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":1.5,"latency":2,"jitter":0}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":-0.4,"latency":15,"jitter":10}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.5,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D2","target":"stage"}
+# Bật gửi: chỉ A mở đường.
+{"at":5.5,"op":"program-audio","on":true,"sources":{"A":"program","B":"local"}}
+# Đổi riêng B: chỉ B nhận config, A không đứt tiếng.
+{"at":8.5,"op":"program-audio","on":true,"sources":{"B":"program"}}
+# A đứt mạng rồi nối lại: đường đóng, tự mở lại.
+{"at":11.5,"op":"link-down","node":"A"}
+{"at":14.5,"op":"link-up","node":"A"}
+# Máy chủ mở lại: lời chào của epoch mới mang lại lựa chọn và công tắc.
+{"at":18.5,"op":"master-restart"}
+# B về im: đóng đường.
+{"at":23.5,"op":"program-audio","on":true,"sources":{"B":"off"}}
+{"at":25.5,"op":"status"}
+# Tắt công tắc: A đóng đường.
+{"at":26.5,"op":"program-audio","on":false}
+{"at":28.5,"op":"program-audio","on":true}
+# Thu hồi A khi đang phát.
+{"at":31.5,"op":"revoke","node":"A"}
+{"at":35,"op":"status"}
+{"at":36,"op":"end"}

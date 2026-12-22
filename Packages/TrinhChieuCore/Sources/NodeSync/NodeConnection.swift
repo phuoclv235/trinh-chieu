@@ -15,7 +15,7 @@ public enum NodeConnection {
         case streamed
         /// Đã gửi tệp media: mã HTTP và số byte thân đã ghi.
         case media(status: Int, bytes: Int)
-        /// Luồng Nguồn vào (TM.9): mã HTTP và số byte thân đã ghi.
+        /// Luồng Nguồn vào (TM.9) hay tiếng chương trình (TM.15): mã HTTP và số byte thân đã ghi.
         case input(status: Int, bytes: Int)
         /// Camera máy con gửi về (TM.12): mã HTTP và số byte đã đọc sau `101`.
         case uplink(status: Int, bytes: Int)
@@ -40,6 +40,7 @@ public enum NodeConnection {
         files: NodeMediaFiles,
         inputs: (any NodeInputServing)? = nil,
         uplinks: (any NodeUplinkServing)? = nil,
+        programAudio: (any NodeProgramAudioServing)? = nil,
         now: Date,
         receive: Receive? = nil,
         close: Close? = nil,
@@ -68,6 +69,42 @@ public enum NodeConnection {
         case .uplink(let nodeID, let source):
             return await serveUplink(
                 source, nodeID: nodeID, uplinks: uplinks, receive: receive, close: close, send: send)
+        case .programAudio(let nodeID):
+            return await serveProgramAudio(nodeID: nodeID, programAudio: programAudio, close: close, send: send)
+        }
+    }
+
+    /// Luồng tiếng chương trình (TM.15): `200` `application/x-trinhchieu-audio` không `Content-Length`, tới khi hàng đóng
+    /// hay máy con đi. Hàng đóng (tắt gửi, máy con mở kết nối mới) thì đóng luôn kết nối qua `close`, để lần gửi đang kẹt
+    /// vì mạng đứt trả về và trả chỗ. Nguồn chưa chạy `404 {"error":"not-running"}`; quá trần kết nối `503` kèm
+    /// `Retry-After`.
+    public static func serveProgramAudio(
+        nodeID: NodeID, programAudio: (any NodeProgramAudioServing)?, close: Close? = nil, send: Send
+    ) async -> Outcome {
+        switch await programAudio?.open(for: nodeID) ?? .notRunning {
+        case .notRunning:
+            _ = await answerError(404, "not-running", retryAfter: nil, send: send)
+            return .input(status: 404, bytes: 0)
+        case .busy(let retryAfter):
+            _ = await answerError(503, "busy", retryAfter: retryAfter, send: send)
+            return .input(status: 503, bytes: 0)
+        case .stream(let outbox):
+            if let close {
+                outbox.onClose { Task { await close() } }
+            }
+            var headers = NodeRouter.securityHeaders
+            headers["Content-Type"] = NodeProgramAudioRecord.contentType
+            var written = 0
+            if await send(HTTPHead.data(status: 200, headers: headers, contentLength: nil)) {
+                while let chunk = await outbox.next() {
+                    guard await send(chunk) else {
+                        break
+                    }
+                    written += chunk.count
+                }
+            }
+            outbox.finish()
+            return .input(status: 200, bytes: written)
         }
     }
 

@@ -15,6 +15,8 @@ public enum NodeWarning: Sendable, Hashable {
     case missingFonts(NodeID, [String])
     /// Máy con không có các nguồn vào này (Zoom, camera, cửa sổ; TM.9).
     case noInputs(NodeID, [InputSourceID])
+    /// Máy chủ đang gửi tiếng chương trình, máy con được đặt nhận mà không phát được (TM.15).
+    case noProgramAudio(NodeID)
 }
 
 /// Tình trạng một máy con ở máy chủ (chấm trên thanh công cụ, dòng ở Cài đặt › Máy con).
@@ -45,6 +47,9 @@ public struct NodeStatus: Sendable, Equatable {
     public var clock: NodeClockReport?
     /// Báo cáo gần nhất (`nil` khi chưa nhận).
     public var report: NodeReport?
+    /// Từ lúc nào máy con đáng lẽ phát tiếng chương trình mà báo cáo nói không phát (TM.15); `nil` khi đang phát hay
+    /// không được đặt nhận. ``NodeWarningGate`` chỉ báo sau ``NodeWarningGate/programAudioGrace`` giây.
+    public var programAudioMissingSince: Date?
 
     public init(
         nodeID: NodeID,
@@ -59,7 +64,8 @@ public struct NodeStatus: Sendable, Equatable {
         missingFonts: [String] = [],
         unsupportedInputs: [InputSourceID] = [],
         clock: NodeClockReport? = nil,
-        report: NodeReport? = nil
+        report: NodeReport? = nil,
+        programAudioMissingSince: Date? = nil
     ) {
         self.nodeID = nodeID
         self.health = health
@@ -74,6 +80,7 @@ public struct NodeStatus: Sendable, Equatable {
         self.unsupportedInputs = unsupportedInputs
         self.clock = clock
         self.report = report
+        self.programAudioMissingSince = programAudioMissingSince
     }
 
     /// Cảnh báo dựng từ tình trạng. Máy con đỏ (mất liên lạc) chỉ có `offline`: báo cáo cũ không còn đáng tin.
@@ -96,6 +103,9 @@ public struct NodeStatus: Sendable, Equatable {
         }
         if !unsupportedInputs.isEmpty {
             result.append(.noInputs(nodeID, unsupportedInputs))
+        }
+        if programAudioMissingSince != nil {
+            result.append(.noProgramAudio(nodeID))
         }
         return result
     }

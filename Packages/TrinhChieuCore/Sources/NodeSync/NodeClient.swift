@@ -96,6 +96,9 @@ public struct NodeClient: Sendable {
     private var uplinksShown = false
     /// Đã đưa ra một `audio` có bản nhạc (TM.13).
     private var audioShown = false
+    /// Đã đưa ra một `programAudio` (TM.15).
+    private var programAudioShown = false
+    private var programAudioReport: NodeProgramAudioReport?
     /// Lúc mất luồng sự kiện (đồng hồ đơn điệu); `nil` khi đang nối hay chưa từng nối.
     private var offlineSince: TimeInterval?
     private var cameraShare: NodeCameraShare?
@@ -180,6 +183,17 @@ public struct NodeClient: Sendable {
         return NodeUplinkCommands.requestHead(id: id, token: token, host: endpoint.host, port: endpoint.port)
     }
 
+    /// Yêu cầu mở luồng tiếng chương trình (`GET /node/program-audio`, TM.15) khi ``NodeProgramAudioSubscription`` ra
+    /// `connect`. `nil` khi chưa có mã thiết bị hay chưa biết máy chủ. `id` không dùng: tầng ứng dụng tự giữ kết nối này.
+    public func programAudioRequest() -> NodeRequest? {
+        guard let token, let endpoint else {
+            return nil
+        }
+        return NodeRequest(
+            id: NodeRequestID(UInt64.max), endpoint: endpoint, method: "GET", path: NodeProgramAudio.path,
+            headers: ["Authorization": "Bearer " + token])
+    }
+
     // MARK: - Sự kiện
 
     public mutating func handle(_ event: NodeClientEvent, now: NodeClientTime) -> [NodeClientEffect] {
@@ -249,6 +263,12 @@ public struct NodeClient: Sendable {
             if share != cameraShare || cleaned != cameras {
                 cameraShare = share
                 cameras = cleaned
+                reportSoon(now: t)
+            }
+        case .programAudioStatus(let report):
+            let changed = report?.state != programAudioReport?.state
+            programAudioReport = report
+            if changed {
                 reportSoon(now: t)
             }
         }
@@ -508,6 +528,7 @@ public struct NodeClient: Sendable {
         var latestInputs: Int?
         var latestUplinks: Int?
         var latestAudio: Int?
+        var latestProgramAudio: Int?
         for (index, message) in messages.enumerated() {
             switch message.event {
             case NodeEventName.audio:
@@ -516,6 +537,11 @@ public struct NodeClient: Sendable {
                     result.insert(previous)
                 }
                 latestAudio = index
+            case NodeEventName.programAudio:
+                if let previous = latestProgramAudio {
+                    result.insert(previous)
+                }
+                latestProgramAudio = index
             case NodeEventName.uplinks:
                 if let previous = latestUplinks {
                     result.insert(previous)
@@ -630,6 +656,12 @@ public struct NodeClient: Sendable {
                 return
             }
             emitAudio(value)
+        case NodeEventName.programAudio:
+            guard let value = NodeCoding.decode(NodeProgramAudio.self, from: message.data) else {
+                ignoredEvents += 1
+                return
+            }
+            emitProgramAudio(value)
         default:
             // Máy chủ mới hơn có sự kiện máy con này chưa biết.
             ignoredEvents += 1
@@ -666,6 +698,7 @@ public struct NodeClient: Sendable {
             // TM.12: camera máy chủ cũ cần không còn nghĩa; máy chủ mới gửi lại trong lời chào nếu cần.
             if epoch != nil {
                 clearUplinks()
+                clearProgramAudio()
             }
             flushHeld()
             epoch = hello.epoch
@@ -748,6 +781,18 @@ public struct NodeClient: Sendable {
         }
     }
 
+    private mutating func emitProgramAudio(_ value: NodeProgramAudio?) {
+        programAudioShown = value != nil
+        out.append(.programAudio(value))
+    }
+
+    /// TM.15: máy chủ cũ hay lần chạy cũ không còn gửi tiếng chương trình.
+    private mutating func clearProgramAudio() {
+        if programAudioShown {
+            emitProgramAudio(nil)
+        }
+    }
+
     /// Dừng mọi camera đang gửi về (nếu có).
     private mutating func clearUplinks() {
         if uplinksShown {
@@ -769,6 +814,7 @@ public struct NodeClient: Sendable {
     private mutating func revoked(now: TimeInterval) {
         clearCaptions()
         clearAudio()
+        clearProgramAudio()
         if inputsShown {
             emitInputs(.none)
         }
@@ -788,6 +834,7 @@ public struct NodeClient: Sendable {
     private mutating func credentialsRejected(now: TimeInterval) {
         clearUplinks()
         clearAudio()
+        clearProgramAudio()
         out.append(.clearCredentials)
         token = nil
         savedMasterID = nil
@@ -990,6 +1037,7 @@ public struct NodeClient: Sendable {
             // TM.12: chỉ khi ứng dụng đã báo công tắc (máy chưa bao giờ báo thì báo cáo giữ như cũ).
             report.cameraShare = cameraShare
             report.setCameras(cameraShare == .on ? cameras : nil)
+            report.programAudio = programAudioReport
             // `applied` chỉ tính cảnh đã thật sự lên màn: kênh có cảnh đang giữ báo `revision` đã vẽ trước đó.
             for channel in applySchedule.heldChannels where !channel.isPrivate {
                 report.applied[channel.target] = shownRevisions[channel]
@@ -1046,6 +1094,10 @@ public struct NodeClient: Sendable {
         // TM.13: nhạc nền hiện tại (máy chủ bản cũ không có khoá này).
         if let audio = snapshot.audio {
             emitAudio(audio)
+        }
+        // TM.15: tiếng chương trình hiện tại (máy chủ bản cũ không có khoá này).
+        if let programAudio = snapshot.programAudio {
+            emitProgramAudio(programAudio)
         }
     }
 
@@ -1244,6 +1296,8 @@ private struct LenientSnapshot: Decodable {
     var uplinks: NodeUplinks?
     /// TM.13: khoá vắng hay hỏng là không có.
     var audio: NodeAudio?
+    /// TM.15: khoá vắng hay hỏng là không có.
+    var programAudio: NodeProgramAudio?
 
     private enum CodingKeys: String, CodingKey {
         case scenes
@@ -1252,6 +1306,7 @@ private struct LenientSnapshot: Decodable {
         case lookCaptions
         case uplinks
         case audio
+        case programAudio
     }
 
     init(from decoder: any Decoder) throws {
@@ -1262,6 +1317,7 @@ private struct LenientSnapshot: Decodable {
         lookCaptions = ((try? container.decodeIfPresent([NodeCaptions].self, forKey: .lookCaptions)) ?? nil) ?? []
         uplinks = (try? container.decodeIfPresent(NodeUplinks.self, forKey: .uplinks)) ?? nil
         audio = (try? container.decodeIfPresent(NodeAudio.self, forKey: .audio)) ?? nil
+        programAudio = (try? container.decodeIfPresent(NodeProgramAudio.self, forKey: .programAudio)) ?? nil
     }
 }
 

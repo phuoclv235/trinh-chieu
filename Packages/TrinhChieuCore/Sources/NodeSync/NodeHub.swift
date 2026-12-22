@@ -54,7 +54,7 @@ public actor NodeHub {
     private var manifest: MediaManifest?
     private var manifestLine: String?
     private var manifestItems: [MediaID: MediaManifestItem] = [:]
-    /// Tuỳ chọn chung cho mọi máy con (TM.7); `nil` khi máy chủ chưa đặt (không gửi `config`).
+    /// Tuỳ chọn mặc định chung (TM.7); `nil` khi máy chủ chưa đặt (không gửi `config`).
     private var options: NodeOptions?
     /// Màn đang hiện Ảnh thử theo máy con (TM.7).
     private var testPatterns: [NodeID: NodeTestPattern] = [:]
@@ -74,6 +74,13 @@ public actor NodeHub {
     /// như cũ).
     private var audio: NodeAudio?
     private var audioLine: String?
+    /// Tuỳ chọn riêng theo máy con (TM.15); máy không có thì theo `options` chung.
+    private var nodeOptions: [NodeID: NodeOptions] = [:]
+    /// Tiếng chương trình (TM.15), bản mới nhất; `nil` khi máy chủ chưa từng đặt (không gửi, lời chào giữ như cũ).
+    private var programAudio: NodeProgramAudio?
+    private var programAudioLine: String?
+    /// Từ lúc nào máy con đáng lẽ có tiếng chương trình mà báo cáo nói không phát (TM.15).
+    private var programAudioMissing: [NodeID: Date] = [:]
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
@@ -86,10 +93,10 @@ public actor NodeHub {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
-        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, audio, testPattern, ba cảnh, captions,
-        // inputs, uplinks, manifest.
+        // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, audio, programAudio, testPattern, ba cảnh,
+        // captions, inputs, uplinks, manifest.
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 12),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 13),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -358,6 +365,8 @@ public actor NodeHub {
         testPatterns[nodeID] = nil
         uplinks[nodeID] = nil
         uplinksLines[nodeID] = nil
+        nodeOptions[nodeID] = nil
+        programAudioMissing[nodeID] = nil
         channelAware.remove(nodeID)
         forgetUnusedLooks()
         return drained
@@ -376,22 +385,35 @@ public actor NodeHub {
 
     // MARK: - Tuỳ chọn, Ảnh thử, vị trí video (TM.7)
 
-    /// Tuỳ chọn chung ("Tiếng trên máy con", "Khi máy chủ thoát"). Khác lần trước thì mọi máy con đang nối nhận
-    /// `config`; máy nối mới nhận trong lời chào.
-    public func setOptions(_ options: NodeOptions) async {
-        guard options != self.options else {
-            return
+    /// Tuỳ chọn ("Tiếng trên máy con", "Khi máy chủ thoát"). `nodeID` `nil` là mặc định chung; có `nodeID` (TM.15) là bản
+    /// riêng trọn vẹn của máy con đó (`options` `nil` thì bỏ bản riêng, về mặc định chung). Máy con nào có bản đang dùng
+    /// đổi thì chỉ máy đó nhận `config`; máy nối mới nhận trong lời chào.
+    public func setOptions(_ options: NodeOptions?, for nodeID: NodeID? = nil) async {
+        let before = fanouts.keys.map { ($0, currentOptions(for: $0)) }
+        if let nodeID {
+            let known = assignments[nodeID] != nil || fanouts[nodeID] != nil || nodeOptions[nodeID] != nil
+            guard known || nodeOptions.count < Self.maxNodes else {
+                return
+            }
+            nodeOptions[nodeID] = options
+        } else if let options {
+            self.options = options
         }
-        self.options = options
-        guard let data = NodeCoding.encodeLine(options) else {
-            return
-        }
-        for fanout in fanouts.values {
-            await fanout.publish(event: NodeEventName.config, data: data)
+        for (id, old) in before {
+            guard let next = currentOptions(for: id), next != old, let data = NodeCoding.encodeLine(next) else {
+                continue
+            }
+            await fanouts[id]?.publish(event: NodeEventName.config, data: data)
         }
     }
 
+    /// Mặc định chung.
     public var currentOptions: NodeOptions? { options }
+
+    /// Bản đang dùng của một máy con: bản riêng, không có thì mặc định chung.
+    public func currentOptions(for nodeID: NodeID) -> NodeOptions? {
+        nodeOptions[nodeID] ?? options
+    }
 
     /// Ảnh thử trên các màn của một máy con (trạng thái đầy đủ; rỗng là tắt hết). Máy con nối lại nhận lại trong lời
     /// chào khi còn màn nào đang bật.
@@ -534,6 +556,35 @@ public actor NodeHub {
     /// Lớp Âm thanh mới nhất (đã đặt ít nhất một lần).
     public var currentAudio: NodeAudio? { audio }
 
+    // MARK: - Tiếng chương trình (TM.15)
+
+    /// Máy chủ có đang gửi tiếng chương trình không. Trùng bản trước thì không phát; khác thì mọi máy con nhận
+    /// `programAudio`; máy nối mới nhận trong lời chào sau `audio`, `GET /node/scene` trả kèm.
+    public func setProgramAudio(_ next: NodeProgramAudio) async {
+        guard next != programAudio, let line = NodeCoding.encodeLine(next) else {
+            return
+        }
+        programAudio = next
+        programAudioLine = line
+        for fanout in fanouts.values {
+            await fanout.publish(event: NodeEventName.programAudio, data: line)
+        }
+    }
+
+    /// Bản mới nhất (đã đặt ít nhất một lần).
+    public var currentProgramAudio: NodeProgramAudio? { programAudio }
+
+    /// Máy con **đang có luồng mở** ở chế độ nhận tiếng chương trình: rỗng thì bộ thu và bộ nén không cần chạy.
+    public var programAudioNodes: Set<NodeID> {
+        Set(
+            listeners.filter { !$0.value.isEmpty && currentOptions(for: $0.key)?.audioSource == .program }
+                .map(\.key))
+    }
+
+    private func expectsProgramAudio(_ nodeID: NodeID) -> Bool {
+        programAudio?.on == true && currentOptions(for: nodeID)?.audioSource == .program
+    }
+
     // MARK: - Camera máy con (TM.12)
 
     /// Camera của một máy con mà máy chủ đang cần (theo ``NodeUplinkPlanner``). Trùng bản trước thì không phát; khác
@@ -658,6 +709,11 @@ public actor NodeHub {
             return
         }
         reports[report.nodeID] = report
+        if expectsProgramAudio(report.nodeID), report.programAudio?.state != .playing {
+            programAudioMissing[report.nodeID] = programAudioMissing[report.nodeID] ?? now
+        } else {
+            programAudioMissing[report.nodeID] = nil
+        }
         noteHeard(report.nodeID, now: now)
     }
 
@@ -719,7 +775,8 @@ public actor NodeHub {
             missingFonts: report?.missingFonts ?? [],
             unsupportedInputs: report?.unsupportedInputs ?? [],
             clock: report?.clock,
-            report: report
+            report: report,
+            programAudioMissingSince: expectsProgramAudio(nodeID) ? programAudioMissing[nodeID] : nil
         )
     }
 
@@ -752,12 +809,16 @@ public actor NodeHub {
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
         // TM.7: chỉ khi máy chủ đã đặt (bản mô phỏng không đặt, lời chào giữ như cũ).
-        if let options, let data = NodeCoding.encodeLine(options) {
+        if let options = currentOptions(for: nodeID), let data = NodeCoding.encodeLine(options) {
             await fanout.publish(event: NodeEventName.config, data: data)
         }
         // TM.13: nhạc nền, chỉ khi máy chủ đã từng đặt.
         if let audioLine {
             await fanout.publish(event: NodeEventName.audio, data: audioLine)
+        }
+        // TM.15: tiếng chương trình, chỉ khi máy chủ đã từng đặt.
+        if let programAudioLine {
+            await fanout.publish(event: NodeEventName.programAudio, data: programAudioLine)
         }
         if let pattern = testPatterns[nodeID], let data = NodeCoding.encodeLine(pattern) {
             await fanout.publish(event: NodeEventName.testPattern, data: data)

@@ -21,11 +21,14 @@ public enum NodeResponse: Sendable, Hashable {
     /// trong `uplinks` của đúng máy con; tầng ứng dụng hỏi ``NodeUplinkServing`` (``NodeConnection/serveUplink``): trả
     /// `101` rồi đọc bản ghi, `409` khi nguồn đã có kết nối, `503` khi quá ngân sách.
     case uplink(nodeID: NodeID, source: InputSourceID)
+    /// Tiếng chương trình (TM.15, `GET /node/program-audio`): bảng đường đã soát mã thiết bị, công tắc và lựa chọn tiếng
+    /// của máy con; tầng ứng dụng hỏi ``NodeProgramAudioServing`` (``NodeConnection/serveProgramAudio``).
+    case programAudio(nodeID: NodeID)
 
     public var status: Int {
         switch self {
         case .full(let status, _, _): status
-        case .eventStream, .media, .input: 200
+        case .eventStream, .media, .input, .programAudio: 200
         case .uplink: 101
         }
     }
@@ -34,7 +37,7 @@ public enum NodeResponse: Sendable, Hashable {
         switch self {
         case .full(_, let headers, _): headers
         case .eventStream(let headers, _): headers
-        case .media, .input, .uplink: NodeRouter.securityHeaders
+        case .media, .input, .uplink, .programAudio: NodeRouter.securityHeaders
         }
     }
 
@@ -135,10 +138,13 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
     /// Lớp Âm thanh hiện tại (TM.13), khi máy chủ đã từng đặt; vắng thì không có khoá. Máy con nhận `resync` lấy lại ở
     /// đây.
     public var audio: NodeAudio?
+    /// Tiếng chương trình (TM.15), khi máy chủ đã từng đặt; vắng thì không có khoá.
+    public var programAudio: NodeProgramAudio?
 
     public init(
         epoch: UUID, scenes: [NodeSceneEnvelope], captions: NodeCaptions? = nil, inputs: NodeInputs? = nil,
-        lookCaptions: [NodeCaptions]? = nil, uplinks: NodeUplinks? = nil, audio: NodeAudio? = nil
+        lookCaptions: [NodeCaptions]? = nil, uplinks: NodeUplinks? = nil, audio: NodeAudio? = nil,
+        programAudio: NodeProgramAudio? = nil
     ) {
         self.epoch = epoch
         self.scenes = scenes
@@ -147,6 +153,7 @@ public struct NodeSceneSnapshot: Sendable, Equatable, Codable {
         self.lookCaptions = lookCaptions
         self.uplinks = uplinks
         self.audio = audio
+        self.programAudio = programAudio
     }
 }
 
@@ -243,11 +250,13 @@ public actor NodeRouter {
         case input(String)
         /// TM.12: camera máy con gửi về (`POST /node/uplink/<id>`).
         case uplink(String)
+        /// TM.15: luồng tiếng chương trình (`GET /node/program-audio`).
+        case programAudio
 
         var method: String {
             switch self {
             case .pair, .clock, .report, .leave, .uplink: "POST"
-            case .pairPoll, .events, .scene, .manifest, .media, .input: "GET"
+            case .pairPoll, .events, .scene, .manifest, .media, .input, .programAudio: "GET"
             }
         }
 
@@ -260,6 +269,7 @@ public actor NodeRouter {
             case "/node/report": self = .report
             case "/node/manifest": self = .manifest
             case "/node/leave": self = .leave
+            case NodeProgramAudio.path: self = .programAudio
             default:
                 if let rest = Self.suffix(path, after: "/node/pair/") {
                     self = .pairPoll(rest)
@@ -321,7 +331,7 @@ public actor NodeRouter {
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
                 captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks), inputs: await hub.currentInputs,
                 lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID),
-                audio: await hub.currentAudio)
+                audio: await hub.currentAudio, programAudio: await hub.currentProgramAudio)
             return Self.encoded(200, snapshot)
         case .clock:
             return clockSample(request, now: now)
@@ -370,6 +380,14 @@ public actor NodeRouter {
                 return Self.error(404, "not-requested")
             }
             return .uplink(nodeID: nodeID, source: source)
+        case .programAudio:
+            guard await hub.currentProgramAudio?.on == true else {
+                return Self.error(404, "not-running")
+            }
+            guard await hub.currentOptions(for: nodeID)?.audioSource == .program else {
+                return Self.error(409, "not-program")
+            }
+            return .programAudio(nodeID: nodeID)
         case .leave:
             // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
             await revoke(nodeID)
