@@ -97,11 +97,14 @@ public struct Theme: Sendable, Hashable, Codable, Identifiable {
     public var lyrics: LyricsSettings
     public var scripture: ScriptureSettings
     public var transition: TransitionSpec
+    /// Hiệu ứng chữ khi đổi trang (TE.1). `nil`: chữ đổi theo `transition` như trước. Trường tuỳ chọn: không ghi ra
+    /// JSON khi `nil`, nên mẫu cũ đọc ghi lại giống hệt, không tăng phiên bản định dạng; bản cũ gặp khoá này thì bỏ qua.
+    public var textMotion: TextMotion?
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), name: String,
         canvasSize: PixelSize, background: SlideBackground, slots: ThemeSlots, lyrics: LyricsSettings,
-        scripture: ScriptureSettings, transition: TransitionSpec
+        scripture: ScriptureSettings, transition: TransitionSpec, textMotion: TextMotion? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -112,6 +115,7 @@ public struct Theme: Sendable, Hashable, Codable, Identifiable {
         self.lyrics = lyrics
         self.scripture = scripture
         self.transition = transition
+        self.textMotion = textMotion
     }
 
     /// Mẫu tối thiểu dùng khi thư viện chưa có mẫu nào: nền đen, chữ trắng giữa màn, khung vẽ 1920x1080.

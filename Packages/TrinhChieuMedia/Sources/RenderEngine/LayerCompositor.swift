@@ -131,6 +131,14 @@ final class LayerCompositor {
     private var blurrer: LayerBlurrer?
     /// Ô làm mờ kế tiếp trong lần `encode` đang ghi.
     private var blurIndex = 0
+    /// Phông camera đã làm mờ của khung đang vẽ (TV.6), cùng khung camera đã dùng để làm mờ: mục camera vẽ đúng khung
+    /// đó, phông và người không lệch nhau một khung. Xoá đầu mỗi khung.
+    private var backdrops: [InputSourceID: Backdrop] = [:]
+
+    private struct Backdrop {
+        let frame: InputFrame
+        let blurred: any MTLTexture
+    }
     private let logger = Logger(.render, "LayerCompositor")
 
     init(
@@ -216,6 +224,7 @@ final class LayerCompositor {
         )
 
         blurIndex = 0
+        prepareBackdrops(scene, commandBuffer: commandBuffer)
         let canvasBounds = CGRect(origin: layout.offset, size: canvasPixels)
         enum Step {
             case steady(ResolvedLayer, BlurredContent?)
@@ -591,8 +600,9 @@ final class LayerCompositor {
         _ ref: InputRef, fit: ContentFit, rect: CGRect, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
         targetSize: CGSize, mask: MaskParams?
     ) {
-        guard let frame = inputs.latestTexture(for: ref.id, consumer: consumer.role) else { return }
-        if let retain = frame.retain { retainedFrames.append(retain) }
+        let backdrop = ref.effectiveBackdropBlur == nil ? nil : backdrops[ref.id]
+        guard let frame = backdrop?.frame ?? inputs.latestTexture(for: ref.id, consumer: consumer.role) else { return }
+        if backdrop == nil, let retain = frame.retain { retainedFrames.append(retain) }
         let size = CGSize(width: frame.texture.width, height: frame.texture.height)
         guard
             let placement = CroppedPlacement.make(
@@ -604,7 +614,22 @@ final class LayerCompositor {
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
         // Tách nền (TV.5): có mặt nạ và đang trộn thì nhân mặt nạ; không thì nguyên khung. Không bao giờ chờ mặt nạ.
-        let matte = ref.cutout == nil ? nil : inputs.latestMatte(for: ref.id, at: CACurrentMediaTime())
+        // Mờ phông (TV.6): vẽ phông đã mờ (tối đi một chút) phủ cả khung, rồi người nét nhân mặt nạ đè lên; mặt nạ
+        // đang mờ dần (mới bật, máy bận) thì người nét trộn dần với phông mờ, không lộ nền đen.
+        let matte: InputMatte?
+        if ref.cutout == .person || backdrop != nil {
+            matte = inputs.latestMatte(for: ref.id, at: CACurrentMediaTime())
+        } else {
+            matte = nil
+        }
+        if let backdrop {
+            let adjust = frame.adjust ?? SourceAdjust()
+            let darken = BackdropBlur.darken
+            let matrix = ColorMatrix3x4(values: adjust.colorMatrix.values.map { $0 * darken })
+            pipelines.drawSource(
+                encoder, texture: backdrop.blurred, matrix: matrix, rotate180: adjust.rotate180, matte: nil,
+                rect: placement.textureRect, targetSize: targetSize, mask: mask)
+        }
         if let adjust = frame.adjust, !adjust.isNone {
             // Chỉnh hình nguồn (N3a.2): cùng một lượt vẽ, thêm ma trận màu và xoay.
             pipelines.drawSource(
@@ -650,6 +675,34 @@ final class LayerCompositor {
     /// Lớp có làm mờ: dựng nội dung (không hiệu ứng) trong vùng của lớp ở cỡ thật, rồi thu nhỏ và làm mờ
     /// (``LayerBlurrer``). Phải gọi trước khi mở bộ mã hoá vẽ của đích. `nil`: vẽ lớp như thường (không mờ, không có
     /// gì để vẽ, máy không hỗ trợ MPS, hết ô).
+    /// Mờ phông camera (TV.6): mỗi camera xin mờ phông **và** đang có mặt nạ được làm mờ một lần mỗi khung, trước
+    /// lượt vẽ chính (MPS không ghi được giữa một lượt vẽ). Chưa có mặt nạ (máy bận, bộ tách đang nhường) thì không làm
+    /// mờ: camera vẽ nguyên khung, không tốn thêm GPU. Lỗi cấp texture cũng chỉ lùi về nguyên khung.
+    private func prepareBackdrops(_ scene: RenderScene, commandBuffer: any MTLCommandBuffer) {
+        backdrops.removeAll(keepingCapacity: true)
+        var slot = 0
+        let now = CACurrentMediaTime()
+        for layer in scene.layers {
+            for case .input(let ref, _, _) in layer.items {
+                guard let level = ref.effectiveBackdropBlur, backdrops[ref.id] == nil,
+                    slot < LayerBlurrer.maximumBackdrops,
+                    let matte = inputs.latestMatte(for: ref.id, at: now), matte.strength > 0,
+                    let frame = inputs.latestTexture(for: ref.id, consumer: consumer.role)
+                else { continue }
+                let blurrer = self.blurrer ?? LayerBlurrer(device: gpu.device)
+                self.blurrer = blurrer
+                let radius = level.radius(forHeight: Double(frame.texture.height))
+                guard
+                    let blurred = blurrer.blurBackdrop(
+                        commandBuffer, texture: frame.texture, slot: slot, radius: radius)
+                else { continue }
+                slot += 1
+                if let retain = frame.retain { retainedFrames.append(retain) }
+                backdrops[ref.id] = Backdrop(frame: frame, blurred: blurred)
+            }
+        }
+    }
+
     private func prepareBlur(
         _ layer: ResolvedLayer, commandBuffer: any MTLCommandBuffer, origin: CGPoint, bounds: CGRect, time: Double
     ) -> BlurredContent? {

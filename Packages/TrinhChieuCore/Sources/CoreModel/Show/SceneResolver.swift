@@ -266,7 +266,10 @@ import Foundation
                         provider: provider)
                     placed = items.map { $0.transformed(by: transform) }
                 }
-                layers.append(RenderLayer(kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed))
+                layers.append(
+                    RenderLayer(
+                        kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed,
+                        textMotion: theme.textMotion))
             case .captions:
                 // Phụ đề thêm sau cùng (`addCaptions`).
                 continue
