@@ -134,6 +134,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
     @ObservationIgnored var slideEditUndo: SlideEditOutcome?
+    /// Ô Xem thử đang mở (T1.28, `PreviewTrialCommands.swift`); `nil` khi đóng.
+    var previewTrial: PreviewTrial?
+    @ObservationIgnored var previewTrialTask: Task<Void, Never>?
     /// Lời báo sau khi gắn vào trang (T1.29), ở đáy lưới trang.
     var slideAttachNotice: SlideAttachNotice?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
@@ -212,7 +215,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Lần "Về đang chiếu" trước: giờ bấm và lớp media đã mở tới, để bấm lặp sang lớp media kế.
     @ObservationIgnored var lastLiveReveal: (at: Date, layer: LayerKind?)?
 
-    @ObservationIgnored private let mediaLocator: LibraryMediaLocator
+    @ObservationIgnored let mediaLocator: LibraryMediaLocator
     @ObservationIgnored private var sink: AppSceneSink?
     @ObservationIgnored private var clock: SystemShowClock?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?
