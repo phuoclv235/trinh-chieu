@@ -390,7 +390,8 @@ struct NodeProgramAudioTests {
                 request, peer: peer, router: router, files: files, programAudio: fanout, now: F.t0,
                 close: { _ = closes.add(Data([1])) }, send: { sink.add($0) })
         }
-        let deadline = Date().addingTimeInterval(20)
+        // Hạn chỉ để test không treo mãi; máy CI bận có lần mất hơn 20 giây mới chạy tới `send` (CI-38).
+        let deadline = Date().addingTimeInterval(180)
         while sink.count < 2, Date() < deadline {
             try await Task.sleep(nanoseconds: 2_000_000)
         }
