@@ -108,6 +108,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case editTheme
     /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15).
     case toggleProgramAudio
+    /// "Chuyển sang máy dự phòng…" (TM.11 mục 5.5): soát, hỏi rồi mới chuyển.
+    case handOverToStandby
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

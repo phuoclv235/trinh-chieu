@@ -156,10 +156,14 @@ public enum NodeMediaSyncRules {
 
     /// Tiêu đề của một lượt tải: mã thiết bị; nối tiếp thì `Range` và `If-Range` (máy chủ đã đổi tệp thì trả `200`).
     public static func headers(token: String, download: MediaDownload, offset: Int) -> [String: String] {
+        headers(token: token, etag: download.etag, offset: offset)
+    }
+
+    static func headers(token: String, etag: String, offset: Int) -> [String: String] {
         var headers = ["Authorization": "Bearer " + token]
         if offset > 0 {
             headers["Range"] = "bytes=\(offset)-"
-            headers["If-Range"] = "\"\(download.etag)\""
+            headers["If-Range"] = "\"\(etag)\""
         }
         return headers
     }
@@ -221,7 +225,7 @@ public actor NodeMediaSyncer {
     /// Đổi mỗi lần nguồn (máy chủ, mã) hay danh sách đổi: lượt tải đang chạy thấy khác thì dừng.
     private var generation = 0
     private var lastStatus: NodeMediaSyncStatus?
-    private var wake: CheckedContinuation<Void, Never>?
+    private let signal = NodeWakeSignal()
 
     private struct MediaCacheKey: Hashable {
         var id: MediaID
@@ -312,38 +316,16 @@ public actor NodeMediaSyncer {
             case .finished, .interrupted, .skipped:
                 continue
             case .idle, .upToDate:
-                await sleep(seconds: idlePoll)
+                await signal.sleep(seconds: idlePoll)
             case .waiting(let until):
-                await sleep(seconds: min(max(until.timeIntervalSince(now()), 0.05), idlePoll))
+                await signal.sleep(seconds: min(max(until.timeIntervalSince(now()), 0.05), idlePoll))
             }
         }
         await store.flush()
     }
 
     private func poke() {
-        if let wake {
-            self.wake = nil
-            wake.resume()
-        }
-    }
-
-    private func sleep(seconds: TimeInterval) async {
-        // Ngủ tới hết giờ, hoặc tới khi có việc mới (`poke`), hoặc khi bị huỷ.
-        let timer = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(seconds, 0) * 1_000_000_000))
-            await self?.poke()
-        }
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                if let old = wake {
-                    old.resume()
-                }
-                wake = continuation
-            }
-        } onCancel: {
-            Task { [weak self] in await self?.poke() }
-        }
-        timer.cancel()
+        signal.wake()
     }
 
     /// Một bước. Test gọi thẳng, không cần `run`.

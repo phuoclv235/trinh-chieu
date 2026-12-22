@@ -2,6 +2,7 @@ import CoreModel
 import Foundation
 import LibraryIndex
 import LibraryStore
+import NodeSync
 import Scripture
 
 /// Việc chỉ khung cửa sổ làm được (đổi chế độ, mở cửa sổ Cài đặt), Bảng lệnh gọi qua đây.
@@ -157,6 +158,9 @@ extension AppEnvironment {
                     id: .toggleProgramAudio, title: "Gửi tiếng chương trình: bật / tắt",
                     keywords: ["program audio", "send audio", "tieng chuong trinh", "tieng wing", "may con"],
                     shortcut: nil),
+                PaletteCommand(
+                    id: .handOverToStandby, title: StandbyText.handoverButton,
+                    keywords: StandbyText.handoverKeywords, shortcut: nil),
             ]
     }
 
@@ -399,6 +403,7 @@ extension AppEnvironment {
         case .showZoomRibbon: setZoomRibbon(true)
         case .clearZoomRibbon: setZoomRibbon(false)
         case .toggleProgramAudio: nodes.toggleProgramAudio(self)
+        case .handOverToStandby: nodes.standby.requestHandover(self)
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:

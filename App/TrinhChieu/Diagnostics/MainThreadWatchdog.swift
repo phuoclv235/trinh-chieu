@@ -12,6 +12,15 @@ final class MainThreadBeacon: Sendable {
     /// Mốc vòng chạy chính về nghỉ gần nhất.
     let lastBusyEnded = Atomic<UInt64>(0)
 
+    /// Luồng chính đã bận liên tục bao nhiêu mili giây; 0 khi đang nghỉ. Đọc được từ mọi luồng (nhịp tim của máy chính,
+    /// TM.11).
+    var busyMilliseconds: Int {
+        let since = busySince.load(ordering: .relaxed)
+        let now = Self.uptimeNanoseconds()
+        guard since > 0, now > since else { return 0 }
+        return Int((now - since) / 1_000_000)
+    }
+
     static func uptimeNanoseconds() -> UInt64 {
         clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
     }
@@ -33,7 +42,7 @@ final class MainThreadBeacon: Sendable {
 final class MainThreadWatchdog: @unchecked Sendable {
     typealias Handler = @Sendable (_ finding: WatchdogFinding, _ startedAt: Date) -> Void
 
-    private let beacon = MainThreadBeacon()
+    let beacon: MainThreadBeacon
     private let queue = DispatchQueue(label: "TrinhChieu.MainThreadWatchdog", qos: .utility)
     private let onFinding: Handler
     /// Gọi định kỳ khi đã có `hitch` chờ gộp, để bản gộp được ghi sau khi hết cửa sổ 10 giây.
@@ -47,7 +56,11 @@ final class MainThreadWatchdog: @unchecked Sendable {
     private var sampler = WatchdogSampler()
     private var lastHitchAt: TimeInterval?
 
-    init(onFinding: @escaping Handler, onIdleFlush: @escaping @Sendable () -> Void) {
+    init(
+        beacon: MainThreadBeacon = MainThreadBeacon(), onFinding: @escaping Handler,
+        onIdleFlush: @escaping @Sendable () -> Void
+    ) {
+        self.beacon = beacon
         self.onFinding = onFinding
         self.onIdleFlush = onIdleFlush
     }

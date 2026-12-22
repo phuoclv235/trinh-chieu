@@ -283,6 +283,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             phase = .renderUnavailable(String(describing: error))
             return
         }
+        // TM.11 mục 5.4: máy dự phòng đang điều khiển thì hỏi trước khi phát cảnh nào. `false`: sắp mở lại làm máy dự
+        // phòng của máy đó.
+        guard await nodes.standby.prepareToStart(self) else { return }
         let url = settings.value.libraryURL
         if settings.value.libraryPath != nil, !FileManager.default.fileExists(atPath: url.path) {
             phase = .libraryMissing(url)
@@ -336,7 +339,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let show = ShowController(
                 provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
-                audioSink: audioSink, journal: journal, commandObserver: diagnostics.breadcrumbs,
+                audioSink: audioSink,
+                // TM.11: máy dự phòng nhận cùng trạng thái; chưa chọn máy nào thì chỉ còn sổ.
+                journal: StandbyJournalTee(journal: journal, feed: nodes.standby.stateFeed),
+                commandObserver: diagnostics.breadcrumbs,
                 deviceSink: devices, lightingSink: lightingBridge)
             if let check = pendingLaunchCheck {
                 pendingLaunchCheck = nil

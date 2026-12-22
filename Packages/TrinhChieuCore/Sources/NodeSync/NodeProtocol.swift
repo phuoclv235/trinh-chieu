@@ -83,10 +83,18 @@ public enum NodeEventName {
     public static let programAudio = "programAudio"
     /// `NodePlayout`: độ trễ phát của máy con này (TM.16, gửi riêng từng máy con đường xa). Máy con bản cũ bỏ qua.
     public static let playout = "playout"
+    /// `StandbyBeat`: nhịp tim của máy chính (TM.11, chỉ gửi máy dự phòng). Máy con bản cũ bỏ qua.
+    public static let beat = "beat"
+    /// `StandbyStateEnvelope`: ảnh chụp trạng thái buổi nhóm (TM.11, chỉ gửi máy dự phòng).
+    public static let standbyState = "standbyState"
+    /// `StandbyNotice`: số phiên bản thư viện, cài đặt, danh sách máy con (TM.11, chỉ gửi máy dự phòng).
+    public static let standby = "standby"
+    /// `StandbyHandover`: máy chính giao quyền (TM.11, chỉ gửi máy dự phòng).
+    public static let handover = "handover"
 
     public static let all: [String] = [
         hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock, captions, inputs,
-        uplinks, audio, programAudio, playout,
+        uplinks, audio, programAudio, playout, beat, standbyState, standby, handover,
     ]
 }
 
@@ -201,6 +209,9 @@ public struct NodeChannel: Sendable, Hashable, Codable, Comparable, CustomString
 /// máy chủ. Không có Cảnh riêng nào thì JSON giống từng byte bản trước TM.8 (Keychain, tệp mẫu `node-replay`). Máy con
 /// bản cũ bỏ khoá lạ và chiếu vai gốc.
 ///
+/// TM.11: `standby` (khoá JSON `standby`, chỉ ghi khi `true`) báo máy này là máy dự phòng. Do ``NodeHub/setStandby(_:now:)``
+/// điền, không lấy từ bản lưu.
+///
 /// TM.8 PR 2: `lookNames` (khoá JSON `lookNames`, mã Cảnh → tên, chỉ ghi khi có) là tên các Cảnh riêng đang dùng để cửa
 /// sổ máy con hiện "Cảnh: …" (mẫu `node-window-look`). Chỉ có trong `assign` gửi máy con hiểu kênh riêng
 /// (``NodeHub/setLookNames(_:)``); không lưu Keychain. Thêm trường, không tăng `proto`: máy con bản cũ bỏ khoá lạ.
@@ -214,6 +225,8 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
     public var looks: [String: UUID]
     /// Tên Cảnh đầu ra riêng theo mã Cảnh (TM.8 PR 2). Chỉ có nghĩa với Cảnh có trong `looks`.
     public var lookNames: [UUID: String]
+    /// Máy này là máy dự phòng (TM.11).
+    public var standby = false
 
     public init(displays: [String: OutputTarget] = [:], looks: [String: UUID] = [:], lookNames: [UUID: String] = [:]) {
         self.displays = displays
@@ -277,6 +290,7 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
         case displays
         case looks
         case lookNames
+        case standby
     }
 
     public init(from decoder: any Decoder) throws {
@@ -311,6 +325,7 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
         self.displays = displays
         self.looks = looks
         self.lookNames = lookNames
+        standby = ((try? container.decodeIfPresent(Bool.self, forKey: .standby)) ?? nil) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -328,11 +343,17 @@ public struct NodeAssignment: Sendable, Hashable, Codable {
         if !names.isEmpty {
             try container.encode(names, forKey: .lookNames)
         }
+        if standby {
+            try container.encode(true, forKey: .standby)
+        }
     }
 }
 
 /// Sự kiện `hello`: máy chủ chào máy con vừa nối.
 public struct NodeHello: Sendable, Hashable, Codable {
+    /// Tiêu đề máy con gửi khi mở `/node/events`: nhiệm kỳ cao nhất từng thấy (TM.11). Không gửi khi là 0.
+    public static let termHeader = "X-Node-Term"
+
     public var masterID: UUID
     public var masterName: String
     /// UUID mới mỗi lần máy chủ khởi động.
@@ -340,13 +361,50 @@ public struct NodeHello: Sendable, Hashable, Codable {
     public var proto: Int
     /// Giờ máy chủ lúc gửi.
     public var now: Date
+    /// Nhiệm kỳ của máy chủ (TM.11, ``StandbyTerm``); vắng là 0, và 0 thì không ghi ra JSON.
+    public var term: Int
 
-    public init(masterID: UUID, masterName: String, epoch: UUID, proto: Int = NodeProtocolVersion.current, now: Date) {
+    public init(
+        masterID: UUID, masterName: String, epoch: UUID, proto: Int = NodeProtocolVersion.current, now: Date,
+        term: Int = 0
+    ) {
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
         self.proto = proto
         self.now = now
+        self.term = term
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case masterID
+        case masterName
+        case epoch
+        case proto
+        case now
+        case term
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        masterID = try container.decode(UUID.self, forKey: .masterID)
+        masterName = try container.decode(String.self, forKey: .masterName)
+        epoch = try container.decode(UUID.self, forKey: .epoch)
+        proto = try container.decode(Int.self, forKey: .proto)
+        now = try container.decode(Date.self, forKey: .now)
+        term = StandbyTerm.read(container, .term)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(masterID, forKey: .masterID)
+        try container.encode(masterName, forKey: .masterName)
+        try container.encode(epoch, forKey: .epoch)
+        try container.encode(proto, forKey: .proto)
+        try container.encode(now, forKey: .now)
+        if term > 0 {
+            try container.encode(term, forKey: .term)
+        }
     }
 }
 

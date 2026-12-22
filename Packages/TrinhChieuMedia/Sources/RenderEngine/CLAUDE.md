@@ -49,7 +49,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `RenderEngine.swift` | `RenderEngine`, `OffscreenRenderer`: Lõi dựng hình: nhận cảnh cho từng vai, vẽ ra các đầu ra trên màn và các bản xem trước. |
 | `RenderEngineModule.swift` | `RenderEngineModule`: Tên mô-đun, dùng làm điểm giữ chỗ cho tới khi task thật thêm mã vào. |
 | `RenderLoop.swift` | `RenderLoop`: Vòng vẽ của một đầu ra (hoặc một bản xem trước) của `RenderEngine`. |
-| `RenderStallMonitor.swift` | `RenderStallEvent`, `RenderStallMonitor`: Canh vòng vẽ của các đầu ra màn hình (LED, màn hình nhắc, cửa sổ phát): một lần vẽ chạy quá `limits.renderStall` (0,5 giây) là đứng hình, kể cả khi giao diện vẫn chạy bình thường. |
+| `RenderStallMonitor.swift` | `RenderStallEvent`, `RenderStallMonitor`: Canh vòng vẽ của các đầu ra màn hình (LED, màn hình nhắc, cửa sổ phát): một lần vẽ chạy quá `limits.renderStall` (0,5 giây) là đứng hình, kể cả khi giao diện vẫn chạy bình thường; `stuckSeconds(role:)` cho nhịp tim máy dự phòng. |
 | `RenderStatistics.swift` | `OutputStatistics`, `RenderStatistics`: Thống kê phát ra mỗi giây qua `RenderEngine.statistics`. |
 | `RenderSupport.swift` | `OutputID`, `OutputRole`, `VideoPlaybackState`, `NoMediaLocator`, `PixelRect` (mở rộng), `PixelSize` (mở rộng), `RGBA` (mở rộng): Mã của một đầu ra, do bên gắn đặt (ví dụ mã màn hình). |
 | `SceneMailbox.swift` | `MailboxEntry`, `SceneMailbox`: Hộp thư giữ cảnh mới nhất. |

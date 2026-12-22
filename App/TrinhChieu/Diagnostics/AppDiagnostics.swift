@@ -48,6 +48,8 @@ final class DiagnosticsContext: Sendable {
     /// 20 lệnh gần nhất, `ShowController` ghi vào.
     let breadcrumbs = CommandBreadcrumbs()
     let context = DiagnosticsContext()
+    /// Mốc bận, rảnh của luồng chính; ngoài bộ canh còn có nhịp tim của máy chính (TM.11) đọc.
+    let mainThreadBeacon = MainThreadBeacon()
     /// Thư mục chẩn đoán; bản thử (bundle khác) dùng thư mục riêng.
     let directory: URL = AppDiagnostics.makeDirectory()
     /// Lời báo lên thanh cảnh báo (luồng chính).
@@ -85,6 +87,7 @@ final class DiagnosticsContext: Sendable {
         let context = context
         let sampler = HangSampler(directory: directory)
         let watchdog = MainThreadWatchdog(
+            beacon: mainThreadBeacon,
             // Giữ `self` mạnh: `AppDiagnostics` sống suốt phiên chạy cùng `AppEnvironment`; `shutdown()` dừng bộ canh.
             onFinding: { finding, startedAt in
                 // Trên luồng canh: chỉ đọc nhãn, lệnh, ngữ cảnh rồi giao cho hàng đợi nền của nhật ký.
