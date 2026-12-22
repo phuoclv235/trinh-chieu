@@ -129,6 +129,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Resilience/MediaFileAccess.swift` | `MediaFileAccess`: Đọc tệp media ở nền, có thời hạn, dùng chung cho cả tiến trình (TR.6 mục 3.1, quy tắc độ bền 1). |
 | `Show/AudioSink.swift` | `AudioSink`, `RecordingAudioSink`: Nơi nhận lớp Âm thanh (T1.18): bộ phát tiếng ở `TrinhChieuMedia`. |
 | `Show/BilingualLyrics.swift` | `BilingualLyrics`: Lời song ngữ (sự kiện 2026-12-03, chưa đổi định dạng tệp): trong ô chữ của trang, một dòng chỉ có `//` tách lời chính (trên) và lời dịch (dưới). |
+| `Show/BroadcastOverrides.swift` | `BroadcastOverrides`, `RenderScene` (mở rộng): ghi đè riêng cho hình gửi Zoom cả buổi (TE.1, TV.6): chữ chỉ Mờ chéo, mờ phông camera nhanh; áp sau khi dựng cảnh Cửa sổ phát. |
 | `Show/Captions.swift` | `CaptionFrameSnapshot`, `CaptionStyle`, `CaptionState`: Khung phụ đề mà dịch vụ phiên dịch đẩy vào lõi (TP.1): mã ngôn ngữ ("vi", "en") tới các dòng chữ, dòng cũ trước. |
 | `Show/CountdownStyleLibrary.swift` | `CountdownStyleLibrary`: Các Kiểu đếm ngược của máy này và kiểu của từng khe Đồng hồ (TB.5 PR 2) |
 | `Show/DynamicText.swift` | `DynamicText`, `DynamicContext`: Giá trị sống đặt vào ô chữ (TD.5): thẻ dạng `{{clock}}` nằm ngay trong chuỗi chữ. |

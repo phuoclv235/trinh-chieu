@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // Hiệu ứng chữ khi đổi trang (TE.1, `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md` mục 3.1). Nhịp lấy từ
 // mẫu `design/text-motion.html`: hàm `pose()` trong mẫu và ``TextMotionPose`` ở đây phải cho cùng số.
@@ -165,12 +166,27 @@ public enum TextMotionPose {
 
 /// Bấm nhanh (TE.1): lần đổi trang cách lần trước dưới ngưỡng thì trang đang chạy nhảy về dáng cuối, trang cũ biến
 /// ngay; người trực không bao giờ phải chờ hiệu ứng.
+///
+/// Ngưỡng chỉnh được ở Cài đặt › Trực tiếp ("Bấm nhanh thì bỏ hiệu ứng"), áp cho mọi đầu ra của máy; 0 là không bao giờ
+/// bỏ. Đọc mỗi lần đổi trang có hiệu ứng (không phải mỗi khung), nên khoá không tốn gì.
 public enum TextMotionBurst {
-    public static let threshold = 0.25
+    public static let defaultThreshold = 0.25
+    /// Các mức chọn được trên giao diện.
+    public static let choices: [Double] = [0, 0.15, 0.25, 0.4]
+    private static let storage = Mutex(defaultThreshold)
+
+    /// Ngưỡng hiện hành (giây), kẹp trong 0...1; giá trị lạ về mặc định.
+    public static var threshold: Double {
+        get { storage.withLock { $0 } }
+        set {
+            let value = newValue.isFinite ? min(max(newValue, 0), 1) : defaultThreshold
+            storage.withLock { $0 = value }
+        }
+    }
 
     /// `previous`: thời điểm lần đổi trang trước (giây, cùng đồng hồ với `now`); `nil` nếu chưa có.
-    public static func shouldSnap(previous: Double?, now: Double) -> Bool {
-        guard let previous, previous.isFinite, now.isFinite else { return false }
+    public static func shouldSnap(previous: Double?, now: Double, threshold: Double = threshold) -> Bool {
+        guard let previous, previous.isFinite, now.isFinite, threshold > 0 else { return false }
         let gap = now - previous
         return gap >= 0 && gap < threshold
     }

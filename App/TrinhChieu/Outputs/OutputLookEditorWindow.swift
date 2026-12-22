@@ -392,62 +392,88 @@ struct OutputLookEditorWindow: View {
         }
     }
 
-    /// "Tách nền người" (TV.5, mẫu `looks.html` trạng thái `cutout`): vùng camera chỉ giữ người, nền trang vẽ bên dưới.
-    /// Dòng trạng thái nói camera của vùng có cho phép không, hay máy đang bận.
+    /// "Phông camera" (TV.5 + TV.6, mẫu `design/text-motion.html` trạng thái Trình soạn Cảnh đầu ra): Giữ nguyên, Làm mờ
+    /// (giữ người nét, phông mờ ba mức) hay Bỏ phông (chỉ giữ người, nền trang vẽ bên dưới). Dòng trạng thái nói camera
+    /// của vùng có cho phép tách không, hay máy đang bận.
     private func cutoutToggle(_ region: LookRegion, camera: InputSourceID, in look: OutputLook) -> some View {
         let sources = environment.captureSources
         let resolved = camera == .mainCamera ? sources.list.mainCameraID : camera
         let source = resolved.flatMap { sources.list[$0] }
         let notice = resolved.flatMap { sources.cutoutNotices[$0] }
-        return VStack(alignment: .leading, spacing: 4) {
-            Toggle(
-                isOn: Binding(
-                    get: { region.cutout != nil },
-                    set: { on in
-                        var updated = look
-                        if let index = updated.regions.firstIndex(where: { $0.id == region.id }) {
-                            updated.regions[index].cutout = on ? .person : nil
-                        }
-                        commit(updated)
-                    })
-            ) {
-                HStack(spacing: 6) {
-                    Text(verbatim: "Tách nền người").font(Typography.body).foregroundStyle(Palette.text)
-                    Pill(text: "Thử nghiệm", foreground: Palette.text2, background: Palette.bgHover)
-                }
+        let disabled = look.builtIn || region.locked
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(verbatim: "Phông camera").font(Typography.body).foregroundStyle(Palette.text)
+                Pill(text: "Thử nghiệm", foreground: Palette.text2, background: Palette.bgHover)
             }
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .disabled(look.builtIn || region.locked)
-            .accessibilityLabel(Text(verbatim: "Tách nền người"))
-            Text(
-                verbatim: region.cutout != nil
-                    ? "Chỉ giữ người, bỏ phông phía sau. Chỉ có tác dụng với camera đã bật Tách nền; máy bận thì tự về nguyên khung."
-                    : "Bật để bỏ phông sau người, đặt người lên nền trang và chữ. Cần bật Tách nền ở camera trước."
+            SegmentedChoice(
+                options: [
+                    .init(value: BackdropMode.keep, title: "Giữ nguyên"),
+                    .init(value: BackdropMode.blur, title: "Làm mờ"),
+                    .init(value: BackdropMode.remove, title: "Bỏ phông"),
+                ],
+                selection: Binding(
+                    get: { BackdropMode(region.cutout) },
+                    set: { mode in
+                        var updated = look
+                        updated.setBackdrop(mode.cutout, level: region.backdropBlur, of: region.id)
+                        commit(updated)
+                    }),
+                accessibilityTitle: Text(verbatim: "Phông camera"), small: true, fills: true
             )
-            .font(Typography.caption).foregroundStyle(Palette.text3)
-            .fixedSize(horizontal: false, vertical: true)
+            .disabled(disabled)
+            if region.cutout == .blur {
+                SegmentedChoice(
+                    options: BackdropBlur.allCases.map { .init(value: $0, title: $0.title) },
+                    selection: Binding(
+                        get: { region.backdropBlur ?? .medium },
+                        set: { level in
+                            var updated = look
+                            updated.setBackdrop(.blur, level: level, of: region.id)
+                            commit(updated)
+                        }),
+                    accessibilityTitle: Text(verbatim: "Độ mờ phông"), small: true, fills: true
+                )
+                .disabled(disabled)
+            }
+            Text(verbatim: Self.backdropHint(region.cutout))
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
             if region.cutout != nil {
-                cutoutStatus(source: source, notice: notice)
+                cutoutStatus(source: source, notice: notice, blur: region.cutout == .blur)
             }
         }
     }
 
-    @ViewBuilder private func cutoutStatus(source: InputSource?, notice: CutoutNotice?) -> some View {
+    private static func backdropHint(_ cutout: InputCutout?) -> String {
+        switch cutout {
+        case nil:
+            return "Hiện nguyên khung camera. Làm mờ hay Bỏ phông cần bật Tách nền ở camera trước."
+        case .blur:
+            return "Người giữ nét, phông phía sau mờ đi. Máy bận thì tự về nguyên khung."
+        case .person:
+            return "Chỉ giữ người, bỏ phông phía sau; nền trang và chữ vẽ bên dưới. Máy bận thì tự về nguyên khung."
+        }
+    }
+
+    @ViewBuilder private func cutoutStatus(source: InputSource?, notice: CutoutNotice?, blur: Bool) -> some View {
         if let source, !source.allowsCutout {
             statusLine(
                 "\(source.name.isEmpty ? "Camera" : source.name) chưa bật Tách nền",
                 detail:
-                    "Vùng đang hiện nguyên khung camera. Bật ở khung Media › Nguồn vào › chuột phải camera › Thiết lập.",
+                    "Vùng đang hiện nguyên khung camera. Cho phép ở khung Media › Nguồn vào › chuột phải camera › Thiết lập.",
                 color: Palette.late)
         } else if let notice, notice != .lowered {
             statusLine(
                 notice == .suspended ? "Tách nền đã tắt cho buổi này" : "Tách nền tạm tắt vì máy bận",
                 detail: notice.text, color: Palette.late)
         } else if let source {
+            let level = notice == .lowered || source.cutoutQuality == .fast ? "Nhẹ" : "Cân bằng"
             statusLine(
-                "Đang tách nền · mức \(notice == .lowered || source.cutoutQuality == .fast ? "Nhẹ" : "Cân bằng")",
-                detail: "Nền trang vẫn vẽ bên dưới người. Bản xem trước, hình gửi Zoom và bản ghi giống nhau.",
+                blur ? "Đang làm mờ phông · tách mức \(level)" : "Đang tách nền · mức \(level)",
+                detail: blur
+                    ? "Bản xem trước, hình gửi Zoom và bản ghi giống nhau."
+                    : "Nền trang vẫn vẽ bên dưới người. Bản xem trước, hình gửi Zoom và bản ghi giống nhau.",
                 color: Palette.ok)
         }
     }
@@ -1733,5 +1759,39 @@ private struct LookPixelField: View {
 
     private static func format(_ value: Double) -> String {
         value.isFinite ? String(Int(value.rounded())) : ""
+    }
+}
+
+/// Ba lựa chọn "Phông camera" của vùng camera (TV.6).
+private enum BackdropMode: Hashable {
+    case keep
+    case blur
+    case remove
+
+    init(_ cutout: InputCutout?) {
+        switch cutout {
+        case nil: self = .keep
+        case .blur: self = .blur
+        case .person: self = .remove
+        }
+    }
+
+    var cutout: InputCutout? {
+        switch self {
+        case .keep: return nil
+        case .blur: return .blur
+        case .remove: return .person
+        }
+    }
+}
+
+extension BackdropBlur {
+    /// Tên mức mờ trên giao diện.
+    var title: String {
+        switch self {
+        case .light: return "Nhẹ"
+        case .medium: return "Vừa"
+        case .strong: return "Mạnh"
+        }
     }
 }

@@ -1,0 +1,82 @@
+import CoreModel
+import SwiftUI
+
+/// Ô "Hiệu ứng chữ" cạnh "Mẫu chữ khi chiếu" trên đầu khung xem trước Đầu ra chính (TE.1, mẫu
+/// `design/text-motion.html`, Phuoc duyệt 2026-12-22): "Theo mẫu" (mỗi bài theo Mẫu trình bày của nó), "Tắt" (cả buổi
+/// về Mờ chéo) hay một kiểu cho mọi trang. Chỉ đổi cách hiện khi chiếu; xem trước luôn giống LED.
+struct LiveTextMotionMenu: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    private var choice: TextMotionChoice { environment.settings.value.liveTextMotion }
+
+    var body: some View {
+        Menu {
+            item("Theo mẫu", .theme)
+            item("Tắt (Mờ chéo)", .off)
+            Divider()
+            ForEach(TextMotion.Kind.allCases, id: \.self) { kind in
+                item(kind.title, .fixed(TextMotion(kind: kind, pace: pace)))
+            }
+            if case .fixed(let motion) = choice {
+                Divider()
+                Text(verbatim: "Nhịp")
+                ForEach(TextMotion.Pace.allCases, id: \.self) { pace in
+                    item(pace.title, .fixed(TextMotion(kind: motion.kind, pace: pace)))
+                }
+            }
+        } label: {
+            Text(verbatim: label)
+                .font(Typography.caption)
+                .lineLimit(1)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .foregroundStyle(choice == .theme ? Palette.text3 : Palette.text)
+        .help(Text(verbatim: "Hiệu ứng chữ khi đổi trang cho cả buổi; “Theo mẫu” là theo Mẫu trình bày của từng bài"))
+        .accessibilityLabel(Text(verbatim: "Hiệu ứng chữ"))
+        .accessibilityValue(Text(verbatim: label))
+    }
+
+    /// Nhịp đang chọn, giữ khi đổi kiểu.
+    private var pace: TextMotion.Pace {
+        if case .fixed(let motion) = choice { return motion.pace }
+        return .normal
+    }
+
+    private func item(_ title: String, _ value: TextMotionChoice) -> some View {
+        Button {
+            environment.setLiveTextMotion(value)
+        } label: {
+            Text(verbatim: (value == choice ? "✓ " : "") + title)
+        }
+    }
+
+    private var label: String {
+        switch choice {
+        case .theme: return "Hiệu ứng: theo mẫu"
+        case .off: return "Hiệu ứng: tắt"
+        case .fixed(let motion): return "Hiệu ứng: \(motion.kind.title)"
+        }
+    }
+}
+
+extension TextMotion.Kind {
+    /// Tên trên giao diện (mẫu `design/text-motion.html`).
+    var title: String {
+        switch self {
+        case .rise: return "Nổi từng dòng"
+        case .focus: return "Nhoè rõ"
+        case .sweep: return "Quét sáng"
+        }
+    }
+}
+
+extension TextMotion.Pace {
+    var title: String {
+        switch self {
+        case .quick: return "Nhanh"
+        case .normal: return "Vừa"
+        case .slow: return "Chậm"
+        }
+    }
+}
