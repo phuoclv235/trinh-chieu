@@ -219,3 +219,60 @@ struct ShowJournalTests {
         #expect(snapshot.captionsVisible == [.broadcast])
     }
 }
+
+@Suite("Sổ trạng thái: 20 lệnh cuối cho uncleanExit (TR.4)")
+struct ShowJournalCommandsTests {
+    static let fast = ShowJournal.Timing(
+        coalesce: .milliseconds(5), minInterval: .milliseconds(10), audioRefresh: .milliseconds(20))
+
+    @Test("Ghi kèm ảnh chụp; lần mở sau đọc lại đúng thứ tự, tối đa 20, kể cả khi ảnh chụp không đổi")
+    func roundTrip() async throws {
+        let directory = try TemporaryDirectory()
+        let crumbs = CommandBreadcrumbs()
+        let journal = ShowJournal(
+            directory: directory.url, appBuild: "test", timing: Self.fast, commandNames: { crumbs.names() })
+        crumbs.record(.next)
+        journal.record(journalState(slide: 1))
+        await journal.flush()
+        // Ảnh chụp không đổi nhưng có lệnh mới: danh sách vẫn cập nhật.
+        for _ in 0..<25 {
+            crumbs.record(.previous)
+        }
+        crumbs.record(.next)
+        journal.record(journalState(slide: 1))
+        await journal.flush()
+        #expect(await journal.writeCount == 1)
+
+        let reopened = ShowJournal(directory: directory.url, appBuild: "test")
+        let names = await reopened.lastCommands()
+        #expect(names.count == 20)
+        #expect(names.last == "next")
+        #expect(names.first == "previous")
+    }
+
+    @Test("Không có nguồn lệnh: không tạo commands.json; tệp thiếu hay hỏng thì rỗng")
+    func missingOrBroken() async throws {
+        let directory = try TemporaryDirectory()
+        let journal = ShowJournal(directory: directory.url, appBuild: "test", timing: Self.fast)
+        journal.record(journalState(slide: 1))
+        await journal.flush()
+        let url = directory.url.appendingPathComponent(ShowJournal.commandsName)
+        #expect(!fileExists(url))
+        #expect(await journal.lastCommands().isEmpty)
+        try Data("{hỏng".utf8).write(to: url)
+        #expect(await journal.lastCommands().isEmpty)
+    }
+
+    @Test("Tệp bị sửa tay mang nội dung lạ: chỉ giữ tên loại lệnh hợp lệ")
+    func rejectsForeignNames() async throws {
+        let directory = try TemporaryDirectory()
+        let file = ShowJournal.CommandsFile(
+            savedAt: Date(timeIntervalSince1970: 0),
+            names: ["goLive", "Lời bài hát", "/Users/x/a.mov", String(repeating: "a", count: 80), "clearLayer"])
+        let data = try JSONEncoder().encode(file)
+        try FileManager.default.createDirectory(at: directory.url, withIntermediateDirectories: true)
+        try data.write(to: directory.url.appendingPathComponent(ShowJournal.commandsName))
+        let journal = ShowJournal(directory: directory.url, appBuild: "test")
+        #expect(await journal.lastCommands() == ["goLive", "clearLayer"])
+    }
+}

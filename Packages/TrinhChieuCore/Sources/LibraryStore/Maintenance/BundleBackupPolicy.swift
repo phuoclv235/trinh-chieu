@@ -183,6 +183,22 @@ public struct BundleBackupPolicy: Sendable {
         return calendar.nextDate(after: now, matching: components, matchingPolicy: .nextTime, direction: .backward)
     }
 
+    /// Mốc lịch đã quá từ 24 giờ mà chưa có bản nào xong sau mốc đó (TS.4, cảnh báo nhẹ ở màn điều khiển); `nil` khi
+    /// tự sao lưu tắt, giờ hỏng, chưa quá 24 giờ, hay đã có bản. Đồng hồ lùi (bản ghi ở tương lai) coi như đã có bản.
+    public func overdueSlot(lastFinished: Date?, now: Date) -> Date? {
+        guard settings.enabled, let slot = latestSlot(notAfter: now), now.timeIntervalSince(slot) >= Self.overdueAfter
+        else {
+            return nil
+        }
+        if let lastFinished, lastFinished >= slot {
+            return nil
+        }
+        return slot
+    }
+
+    /// Quá chừng này sau mốc lịch mà chưa có bản thì báo.
+    public static let overdueAfter: TimeInterval = 24 * 60 * 60
+
     /// Mốc lịch kế sau `now`.
     public func nextSlot(after now: Date) -> Date? {
         guard let (hour, minute) = BundleBackupSettings.hourMinute(settings.time) else { return nil }

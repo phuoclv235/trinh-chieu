@@ -2,6 +2,7 @@ import AppKit
 import CoreMedia
 import CoreModel
 import Foundation
+import LiveCaption
 import Observation
 import Recording
 import RenderEngine
@@ -56,6 +57,8 @@ import os
     @ObservationIgnored private let audio = RecordingAudioCapture()
     @ObservationIgnored private var session: RecordingSession?
     @ObservationIgnored private var chapters = RecordingChapterLog()
+    /// Lúc phần ghi hiện tại bắt đầu (giờ máy): mốc 0 của phụ đề `.srt` đi kèm.
+    @ObservationIgnored private var partStartedAt: Date?
     @ObservationIgnored private var lastItemTitle: String?
     @ObservationIgnored private var deadlineTask: Task<Void, Never>?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
@@ -216,6 +219,7 @@ import os
             parts.append(url)
             session?.parts.append(url.path)
             chapters.beginPart(at: Self.now())
+            partStartedAt = Date()
             if let item = currentItem() { chapters.itemChanged(title: item.title, index: item.index, at: Self.now()) }
             perform(machine.handle(.writerStarted, now: Self.now()))
             if route == nil, settings.recordsAudio {
@@ -250,6 +254,8 @@ import os
         let partIndex = max(0, parts.count - 1)
         let text = chapters.render(part: partIndex)
         let url = recorder.config.url
+        let partStart = partStartedAt
+        partStartedAt = nil
         let stats = recorder.stats
         closedStats = closedStats + stats
         frameStats = closedStats
@@ -259,6 +265,13 @@ import os
                 "Đóng phần ghi: \(ok ? "sạch" : "quá hạn hoặc lỗi", privacy: .public), \(stats.framesWritten) khung, bỏ \(stats.framesDropped)"
             )
             Self.writeChapters(text, next: url, logger: logger)
+            if let partStart {
+                let logger = logger
+                let end = Date()
+                Task.detached(priority: .utility) {
+                    Self.writeSubtitles(next: url, start: partStart, end: end, logger: logger)
+                }
+            }
             if case .stopping = machine.phase {
                 perform(machine.handle(.writerFinished, now: Self.now()))
             }
@@ -446,6 +459,38 @@ import os
         case .diskFull: "Ổ ghi còn dưới 2 GB nên Hệ thống đã dừng ghi sạch. Phần đã ghi vẫn xem được."
         case .writerFailed: "Bộ ghi lỗi ở cả thư mục dự phòng nên đã dừng. Buổi chiếu không bị ảnh hưởng."
         case .startTimedOut: "Mở tệp ghi quá lâu nên đã dừng. Bấm Ghi để thử lại."
+        }
+    }
+
+    /// `<tên bản ghi>.vi.srt`, `.en.srt` cạnh tệp `.mov` (TG.1 + TA.3): lời gốc và bản dịch của các lần phiên dịch
+    /// chạy trong lúc ghi phần này, đọc từ Bản chép buổi nhóm (`.jsonl`, chỉ có khi bật "Lưu lời buổi nhóm"). Chạy ở
+    /// nền; tệp lớn quá 64 MB bị bỏ; lỗi chỉ ghi nhật ký.
+    nonisolated static func writeSubtitles(next movie: URL, start: Date, end: Date, logger: Logger) {
+        guard let folder = TranscriptLog.folder else { return }
+        let manager = FileManager.default
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .creationDateKey, .fileSizeKey]
+        guard
+            let urls = try? manager.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])
+        else { return }
+        var documents: [TranscriptDocument] = []
+        for url in urls where url.pathExtension == "jsonl" {
+            guard let values = try? url.resourceValues(forKeys: Set(keys)),
+                let modified = values.contentModificationDate, modified >= start,
+                (values.creationDate ?? .distantPast) <= end, (values.fileSize ?? 0) <= 64 << 20,
+                let data = try? Data(contentsOf: url, options: .mappedIfSafe)
+            else { continue }
+            documents.append(TranscriptCoding.decode(data))
+        }
+        guard !documents.isEmpty else { return }
+        for file in RecordingSubtitles.files(from: documents, start: start, end: end) {
+            let target = movie.deletingPathExtension().appendingPathExtension("\(file.language.rawValue).srt")
+            do {
+                try file.srt.write(to: target, atomically: true, encoding: .utf8)
+                logger.info("Ghi phụ đề \(file.language.rawValue, privacy: .public): \(file.cueCount) câu")
+            } catch {
+                logger.error("Không ghi được phụ đề: \(String(describing: error), privacy: .public)")
+            }
         }
     }
 

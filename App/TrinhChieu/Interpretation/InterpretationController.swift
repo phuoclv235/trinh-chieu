@@ -98,6 +98,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     /// Một tệp lời cho cả buổi (thử trên Mac 2026-12-02: mỗi lần đổi chiều, bật lại ra một tệp vụn): giữ qua Tắt, Bật,
     /// đổi chiều khi vẫn cùng chương trình, trong ngày; đổi chương trình hay sang ngày khác thì mở tệp mới.
     @ObservationIgnored private var transcript: TranscriptLog?
+    /// Có tệp lời của buổi đang mở (TA.3): bảng Phiên dịch hiện nút "Xuất lời buổi này…" sau khi Tắt.
+    private(set) var hasTranscript = false
     @ObservationIgnored private var transcriptKey: String?
 
     /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) của chương trình đang mở, ghép vào lời nhắc có lưu đệm của
@@ -168,6 +170,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             transcript?.finish()
             transcript = nil
             transcriptKey = nil
+            hasTranscript = false
             return nil
         }
         if let transcript, transcriptKey == key {
@@ -177,6 +180,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         transcript?.finish()
         transcript = TranscriptLog.start(direction: direction.title, eventContext: eventContext)
         transcriptKey = key
+        hasTranscript = transcript != nil
         return transcript
     }
 

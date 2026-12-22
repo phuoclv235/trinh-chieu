@@ -22,8 +22,10 @@ extension WebTransport {
 /// hạn giờ, chuyển đường `/remote/…` cho ``ControlWebRouter``, ghi trả lời hay giữ luồng SSE tới khi luồng dừng hoặc
 /// máy kia đi. Mỗi kết nối một yêu cầu. Không ném lỗi: yêu cầu hỏng trả mã HTTP rồi đóng.
 public enum RemoteConnection {
-    /// Trả lời các đường không phải remote (trang phụ đề trên điện thoại, TP.7 PR 2); `nil` là `404`.
-    public typealias OtherRoutes = @Sendable (HTTPRequest) async -> LocalWebReply?
+    /// Trả lời các đường không phải remote (trang phụ đề trên điện thoại TP.7 PR 2, trang hội chúng TI.1); `nil` là
+    /// `404`. `RemotePeer` là máy gọi (đã tính `origin`): trang hội chúng băm địa chỉ để chặn gửi lời nhắn dồn (TI.1
+    /// PR 4), không lưu địa chỉ thô.
+    public typealias OtherRoutes = @Sendable (HTTPRequest, RemotePeer) async -> LocalWebReply?
 
     /// Kết quả của một kết nối, cho nhật ký và test (không mang đường dẫn hay mã thiết bị).
     public enum Outcome: Sendable, Hashable {
@@ -109,7 +111,7 @@ public enum RemoteConnection {
             }
             // Remote tắt (chỉ trang phụ đề hay máy con đang mở): đường `/remote/…` cũng là 404.
             guard let router, ControlWebRouter.handles(request.path) else {
-                switch await other?(request) {
+                switch await other?(request, peer) {
                 case .full(let status, let headers, let body)?:
                     return await answer(transport, status: status, headers: headers, body: body)
                 case .stream(let headers, let chunks, let onClose)?:

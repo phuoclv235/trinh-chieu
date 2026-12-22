@@ -66,6 +66,9 @@ public struct NodeClient: Sendable {
         var parser = SSEParser(maxEventBytes: NodeClient.maxBodyBytes)
         /// Lần cuối có byte (hay lúc mở) để đo im lặng.
         var lastActivity: TimeInterval
+        /// Chắc chắn là máy chủ máy con đang theo, nên được tính là "nghe được" cho Trang chờ. Chưa từng thấy nhiệm kỳ nào
+        /// (không có máy dự phòng) thì tin ngay; có rồi thì chờ `hello` đạt nhiệm kỳ (TM.11).
+        var trusted: Bool
     }
 
     public let nodeID: NodeID
@@ -166,6 +169,9 @@ public struct NodeClient: Sendable {
     /// Đang hiện Trang chờ.
     public private(set) var isHolding = false
     private var masterSaidBye = false
+    /// `uptime` lần cuối nghe được máy chủ mà máy con theo. Khác ``lastHeardUptime``: không tính máy chủ chưa rõ nhiệm kỳ
+    /// hay bị từ chối vì nhiệm kỳ thấp (TM.11), để máy cũ trả lời không làm Trang chờ tắt sớm hay mãi không hiện.
+    private var followedHeardAt: TimeInterval?
     /// Đã nghe lại máy chủ khi đang hiện Trang chờ: tới lúc này mà chưa có cảnh nào thì thôi Trang chờ, về cảnh cũ.
     private var leaveHoldingAt: TimeInterval?
     private var holdingLeftAt: TimeInterval?
@@ -303,6 +309,9 @@ public struct NodeClient: Sendable {
                 break
             }
             lastHeardUptime = t
+            if highestTerm == 0 || stream?.trusted == true {
+                followedHeardAt = t
+            }
             if body.utf8.count > Self.maxBodyBytes {
                 failed(request.purpose, now: t)
             } else {
@@ -580,7 +589,7 @@ public struct NodeClient: Sendable {
             resumed = true
         }
         let id = makeID()
-        stream = Stream(id: id, resumed: resumed, lastActivity: now)
+        stream = Stream(id: id, resumed: resumed, lastActivity: now, trusted: highestTerm == 0)
         if !isReconnecting {
             setPhase(.connecting)
         }
@@ -597,9 +606,9 @@ public struct NodeClient: Sendable {
         current.lastActivity = now
         stream = current
         lastHeardUptime = now
-        masterSaidBye = false
-        heardWhileHolding(now: now)
-        watchHolding()
+        if current.trusted {
+            followedMasterOpened(now: now)
+        }
         arm(.silence, after: Self.silenceLimit)
         if current.resumed {
             // Máy chủ nhận nối tiếp cùng `epoch` thì không gửi `hello`: coi như đã nối được.
@@ -616,6 +625,9 @@ public struct NodeClient: Sendable {
     private mutating func streamRejected(status: Int, headers: [String: String], now: TimeInterval) {
         stream = nil
         lastHeardUptime = now
+        if highestTerm == 0 {
+            followedHeardAt = now
+        }
         switch status {
         case 401:
             credentialsRejected(now: now)
@@ -637,9 +649,17 @@ public struct NodeClient: Sendable {
         if let id = current.parser.lastEventID {
             lastEventID = id
         }
+        // Nối tiếp cùng `epoch` thì không có `hello`; máy chủ khác luôn mở đầu bằng `hello`. Dòng giữ kết nối tới trước mọi
+        // sự kiện nghĩa là được nối tiếp thật.
+        let keptAlive = current.resumed && messages.isEmpty && data.first == UInt8(ascii: ":")
         stream = current
         lastHeardUptime = now
-        heardWhileHolding(now: now)
+        if current.trusted {
+            followedHeardAt = now
+            heardWhileHolding(now: now)
+        } else if keptAlive {
+            trustStream(now: now)
+        }
         // Có độ trễ phát thì cảnh chưa tới mốc không thay cảnh trước nó: mỗi cảnh lên đúng lúc của mình.
         let delay = playoutSlew.delay(at: now)
         let superseded = Self.supersededScenes(messages) { [clock] message in
@@ -653,6 +673,10 @@ public struct NodeClient: Sendable {
             guard stream?.id == id else {
                 // `revoked`, `bye` hay `hello` khác phiên bản đã đóng luồng: bỏ phần còn lại.
                 break
+            }
+            if message.event != NodeEventName.hello {
+                // `hello` tự xét nhiệm kỳ; sự kiện khác tới được đây là của máy chủ đang theo.
+                trustStream(now: now)
             }
             receive(message, now: now)
         }
@@ -873,6 +897,7 @@ public struct NodeClient: Sendable {
             }
             raiseTerm(to: hello.term)
         }
+        trustStream(now: now)
         helloMasterID = hello.masterID
         offlineSince = nil
         reconnect.reset()
@@ -1104,12 +1129,18 @@ public struct NodeClient: Sendable {
             return
         }
         // Đã báo thoát thì chờ tới khi nối lại (`streamOpened` hẹn lại).
-        guard holdingOptions.isActive, !masterSaidBye, let heard = lastHeardUptime else {
+        guard holdingOptions.isActive, !masterSaidBye, let heard = followedHeardAt else {
             return
         }
         let left = TimeInterval(holdingOptions.afterSeconds) - (now - heard)
         guard left <= NodeFrameSync.fireTolerance else {
             watchHolding(after: left)
+            return
+        }
+        if let stream, stream.open, stream.resumed, !stream.trusted {
+            // Đang nối tiếp mà chưa rõ máy nào: đường có thể đã lành, xét lại sau. Máy cũ bị từ chối thì luồng đóng và các
+            // lần sau không còn nối tiếp, nên chỉ hoãn một lần, dài nhất ``silenceLimit``.
+            watchHolding(after: Self.holdingRetry)
             return
         }
         let decision = NodeHoldingPagePolicy.decide(
@@ -1124,6 +1155,22 @@ public struct NodeClient: Sendable {
         isHolding = true
         leaveHoldingAt = nil
         out.append(.showHolding(decision == .holding ? holdingOptions.mediaID : nil))
+    }
+
+    /// Luồng đang mở vừa tỏ ra là của máy chủ máy con theo. Gọi lại trên luồng đã tin thì không làm gì.
+    private mutating func trustStream(now: TimeInterval) {
+        guard let current = stream, !current.trusted else {
+            return
+        }
+        stream?.trusted = true
+        followedMasterOpened(now: now)
+    }
+
+    private mutating func followedMasterOpened(now: TimeInterval) {
+        followedHeardAt = now
+        masterSaidBye = false
+        heardWhileHolding(now: now)
+        watchHolding()
     }
 
     /// Vừa nghe được máy chủ qua luồng sự kiện trong lúc đang hiện Trang chờ.

@@ -3,6 +3,7 @@ import CoreModel
 import CoreText
 import Foundation
 import IOKit.ps
+import LibraryStore
 import Network
 import Observation
 import RenderEngine
@@ -187,6 +188,9 @@ enum MachineFactsReader {
         facts.farRooms = environment.nodes.preflightFarRooms(environment)
         facts.standby = environment.nodes.standby.preflightFindings(now: Date())
         facts.lighting = environment.lighting.diagnostics.preflightFacts
+        if let library = environment.library {
+            facts.backupMissing = environment.backup.preflightMissing(plan: environment.activePlan, library: library)
+        }
         return facts
     }
 

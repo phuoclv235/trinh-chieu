@@ -194,3 +194,43 @@ struct AudioDelayLineTests {
         #expect(quiet.allSatisfy { $0 == 0 })
     }
 }
+
+/// TV.3b: Trễ tiếng của camera trên ``InputSource``.
+@Suite("Trễ tiếng của camera: lưu, kẹp, chọn trễ gửi Zoom")
+struct CameraAudioDelayTests {
+    static func camera(_ id: String, delay: Int) -> InputSource {
+        InputSource(
+            id: InputSourceID(id), name: id,
+            kind: .camera(CameraIdentity(uniqueID: "uid-\(id)", modelID: "Cam", name: id)),
+            audioDelayMilliseconds: delay)
+    }
+
+    @Test("Kẹp 0...400; nguồn không phải camera luôn 0")
+    func clamps() {
+        #expect(Self.camera("camera-a", delay: 900).audioDelayMilliseconds == 400)
+        #expect(Self.camera("camera-a", delay: -5).audioDelayMilliseconds == 0)
+        let window = InputSource(name: "Cửa sổ", kind: .application(bundleID: "x"), audioDelayMilliseconds: 120)
+        #expect(window.audioDelayMilliseconds == 0)
+    }
+
+    @Test("Mã hoá khứ hồi; trễ 0 không ghi ra tệp, tệp cũ đọc ra 0")
+    func coding() throws {
+        let source = Self.camera("camera-a", delay: 120)
+        let data = try JSONEncoder().encode(source)
+        let back = try JSONDecoder().decode(InputSource.self, from: data)
+        #expect(back.audioDelayMilliseconds == 120)
+        let zero = try JSONEncoder().encode(Self.camera("camera-b", delay: 0))
+        #expect(String(decoding: zero, as: UTF8.self).contains("audioDelay") == false)
+        #expect(try JSONDecoder().decode(InputSource.self, from: zero).audioDelayMilliseconds == 0)
+    }
+
+    @Test("Trễ gửi Zoom: lớn nhất trong các camera đang chạy, không camera nào chạy thì 0")
+    func sendDelay() {
+        let sources = [Self.camera("camera-a", delay: 80), Self.camera("camera-b", delay: 120)]
+        #expect(InputSource.sendAudioDelay(of: sources, running: []) == 0)
+        #expect(InputSource.sendAudioDelay(of: sources, running: [InputSourceID("camera-a")]) == 80)
+        #expect(
+            InputSource.sendAudioDelay(of: sources, running: [InputSourceID("camera-a"), InputSourceID("camera-b")])
+                == 120)
+    }
+}

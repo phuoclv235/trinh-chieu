@@ -94,6 +94,20 @@ public struct NodeWarningGate: Sendable, Hashable {
     }
 }
 
+extension NodeWarning {
+    /// Dải "Máy dự phòng … chưa sẵn sàng" (TM.11, ``StandbyText/notReadyBanner(_:)``) đã nói đủ ý của cảnh báo này khi nó
+    /// là của chính máy dự phòng: mất liên lạc (kể cả ở đường xa, TM.18) và khác phiên bản. Tầng ứng dụng chỉ bỏ khi dải
+    /// đó đang hiện. `holdingShown` thì giữ: nó báo máy đó **đã nối lại** và người xem vừa thấy Trang chờ, dải không nói.
+    public var isCoveredByStandbyBanner: Bool {
+        switch self {
+        case .offline, .remoteLost, .versionMismatch:
+            true
+        case .lagging, .missingMedia, .missingFonts, .noInputs, .noProgramAudio, .linkWeak, .holdingShown:
+            false
+        }
+    }
+}
+
 extension NodeRegistryArchive {
     /// Có nên ghi lại Keychain: tên, vai, màn hay mã thiết bị đổi thì ghi ngay; chỉ "lần cuối thấy" đổi thì tối đa
     /// mỗi `lastSeenInterval` giây (mỗi yêu cầu của máy con đều đổi giờ đó).

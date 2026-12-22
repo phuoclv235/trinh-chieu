@@ -12,6 +12,14 @@ struct ServiceLogPane: View {
 
     @State private var confirmTrash: ServiceLogSummary?
     @State private var exporting = false
+    @State private var exportKind: ServiceLogBrowser.ExportKind = .summary
+    /// Yêu cầu mở hộp Xuất Bản chép từ bảng Phiên dịch (giây kể từ 1970; 0 là không có).
+    @AppStorage(ServiceLogPane.transcriptRequestKey) private var transcriptRequest: Double = 0
+    @State private var waitsForTranscript = false
+    @Environment(AppEnvironment.self) private var environment
+
+    /// Khoá UserDefaults nút "Xuất lời buổi này…" đặt giờ bấm (TA.3).
+    static let transcriptRequestKey = "serviceLog.transcriptRequest"
 
     var body: some View {
         HStack(spacing: 0) {
@@ -23,7 +31,17 @@ struct ServiceLogPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .overlay(alignment: .bottom) { banner }
-        .task { browser.refresh(library: library) }
+        .task {
+            if takeTranscriptRequest() {
+                browser.refresh(library: library, selectNewest: true)
+            } else {
+                browser.refresh(library: library)
+            }
+        }
+        .onChange(of: transcriptRequest) {
+            if takeTranscriptRequest() { browser.refresh(library: library, selectNewest: true) }
+        }
+        .onChange(of: browser.loadedID) { openWaitingTranscript() }
         .confirmationDialog(
             "Xoá nhật ký buổi này?",
             isPresented: Binding(get: { confirmTrash != nil }, set: { if !$0 { confirmTrash = nil } }),
@@ -39,9 +57,37 @@ struct ServiceLogPane: View {
         }
         .sheet(isPresented: $exporting) {
             if case .loaded(let summary, let report) = browser.detail {
-                ServiceLogExportSheet(browser: browser, report: report, title: title(summary))
+                ServiceLogExportSheet(
+                    browser: browser, report: report, title: title(summary), initialKind: exportKind,
+                    recordingStart: recordingStart(sameDayAs: report.startedAt))
             }
         }
+    }
+
+    /// Nhận yêu cầu còn mới (dưới 2 phút) rồi xoá, để mở lại cửa sổ sau đó không bật hộp Xuất lần nữa.
+    private func takeTranscriptRequest() -> Bool {
+        guard transcriptRequest > 0 else { return false }
+        let fresh = Date().timeIntervalSince1970 - transcriptRequest < 120
+        transcriptRequest = 0
+        waitsForTranscript = fresh
+        if fresh { openWaitingTranscript() }
+        return fresh
+    }
+
+    /// Mở hộp Xuất ở mục Bản chép khi buổi mới nhất đã đọc xong (không có tệp lời thì mở ở Tóm tắt).
+    private func openWaitingTranscript() {
+        guard waitsForTranscript, !browser.isScanning, browser.loadedID != nil else { return }
+        waitsForTranscript = false
+        exportKind = browser.transcriptFiles.isEmpty ? .summary : .transcript
+        exporting = true
+    }
+
+    /// Lúc bắt đầu ghi hình của lần ghi gần nhất trong phiên app này, nếu cùng ngày với buổi.
+    private func recordingStart(sameDayAs date: Date) -> Date? {
+        guard let start = environment.recording.startedAt,
+            Calendar.current.isDate(start, inSameDayAs: date)
+        else { return nil }
+        return start
     }
 
     private func title(_ summary: ServiceLogSummary) -> String {
@@ -232,6 +278,7 @@ struct ServiceLogPane: View {
             }
             if report != nil {
                 Button {
+                    exportKind = .summary
                     exporting = true
                 } label: {
                     Label {

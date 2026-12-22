@@ -223,7 +223,7 @@ struct RemoteAccessConnectionTests {
         let access = try RemoteRangeTests.access("10.8.0.0/24, 100.64.0.0/24")
         let router = base.makeRouter()
         let touched = ClosedFlag()
-        let other: RemoteConnection.OtherRoutes = { _ in
+        let other: RemoteConnection.OtherRoutes = { _, _ in
             await touched.mark()
             return .full(status: 200, headers: [:], body: Data("lộ".utf8))
         }
