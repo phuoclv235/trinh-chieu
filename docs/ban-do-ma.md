@@ -283,6 +283,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |
 | `Extensions/ZoomBridge/` | Cầu nối Zoom (XPC và Kit) | riêng |
+| `Tools/channel-probe/` | Bản thử cặp kênh tiếng clip (TK.1 PR 0) | |
 | `Tools/zoom-probe/` | Công cụ đo luồng Zoom | |
 
 Phụ thuộc giữa target và thư mục con của `App/TrinhChieu`: `docs/kien-truc.md` mục 3.

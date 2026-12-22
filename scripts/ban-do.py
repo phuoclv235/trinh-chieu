@@ -41,6 +41,7 @@ WHOLE_MODULES = [
     "Extensions/Curtain",
     "Extensions/ZoomBridge",
     "Tools/zoom-probe",
+    "Tools/channel-probe",
 ]
 # Thư mục chứa mã nhưng không thuộc bản đồ (test, tài nguyên, tệp gói).
 IGNORED_DIRS = {"Tests", "TrinhChieuTests", ".build", "Resources", "Assets.xcassets", ".git", "node_modules"}
