@@ -610,3 +610,11 @@ Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-do
 
 Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.lvl`, `.far`, `.autob`, `.state-btn--send`, `.nw-aud__row`). Xanh lá = đang gửi, có tín hiệu; vàng chanh = đường yếu; đỏ chữ = mất thiết bị. Phím `⌃⌘G` là gợi ý, gán lại được (`⌃⌘T` đã dùng cho đếm ngược màn nhắc).
 
+
+## TE.1 Hiệu ứng chữ và TV.6 Mờ phông camera (mẫu) · chờ Phuoc duyệt
+
+Theo `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md`. Tệp `text-motion.html` tự chứa (artifact cho Phuoc xem); màu chép từ `tokens.css`.
+
+- Khung LED và khung xem trước chạy cùng một phép tính (`pose()` trong tệp khớp bảng nhịp ở đặc tả mục 3.1); đèn "Đang vẽ / Đứng yên" cho thấy chỉ vẽ trong lúc chuyển.
+- Cột phải: Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng, Hiện từng từ (chỉ phương án B), Nhịp, Trang kế, Bấm nhanh 3 lần, công tắc song ngữ.
+- Camera: Giữ nguyên, Làm mờ, Bỏ phông; ba mức mờ; giả lập máy bận (lùi về nguyên phông, thanh cảnh báo vàng).
