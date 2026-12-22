@@ -495,20 +495,26 @@ struct NodeFarInputsTests {
         return nil
     }
 
-    @Test("Đường tụt còn 3 Mb/s: về 720p; đường hồi: về 1080p sau khoảng 1 phút")
+    @Test("Đường tụt còn 3 Mb/s lúc nào cũng về 720p trong 5 giây; đường hồi: về 1080p sau khoảng 1 phút")
     func rateTargets() async throws {
         let text = try String(
             contentsOf: NodeSimulationTests.fixtures.appendingPathComponent("kich-ban-hinh-duong-xa.jsonl"),
             encoding: .utf8)
-        // Đường 10 Mb/s đang bị đẩy 10,76 Mb/s: hàng chờ bỏ dữ liệu ngay giây đường tụt, lúc cửa sổ 2 giây còn nửa số cũ,
-        // nên cần thêm một bước sau 5 giây giữ (6 giây). Đường 12 Mb/s chưa đầy thì một bước là tới (1 giây).
-        for (wide, limit) in [(10, 6.0), (12, 5.0)] {
-            let script = text.replacingOccurrences(of: "\"mbps\":10}", with: "\"mbps\":\(wide)}")
-            let result = await NodeSimulation(steps: try NodeScript.parse(script).get()).run()
-            let down = try #require(Self.seconds(result.lines, from: 120, toLevels: 0...3))
-            #expect(down <= limit, "đường \(wide) Mb/s")
-            let up = try #require(Self.seconds(result.lines, from: 240, toLevels: 4...6))
-            #expect(up <= 70, "đường \(wide) Mb/s")
+        // Đường 10 Mb/s đang bị đẩy 10,76 Mb/s nên hàng chờ có thể bỏ dữ liệu ngay giây đường tụt; đường 12 Mb/s chưa đầy. Lúc
+        // tụt xê dịch quanh các lúc bộ điều tốc vừa tăng, vừa giảm.
+        let drop = #"{"at":120,"op":"far-cap","node":"A","mbps":3}"#
+        #expect(text.contains(drop))
+        for wide in [10, 12] {
+            for moment in [100, 110, 115, 116, 117, 118, 119, 119.5, 120, 120.5, 121, 123, 125, 130] {
+                let script = text.replacingOccurrences(of: "\"mbps\":10}", with: "\"mbps\":\(wide)}")
+                    .replacingOccurrences(of: drop, with: drop.replacingOccurrences(of: "120", with: "\(moment)"))
+                let result = await NodeSimulation(steps: try NodeScript.parse(script).get()).run()
+                #expect(result.violations.isEmpty, "đường \(wide) Mb/s, tụt lúc \(moment): \(result.violations)")
+                let down = try #require(Self.seconds(result.lines, from: moment, toLevels: 0...3))
+                #expect(down <= 5, "đường \(wide) Mb/s, tụt lúc \(moment)")
+                let up = try #require(Self.seconds(result.lines, from: 240, toLevels: 4...6))
+                #expect(up <= 70, "đường \(wide) Mb/s, tụt lúc \(moment)")
+            }
         }
     }
 

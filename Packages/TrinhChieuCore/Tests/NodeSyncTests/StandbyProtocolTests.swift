@@ -139,6 +139,7 @@ struct StandbyHostTests {
     private static let standbyPaths: [(String, String)] = [
         ("GET", "/node/standby/library"), ("GET", "/node/standby/file/songs/1.json"),
         ("GET", "/node/standby/settings"), ("GET", "/node/standby/registry"), ("POST", "/node/standby/ack"),
+        ("POST", "/node/standby/request-handover"),
     ]
 
     @Test("Đường mới: 401 thiếu mã, 403 không phải máy dự phòng, 405 sai phương thức, 404 chưa có, 200 có thân")

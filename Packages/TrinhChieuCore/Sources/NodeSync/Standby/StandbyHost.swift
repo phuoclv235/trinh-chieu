@@ -147,12 +147,18 @@ public struct StandbyReturnMarker: Sendable, Hashable, Codable {
     /// Địa chỉ `máy:cổng` đã biết của máy đó; `nil` thì tự tìm bằng Bonjour.
     public var address: String?
     public var at: Date
+    /// Người trực chọn "Lấy lại quyền điều khiển": chép đủ bản sao rồi xin máy kia giao quyền (``StandbyReclaim``). Vắng
+    /// là không (dấu của bản cũ).
+    public var wantsControl: Bool?
 
-    public init(term: Int, masterID: UUID, masterName: String?, address: String?, at: Date) {
+    public init(
+        term: Int, masterID: UUID, masterName: String?, address: String?, at: Date, wantsControl: Bool? = nil
+    ) {
         self.term = term
         self.masterID = masterID
         self.masterName = masterName
         self.address = address
         self.at = at
+        self.wantsControl = wantsControl
     }
 }

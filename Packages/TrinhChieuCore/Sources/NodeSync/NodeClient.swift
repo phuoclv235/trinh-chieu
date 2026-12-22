@@ -995,7 +995,16 @@ public struct NodeClient: Sendable {
 
     /// `POST /node/standby/ack`: tiến độ bản sao, hay câu nhận bàn giao (``TakeoverPolicy/Effect/answerHandover(term:)``).
     public func standbyAckRequest(_ ack: StandbyAck) -> NodeRequest? {
-        guard var request = standbyRequest(path: StandbyPath.ack), let body = NodeCoding.encodeLine(ack) else {
+        standbyPost(StandbyPath.ack, ack)
+    }
+
+    /// `POST /node/standby/request-handover`: xin máy đang điều khiển giao quyền (``StandbyReclaim``).
+    public func standbyHandoverRequest(_ ask: StandbyHandoverRequest) -> NodeRequest? {
+        standbyPost(StandbyPath.requestHandover, ask)
+    }
+
+    private func standbyPost(_ path: String, _ value: some Encodable) -> NodeRequest? {
+        guard var request = standbyRequest(path: path), let body = NodeCoding.encodeLine(value) else {
             return nil
         }
         request.method = "POST"

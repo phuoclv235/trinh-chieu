@@ -574,6 +574,7 @@ Tệp do "Xuất cấu hình…" tạo, không nằm trong thư viện. Lõi: `P
 - **Thân** (sau giải mã): `SettingsBundle` JSON gồm `version`, `createdAt`, `sourceDevice`, `appVersion`, `entries`. Mỗi mục có `id` ổn định (`secret.<tên khoá>`, `defaults.<khoá UserDefaults>`, `app.<trường AppSettings>`), `group`, `title`, `value` (`string`, `bool`, `number`, `stringMap`, `json`) và `isSecret`. Mục hỏng hay mã lạ (bản mới hơn) bị bỏ riêng mục đó.
 - **Không xuất** phần gắn với máy: màn gán vai, thư mục thư viện, thiết bị âm thanh, vị trí cửa sổ, cảnh đầu ra theo màn.
 - **Khi nhập:** bảng chữ (bối cảnh buổi nhóm theo chương trình) gộp vào bảng đang có, tệp thắng; mẫu chữ gộp theo tên. Trước khi ghi, cấu hình hiện tại được xuất (cùng mật khẩu) vào `~/Library/Application Support/TrinhChieu/Sao lưu cấu hình/`.
+- **Chỉ trong gói gửi máy dự phòng** (`GET /node/standby/settings`, không ra `.tccfg`): mục `standby.deviceSteps` là `{ "steps": [{ "device": UUID, "command": …, "delaySeconds"? }], "devices": […] }`. Thứ tự gửi là thứ tự mảng. `delaySeconds` (2026-12-22, cả trong `AppSettings.nodeHost.standby.deviceSteps`): 0, 1, 2, 3, 5 hay 10 giây chờ trước khi gửi lệnh đó; thiếu, hỏng là 0; số khác kẹp về lựa chọn kế trên; bằng 0 thì không ghi. Bản cũ bỏ qua trường này và gửi ngay, không cần chuyển đổi.
 - Tăng `version` phần đầu khi đổi cách mã hoá; tăng `version` thân khi đổi nghĩa một mục cũ. Thêm mục mới không cần tăng.
 
 ## 19. Bố cục sân khấu đã lưu (`stage-presets.json`)
