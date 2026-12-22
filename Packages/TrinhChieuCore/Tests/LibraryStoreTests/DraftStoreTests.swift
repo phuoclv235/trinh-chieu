@@ -57,6 +57,22 @@ struct DraftStoreTests {
         #expect(store.status(for: song) == .none)
     }
 
+    @Test("Mã các bộ có nháp: chỉ tệp <mã>.json, bỏ tệp hỏng và tệp lạ, thiếu thư mục là rỗng")
+    func draftIDs() throws {
+        let dir = try TemporaryDirectory()
+        let store = DraftStore(libraryURL: dir.url)
+        #expect(store.draftIDs().isEmpty)
+        let first = makeSong(1)
+        let second = makeSong(2)
+        try store.save(Self.draft(Self.edited(first), base: first))
+        try store.save(Self.draft(Self.edited(second), base: second))
+        try Data("x".utf8).write(to: store.directory.appendingPathComponent("\(UUID().uuidString).json.corrupt"))
+        try Data("x".utf8).write(to: store.directory.appendingPathComponent("ghi-chu.json"))
+        #expect(store.draftIDs() == [first.id, second.id])
+        store.remove(first.id)
+        #expect(store.draftIDs() == [second.id])
+    }
+
     @Test("Không thay đổi nào (changeCount 0): không ghi, xoá nháp cũ")
     func zeroChangesRemoves() throws {
         let dir = try TemporaryDirectory()

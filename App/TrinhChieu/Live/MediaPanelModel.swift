@@ -398,3 +398,26 @@ enum MediaCardZoom {
         return min(range.upperBound, max(range.lowerBound, value))
     }
 }
+
+/// Ô chọn bằng phím của khung Media (``LivePaneKey``): dời theo lưới, không quấn vòng.
+enum MediaKeySelection {
+    /// Chỉ số mới sau khi dời `dx` theo hàng, `dy` theo cột trong lưới `columns` cột có `count` ô. Chưa chọn gì thì
+    /// phím nào cũng chọn ô đầu. Ra ngoài lưới thì đứng ở ô gần nhất; dòng cuối thiếu ô thì xuống ô cuối.
+    static func moved(from current: Int?, count: Int, columns: Int, dx: Int, dy: Int) -> Int? {
+        guard count > 0 else { return nil }
+        guard let current, (0..<count).contains(current) else { return 0 }
+        let width = max(1, columns)
+        if dy == 0 {
+            return min(max(current + dx, 0), count - 1)
+        }
+        let target = current + dy * width
+        if target < 0 { return current % width }
+        return min(target, count - 1)
+    }
+
+    /// Số cột của lưới thẻ (`GridItem.adaptive` với khoảng cách 12) trong bề rộng `width`.
+    static func columns(width: CGFloat, cardWidth: Double, spacing: CGFloat = 12) -> Int {
+        guard width > 0, cardWidth > 0 else { return 1 }
+        return max(1, Int((width + spacing) / (CGFloat(cardWidth) + spacing)))
+    }
+}

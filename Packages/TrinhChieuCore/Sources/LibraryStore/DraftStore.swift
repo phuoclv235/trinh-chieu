@@ -110,12 +110,18 @@ public struct DraftStore: Sendable {
 
     /// Mọi bản nháp đọc được, theo mã bộ (cho nhãn "Có bản nháp" ở thư viện và chương trình).
     public func all() -> [EditingDraft] {
+        draftIDs().sorted { $0.uuidString < $1.uuidString }.compactMap(load)
+    }
+
+    /// Mã các bộ có tệp nháp, chỉ đọc tên tệp (không giải mã): cho dấu bút chì ở dòng thư viện (T1.26). Tệp hỏng đã
+    /// đổi tên `.corrupt` và tệp lạ không tính; thiếu thư mục là tập rỗng.
+    public func draftIDs() -> Set<UUID> {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
-        let ids = names.compactMap { name -> UUID? in
-            guard name.hasSuffix(".json") else { return nil }
-            return UUID(uuidString: String(name.dropLast(".json".count)))
-        }
-        return ids.sorted { $0.uuidString < $1.uuidString }.compactMap(load)
+        return Set(
+            names.compactMap { name -> UUID? in
+                guard name.hasSuffix(".json") else { return nil }
+                return UUID(uuidString: String(name.dropLast(".json".count)))
+            })
     }
 
     /// Nháp của bộ so với bản thư viện `presentation` hiện tại.

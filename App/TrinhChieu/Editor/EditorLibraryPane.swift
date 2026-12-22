@@ -75,6 +75,8 @@ struct EditorLibraryPane: View {
     @State private var renaming: LibraryRenaming?
     @State private var trashing: LibraryRenaming?
     @FocusState private var searchFocused: Bool
+    /// Bộ có tệp nháp trên đĩa (dấu bút chì ở dòng), đọc lại mỗi lần nạp.
+    @State private var draftIDs: Set<UUID> = []
 
     private struct Counts: Equatable {
         var songs = 0
@@ -111,6 +113,12 @@ struct EditorLibraryPane: View {
         }
         .background(Palette.bgPanel)
         .libraryRowActions(renaming: $renaming, trashing: $trashing)
+        // Phím `/` (khi không gõ chữ): đưa con trỏ vào ô tìm của khung, như Thư viện ở màn Trực tiếp.
+        .background {
+            PlainKeyMonitor(keyCode: LiveKeyMap.slash) {
+                searchFocused = true
+            }
+        }
         .task(id: Reload(shelf: shelf, query: query, filter: filter, category: categoryRaw, revision: revision)) {
             await reload()
         }
@@ -262,7 +270,7 @@ struct EditorLibraryPane: View {
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            let marks = Marks(onAir: onAirIDs, today: todayIDs)
+            let marks = Marks(onAir: onAirIDs, today: todayIDs, drafts: currentDraftIDs)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if shelf == .songs {
@@ -326,6 +334,11 @@ struct EditorLibraryPane: View {
     private struct Marks {
         let onAir: Set<UUID>
         let today: Set<UUID>
+        let drafts: Set<UUID>
+
+        func hasDraft(_ row: LibraryRow) -> Bool {
+            row.presentationID.map(drafts.contains) ?? false
+        }
 
         func status(of row: LibraryRow) -> LibraryRowStatus {
             guard let id = row.presentationID else { return .none }
@@ -335,17 +348,27 @@ struct EditorLibraryPane: View {
     }
 
     private func rowView(_ row: LibraryRow, marks: Marks) -> some View {
-        LibraryRowView(row: row, isSelected: row.presentationID == editingID, status: marks.status(of: row))
-            .onTapGesture { open(row) }
-            .libraryDrag(row)
-            .contextMenu {
-                if let id = row.presentationID {
-                    LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing, showsEdit: false)
-                }
+        LibraryRowView(
+            row: row, isSelected: row.presentationID == editingID, status: marks.status(of: row),
+            hasDraft: marks.hasDraft(row)
+        )
+        .onTapGesture { open(row) }
+        .libraryDrag(row)
+        .contextMenu {
+            if let id = row.presentationID {
+                LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing, showsEdit: false)
             }
+        }
     }
 
     private var editingID: UUID? { environment.editingPresentationID }
+
+    /// Tệp nháp trên đĩa cộng bản giữ trong bộ nhớ chưa kịp ghi (ghi sau 1 giây ngừng sửa).
+    private var currentDraftIDs: Set<UUID> {
+        var ids = draftIDs
+        if let held = environment.presentationEditing.heldChanges?.id { ids.insert(held) }
+        return ids
+    }
 
     private func open(_ row: LibraryRow) {
         guard let id = row.presentationID else { return }
@@ -403,6 +426,7 @@ struct EditorLibraryPane: View {
     }
 
     private func reload() async {
+        draftIDs = await environment.presentationsWithDrafts()
         guard let library = environment.library else {
             songRows = []
             contentGroups = []
