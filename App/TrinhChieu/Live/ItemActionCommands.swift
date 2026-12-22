@@ -181,6 +181,7 @@ struct AttachToItemMenuItem: View {
         case .setMediaMuted: return "speaker.slash"
         case .sendDeviceCommand: return "antenna.radiowaves.left.and.right"
         case .runLightScene, .releaseLightScene: return "lightbulb"
+        case .startRecording, .stopRecording: return "record.circle"
         case .runMacro, .autoAdvance: return "bolt"
         }
     }

@@ -19,6 +19,7 @@ public struct Preflight: Sendable {
     public static let contentChecks: [any PreflightCheck] = [
         MissingContentCheck(), MediaFileCheck(), EmptyContentCheck(), ThemeLookCheck(), InputSourceCheck(),
         PlannedTimeCheck(), LoopStartCheck(), ItemActionCheck(),
+        RecordingActionCheck(),
     ]
 
     public init(checks: [any PreflightCheck] = Preflight.contentChecks, perCheckTimeout: Duration = .seconds(5)) {

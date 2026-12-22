@@ -58,6 +58,12 @@ public enum SlideAction: Sendable, Hashable, Codable {
     /// Đưa khối đếm ngược của khe Đồng hồ `slot` lên LED (TB.5 PR 3); `nil` gỡ khối đang lên. `style` `nil` là kiểu
     /// máy đang chọn cho khe; kiểu không có trên máy này thì lõi bỏ hành động.
     case setLedCountdown(slot: Int?, style: UUID?)
+    /// Bắt đầu ghi hình (TG.2). `maxMinutes` là trần của lần ghi do hành động này mở (kẹp ``recordingMinutesRange``);
+    /// tới trần thì Hệ thống dừng sạch. Đang ghi thì không làm gì. Không đổi trạng thái trình chiếu: đi qua
+    /// ``RecordingActionSink``; không chạy khi Tập dượt.
+    case startRecording(maxMinutes: Int)
+    /// Dừng bản ghi do hành động Bắt đầu ghi hình mở (TG.2). Không dừng bản ghi người điều khiển bấm tay.
+    case stopRecording
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
@@ -66,6 +72,10 @@ public enum SlideAction: Sendable, Hashable, Codable {
     /// Khoảng nhận của thời gian mờ hành động đèn, giây; bằng `LightScene.fadeRange` của target `Lighting` (test ứng
     /// dụng so hai hằng vì hai target không thấy nhau).
     public static let lightFadeRange: ClosedRange<Double> = 0...300
+    /// Khoảng nhận của trần ghi hình, phút (TG.2).
+    public static let recordingMinutesRange: ClosedRange<Int> = 10...480
+    /// Trần ghi hình khi tệp thiếu hoặc sai giá trị, phút.
+    public static let defaultRecordingMinutes = 180
 
     /// Lệnh bộ điều khiển tương ứng. `runMacro`, `autoAdvance` do bộ điều khiển tự xử lý: `nil`.
     public func command() -> ShowCommand? {
@@ -98,7 +108,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return .setMediaMuted(enabled)
         case .setLedCountdown(let slot, let style):
             return .setLedCountdown(slot: slot, style: style)
-        case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene:
+        case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene,
+            .startRecording, .stopRecording:
             return nil
         }
     }
@@ -142,6 +153,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
                 return nil
             }
             return .stopAudio(fade: min(max(fade, 0), Self.maxFade))
+        case .startRecording(let minutes):
+            return .startRecording(maxMinutes: Self.validatedRecordingMinutes(minutes))
         default:
             return self
         }
@@ -153,6 +166,20 @@ public enum SlideAction: Sendable, Hashable, Codable {
             return nil
         }
         return min(max(fade, lightFadeRange.lowerBound), lightFadeRange.upperBound)
+    }
+
+    /// Trần ghi hình dùng được: kẹp ``recordingMinutesRange``.
+    static func validatedRecordingMinutes(_ minutes: Int) -> Int {
+        min(max(minutes, recordingMinutesRange.lowerBound), recordingMinutesRange.upperBound)
+    }
+
+    /// Hành động ghi hình (TG.2): `true` là Bắt đầu, `false` là Dừng, `nil` là hành động khác.
+    public var recordingMark: Bool? {
+        switch self {
+        case .startRecording: return true
+        case .stopRecording: return false
+        default: return nil
+        }
     }
 
     /// Cảnh đèn mà hành động trỏ tới (`nil` khi không phải hành động đèn).
@@ -200,6 +227,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case command
         case scene
         case style
+        case maxMinutes
     }
 
     private enum Kind: String, Codable {
@@ -223,6 +251,8 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case runLightScene
         case releaseLightScene
         case setLedCountdown
+        case startRecording
+        case stopRecording
     }
 
     public init(from decoder: any Decoder) throws {
@@ -282,6 +312,12 @@ public enum SlideAction: Sendable, Hashable, Codable {
             self = .setLedCountdown(
                 slot: try container.decodeIfPresent(Int.self, forKey: .slot),
                 style: try container.decodeIfPresent(UUID.self, forKey: .style))
+        case .startRecording:
+            // Khoan dung: thiếu, sai kiểu là trần mặc định; ngoài khoảng thì kẹp ở `validated`.
+            let minutes = (try? container.decodeIfPresent(Int.self, forKey: .maxMinutes)) ?? nil
+            self = .startRecording(maxMinutes: minutes ?? Self.defaultRecordingMinutes)
+        case .stopRecording:
+            self = .stopRecording
         }
     }
 
@@ -363,6 +399,11 @@ public enum SlideAction: Sendable, Hashable, Codable {
             try container.encode(Kind.setLedCountdown, forKey: .type)
             try container.encodeIfPresent(slot, forKey: .slot)
             try container.encodeIfPresent(style, forKey: .style)
+        case .startRecording(let minutes):
+            try container.encode(Kind.startRecording, forKey: .type)
+            try container.encode(minutes, forKey: .maxMinutes)
+        case .stopRecording:
+            try container.encode(Kind.stopRecording, forKey: .type)
         }
     }
 }

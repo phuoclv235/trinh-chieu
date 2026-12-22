@@ -478,6 +478,8 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `runLightScene` (TL.8) | `scene` (mã Cảnh đèn), `fade` (giây, tuỳ chọn, 0...300; chỉ ghi khi có) | Chạy một Cảnh đèn. Cảnh nền thay cảnh nền đang sáng, cảnh chồng bật lên trên. Không có `fade` là theo thời gian mờ của chính cảnh. Không đổi trạng thái trình chiếu, không chạy khi Tập dượt; điều khiển đèn tắt trên máy thì bỏ im lặng; cảnh không còn thì bỏ và báo |
 | `releaseLightScene` (TL.8) | `scene`, `fade` như trên | Nhả một Cảnh đèn chồng. Trỏ tới Cảnh đèn nền thì bỏ và báo (lệnh nhả không làm tối hội trường) |
 | `setLedCountdown` (TB.5) | `slot` (1...4, thiếu là gỡ khối), `style` (mã Kiểu đếm ngược, thiếu là kiểu máy chọn cho khe) | Đưa khối đếm ngược của khe lên LED hoặc gỡ khối đang lên. Khe chưa đặt đồng hồ hay kiểu không có trên máy thì bỏ và báo. Mục bật trả lại thì rời mục trả khối về như trước. Bản cũ đọc tệp mới: bỏ hành động này, phần còn lại giữ nguyên |
+| `startRecording` (TG.2) | `maxMinutes` (phút, 10...480; thiếu hay sai kiểu là 180, ngoài khoảng thì kẹp) | Bắt đầu ghi hình; tới trần thì tự dừng sạch. Đang ghi (tay hay tự ghi) thì không làm gì. Không chạy khi Tập dượt. Không trả lại khi rời mục. Bản cũ đọc tệp mới: bỏ hành động này |
+| `stopRecording` (TG.2) | không có | Dừng bản ghi do `startRecording` mở, không hỏi lại. Không dừng bản ghi bấm tay |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
