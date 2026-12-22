@@ -22,13 +22,15 @@ public struct NodeFarInputPlanner: Sendable {
         public var drops: Int
         /// ``NodeSendLedger/bitsPerSecond(_:)``.
         public var sentBitsPerSecond: Double
+        /// ``NodeSendLedger/recentBitsPerSecond(_:)``.
+        public var recentBitsPerSecond: Double?
         /// ``NodeFarRateSetting/bitsPerSecond``.
         public var ceiling: Double?
 
         public init(
             id: NodeID, decode: NodeDecodeReport?, demands: [NodeFarDemand], stats: NodeLinkStats? = nil,
             grade: NodeLinkGrade? = nil, isConnected: Bool = true, drops: Int = 0, sentBitsPerSecond: Double = 0,
-            ceiling: Double? = nil
+            recentBitsPerSecond: Double? = nil, ceiling: Double? = nil
         ) {
             self.id = id
             self.decode = decode
@@ -38,6 +40,7 @@ public struct NodeFarInputPlanner: Sendable {
             self.isConnected = isConnected
             self.drops = drops
             self.sentBitsPerSecond = sentBitsPerSecond
+            self.recentBitsPerSecond = recentBitsPerSecond
             self.ceiling = ceiling
         }
     }
@@ -99,7 +102,8 @@ public struct NodeFarInputPlanner: Sendable {
             let limit = state.controller.step(
                 NodeFarRateController.Sample(
                     stats: node.stats, grade: node.grade, isConnected: node.isConnected, drops: node.drops,
-                    sentBitsPerSecond: node.sentBitsPerSecond, plannedBitsPerSecond: Double(planned),
+                    sentBitsPerSecond: node.sentBitsPerSecond, recentBitsPerSecond: node.recentBitsPerSecond,
+                    plannedBitsPerSecond: Double(planned),
                     isSaturated: state.isSaturated, ceiling: node.ceiling, sourceCount: demands.count),
                 now: now)
             next.limits[node.id] = limit

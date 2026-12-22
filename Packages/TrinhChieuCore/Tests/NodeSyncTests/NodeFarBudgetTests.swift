@@ -97,12 +97,64 @@ struct NodeFarBudgetTests {
         #expect(step(100, 111, 61).grants.map(\.id) == [InputSourceID("b"), InputSourceID("a")])
     }
 
+    @Test("Luật 5: ra tạm dừng sau 20 giây liền đủ chỗ, trong lúc chờ nguồn chính không quá bậc 3; hụt là đếm lại")
+    func resumeHold() {
+        var budget = NodeFarBudget()
+        func levels(_ megabits: Double, _ now: TimeInterval) -> [Int?] {
+            budget.allocate(Self.demands(2), limit: megabits * 1_000_000, now: now).grants.map(\.level)
+        }
+        #expect(levels(3, 0) == [3, nil])
+        // Bậc 3 cộng 1,3 × 0,6 Mb/s cộng tiếng là 3,57 Mb/s: 3,5 chưa đủ, chờ mãi.
+        for second in 1...60 {
+            #expect(levels(3.5, TimeInterval(second)) == [3, nil])
+        }
+        for second in 61...80 {
+            #expect(levels(6, TimeInterval(second)) == [3, nil])
+        }
+        // Hụt một nhịp ở giây 81: đếm lại từ 82.
+        #expect(levels(3.5, 81) == [3, nil])
+        for second in 82...101 {
+            #expect(levels(6, TimeInterval(second)) == [3, nil])
+        }
+        #expect(levels(6, 102) == [4, 2])
+        // Vào tạm dừng ngay, dù vừa đổi bậc.
+        #expect(levels(3, 103) == [4, nil])
+        // Nguồn chính đang ở bậc 4 thì giữ, không kéo xuống 3; cần 5,07 Mb/s.
+        #expect(levels(5, 104) == [4, nil])
+        for second in 105...124 {
+            #expect(levels(8, TimeInterval(second)) == [4, nil])
+        }
+        #expect(levels(8, 125) == [5, 2])
+    }
+
+    @Test("Luật 5: đủ 20 giây mà luật 2 vẫn không chừa chỗ thì không chạy rồi dừng; nguồn mới tới thì không phải chờ")
+    func resumeWithoutBlink() {
+        var budget = NodeFarBudget()
+        let two = Self.demands(2)
+        var toggles = 0
+        var last: Int?
+        var wasPaused = true
+        budget.allocate(two, limit: 3_000_000, now: 0)
+        for second in 1...120 {
+            let grants = budget.allocate(two, limit: 4_500_000, now: TimeInterval(second)).grants
+            last = grants.first?.level
+            if (grants.last?.level == nil) != wasPaused {
+                wasPaused.toggle()
+                toggles += 1
+            }
+        }
+        #expect(toggles == 0 && last == 4)
+        budget = NodeFarBudget()
+        budget.allocate(Self.demands(1), limit: 8_000_000, now: 0)
+        #expect(budget.allocate(two, limit: 8_000_000, now: 1).grants.map(\.level) == [5, 2])
+    }
+
     @Test("Không đổi bậc quá một lần mỗi 2 giây; nguồn vừa thành chính khi đang dừng thì chạy ngay")
     func levelHold() {
         var budget = NodeFarBudget()
         let demands = Self.demands(2)
         #expect(budget.allocate(demands, limit: 8_000_000, now: 0).grants.map(\.level) == [5, 2])
-        #expect(budget.allocate(demands, limit: 1_000_000, now: 1).grants.map(\.level) == [5, 2])
+        #expect(budget.allocate(demands, limit: 1_000_000, now: 1).grants.map(\.level) == [5, nil])
         #expect(budget.allocate(demands, limit: 1_000_000, now: 2).grants.map(\.level) == [0, nil])
         #expect(budget.allocate(demands, limit: 8_000_000, now: 3.9).grants.map(\.level) == [0, nil])
         var swapped = demands
@@ -133,7 +185,9 @@ struct NodeFarBudgetTests {
                     if let old = levels[grant.id], old != grant.level {
                         let promoted = grant.isMain && main != grant.id && old == nil
                         let capped = (old ?? 0) > 3 && (grant.level ?? 0) <= 3
-                        #expect(promoted || capped || now - (changed[grant.id] ?? -10) >= 2, "hạt giống \(seed)")
+                        #expect(
+                            promoted || capped || grant.level == nil || now - (changed[grant.id] ?? -10) >= 2,
+                            "hạt giống \(seed)")
                         changed[grant.id] = now
                     }
                     if levels[grant.id] == nil {

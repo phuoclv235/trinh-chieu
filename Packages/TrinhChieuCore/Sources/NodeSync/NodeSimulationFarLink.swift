@@ -28,6 +28,7 @@ struct NodeSimFarLink: Sendable {
     }
 
     func sentBitsPerSecond(now: TimeInterval) -> Double { meter.bitsPerSecond(now: now) }
+    func recentBitsPerSecond(now: TimeInterval) -> Double { meter.recentBitsPerSecond(now: now) }
 
     /// Một giây truyền: `video` là tốc độ nén của từng nguồn đang mở.
     mutating func step(video: [InputSourceID: Double], audio: Double, now: TimeInterval) -> Outcome {
@@ -70,13 +71,15 @@ struct NodeSimFarInputs: Sendable {
     var open: [InputSourceID: NodeInputProfile] = [:]
 }
 
-/// Theo dõi bậc từng nguồn cho dòng in và hai bất biến (nguồn chính không tạm dừng, đổi bậc dưới
-/// ``maxChangesPerMinute`` lần mỗi phút).
+/// Theo dõi bậc từng nguồn cho dòng in và ba bất biến: nguồn chính không tạm dừng, đổi bậc dưới ``maxChangesPerMinute`` lần
+/// mỗi phút, vào và ra "tạm dừng" cộng lại không quá ``maxPauseTogglesPerMinute`` lần mỗi phút.
 struct NodeSimFarLevels: Sendable {
     static let maxChangesPerMinute = 12
+    static let maxPauseTogglesPerMinute = 2
 
     private var shown: [InputSourceID: Int?] = [:]
     private var changes: [InputSourceID: [TimeInterval]] = [:]
+    private var toggles: [InputSourceID: [TimeInterval]] = [:]
 
     /// Dòng cần in và bất biến bị vi phạm sau một nhịp.
     mutating func note(_ plan: NodeFarInputPlanner.Plan, now: TimeInterval) -> (lines: [String], violations: [String]) {
@@ -98,6 +101,13 @@ struct NodeSimFarLevels: Sendable {
                 changes[id] = recent
                 if recent.count >= Self.maxChangesPerMinute {
                     violations.append("nguồn \(id.rawValue) đổi bậc \(recent.count) lần trong một phút")
+                }
+                if (old == nil) != (level == nil) {
+                    let recent = (toggles[id] ?? []).filter { now - $0 < 60 } + [now]
+                    toggles[id] = recent
+                    if recent.count > Self.maxPauseTogglesPerMinute {
+                        violations.append("nguồn \(id.rawValue) vào ra tạm dừng \(recent.count) lần trong một phút")
+                    }
                 }
             }
             shown[id] = .some(level)

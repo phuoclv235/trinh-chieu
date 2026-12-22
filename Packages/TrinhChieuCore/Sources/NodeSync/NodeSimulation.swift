@@ -1469,7 +1469,8 @@ public actor NodeSimulation {
                 NodeFarInputPlanner.Node(
                     id: node.nodeID, decode: await hub.report(for: node.nodeID)?.decode, demands: demands,
                     stats: status.linkStats, grade: status.linkGrade, isConnected: status.connected,
-                    drops: outcome.drops, sentBitsPerSecond: link.sentBitsPerSecond(now: now)))
+                    drops: outcome.drops, sentBitsPerSecond: link.sentBitsPerSecond(now: now),
+                    recentBitsPerSecond: link.recentBitsPerSecond(now: now)))
         }
         let plan = farPlanner.step(states, now: now)
         let noted = farLevels.note(plan, now: now)

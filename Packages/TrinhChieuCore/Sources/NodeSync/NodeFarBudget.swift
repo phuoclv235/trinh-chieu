@@ -36,6 +36,8 @@ public struct NodeFarGrant: Sendable, Hashable {
 public struct NodeFarBudget: Sendable {
     /// Một nguồn không đổi bậc quá một lần trong chừng này giây.
     public static let minLevelInterval: TimeInterval = 2
+    /// Nguồn phụ ra "tạm dừng" chỉ khi trần đủ chỗ cho nó liền chừng này giây (luật 5, chống nháy).
+    public static let resumeAfter: TimeInterval = 20
     /// Từ nguồn thứ ba trở đi không lên 1080p.
     public static let maxFullHDSources = 2
     static let maxDemands = NodeInputs.maxItems
@@ -53,6 +55,17 @@ public struct NodeFarBudget: Sendable {
     private struct Held: Sendable {
         var level: Int?
         var since: TimeInterval
+        /// Đang tạm dừng: trần đã đủ chỗ liền từ lúc này; `nil` là chưa đủ.
+        var roomSince: TimeInterval?
+
+        /// Còn trong ``NodeFarBudget/resumeAfter`` giây chờ.
+        func isWaiting(_ now: TimeInterval) -> Bool {
+            roomSince.map { now - $0 < NodeFarBudget.resumeAfter } ?? false
+        }
+
+        func mayResume(_ now: TimeInterval) -> Bool {
+            roomSince.map { now - $0 >= NodeFarBudget.resumeAfter } ?? false
+        }
     }
 
     private var order: [InputSourceID] = []
@@ -77,7 +90,14 @@ public struct NodeFarBudget: Sendable {
             let shared = index < Self.maxFullHDSources ? NodeFarLadder.topLevel : NodeFarLadder.highestBelowFullHD
             return max(min(own, shared, maxLevel), 0)
         }
-        let targets = Self.split(limit: limit, caps: caps, codec: codec)
+        noteRoom(ranked, limit: limit, codec: codec, now: now)
+        var usable = caps
+        if ranked.dropFirst().contains(where: { levels[$0.id]?.isWaiting(now) == true }) {
+            // Luật 5: đang để dành chỗ cho nguồn phụ thì không nâng nguồn chính quá bậc 3 (đang cao hơn thì giữ).
+            let current = levels[ranked[0].id]?.level ?? 0
+            usable[0] = min(caps[0], max(current, NodeFarLadder.highestBelowFullHD))
+        }
+        let targets = Self.split(limit: limit, caps: usable, codec: codec)
         var result = Allocation()
         result.isSaturated = zip(targets, caps).allSatisfy { $0 == $1 }
         var next: [InputSourceID: Held] = [:]
@@ -89,6 +109,24 @@ public struct NodeFarBudget: Sendable {
         order = ranked.map(\.id)
         levels = next
         return result
+    }
+
+    /// Luật 5: với mỗi nguồn phụ đang tạm dừng, ghi lúc trần bắt đầu đủ cho nguồn chính ở bậc đang chạy cộng
+    /// ``NodeFarAssumptions/resumeMargin`` lần bậc 0 của nguồn đó. Hụt một nhịp là đếm lại.
+    private mutating func noteRoom(
+        _ ranked: [NodeFarDemand], limit: Double, codec: NodeInputCodec, now: TimeInterval
+    ) {
+        func rate(_ level: Int) -> Double { Double(NodeFarLadder.bitRate(level: level, codec: codec)) }
+        let main = levels[ranked[0].id]?.level ?? 0
+        let needed = Self.reserved + rate(main) + rate(0) * NodeFarAssumptions.resumeMargin
+        for demand in ranked.dropFirst() {
+            guard let held = levels[demand.id], held.level == nil else {
+                continue
+            }
+            let isEnough = limit >= max(needed, NodeFarAssumptions.minimumLimit)
+            let since = held.roomSince.map { min($0, now) } ?? now
+            levels[demand.id]?.roomSince = isEnough ? since : nil
+        }
     }
 
     /// Bậc theo hạng (`nil` là tạm dừng), chưa tính giữ ổn định.
@@ -144,8 +182,8 @@ public struct NodeFarBudget: Sendable {
         return Array(ranked.prefix(Self.maxDemands))
     }
 
-    /// Giữ bậc cũ tới khi đủ ``minLevelInterval``. Hai ngoại lệ đổi ngay: nguồn vừa thành nguồn chính khi đang tạm dừng, và
-    /// bậc cũ vượt trần mới của nguồn (đổi cỡ gốc, tụt xuống hạng ba).
+    /// Giữ bậc cũ tới khi đủ ``minLevelInterval``. Ba ngoại lệ đổi ngay: vào tạm dừng, nguồn vừa thành nguồn chính khi đang
+    /// tạm dừng, và bậc cũ vượt trần mới của nguồn (đổi cỡ gốc, tụt xuống hạng ba). Nguồn phụ ra tạm dừng theo luật 5.
     private func settle(_ held: Held?, target: Int?, cap: Int, isMain: Bool, now: TimeInterval) -> Held {
         guard let held else {
             return Held(level: target, since: now)
@@ -153,7 +191,10 @@ public struct NodeFarBudget: Sendable {
         guard held.level != target else {
             return held
         }
-        let isForced = (isMain && held.level == nil) || (held.level ?? 0) > cap
+        if !isMain, held.level == nil, !held.mayResume(now) {
+            return held
+        }
+        let isForced = target == nil || (isMain && held.level == nil) || (held.level ?? 0) > cap
         guard isForced || now - held.since >= Self.minLevelInterval || now < held.since else {
             return held
         }

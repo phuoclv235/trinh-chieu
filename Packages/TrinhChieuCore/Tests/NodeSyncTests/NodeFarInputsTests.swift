@@ -481,6 +481,77 @@ struct NodeFarInputsTests {
         #expect(NodeScriptLayer(compact: "pip:") == nil)
     }
 
+    /// Giây kể từ `start` tới dòng đầu tiên có một trong các bậc của nguồn chính.
+    private static func seconds(_ lines: [String], from start: Double, toLevels levels: ClosedRange<Int>) -> Double? {
+        for line in lines {
+            let parts = line.split(separator: " ", maxSplits: 1)
+            guard let at = parts.first.flatMap({ Double($0) }), at >= start,
+                levels.contains(where: { line.contains("hình đường xa camera-chinh: bậc \($0),") })
+            else {
+                continue
+            }
+            return at - start
+        }
+        return nil
+    }
+
+    @Test("Đường tụt còn 3 Mb/s: về 720p; đường hồi: về 1080p sau khoảng 1 phút")
+    func rateTargets() async throws {
+        let text = try String(
+            contentsOf: NodeSimulationTests.fixtures.appendingPathComponent("kich-ban-hinh-duong-xa.jsonl"),
+            encoding: .utf8)
+        // Đường 10 Mb/s đang bị đẩy 10,76 Mb/s: hàng chờ bỏ dữ liệu ngay giây đường tụt, lúc cửa sổ 2 giây còn nửa số cũ,
+        // nên cần thêm một bước sau 5 giây giữ (6 giây). Đường 12 Mb/s chưa đầy thì một bước là tới (1 giây).
+        for (wide, limit) in [(10, 6.0), (12, 5.0)] {
+            let script = text.replacingOccurrences(of: "\"mbps\":10}", with: "\"mbps\":\(wide)}")
+            let result = await NodeSimulation(steps: try NodeScript.parse(script).get()).run()
+            let down = try #require(Self.seconds(result.lines, from: 120, toLevels: 0...3))
+            #expect(down <= limit, "đường \(wide) Mb/s")
+            let up = try #require(Self.seconds(result.lines, from: 240, toLevels: 4...6))
+            #expect(up <= 70, "đường \(wide) Mb/s")
+        }
+    }
+
+    @Test("Khứ hồi đều 300 ms, không mất gói: nhãn yếu nhưng hình lên 1080p và giữ")
+    func highRoundTripSimulation() async throws {
+        let fixtures = NodeSimulationTests.fixtures
+        let text = try String(
+            contentsOf: fixtures.appendingPathComponent("kich-ban-duong-khu-hoi-cao.jsonl"), encoding: .utf8)
+        let steps = try NodeScript.parse(text).get()
+        let expected = try String(
+            contentsOf: fixtures.appendingPathComponent("kich-ban-duong-khu-hoi-cao.txt"), encoding: .utf8)
+        let first = await NodeSimulation(steps: steps).run()
+        #expect(first.lines.joined(separator: "\n") + "\n" == expected)
+        for seed in UInt64(1)...20 {
+            let result = await NodeSimulation(steps: steps, seed: seed).run()
+            #expect(result.violations.isEmpty, "hạt giống \(seed): \(result.violations)")
+            #expect(result.lines.contains { $0.contains("đường A: đường xa, weak, khứ hồi 300.0 ms") })
+            #expect(Self.seconds(result.lines, from: 0, toLevels: 6...6) != nil, "hạt giống \(seed)")
+            #expect(Self.seconds(result.lines, from: 0, toLevels: 0...3) == nil, "hạt giống \(seed)")
+        }
+    }
+
+    @Test("Bất biến của mô phỏng: nguồn phụ vào ra tạm dừng quá 2 lần trong một phút là vi phạm")
+    func pauseInvariant() {
+        func plan(paused: Bool) -> NodeFarInputPlanner.Plan {
+            var plan = NodeFarInputPlanner.Plan()
+            plan.far[Self.zoom] = NodeInputFar(
+                width: 960, height: 540, fps: 15, bitrate: paused ? 0 : 600_000, paused: paused)
+            plan.levels[Self.zoom] = paused ? nil : 0
+            return plan
+        }
+        for (gap, isViolated) in [(20.0, true), (31.0, false)] {
+            var levels = NodeSimFarLevels()
+            var violations: [String] = []
+            for index in 0...6 {
+                let paused = !index.isMultiple(of: 2)
+                violations += levels.note(plan(paused: paused), now: Double(index) * gap).violations
+            }
+            #expect(violations.isEmpty != isViolated)
+            #expect(violations.allSatisfy { $0.contains("vào ra tạm dừng 3 lần") })
+        }
+    }
+
     @Test("Mô hình đường: chia đều, tiếng không ứ khi hình ứ; sức chứa 0 thì tiếng ứ")
     func flowModel() {
         var link = NodeSimFarLink(capacity: 1_000_000)

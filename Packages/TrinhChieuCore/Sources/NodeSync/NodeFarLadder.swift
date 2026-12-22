@@ -29,6 +29,12 @@ public enum NodeFarAssumptions {
     public static let minimumLimit = 1_000_000.0
     public static let increaseStep = 500_000.0
     public static let decreaseFactor = 0.7
+    /// Dấu hiệu cứng: trần mới không quá chừng này phần tốc độ thật gửi được.
+    public static let hardDecreaseShare = 0.85
+    /// Trần còn dưới chừng này phần mức tốt gần nhất thì tăng nhanh.
+    public static let fastIncreaseShare = 0.85
+    /// Nguồn phụ ra "tạm dừng" chỉ khi còn chỗ bằng chừng này lần tốc độ bậc 0 của nó.
+    public static let resumeMargin = 1.3
     /// Tải bộ nén: mọi bộ nén do máy con dùng không quá tương đương 3 luồng 1080p30 (điểm ảnh/giây). PR 0 đo.
     public static let maxPixelRate = 3 * 1920 * 1080 * 30
 }
