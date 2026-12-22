@@ -71,6 +71,24 @@ public struct BGRABitmap: Sendable {
         pixels[y * bytesPerRow + x * 4 + 3]
     }
 
+    /// Độ đục cao nhất của từng hàng, trên xuống (TE.1: tách dòng chữ cho hiệu ứng chữ, ``TextLineBands``).
+    public func rowMaxAlpha() -> [UInt8] {
+        var rows = [UInt8](repeating: 0, count: max(0, height))
+        for y in 0..<height {
+            let rowStart = y * bytesPerRow
+            var peak: UInt8 = 0
+            for x in 0..<width {
+                let alpha = pixels[rowStart + x * 4 + 3]
+                if alpha > peak {
+                    peak = alpha
+                    if peak == 255 { break }
+                }
+            }
+            rows[y] = peak
+        }
+        return rows
+    }
+
     /// Hàng trên cùng và dưới cùng có điểm ảnh không trong suốt, hoặc `nil` khi ảnh trống.
     public func inkRows() -> ClosedRange<Int>? {
         var top: Int?

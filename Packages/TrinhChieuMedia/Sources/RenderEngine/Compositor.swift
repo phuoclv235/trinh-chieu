@@ -247,6 +247,22 @@ public final class Compositor: @unchecked Sendable {
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     }
 
+    /// Vẽ phần `uv` (toạ độ 0...1 của texture) vào `rect` (TE.1: dải dòng chữ, lát Quét sáng). Không mặt nạ.
+    func drawQuad(
+        _ encoder: any MTLRenderCommandEncoder, texture: any MTLTexture, uv: CGRect, rect: CGRect, targetSize: CGSize,
+        opacity: Float
+    ) {
+        var params = Self.params(
+            textureSize: CGSize(width: texture.width, height: texture.height), rect: rect, targetSize: targetSize,
+            fit: .stretch, opacity: opacity, mixT: 0)
+        params.uvRect = SIMD4(Float(uv.minX), Float(uv.minY), Float(uv.width), Float(uv.height))
+        encoder.setRenderPipelineState(quadPipeline)
+        encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentTexture(texture, index: 0)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
     /// Vẽ khung camera `texture` nhân với mặt nạ người `matte` (TV.5): như ``drawQuad(_:texture:rect:targetSize:fit:opacity:mask:)``
     /// kiểu `.stretch`; mặt nạ phủ đúng cả texture nên dùng chung toạ độ uv. `mask` (bo góc, chỉnh màu của lớp) vẫn áp.
     func drawMatted(
