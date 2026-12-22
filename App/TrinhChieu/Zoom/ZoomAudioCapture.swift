@@ -39,6 +39,12 @@ final class ZoomAudioCapture: @unchecked Sendable {
     private var quickRestarts = 0
     /// Mức đỉnh từ lần ghi trước (0…1) và lúc ghi: mỗi phút ghi một dòng để biết đang gửi tiếng thật hay im lặng
     /// (quyền Micrô bị từ chối, bus trên bàn trộn trống) mà không cần nghe trong phòng Zoom.
+    /// Trễ tiếng (TV.3b): mili giây xin, hai đường trễ trái, phải ở 48 kHz. Chưa bao giờ xin trễ thì không đi qua
+    /// đường trễ (đường cũ y nguyên); đã dùng thì đi qua luôn, trễ 0 là đi thẳng từng mẫu.
+    private var delayMilliseconds = 0
+    private var delayEngaged = false
+    private var delayLeft = AudioDelayLine(sampleRate: ZoomAudioCapture.sampleRate)
+    private var delayRight = AudioDelayLine(sampleRate: ZoomAudioCapture.sampleRate)
     private var levelPeak: Float = 0
     private var levelLoggedAt = Date()
     private let defaults: UserDefaults
@@ -67,6 +73,16 @@ final class ZoomAudioCapture: @unchecked Sendable {
     }
 
     /// Bắt đầu thu (gọi lại khi đang thu thì không làm gì).
+    /// Đặt Trễ tiếng (TV.3b, mili giây, kẹp 0...400). Đổi giữa chừng thì mờ chéo 10 ms, không nổ tiếng.
+    func setDelay(milliseconds: Int) {
+        let clamped = min(max(milliseconds, 0), 400)
+        lock.lock()
+        let changed = delayMilliseconds != clamped
+        delayMilliseconds = clamped
+        lock.unlock()
+        if changed { logger.info("Tiếng gửi lên Zoom: trễ tiếng \(clamped, privacy: .public) ms") }
+    }
+
     func start(sink: @escaping @Sendable (Data) -> Void) {
         lock.lock()
         if wantsRunning {
@@ -139,6 +155,10 @@ final class ZoomAudioCapture: @unchecked Sendable {
         lock.unlock()
         old?.inputNode.removeTap(onBus: 0)
         old?.stop()
+        lock.lock()
+        delayLeft.reset()
+        delayRight.reset()
+        lock.unlock()
     }
 
     /// Chạy trên `engineQueue`. Đã `stop()` hay đang có bộ máy thì không dựng thêm.
@@ -270,6 +290,14 @@ final class ZoomAudioCapture: @unchecked Sendable {
         let count = Int(source.frameLength)
         var packets: [Data] = []
         lock.lock()
+        if delayMilliseconds > 0 { delayEngaged = true }
+        if delayEngaged {
+            let seconds = Double(delayMilliseconds) / 1_000
+            delayLeft.setDelay(seconds)
+            delayRight.setDelay(seconds)
+            delayLeft.process(UnsafeMutableBufferPointer(start: l, count: count))
+            delayRight.process(UnsafeMutableBufferPointer(start: r, count: count))
+        }
         pending.reserveCapacity(pending.count + count * 2)
         var peak = levelPeak
         for index in 0..<count {

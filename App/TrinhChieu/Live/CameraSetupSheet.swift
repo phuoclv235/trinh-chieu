@@ -567,7 +567,8 @@ struct CameraSetupSheet: View {
             let source = InputSource(
                 id: node.id, name: name.isEmpty ? node.name : name, kind: .nodeCamera(node.ref),
                 keepWarm: keepWarm, allowsCutout: allowsCutout, cutoutQuality: cutoutQuality,
-                adjust: request.existing?.adjust)
+                adjust: request.existing?.adjust,
+                audioDelayMilliseconds: request.existing?.audioDelayMilliseconds ?? 0)
             sources.saveCamera(source, isMain: isMain)
             return
         }
@@ -583,7 +584,8 @@ struct CameraSetupSheet: View {
             id: request.existing?.id ?? InputSource.newCameraID(),
             name: name.isEmpty ? identity.name : name, kind: .camera(identity),
             cameraFormat: format, mirrored: mirrored, keepWarm: keepWarm, allowsCutout: allowsCutout,
-            cutoutQuality: cutoutQuality, adjust: request.existing?.adjust)
+            cutoutQuality: cutoutQuality, adjust: request.existing?.adjust,
+            audioDelayMilliseconds: request.existing?.audioDelayMilliseconds ?? 0)
         sources.saveCamera(source, isMain: isMain)
     }
 }

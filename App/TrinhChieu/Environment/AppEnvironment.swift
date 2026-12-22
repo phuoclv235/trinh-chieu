@@ -260,6 +260,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                     Self.syncInputRefs(list, into: content)
                     self.show?.send(.contentDidChange(ids: []))
                 })
+            // TV.3b: Trễ tiếng của camera đang chạy lùi tiếng gửi Zoom cho khớp miệng.
+            captureSources.onSendAudioDelay = { [weak self] milliseconds in
+                self?.zoomSend.audioCapture.setDelay(milliseconds: milliseconds)
+            }
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             clipRoute.onDevice = { [weak self, weak engine] uid in
                 engine?.setAudioOutputDevice(uid)

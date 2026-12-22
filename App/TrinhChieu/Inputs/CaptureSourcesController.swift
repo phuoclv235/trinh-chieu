@@ -77,6 +77,11 @@ import os
     @ObservationIgnored private var sceneNodeDemand: [NodeUplinkDemand] = []
     @ObservationIgnored private var previewNodeDemand: NodeUplinkDemand?
     @ObservationIgnored private var sentNodeDemand: [NodeUplinkDemand]?
+    /// Trễ tiếng gửi Zoom (TV.3b, mili giây) mỗi khi đổi: lớn nhất trong các camera đang chạy.
+    @ObservationIgnored var onSendAudioDelay: (@MainActor (Int) -> Void)? {
+        didSet { publishAudioDelay(force: true) }
+    }
+    @ObservationIgnored private var sentAudioDelay: Int?
 
     /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
     func start(
@@ -92,12 +97,14 @@ import os
         supervisor.onStatusChange = { [weak self] id, status in
             self?.statuses[id] = status
             self?.hasPermission = CGPreflightScreenCaptureAccess()
+            self?.publishAudioDelay()
         }
         self.supervisor = supervisor
         let cameras = CameraCaptureSupervisor(hub: hub, device: device)
         cameras.onStatusChange = { [weak self, weak cameras] id, status in
             self?.statuses[id] = status
             self?.cameraFormats[id] = cameras?.runningFormat(of: id)
+            self?.publishAudioDelay()
         }
         cameras.onIdentityChange = { [weak self] id, identity in
             self?.rebind(id, to: identity)
@@ -391,6 +398,18 @@ import os
         apply(next)
     }
 
+    /// Lưu Trễ tiếng của camera `id` (TV.3b, mili giây, kẹp trong ``InputSource/audioDelayRange``).
+    func commitAudioDelay(_ milliseconds: Int, for id: InputSourceID) {
+        guard var source = list[id], source.kind.isCamera else { return }
+        let range = InputSource.audioDelayRange
+        let clamped = min(max(milliseconds, range.lowerBound), range.upperBound)
+        guard source.audioDelayMilliseconds != clamped else { return }
+        source.audioDelayMilliseconds = clamped
+        var next = list
+        guard next.upsert(source) else { return }
+        apply(next)
+    }
+
     /// Chép phần màu (Sáng, Tương phản, Bão hoà, Nhiệt màu, Xanh – hồng) sang các nguồn `targets`; Xoay 180° của
     /// nguồn đích giữ nguyên.
     func copyAdjust(_ adjust: SourceAdjust, to targets: [InputSourceID]) {
@@ -462,6 +481,20 @@ import os
         cameraSupervisor?.sources = next
         save(next)
         onListChange(next)
+        publishAudioDelay()
+    }
+
+    /// Trễ tiếng gửi Zoom hiện tại (TV.3b): lớn nhất trong các camera đang chạy.
+    var sendAudioDelay: Int {
+        let running = Set(statuses.compactMap { $0.value == .running ? $0.key : nil })
+        return InputSource.sendAudioDelay(of: list.sources, running: running)
+    }
+
+    private func publishAudioDelay(force: Bool = false) {
+        let delay = sendAudioDelay
+        guard force || delay != sentAudioDelay else { return }
+        sentAudioDelay = delay
+        onSendAudioDelay?(delay)
     }
 
     // MARK: - Thêm nguồn bằng bảng chọn của macOS
