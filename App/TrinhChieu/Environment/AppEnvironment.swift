@@ -192,7 +192,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let takeover = StandbyTakeover()
     /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
     let controlLink = ControlLinkService()
-    /// Kết nối Claude (TY.1): ổ cắm Unix cho cầu `trinhchieu-mcp`, tắt sẵn (PR 2 bật thử bằng `-agentLink YES`).
+    /// Kết nối Claude (TY.1): ổ cắm Unix cho cầu `trinhchieu-mcp`, tắt sẵn; bật ở Cài đặt › Claude.
     let agentLink = AgentLinkService()
     /// Lệnh ra thiết bị ngoài (N11.5): nơi nhận `DeviceCommandSink` của `ShowController`.
     let devices = DeviceCommandDispatcher()

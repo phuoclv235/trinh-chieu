@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Cửa sổ Cài đặt có thanh bên đủ mọi mục (nhóm, ô Tìm, chấm cảnh báo, Nhập/Xuất cấu hình), rộng cố định 1240; trang tự xếp 2 cột (`SettingsPage` chia khối theo `SectionHeader`, `.settingsSection()`, `.settingsWide()`; `SettingsColumns`; hàng hẹp `SettingsRowLayout`). Các mục: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Thiết bị (bàn MIDI, OSC, bộ điều khiển; N11.4), Phím tắt (cả "Gán nút" MIDI, OSC); xuất nhập cấu hình.
+Cửa sổ Cài đặt có thanh bên đủ mọi mục (nhóm, ô Tìm, chấm cảnh báo, Nhập/Xuất cấu hình), rộng cố định 1240; trang tự xếp 2 cột (`SettingsPage` chia khối theo `SectionHeader`, `.settingsSection()`, `.settingsWide()`; `SettingsColumns`; hàng hẹp `SettingsRowLayout`). Các mục: Đầu ra (vai màn, phần khuất LED, Cảnh đầu ra, Cửa sổ phát, camera ảo), Âm thanh, Thư viện, Trực tiếp, Phiên dịch, Đèn, Từ xa, Claude (Kết nối Claude TY.1: công tắc, thang quyền, khách, cài vào Claude Desktop), Thiết bị (bàn MIDI, OSC, bộ điều khiển; N11.4), Phím tắt (cả "Gán nút" MIDI, OSC); xuất nhập cấu hình.
 
 ## Kiểu chính
 
@@ -26,6 +26,7 @@ Không.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `AgentSettingsTab.swift` | `AgentSettingsTab`, `AgentPermissionLadder`, `AudienceBoundary`, `AgentResultPill`, `AgentNotice`: Cài đặt › Claude (TY.1 PR 3 |
 | `AudienceSettingsTab.swift` | `AudienceSettingsTab`: Cài đặt › Tương tác (TI.1 PR 3, mẫu `design/audience-control.html`): bật trang hội chúng, chọn người dự thấy gì, mã QR và địa chỉ, số người đang xem, "Chiếu mã QR" lên Lớp phủ của Màn LED. |
 | `BackupSettingsTab.swift` | `BackupSettingsTab`: Cài đặt › Sao lưu (TS.4 PR 2, mẫu `design/library-care.html` trạng thái Sao lưu): tự xuất gói mang đi của chương trình sắp tới mỗi tuần, thư mục, số bản giữ, "Sao lưu ngay", dòng trạng thái. |
 | `BlindZoneSettingsView.swift` | `BlindZoneSettingsView`, `MetreField`: Cài đặt > Đầu ra > Phần khuất của màn (TB.4, mẫu `design/settings-outputs.html`): chiều cao màn và phần khuất phía dưới, nhập theo mét, cho đầu ra chính và cửa sổ phát. |
