@@ -24,6 +24,12 @@ struct SettingsTransferCommands: Commands {
     }
 }
 
+/// "Lệnh thiết bị khi nhận quyền" kèm các thiết bị mà lệnh dùng tới (TM.11).
+struct StandbyDeviceSteps: Codable, Equatable, Sendable {
+    var steps: [StandbyHostSettings.DeviceStep]
+    var devices: [ExternalDevice]
+}
+
 /// Xuất, nhập cấu hình của máy (khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom, mẫu chữ) ra một tệp
 /// `.tccfg` mã hoá bằng mật khẩu, để chuyển sang máy mới hay sao lưu.
 ///
@@ -242,7 +248,35 @@ struct SettingsTransferCommands: Commands {
                     id: ID.secretPrefix + name, group: .apiKeys, title: Self.knownKeyTitles[name] ?? "Khoá \(name)",
                     value: .string(value), isSecret: true))
         }
+        return entries + sharedEntries()
+    }
 
+    /// Gói gửi máy dự phòng (TM.11): không đọc Keychain, không có khoá API; `StandbySettings.encode` lọc lại lần nữa. Kèm
+    /// "Lệnh thiết bị khi nhận quyền" (``standbyStepsID``), mục này không ra tệp `.tccfg`.
+    func standbyBundle() -> SettingsBundle {
+        var entries = sharedEntries()
+        let settings = environment.settings.value
+        let steps = settings.nodeHost.standby.deviceSteps
+        if !steps.isEmpty {
+            let used = Set(steps.map(\.device))
+            let payload = StandbyDeviceSteps(
+                steps: steps, devices: settings.externalDevices.filter { used.contains($0.id) })
+            if let data = Self.encode(payload) {
+                entries.append(
+                    SettingsEntry(
+                        id: Self.standbyStepsID, group: .general, title: "Lệnh thiết bị khi nhận quyền",
+                        value: .json(data)))
+            }
+        }
+        return makeBundle(entries)
+    }
+
+    /// Mục chỉ có trong gói gửi máy dự phòng; nội dung là ``StandbyDeviceSteps`` (PR 4 đọc).
+    static let standbyStepsID = "standby.deviceSteps"
+
+    /// Phần cấu hình không bí mật.
+    private func sharedEntries() -> [SettingsEntry] {
+        var entries: [SettingsEntry] = []
         let defaults = UserDefaults.standard
         let contexts =
             (defaults.dictionary(forKey: InterpretationController.eventContextsKey) as? [String: String]) ?? [:]

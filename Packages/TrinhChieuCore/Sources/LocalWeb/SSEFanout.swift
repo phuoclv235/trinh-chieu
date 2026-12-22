@@ -113,6 +113,17 @@ public actor SSEFanout {
         return sequence
     }
 
+    /// Phát một sự kiện mà chỉ bản mới nhất có nghĩa (TM.11): bản cùng tên còn chờ gửi hay còn trong bộ đệm nối lại bị bỏ,
+    /// nên người nghe chậm không ứ hàng và sự kiện dày (nhịp mỗi giây) không đẩy sự kiện khác khỏi bộ đệm.
+    @discardableResult
+    public func publishLatest(event: String, data: String) -> Int {
+        recent.removeAll { $0.event == event }
+        for listener in listeners.values {
+            listener.queue.removeAll { $0.event == event }
+        }
+        return publish(event: event, data: data)
+    }
+
     /// Gửi riêng một người nghe một sự kiện cuối (như `revoked`) rồi đóng luồng của họ. Không vào bộ đệm nối lại.
     public func sendFinal(event: String, data: String, to id: Int) {
         guard let listener = listeners[id], !listener.closed else {

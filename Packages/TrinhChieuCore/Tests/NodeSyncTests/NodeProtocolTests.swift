@@ -18,7 +18,7 @@ struct NodeProtocolTests {
         #expect(NodeProtocolVersion.isCompatible(NodeProtocolVersion.current))
         #expect(!NodeProtocolVersion.isCompatible(NodeProtocolVersion.current + 1))
         #expect(NodeEventName.resync == SSEMessage.resyncEvent)
-        #expect(Set(NodeEventName.all).count == 16)
+        #expect(Set(NodeEventName.all).count == 20)
     }
 
     @Test("Mã hoá rồi giải mã lại bằng nhau cho mọi kiểu")

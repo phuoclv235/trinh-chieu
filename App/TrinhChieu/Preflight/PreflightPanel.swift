@@ -1,5 +1,6 @@
 import AppKit
 import CoreModel
+import NodeSync
 import SwiftUI
 
 /// Đèn cạnh tên chương trình theo mức nặng nhất của lần kiểm (TD.8): xanh là sạch, vàng là Nên sửa, đỏ là Chặn,
@@ -78,6 +79,10 @@ struct PreflightPanel: View {
                     } else {
                         findings(report)
                     }
+                }
+                if preflight.report != nil, let line = environment.nodes.standby.preflightReady {
+                    Hairline()
+                    checked(line)
                 }
                 if preflight.machineDeferred {
                     Hairline()
@@ -203,6 +208,33 @@ struct PreflightPanel: View {
                 .foregroundStyle(severity == .blocking ? Palette.danger : Palette.text3)
         }
         .padding(.bottom, 2)
+    }
+
+    /// Nhóm "đã kiểm": chỉ có dòng máy dự phòng (TM.11, mẫu `standby-preflight`).
+    private func checked(_ line: StandbyText.Line) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Lamp(style: .steady(Palette.ok))
+                Text(verbatim: StandbyText.preflightChecked)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .tracking(0.4)
+                    .foregroundStyle(Palette.text3)
+            }
+            HStack(spacing: 10) {
+                Image(systemName: "display.2").font(.system(size: 12)).foregroundStyle(Palette.text2)
+                    .frame(width: 16).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: line.title).font(Typography.controlStrong).foregroundStyle(Palette.text)
+                    Text(verbatim: line.detail).font(Typography.small).foregroundStyle(Palette.text3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Palette.ok).accessibilityHidden(true)
+            }
+            .padding(.vertical, 6)
+        }
+        .padding(14)
     }
 
     private func footnote(_ text: String, icon: String) -> some View {
@@ -340,6 +372,12 @@ private struct PreflightGroupRow: View {
             environment.preflight.isPanelShown = false
             settingsTab = SettingsTab.nodes.rawValue
             openSettings()
+        case .showStandbyUpdate:
+            environment.preflight.isPanelShown = false
+            environment.nodes.standby.showUpdateHelp()
+        case .rehearseStandby:
+            environment.preflight.isPanelShown = false
+            environment.nodes.standby.requestHandover(environment)
         case .openScreenCapturePrivacy:
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
                 NSWorkspace.shared.open(url)

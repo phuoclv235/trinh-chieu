@@ -286,6 +286,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             phase = .renderUnavailable(String(describing: error))
             return
         }
+        // TM.11 mục 5.4: máy dự phòng đang điều khiển thì hỏi trước khi phát cảnh nào. `false`: sắp mở lại làm máy dự
+        // phòng của máy đó.
+        guard await nodes.standby.prepareToStart(self) else { return }
         let url = settings.value.libraryURL
         if settings.value.libraryPath != nil, !FileManager.default.fileExists(atPath: url.path) {
             phase = .libraryMissing(url)
@@ -339,7 +342,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             let show = ShowController(
                 provider: content, sink: sink, resolver: resolver, log: store, clock: clock,
                 state: initialState,
-                audioSink: audioSink, journal: journal, commandObserver: diagnostics.breadcrumbs,
+                audioSink: audioSink,
+                // TM.11: máy dự phòng nhận cùng trạng thái; chưa chọn máy nào thì chỉ còn sổ.
+                journal: StandbyJournalTee(journal: journal, feed: nodes.standby.stateFeed),
+                commandObserver: diagnostics.breadcrumbs,
                 deviceSink: devices, lightingSink: lightingBridge)
             if let check = pendingLaunchCheck {
                 pendingLaunchCheck = nil
@@ -562,9 +568,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     private func listen(to engine: RenderEngine) {
         let stream = engine.statistics
+        // TR.7, T1.16: `TC_DIAG_FRAME_CSV` bật thì ghi số đo mỗi giây ra CSV cho kịch bản đo.
+        let csv = FrameStatsCSV.fromEnvironment()
         statisticsTask = Task { [weak self] in
             for await statistics in stream {
                 guard let self else { return }
+                csv?.record(statistics)
                 self.frameHealth.record(statistics)
                 // TV.5, TZ.18: áp lực lên Màn LED (khung rớt của đầu ra chính), cho việc phụ nhường LED.
                 let drops = statistics.outputs.filter { $0.role == .program }.reduce(0) { $0 + $1.droppedFrames }

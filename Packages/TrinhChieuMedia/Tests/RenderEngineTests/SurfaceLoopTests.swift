@@ -18,6 +18,7 @@ struct SurfaceLoopTests {
         func add(_ buffer: CVPixelBuffer) { lock.withLock { buffers.append(buffer) } }
         var count: Int { lock.withLock { buffers.count } }
         var last: CVPixelBuffer? { lock.withLock { buffers.last } }
+        var all: [CVPixelBuffer] { lock.withLock { buffers } }
     }
 
     private func makeLoop(_ mailbox: SceneMailbox<RenderScene>, frames: Frames) throws -> SurfaceLoop {
@@ -83,6 +84,29 @@ struct SurfaceLoopTests {
         loop.stop()
         let buffer = try #require(frames.last)
         #expect(pixel(buffer, 320, 180).isClose(to: SceneKit.blue))
+    }
+
+    @Test("Cảnh đứng yên: vẫn giao đủ nhịp nhưng giao lại đúng đệm đã dựng (T1.16), đổi cảnh thì dựng mới")
+    func reusesSettledFrame() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.red, id: 1))
+        let frames = Frames()
+        let loop = try makeLoop(mailbox, frames: frames)
+        loop.setActive(true)
+        await wait { frames.count >= 12 }
+        // Bỏ hai khung đầu (cảnh mới), các khung sau trong một giây là cùng một đệm.
+        let settled = Array(frames.all.dropFirst(2).prefix(8))
+        #expect(settled.count == 8)
+        let first = try #require(settled.first)
+        #expect(settled.allSatisfy { $0 === first })
+        #expect(pixel(first, 320, 180).isClose(to: SceneKit.red))
+        let before = frames.count
+        _ = mailbox.post(colorScene(SceneKit.blue, id: 2))
+        await wait { frames.last.map { pixel($0, 320, 180).isClose(to: SceneKit.blue) } ?? false }
+        loop.stop()
+        let changed = try #require(frames.last)
+        #expect(frames.count > before)
+        #expect(changed !== first || pixel(changed, 320, 180).isClose(to: SceneKit.blue))
     }
 
     @Test("Dừng: không còn khung nào sau 100 ms")

@@ -153,6 +153,25 @@ struct AppSettingsTests {
         #expect(lenient == NodeHostSettings(enabled: true))
     }
 
+    @Test("TM.11: vai máy dự phòng mặc định trống; vòng kín; trường hỏng hay số giây lạ thì về mặc định")
+    func standbyHost() throws {
+        let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))
+        #expect(old.standby == StandbyHostSettings())
+        #expect(old.standby.node == nil && old.standby.autoTakeover == nil)
+        var saved = NodeHostSettings(enabled: true)
+        saved.standby.node = NodeID(UUID())
+        saved.standby.name = "Máy dự phòng"
+        saved.standby.address = "192.0.2.20"
+        saved.standby.autoTakeover = 10
+        saved.standby.deviceSteps = [.init(device: UUID(), command: .pjlink(.powerOn))]
+        saved.standby.lastRehearsal = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        let broken = #"{"enabled":true,"standby":{"node":3,"autoTakeover":7,"deviceSteps":"x","name":1}}"#
+        let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
+        #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
     @Test("TM.16: độ trễ phát theo máy con mặc định trống; vòng kín; trường hỏng thì về mặc định")
     func nodePlayout() throws {
         let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))

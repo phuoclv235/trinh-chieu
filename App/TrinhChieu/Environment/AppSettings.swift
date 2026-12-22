@@ -305,6 +305,39 @@ struct CaptionPageSettings: Codable, Equatable, Sendable {
     }
 }
 
+/// Vai Máy dự phòng, phía máy chính (TM.11 mục 9). Đọc khoan dung.
+struct StandbyHostSettings: Codable, Equatable, Sendable {
+    /// Một "Lệnh thiết bị khi nhận quyền": gửi tới thiết bị ngoài (N11) ngay khi máy dự phòng nhận điều khiển.
+    struct DeviceStep: Codable, Equatable, Sendable {
+        var device: UUID
+        var command: DeviceCommand
+    }
+
+    /// Máy con nào là máy dự phòng; tối đa một, `nil` là chưa có.
+    var node: NodeID?
+    /// Tên và địa chỉ (không kèm cổng) lần cuối thấy, để dò và hỏi lúc mở ứng dụng, khi chưa nối ai.
+    var name: String?
+    var address: String?
+    /// "Tự nhận sau" 5, 10, 30 giây; `nil` là Tắt (mặc định).
+    var autoTakeover: Int?
+    var deviceSteps: [DeviceStep] = []
+    /// Lần cuối chuyển quyền có chủ ý thành công.
+    var lastRehearsal: Date?
+
+    init() {}
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        node = (try? container.decodeIfPresent(NodeID.self, forKey: .node)) ?? nil
+        name = (try? container.decodeIfPresent(String.self, forKey: .name)) ?? nil
+        address = (try? container.decodeIfPresent(String.self, forKey: .address)) ?? nil
+        let seconds = (try? container.decodeIfPresent(Int.self, forKey: .autoTakeover)) ?? nil
+        autoTakeover = StandbyNotice(autoTakeover: seconds).autoTakeover
+        deviceSteps = ((try? container.decodeIfPresent([DeviceStep].self, forKey: .deviceSteps)) ?? nil) ?? []
+        lastRehearsal = (try? container.decodeIfPresent(Date.self, forKey: .lastRehearsal)) ?? nil
+    }
+}
+
 /// Cài đặt › Máy con (TM.5). Mặc định tắt: không mở đường `/node/`, không quảng bá Bonjour. Đọc khoan dung.
 struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Cho máy con nhận cảnh".
@@ -338,6 +371,8 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
     /// bỏ dải đó. Giao diện ở PR 3 (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
     var remoteAccess = RemoteAccess.off
+    /// Máy dự phòng (TM.11): mặc định không có.
+    var standby = StandbyHostSettings()
 
     /// Khoá `UserDefaults` để thử khi chưa có giao diện: các dải CIDR cách nhau dấu phẩy. Có khoá thì một mình nó quyết
     /// định; rỗng hay có dải sai là **tắt**.
@@ -412,6 +447,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
             ((try? container.decodeIfPresent(Bool.self, forKey: .relayInputs)) ?? nil) ?? Self.legacyRelayInputs
         frameSync = ((try? container.decodeIfPresent(Bool.self, forKey: .frameSync)) ?? nil) ?? false
         remoteAccess = ((try? container.decodeIfPresent(RemoteAccess.self, forKey: .remoteAccess)) ?? nil) ?? .off
+        standby =
+            ((try? container.decodeIfPresent(StandbyHostSettings.self, forKey: .standby)) ?? nil)
+            ?? StandbyHostSettings()
     }
 }
 
