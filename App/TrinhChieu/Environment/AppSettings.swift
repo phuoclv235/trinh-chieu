@@ -1,3 +1,4 @@
+import AgentLink
 import ControlLink
 import ControlWeb
 import CoreGraphics
@@ -114,6 +115,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var countdown: CountdownStyleLibrary
     /// Kiểu Dải Zoom dưới LED (TB.6): Trôi/Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất. Lưu theo máy, đi theo `.tccfg`.
     var zoomRibbon: ZoomRibbonStyle
+    /// Kết nối Claude (TY.1, Cài đặt › Claude): công tắc (mặc định tắt), nhóm quyền, khách "Luôn cho phép". Theo máy,
+    /// không ra `.tccfg`: máy khác phải tự bật.
+    var agentLink: AgentLinkSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -167,6 +171,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.externalDevices = []
         self.countdown = CountdownStyleLibrary()
         self.zoomRibbon = ZoomRibbonStyle()
+        self.agentLink = .off
         self.clipAudioPair = nil
     }
 
@@ -216,6 +221,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
+        agentLink = field(.agentLink, defaults.agentLink)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =

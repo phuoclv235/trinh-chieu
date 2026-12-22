@@ -1,3 +1,4 @@
+import AgentLink
 import ControlWeb
 import CoreModel
 import Foundation
@@ -60,6 +61,19 @@ struct AppSettingsTests {
         #expect(!settings.lighting.isEnabled)
         // TK.1: cài đặt cũ chưa có cặp kênh tiếng clip thì ra 1–2 như trước.
         #expect(settings.clipAudioPair == nil)
+    }
+
+    @Test("TY.1: Kết nối Claude mặc định tắt, Lên Màn LED tắt; trường hỏng chỉ phần đó về mặc định; vòng kín")
+    func agentLinkDefaultsOff() throws {
+        let old = try JSONDecoder().decode(
+            AppSettings.self, from: Data(#"{"libraryPath":"/tmp/a","agentLink":7}"#.utf8))
+        #expect(old.libraryPath == "/tmp/a")
+        #expect(!old.agentLink.enabled)
+        #expect(!old.agentLink.groups.contains(.live))
+        var settings = AppSettings()
+        settings.agentLink = AgentLinkSettings(enabled: true, groups: [.read, .live], trustedClients: ["claude-ai"])
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: data).agentLink == settings.agentLink)
     }
 
     @Test("TL.5: trường lighting hỏng chỉ mảng Đèn về mặc định (tắt), các trường khác giữ nguyên")
