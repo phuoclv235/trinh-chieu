@@ -16,7 +16,7 @@ struct AudioSettingsTab: View {
                 SettingsRow(
                     title: "Output device",
                     detail: String(localized: "Sound of videos and audio files goes to this device."),
-                    showsDivider: false
+                    showsDivider: true
                 ) {
                     Picker(selection: selection) {
                         Text("Follow system").tag(String?.none)
@@ -29,6 +29,17 @@ struct AudioSettingsTab: View {
                         }
                     } label: {
                         Text("Output device")
+                    }
+                    .labelsHidden()
+                    .frame(width: SettingsMetrics.controlWidth)
+                }
+                SettingsRow(title: "Kênh", detail: clipChannelDetail, showsDivider: false) {
+                    Picker(selection: clipChannel) {
+                        ForEach(ChannelPair.all(channelCount: clipChannelCount).map(\.first), id: \.self) { first in
+                            Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
+                        }
+                    } label: {
+                        Text(verbatim: "Kênh")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -216,6 +227,41 @@ struct AudioSettingsTab: View {
     private var missingZoomDevice: String? {
         guard let uid = zoomRoute.deviceUID else { return nil }
         return devices.contains { $0.uniqueID == uid } ? nil : uid
+    }
+
+    // MARK: - Cặp kênh tiếng clip (TK.1, mẫu `design/recording.html` trạng thái `audio`, `audio-2ch`)
+
+    private var clipChannel: Binding<Int> {
+        Binding(
+            get: { environment.settings.value.clipAudioPair?.first ?? 0 },
+            set: { environment.setClipAudioPair(ChannelPair(first: $0)) }
+        )
+    }
+
+    /// Số kênh ra của thiết bị tiếng media đang chọn; đủ chỗ cho cặp đã lưu để không mất lựa chọn khi thiết bị vắng.
+    private var clipChannelCount: Int {
+        max(clipDeviceChannels ?? 2, (environment.settings.value.clipAudioPair?.first ?? 0) + 2, 2)
+    }
+
+    /// Số kênh của thiết bị đã chọn khi đang cắm; `nil` khi theo hệ thống hoặc đang vắng.
+    private var clipDeviceChannels: Int? {
+        let count: Int?
+        if let uid = environment.settings.value.audioOutputDeviceID {
+            count = devices.first { $0.uniqueID == uid }?.channelCount
+        } else {
+            count = AudioDevices.defaultOutputID().map(AudioDevices.outputChannelCount)
+        }
+        // 0 là không đọc được: coi như chưa biết, không báo "chỉ có 0 kênh".
+        return count.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    private var clipChannelDetail: String {
+        let saved = environment.settings.value.clipAudioPair ?? ChannelPair(first: 0)
+        if saved.first > 0, let count = clipDeviceChannels, !saved.isAvailable(channelCount: count) {
+            return "Đã lưu Kênh \(saved.title), loa này chỉ có \(count) kênh: đang phát ra 1–2. "
+                + "Cắm lại bàn trộn là tự về \(saved.title)."
+        }
+        return "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh \u{201C}RETURN\u{201D}. Âm báo của macOS vẫn ra 1–2."
     }
 
     private var selection: Binding<String?> {

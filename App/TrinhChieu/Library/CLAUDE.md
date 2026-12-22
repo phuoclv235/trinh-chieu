@@ -10,7 +10,7 @@ Cửa sổ Thư viện của giai đoạn 7 (mẫu `design/service-log.html`, `d
 
 ## Kiểu chính
 
-`LibraryWindow`, `LibraryWindowCommands`, `ServiceLogBrowser`, `ServiceLogPane`, `ServiceLogReportView`, `MediaCleanupPane`, `ConflictPane`, `BackupScheduler` (cài đặt ở `Settings/BackupSettingsTab.swift`)
+`LibraryWindow`, `LibraryWindowCommands`, `ServiceLogBrowser`, `ServiceLogPane`, `ServiceLogReportView`, `MediaCleanupPane`, `ConflictPane`, `BackupScheduler`, `SheetExportWindow`, `SlideImageExporter` (cài đặt ở `Settings/BackupSettingsTab.swift`)
 
 ## Tệp nguy hiểm
 
@@ -34,5 +34,6 @@ Lõi: `Packages/TrinhChieuCore/Tests/LibraryStoreTests` (nhật ký cũ), `CoreM
 | `ServiceLogPane.swift` | `ServiceLogPane`: Mục Nhật ký buổi nhóm: danh sách buổi theo tháng, đầu chi tiết, hộp xác nhận xoá, dải Hoàn tác. |
 | `ServiceLogReportView.swift` | `ServiceLogReportView`, `ServiceLogExportSheet`: Bốn ô số, dòng thời gian dự kiến và thực tế, bài hát đã dùng, sự cố; hộp Xuất. |
 | `SheetExportWindow.swift` | `SheetExportWindow`, `SheetPreview`, `SheetPDFPrinter`, `SheetExportCommands`: Cửa sổ Xuất tờ (TN.4 PR 2): tờ lời một bài, lời cả chương trình, tờ chương trình; xem trước WKWebView tắt JS; xuất PDF qua `NSPrintOperation` lưu tệp, HTML, Markdown, văn bản. |
+| `SlideImageExport.swift` | `SlideImageExportPane`, `ImageBox`, `SlideImageExporter`: Hộp "Ảnh các trang" (TN.4 PR 2): dựng từng trang thành PNG, JPEG hay một PDF ở nền, có Dừng, ghi vào thư mục tạm rồi đổi tên; trang lỗi để nền đen. |
 
 <!-- /ban-do:tep -->

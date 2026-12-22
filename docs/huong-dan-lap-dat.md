@@ -74,7 +74,7 @@ Một sợi USB từ Wing vào Mac mini lo hết: tiếng clip ra hội trườn
 
 | Mục ở Cài đặt | Thiết bị | Kênh |
 | --- | --- | --- |
-| **Âm thanh › Âm thanh media › Thiết bị ra** | WING | Luôn kênh 1–2 (chưa chọn cặp khác được) → kênh 25 RETURN trên Wing |
+| **Âm thanh › Âm thanh media › Thiết bị ra** | WING | Chọn ngay dưới đó ở dòng **Kênh** (mặc định 1–2). Muốn tách tiếng clip khỏi âm báo của macOS thì chọn **Kênh 3–4** và đổi nguồn kênh 25 RETURN trên Wing sang **USB 3/4**. Rút Wing thì tiếng tạm ra loa khác; cắm lại là tự về cặp đã chọn |
 | **Âm thanh › Tiếng Zoom về** | WING | **Kênh 25–26** → kênh ZOOM VỀ trên Wing |
 | **Âm thanh › Tiếng gửi lên Zoom** | WING | **Kênh 25–26** (= bus B2 ZOOM DI) |
 | **Phiên dịch › Nguồn tiếng** | WING | Kênh mang bus "Lời nói" (ví dụ **Kênh 3**); vạch mức phải nhảy khi nói, có nút **Thử 5 giây** |
