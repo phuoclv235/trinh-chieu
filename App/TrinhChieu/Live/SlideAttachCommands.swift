@@ -180,23 +180,31 @@ extension AppEnvironment {
         var entries: [SlideCardMenuEntry] = []
         let locked = isShowLocked
         if slide.background.kind != .none {
-            entries.append(
-                SlideCardMenuEntry(
-                    title: "Gỡ nền riêng", action: locked ? nil : { [weak self] in self?.detachSlideBackground(target) }
-                )
-            )
+            var detach: (@MainActor () -> Void)?
+            if !locked {
+                detach = { [weak self] in
+                    self?.detachSlideBackground(target)
+                }
+            }
+            entries.append(SlideCardMenuEntry(title: "Gỡ nền riêng", action: detach))
         }
         if !slide.actions.isEmpty {
-            let children = slide.actions.enumerated().map { offset, action in
-                SlideCardMenuEntry(
-                    title: "Gỡ: " + slideActionTitle(action),
-                    action: locked ? nil : { [weak self] in self?.detachSlideAction(target, at: offset) })
+            var children: [SlideCardMenuEntry] = []
+            for (offset, action) in slide.actions.enumerated() {
+                var detach: (@MainActor () -> Void)?
+                if !locked {
+                    detach = { [weak self] in
+                        self?.detachSlideAction(target, at: offset)
+                    }
+                }
+                children.append(SlideCardMenuEntry(title: "Gỡ: " + slideActionTitle(action), action: detach))
             }
-            entries.append(SlideCardMenuEntry(title: "Hành động của trang", children: children))
+            entries.append(SlideCardMenuEntry(title: "Hành động của trang", action: nil, children: children))
         }
-        entries.append(
-            SlideCardMenuEntry(
-                title: "Mở trong Soạn thảo", action: { [weak self] in self?.requestEdit(target.presentationID) }))
+        let openEditor: @MainActor () -> Void = { [weak self] in
+            self?.requestEdit(target.presentationID)
+        }
+        entries.append(SlideCardMenuEntry(title: "Mở trong Soạn thảo", action: openEditor))
         return entries
     }
 
