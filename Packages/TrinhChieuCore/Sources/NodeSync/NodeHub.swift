@@ -435,6 +435,10 @@ public actor NodeHub {
             return nil
         }
         value.link = link(of: nodeID)
+        // TM.18: Trang chờ chỉ dành cho đường xa; máy nội bộ nhận `config` như cũ.
+        if value.link != .far {
+            value.holding = .none
+        }
         return value
     }
 

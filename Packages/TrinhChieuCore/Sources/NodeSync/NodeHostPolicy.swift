@@ -42,14 +42,22 @@ public struct NodeWarningGate: Sendable, Hashable {
         now.timeIntervalSince(startedAt) < Self.startupGrace
     }
 
-    /// Cảnh báo cần hiện, theo thứ tự máy con. `assigned`: máy con có ít nhất một màn được gán vai.
-    public func warnings(statuses: [NodeStatus], assigned: Set<NodeID>, now: Date) -> [NodeWarning] {
+    /// Cảnh báo cần hiện, theo thứ tự máy con. `assigned`: máy con có ít nhất một màn được gán vai. `farRoom` (TM.18): máy
+    /// con đường xa mất liên lạc thành `remoteLost` kèm số giây, vừa hiện Trang chờ thì có `holdingShown`; `false` thì như
+    /// trước TM.18.
+    public func warnings(
+        statuses: [NodeStatus], assigned: Set<NodeID>, now: Date, farRoom: Bool = false
+    ) -> [NodeWarning] {
         let grace = inGrace(now: now)
         return statuses.flatMap { status -> [NodeWarning] in
-            status.warnings.filter { warning in
+            let passed = status.warnings.filter { warning in
                 switch warning {
                 case .offline(let id):
                     return !grace && assigned.contains(id)
+                case .remoteLost(let id, _):
+                    return !grace && assigned.contains(id)
+                case .holdingShown:
+                    return true
                 case .lagging, .linkWeak:
                     return !grace
                 case .versionMismatch, .missingMedia, .missingFonts, .noInputs:
@@ -59,6 +67,17 @@ public struct NodeWarningGate: Sendable, Hashable {
                         now.timeIntervalSince($0) >= Self.programAudioGrace
                     } ?? false
                 }
+            }
+            guard farRoom, status.link == .far else {
+                return passed
+            }
+            guard status.health == .offline else {
+                return passed + (status.report?.holding == true ? [.holdingShown(status.nodeID)] : [])
+            }
+            // Chưa nghe được lần nào từ lúc mở máy chủ: tính từ lúc mở.
+            let seconds = Int(max(now.timeIntervalSince(status.lastHeard ?? startedAt), 0))
+            return passed.map { warning in
+                if case .offline(let id) = warning { .remoteLost(id, seconds: seconds) } else { warning }
             }
         }
     }
@@ -112,12 +131,17 @@ public enum NodeManifestSources {
     /// - `extra`: Bảng bấm nhanh, danh sách phát đang ghim, cả thư viện khi bật "Chép cả thư viện media".
     /// - `audio`: nhạc đang ở lớp Âm thanh (TM.13), đứng đầu nhóm "đang lên màn". Nhạc của mục chương trình (tự phát hay
     ///   không) nằm trong `media` của mục đó nên theo nhóm của mục.
+    /// - `holding`: tệp Trang chờ của phòng phụ (TM.18), đứng đầu danh sách để luôn có sẵn trên đĩa máy con. Danh sách
+    ///   dùng chung cho mọi máy con nên máy nội bộ cũng chép tệp này; chưa đặt thì danh sách như cũ.
     public static func groups(
         scenes: [RenderScene], lookScenes: [RenderScene] = [], planItems: [(id: UUID, media: [MediaID])],
-        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = []
+        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = [], holding: MediaID? = nil
     ) -> Groups {
         var onAir: [MediaID] = []
         var seen = Set<MediaID>()
+        if let holding, seen.insert(holding).inserted {
+            onAir.append(holding)
+        }
         for id in audio where seen.insert(id).inserted {
             onAir.append(id)
         }

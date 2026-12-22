@@ -235,7 +235,7 @@ public actor NodeSimulation {
         var client: NodeClient
         let displays: [NodeDisplay]
         let skew: Double
-        let latency: Double
+        var latency: Double
         let jitter: Double
         var random: NodeSimRandom
         var linkUp = true
@@ -273,6 +273,8 @@ public actor NodeSimulation {
         var linkKind = NodeLink.lan
         var loss = 0.0
         var playoutLags: [Double] = []
+        /// TM.18: đang hiện Trang chờ.
+        var isHolding = false
 
         init(
             name: String,
@@ -349,6 +351,11 @@ public actor NodeSimulation {
     private var audioSources: [String: NodeAudioSource] = [:]
     private var programAudioFanout = NodeProgramAudioFanout()
     private var encoderOpenedAt: TimeInterval?
+    /// TM.18: Trang chờ đang đặt; LIVE (`nil` là kịch bản không có bước `live`, không ghi nhật ký) và sổ nhật ký (như tệp
+    /// trên đĩa, còn qua lần máy chủ mở lại).
+    private var holding: NodeHoldingPage?
+    private var live: Bool?
+    private var journals = NodeServiceJournalBook()
     private var uplinkPlan = NodeUplinkPlan()
     private var intake: NodeUplinkIntake
     private let uplinkLog = NodeSimUplinkLog()
@@ -408,7 +415,7 @@ public actor NodeSimulation {
             schedule(step.at, .script(index))
             endTime = max(endTime, step.at)
             switch step.action {
-            case .status, .end, .seed:
+            case .status, .end, .seed, .journal:
                 break
             default:
                 lastActivity = max(lastActivity, step.at)
@@ -428,6 +435,7 @@ public actor NodeSimulation {
         if checked {
             await checkSettled()
         }
+        checkJournals()
         return NodeSimulationResult(
             lines: lines, stats: statLines(), violations: violations, nodes: nodes.map(summary),
             epoch: hub.epoch, checkedSettled: checked)
@@ -488,6 +496,7 @@ public actor NodeSimulation {
                 await noteWarnings()
                 await uplinkUpkeep()
                 programAudioFrame()
+                await noteJournal()
             }
         case .uplinkArrive(let index, let id, let link, let generation):
             await uplinkArrive(index, id, link: link, generation: generation)
@@ -638,6 +647,21 @@ public actor NodeSimulation {
             case .playoutFlushed:
                 // TM.16: mô phỏng không có khung nguồn vào.
                 break
+            case .showHolding(let media):
+                // TM.18: chỉ kịch bản buổi nhóm phòng phụ có hai dòng này.
+                if !node.available.contains(media) {
+                    violations.append(String(format: "%.3f", now) + " \(node.name) hiện Trang chờ dù chưa có tệp")
+                }
+                node.isHolding = true
+                log("\(node.name) hiện Trang chờ \(media.rawValue)")
+            case .leaveHolding:
+                node.isHolding = false
+                // Không bao giờ đen: phải có cảnh để về.
+                for channel in assignedChannels(node).sorted() where node.presented[channel] == nil {
+                    violations.append(
+                        String(format: "%.3f", now) + " \(node.name) thôi Trang chờ mà \(label(channel)) trống")
+                }
+                log("\(node.name) thôi Trang chờ")
             case .programAudio(let value):
                 log("\(node.name) tiếng chương trình: " + Self.describe(value))
                 await programAudioActions(node.programAudio.setProgramAudio(value, now: uptime(node)), node: node)
@@ -690,6 +714,9 @@ public actor NodeSimulation {
         if let last = node.presented[scene.channel], last.epoch == scene.epoch, scene.revision < last.revision {
             violations.append(
                 String(format: "%.3f", now) + " \(node.name) \(name) lùi từ r\(last.revision) về r\(scene.revision)")
+        }
+        if node.isHolding {
+            violations.append(String(format: "%.3f", now) + " \(node.name) vẽ cảnh dưới Trang chờ")
         }
         node.presented[scene.channel] = scene
     }
@@ -1000,6 +1027,25 @@ public actor NodeSimulation {
                 await hub.setPlayout(NodePlayout(delayMs: delayMs), for: node.nodeID)
                 await pump()
             }
+        case .latency(let name, let ms):
+            guard let node = find(name) else {
+                return
+            }
+            node.latency = ms
+            log("\(name) trễ mạng " + String(format: "%.0f ms", ms))
+        case .holding(let media, let afterSeconds):
+            let page = NodeHoldingPage(mediaID: media, afterSeconds: afterSeconds)
+            holding = page
+            log("máy chủ đặt Trang chờ: " + (media.map { "\($0.rawValue) sau \(page.afterSeconds) giây" } ?? "không"))
+            if serverUp {
+                await applyHolding()
+                await pump()
+            }
+        case .live(let on):
+            live = on
+            log("máy chủ " + (on ? "bật" : "tắt") + " LIVE")
+        case .journal:
+            printJournal()
         case .frameSync(let on):
             frameSync = on
             log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
@@ -1330,6 +1376,7 @@ public actor NodeSimulation {
             await hub.setAudio(audio)
         }
         await applyProgramAudio()
+        await applyHolding()
         if published {
             // Ứng dụng mở lại dựng cảnh hiện tại từ đầu: `revision` đếm lại trong `epoch` mới.
             for target in OutputTarget.allCases {
@@ -1342,6 +1389,57 @@ public actor NodeSimulation {
         }
         for node in nodes where node.linkUp {
             schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
+        }
+    }
+
+    // MARK: - Buổi nhóm phòng phụ (TM.18)
+
+    /// Như tầng ứng dụng: Trang chờ nằm trong tuỳ chọn chung, hub chỉ gửi cho máy con đường xa.
+    private func applyHolding() async {
+        guard let holding else {
+            return
+        }
+        for node in nodes {
+            var options = await hub.currentOptions(for: node.nodeID) ?? NodeOptions()
+            options.holding = holding
+            await hub.setOptions(options, for: node.nodeID)
+        }
+    }
+
+    private func noteJournal() async {
+        guard let live else {
+            return
+        }
+        let delays = playouts.compactMap { name, delay in find(name).map { ($0.nodeID, delay) } }
+        let snapshot = NodeStatusSnapshot(
+            live: live, statuses: await hub.statuses(now: clock.date), playouts: Dictionary(delays) { $1 },
+            holding: holding ?? .none, now: clock.date)
+        journals.observe(snapshot, now: clock.date)
+    }
+
+    private func printJournal() {
+        let names = Dictionary(nodes.map { ($0.nodeID, $0.name) }) { first, _ in first }
+        for service in journals.services {
+            for line in service.text(names: names, timeZone: .gmt).split(separator: "\n") {
+                log("nhật ký: \(line)")
+            }
+        }
+    }
+
+    /// Bất biến của nhật ký: không quá trần, mọi `lost` có `restored` hoặc là lần mất cuối của buổi.
+    private func checkJournals() {
+        for service in journals.services {
+            if service.entries.count > NodeServiceJournal.maxEntries {
+                violations.append("nhật ký quá \(NodeServiceJournal.maxEntries) mục")
+            }
+            for node in nodes {
+                let kinds = service.entries.filter {
+                    $0.node == node.nodeID && [.lost, .restored].contains($0.kind)
+                }.map(\.kind)
+                for (first, second) in zip(kinds, kinds.dropFirst()) where first == second {
+                    violations.append("nhật ký \(node.name): hai mục \(first.rawValue) liền nhau")
+                }
+            }
         }
     }
 
@@ -1874,6 +1972,8 @@ public actor NodeSimulation {
         case .noInputs(_, let inputs): "không có nguồn vào " + inputs.map(\.rawValue).joined(separator: ", ")
         case .noProgramAudio: "không nhận được tiếng chương trình"
         case .linkWeak: "đường yếu"
+        case .holdingShown: "vừa hiện Trang chờ"
+        case .remoteLost(_, let seconds): "phòng phụ mất liên lạc \(seconds) giây"
         }
     }
 }

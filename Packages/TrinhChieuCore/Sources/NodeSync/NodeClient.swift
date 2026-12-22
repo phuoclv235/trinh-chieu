@@ -153,6 +153,24 @@ public struct NodeClient: Sendable {
     /// Hai lần xét cách nhau quá chừng này giây mà còn hàng chờ: máy vừa ngủ dậy hay đồng hồ nhảy.
     static let playoutStall: TimeInterval = 5
 
+    /// Trang chờ khi mất liên lạc (TM.18). Máy chủ không đặt thì mọi thứ dưới đây đứng yên.
+    private var holdingOptions = NodeHoldingPage.none
+    /// Đang hiện Trang chờ.
+    public private(set) var isHolding = false
+    private var masterSaidBye = false
+    /// Đã nghe lại máy chủ khi đang hiện Trang chờ: tới lúc này mà chưa có cảnh nào thì thôi Trang chờ, về cảnh cũ.
+    private var leaveHoldingAt: TimeInterval?
+    private var holdingLeftAt: TimeInterval?
+    /// Các kênh mà cảnh đầu tiên sau Trang chờ áp ngay, không chờ độ trễ phát.
+    private var immediateChannels: Set<NodeChannel> = []
+    /// Nối lại mà cảnh không đổi thì máy chủ không gửi cảnh nào: chờ chừng này giây rồi về cảnh đang có.
+    static let holdingFallback: TimeInterval = 1
+    /// Báo cáo còn ghi `holding` chừng này giây sau khi thôi, để máy chủ (đọc mỗi giây) chắc chắn thấy.
+    static let holdingReportHold: TimeInterval = 3
+    static let holdingRetry: TimeInterval = 1
+    private var awake: Bool?
+    private var presenting: NodePresentingReport?
+
     /// `random` sinh mã ghép (mỗi lần một số 64 bit); mặc định lấy từ hệ thống. Công cụ phát lại truyền bộ sinh có hạt
     /// giống.
     public init(
@@ -314,6 +332,15 @@ public struct NodeClient: Sendable {
             }
         case .streamStalled:
             linkMeter.stalled(now: t)
+        case .awake(let value):
+            if value != awake {
+                awake = value
+                if link == .far {
+                    reportSoon(now: t)
+                }
+            }
+        case .presenting(let report):
+            presenting = report
         }
         if playoutSlew.isActive(at: t) {
             rearmApply(now: t)
@@ -338,6 +365,9 @@ public struct NodeClient: Sendable {
         resetPlayout()
         clearUplinks()
         offlineSince = nil
+        leaveHolding(now: nil)
+        holdingOptions = .none
+        masterSaidBye = false
         started = true
         token = saved.flatMap { NodeRegistry.isWellFormedToken($0) ? $0 : nil }
         savedMasterID = token == nil ? nil : masterID
@@ -516,6 +546,9 @@ public struct NodeClient: Sendable {
         current.lastActivity = now
         stream = current
         lastHeardUptime = now
+        masterSaidBye = false
+        heardWhileHolding(now: now)
+        watchHolding()
         arm(.silence, after: Self.silenceLimit)
         if current.resumed {
             // Máy chủ nhận nối tiếp cùng `epoch` thì không gửi `hello`: coi như đã nối được.
@@ -555,6 +588,7 @@ public struct NodeClient: Sendable {
         }
         stream = current
         lastHeardUptime = now
+        heardWhileHolding(now: now)
         // Có độ trễ phát thì cảnh chưa tới mốc không thay cảnh trước nó: mỗi cảnh lên đúng lúc của mình.
         let delay = playoutSlew.delay(at: now)
         let superseded = Self.supersededScenes(messages) { [clock] message in
@@ -675,6 +709,8 @@ public struct NodeClient: Sendable {
                 // "Khi máy chủ thoát" có thể là về đen: không để cảnh đang chờ hiện lên sau đó.
                 flushPlayout()
             }
+            masterSaidBye = true
+            leaveHolding(now: now)
             out.append(.masterSaysBye)
             closeStream()
             scheduleReconnect(after: nil, now: now)
@@ -686,6 +722,13 @@ public struct NodeClient: Sendable {
             if value.link != link {
                 link = value.link
                 linkMeter.reset()
+            }
+            if value.holding != holdingOptions {
+                holdingOptions = value.holding
+                if !isHolding {
+                    disarm(.holding)
+                    watchHolding()
+                }
             }
             out.append(.options(value))
         case NodeEventName.testPattern:
@@ -790,8 +833,14 @@ public struct NodeClient: Sendable {
         let media = available
         switch gate.receive(data, hasMedia: { media.contains($0) }) {
         case .apply(let presented):
+            leaveHolding(now: now)
+            // TM.18: cảnh đầu tiên sau Trang chờ lên ngay, các cảnh sau theo độ trễ phát.
+            let immediate =
+                immediateChannels.remove(presented.channel) != nil
+                && (holdingLeftAt.map { now - $0 < Self.holdingFallback } ?? false)
             switch applySchedule.admit(
-                presented, applyAt: gate.lastApplyAt, sentAt: gate.lastSentAt, clock: clock, now: now)
+                presented, applyAt: immediate ? nil : gate.lastApplyAt, sentAt: immediate ? nil : gate.lastSentAt,
+                clock: clock, now: now)
             {
             case .presentNow:
                 present(presented)
@@ -834,6 +883,90 @@ public struct NodeClient: Sendable {
         if isOnline, !hasInFlight(where: { $0 == .scene }) {
             send(.scene, method: "GET", path: "/node/scene", now: now)
         }
+    }
+
+    // MARK: - Trang chờ (TM.18)
+
+    /// Hẹn lần xét kế tiếp: đúng lúc máy chủ im đủ ``NodeHoldingPage/afterSeconds`` giây.
+    private mutating func watchHolding(after: TimeInterval? = nil) {
+        guard holdingOptions.isActive, !isHolding else {
+            return
+        }
+        if let after {
+            arm(.holding, after: after)
+        } else if !armed.contains(.holding) {
+            arm(.holding, after: TimeInterval(holdingOptions.afterSeconds))
+        }
+    }
+
+    private mutating func holdingTimerFired(now: TimeInterval) {
+        if isHolding {
+            if let leaveHoldingAt, now >= leaveHoldingAt - NodeFrameSync.fireTolerance {
+                leaveHolding(now: now)
+                immediateChannels = []
+            }
+            return
+        }
+        // Đã báo thoát thì chờ tới khi nối lại (`streamOpened` hẹn lại).
+        guard holdingOptions.isActive, !masterSaidBye, let heard = lastHeardUptime else {
+            return
+        }
+        let left = TimeInterval(holdingOptions.afterSeconds) - (now - heard)
+        guard left <= NodeFrameSync.fireTolerance else {
+            watchHolding(after: left)
+            return
+        }
+        let decision = NodeHoldingPagePolicy.decide(
+            lostFor: now - heard + NodeFrameSync.fireTolerance, playoutDrained: !hasHeldPlayout,
+            options: holdingOptions,
+            mediaAvailable: holdingOptions.mediaID.map(available.contains) ?? false, masterSaidBye: masterSaidBye)
+        guard decision == .holding, let media = holdingOptions.mediaID else {
+            // Còn phần đang chạy nốt, hay tệp chưa có: giữ khung cuối, xét lại sau.
+            watchHolding(after: Self.holdingRetry)
+            return
+        }
+        isHolding = true
+        leaveHoldingAt = nil
+        out.append(.showHolding(media))
+    }
+
+    /// Vừa nghe được máy chủ qua luồng sự kiện trong lúc đang hiện Trang chờ.
+    private mutating func heardWhileHolding(now: TimeInterval) {
+        guard isHolding, leaveHoldingAt == nil else {
+            return
+        }
+        leaveHoldingAt = now + Self.holdingFallback
+        arm(.holding, after: Self.holdingFallback)
+    }
+
+    /// Thôi Trang chờ (nếu đang hiện). `now` `nil`: bắt đầu lại từ đầu, không cần báo máy chủ.
+    private mutating func leaveHolding(now: TimeInterval?) {
+        guard isHolding else {
+            return
+        }
+        isHolding = false
+        leaveHoldingAt = nil
+        holdingLeftAt = now
+        immediateChannels = now == nil ? [] : gate.assignedChannels
+        disarm(.holding)
+        out.append(.leaveHolding)
+        if now != nil, !masterSaidBye {
+            watchHolding()
+        }
+    }
+
+    /// Bị gỡ khỏi máy chủ: Trang chờ của nó không còn nghĩa, về cảnh đang có.
+    private mutating func forgetHolding(now: TimeInterval) {
+        leaveHolding(now: now)
+        holdingOptions = .none
+        disarm(.holding)
+    }
+
+    private func holdingReport(now: TimeInterval) -> Bool? {
+        guard holdingOptions.isActive else {
+            return nil
+        }
+        return isHolding || (holdingLeftAt.map { now - $0 < Self.holdingReportHold } ?? false)
     }
 
     private var hasHeldPlayout: Bool {
@@ -1017,6 +1150,7 @@ public struct NodeClient: Sendable {
             emitInputs(.none)
         }
         clearUplinks()
+        forgetHolding(now: now)
         out.append(.clearCredentials)
         token = nil
         savedMasterID = nil
@@ -1031,6 +1165,7 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func credentialsRejected(now: TimeInterval) {
+        forgetHolding(now: now)
         clearUplinks()
         clearAudio()
         clearProgramAudio()
@@ -1068,6 +1203,8 @@ public struct NodeClient: Sendable {
         disarm(.clock)
         disarm(.report)
         reportDeadline = nil
+        // Đứt lại trước khi có cảnh: giữ Trang chờ tới lần nối sau.
+        leaveHoldingAt = nil
     }
 
     private mutating func closeStream() {
@@ -1118,6 +1255,8 @@ public struct NodeClient: Sendable {
             if !due.isEmpty {
                 reportSoon(now: now)
             }
+        case .holding:
+            holdingTimerFired(now: now)
         case .silence:
             guard let current = stream else {
                 return
@@ -1252,6 +1391,11 @@ public struct NodeClient: Sendable {
             report.programAudio = programAudioReport
             // TM.14: máy nội bộ không gửi, báo cáo giữ như cũ.
             report.link = link == .far ? linkMeter.stats(now: now) : nil
+            if link == .far {
+                report.awake = awake
+                report.holding = holdingReport(now: now)
+                report.presenting = presenting
+            }
             // `applied` chỉ tính cảnh đã thật sự lên màn: kênh có cảnh đang giữ báo `revision` đã vẽ trước đó.
             for channel in applySchedule.heldChannels where !channel.isPrivate {
                 report.applied[channel.target] = shownRevisions[channel]

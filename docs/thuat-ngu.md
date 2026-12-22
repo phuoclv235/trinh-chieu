@@ -156,6 +156,9 @@
 | Máy con ở nơi khác, nối về máy chủ qua VPN (TM.14) | Đường xa | `NodeLink.far` | Remote node, WAN |
 | Các địa chỉ VPN mà máy chủ cho máy con nối vào (TM.14) | Dải địa chỉ VPN | `RemoteRange` | Subnet, CIDR |
 | Máy con đường xa trình mọi thứ chậm hơn máy chủ chừng nào, để hình, tiếng, phụ đề đi cùng nhau (TM.16) | Độ trễ phát | `NodePlayout` | Delay, buffer, latency |
+| Phòng nhóm ở nơi khác, xem hình và nghe tiếng của hội trường chính qua máy con đường xa (TM.18) | Phòng phụ | `NodeRemoteReadiness` | Remote room, overflow room |
+| Ảnh hay video máy con đường xa hiện khi mất liên lạc đủ lâu (TM.18) | Trang chờ | `NodeHoldingPage` | Standby, holding slide |
+| Danh sách sự cố của phòng phụ trong một buổi nhóm (TM.18) | Nhật ký phòng phụ | `NodeServiceJournal` | Log, history |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
 | Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
 | Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |

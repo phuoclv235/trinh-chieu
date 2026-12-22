@@ -110,7 +110,7 @@ public enum NodeHostText {
         let connected = rows.filter { $0.lamp != .lost }.count
         let lost = rows.count - connected
         let level: IndicatorLevel
-        if warnings.contains(where: { if case .offline = $0 { true } else { false } }) {
+        if warnings.contains(where: { isLost($0) }) {
             level = .lost
         } else if !warnings.isEmpty {
             level = .late
@@ -122,6 +122,13 @@ public enum NodeHostText {
             summary += ", \(lost) mất liên lạc"
         }
         return (level, connected, summary)
+    }
+
+    private static func isLost(_ warning: NodeWarning) -> Bool {
+        switch warning {
+        case .offline, .remoteLost: true
+        default: false
+        }
     }
 
     /// "2 / 3 đang nối" ở đầu bảng nhỏ của thanh công cụ.
@@ -165,6 +172,10 @@ public enum NodeHostText {
             return "Máy con \(name) không nhận được tiếng chương trình; hình trên màn của nó vẫn đúng."
         case .linkWeak:
             return "Đường xa tới máy con \(name) đang yếu: hình, tiếng trên máy đó có thể trễ hay khựng."
+        case .holdingShown:
+            return "Phòng phụ \(name) vừa phải hiện Trang chờ vì mất liên lạc; Hệ thống đã nối lại."
+        case .remoteLost(_, let seconds):
+            return remoteLost(name: name, seconds: seconds)
         }
     }
 
@@ -259,13 +270,16 @@ public enum NodeHostText {
         case .noInputs(let id, _): "inputs.\(id)"
         case .noProgramAudio(let id): "program-audio.\(id)"
         case .linkWeak(let id): "link.\(id)"
+        case .holdingShown(let id): "holding.\(id)"
+        case .remoteLost(let id, _): "remote-lost.\(id)"
         }
     }
 
     public static func nodeID(of warning: NodeWarning) -> NodeID {
         switch warning {
         case .offline(let id), .lagging(let id), .versionMismatch(let id), .missingMedia(let id, _),
-            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id), .linkWeak(let id):
+            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id), .linkWeak(let id),
+            .holdingShown(let id), .remoteLost(let id, _):
             id
         }
     }

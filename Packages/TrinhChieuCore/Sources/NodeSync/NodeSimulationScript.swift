@@ -105,6 +105,14 @@ public struct NodeScriptStep: Sendable, Hashable {
         case loss(node: String, percent: Double)
         /// Máy chủ đặt độ trễ phát cho một máy con (mili giây, TM.16); chỉ có hiệu lực ở đường xa.
         case playout(node: String, delayMs: Int)
+        /// Trễ mạng mỗi chiều của một máy con từ lúc này (mili giây, TM.18): đường yếu rồi tốt lại giữa buổi.
+        case latency(node: String, ms: Double)
+        /// Trang chờ khi mất liên lạc máy chủ đặt cho máy con đường xa (TM.18); `media` `nil` là chưa đặt.
+        case holding(media: MediaID?, afterSeconds: Int)
+        /// Bật, tắt LIVE ở máy chủ (TM.18): có bước này thì mô phỏng ghi nhật ký buổi nhóm.
+        case live(Bool)
+        /// In nhật ký các buổi nhóm (TM.18).
+        case journal
         case status
         case end
     }
@@ -152,6 +160,8 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":3,"op":"program-audio","on":true,"delay":200,"sources":{"A":"program","B":"local"}}   (TM.15)
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
+/// {"at":2,"op":"holding","media":"trang-cho","after":30}   {"at":5,"op":"latency","node":"A","ms":160}   (TM.18)
+/// {"at":3,"op":"live","on":true}   {"at":99,"op":"journal"}   (TM.18: nhật ký buổi nhóm phòng phụ)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -193,6 +203,8 @@ public enum NodeScript {
         var sources: [String: String]?
         var link: String?
         var percent: Double?
+        var ms: Double?
+        var after: Int?
     }
 
     private struct RawCamera: Decodable {
@@ -420,6 +432,24 @@ public enum NodeScript {
                 return fail("playout cần `node` đã khai báo và `delay` từ 0 tới \(NodePlayout.range.upperBound)")
             }
             action = .playout(node: node, delayMs: delay)
+        case "latency":
+            guard let node = known(raw.node), let ms = raw.ms, (0...5000).contains(ms) else {
+                return fail("latency cần `node` đã khai báo và `ms` từ 0 tới 5000")
+            }
+            action = .latency(node: node, ms: ms)
+        case "holding":
+            let media = raw.media.map { MediaID($0) }
+            if let media, !MediaFileName.isValidID(media) {
+                return fail("holding: `media` chỉ chữ, số, `-`, `_`")
+            }
+            action = .holding(media: media, afterSeconds: raw.after ?? NodeHoldingPage.defaultAfterSeconds)
+        case "live":
+            guard let on = raw.on else {
+                return fail("live cần `on` là true hay false")
+            }
+            action = .live(on)
+        case "journal":
+            action = .journal
         case "bye":
             action = .bye
         case "status":

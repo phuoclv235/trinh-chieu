@@ -95,6 +95,53 @@ public struct NodeMediaReport: Sendable, Hashable, Codable {
     }
 }
 
+/// Máy con đang phát gì (trường `presenting` của ``NodeReport``, TM.18), gom từ số đã có của máy con để máy chủ không phải
+/// suy ra. Đọc khoan dung.
+public struct NodePresentingReport: Sendable, Hashable, Codable {
+    public enum Audio: String, Sendable, Hashable, Codable, CaseIterable {
+        case playing
+        /// Được đặt nhận tiếng mà chưa phát được (đang chờ đệm, mất luồng, không có thiết bị).
+        case waiting
+        case off
+    }
+
+    /// Chiều cao (điểm ảnh) của nguồn hình thấp nhất đang nhận; `nil` khi cảnh không có Nguồn vào.
+    public var video: Int?
+    /// Số khung hình lên trễ từ lúc mở.
+    public var lateFrames: Int
+    public var audio: Audio
+
+    public init(video: Int? = nil, lateFrames: Int = 0, audio: Audio = .off) {
+        self.video = video.flatMap { $0 > 0 ? $0 : nil }
+        self.lateFrames = max(lateFrames, 0)
+        self.audio = audio
+    }
+
+    /// Theo tình trạng tiếng chương trình của máy con.
+    public static func audio(_ report: NodeProgramAudioReport?) -> Audio {
+        switch report?.state {
+        case .playing: .playing
+        case .silent, .noDevice: .waiting
+        case .off, nil: .off
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case video
+        case lateFrames
+        case audio
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let raw = ((try? container.decodeIfPresent(String.self, forKey: .audio)) ?? nil) ?? ""
+        self.init(
+            video: (try? container.decodeIfPresent(Int.self, forKey: .video)) ?? nil,
+            lateFrames: ((try? container.decodeIfPresent(Int.self, forKey: .lateFrames)) ?? nil) ?? 0,
+            audio: Audio(rawValue: raw) ?? .off)
+    }
+}
+
 /// Tình trạng máy con gửi về máy chủ (`POST /node/report`, 2 giây một lần).
 ///
 /// Có trần: mỗi mảng tối đa `maxEntries` mục, phần dư bị cắt và `truncated` bật. Trần áp cả khi dựng lẫn khi giải mã
@@ -128,6 +175,12 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public var programAudio: NodeProgramAudioReport?
     /// Số đo đường nối (TM.14, tuỳ chọn): chỉ máy con đường xa gửi; `nil` thì không ghi ra JSON.
     public var link: NodeLinkStats?
+    /// Hệ thống đang giữ được máy con thức (TM.18, tuỳ chọn): chỉ máy con đường xa gửi, như ba trường dưới.
+    public var awake: Bool?
+    /// Đang hiện, hay vừa hiện, Trang chờ (TM.18); chỉ khi máy chủ có đặt Trang chờ.
+    public var holding: Bool?
+    /// Đang phát gì (TM.18).
+    public var presenting: NodePresentingReport?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -148,6 +201,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
         cameraShare: NodeCameraShare? = nil,
         programAudio: NodeProgramAudioReport? = nil,
         link: NodeLinkStats? = nil,
+        awake: Bool? = nil,
+        holding: Bool? = nil,
+        presenting: NodePresentingReport? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -162,6 +218,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.cameraShare = cameraShare
         self.programAudio = programAudio
         self.link = link
+        self.awake = awake
+        self.holding = holding
+        self.presenting = presenting
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
@@ -200,6 +259,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case cameraShare
         case programAudio
         case link
+        case awake
+        case holding
+        case presenting
         case truncated
     }
 
@@ -240,6 +302,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
             cameraShare: (try? container.decodeIfPresent(NodeCameraShare.self, forKey: .cameraShare)) ?? nil,
             programAudio: (try? container.decodeIfPresent(NodeProgramAudioReport.self, forKey: .programAudio)) ?? nil,
             link: (try? container.decodeIfPresent(NodeLinkStats.self, forKey: .link)) ?? nil,
+            awake: (try? container.decodeIfPresent(Bool.self, forKey: .awake)) ?? nil,
+            holding: (try? container.decodeIfPresent(Bool.self, forKey: .holding)) ?? nil,
+            presenting: (try? container.decodeIfPresent(NodePresentingReport.self, forKey: .presenting)) ?? nil,
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -266,6 +331,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encodeIfPresent(cameraShare, forKey: .cameraShare)
         try container.encodeIfPresent(programAudio, forKey: .programAudio)
         try container.encodeIfPresent(link, forKey: .link)
+        try container.encodeIfPresent(awake, forKey: .awake)
+        try container.encodeIfPresent(holding, forKey: .holding)
+        try container.encodeIfPresent(presenting, forKey: .presenting)
         try container.encode(truncated, forKey: .truncated)
     }
 }
