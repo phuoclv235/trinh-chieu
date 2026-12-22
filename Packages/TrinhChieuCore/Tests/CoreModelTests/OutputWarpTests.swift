@@ -168,14 +168,15 @@ struct OutputWarpTests {
         #expect(warp.maskCoverage(x: 0.5, y: 0.9) == 0)
         #expect(warp.maskCoverage(x: 0.5, y: 0.5) == 0)
         #expect(warp.maskCoverage(x: 0.2, y: 0.3) == 1)
-        let soft = OutputWarp(enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0), feather: 0.04)
+        let soft = OutputWarp(
+            enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0), feather: 0.04)
         let middle = soft.maskCoverage(x: 0.5, y: 0.12)
         #expect(middle > 0 && middle < 1)
         #expect(soft.maskCoverage(x: 0.5, y: 0.2) == 1)
         #expect(!OutputWarp(enabled: true).hasMask)
         #expect(!OutputWarp(enabled: false, blocks: [UnitRect(x: 0, y: 0, width: 0.5, height: 0.5)]).hasMask)
-        #expect(OutputWarp(enabled: false, edgeMask: EdgeInsets(top: 0.3, right: 0, bottom: 0, left: 0))
-            .maskCoverage(x: 0.5, y: 0.1) == 1)
+        #expect(
+            OutputWarp(enabled: false, edgeMask: EdgeInsets(top: 0.3, right: 0, bottom: 0, left: 0))
+                .maskCoverage(x: 0.5, y: 0.1) == 1)
     }
 }
-
