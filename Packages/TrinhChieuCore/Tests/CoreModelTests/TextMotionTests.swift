@@ -32,7 +32,8 @@ struct TextMotionCodingTests {
 
         let plain = RenderLayer(kind: .slide, contentID: UUID(hashing: "c"), items: [])
         #expect(!(try sortedJSON(plain)).contains("textMotion"))
-        let moving = RenderLayer(kind: .slide, contentID: UUID(hashing: "c"), items: [], textMotion: TextMotion(kind: .focus))
+        let moving = RenderLayer(
+            kind: .slide, contentID: UUID(hashing: "c"), items: [], textMotion: TextMotion(kind: .focus))
         let back = try JSONDecoder().decode(RenderLayer.self, from: Data(try sortedJSON(moving).utf8))
         #expect(back == moving)
     }
