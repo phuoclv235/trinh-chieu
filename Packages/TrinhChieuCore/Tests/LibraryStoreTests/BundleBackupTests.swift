@@ -252,4 +252,18 @@ struct BundleBackupTests {
         #expect(store.backupFingerprint(of: plan) != first)
         await store.close()
     }
+
+    @Test("Quá 24 giờ sau lịch chưa có bản: báo; có bản sau mốc, chưa đủ 24 giờ, hay đang tắt: không")
+    func overdueSlot() {
+        let policy = Self.policy()
+        let slot = Self.at(19, 20)
+        #expect(policy.overdueSlot(lastFinished: nil, now: Self.at(20, 21)) == slot)
+        #expect(policy.overdueSlot(lastFinished: Self.at(12, 20, 5), now: Self.at(20, 21)) == slot)
+        #expect(policy.overdueSlot(lastFinished: Self.at(19, 20, 5), now: Self.at(20, 21)) == nil)
+        #expect(policy.overdueSlot(lastFinished: nil, now: Self.at(20, 19)) == nil)
+        // Đồng hồ lùi: bản ghi ở tương lai coi như đã có bản.
+        #expect(policy.overdueSlot(lastFinished: Self.at(30, 9), now: Self.at(20, 21)) == nil)
+        let off = BundleBackupPolicy(settings: BundleBackupSettings(), calendar: Self.vietnam)
+        #expect(off.overdueSlot(lastFinished: nil, now: Self.at(20, 21)) == nil)
+    }
 }

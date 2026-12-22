@@ -54,6 +54,17 @@ struct PreflightMachineTests {
         #expect(found.allSatisfy { $0.severity == .shouldFix && $0.planItemID == nil })
     }
 
+    @Test("Chương trình chưa có bản sao lưu mới (TS.4): mức Nên sửa, một điểm")
+    func backupMissing() async throws {
+        var facts = PreflightMachineFacts()
+        #expect(try await run(facts).contains { $0.kind == .backupMissing } == false)
+        facts.backupMissing = "Chưa có bản nào"
+        let found = try await run(facts).filter { $0.kind == .backupMissing }
+        #expect(found.count == 1)
+        #expect(found.first?.severity == .shouldFix)
+        #expect(found.first?.subject == "Chưa có bản nào")
+    }
+
     @Test("Phiên dịch chỉ kiểm khi đang dùng: thiếu khoá, không mạng, mất micro")
     func interpretation() async throws {
         var facts = PreflightMachineFacts()
@@ -169,7 +180,9 @@ struct PreflightMachineTests {
         // Thread Sanitizer chậm 5 đến 15 lần và bể luồng bị test khác chiếm: nhân mọi hạn với hệ số thời gian
         // (docs/nhat-ky-loi-ci.md CI-14). Chạy thường hệ số là 1, giữ nguyên số cũ.
         let factor = CorpusBudget.timeFactor
-        let quick = await Preflight.withDeadline(.seconds(5 * factor)) { 42 }
+        // Việc nhanh trả ngay, nên hạn rộng không làm test chậm; hạn 5 giây từng thua khi bể luồng bị chiếm cả
+        // bước test (CI-14, PR 445: test chạy 98 giây).
+        let quick = await Preflight.withDeadline(.seconds(60 * factor)) { 42 }
         #expect(quick == 42)
         let clock = ContinuousClock()
         let start = clock.now

@@ -132,18 +132,20 @@ final class DiagnosticsContext: Sendable {
     /// - Parameters:
     ///   - previous: phiên trước theo sổ trạng thái (TR.2), đọc trước khi đánh dấu phiên này.
     ///   - lastAlive: lần cuối lần trước còn ghi sổ (ảnh chụp mới nhất), nếu có.
+    ///   - lastCommands: tên loại 20 lệnh cuối lần trước, đọc từ sổ (`commands.json`), cũ nhất trước.
     ///   - launchedAt: mốc mở lần này (cùng mốc đã ghi vào sổ).
     ///   - recoveryShown: dải khôi phục (TR.2) đã báo việc thoát không sạch.
     func reportPreviousRun(
-        previous: ShowJournal.PreviousSession?, lastAlive: Date?, launchedAt: Date, recoveryShown: Bool
+        previous: ShowJournal.PreviousSession?, lastAlive: Date?, lastCommands: [String] = [], launchedAt: Date,
+        recoveryShown: Bool
     ) async {
         guard let log else { return }
         if let previous, !previous.cleanExit {
             let alive = max(previous.launchedAt, lastAlive ?? previous.launchedAt)
             log.record(
                 IncidentRecord(
-                    kind: .uncleanExit, startedAt: min(alive, launchedAt), appVersion: Self.appVersion,
-                    osVersion: Self.osVersion))
+                    kind: .uncleanExit, startedAt: min(alive, launchedAt), recentCommands: lastCommands,
+                    appVersion: Self.appVersion, osVersion: Self.osVersion))
         }
         let defaults = UserDefaults.standard
         let since =

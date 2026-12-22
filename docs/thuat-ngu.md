@@ -30,6 +30,9 @@
 | Đầu ra chính, Cửa sổ phát hay Màn hình nhắc, khi một lệnh hay thiết lập nhắm tới | Đầu ra đích | `OutputTarget` | Target |
 | Đầu ra dạng cửa sổ 16:9 để phần mềm họp (Zoom) chia sẻ | Cửa sổ phát | `BroadcastWindow` | Cửa sổ Zoom |
 | Đầu ra mà phần mềm họp thấy như webcam | Camera ảo | `VirtualCamera` | Webcam ảo |
+| Đầu ra gửi sang app khác trên cùng máy qua Syphon (OBS, Resolume, Millumin) | Hình chia sẻ | `SharedOutput` | Syphon output, chia sẻ màn hình (trùng nghĩa chia sẻ màn Zoom) |
+| Lớp nào của cảnh được giữ khi gửi một Hình chia sẻ: Như màn chiếu, Bỏ nền, Chỉ chữ và lớp phủ | Kiểu nền | `SharedOutputFill` | Alpha mode, key/fill |
+| Vùng không có nội dung của một khung có alpha 0, để app nhận đè lên hình khác | Nền trong suốt | `SharedOutputFill.isTransparent` | Nền alpha, khoá alpha |
 | Màn cho người trên bục | Màn hình nhắc | `StageDisplay` | Stage display |
 | Camera, NDI, cửa sổ chụp | Nguồn vào | `InputSource` | Input |
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |

@@ -96,7 +96,7 @@ extension AppEnvironment {
                 keywords: ["pre-service loop", "vong truoc gio nhom", "thong bao lap"], shortcut: nil),
             PaletteCommand(
                 id: .manageMacros, title: "Quản lý Thao tác nhanh…",
-                keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌥⌘M"),
+                keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌃⌥⌘M"),
             PaletteCommand(
                 id: .attachMainOutput, title: "Gắn màn LED", keywords: ["live on", "attach led", "bat live"],
                 shortcut: "⌘B"),

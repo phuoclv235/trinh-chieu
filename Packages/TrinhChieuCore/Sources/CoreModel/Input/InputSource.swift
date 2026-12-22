@@ -135,12 +135,19 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     public var allowsCutout: Bool
     /// Camera: mức tách nền cao nhất được dùng (TV.5). Mặc định ``CutoutQuality/balanced``.
     public var cutoutQuality: CutoutQuality
+    /// Camera: "Trễ tiếng" (TV.3b), mili giây trong ``audioDelayRange``. Hình camera tới chậm hơn tiếng đi thẳng từ bàn
+    /// trộn, nên tiếng gửi Zoom lùi lại chừng này khi camera đang chạy (``sendAudioDelay(of:running:)``). Mặc định 0,
+    /// chỉ ghi ra tệp khi khác 0. Nguồn khác luôn 0.
+    public var audioDelayMilliseconds: Int
+
+    /// Biên của ``audioDelayMilliseconds`` (khớp ``AudioDelayLine/maxDelayLimit``).
+    public static let audioDelayRange = 0...400
 
     public init(
         id: InputSourceID = InputSource.newID(), name: String, kind: Kind, crop: UnitRect = .full,
         frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false, cameraFormat: CameraFormat? = nil,
         mirrored: Bool = false, keepWarm: Bool = true, allowsCutout: Bool = false,
-        cutoutQuality: CutoutQuality = .balanced, adjust: SourceAdjust? = nil
+        cutoutQuality: CutoutQuality = .balanced, adjust: SourceAdjust? = nil, audioDelayMilliseconds: Int = 0
     ) {
         self.id = id
         self.name = Self.cleanName(name)
@@ -156,6 +163,15 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         self.keepWarm = isCamera && keepWarm
         self.allowsCutout = isCamera && allowsCutout
         self.cutoutQuality = isCamera ? cutoutQuality : .balanced
+        self.audioDelayMilliseconds =
+            isCamera
+            ? min(max(audioDelayMilliseconds, Self.audioDelayRange.lowerBound), Self.audioDelayRange.upperBound) : 0
+    }
+
+    /// Trễ tiếng gửi Zoom (mili giây): lớn nhất trong các camera đang chạy. Lấy theo camera đang chạy chứ không theo
+    /// cảnh đang gửi, để đổi qua lại giữa cảnh trang chiếu và cảnh camera không làm tiếng nhảy giữa câu.
+    public static func sendAudioDelay(of sources: [InputSource], running: Set<InputSourceID>) -> Int {
+        sources.lazy.filter { $0.kind.isCamera && running.contains($0.id) }.map(\.audioDelayMilliseconds).max() ?? 0
     }
 
     /// Mã cho nguồn mới: `capture-<uuid>`. Nguồn Zoom giữ mã ``InputSourceID/zoomWindow``.
@@ -202,6 +218,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case keepWarm
         case allowsCutout
         case cutoutQuality
+        case audioDelayMilliseconds
     }
 
     /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình, định dạng camera
@@ -220,7 +237,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             keepWarm: (try? container.decodeIfPresent(Bool.self, forKey: .keepWarm)) ?? true,
             allowsCutout: (try? container.decodeIfPresent(Bool.self, forKey: .allowsCutout)) ?? false,
             cutoutQuality: (try? container.decodeIfPresent(CutoutQuality.self, forKey: .cutoutQuality)) ?? .balanced,
-            adjust: (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil)
+            adjust: (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil,
+            audioDelayMilliseconds: (try? container.decodeIfPresent(Int.self, forKey: .audioDelayMilliseconds)) ?? 0)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -241,6 +259,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             }
             if cutoutQuality != .balanced {
                 try container.encode(cutoutQuality, forKey: .cutoutQuality)
+            }
+            if audioDelayMilliseconds != 0 {
+                try container.encode(audioDelayMilliseconds, forKey: .audioDelayMilliseconds)
             }
         }
         if let adjust, !adjust.isNone {

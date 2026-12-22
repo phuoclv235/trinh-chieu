@@ -196,7 +196,7 @@ private struct QuickBoardAddMenu: View {
         Button {
             environment.openMacroManager()
         } label: {
-            Text(verbatim: "Quản lý Thao tác nhanh… (⌥⌘M)")
+            Text(verbatim: "Quản lý Thao tác nhanh… (⌃⌥⌘M)")
         }
         if environment.quickHiddenCount > 0 {
             Divider()

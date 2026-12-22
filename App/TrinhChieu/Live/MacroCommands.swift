@@ -15,7 +15,7 @@ struct MacroManagerRequest: Identifiable, Equatable {
 /// Quản lý Thao tác nhanh (TD.4 PR 2b, mẫu `design/service-flow.html?state=macros`, Phuoc duyệt 2026-12-15): tạo, đổi
 /// tên, sửa bước, nhân bản, xoá vào thùng rác. Sửa bị chặn khi đang Khoá (TD.2); chạy thì vẫn được.
 extension AppEnvironment {
-    /// `⌥⌘M`, `⌘K`, chuột phải ô Thao tác nhanh trên Bảng bấm nhanh.
+    /// `⌃⌥⌘M`, `⌘K`, chuột phải ô Thao tác nhanh trên Bảng bấm nhanh.
     func openMacroManager(selecting id: UUID? = nil) {
         guard library != nil else { return }
         macroManager = MacroManagerRequest(selection: id)

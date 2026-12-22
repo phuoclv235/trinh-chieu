@@ -93,7 +93,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private var didCheckRecovery = false
     /// Phiên trước đọc lúc quyết khôi phục, chờ báo vào nhật ký sự cố (TR.4).
     @ObservationIgnored private var pendingLaunchCheck:
-        (previous: ShowJournal.PreviousSession?, lastAlive: Date?, at: Date)?
+        (previous: ShowJournal.PreviousSession?, lastAlive: Date?, lastCommands: [String], at: Date)?
     /// Bản dịch Kinh Thánh đã mở được, theo tên.
     private(set) var translations: [TranslationInfo] = []
     /// Bản dịch đã mở, theo mã viết thường.
@@ -260,6 +260,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                     Self.syncInputRefs(list, into: content)
                     self.show?.send(.contentDidChange(ids: []))
                 })
+            // TV.3b: Trễ tiếng của camera đang chạy lùi tiếng gửi Zoom cho khớp miệng.
+            captureSources.onSendAudioDelay = { [weak self] milliseconds in
+                self?.zoomSend.audioCapture.setDelay(milliseconds: milliseconds)
+            }
             let engine = try RenderEngine(mediaLocator: mediaLocator, inputs: zoomSource.hub)
             clipRoute.onDevice = { [weak self, weak engine] uid in
                 engine?.setAudioOutputDevice(uid)
@@ -319,7 +323,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Nhận điều khiển (TM.11): mở thư viện bản sao với trạng thái của máy chính. Không hỏi khôi phục, không đụng tới sổ
     /// cũ của máy này, nhạc đang phát ở máy chính thì phát tiếp. `false` khi không mở được thư viện.
     func openAfterTakeover(at url: URL, snapshot: ShowSnapshot?) async -> Bool {
-        let journal = self.journal ?? Self.makeJournal()
+        let journal = self.journal ?? Self.makeJournal(breadcrumbs: diagnostics.breadcrumbs)
         self.journal = journal
         didCheckRecovery = true
         await journal.markLaunched(now: Date())
@@ -356,7 +360,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             sink.onOutputs = { [weak self] publication, applyAt in self?.nodes.publish(publication, applyAt: applyAt) }
             sink.outputDelay = { [weak self] in self?.nodes.outputApplyAt() }
             let clock = SystemShowClock()
-            let journal = self.journal ?? Self.makeJournal()
+            let journal = self.journal ?? Self.makeJournal(breadcrumbs: diagnostics.breadcrumbs)
             self.journal = journal
             let initialState = await recoveredState(
                 journal: journal, content: content, forced: forcedRecovery,
@@ -379,7 +383,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 let recoveryShown = recovery != nil
                 Task { [diagnostics] in
                     await diagnostics.reportPreviousRun(
-                        previous: check.previous, lastAlive: check.lastAlive, launchedAt: check.at,
+                        previous: check.previous, lastAlive: check.lastAlive, lastCommands: check.lastCommands,
+                        launchedAt: check.at,
                         recoveryShown: recoveryShown)
                 }
             }
@@ -853,11 +858,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Thư mục sổ trạng thái: `Application Support/TrinhChieu/Journal`; bản thử (bundle khác) dùng thư mục riêng để
     /// không đụng sổ của bản thật.
-    private static func makeJournal() -> ShowJournal {
+    /// `breadcrumbs`: 20 lệnh gần nhất của nhật ký sự cố, ghi kèm ảnh chụp để bản ghi `uncleanExit` lần sau có lệnh.
+    private static func makeJournal(breadcrumbs: CommandBreadcrumbs) -> ShowJournal {
         let directory = journalDirectory()
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
-        return ShowJournal(directory: directory, appBuild: build)
+        return ShowJournal(directory: directory, appBuild: build, commandNames: { breadcrumbs.names() })
     }
 
     /// Thư mục `Journal` dùng chung cho sổ buổi nhóm (`show.json`) và sổ đèn (`lighting.json`, TL.5).
@@ -881,10 +887,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             didCheckRecovery = true
             let previous = await journal.previousSession()
             var lastAlive: Date?
+            var lastCommands: [String] = []
             if previous?.cleanExit == false {
                 lastAlive = await journal.latestSnapshot()?.savedAt
+                lastCommands = await journal.lastCommands()
             }
-            pendingLaunchCheck = (previous, lastAlive, now)
+            pendingLaunchCheck = (previous, lastAlive, lastCommands, now)
             let decision = await journal.loadForRecovery(now: now)
             await journal.markLaunched(now: now)
             switch decision {

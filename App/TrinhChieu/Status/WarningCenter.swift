@@ -36,6 +36,8 @@ struct AppWarning: Identifiable, Equatable {
         case zoomCaptions
         /// Màn chắn không chạy (TR.3): Hệ thống dừng đột ngột thì màn đầu ra không giữ được hình.
         case curtain
+        /// Tự sao lưu quá 24 giờ sau lịch mà chưa có bản (TS.4).
+        case backup
         /// Rớt dây USB-DMX, dây bị phần mềm khác giữ (TL.5): chỉ khi mảng Đèn bật và đã có cảnh chạy.
         case lighting
         /// Bàn MIDI đang có nút gán bị rút, hay cổng OSC không mở được (N11.4).
@@ -136,6 +138,8 @@ struct AppWarning: Identifiable, Equatable {
 
     /// Màn chắn không chạy được (TR.3); `nil` là đang chạy hoặc đã tắt trong Cài đặt.
     var curtainProblem: String?
+    /// Tự sao lưu quá hạn (TS.4), do ``BackupScheduler`` đặt một lần cho mỗi mốc lịch; `nil` là không có.
+    var backupProblem: String?
 
     /// Tên thiết bị âm thanh đã chọn đang bị rút (TR.6 PR 2); `nil` là thiết bị đang cắm hoặc theo hệ thống.
     var audioDeviceMissing: String?
@@ -256,6 +260,9 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = curtainProblem {
             result.append(AppWarning(id: .curtain, message: problem, remedy: nil))
         }
+        if let problem = backupProblem {
+            result.append(AppWarning(id: .backup, message: problem, remedy: nil))
+        }
         if let problem = lightingProblem {
             result.append(AppWarning(id: .lighting, message: problem, remedy: .openLightingSettings))
         }
@@ -313,6 +320,8 @@ struct AppWarning: Identifiable, Equatable {
             remoteProblem = nil
         case .curtain:
             curtainProblem = nil
+        case .backup:
+            backupProblem = nil
         case .captionPage:
             captionPageProblem = nil
         case .zoomCaptions:

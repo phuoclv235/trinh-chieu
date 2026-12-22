@@ -251,4 +251,22 @@ struct AudienceMessageRouteTests {
             to: Self.post(#"{"kind":"prayer","text":"x","code":"ABC123"}"#), peerAddress: "a")
         #expect(response.status == 403)
     }
+
+    @Test("Một máy hai dạng địa chỉ (IPv4, ::ffff:, vùng %en0) là một người gửi: vẫn bị chặn gửi dồn")
+    func canonicalAddress() async {
+        let clock = FakeClock()
+        let inbox = await AudienceInboxTests.inbox(clock)
+        #expect(AudienceInbox.canonicalAddress("::FFFF:192.168.1.5") == "192.168.1.5")
+        #expect(AudienceInbox.canonicalAddress("fe80::1%en0") == "fe80::1")
+        #expect(AudienceInbox.canonicalAddress("::ffff:abcd") == "::ffff:abcd")
+        let first = await inbox.submit(
+            kind: "question", text: "Câu hỏi bịa số một", name: nil, code: "abc123", peerAddress: "192.168.1.5")
+        #expect(AudienceInboxTests.accepted(first))
+        let second = await inbox.submit(
+            kind: "question", text: "Câu hỏi bịa số hai", name: nil, code: "abc123", peerAddress: "::ffff:192.168.1.5")
+        guard case .tooSoon = second else {
+            Issue.record("mong đợi tooSoon, nhận \(second)")
+            return
+        }
+    }
 }

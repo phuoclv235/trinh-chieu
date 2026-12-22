@@ -62,6 +62,8 @@ Thân JSON, `Content-Type: application/json`, tối đa 4 KB (bộ đọc của 
 {"kind":"prayer","text":"Xin cầu thay cho…","name":"Tên (không bắt buộc)","code":"ABC123"}
 ```
 
+Mã QR mở `/live/?c=<mã buổi>` khi đang nhận lời nhắn; trang giữ mã trong `sessionStorage` của thẻ và xoá `?c=` khỏi thanh địa chỉ (chụp màn hình gửi người khác không lộ mã). Khoá người gửi băm từ địa chỉ máy gọi do tầng nối đưa vào (`RemoteConnection.OtherRoutes` mang `RemotePeer`), gộp dạng `::ffff:a.b.c.d` và vùng `%en0` về một.
+
 `kind` là `question` (câu hỏi), `thanks` (điều cảm tạ) hoặc `prayer` (nan đề cầu nguyện). `code` là mã buổi 6 ký tự trong mã QR, đổi mỗi lần mở nhận lời nhắn. `Origin` phải là `http://` + `Host` của chính máy chủ.
 
 | Trả | Khi |
