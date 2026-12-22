@@ -70,8 +70,9 @@ Quy tắc:
 2. Kết nối `remote` mang thêm `origin` trong kiểu máy gọi mà `RemoteConnection` đang truyền cho `Takeover` (chỗ đang có `peer.address`). `RemoteConnection` chỉ cho kết nối `remote` đi vào `Takeover` của máy con (`NodeRouter.handles`); mọi đường khác trả `403` thân rỗng rồi đóng, không ghi địa chỉ vào nhật ký (ghi đếm theo `LogModule.node`: "từ chối đường ngoài máy con từ dải VPN", tối đa một dòng mỗi phút).
 3. `NodeBridge.takeover`: `NodePeer(address:isLocal:)` thêm trường `origin: PeerOrigin`; `isLocal` giữ nghĩa "được phép nối" (`origin != .outside`) để `NodeRouter` không đổi. `NodeRegistry` ghi `origin` lúc ghép và mỗi lần máy con nối lại (`PairedNode.link: NodeLink`, `lan` hoặc `far`; đọc khoan dung, thiếu là `lan`).
 4. Trần kết nối mỗi địa chỉ (`policy.maxConnectionsPerAddress`) giữ nguyên cho `local`. Với `remote`: trần riêng 12 (SSE, đồng hồ, báo cáo, 4 nguồn vào, tiếng, 2 lượt media, dư 2), vì NAT của VPN có thể dồn nhiều máy con về một địa chỉ thì trần tính theo mã thiết bị sau khi xác thực, trước xác thực vẫn 12 mỗi địa chỉ.
-5. Ghép từ đường xa: thêm chống dò mã. `NodeRegistry` đã có `429`; với `remote` hạ xuống 5 lần sai mỗi 10 phút mỗi địa chỉ, khoá 10 phút.
-6. Tắt công tắc: `NodeBridge` đóng mọi kết nối có `origin == .remote` (SSE, luồng nguồn vào, tiếng, media). Không gửi `revoked`.
+5. Ghép từ đường xa: không thêm luật riêng (sửa 2026-12-22). Mã 6 số hiện ở máy con và người điều khiển gõ ở máy chủ, nên không có việc "dò mã" từ xa; giới hạn `429` sẵn có của yêu cầu ghép áp nguyên cho `remote`. Chỉ thêm trần 3 yêu cầu ghép đang chờ từ `remote` cùng lúc (yêu cầu thứ tư nhận `429`), để một máy trong VPN không làm đầy danh sách chờ duyệt.
+6. OSC (`App/TrinhChieu/Control/OSCServer.swift`) và mọi chỗ khác đang gọi `PeerPolicy.isLocal` để nhận lệnh điều khiển đổi sang `PeerPolicy.origin(…) == .local` ở PR 2 (chốt 2026-12-22). Công tắc tắt thì kết quả y như hôm nay; công tắc bật thì máy trong dải VPN không gửi được OSC, không vào được remote web.
+7. Tắt công tắc: `NodeBridge` đóng mọi kết nối có `origin == .remote` (SSE, luồng nguồn vào, tiếng, media). Không gửi `revoked`.
 
 ## 5. Đo đường (lõi `NodeSync`, tệp mới `NodeLinkStats.swift`)
 
@@ -83,11 +84,13 @@ Quy tắc:
 public struct NodeLinkStats: Sendable, Hashable, Codable {
     public var roundTrip: Double      // trung vị 16 mẫu gần nhất, giây
     public var jitter: Double         // trung bình |khứ hồi[i] − khứ hồi[i−1]| trên cửa sổ (RFC 3550 dạng đơn giản)
-    public var lossPercent: Double    // lượt đo đồng hồ không có trả lời trong 2 giây, trên 30 lượt gần nhất
+    public var lossPercent: Double    // lượt đo đồng hồ không có trả lời trong 2 giây, trên 60 lượt gần nhất
+    public var lostRecent: Int        // số lượt mất trong 60 lượt gần nhất
+    public var lostInRow: Int         // số lượt mất liền nhau tính tới lượt mới nhất
     public var stalls: Int            // số lần luồng nguồn vào hoặc tiếng đứng quá 500 ms trong 60 giây qua
 }
 public struct NodeLinkMeter: Sendable {  // nhận từng lượt đo (đạt / quá hạn), trả NodeLinkStats
-    public static let window = 16, lossWindow = 30, timeout: TimeInterval = 2
+    public static let window = 16, lossWindow = 60, timeout: TimeInterval = 2
 }
 ```
 
@@ -102,7 +105,9 @@ Lượt đo quá 2 giây không vào `ClockEstimator` (đã vậy) nhưng tính 
 ```swift
 public enum NodeLinkGrade: String, Sendable { case good, weak, down }
 public enum NodeLinkGrading {
-    /// weak khi: khứ hồi > 250 ms, hoặc dao động > 60 ms, hoặc mất > 2%, hoặc stalls ≥ 3.
+    /// weak khi: khứ hồi > 250 ms, hoặc dao động > 60 ms, hoặc mất gói (lostRecent ≥ 3 trong 60 lượt, hoặc lostInRow ≥ 2), hoặc stalls ≥ 3.
+    /// Một lượt mất đơn lẻ không bao giờ làm đường thành weak (sửa 2026-12-22: cửa sổ 30 lượt, ngưỡng 2% thì một
+    /// lượt mất đã vượt ngưỡng và giữ weak khoảng 80 giây).
     /// Về good chỉ sau 20 giây liền không còn điều kiện nào (chống nhấp nháy).
     /// down theo NodeLinkHealth.offline như cũ.
     public static func grade(_ stats: NodeLinkStats, health: NodeLinkHealth, previous: NodeLinkGrade,
@@ -170,6 +175,12 @@ Danh sách thử tay (PR 2, 3; cần hai Mac và một VPN thử, có thể là 
 6. Tắt VPN 20 giây rồi bật: máy con giữ hình cuối, tự nối lại, không hỏi mã.
 7. Chép một video 1 GB khi không chiếu rồi bấm LIVE giữa chừng: tốc độ ở dòng "Mạng" tụt về khoảng 2 Mb/s.
 8. Tắt công tắc: hộp hỏi hiện, máy con rớt và giữ hình cuối; bật lại thì tự nối.
+
+## 10b. Lệch đã chấp nhận khi code PR 1 (2026-12-22)
+
+- Bộ lọc "kết nối `remote` chỉ vào lối máy con" của mục 4.2 nằm ở lõi (`RemoteConnection`) vì test được trên Linux.
+- `NodePeer` mang `link` (`lan`, `far`) thay cho `PeerOrigin`, vì `NodeSync` không phụ thuộc `ControlWeb`; tầng ứng dụng đổi `origin` thành `link`.
+- `programAudio.delayMs` theo từng máy con do TM.16 PR 1 thêm.
 
 ## 11. Cần xác nhận (không chặn PR 1)
 
