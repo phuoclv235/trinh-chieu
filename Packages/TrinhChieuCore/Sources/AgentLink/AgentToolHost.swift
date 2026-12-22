@@ -9,7 +9,8 @@ public struct AgentLinkSettings: Sendable, Hashable, Codable {
     public var trustedClients: [String]
 
     public init(
-        enabled: Bool = false, groups: Set<AgentToolGroup> = AgentToolGroup.defaultEnabled, trustedClients: [String] = []
+        enabled: Bool = false, groups: Set<AgentToolGroup> = AgentToolGroup.defaultEnabled,
+        trustedClients: [String] = []
     ) {
         self.enabled = enabled
         self.groups = groups
@@ -86,7 +87,8 @@ public struct AgentToolOutcome: Sendable, Hashable {
     }
 
     public static func ignored(_ reason: String, _ text: String) -> Self {
-        AgentToolOutcome(kind: .ignored(reason: reason), text: text, structured: ["result": "ignored", "reason": .string(reason)])
+        AgentToolOutcome(
+            kind: .ignored(reason: reason), text: text, structured: ["result": "ignored", "reason": .string(reason)])
     }
 
     public static func failed(_ text: String) -> Self {

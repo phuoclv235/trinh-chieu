@@ -41,7 +41,9 @@ import Testing
     }
 
     @Test func valuesAreNormalised() throws {
-        #expect(try parse(.searchLibrary, ["query": "  Ân điển  "]) == .searchLibrary(query: "Ân điển", kinds: ["song", "media"], limit: 20))
+        #expect(
+            try parse(.searchLibrary, ["query": "  Ân điển  "])
+                == .searchLibrary(query: "Ân điển", kinds: ["song", "media"], limit: 20))
         #expect(
             try parse(.searchLibrary, ["query": "1", "kinds": ["plan", "plan", "song"], "limit": 5])
                 == .searchLibrary(query: "1", kinds: ["plan", "song"], limit: 5))
@@ -81,26 +83,36 @@ import Testing
     @Test func planItemFieldsMustMatchKind() {
         let plan = UUID().uuidString
         #expect(
-            failure(.addPlanItems, ["planID": .string(plan), "items": [["kind": "song", "text": "x", "id": .string(UUID().uuidString)]]])?
+            failure(
+                .addPlanItems,
+                ["planID": .string(plan), "items": [["kind": "song", "text": "x", "id": .string(UUID().uuidString)]]])?
                 .path == "items[0].text")
         #expect(failure(.addPlanItems, ["planID": .string(plan), "items": [["kind": "song"]]])?.path == "items[0].id")
         #expect(failure(.addPlanItems, ["planID": .string(plan), "items": []])?.reason == "không được rỗng")
         let many = AgentJSON.array(Array(repeating: ["kind": "note", "text": "x"], count: 31))
         #expect(failure(.addPlanItems, ["planID": .string(plan), "items": many])?.reason == "tối đa 30 phần tử")
-        #expect(failure(.addPlanItems, ["planID": .string(plan), "items": [["kind": "slide"]]])?.path == "items[0].kind")
+        #expect(
+            failure(.addPlanItems, ["planID": .string(plan), "items": [["kind": "slide"]]])?.path == "items[0].kind")
     }
 
     @Test func previewTargets() throws {
         let plan = UUID()
         let item = UUID()
         #expect(
-            try parse(.preview, ["target": ["kind": "plan_item", "planID": .string(plan.uuidString), "itemID": .string(item.uuidString)]])
+            try parse(
+                .preview,
+                [
+                    "target": [
+                        "kind": "plan_item", "planID": .string(plan.uuidString), "itemID": .string(item.uuidString),
+                    ]
+                ])
                 == .preview(.planItem(planID: plan, itemID: item)))
         #expect(
             try parse(.preview, ["target": ["kind": "scripture", "reference": "John 3:16", "translation": "kjv"]])
                 == .preview(.scripture(reference: "John 3:16", translation: "kjv")))
         #expect(failure(.preview, ["target": ["kind": "song"]])?.path == "target.id")
-        #expect(failure(.preview, ["target": ["kind": "media", "mediaID": "a", "id": .string(UUID().uuidString)]]) != nil)
+        #expect(
+            failure(.preview, ["target": ["kind": "media", "mediaID": "a", "id": .string(UUID().uuidString)]]) != nil)
     }
 
     @Test func dates() {

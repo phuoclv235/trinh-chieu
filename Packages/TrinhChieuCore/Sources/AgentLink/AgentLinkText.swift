@@ -14,7 +14,8 @@ public enum AgentLinkText {
     public static func groupDetail(_ group: AgentToolGroup) -> String {
         switch group {
         case .read: "Tìm bài, đọc lời, Kinh Thánh, chương trình và tình trạng đang chiếu."
-        case .compose: "Tạo chương trình mới, thêm và dời mục, tạo bài hát mới. Không xoá, không sửa bài đã có. Có Hoàn tác."
+        case .compose:
+            "Tạo chương trình mới, thêm và dời mục, tạo bài hát mới. Không xoá, không sửa bài đã có. Có Hoàn tác."
         case .preview: "Đổi Xem trước. Màn LED không đổi."
         case .live: "Claude sẽ đổi được thứ hội chúng thấy: lên màn, sang trang, lùi trang. Khoá vẫn chặn."
         }

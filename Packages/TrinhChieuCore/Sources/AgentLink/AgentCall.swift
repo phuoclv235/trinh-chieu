@@ -113,7 +113,8 @@ public enum AgentCall: Sendable, Hashable {
         }
     }
 
-    static func planItem(_ object: [String: AgentJSON], path: String) throws(AgentArgumentError) -> AgentPlanItemRequest {
+    static func planItem(_ object: [String: AgentJSON], path: String) throws(AgentArgumentError) -> AgentPlanItemRequest
+    {
         let minutes = object.int("minutes")
         switch object["kind"]?.stringValue {
         case "song":
@@ -141,7 +142,8 @@ public enum AgentCall: Sendable, Hashable {
         switch object["kind"]?.stringValue {
         case "plan_item":
             try object.only(["kind", "planID", "itemID"], path: path)
-            return .planItem(planID: try object.uuid("planID", path: path), itemID: try object.uuid("itemID", path: path))
+            return .planItem(
+                planID: try object.uuid("planID", path: path), itemID: try object.uuid("itemID", path: path))
         case "song":
             try object.only(["kind", "id"], path: path)
             return .song(id: try object.uuid("id", path: path))

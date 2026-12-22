@@ -29,9 +29,9 @@ import Testing
         let bad = AgentHello.line(token: String(repeating: "0", count: 64))
         for second in 0..<4 {
             do {
-            let ok = guardState.check(line: bad, expected: token, at: TimeInterval(second))
-            #expect(!ok)
-        }
+                let ok = guardState.check(line: bad, expected: token, at: TimeInterval(second))
+                #expect(!ok)
+            }
         }
         do {
             let ok = guardState.check(line: good, expected: token, at: 4)

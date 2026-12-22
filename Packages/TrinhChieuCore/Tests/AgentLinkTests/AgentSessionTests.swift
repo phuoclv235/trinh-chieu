@@ -66,14 +66,19 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
     _ = await session.handle(
         line: request(
             0, "initialize",
-            ["protocolVersion": "2025-11-25", "clientInfo": ["name": "claude-code", "version": "2.1"], "capabilities": [:]]))
+            [
+                "protocolVersion": "2025-11-25", "clientInfo": ["name": "claude-code", "version": "2.1"],
+                "capabilities": [:],
+            ]))
     _ = await session.handle(line: #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#)
     return session
 }
 
 @Suite struct AgentHandshakeTests {
     @Test func negotiatesKnownVersionAndFallsBackForUnknown() async {
-        for (asked, expected) in [("2025-06-18", "2025-06-18"), ("2024-11-05", "2025-11-25"), ("1999-01-01", "2025-11-25")] {
+        for (asked, expected) in [
+            ("2025-06-18", "2025-06-18"), ("2024-11-05", "2025-11-25"), ("1999-01-01", "2025-11-25"),
+        ] {
             let session = AgentSession(host: FakeHost(), serverVersion: "1.0")
             let result = await reply(session, request(1, "initialize", ["protocolVersion": .string(asked)]))
             #expect(result?["result"]?["protocolVersion"]?.stringValue == expected)
@@ -90,7 +95,9 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
 
     @Test func toolsBeforeInitializeAreRejectedButPingWorks() async {
         let session = AgentSession(host: FakeHost(), serverVersion: "1.0")
-        #expect(await reply(session, request(1, "tools/list"))?["error"]?["code"]?.integerValue == AgentRPCCode.invalidRequest)
+        #expect(
+            await reply(session, request(1, "tools/list"))?["error"]?["code"]?.integerValue
+                == AgentRPCCode.invalidRequest)
         #expect(await reply(session, request(2, "ping"))?["result"] == [:])
     }
 
@@ -119,13 +126,20 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
         let session = await initialized(FakeHost())
         #expect(await reply(session, "{nope")?["error"]?["code"]?.integerValue == AgentRPCCode.parseError)
         #expect(await reply(session, "[1,2]")?["error"]?["code"]?.integerValue == AgentRPCCode.invalidRequest)
-        #expect(await reply(session, #"{"jsonrpc":"1.0","id":1,"method":"ping"}"#)?["error"]?["code"]?.integerValue == AgentRPCCode.invalidRequest)
-        #expect(await reply(session, #"{"jsonrpc":"2.0","id":null,"method":"ping"}"#)?["error"]?["code"]?.integerValue == AgentRPCCode.invalidRequest)
-        #expect(await reply(session, request(3, "resources/list"))?["error"]?["code"]?.integerValue == AgentRPCCode.methodNotFound)
+        #expect(
+            await reply(session, #"{"jsonrpc":"1.0","id":1,"method":"ping"}"#)?["error"]?["code"]?.integerValue
+                == AgentRPCCode.invalidRequest)
+        #expect(
+            await reply(session, #"{"jsonrpc":"2.0","id":null,"method":"ping"}"#)?["error"]?["code"]?.integerValue
+                == AgentRPCCode.invalidRequest)
+        #expect(
+            await reply(session, request(3, "resources/list"))?["error"]?["code"]?.integerValue
+                == AgentRPCCode.methodNotFound)
         let deep = String(repeating: "[", count: 100) + String(repeating: "]", count: 100)
         #expect(await reply(session, deep)?["error"]?["code"]?.integerValue == AgentRPCCode.parseError)
         // Thông báo, trả lời của khách, dòng trắng: không trả gì.
-        #expect(await session.handle(line: #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{}}"#).isEmpty)
+        #expect(
+            await session.handle(line: #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{}}"#).isEmpty)
         #expect(await session.handle(line: #"{"jsonrpc":"2.0","id":9,"result":{}}"#).isEmpty)
         #expect(await session.handle(line: "   ").isEmpty)
     }
@@ -141,8 +155,10 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
     @Test func switchOffRefusesEverything() async {
         let host = FakeHost(settings: .off)
         let session = await initialized(host)
-        #expect(await reply(session, request(1, "tools/list"))?["error"]?["code"]?.integerValue == AgentRPCCode.serverError)
-        #expect(await reply(session, call(2, "get_status"))?["error"]?["code"]?.integerValue == AgentRPCCode.serverError)
+        #expect(
+            await reply(session, request(1, "tools/list"))?["error"]?["code"]?.integerValue == AgentRPCCode.serverError)
+        #expect(
+            await reply(session, call(2, "get_status"))?["error"]?["code"]?.integerValue == AgentRPCCode.serverError)
         #expect(host.calls.isEmpty)
     }
 
@@ -150,7 +166,9 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
         let host = FakeHost()
         let session = await initialized(host)
         host.set(approval: .pending)
-        #expect(await reply(session, call(1, "get_status"))?["error"]?["message"]?.stringValue == AgentLinkText.pendingApproval)
+        #expect(
+            await reply(session, call(1, "get_status"))?["error"]?["message"]?.stringValue
+                == AgentLinkText.pendingApproval)
         host.set(approval: .denied)
         #expect(await reply(session, call(2, "get_status"))?["error"]?["message"]?.stringValue == AgentLinkText.denied)
         host.set(approval: .allowed)
@@ -161,7 +179,8 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
     @Test func liveToolsAreHiddenAndRefusedByDefault() async {
         let host = FakeHost()
         let session = await initialized(host)
-        let names = await reply(session, request(1, "tools/list"))?["result"]?["tools"]?.arrayValue?
+        let names =
+            await reply(session, request(1, "tools/list"))?["result"]?["tools"]?.arrayValue?
             .compactMap { $0["name"]?.stringValue } ?? []
         #expect(names.contains("preview"))
         #expect(!names.contains("go_live"))
@@ -197,7 +216,9 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
 
     @Test func unknownToolIsProtocolError() async {
         let session = await initialized(FakeHost())
-        #expect(await reply(session, call(1, "delete_everything"))?["error"]?["code"]?.integerValue == AgentRPCCode.invalidParams)
+        #expect(
+            await reply(session, call(1, "delete_everything"))?["error"]?["code"]?.integerValue
+                == AgentRPCCode.invalidParams)
     }
 
     @Test func rateLimitOverallAndLive() async {
@@ -213,7 +234,9 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
         clock.advance(11)
         #expect(await reply(session, call(100, "next_slide"))?["result"]?["isError"] == false)
         #expect(await reply(session, call(101, "next_slide"))?["result"]?["isError"] == false)
-        #expect(await reply(session, call(102, "next_slide"))?["result"]?["structuredContent"]?["reason"]?.stringValue == "rate-limited")
+        #expect(
+            await reply(session, call(102, "next_slide"))?["result"]?["structuredContent"]?["reason"]?.stringValue
+                == "rate-limited")
         clock.advance(1.1)
         #expect(await reply(session, call(103, "next_slide"))?["result"]?["isError"] == false)
     }
@@ -227,16 +250,21 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
         host.nextAdded = [AgentPlanItemRef(planID: plan, itemID: mine)]
         _ = await reply(
             session,
-            call(1, "add_plan_items", ["planID": .string(plan.uuidString), "items": [["kind": "header", "text": "Thờ phượng"]]]))
+            call(
+                1, "add_plan_items",
+                ["planID": .string(plan.uuidString), "items": [["kind": "header", "text": "Thờ phượng"]]]))
         let refused = await reply(
-            session, call(2, "remove_plan_item", ["planID": .string(plan.uuidString), "itemID": .string(theirs.uuidString)]))
+            session,
+            call(2, "remove_plan_item", ["planID": .string(plan.uuidString), "itemID": .string(theirs.uuidString)]))
         #expect(refused?["result"]?["structuredContent"]?["reason"]?.stringValue == "not-added-here")
         let removed = await reply(
-            session, call(3, "remove_plan_item", ["planID": .string(plan.uuidString), "itemID": .string(mine.uuidString)]))
+            session,
+            call(3, "remove_plan_item", ["planID": .string(plan.uuidString), "itemID": .string(mine.uuidString)]))
         #expect(removed?["result"]?["isError"] == false)
         // Gỡ rồi thì không gỡ lần hai.
         let again = await reply(
-            session, call(4, "remove_plan_item", ["planID": .string(plan.uuidString), "itemID": .string(mine.uuidString)]))
+            session,
+            call(4, "remove_plan_item", ["planID": .string(plan.uuidString), "itemID": .string(mine.uuidString)]))
         #expect(again?["result"]?["structuredContent"]?["reason"]?.stringValue == "not-added-here")
         #expect(host.calls.count == 2)
     }
@@ -245,7 +273,8 @@ func initialized(_ host: FakeHost, clock: FakeClock = FakeClock()) async -> Agen
         let entries = ActivityBox()
         let host = FakeHost()
         let session = AgentSession(host: host, serverVersion: "1.0", onActivity: { entries.append($0) })
-        _ = await session.handle(line: request(0, "initialize", ["protocolVersion": "2025-11-25", "clientInfo": ["name": "claude-ai"]]))
+        _ = await session.handle(
+            line: request(0, "initialize", ["protocolVersion": "2025-11-25", "clientInfo": ["name": "claude-ai"]]))
         _ = await session.handle(line: call(1, "search_library", ["query": "bí mật riêng"]))
         _ = await session.handle(line: call(2, "next_slide"))
         let list = entries.all

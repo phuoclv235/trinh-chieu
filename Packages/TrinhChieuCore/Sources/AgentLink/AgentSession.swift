@@ -40,7 +40,10 @@ public actor AgentSession {
             return [AgentRPC.error(id: .null, code: AgentRPCCode.parseError, message: "JSON hỏng").line()]
         }
         guard case .object(let object) = message else {
-            return [AgentRPC.error(id: .null, code: AgentRPCCode.invalidRequest, message: "Không nhận mảng hay giá trị lẻ").line()]
+            return [
+                AgentRPC.error(id: .null, code: AgentRPCCode.invalidRequest, message: "Không nhận mảng hay giá trị lẻ")
+                    .line()
+            ]
         }
         guard let reply = await handle(object) else { return [] }
         return [reply.line()]
@@ -161,11 +164,13 @@ public actor AgentSession {
             return AgentRPC.error(id: id, code: AgentRPCCode.invalidParams, message: "Thiếu name")
         }
         guard let tool = AgentToolCatalog.tool(named: name) else {
-            return AgentRPC.error(id: id, code: AgentRPCCode.invalidParams, message: "\(AgentLinkText.unknownTool) (\(name))")
+            return AgentRPC.error(
+                id: id, code: AgentRPCCode.invalidParams, message: "\(AgentLinkText.unknownTool) (\(name))")
         }
         let gate = await host.gate()
         guard gate.settings.groups.contains(tool.group) else {
-            return refuse(id: id, tool: tool, stateless: stateless, reason: "permission", AgentLinkText.groupOff(tool.group))
+            return refuse(
+                id: id, tool: tool, stateless: stateless, reason: "permission", AgentLinkText.groupOff(tool.group))
         }
         guard limiter.admit(tool.group, at: now().timeIntervalSinceReferenceDate) else {
             return refuse(id: id, tool: tool, stateless: stateless, reason: "rate-limited", AgentLinkText.rateLimited)
@@ -174,7 +179,8 @@ public actor AgentSession {
         do {
             call = try AgentCall.parse(tool: tool, arguments: params?["arguments"])
         } catch {
-            return refuse(id: id, tool: tool, stateless: stateless, reason: "bad-arguments", AgentLinkText.badArguments(error))
+            return refuse(
+                id: id, tool: tool, stateless: stateless, reason: "bad-arguments", AgentLinkText.badArguments(error))
         }
         if gate.locked, tool.group.blockedWhenLocked {
             return refuse(id: id, tool: tool, stateless: stateless, reason: "locked", AgentLinkText.locked)
@@ -182,7 +188,8 @@ public actor AgentSession {
         if case .removePlanItem(let planID, let itemID) = call,
             !addedItems.contains(AgentPlanItemRef(planID: planID, itemID: itemID))
         {
-            return refuse(id: id, tool: tool, stateless: stateless, reason: "not-added-here", AgentLinkText.notAddedHere)
+            return refuse(
+                id: id, tool: tool, stateless: stateless, reason: "not-added-here", AgentLinkText.notAddedHere)
         }
 
         let outcome = await host.run(call, client: client)

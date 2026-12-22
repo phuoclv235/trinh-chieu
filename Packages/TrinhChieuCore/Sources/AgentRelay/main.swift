@@ -5,13 +5,14 @@
 // Trước khi nối: ổ cắm phải là ổ cắm thật (không phải liên kết mềm) của đúng người dùng; tệp mã chỉ chủ đọc được.
 // Chưa nối được: yêu cầu nhận lỗi -32000, cầu thử nối lại ở yêu cầu kế. Không bao giờ ghi mã ra stderr.
 
-#if canImport(Darwin)
-import Darwin
-#elseif canImport(Glibc)
-import Glibc
-#endif
 import AgentLink
 import Foundation
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#endif
 
 /// Thư mục `agent/`: biến `TRINHCHIEU_AGENT_DIR` (để test) hoặc thư mục dữ liệu của ứng dụng.
 func agentDirectory() -> String {
@@ -65,9 +66,9 @@ func connectSocket(directory: String) -> Int32? {
     var info = stat()
     guard lstat(path, &info) == 0, (info.st_mode & S_IFMT) == S_IFSOCK, info.st_uid == getuid() else { return nil }
     #if canImport(Darwin)
-    let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
     #else
-    let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
+        let fd = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
     #endif
     guard fd >= 0 else { return nil }
     var address = sockaddr_un()
