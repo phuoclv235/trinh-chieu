@@ -11,6 +11,8 @@ import SwiftUI
 /// Dưới đầu khung là dải Bảng bấm nhanh (`⌃1` đến `⌃9`, TD.7), chung cho mọi ngăn. Bên trái là cột Danh sách phát
 /// (T1.21), đếm theo ngăn đang mở.
 struct MediaPanel: View {
+    /// Khung đang nhận phím (``LivePaneKey``): ô chọn bằng phím có viền cam.
+    var hasKeys = false
     /// Ẩn khung (`⌥⌘M`).
     let onHide: () -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -50,6 +52,8 @@ struct MediaPanel: View {
     @State private var revealScroll: MediaID?
     /// Thẻ đang nháy viền sau khi về.
     @State private var revealFlash: MediaID?
+    /// Ô chọn bằng mũi tên khi khung nhận phím; `↩` mới lên màn.
+    @State private var keySelection: MediaID?
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
@@ -203,10 +207,68 @@ struct MediaPanel: View {
         .task(id: environment.pendingMediaReveal) {
             acceptReveal()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .mediaPaneKey)) { note in
+            guard let key = note.object as? LivePaneKey else { return }
+            handlePaneKey(key)
+        }
+        .onChange(of: hasKeys) { _, has in
+            if !has { keySelection = nil }
+        }
         .task(id: revealFlash) {
             guard revealFlash != nil else { return }
             try? await Task.sleep(for: .milliseconds(1400))
             withAnimation(.easeOut(duration: 0.4)) { revealFlash = nil }
+        }
+    }
+
+    // MARK: - Phím khi khung nhận phím
+
+    /// Thứ tự thẻ trong lưới đang xem (danh sách phát: bỏ ô đã xoá khỏi thư viện).
+    private var keyOrder: [MediaAssetInfo] {
+        guard currentPlaylist != nil else { return items }
+        return rows.compactMap { row in
+            if case .media(let info) = row { return info }
+            return nil
+        }
+    }
+
+    /// Số cột của lưới thẻ theo bề rộng khung, trừ cột Danh sách phát và lề.
+    private var keyColumns: Int {
+        guard tab != .audio else { return 1 }
+        let list = MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded)
+        return MediaKeySelection.columns(width: panelWidth - list - 32, cardWidth: cardWidth)
+    }
+
+    private func handlePaneKey(_ key: LivePaneKey) {
+        switch key {
+        case .role(let value):
+            query = ""
+            inputsOpen = false
+            tabRaw = value.rawValue
+            keySelection = nil
+        case .move(let dx, let dy):
+            guard !isSearching, !inputsOpen else { return }
+            let order = keyOrder.map(\.id)
+            let current = keySelection.flatMap { order.firstIndex(of: $0) }
+            guard
+                let index = MediaKeySelection.moved(
+                    from: current, count: order.count, columns: keyColumns, dx: dx, dy: dy)
+            else { return }
+            keySelection = order[index]
+            revealScroll = order[index]
+        case .activate:
+            guard !isSearching, !inputsOpen, let id = keySelection,
+                let info = keyOrder.first(where: { $0.id == id })
+            else { return }
+            if tab == .audio {
+                environment.playAudio(info.id, inPlaylist: currentPlaylist?.id, enqueue: false)
+            } else if let playlist = currentPlaylist {
+                environment.sendMediaCard(info, inPlaylist: playlist.id)
+            } else {
+                send(info)
+            }
+        case .switchPane, .leave:
+            break
         }
     }
 
@@ -410,12 +472,13 @@ struct MediaPanel: View {
 
     @ViewBuilder private var mediaGrid: some View {
         if tab == .audio {
-            AudioList(items: items, playlistID: currentPlaylist?.id)
+            AudioList(items: items, playlistID: currentPlaylist?.id, keySelection: hasKeys ? keySelection : nil)
         } else if let playlist = currentPlaylist {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
                 ForEach(rows) { row in
                     playlistCell(row, playlist: playlist)
                         .overlay { RevealFlash(active: revealFlash == row.id) }
+                        .overlay { KeySelectionRing(active: hasKeys && keySelection == row.id) }
                 }
             }
         } else {
@@ -425,6 +488,7 @@ struct MediaPanel: View {
                         send(info)
                     }
                     .overlay { RevealFlash(active: revealFlash == info.id) }
+                    .overlay { KeySelectionRing(active: hasKeys && keySelection == info.id) }
                 }
                 if tab == .background {
                     NewGeneratedBackgroundTile()
@@ -1469,6 +1533,8 @@ private struct AudioList: View {
     let items: [MediaAssetInfo]
     /// Danh sách phát đang xem: bấm một bản thì phát tiếp hoặc lặp theo danh sách (T1.21), kéo dòng để đổi thứ tự.
     var playlistID: UUID?
+    /// Dòng chọn bằng phím khi khung nhận phím.
+    var keySelection: MediaID?
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -1480,7 +1546,10 @@ private struct AudioList: View {
             ForEach(items) { info in
                 AudioRow(
                     info: info, isPlaying: state?.audio?.mediaID == info.id,
-                    queuePosition: state?.audioQueue.firstIndex(of: info.id), playlistID: playlistID)
+                    queuePosition: state?.audioQueue.firstIndex(of: info.id), playlistID: playlistID
+                )
+                .overlay { KeySelectionRing(active: keySelection == info.id) }
+                .id(info.id)
             }
             if items.isEmpty {
                 Text("No audio files. Import MP3, M4A or WAV into the library.")
@@ -1648,6 +1717,19 @@ extension View {
 }
 
 /// Viền nháy quanh thẻ media sau "Về đang chiếu" (`⌃⌘L`): chỉ đổi độ đục, không đổi bố cục, không chặn bấm.
+/// Viền cam của ô chọn bằng phím (khung Media nhận phím).
+private struct KeySelectionRing: View {
+    let active: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Metrics.radius)
+            .strokeBorder(Palette.accent, lineWidth: 2)
+            .opacity(active ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct RevealFlash: View {
     let active: Bool
 

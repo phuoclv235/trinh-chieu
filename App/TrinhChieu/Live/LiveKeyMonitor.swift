@@ -210,24 +210,82 @@ extension LiveKey {
     }
 }
 
+/// Phím theo khung đang nhận phím ở màn Trực tiếp (T1.17 mục 3 điểm 9, T1.23; mẫu `design/live.html` trạng thái
+/// `m-focus`, Phuoc duyệt bố trí A 2026-12-02): `Tab` đổi khung nhận phím giữa Trang chiếu và Media. Khi khung Media
+/// nhận phím: `B`, `C`, `O`, `A` mở ngăn Nền, Clip, Lớp phủ, Âm thanh; mũi tên chỉ dời ô chọn, `↩` mới lên màn; `Esc`
+/// trả phím về khung Trang chiếu. `Space`, `PageDown`, `PageUp` vẫn đổi trang dù khung nào nhận phím.
+enum LivePaneKey: Equatable, Sendable {
+    case switchPane
+    case role(MediaRoleTab)
+    /// Dời ô chọn: `dx` theo hàng, `dy` theo cột.
+    case move(dx: Int, dy: Int)
+    case activate
+    case leave
+
+    static let tab: UInt16 = 48
+    static let returnKey: UInt16 = 36
+    static let enter: UInt16 = 76
+    static let escape: UInt16 = 53
+    static let roleKeys: [UInt16: MediaRoleTab] = [11: .background, 8: .clip, 31: .overlay, 0: .audio]
+
+    /// Phím của khung nhận phím, hoặc `nil` để phím đi tiếp theo bảng phím thường. Chỉ phím trơn (không `⌘ ⌥ ⌃ ⇧`).
+    static func key(keyCode: UInt16, modifiers: NSEvent.ModifierFlags, mediaHasKeys: Bool) -> LivePaneKey? {
+        guard modifiers.intersection([.command, .option, .control, .shift]).isEmpty else { return nil }
+        if keyCode == tab { return .switchPane }
+        guard mediaHasKeys else { return nil }
+        if let role = roleKeys[keyCode] { return .role(role) }
+        switch keyCode {
+        case LiveKeyMap.leftArrow: return .move(dx: -1, dy: 0)
+        case LiveKeyMap.rightArrow: return .move(dx: 1, dy: 0)
+        case LiveKeyMap.upArrow: return .move(dx: 0, dy: -1)
+        case LiveKeyMap.downArrow: return .move(dx: 0, dy: 1)
+        case returnKey, enter: return .activate
+        case escape: return .leave
+        default: return nil
+        }
+    }
+}
+
+extension Notification.Name {
+    /// Phím cho khung Media khi khung nhận phím (`object` là ``LivePaneKey``).
+    static let mediaPaneKey = Notification.Name("TrinhChieu.mediaPaneKey")
+}
+
 /// Nghe phím cho cả cửa sổ chính khi đang ở chế độ Trực tiếp. Phím chỉ có tác dụng khi cửa sổ chính đang nhận
 /// phím và con trỏ gõ không nằm trong ô nhập chữ; phím đã dùng thì không đi tiếp (không kêu "bíp").
 struct LiveKeyMonitor: NSViewRepresentable {
     /// Bảng phím đang có hiệu lực (``AppSettings/effectiveKeyBindings``).
     var bindings: [ControlBinding] = KeyBindingDefaults.table
+    /// Khung Media đang nhận phím (``LivePaneKey``).
+    var mediaHasKeys = false
+    /// Phím của khung nhận phím; trả `true` khi đã xử lý. Chạy trước bảng phím thường.
+    var paneKey: (@MainActor (LivePaneKey) -> Bool)?
     /// Trả `true` khi đã xử lý phím.
     let handler: @MainActor (LiveKey) -> Bool
 
     func makeNSView(context: Context) -> KeyMonitorView {
         let view = KeyMonitorView()
-        view.handler = handler
-        view.bindings = bindings
+        configure(view)
         return view
     }
 
     func updateNSView(_ view: KeyMonitorView, context: Context) {
+        configure(view)
+    }
+
+    private func configure(_ view: KeyMonitorView) {
         view.handler = handler
         view.bindings = bindings
+        if let paneKey {
+            let mediaHasKeys = mediaHasKeys
+            view.paneHandler = { keyCode, flags in
+                guard let key = LivePaneKey.key(keyCode: keyCode, modifiers: flags, mediaHasKeys: mediaHasKeys)
+                else { return false }
+                return paneKey(key)
+            }
+        } else {
+            view.paneHandler = nil
+        }
     }
 
     static func dismantleNSView(_ view: KeyMonitorView, coordinator: ()) {
@@ -238,6 +296,8 @@ struct LiveKeyMonitor: NSViewRepresentable {
 final class KeyMonitorView: NSView {
     var handler: (@MainActor (LiveKey) -> Bool)?
     var bindings: [ControlBinding] = KeyBindingDefaults.table
+    /// Phím của khung nhận phím (``LivePaneKey``), chỉ ở cửa sổ chính, khi không gõ chữ.
+    var paneHandler: (@MainActor (UInt16, NSEvent.ModifierFlags) -> Bool)?
     private var monitor: Any?
     private var clickMonitor: Any?
 
@@ -295,6 +355,11 @@ final class KeyMonitorView: NSView {
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
         // Đang ghi phím ở Cài đặt > Phím tắt: mọi phím Trực tiếp tạm ngưng (K3).
         guard !KeyRecorder.isRecording else { return false }
+        if let window, let paneHandler, window.isKeyWindow, window.windowNumber == windowNumber,
+            window.attachedSheet == nil, !Self.isTyping(in: window), paneHandler(keyCode, flags)
+        {
+            return true
+        }
         guard let window, let key = LiveKeyMap.key(keyCode: keyCode, modifiers: flags, bindings: bindings), let handler
         else {
             return false
@@ -309,6 +374,10 @@ final class KeyMonitorView: NSView {
             return false
         }
         return handler(key)
+    }
+
+    private static func isTyping(in window: NSWindow) -> Bool {
+        (window.firstResponder as? NSTextView)?.isEditable == true
     }
 
     /// Cửa sổ `windowNumber` là một cửa sổ có thanh tiêu đề của Hệ thống, đang nhận phím, không phải hộp thoại hay

@@ -575,6 +575,8 @@ struct LibraryRowView: View {
     let row: LibraryRow
     let isSelected: Bool
     var status: LibraryRowStatus = .none
+    /// Bộ có bản nháp chưa áp dụng (khung Thư viện trong trình soạn, T1.26): bút chì trước chấm trạng thái.
+    var hasDraft = false
     @State private var isHovered = false
 
     static let height: CGFloat = 30
@@ -590,6 +592,13 @@ struct LibraryRowView: View {
                     .truncationMode(.tail)
                     .layoutPriority(1)
                 Spacer(minLength: 4)
+                if hasDraft {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Palette.text2)
+                        .help(Text(verbatim: "Có bản nháp chưa áp dụng"))
+                        .accessibilityLabel(Text(verbatim: "Có bản nháp chưa áp dụng"))
+                }
                 statusDot
                 let kind = row.kindLabel.isEmpty ? row.subtitle : row.kindLabel
                 if !kind.isEmpty {

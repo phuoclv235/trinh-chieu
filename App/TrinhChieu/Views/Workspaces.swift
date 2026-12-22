@@ -28,6 +28,12 @@ struct LiveWorkspace: View {
     @State private var isLEDExpanded = false
     /// Tăng mỗi lần phần Chương trình đổi chiều cao, để danh sách cuộn mục đang chiếu vào giữa.
     @State private var planScrollToken = 0
+    /// Khung Media đang nhận phím (`Tab`, bấm vào khung; ``LivePaneKey``). Mặc định khung Trang chiếu.
+    @State private var mediaHasKeys = false
+
+    private var mediaKeysActive: Bool {
+        mediaHasKeys && showsMediaPanel && !showsStageBoard
+    }
 
     var body: some View {
         GeometryReader { window in
@@ -75,7 +81,10 @@ struct LiveWorkspace: View {
             }
         }
         .background {
-            LiveKeyMonitor(bindings: environment.settings.value.effectiveKeyBindings) { key in
+            LiveKeyMonitor(
+                bindings: environment.settings.value.effectiveKeyBindings, mediaHasKeys: mediaKeysActive,
+                paneKey: { handlePaneKey($0) }
+            ) { key in
                 if key == .toggleMediaPanel {
                     showsMediaPanel.toggle()
                     return true
@@ -126,6 +135,26 @@ struct LiveWorkspace: View {
         }
         .onChange(of: showsBand) { _, shows in
             if !shows { isLEDExpanded = false }
+        }
+        .onChange(of: showsMediaPanel) { _, shows in
+            if !shows { mediaHasKeys = false }
+        }
+    }
+
+    /// Phím của khung nhận phím. `Tab` chỉ đổi khung khi có cả hai khung; phím còn lại giao cho khung Media.
+    private func handlePaneKey(_ key: LivePaneKey) -> Bool {
+        switch key {
+        case .switchPane:
+            guard showsMediaPanel, !showsStageBoard else { return false }
+            mediaHasKeys.toggle()
+            return true
+        case .leave:
+            mediaHasKeys = false
+            return true
+        case .role, .move, .activate:
+            guard mediaKeysActive else { return false }
+            NotificationCenter.default.post(name: .mediaPaneKey, object: key)
+            return true
         }
     }
 
@@ -264,6 +293,8 @@ struct LiveWorkspace: View {
                     HStack(spacing: 0) {
                         SlideStage(onEdit: onEdit)
                             .frame(width: slidesWidth)
+                            .overlay(alignment: .top) { PaneKeyBar(active: !mediaKeysActive) }
+                            .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = false })
                         PaneDivider(
                             onDrag: { delta in
                                 update(bucket) { $0.split = LivePaneSizes.split(dragX: dragBase + delta, width: width) }
@@ -272,8 +303,10 @@ struct LiveWorkspace: View {
                             onReset: { reset(bucket) { $0.split = LivePaneSizes.splitDefault } },
                             measure: Self.splitMeasure(slidesWidth / max(width, 1)),
                             accessibilityLabel: "Slides and media panel widths")
-                        MediaPanel { showsMediaPanel = false }
+                        MediaPanel(hasKeys: mediaKeysActive) { showsMediaPanel = false }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .overlay(alignment: .top) { PaneKeyBar(active: mediaKeysActive) }
+                            .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = true })
                     }
                 } else {
                     HStack(spacing: 0) {
@@ -335,5 +368,20 @@ struct LiveWorkspace: View {
     private func reset(_ bucket: String, _ change: (inout PaneSizes) -> Void) {
         update(bucket, change)
         commit(bucket)
+    }
+}
+
+/// Vạch cam trên đầu khung đang nhận phím (mẫu `design/live.html` trạng thái `m-focus`).
+private struct PaneKeyBar: View {
+    let active: Bool
+
+    var body: some View {
+        Rectangle()
+            .fill(Palette.accent)
+            .frame(height: 2)
+            .opacity(active ? 1 : 0)
+            .animation(.easeOut(duration: 0.12), value: active)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

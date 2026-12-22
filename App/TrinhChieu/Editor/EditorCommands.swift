@@ -234,6 +234,16 @@ extension AppEnvironment {
         }
     }
 
+    /// Mã các bộ có tệp nháp, đọc tên tệp ở hàng ghi nháp (sau mọi lần ghi, xoá đang chờ) để không chặn luồng chính.
+    func presentationsWithDrafts() async -> Set<UUID> {
+        guard let store = draftStore else { return [] }
+        return await withCheckedContinuation { continuation in
+            DraftDiskQueue.queue.async {
+                continuation.resume(returning: store.draftIDs())
+            }
+        }
+    }
+
     private func removeDraftFile(_ presentationID: UUID) {
         presentationEditing.draftSaveTask?.cancel()
         presentationEditing.draftSaveTask = nil
