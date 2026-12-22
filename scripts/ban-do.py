@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,8 +49,30 @@ IGNORED_DIRS = {"Tests", "TrinhChieuTests", ".build", "Resources", "Assets.xcass
 SEARCH_ROOTS = ["App", "Packages", "Extensions", "Tools"]
 
 
+def _visible_files() -> set[Path] | None:
+    """Tệp git theo dõi cộng tệp mới chưa bị `.gitignore` bỏ (`git ls-files -co --exclude-standard`).
+
+    Bản build cũ nằm trong thư mục mã (ví dụ `Tools/zoom-probe/build/`, đã bị `.gitignore` bỏ) không được tính là mã
+    của module: trước đây kiểm trên máy báo lệch hàng chục nghìn dòng dù CI xanh (PR 420, 421). Không có git (thư mục
+    tạm của test tự kiểm) thì `None`: tính mọi tệp như cũ.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "-z", "-co", "--exclude-standard"],
+            capture_output=True, check=True, timeout=60,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {(ROOT / name).resolve() for name in out.decode("utf-8", "surrogateescape").split("\0") if name}
+
+
+VISIBLE = _visible_files()
+
+
 def is_code(path: Path) -> bool:
-    return path.suffix in CODE_EXT and path.name != "Package.swift"
+    if path.suffix not in CODE_EXT or path.name == "Package.swift":
+        return False
+    return VISIBLE is None or path.resolve() in VISIBLE
 
 
 def walk_code(base: Path):
