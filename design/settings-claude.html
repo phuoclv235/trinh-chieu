@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cài đặt › Claude · Mẫu TrinhChieu</title>
+<meta name="claude:search" content="Mẫu trang Cài đặt › Claude của ứng dụng trình chiếu macOS (TY.1 Kết nối Claude, máy chủ MCP không qua mạng): công tắc tổng, thang quyền Đọc, Soạn, Xem trước, Lên Màn LED với vạch ranh giới hội chúng, khách đã cho phép, cài vào Claude Desktop và Claude Code, hoạt động gần đây, thẻ Claude muốn kết nối trên màn điều khiển. So sánh A thang quyền, B hai công tắc, C theo từng công cụ.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["off", "Tắt sẵn"], ["on", "Đang nối"], ["live", "Bật Lên Màn LED"], ["ask", "Thẻ cho phép"]];</script>
+<script src="ui.js"></script>
+<style>
+html, body { height: auto !important; overflow: auto !important; }
+body { display: flex !important; flex-direction: column; align-items: center; gap: var(--sp-4); padding: 24px 24px 96px; }
+.intro, .notes, .cmp, .qc { width: 1240px; max-width: 100%; }
+.intro { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
+.intro__t { display: grid; gap: 6px; color: var(--text-2); font-size: var(--fs-12); }
+.intro__t b { color: var(--text); font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.intro__t .row { display: flex; gap: var(--sp-5); flex-wrap: wrap; }
+.intro__t .row span::before { content: "• "; color: var(--accent); }
+
+/* Khung cửa sổ Cài đặt: như settings-pages.html (đã duyệt 21/12) */
+.sw { flex: none; width: 1240px; max-width: 100%; height: 820px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); flex-direction: row; }
+.side { width: 232px; flex: none; display: flex; flex-direction: column; background: var(--bg-panel); border-right: 1px solid var(--line); }
+.side__top { display: flex; align-items: center; height: 44px; padding: 0 14px; }
+.side__search { margin: 0 12px 8px; position: relative; }
+.side__search input { width: 100%; height: 28px; padding: 0 8px 0 28px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--bg-raised); color: var(--text); font: inherit; font-size: var(--fs-13); }
+.side__search svg { position: absolute; left: 8px; top: 7px; color: var(--text-3); }
+.side__list { flex: 1 1 auto; overflow: auto; padding: 0 8px 8px; }
+.side__group { margin-top: 10px; }
+.side__group > span { display: block; padding: 4px 8px; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: .02em; }
+.side__item { width: 100%; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); font: inherit; font-size: var(--fs-13); text-align: left; position: relative; }
+.side__item svg { color: var(--text-3); flex: none; }
+.side__item:hover { background: var(--bg-hover); color: var(--text); }
+.side__item.is-selected { background: var(--bg-pressed); color: var(--text); }
+.side__item.is-selected::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: var(--accent); }
+.side__item.is-selected svg { color: var(--accent); }
+.side__item .new { margin-left: auto; font-size: 10px; color: var(--accent); border: 1px solid var(--accent-line); border-radius: 4px; padding: 0 4px; line-height: 14px; }
+
+.main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--bg-panel); }
+.main__head { flex: none; display: grid; gap: 10px; padding: 14px 28px 12px; border-bottom: 1px solid var(--line); background: var(--bg-window); }
+.main__head .t { display: flex; align-items: baseline; gap: 12px; }
+.main__head h1 { margin: 0; font: var(--fw-semibold) 17px/1.2 var(--font-display); color: var(--text); }
+.main__head small { color: var(--text-3); font-size: var(--fs-12); }
+.status { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text-2); font-size: var(--fs-12); white-space: nowrap; }
+.chip b { color: var(--text); font-weight: var(--fw-semibold); }
+.chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+.chip.ok i { background: var(--ok); } .chip.hot i { background: var(--accent); } .chip.off i { background: transparent; box-shadow: inset 0 0 0 1px var(--text-3); }
+.chip.hot { border-color: var(--accent-line); }
+.main__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 28px 40px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+.blk h2 { margin: 0; font-size: var(--fs-13); font-weight: var(--fw-semibold); color: var(--text); display: flex; align-items: center; gap: 8px; }
+.blk h2 svg { color: var(--text-3); }
+.blk h2 .aside { margin-left: auto; font-weight: var(--fw-regular); font-size: var(--fs-12); color: var(--text-3); }
+.blk .desc { margin: 3px 0 10px; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.blk .note { margin: 8px 2px 0; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.form-row { min-height: 44px; }
+.form-row__label { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.form-row__label b { font-weight: var(--fw-regular); color: var(--text); }
+.form-row__label span { font-size: var(--fs-12); color: var(--text-3); line-height: 1.4; }
+.form-row__control { flex: none; display: flex; gap: 6px; align-items: center; justify-content: flex-end; min-width: 120px; }
+.faint { color: var(--text-3); font-size: var(--fs-12); }
+.mono { font-family: var(--font-num); font-size: var(--fs-12); color: var(--text-2); }
+.empty { padding: 16px; color: var(--text-3); font-size: var(--fs-12); }
+.code { display: flex; align-items: center; gap: 8px; margin: 0 16px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-stage); font: 12px/1.4 var(--font-num); color: var(--text-2); overflow-x: auto; white-space: nowrap; }
+
+/* ---- Điểm nhấn: thang quyền có vạch "hội chúng thấy" ---- */
+.ladder { position: relative; padding: 4px 0; }
+.step { position: relative; display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: 56px; padding: 8px 16px 8px 12px; }
+.step + .step { border-top: 1px solid var(--line); }
+.step__dot { position: relative; z-index: 1; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text-3); font: var(--fw-semibold) var(--fs-11)/1 var(--font-num); justify-self: center; }
+.step.is-on .step__dot { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+.ladder::before { content: ""; position: absolute; left: 25px; top: 30px; bottom: 30px; width: 1px; background: var(--line-strong); }
+.step__t b { display: block; color: var(--text); font-weight: var(--fw-regular); font-size: var(--fs-13); }
+.step__t span { display: block; margin-top: 2px; font-size: var(--fs-12); color: var(--text-3); line-height: 1.4; }
+.step__t em { font-style: normal; color: var(--text-2); }
+.fixed { font-size: var(--fs-12); color: var(--text-3); }
+/* Vạch ranh giới: phía trên chỉ người trực thấy, phía dưới hội chúng thấy */
+.border { position: relative; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 16px 0 44px; border-top: 1px dashed var(--line-strong); border-bottom: 1px dashed var(--line-strong); background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text-3) 7%, transparent) 6px 7px); font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); letter-spacing: .02em; }
+.border svg { color: var(--text-3); }
+.border .r { margin-left: auto; font-weight: var(--fw-regular); }
+.step--live { background: transparent; }
+.step--live .step__t b::after { content: "Tắt sẵn"; margin-left: 8px; font-size: var(--fs-11); color: var(--text-3); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; }
+[data-state="live"] .border { border-color: var(--accent-line); color: var(--accent); background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--accent) 12%, transparent) 6px 7px); }
+[data-state="live"] .border svg { color: var(--accent); }
+[data-state="live"] .step--live .step__dot { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+[data-state="live"] .step--live { background: color-mix(in srgb, var(--accent) 6%, transparent); box-shadow: inset 2px 0 0 var(--accent); }
+[data-state="live"] .step--live .step__t b::after { content: "Đang bật"; color: var(--accent); border-color: var(--accent-line); }
+.is-dim { opacity: .45; pointer-events: none; }
+
+/* Bảng hoạt động */
+.act { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
+.act td { padding: 9px 16px; border-top: 1px solid var(--line); color: var(--text-2); vertical-align: middle; }
+.act tr:first-child td { border-top: 0; }
+.act td:first-child { width: 56px; font-family: var(--font-num); color: var(--text-3); }
+.act td:nth-child(2) { width: 120px; color: var(--text-3); }
+.act td:nth-child(3) { color: var(--text); }
+.act td:last-child { width: 150px; text-align: right; }
+.pill--ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.pill--refused { background: var(--bg-pressed); color: var(--text-2); }
+
+/* Hộp hỏi khi bật Lên Màn LED */
+.ask-live { display: none; margin: 12px 16px 14px 56px; padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: var(--r); background: var(--bg-overlay); }
+.ask-live p { margin: 0 0 10px; font-size: var(--fs-12); color: var(--text-2); line-height: 1.5; }
+.ask-live p b { color: var(--text); font-weight: var(--fw-semibold); }
+.ask-live .btns { display: flex; gap: 8px; justify-content: flex-end; }
+[data-state="live"] .ask-live { display: block; }
+
+/* ---- Trạng thái "ask": màn điều khiển với thẻ cho phép ---- */
+.ctl { display: none; flex: none; width: 1240px; max-width: 100%; height: 520px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); position: relative; background: var(--bg-window); overflow: hidden; }
+[data-state="ask"] .ctl { display: block; }
+[data-state="ask"] .sw { display: none; }
+.ctl__bar { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+.ctl__bar .title { font-size: var(--fs-13); color: var(--text-2); }
+.ctl__bar .sp { flex: 1; }
+.agent-chip { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--accent-line); color: var(--text); font-size: var(--fs-12); background: var(--bg-raised); }
+.agent-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: breath 2.4s var(--ease) infinite; }
+@keyframes breath { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .agent-chip i { animation: none; } }
+.ctl__body { display: grid; grid-template-columns: 300px 1fr 320px; height: calc(100% - 44px); }
+.ghost { border-right: 1px solid var(--line); padding: 16px; display: grid; gap: 8px; align-content: start; }
+.ghost i { display: block; height: 30px; border-radius: var(--r); background: var(--bg-raised); }
+.ghost i.s { height: 14px; width: 60%; background: var(--bg-hover); }
+.ghost.c { background: var(--bg-stage); grid-template-columns: repeat(3, 1fr); }
+.ghost.c i { height: auto; aspect-ratio: 16/9; }
+.ghost.r { border-right: 0; border-left: 1px solid var(--line); }
+.allow { position: absolute; right: 24px; top: 60px; width: 360px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-overlay); box-shadow: var(--shadow-pop); padding: 16px; display: grid; gap: 12px; }
+.allow__h { display: flex; gap: 10px; align-items: flex-start; }
+.allow__h .mark { width: 28px; height: 28px; flex: none; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.allow__h b { display: block; color: var(--text); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.allow__h span { display: block; color: var(--text-3); font-size: var(--fs-12); margin-top: 2px; }
+.allow ul { margin: 0; padding: 0 0 0 16px; color: var(--text-2); font-size: var(--fs-12); line-height: 1.6; }
+.allow ul li.no { color: var(--text-3); }
+.allow label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-12); color: var(--text-2); }
+.allow .btns { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* Biến thể B, C */
+.v-b .only-a, .v-c .only-a, .v-a .only-b, .v-c .only-b, .v-a .only-c, .v-b .only-c { display: none !important; }
+.tools { width: 100%; border-collapse: collapse; font-size: var(--fs-12); }
+.tools td { padding: 7px 16px; border-top: 1px solid var(--line); color: var(--text); }
+.tools tr.g td { color: var(--text-3); font-size: var(--fs-11); font-weight: var(--fw-semibold); background: var(--bg-window); }
+.tools td:last-child { text-align: right; width: 60px; }
+
+.vpick { display: inline-flex; }
+.notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; font-size: var(--fs-12); color: var(--text-2); line-height: 1.5; }
+.notes b { display: block; color: var(--text); font-size: var(--fs-13); margin-bottom: 2px; }
+.cmp, .qc { border-collapse: collapse; font-size: var(--fs-12); color: var(--text-2); }
+.cmp th, .cmp td, .qc th, .qc td { text-align: left; vertical-align: top; padding: 8px 12px; border-top: 1px solid var(--line); line-height: 1.5; }
+.cmp th, .qc th { color: var(--text); font-weight: var(--fw-semibold); }
+.cmp tr.is-rec td:first-child { color: var(--accent); font-weight: var(--fw-semibold); }
+</style>
+</head>
+<body>
+<div class="intro">
+  <div class="intro__t">
+    <b>Cài đặt › Claude: cho Claude trên máy này soạn chương trình và đưa lên Xem trước</b>
+    <div class="row"><span>Đổi tình huống ở thanh mẫu phía dưới</span><span>Đổi phương án A / B / C ở nút bên phải</span><span>Tên bài, giờ là minh hoạ</span></div>
+  </div>
+  <div class="seg seg--sm vpick" role="group" aria-label="Phương án">
+    <button type="button" data-v="a" class="is-selected">A · Thang quyền (đề xuất)</button>
+    <button type="button" data-v="b">B · Hai công tắc</button>
+    <button type="button" data-v="c">C · Từng công cụ</button>
+  </div>
+</div>
+
+<div class="win sw v-a" id="sw">
+  <aside class="side" aria-label="Mục cài đặt">
+    <div class="side__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div></div>
+    <div class="side__search"><svg class="i i--sm" aria-hidden="true"><use href="#i-search"/></svg><input placeholder="Tìm cài đặt" aria-label="Tìm cài đặt"></div>
+    <nav class="side__list" id="side"></nav>
+  </aside>
+  <section class="main">
+    <header class="main__head">
+      <div class="t"><h1>Claude</h1><small>Claude Desktop, Claude Code trên chính máy này tìm bài, soạn chương trình, đưa lên Xem trước</small></div>
+      <div class="status" id="status"></div>
+    </header>
+    <div class="main__body">
+      <div class="cols">
+        <div class="col">
+          <section class="blk">
+            <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-lock"/></svg>Kết nối</h2>
+            <p class="desc">Tắt thì không có gì để nối tới: Claude Desktop báo "Hệ thống chưa bật Kết nối Claude".</p>
+            <div class="form-group">
+              <div class="form-row"><span class="form-row__label"><b>Cho Claude kết nối</b><span>Mặc định tắt. Tắt khi đang nối thì Claude bị ngắt ngay.</span></span><span class="form-row__control"><label class="switch"><input type="checkbox" id="master" aria-label="Cho Claude kết nối"><span></span></label></span></div>
+              <div class="form-row"><span class="form-row__label"><b>Phạm vi</b><span>Ổ cắm riêng trong thư mục của bạn. Không mở cổng mạng, máy khác không nối được.</span></span><span class="form-row__control"><span class="faint">Chỉ máy này</span></span></div>
+              <div class="form-row"><span class="form-row__label"><b>Mã kết nối</b><span>Tự đổi mỗi lần bật. Đổi mã thì khách phải nối lại.</span></span><span class="form-row__control"><button class="btn btn--sm" type="button">Đổi mã</button></span></div>
+            </div>
+          </section>
+
+          <section class="blk only-a gate">
+            <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-sliders"/></svg>Quyền của Claude<span class="aside">Khoá chặn mọi bậc trừ Đọc</span></h2>
+            <p class="desc">Mỗi bậc thêm một việc. Phía trên vạch chỉ người trực thấy; phía dưới vạch là thứ hội chúng thấy.</p>
+            <div class="form-group">
+              <div class="ladder">
+                <div class="step is-on"><span class="step__dot">1</span><span class="step__t"><b>Đọc thư viện và chương trình</b><span>Tìm bài, đọc lời, Kinh Thánh, chương trình, đang chiếu gì.</span></span><span class="fixed">Luôn bật</span></div>
+                <div class="step is-on"><span class="step__dot">2</span><span class="step__t"><b>Soạn chương trình và bài hát</b><span>Tạo chương trình mới, thêm, dời mục, tạo bài mới. <em>Không xoá, không sửa bài đã có.</em> Có ⌘Z.</span></span><label class="switch"><input type="checkbox" checked aria-label="Soạn chương trình và bài hát"><span></span></label></div>
+                <div class="step is-on"><span class="step__dot">3</span><span class="step__t"><b>Đưa lên Xem trước</b><span>Đổi Xem trước. Màn LED không đổi.</span></span><label class="switch"><input type="checkbox" checked aria-label="Đưa lên Xem trước"><span></span></label></div>
+                <div class="border"><svg class="i i--sm" aria-hidden="true"><use href="#i-people"/></svg>HỘI CHÚNG THẤY<span class="r">Màn LED, màn nhắc, hình gửi Zoom</span></div>
+                <div class="step step--live" id="liveStep"><span class="step__dot">4</span><span class="step__t"><b>Lên Màn LED</b><span>Lên màn trang đang xem trước, sang trang, lùi trang. Không có Xoá lớp.</span></span><label class="switch"><input type="checkbox" id="liveSw" aria-label="Lên Màn LED"><span></span></label></div>
+              </div>
+              <div class="ask-live">
+                <p><b>Cho Claude đổi Màn LED?</b> Claude sẽ lên màn, sang trang khi bạn nhờ. Lời bài lấy từ web có thể chứa câu như lệnh, nên chỉ bật khi bạn ngồi cạnh máy. Khoá vẫn chặn; tắt lại bất cứ lúc nào.</p>
+                <div class="btns"><button class="btn btn--sm btn--quiet" type="button">Để tắt</button><button class="btn btn--sm btn--primary" type="button">Cho phép lên Màn LED</button></div>
+              </div>
+            </div>
+            <p class="note">Đang Khoá: Claude chỉ đọc được, mọi việc khác báo "Đang Khoá".</p>
+          </section>
+
+          <section class="blk only-b gate">
+            <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-sliders"/></svg>Quyền của Claude</h2>
+            <p class="desc">Hai công tắc, không phân bậc.</p>
+            <div class="form-group">
+              <div class="form-row"><span class="form-row__label"><b>Cho Claude soạn và xem trước</b><span>Đọc, soạn chương trình, tạo bài mới, đổi Xem trước.</span></span><span class="form-row__control"><label class="switch"><input type="checkbox" checked aria-label="Cho Claude soạn và xem trước"><span></span></label></span></div>
+              <div class="form-row"><span class="form-row__label"><b>Cho Claude lên Màn LED</b><span>Lên màn, sang trang, lùi trang.</span></span><span class="form-row__control"><label class="switch"><input type="checkbox" aria-label="Cho Claude lên Màn LED"><span></span></label></span></div>
+            </div>
+          </section>
+
+          <section class="blk only-c gate">
+            <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-sliders"/></svg>Quyền từng công cụ<span class="aside">15 công cụ</span></h2>
+            <p class="desc">Bật tắt riêng từng việc Claude được làm.</p>
+            <div class="form-group"><table class="tools" id="tools"></table></div>
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="blk gate">
+            <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-person"/></svg>Khách đã cho phép</h2>
+            <p class="desc">Lần đầu một khách nối, màn điều khiển hỏi bạn. Tên do khách tự khai.</p>
+            <div class="form-group" id="clients"></div>
+          </section>
+          <section class="blk">
+            <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-import"/></svg>Cài vào Claude</h2>
+            <p class="desc">Một lần cho mỗi máy. Hệ thống giữ bản .bak của tệp cấu hình cũ.</p>
+            <div class="form-group">
+              <div class="form-row"><span class="form-row__label"><b>Claude Desktop</b><span>Thêm mục "trinhchieu" vào cấu hình, rồi mở lại Claude Desktop.</span></span><span class="form-row__control"><button class="btn btn--sm btn--primary" type="button">Thêm vào Claude Desktop</button></span></div>
+              <div class="form-row"><span class="form-row__label"><b>Claude Code</b><span>Dán lệnh này vào Terminal.</span></span><span class="form-row__control"><button class="btn btn--sm" type="button">Chép lệnh</button></span></div>
+              <div class="code" tabindex="0" aria-label="Lệnh cài cho Claude Code">claude mcp add trinhchieu -- /Applications/TrinhChieu.app/Contents/Helpers/trinhchieu-mcp</div>
+            </div>
+          </section>
+        </div>
+
+        <section class="blk wide gate">
+          <h2><svg class="i i--sm" aria-hidden="true"><use href="#i-clock"/></svg>Hoạt động gần đây<span class="aside">200 dòng cuối, không lưu lời bài hay câu tìm</span></h2>
+          <p class="desc">Việc Claude vừa làm. Thay đổi trong thư viện hoàn tác bằng ⌘Z ở màn chính.</p>
+          <div class="form-group" id="activity"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Tình huống "Thẻ cho phép": màn điều khiển khi một khách mới nối -->
+<div class="ctl" aria-label="Màn điều khiển khi Claude xin kết nối">
+  <div class="ctl__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="title">Buổi nhóm Chúa Nhật 27/12</span><span class="sp"></span><span class="agent-chip"><i></i>Claude đang chờ</span></div>
+  <div class="ctl__body"><div class="ghost"><i class="s"></i><i></i><i></i><i></i><i></i><i></i></div><div class="ghost c"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ghost r"><i class="s"></i><i></i><i></i></div></div>
+  <div class="allow" role="dialog" aria-label="Claude muốn kết nối">
+    <div class="allow__h"><span class="mark"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg></span><span><b>Claude Desktop muốn kết nối</b><span>Khách tự khai tên "claude-ai", bản 1.4. Chạy trên chính máy này.</span></span></div>
+    <ul><li>Đọc thư viện và chương trình</li><li>Soạn chương trình và bài hát (có ⌘Z)</li><li>Đưa lên Xem trước</li><li class="no">Không lên Màn LED (chưa bật quyền)</li></ul>
+    <label><input type="checkbox"> Luôn cho phép khách này trên máy này</label>
+    <div class="btns"><button class="btn btn--sm" type="button">Từ chối</button><button class="btn btn--sm btn--primary" type="button">Cho phép</button></div>
+  </div>
+</div>
+
+<div class="notes">
+  <div><b>Điểm nhấn: vạch "Hội chúng thấy"</b>Thang quyền có một vạch kẻ chéo giữa Xem trước và Lên Màn LED. Bật quyền dưới vạch thì vạch chuyển cam và hiện hộp hỏi. Người trực hiểu ngay ranh giới quan trọng nhất: Claude đổi được thứ hội chúng thấy hay không.</div>
+  <div><b>Khác mẫu AI thông thường ở</b>Không thẻ "AI" lấp lánh, không biểu tượng sparkle, không gradient. Quyền xếp theo mức ảnh hưởng thật của buổi nhóm chứ không theo tên kỹ thuật; dải trạng thái đầu trang nói "chỉ máy này, không mở cổng mạng".</div>
+  <div><b>Cần xác nhận</b>Có giữ bậc "Lên Màn LED" trong đợt này không, hay bỏ hẳn. Tên mục "Claude" hay "Trợ lý AI" ở thanh bên.</div>
+</div>
+
+<table class="cmp">
+  <tr><th style="width:220px">Phương án</th><th>Ưu điểm</th><th>Khuyết điểm</th></tr>
+  <tr class="is-rec"><td>A · Thang quyền (đề xuất)</td><td>Bốn bậc theo mức ảnh hưởng, vạch ranh giới hội chúng rõ; khớp đúng bốn nhóm trong lõi nên không lệch giữa giao diện và mã. Đọc luôn bật để Claude không làm việc mù.</td><td>Dài hơn B một khối.</td></tr>
+  <tr><td>B · Hai công tắc</td><td>Gọn nhất, hai câu hỏi có hay không.</td><td>Không tách được "soạn nhưng không đổi Xem trước" (khi đang chiếu, Xem trước đổi bất ngờ dễ làm người trực lúng túng).</td></tr>
+  <tr><td>C · Từng công cụ</td><td>Kiểm soát chi tiết nhất, giống bảng quyền của Claude Desktop.</td><td>15 công tắc, tên kỹ thuật; dễ bật nhầm "Sang trang" mà quên "Lên Màn LED" cùng nhóm. Mỗi công cụ mới lại thêm một dòng.</td></tr>
+</table>
+
+<table class="qc" id="qc">
+  <tr><th style="width:120px">QC</th><th>Kết quả</th></tr>
+  <tr><td>Vòng 1 (tự chấm)</td><td>Render 1280, 1512, 1920 px, giao diện tối, 4 tình huống. Nên sửa 3: cột phải tràn mép cửa sổ (dòng lệnh không ngắt), nhãn "Đang nối" dùng màu đỏ cam của "đang lên màn" dễ hiểu nhầm, chấm số bậc 4 không đổi màu khi bật. Đã sửa cả 3.</td></tr>
+  <tr><td>Vòng 2 (tự chấm)</td><td>axe-core 4: 1 lỗi serious (ô lệnh cuộn ngang không lấy được focus) → thêm tabindex và nhãn. Quét lại 0 lỗi; không tràn ngang ở 3 cỡ; không lỗi console.</td></tr>
+  <tr><td>Kết luận</td><td>Đạt có điều kiện. UI 10/11 · UX 9/10 · A11Y 7/8 · ND 5/5. Còn: thanh mẫu dùng chung bị cắt ở cuối khi rộng 1920 (lỗi chung của ui.js, không thuộc mẫu này); A11Y-04 vùng chạm theo chuẩn macOS (nút nhỏ 24 px) như các mẫu Cài đặt đã duyệt.</td></tr>
+</table>
+
+<script>
+const ICON = (n) => `<svg class="i i--sm" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const GROUPS = [
+  ["Trình chiếu", [["display", "Đầu ra"], ["cam", "Zoom"], ["window", "Màn hình nhắc"], ["live", "Trực tiếp"], ["folder", "Thư viện"]]],
+  ["Âm thanh và ghi hình", [["speaker", "Âm thanh"], ["rec", "Ghi hình"], ["caption", "Phiên dịch"]]],
+  ["Kết nối", [["nodes", "Máy con"], ["phone", "Từ xa"], ["person", "Claude", true], ["people", "Tương tác"], ["sliders", "Thiết bị"], ["bulb", "Đèn"]]],
+  ["Hệ thống", [["key", "Phím tắt"], ["drive", "Sao lưu"]]],
+];
+document.getElementById("side").innerHTML = GROUPS.map(([g, items]) => `<div class="side__group"><span>${g}</span>${items.map(([i, t, sel]) => `<button type="button" class="side__item${sel ? " is-selected" : ""}">${ICON(i)}${t}${sel ? '<span class="new">Mới</span>' : ""}</button>`).join("")}</div>`).join("");
+
+const TOOLS = [["Đọc", ["Xem tình trạng", "Tìm thư viện", "Đọc bài hát", "Đọc Kinh Thánh", "Liệt kê chương trình", "Đọc chương trình"], true], ["Soạn", ["Tạo chương trình", "Thêm mục", "Dời mục", "Gỡ mục vừa thêm", "Tạo bài hát"], true], ["Xem trước", ["Đưa lên Xem trước"], true], ["Lên Màn LED", ["Lên Màn LED", "Sang trang", "Lùi trang"], false]];
+document.getElementById("tools").innerHTML = TOOLS.map(([g, xs, on]) => `<tr class="g"><td colspan="2">${g}</td></tr>` + xs.map((t) => `<tr><td>${t}</td><td><label class="switch"><input type="checkbox"${on ? " checked" : ""} aria-label="${t}"><span></span></label></td></tr>`).join("")).join("");
+
+const pill = (t, k) => `<span class="pill pill--${k}">${t}</span>`;
+const ROWS = {
+  on: [["23:44", "Claude Desktop", "Đưa \"Giăng 3:16–18\" (1925) lên Xem trước", pill("Đã làm", "ok")], ["23:43", "Claude Desktop", "Sang trang", pill("Chưa có quyền", "refused")], ["23:42", "Claude Desktop", "Thêm 6 mục vào \"Buổi nhóm Chúa Nhật 27/12\"", pill("Đã làm", "ok")], ["23:41", "Claude Desktop", "Tạo chương trình \"Buổi nhóm Chúa Nhật 27/12\"", pill("Đã làm", "ok")], ["23:40", "Claude Desktop", "Tìm thư viện (12 kết quả)", pill("Đã làm", "ok")]],
+};
+ROWS.live = [["23:46", "Claude Desktop", "Lên Màn LED trang 1 của \"Giăng 3:16–18\"", pill("Đã làm", "ok")], ...ROWS.on];
+
+function render() {
+  const st = document.documentElement.getAttribute("data-state") || "on";
+  const on = st !== "off";
+  document.getElementById("master").checked = on;
+  document.getElementById("liveSw").checked = st === "live";
+  document.querySelectorAll(".gate").forEach((el) => el.classList.toggle("is-dim", !on));
+  const chips = on
+    ? [["ok", "Kết nối", "bật"], ["ok", "Đang nối", "Claude Desktop"], st === "live" ? ["hot", "Lên Màn LED", "đang bật"] : ["off", "Lên Màn LED", "tắt"], ["ok", "Phạm vi", "chỉ máy này, không cổng mạng"]]
+    : [["off", "Kết nối", "tắt"], ["off", "Khách", "không có"], ["ok", "Phạm vi", "chỉ máy này, không cổng mạng"]];
+  document.getElementById("status").innerHTML = chips.map(([k, t, b]) => `<span class="chip ${k}"><i></i>${t} <b>${b}</b></span>`).join("");
+  document.getElementById("clients").innerHTML = on
+    ? `<div class="form-row"><span class="form-row__label"><b>Claude Desktop</b><span>claude-ai 1.4 · đang nối · luôn cho phép</span></span><span class="form-row__control">${pill("Đang nối", "ok")}<button class="btn btn--sm btn--quiet" type="button">Ngắt</button></span></div>
+       <div class="form-row"><span class="form-row__label"><b>Claude Code</b><span>claude-code 2.1 · lần cuối 21/12 20:15</span></span><span class="form-row__control"><button class="btn btn--sm btn--quiet" type="button">Gỡ</button></span></div>`
+    : `<div class="empty">Chưa có khách nào. Bật "Cho Claude kết nối" rồi hỏi Claude Desktop một câu về thư viện.</div>`;
+  const rows = ROWS[st] || ROWS.on;
+  document.getElementById("activity").innerHTML = on
+    ? `<table class="act">${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`
+    : `<div class="empty">Chưa có hoạt động.</div>`;
+}
+if (!document.documentElement.getAttribute("data-state")) document.documentElement.setAttribute("data-state", "on");
+document.addEventListener("mockstate", render);
+render();
+
+document.querySelector(".vpick").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b) return;
+  const sw = document.getElementById("sw");
+  sw.classList.remove("v-a", "v-b", "v-c");
+  sw.classList.add("v-" + b.dataset.v);
+  document.querySelectorAll(".vpick button").forEach((x) => x.classList.toggle("is-selected", x === b));
+});
+const v = new URLSearchParams(location.search).get("v");
+if (v) document.querySelector(`.vpick button[data-v="${v}"]`)?.click();
+</script>
+</body>
+</html>

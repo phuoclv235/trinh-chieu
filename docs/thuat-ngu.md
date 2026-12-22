@@ -130,6 +130,8 @@
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
+| Cho Claude (hay khách MCP khác) trên chính máy này tìm bài, soạn chương trình, đưa lên Xem trước qua máy chủ MCP không mạng (TY.1) | Kết nối Claude | `AgentLink`, `AgentSession`, cầu `trinhchieu-mcp` | Plugin AI, API cho AI |
+| Một trong bốn phạm vi Claude được làm: Đọc, Soạn, Xem trước, Lên Màn LED | Quyền của Claude | `AgentToolGroup` | Scope |
 | Công tắc của một bài hát: bật thì trang có dòng `//` chiếu lời chính và lời dịch, tắt thì chỉ chiếu lời chính | Song ngữ (công tắc) | `Presentation.translationHidden` (ngược nghĩa: `true` là tắt) | Đơn ngữ/song ngữ mode, bilingual flag |
 | Thiết bị Core Audio phát tiếng của video và lớp Âm thanh (Wing qua USB, loa), nhận theo `uniqueID` | Thiết bị âm thanh | `AudioOutputDevice`, giữ vai bằng `AudioOutputGuard` | Sound card, loa ngoài |
 | Hai kênh liền nhau của thiết bị âm thanh mang trái, phải (ví dụ Wing USB 25–26), ghi từ 1 trên giao diện | Cặp kênh | `ChannelPair` (`first` đếm từ 0) | Channel pair, output channels |

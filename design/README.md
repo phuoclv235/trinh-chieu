@@ -15,6 +15,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
 | `settings-window.html` | Khung cửa sổ Cài đặt (21/12): A thanh bên đủ 14 mục + nội dung 2 cột (Phuoc chọn 21/12), B tab trên 2 hàng, C thanh bên + 1 cột + mục lục; đổi ở thanh mẫu, ô Tìm lọc mục |
 | `settings-pages.html` | Làm đẹp 14 trang Cài đặt (21/12): khuôn chung (dải trạng thái, khối có mô tả, cột điều khiển 200, 2 cột cân đối); A thêm mục Zoom riêng (đề xuất), B giữ chỗ cũ, so với bản hiện tại |
+| `settings-claude.html` | TY.1 Kết nối Claude (22/12): Cài đặt › Claude, thang quyền 4 bậc có vạch "Hội chúng thấy" (A, đề xuất), B hai công tắc, C từng công cụ; thẻ "Claude muốn kết nối"; chờ duyệt |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
