@@ -64,6 +64,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `VideoFrames.swift` | `VideoFrame`, `VideoAvailability`, `VideoConsumer`, `VideoFrameProvider`, `StillVideoProvider`: Một khung video sẵn để vẽ. |
 | `VideoPlayerPool.swift` | `VideoPlayerPool`, `PoolTap`: Một `AVPlayer` cho mỗi `playbackID` đang dùng, chung cho mọi đầu ra. Móc khớp vị trí cho máy con (TM.7): `playbackStates`, `setSyncRate`, `syncSeek`; chế độ đầy đủ không gọi. |
 | `VideoSource.swift` | `VideoSource`, `VideoTap`: Một video phát lặp. |
+| `WarpedOverlayHost.swift` | `WarpedOverlayHost`: lớp chứa lớp phủ Core Animation (phụ đề hiệu ứng) trên cửa sổ đầu ra màn hình, chịu cùng phép chiếu kéo góc (`transform`) và mặt nạ (ảnh theo `OutputWarp.maskCoverage`) như hình Metal (G1). |
 | `WindowCaptureSource.swift` | `ScreenCaptureSource`, `StreamBox`, `ScreenCaptureError`, `ScreenCaptureCall`, `InputFrameHub`: Chụp một cửa sổ, ứng dụng hay màn hình bằng ScreenCaptureKit làm nguồn vào (TZ.3, tổng quát hoá ở TZ.4 PR 2). |
 
 <!-- /ban-do:tep -->
