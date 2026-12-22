@@ -63,3 +63,5 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeModeTests.sw
 | `StandbyReplicaViews.swift` | Phần máy dự phòng của cửa sổ máy con: `StandbyWindowHead`, vạch nhịp tim, ô tình trạng, thư mục bản sao, `StandbyReclaimRow` (đang xin lấy lại quyền, "Gửi lại", "Thôi"), nút nhận điều khiển (giữ 1 giây khi máy chính còn sống), `StandbyAlertPanel` (bảng báo, ⏎), `StandbyTakingOverPanel` |
 
 <!-- /ban-do:tep -->
+
+TM.17: làm tối 40% nguồn phụ tạm dừng quá 60 giây mặc định TẮT (chưa được Phuoc duyệt); bật thử bằng `defaults write app.trinhchieu.TrinhChieu TCNodeFarDimPaused -bool true` ở máy con (`NodeInputReceiver`).

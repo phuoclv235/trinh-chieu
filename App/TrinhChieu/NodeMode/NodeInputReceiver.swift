@@ -183,7 +183,9 @@ import os
             openStream(id, choice: next)
         }
         let now = NodeSession.now.uptime
-        let faded = Set(choices.keys.filter { choices[$0] == .paused && book.isDimmed($0, now: now) })
+        // Mặc định tắt (đặc tả TM.17, chờ Phuoc xem): chỉ làm tối khi đặt khoá thử `TCNodeFarDimPaused`.
+        let dims = UserDefaults.standard.bool(forKey: "TCNodeFarDimPaused")
+        let faded = Set(choices.keys.filter { dims && choices[$0] == .paused && book.isDimmed($0, now: now) })
         guard faded != dimmed else { return }
         let changed = faded.symmetricDifference(dimmed)
         dimmed = faded
