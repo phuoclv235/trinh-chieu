@@ -76,8 +76,17 @@ extension SceneResolver {
             var layer: RenderLayer?
             switch region.component {
             case .background:
-                guard !skipsBackground,
-                    let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
+                guard !skipsBackground else {
+                    continue
+                }
+                if Self.backgroundIsInput(state) {
+                    // Nguồn vào ở Nền (T1.27).
+                    layer = pinnedInputBackground(
+                        state: state, look: look, frame: frame, fit: region.fit, cameras: cameras,
+                        showsInputs: showsInputs, provider: provider, now: now)
+                    break
+                }
+                guard let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
                 else {
                     continue
                 }
@@ -131,7 +140,8 @@ extension SceneResolver {
             case .foreground:
                 placedOverlay = true
                 layer = overlayLayer(
-                    state: state, look: look, area: area, provider: provider, frame: frame, fit: region.fit)
+                    state: state, look: look, area: area, provider: provider, frame: frame, fit: region.fit,
+                    cameras: cameras, showsInputs: showsInputs)
             case .image(let media):
                 // Ảnh mất: bỏ lớp, không vẽ ô trống lên đầu ra. Video làm lớp riêng chưa có (giai đoạn 3).
                 guard let url = locate(media, provider: provider), !Self.isVideo(url) else {
@@ -163,7 +173,10 @@ extension SceneResolver {
                 clipLayer(state: state, look: look, area: area, provider: provider), into: &layers,
                 overlayKey: placedOverlay ? overlayKey : nil)
         }
-        if !placedOverlay, let overlay = overlayLayer(state: state, look: look, area: area, provider: provider) {
+        if !placedOverlay,
+            let overlay = overlayLayer(
+                state: state, look: look, area: area, provider: provider, cameras: cameras, showsInputs: showsInputs)
+        {
             layers.append(overlay)
         }
         return layers

@@ -100,6 +100,9 @@ public enum QuickBoardResolver {
         case .zoomRibbon:
             // Bật tắt Dải Zoom; chưa vào phòng bằng Cầu nối thì lõi bỏ qua lệnh.
             return [.setZoomRibbon(!active)]
+        case .input(let id, let layer):
+            // Bật tắt (T1.27): nguồn đang ở đúng lớp thì gỡ, không thì lên lớp đó (rời lớp khác nếu đang ở đó).
+            return [.setLayerInput(layer.layer, active ? nil : id)]
         }
     }
 
@@ -136,6 +139,8 @@ public enum QuickBoardResolver {
             return TimerState.slots.contains(slot)
         case .zoomRibbon:
             return true
+        case .input(let id, _):
+            return provider.inputRef(for: id) != nil
         }
     }
 
@@ -163,6 +168,8 @@ public enum QuickBoardResolver {
             return state.ledCountdown?.slot == slot
         case .zoomRibbon:
             return state.zoomRibbon
+        case .input(let id, let layer):
+            return state.layer(holdingInput: id) == layer.layer && !(layer == .zoom && state.zoomRibbon)
         }
     }
 

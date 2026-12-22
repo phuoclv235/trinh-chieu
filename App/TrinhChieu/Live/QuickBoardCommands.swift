@@ -242,6 +242,13 @@ enum QuickBoardEdit {
             return "Đếm ngược LED · Đồng hồ \(timerSlot)"
         case .zoomRibbon:
             return "Dải Zoom dưới LED"
+        case .input(let id, let layer):
+            let name = environment.captureSources.list[id]?.name ?? "Nguồn đã gỡ"
+            switch layer {
+            case .zoom: return "\(name) · lớp Zoom"
+            case .background: return "\(name) · Nền"
+            case .overlay: return "\(name) · Lớp phủ"
+            }
         }
     }
 
@@ -254,6 +261,7 @@ enum QuickBoardEdit {
         case .macro: return "Thao tác"
         case .ledCountdown: return "Đồng hồ"
         case .zoomRibbon: return "Zoom"
+        case .input: return "Nguồn vào"
         }
     }
 }

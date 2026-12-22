@@ -335,6 +335,8 @@ public enum IgnoreReason: Sendable, Equatable {
             return setLedCountdown(slot: slot, style: style)
         case .setZoomRibbon(let enabled):
             return setZoomRibbon(enabled)
+        case .setLayerInput(let layer, let id):
+            return setLayerInput(layer, id: id)
         case .setStageInput(let mode):
             state.stageInput = mode
             pendingTransition = .cut
@@ -1256,13 +1258,24 @@ public enum IgnoreReason: Sendable, Equatable {
             return
         }
         state.releasedBackgroundOverride = nil
-        guard case .media(let media, _)? = state.layers[.background], slide.background.kind != .none else {
+        guard slide.background.kind != .none else {
             return
         }
-        state.layers[.background] = state.backgroundUnderInput
-        state.backgroundUnderInput = nil
-        state.releasedBackgroundOverride = media
-        record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
+        switch state.layers[.background] {
+        case .media(let media, _)?:
+            state.layers[.background] = state.backgroundUnderInput
+            state.backgroundUnderInput = nil
+            state.releasedBackgroundOverride = media
+            record(ServiceLogEvent(at: clock.now, type: .layerMedia, layer: .background))
+        case .input(let ref)?:
+            // Nguồn vào ở nền (T1.27): nhả để trang hiện nền riêng; không mời "Ghim lại" (chỉ dành cho media).
+            state.layers[.background] = state.backgroundUnderInput
+            state.backgroundUnderInput = nil
+            record(
+                ServiceLogEvent(at: clock.now, type: .inputLive, layer: .background, enabled: false, inputID: ref.id))
+        default:
+            break
+        }
     }
 
     // MARK: - Khi phát hết (T1.19)
@@ -1765,6 +1778,8 @@ public enum IgnoreReason: Sendable, Equatable {
             guard let ref = provider.inputRef(for: id) else {
                 return .ignored(.notFound)
             }
+            // Một nguồn một lớp (T1.27): nguồn đang ở Nền hay Lớp phủ thì rời lớp đó.
+            removeInput(id, from: [.background, .overlay])
             // Bật nguồn toàn màn thay dải (TB.6: dải và Zoom toàn màn dùng chung lớp Zoom).
             state.zoomRibbon = false
             state.pinnedInput = ref
@@ -1786,6 +1801,64 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         record(ServiceLogEvent(at: clock.now, type: .inputLive, enabled: enabled, inputID: id))
         return .applied
+    }
+
+    /// Nguồn vào lên lớp `layer` hoặc rời lớp đó (T1.27). Lớp Zoom đi đường ``setInputLive(_:enabled:)``. Nền: nền
+    /// theo trang (hay media ghim đang thay) không giữ, nền theo trang nằm ở ``ShowState/backgroundUnderInput`` để trả
+    /// lại khi gỡ. Một nguồn chỉ ở một lớp.
+    private func setLayerInput(_ layer: LayerKind, id: InputSourceID?) -> CommandResult {
+        switch layer {
+        case .zoom:
+            if let id {
+                return setInputLive(id, enabled: true)
+            }
+            guard let pinned = state.pinnedInput else {
+                return .ignored(.nothingLive)
+            }
+            return setInputLive(pinned.id, enabled: false)
+        case .background, .overlay:
+            break
+        default:
+            return .ignored(.notLiveable)
+        }
+        guard let id else {
+            guard case .input(let ref)? = state.layers[layer] else {
+                return .ignored(.nothingLive)
+            }
+            releasePinned(layer)
+            record(ServiceLogEvent(at: clock.now, type: .inputLive, layer: layer, enabled: false, inputID: ref.id))
+            return .applied
+        }
+        guard let ref = provider.inputRef(for: id) else {
+            return .ignored(.notFound)
+        }
+        if case .input(let current)? = state.layers[layer], current.id == id {
+            return .applied
+        }
+        // Một nguồn một lớp: rời lớp Zoom và lớp hình còn lại.
+        if state.pinnedInput?.id == id {
+            state.pinnedInput = nil
+            state.layers[.zoom] = nil
+            state.zoomRibbon = false
+            restoreZoomLook()
+        }
+        removeInput(id, from: [layer == .background ? .overlay : .background])
+        if layer == .background, !state.isBackgroundPinned {
+            state.backgroundUnderInput = state.layers[.background]
+        }
+        state.layers[layer] = .input(ref)
+        state.releasedBackgroundOverride = nil
+        record(ServiceLogEvent(at: clock.now, type: .inputLive, layer: layer, enabled: true, inputID: id))
+        return .applied
+    }
+
+    /// Gỡ nguồn `id` khỏi các lớp hình `layers` (Nền, Lớp phủ) nếu nguồn đang ở đó; nền trở về nền theo trang.
+    private func removeInput(_ id: InputSourceID, from layers: [LayerKind]) {
+        for layer in layers {
+            if case .input(let ref)? = state.layers[layer], ref.id == id {
+                releasePinned(layer)
+            }
+        }
     }
 
     /// Dải Zoom dưới màn LED (TB.6). Bật: lớp Zoom đang có luồng Zoom qua Cầu nối thì giữ luồng đó (dải dựng từ cùng

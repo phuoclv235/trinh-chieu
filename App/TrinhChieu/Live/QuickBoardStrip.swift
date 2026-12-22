@@ -412,6 +412,8 @@ struct QuickSlotCard: View {
             symbol("stopwatch", title: title)
         case .zoomRibbon:
             symbol("rectangle.split.3x1", title: title)
+        case .input:
+            symbol("video", title: title)
         }
     }
 

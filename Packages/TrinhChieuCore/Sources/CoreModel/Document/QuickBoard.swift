@@ -152,6 +152,22 @@ public enum QuickMediaLayer: String, Sendable, Hashable, Codable, CaseIterable {
     case audio
 }
 
+/// Lớp đích của ô nguồn vào (T1.27).
+public enum QuickInputLayer: String, Sendable, Hashable, Codable, CaseIterable {
+    case zoom
+    case background
+    case overlay
+
+    /// Lớp hình tương ứng.
+    public var layer: LayerKind {
+        switch self {
+        case .zoom: return .zoom
+        case .background: return .background
+        case .overlay: return .overlay
+        }
+    }
+}
+
 /// Đích của một ô.
 public enum QuickTarget: Sendable, Hashable, Codable {
     /// Media lên một lớp cố định.
@@ -167,6 +183,9 @@ public enum QuickTarget: Sendable, Hashable, Codable {
     case ledCountdown(slot: Int)
     /// Dải Zoom dưới LED (TB.6): bấm là lên, bấm lại là gỡ. Bản cũ bỏ riêng ô này khi đọc như ô đếm ngược.
     case zoomRibbon
+    /// Nguồn vào lên một lớp (T1.27): bấm là lên, bấm lại là gỡ. JSON thiếu `layer` là lớp Zoom; `layer` lạ thì bỏ ô.
+    /// Bản cũ bỏ riêng ô này khi đọc.
+    case input(InputSourceID, layer: QuickInputLayer)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -176,6 +195,7 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case slide
         case macro
         case slot
+        case input
     }
 
     private enum Kind: String, Codable {
@@ -185,6 +205,7 @@ public enum QuickTarget: Sendable, Hashable, Codable {
         case macro
         case ledCountdown
         case zoomRibbon
+        case input
     }
 
     public init(from decoder: any Decoder) throws {
@@ -209,6 +230,9 @@ public enum QuickTarget: Sendable, Hashable, Codable {
             self = .ledCountdown(slot: slot)
         case .zoomRibbon:
             self = .zoomRibbon
+        case .input:
+            let input = try container.decode(InputSourceID.self, forKey: .input)
+            self = .input(input, layer: try container.decodeIfPresent(QuickInputLayer.self, forKey: .layer) ?? .zoom)
         }
     }
 
@@ -234,6 +258,10 @@ public enum QuickTarget: Sendable, Hashable, Codable {
             try container.encode(slot, forKey: .slot)
         case .zoomRibbon:
             try container.encode(Kind.zoomRibbon, forKey: .type)
+        case .input(let input, let layer):
+            try container.encode(Kind.input, forKey: .type)
+            try container.encode(input, forKey: .input)
+            try container.encode(layer, forKey: .layer)
         }
     }
 }
