@@ -1,6 +1,6 @@
 # Phòng nhóm phụ ở thành phố khác (máy con từ xa, mảng TM đợt ba)
 
-**Model:** kế hoạch Fable 5.2; code Opus 5.5 · **Nguồn:** Phuoc 2026-12-21 21:17 giờ VN "Để setup phòng nhóm phụ, ở thành phố khác, thông qua mạng VPN, làm sao để họ trải nghiệm tốt nhất, về hình ảnh, âm thanh"; 21:18 "Tức là họ cũng thấy MC, người ở Hội trường, âm thanh... Tốt nhất" · **Đọc trước:** [README.md](README.md) (máy con), [TM.9](TM.9-chuyen-tiep-nguon-vao.md), [TM.7b](TM.7b-doi-dong-khung.md), [TM.12](TM.12-camera-cua-may-con.md), `plans/giai-doan-3/README.md` (camera), `plans/do-ben/README.md` mục 5 · **Trạng thái:** bản kế hoạch chờ Phuoc chọn phương án và trả lời mục 11. Chưa có đặc tả code, chưa code gì.
+**Model:** kế hoạch Fable 5.2; code Opus 5.5 · **Nguồn:** Phuoc 2026-12-21 21:17 giờ VN "Để setup phòng nhóm phụ, ở thành phố khác, thông qua mạng VPN, làm sao để họ trải nghiệm tốt nhất, về hình ảnh, âm thanh"; 21:18 "Tức là họ cũng thấy MC, người ở Hội trường, âm thanh... Tốt nhất" · **Đọc trước:** [README.md](README.md) (máy con), [TM.9](TM.9-chuyen-tiep-nguon-vao.md), [TM.7b](TM.7b-doi-dong-khung.md), [TM.12](TM.12-camera-cua-may-con.md), `plans/giai-doan-3/README.md` (camera), `plans/do-ben/README.md` mục 5 · **Trạng thái:** **Phuoc chọn B 2026-12-22 07:03 giờ VN** (thẻ "B: máy con từ xa, Zoom dự phòng"). Đặc tả code đầu tiên: [TM.15 tiếng chương trình](TM.15-tieng-chuong-trinh.md) (dùng chung cho máy con trong mạng nội bộ). Số task dời một bậc so với bản đầu vì TM.13 đã là nhạc nền trên máy con. Mục 11 còn chờ trả lời.
 
 Tệp này chỉ là kế hoạch. Không thêm thư viện ngoài. Không sửa tệp nguy hiểm.
 
@@ -191,25 +191,24 @@ Bạn vừa chọn "máy con tự phát nhạc nền đồng bộ" (đang làm �
 
 Băng thông là ước lượng: camera chính 6 đến 8, camera thứ hai 3, tiếng 0,3, dư 30%. Phải đo trên đường thật (mục 11).
 
-## 10. Chia việc (sau khi bạn chọn B)
+## 10. Chia việc (Phuoc đã chọn B)
 
 Thứ tự để mỗi bước đều dùng được ngay. Đặc tả code từng task do Fable viết khi tới lượt.
 
 | Task | Nội dung | Nơi chạy | Phụ thuộc |
 | --- | --- | --- | --- |
-| **TM.13** | Máy con đường xa: khai báo dải VPN, chế độ "đường xa" theo từng máy con, nhịp và thời hạn nối lại hợp đường xa, đo thời gian khứ hồi và mất gói, chép media trước có giới hạn băng thông | Lõi Linux + Mac | Không. Xong là phòng phụ có chữ, nền, video sắc nét |
-| **TM.14** | Tiếng chương trình: bộ thu cặp kênh Wing ở máy chủ, nén AAC, đường `/node/` mới, bộ phát ở máy con, chọn thiết bị ra, lựa chọn tiếng theo từng máy con (mục 8) | Lõi Linux (khung bản ghi, hàng chờ) + Mac | TM.13; bus Wing |
-| **TM.15** | Mốc phát chung: độ trễ phát D theo từng máy con cho cảnh, Nguồn vào, tiếng, vị trí video; tự chỉnh D | Lõi Linux (phần lớn) + Mac | TM.13, TM.14 |
-| **TM.16** | Nguồn vào chất lượng đường xa: 1080p, HEVC, thang tốc độ bit, ưu tiên tiếng | Mac + lõi | TM.15; camera ở hội trường chính |
-| **TM.17** | Độ bền và giám sát: bảng tình trạng hai đầu, mục "Phòng phụ" trong Kiểm tra trước buổi nhóm, Trang chờ khi đứt lâu | Lõi + Mac | TM.13 đến TM.16 |
-| **TM.13m** | Mẫu giao diện (artifact) cho TM.13 đến TM.17: thẻ máy con đường xa, lựa chọn tiếng, thanh D, bảng tình trạng | Mẫu HTML | Bạn duyệt trước khi code giao diện |
+| **TM.14** | Máy con đường xa: khai báo dải VPN, chế độ "đường xa" theo từng máy con, nhịp và thời hạn nối lại hợp đường xa, đo thời gian khứ hồi và mất gói, chép media trước có giới hạn băng thông | Lõi Linux + Mac | Không. Xong là phòng phụ có chữ, nền, video sắc nét |
+| **TM.15** | Tiếng chương trình: bộ thu cặp kênh Wing ở máy chủ, nén AAC, đường `/node/` mới, bộ phát ở máy con, chọn thiết bị ra, lựa chọn tiếng theo từng máy con (mục 8) | Lõi Linux (khung bản ghi, hàng chờ) + Mac | TM.14; bus Wing |
+| **TM.16** | Mốc phát chung: độ trễ phát D theo từng máy con cho cảnh, Nguồn vào, tiếng, vị trí video; tự chỉnh D | Lõi Linux (phần lớn) + Mac | TM.14, TM.15 |
+| **TM.17** | Nguồn vào chất lượng đường xa: 1080p, HEVC, thang tốc độ bit, ưu tiên tiếng | Mac + lõi | TM.16; camera ở hội trường chính |
+| **TM.18** | Độ bền và giám sát: bảng tình trạng hai đầu, mục "Phòng phụ" trong Kiểm tra trước buổi nhóm, Trang chờ khi đứt lâu | Lõi + Mac | TM.14 đến TM.17 |
+| **TM.14m** | Mẫu giao diện (artifact) cho TM.14 đến TM.18: thẻ máy con đường xa, lựa chọn tiếng, thanh D, bảng tình trạng | Mẫu HTML | Bạn duyệt trước khi code giao diện |
 | Đợt sau | Kênh TLS; QUIC nếu số đo cần; tiếng chiều về không qua Zoom; trộn trừ tự động | | Số đo thật |
 
-Lõi Linux của TM.13, TM.14, TM.15 làm được ngay mà không cần thiết bị. Phần Mac cần hai máy và một đường VPN thật để thử; trước khi có phòng phụ thật có thể giả lập đường xa giữa MacBook và Mac mini bằng công cụ làm trễ và làm mất gói của macOS.
+Lõi Linux của TM.14, TM.15, TM.16 làm được ngay mà không cần thiết bị. Phần Mac cần hai máy và một đường VPN thật để thử; trước khi có phòng phụ thật có thể giả lập đường xa giữa MacBook và Mac mini bằng công cụ làm trễ và làm mất gói của macOS.
 
 ## 11. Cần xác nhận
 
-- Bạn chọn phương án nào (A, B, C)? Tôi đang theo B là đích, A dùng tạm.
 - Tốc độ mạng hai đầu: tải lên ở hội trường chính, tải xuống ở phòng phụ, nhà mạng, có nối dây tới máy không.
 - Loại VPN đang dùng hoặc định dùng (WireGuard trên bộ định tuyến, Tailscale, loại khác) và dải địa chỉ.
 - Phòng phụ có người phụ trách kỹ thuật tại chỗ không, và có sẵn máy Mac Apple Silicon không.
