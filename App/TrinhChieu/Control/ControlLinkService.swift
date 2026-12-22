@@ -1,4 +1,5 @@
 import ControlLink
+import ControlWeb
 import CoreModel
 import Foundation
 import Observation
@@ -70,7 +71,8 @@ final class ControlLinkService {
 
     /// Áp cài đặt OSC mới: tắt, đổi cổng hay danh sách máy thì mở lại máy nghe.
     func apply(_ settings: OSCInboundSettings) {
-        guard settings != oscSettings else { return }
+        // Chưa gắn ứng dụng thì chưa biết dải VPN nào bị chặn (TM.14): chưa nghe, ``start(_:)`` gọi lại.
+        guard let environment, settings != oscSettings else { return }
         stopOSC()
         oscSettings = settings
         guard settings.enabled else {
@@ -81,7 +83,8 @@ final class ControlLinkService {
             Task { @MainActor in self?.update(status) }
         }
         let osc = OSCServer(
-            settings: settings, handler: { [weak self] message, host in self?.handle(message, host) },
+            settings: settings, access: environment.webHost.access,
+            handler: { [weak self] message, host in self?.handle(message, host) },
             onStatus: onStatus)
         osc.start()
         self.osc = osc

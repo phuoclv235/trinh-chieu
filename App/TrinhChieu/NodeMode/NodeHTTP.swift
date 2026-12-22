@@ -61,11 +61,11 @@ final class NodeHTTP: Sendable {
     }
 
     /// Một yêu cầu thường của `NodeClient`. `nil` khi lỗi mạng hay hết giờ.
-    func send(_ request: NodeRequest) async -> Reply? {
+    func send(_ request: NodeRequest, timeout: TimeInterval = NodeHTTP.requestTimeout) async -> Reply? {
         guard
             let urlRequest = Self.urlRequest(
                 endpoint: request.endpoint, method: request.method, path: request.path, headers: request.headers,
-                body: request.body, timeout: Self.requestTimeout)
+                body: request.body, timeout: timeout)
         else {
             return nil
         }

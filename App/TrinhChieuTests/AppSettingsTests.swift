@@ -1,3 +1,4 @@
+import ControlWeb
 import CoreModel
 import Foundation
 import Lighting
@@ -147,6 +148,26 @@ struct AppSettingsTests {
             """
         let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
         #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
+    @Test("TM.14: nối từ xa qua VPN mặc định tắt; vòng kín; dải hỏng bị bỏ, trường hỏng là tắt")
+    func nodeHostRemoteAccess() throws {
+        func decode(_ json: String) throws -> NodeHostSettings {
+            try JSONDecoder().decode(NodeHostSettings.self, from: Data(json.utf8))
+        }
+        #expect(NodeHostSettings().remoteAccess == .off)
+        #expect(try decode(#"{"enabled":true}"#).remoteAccess == .off)
+        #expect(try decode(#"{"enabled":true,"remoteAccess":7}"#).remoteAccess == .off)
+        #expect(try decode(#"{"enabled":true,"remoteAccess":7}"#).enabled)
+        guard case .success(let ranges) = RemoteAccess.parse("100.64.0.0/24, 10.8.0.0/24") else {
+            Issue.record("Dải ví dụ phải đọc được")
+            return
+        }
+        var saved = NodeHostSettings(enabled: true)
+        saved.remoteAccess = RemoteAccess(enabled: true, ranges: ranges)
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        #expect(again.remoteAccess.ranges.count == 2)
     }
 
     @Test("Máy con: địa chỉ máy chủ nhập tay lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")

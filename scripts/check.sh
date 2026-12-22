@@ -196,7 +196,11 @@ replay_node() {
   # TM.15: tiếng chương trình trên máy con, tệp mẫu riêng.
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay \
     "$fixtures/kich-ban-tieng-chuong-trinh.jsonl" 2>/dev/null) || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-tieng-chuong-trinh.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-tieng-chuong-trinh.txt")") || return 1
+  # TM.14: máy con đường xa (khứ hồi 40 ms, mất gói, đứt 20 giây), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-duong-xa.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-duong-xa.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests

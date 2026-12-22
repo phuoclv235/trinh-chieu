@@ -59,6 +59,10 @@ import os
     @ObservationIgnored private var router: NodeRouter?
     @ObservationIgnored private weak var host: LocalWebHost?
     @ObservationIgnored private var throttle: NodeMediaThrottle?
+    /// Máy con đường xa (TM.14): hãm chép media riêng từng máy, tốc độ đang gửi, giá trị khoá thử đã báo sai.
+    @ObservationIgnored private var farThrottle: NodeFarMediaThrottle?
+    @ObservationIgnored private var sendLedger: NodeSendLedger?
+    @ObservationIgnored private var reportedRangesField: String?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var publisher: Task<Void, Never>?
     @ObservationIgnored private var publications: AsyncStream<OutputPush>.Continuation?
@@ -249,6 +253,32 @@ import os
         logger.info("Chuyển tiếp Nguồn vào sang máy con: \(value ? "bật" : "tắt", privacy: .public)")
     }
 
+    // MARK: - Đường xa qua VPN (TM.14)
+
+    /// "Cho nối từ xa qua VPN": lưu và áp ngay. Tắt hay bỏ dải thì đóng các kết nối từ dải đó; máy con giữ hình cuối và
+    /// tự nối lại khi bật lại. Giao diện ở PR 3 (mẫu TM.14m).
+    func setRemoteAccess(_ value: RemoteAccess, environment: AppEnvironment) {
+        environment.settings.value.nodeHost.remoteAccess = value
+        applyRemoteAccess(environment)
+    }
+
+    /// Áp cài đặt (hay khoá thử ``NodeHostSettings/remoteRangesKey``) vào máy chủ web và OSC. Gọi lúc mở ứng dụng, khi
+    /// đổi, và mỗi giây khi máy con bật (khoá thử đổi được khi đang chạy). Áp cả khi máy con tắt: dải VPN đã khai không
+    /// bao giờ mở remote web hay OSC.
+    func applyRemoteAccess(_ environment: AppEnvironment) {
+        let settings = environment.settings.value.nodeHost
+        let access = settings.effectiveRemoteAccess
+        let field = NodeHostSettings.remoteRangesTestField
+        if !access.enabled, let field, field != reportedRangesField {
+            logger.warning("Khoá thử dải VPN rỗng hay không hợp lệ: coi như tắt")
+        }
+        reportedRangesField = field
+        guard environment.webHost.setRemoteAccess(access) else { return }
+        let state = access.enabled ? "bật" : "tắt"
+        logger.notice(
+            "Cho nối từ xa qua VPN: \(state, privacy: .public), \(access.ranges.count, privacy: .public) dải")
+    }
+
     nonisolated static func options(_ settings: NodeHostSettings) -> NodeOptions {
         NodeOptions(audioSource: settings.audioSource, onMasterExit: settings.blackOnExit ? .black : .hold)
     }
@@ -299,13 +329,18 @@ import os
         let router = NodeRouter(registry: registry, hub: hub)
         let throttle = NodeMediaThrottle(
             limits: environment.settings.value.mainOutputAttached ? .live : .idle)
+        let farThrottle = NodeFarMediaThrottle(isLive: environment.settings.value.mainOutputAttached)
+        let sendLedger = NodeSendLedger()
         let files = NodeMediaFiles(
-            url: mediaURL, throttle: throttle,
+            url: mediaURL, throttle: throttle, farThrottle: farThrottle,
             onStale: { [weak self] _ in
                 Task { @MainActor in self?.manifestDirty = true }
             })
         self.router = router
         self.throttle = throttle
+        self.farThrottle = farThrottle
+        self.sendLedger = sendLedger
+        applyRemoteAccess(environment)
         testPatterns = NodeTestPatternSchedule()
         // TM.15: bộ gửi tiếng chương trình. Chỉ thu khi công tắc bật và có máy con đang nhận.
         let audioSender = NodeProgramAudioSender()
@@ -394,7 +429,8 @@ import os
         uplinkHeld = [:]
         uplinkProblems = []
         let takeover = Self.takeover(
-            router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver, programAudio: audioSender)
+            router: router, files: files, inputs: relay.fanout, uplinks: uplinkReceiver, programAudio: audioSender,
+            sent: sendLedger)
         let advertisement = Self.advertisement(masterID: masterID, name: name)
         // Máy chủ dùng chung với remote và trang phụ đề (``AppEnvironment/webHost``): chỉ gắn `/node/…`.
         let host = environment.webHost
@@ -468,6 +504,8 @@ import os
         host = nil
         self.router = nil
         throttle = nil
+        farThrottle = nil
+        sendLedger = nil
         testPatterns = NodeTestPatternSchedule()
         isRunning = false
         pending = []
@@ -732,7 +770,7 @@ import os
         Task { [weak self] in
             let result = await router.registry.approve(requestID: requestID, typedCode: code, now: Date())
             if case .approved(let node) = result {
-                await router.hub.register(nodeID: node.id, assignment: node.assignment)
+                await router.hub.restore([node])
             }
             guard let self else { return }
             let note = NodeHostText.approval(result)
@@ -789,8 +827,12 @@ import os
         programAudio?.close(for: nodeID)
         nodesWithOwnOptions.remove(nodeID)
         environment?.settings.value.nodeHost.audioSourceByNode[nodeID] = nil
+        let farThrottle = farThrottle
+        let sendLedger = sendLedger
         Task { [weak self] in
             await router.revoke(nodeID)
+            await farThrottle?.forget(nodeID)
+            sendLedger?.forget(nodeID)
             await self?.saveArchiveIfNeeded(router.registry, force: true)
             await self?.refresh(router, now: Date())
         }
@@ -831,8 +873,12 @@ import os
     private func tick(_ environment: AppEnvironment, router: NodeRouter, ticks: Int) async {
         guard self.router === router else { return }
         let now = Date()
+        applyRemoteAccess(environment)
         if let throttle {
             await throttle.setLimits(environment.settings.value.mainOutputAttached ? .live : .idle)
+        }
+        if let farThrottle {
+            await farThrottle.setLive(environment.settings.value.mainOutputAttached)
         }
         await updateProgramAudio(environment, router: router, now: now)
         await refresh(router, now: now)
@@ -876,13 +922,21 @@ import os
         let list = await router.hub.statuses(now: now)
         let requests = await router.registry.pendingRequests(now: now)
         let privateChannels = await router.hub.privateChannels
+        // TM.14: đường yếu lúc LIVE thì thôi chép media sang máy con đó.
+        if let farThrottle {
+            await farThrottle.setWeak(Set(list.filter { $0.linkGrade == .weak }.map(\.nodeID)))
+        }
         guard self.router === router else { return }
         if privateChannels != usedPrivateChannels {
             usedPrivateChannels = privateChannels
             renderLooks()
         }
         var byID: [NodeID: NodeStatus] = [:]
-        for status in list {
+        for var status in list {
+            // Chỉ đường xa: tình trạng của máy nội bộ không đổi mỗi giây vì tốc độ gửi.
+            if status.link == .far {
+                status.sendBitsPerSecond = sendLedger?.bitsPerSecond(status.nodeID)
+            }
             byID[status.nodeID] = status
         }
         let known = Set(nodes.map(\.id))
@@ -1326,9 +1380,8 @@ import os
         switch await NodeKeychainStore.load() {
         case .archive(let archive):
             let dropped = await registry.load(archive)
-            for node in await registry.nodes {
-                await hub.register(nodeID: node.id, assignment: node.assignment)
-            }
+            // Kèm đường nối lần trước (TM.14): máy con đường xa hiện đúng trước khi nối lại.
+            await hub.restore(await registry.nodes)
             savedArchive = await registry.archive
             lastSave = Date()
             let count = savedArchive.nodes.count
@@ -1360,22 +1413,31 @@ import os
 
     // MARK: - Mạng
 
-    /// Đường `/node/…` trên máy chủ chung. `NodePeer.isLocal` theo địa chỉ máy gọi (chỉ mạng nội bộ); mã thiết bị
+    /// Đường `/node/…` trên máy chủ chung. `RemotePeer.origin` do ``RemoteConnection`` tính từ địa chỉ và cài đặt lúc nhận
+    /// kết nối: mạng nội bộ, hay dải VPN đang bật (TM.14, đường xa: có trần theo thiết bị và đếm byte đã gửi). Mã thiết bị
     /// đã giữ mọi đường trừ ghép.
     nonisolated static func takeover(
         router: NodeRouter, files: NodeMediaFiles, inputs: (any NodeInputServing)? = nil,
-        uplinks: (any NodeUplinkServing)? = nil, programAudio: (any NodeProgramAudioServing)? = nil
+        uplinks: (any NodeUplinkServing)? = nil, programAudio: (any NodeProgramAudioServing)? = nil,
+        sent: NodeSendLedger? = nil
     ) -> RemoteConnection.Takeover {
         RemoteConnection.Takeover(
             maxBody: HTTPRequestParser.maxBodyLimit,
             handles: { NodeRouter.handles($0) },
             serve: { request, peer, transport in
-                let nodePeer = NodePeer(address: peer.address, isLocal: PeerPolicy.isLocal(peer.address))
+                let isFar = peer.origin == .remote
+                let nodePeer = NodePeer(
+                    address: peer.address, isLocal: peer.origin != .outside, link: isFar ? .far : .lan)
+                var identify: NodeConnection.Identify?
+                if isFar {
+                    identify = { nodeID in await transport.identify(device: nodeID.description) }
+                }
                 let outcome = await NodeConnection.serve(
                     request, peer: nodePeer, router: router, files: files, inputs: inputs, uplinks: uplinks,
                     programAudio: programAudio, now: Date(),
                     receive: { maximum in await transport.receive(maximum: maximum) },
-                    close: { await transport.close() }, send: { data in await transport.send(data) })
+                    close: { await transport.close() }, identify: identify, sent: isFar ? sent : nil,
+                    send: { data in await transport.send(data) })
                 switch outcome {
                 case .answered(let status): return .answered(status)
                 case .streamed: return .streamed

@@ -315,6 +315,22 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Đổi đồng khung" (TM.7b): khi có máy con đang nối, mọi màn (cả màn của máy chủ) đổi trang cùng một khung hình,
     /// trang lên chậm hơn khoảng 0,1 giây. Mặc định tắt; cài đặt cũ thiếu trường là tắt.
     var frameSync = false
+    /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
+    /// bỏ dải đó. Giao diện ở PR 3 (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
+    var remoteAccess = RemoteAccess.off
+
+    /// Khoá `UserDefaults` để thử khi chưa có giao diện: các dải CIDR cách nhau dấu phẩy. Có khoá thì một mình nó quyết
+    /// định; rỗng hay có dải sai là **tắt**.
+    static let remoteRangesKey = "TCNodeRemoteRanges"
+
+    /// Giá trị của ``remoteRangesKey``; giá trị không phải chữ đọc là rỗng (tắt).
+    static var remoteRangesTestField: String? {
+        UserDefaults.standard.object(forKey: remoteRangesKey).map { $0 as? String ?? "" }
+    }
+
+    var effectiveRemoteAccess: RemoteAccess {
+        RemoteAccess.effective(saved: remoteAccess, testField: Self.remoteRangesTestField)
+    }
 
     /// Khoá `UserDefaults` cũ tắt chuyển tiếp Nguồn vào (TM.9 trước mẫu `settings-inputs`); chỉ còn đọc làm giá trị đầu.
     static let legacyRelayInputsKey = "TCNodeRelayInputs"
@@ -364,6 +380,7 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         relayInputs =
             ((try? container.decodeIfPresent(Bool.self, forKey: .relayInputs)) ?? nil) ?? Self.legacyRelayInputs
         frameSync = ((try? container.decodeIfPresent(Bool.self, forKey: .frameSync)) ?? nil) ?? false
+        remoteAccess = ((try? container.decodeIfPresent(RemoteAccess.self, forKey: .remoteAccess)) ?? nil) ?? .off
     }
 }
 

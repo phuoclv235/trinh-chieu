@@ -10,17 +10,21 @@ Lõi remote web (giai đoạn 5, X2): ghép thiết bị bằng mã 6 số, mã 
 
 Remote chỉ gửi `ControlAction` đã qua `RemoteRole.allows` (danh sách cho phép `ControlAction.isRemoteSafe`); ứng dụng chạy nó cùng đường với phím bấm nên Khoá, Đóng băng, Tập dượt áp y như bấm tay. Mã thiết bị là bí mật: không ghi nhật ký, ứng dụng lưu trong Keychain.
 
+TM.14 PR 1 thêm lọc máy gọi từ dải VPN đã khai báo (`RemoteRange.swift`: `RemoteRange`, `RemoteAccess`, `PeerOrigin`, `PeerPolicy.origin(_:access:)`): mặc định tắt và giữ nguyên hành vi cũ; máy `remote` chỉ đi được vào `RemoteConnection.Takeover` (đường `/node/…`), mọi đường khác `403` thân rỗng. `ControlWebRouter` tự từ chối máy `remote` thêm một lần nữa.
+
+TM.14 PR 2 thêm `RemoteGate.swift`: `RemoteAccessBox` (cài đặt đang áp, đọc từ hàng đợi mạng), `RemoteAccess.effective` (khoá thử), `RemoteConnectionLimiter` (12 mỗi địa chỉ, rồi 12 mỗi thiết bị sau xác thực qua `WebTransport.identify`), `RefusalLog` (gộp dòng từ chối). `RemoteConnection` trả `.refused` khi máy `remote` xin đường ngoài máy con.
+
 ## Kiểu chính
 
-`ControlWebRouter`, `RemoteHub`, `PairingRegistry`, `RemoteDevice`, `PairingCode`, `RemoteRole`, `PeerPolicy`, `RemoteCommandLedger`, `RemoteActionResult`, `RemoteStateBuilder`, `RemoteStateInput`, `RemoteContentInput`
+`ControlWebRouter`, `RemoteHub`, `PairingRegistry`, `RemoteDevice`, `PairingCode`, `RemoteRole`, `PeerPolicy`, `PeerOrigin`, `RemoteRange`, `RemoteAccess`, `RemoteAccessBox`, `RemoteConnectionLimiter`, `RefusalLog`, `RemoteCommandLedger`, `RemoteActionResult`, `RemoteStateBuilder`, `RemoteStateInput`, `RemoteContentInput`
 
 ## Tệp nguy hiểm
 
-`ControlWebRouter.swift`, `RemoteStateBuilder.swift`: tên đường, sự kiện, trường JSON là hợp đồng với trang remote; đổi thì sửa cả `docs/giao-thuc-remote-web.md` và tệp mẫu `kich-ban-mau.txt`.
+`ControlWebRouter.swift`, `RemoteStateBuilder.swift`: tên đường, sự kiện, trường JSON là hợp đồng với trang remote; đổi thì sửa cả `docs/giao-thuc-remote-web.md` và tệp mẫu `kich-ban-mau.txt`. `RemoteRange.swift`, `PeerPolicy.swift`, `RemoteConnection.swift`: quyết định ai vào được máy chủ web; đổi thì giữ mặc định từ chối và chạy `RemoteRangeTests`.
 
 ## Test
 
-`Packages/TrinhChieuCore/Tests/ControlWebTests/`; kịch bản `Packages/TrinhChieuCore/Tests/ControlWebTests/Fixtures/kich-ban-mau.jsonl` chạy qua công cụ `remote-replay` trong `scripts/check.sh`.
+`Packages/TrinhChieuCore/Tests/ControlWebTests/`; kịch bản `Packages/TrinhChieuCore/Tests/ControlWebTests/Fixtures/kich-ban-mau.jsonl` chạy qua công cụ `remote-replay` trong `scripts/check.sh`. `RemoteRangeTests.swift` (TM.14): dải hỏng, quá rộng, bị cấm, IPv4 ánh xạ, vùng (`%en0`), chuỗi rác hạt giống cố định, và mọi nhánh từ chối của `RemoteConnection`. `RemoteGateTests.swift`: khoá thử, lọc OSC, trần kết nối, gộp dòng từ chối.
 
 ## Tệp
 
@@ -36,7 +40,9 @@ Remote chỉ gửi `ControlAction` đã qua `RemoteRole.allows` (danh sách cho 
 | `RemoteConnection.swift` | `WebTransport`, `RemoteConnection`: Phục vụ một kết nối của máy chủ web nội bộ (giai đoạn 5, X3), phần không đụng mạng: đọc một yêu cầu có trần và hạn giờ, chuyển đường `/remote/…` cho ``ControlWebRouter``, ghi trả lời hay giữ luồng SSE |
 | `RemoteDevice.swift` | `RemoteDevice`, `PairingCode`: Một thiết bị đã ghép (giai đoạn 5, mục 2.3): trang remote hay Bộ điều khiển (`kind`). |
 | `RemoteDeviceArchive.swift` | `RemoteDeviceArchive`: Danh sách thiết bị đã ghép dạng lưu được (giai đoạn 5, X3): ứng dụng cất chuỗi này trong Keychain (mục `remote.devices`), không vào `AppSettings`, không ra `.tccfg`, không ghi nhật ký. |
+| `RemoteGate.swift` | `RemoteAccessBox`, `RemoteAccess` (mở rộng), `RemoteConnectionLimiter`, `RefusalLog`: Hộp giữ "Cho nối từ xa qua VPN" đang áp (TM.14, mục 4.1): luồng chính ghi khi cài đặt đổi, hàng đợi mạng của máy chủ web và máy nhận OSC đọc ở từng kết nối, từng gói. |
 | `RemoteHub.swift` | `RemoteHub`: Phát trạng thái tới các remote đang nối (giai đoạn 5, mục 2.5) và Sự kiện phát ra (`show`, N11). |
+| `RemoteRange.swift` | `RemoteRangeError`, `NetworkAddress`, `RemoteRange`, `RemoteAccess`, `PeerOrigin`, `PeerPolicy` (mở rộng): dải địa chỉ VPN khai báo (TM.14): đọc CIDR chặt (IPv4 `/16` đến `/32`, IPv6 `/48` đến `/128`; từ chối loopback, link-local, multicast, địa chỉ có vùng), công tắc và tối đa 4 dải (đọc khoan dung), phân loại máy gọi `local`, `remote`, `outside` (dải VPN thắng mạng nội bộ; tắt thì như `isLocal`) |
 | `RemoteRole.swift` | `RemoteRole`: Quyền của một thiết bị đã ghép (giai đoạn 5, mục 2.3). |
 | `RemoteSettingsText.swift` | `RemoteSettingsText`: Chữ và địa chỉ cho Cài đặt > Từ xa (giai đoạn 5, X5): địa chỉ, đường dẫn mã QR `#c=`, mã tách nhóm, đếm ngược, lần cuối thấy, lời báo chuyển cổng. |
 | `RemoteState.swift` | `RemoteStateInput`, `RemoteAudio`, `RemoteTimer`, `RemoteContentInput`, `RemotePlanItem`, `RemoteSlidePreview`, ...: Trạng thái đẩy về remote (giai đoạn 5, mục 2.5), phần nhỏ đổi thường xuyên. |

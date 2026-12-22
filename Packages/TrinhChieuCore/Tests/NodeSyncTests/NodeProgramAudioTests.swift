@@ -487,6 +487,8 @@ struct NodeProgramAudioTests {
         let late = try bytes([Self.frame(1024, pts: 1_800_000_010_021)])
         #expect(receiver.receive(late, now: 10.3, clock: clock, delay: 0.2).isEmpty)
         #expect(receiver.lateFrames == 1)
+        // TM.14: 10 giây trống trước cấu hình là một lần đứng; khung vừa rồi trễ chưa quá 0,5 giây thì không tính.
+        #expect(receiver.stalls == 1)
         #expect(receiver.receive(try bytes([R.gap(pts: 0)]), now: 10.3, clock: clock, delay: 0.2) == [.gap])
         #expect(receiver.anchor(clock: clock, delay: 0.2) == nil)
         #expect(!receiver.isBroken)

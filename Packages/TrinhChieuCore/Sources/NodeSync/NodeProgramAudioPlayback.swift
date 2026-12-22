@@ -99,6 +99,9 @@ public struct NodeProgramAudioReceiver: Sendable {
     public private(set) var badFrames = 0
     /// Luồng hỏng (thân quá trần, cấu hình không đọc được): đóng đường và nối lại.
     public private(set) var isBroken = false
+    /// Số lần luồng đứng (TM.14, ``NodeStreamStallDetector``).
+    public private(set) var stalls = 0
+    private var stallDetector = NodeStreamStallDetector()
 
     public init() {}
 
@@ -111,6 +114,9 @@ public struct NodeProgramAudioReceiver: Sendable {
         }
         var events: [Event] = []
         for record in parser.feed(bytes) {
+            if stallDetector.received(pts: record.pts, now: now) {
+                stalls += 1
+            }
             switch NodeProgramAudioRecord.decode(record) {
             case .config(let next):
                 config = next

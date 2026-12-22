@@ -163,6 +163,8 @@ public enum NodeHostText {
             return "Máy con \(name) chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng."
         case .noProgramAudio:
             return "Máy con \(name) không nhận được tiếng chương trình; hình trên màn của nó vẫn đúng."
+        case .linkWeak:
+            return "Đường xa tới máy con \(name) đang yếu: hình, tiếng trên máy đó có thể trễ hay khựng."
         }
     }
 
@@ -256,13 +258,14 @@ public enum NodeHostText {
         case .missingFonts(let id, _): "fonts.\(id)"
         case .noInputs(let id, _): "inputs.\(id)"
         case .noProgramAudio(let id): "program-audio.\(id)"
+        case .linkWeak(let id): "link.\(id)"
         }
     }
 
     public static func nodeID(of warning: NodeWarning) -> NodeID {
         switch warning {
         case .offline(let id), .lagging(let id), .versionMismatch(let id), .missingMedia(let id, _),
-            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id):
+            .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id), .linkWeak(let id):
             id
         }
     }
