@@ -35,6 +35,8 @@ import os
     private(set) var folderUnavailable = false
     /// Lời báo của lần nhận hay chuyển quyền gần nhất.
     private(set) var notice: String?
+    /// Máy này là máy chính cũ đang xin lấy lại quyền điều khiển; `nil` là không.
+    private(set) var reclaim: StandbyReclaim?
 
     struct HeldState: Equatable, Sendable {
         var seq: UInt64 = 0
@@ -132,6 +134,8 @@ import os
         term = loaded.record
         policy = TakeoverPolicy(term: term.term)
         let marker = await StandbyFiles.loadReturn()
+        reclaim = StandbyReclaim(resuming: marker, masterID: masterID, now: Date(), id: UUID())
+        if reclaim != nil { logger.notice("Sẽ xin lấy lại quyền điều khiển khi đủ bản sao") }
         let data = await StandbyFiles.loadReplica(StandbyFiles.seenName)
         return (StandbySeenTerm.term(from: data, marker: marker, masterID: masterID), marker)
     }
@@ -241,6 +245,7 @@ import os
     /// Rời máy chủ có chủ ý hay mã thiết bị bị xoá: bỏ danh sách máy con nhận được (có mã thiết bị của các máy khác).
     func forget() {
         guard !isTakingOver else { return }
+        dropReclaim()
         setRole(false)
         Task { await NodeKeychainStore.clear(account: NodeKeychainStore.standbyAccount) }
     }
@@ -335,6 +340,7 @@ import os
         updateSource()
         pull()
         if ackDirty || uptime - ackAt >= StandbyBeat.interval - 0.1 { sendAck(uptime) }
+        askForControl(uptime)
         if uptime >= machineCheckAt { checkMachine(uptime) }
         if folderUnavailable, uptime >= openRetryAt { openLibrary() }
         if uptime >= folderCheckAt { measureFolder(uptime) }
@@ -728,6 +734,61 @@ import os
         }
     }
 
+    // MARK: - Lấy lại quyền điều khiển (mục 5.4 điều 3, 5.5)
+
+    /// Bản sao đủ thì gửi yêu cầu, rồi hỏi thăm. Máy kia giao quyền thì `.handover` tới như mọi lần chuyển quyền; đang có
+    /// bảng báo mất máy chính thì thôi hỏi, người trực nhận điều khiển ở bảng đó.
+    private func askForControl(_ uptime: TimeInterval) {
+        switch phase {
+        case .following, .suspect: break
+        default: return
+        }
+        guard var next = reclaim, let http, let node, node.phase == .online, let client = node.client,
+            let request = next.tick(ready: readiness, uptime: uptime),
+            let message = client.standbyHandoverRequest(request)
+        else { return }
+        reclaim = next
+        Task { [weak self] in
+            let reply = await http.send(message, timeout: 3)
+            self?.controlAnswered(
+                StandbyReclaim.Answer(status: reply?.status, body: reply?.body ?? ""), id: request.id)
+        }
+    }
+
+    private func controlAnswered(_ answer: StandbyReclaim.Answer, id: UUID) {
+        guard var next = reclaim else { return }
+        next.answered(answer, id: id, uptime: NodeSession.now.uptime)
+        guard next != reclaim else { return }
+        if next.phase != reclaim?.phase {
+            logger.notice("Xin lấy lại quyền điều khiển: \(String(describing: next.phase), privacy: .public)")
+        }
+        reclaim = next
+    }
+
+    /// "Gửi lại".
+    func retryReclaim() {
+        reclaim?.retry(id: UUID())
+    }
+
+    /// "Thôi, ở lại làm máy dự phòng": rút yêu cầu đang chờ ở máy kia rồi bỏ ý định.
+    func stopReclaim() {
+        guard let current = reclaim, !isTakingOver else { return }
+        logger.notice("Người trực thôi lấy lại quyền điều khiển")
+        if current.isAsking, let http,
+            let message = node?.client?.standbyHandoverRequest(
+                StandbyHandoverRequest(id: current.id, isCancelled: true))
+        {
+            Task { _ = await http.send(message, timeout: 3) }
+        }
+        dropReclaim()
+    }
+
+    private func dropReclaim() {
+        guard reclaim != nil else { return }
+        reclaim = nil
+        Task { await StandbyFiles.clearReturn() }
+    }
+
     // MARK: - Khoá, Cầu nối Zoom, bàn trộn ở máy này
 
     func recheckMachine() {
@@ -859,6 +920,8 @@ import os
             return true
         case .saveState:
             guard let marker = policy.marker, let masterID = node?.masterID else { return false }
+            // Quyền sắp về máy này: ý định đã xong.
+            dropReclaim()
             let record = StandbyTakeoverRecord(
                 marker: marker, at: Date(), masterID: masterID, masterName: node?.masterName, library: folder.path,
                 missingFiles: missingFiles)

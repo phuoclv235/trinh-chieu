@@ -30,6 +30,8 @@ import os
     @ObservationIgnored private var policy = TakeoverPolicy()
     @ObservationIgnored private var next: TakeoverStep?
     @ObservationIgnored private var devices: StandbyDeviceSteps?
+    /// Có lệnh thiết bị không gửi được, kể cả khi dải báo chưa hiện.
+    @ObservationIgnored private var hasFailedCommand = false
     @ObservationIgnored private let logger = Logger(.node, "StandbyTakeover")
 
     var isResuming: Bool { record != nil }
@@ -110,12 +112,9 @@ import os
         case .advertise:
             return environment.nodes.isRunning
         case .deviceCommand:
-            guard let devices else { return true }
-            var ok = true
-            for item in devices.steps where !environment.devices.send(item.command, to: item.device) {
-                ok = false
-            }
-            return ok
+            // Chạy ở nền: việc lên hình và dải báo không chờ chuỗi lệnh (mỗi lệnh có thể chờ tới 10 giây).
+            sendCommands(environment)
+            return true
         case .report:
             await StandbyFiles.removeReplica(StandbyFiles.takeoverName)
             return true
@@ -178,6 +177,25 @@ import os
         return saved
     }
 
+    /// Gửi "Lệnh thiết bị khi nhận quyền" lần lượt, mỗi lệnh hạn 2 giây. Lệnh lỗi thì báo nhẹ rồi gửi tiếp.
+    private func sendCommands(_ environment: AppEnvironment) {
+        guard let steps = devices?.steps, !steps.isEmpty else { return }
+        Task { @MainActor [weak self] in
+            let failed = await StandbyStepRunner.run(
+                steps,
+                send: { _, step in
+                    await environment.devices.deliver(step.command, to: step.device)?.ok ?? false
+                })
+            guard let self else { return }
+            self.logger.notice(
+                "Lệnh thiết bị khi nhận quyền: \(steps.count, privacy: .public) lệnh, \(failed.count, privacy: .public) lỗi"
+            )
+            guard !failed.isEmpty else { return }
+            self.hasFailedCommand = true
+            self.took?.failed.append(.deviceCommand)
+        }
+    }
+
     // MARK: - Dải báo
 
     private func show(failed: [TakeoverStep]) {
@@ -185,7 +203,7 @@ import os
         self.record = nil
         took = Took(
             since: record.at, masterName: record.masterName ?? "máy chính", missingFiles: record.missingFiles,
-            failed: failed)
+            failed: failed + (hasFailedCommand ? [.deviceCommand] : []))
         Task { [weak self] in
             while self?.took != nil {
                 let mixer = await StandbyBackground.run(timeout: 4, fallback: false) {

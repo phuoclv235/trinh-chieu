@@ -109,6 +109,8 @@ public actor NodeHub {
     private var standbyAckMark: StandbyAckMark?
     private var handover: StandbyHandover?
     private var handoverAccepted = false
+    /// Yêu cầu giao quyền máy dự phòng gửi lên, chờ người trực.
+    private var requestDesk = StandbyRequestDesk()
     private var highestNodeTerm = 0
 
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
@@ -985,6 +987,28 @@ public actor NodeHub {
         return now < handover.deadline ? .waiting(until: handover.deadline) : .expired
     }
 
+    /// Máy dự phòng xin giao quyền: chỉ ghi nhận cho tầng ứng dụng hỏi người trực, không bao giờ tự giao. `nil` là đang chờ.
+    func record(
+        handoverRequest request: StandbyHandoverRequest, name: String, now: Date
+    ) -> StandbyRequestRefusal? {
+        let blocked: StandbyRequestRefusal? =
+            switch handoverStatus(now: now) {
+            case .waiting, .accepted: .handover
+            case .none, .expired: standbyAck?.ready == true ? nil : .notReady
+            }
+        return requestDesk.receive(request, name: name, blocked: blocked, now: now)
+    }
+
+    /// Yêu cầu giao quyền đang chờ người trực; quá ``StandbyHandoverRequest/lifetime`` giây thì tự hết.
+    public func pendingHandoverRequest(now: Date) -> StandbyPendingRequest? {
+        requestDesk.current(now: now)
+    }
+
+    /// Người trực bấm "Để sau", hay lần giao không xong: máy xin nhận `409` ở lượt hỏi thăm kế.
+    public func declineHandoverRequest(_ id: UUID) {
+        requestDesk.close(id, .declined)
+    }
+
     /// Danh sách tệp thư viện, thân đã mã hoá sẵn ở nền.
     public func setStandbyLibrary(_ next: StandbyLibraryBundle?) {
         standbyLibrary = next
@@ -1058,6 +1082,7 @@ public actor NodeHub {
         standbyAckMark = nil
         handover = nil
         handoverAccepted = false
+        requestDesk = StandbyRequestDesk()
     }
 
     private func publishToStandby(_ event: String, _ line: String) async {

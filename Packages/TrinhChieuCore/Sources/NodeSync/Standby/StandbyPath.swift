@@ -9,6 +9,8 @@ public enum StandbyPath {
     public static let settings = "/node/standby/settings"
     public static let registry = "/node/standby/registry"
     public static let ack = "/node/standby/ack"
+    /// Xin máy đang điều khiển giao quyền (``StandbyHandoverRequest``).
+    public static let requestHandover = "/node/standby/request-handover"
 
     public static func file(_ path: String) -> String {
         file + LibraryPath.encoded(path)

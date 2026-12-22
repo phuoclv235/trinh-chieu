@@ -287,6 +287,25 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
     }
 }
 
+/// Vì sao một lệnh không tới được thiết bị, để lời báo nêu đúng cách xử lý. Ứng dụng xếp loại lúc gửi (`DeviceTransport`).
+public enum DeviceSendFault: String, Sendable, Hashable, CaseIterable {
+    /// Không thấy địa chỉ trong mạng.
+    case unreachable
+    /// Có máy ở địa chỉ đó nhưng cổng đóng.
+    case refused
+    case noAnswer
+    /// Cổng MIDI không cắm vào máy này.
+    case notPlugged
+    case password
+    /// Máy chiếu đang khởi động hay làm nguội.
+    case busy
+    /// Thiết bị nhận được mà không làm lệnh này.
+    case rejected
+    /// Máy này không có thiết bị đó, hay thiết bị không nhận loại lệnh đó.
+    case unknownDevice
+    case other
+}
+
 /// Nơi Hệ thống giao lệnh ra thiết bị khi chạy hành động (như `AudioSink`). Ứng dụng nối `DeviceCommandDispatcher`
 /// (hàng đợi riêng mỗi thiết bị, hạn 2 giây; N11.5). Lệnh ra thiết bị **không đổi `ShowState`**, nên không vào Sổ
 /// trạng thái và khôi phục sau crash không gửi lại (không bật lại máy chiếu ngoài ý muốn; độ bền điểm 3).
