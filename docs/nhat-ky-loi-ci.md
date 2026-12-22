@@ -337,6 +337,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đưa phần gửi sang hàng đợi ra một hàm riêng (`self?.configurationNotified()`, trong đó `queue.async { [weak self] in self?.… }`); đọc thuộc tính dưới khoá bằng `lock.lock()`/`unlock()` gán vào biến thường thay vì `withLock` trong `guard`.
 - **Phòng:** tìm stack bằng `grep -n "on SILFunction" <log>` để biết hàm nào; trong App tránh closure lồng closure gửi `self` qua hàng đợi, tách thành phương thức.
 
+### CI-38. Test kết nối tiếng chương trình hết hạn chờ khi máy CI bận
+
+- **Dấu hiệu:** `NodeProgramAudioTests\.swift:[0-9]+.*sink\.text.*hasPrefix`
+- **Lần gặp:** 1 (22/12, PR 426 chỉ có tài liệu, job core): test "Đường GET /node/program-audio…" chạy 72 giây, `sink.text` rỗng.
+- **Nguyên nhân:** test chờ `NodeConnection.serve` ghi phần đầu trả lời trong vòng lặp có hạn 20 giây theo đồng hồ thật; máy CI đang chạy song song bộ "Biến thể hỏng của một tệp hợp lệ" (70 giây) nên tác vụ phục vụ chưa được chạy tới.
+- **Cách sửa:** hạn chỉ còn là chốt chống treo (180 giây); vòng chờ vẫn thoát ngay khi có dữ liệu nên máy rảnh không chậm đi.
+- **Phòng:** test chờ một tác vụ nền thì chờ theo tín hiệu hoặc đặt hạn chống treo thật rộng; đừng dùng hạn đồng hồ thật ngắn làm điều kiện đạt.
+
 ## 5. Mẫu thêm mục mới
 
 ```
