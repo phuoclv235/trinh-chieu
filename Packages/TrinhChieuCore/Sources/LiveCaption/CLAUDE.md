@@ -69,6 +69,7 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `Suggestion/SpokenFollowUp.swift` | `SpokenFollowUp`, `ReferenceAnchor` (mở rộng), `SpokenReferenceDetector` (mở rộng): Một địa chỉ không có tên sách trong lời nói, đã hiểu theo mốc: "câu 17", "đoạn 4", "câu kế", "next chapter". |
 | `Suggestion/VerseQuoteIndex.swift` | `VerseQuoteIndex`: Chỉ mục cặp từ liền nhau của một bản dịch, trong bộ nhớ: nhận ra câu Kinh Thánh khi người giảng đọc nguyên văn mà không nói địa chỉ. |
 | `TextWords.swift` | `TextWord`, `TextWords`: Một từ của câu tách theo khoảng trắng, kèm khoá so khớp. |
+| `Transcript/RecordingSubtitles.swift` | `RecordingSubtitles`: Phụ đề đi kèm bản ghi hình (TG.1 + TA.3): mỗi phần ghi `.mov` có thêm `<tên>.vi.srt`, `<tên>.en.srt` lấy từ Bản chép buổi nhóm của các lần phiên dịch chạy trong lúc ghi, mốc 0 là lúc phần ghi bắt đầu. |
 | `Transcript/TranscriptEntry.swift` | `TranscriptEntry`, `TranscriptDocument`, `TranscriptCoding`: Một dòng của Bản chép buổi nhóm (TA.3). |
 | `Transcript/TranscriptExport.swift` | `SubtitleCue`, `SubtitleOptions`, `TranscriptExport`: Xuất Bản chép buổi nhóm (TA.3): phụ đề `.srt`, `.vtt` |
 | `Transcript/TranscriptRecorder.swift` | `TranscriptRecorder`: Giữ trạng thái "dòng nào đã ghi" của Bản chép buổi nhóm (TA.3) để App chỉ việc nối `Data` vào tệp `.jsonl`. |
