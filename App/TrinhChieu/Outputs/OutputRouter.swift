@@ -160,7 +160,7 @@ import os
         for (id, target) in current where plan.outputs[id] != target {
             engine.detachOutput(id)
             current[id] = nil
-            logger.info("Gỡ đầu ra \(id.rawValue, privacy: .public)")
+            logger.notice("Gỡ đầu ra \(id.rawValue, privacy: .public)")
         }
         var failures: [String: String] = [:]
         for (id, target) in plan.outputs where current[id] == nil {
@@ -169,7 +169,7 @@ import os
                 try engine.attachDisplayOutput(
                     id: id, screen: screen, role: target.role, revealWhenSettled: revealNextAttachWhenSettled)
                 current[id] = target
-                logger.info(
+                logger.notice(
                     "Gắn \(target.role.rawValue, privacy: .public) lên \(target.display.name, privacy: .public)")
             } catch {
                 failures[target.display.uuid] = String(describing: error)
@@ -187,6 +187,11 @@ import os
         refreshBlackout(uuid: hold == .black ? heldUUID : nil)
         refreshBroadcast(engine: engine)
         if plan.missing != missing {
+            // Mức `notice` để nhật ký hệ thống giữ lại (mức `info` không được lưu): lần mất máy chiếu 22/12 8:00 không
+            // có dòng nào của đầu ra.
+            let names = plan.missing.map { "\($0.role.rawValue) “\($0.displayName)”" }.joined(separator: ", ")
+            let text = names.isEmpty ? "đủ màn" : "vắng " + names
+            logger.notice("Màn đầu ra: \(text, privacy: .public)")
             missing = plan.missing
             onMissingChange?(missing)
         }

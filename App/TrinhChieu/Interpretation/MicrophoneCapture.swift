@@ -16,11 +16,16 @@ struct CaptureInput: Equatable, Sendable {
 /// Thu tiếng từ thiết bị đã chọn (mặc định: thiết bị vào của hệ thống), lấy một kênh đã chọn, đổi sang PCM 16 kHz
 /// một kênh và đẩy ra ``samples`` theo đúng thứ tự. Đổi thiết bị hay rút cắm lại thì tự gắn lại, không cần Tắt Bật:
 /// thiết bị đã chọn đang rút thì tạm nghe thiết bị mặc định, cắm lại là về đúng thiết bị đó.
+///
+/// Mọi việc mở, dừng `engine` và nghe cắm rút chạy trên `engineQueue`, không trên luồng chính: khi thiết bị (bàn trộn
+/// USB) rớt, lời gọi xuống Core Audio có thể chờ lâu, app không được đứng theo (Phuoc 22/12).
 final class MicrophoneCapture: @unchecked Sendable {
     let samples: AsyncStream<[Int16]>
     private let continuation: AsyncStream<[Int16]>.Continuation
     private let engine = AVAudioEngine()
     private let lock = NSLock()
+    /// Hàng đợi riêng cho vòng đời `engine`; `observer`, `devicesListener` chỉ được gán trên hàng đợi này.
+    private let engineQueue = DispatchQueue(label: "app.trinhchieu.interpretation-capture", qos: .userInitiated)
     private var converter = AudioFormatConverter(inputRate: AudioFormatConverter.outputRate)
     private var observer: (any NSObjectProtocol)?
     private var devicesListener: AudioObjectPropertyListenerBlock?
@@ -59,7 +64,7 @@ final class MicrophoneCapture: @unchecked Sendable {
         let changed = newInput != input
         input = newInput
         lock.unlock()
-        if changed { restart() }
+        if changed { engineQueue.async { [self] in restart() } }
     }
 
     /// Xin quyền micrô nếu chưa có. `false` khi bị từ chối.
@@ -71,16 +76,28 @@ final class MicrophoneCapture: @unchecked Sendable {
         }
     }
 
-    /// Bắt đầu thu; `false` khi không mở được thiết bị (thiếu thiết bị, lỗi hệ thống).
-    @discardableResult func start() -> Bool {
+    /// Bắt đầu thu; `false` khi không mở được thiết bị (thiếu thiết bị, lỗi hệ thống). Việc mở chạy trên
+    /// `engineQueue`, người gọi chỉ chờ kết quả (không giữ luồng chính).
+    @discardableResult func start() async -> Bool {
         lock.lock()
         running = true
         lock.unlock()
+        return await withCheckedContinuation { continuation in
+            engineQueue.async { [self] in
+                continuation.resume(returning: startOnQueue())
+            }
+        }
+    }
+
+    /// Chạy trên `engineQueue`.
+    private func startOnQueue() -> Bool {
+        guard lock.withLock({ running }) else { return false }
         if observer == nil {
             observer = NotificationCenter.default.addObserver(
-                forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+                forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
             ) { [weak self] _ in
-                self?.restart()
+                guard let self else { return }
+                engineQueue.async { self.restart() }
             }
         }
         if devicesListener == nil {
@@ -88,7 +105,7 @@ final class MicrophoneCapture: @unchecked Sendable {
             let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
             var address = Self.devicesAddress
             if AudioObjectAddPropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &address, .main, listener) == noErr
+                AudioObjectID(kAudioObjectSystemObject), &address, engineQueue, listener) == noErr
             {
                 devicesListener = listener
             }
@@ -105,7 +122,7 @@ final class MicrophoneCapture: @unchecked Sendable {
     }
 
     /// Chỉ gắn lại khi thiết bị đã chọn vừa cắm lại (đang tạm nghe mặc định) hoặc vừa rút ra (sang mặc định). Cắm rút
-    /// thiết bị khác không làm ngắt tiếng.
+    /// thiết bị khác không làm ngắt tiếng. Chạy trên `engineQueue`.
     private func devicesChanged() {
         lock.lock()
         let shouldRun = running
@@ -117,23 +134,27 @@ final class MicrophoneCapture: @unchecked Sendable {
         if present == fallback { restart() }
     }
 
+    /// Dừng thu: dòng mẫu đóng ngay, bộ máy tiếng dừng trên `engineQueue`.
     func stop() {
         lock.lock()
         running = false
         lock.unlock()
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-        observer = nil
-        if let devicesListener {
-            var address = Self.devicesAddress
-            AudioObjectRemovePropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &address, .main, devicesListener)
-        }
-        devicesListener = nil
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
         continuation.finish()
+        engineQueue.async { [self] in
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            if let devicesListener {
+                var address = Self.devicesAddress
+                AudioObjectRemovePropertyListenerBlock(
+                    AudioObjectID(kAudioObjectSystemObject), &address, engineQueue, devicesListener)
+            }
+            devicesListener = nil
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+        }
     }
 
+    /// Chạy trên `engineQueue`.
     private func restart() {
         lock.lock()
         let shouldRun = running
@@ -144,6 +165,7 @@ final class MicrophoneCapture: @unchecked Sendable {
         attach()
     }
 
+    /// Chạy trên `engineQueue`.
     @discardableResult private func attach() -> Bool {
         lock.lock()
         let wanted = input
