@@ -71,9 +71,33 @@ struct AudienceSettingsTab: View {
                     .fixedSize()
                 }
             }
+            SectionHeader(
+                title: "Lời nhắn hội chúng", systemImage: "text.bubble",
+                detail: "Câu hỏi, cảm tạ, nan đề cầu nguyện từ điện thoại người dự.")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Nhận lời nhắn",
+                    detail:
+                        "Lời nhắn vào khối Lời nhắn hội chúng ở màn Trực tiếp (dưới Phiên dịch); người trực mở, đóng nhận ở đó. Không lời nhắn nào tự lên LED.",
+                    showsDivider: true
+                ) {
+                    Toggle(isOn: binding(\.messagesEnabled)) { Text(verbatim: "Nhận lời nhắn") }
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
+                SettingsRow(
+                    title: "Giới hạn mỗi người",
+                    detail: "Chống gửi dồn: cách nhau ít nhất 10 giây, tối đa 3 lời nhắn mỗi 5 phút.",
+                    showsDivider: false
+                ) {
+                    Text(verbatim: "15 mỗi buổi").font(Typography.caption).foregroundStyle(Palette.text2)
+                }
+            }
+            .disabled(!bridge.settings.enabled)
+            .opacity(bridge.settings.enabled ? 1 : 0.5)
             Text(
                 verbatim:
-                    "Lời nhắn hội chúng (câu hỏi, nan đề) chưa mở ở bản này. Không lời nào từ điện thoại tự lên Màn LED."
+                    "Lời nhắn đi qua Wi-Fi nội bộ không mã hoá và chỉ giữ trong bộ nhớ: đóng app là mất. Mã buổi đổi mỗi lần mở nhận, nằm sẵn trong mã QR."
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)

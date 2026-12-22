@@ -75,7 +75,8 @@ import os
         let host = environment.webHost
         self.host = host
         host.listen("captions") { [weak self] status in self?.update(status) }
-        host.setCaptions(router.routes)
+        let routes = router.routes
+        host.setCaptions { request, _ in await routes(request) }
         keepAlive = Task.detached(priority: .utility) { await hub.runKeepAlive() }
         pushStatus()
         pushTitle(environment)
