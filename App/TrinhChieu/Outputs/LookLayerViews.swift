@@ -68,6 +68,9 @@ enum LookLayerText {
 /// chỉ ảnh tĩnh. Bấm ảnh là chọn; `↩` chọn ảnh đầu.
 struct LookImagePickerSheet: View {
     let title: String
+    /// Ngăn mở sẵn và câu ở chân tấm (Trang chờ của phòng phụ, TM.18, mở ở ngăn Nền).
+    var initialTab: MediaRoleTab = .overlay
+    var note = "Ảnh giữ tỉ lệ; nền trong suốt được giữ nguyên."
     let onPick: (MediaAssetInfo) -> Void
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -130,7 +133,7 @@ struct LookImagePickerSheet: View {
                     .font(Typography.caption).foregroundStyle(Palette.text3)
             }
             HStack {
-                Text(verbatim: "Ảnh giữ tỉ lệ; nền trong suốt được giữ nguyên.")
+                Text(verbatim: note)
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                 Spacer()
@@ -140,6 +143,7 @@ struct LookImagePickerSheet: View {
         }
         .padding(16)
         .frame(width: 440)
+        .onAppear { tab = initialTab }
     }
 
     static func tabName(_ tab: MediaRoleTab) -> String {

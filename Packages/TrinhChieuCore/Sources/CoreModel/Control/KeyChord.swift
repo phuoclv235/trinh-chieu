@@ -67,6 +67,7 @@ public enum KeyCode {
     public static let d: UInt16 = 2
     public static let z: UInt16 = 6
     public static let u: UInt16 = 32
+    public static let g: UInt16 = 5
     public static let j: UInt16 = 38
     public static let k: UInt16 = 40
     public static let l: UInt16 = 37

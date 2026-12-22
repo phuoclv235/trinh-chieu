@@ -101,6 +101,8 @@ public struct NodeSceneGate: Sendable {
     private var unreadableUnknown = false
     /// Nguồn vào đang có hình từ máy chủ (TM.9): mục `input` của chúng được vẽ như nguồn tại chỗ, không tính là thiếu.
     public private(set) var receivingInputs: Set<InputSourceID> = []
+    /// Nguồn máy chủ đang tạm dừng vì đường yếu (TM.17): lớp giữ khung cuối, coi như đang có hình.
+    public private(set) var pausedInputs: Set<InputSourceID> = []
     /// `applyAt` của cảnh đọc được gần nhất qua ``receive(_:hasMedia:)`` ("Đổi đồng khung", TM.7b); `nil` khi cảnh
     /// không có mốc hay không đọc được. `NodeClient` đưa vào ``NodeApplySchedule`` khi cổng trả `.apply`.
     public private(set) var lastApplyAt: Date?
@@ -240,7 +242,7 @@ public struct NodeSceneGate: Sendable {
 
     /// Nguồn vào máy con không có (không đang nhận hình từ máy chủ), của mọi Đầu ra đích, không trùng, xếp theo mã.
     public var unsupportedInputs: [InputSourceID] {
-        sceneInputs.filter { !receivingInputs.contains($0) }
+        sceneInputs.filter { !receivingInputs.contains($0) && !pausedInputs.contains($0) }
     }
 
     /// Mọi nguồn vào cảnh đang vẽ của các Đầu ra đích được gán dùng, không trùng, xếp theo mã (TM.9: máy con mở luồng
@@ -258,6 +260,11 @@ public struct NodeSceneGate: Sendable {
         }
         receivingInputs = ids
         return true
+    }
+
+    /// Đặt các nguồn máy chủ đang tạm dừng (TM.17).
+    public mutating func setPausedInputs(_ ids: Set<InputSourceID>) {
+        pausedInputs = ids
     }
 
     /// Dựng báo cáo gửi máy chủ từ cổng, đồng hồ và thông tin máy.

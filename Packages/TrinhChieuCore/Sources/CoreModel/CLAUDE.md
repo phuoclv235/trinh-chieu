@@ -96,6 +96,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |
 | `Preflight/PreflightChecks.swift` | `MissingContentCheck`, `MediaFileCheck`, `EmptyContentCheck`, `ThemeLookCheck`, `InputSourceCheck`, `PlannedTimeCheck`, ...: Mục trỏ tới bài, media, bản dịch Kinh Thánh không còn (mức Chặn). |
 | `Preflight/PreflightContent.swift` | `PreflightContent`, `ServicePlanItem` (mở rộng): Dữ liệu một chương trình cần cho kiểm tra trước buổi nhóm (TD.8), chụp một lần trên luồng chính rồi kiểm ở nền. |
+| `Preflight/PreflightExternal.swift` | `PreflightExternalFinding`: Một dòng kết quả do phần khác của Hệ thống kiểm (TM.18: phòng phụ, xét ở `NodeSync`) đưa vào Kiểm tra trước buổi nhóm. |
 | `Preflight/PreflightMachine.swift` | `PreflightMachineFacts`, `PreflightFontUse`, `PreflightContent` (mở rộng), `MachineFactsCheck`: Những gì tầng Mac đọc được về máy lúc bấm "Kiểm tra" (TD.8 PR 2). |
 | `Preflight/PreflightReport.swift` | `PreflightFinding`, `PreflightGroup`, `PreflightReport`: Kết quả một lần kiểm tra trước buổi nhóm. |
 | `Preflight/PreflightStandby.swift` | `PreflightStandbyFacts`, `PreflightStandbyIssue`: phép kiểm Máy dự phòng trước buổi nhóm (TM.11): chưa nối, khác phiên bản, thiếu tệp, chưa có khoá API, chưa cài Cầu nối Zoom, chưa diễn tập trong 30 ngày; chưa nối vào `PreflightFinding.Kind` (làm cùng câu chữ ở ứng dụng). |

@@ -153,4 +153,20 @@ struct NodeProgramAudioTests {
         #expect(Route(settings: settings, zoom: zoom).uid == "KHAC")
         #expect(Route(settings: NodeHostSettings(), zoom: (nil, 0)).uid == nil)
     }
+
+    @Test("Phát ra: chưa chọn thì theo khoá cũ, chọn rồi thì theo lựa chọn, chọn loa mặc định thì bỏ khoá cũ")
+    @MainActor func outputDevice() throws {
+        let suite = "NodeProgramAudioTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("LOA-CU", forKey: NodeProgramAudioOutput.deviceKey)
+        let output = NodeProgramAudioOutput(renderer: NodeProgramAudioRenderer(), defaults: defaults)
+        output.setDevice(nil)
+        #expect(output.chosenDevice == "LOA-CU")
+        output.setDevice("LOA-MOI", dropsLegacyKey: true)
+        #expect(output.chosenDevice == "LOA-MOI")
+        output.setDevice(nil, dropsLegacyKey: true)
+        #expect(output.chosenDevice == nil)
+        #expect(output.state == .stopped)
+    }
 }

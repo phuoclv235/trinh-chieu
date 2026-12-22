@@ -75,6 +75,59 @@ struct NodeIndicator: View {
     }
 }
 
+/// Nút "Gửi tiếng" trên thanh công cụ (TM.15 PR 3, mẫu `toolbar-audio`, `⌃⌘G`): bật tắt gửi tiếng chương trình tới máy
+/// con. Chỉ hiện khi Máy chủ bật và đã ghép ít nhất một máy. Phím do bảng phím xử lý, không gắn ở đây.
+struct ProgramAudioToggle: View {
+    /// Cửa sổ hẹp: bỏ chữ phím để thanh công cụ không tràn.
+    var isCompact = false
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        if environment.nodes.indicator != nil {
+            let isOn = environment.settings.value.nodeHost.programAudioOn
+            let status = isOn ? environment.nodes.programAudioShown : .off
+            let tint = Self.tint(status)
+            Button {
+                environment.nodes.toggleProgramAudio(environment)
+            } label: {
+                HStack(spacing: 8) {
+                    Lamp(style: tint.map { Lamp.Style.steady($0) } ?? (isOn ? .idle : .off))
+                    Text(verbatim: NodeHostText.sendAudioButton)
+                        .font(Typography.controlStrong)
+                        .foregroundStyle(isOn ? Palette.text : Palette.text2)
+                    if !isCompact, let keys = environment.keyLabel(.toggleProgramAudio) {
+                        KeyCap(keys: keys, bare: true)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .frame(height: Metrics.controlHeight)
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(tint ?? (isHovered ? Palette.text3 : Palette.lineStrong), lineWidth: 1)
+                )
+                .contentShape(Rectangle())
+                .onHover { isHovered = $0 }
+            }
+            .buttonStyle(.plain)
+            .help(Text(verbatim: NodeHostText.sendAudioHelp(status)))
+            .accessibilityLabel(Text(verbatim: NodeHostText.programAudioField))
+            .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
+        }
+    }
+
+    /// Màu đèn và viền khi đang bật; `nil` khi tắt hay chưa máy nào nhận.
+    private static func tint(_ status: NodeProgramAudioHostStatus) -> Color? {
+        switch status {
+        case .sending: Palette.ok
+        case .noSignal: Palette.late
+        case .noDevice: Palette.danger
+        case .off, .waiting, .starting: nil
+        }
+    }
+}
+
 /// Bảng nhỏ của cụm máy con: mỗi máy một dòng (đèn, tên, vai, tình trạng), nút mở Cài đặt › Máy con.
 private struct NodePopover: View {
     @Environment(AppEnvironment.self) private var environment
@@ -107,7 +160,8 @@ private struct NodePopover: View {
                                 .lineLimit(1).truncationMode(.tail)
                             if standby != nil { StandbyBadge() }
                         }
-                        Text(verbatim: row.rolesText).font(Typography.caption).foregroundStyle(Palette.text3)
+                        Text(verbatim: NodeHostText.popoverDetail(row))
+                            .font(Typography.caption).foregroundStyle(Palette.text3)
                             .lineLimit(1).truncationMode(.tail)
                             .help(Text(verbatim: row.rolesText))
                     }
@@ -130,12 +184,12 @@ private struct NodePopover: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
         }
-        .frame(width: facts == nil ? 340 : 400)
+        .frame(width: 400)
         .background(Palette.bgOverlay)
     }
 
     private func metaText(_ rows: [NodeRow], _ facts: StandbyReplicaFacts?) -> String {
-        let text = NodeHostText.popoverMeta(rows: rows)
+        let text = NodeHostText.popoverMeta(rows: rows, audio: environment.nodes.programAudioShown)
         guard let facts else { return text }
         return text + " · " + StandbyText.popoverMeta(StandbyReadiness(facts))
     }

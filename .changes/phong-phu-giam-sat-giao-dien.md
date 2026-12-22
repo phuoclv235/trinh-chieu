@@ -1,0 +1,2 @@
+minor
+Phòng nhóm phụ ở nơi khác có giao diện theo dõi: thẻ máy con ghi đang phát gì, Trang chờ, các việc gần đây và cách xử lý khi mất liên lạc; khối "Nhật ký phòng phụ" chép được; mục "Phòng phụ" trong Kiểm tra trước buổi nhóm kèm nút "Thử phòng phụ"; cửa sổ máy con có khối tình trạng lớn đọc được từ xa. Trang chờ nay mặc định bật: mất liên lạc quá 30 giây thì phòng phụ hiện ảnh Hệ thống cấp sẵn, không cần chọn ảnh trước. Máy con trong mạng nội bộ không đổi.

@@ -64,6 +64,9 @@ struct PreflightButton: View {
 struct PreflightPanel: View {
     @Environment(AppEnvironment.self) private var environment
 
+    /// Có phòng phụ để xem (TM.18): tấm rộng ra và có mục riêng.
+    private var hasFarRooms: Bool { !environment.nodes.farRoomReport.isEmpty }
+
     var body: some View {
         let preflight = environment.preflight
         VStack(alignment: .leading, spacing: 0) {
@@ -74,10 +77,11 @@ struct PreflightPanel: View {
                 running(done: done, total: total, file: file)
             case .idle, .finished:
                 if let report = preflight.report {
+                    let general = generalPart(of: report)
                     if report.findings.isEmpty {
                         ready(report)
-                    } else {
-                        findings(report)
+                    } else if !general.findings.isEmpty {
+                        findings(general)
                     }
                 }
                 if preflight.report != nil, let line = environment.nodes.standby.preflightReady {
@@ -90,10 +94,27 @@ struct PreflightPanel: View {
                         "Đang chiếu nên chưa giải mã thử media; bấm Kiểm lại khi màn trống.",
                         icon: "exclamationmark.triangle")
                 }
+                if hasFarRooms {
+                    Hairline()
+                    PreflightFarRoomSection()
+                }
             }
         }
-        .frame(width: 420)
+        .frame(width: hasFarRooms ? 760 : 420)
         .background(Palette.bgOverlay)
+        .onAppear {
+            environment.nodes.farRoomReportWanted = true
+            environment.nodes.refreshFarRoomReport(environment, noting: false)
+        }
+        .onDisappear { environment.nodes.farRoomReportWanted = false }
+    }
+
+    /// Các điểm không phải của phòng phụ; phòng phụ có mục riêng bên dưới nên không nhắc hai lần.
+    private func generalPart(of report: PreflightReport) -> PreflightReport {
+        guard hasFarRooms else { return report }
+        return PreflightReport(
+            findings: report.findings.filter { $0.kind != .farRoom }, checkedAt: report.checkedAt,
+            itemCount: report.itemCount)
     }
 
     private func header(_ preflight: PreflightController) -> some View {
@@ -191,7 +212,7 @@ struct PreflightPanel: View {
             }
             .padding(14)
         }
-        .frame(maxHeight: 460)
+        .frame(maxHeight: hasFarRooms ? 280 : 460)
         .fixedSize(horizontal: false, vertical: true)
     }
 

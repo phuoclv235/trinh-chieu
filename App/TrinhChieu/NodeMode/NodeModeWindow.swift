@@ -91,6 +91,9 @@ struct NodeModeWindow: View {
                 StandbyWindowHead(controller: controller)
             } else {
                 head(text)
+                if let block = controller.statusBlock {
+                    statusBlock(block)
+                }
                 facts(text)
             }
             Hairline()
@@ -130,6 +133,50 @@ struct NodeModeWindow: View {
         .padding(.horizontal, 20)
         .padding(.top, 8)
         .padding(.bottom, 16)
+    }
+
+    /// Khối tình trạng lớn của máy đường xa (TM.18, mẫu `node-window-audio-status`, `-weak`, `-lost`): người trông phòng phụ
+    /// đọc được từ xa, và biết là không cần bấm gì.
+    private func statusBlock(_ block: NodeStatusBlock) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Circle()
+                .fill(Self.statusInk(block.tone))
+                .frame(width: 14, height: 14)
+                .padding(.top, 7)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: block.title)
+                    .font(.system(size: 22, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: block.detail)
+                    .font(.system(size: 12.5))
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .background(Palette.bgPanel)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+                .strokeBorder(block.tone == .ok ? Palette.lineStrong : Self.statusInk(block.tone))
+        )
+        .padding(.horizontal, 18)
+        .padding(.bottom, 16)
+        .accessibilityElement(children: .combine)
+    }
+
+    private static func statusInk(_ tone: NodeStatusBlock.Tone) -> Color {
+        switch tone {
+        case .ok: Palette.ok
+        case .weak: Palette.late
+        case .lost: Palette.danger
+        }
     }
 
     private func subtitle(_ parts: [String]) -> Text {
@@ -198,13 +245,17 @@ struct NodeModeWindow: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 screenRow(index: index, display: row.display, content: row.content, holds: text.holdsLastFrame)
             }
+            // TM.14: đường xa qua VPN (mẫu `node-window-audio`).
+            if let far = controller.farLine {
+                checkLine(far)
+            }
             // TM.9: Zoom, camera máy chủ chuyển tiếp đang có hình trên máy này (mẫu `node-window-look`).
             if let inputs = NodeModeText.inputsLine(count: controller.receivingInputs) {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Palette.ok).accessibilityHidden(true)
-                    Text(verbatim: inputs).font(Typography.caption).foregroundStyle(Palette.text2)
-                }
+                checkLine(inputs)
+            }
+            // TM.15: tiếng chương trình của máy này (mẫu `node-window-audio`, `node-window-audio-wait`).
+            if controller.receivesProgramAudio {
+                NodeAudioBox(controller: controller)
             }
             // TM.12: camera cắm ở máy này (mẫu `node-window-camera-*`); chỉ khi đã ghép máy chủ.
             if controller.hasCredentials {
@@ -216,6 +267,14 @@ struct NodeModeWindow: View {
             }
         }
         .padding(20)
+    }
+
+    private func checkLine(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.ok).accessibilityHidden(true)
+            Text(verbatim: text).font(Typography.caption).monospacedDigit().foregroundStyle(Palette.text2)
+        }
     }
 
     // MARK: - Camera của máy này (TM.12)
@@ -448,17 +507,10 @@ struct NodeModeWindow: View {
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
-                Text(
-                    verbatim: NodeModeText.displayDetail(
-                        index: index,
-                        display: NodeDisplay(
-                            id: display.uuid, name: display.name,
-                            pixelSize: PixelSize(
-                                width: Double(display.pixelWidth), height: Double(display.pixelHeight))))
-                )
-                .font(Typography.caption)
-                .monospacedDigit()
-                .foregroundStyle(Palette.text3)
+                Text(verbatim: screenDetail(index: index, display: display, content: content))
+                    .font(Typography.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text3)
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
@@ -485,6 +537,15 @@ struct NodeModeWindow: View {
         .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.line))
     }
 
+    private func screenDetail(index: Int, display: DisplayDescriptor, content: NodeScreenContent) -> String {
+        if controller.isHolding, isOutput(content) { return NodeModeText.holdingDetail(index: index) }
+        return NodeModeText.displayDetail(
+            index: index,
+            display: NodeDisplay(
+                id: display.uuid, name: display.name,
+                pixelSize: PixelSize(width: Double(display.pixelWidth), height: Double(display.pixelHeight))))
+    }
+
     private func isOutput(_ content: NodeScreenContent) -> Bool {
         if case .output = content { return true }
         return false
@@ -497,7 +558,7 @@ struct NodeModeWindow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(alignment: .bottomLeading) {
                     if holds {
-                        Text(verbatim: "Giữ hình cuối")
+                        Text(verbatim: controller.isHolding ? NodeModeText.holdingTag : "Giữ hình cuối")
                             .font(.system(size: 9.5, weight: .semibold))
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 4)

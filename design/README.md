@@ -593,7 +593,7 @@ Phuoc 2026-12-20: "Không gian này đang chiếm chỗ vì không phải lúc n
 
 Phuoc 2026-12-20: "Tối ưu lại bố cục toàn phần trên này", "Cho không gian chỗ Zoom rộng chiều ngang hơn". Mẫu ở cỡ thật (cửa sổ 1920, dải 300): Hiện tại, A (đệm 12 đều, Zoom rộng hơn), B (A + dải tua clip xuống đáy ô Lớp để khung LED cao hết ô, 414 × 233). Phuoc chỉnh trên mẫu B bằng bình luận rồi chốt "Đã chỉnh xong, code đi": ô Zoom 420 (khung 292 trái, cột Lên màn 96 thẳng mép trên dưới khung, nút to Bảng ⌥S, dòng trạng thái phòng dồn trái, hàng Bố cục + Tiếng bề rộng tự nhiên); ⚙ ở ô Màn nhắc (7 khối) và khung LED (bảng Màn LED); ô Cảnh hình 50 × 28 tô màu theo loại vùng, số góc phải; ô Lớp hàng tách, hàng trống chỉ vạch, nút "✕ F5" to; nút Bắt đầu đếm bỏ màu cam; mũi tên ô chọn theo chuẩn macOS.
 
-## TM.14m Phòng nhóm phụ ở xa và tiếng chương trình (bổ sung `nodes.html`, Phuoc duyệt như mẫu 2026-12-22 18:09 giờ VN)
+## TM.14m Phòng nhóm phụ ở xa và tiếng chương trình (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:09 giờ VN "Duyệt như mẫu", đã code)
 
 Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-doan-2b/phong-nhom-phu-tu-xa.md` mục 5 đến 7. Chỉ thêm trạng thái vào `nodes.html`, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-<cỡ>-toi.png`. Bản xem được: artifact https://claude.ai/artifact/Nm7FDvhrZwej99ovGbEejV (bản chép ở `/mnt/project-files/mau-may-con/tm14m/`).
 
@@ -610,6 +610,14 @@ Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-do
 
 Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.lvl`, `.far`, `.autob`, `.state-btn--send`, `.nw-aud__row`). Xanh lá = đang gửi, có tín hiệu; vàng chanh = đường yếu; đỏ chữ = mất thiết bị. Phím `⌃⌘G` là gợi ý, gán lại được (`⌃⌘T` đã dùng cho đếm ngược màn nhắc).
 
+Lệch mẫu khi code (PR 3 của TM.14, TM.15, TM.16):
+
+- Đường yếu chưa ghi "Hình hạ còn … Mb/s, đã tạm bỏ camera": chờ TM.17 hạ tốc độ bit. Cửa sổ máy con không ghi tên mạng ("mạng dây …"): báo cáo chưa có dữ liệu này.
+- Thêm các tình trạng mẫu chưa vẽ: đang mở thiết bị, chưa máy nào nhận, không có tín hiệu, chưa chọn thiết bị, thử loa không được; dùng lại màu đèn đã có.
+- Bỏ dải VPN khi còn máy con đường xa đang nối thì hỏi trước (theo đặc tả TM.14). Ô dải để trống là tắt như mẫu, không có công tắc riêng.
+- Thiết bị đã rút chỉ gọi đúng tên khi đã thấy nó từ lúc mở trang, không thì ghi "Bàn trộn". Bàn Wing ghi "USB 25–26", thiết bị khác ghi "kênh 1–2".
+- Cửa sổ chính hẹp hơn 1400 px: nút "Gửi tiếng" bỏ chữ phím và ô mở Bảng lệnh được co thêm để thanh công cụ không tràn.
+- Khối "Tiếng của máy này" chỉ hiện khi máy chủ đặt máy đó nhận tiếng chương trình. Thanh mức ở máy chủ rỗng khi chưa máy nào nhận, vì lúc đó Hệ thống không giữ thiết bị.
 
 ## T1.11b Hướng dẫn sử dụng trong app (mẫu `help-window.html`, Phuoc chọn A 2026-12-22)
 
@@ -623,7 +631,7 @@ Theo `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md`. Tệp `text-moti
 - Cột phải: Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng, Hiện từng từ (chỉ phương án B), Nhịp, Trang kế, Bấm nhanh 3 lần, công tắc song ngữ.
 - Camera: Giữ nguyên, Làm mờ, Bỏ phông; ba mức mờ; giả lập máy bận (lùi về nguyên phông, thanh cảnh báo vàng).
 
-## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật")
+## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật", đã code trừ dòng "Hình gửi đi")
 
 Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-nguon-vao-duong-xa.md` mục 2. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-1512-toi.png`. Bản xem được: artifact https://claude.ai/artifact/B8o94BnaUhjM3BZF1W6HVh (bản chép ở `/mnt/project-files/mau-may-con/tm18m/`).
 
@@ -638,4 +646,14 @@ Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-
 | `node-window-audio-status-lost` | Khối đỏ "Mất liên lạc 01:12, đang tự nối lại", màn ghi đang hiện Trang chờ, tiếng ghi đang im |
 
 Ghi chú: không thêm biến vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.evts`, `.stby`, `.bigst`, `.pf`, `.pf__row`, `.pf__lv`). Ba trạng thái Cài đặt tự cuộn tới phần mới vì cửa sổ Cài đặt cao cố định.
+
+Lệch mẫu khi code (PR 3 của TM.18):
+
+- Dòng "Hình gửi đi" chưa có: thuộc TM.17. Khối vàng chanh ở máy con vì vậy bỏ câu "Hình tạm hạ độ nét.".
+- Nhật ký ghi "Đã nối lại", không ghi tiếng lên lại sau mấy giây: máy chủ chưa có số này. "Gần đây" chỉ có việc từ lúc bật LIVE; chưa có thì ghi "Chưa có việc nào trong buổi này".
+- Mất liên lạc thì máy con không báo được: "Đang hiện Trang chờ" và "Giữ hình cuối" ở máy chủ suy từ số giây im lặng. Trước mốc của Trang chờ, khung đỏ ghi "Màn phòng phụ giữ hình cuối". Câu nhắc Zoom ở máy con chỉ hiện sau 60 giây.
+- Ảnh Trang chờ cấp sẵn nền một màu (cảnh dựng hình không có nền chuyển màu); ảnh nhỏ trên thẻ giữ nền chuyển màu như mẫu. Thêm nút "Dùng ảnh cấp sẵn" khi đã chọn ảnh riêng. "Chọn ảnh…" chỉ chọn ảnh, video lặp vẫn đặt được bằng khoá thử.
+- Kiểm tra trước buổi nhóm là tấm mở dưới nút như cũ, rộng 760 khi có phòng phụ, không phải cửa sổ riêng. Các điểm khác của buổi nhóm nằm trên mục "Phòng phụ".
+- "Xem hướng dẫn dự phòng" mở bảng năm bước ngay tại chỗ, rút từ `docs/huong-dan-phong-nhom-phu.md` mục 7.
+- Khối "Nhật ký phòng phụ" chỉ hiện sau khi bấm "Nhật ký phòng phụ…"; quá 16 dòng thì cuộn riêng.
 

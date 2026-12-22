@@ -14,11 +14,26 @@ struct NodesSettingsTab: View {
     @State private var renaming: NodeRow?
     @State private var newName = ""
     @State private var confirmNodeMode = false
+    /// Khối "Nhật ký phòng phụ" (TM.18) hiện sau lần bấm đầu; mỗi lần bấm thì cuộn tới nó.
+    @State private var journalRequest = 0
 
     private var bridge: NodeBridge { environment.nodes }
     private var enabled: Bool { environment.settings.value.nodeHost.enabled }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                .onChange(of: journalRequest) {
+                    // Khối vừa thêm cần một nhịp để có chỗ trên trang.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(80))
+                        withAnimation { proxy.scrollTo(NodeJournalSection.anchor, anchor: .center) }
+                    }
+                }
+        }
+    }
+
+    private var page: some View {
         SettingsPage {
             if enabled, let notice {
                 noticeBanner(notice)
@@ -39,7 +54,7 @@ struct NodesSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Máy này là Máy chủ",
-                    detail: "\(bridge.masterName) · chỉ nhận máy trong cùng mạng nội bộ", showsDivider: false
+                    detail: "\(bridge.masterName) · chỉ nhận máy trong cùng mạng nội bộ"
                 ) {
                     HStack(spacing: 12) {
                         statusLabel
@@ -52,6 +67,9 @@ struct NodesSettingsTab: View {
                     }
                 }
                 .opacity(enabled ? 1 : 0.5)
+                NodeRemoteAccessRow()
+                    .disabled(!enabled)
+                    .opacity(enabled ? 1 : 0.5)
             }
             if enabled, !bridge.pending.isEmpty {
                 SectionHeader(title: "Máy muốn ghép", systemImage: "plus.circle") {
@@ -61,6 +79,7 @@ struct NodesSettingsTab: View {
                     NodePairRequestView(request: request)
                 }
             }
+            NodeProgramAudioSection()
             SectionHeader(
                 title: "Máy con đã ghép", systemImage: "desktopcomputer",
                 detail: "Máy mất liên lạc tự nối lại khi có mạng."
@@ -70,6 +89,9 @@ struct NodesSettingsTab: View {
             }
             .disabled(!enabled)
             .opacity(enabled ? 1 : 0.5)
+            if journalRequest > 0 {
+                NodeJournalSection()
+            }
             SectionHeader(title: "Khi có máy con", systemImage: "gearshape")
             SettingsGroup {
                 SettingsRow(
@@ -101,19 +123,19 @@ struct NodesSettingsTab: View {
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.5)
                 SettingsRow(
-                    title: "Tiếng trên máy con",
-                    detail: "Tắt mặc định để tiếng không vọng giữa các phòng"
+                    title: "Tiếng cho máy con mới ghép",
+                    detail: NodeHostText.newNodeAudioHint
                 ) {
-                    // TM.15: ba lựa chọn thay công tắc Tắt, Bật; lựa chọn riêng từng máy con chờ mẫu TM.14m.
+                    // TM.14m: chỉ cho máy ghép sau này; máy đã ghép chọn ở dòng "Tiếng" của nó.
                     SegmentedChoice<NodeAudioSource>(
                         options: NodeAudioSource.allCases.map {
                             SegmentedChoice<NodeAudioSource>.Option(
-                                value: $0, title: NodeHostText.audioSourceOption($0))
+                                value: $0, title: NodeHostText.audioSourceShort($0))
                         },
                         selection: Binding(
                             get: { environment.settings.value.nodeHost.audioSource },
                             set: { bridge.setAudioSource($0, environment: environment) }),
-                        accessibilityTitle: Text(verbatim: "Tiếng trên máy con")
+                        accessibilityTitle: Text(verbatim: NodeHostText.newNodeAudioField)
                     )
                     .frame(height: 24)
                 }
@@ -220,7 +242,7 @@ struct NodesSettingsTab: View {
             Text(verbatim: removeMessage(row))
         }
         .onAppear {
-            bridge.loadStoredForDisplay()
+            bridge.loadStoredForDisplay(environment)
             bridge.thumbnailsWanted = true
         }
         .onDisappear { bridge.thumbnailsWanted = false }
@@ -363,6 +385,11 @@ struct NodesSettingsTab: View {
                         looks: lookContext,
                         testPatternOn: { display in bridge.isTestPatternOn(node: row.id, display: display) },
                         toggleTestPattern: { display in bridge.toggleTestPattern(node: row.id, display: display) },
+                        setAudio: { bridge.setAudioSource($0, node: row.id, environment: environment) },
+                        setPlayout: { bridge.setPlayout($0, node: row.id, environment: environment) },
+                        setHolding: { bridge.setHolding($0, node: row.id, environment: environment) },
+                        holdingForced: bridge.isHoldingForced,
+                        openJournal: { journalRequest += 1 },
                         rename: {
                             newName = row.name
                             renaming = row
@@ -439,6 +466,11 @@ private struct NodeBlock: View {
     let looks: NodeLookContext
     let testPatternOn: (String) -> Bool
     let toggleTestPattern: (String) -> Void
+    let setAudio: (NodeAudioSource) -> Void
+    let setPlayout: (NodePlayoutSetting) -> Void
+    let setHolding: (NodeHoldingPage) -> Void
+    let holdingForced: Bool
+    let openJournal: () -> Void
     let rename: () -> Void
     let remove: () -> Void
 
@@ -499,6 +531,9 @@ private struct NodeBlock: View {
                         .font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
                         .lineLimit(1).truncationMode(.tail)
                         .help(Text(verbatim: row.name))
+                    if row.isFar {
+                        NodeFarLabel().padding(.leading, 4)
+                    }
                     if isStandby { StandbyBadge() }
                     if interactive {
                         Button(action: rename) {
@@ -555,10 +590,13 @@ private struct NodeBlock: View {
                 .font(Typography.caption).foregroundStyle(Palette.text2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if row.farRoom?.showsBackupGuide == true {
+                NodeBackupGuideButton()
+            }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
         .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(tint, lineWidth: 1))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: row.farRoom?.showsBackupGuide == true ? .contain : .combine)
     }
 
     /// Một màn (mẫu `settings-look`): ảnh nhỏ vẽ đúng cảnh màn đó đang chiếu, tên và cỡ; hàng trên chọn vai và Ảnh thử,
@@ -748,6 +786,39 @@ private struct NodeBlock: View {
 
     private var facts: some View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
+            // TM.18m: phòng phụ đang phát gì.
+            if let playing = row.farRoom?.playing {
+                GridRow {
+                    label(NodeHostText.playingField)
+                    fact(playing)
+                }
+            }
+            // TM.14m: đường xa và tiếng đứng đầu.
+            if let network = row.network {
+                GridRow {
+                    label("Mạng")
+                    fact(network)
+                }
+            }
+            if let playout = row.playout {
+                GridRow(alignment: .center) {
+                    label("Độ trễ phát")
+                    NodePlayoutControl(name: row.name, playout: playout, onChange: setPlayout)
+                        .disabled(!interactive)
+                }
+            }
+            GridRow(alignment: .center) {
+                label("Tiếng")
+                audioControl
+            }
+            if let farRoom = row.farRoom {
+                GridRow(alignment: .center) {
+                    label(NodeHostText.holdingField)
+                    NodeHoldingControl(
+                        name: row.name, holding: farRoom.holding, isShowing: farRoom.isHolding,
+                        interactive: interactive && !holdingForced, onChange: setHolding)
+                }
+            }
             GridRow {
                 label("Media")
                 fact(row.media)
@@ -768,6 +839,33 @@ private struct NodeBlock: View {
                     label("Camera")
                     fact(camera)
                 }
+            }
+            if let farRoom = row.farRoom {
+                GridRow {
+                    label(NodeHostText.recentField)
+                    NodeRecentEvents(lines: farRoom.recent, openJournal: openJournal)
+                }
+            }
+        }
+    }
+
+    /// Dòng "Tiếng" (TM.15): ba lựa chọn riêng của máy này và đang ra sao.
+    private var audioControl: some View {
+        HStack(alignment: .center, spacing: 8) {
+            SegmentedChoice<NodeAudioSource>(
+                options: NodeAudioSource.allCases.map {
+                    SegmentedChoice<NodeAudioSource>.Option(value: $0, title: NodeHostText.audioSourceShort($0))
+                },
+                selection: Binding(get: { row.audio.source }, set: { setAudio($0) }),
+                accessibilityTitle: Text(verbatim: "Tiếng của \(row.name)"),
+                small: true
+            )
+            .disabled(!interactive)
+            if let note = row.audio.note {
+                Text(verbatim: note)
+                    .font(Typography.caption)
+                    .foregroundStyle(row.audio.isWaiting ? Palette.late : Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

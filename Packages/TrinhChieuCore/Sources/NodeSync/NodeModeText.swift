@@ -164,11 +164,16 @@ public struct NodeWindowInput: Sendable, Equatable {
     public var appVersion: String
     /// Số Đầu ra đích đang kẹt ở cảnh không đọc được (máy chủ khác bản).
     public var unreadableScenes: Int
+    /// Nối qua VPN (TM.14, mẫu `node-window-audio`).
+    public var isFar: Bool
+    /// Đường xa đang yếu (TM.18, mẫu `node-window-audio-status-weak`).
+    public var isWeak = false
 
     public init(
         nodeName: String, phase: NodeClientPhase, hasCredentials: Bool, masterName: String? = nil,
         masterHost: String? = nil, lostSince: String? = nil, retryIn: Int? = nil, clock: ClockEstimate? = nil,
-        media: NodeMediaReport? = nil, manifestCount: Int? = nil, appVersion: String, unreadableScenes: Int = 0
+        media: NodeMediaReport? = nil, manifestCount: Int? = nil, appVersion: String, unreadableScenes: Int = 0,
+        isFar: Bool = false
     ) {
         self.nodeName = nodeName
         self.phase = phase
@@ -182,6 +187,7 @@ public struct NodeWindowInput: Sendable, Equatable {
         self.manifestCount = manifestCount
         self.appVersion = appVersion
         self.unreadableScenes = unreadableScenes
+        self.isFar = isFar
     }
 }
 
@@ -353,8 +359,15 @@ public enum NodeModeText {
         case .online:
             tone = .ok
             pill = "Đang nối"
-            subtitle = ["Đang nối với máy chủ ", master, input.masterHost.map { " · " + $0 } ?? ""]
+            subtitle = [
+                "Đang nối với máy chủ ", master,
+                (input.isFar ? " qua VPN" : "") + (input.masterHost.map { " · " + $0 } ?? ""),
+            ]
             status = "Đang nhận cảnh"
+            if input.isFar, input.isWeak {
+                tone = .late
+                pill = "Đường yếu"
+            }
         case .connecting:
             tone = .idle
             pill = "Đang nối"
@@ -365,9 +378,12 @@ public enum NodeModeText {
             pill = "Mất liên lạc, đang thử lại"
             subtitle = ["Mất liên lạc với máy chủ ", master, input.lostSince.map { " từ " + $0 } ?? ""]
             status = input.retryIn.map { "Thử lại sau \($0) giây" } ?? "Đang thử lại"
+            // Phòng phụ có khối tình trạng lớn nói màn đang hiện gì; lời ở dưới chỉ còn giờ mất và lần thử kế.
             notice =
-                "Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. "
-                + "Video đang phát vẫn chạy."
+                input.isFar
+                ? "Mất liên lạc với hội trường chính" + (input.lostSince.map { " từ \($0)" } ?? "") + ". \(status)."
+                : "Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. "
+                    + "Video đang phát vẫn chạy."
             holds = true
         case .searching:
             tone = .idle

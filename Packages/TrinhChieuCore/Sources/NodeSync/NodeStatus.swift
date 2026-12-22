@@ -19,6 +19,10 @@ public enum NodeWarning: Sendable, Hashable {
     case noProgramAudio(NodeID)
     /// Đường xa tới máy con đang yếu (TM.14).
     case linkWeak(NodeID)
+    /// Máy con đường xa đang hiện, hay vừa hiện, Trang chờ (TM.18).
+    case holdingShown(NodeID)
+    /// Phòng phụ (máy con đường xa) mất liên lạc ngần ấy giây (TM.18), thay `offline`. Chỉ ``NodeWarningGate`` tạo ra.
+    case remoteLost(NodeID, seconds: Int)
 }
 
 /// Tình trạng một máy con ở máy chủ (chấm trên thanh công cụ, dòng ở Cài đặt › Máy con).
