@@ -235,7 +235,12 @@ extension LibraryStore {
     ///
     /// "Giữ cả hai" cấp mã mới cho bản trong gói và sửa mọi tham chiếu tới nó trong gói (chương trình trỏ tới bộ
     /// trình chiếu, bộ trình chiếu trỏ tới mẫu). "Thay bản trong thư viện" chuyển bản cũ vào thùng rác trước.
-    public func importBundle(at url: URL, resolutions: [UUID: ConflictResolution]) async throws {
+    ///
+    /// `progress` được gọi trên luồng chính sau mỗi tệp media chép xong (hộp Mở gói, G2); trả về những gì đã đổi.
+    @discardableResult
+    public func importBundle(
+        at url: URL, resolutions: [UUID: ConflictResolution], progress: ((BundleImportProgress) -> Void)? = nil
+    ) async throws -> BundleImportOutcome {
         let contents = try await readBundle(at: url)
         let inspection = inspection(of: contents)
         let unresolved = inspection.conflicts.map(\.id).filter { resolutions[$0] == nil }
@@ -256,7 +261,8 @@ extension LibraryStore {
         let skipped = inspection.unchangedIDs.union(
             inspection.conflicts.filter { resolutions[$0.id] == .skip }.map(\.id))
 
-        try await importBundleMedia(contents, existing: inspection.existingMediaIDs, bundleURL: url)
+        let copiedMedia = try await importBundleMedia(
+            contents, existing: inspection.existingMediaIDs, bundleURL: url, progress: progress)
         if !replaced.isEmpty {
             _ = try moveToTrash(replaced)
         }
@@ -322,6 +328,12 @@ extension LibraryStore {
         if !imported.isEmpty {
             emit(LibraryChange(reason: .imported, documentIDs: imported))
         }
+        let rootPlanID = contents.manifest.kind == .plan ? contents.manifest.rootIDs.first.map { remap[$0] ?? $0 } : nil
+        return BundleImportOutcome(
+            importedIDs: imported, copies: remap, replacedIDs: Set(replaced),
+            skippedIDs: Set(inspection.conflicts.filter { resolutions[$0.id] == .skip }.map(\.id)),
+            unchangedCount: inspection.unchangedIDs.count, copiedMediaCount: copiedMedia,
+            planID: rootPlanID.flatMap { plans[$0] == nil ? nil : $0 })
     }
 
     private func importDocument(_ key: DocumentKey, data: Data) async throws {
@@ -331,9 +343,18 @@ extension LibraryStore {
         try await writeDataNow(data, to: key.relativePath)
     }
 
+    /// Chép media chưa có; trả số tệp đã chép.
     private func importBundleMedia(
-        _ contents: PortableBundleArchive.Contents, existing: Set<MediaID>, bundleURL: URL
-    ) async throws {
+        _ contents: PortableBundleArchive.Contents, existing: Set<MediaID>, bundleURL: URL,
+        progress: ((BundleImportProgress) -> Void)?
+    ) async throws -> Int {
+        let copies = contents.media.filter {
+            !existing.contains($0.id) && $0.origin.kind == .copied && contents.mediaEntries[$0.id] != nil
+        }
+        var report = BundleImportProgress(
+            copiedFiles: 0, totalFiles: copies.count, copiedBytes: 0,
+            totalBytes: copies.reduce(0) { $0 + max(0, $1.byteCount ?? 0) })
+        progress?(report)
         for info in contents.media where !existing.contains(info.id) {
             if info.origin.kind == .copied, let entryPath = contents.mediaEntries[info.id] {
                 let destination = layout.url(LibraryLayout.mediaFilePath(info.id, fileExtension: info.fileExtension))
@@ -345,9 +366,13 @@ extension LibraryStore {
                     try AtomicFile.rename(temporary, to: destination)
                 }
                 .value
+                report.copiedFiles += 1
+                report.copiedBytes += max(0, info.byteCount ?? 0)
+                progress?(report)
             }
             try await addMediaInfo(info)
         }
+        return report.copiedFiles
     }
 
     private static func remapReferences(in item: ServicePlanItem, using remap: [UUID: UUID]) -> ServicePlanItem {

@@ -207,6 +207,9 @@ struct MainWindowView: View {
         ) { request in
             ItemActionsSheet(request: request)
         }
+        .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
+            BundleOpenSheet(request: request)
+        }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {
