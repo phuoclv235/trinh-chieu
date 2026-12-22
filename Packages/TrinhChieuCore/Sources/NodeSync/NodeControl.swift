@@ -17,23 +17,38 @@ public struct NodeOptions: Sendable, Hashable, Codable {
         case black
     }
 
-    /// "Tiếng trên máy con": mặc định tắt để tiếng không vọng giữa các phòng.
-    public var audio: Bool
+    /// "Tiếng trên máy con" (TM.15): mặc định tắt để tiếng không vọng giữa các phòng.
+    public var audioSource: NodeAudioSource
     public var onMasterExit: MasterExit
 
+    /// Máy con tự phát tiếng clip và nhạc nền (trường `audio` của TM.7, máy con bản cũ chỉ đọc trường này).
+    public var audio: Bool { audioSource == .local }
+
     public init(audio: Bool = false, onMasterExit: MasterExit = .hold) {
-        self.audio = audio
+        self.init(audioSource: audio ? .local : .off, onMasterExit: onMasterExit)
+    }
+
+    public init(audioSource: NodeAudioSource, onMasterExit: MasterExit = .hold) {
+        self.audioSource = audioSource
         self.onMasterExit = onMasterExit
     }
 
     private enum CodingKeys: String, CodingKey {
         case audio
+        case audioSource
         case onMasterExit
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        audio = ((try? container.decodeIfPresent(Bool.self, forKey: .audio)) ?? nil) ?? false
+        if container.contains(.audioSource), (try? container.decodeNil(forKey: .audioSource)) != true {
+            let raw = (try? container.decode(String.self, forKey: .audioSource)) ?? ""
+            audioSource = NodeAudioSource(rawValue: raw) ?? .off
+        } else {
+            // Máy chủ bản cũ, hay lựa chọn suy được từ `audio`.
+            let audio = ((try? container.decodeIfPresent(Bool.self, forKey: .audio)) ?? nil) ?? false
+            audioSource = audio ? .local : .off
+        }
         let raw = ((try? container.decodeIfPresent(String.self, forKey: .onMasterExit)) ?? nil) ?? ""
         onMasterExit = MasterExit(rawValue: raw) ?? .hold
     }
@@ -41,6 +56,10 @@ public struct NodeOptions: Sendable, Hashable, Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(audio, forKey: .audio)
+        // `off`, `local` đã nằm trọn trong `audio`: không ghi thêm, JSON giống từng byte bản trước TM.15.
+        if audioSource == .program {
+            try container.encode(audioSource, forKey: .audioSource)
+        }
         try container.encode(onMasterExit, forKey: .onMasterExit)
     }
 }

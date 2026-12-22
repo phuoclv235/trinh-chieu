@@ -29,6 +29,8 @@ public enum NodeBonjour {
 /// - Máy con không được gán màn nào (mọi màn "Không dùng") thì không báo mất liên lạc: không có màn nào đứng hình.
 public struct NodeWarningGate: Sendable, Hashable {
     public static let startupGrace: TimeInterval = 15
+    /// Máy con không phát được tiếng chương trình liên tục chừng này giây mới báo (TM.15).
+    public static let programAudioGrace: TimeInterval = 15
 
     public var startedAt: Date
 
@@ -52,6 +54,10 @@ public struct NodeWarningGate: Sendable, Hashable {
                     return !grace
                 case .versionMismatch, .missingMedia, .missingFonts, .noInputs:
                     return true
+                case .noProgramAudio:
+                    return status.programAudioMissingSince.map {
+                        now.timeIntervalSince($0) >= Self.programAudioGrace
+                    } ?? false
                 }
             }
         }

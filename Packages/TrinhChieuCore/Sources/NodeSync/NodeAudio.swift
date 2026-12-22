@@ -166,9 +166,10 @@ public enum NodeAudioSync {
         return abs(expected - actual) < driftThreshold ? .none : .seek(expected)
     }
 
-    /// Máy con chỉ phát nhạc nền khi máy chủ bật "Tiếng trên máy con" và có bản đang ở lớp Âm thanh.
+    /// Máy con chỉ tự phát nhạc nền khi "Tiếng trên máy con" là tự phát (``NodeAudioSource/local``) và có bản đang ở lớp
+    /// Âm thanh; nhận tiếng chương trình (TM.15) thì không, nhạc đã nằm trong bản trộn.
     public static func shouldPlay(options: NodeOptions?, state: NodeAudioState?) -> Bool {
-        options?.audio == true && state != nil
+        options?.audioSource == .local && state != nil
     }
 
     /// Bản cho bộ phát của máy con: `masterNow` là giờ máy chủ ước lượng lúc `localNow` (giờ máy con). Chưa đo được đồng

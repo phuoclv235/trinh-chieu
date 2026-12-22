@@ -124,6 +124,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public private(set) var cameras: [NodeCameraInfo]?
     /// Công tắc chia sẻ camera của máy con (TM.12, tuỳ chọn; giá trị lạ đọc thành `nil`).
     public var cameraShare: NodeCameraShare?
+    /// Tình trạng phát tiếng chương trình (TM.15, tuỳ chọn); `nil` thì không ghi ra JSON.
+    public var programAudio: NodeProgramAudioReport?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -142,6 +144,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         media: NodeMediaReport? = nil,
         cameras: [NodeCameraInfo]? = nil,
         cameraShare: NodeCameraShare? = nil,
+        programAudio: NodeProgramAudioReport? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -154,6 +157,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.media = media
         self.cameras = cameras.map(NodeCameraInfo.cleaned)
         self.cameraShare = cameraShare
+        self.programAudio = programAudio
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
@@ -190,6 +194,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case media
         case cameras
         case cameraShare
+        case programAudio
         case truncated
     }
 
@@ -228,6 +233,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
             cameras: ((try? container.decodeIfPresent([LenientCamera].self, forKey: .cameras)) ?? nil)?
                 .compactMap(\.value),
             cameraShare: (try? container.decodeIfPresent(NodeCameraShare.self, forKey: .cameraShare)) ?? nil,
+            programAudio: (try? container.decodeIfPresent(NodeProgramAudioReport.self, forKey: .programAudio)) ?? nil,
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -252,6 +258,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encodeIfPresent(media, forKey: .media)
         try container.encodeIfPresent(cameras, forKey: .cameras)
         try container.encodeIfPresent(cameraShare, forKey: .cameraShare)
+        try container.encodeIfPresent(programAudio, forKey: .programAudio)
         try container.encode(truncated, forKey: .truncated)
     }
 }

@@ -1,0 +1,104 @@
+   0.000 thêm máy con A: màn D1, lệch +1500.0 ms
+   0.000 thêm máy con B: màn D2, lệch -400.0 ms
+   0.002 A hiện mã ghép 250383
+   0.002 A pha: đang ghép
+   0.022 B hiện mã ghép 684553
+   0.022 B pha: đang ghép
+   1.000 máy chủ: người trực gõ mã 250383, A ghép xong
+   1.500 máy chủ: người trực gõ mã 684553, B ghép xong
+   2.010 A lưu mã thiết bị
+   2.010 A ẩn mã ghép
+   2.010 A pha: đang nối
+   2.014 A pha: đã nối
+   2.099 B lưu mã thiết bị
+   2.099 B ẩn mã ghép
+   2.099 B pha: đang nối
+   2.141 B pha: đã nối
+   3.000 máy chủ gán A·D1 → program
+   3.000 máy chủ gán B·D2 → stage
+   3.002 A gán vai: D1→program
+   3.019 B gán vai: D2→stage
+   5.500 máy chủ bật gửi tiếng chương trình; A program, B local
+   5.502 A lựa chọn tiếng: program
+   5.502 A tiếng chương trình: đang gửi, trễ 200 ms
+   5.506 A mở đường tiếng chương trình
+   5.506 A nhận cấu hình tiếng 48000 Hz, 2 kênh
+   5.516 B lựa chọn tiếng: local
+   5.516 B tiếng chương trình: đang gửi, trễ 200 ms
+   6.000 máy chủ cảnh báo A: không nhận được tiếng chương trình
+   6.002 A phát tiếng chương trình, trễ +156.0 ms
+   7.000 máy chủ cảnh báo A: hết
+   8.500 máy chủ bật gửi tiếng chương trình; B program
+   8.516 B lựa chọn tiếng: program
+   8.563 B mở đường tiếng chương trình
+   8.563 B nhận cấu hình tiếng 48000 Hz, 2 kênh
+   9.000 máy chủ cảnh báo B: không nhận được tiếng chương trình
+   9.016 B phát tiếng chương trình, trễ +156.0 ms
+  10.000 máy chủ cảnh báo B: hết
+  11.500 A đứt mạng
+  11.501 A đường tiếng chương trình: đứt kết nối
+  11.501 A pha: nối lại lần 1
+  12.002 A pha: nối lại lần 2
+  13.003 A pha: nối lại lần 3
+  14.000 máy chủ cảnh báo A: chậm
+  14.500 A nối lại mạng
+  14.506 A pha: đã nối
+  14.510 A mở đường tiếng chương trình
+  14.510 A nhận cấu hình tiếng 48000 Hz, 2 kênh
+  15.000 máy chủ cảnh báo A: không nhận được tiếng chương trình
+  15.002 A phát tiếng chương trình, trễ +156.0 ms
+  16.000 máy chủ cảnh báo A: hết
+  18.500 máy chủ mở lại
+  18.502 A pha: nối lại lần 1
+  18.502 A đóng đường tiếng chương trình
+  18.506 A pha: đã nối
+  18.506 A tiếng chương trình: không có
+  18.506 A đóng đường tiếng chương trình
+  18.506 A lựa chọn tiếng: program
+  18.506 A tiếng chương trình: đang gửi, trễ 200 ms
+  18.510 A mở đường tiếng chương trình
+  18.510 A nhận cấu hình tiếng 48000 Hz, 2 kênh
+  18.519 B đường tiếng chương trình: đứt kết nối
+  18.520 B pha: nối lại lần 1
+  19.000 máy chủ cảnh báo A: không nhận được tiếng chương trình
+  19.000 máy chủ cảnh báo B: không nhận được tiếng chương trình
+  19.002 A phát tiếng chương trình, trễ +156.0 ms
+  19.063 B pha: đã nối
+  19.063 B tiếng chương trình: không có
+  19.063 B đóng đường tiếng chương trình
+  19.063 B lựa chọn tiếng: program
+  19.063 B tiếng chương trình: đang gửi, trễ 200 ms
+  19.104 B mở đường tiếng chương trình
+  19.104 B nhận cấu hình tiếng 48000 Hz, 2 kênh
+  20.000 máy chủ cảnh báo A: hết
+  20.016 B phát tiếng chương trình, trễ +155.3 ms
+  21.000 máy chủ cảnh báo B: hết
+  23.500 máy chủ bật gửi tiếng chương trình; B off
+  23.517 B đường tiếng chương trình: đứt kết nối
+  23.522 B lựa chọn tiếng: off
+  25.500 trạng thái A: online, đang nối, cảnh báo: không
+  25.500 trạng thái B: online, đang nối, cảnh báo: không
+  25.500 đồng hồ A: lệch ước lượng +1500.0 ms, thật +1500.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
+  25.500 đồng hồ B: lệch ước lượng -400.7 ms, thật -400.0 ms, sai +0.7 ms, khứ hồi 35.1 ms
+  26.500 máy chủ tắt gửi tiếng chương trình
+  26.502 A đường tiếng chương trình: đứt kết nối
+  26.502 A tiếng chương trình: tắt
+  26.524 B tiếng chương trình: tắt
+  28.500 máy chủ bật gửi tiếng chương trình
+  28.502 A tiếng chương trình: đang gửi, trễ 200 ms
+  28.506 A mở đường tiếng chương trình
+  28.506 A nhận cấu hình tiếng 48000 Hz, 2 kênh
+  28.519 B tiếng chương trình: đang gửi, trễ 200 ms
+  29.000 máy chủ cảnh báo A: không nhận được tiếng chương trình
+  29.002 A phát tiếng chương trình, trễ +156.0 ms
+  30.000 máy chủ cảnh báo A: hết
+  31.500 máy chủ gỡ A
+  31.502 A tiếng chương trình: không có
+  31.502 A đóng đường tiếng chương trình
+  31.502 A xoá mã thiết bị
+  31.502 A pha: bị gỡ
+  31.502 A hiện mã ghép 668214
+  31.502 A pha: đang ghép
+  35.000 trạng thái B: online, đang nối, cảnh báo: không
+  35.000 đồng hồ A: lệch ước lượng +1500.0 ms, thật +1500.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
+  35.000 đồng hồ B: lệch ước lượng -400.5 ms, thật -400.0 ms, sai +0.5 ms, khứ hồi 35.1 ms

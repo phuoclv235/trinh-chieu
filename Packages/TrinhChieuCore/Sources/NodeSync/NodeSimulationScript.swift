@@ -96,6 +96,9 @@ public struct NodeScriptStep: Sendable, Hashable {
         case cameraDemand([NodeScriptCameraDemand])
         /// Lớp Âm thanh của máy chủ (TM.13): `media` là bản đang phát (`nil` là dừng hẳn), `paused` tạm dừng.
         case audio(media: MediaID?, paused: Bool)
+        /// Công tắc "Gửi tiếng chương trình" ở máy chủ (TM.15) và lựa chọn tiếng riêng của các máy con nêu tên (máy không
+        /// nêu giữ lựa chọn cũ).
+        case programAudio(on: Bool, delayMs: Int, sources: [String: NodeAudioSource])
         case status
         case end
     }
@@ -140,6 +143,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":2,"op":"frame-sync","on":true}   (TM.7b: bật "Đổi đồng khung" ở máy chủ)
 /// {"at":3,"op":"cameras","node":"A","share":"on","cameras":[{"key":"c1","name":"Camera 1"}]}   (TM.12)
 /// {"at":4,"op":"camera-demand","demand":[{"node":"A","key":"c1","rank":"onAir"}]}   (TM.12: onAir, keepWarm, preview)
+/// {"at":3,"op":"program-audio","on":true,"delay":200,"sources":{"A":"program","B":"local"}}   (TM.15)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -177,6 +181,8 @@ public enum NodeScript {
         var cameras: [RawCamera]?
         var demand: [RawDemand]?
         var paused: Bool?
+        var delay: Int?
+        var sources: [String: String]?
     }
 
     private struct RawCamera: Decodable {
@@ -377,6 +383,18 @@ public enum NodeScript {
                 return fail("audio: `media` chỉ chữ, số, `-`, `_`")
             }
             action = .audio(media: media, paused: raw.paused ?? false)
+        case "program-audio":
+            guard let on = raw.on else {
+                return fail("program-audio cần `on` là true hay false")
+            }
+            var sources: [String: NodeAudioSource] = [:]
+            for (name, value) in raw.sources ?? [:] {
+                guard nodes.contains(name), let source = NodeAudioSource(rawValue: value) else {
+                    return fail("program-audio: `sources` cần máy con đã khai báo và off, local hay program")
+                }
+                sources[name] = source
+            }
+            action = .programAudio(on: on, delayMs: raw.delay ?? NodeProgramAudio.defaultDelayMs, sources: sources)
         case "bye":
             action = .bye
         case "status":

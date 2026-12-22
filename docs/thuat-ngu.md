@@ -151,6 +151,8 @@
 | Cách chạy thường của ứng dụng: có thư viện, soạn, điều khiển buổi nhóm | Chế độ đầy đủ | `AppMode.full` | Chế độ chính, full mode |
 | Việc nối một máy con với máy chủ bằng mã 6 số | Ghép máy con | `NodeRegistry` | Pair |
 | Danh sách media và phông máy con cần có | Danh sách cần có | `MediaManifest` | Manifest |
+| Tiếng chung của buổi nhóm (đường ra của bàn trộn hay card tiếng) máy chủ gửi cho máy con phát (TM.15) | Tiếng chương trình | `NodeProgramAudio` | Tiếng Wing, program audio, audio feed |
+| Lựa chọn máy con phát tiếng gì: tắt, tự phát tiếng video và nhạc nền, hay nhận Tiếng chương trình | Tiếng trên máy con | `NodeAudioSource` (`off`, `local`, `program`) | Nguồn âm thanh, audio source |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
 | Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
 | Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |
