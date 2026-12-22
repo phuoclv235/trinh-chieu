@@ -570,15 +570,17 @@ public enum StandbyText {
             reclaim: Line(
                 title: "Lấy lại quyền điều khiển",
                 detail:
-                    "Máy này chép buổi nhóm từ \(standbyName) về trước, rồi xin người trực ở đó giao quyền. Các màn giữ "
-                    + "hình vài giây trong lúc chuyển; nên làm khi không có video đang phát."),
+                    "Máy này làm máy dự phòng của \(standbyName) trước, chép đủ thư viện và trạng thái buổi nhóm về, rồi xin "
+                    + "người trực ở đó giao quyền. Các màn giữ hình vài giây lúc chuyển."),
             seize: isReachable
                 ? nil
                 : Line(
                     title: "Giành quyền ngay (không chờ máy kia)",
                     detail:
                         "Hệ thống không nối được tới \(standbyName). Máy này điều khiển ngay bằng thư viện và trạng thái đang "
-                        + "có ở đây; thay đổi ở máy kia từ lúc nhận điều khiển không về."),
+                        + "có ở đây. Những gì đã đổi ở máy kia từ "
+                        + (since.map { time($0, timeZone: timeZone) } ?? "lúc nhận điều khiển")
+                        + " sẽ không có ở máy này."),
             footnote: isPresenting
                 ? "Bạn chưa chọn thì máy này không đổi gì trên màn."
                 : "Bạn chưa chọn thì máy này đứng chờ, không làm máy chủ và không đổi gì trên màn.")
@@ -668,11 +670,15 @@ public enum StandbyText {
                 + (isRecording ? " " + handoverRecording : ""))
     }
 
-    /// Dòng cuối của hộp đó: hạn tự đóng, hay nhắc giữ ⌥.
+    /// Dấu trước chữ "Giao quyền" khi đang khoá.
+    public static let giveControlLockedKey = "⌥"
+
+    /// Dòng cuối của hộp đó: hạn tự đóng, đang khoá thì thêm lời nhắc giữ ⌥.
     public static func handoverRequestFootnote(secondsLeft: TimeInterval, isLocked: Bool) -> String {
-        isLocked
-            ? handoverLocked + "."
-            : "Bạn chưa chọn thì máy này vẫn điều khiển. Yêu cầu tự hết sau \(seconds(secondsLeft.rounded(.up))) giây."
+        (isLocked
+            ? "Đang khoá khi đang nhóm: giữ ⌥ rồi bấm “\(giveControl)”."
+            : "Bạn chưa chọn thì máy này vẫn điều khiển.")
+            + " Yêu cầu tự hết sau \(seconds(secondsLeft.rounded(.up))) giây."
     }
 
     // MARK: - Kiểm tra trước buổi nhóm

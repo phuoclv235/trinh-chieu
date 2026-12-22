@@ -101,6 +101,13 @@ import os
         environment.settings.value.nodeHost.standby.autoTakeover = seconds
     }
 
+    /// "Lưu lệnh" ở hộp Lệnh thiết bị khi nhận quyền; máy dự phòng nhận ở lượt gửi cài đặt kế (2 giây).
+    func setDeviceSteps(_ steps: [StandbyDeviceStep], environment: AppEnvironment) {
+        guard steps != environment.settings.value.nodeHost.standby.deviceSteps else { return }
+        environment.settings.value.nodeHost.standby.deviceSteps = steps
+        logger.notice("Lệnh thiết bị khi nhận quyền: \(steps.count, privacy: .public) lệnh")
+    }
+
     func deviceSummary(_ environment: AppEnvironment) -> String {
         let steps = environment.settings.value.nodeHost.standby.deviceSteps
         let devices = environment.settings.value.externalDevices

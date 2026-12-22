@@ -294,11 +294,9 @@ struct CaptionPageSettings: Codable, Equatable, Sendable {
 
 /// Vai Máy dự phòng, phía máy chính (TM.11 mục 9). Đọc khoan dung.
 struct StandbyHostSettings: Codable, Equatable, Sendable {
-    /// Một "Lệnh thiết bị khi nhận quyền": gửi tới thiết bị ngoài (N11) ngay khi máy dự phòng nhận điều khiển.
-    struct DeviceStep: Codable, Equatable, Sendable {
-        var device: UUID
-        var command: DeviceCommand
-    }
+    /// Một "Lệnh thiết bị khi nhận quyền": gửi tới thiết bị ngoài (N11) ngay khi máy dự phòng nhận điều khiển, theo thứ tự
+    /// mảng.
+    typealias DeviceStep = StandbyDeviceStep
 
     /// Máy con nào là máy dự phòng; tối đa một, `nil` là chưa có.
     var node: NodeID?

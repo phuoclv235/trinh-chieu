@@ -97,17 +97,48 @@ extension StandbyText {
 
     // MARK: - Lấy lại quyền điều khiển (máy chính cũ)
 
-    /// Dòng ở cửa sổ máy dự phòng. `isStandby`: máy kia đã chọn máy này làm máy dự phòng.
-    public static func reclaimLine(_ phase: StandbyReclaim.Phase, isStandby: Bool) -> String {
+    /// Một đoạn chữ của dòng có phần in đậm.
+    public struct Span: Sendable, Hashable {
+        public var text: String
+        public var isStrong: Bool
+
+        public init(_ text: String, isStrong: Bool = false) {
+            self.text = text
+            self.isStrong = isStrong
+        }
+    }
+
+    /// Dòng ở cửa sổ máy dự phòng, `isStrong` là phần in đậm. `isStandby`: máy kia đã chọn máy này làm máy dự phòng.
+    /// `facts` của chính máy này cho biết còn phải chép bao nhiêu.
+    public static func reclaimLine(
+        _ phase: StandbyReclaim.Phase, isStandby: Bool, masterName: String, facts: StandbyReplicaFacts
+    ) -> [Span] {
         switch phase {
+        case .copying where !isStandby:
+            return [Span("Đang chờ máy kia nhận máy này làm máy dự phòng để lấy lại quyền điều khiển…")]
         case .copying:
-            isStandby
-                ? "Đang chép bản sao để lấy lại quyền điều khiển…"
-                : "Đang chờ máy kia nhận máy này làm máy dự phòng để lấy lại quyền điều khiển…"
-        case .waiting: "Đã gửi yêu cầu, chờ máy kia giao quyền"
-        case .refused: "Máy kia chưa giao quyền"
+            let start = "Đang chép bản sao để lấy lại quyền điều khiển"
+            let end = ". Chép xong Hệ thống tự gửi yêu cầu."
+            guard let missing = facts.missingFiles, missing > 0 else {
+                return [Span(start + end)]
+            }
+            let bytes = facts.library?.bytesLeft ?? 0
+            let left = "\(count(missing)) tệp" + (bytes > 0 ? " · \(NodeHostText.bytes(bytes))" : "")
+            return [Span(start + ", còn "), Span(left, isStrong: true), Span(end)]
+        case .waiting:
+            return [
+                Span("Đã gửi yêu cầu. Chờ người trực ở "), Span(masterName, isStrong: true),
+                Span(" bấm “\(giveControl)”."),
+            ]
+        case .refused:
+            return [
+                Span(masterName, isStrong: true),
+                Span(" chưa giao quyền và vẫn đang điều khiển. Bạn gửi lại khi bên đó sẵn sàng."),
+            ]
         case .unsupported:
-            "Máy kia chạy bản Hệ thống chưa nhận được yêu cầu này. Bạn bấm “Chuyển sang máy dự phòng…” ở máy đó."
+            return [
+                Span("Máy kia chạy bản Hệ thống chưa nhận được yêu cầu này. Bạn bấm “\(handoverButton)” ở máy đó.")
+            ]
         }
     }
 

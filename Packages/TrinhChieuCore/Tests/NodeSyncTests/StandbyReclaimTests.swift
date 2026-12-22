@@ -210,13 +210,39 @@ struct StandbyReclaimTests {
         #expect(!line.detail.contains("ghi hình"))
         #expect(
             StandbyText.handoverRequestFootnote(secondsLeft: 41.2, isLocked: false).contains("sau 42 giây"))
-        #expect(StandbyText.handoverRequestFootnote(secondsLeft: 41, isLocked: true).contains("Giữ ⌥"))
-
-        #expect(StandbyText.reclaimLine(.waiting, isStandby: true) == "Đã gửi yêu cầu, chờ máy kia giao quyền")
         #expect(
-            StandbyText.reclaimLine(.copying, isStandby: true)
-                != StandbyText.reclaimLine(.copying, isStandby: false))
-        #expect(StandbyText.reclaimLine(.refused, isStandby: true) == "Máy kia chưa giao quyền")
-        #expect(StandbyText.reclaimLine(.unsupported, isStandby: true).contains("Chuyển sang máy dự phòng"))
+            StandbyText.handoverRequestFootnote(secondsLeft: 47.5, isLocked: true)
+                == "Đang khoá khi đang nhóm: giữ ⌥ rồi bấm “Giao quyền”. Yêu cầu tự hết sau 48 giây.")
+    }
+
+    @Test("Câu chữ theo mẫu TM.11n: mốc giờ khi giành quyền, còn bao nhiêu tệp, tên máy kia")
+    func approvedTexts() throws {
+        let zone = try #require(TimeZone(secondsFromGMT: 7 * 3_600))
+        func prompt(_ since: Date?) -> StandbyText.ReturnPrompt {
+            StandbyText.returnPrompt(standbyName: "Máy B", since: since, isReachable: false, timeZone: zone)
+        }
+        let start = StandbyText.time(F.t0, timeZone: zone)
+        let detail = try #require(prompt(F.t0).seize?.detail)
+        #expect(detail.hasSuffix("Những gì đã đổi ở máy kia từ \(start) sẽ không có ở máy này."))
+        #expect(prompt(nil).seize?.detail.contains("từ lúc nhận điều khiển sẽ") == true)
+        #expect(prompt(nil).reclaim.detail.hasPrefix("Máy này làm máy dự phòng của Máy B trước, chép đủ thư viện"))
+
+        var facts = StandbyReplicaFacts(name: "Máy A", isConnected: true)
+        func line(_ phase: StandbyReclaim.Phase, isStandby: Bool = true) -> [StandbyText.Span] {
+            StandbyText.reclaimLine(phase, isStandby: isStandby, masterName: "Máy B", facts: facts)
+        }
+        func plain(_ spans: [StandbyText.Span]) -> String { spans.map(\.text).joined() }
+        let start2 = "Đang chép bản sao để lấy lại quyền điều khiển"
+        #expect(plain(line(.copying)) == start2 + ". Chép xong Hệ thống tự gửi yêu cầu.")
+        facts.library = StandbyAck.Library(have: 62, need: 100, bytesLeft: 0)
+        #expect(plain(line(.copying)) == start2 + ", còn 38 tệp. Chép xong Hệ thống tự gửi yêu cầu.")
+        facts.library?.bytesLeft = 2_600_000_000
+        #expect(line(.copying).filter(\.isStrong).map(\.text) == ["38 tệp · 2,6 GB"])
+        #expect(plain(line(.copying, isStandby: false)).contains("Đang chờ máy kia nhận máy này"))
+        #expect(plain(line(.waiting)) == "Đã gửi yêu cầu. Chờ người trực ở Máy B bấm “Giao quyền”.")
+        #expect(
+            plain(line(.refused))
+                == "Máy B chưa giao quyền và vẫn đang điều khiển. Bạn gửi lại khi bên đó sẵn sàng.")
+        #expect(plain(line(.unsupported)).contains("Chuyển sang máy dự phòng"))
     }
 }

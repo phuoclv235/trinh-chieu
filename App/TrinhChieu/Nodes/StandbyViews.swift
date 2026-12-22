@@ -12,6 +12,18 @@ extension StandbyText.Level {
     }
 }
 
+extension Text {
+    /// Câu có phần in đậm lấy từ ``StandbyText``.
+    init(spans: [StandbyText.Span], strong: Color) {
+        var text = Text(verbatim: "")
+        for span in spans {
+            let part = Text(verbatim: span.text)
+            text = text + (span.isStrong ? part.fontWeight(.medium).foregroundStyle(strong) : part)
+        }
+        self = text
+    }
+}
+
 /// Khối "Dùng làm máy dự phòng" trong thẻ máy con (TM.11, mẫu `standby-settings`): công tắc, vạch nhịp tim, các ô tình
 /// trạng, "Tự nhận sau", "Lệnh thiết bị khi nhận quyền", nút chuyển quyền. Câu chữ lấy ở ``StandbyText``.
 struct StandbySection: View {
@@ -19,7 +31,7 @@ struct StandbySection: View {
     let name: String
     let interactive: Bool
     @Environment(AppEnvironment.self) private var environment
-    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
+    @State private var editsCommands = false
 
     private var standby: StandbyHostController { environment.nodes.standby }
     private var isOn: Bool { environment.settings.value.nodeHost.standby.node == node }
@@ -135,11 +147,18 @@ struct StandbySection: View {
                 Text(verbatim: standby.deviceSummary(environment)).font(Typography.control)
                     .foregroundStyle(Palette.text2).lineLimit(1)
                 Button {
-                    settingsTab = SettingsTab.devices.rawValue
+                    editsCommands = true
                 } label: {
                     Text(verbatim: StandbyText.editCommands)
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
+                .sheet(isPresented: $editsCommands) {
+                    StandbyStepsSheet(
+                        standbyName: name, saved: environment.settings.value.nodeHost.standby.deviceSteps
+                    ) {
+                        editsCommands = false
+                    }
+                }
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -325,7 +344,7 @@ struct StandbyReturnOverlay: View {
                     Button {
                         environment.nodes.standby.choose(.seize)
                     } label: {
-                        option(seize, isDefault: false)
+                        option(seize, isDefault: false, isRisky: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -353,10 +372,11 @@ struct StandbyReturnOverlay: View {
         .accessibilityAddTraits(.isModal)
     }
 
-    private func option(_ line: StandbyText.Line, isDefault: Bool) -> some View {
+    private func option(_ line: StandbyText.Line, isDefault: Bool, isRisky: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: line.title).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: line.title).font(Typography.bodyStrong)
+                    .foregroundStyle(isRisky ? Palette.late : Palette.text)
                 Text(verbatim: line.detail).font(Typography.caption).foregroundStyle(Palette.text2)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -380,8 +400,8 @@ struct StandbyReturnOverlay: View {
     }
 }
 
-/// Hộp "… muốn lấy lại quyền điều khiển" ở máy đang điều khiển (cùng kiểu hộp `standby-return`). Không phủ mờ cửa sổ,
-/// không nhận phím nào: người trực vẫn bấm trang bằng bàn phím và chuột quanh hộp, lỡ ⏎ hay esc không giao nhầm.
+/// Hộp "… muốn lấy lại quyền điều khiển" ở máy đang điều khiển (mẫu `standby-reclaim-request`, `-locked`), nằm ở góc dưới
+/// phải cửa sổ. Không phủ mờ cửa sổ, hai nút ngang hàng, không nhận phím nào: người trực vẫn bấm trang bằng bàn phím và chuột quanh hộp, lỡ ⏎ hay esc không giao nhầm.
 struct StandbyControlRequestOverlay: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -391,6 +411,7 @@ struct StandbyControlRequestOverlay: View {
             standby.returnRequest == nil
         {
             card(request, standby: standby)
+                .padding(16)
         }
     }
 
@@ -422,7 +443,10 @@ struct StandbyControlRequestOverlay: View {
                 Button {
                     standby.giveControl(environment)
                 } label: {
-                    Text(verbatim: StandbyText.giveControl)
+                    HStack(spacing: 6) {
+                        if isLocked { KeyCap(keys: StandbyText.giveControlLockedKey, bare: true) }
+                        Text(verbatim: StandbyText.giveControl)
+                    }
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
