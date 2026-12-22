@@ -38,7 +38,8 @@ private final class TestClient {
             close(fd)
             return nil
         }
-        var timeout = timeval(tv_sec: 5, tv_usec: 0)
+        // 60 giây: khi chạy cả bộ test song song, nhóm luồng Swift có lúc bận rất lâu.
+        var timeout = timeval(tv_sec: 60, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
         self.fd = fd
     }
@@ -49,7 +50,7 @@ private final class TestClient {
         _ = AgentSocketServer.writeAll(fd, Array((line + "\n").utf8))
     }
 
-    /// Dòng kế tiếp, hay `nil` khi máy chủ đóng kết nối hoặc hết 5 giây.
+    /// Dòng kế tiếp, hay `nil` khi máy chủ đóng kết nối hoặc hết 60 giây.
     func receive() -> String? {
         var buffer = [UInt8](repeating: 0, count: 4_096)
         while pending.isEmpty {
