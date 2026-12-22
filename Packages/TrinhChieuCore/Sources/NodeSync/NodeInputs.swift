@@ -17,17 +17,23 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
     /// Chỉnh hình nguồn (N3a) của máy chủ: lõi dựng hình áp lúc vẽ chứ không nướng vào khung, nên máy con cần cùng
     /// giá trị để giống màn LED. `nil`: không chỉnh. Hỏng thì đọc thành `nil`.
     public var adjust: SourceAdjust?
+    /// Bù riêng của nguồn (mili giây, TM.16): máy con có độ trễ phát cộng vào `pts`. Thiếu hay hỏng là 0.
+    public var offsetMs: Int
 
-    public init(id: InputSourceID, width: Int, height: Int, fps: Int, adjust: SourceAdjust? = nil) {
+    /// Trần độ lớn của ``offsetMs``.
+    public static let maxOffsetMs = 1000
+
+    public init(id: InputSourceID, width: Int, height: Int, fps: Int, adjust: SourceAdjust? = nil, offsetMs: Int = 0) {
         self.id = id
         self.width = width
         self.height = height
         self.fps = fps
         self.adjust = adjust
+        self.offsetMs = min(max(offsetMs, -Self.maxOffsetMs), Self.maxOffsetMs)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, width, height, fps, adjust
+        case id, width, height, fps, adjust, offsetMs
     }
 
     public init(from decoder: any Decoder) throws {
@@ -37,6 +43,8 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
         height = try container.decode(Int.self, forKey: .height)
         fps = (try? container.decodeIfPresent(Int.self, forKey: .fps)) ?? NodeInputBudget.fullFrameRate
         adjust = (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil
+        let offset = ((try? container.decodeIfPresent(Int.self, forKey: .offsetMs)) ?? nil) ?? 0
+        offsetMs = min(max(offset, -Self.maxOffsetMs), Self.maxOffsetMs)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -46,6 +54,10 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
         try container.encode(height, forKey: .height)
         try container.encode(fps, forKey: .fps)
         try container.encodeIfPresent(adjust, forKey: .adjust)
+        // Không bù thì không ghi: JSON giống từng byte bản trước TM.16.
+        if offsetMs != 0 {
+            try container.encode(offsetMs, forKey: .offsetMs)
+        }
     }
 
     /// Mã nguồn dùng được trên đường dẫn: không rỗng, không quá trần, không `/`, `\`, không ký tự điều khiển, không

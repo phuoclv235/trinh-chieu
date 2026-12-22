@@ -89,7 +89,8 @@ public enum NodeTimer: String, Sendable, Hashable, CaseIterable {
     case report
     /// Kiểm luồng im lặng quá 35 giây.
     case silence
-    /// Tới mốc áp của cảnh đang giữ ("Đổi đồng khung", TM.7b, ``NodeApplySchedule``).
+    /// Tới mốc áp của cảnh đang giữ ("Đổi đồng khung", TM.7b, ``NodeApplySchedule``), và của phụ đề, nhạc nền đang chờ độ
+    /// trễ phát (TM.16).
     case apply
 }
 
@@ -194,4 +195,8 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Tiếng chương trình (sự kiện `programAudio`, TM.15): đưa vào ``NodeProgramAudioSubscription``. `nil` khi bị thu hồi
     /// và khi máy chủ mở lại (bản mới tới trong lời chào).
     case programAudio(NodeProgramAudio?)
+    /// Độ trễ phát của máy này vừa đổi (sự kiện `playout`, TM.16), cho cửa sổ máy con. Cảnh, phụ đề, nhạc nền đã được
+    /// `NodeClient` giữ tới mốc; nguồn vào, tiếng, video lấy ``NodeClient/playoutClock(now:)`` và
+    /// ``NodeClient/playoutDelay(now:)`` mỗi lần xét. Cũng ra `.immediate` khi máy chủ mở lại và khi bị thu hồi.
+    case playout(NodePlayout)
 }

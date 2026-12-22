@@ -104,6 +104,8 @@ public struct NodeSceneGate: Sendable {
     /// `applyAt` của cảnh đọc được gần nhất qua ``receive(_:hasMedia:)`` ("Đổi đồng khung", TM.7b); `nil` khi cảnh
     /// không có mốc hay không đọc được. `NodeClient` đưa vào ``NodeApplySchedule`` khi cổng trả `.apply`.
     public private(set) var lastApplyAt: Date?
+    /// `sentAt` của cùng cảnh đó: mốc của máy con có độ trễ phát (TM.16).
+    public private(set) var lastSentAt: Date?
 
     /// Số Đầu ra đích hiện đang kẹt ở cảnh không đọc được (trạng thái hiện tại, gửi trong báo cáo).
     public var unreadableSceneCount: Int { unreadableTargets.count + (unreadableUnknown ? 1 : 0) }
@@ -143,6 +145,7 @@ public struct NodeSceneGate: Sendable {
     /// Xét một sự kiện `scene` (phần `data` của SSE). `hasMedia` trả `true` khi tệp đã có trong bộ đệm của máy con.
     public mutating func receive(_ json: String, hasMedia: (MediaID) -> Bool) -> NodeSceneDecision {
         lastApplyAt = nil
+        lastSentAt = nil
         guard let envelope = NodeCoding.decode(NodeSceneEnvelope.self, from: json) else {
             incompatibleCount += 1
             let header = NodeCoding.decode(NodeSceneHeader.self, from: json)
@@ -155,6 +158,7 @@ public struct NodeSceneGate: Sendable {
         }
         unreadableUnknown = false
         lastApplyAt = envelope.applyAt
+        lastSentAt = envelope.sentAt
         if envelope.epoch != epoch {
             epoch = envelope.epoch
             unreadableTargets = []

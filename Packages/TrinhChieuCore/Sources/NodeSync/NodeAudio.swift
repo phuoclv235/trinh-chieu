@@ -149,12 +149,12 @@ public enum NodeAudioSync {
     public static let firstCheckDelay: TimeInterval = 2
 
     /// Vị trí (giây từ đầu bản) phải phát lúc `nowMaster` (giờ máy chủ). Không quấn vòng khi lặp: máy chủ lặp bằng một
-    /// lần phát mới.
-    public static func position(state: NodeAudioState, nowMaster: Date) -> Double {
+    /// lần phát mới. `delay`: độ trễ phát của máy con (TM.16, giây), vị trí lùi đúng chừng đó.
+    public static func position(state: NodeAudioState, nowMaster: Date, delay: TimeInterval = 0) -> Double {
         guard !state.isPaused else {
             return state.offset
         }
-        let elapsed = nowMaster.timeIntervalSince(state.startedAt)
+        let elapsed = nowMaster.timeIntervalSince(state.startedAt) - delay
         return state.offset + (elapsed.isFinite ? max(0, elapsed) : 0)
     }
 
@@ -173,10 +173,12 @@ public enum NodeAudioSync {
     }
 
     /// Bản cho bộ phát của máy con: `masterNow` là giờ máy chủ ước lượng lúc `localNow` (giờ máy con). Chưa đo được đồng
-    /// hồ (`nil`) thì coi hai đồng hồ như nhau.
-    public static func localState(_ state: NodeAudioState, masterNow: Date?, localNow: Date) -> AudioLayerState {
+    /// hồ (`nil`) thì coi hai đồng hồ như nhau. `delay`: độ trễ phát của máy con (TM.16, giây), mọi mốc lùi thêm chừng đó.
+    public static func localState(
+        _ state: NodeAudioState, masterNow: Date?, localNow: Date, delay: TimeInterval = 0
+    ) -> AudioLayerState {
         let shift = masterNow.map { localNow.timeIntervalSince($0) } ?? 0
-        return state.layerState(shiftedBy: shift)
+        return state.layerState(shiftedBy: shift + delay)
     }
 }
 

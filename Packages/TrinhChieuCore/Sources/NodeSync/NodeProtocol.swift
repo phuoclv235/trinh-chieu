@@ -81,10 +81,12 @@ public enum NodeEventName {
     public static let audio = "audio"
     /// `NodeProgramAudio`: máy chủ có đang gửi tiếng chương trình không (TM.15). Máy con bản cũ bỏ qua.
     public static let programAudio = "programAudio"
+    /// `NodePlayout`: độ trễ phát của máy con này (TM.16, gửi riêng từng máy con đường xa). Máy con bản cũ bỏ qua.
+    public static let playout = "playout"
 
     public static let all: [String] = [
         hello, assign, scene, manifest, resync, revoked, bye, config, testPattern, videoClock, captions, inputs,
-        uplinks, audio, programAudio,
+        uplinks, audio, programAudio, playout,
     ]
 }
 

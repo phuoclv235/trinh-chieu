@@ -1,0 +1,29 @@
+# Kịch bản mốc phát chung (TM.16). Máy, màn, dải địa chỉ đều là mẫu trung tính.
+# A: mạng nội bộ, vẽ ngay như trước TM.16. B: đường xa, khứ hồi dao động 150 ms (75 ms mỗi chiều), vẽ đúng giờ máy chủ + độ trễ phát.
+{"at":0,"op":"seed","seed":3}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":-0.4,"latency":1,"jitter":0}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":2.5,"latency":20,"jitter":75}
+{"at":0,"op":"link","node":"B","link":"far"}
+{"at":1,"op":"approve","node":"A"}
+{"at":2,"op":"approve","node":"B"}
+{"at":5,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":5,"op":"assign","node":"B","display":"D2","target":"program"}
+{"at":6,"op":"playout","node":"B","delay":1000}
+# Đặt cho máy nội bộ thì không có hiệu lực.
+{"at":6,"op":"playout","node":"A","delay":1000}
+{"at":10,"op":"audio","media":"nhac-nen"}
+{"at":60,"op":"publish","target":"program","layers":["text:\"Trang {n}\""],"repeat":20,"every":0.25}
+# Chênh 200 ms: trượt 5 ms mỗi giây, không nhảy.
+{"at":64.1,"op":"playout","node":"B","delay":1200}
+{"at":70,"op":"publish","target":"program","layers":["text:\"Đang trượt {n}\""],"repeat":10,"every":0.5}
+# Chênh lớn: nhảy, hình giữ khung cuối tới mốc mới.
+{"at":76,"op":"playout","node":"B","delay":1800}
+{"at":78,"op":"publish","target":"program","layers":["text:\"Trễ hơn {n}\""],"repeat":10,"every":0.4}
+{"at":82.2,"op":"status"}
+# VPN rớt: các trang đã nhận vẫn lên đúng mốc rồi mới đứng hình.
+{"at":84,"op":"publish","target":"program","layers":["text:\"Trước khi đứt {n}\""],"repeat":3,"every":0.3}
+{"at":84.9,"op":"link-down","node":"B"}
+{"at":90,"op":"link-up","node":"B"}
+{"at":100,"op":"publish","target":"program","layers":["text:\"Sau khi nối lại\""]}
+{"at":110,"op":"status"}
+{"at":111,"op":"end"}

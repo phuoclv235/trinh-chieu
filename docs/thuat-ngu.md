@@ -155,6 +155,7 @@
 | Lựa chọn máy con phát tiếng gì: tắt, tự phát tiếng video và nhạc nền, hay nhận Tiếng chương trình | Tiếng trên máy con | `NodeAudioSource` (`off`, `local`, `program`) | Nguồn âm thanh, audio source |
 | Máy con ở nơi khác, nối về máy chủ qua VPN (TM.14) | Đường xa | `NodeLink.far` | Remote node, WAN |
 | Các địa chỉ VPN mà máy chủ cho máy con nối vào (TM.14) | Dải địa chỉ VPN | `RemoteRange` | Subnet, CIDR |
+| Máy con đường xa trình mọi thứ chậm hơn máy chủ chừng nào, để hình, tiếng, phụ đề đi cùng nhau (TM.16) | Độ trễ phát | `NodePlayout` | Delay, buffer, latency |
 | Một thiết bị đèn đã gán địa chỉ | Đèn | `Fixture` | Fixture, thiết bị |
 | Mô tả một mẫu đèn của hãng: có những kênh nào | Loại đèn | `FixtureProfile` | Fixture type, thư viện đèn |
 | Một cách bố trí kênh của loại đèn (7 kênh, 14 kênh) | Chế độ kênh | `FixtureMode` | Mode, personality |

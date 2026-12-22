@@ -45,17 +45,20 @@ public enum VideoSyncTarget: Sendable, Hashable {
     ///
     /// Có mốc vị trí của máy chủ (`anchor`, sự kiện `videoClock`) cùng lần tua và đủ mới thì tính từ mốc: máy chủ mở
     /// tệp mất vài trăm mili giây nên vị trí thật của nó trễ hơn `startedAt`. Không có thì theo `seek` rồi `startedAt`.
+    ///
+    /// `delay`: độ trễ phát của máy con (TM.16, giây). Vị trí đích là vị trí của máy chủ lúc `masterNow − delay`.
     public static func target(
         for video: VideoRef,
         masterNow: Date?,
         anchor: NodeVideoAnchor? = nil,
         duration: Double?,
-        settings: VideoSyncSettings = VideoSyncSettings()
+        settings: VideoSyncSettings = VideoSyncSettings(),
+        delay: TimeInterval = 0
     ) -> VideoSyncTarget {
         if video.pausedAt != nil {
             return .paused
         }
-        guard let masterNow else {
+        guard let masterNow = masterNow?.addingTimeInterval(-delay) else {
             return .unknown
         }
         var position: Double
@@ -258,6 +261,11 @@ public struct VideoSyncBook: Sendable {
     public private(set) var controllers: [UUID: VideoSyncController] = [:]
     /// Mốc vị trí mới nhất máy chủ gửi, theo `playbackID`.
     public private(set) var anchors: [UUID: NodeVideoAnchor] = [:]
+    /// Các mốc gần đây, cũ trước (TM.16): máy con có độ trễ phát còn chiếu cảnh trước lần tua mà mốc mới nhất đã là của
+    /// lần tua sau.
+    private var history: [UUID: [NodeVideoAnchor]] = [:]
+    /// Mốc giữ lại mỗi video: đủ cho độ trễ lớn nhất với nhịp 1 giây.
+    static let maxHistory = 6
     /// Số video theo dõi tối đa (cảnh lạ có rất nhiều lớp video).
     public static let maxVideos = 16
 
@@ -275,6 +283,32 @@ public struct VideoSyncBook: Sendable {
         if anchors.count > Self.maxVideos * 2 {
             anchors = anchors.filter { controllers[$0.key] != nil }
         }
+        remember(clock)
+    }
+
+    private mutating func remember(_ clock: NodeVideoClock) {
+        for item in clock.items.prefix(Self.maxVideos) {
+            var recent = history[item.playbackID] ?? []
+            recent.append(
+                NodeVideoAnchor(
+                    playbackID: item.playbackID, position: item.position, at: clock.at, seekID: item.seekID,
+                    paused: item.paused))
+            history[item.playbackID] = Array(recent.suffix(Self.maxHistory))
+        }
+        // Giờ máy chủ lùi thì mốc cũ cũng rời ra ngoài khoảng này.
+        history = history.filter { _, recent in
+            recent.last.map { abs(clock.at.timeIntervalSince($0.at)) <= settings.anchorLifetime } ?? false
+        }
+    }
+
+    /// Mốc dùng cho `video` lúc `masterNow − delay`: không có độ trễ thì mốc mới nhất; có thì mốc mới nhất không sau lúc
+    /// đó của đúng lần tua đang chiếu (chưa có thì mốc sớm nhất sau nó).
+    private func anchor(for video: VideoRef, masterNow: Date?, delay: TimeInterval) -> NodeVideoAnchor? {
+        guard delay > 0, let shown = masterNow?.addingTimeInterval(-delay) else {
+            return anchors[video.playbackID]
+        }
+        let matching = (history[video.playbackID] ?? []).filter { $0.seekID == video.seek?.id }
+        return matching.last { $0.at <= shown } ?? matching.first
     }
 
     /// Các video (không trùng `playbackID`) trong các cảnh đang vẽ.
@@ -293,9 +327,11 @@ public struct VideoSyncBook: Sendable {
         return Array(result.prefix(maxVideos))
     }
 
-    /// Một nhịp: việc cho từng video có mẫu. Video không còn trên màn bị quên.
+    /// Một nhịp: việc cho từng video có mẫu. Video không còn trên màn bị quên. `delay`: độ trễ phát của máy con
+    /// (``NodeClient/playoutDelay(now:)``, TM.16).
     public mutating func step(
-        videos: [VideoRef], samples: [UUID: VideoSyncSample], masterNow: Date?, now: TimeInterval
+        videos: [VideoRef], samples: [UUID: VideoSyncSample], masterNow: Date?, now: TimeInterval,
+        delay: TimeInterval = 0
     ) -> [UUID: VideoSyncAction] {
         let present = Set(videos.map(\.playbackID))
         controllers = controllers.filter { present.contains($0.key) }
@@ -306,8 +342,8 @@ public struct VideoSyncBook: Sendable {
                 continue
             }
             let target = VideoSyncTarget.target(
-                for: video, masterNow: masterNow, anchor: anchors[video.playbackID], duration: sample.duration,
-                settings: settings)
+                for: video, masterNow: masterNow, anchor: anchor(for: video, masterNow: masterNow, delay: delay),
+                duration: sample.duration, settings: settings, delay: delay)
             var controller = controllers[video.playbackID] ?? VideoSyncController(settings: settings)
             let action = controller.decide(target: target, sample: sample, now: now)
             controllers[video.playbackID] = controller
