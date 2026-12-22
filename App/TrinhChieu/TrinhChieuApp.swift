@@ -158,7 +158,9 @@ struct TrinhChieuApp: App {
             UpdateGate.Activity(
                 showingOnProgram: environment.isShowingOnProgram,
                 interpreting: interpretation.isRunning || interpretation.listensOnly,
-                virtualCameraInUse: environment.virtualCamera.state.isInUse)
+                // App khác đang nhận hình qua Syphon (TX.1) cũng tính là đang dùng hình: chờ, không tự cập nhật.
+                virtualCameraInUse: environment.virtualCamera.state.isInUse
+                    || environment.sharedOutputs.receivingCount > 0)
         }
     }
 

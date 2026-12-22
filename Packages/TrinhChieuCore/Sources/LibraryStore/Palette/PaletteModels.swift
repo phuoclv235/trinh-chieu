@@ -74,6 +74,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Ghi hình (TG.1 PR 2): bắt đầu ghi ngay; dừng thì hỏi lại trước khi đóng tệp.
     case startRecording
     case stopRecording
+    /// Bật hoặc tắt Chia sẻ hình qua Syphon (TX.1 PR 3).
+    case toggleSharedOutputs
     /// Thêm 6 Nền chuyển động dựng sẵn vào thư viện (N7.2), bỏ qua nền đã có.
     case addBuiltInGeneratedBackgrounds
     /// Lối thoát khi lỡ kéo góc làm không thấy gì trên màn (N8.2): tắt kéo góc của mọi màn, giữ số đã chỉnh.

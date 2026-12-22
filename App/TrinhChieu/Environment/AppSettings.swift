@@ -114,6 +114,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var countdown: CountdownStyleLibrary
     /// Kiểu Dải Zoom dưới LED (TB.6): Trôi/Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất. Lưu theo máy, đi theo `.tccfg`.
     var zoomRibbon: ZoomRibbonStyle
+    /// Chia sẻ hình qua Syphon (TX.1): công tắc (mặc định tắt) và tối đa 2 Hình chia sẻ. Theo máy, không ra `.tccfg`.
+    var sharedOutputs: SharedOutputSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -167,6 +169,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.externalDevices = []
         self.countdown = CountdownStyleLibrary()
         self.zoomRibbon = ZoomRibbonStyle()
+        self.sharedOutputs = SharedOutputSettings()
         self.clipAudioPair = nil
     }
 
@@ -216,6 +219,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
+        sharedOutputs = field(.sharedOutputs, defaults.sharedOutputs)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =

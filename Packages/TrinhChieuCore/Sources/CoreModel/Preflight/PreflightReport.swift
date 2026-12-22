@@ -84,6 +84,10 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case thermalPressure
         /// Máy đang chạy pin.
         case onBattery
+        /// Chia sẻ hình (TX.1) đang bật mà không mở được máy chủ Syphon; `subject` là tên các hình, ngăn bằng ", ".
+        case sharedOutputFailed
+        /// Chia sẻ hình đang có app nhận; `subject` là số hình đang có app nhận.
+        case sharedOutputReceiving
 
         // PR 3 (Mac).
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kiểm cục bộ cho TrinhChieu.
 #   scripts/check.sh --quick   mọi máy: định dạng, build và test gói TrinhChieuCore
-#   scripts/check.sh --full    chỉ macOS: --quick + gói TrinhChieuMedia + XcodeGen + xcodebuild build test cho App
+#   scripts/check.sh --full    chỉ macOS: --quick + gói TrinhChieuMedia + Syphon + XcodeGen + xcodebuild build test cho App
 #   scripts/check.sh --tsan    mọi máy: test TrinhChieuCore dưới Thread Sanitizer (TR.1), bỏ test đo thời gian
 set -uo pipefail
 
@@ -243,6 +243,8 @@ if [[ "$mode" == "--full" ]]; then
     ${media_flags[@]+"${media_flags[@]}"}
   step "Test media hỏng TrinhChieuMedia (tuần tự)" swift test --package-path Packages/TrinhChieuMedia \
     --filter CorruptMedia --no-parallel
+  # Máy chủ Syphon (TX.1, mã chép): lớp bọc tạo, chép một khung, dừng.
+  step "Test Syphon" swift test --package-path Packages/Vendor/Syphon
   step "XcodeGen" xcodegen generate --spec App/project.yml --project App
   step "Build và test App" xcodebuild \
     -project App/TrinhChieu.xcodeproj \

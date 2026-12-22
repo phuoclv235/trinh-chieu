@@ -43,7 +43,7 @@ enum SettingsTab: String, CaseIterable {
     /// Dòng phụ dưới tiêu đề trang.
     var summary: String {
         switch self {
-        case .outputs: "Vai từng màn, Cảnh đầu ra, phần khuất"
+        case .outputs: "Vai từng màn, Cảnh đầu ra, phần khuất, chia sẻ hình"
         case .zoom: "Cầu nối, hình gửi lên Zoom, khi bật Zoom"
         case .audio: "Thiết bị ra cho media, tiếng Zoom về và gửi lên Zoom"
         case .recording: "Ghi gì, lưu vào đâu, chất lượng, tiếng"
@@ -84,7 +84,7 @@ enum SettingsTab: String, CaseIterable {
     /// Từ khoá cho ô Tìm ở thanh bên, viết không dấu (so khớp bằng ``SettingsTab/fold(_:)``).
     var keywords: String {
         switch self {
-        case .outputs: "man hinh led canh dau ra phan khuat keo goc live"
+        case .outputs: "man hinh led canh dau ra phan khuat keo goc live chia se hinh syphon obs trong suot"
         case .zoom: "zoom cau noi camera ao cua so phat oneway studio lam mo nen"
         case .audio: "loa wing zoom kenh tieng media"
         case .recording: "ghi luu chat luong video"
