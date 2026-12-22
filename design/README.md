@@ -610,3 +610,7 @@ Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-do
 
 Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.lvl`, `.far`, `.autob`, `.state-btn--send`, `.nw-aud__row`). Xanh lá = đang gửi, có tín hiệu; vàng chanh = đường yếu; đỏ chữ = mất thiết bị. Phím `⌃⌘G` là gợi ý, gán lại được (`⌃⌘T` đã dùng cho đếm ngược màn nhắc).
 
+
+## T1.11b Hướng dẫn sử dụng trong app (mẫu `help-window.html`, chờ Phuoc chọn, 2026-12-22)
+
+Năm trạng thái: A cửa sổ riêng (thanh bên 9 bài theo ba nhóm Làm quen, Trong buổi nhóm, Khi cần; ô tìm toàn văn tô chữ khớp; vùng đọc một cột 620), A đang tìm, A tìm từ ô Tìm của menu Trợ giúp macOS; B ngăn trượt 440 mở từ Bảng lệnh ⌘K; C sổ trợ giúp Help Viewer của macOS. Đề xuất A. Tên nút trong bài hiện như nút thật (khung mảnh, chữ đậm), phím tắt dạng phím. Không thêm màu, cỡ chữ, bo góc mới.
