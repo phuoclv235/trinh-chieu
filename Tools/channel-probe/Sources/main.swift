@@ -284,6 +284,38 @@ let afterRebuild = player.currentTime().seconds
 print("  tiếng về sau \(recovered.map { String(format: "%.1f s", $0) } ?? "không về trong 3 s"), thời gian phát \(String(format: "%.2f", duringGone)) → \(String(format: "%.2f", afterRebuild)), item status \(player.currentItem?.status.rawValue ?? -1)")
 results["3 dựng lại thiết bị gộp, tiếng về trong 3 s"] = (recovered ?? 99) <= 3 && player.currentItem?.status == .readyToPlay
 
+print("\n[3b] Cách app sẽ làm: chuyển bộ phát về loa hệ thống TRƯỚC khi huỷ, dựng lại rồi gán lại")
+// Item ở [3] đã hỏng: thay item mới, tua về chỗ cũ, để [3b] bắt đầu từ bộ phát lành.
+let resumeAt = player.currentTime()
+player.replaceCurrentItem(with: AVPlayerItem(url: tone))
+for _ in 0..<50 where player.currentItem?.status != .readyToPlay { wait(0.1) }
+player.seek(to: resumeAt)
+player.play()
+wait(1)
+print("  item mới: status \(player.currentItem?.status.rawValue ?? -1), BlackHole \(meter.measure(1))")
+player.audioOutputDeviceUniqueID = nil
+wait(0.3)
+destroyAggregate(aggregate)
+wait(1)
+let gone3b = player.currentTime().seconds
+print("  khi vắng (đang ra loa hệ thống): status \(player.currentItem?.status.rawValue ?? -1), lỗi \(String(describing: player.currentItem?.error))")
+let rebuilt3bAt = Date()
+guard let rebuilt3b = createAggregate(subdevices: [other.uid, blackHole.uid], clock: blackHole.uid) else { exit(1) }
+aggregate = rebuilt3b
+setStereoPair(aggregate, 3, 4)
+player.audioOutputDeviceUniqueID = aggregateUID
+var recovered3b: Double?
+for _ in 0..<6 {
+    if loud(meter.measure(0.5)) {
+        recovered3b = Date().timeIntervalSince(rebuilt3bAt)
+        break
+    }
+}
+let after3b = player.currentTime().seconds
+print("  tiếng về sau \(recovered3b.map { String(format: "%.1f s", $0) } ?? "không về trong 3 s"), thời gian phát \(String(format: "%.2f", gone3b)) → \(String(format: "%.2f", after3b)), status \(player.currentItem?.status.rawValue ?? -1)")
+results["3b về loa hệ thống trước khi huỷ, tiếng về trong 3 s"] =
+    (recovered3b ?? 99) <= 3 && player.currentItem?.status == .readyToPlay && after3b > gone3b
+
 print("\n[4] Thiết bị gộp có hiện với ứng dụng khác không (system_profiler)")
 let profiler = Process()
 profiler.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
