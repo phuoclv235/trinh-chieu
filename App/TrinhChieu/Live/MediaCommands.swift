@@ -61,6 +61,10 @@ extension AppEnvironment {
     /// `⇧F2`, nút ghim của ô Nền: nền trở về theo trang (bỏ ghim media). Nguồn vào ở lớp Zoom riêng (T1.25).
     @discardableResult func unpinBackground() -> Bool {
         guard let state = show?.state, state.isBackgroundPinned else { return false }
+        if case .input? = state.layers[.background] {
+            // T1.27: nguồn vào đang ở Nền: gỡ nguồn, nền theo trang trở lại.
+            return send(.setLayerInput(.background, nil)) == .applied
+        }
         return send(.setLayerMedia(.background, nil)) == .applied
     }
 

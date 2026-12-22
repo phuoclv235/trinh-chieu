@@ -132,6 +132,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
     /// Media vừa xoá khỏi thư viện từ khung Media (2026-12-20): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác media.
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
+    /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
+    @ObservationIgnored var slideEditUndo: SlideEditOutcome?
+    /// Lời báo sau khi gắn vào trang (T1.29), ở đáy lưới trang.
+    var slideAttachNotice: SlideAttachNotice?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
     @ObservationIgnored var pendingOverlayRoles: Set<MediaID> = []
 
@@ -1020,29 +1024,52 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         content.cutoutCameras = Set(list.cameras.filter(\.allowsCutout).map(\.id))
     }
 
-    /// Đưa một Nguồn bắt hình lên Nền, hoặc bỏ xuống khi đang ở Nền.
+    /// Bấm thẻ Nguồn bắt hình: đang lên lớp nào thì gỡ khỏi lớp đó, chưa lên thì lên lớp Zoom (T1.27).
     func toggleCaptureSource(_ id: InputSourceID) {
         guard let show else { return }
-        if show.state.pinnedInput?.id == id {
-            show.send(.setInputLive(id, false))
-        } else if let content, captureSources.list[id] != nil {
-            Self.syncInputRefs(captureSources.list, into: content)
-            show.send(.setInputLive(id, true))
+        if let layer = show.state.layer(holdingInput: id) {
+            show.send(.setLayerInput(layer, nil))
+        } else {
+            putCaptureSource(id, on: .zoom)
         }
     }
 
-    /// Lưu hộp thiết lập; nguồn đang ở Nền thì ghim lại để vùng cắt mới có hiệu lực ngay.
+    /// Đưa Nguồn bắt hình lên lớp Zoom, Nền hay Lớp phủ (T1.27); đang ở đúng lớp đó thì gỡ. Một nguồn một lớp: lõi
+    /// tự gỡ nguồn khỏi lớp cũ.
+    @discardableResult func toggleCaptureSource(_ id: InputSourceID, on layer: LayerKind) -> Bool {
+        guard let show else { return false }
+        if show.state.layer(holdingInput: id) == layer {
+            return show.send(.setLayerInput(layer, nil)) == .applied
+        }
+        return putCaptureSource(id, on: layer)
+    }
+
+    @discardableResult private func putCaptureSource(_ id: InputSourceID, on layer: LayerKind) -> Bool {
+        guard let show, let content, captureSources.list[id] != nil else { return false }
+        Self.syncInputRefs(captureSources.list, into: content)
+        return show.send(.setLayerInput(layer, id)) == .applied
+    }
+
+    /// Tên một nguồn vào ở ô Lớp (T1.27): tên Nguồn bắt hình, không phải thì tên nguồn Zoom.
+    func inputDisplayName(_ id: InputSourceID) -> String {
+        if let source = captureSources.list[id] {
+            return source.name.isEmpty ? "Nguồn không tên" : source.name
+        }
+        return LayerBarSummary.inputName(id, guests: zoomMeeting.guests.count)
+    }
+
+    /// Lưu hộp thiết lập; nguồn đang lên lớp nào thì đưa lại lên lớp đó để vùng cắt mới có hiệu lực ngay.
     func saveCaptureSource(_ source: InputSource) {
         captureSources.commitEditing(source)
-        if show?.state.pinnedInput?.id == source.id, captureSources.list[source.id] != nil {
-            show?.send(.setInputLive(source.id, true))
+        if let layer = show?.state.layer(holdingInput: source.id) {
+            putCaptureSource(source.id, on: layer)
         }
     }
 
-    /// Xoá một nguồn: đang ở Nền thì bỏ xuống trước.
+    /// Xoá một nguồn: đang lên lớp nào thì gỡ khỏi lớp đó trước.
     func removeCaptureSource(_ id: InputSourceID) {
-        if show?.state.pinnedInput?.id == id {
-            show?.send(.setInputLive(id, false))
+        if let layer = show?.state.layer(holdingInput: id) {
+            show?.send(.setLayerInput(layer, nil))
         }
         captureSources.remove(id)
     }

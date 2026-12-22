@@ -40,7 +40,15 @@ struct SlideStage: View {
                             if sequence.slides.indices.contains(index) {
                                 environment.toggleSlidePin(sequence.slides[index])
                             }
-                        }
+                        },
+                        // T1.29: thả thẻ media, Cảnh, Cảnh đèn lên thẻ trang; chuột phải gỡ nền riêng, hành động.
+                        dropHint: { index, payload, option in
+                            environment.slideDropHint(sequence, index: index, payload: payload, holdsOption: option)
+                        },
+                        onDrop: { index, payload, option in
+                            environment.dropOnSlide(sequence, index: index, payload: payload, holdsOption: option)
+                        },
+                        extraMenu: { environment.slideCardMenu(sequence, index: $0) }
                     ) { index, bare in
                         environment.goLive(source, slideIndex: index, runActions: !bare)
                     }
@@ -64,6 +72,11 @@ struct SlideStage: View {
             }
         }
         .background(Palette.bgStage)
+        .overlay(alignment: .bottom) {
+            if let notice = environment.slideAttachNotice {
+                SlideAttachNoticeBar(notice: notice)
+            }
+        }
         .overlay {
             // Viền theo nguồn (mục 5 mẫu `design/ui-fix-0926.html`): cam Chương trình, tím Thư viện.
             if let origin = source.map(BrowseOrigin.init) {

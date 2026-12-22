@@ -61,7 +61,7 @@ struct CaptureSourcesTests {
     @Test("Dòng trạng thái thẻ theo quyền, giới hạn và trạng thái chụp")
     func cardState() {
         let state = { (status: ScreenCaptureSupervisor.Status?, denied: Bool, permitted: Bool) in
-            CaptureSourceCard.state(Self.desk, status: status, denied: denied, permitted: permitted, isLive: false)
+            CaptureSourceCard.state(Self.desk, status: status, denied: denied, permitted: permitted, liveLayer: nil)
         }
         #expect(state(nil, false, false).text == "Chưa được phép")
         #expect(state(.running, true, true).text == "Đang dùng hết 2 nguồn bắt hình")
@@ -69,9 +69,12 @@ struct CaptureSourcesTests {
         #expect(state(.running, false, true).text == "Đang bắt · cả màn hình")
         #expect(state(.waiting(.lost), false, true).isWaiting)
         #expect(state(.waiting(.noTarget), false, true).text == "Chờ cả màn hình")
-        #expect(
-            CaptureSourceCard.state(Self.desk, status: .running, denied: false, permitted: true, isLive: true).text
-                == "Trên nền · cả màn hình")
+        let on = { (layer: LayerKind) in
+            CaptureSourceCard.state(Self.desk, status: .running, denied: false, permitted: true, liveLayer: layer).text
+        }
+        #expect(on(.zoom) == "Trên lớp Zoom · cả màn hình")
+        #expect(on(.background) == "Trên nền · cả màn hình")
+        #expect(on(.overlay) == "Trên lớp phủ · cả màn hình")
     }
 
     @Test("Thẻ camera: chưa cắm, chưa được phép, bị chiếm, nhãn định dạng; quyền Ghi màn hình không chặn camera")
@@ -79,7 +82,7 @@ struct CaptureSourcesTests {
         let identity = CameraIdentity(uniqueID: "usb-1", modelID: "UVC", name: "Sony FX30")
         let camera = InputSource(id: InputSource.newCameraID(), name: "Camera bục giảng", kind: .camera(identity))
         let state = { (status: ScreenCaptureSupervisor.Status?, denied: Bool) in
-            CaptureSourceCard.state(camera, status: status, denied: denied, permitted: false, isLive: false)
+            CaptureSourceCard.state(camera, status: status, denied: denied, permitted: false, liveLayer: nil)
         }
         #expect(state(nil, false).text == "Sẵn sàng · Sony FX30")
         #expect(state(.waiting(.noTarget), false).text.hasPrefix("Chưa cắm"))

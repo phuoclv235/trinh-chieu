@@ -105,6 +105,7 @@ extension AppEnvironment {
         playlistUndo = nil
         presentationUndo = nil
         planUndo = nil
+        slideEditUndo = nil
         if planEditing.editor == nil {
             createPlan()
         }

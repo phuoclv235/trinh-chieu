@@ -313,6 +313,8 @@ struct LayerItem: Equatable {
         case slide(ThumbnailKey?, firstLine: String)
         case color(RGBA)
         case zoom
+        /// Nguồn vào ở Nền, Lớp phủ (T1.27): hình nhỏ của nguồn bắt hình nếu có.
+        case input(InputSourceID)
     }
 
     struct Playback: Equatable {
@@ -399,6 +401,12 @@ struct LayerItem: Equatable {
         }
 
         overlay = pinned(.overlay, state.overlayMedia)
+        // T1.27: Nền, Lớp phủ đang là nguồn vào: tên nguồn và hình nhỏ của nguồn.
+        func input(_ layer: LayerKind) -> LayerItem? {
+            guard case .input(let ref)? = state.layers[layer] else { return nil }
+            return LayerItem(text: environment.inputDisplayName(ref.id), thumb: .input(ref.id))
+        }
+        overlay = overlay ?? input(.overlay)
         clip = pinned(.clip, state.clipMedia)
         if state.layers[.slide] != nil, let live = state.live,
             let sequence = environment.sequence(for: live.source), let index = sequence.index(of: live)
@@ -424,6 +432,8 @@ struct LayerItem: Equatable {
                 let name = value.mediaID.flatMap { library?.media[$0]?.originalName } ?? "Media"
                 background = LayerItem(text: name, thumb: value.mediaID.map { .media($0) } ?? .none)
             }
+        case .input?:
+            background = input(.background)
         default:
             break
         }
@@ -816,6 +826,17 @@ private struct LayerRowThumb: View {
                 opacity: Double(rgba.alpha) / 255)
         case .zoom:
             ZoomThumb()
+        case .input(let id):
+            if let image = environment.captureSources.thumbnails[id] {
+                Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fill)
+            } else if environment.captureSources.list[id] == nil {
+                ZoomThumb()
+            } else {
+                ZStack {
+                    Color.black
+                    Image(systemName: "video").font(.system(size: 10)).foregroundStyle(Palette.text3)
+                }
+            }
         case .none:
             Color.black
         }
@@ -916,6 +937,12 @@ private struct MediaDropModifier: ViewModifier {
         if let target {
             content.dropDestination(for: String.self) { values, _ in
                 guard let value = values.first else { return false }
+                if value.hasPrefix(CaptureSourceCard.dragPrefix) {
+                    // T1.27: thẻ Nguồn vào thả lên hàng Nền, Lớp phủ là lên lớp đó; hàng Clip không nhận nguồn.
+                    let id = InputSourceID(String(value.dropFirst(CaptureSourceCard.dragPrefix.count)))
+                    guard target != .clip else { return false }
+                    return environment.toggleCaptureSource(id, on: target.layer)
+                }
                 return environment.putMedia(MediaID(value), on: target)
             } isTargeted: {
                 isTargeted = $0

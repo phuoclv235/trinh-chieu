@@ -1,0 +1,326 @@
+import CoreModel
+import Foundation
+import LibraryStore
+import SwiftUI
+import os
+
+private let slideLog = Logger(.lib, "SlideAttach")
+
+/// Lời báo sau khi gắn vào trang (T1.29), hiện ở đáy lưới trang vài giây, có nút Hoàn tác khi hoàn tác được.
+struct SlideAttachNotice: Identifiable, Equatable {
+    let id = UUID()
+    var text: String
+    var canUndo: Bool
+}
+
+/// Gắn thẻ media, Cảnh, Cảnh đèn vào một trang từ màn Trực tiếp (T1.29, đặc tả mục 4): thả lên thẻ trang, hoặc chuột
+/// phải thẻ › "Gắn vào trang đang chiếu", "Gắn vào trang kế". Đường lưu theo ``DraftPolicy`` và ``LiveEditImpact``: bài
+/// đang mở ở Soạn thảo thì sửa trong phiên soạn; đã có bản nháp thì sửa bản nháp; thay đổi làm đổi hình đang chiếu ở
+/// chế độ nháp thì giữ ở bản nháp; còn lại lưu thư viện, `⌘Z` hoàn tác.
+extension AppEnvironment {
+    /// Một trang đích: bài và trang trong bài, nhãn để ghi trên menu và lời báo.
+    struct SlideAttachTarget: Equatable {
+        var presentationID: UUID
+        var slideID: UUID
+        var label: String
+    }
+
+    /// Trang thứ `index` của `sequence`, nếu là trang của bài hát hay bộ trình chiếu (Kinh Thánh, media: `nil`).
+    func slideAttachTarget(_ sequence: SlideSequence, index: Int) -> SlideAttachTarget? {
+        guard sequence.slides.indices.contains(index), let presentationID = sequence.slides[index].presentationID,
+            library?.presentations[presentationID] != nil
+        else { return nil }
+        let card = cards(for: sequence).first { $0.index == index }
+        let number = String(format: "%02d", index + 1)
+        let label = card.map { $0.label.isEmpty ? number : "\(number) · \($0.label)" } ?? number
+        return SlideAttachTarget(presentationID: presentationID, slideID: sequence.slides[index].slide.id, label: label)
+    }
+
+    /// Trang đang chiếu và trang kế của nó (trang bật kế tiếp), khi đang chiếu một bài hát hay bộ trình chiếu.
+    var liveSlideTargets: (current: SlideAttachTarget?, next: SlideAttachTarget?) {
+        guard let live = show?.state.live, let sequence = sequence(for: live.source),
+            let index = sequence.index(of: live)
+        else { return (nil, nil) }
+        let next = sequence.slides.indices.first { $0 > index && sequence.slides[$0].slide.enabled }
+        return (slideAttachTarget(sequence, index: index), next.flatMap { slideAttachTarget(sequence, index: $0) })
+    }
+
+    /// Thứ gắn lên trang từ một mã kéo (`⌥` khi thả thẻ Nền: hành động ghim nền). Thẻ Clip, Nguồn vào, dòng thư viện:
+    /// `nil`.
+    func slideAttachment(fromDrag payload: String, holdsOption: Bool) -> SlideAttachment? {
+        guard let attachment = itemAttachment(fromDrag: payload) else { return nil }
+        return slideAttachment(attachment, holdsOption: holdsOption)
+    }
+
+    func slideAttachment(_ attachment: ItemActionsEditing.Attachment, holdsOption: Bool) -> SlideAttachment {
+        var kind = MediaKind.image
+        if case .layerMedia(_, let id) = attachment, let info = library?.media[id] {
+            kind = info.kind
+        }
+        return SlideAttachment.from(attachment, mediaKind: kind, holdsOption: holdsOption)
+    }
+
+    /// Dòng gợi ý dưới con trỏ khi kéo thẻ lên trang; `nil` là trang không nhận (đang Khoá, thẻ không gắn được).
+    func slideDropHint(_ sequence: SlideSequence, index: Int, payload: String, holdsOption: Bool) -> String? {
+        guard !isShowLocked, slideAttachTarget(sequence, index: index) != nil,
+            let attachment = slideAttachment(fromDrag: payload, holdsOption: holdsOption)
+        else { return nil }
+        return Self.slideAttachTitle(attachment)
+    }
+
+    /// Thả thẻ lên trang thứ `index`.
+    @discardableResult
+    func dropOnSlide(_ sequence: SlideSequence, index: Int, payload: String, holdsOption: Bool) -> Bool {
+        guard let target = slideAttachTarget(sequence, index: index),
+            let attachment = slideAttachment(fromDrag: payload, holdsOption: holdsOption)
+        else { return false }
+        return attachToSlide(attachment, target: target)
+    }
+
+    /// Gắn vào trang `target`. Đang Khoá: bị chặn, nút khoá rung như khi sửa mục.
+    @discardableResult
+    func attachToSlide(_ attachment: SlideAttachment, target: SlideAttachTarget) -> Bool {
+        guard let content else { return false }
+        let lights = lighting.sceneDirectory
+        return editSlide(target, actionName: "Gắn vào trang", verb: "gắn") { slide in
+            SlideAttachEditing.attach(attachment, to: &slide, lights: lights, provider: content)
+        }
+    }
+
+    /// Gỡ nền riêng của trang.
+    func detachSlideBackground(_ target: SlideAttachTarget) {
+        editSlide(target, actionName: "Gỡ nền riêng", verb: "gỡ") { SlideAttachEditing.detachBackground(from: &$0) }
+    }
+
+    /// Gỡ hành động thứ `index` của trang.
+    func detachSlideAction(_ target: SlideAttachTarget, at index: Int) {
+        editSlide(target, actionName: "Gỡ hành động của trang", verb: "gỡ") {
+            SlideAttachEditing.detach(actionAt: index, from: &$0)
+        }
+    }
+
+    /// Sửa một trang theo đường ``DraftPolicy``. `false` khi không đổi gì hoặc bị chặn.
+    @discardableResult
+    private func editSlide(
+        _ target: SlideAttachTarget, actionName: String, verb: String, _ body: @escaping (inout Slide) -> Bool
+    ) -> Bool {
+        guard !isShowLocked else {
+            lockFeedback.noteBlocked()
+            return false
+        }
+        guard let library, let show else { return false }
+        let edit: (inout Presentation) -> Bool = { SlideAttachEditing.edit(slide: target.slideID, in: &$0, body) }
+        // Bài đang mở ở Soạn thảo: sửa trong phiên soạn (một bước hoàn tác ở đó), theo luật nháp của trình soạn.
+        if let editor = presentationEditing.editor, editor.document.id == target.presentationID {
+            var probe = editor.document
+            guard edit(&probe), probe != editor.document else { return false }
+            editor.apply({ _ = edit(&$0) }, actionName: actionName)
+            slideAttachNotice = SlideAttachNotice(text: "Đã \(verb) trong Soạn thảo", canUndo: false)
+            return true
+        }
+        guard let current = library.presentations[target.presentationID], let content else { return false }
+        var changed = current
+        guard edit(&changed), changed != current else { return false }
+        let drafts = DraftStore(libraryURL: library.root, log: OSLogSink())
+        let isOnAir = show.state.presentationsOnAir(provider: content).contains(target.presentationID)
+        let route = DraftPolicy.route(
+            mode: presentationEditing.holdsLive ? .manualApply : .immediate, isOnAir: isOnAir,
+            hasDraft: drafts.draftIDs().contains(target.presentationID),
+            changesLiveOutput: LiveEditImpact.changesLiveOutput(old: current, new: changed, state: show.state))
+        do {
+            let outcome = try library.applySlideEdit(
+                presentationID: target.presentationID, route: route, drafts: drafts, edit: edit)
+            // Bước hoàn tác gần nhất là sửa trang: các hoàn tác xoá trước đó thôi.
+            presentationUndo = nil
+            templateUndo = nil
+            planUndo = nil
+            playlistUndo = nil
+            mediaRoleUndo = nil
+            mediaDeleteUndo = nil
+            slideEditUndo = outcome
+            slideAttachNotice = SlideAttachNotice(
+                text: Self.slideEditNotice(outcome, target: target, verb: verb, isLive: isLiveSlide(target)),
+                canUndo: true)
+            return true
+        } catch {
+            slideLog.error("Không sửa được trang: \(String(describing: error), privacy: .public)")
+            if case .draftWriteFailed = error {
+                slideAttachNotice = SlideAttachNotice(text: "Chưa ghi được bản nháp, trang chưa đổi", canUndo: false)
+            }
+            return false
+        }
+    }
+
+    private func isLiveSlide(_ target: SlideAttachTarget) -> Bool {
+        show?.state.live?.slideID == target.slideID
+    }
+
+    /// `⌘Z` ngay sau khi gắn, gỡ ở trang. Bài đã đổi từ chỗ khác thì không hoàn tác (không ghi đè).
+    func undoSlideAttach() -> Bool {
+        guard let outcome = slideEditUndo, let library else { return false }
+        slideEditUndo = nil
+        slideAttachNotice = nil
+        do {
+            try library.undoSlideEdit(outcome, drafts: DraftStore(libraryURL: library.root, log: OSLogSink()))
+            return true
+        } catch {
+            slideLog.error("Không hoàn tác được sửa trang: \(String(describing: error), privacy: .public)")
+            if case .changedElsewhere = error {
+                slideAttachNotice = SlideAttachNotice(
+                    text: "Bài vừa đổi ở chỗ khác nên Hệ thống không hoàn tác", canUndo: false)
+            }
+            return true
+        }
+    }
+
+    /// Mục "Hành động của trang", "Gỡ nền riêng", "Mở trong Soạn thảo" trên thẻ trang (chuột phải).
+    func slideCardMenu(_ sequence: SlideSequence, index: Int) -> [SlideCardMenuEntry] {
+        guard let target = slideAttachTarget(sequence, index: index) else { return [] }
+        let slide = sequence.slides[index].slide
+        var entries: [SlideCardMenuEntry] = []
+        let locked = isShowLocked
+        if slide.background.kind != .none {
+            var detach: (@MainActor () -> Void)?
+            if !locked {
+                detach = { [weak self] in
+                    self?.detachSlideBackground(target)
+                }
+            }
+            entries.append(SlideCardMenuEntry(title: "Gỡ nền riêng", action: detach))
+        }
+        if !slide.actions.isEmpty {
+            var children: [SlideCardMenuEntry] = []
+            for (offset, action) in slide.actions.enumerated() {
+                var detach: (@MainActor () -> Void)?
+                if !locked {
+                    detach = { [weak self] in
+                        self?.detachSlideAction(target, at: offset)
+                    }
+                }
+                children.append(SlideCardMenuEntry(title: "Gỡ: " + slideActionTitle(action), action: detach))
+            }
+            entries.append(SlideCardMenuEntry(title: "Hành động của trang", action: nil, children: children))
+        }
+        let openEditor: @MainActor () -> Void = { [weak self] in
+            self?.requestEdit(target.presentationID)
+        }
+        entries.append(SlideCardMenuEntry(title: "Mở trong Soạn thảo", action: openEditor))
+        return entries
+    }
+
+    /// Câu một hành động của trang trong menu gỡ.
+    private func slideActionTitle(_ action: SlideAction) -> String {
+        func name(_ id: MediaID?) -> String {
+            id.flatMap { library?.media[$0]?.originalName } ?? "media đã xoá"
+        }
+        switch action {
+        case .setLayerMedia(.background, let id): return "ghim nền \(name(id))"
+        case .setLayerMedia(.overlay, let id): return "lớp phủ \(name(id))"
+        case .setLayerMedia(_, let id): return "lớp \(name(id))"
+        case .playAudio(let id, _): return "phát nhạc \(name(id))"
+        case .setLook(_, let lookID): return "Cảnh \(content?.look(lookID)?.name ?? "đã xoá")"
+        case .runLightScene(let id, _): return "Cảnh đèn \(lighting.sceneDirectory.scene(id)?.name ?? "đã xoá")"
+        default: return String(describing: action)
+        }
+    }
+
+    /// Dòng gợi ý khi kéo, theo thứ sẽ gắn.
+    static func slideAttachTitle(_ attachment: SlideAttachment) -> String {
+        switch attachment {
+        case .ownBackground: return "Nền riêng của trang"
+        case .action(.setLayerMedia(.background, _)): return "Hành động: ghim nền"
+        case .action(.setLayerMedia(.overlay, _)): return "Hành động: lớp phủ"
+        case .action(.playAudio): return "Hành động: phát nhạc"
+        case .action(.setLook): return "Hành động: đổi Cảnh"
+        case .action(.runLightScene): return "Hành động: Cảnh đèn"
+        case .action: return "Hành động của trang"
+        }
+    }
+
+    /// Lời báo theo đường đã đi (bảng mục 4.2 của đặc tả).
+    static func slideEditNotice(_ outcome: SlideEditOutcome, target: SlideAttachTarget, verb: String, isLive: Bool)
+        -> String
+    {
+        switch outcome.destination {
+        case .draft:
+            return isLive
+                ? "Trang đang trên màn: đã giữ ở bản nháp" : "Đã \(verb) vào bản nháp. Mở Soạn thảo để Áp dụng"
+        case .library:
+            let base = verb == "gắn" ? "Đã gắn vào trang \(target.label)" : "Đã \(verb) ở trang \(target.label)"
+            return isLive ? base + ". Chạy từ lần trang lên màn kế tiếp" : base
+        }
+    }
+}
+
+/// Chuột phải thẻ media, thẻ Cảnh, nút Cảnh đèn › "Gắn vào trang đang chiếu: ‹nhãn›", "Gắn vào trang kế: ‹nhãn›"
+/// (T1.29). Thẻ Nền có mục con "Làm nền riêng" và "Ghim nền từ trang này". Không chiếu bài hát hay bộ trình chiếu, hoặc
+/// thẻ không gắn được (Clip): không hiện.
+struct AttachToSlideMenuItems: View {
+    let attachment: ItemActionsEditing.Attachment?
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let targets = environment.liveSlideTargets
+        if let attachment, targets.current != nil || targets.next != nil {
+            if let current = targets.current {
+                entry("Gắn vào trang đang chiếu: \(current.label)", attachment, current)
+            }
+            if let next = targets.next {
+                entry("Gắn vào trang kế: \(next.label)", attachment, next)
+            }
+            Divider()
+        }
+    }
+
+    @ViewBuilder
+    private func entry(
+        _ title: String, _ attachment: ItemActionsEditing.Attachment, _ target: AppEnvironment.SlideAttachTarget
+    ) -> some View {
+        if case .layerMedia(.background, _) = attachment {
+            Menu(title) {
+                Button("Làm nền riêng") {
+                    environment.attachToSlide(
+                        environment.slideAttachment(attachment, holdsOption: false), target: target)
+                }
+                Button("Ghim nền từ trang này") {
+                    environment.attachToSlide(
+                        environment.slideAttachment(attachment, holdsOption: true), target: target)
+                }
+            }
+            .disabled(environment.isShowLocked)
+        } else {
+            Button(title) {
+                environment.attachToSlide(environment.slideAttachment(attachment, holdsOption: false), target: target)
+            }
+            .disabled(environment.isShowLocked)
+        }
+    }
+}
+
+/// Lời báo ở đáy lưới trang sau khi gắn (T1.29), tự ẩn sau 6 giây.
+struct SlideAttachNoticeBar: View {
+    let notice: SlideAttachNotice
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(verbatim: notice.text).font(Typography.control).foregroundStyle(Palette.text).lineLimit(2)
+            if notice.canUndo {
+                Button("Hoàn tác") { _ = environment.undoSlideAttach() }
+                    .buttonStyle(.link)
+                    .help(Text(verbatim: "Hoàn tác (⌘Z)"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .padding(.bottom, 12)
+        .task(id: notice.id) {
+            try? await Task.sleep(for: .seconds(6))
+            if environment.slideAttachNotice?.id == notice.id {
+                environment.slideAttachNotice = nil
+            }
+        }
+    }
+}

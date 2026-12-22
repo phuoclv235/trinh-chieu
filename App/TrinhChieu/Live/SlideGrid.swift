@@ -26,6 +26,11 @@ struct SlideGrid: NSViewRepresentable {
     var pinTitle: (@MainActor (Int) -> String?)?
     /// Bấm mục ghim của thẻ thứ `index`.
     var onPin: (@MainActor (Int) -> Void)?
+    /// Thả thẻ media, Cảnh, Cảnh đèn lên trang (T1.29): gợi ý khi đang kéo (`nil` là không nhận) và gắn khi thả.
+    var dropHint: (@MainActor (Int, String, Bool) -> String?)?
+    var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
+    /// Mục chuột phải thêm của thẻ: gỡ nền riêng, hành động của trang (T1.29).
+    var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
     /// Chỉ số thẻ và `bare` (giữ `⌥`: chiếu trần).
     let onActivate: @MainActor (Int, Bool) -> Void
 
@@ -58,6 +63,9 @@ struct SlideGrid: NSViewRepresentable {
     private var onActivate: @MainActor (Int, Bool) -> Void = { _, _ in }
     private var pinTitle: (@MainActor (Int) -> String?)?
     private var onPin: (@MainActor (Int) -> Void)?
+    private var dropHint: (@MainActor (Int, String, Bool) -> String?)?
+    private var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
+    private var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
 
     func makeScrollView() -> NSScrollView {
         let collection = SlideCollectionView()
@@ -86,6 +94,9 @@ struct SlideGrid: NSViewRepresentable {
         onActivate = grid.onActivate
         pinTitle = grid.pinTitle
         onPin = grid.onPin
+        dropHint = grid.dropHint
+        onDrop = grid.onDrop
+        extraMenu = grid.extraMenu
         if thumbnails !== grid.thumbnails {
             thumbnails = grid.thumbnails
         }
@@ -145,6 +156,13 @@ struct SlideGrid: NSViewRepresentable {
             cardItem.cardView.onActivate = { [weak self] index, bare in self?.onActivate(index, bare) }
             cardItem.cardView.pinTitle = { [weak self] index in self?.pinTitle?(index) }
             cardItem.cardView.onPin = { [weak self] index in self?.onPin?(index) }
+            cardItem.cardView.dropHint = { [weak self] index, payload, option in
+                self?.dropHint?(index, payload, option)
+            }
+            cardItem.cardView.onDrop = { [weak self] index, payload, option in
+                self?.onDrop?(index, payload, option) ?? false
+            }
+            cardItem.cardView.extraMenu = { [weak self] index in self?.extraMenu?(index) ?? [] }
         }
         return item
     }
@@ -276,8 +294,18 @@ final class SlideCardView: NSView {
     var onActivate: (@MainActor (Int, Bool) -> Void)?
     var pinTitle: (@MainActor (Int) -> String?)?
     var onPin: (@MainActor (Int) -> Void)?
+    /// Thả thẻ lên trang (T1.29): dòng gợi ý cho chuỗi kéo (`⌥` đang giữ hay không); `nil` là trang không nhận.
+    var dropHint: (@MainActor (Int, String, Bool) -> String?)?
+    /// Thả xong: gắn vào trang thứ `index`.
+    var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
+    /// Mục trình đơn thêm của thẻ (gỡ nền riêng, hành động của trang).
+    var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
 
     private let frameView = FlippedView()
+    /// Viền cam đứt khi thẻ đang kéo thả được lên trang (mẫu mục 2).
+    private let dropBorder = CAShapeLayer()
+    private let dropLabel = PaddedLabel()
+    private var dropText: String?
     private let imageView = NSView()
     private let fallbackText = NSTextField(wrappingLabelWithString: "")
     private let groupBar = NSView()
@@ -341,6 +369,15 @@ final class SlideCardView: NSView {
         addSubview(ring)
         addSubview(numberLabel)
         addSubview(groupLabel)
+        dropBorder.fillColor = nil
+        dropBorder.lineWidth = 2
+        dropBorder.lineDashPattern = [5, 3]
+        dropBorder.isHidden = true
+        layer?.addSublayer(dropBorder)
+        dropLabel.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
+        dropLabel.isHidden = true
+        frameView.addSubview(dropLabel)
+        registerForDraggedTypes([.string])
 
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
@@ -428,6 +465,12 @@ final class SlideCardView: NSView {
         }
         ring.frame = frameRect.insetBy(dx: -2, dy: -2)
         glow.frame = frameRect.insetBy(dx: -5, dy: -5)
+        dropBorder.frame = bounds
+        dropBorder.path = CGPath(
+            roundedRect: frameRect.insetBy(dx: -1, dy: -1), cornerWidth: Metrics.radius + 1,
+            cornerHeight: Metrics.radius + 1, transform: nil)
+        let hintWidth = min(dropLabel.fittingWidth, bounds.width)
+        dropLabel.frame = NSRect(x: 0, y: max(0, frameHeight - 22), width: hintWidth, height: 22)
         let metaY = frameHeight + SlideGridLayout.metaGap
         numberLabel.sizeToFit()
         numberLabel.frame = NSRect(x: 0, y: metaY, width: numberLabel.frame.width, height: SlideGridLayout.metaHeight)
@@ -583,6 +626,7 @@ final class SlideCardView: NSView {
     /// Thẻ cũ được dùng lại cho trang khác.
     func resetForReuse() {
         isHovered = false
+        setDropText(nil)
         setImage(nil)
         setCountdown(nil)
     }
@@ -597,19 +641,113 @@ final class SlideCardView: NSView {
         onActivate?(card.index, bare)
     }
 
-    /// Trình đơn chuột phải: ghim hoặc gỡ trang khỏi Bảng bấm nhanh (TD.7).
+    /// Trình đơn chuột phải: ghim hoặc gỡ trang khỏi Bảng bấm nhanh (TD.7); gỡ nền riêng, hành động của trang (T1.29).
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard let card, let title = pinTitle?(card.index) else { return nil }
+        guard let card else { return nil }
         let menu = NSMenu()
-        let item = NSMenuItem(title: title, action: #selector(pinFromMenu), keyEquivalent: "")
-        item.target = self
-        menu.addItem(item)
-        return menu
+        if let title = pinTitle?(card.index) {
+            let item = NSMenuItem(title: title, action: #selector(pinFromMenu), keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+        }
+        let extra = extraMenu?(card.index) ?? []
+        if !extra.isEmpty {
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            for entry in extra {
+                menu.addItem(Self.menuItem(entry))
+            }
+        }
+        return menu.items.isEmpty ? nil : menu
+    }
+
+    private static func menuItem(_ entry: SlideCardMenuEntry) -> NSMenuItem {
+        let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+        if entry.children.isEmpty {
+            let target = SlideCardMenuTarget(entry.action)
+            item.action = #selector(SlideCardMenuTarget.run)
+            item.target = target
+            item.representedObject = target
+            item.isEnabled = entry.action != nil
+        } else {
+            let submenu = NSMenu()
+            for child in entry.children {
+                submenu.addItem(menuItem(child))
+            }
+            item.submenu = submenu
+        }
+        return item
     }
 
     @objc private func pinFromMenu() {
         guard let card else { return }
         onPin?(card.index)
+    }
+
+    // MARK: - Thả thẻ lên trang (T1.29)
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        dropOperation(sender)
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        dropOperation(sender)
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        setDropText(nil)
+    }
+
+    override func draggingEnded(_ sender: any NSDraggingInfo) {
+        setDropText(nil)
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        defer { setDropText(nil) }
+        guard let card, let payload = sender.draggingPasteboard.string(forType: .string) else { return false }
+        return onDrop?(card.index, payload, NSEvent.modifierFlags.contains(.option)) ?? false
+    }
+
+    private func dropOperation(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        guard let card, let dropHint, let payload = sender.draggingPasteboard.string(forType: .string),
+            let text = dropHint(card.index, payload, NSEvent.modifierFlags.contains(.option))
+        else {
+            setDropText(nil)
+            return []
+        }
+        setDropText(text)
+        return .copy
+    }
+
+    private func setDropText(_ text: String?) {
+        guard text != dropText else { return }
+        dropText = text
+        dropBorder.strokeColor = NSColor(Palette.accent).cgColor
+        dropBorder.isHidden = text == nil
+        dropLabel.stringValue = text ?? ""
+        dropLabel.textColor = NSColor(Palette.onAccent)
+        dropLabel.fill = NSColor(Palette.accent).cgColor
+        dropLabel.isHidden = text == nil
+        needsLayout = true
+    }
+}
+
+/// Một mục trình đơn chuột phải của thẻ trang: có `action` là mục bấm được, có `children` là mục con.
+struct SlideCardMenuEntry {
+    var title: String
+    var action: (@MainActor () -> Void)?
+    var children: [SlideCardMenuEntry] = []
+}
+
+/// Đích của mục trình đơn thẻ trang, giữ sống theo mục (`representedObject`).
+@MainActor final class SlideCardMenuTarget: NSObject {
+    private let action: (@MainActor () -> Void)?
+
+    init(_ action: (@MainActor () -> Void)?) {
+        self.action = action
+    }
+
+    @objc func run() {
+        action?()
     }
 }
 

@@ -195,6 +195,7 @@ private struct LookTile: View {
         .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString)
         .contextMenu {
             AttachToItemMenuItem(attachment: .look(look.id))
+            AttachToSlideMenuItems(attachment: .look(look.id))
             ZoomLookMenuItem(lookID: look.id)
             Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
             Button(action: duplicate) { Text(verbatim: "Nhân bản") }
