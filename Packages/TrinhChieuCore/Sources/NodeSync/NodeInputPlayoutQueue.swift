@@ -55,7 +55,8 @@ public struct NodeInputPlayoutQueue: Sendable {
     /// Thêm một bản ghi vừa nhận, trả các bản ghi tới lúc giải nén. Nhịp và loại lạ bị bỏ qua.
     public mutating func add(_ record: NodeInputRecord, clock: NodePlayoutClock, now: TimeInterval) -> [Item] {
         switch record.type {
-        case .config:
+        case .config,
+            nil where record.isConfig:
             entries.append(record)
         case .frame where waitsForKeyFrame && !record.isKeyFrame:
             droppedFrames += 1
@@ -80,7 +81,7 @@ public struct NodeInputPlayoutQueue: Sendable {
             entries = []
             let last = all.lastIndex { $0.type == .frame }
             return all.enumerated().map { index, record in
-                Item(record: record, presentation: record.type == .config || index == last ? .now : .never)
+                Item(record: record, presentation: record.isConfig || index == last ? .now : .never)
             }
         }
         var items: [Item] = []
@@ -92,7 +93,7 @@ public struct NodeInputPlayoutQueue: Sendable {
                 break
             }
             entries.removeFirst()
-            if record.type == .config {
+            if record.isConfig {
                 items.append(Item(record: record, presentation: .now))
             } else if lead < -Self.lateLimit {
                 if !isLate {
@@ -148,7 +149,7 @@ public struct NodeInputPlayoutQueue: Sendable {
     private mutating func dropToKeyFrame(from index: Int) {
         let removed = entries[..<index]
         droppedFrames += removed.count { $0.type == .frame }
-        let config = removed.last { $0.type == .config }
+        let config = removed.last { $0.isConfig }
         entries.removeFirst(index)
         if entries.isEmpty {
             waitsForKeyFrame = true

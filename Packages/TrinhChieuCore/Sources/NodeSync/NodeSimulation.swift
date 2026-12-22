@@ -169,6 +169,13 @@ public actor NodeSimulation {
         case programAudioResult(Int, status: Int?, retryAfter: TimeInterval?, link: Int, attempt: Int)
         case programAudioBytes(Int, Data, link: Int, attempt: Int)
         case programAudioTick(Int, token: Int)
+        /// TM.11: nhịp xét của máy dự phòng, sự kiện tới bộ nhận quyền của nó, yêu cầu `/node/standby/…` của nó, và lúc máy
+        /// chính cũ dò xong các máy chủ khác.
+        case standbyTick(Int)
+        case takeover(Int, TakeoverPolicy.Event)
+        case standbyArrive(Int, NodeRequest, StandbyCall, link: Int, generation: Int)
+        case standbyResult(Int, StandbyCall, status: Int?, body: Data, link: Int)
+        case masterProbed
     }
 
     struct Entry: Sendable {
@@ -235,7 +242,7 @@ public actor NodeSimulation {
         var client: NodeClient
         let displays: [NodeDisplay]
         let skew: Double
-        let latency: Double
+        var latency: Double
         let jitter: Double
         var random: NodeSimRandom
         var linkUp = true
@@ -273,6 +280,17 @@ public actor NodeSimulation {
         var linkKind = NodeLink.lan
         var loss = 0.0
         var playoutLags: [Double] = []
+        /// TM.18: đang hiện Trang chờ.
+        var isHolding = false
+        /// TM.17: đường có sức chứa (bước `far-cap`) và các nguồn đang mở.
+        var farLink: NodeSimFarLink?
+        var farInputs = NodeSimFarInputs()
+        /// TM.11: phần máy dự phòng; `nil` ở máy con thường.
+        var standby: SimStandby?
+        /// Đã nhận quyền: máy này không còn là máy con.
+        var retired = false
+        /// Địa chỉ máy chủ mà máy này không tới được (bước `split`); gói mất, không bị từ chối.
+        var cutFrom: String?
 
         init(
             name: String,
@@ -306,6 +324,15 @@ public actor NodeSimulation {
         }
     }
 
+    /// Máy chủ kia, còn chạy sau khi máy dự phòng đã nhận quyền (TM.11). Máy chủ có nhiệm kỳ cao nhất luôn là
+    /// `registry`, `hub`, `router`.
+    struct Rival {
+        var hub: NodeHub
+        var router: NodeRouter
+        var generation: Int
+        var endpoint: NodeMasterEndpoint
+    }
+
     private let steps: [NodeScriptStep]
     private let seed: UInt64
     private let clock: NodeSimClock
@@ -322,6 +349,20 @@ public actor NodeSimulation {
     private var router: NodeRouter
     private var generation = 1
     private var serverUp = true
+    /// Địa chỉ của máy chủ, máy chủ kia (TM.11), các máy mất điện (không từ chối kết nối, chỉ im).
+    private var masterEndpoint = NodeSimulation.endpoint
+    private var rival: Rival?
+    private var silentHosts = Set<String>()
+    private var epochTerms: [UUID: Int] = [:]
+    /// Nhiệm kỳ máy chính ban đầu còn giữ trên đĩa.
+    private var oldTerm = 0
+    private var standbyName: String?
+    private var standbySeq: UInt64 = 0
+    private var standbyNotice = StandbyNotice()
+    /// Lúc luồng chính của máy chủ đứng (bước `beat-stall`).
+    private var stalledAt: TimeInterval?
+    /// Lần cuối mạng hay máy chủ đổi: sau ``settleTime`` thì mọi máy con phải theo máy có nhiệm kỳ cao nhất.
+    private var topologyChangedAt: TimeInterval = 0
     private var manifest: MediaManifest?
     private var manifestVersion: UInt64 = 0
     private var scenes: [OutputTarget: RenderScene] = [:]
@@ -349,6 +390,15 @@ public actor NodeSimulation {
     private var audioSources: [String: NodeAudioSource] = [:]
     private var programAudioFanout = NodeProgramAudioFanout()
     private var encoderOpenedAt: TimeInterval?
+    /// TM.18: Trang chờ đang đặt; LIVE (`nil` là kịch bản không có bước `live`, không ghi nhật ký) và sổ nhật ký (như tệp
+    /// trên đĩa, còn qua lần máy chủ mở lại).
+    private var holding: NodeHoldingPage?
+    private var live: Bool?
+    private var journals = NodeServiceJournalBook()
+    /// TM.17: hồ sơ hình đường xa; chỉ chạy khi kịch bản có bước `far-cap`.
+    private var farPlanner = NodeFarInputPlanner()
+    private var farLevels = NodeSimFarLevels()
+    private let inputFanout: NodeInputFanout
     private var uplinkPlan = NodeUplinkPlan()
     private var intake: NodeUplinkIntake
     private let uplinkLog = NodeSimUplinkLog()
@@ -388,6 +438,7 @@ public actor NodeSimulation {
         router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
         let log = uplinkLog
         intake = NodeUplinkIntake(clock: { clock.time }, deliver: { log.add($0, $1) })
+        inputFanout = NodeInputFanout(clock: { clock.time }, onKeyFrameRequest: { _ in })
         for target in OutputTarget.allCases {
             scenes[target] = RenderScene.empty(canvas: .fullHD)
         }
@@ -408,7 +459,7 @@ public actor NodeSimulation {
             schedule(step.at, .script(index))
             endTime = max(endTime, step.at)
             switch step.action {
-            case .status, .end, .seed:
+            case .status, .end, .seed, .journal:
                 break
             default:
                 lastActivity = max(lastActivity, step.at)
@@ -428,6 +479,7 @@ public actor NodeSimulation {
         if checked {
             await checkSettled()
         }
+        checkJournals()
         return NodeSimulationResult(
             lines: lines, stats: statLines(), violations: violations, nodes: nodes.map(summary),
             epoch: hub.epoch, checkedSettled: checked)
@@ -482,12 +534,15 @@ public actor NodeSimulation {
             await deliver(index, .timerFired(timer))
         case .tick:
             schedule(now + Self.tickInterval, .tick)
+            await standbyUpkeep()
             if serverUp {
                 await hub.sendKeepAlives()
                 await pump()
                 await noteWarnings()
                 await uplinkUpkeep()
                 programAudioFrame()
+                await noteJournal()
+                await farTick()
             }
         case .uplinkArrive(let index, let id, let link, let generation):
             await uplinkArrive(index, id, link: link, generation: generation)
@@ -511,6 +566,17 @@ public actor NodeSimulation {
                 return
             }
             senderActions(node.sender.tick(now: uptime(node)), node: node)
+        case .standbyTick(let index):
+            schedule(now + Self.standbyTickInterval, .standbyTick(index))
+            await takeover(index, .tick)
+        case .takeover(let index, let event):
+            await takeover(index, event)
+        case .standbyArrive(let index, let request, let call, let link, let generation):
+            await standbyArrive(index, request, call, link: link, generation: generation)
+        case .standbyResult(let index, let call, let status, let body, let link):
+            await standbyResult(index, call, status: status, body: body, link: link)
+        case .masterProbed:
+            await masterProbed()
         case .programAudioArrive(let index, let link, let generation, let attempt):
             await programAudioArrive(index, link: link, generation: generation, attempt: attempt)
         case .programAudioResult(let index, let status, let retryAfter, let link, let attempt):
@@ -544,6 +610,9 @@ public actor NodeSimulation {
 
     private func deliver(_ index: Int, _ event: NodeClientEvent) async {
         let node = nodes[index]
+        guard !node.retired else {
+            return
+        }
         let time = NodeClientTime(uptime: uptime(node))
         let effects = node.client.handle(event, now: time)
         await apply(effects, to: index)
@@ -569,9 +638,7 @@ public actor NodeSimulation {
         for effect in effects {
             switch effect {
             case .browse:
-                if serverUp, node.linkUp {
-                    schedule(now + delay(node), .client(index, .masterFound(Self.endpoint), link: node.link))
-                }
+                announce(to: node)
             case .request(let request):
                 send(request, from: index, stream: false)
             case .openStream(let request):
@@ -638,6 +705,21 @@ public actor NodeSimulation {
             case .playoutFlushed:
                 // TM.16: mô phỏng không có khung nguồn vào.
                 break
+            case .showHolding(let media):
+                // TM.18: chỉ kịch bản buổi nhóm phòng phụ có hai dòng này.
+                if let media, !node.available.contains(media) {
+                    violations.append(String(format: "%.3f", now) + " \(node.name) hiện Trang chờ dù chưa có tệp")
+                }
+                node.isHolding = true
+                log("\(node.name) hiện Trang chờ \(media?.rawValue ?? "cấp sẵn")")
+            case .leaveHolding:
+                node.isHolding = false
+                // Không bao giờ đen: phải có cảnh để về.
+                for channel in assignedChannels(node).sorted() where node.presented[channel] == nil {
+                    violations.append(
+                        String(format: "%.3f", now) + " \(node.name) thôi Trang chờ mà \(label(channel)) trống")
+                }
+                log("\(node.name) thôi Trang chờ")
             case .programAudio(let value):
                 log("\(node.name) tiếng chương trình: " + Self.describe(value))
                 await programAudioActions(node.programAudio.setProgramAudio(value, now: uptime(node)), node: node)
@@ -646,7 +728,8 @@ public actor NodeSimulation {
                 log("\(node.name) phụ đề: " + (captions.isVisible ? "hiện" : "bỏ"))
             case .inputs(let inputs):
                 // TM.9: kịch bản mẫu không chuyển tiếp nguồn vào nên dòng này không có trong đầu ra mẫu.
-                log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)")
+                log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)" + Self.describeFar(inputs))
+                node.farInputs.items = inputs.items
             case .audio(let audio):
                 // TM.13: chỉ kịch bản nhạc nền có dòng này.
                 log("\(node.name) nhạc nền: " + Self.describe(audio))
@@ -654,6 +737,13 @@ public actor NodeSimulation {
                 // TM.12: chỉ kịch bản camera máy con có dòng này.
                 log("\(node.name) máy chủ cần camera: " + Self.list(uplinks.items.map(\.key)))
                 senderActions(node.sender.setUplinks(uplinks, now: uptime(node)), node: node)
+            case .termRaised(let term):
+                // TM.11: chỉ kịch bản máy dự phòng có các dòng này.
+                log("\(node.name) ghi nhiệm kỳ \(term)")
+            case .staleMaster(let term):
+                log("\(node.name) từ chối máy chủ nhiệm kỳ \(term), đã thấy \(node.client.highestTerm)")
+            case .standby(let event):
+                await standbyEffect(event, node: node)
             }
         }
     }
@@ -664,8 +754,13 @@ public actor NodeSimulation {
         if !stream {
             node.pending.insert(request.id)
         }
-        guard node.linkUp, serverUp else {
-            schedule(now + Self.instantFailure, .client(index, .requestFailed(request.id), link: node.link))
+        let route = route(from: node, to: request.endpoint)
+        guard case .open(let generation) = route else {
+            let wait = route == .silent ? NodeClient.requestTimeout(node.client.link) : Self.instantFailure
+            schedule(now + wait, .client(index, .requestFailed(request.id), link: node.link))
+            if route == .refused, node.standby != nil {
+                schedule(now + wait, .takeover(index, .connectionRefused))
+            }
             return
         }
         if !stream, node.isLost() {
@@ -690,6 +785,14 @@ public actor NodeSimulation {
         if let last = node.presented[scene.channel], last.epoch == scene.epoch, scene.revision < last.revision {
             violations.append(
                 String(format: "%.3f", now) + " \(node.name) \(name) lùi từ r\(last.revision) về r\(scene.revision)")
+        }
+        if node.isHolding {
+            violations.append(String(format: "%.3f", now) + " \(node.name) vẽ cảnh dưới Trang chờ")
+        }
+        if let term = epochTerms[scene.epoch], term < node.client.highestTerm {
+            violations.append(
+                String(format: "%.3f", now) + " \(node.name) vẽ cảnh nhiệm kỳ \(term) dù đã thấy "
+                    + "\(node.client.highestTerm)")
         }
         node.presented[scene.channel] = scene
     }
@@ -785,7 +888,7 @@ public actor NodeSimulation {
         guard link == node.link, node.linkUp else {
             return
         }
-        guard generation == self.generation, serverUp else {
+        guard let host = host(generation) else {
             schedule(now + delay(node), .client(index, .requestFailed(request.id), link: node.link))
             return
         }
@@ -801,7 +904,7 @@ public actor NodeSimulation {
         switch parsed {
         case .request(let http):
             let peer = node.peer
-            response = await router.respond(to: http, from: peer, now: clock.date)
+            response = await host.router.respond(to: http, from: peer, now: clock.date)
         case .reject(let status):
             response = .full(status: status, headers: [:], body: Data())
         case .needMore:
@@ -815,7 +918,7 @@ public actor NodeSimulation {
                 back, .client(index, .response(request.id, status: status, headers: headers, body: text), link: link))
         case .eventStream(_, let subscription):
             guard stream, node.streamRequest == request.id else {
-                await hub.unsubscribe(subscription)
+                await host.hub.unsubscribe(subscription)
                 break
             }
             await dropSubscription(node)
@@ -823,7 +926,7 @@ public actor NodeSimulation {
             node.subscriptionGeneration = generation
             node.streamDeliveredAt = max(back, node.streamDeliveredAt)
             schedule(node.streamDeliveredAt, .client(index, .streamOpened(request.id), link: link))
-        case .media, .input, .uplink, .programAudio:
+        case .media, .input, .uplink, .programAudio, .standbyFile:
             let body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
             schedule(back, .client(index, .response(request.id, status: 404, headers: [:], body: body), link: link))
         }
@@ -847,11 +950,11 @@ public actor NodeSimulation {
     /// Đưa sự kiện đang chờ của mọi luồng đang mở thành byte tới máy con.
     private func pump() async {
         for node in nodes {
-            guard let subscription = node.subscription, node.subscriptionGeneration == generation else {
+            guard let subscription = node.subscription, let host = host(node.subscriptionGeneration) else {
                 continue
             }
-            let messages = await hub.takePending(subscription)
-            guard !messages.isEmpty else {
+            let messages = await host.hub.takePending(subscription)
+            guard !messages.isEmpty, node.cutFrom != host.endpoint.host else {
                 continue
             }
             let final = messages.contains { $0.event == NodeEventName.revoked || $0.event == NodeEventName.bye }
@@ -874,8 +977,8 @@ public actor NodeSimulation {
     }
 
     private func dropSubscription(_ node: SimNode) async {
-        if let subscription = node.subscription, node.subscriptionGeneration == generation {
-            await hub.unsubscribe(subscription)
+        if let subscription = node.subscription, let host = host(node.subscriptionGeneration) {
+            await host.hub.unsubscribe(subscription)
         }
         node.subscription = nil
     }
@@ -970,10 +1073,9 @@ public actor NodeSimulation {
                 return
             }
             node.linkUp = true
+            topologyChangedAt = now
             log("\(name) nối lại mạng")
-            if serverUp {
-                schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
-            }
+            announce(to: node)
         case .audio(let media, let paused):
             await setAudio(media: media, paused: paused)
         case .programAudio(let on, let delayMs, let sources):
@@ -1000,6 +1102,44 @@ public actor NodeSimulation {
                 await hub.setPlayout(NodePlayout(delayMs: delayMs), for: node.nodeID)
                 await pump()
             }
+        case .latency(let name, let ms):
+            guard let node = find(name) else {
+                return
+            }
+            node.latency = ms
+            log("\(name) trễ mạng " + String(format: "%.0f ms", ms))
+        case .holding(let media, let afterSeconds):
+            let page = NodeHoldingPage(mediaID: media, afterSeconds: afterSeconds)
+            holding = page
+            log(
+                "máy chủ đặt Trang chờ: "
+                    + (page.isActive ? "\(media?.rawValue ?? "cấp sẵn") sau \(page.afterSeconds) giây" : "không"))
+            if serverUp {
+                await applyHolding()
+                await pump()
+            }
+        case .live(let on):
+            live = on
+            log("máy chủ " + (on ? "bật" : "tắt") + " LIVE")
+        case .farCapacity(let name, let megabits):
+            guard let node = find(name) else {
+                return
+            }
+            log("\(name) đường xa còn " + String(format: "%.1f Mb/s", megabits))
+            if node.farLink == nil {
+                node.farLink = NodeSimFarLink(capacity: megabits * 1_000_000)
+                await deliver(node.index, .decodeCapability(NodeDecodeReport(hevc: true)))
+            } else {
+                node.farLink?.capacity = megabits * 1_000_000
+            }
+        case .congest(let name, let seconds):
+            guard let node = find(name) else {
+                return
+            }
+            log("\(name) nghẽn " + String(format: "%.0f giây", seconds))
+            node.farLink?.congestedUntil = now + seconds
+        case .journal:
+            printJournal()
         case .frameSync(let on):
             frameSync = on
             log("máy chủ " + (on ? "bật" : "tắt") + " Đổi đồng khung")
@@ -1051,6 +1191,26 @@ public actor NodeSimulation {
             if serverUp {
                 await replanUplinks()
             }
+        case .standby(let name, let auto):
+            await setStandby(name, auto: auto)
+        case .beatStall(let on):
+            stalledAt = on ? now : nil
+            log("luồng chính của máy chủ " + (on ? "đứng" : "chạy lại"))
+        case .killMaster(let silent):
+            await killMaster(silent: silent)
+        case .takeover(let name, let confirmed):
+            guard let node = find(name) else {
+                return
+            }
+            log("\(name): bấm Nhận điều khiển" + (confirmed ? " (đã xác nhận)" : ""))
+            await takeover(node.index, .takeoverPressed(confirmed: confirmed))
+        case .masterReturns:
+            log("máy chính cũ mở lại, dò \(Int(MasterStartup.probeTime)) giây")
+            schedule(now + MasterStartup.probeTime, .masterProbed)
+        case .handover:
+            await handOver()
+        case .split(let on):
+            await split(on)
         case .status:
             await printStatus()
         }
@@ -1167,6 +1327,8 @@ public actor NodeSimulation {
         noteSent(.shared(target), revision: revision, applyAt: applyAt)
         log("máy chủ phát \(target.rawValue) r\(revision)" + (applyAt == nil ? "" : " hẹn +100 ms"))
         await hub.publish(publication(), now: clock.date, applyAt: applyAt)
+        await publishStandbyState()
+        await publishFromRival(revision)
         await pump()
     }
 
@@ -1234,6 +1396,11 @@ public actor NodeSimulation {
             return RenderLayer(
                 kind: .zoom, contentID: UUID(hashing: "input:" + id.rawValue),
                 items: [.input(InputRef(id: id), frame: frame, fit: .fit)])
+        case .inset(let id):
+            let corner = PixelRect(x: 1400, y: 780, width: 480, height: 270)
+            return RenderLayer(
+                kind: .zoom, contentID: UUID(hashing: "input:" + id.rawValue),
+                items: [.input(InputRef(id: id), frame: corner, fit: .fit)])
         }
     }
 
@@ -1284,17 +1451,8 @@ public actor NodeSimulation {
             node.subscription = nil
         }
         let archive = await registry.archive
-        generation += 1
-        let epoch = Self.countedUUID(prefix: "EEEEEEEE", UInt64(generation))
-        epochs.append(epoch)
-        let source = source
+        await newHost(archive: archive, term: hub.term, since: hub.termSince)
         let clock = clock
-        registry = NodeRegistry(
-            masterID: Self.masterID, masterName: Self.masterName, randomBytes: { source.bytes($0) },
-            makeUUID: { source.uuid() })
-        await registry.load(archive)
-        hub = NodeHub(masterID: Self.masterID, masterName: Self.masterName, epoch: epoch, clock: { clock.date })
-        router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
         // TM.12: kết nối gửi camera của lần chạy trước đứt; bộ nhận mới.
         for node in nodes {
             node.uplinkSessions = [:]
@@ -1314,6 +1472,9 @@ public actor NodeSimulation {
         let log = uplinkLog
         intake = NodeUplinkIntake(clock: { clock.time }, deliver: { log.add($0, $1) })
         uplinkPlan = NodeUplinkPlan()
+        // TM.17: bộ nén và bộ điều khiển tốc độ bắt đầu lại.
+        inputFanout.closeAll()
+        farPlanner = NodeFarInputPlanner()
         for paired in await registry.nodes {
             await hub.register(nodeID: paired.id, assignment: paired.assignment)
             // TM.16: tầng ứng dụng lưu độ trễ theo máy con và đặt lại khi mở.
@@ -1330,6 +1491,7 @@ public actor NodeSimulation {
             await hub.setAudio(audio)
         }
         await applyProgramAudio()
+        await applyHolding()
         if published {
             // Ứng dụng mở lại dựng cảnh hiện tại từ đầu: `revision` đếm lại trong `epoch` mới.
             for target in OutputTarget.allCases {
@@ -1340,9 +1502,214 @@ public actor NodeSimulation {
                 await hub.publish(lookScenes: lookScenes, now: clock.date)
             }
         }
+        await restoreStandby()
         for node in nodes where node.linkUp {
-            schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
+            announce(to: node)
         }
+    }
+
+    // MARK: - Hình đường xa (TM.17)
+
+    /// Nhịp 1 giây như tầng ứng dụng: chọn nguồn (TM.9), chia bậc cho máy con đường xa, đặt `inputs`, rồi cho các luồng
+    /// đang mở chạy một giây qua đường có sức chứa.
+    private func farTick() async {
+        guard nodes.contains(where: { $0.farLink != nil }) else {
+            return
+        }
+        var scenes: [RenderScene] = []
+        var states: [NodeFarInputPlanner.Node] = []
+        let statuses = await hub.statuses(now: clock.date)
+        for node in nodes {
+            let shown = await hub.publishedScenes(forNode: node.nodeID)
+            scenes += shown
+            guard var link = node.farLink, let status = statuses.first(where: { $0.nodeID == node.nodeID }),
+                status.link == .far
+            else {
+                continue
+            }
+            var video: [InputSourceID: Double] = [:]
+            for (id, profile) in node.farInputs.open {
+                video[id] = Double(
+                    profile == .far ? farPlanner.plan.far[id]?.bitrate ?? 0 : NodeInputBudget.bitRate(for: id))
+            }
+            let outcome = link.step(video: video, audio: NodeFarAssumptions.audioBitRate, now: now)
+            node.farLink = link
+            if outcome.drops > 0 {
+                log("hàng chờ hình của \(node.name) bỏ dữ liệu (\(outcome.drops) nguồn)")
+            }
+            if outcome.isAudioLate {
+                violations.append(String(format: "%.3f", now) + " \(node.name) tiếng bị ứ trên đường xa")
+            }
+            let demands = NodeInputPlanner.areas(in: shown).sorted { $0.key < $1.key }.map { id, area in
+                let size = Self.sourceSize(id)
+                return NodeFarDemand(id: id, area: area, width: size.width, height: size.height)
+            }
+            states.append(
+                NodeFarInputPlanner.Node(
+                    id: node.nodeID, decode: await hub.report(for: node.nodeID)?.decode, demands: demands,
+                    stats: status.linkStats, grade: status.linkGrade, isConnected: status.connected,
+                    drops: outcome.drops, sentBitsPerSecond: link.sentBitsPerSecond(now: now),
+                    recentBitsPerSecond: link.recentBitsPerSecond(now: now)))
+        }
+        let plan = farPlanner.step(states, now: now)
+        let noted = farLevels.note(plan, now: now)
+        for line in noted.lines {
+            log(line)
+        }
+        violations += noted.violations.map { String(format: "%.3f", now) + " " + $0 }
+        let selected = NodeInputPlanner.plan(scenes: scenes).selected
+        inputFanout.setAvailable(Set(selected))
+        inputFanout.setFarAvailable(plan.streaming)
+        let items = selected.compactMap { id -> NodeInputItem? in
+            let source = Self.sourceSize(id)
+            return NodeInputBudget.targetSize(width: source.width, height: source.height).map {
+                NodeInputItem(id: id, width: $0.width, height: $0.height, fps: NodeInputBudget.fullFrameRate)
+            }
+        }
+        await hub.setInputs(NodeInputs(items: items).attaching(plan.far))
+        await pump()
+        for node in nodes {
+            await openInputs(node)
+        }
+    }
+
+    /// Máy con mở, đổi, đóng luồng theo `inputs` đã nhận: yêu cầu đi qua `HTTPRequestParser`, bảng đường và bộ phát thật.
+    private func openInputs(_ node: SimNode) async {
+        guard node.linkUp, node.streamOpened else {
+            node.farInputs.open = [:]
+            return
+        }
+        var open: [InputSourceID: NodeInputProfile] = [:]
+        for item in node.farInputs.items {
+            guard case .stream(let profile) = node.farInputs.book.choice(for: item, link: node.client.link, now: now)
+            else {
+                continue
+            }
+            guard node.farInputs.open[item.id] != profile else {
+                open[item.id] = profile
+                continue
+            }
+            let status = await openInput(item.id, profile: profile, node: node)
+            log("\(node.name) xin hình \(item.id.rawValue) hồ sơ \(profile.rawValue): \(status)")
+            if status == 200 {
+                open[item.id] = profile
+            } else if status == 409 {
+                node.farInputs.book.refused(item.id, now: now)
+            }
+        }
+        node.farInputs.book.keep(Set(node.farInputs.items.map(\.id)))
+        node.farInputs.open = open
+        await deliver(node.index, .inputsReceiving(Set(open.keys)))
+        await deliver(
+            node.index,
+            .inputsReceived(
+                open.sorted { $0.key < $1.key }.map { id, profile in
+                    let item = node.farInputs.items.first { $0.id == id }
+                    let height = profile == .far ? item?.far?.height : item?.height
+                    return NodeReceivedInput(id: id, profile: profile, height: height ?? 0)
+                }))
+    }
+
+    private func openInput(_ id: InputSourceID, profile: NodeInputProfile, node: SimNode) async -> Int {
+        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+        guard let request = node.client.inputRequest(id, profile: profile),
+            case .request(let http) = parser.feed(Self.httpBytes(request)[...])
+        else {
+            return 400
+        }
+        let response = await router.respond(to: http, from: node.peer, now: clock.date)
+        guard case .input(let nodeID, let source, let wanted) = response else {
+            return response.status
+        }
+        switch await inputFanout.open(source, for: nodeID, profile: wanted) {
+        case .stream: return 200
+        case .noProfile: return 409
+        case .busy: return 503
+        default: return 404
+        }
+    }
+
+    /// Cỡ hình gốc giả định: Zoom 720p, còn lại 1080p.
+    private static func sourceSize(_ id: InputSourceID) -> (width: Int, height: Int) {
+        id.rawValue.hasPrefix("zoom") ? (1280, 720) : (1920, 1080)
+    }
+
+    static func describeFar(_ inputs: NodeInputs) -> String {
+        let far = inputs.items.compactMap { item in
+            item.far.map { "\(item.id.rawValue) " + ($0.paused ? "tạm dừng" : "\($0.height)p") }
+        }
+        return far.isEmpty ? "" : "; đường xa: " + far.joined(separator: ", ")
+    }
+
+    // MARK: - Buổi nhóm phòng phụ (TM.18)
+
+    /// Như tầng ứng dụng: Trang chờ nằm trong tuỳ chọn chung, hub chỉ gửi cho máy con đường xa.
+    private func applyHolding() async {
+        guard let holding else {
+            return
+        }
+        for node in nodes {
+            var options = await hub.currentOptions(for: node.nodeID) ?? NodeOptions()
+            options.holding = holding
+            await hub.setOptions(options, for: node.nodeID)
+        }
+    }
+
+    private func noteJournal() async {
+        guard let live else {
+            return
+        }
+        let delays = playouts.compactMap { name, delay in find(name).map { ($0.nodeID, delay) } }
+        let holdings = holding.map { page in Dictionary(nodes.map { ($0.nodeID, page) }) { $1 } } ?? [:]
+        let snapshot = NodeStatusSnapshot(
+            live: live, statuses: await hub.statuses(now: clock.date), playouts: Dictionary(delays) { $1 },
+            holding: holdings, now: clock.date)
+        journals.observe(snapshot, now: clock.date)
+    }
+
+    private func printJournal() {
+        let names = Dictionary(nodes.map { ($0.nodeID, $0.name) }) { first, _ in first }
+        for service in journals.services {
+            for line in service.text(names: names, timeZone: .gmt).split(separator: "\n") {
+                log("nhật ký: \(line)")
+            }
+        }
+    }
+
+    /// Bất biến của nhật ký: không quá trần, mọi `lost` có `restored` hoặc là lần mất cuối của buổi.
+    private func checkJournals() {
+        for service in journals.services {
+            if service.entries.count > NodeServiceJournal.maxEntries {
+                violations.append("nhật ký quá \(NodeServiceJournal.maxEntries) mục")
+            }
+            for node in nodes {
+                let kinds = service.entries.filter {
+                    $0.node == node.nodeID && [.lost, .restored].contains($0.kind)
+                }.map(\.kind)
+                for (first, second) in zip(kinds, kinds.dropFirst()) where first == second {
+                    violations.append("nhật ký \(node.name): hai mục \(first.rawValue) liền nhau")
+                }
+            }
+        }
+    }
+
+    /// Thay máy chủ bằng một lần chạy mới: `epoch` mới, danh sách máy con nạp từ bản lưu.
+    private func newHost(archive: NodeRegistryArchive, term: Int, since: Date?) async {
+        generation += 1
+        topologyChangedAt = now
+        let epoch = Self.countedUUID(prefix: "EEEEEEEE", UInt64(generation))
+        epochs.append(epoch)
+        epochTerms[epoch] = term
+        let source = source
+        let clock = clock
+        registry = NodeRegistry(
+            masterID: Self.masterID, masterName: Self.masterName, randomBytes: { source.bytes($0) },
+            makeUUID: { source.uuid() })
+        await registry.load(archive)
+        hub = NodeHub(
+            masterID: Self.masterID, masterName: Self.masterName, epoch: epoch, term: term, termSince: since,
+            clock: { clock.date })
+        router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
     }
 
     private func printStatus() async {
@@ -1370,7 +1737,7 @@ public actor NodeSimulation {
         } else {
             log("trạng thái: máy chủ đang tắt")
         }
-        for node in nodes {
+        for node in nodes where !node.retired {
             guard let estimate = node.client.clock.estimate else {
                 log("đồng hồ \(node.name): chưa có ước lượng")
                 continue
@@ -1386,6 +1753,476 @@ public actor NodeSimulation {
 
     private func trueOffset(_ node: SimNode) -> TimeInterval {
         Self.masterBase - Self.nodeUptimeBase - node.skew
+    }
+
+    // MARK: - Máy dự phòng (TM.11)
+
+    static let standbyTickInterval: TimeInterval = 0.5
+    /// Một bước nhận quyền, và mở lại ứng dụng, mất chừng này trong mô phỏng.
+    static let stepDuration: TimeInterval = 0.05
+    static let relaunchDuration: TimeInterval = 2
+
+    enum StandbyCall: Sendable {
+        case registry(version: UInt64)
+        case progress
+        case answer
+    }
+
+    /// Bản sao và bộ nhận quyền của máy dự phòng.
+    struct SimStandby {
+        var policy = TakeoverPolicy()
+        var state: StandbyStateEnvelope?
+        var registry: NodeRegistryArchive?
+        var registryVersion: UInt64 = 0
+        /// Dấu nhận quyền đã "ghi đĩa".
+        var marker: TakeoverMarker?
+        var since: Date?
+        /// Tiến trình mới chưa mở xong trước giờ này.
+        var startsAt: TimeInterval = 0
+
+        var isReady: Bool { state != nil && registry != nil }
+    }
+
+    /// Trạng thái buổi nhóm rút gọn: cảnh của ba vai.
+    struct SimSnapshot: Codable {
+        var scenes: [String: RenderScene]
+    }
+
+    enum Route: Equatable {
+        case open(Int)
+        case refused
+        case silent
+    }
+
+    private func host(_ generation: Int) -> Rival? {
+        if generation == self.generation, serverUp {
+            return Rival(hub: hub, router: router, generation: generation, endpoint: announced(masterEndpoint, hub))
+        }
+        return rival?.generation == generation ? rival : nil
+    }
+
+    private func announced(_ endpoint: NodeMasterEndpoint, _ hub: NodeHub) -> NodeMasterEndpoint {
+        var endpoint = endpoint
+        endpoint.term = hub.term
+        return endpoint
+    }
+
+    private func route(from node: SimNode, to endpoint: NodeMasterEndpoint) -> Route {
+        guard node.linkUp else {
+            return .refused
+        }
+        if node.cutFrom == endpoint.host || silentHosts.contains(endpoint.host) {
+            return .silent
+        }
+        for candidate in [host(generation), rival].compactMap({ $0 }) where candidate.endpoint.host == endpoint.host {
+            return .open(candidate.generation)
+        }
+        return .refused
+    }
+
+    /// Bonjour: báo mọi máy chủ đang chạy mà máy con thấy được, máy cũ trước.
+    private func announce(to node: SimNode) {
+        guard node.linkUp, !node.retired else {
+            return
+        }
+        for candidate in [rival, host(generation)].compactMap({ $0 }) where node.cutFrom != candidate.endpoint.host {
+            schedule(now + delay(node), .client(node.index, .masterFound(candidate.endpoint), link: node.link))
+        }
+    }
+
+    private func setStandby(_ name: String?, auto: Int?) async {
+        guard serverUp else {
+            return
+        }
+        let node = name.flatMap(find)
+        standbyName = name
+        if let node, node.standby == nil {
+            node.standby = SimStandby(policy: TakeoverPolicy(term: node.client.highestTerm))
+            schedule(now + Self.standbyTickInterval, .standbyTick(node.index))
+        }
+        standbyNotice = StandbyNotice(
+            library: 1, settings: 1, registry: standbyNotice.registry + 1, autoTakeover: auto)
+        let known = await hub.setStandby(node?.nodeID)
+        log(
+            "máy chủ đặt máy dự phòng: " + (name ?? "không")
+                + (standbyNotice.autoTakeover.map { ", tự nhận sau \($0) giây" } ?? "") + (known ? "" : " (chưa ghép)"))
+        await hub.setStandbyRegistry(Data(await registry.archive.encoded().utf8))
+        await hub.setStandbyNotice(standbyNotice)
+        await publishStandbyState()
+        await pump()
+    }
+
+    /// Máy chủ mở lại: tầng ứng dụng đặt lại máy dự phòng đã lưu.
+    private func restoreStandby() async {
+        guard let standbyName, let node = find(standbyName), !node.retired else {
+            return
+        }
+        _ = await hub.setStandby(node.nodeID)
+        await hub.setStandbyRegistry(Data(await registry.archive.encoded().utf8))
+        await hub.setStandbyNotice(standbyNotice)
+        await publishStandbyState()
+    }
+
+    private func publishStandbyState() async {
+        guard standbyName != nil, serverUp else {
+            return
+        }
+        standbySeq += 1
+        let snapshot = SimSnapshot(
+            scenes: Dictionary(uniqueKeysWithValues: scenes.map { ($0.key.rawValue, $0.value) }))
+        if let line = NodeCoding.encodeLine(snapshot),
+            let envelope = StandbyStateEnvelope(term: hub.term, seq: standbySeq, snapshot: Data(line.utf8))
+        {
+            await hub.setStandbyState(envelope)
+        }
+    }
+
+    /// Máy cũ còn sống và người trực ở đó vẫn bấm: không máy con nào được vẽ cảnh này.
+    private func publishFromRival(_ revision: UInt64) async {
+        guard let rival else {
+            return
+        }
+        let scene = RenderScene(
+            revision: revision + 1000, canvasSize: .fullHD, layers: [renderLayer(.text("Máy cũ \(revision)"))])
+        let empty = RenderScene.empty(canvas: .fullHD)
+        await rival.hub.publish(
+            ScenePublication(program: scene, broadcast: empty, stage: empty), now: clock.date)
+    }
+
+    /// Mỗi giây: nhịp tim, máy cũ đã giao quyền thì thôi, và soát "mọi máy con theo máy có nhiệm kỳ cao nhất".
+    private func standbyUpkeep() async {
+        guard standbyName != nil || rival != nil else {
+            return
+        }
+        if serverUp {
+            let age = stalledAt.map { Int(((now - $0) * 1000).rounded()) } ?? 20
+            await hub.beat(StandbyBeat(term: hub.term, at: clock.date, uiAge: age, frameAge: 16, live: true))
+            if case .accepted(let term) = await hub.handoverStatus(now: clock.date) {
+                log("máy chính đã giao quyền (nhiệm kỳ \(term)), đóng máy chủ")
+                await hub.shutdown()
+                await pump()
+                serverUp = false
+                topologyChangedAt = now
+            }
+        }
+        guard now - topologyChangedAt >= Self.settleTime, let best = host(generation) else {
+            return
+        }
+        for node in nodes where node.linkUp && !node.retired && node.cutFrom == nil {
+            guard node.client.phase == .online, node.subscriptionGeneration != best.generation else {
+                continue
+            }
+            violations.append(String(format: "%.3f", now) + " \(node.name) còn theo máy chủ nhiệm kỳ thấp")
+        }
+    }
+
+    private func killMaster(silent: Bool) async {
+        guard serverUp else {
+            return
+        }
+        log("máy chính " + (silent ? "mất điện" : "chết"))
+        serverUp = false
+        oldTerm = hub.term
+        topologyChangedAt = now
+        if silent {
+            silentHosts.insert(masterEndpoint.host)
+        }
+        for node in nodes where node.subscriptionGeneration == generation {
+            node.subscription = nil
+            if !silent, let stream = node.streamRequest, node.linkUp {
+                let event: NodeClientEvent = node.streamOpened ? .streamClosed(stream) : .requestFailed(stream)
+                schedule(now + delay(node), .client(node.index, event, link: node.link))
+            }
+        }
+    }
+
+    private func split(_ on: Bool) async {
+        guard let standbyName, let node = find(standbyName) else {
+            return
+        }
+        log("dây giữa máy chính và \(standbyName) " + (on ? "đứt" : "nối lại"))
+        topologyChangedAt = now
+        if on {
+            node.cutFrom = masterEndpoint.host
+            return
+        }
+        node.cutFrom = nil
+        if !node.retired {
+            // Kết nối cũ đã mất gói: đóng rồi nối lại.
+            await dropSubscription(node)
+            if let stream = node.streamRequest {
+                schedule(now + delay(node), .client(node.index, .streamClosed(stream), link: node.link))
+            }
+        } else if let rival {
+            askOldMaster(term: rival.hub.term, isRunning: true)
+        }
+    }
+
+    private func masterProbed() async {
+        if let rival {
+            // Người trực ở máy cũ chọn "Làm máy dự phòng cho máy đó": máy cũ thôi làm máy chủ.
+            askOldMaster(term: rival.hub.term, isRunning: true)
+            await rival.hub.shutdown()
+            await pump()
+            self.rival = nil
+            return
+        }
+        silentHosts.remove(Self.endpoint.host)
+        guard !askOldMaster(term: oldTerm, isRunning: false), !serverUp else {
+            return
+        }
+        masterEndpoint = Self.endpoint
+        await restart()
+    }
+
+    /// `true` khi máy cũ thấy máy có nhiệm kỳ cao hơn và hỏi.
+    @discardableResult
+    private func askOldMaster(term: Int, isRunning: Bool) -> Bool {
+        let own = StandbyTermRecord.load(StandbyTermRecord(term: term).encoded())
+        let found = serverUp ? [MasterStartup.Found(term: hub.term, since: hub.termSince)] : []
+        guard case .ask(let other) = MasterStartup.decide(own: own, found: found) else {
+            log("máy chính cũ (nhiệm kỳ \(term)): không thấy máy nào có nhiệm kỳ cao hơn, chạy như thường")
+            return false
+        }
+        let since =
+            other.since.map { String(format: " từ giây %.1f", $0.timeIntervalSince1970 - Self.masterBase) } ?? ""
+        log(
+            "máy chính cũ (nhiệm kỳ \(term)) hỏi: máy dự phòng đang điều khiển, nhiệm kỳ \(other.term)" + since
+                + (isRunning ? ", vẫn giữ hình" : ""))
+        return true
+    }
+
+    private func handOver() async {
+        guard serverUp else {
+            return
+        }
+        let next = StandbyHandover(
+            term: StandbyTerm.next(after: hub.term),
+            deadline: clock.date.addingTimeInterval(StandbyHandover.window))
+        await publishStandbyState()
+        oldTerm = hub.term
+        let sent = await hub.handOver(next, now: clock.date)
+        log("máy chính chuyển quyền, nhiệm kỳ \(next.term)" + (sent ? "" : ": không có máy dự phòng đang nối"))
+        await pump()
+    }
+
+    private func standbyEffect(_ effect: StandbyClientEffect, node: SimNode) async {
+        switch effect {
+        case .role(let isStandby):
+            log("\(node.name) " + (isStandby ? "làm máy dự phòng" : "thôi làm máy dự phòng"))
+            await takeover(node.index, .roleChanged(isStandby: isStandby))
+        case .connected(let term):
+            await takeover(node.index, .masterConnected(term: term))
+        case .beat(let beat):
+            await takeover(node.index, .beat(beat))
+        case .state(let state):
+            node.standby?.state = state
+            log("\(node.name) giữ ảnh chụp n\(state.term) s\(state.seq)")
+            await replicaChanged(node)
+        case .notice(let notice):
+            await takeover(node.index, .autoTakeoverChanged(notice.autoTakeover))
+            if let standby = node.standby, standby.registryVersion != notice.registry,
+                let request = node.client.standbyRequest(path: StandbyPath.registry)
+            {
+                sendStandby(request, .registry(version: notice.registry), node: node)
+            }
+        case .handover(let handover):
+            let masterNow = node.client.masterDate(now: NodeClientTime(uptime: uptime(node)))
+            await takeover(node.index, .handover(handover, masterNow: masterNow))
+        }
+    }
+
+    private func replicaChanged(_ node: SimNode) async {
+        guard let standby = node.standby else {
+            return
+        }
+        await takeover(node.index, .replicaChanged(ready: standby.isReady))
+        let ack = StandbyAck(
+            term: node.client.highestTerm, seq: standby.state?.seq ?? 0, library: .init(have: 1, need: 1),
+            ready: standby.isReady)
+        if let request = node.client.standbyAckRequest(ack) {
+            sendStandby(request, .progress, node: node)
+        }
+    }
+
+    private func sendStandby(_ request: NodeRequest, _ call: StandbyCall, node: SimNode) {
+        stats.requests += 1
+        switch route(from: node, to: request.endpoint) {
+        case .open(let generation):
+            schedule(
+                now + delay(node),
+                .standbyArrive(node.index, request, call, link: node.link, generation: generation))
+        case .refused, .silent:
+            schedule(
+                now + NodeClient.requestTimeout(node.client.link),
+                .standbyResult(node.index, call, status: nil, body: Data(), link: node.link))
+        }
+    }
+
+    private func standbyArrive(
+        _ index: Int, _ request: NodeRequest, _ call: StandbyCall, link: Int, generation: Int
+    ) async {
+        let node = nodes[index]
+        var status: Int?
+        var body = Data()
+        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+        if let host = host(generation), link == node.link,
+            case .request(let http) = parser.feed(Self.httpBytes(request)[...]),
+            case .full(let code, _, let data) = await host.router.respond(to: http, from: node.peer, now: clock.date)
+        {
+            status = code
+            body = data
+        }
+        schedule(now + delay(node), .standbyResult(index, call, status: status, body: body, link: link))
+    }
+
+    private func standbyResult(_ index: Int, _ call: StandbyCall, status: Int?, body: Data, link: Int) async {
+        let node = nodes[index]
+        guard node.standby != nil, link == node.link else {
+            return
+        }
+        switch call {
+        case .progress:
+            break
+        case .registry(let version):
+            guard status == 200 else {
+                log("\(node.name) kéo danh sách máy con: " + (status.map { "máy chủ trả \($0)" } ?? "không được"))
+                return
+            }
+            let archive = NodeRegistryArchive.decode(String(decoding: body, as: UTF8.self))
+            node.standby?.registry = archive
+            node.standby?.registryVersion = version
+            log("\(node.name) giữ danh sách máy con v\(version) (\(archive.nodes.count) máy)")
+            await replicaChanged(node)
+        case .answer:
+            log("\(node.name) trả lời chuyển quyền: " + (status.map { "máy chủ trả \($0)" } ?? "không tới"))
+            let answer: TakeoverPolicy.HandoverAnswer =
+                switch status {
+                case 200: .accepted
+                case .some: .refused
+                case nil: .failed
+                }
+            await takeover(index, .handoverAnswered(answer))
+        }
+    }
+
+    private func takeover(_ index: Int, _ event: TakeoverPolicy.Event) async {
+        let node = nodes[index]
+        guard var standby = node.standby, now >= standby.startsAt else {
+            return
+        }
+        let effects = standby.policy.handle(event, now: NodeClientTime(uptime: uptime(node)))
+        node.standby = standby
+        for effect in effects {
+            switch effect {
+            case .phaseChanged(let phase):
+                log("\(node.name) dự phòng: " + Self.describe(phase))
+            case .confirmTakeover:
+                log("\(node.name) hỏi: máy chính vẫn đang chạy, nhận điều khiển?")
+            case .perform(let step, let term):
+                await perform(step, term: term, node: node)
+            case .answerHandover(let term):
+                let ack = StandbyAck(
+                    term: term, seq: node.standby?.state?.seq ?? 0, library: .init(have: 1, need: 1), ready: true)
+                if let request = node.client.standbyAckRequest(ack) {
+                    sendStandby(request, .answer, node: node)
+                }
+            case .handoverCancelled:
+                log("\(node.name) không nhận chuyển quyền")
+            case .takeoverFailed(let step):
+                log("\(node.name) nhận quyền hỏng ở bước \(step.rawValue)")
+            case .takeoverFinished(let term, let failed):
+                log(
+                    "\(node.name) đang điều khiển, nhiệm kỳ \(term), chưa có: "
+                        + Self.list(failed.map(\.rawValue)))
+            case .askYield(let term):
+                log("\(node.name) thấy máy có nhiệm kỳ \(term), hỏi người trực")
+            }
+        }
+    }
+
+    private func perform(_ step: TakeoverStep, term: Int, node: SimNode) async {
+        log("\(node.name) bước \(step.rawValue)")
+        var ok = true
+        switch step {
+        case .saveState:
+            let marker = node.standby?.policy.marker
+            node.standby?.marker = marker
+            node.standby?.since = clock.date
+        case .relaunch:
+            // Tiến trình cũ thoát: thôi là máy con; tiến trình mới đi tiếp từ dấu nhận quyền.
+            await dropSubscription(node)
+            node.streamRequest = nil
+            node.retired = true
+            if let marker = node.standby?.marker {
+                node.standby?.policy = TakeoverPolicy(resuming: marker)
+                node.standby?.startsAt = now + Self.relaunchDuration
+            }
+            return
+        case .restoreState:
+            let snapshot = node.standby?.state.flatMap {
+                NodeCoding.decode(SimSnapshot.self, from: String(decoding: $0.snapshot, as: UTF8.self))
+            }
+            ok = snapshot != nil
+            for target in OutputTarget.allCases {
+                if var scene = snapshot?.scenes[target.rawValue] {
+                    scene.revision = 1
+                    scenes[target] = scene
+                }
+            }
+        case .advertise:
+            await becomeMaster(node, term: term)
+        case .saveTerm, .switchMode, .applySettings, .loadNodes, .deviceCommand, .report:
+            break
+        }
+        schedule(now + Self.stepDuration, .takeover(node.index, .stepFinished(step, ok: ok)))
+    }
+
+    /// Máy dự phòng bật máy chủ `/node/` cùng `masterID`, nhiệm kỳ mới. Máy chủ cũ còn chạy thì thành ``Rival``.
+    private func becomeMaster(_ node: SimNode, term: Int) async {
+        if serverUp {
+            rival = host(generation)
+        }
+        await newHost(archive: node.standby?.registry ?? NodeRegistryArchive(), term: term, since: node.standby?.since)
+        // Máy này không còn là máy con của chính nó.
+        await registry.revoke(node.nodeID)
+        masterEndpoint = NodeMasterEndpoint(
+            masterID: Self.masterID, name: Self.masterName, host: node.address, port: Self.endpoint.port)
+        serverUp = true
+        stalledAt = nil
+        standbyName = nil
+        for paired in await registry.nodes {
+            await hub.register(nodeID: paired.id, assignment: paired.assignment)
+        }
+        if let manifest {
+            await hub.setManifest(manifest)
+        }
+        await hub.publish(publication(), now: clock.date)
+        for other in nodes {
+            announce(to: other)
+        }
+    }
+
+    static func describe(_ phase: TakeoverPhase) -> String {
+        switch phase {
+        case .inactive: "không phải máy dự phòng"
+        case .following: "đang theo máy chính"
+        case .suspect: "máy chính chậm phản hồi"
+        case .asking(let condition): "bảng lớn, " + describe(condition)
+        case .declined(let condition): "chưa cần, " + describe(condition)
+        case .handingOver(let term): "đang nhận chuyển quyền, nhiệm kỳ \(term)"
+        case .takingOver(let term): "đang nhận quyền, nhiệm kỳ \(term)"
+        case .master(let term): "là máy chính, nhiệm kỳ \(term)"
+        }
+    }
+
+    static func describe(_ condition: MasterCondition) -> String {
+        switch condition {
+        case .normal: "máy chính bình thường"
+        case .suspect: "máy chính chậm phản hồi"
+        case .lost: "mất liên lạc với máy chính"
+        case .stalled: "máy chính đang đứng"
+        }
     }
 
     // MARK: - Tiếng chương trình (TM.15)
@@ -1767,7 +2604,7 @@ public actor NodeSimulation {
         guard published else {
             return
         }
-        for node in nodes where node.client.phase == .online {
+        for node in nodes where node.client.phase == .online && !node.retired {
             for channel in assignedChannels(node).sorted() {
                 let latest: RenderScene?
                 if channel.isPrivate {
@@ -1874,6 +2711,8 @@ public actor NodeSimulation {
         case .noInputs(_, let inputs): "không có nguồn vào " + inputs.map(\.rawValue).joined(separator: ", ")
         case .noProgramAudio: "không nhận được tiếng chương trình"
         case .linkWeak: "đường yếu"
+        case .holdingShown: "vừa hiện Trang chờ"
+        case .remoteLost(_, let seconds): "phòng phụ mất liên lạc \(seconds) giây"
         }
     }
 }

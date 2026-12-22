@@ -2,6 +2,7 @@ import CoreModel
 import Foundation
 import LibraryIndex
 import LibraryStore
+import NodeSync
 import Scripture
 
 /// Việc chỉ khung cửa sổ làm được (đổi chế độ, mở cửa sổ Cài đặt), Bảng lệnh gọi qua đây.
@@ -157,6 +158,27 @@ extension AppEnvironment {
                     id: .toggleProgramAudio, title: "Gửi tiếng chương trình: bật / tắt",
                     keywords: ["program audio", "send audio", "tieng chuong trinh", "tieng wing", "may con"],
                     shortcut: nil),
+                PaletteCommand(
+                    id: .handOverToStandby, title: StandbyText.handoverButton,
+                    keywords: StandbyText.handoverKeywords, shortcut: nil),
+                PaletteCommand(
+                    id: .textMotionTheme, title: "Hiệu ứng chữ: theo mẫu",
+                    keywords: ["text motion theme", "hieu ung chu theo mau"], shortcut: nil),
+                PaletteCommand(
+                    id: .textMotionOff, title: "Hiệu ứng chữ: tắt (Mờ chéo cả buổi)",
+                    keywords: ["text motion off", "tat hieu ung chu", "mo cheo"], shortcut: nil),
+                PaletteCommand(
+                    id: .textMotionRise, title: "Hiệu ứng chữ: Nổi từng dòng",
+                    keywords: ["text rise lines", "hieu ung chu noi tung dong"], shortcut: nil),
+                PaletteCommand(
+                    id: .textMotionFocus, title: "Hiệu ứng chữ: Nhoè rõ",
+                    keywords: ["text focus blur", "hieu ung chu nhoe ro"], shortcut: nil),
+                PaletteCommand(
+                    id: .textMotionSweep, title: "Hiệu ứng chữ: Quét sáng",
+                    keywords: ["text sweep", "hieu ung chu quet sang"], shortcut: nil),
+                PaletteCommand(
+                    id: .toggleBroadcastBlurCamera, title: "Mờ phông camera trên hình gửi Zoom: bật / tắt",
+                    keywords: ["blur camera background", "mo phong camera", "zoom"], shortcut: nil),
             ]
     }
 
@@ -399,6 +421,13 @@ extension AppEnvironment {
         case .showZoomRibbon: setZoomRibbon(true)
         case .clearZoomRibbon: setZoomRibbon(false)
         case .toggleProgramAudio: nodes.toggleProgramAudio(self)
+        case .textMotionTheme: setLiveTextMotion(.theme)
+        case .textMotionOff: setLiveTextMotion(.off)
+        case .textMotionRise: setLiveTextMotion(.fixed(TextMotion(kind: .rise, pace: liveTextMotionPace)))
+        case .textMotionFocus: setLiveTextMotion(.fixed(TextMotion(kind: .focus, pace: liveTextMotionPace)))
+        case .textMotionSweep: setLiveTextMotion(.fixed(TextMotion(kind: .sweep, pace: liveTextMotionPace)))
+        case .toggleBroadcastBlurCamera: toggleBroadcastBlurCamera()
+        case .handOverToStandby: nodes.standby.requestHandover(self)
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:

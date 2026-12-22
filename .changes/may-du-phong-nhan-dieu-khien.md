@@ -1,0 +1,2 @@
+minor
+Máy dự phòng nhận điều khiển: máy con được chọn làm máy dự phòng giữ sẵn thư viện, trạng thái buổi nhóm, cài đặt và danh sách máy con; máy chính mất hay đứng thì hiện bảng báo, bấm ⏎ là nhận điều khiển, Hệ thống mở lại đúng trang đang chiếu trong lúc màn giữ khung cuối. Các máy con khác tự theo, máy chính cũ quay lại thành máy dự phòng. Sau khi nhận có dải nhắc việc cần làm tay (Zoom, phiên dịch, dây).

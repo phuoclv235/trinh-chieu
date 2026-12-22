@@ -1,0 +1,30 @@
+# TM.11: máy dự phòng. Máy chính (nhiệm kỳ 0), B là máy dự phòng, A và C là máy con thường.
+{"at":0,"op":"seed","seed":11}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":1.5,"latency":2,"jitter":1}
+{"at":0,"op":"node","name":"B","displays":["D1"],"skew":-0.7,"latency":1,"jitter":0}
+{"at":0,"op":"node","name":"C","displays":["D1"],"skew":4.2,"latency":3,"jitter":2}
+{"at":1,"op":"approve","node":"A"}
+{"at":1,"op":"approve","node":"B"}
+{"at":1,"op":"approve","node":"C"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"C","display":"D1","target":"stage"}
+{"at":4,"op":"publish","target":"program","layers":["text:\"Trang 1\""]}
+{"at":4,"op":"publish","target":"stage","layers":["text:\"Lời nhắc 1\""]}
+{"at":5,"op":"standby","node":"B"}
+{"at":6,"op":"publish","target":"program","layers":["text:\"Trang 2\""]}
+# Luồng chính của máy chính đứng 6 giây rồi chạy lại: bảng lớn tự hiện, tự tắt sau 3 nhịp tốt.
+{"at":8,"op":"beat-stall","on":true}
+{"at":14.5,"op":"beat-stall","on":false}
+# Bấm nhầm lúc máy chính còn chạy: hỏi lại, không nhận.
+{"at":19,"op":"takeover","node":"B"}
+# Máy chính chết; người trực nhận quyền; máy chính cũ mở lại thì hỏi, không tranh quyền.
+{"at":20,"op":"kill-master"}
+{"at":23,"op":"takeover","node":"B"}
+{"at":30,"op":"publish","target":"program","layers":["text:\"Trang 3\""]}
+{"at":31,"op":"master-returns"}
+{"at":34,"op":"link-down","node":"A"}
+{"at":35,"op":"publish","target":"program","layers":["text:\"Trang 4\""]}
+{"at":36,"op":"link-up","node":"A"}
+{"at":42,"op":"status"}
+{"at":42,"op":"end"}

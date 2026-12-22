@@ -24,6 +24,10 @@ public struct NodeInputRecord: Sendable, Hashable {
     public static let maxPayload = 4 * 1024 * 1024
     /// Bit 0 của `flags`.
     public static let keyFrameFlag: UInt8 = 0x01
+    /// Loại bản ghi cấu hình HEVC của hồ sơ `far` (TM.17): thân như ``NodeInputConfig`` với đúng ba bộ tham số VPS, SPS,
+    /// PPS. Là hằng số chứ chưa là một `case` của ``NodeInputRecordType``: `NodeInputDecoder` của ứng dụng xét đủ các
+    /// `case`, thêm vào thì ứng dụng không dựng được trước khi PR 2 dạy nó giải nén HEVC.
+    public static let configHEVCType: UInt8 = 5
     /// Kiểu nội dung của luồng.
     public static let contentType = "application/x-trinhchieu-input"
 
@@ -47,6 +51,8 @@ public struct NodeInputRecord: Sendable, Hashable {
 
     public var type: NodeInputRecordType? { NodeInputRecordType(rawValue: rawType) }
     public var isKeyFrame: Bool { flags & Self.keyFrameFlag != 0 }
+    /// Bản ghi cấu hình, H.264 hay HEVC.
+    public var isConfig: Bool { type == .config || rawType == Self.configHEVCType }
 
     /// Bản ghi cấu hình.
     public static func config(_ value: NodeInputConfig, pts: UInt64) -> NodeInputRecord? {
@@ -54,6 +60,14 @@ public struct NodeInputRecord: Sendable, Hashable {
             return nil
         }
         return NodeInputRecord(type: .config, pts: pts, payload: payload)
+    }
+
+    /// Bản ghi cấu hình HEVC (TM.17); `nil` khi không đúng ba bộ tham số VPS, SPS, PPS hay cỡ ngoài khoảng.
+    public static func configHEVC(_ value: NodeInputConfig, pts: UInt64) -> NodeInputRecord? {
+        guard value.isHEVC, let payload = value.encoded() else {
+            return nil
+        }
+        return NodeInputRecord(rawType: configHEVCType, pts: pts, payload: payload)
     }
 
     public static func heartbeat(pts: UInt64) -> NodeInputRecord {
@@ -99,6 +113,15 @@ public struct NodeInputRecordParser: Sendable {
         self.init(
             knownTypes: Set([NodeInputRecordType.config, .frame, .heartbeat].map(\.rawValue)),
             maxPayload: NodeInputRecord.maxPayload)
+    }
+
+    /// Luồng Nguồn vào theo hồ sơ (TM.17): chỉ hồ sơ `far` biết cấu hình HEVC, hồ sơ `lan` bỏ loại đó như loại lạ.
+    public init(profile: NodeInputProfile) {
+        var types = Set([NodeInputRecordType.config, .frame, .heartbeat].map(\.rawValue))
+        if profile == .far {
+            types.insert(NodeInputRecord.configHEVCType)
+        }
+        self.init(knownTypes: types, maxPayload: NodeInputRecord.maxPayload)
     }
 
     /// Luồng khác dùng chung phần đầu bản ghi (tiếng chương trình, TM.15): loại đã biết và trần thân riêng.
@@ -237,6 +260,22 @@ public struct NodeInputConfig: Sendable, Hashable {
             return nil
         }
         self.init(width: width, height: height, parameterSets: sets)
+    }
+
+    /// Đọc thân bản ghi ``NodeInputRecord/configHEVCType`` (TM.17); `nil` khi hỏng như ``init(payload:)``, không đúng ba bộ
+    /// VPS, SPS, PPS theo thứ tự, hay cỡ hình ngoài khoảng máy con chịu được.
+    public init?(hevcPayload: Data) {
+        self.init(payload: hevcPayload)
+        guard isHEVC else {
+            return nil
+        }
+    }
+
+    /// Ba bộ tham số HEVC đúng loại NAL (6 bit sau bit đầu) và thứ tự, cỡ hình trong 16...4096.
+    var isHEVC: Bool {
+        let types = parameterSets.map { ($0.first ?? 0) >> 1 & 0x3F }
+        return types == [32, 33, 34] && NodeUplinkBudget.dimensions.contains(width)
+            && NodeUplinkBudget.dimensions.contains(height)
     }
 }
 

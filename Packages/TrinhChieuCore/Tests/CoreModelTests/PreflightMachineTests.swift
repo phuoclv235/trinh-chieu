@@ -107,6 +107,21 @@ struct PreflightMachineTests {
         #expect(found.map(\.subject) == ["Máy sảnh", "Máy phụ", "Máy phụ\u{1F}2", "Máy phụ\u{1F}Lora, A"])
     }
 
+    @Test("Phòng phụ (TM.18): dòng đưa vào nguyên mức, giữ thứ tự bảng, đọc lại đúng")
+    func farRooms() async throws {
+        var facts = PreflightMachineFacts()
+        let rows = [
+            PreflightExternalFinding(source: "Mẫu", order: 2, title: "Đồng hồ", detail: "Lệch", severity: .info),
+            PreflightExternalFinding(source: "Mẫu", order: 10, title: "Chống ngủ", detail: "Có", severity: .info),
+        ]
+        facts.farRooms = rows
+        let found = try await run(facts)
+        #expect(found.map(\.kind) == [.farRoom, .farRoom])
+        #expect(PreflightReport.sorted(found.reversed(), itemOrder: [:]).map(PreflightExternalFinding.init) == rows)
+        let odd = PreflightExternalFinding(PreflightFinding(kind: .farRoom, severity: .info, subject: "Mẫu"))
+        #expect(odd.source == "Mẫu" && odd.title.isEmpty && odd.detail.isEmpty)
+    }
+
     @Test("Phông của chương trình: lấy kiểu ô mẫu đã áp phần đè, mỗi mục một lần, bỏ phông hệ thống")
     func fontUsage() throws {
         let fixture = try PreflightFixture()

@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import NodeSync
 
 /// Câu chữ tiếng Việt cho từng loại điểm cần xem (TD.8): một dòng gộp theo loại, ngắn để đọc trong 10 giây.
 enum PreflightText {
@@ -9,6 +10,9 @@ enum PreflightText {
         case openOutputSettings
         case openAudioSettings
         case openNodeSettings
+        /// Máy dự phòng (TM.11): hướng dẫn cập nhật, diễn tập chuyển máy.
+        case showStandbyUpdate
+        case rehearseStandby
         case openScreenCapturePrivacy
         case revealInFinder
     }
@@ -39,7 +43,11 @@ enum PreflightText {
         case .textOverflow: return "text.badge.xmark"
         case .outputLowRefresh, .outputResolutionMismatch: return "display.trianglebadge.exclamationmark"
         case .busyCPU: return "cpu"
-        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return "display.2"
+        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts, .farRoom: return "display.2"
+        case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyRehearsalDue:
+            return "display.2"
+        case .standbyNoAPIKey: return "key"
+        case .standbyNoZoomBridge: return "video"
         case .lightingOff, .lightCableMissing, .lightRigIssues, .lightBlackout, .lightMasterLow, .lightPreviewing:
             return "lightbulb"
         }
@@ -178,6 +186,13 @@ enum PreflightText {
             let (name, value) = nodeParts(first)
             let title = count == 1 ? "Máy con “\(name)” thiếu phông" : "\(count) máy con thiếu phông"
             return (title, count == 1 ? "\(value). Cài tay trên máy con" : "Cài tay trên từng máy con")
+        case .farRoom:
+            return farRoomLines(group.findings.map(PreflightExternalFinding.init))
+        case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyNoAPIKey,
+            .standbyNoZoomBridge, .standbyRehearsalDue:
+            // Lõi đã soạn sẵn hai dòng (`StandbyText.preflightFindings`).
+            let (title, detail) = outputParts(first)
+            return (title.isEmpty ? StandbyText.badge : title, detail.isEmpty ? StandbyText.toggleDetail : detail)
         case .lightingOff:
             return (
                 "Chương trình có \(first) hành động đèn nhưng điều khiển đèn đang tắt trên máy này",
@@ -196,6 +211,21 @@ enum PreflightText {
         }
     }
 
+    /// Phòng phụ (TM.18): một dòng thì hiện thẳng; nhiều dòng thì mỗi kết quả một hàng, tên phòng chỉ ghi khi có từ hai phòng.
+    private static func farRoomLines(_ rows: [PreflightExternalFinding]) -> (title: String, detail: String) {
+        guard let first = rows.first else { return ("Phòng phụ", "Không có gì cần xem") }
+        let name = first.source.isEmpty ? "" : " “\(first.source)”"
+        if rows.count == 1 {
+            let title = first.title.isEmpty ? "Phòng phụ\(name)" : "Phòng phụ\(name): \(first.title)"
+            return (title, first.detail.isEmpty ? "Xem ở Cài đặt › Máy con" : first.detail)
+        }
+        let isSingleRoom = Set(rows.map(\.source)).count == 1
+        let details = rows.map { row in
+            isSingleRoom ? "\(row.title): \(row.detail)" : "\(row.source) · \(row.title): \(row.detail)"
+        }
+        return ("Phòng phụ\(isSingleRoom ? name : ""): \(rows.count) điểm cần xem", details.joined(separator: "\n"))
+    }
+
     /// Việc chung của cả nhóm (nút ở dòng gộp), khi các điểm không gắn với mục nào.
     static func groupAction(_ kind: PreflightFinding.Kind) -> Action? {
         switch kind {
@@ -203,7 +233,10 @@ enum PreflightText {
             .outputResolutionMismatch:
             return .openOutputSettings
         case .audioDeviceMissing: return .openAudioSettings
-        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts: return .openNodeSettings
+        case .nodeOffline, .nodeVersion, .nodeMissingMedia, .nodeMissingFonts, .farRoom: return .openNodeSettings
+        case .standbyOffline, .standbyMissingFiles, .standbyLibraryUnknown: return .openNodeSettings
+        case .standbyVersion: return .showStandbyUpdate
+        case .standbyRehearsalDue: return .rehearseStandby
         case .screenCaptureDenied: return .openScreenCapturePrivacy
         default: return nil
         }
@@ -215,6 +248,8 @@ enum PreflightText {
         case .openOutputSettings: return "Mở Cài đặt đầu ra"
         case .openAudioSettings: return "Mở Cài đặt âm thanh"
         case .openNodeSettings: return "Mở Cài đặt Máy con"
+        case .showStandbyUpdate: return StandbyText.updateHelpButton
+        case .rehearseStandby: return StandbyText.rehearseButton
         case .openScreenCapturePrivacy: return "Mở quyền Ghi màn hình"
         case .revealInFinder: return "Hiện trong Finder"
         }

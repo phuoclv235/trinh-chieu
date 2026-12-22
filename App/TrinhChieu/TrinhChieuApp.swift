@@ -36,6 +36,7 @@ struct TrinhChieuApp: App {
                 NodeModeRoot(controller: controller)
                     .onAppear {
                         delegate.nodeMode = controller
+                        wireStandby(controller)
                         startNodeUpdater(controller)
                     }
             }
@@ -161,6 +162,15 @@ struct TrinhChieuApp: App {
         }
     }
 
+    /// Máy dự phòng (TM.11) nhập khoá API bằng tệp `.tccfg` ngay ở cửa sổ máy con.
+    private func wireStandby(_ controller: NodeModeController) {
+        controller.standby.importKeys = { [environment, interpretation, weak controller] in
+            SettingsTransferController(environment: environment, interpretation: interpretation).importKeys {
+                controller?.standby.recheckMachine()
+            }
+        }
+    }
+
     /// Tự cập nhật ở Chế độ máy con: chặn khi máy đang chiếu ra màn nào đó.
     private func startNodeUpdater(_ controller: NodeModeController) {
         updater.start { [controller] in
@@ -237,7 +247,10 @@ struct TrinhChieuApp: App {
         }
         guard let environment else { return .terminateNow }
         guard !isTerminating else { return .terminateLater }
-        if environment.isShowingOnProgram {
+        // TM.11: người trực vừa xác nhận chuyển quyền (hay chọn làm máy dự phòng); không hỏi lại. Bản ghi hình được đóng
+        // tệp trong `shutdown()`.
+        let isRelaunching = environment.nodes.standby.isRelaunching
+        if !isRelaunching, environment.isShowingOnProgram {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = String(localized: "Showing on screen. Quit the system?")
@@ -249,7 +262,9 @@ struct TrinhChieuApp: App {
             alert.buttons[1].keyEquivalent = "\r"
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         }
-        if environment.recording.isActive, !RecordingPrompts.confirmQuitWhileRecording(environment.recording) {
+        if !isRelaunching, environment.recording.isActive,
+            !RecordingPrompts.confirmQuitWhileRecording(environment.recording)
+        {
             return .terminateCancel
         }
         isTerminating = true

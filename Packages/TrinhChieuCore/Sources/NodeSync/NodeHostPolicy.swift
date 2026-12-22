@@ -8,17 +8,28 @@ public enum NodeBonjour {
     public static let masterIDKey = "masterID"
     public static let nameKey = "name"
     public static let protoKey = "proto"
+    /// Nhiệm kỳ (TM.11); chỉ ghi khi lớn hơn 0.
+    public static let termKey = "term"
 
     /// Bản ghi TXT của máy chủ: `masterID` để máy con tìm lại khi địa chỉ đổi, tên hiện cạnh mã ghép, phiên bản giao
     /// thức. Tên đã làm sạch, tối đa 64 ký tự (một mục TXT tối đa 255 byte).
-    public static func txt(masterID: UUID, name: String, proto: Int = NodeProtocolVersion.current) -> [String: String] {
-        [masterIDKey: masterID.uuidString, nameKey: NodeRegistry.cleanName(name), protoKey: String(proto)]
+    public static func txt(
+        masterID: UUID, name: String, proto: Int = NodeProtocolVersion.current, term: Int = 0
+    ) -> [String: String] {
+        var record = [
+            masterIDKey: masterID.uuidString, nameKey: NodeRegistry.cleanName(name), protoKey: String(proto),
+        ]
+        if term > 0 {
+            record[termKey] = String(term)
+        }
+        return record
     }
 
-    /// Đọc bản ghi TXT khoan dung: trường thiếu hay sai dạng là `nil`.
-    public static func parse(_ txt: [String: String]) -> (masterID: UUID?, name: String?, proto: Int?) {
+    /// Đọc bản ghi TXT khoan dung: trường thiếu hay sai dạng là `nil`; `term` thiếu hay sai là 0 (máy chủ bản cũ).
+    public static func parse(_ txt: [String: String]) -> (masterID: UUID?, name: String?, proto: Int?, term: Int) {
         let name = txt[nameKey].map { NodeRegistry.cleanName($0) }
-        return (txt[masterIDKey].flatMap(UUID.init(uuidString:)), name, txt[protoKey].flatMap { Int($0) })
+        let term = txt[termKey].flatMap { Int($0) }.flatMap { StandbyTerm.isValid($0) ? $0 : nil } ?? 0
+        return (txt[masterIDKey].flatMap(UUID.init(uuidString:)), name, txt[protoKey].flatMap { Int($0) }, term)
     }
 }
 
@@ -42,14 +53,22 @@ public struct NodeWarningGate: Sendable, Hashable {
         now.timeIntervalSince(startedAt) < Self.startupGrace
     }
 
-    /// Cảnh báo cần hiện, theo thứ tự máy con. `assigned`: máy con có ít nhất một màn được gán vai.
-    public func warnings(statuses: [NodeStatus], assigned: Set<NodeID>, now: Date) -> [NodeWarning] {
+    /// Cảnh báo cần hiện, theo thứ tự máy con. `assigned`: máy con có ít nhất một màn được gán vai. `farRoom` (TM.18): máy
+    /// con đường xa mất liên lạc thành `remoteLost` kèm số giây, vừa hiện Trang chờ thì có `holdingShown`; `false` thì như
+    /// trước TM.18.
+    public func warnings(
+        statuses: [NodeStatus], assigned: Set<NodeID>, now: Date, farRoom: Bool = false
+    ) -> [NodeWarning] {
         let grace = inGrace(now: now)
         return statuses.flatMap { status -> [NodeWarning] in
-            status.warnings.filter { warning in
+            let passed = status.warnings.filter { warning in
                 switch warning {
                 case .offline(let id):
                     return !grace && assigned.contains(id)
+                case .remoteLost(let id, _):
+                    return !grace && assigned.contains(id)
+                case .holdingShown:
+                    return true
                 case .lagging, .linkWeak:
                     return !grace
                 case .versionMismatch, .missingMedia, .missingFonts, .noInputs:
@@ -59,6 +78,17 @@ public struct NodeWarningGate: Sendable, Hashable {
                         now.timeIntervalSince($0) >= Self.programAudioGrace
                     } ?? false
                 }
+            }
+            guard farRoom, status.link == .far else {
+                return passed
+            }
+            guard status.health == .offline else {
+                return passed + (status.report?.holding == true ? [.holdingShown(status.nodeID)] : [])
+            }
+            // Chưa nghe được lần nào từ lúc mở máy chủ: tính từ lúc mở.
+            let seconds = Int(max(now.timeIntervalSince(status.lastHeard ?? startedAt), 0))
+            return passed.map { warning in
+                if case .offline(let id) = warning { .remoteLost(id, seconds: seconds) } else { warning }
             }
         }
     }
@@ -112,12 +142,17 @@ public enum NodeManifestSources {
     /// - `extra`: Bảng bấm nhanh, danh sách phát đang ghim, cả thư viện khi bật "Chép cả thư viện media".
     /// - `audio`: nhạc đang ở lớp Âm thanh (TM.13), đứng đầu nhóm "đang lên màn". Nhạc của mục chương trình (tự phát hay
     ///   không) nằm trong `media` của mục đó nên theo nhóm của mục.
+    /// - `holding`: tệp Trang chờ của phòng phụ (TM.18), đứng đầu danh sách để luôn có sẵn trên đĩa máy con. Danh sách
+    ///   dùng chung cho mọi máy con nên máy nội bộ cũng chép tệp này; chưa đặt thì danh sách như cũ.
     public static func groups(
         scenes: [RenderScene], lookScenes: [RenderScene] = [], planItems: [(id: UUID, media: [MediaID])],
-        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = []
+        liveItemID: UUID?, extra: [MediaID], audio: [MediaID] = [], holding: [MediaID] = []
     ) -> Groups {
         var onAir: [MediaID] = []
         var seen = Set<MediaID>()
+        for id in holding where seen.insert(id).inserted {
+            onAir.append(id)
+        }
         for id in audio where seen.insert(id).inserted {
             onAir.append(id)
         }

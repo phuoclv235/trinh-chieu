@@ -10,11 +10,14 @@ protocol LayerSource: Equatable {
     /// Chuyển động riêng của lớp (TB.5): khi có, lớp đổi nội dung, mới xuất hiện hay biến mất thì chạy chuyển động
     /// này thay cho chuyển cảnh của cả cảnh.
     var motion: LayerMotion? { get }
+    /// Hiệu ứng chữ (TE.1): khi có, lớp đổi trang thì trang cũ mờ ra nhanh, các dòng của trang mới vào lần lượt.
+    var textMotion: TextMotion? { get }
 }
 
 extension LayerSource {
     func inPlaceFade(from previous: Self) -> Double { 0 }
     var motion: LayerMotion? { nil }
+    var textMotion: TextMotion? { nil }
 }
 
 /// Trạng thái hiển thị của một `LayerKind`: một lớp đang hiện và (khi đang chuyển cảnh) một lớp đang tới.
@@ -41,6 +44,8 @@ struct LayerSlot<Source: LayerSource, Content> {
         var duration: Double
         /// Chuyển động riêng của lớp (TB.5); `nil` là hoà tan.
         var motion: LayerMotion.Kind? = nil
+        /// Hiệu ứng chữ (TE.1); `nil` là không.
+        var textMotion: TextMotion? = nil
     }
 
     enum Plan {
@@ -51,10 +56,15 @@ struct LayerSlot<Source: LayerSource, Content> {
         /// Chuyển động riêng (TB.5): `from` hoặc `to` có thể trống. `progress` 0...1 chưa qua đường cong
         /// (``LayerMotionPose`` tự áp đường cong của mẫu).
         case motion(LayerMotion.Kind, from: Content?, to: Content?, progress: Double)
+        /// Hiệu ứng chữ (TE.1): `elapsed` giây từ lúc đổi trang; trang cũ ra theo ``TextMotionPose/outgoingOpacity``,
+        /// dòng của trang mới theo ``TextMotionPose/pose`` sau ``TextMotionPose/inDelay``.
+        case text(TextMotion, from: Content?, to: Content?, elapsed: Double)
     }
 
     private(set) var shown: Shown = .empty
     private(set) var transition: Transition?
+    /// Lần đổi trang có hiệu ứng chữ gần nhất (TE.1), để nhận bấm nhanh liên tiếp.
+    private(set) var lastTextChange: Double?
 
     /// Lớp đang hiện hoặc đang tới (đích hiện tại).
     var target: Shown { transition?.to ?? shown }
@@ -68,10 +78,12 @@ struct LayerSlot<Source: LayerSource, Content> {
     ///   - spec: chuyển cảnh của cảnh mới nhất.
     ///   - time: thời điểm của khung (giây).
     ///   - resolve: dựng nguồn; `nil` khi chưa xong.
+    ///   - lineCount: số dòng chữ của nội dung đã dựng, để tính thời lượng hiệu ứng chữ (TE.1).
     mutating func update(
         source: Source?,
         spec: TransitionSpec,
         time: Double,
+        lineCount: (Content) -> Int = { _ in 1 },
         resolve: (Source) -> Content?
     ) {
         finishTransitionIfDone(at: time)
@@ -98,6 +110,30 @@ struct LayerSlot<Source: LayerSource, Content> {
                 transition?.to = next
             } else {
                 shown = next
+            }
+            return
+        }
+
+        // Hiệu ứng chữ (TE.1): trang mới có hiệu ứng, hoặc xoá chữ khi trang đang hiện có hiệu ứng (chỉ mờ ra). Bấm
+        // nhanh (lần đổi trước chưa quá ``TextMotionBurst/threshold``) thì thay ngay, người trực không phải chờ.
+        if let textMotion = source != nil ? source?.textMotion : current.source?.textMotion {
+            let snap = TextMotionBurst.shouldSnap(previous: lastTextChange, now: time)
+            lastTextChange = time
+            let duration: Double
+            if next.source == nil {
+                duration = TextMotionPose.outDuration
+            } else {
+                let lines = max(1, next.content.map(lineCount) ?? 1)
+                duration = max(
+                    TextMotionPose.outDuration,
+                    TextMotionPose.inDelay + TextMotionPose.duration(textMotion, lines: lines))
+            }
+            if snap || !(duration > 0) || !duration.isFinite {
+                transition = nil
+                shown = next
+            } else {
+                transition = Transition(
+                    from: current, to: next, start: time, duration: duration, textMotion: textMotion)
             }
             return
         }
@@ -136,6 +172,11 @@ struct LayerSlot<Source: LayerSource, Content> {
         if let transition {
             let progress = (time - transition.start) / transition.duration
             if progress < 1 {
+                if let textMotion = transition.textMotion {
+                    return .text(
+                        textMotion, from: transition.from.content, to: transition.to.content,
+                        elapsed: max(0, time - transition.start))
+                }
                 if let kind = transition.motion {
                     return .motion(
                         kind, from: transition.from.content, to: transition.to.content, progress: max(0, progress))

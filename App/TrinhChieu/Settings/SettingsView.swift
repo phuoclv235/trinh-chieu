@@ -628,6 +628,8 @@ struct SettingsDisclosure<Content: View>: View {
 struct SettingsRow<Control: View>: View {
     let title: LocalizedStringKey
     var detail: String?
+    /// Màu dòng mô tả; đỏ khi mô tả đang nói một thiết bị mất.
+    var detailColor = Palette.text3
     var showsDivider = true
     @ViewBuilder var control: Control
 
@@ -638,7 +640,7 @@ struct SettingsRow<Control: View>: View {
                 if let detail {
                     Text(verbatim: detail)
                         .font(Typography.caption)
-                        .foregroundStyle(Palette.text3)
+                        .foregroundStyle(detailColor)
                         .lineLimit(3)
                         .truncationMode(.middle)
                         .help(Text(verbatim: detail))

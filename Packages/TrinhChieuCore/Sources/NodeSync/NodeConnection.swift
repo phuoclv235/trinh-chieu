@@ -51,6 +51,7 @@ public enum NodeConnection {
         close: Close? = nil,
         identify: Identify? = nil,
         sent: NodeSendLedger? = nil,
+        library: StandbyLibraryFiles? = nil,
         send rawSend: @escaping Send
     ) async -> Outcome {
         let response = await router.respond(to: request, from: peer, now: now)
@@ -92,13 +93,15 @@ public enum NodeConnection {
             let item = await router.hub.manifestItem(media.id)
             return await serveMedia(
                 media, item: item, files: files, farNode: peer.link == .far ? nodeID : nil, send: send)
-        case .input(let nodeID, let source):
-            return await serveInput(source, nodeID: nodeID, inputs: inputs, send: send)
+        case .input(let nodeID, let source, let profile):
+            return await serveInput(source, nodeID: nodeID, profile: profile, inputs: inputs, send: send)
         case .uplink(let nodeID, let source):
             return await serveUplink(
                 source, nodeID: nodeID, uplinks: uplinks, receive: receive, close: close, send: send)
         case .programAudio(let nodeID):
             return await serveProgramAudio(nodeID: nodeID, programAudio: programAudio, close: close, send: send)
+        case .standbyFile(_, let file):
+            return await serveLibraryFile(file, library: library, files: files, send: send)
         }
     }
 
@@ -213,15 +216,20 @@ public enum NodeConnection {
 
     /// Luồng bản ghi của một Nguồn vào (TM.9): `200` `application/x-trinhchieu-input` không `Content-Length`, gửi từng
     /// bản ghi từ hàng chờ riêng của kết nối tới khi hàng đóng hay máy con đi. Máy chủ không chuyển tiếp nguồn đó (hay
-    /// không có bộ nén) `404 {"error":"not-relayed"}`; quá ngân sách kết nối `503 {"error":"busy"}` kèm `Retry-After`.
+    /// không có bộ nén) `404 {"error":"not-relayed"}`; quá ngân sách kết nối `503 {"error":"busy"}` kèm `Retry-After`; nguồn
+    /// không có hồ sơ được xin (TM.17) `409 {"error":"no-profile"}`.
     public static func serveInput(
-        _ source: InputSourceID, nodeID: NodeID, inputs: (any NodeInputServing)?, send: Send
+        _ source: InputSourceID, nodeID: NodeID, profile: NodeInputProfile = .lan, inputs: (any NodeInputServing)?,
+        send: Send
     ) async -> Outcome {
         guard let inputs else {
             _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
             return .input(status: 404, bytes: 0)
         }
-        switch await inputs.open(source, for: nodeID) {
+        switch await inputs.open(source, for: nodeID, profile: profile) {
+        case .noProfile:
+            _ = await answerError(409, "no-profile", retryAfter: nil, send: send)
+            return .input(status: 409, bytes: 0)
         case .notRelayed:
             _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
             return .input(status: 404, bytes: 0)
@@ -256,7 +264,30 @@ public enum NodeConnection {
     ) async -> Outcome {
         let reply = NodeMediaResponse.plan(
             item: item, rangeHeader: request.range, ifRange: request.ifRange, ifNoneMatch: request.ifNoneMatch)
-        guard let item, reply.length > 0 else {
+        return await serveFile(
+            reply, url: item.flatMap { files.url($0.id) }, byteCount: item?.byteCount ?? 0, files: files,
+            farNode: farNode, onStale: { if let item { files.onStale?(item.id) } }, send: send)
+    }
+
+    /// Trả một tệp thư viện cho máy dự phòng (TM.11), cùng cách đọc và cùng bộ hãm với media. Tầng ứng dụng không đưa
+    /// `library` (chưa hỗ trợ), hay tệp đã đổi, mất sau khi lập danh sách: `503`, máy dự phòng hỏi lại sau.
+    public static func serveLibraryFile(
+        _ request: StandbyFileRequest, library: StandbyLibraryFiles?, files: NodeMediaFiles, send: Send
+    ) async -> Outcome {
+        let item = request.item
+        let reply = NodeMediaResponse.plan(
+            byteCount: item.byteCount, etag: item.etag, rangeHeader: request.range, ifRange: request.ifRange,
+            ifNoneMatch: request.ifNoneMatch)
+        return await serveFile(
+            reply, url: library?.url(item.path), byteCount: item.byteCount, files: files, farNode: nil,
+            onStale: { library?.onStale?(item.path) }, send: send)
+    }
+
+    private static func serveFile(
+        _ reply: NodeMediaReply, url: URL?, byteCount: Int, files: NodeMediaFiles, farNode: NodeID?,
+        onStale: () -> Void, send: Send
+    ) async -> Outcome {
+        guard reply.length > 0 else {
             // Lỗi JSON, 304, 416, tệp rỗng: không đọc tệp.
             _ = await send(HTTPHead.full(status: reply.status, headers: reply.headers, body: reply.body))
             return .media(status: reply.status, bytes: 0)
@@ -265,12 +296,12 @@ public enum NodeConnection {
         if let far, !(await far.limiter.admits(far.nodeID)) {
             return await answerError(503, "busy", retryAfter: NodeFarMediaThrottle.weakRetryAfter, send: send)
         }
-        guard let url = files.url(item.id),
+        guard let url,
             let reader = NodeMediaFileReader(url: url, queue: files.queue),
-            await reader.size() == item.byteCount
+            await reader.size() == byteCount
         else {
             // Tệp ở máy chủ đã mất hay đã đổi sau khi lập Danh sách cần có: báo để lập lại, máy con hỏi lại sau.
-            files.onStale?(item.id)
+            onStale()
             return await answerError(503, "stale", retryAfter: busyRetryAfter, send: send)
         }
         let throttle: NodeMediaThrottle?
@@ -296,7 +327,7 @@ public enum NodeConnection {
                 let count = min(chunkSize, remaining)
                 guard let chunk = await reader.read(offset: offset, count: count), !chunk.isEmpty else {
                     // Tệp cụt giữa chừng: đóng kết nối; máy con thấy thiếu byte và nối tiếp sau.
-                    files.onStale?(item.id)
+                    onStale()
                     break
                 }
                 guard await send(chunk) else {

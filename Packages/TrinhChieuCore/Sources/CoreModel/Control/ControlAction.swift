@@ -82,7 +82,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
     /// trình, khung Media đúng ngăn và thẻ nền, video đang lên. Chỉ đổi cách xem, không đổi gì trên màn; không cho
     /// remote.
     case revealLive
-    /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15). Mặc định không gán phím (gợi ý `⌃⌘G`).
+    /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15, `⌃⌘G`).
     case toggleProgramAudio
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.

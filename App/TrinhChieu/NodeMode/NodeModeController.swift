@@ -59,6 +59,8 @@ import os
     let outputs = OutputRouter()
     @ObservationIgnored let curtain = CurtainClient()
     @ObservationIgnored private(set) var engine: RenderEngine?
+    /// Máy dự phòng (TM.11): chỉ chạy khi máy chính đánh dấu máy này.
+    let standby: StandbyReplica
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let locator = NodeMediaLocator()
     @ObservationIgnored private let cards = NodeScreenCards()
@@ -67,7 +69,16 @@ import os
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var mediaHTTP: NodeHTTP?
     @ObservationIgnored private var pendingManifest: MediaManifest?
-    @ObservationIgnored private var token: String?
+    @ObservationIgnored private(set) var token: String?
+    /// Mã máy chủ đã ghép và nhiệm kỳ cao nhất từng thấy của nó (TM.11), nạp cùng mã thiết bị.
+    @ObservationIgnored private(set) var masterID: UUID?
+    @ObservationIgnored private var savedTerm = 0
+    /// Máy này vừa thôi làm máy chính (``StandbyReturnMarker``): bỏ dấu sau lần nối đầu.
+    @ObservationIgnored private var returnMarker: StandbyReturnMarker?
+    /// Đang mở lại để nhận điều khiển: thoát mà giữ nguyên hình trên các màn.
+    @ObservationIgnored private var isRelaunchingForTakeover = false
+    /// Dấu tệp của từng media, để máy dự phòng chép trước tệp cảnh đang cần.
+    @ObservationIgnored private var mediaTags: [MediaID: String] = [:]
     @ObservationIgnored private var pairingShownAt: Date?
     @ObservationIgnored private var outputAssignments: [OutputAssignment] = []
     @ObservationIgnored private var sentDisplays: [NodeDisplay]?
@@ -121,11 +132,36 @@ import os
     @ObservationIgnored private var audioFadeTask: Task<Void, Never>?
     /// Tiếng chương trình máy chủ thu từ bàn trộn (TM.15): chỉ chạy khi "Tiếng trên máy con" là `program`.
     @ObservationIgnored private let programAudio = NodeProgramAudioPlayer()
+    /// Phòng phụ (TM.18): việc giữ máy thức, tiếng chương trình đang ra sao, số khung rớt, báo cáo gửi gần nhất.
+    @ObservationIgnored private var awakeActivity: (any NSObjectProtocol)?
+    /// Tình trạng tiếng của máy này cho mục "Tiếng của máy này"; `nil` khi máy chủ không đặt máy này nhận tiếng chương
+    /// trình.
+    private(set) var programAudioReport: NodeProgramAudioReport?
+    /// "Phát ra" (TM.15): UID thiết bị phát; `nil` là loa mặc định của máy.
+    private(set) var audioDeviceUID: String?
+    private(set) var testingAudio = false
+    private(set) var audioTestFailed = false
+    @ObservationIgnored private var droppedFrames = 0
+    @ObservationIgnored private var sentPresenting: NodePresentingReport?
+    /// Trang chờ (TM.18) đang trên màn máy này; cửa sổ máy con nói theo giá trị này, không theo yêu cầu.
+    private(set) var isHolding = false
+    /// Đang phải hiện Trang chờ (lõi yêu cầu, có thể còn đang mở thử tệp); tệp riêng được yêu cầu, `nil` là ảnh cấp sẵn.
+    @ObservationIgnored private var holdingRequested = false
+    @ObservationIgnored private var holdingMedia: MediaID?
+    @ObservationIgnored private var holdingPlaybackID: UUID?
+    @ObservationIgnored private var holdingTask: Task<Void, Never>?
+    /// Đường nối đang yếu (cùng cách chấm hạng với máy chủ), nguồn hình thấp nhất và độ trễ phát: khối tình trạng lớn.
+    private(set) var isLinkWeak = false
+    private(set) var receivingHeight: Int?
+    private(set) var playoutMs = 0
+    @ObservationIgnored private var linkGrade = NodeLinkGradeTracker()
     /// Lần thử địa chỉ nhập tay đang chạy (ngoài luồng chính, thời hạn của ``NodeHTTP``).
     @ObservationIgnored private var manualProbe: Task<Void, Never>?
 
     /// Thời hạn mã ghép trên màn (bằng `NodeRegistry.Limits.requestLifetime` của máy chủ).
     static let pairingLifetime: TimeInterval = 300
+    /// Tệp Trang chờ (TM.18) không mở thử xong trong chừng này thì hiện ảnh cấp sẵn.
+    static let holdingProbeTimeout: Duration = .seconds(5)
     /// Nhịp khớp vị trí video (ngoài vòng dựng hình, trên luồng chính, chỉ đọc vị trí và đặt tốc độ).
     static let videoSyncInterval: Duration = .milliseconds(250)
     /// Mức cửa sổ máy con khi màn của nó bị phủ: trên màn ghép, màn chờ, cửa sổ đầu ra (`.screenSaver`) và Ảnh thử
@@ -141,6 +177,10 @@ import os
         let receiver = NodeInputReceiver()
         inputReceiver = receiver
         cameraUplink = NodeCameraUplink(hub: receiver.hub)
+        programAudio.setDevice(settings.value.nodeMode.programAudioDeviceUID)
+        audioDeviceUID = programAudio.chosenDevice
+        standby = StandbyReplica(settings: settings)
+        standby.node = self
     }
 
     /// Thư mục bộ đệm media của máy con: `~/Library/Application Support/TrinhChieu/NodeCache/media`.
@@ -195,6 +235,11 @@ import os
 
         let credentials = await NodeCredentialStore.load()
         token = credentials?.token
+        if settings.value.nodeMode.wasFar, credentials != nil { keepAwake(true) }
+        masterID = credentials?.masterID
+        let resumed = await standby.prepare(masterID: credentials?.masterID)
+        savedTerm = resumed.seen
+        returnMarker = resumed.marker
         masterName = credentials?.masterName ?? settings.value.nodeMode.lastMasterName
         wireCameraUplink()
         wireProgramAudio()
@@ -268,6 +313,8 @@ import os
     /// Máy chủ thoát có chủ ý: theo "Khi máy chủ thoát". Giữ hình thì không làm gì (`NodeClient` tự nối lại); về đen
     /// thì mọi đầu ra nhận cảnh trống. Sập hay rớt mạng không qua đây: luôn giữ hình cuối.
     private func masterSaidBye() {
+        // TM.11: máy này đang nhận điều khiển, hình trên màn phải giữ nguyên.
+        guard !standby.isTakingOver else { return }
         // TM.10: máy chủ thoát có chủ ý thì phụ đề không còn ai cập nhật.
         dropCaptions()
         fadeOutAudio()
@@ -506,7 +553,168 @@ import os
         programAudio.makeRequest = { [weak self] in self?.session?.client.programAudioRequest() }
         programAudio.masterClock = { [weak self] in self?.session?.client.clock }
         programAudio.onStalled = { [weak self] in self?.session?.send(.streamStalled) }
-        programAudio.onStatus = { [weak self] report in self?.session?.send(.programAudioStatus(report)) }
+        programAudio.onStatus = { [weak self] report in
+            guard let self else { return }
+            if report != self.programAudioReport { self.programAudioReport = report }
+            self.session?.send(.programAudioStatus(report))
+        }
+    }
+
+    /// Máy chủ đang đặt máy này nhận tiếng chương trình.
+    var receivesProgramAudio: Bool { hasCredentials && programAudioReport != nil }
+
+    var audioMeter: NodeAudioLevelMeter { programAudio.meter }
+
+    var audioStatus: (text: String, pill: String, isPlaying: Bool) {
+        if case .reconnecting = phase { return (NodeModeText.audioLostText, "Đang chờ", false) }
+        return NodeModeText.audioStatus(programAudioReport, misses: programAudio.misses)
+    }
+
+    /// Chọn ở ô "Phát ra": lưu, xoá khoá thử cũ (để "Loa mặc định" thật sự là mặc định), đổi loa ngay.
+    func setAudioDevice(_ uid: String?) {
+        settings.value.nodeMode.programAudioDeviceUID = uid
+        audioDeviceUID = uid
+        audioTestFailed = false
+        programAudio.setDevice(uid, dropsLegacyKey: true)
+    }
+
+    /// Nút "Thử loa".
+    func testAudioDevice() {
+        guard !testingAudio else { return }
+        testingAudio = true
+        audioTestFailed = false
+        let player = programAudio
+        Task { [weak self] in
+            let played = await player.playTestTone()
+            guard let self else { return }
+            self.testingAudio = false
+            self.audioTestFailed = !played
+        }
+    }
+
+    /// "Đường xa · khứ hồi 38 ms · …" ở cửa sổ máy con; `nil` khi mạng nội bộ hay chưa nối.
+    var farLine: String? {
+        guard phase == .online, let client = session?.client else { return nil }
+        return NodeModeText.farLine(
+            link: client.link, stats: client.linkStats(now: NodeSession.now), playoutMs: client.playout.delayMs)
+    }
+
+    // MARK: - Phòng phụ (TM.18)
+
+    /// Máy con đường xa không được tự ngủ hay tắt màn: phòng phụ thường không có ai trông máy. Máy con mạng nội bộ giữ như
+    /// cũ.
+    private func keepAwake(_ on: Bool) {
+        if on, awakeActivity == nil {
+            awakeActivity = ProcessInfo.processInfo.beginActivity(
+                options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled],
+                reason: "Máy con đang chiếu cho phòng phụ")
+            logger.notice("Giữ máy thức: bật")
+        } else if !on, let activity = awakeActivity {
+            ProcessInfo.processInfo.endActivity(activity)
+            awakeActivity = nil
+            logger.notice("Giữ máy thức: tắt")
+        }
+    }
+
+    /// Đường nối trong `config` của máy chủ (tới sau mỗi lần nối).
+    private func linkKnown(_ link: NodeLink) {
+        let isFar = link == .far
+        if settings.value.nodeMode.wasFar != isFar { settings.value.nodeMode.wasFar = isFar }
+        keepAwake(isFar)
+        if isFar { session?.send(.awake(awakeActivity != nil)) }
+    }
+
+    /// Nhịp 1 giây: báo đang phát gì, chỉ khi nối đường xa và có gì đổi.
+    private func reportPresenting() {
+        guard let session, session.client.link == .far else { return }
+        let next = NodePresentingReport(
+            video: inputReceiver.lowestReceivingHeight, lateFrames: droppedFrames,
+            audio: NodePresentingReport.audio(programAudioReport))
+        guard next != sentPresenting else { return }
+        sentPresenting = next
+        session.send(.presenting(next))
+    }
+
+    /// Mất máy chủ đủ lâu: mở thử tệp Trang chờ ở nền rồi mới vẽ. Chưa chọn tệp (`nil`), tệp thiếu, hỏng hay mở quá lâu
+    /// thì hiện ảnh cấp sẵn do máy này tự vẽ.
+    private func showHolding(_ media: MediaID?) {
+        holdingTask?.cancel()
+        holdingTask = nil
+        holdingRequested = true
+        holdingMedia = media
+        guard let media else {
+            drawBuiltInHolding()
+            return
+        }
+        guard let url = locator.url(for: media),
+            !GeneratedBackground.isGeneratedBackground(fileExtension: url.pathExtension)
+        else {
+            logger.notice("Trang chờ chưa có tệp dùng được; hiện ảnh cấp sẵn")
+            drawBuiltInHolding()
+            return
+        }
+        holdingTask = Task { [weak self] in
+            let outcome = await Preflight.withDeadline(Self.holdingProbeTimeout, priority: .userInitiated) {
+                await MediaDecodeCheck.probe(url)
+            }
+            guard !Task.isCancelled, let self, self.holdingRequested, self.holdingMedia == media else { return }
+            guard let outcome, outcome != .failed else {
+                self.logger.warning("Trang chờ không mở được; hiện ảnh cấp sẵn")
+                self.drawBuiltInHolding()
+                return
+            }
+            self.drawHolding(media, fileExtension: url.pathExtension)
+        }
+    }
+
+    private func drawHolding(_ media: MediaID, fileExtension: String) {
+        let playbackID = UUID()
+        let startedAt = Date()
+        holdingPlaybackID = playbackID
+        drawHolding { canvas in
+            NodeHoldingPage.scene(
+                media: media, fileExtension: fileExtension, canvas: canvas, playbackID: playbackID,
+                startedAt: startedAt)
+        }
+    }
+
+    private func drawBuiltInHolding() {
+        holdingPlaybackID = nil
+        drawHolding { NodeHoldingPage.builtInScene(canvas: $0) }
+    }
+
+    /// Vẽ Trang chờ bằng đường dựng hình sẵn có, chỉ lên các vai đang có hình; ô xem trước nhận cùng cảnh với màn.
+    private func drawHolding(_ page: (PixelSize) -> RenderScene) {
+        guard let engine else { return }
+        logger.notice("Mất máy chủ lâu: hiện Trang chờ")
+        for target in OutputTarget.allCases {
+            guard let last = drawn[target] else { continue }
+            var scene = page(last.canvasSize)
+            scene.revision = last.revision
+            engine.setScene(scene, for: Self.role(target))
+            engine.setPreviewScene(scene, for: Self.role(target))
+            // Sổ khớp video không được chạm video của Trang chờ (máy chủ không biết nó).
+            drawn[target] = RenderScene(revision: last.revision, canvasSize: last.canvasSize, layers: [])
+            isHolding = true
+        }
+        notePlaybackMedia()
+    }
+
+    /// Nối lại (hay bị gỡ): vẽ lại cảnh đang có; cảnh mới của máy chủ tới ngay sau đó.
+    private func leaveHolding() {
+        holdingTask?.cancel()
+        holdingTask = nil
+        guard holdingRequested else { return }
+        holdingRequested = false
+        holdingMedia = nil
+        holdingPlaybackID = nil
+        isHolding = false
+        logger.notice("Thôi Trang chờ, về cảnh của máy chủ")
+        for (channel, scene) in channelScenes.sorted(by: { $0.key < $1.key }) {
+            if let role = channelRoles[channel] ?? (channel.isPrivate ? nil : channel.target) {
+                draw(scene, role: role)
+            }
+        }
     }
 
     // MARK: - Tệp media giải mã hỏng (TM.7)
@@ -527,6 +735,12 @@ import os
         playbackEndsTask = Task { [weak self] in
             for await end in stream where end.failed {
                 guard let self else { return }
+                if end.playbackID == self.holdingPlaybackID {
+                    // Tệp Trang chờ hỏng giữa chừng: không để màn trống.
+                    self.logger.warning("Video Trang chờ giải mã hỏng; hiện ảnh cấp sẵn")
+                    self.drawBuiltInHolding()
+                    continue
+                }
                 self.quarantineFailed(end.playbackID)
             }
         }
@@ -566,10 +780,23 @@ import os
 
     /// Thoát ứng dụng: ghi bộ đệm, đóng đầu ra. Gọi từ `AppDelegate`.
     func shutdown() async {
+        standby.shutdown()
+        guard !isRelaunchingForTakeover else {
+            // TM.11: không gửi `bye` cho Màn chắn, không đóng cửa sổ đầu ra: Màn chắn thấy mất kết nối thì giữ khung cuối
+            // trên các màn cho tới khi bản mở lại lên hình.
+            tickTask?.cancel()
+            session?.stop()
+            session = nil
+            syncTask?.cancel()
+            if let syncer { await syncer.flush() }
+            return
+        }
         tickTask?.cancel()
         statisticsTask?.cancel()
         videoSyncTask?.cancel()
         playbackEndsTask?.cancel()
+        holdingTask?.cancel()
+        keepAwake(false)
         testPatternWindows.closeAll()
         if let screenObserver { NotificationCenter.default.removeObserver(screenObserver) }
         screenObserver = nil
@@ -671,6 +898,7 @@ import os
         let client = NodeClient(nodeID: nodeID(), name: nodeName, app: Self.appInfo, acceptsLooks: true)
         let session = NodeSession(client: client)
         session.onEffect = { [weak self] effect in self?.handle(effect) }
+        session.onRefused = { [weak self] in self?.standby.connectionRefused() }
         if case .valid(let endpoint) = NodeManualAddress.check(settings.value.nodeMode.masterAddress) {
             session.manualEndpoint = endpoint
         }
@@ -683,7 +911,10 @@ import os
         inputReceiver.playoutClock = { [weak session] in session?.client.playoutClock(now: NodeSession.now) }
         session.onHandled = { [weak self] in self?.prepareHeldInputs() }
         hasCredentials = credentials != nil
-        session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
+        session.send(
+            .start(
+                savedToken: credentials?.token, savedMasterID: credentials?.masterID,
+                savedTerm: credentials == nil ? 0 : savedTerm))
         // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
         inputReceiver.setOwnCameraPrefix(NodeCameraUplink.ownPrefix(node: client.nodeID))
         cameraUplink.report()
@@ -753,6 +984,7 @@ import os
             refreshScreens()
         case .saveCredentials(let token, let masterID):
             self.token = token
+            self.masterID = masterID
             hasCredentials = true
             let name = session?.client.endpoint?.name ?? masterName
             masterName = name
@@ -763,12 +995,15 @@ import os
             refreshScreens()
         case .clearCredentials:
             token = nil
+            masterID = nil
             hasCredentials = false
+            standby.forget()
             Task { await NodeCredentialStore.clear() }
             Task { await self.updateMediaSource() }
             refreshScreens()
         case .manifestReceived(let manifest):
             manifestCount = manifest.items.count
+            mediaTags = Dictionary(manifest.items.map { ($0.id, $0.etag) }, uniquingKeysWith: { first, _ in first })
             if let syncer {
                 Task { await syncer.setManifest(manifest) }
             } else {
@@ -782,6 +1017,11 @@ import os
             masterSaidBye()
         case .options(let next):
             applyOptions(next)
+            linkKnown(next.link)
+        case .showHolding(let media):
+            showHolding(media)
+        case .leaveHolding:
+            leaveHolding()
         case .testPattern(let pattern):
             testPattern.apply(pattern, now: NodeSession.now.uptime)
             refreshTestPattern()
@@ -801,6 +1041,13 @@ import os
             playoutChanged(next)
         case .playoutFlushed:
             inputReceiver.flushPlayout()
+        case .termRaised(let next):
+            savedTerm = next
+            standby.saveSeen(next)
+        case .staleMaster(let term):
+            logger.warning("Bỏ qua máy chủ nhiệm kỳ cũ \(term, privacy: .public); tìm máy đang cầm quyền")
+        case .standby(let effect):
+            standby.receive(effect)
         default:
             break
         }
@@ -819,6 +1066,7 @@ import os
         case .online:
             lostSince = nil
             retryAt = nil
+            finishReturn()
         case .reconnecting:
             if lostSince == nil { lostSince = Date() }
         case .revoked, .pairing:
@@ -852,6 +1100,7 @@ import os
         guard let syncer else { return }
         let used = MediaManifestBuilder.mediaIDs(in: presented.scene)
         let urgent = session?.client.gate.missingMedia ?? presented.pendingMedia
+        if standby.isActive { standby.setUrgent(Set(urgent.compactMap { mediaTags[$0] })) }
         Task {
             await syncer.markUsed(used)
             await syncer.setUrgent(urgent)
@@ -1078,6 +1327,8 @@ import os
                 self.checkCaptionExpiry()
                 self.inputReceiver.tick()
                 self.programAudio.tick()
+                self.reportPresenting()
+                self.refreshStatusBlock()
                 if let due = self.audioCheckDue, NodeSession.now.uptime >= due {
                     self.audioCheckDue = nil
                     self.checkAudioDrift()
@@ -1095,6 +1346,7 @@ import os
                 let fps =
                     outputs.isEmpty ? 0 : Double(outputs.map(\.framesPresented).reduce(0, +)) / Double(outputs.count)
                 let dropped = outputs.map(\.droppedFrames).reduce(0, +)
+                self.droppedFrames += dropped
                 self.session?.send(.health(NodeHealthReport(framesPerSecond: fps, droppedFrames: dropped)))
             }
         }
@@ -1117,17 +1369,25 @@ import os
                     "Báo rời máy chủ: \(reply.map { String($0.status) } ?? "không gửi được", privacy: .public)")
             }
         }
+        standby.forget()
+        standby.saveSeen(0)
+        savedTerm = 0
         testPattern.clear()
         refreshTestPattern()
         dropCaptions()
         dropAudio()
         programAudio.setPhase(.searching)
         programAudio.setProgramAudio(nil)
+        leaveHolding()
+        sentPresenting = nil
+        settings.value.nodeMode.wasFar = false
+        keepAwake(false)
         inputReceiver.setMaster(nil, token: nil)
         cameraUplink.setUplinks(.none)
         session?.stop()
         session = nil
         token = nil
+        masterID = nil
         pairingCode = nil
         pairingShownAt = nil
         assignment = NodeAssignment()
@@ -1177,6 +1437,76 @@ import os
         AppRelaunch.relaunch()
     }
 
+    // MARK: - Máy dự phòng (TM.11)
+
+    /// Trạng thái giao thức hiện tại, cho ``StandbyReplica`` dựng yêu cầu và đọc giờ máy chủ.
+    var client: NodeClient? { session?.client }
+
+    /// Máy này vừa thôi làm máy chính và đã nối được máy kia: bỏ dấu, và bỏ địa chỉ lấy từ dấu để lần sau tự tìm.
+    private func finishReturn() {
+        guard let marker = returnMarker else { return }
+        returnMarker = nil
+        logger.notice("Đã nối lại làm máy dự phòng, nhiệm kỳ \(marker.term, privacy: .public)")
+        if let address = marker.address, address == settings.value.nodeMode.masterAddress {
+            settings.value.nodeMode.masterAddress = ""
+            manualAddress = ""
+            session?.manualEndpoint = nil
+        }
+        Task { await StandbyFiles.clearReturn() }
+    }
+
+    /// Cửa sổ để gắn hộp hỏi; `nil` khi cửa sổ đang đóng.
+    var sheetWindow: NSWindow? {
+        controlWindow.flatMap { $0.isVisible && $0.attachedSheet == nil ? $0 : nil }
+    }
+
+    /// Hiện bảng báo lớn: đưa cửa sổ máy con ra trước, dời khỏi màn đang chiếu nếu còn màn trống, để không che hình hội
+    /// chúng đang thấy.
+    func presentStandbyAlert() {
+        if let window = controlWindow, let uuid = controlDisplayUUID, isShowing(uuid),
+            let free = outputs.displays.first(where: { !isShowing($0.uuid) }),
+            let screen = outputs.screen(for: free.uuid)
+        {
+            let area = screen.visibleFrame
+            window.setFrameOrigin(
+                NSPoint(x: area.midX - window.frame.width / 2, y: area.midY - window.frame.height / 2))
+        }
+        showControlWindow()
+    }
+
+    private func isShowing(_ uuid: String) -> Bool {
+        if case .output = screens[uuid] { return true }
+        return false
+    }
+
+    /// Màn đang chiếu và vai của nó, để máy này lên làm máy chính vẫn ra đúng màn (mỗi vai một màn).
+    var takeoverRoles: [(display: DisplayDescriptor, role: OutputRole)] {
+        var used: Set<OutputTarget> = []
+        var found: [(display: DisplayDescriptor, role: OutputRole)] = []
+        for display in outputs.displays {
+            guard let target = assignment.channel(for: display.uuid)?.target, target != .broadcast,
+                used.insert(target).inserted
+            else { continue }
+            found.append((display: display, role: Self.role(target)))
+        }
+        return found
+    }
+
+    /// Bước cuối trước khi thoát: hẹn mở lại rồi thoát mà giữ hình. `false` khi không hẹn được (vẫn chạy tiếp).
+    func relaunchForTakeover() -> Bool {
+        // Màn chắn đang giữ hình thì chính nó mở lại; lời hẹn chậm hơn chỉ để phòng Màn chắn không mở được.
+        let isHeld = curtain.isHolding
+        if !isHeld { logger.warning("Màn chắn chưa sẵn sàng: màn có thể tối vài giây trong lúc mở lại") }
+        guard AppRelaunch.schedule(delay: isHeld ? 3 : 0) else { return false }
+        isRelaunchingForTakeover = true
+        AppRelaunch.quit()
+        return true
+    }
+
+    func takeoverCancelled() {
+        isRelaunchingForTakeover = false
+    }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
             if enabled {
@@ -1197,16 +1527,56 @@ import os
 
     // MARK: - Cửa sổ máy con
 
+    /// Máy này nối đường xa; lúc chưa nối lại được thì theo lần nối gần nhất.
+    private var isFarNode: Bool {
+        session?.client.link == .far || (hasCredentials && settings.value.nodeMode.wasFar)
+    }
+
+    /// Nhịp 1 giây: số cho khối tình trạng lớn; chỉ gán khi đổi để cửa sổ không vẽ lại vô ích.
+    private func refreshStatusBlock() {
+        var weak = false
+        if isFarNode, let client = session?.client, let stats = client.linkStats(now: NodeSession.now) {
+            let grade = linkGrade.update(stats, health: phase == .online ? .online : .offline, now: now)
+            weak = phase == .online && grade == .weak
+        } else {
+            linkGrade = NodeLinkGradeTracker()
+        }
+        if isLinkWeak != weak { isLinkWeak = weak }
+        let height = inputReceiver.lowestReceivingHeight
+        if receivingHeight != height { receivingHeight = height }
+        let delay = session?.client.playout.delayMs ?? 0
+        if playoutMs != delay { playoutMs = delay }
+    }
+
+    /// Khối tình trạng lớn của máy đường xa (mẫu `node-window-audio-status`, `-weak`, `-lost`); `nil` với mạng nội bộ.
+    var statusBlock: NodeStatusBlock? {
+        guard hasCredentials else { return nil }
+        var input = NodeStatusBlockInput(isFar: isFarNode, phase: phase)
+        input.isWeak = isLinkWeak
+        input.lostFor = lostSince.map { now.timeIntervalSince($0) } ?? 0
+        input.isHolding = isHolding
+        input.videoHeight = receivingHeight
+        input.programAudio = programAudioReport
+        input.playoutMs = playoutMs
+        return NodeModeText.statusBlock(input)
+    }
+
     var windowText: NodeWindowText {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
+        let isFar = isFarNode
+        // Đường xa: giờ tới giây để đối chiếu với Nhật ký phòng phụ của máy chủ.
+        let lostAt = lostSince.map {
+            isFar ? NodeHostText.clockTime($0, timeZone: .current) : formatter.string(from: $0)
+        }
         let retryIn = retryAt.map { max(Int($0.timeIntervalSince(now).rounded(.up)), 0) }
-        return NodeModeText.window(
-            NodeWindowInput(
-                nodeName: nodeName, phase: phase, hasCredentials: hasCredentials, masterName: masterName,
-                masterHost: masterHost, lostSince: lostSince.map(formatter.string(from:)), retryIn: retryIn,
-                clock: clock, media: media.report, manifestCount: manifestCount, appVersion: Self.appInfo.version,
-                unreadableScenes: unreadableScenes))
+        var input = NodeWindowInput(
+            nodeName: nodeName, phase: phase, hasCredentials: hasCredentials, masterName: masterName,
+            masterHost: masterHost, lostSince: lostAt, retryIn: retryIn, clock: clock, media: media.report,
+            manifestCount: manifestCount, appVersion: Self.appInfo.version, unreadableScenes: unreadableScenes,
+            isFar: isFar)
+        input.isWeak = isLinkWeak
+        return NodeModeText.window(input)
     }
 
     /// Màn đang cắm kèm nội dung, theo thứ tự trái sang phải.
@@ -1233,15 +1603,38 @@ import os
 /// Mở lại ứng dụng (đổi chế độ). Chép cách của `VirtualCameraController.relaunch()`: `open` chạy sau khi ứng dụng
 /// này thoát hẳn.
 @MainActor enum AppRelaunch {
-    static func relaunch() {
+    static func relaunch(delay: Int = 0) {
+        _ = schedule(delay: delay)
+        quit()
+    }
+
+    /// Thoát từ vòng chạy của ứng dụng, không từ trong một việc của luồng chính: `terminate` chờ các việc đóng (cũng ở
+    /// luồng chính) nên gọi từ trong đó là chờ lẫn nhau.
+    static func quit() {
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
+        CFRunLoopWakeUp(CFRunLoopGetMain())
+    }
+
+    /// Hẹn mở lại ứng dụng sau khi bản này thoát hẳn, thêm `delay` giây. `false` khi không chạy được lệnh hẹn.
+    static func schedule(delay: Int = 0) -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundleURL.path]
+        // Chờ bản đang chạy thoát hẳn (tối đa 20 giây: đóng tệp ghi hình), không thì `open` chỉ gọi lại bản sắp thoát.
+        let script =
+            "n=0; while kill -0 \"$1\" 2>/dev/null && [ $n -lt 100 ]; do sleep 0.2; n=$((n+1)); done; "
+            + "sleep \"$2\"; /usr/bin/open \"$0\""
+        process.arguments = [
+            "-c", script, Bundle.main.bundleURL.path, "\(ProcessInfo.processInfo.processIdentifier)",
+            "\(max(delay, 0))",
+        ]
         do {
             try process.run()
+            return true
         } catch {
             Logger(.node, "NodeMode").error("Không mở lại được: \(String(describing: error), privacy: .public)")
+            return false
         }
-        NSApp.terminate(nil)
     }
 }

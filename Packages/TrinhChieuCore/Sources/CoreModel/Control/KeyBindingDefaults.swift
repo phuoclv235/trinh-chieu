@@ -39,6 +39,7 @@ public enum KeyBindingDefaults {
             .key(K.d, [.control, .command], .toggleLedCountdown),
             .key(K.u, [.control, .command], .toggleZoomRibbon),
             .key(K.l, [.control, .command], .revealLive),
+            .key(K.g, [.control, .command], .toggleProgramAudio),
         ]
         for (index, digit) in K.digits.enumerated() {
             list.append(.key(digit, .control, .quickSlot(index)))

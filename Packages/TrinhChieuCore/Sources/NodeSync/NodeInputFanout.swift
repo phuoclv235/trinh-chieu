@@ -48,7 +48,7 @@ public struct NodeInputBacklog: Sendable {
         case .config: .config
         case .frame: record.isKeyFrame ? .keyFrame : .frame
         case .heartbeat: .heartbeat
-        case nil: .other
+        case nil: record.isConfig ? .config : .other
         }
     }
 
@@ -207,6 +207,8 @@ public final class NodeInputOutbox: @unchecked Sendable {
 public enum NodeInputOpenResult: Sendable {
     /// Nguồn không đang chuyển tiếp: `404`.
     case notRelayed
+    /// Nguồn đang chuyển tiếp mà không có hồ sơ được xin (TM.17): `409`, máy con xin lại hồ sơ `lan`.
+    case noProfile
     /// Quá ngân sách kết nối: `503` kèm `Retry-After`.
     case busy(retryAfter: Int)
     /// Mở được: gửi bản ghi từ hàng này tới khi nó đóng hay máy con đi.
@@ -217,12 +219,25 @@ public enum NodeInputOpenResult: Sendable {
 /// chung.
 public protocol NodeInputServing: Sendable {
     func open(_ source: InputSourceID, for nodeID: NodeID) async -> NodeInputOpenResult
+    /// Mở theo hồ sơ (TM.17). Không cài thì chỉ có hồ sơ `lan`.
+    func open(_ source: InputSourceID, for nodeID: NodeID, profile: NodeInputProfile) async -> NodeInputOpenResult
+}
+
+extension NodeInputServing {
+    public func open(
+        _ source: InputSourceID, for nodeID: NodeID, profile: NodeInputProfile
+    ) async -> NodeInputOpenResult {
+        profile == .lan ? await open(source, for: nodeID) : .noProfile
+    }
 }
 
 /// Phát bản ghi của các nguồn đang chuyển tiếp tới mọi kết nối máy con (TM.9 mục 3.3). Mỗi kết nối một
 /// ``NodeInputOutbox`` riêng: máy con chậm chỉ bỏ khung của nó, không làm chậm bộ nén hay máy con khác. Một máy con mở
 /// lại cùng nguồn thì kết nối cũ đóng. Giữ bản ghi cấu hình mới nhất của mỗi nguồn để kết nối mới nhận ngay. An toàn đa
 /// luồng (khoá), không chờ ai.
+///
+/// TM.17: mỗi nguồn có thể có thêm hồ sơ `far` (bộ nén riêng, ``setFarAvailable(_:)``, `publish(_:source:profile:)`). Một máy
+/// con chỉ có một kết nối mỗi nguồn, bất kể hồ sơ: đổi hồ sơ thì kết nối cũ đóng.
 public final class NodeInputFanout: NodeInputServing, @unchecked Sendable {
     /// Kết nối cùng lúc tối đa (mọi nguồn cộng lại): 8 máy con × 4 nguồn.
     public static let maxConnections = 32
@@ -233,53 +248,101 @@ public final class NodeInputFanout: NodeInputServing, @unchecked Sendable {
         var node: NodeID
     }
 
+    /// Một bộ nén: nguồn và hồ sơ.
+    private struct Feed: Hashable {
+        var source: InputSourceID
+        var profile: NodeInputProfile
+    }
+
+    private struct Connection {
+        var outbox: NodeInputOutbox
+        var profile: NodeInputProfile
+    }
+
     private let lock = NSLock()
     private var available: Set<InputSourceID> = []
-    private var outboxes: [Key: NodeInputOutbox] = [:]
-    private var configs: [InputSourceID: NodeInputRecord] = [:]
+    private var farAvailable: Set<InputSourceID> = []
+    private var outboxes: [Key: Connection] = [:]
+    private var configs: [Feed: NodeInputRecord] = [:]
+    /// Số lần hàng chờ của từng máy con bỏ dữ liệu từ lần ``takeOverflows()`` trước.
+    private var overflows: [NodeID: Int] = [:]
     private let clock: @Sendable () -> TimeInterval
     private let onKeyFrameRequest: @Sendable (InputSourceID) -> Void
+    private let onFarKeyFrameRequest: @Sendable (InputSourceID) -> Void
 
-    /// `onKeyFrameRequest`: một kết nối mới mở hay vừa bỏ khung, bộ nén của nguồn nên ra khung khoá ngay. Gọi ngoài khoá.
+    /// `onFarKeyFrameRequest` là của bộ nén `far` (TM.17; bên nén hãm bằng ``NodeFarKeyFrames``). `onKeyFrameRequest`: một kết nối mới mở hay vừa bỏ khung, bộ nén của nguồn nên ra khung khoá ngay. Gọi ngoài khoá.
     public init(
         clock: @escaping @Sendable () -> TimeInterval,
-        onKeyFrameRequest: @escaping @Sendable (InputSourceID) -> Void
+        onKeyFrameRequest: @escaping @Sendable (InputSourceID) -> Void,
+        onFarKeyFrameRequest: @escaping @Sendable (InputSourceID) -> Void = { _ in }
     ) {
         self.clock = clock
         self.onKeyFrameRequest = onKeyFrameRequest
+        self.onFarKeyFrameRequest = onFarKeyFrameRequest
     }
 
     /// Nguồn đang chuyển tiếp. Nguồn bị gỡ thì đóng các kết nối của nó và quên cấu hình.
     public func setAvailable(_ sources: Set<InputSourceID>) {
         let closing: [NodeInputOutbox] = lock.withLock {
             available = sources
-            configs = configs.filter { sources.contains($0.key) }
-            let gone = outboxes.filter { !sources.contains($0.key.source) }
-            for key in gone.keys {
-                outboxes[key] = nil
-            }
-            return Array(gone.values)
+            return removeUnavailable()
         }
         for outbox in closing {
             outbox.close()
         }
     }
 
+    /// Nguồn đang có hồ sơ `far` (``NodeFarInputPlanner/Plan/streaming``, TM.17); chỉ có nghĩa với nguồn cũng nằm trong
+    /// ``setAvailable(_:)``. Nguồn bị gỡ (tạm dừng, bộ nén `far` lỗi) thì chỉ kết nối `far` của nó đóng.
+    public func setFarAvailable(_ sources: Set<InputSourceID>) {
+        let closing: [NodeInputOutbox] = lock.withLock {
+            farAvailable = sources
+            return removeUnavailable()
+        }
+        for outbox in closing {
+            outbox.close()
+        }
+    }
+
+    /// Gọi trong khoá: quên cấu hình và lấy ra các kết nối của nguồn, hồ sơ không còn.
+    private func removeUnavailable() -> [NodeInputOutbox] {
+        configs = configs.filter { isAvailable($0.key) }
+        let gone = outboxes.filter { !isAvailable(Feed(source: $0.key.source, profile: $0.value.profile)) }
+        for key in gone.keys {
+            outboxes[key] = nil
+        }
+        return gone.values.map(\.outbox)
+    }
+
+    private func isAvailable(_ feed: Feed) -> Bool {
+        available.contains(feed.source) && (feed.profile == .lan || farAvailable.contains(feed.source))
+    }
+
     public func open(_ source: InputSourceID, for nodeID: NodeID) async -> NodeInputOpenResult {
+        await open(source, for: nodeID, profile: .lan)
+    }
+
+    public func open(
+        _ source: InputSourceID, for nodeID: NodeID, profile: NodeInputProfile
+    ) async -> NodeInputOpenResult {
         let key = Key(source: source, node: nodeID)
-        let request = onKeyFrameRequest
+        let feed = Feed(source: source, profile: profile)
+        let request = profile == .far ? onFarKeyFrameRequest : onKeyFrameRequest
         let outbox = NodeInputOutbox(clock: clock, onKeyFrameRequest: { request(source) })
         let result: (NodeInputOpenResult, NodeInputOutbox?, NodeInputRecord?) = lock.withLock {
             guard available.contains(source) else {
                 return (.notRelayed, nil, nil)
             }
-            outboxes = outboxes.filter { !$0.value.isClosed }
-            let previous = outboxes[key]
+            guard isAvailable(feed) else {
+                return (.noProfile, nil, nil)
+            }
+            outboxes = outboxes.filter { !$0.value.outbox.isClosed }
+            let previous = outboxes[key]?.outbox
             guard previous != nil || outboxes.count < Self.maxConnections else {
                 return (.busy(retryAfter: Self.busyRetryAfter), nil, nil)
             }
-            outboxes[key] = outbox
-            return (.stream(outbox), previous, configs[source])
+            outboxes[key] = Connection(outbox: outbox, profile: profile)
+            return (.stream(outbox), previous, configs[feed])
         }
         result.1?.close()
         if case .stream = result.0 {
@@ -292,32 +355,45 @@ public final class NodeInputFanout: NodeInputServing, @unchecked Sendable {
     }
 
     /// Bản ghi mới của một nguồn: tới mọi kết nối đang mở của nó.
-    public func publish(_ record: NodeInputRecord, source: InputSourceID) {
-        let targets: [NodeInputOutbox] = lock.withLock {
-            guard available.contains(source) else {
+    public func publish(_ record: NodeInputRecord, source: InputSourceID, profile: NodeInputProfile = .lan) {
+        let feed = Feed(source: source, profile: profile)
+        let targets: [(node: NodeID, outbox: NodeInputOutbox)] = lock.withLock {
+            guard isAvailable(feed) else {
                 return []
             }
-            if record.type == .config {
-                configs[source] = record
+            if record.isConfig {
+                configs[feed] = record
             }
-            outboxes = outboxes.filter { !$0.value.isClosed }
-            return outboxes.filter { $0.key.source == source }.map(\.value)
+            outboxes = outboxes.filter { !$0.value.outbox.isClosed }
+            return outboxes.filter { $0.key.source == source && $0.value.profile == profile }
+                .map { ($0.key.node, $0.value.outbox) }
         }
-        for outbox in targets {
-            outbox.push(record)
+        for target in targets where target.outbox.push(record) == .overflowRequestKeyFrame {
+            lock.withLock { overflows[target.node, default: 0] += 1 }
+        }
+    }
+
+    /// Số lần hàng chờ hình của từng máy con bỏ dữ liệu từ lần gọi trước (TM.17, cho ``NodeFarRateController``).
+    public func takeOverflows() -> [NodeID: Int] {
+        lock.withLock {
+            defer { overflows = [:] }
+            return overflows
         }
     }
 
     /// Số kết nối đang mở của một nguồn (không ai nghe thì bộ nén không cần chạy).
-    public func subscriberCount(_ source: InputSourceID) -> Int {
-        lock.withLock { outboxes.filter { $0.key.source == source && !$0.value.isClosed }.count }
+    public func subscriberCount(_ source: InputSourceID, profile: NodeInputProfile = .lan) -> Int {
+        lock.withLock {
+            outboxes.filter { $0.key.source == source && $0.value.profile == profile && !$0.value.outbox.isClosed }
+                .count
+        }
     }
 
     /// Số nguồn đang nhận của từng máy con (cho dòng tình trạng).
     public func sourceCounts() -> [NodeID: Int] {
         lock.withLock {
             var result: [NodeID: Int] = [:]
-            for (key, outbox) in outboxes where !outbox.isClosed {
+            for (key, connection) in outboxes where !connection.outbox.isClosed {
                 result[key.node, default: 0] += 1
             }
             return result
@@ -326,6 +402,7 @@ public final class NodeInputFanout: NodeInputServing, @unchecked Sendable {
 
     /// Đóng mọi kết nối (tắt chuyển tiếp, tắt máy con).
     public func closeAll() {
+        setFarAvailable([])
         setAvailable([])
     }
 }

@@ -57,6 +57,10 @@ final class CurtainClient {
         UserDefaults.standard.bool(forKey: "TCRelaunchedByCurtain")
     }
 
+    /// Màn chắn đang nối và có cửa sổ cho các đầu ra: thoát mà không gửi `bye` thì nó giữ khung cuối rồi mở lại Hệ thống
+    /// (TM.11, nhận điều khiển).
+    var isHolding: Bool { enabled && connection.isReady && !taps.isEmpty }
+
     /// Bật, tắt theo Cài đặt. Tắt: gửi `bye` để Màn chắn thoát, gỡ mọi bộ chụp.
     func setEnabled(_ value: Bool, engine: RenderEngine) {
         self.engine = engine

@@ -1,0 +1,106 @@
+   0.000 thêm máy con A: màn D1, lệch +1500.0 ms
+   0.000 thêm máy con B: màn D1, lệch -700.0 ms
+   0.000 thêm máy con C: màn D1, lệch +4200.0 ms
+   0.001 B hiện mã ghép 351515
+   0.001 B pha: đang ghép
+   0.003 A hiện mã ghép 703597
+   0.003 A pha: đang ghép
+   0.004 C hiện mã ghép 858576
+   0.004 C pha: đang ghép
+   1.000 máy chủ: người trực gõ mã 703597, A ghép xong
+   1.000 máy chủ: người trực gõ mã 351515, B ghép xong
+   1.000 máy chủ: người trực gõ mã 858576, C ghép xong
+   2.005 B lưu mã thiết bị
+   2.005 B ẩn mã ghép
+   2.005 B pha: đang nối
+   2.007 B pha: đã nối
+   2.012 A lưu mã thiết bị
+   2.012 A ẩn mã ghép
+   2.012 A pha: đang nối
+   2.018 A pha: đã nối
+   2.022 C lưu mã thiết bị
+   2.022 C ẩn mã ghép
+   2.022 C pha: đang nối
+   2.029 C pha: đã nối
+   3.000 máy chủ gán A·D1 → program
+   3.000 máy chủ gán B·D1 → program
+   3.000 máy chủ gán C·D1 → stage
+   3.001 B gán vai: D1→program
+   3.002 A gán vai: D1→program
+   3.005 C gán vai: D1→stage
+   4.000 máy chủ phát program r1
+   4.000 máy chủ phát stage r1
+   4.001 B vẽ program e1 r1 đủ
+   4.002 A vẽ program e1 r1 đủ
+   4.003 C vẽ stage e1 r0 đủ
+   4.004 C vẽ stage e1 r1 đủ
+   5.000 máy chủ đặt máy dự phòng: B
+   5.001 B gán vai: D1→program
+   5.001 B làm máy dự phòng
+   5.001 B dự phòng: đang theo máy chính
+   5.001 B giữ ảnh chụp n0 s1
+   5.003 B giữ danh sách máy con v1 (3 máy)
+   6.000 máy chủ phát program r2
+   6.001 B vẽ program e1 r2 đủ
+   6.001 B giữ ảnh chụp n0 s2
+   6.003 A vẽ program e1 r2 đủ
+   8.000 luồng chính của máy chủ đứng
+  10.001 B dự phòng: máy chính chậm phản hồi
+  13.001 B dự phòng: bảng lớn, máy chính đang đứng
+  14.500 luồng chính của máy chủ chạy lại
+  15.001 B dự phòng: máy chính chậm phản hồi
+  17.001 B dự phòng: đang theo máy chính
+  19.000 B: bấm Nhận điều khiển
+  19.000 B hỏi: máy chính vẫn đang chạy, nhận điều khiển?
+  20.000 máy chính chết
+  20.001 B pha: nối lại lần 1
+  20.002 A pha: nối lại lần 1
+  20.003 C pha: nối lại lần 1
+  20.502 B pha: nối lại lần 2
+  20.503 A pha: nối lại lần 2
+  20.504 C pha: nối lại lần 2
+  21.500 B dự phòng: máy chính chậm phản hồi
+  21.503 B pha: nối lại lần 3
+  21.503 B dự phòng: bảng lớn, mất liên lạc với máy chính
+  21.504 A pha: nối lại lần 3
+  21.505 C pha: nối lại lần 3
+  23.000 B: bấm Nhận điều khiển
+  23.000 B dự phòng: đang nhận quyền, nhiệm kỳ 1
+  23.000 B bước saveTerm
+  23.050 B bước saveState
+  23.100 B bước switchMode
+  23.150 B bước relaunch
+  23.505 A pha: nối lại lần 4
+  23.506 C pha: nối lại lần 4
+  25.500 B bước restoreState
+  25.550 B bước applySettings
+  25.600 B bước loadNodes
+  25.650 B bước advertise
+  25.658 A pha: đã nối
+  25.659 A ghi nhiệm kỳ 1
+  25.659 A vẽ program e2 r1 đủ
+  25.663 C pha: đã nối
+  25.663 C ghi nhiệm kỳ 1
+  25.663 C vẽ stage e2 r1 đủ
+  25.700 B bước deviceCommand
+  25.750 B bước report
+  25.800 B dự phòng: là máy chính, nhiệm kỳ 1
+  25.800 B đang điều khiển, nhiệm kỳ 1, chưa có: không
+  30.000 máy chủ phát program r2
+  30.002 A vẽ program e2 r2 đủ
+  31.000 máy chính cũ mở lại, dò 2 giây
+  33.000 máy chính cũ (nhiệm kỳ 0) hỏi: máy dự phòng đang điều khiển, nhiệm kỳ 1 từ giây 23.0
+  34.000 A đứt mạng
+  34.001 A pha: nối lại lần 1
+  34.502 A pha: nối lại lần 2
+  35.000 máy chủ phát program r3
+  35.503 A pha: nối lại lần 3
+  36.000 A nối lại mạng
+  36.000 máy chủ cảnh báo A: chậm
+  36.007 A pha: đã nối
+  36.007 A vẽ program e2 r3 đủ
+  37.000 máy chủ cảnh báo A: hết
+  42.000 trạng thái A: online, đang nối, cảnh báo: không
+  42.000 trạng thái C: online, đang nối, cảnh báo: không
+  42.000 đồng hồ A: lệch ước lượng +1499.8 ms, thật +1500.0 ms, sai +0.2 ms, khứ hồi 4.4 ms
+  42.000 đồng hồ C: lệch ước lượng +4200.3 ms, thật +4200.0 ms, sai -0.3 ms, khứ hồi 6.3 ms

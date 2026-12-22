@@ -65,7 +65,6 @@ public actor NodeHub {
     /// Nguồn vào máy chủ đang chuyển tiếp (TM.9), bản mới nhất; `nil` khi máy chủ chưa từng đặt (không gửi `inputs`,
     /// lời chào giữ như cũ).
     private var inputs: NodeInputs?
-    private var inputsLine: String?
     /// Camera máy con máy chủ đang cần, theo máy con (TM.12), bản mới nhất; máy con chưa từng được đặt thì không có
     /// (không gửi `uplinks`, lời chào giữ như cũ).
     private var uplinks: [NodeID: NodeUplinks] = [:]
@@ -94,21 +93,43 @@ public actor NodeHub {
     /// chưa phải là chậm.
     private var recentRevisions: [OutputTarget: [(revision: UInt64, sentAt: Date)]] = [:]
 
+    /// Nhiệm kỳ của máy chủ này (TM.11), không đổi trong một lần chạy; 0 khi chưa từng có cặp dự phòng.
+    public nonisolated let term: Int
+    /// Từ lúc nào máy này cầm nhiệm kỳ đó (`GET /node/term`).
+    public nonisolated let termSince: Date?
+    /// Máy dự phòng (TM.11), tối đa một; `nil` thì mọi thứ dưới đây chỉ được giữ, không gửi ai.
+    public private(set) var standbyNode: NodeID?
+    private var standbyState: StandbyStateEnvelope?
+    private var standbyNotice: StandbyNotice?
+    private var standbyLibrary: StandbyLibraryBundle?
+    private var standbySettings: Data?
+    private var standbyRegistry: Data?
+    private var standbyAck: StandbyAck?
+    /// Lúc máy dự phòng báo giữ ảnh chụp `seq` lần đầu, để tính độ trễ trạng thái.
+    private var standbyAckMark: StandbyAckMark?
+    private var handover: StandbyHandover?
+    private var handoverAccepted = false
+    private var highestNodeTerm = 0
+
     /// `clock` chỉ dùng cho nhịp giữ kết nối của `SSEFanout`; giờ trong tin lấy từ tham số `now` của từng lời gọi.
     public init(
         masterID: UUID,
         masterName: String,
         epoch: UUID,
         limits: SSEFanout.Limits = SSEFanout.Limits(maxSubscribers: NodeHub.maxConnectionsPerNode),
+        term: Int = 0,
+        termSince: Date? = nil,
         clock: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.term = StandbyTerm.isValid(term) ? term : 0
+        self.termSince = termSince
         self.masterID = masterID
         self.masterName = masterName
         self.epoch = epoch
         // Bộ đệm nối lại phải đủ chứa lời chào trọn: hello, assign, config, playout, audio, programAudio, testPattern, ba
-        // cảnh, captions, inputs, uplinks, manifest.
+        // cảnh, captions, inputs, uplinks, manifest; thêm standby, standbyState, handover của máy dự phòng (TM.11).
         self.limits = SSEFanout.Limits(
-            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 14),
+            maxSubscribers: limits.maxSubscribers, maxQueue: limits.maxQueue, replay: max(limits.replay, 17),
             keepAlive: limits.keepAlive
         )
         self.clock = clock
@@ -384,17 +405,33 @@ public actor NodeHub {
         programAudioMissing[nodeID] = nil
         links[nodeID] = nil
         linkGrades[nodeID] = nil
+        if standbyNode == nodeID {
+            standbyNode = nil
+            forgetStandbyProgress()
+        }
         channelAware.remove(nodeID)
         forgetUnusedLooks()
         return drained
     }
 
     /// Máy chủ thoát có chủ ý: mọi luồng nhận `bye` rồi đóng.
-    public func shutdown() async {
-        let data = NodeCoding.encodeLine(["reason": "shutdown"]) ?? "{}"
+    ///
+    /// `keepsPicture` (TM.11, chuyển quyền hay dựng lại máy chủ giữa buổi): máy con đặt "Về đen" không nhận `bye` mà nhận
+    /// `config` giữ hình làm sự kiện cuối rồi đóng luồng, nên nó coi như rớt kết nối: giữ hình cuối và nối lại.
+    public func shutdown(keepsPicture: Bool = false) async {
+        let bye = NodeCoding.encodeLine(["reason": "shutdown"]) ?? "{}"
         for (nodeID, fanout) in fanouts {
+            var event = NodeEventName.bye
+            var data = bye
+            if keepsPicture, var options = currentOptions(for: nodeID), options.onMasterExit == .black {
+                options.onMasterExit = .hold
+                if let hold = NodeCoding.encodeLine(options) {
+                    event = NodeEventName.config
+                    data = hold
+                }
+            }
             for listener in listeners[nodeID] ?? [] {
-                await fanout.sendFinal(event: NodeEventName.bye, data: data, to: listener)
+                await fanout.sendFinal(event: event, data: data, to: listener)
             }
         }
         listeners = [:]
@@ -435,6 +472,10 @@ public actor NodeHub {
             return nil
         }
         value.link = link(of: nodeID)
+        // TM.18: Trang chờ chỉ dành cho đường xa; máy nội bộ nhận `config` như cũ.
+        if value.link != .far {
+            value.holding = nil
+        }
         return value
     }
 
@@ -444,6 +485,7 @@ public actor NodeHub {
         guard link != self.link(of: nodeID), links[nodeID] != nil || links.count < Self.maxNodes else {
             return
         }
+        let inputsBefore = currentInputs(for: nodeID)
         links[nodeID] = link
         linkGrades[nodeID] = nil
         if let fanout = fanouts[nodeID], let options = currentOptions(for: nodeID),
@@ -451,6 +493,7 @@ public actor NodeHub {
         {
             await fanout.publish(event: NodeEventName.config, data: data)
         }
+        await refreshInputs(nodeID, before: inputsBefore)
         await refreshPlayout(nodeID)
     }
 
@@ -565,18 +608,44 @@ public actor NodeHub {
     /// Các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp. Trùng bản trước thì không phát; khác thì mọi máy con nhận
     /// `inputs` (thay cả danh sách); máy nối mới nhận trong lời chào, `GET /node/scene` trả kèm cho máy con nhận `resync`.
     public func setInputs(_ next: NodeInputs) async {
-        guard next != inputs, let line = NodeCoding.encodeLine(next) else {
+        let before = inputs
+        guard next != before else {
             return
         }
         inputs = next
-        inputsLine = line
-        for fanout in fanouts.values {
+        // TM.17: khoá `far` chỉ gửi máy con đường xa dùng được; máy khác không nhận gì khi chỉ hồ sơ đường xa đổi.
+        for (nodeID, fanout) in fanouts {
+            let shown = visibleInputs(next, for: nodeID)
+            guard shown != before.map({ visibleInputs($0, for: nodeID) }), let line = NodeCoding.encodeLine(shown)
+            else {
+                continue
+            }
             await fanout.publish(event: NodeEventName.inputs, data: line)
         }
     }
 
     /// Danh sách nguồn chuyển tiếp mới nhất (đã đặt ít nhất một lần).
     public var currentInputs: NodeInputs? { inputs }
+
+    /// Bản gửi một máy con (TM.17).
+    public func currentInputs(for nodeID: NodeID) -> NodeInputs? {
+        inputs.map { visibleInputs($0, for: nodeID) }
+    }
+
+    /// Báo cáo gần nhất của một máy con (TM.17: khả năng giải nén, nguồn đang nhận); `nil` khi chưa báo.
+    public func report(for nodeID: NodeID) -> NodeReport? { reports[nodeID] }
+
+    private func visibleInputs(_ value: NodeInputs, for nodeID: NodeID) -> NodeInputs {
+        value.visible(link: link(of: nodeID), decode: reports[nodeID]?.decode)
+    }
+
+    /// Đường nối hay khả năng giải nén của máy con vừa đổi: gửi lại `inputs` nếu bản của nó khác `before`.
+    private func refreshInputs(_ nodeID: NodeID, before: NodeInputs?) async {
+        guard let shown = currentInputs(for: nodeID), shown != before, let line = NodeCoding.encodeLine(shown) else {
+            return
+        }
+        await fanouts[nodeID]?.publish(event: NodeEventName.inputs, data: line)
+    }
 
     // MARK: - Nhạc nền (TM.13)
 
@@ -825,13 +894,197 @@ public actor NodeHub {
         manifestItems[id]
     }
 
+    // MARK: - Máy dự phòng (TM.11)
+
+    /// Đánh dấu máy con làm máy dự phòng (`nil`: bỏ). Chỉ một máy: máy cũ nhận `assign` không còn `standby`, máy mới nhận
+    /// `assign` có `standby` rồi số phiên bản và ảnh chụp hiện có. `false` khi hub không biết máy con đó. Tầng ứng dụng tự
+    /// lưu lựa chọn và gọi lại lúc mở (sau ``register(nodeID:assignment:)``).
+    @discardableResult
+    public func setStandby(_ nodeID: NodeID?) async -> Bool {
+        if let nodeID, assignments[nodeID] == nil {
+            return false
+        }
+        let previous = standbyNode
+        guard nodeID != previous else {
+            return true
+        }
+        standbyNode = nodeID
+        forgetStandbyProgress()
+        for id in [previous, nodeID].compactMap({ $0 }) {
+            guard let fanout = fanouts[id], let assignment = assignments[id],
+                let data = assignLine(assignment, for: id)
+            else {
+                continue
+            }
+            await fanout.publish(event: NodeEventName.assign, data: data)
+        }
+        if let nodeID, let fanout = fanouts[nodeID] {
+            await publishStandby(to: fanout)
+        }
+        return true
+    }
+
+    /// Ảnh chụp trạng thái buổi nhóm mới nhất. Bản cũ hơn bản đang giữ thì bỏ. Máy dự phòng chậm chỉ nhận bản cuối.
+    public func setStandbyState(_ next: StandbyStateEnvelope) async {
+        guard next.supersedes(standbyState) else {
+            return
+        }
+        standbyState = next
+        await publishToStandby(NodeEventName.standbyState, next.line)
+    }
+
+    /// Số phiên bản các phần phải kéo. Đặt thân mới (``setStandbyLibrary(_:)``, …) trước rồi mới gọi hàm này.
+    public func setStandbyNotice(_ next: StandbyNotice) async {
+        guard next != standbyNotice, let line = NodeCoding.encodeLine(next) else {
+            return
+        }
+        standbyNotice = next
+        await publishToStandby(NodeEventName.standby, line)
+    }
+
+    /// Nhịp tim, mỗi ``StandbyBeat/interval`` giây. Không giữ cho máy nối sau.
+    public func beat(_ beat: StandbyBeat) async {
+        guard let standbyNode, !(listeners[standbyNode] ?? []).isEmpty, let line = NodeCoding.encodeLine(beat) else {
+            return
+        }
+        await publishToStandby(NodeEventName.beat, line)
+    }
+
+    /// Giao quyền có chủ ý: gửi máy dự phòng rồi chờ ``StandbyAck`` tới hạn chót (``handoverStatus(now:)``). `false` khi
+    /// không có máy dự phòng đang nối, nhiệm kỳ không cao hơn hay đang chờ một lần giao khác.
+    public func handOver(_ next: StandbyHandover, now: Date) async -> Bool {
+        guard let standbyNode, !(listeners[standbyNode] ?? []).isEmpty, next.term > term, next.deadline > now,
+            let line = NodeCoding.encodeLine(next)
+        else {
+            return false
+        }
+        switch handoverStatus(now: now) {
+        case .waiting, .accepted: return false
+        case .none, .expired: break
+        }
+        handover = next
+        handoverAccepted = false
+        await publishToStandby(NodeEventName.handover, line)
+        return true
+    }
+
+    /// Huỷ lần giao quyền đang chờ: câu nhận tới sau bị từ chối. Đã nhận rồi thì không huỷ được.
+    public func cancelHandOver() {
+        if !handoverAccepted {
+            handover = nil
+        }
+    }
+
+    public func handoverStatus(now: Date) -> StandbyHandoverStatus {
+        guard let handover else {
+            return .none
+        }
+        if handoverAccepted {
+            return .accepted(term: handover.term)
+        }
+        return now < handover.deadline ? .waiting(until: handover.deadline) : .expired
+    }
+
+    /// Danh sách tệp thư viện, thân đã mã hoá sẵn ở nền.
+    public func setStandbyLibrary(_ next: StandbyLibraryBundle?) {
+        standbyLibrary = next
+    }
+
+    /// Thân `GET /node/standby/settings` (gói cài đặt đã lọc, không có khoá API).
+    public func setStandbySettings(_ body: Data?) {
+        standbySettings = body
+    }
+
+    /// Thân `GET /node/standby/registry` (danh sách máy con đã ghép).
+    public func setStandbyRegistry(_ body: Data?) {
+        standbyRegistry = body
+    }
+
+    /// Tiến độ bản sao máy dự phòng báo lần cuối.
+    public var currentStandbyAck: StandbyAck? { standbyAck }
+
+    /// `seq` máy dự phòng báo đang giữ và lúc báo lần đầu (``StandbyStateLag``).
+    public var currentStandbyAckMark: StandbyAckMark? { standbyAckMark }
+
+    public var currentStandbyState: StandbyStateEnvelope? { standbyState }
+
+    public var currentStandbyNotice: StandbyNotice? { standbyNotice }
+
+    var standbyLibraryBody: Data? { standbyLibrary?.body }
+
+    var standbySettingsBody: Data? { standbySettings }
+
+    var standbyRegistryBody: Data? { standbyRegistry }
+
+    func standbyLibraryItem(_ path: String) -> LibraryManifestItem? {
+        standbyLibrary?.manifest.item(path)
+    }
+
+    /// Ghi tiến độ. Nhiệm kỳ cao hơn của máy chủ là câu nhận bàn giao: `false` (không ghi) khi không có lần giao nào như
+    /// thế, đã quá hạn, hay bản sao chưa đủ.
+    func record(standbyAck ack: StandbyAck, now: Date) -> Bool {
+        if ack.term > term {
+            guard let handover, handover.term == ack.term, ack.ready, handoverAccepted || now < handover.deadline else {
+                return false
+            }
+            handoverAccepted = true
+        }
+        if standbyAckMark?.seq != ack.seq {
+            standbyAckMark = StandbyAckMark(seq: ack.seq, at: now)
+        }
+        standbyAck = ack
+        return true
+    }
+
+    /// Nhiệm kỳ cao nhất máy con từng thấy, khi cao hơn của máy chủ này: một máy khác đã nhận quyền, máy con đang từ chối
+    /// máy này (tiêu đề ``NodeHello/termHeader``). Tầng ứng dụng hiện hộp hỏi như khi dò thấy máy kia; người trực chọn giữ
+    /// quyền thì mở lại máy chủ với nhiệm kỳ kế tiếp số này.
+    public var higherTermSeen: Int? {
+        highestNodeTerm > term ? highestNodeTerm : nil
+    }
+
+    func noteNodeTerm(_ seen: Int) {
+        if StandbyTerm.isValid(seen) {
+            highestNodeTerm = max(highestNodeTerm, seen)
+        }
+    }
+
+    var termReply: NodeTermReply {
+        NodeTermReply(term: term, masterID: masterID, since: termSince)
+    }
+
+    private func forgetStandbyProgress() {
+        standbyAck = nil
+        standbyAckMark = nil
+        handover = nil
+        handoverAccepted = false
+    }
+
+    private func publishToStandby(_ event: String, _ line: String) async {
+        guard let standbyNode, let fanout = fanouts[standbyNode] else {
+            return
+        }
+        await fanout.publishLatest(event: event, data: line)
+    }
+
+    /// Thứ máy dự phòng cần ngay lúc nối hay lúc vừa được đánh dấu.
+    private func publishStandby(to fanout: SSEFanout) async {
+        if let standbyNotice, let line = NodeCoding.encodeLine(standbyNotice) {
+            await fanout.publishLatest(event: NodeEventName.standby, data: line)
+        }
+        if let standbyState {
+            await fanout.publishLatest(event: NodeEventName.standbyState, data: standbyState.line)
+        }
+    }
+
     // MARK: - Tình trạng
 
     /// Báo cáo của máy con (`POST /node/report`).
-    public func record(report: NodeReport, now: Date) {
+    public func record(report: NodeReport, now: Date) async {
         guard reports[report.nodeID] != nil || reports.count < Self.maxNodes else {
             return
         }
+        let inputsBefore = currentInputs(for: report.nodeID)
         reports[report.nodeID] = report
         if expectsProgramAudio(report.nodeID), report.programAudio?.state != .playing {
             programAudioMissing[report.nodeID] = programAudioMissing[report.nodeID] ?? now
@@ -839,6 +1092,7 @@ public actor NodeHub {
             programAudioMissing[report.nodeID] = nil
         }
         noteHeard(report.nodeID, now: now)
+        await refreshInputs(report.nodeID, before: inputsBefore)
     }
 
     /// Vừa nghe được máy con (mọi yêu cầu có mã thiết bị đúng).
@@ -932,7 +1186,7 @@ public actor NodeHub {
 
     private func publishGreeting(to fanout: SSEFanout, nodeID: NodeID, assignment: NodeAssignment, now: Date) async {
         await fanout.setSnapshot(resyncJSON)
-        let hello = NodeHello(masterID: masterID, masterName: masterName, epoch: epoch, now: now)
+        let hello = NodeHello(masterID: masterID, masterName: masterName, epoch: epoch, now: now, term: term)
         if let data = NodeCoding.encodeLine(hello) {
             await fanout.publish(event: NodeEventName.hello, data: data)
         }
@@ -967,12 +1221,19 @@ public actor NodeHub {
             await publishCurrentCaptions(channel, to: fanout)
         }
         // TM.9: nguồn chuyển tiếp, chỉ khi máy chủ đã từng đặt.
-        if let inputsLine {
-            await fanout.publish(event: NodeEventName.inputs, data: inputsLine)
+        if let shown = currentInputs(for: nodeID), let line = NodeCoding.encodeLine(shown) {
+            await fanout.publish(event: NodeEventName.inputs, data: line)
         }
         // TM.12: camera máy con này cần gửi về, chỉ khi máy chủ đã từng đặt cho nó.
         if let line = uplinksLines[nodeID] {
             await fanout.publish(event: NodeEventName.uplinks, data: line)
+        }
+        // TM.11: chỉ máy dự phòng.
+        if nodeID == standbyNode {
+            await publishStandby(to: fanout)
+            if case .waiting = handoverStatus(now: now), let handover, let line = NodeCoding.encodeLine(handover) {
+                await fanout.publishLatest(event: NodeEventName.handover, data: line)
+            }
         }
         // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
         await publishManifestNotice(to: fanout)
@@ -1014,7 +1275,8 @@ public actor NodeHub {
 
     /// Thân `assign`: máy con hiểu kênh riêng nhận kèm tên Cảnh; máy bản cũ nhận đúng byte như trước.
     private func assignLine(_ assignment: NodeAssignment, for nodeID: NodeID) -> String? {
-        let sent = channelAware.contains(nodeID) ? assignment.named(lookNames) : assignment
+        var sent = channelAware.contains(nodeID) ? assignment.named(lookNames) : assignment
+        sent.standby = nodeID == standbyNode
         return NodeCoding.encodeLine(sent)
     }
 

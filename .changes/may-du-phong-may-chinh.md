@@ -1,0 +1,2 @@
+minor
+Máy dự phòng, phần máy chính: chọn một máy con làm máy dự phòng ở Cài đặt › Máy con, xem nhịp tim, độ trễ và tình trạng bản sao; dấu dự phòng trên thanh công cụ; dòng "Máy dự phòng" trong Kiểm tra trước buổi nhóm; nút và lệnh ⌘K "Chuyển sang máy dự phòng…". Máy chính mở lại mà máy dự phòng đang điều khiển thì hỏi trước, không phát cảnh nào ra màn. Nhận điều khiển trên máy dự phòng có ở bản sau.

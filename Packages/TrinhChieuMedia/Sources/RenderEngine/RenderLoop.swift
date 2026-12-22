@@ -10,7 +10,8 @@ import os
 /// Một `CAMetalDisplayLink` trên luồng riêng ưu tiên cao, tần số do bên tạo chọn (đầu ra tối đa 60 khung/giây).
 /// Mỗi đầu ra có `MTLCommandQueue` riêng (cùng `MTLDevice`) và bộ trộn lớp riêng. Chỉ vẽ và present trong
 /// nhịp display link. Mỗi khung lấy cảnh mới nhất của vai từ hộp thư; chưa có cảnh thì tô đen.
-/// Đầu ra thật vẽ theo nhu cầu dạng giữ ấm (`FramePacer`); bản xem trước vẽ mỗi nhịp (kiêm lớp giữ nhịp).
+/// Đầu ra thật vẽ theo nhu cầu dạng giữ ấm (`FramePacer`); bản xem trước vẽ mỗi nhịp (kiêm lớp giữ nhịp), chỉ dựng
+/// lại cảnh khi cảnh đổi hoặc đang động như đầu ra.
 final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendable {
     let label: String
     let role: OutputRole
@@ -175,13 +176,14 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
                 postedAt = entry.postedAt
             }
             // Cảnh mới, đổi cỡ, đang hoà tan hay có video, hoặc còn lớp chưa dựng xong (chữ, ảnh, khung video đầu):
-            // dựng lại; lớp cũ giữ nguyên tới khi lớp mới xong.
+            // dựng lại; lớp cũ giữ nguyên tới khi lớp mới xong. Bản xem trước cũng theo luật này (T1.16): vẫn vẽ và
+            // present mỗi nhịp (lớp giữ nhịp, `docs/kien-truc.md` mục 4.1) nhưng cảnh đứng yên thì không dựng lại.
             let revision = warpRevision.load(ordering: .acquiring)
             let warpChanged = revision != lastWarpRevision
             lastWarpRevision = revision
             if warpChanged { warpSourceFailed = false }
             let changed = postedAt != nil || sizeChanged || warpChanged
-            if changed || pacer == nil || compositor.isAnimating || compositor.hasPendingLayers {
+            if changed || compositor.isAnimating || compositor.hasPendingLayers {
                 compositor.update(scene: entry.scene, targetSize: targetSize, time: targetTime)
             }
             active = changed || compositor.isAnimating || compositor.hasPendingLayers
@@ -318,7 +320,11 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             droppedFrames: snapshot.droppedFrames,
             gpuTimeP95: Percentile.value(snapshot.gpuTimes, 0.95),
             pipelineLatencyP99: Percentile.value(snapshot.pipelineLatencies, 0.99),
-            sceneLatencyMax: snapshot.sceneLatencies.max()
+            sceneLatencyMax: snapshot.sceneLatencies.max(),
+            notPresentedFrames: snapshot.framesNotPresented,
+            lateFrames: snapshot.lateFrames,
+            callbackP50: Percentile.value(snapshot.callbackDurations, 0.5),
+            callbackP95: Percentile.value(snapshot.callbackDurations, 0.95)
         )
     }
 }

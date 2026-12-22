@@ -1,0 +1,14 @@
+# Đường khứ hồi cao mà đều (TM.17). Máy, màn, dải địa chỉ đều là mẫu trung tính; tốc độ đường là giả định.
+# A: khứ hồi đều 300 ms, không mất gói, 10 Mb/s. Nhãn vẫn "Đường yếu" (TM.14) nhưng hình phải lên 1080p và giữ.
+{"at":0,"op":"seed","seed":17}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":0.8,"latency":150,"jitter":0}
+{"at":0,"op":"link","node":"A","link":"far"}
+{"at":1,"op":"approve","node":"A"}
+{"at":4,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":5,"op":"publish","target":"program","layers":["input:camera-chinh"]}
+{"at":6,"op":"far-cap","node":"A","mbps":10}
+{"at":120,"op":"status"}
+# Hàng chờ bỏ dữ liệu một lần: hạ, rồi lên lại 1080p dù khứ hồi vẫn 300 ms.
+{"at":150,"op":"congest","node":"A","seconds":1}
+{"at":300,"op":"status"}
+{"at":301,"op":"end"}

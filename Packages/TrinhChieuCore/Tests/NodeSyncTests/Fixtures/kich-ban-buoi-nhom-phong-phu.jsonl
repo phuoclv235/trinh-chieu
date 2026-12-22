@@ -1,0 +1,47 @@
+# Buổi nhóm hai giờ có phòng phụ ở xa (TM.18). Máy, màn, dải địa chỉ đều là mẫu trung tính.
+# A: mạng nội bộ, không có gì khác trước. B: đường xa, có Trang chờ sau 30 giây; đường yếu 6 lần, đứt 3 lần (5 giây, 40 giây,
+# 4 phút), máy chủ mở lại một lần. Bước `journal` in nhật ký buổi nhóm.
+{"at":0,"op":"seed","seed":18}
+{"at":0,"op":"node","name":"A","displays":["D1"],"latency":1,"jitter":0}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":2.5,"latency":20,"jitter":5}
+{"at":0,"op":"link","node":"B","link":"far"}
+{"at":1,"op":"approve","node":"A"}
+{"at":2,"op":"approve","node":"B"}
+{"at":5,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":5,"op":"assign","node":"B","display":"D2","target":"program"}
+{"at":6,"op":"playout","node":"B","delay":1000}
+{"at":7,"op":"manifest","items":[{"id":"trang-cho","bytes":120000,"ext":"jpg"}]}
+{"at":7,"op":"holding","media":"trang-cho","after":30}
+{"at":9,"op":"media-arrive","node":"B","media":"trang-cho"}
+{"at":60,"op":"live","on":true}
+{"at":61,"op":"publish","target":"program","layers":["text:\"Trang {n}\""],"repeat":69,"every":100}
+# Sáu lần đường yếu, mỗi lần bốn phút.
+{"at":600,"op":"latency","node":"B","ms":170}
+{"at":840,"op":"latency","node":"B","ms":20}
+{"at":1500,"op":"latency","node":"B","ms":170}
+{"at":1740,"op":"latency","node":"B","ms":20}
+{"at":2400,"op":"latency","node":"B","ms":170}
+{"at":2640,"op":"latency","node":"B","ms":20}
+{"at":3900,"op":"latency","node":"B","ms":170}
+{"at":4140,"op":"latency","node":"B","ms":20}
+{"at":5100,"op":"latency","node":"B","ms":170}
+{"at":5340,"op":"latency","node":"B","ms":20}
+{"at":6300,"op":"latency","node":"B","ms":170}
+{"at":6540,"op":"latency","node":"B","ms":20}
+# Đứt 5 giây: không ai kịp thấy gì ngoài khung cuối.
+{"at":1202,"op":"link-down","node":"B"}
+{"at":1207,"op":"link-up","node":"B"}
+# Đứt 40 giây: chạy nốt, giữ khung cuối, Trang chờ từ giây 30.
+{"at":3000,"op":"link-down","node":"B"}
+{"at":3040,"op":"link-up","node":"B"}
+# Máy chủ mở lại giữa buổi.
+{"at":3600,"op":"master-restart"}
+# Đứt 4 phút, giữa lúc đó máy chủ đổi trang.
+{"at":4600,"op":"link-down","node":"B"}
+{"at":4840,"op":"link-up","node":"B"}
+{"at":5800,"op":"playout","node":"B","delay":1500}
+{"at":7000,"op":"live","on":false}
+{"at":7200,"op":"publish","target":"program","layers":["text:\"Hẹn gặp lại\""]}
+{"at":7650,"op":"status"}
+{"at":7651,"op":"journal"}
+{"at":7652,"op":"end"}

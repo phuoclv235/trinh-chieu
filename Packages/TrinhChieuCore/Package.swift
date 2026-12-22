@@ -116,7 +116,10 @@ let package = Package(
         ),
         .testTarget(
             name: "LibraryStoreTests",
-            dependencies: ["LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus", "SemanticSearch"],
+            // NodeSync chỉ cho test vòng kín Máy dự phòng (TM.11 PR 2); target nguồn LibraryStore không phụ thuộc NodeSync.
+            dependencies: [
+                "LibraryStore", "Scripture", "ZIPFoundation", "CorruptCorpus", "SemanticSearch", "NodeSync",
+            ],
             exclude: ["Fixtures"], swiftSettings: commonSettings
         ),
         .target(

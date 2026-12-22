@@ -24,6 +24,22 @@ struct SettingsTransferCommands: Commands {
     }
 }
 
+/// "Lệnh thiết bị khi nhận quyền" kèm các thiết bị mà lệnh dùng tới (TM.11).
+struct StandbyDeviceSteps: Codable, Equatable, Sendable {
+    var steps: [StandbyHostSettings.DeviceStep]
+    var devices: [ExternalDevice]
+
+    /// Mục này trong gói nhận từ máy chính; `nil` khi không có hay đọc không được.
+    static func find(in bundle: SettingsBundle) -> StandbyDeviceSteps? {
+        for entry in bundle.entries where entry.id == SettingsTransferController.standbyStepsID {
+            if case .json(let data) = entry.value {
+                return try? JSONDecoder().decode(StandbyDeviceSteps.self, from: data)
+            }
+        }
+        return nil
+    }
+}
+
 /// Xuất, nhập cấu hình của máy (khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom, mẫu chữ) ra một tệp
 /// `.tccfg` mã hoá bằng mật khẩu, để chuyển sang máy mới hay sao lưu.
 ///
@@ -85,7 +101,23 @@ struct SettingsTransferCommands: Commands {
         Task { await runImport() }
     }
 
-    private func runImport() async {
+    /// Nhập ở máy dự phòng (TM.11): chỉ khoá API và khoá Zoom của tệp, phần còn lại máy chính tự gửi. Gọi `done` khi
+    /// xong hay bị huỷ.
+    func importKeys(done: @escaping @MainActor () -> Void) {
+        Task {
+            await runImport(only: .apiKeys)
+            done()
+        }
+    }
+
+    /// Áp gói cài đặt của máy chính khi nhận điều khiển, không hỏi. Khoá API, thiết bị ngoài và màn của máy này giữ
+    /// nguyên. Trả tên các mục không ghi được.
+    func applyStandby(_ bundle: SettingsBundle) -> [String] {
+        let entries = StandbySettings.filtered(bundle).entries.filter { $0.id != Self.standbyStepsID }
+        return apply(entries.filter { ID.fixed.contains($0.id) })
+    }
+
+    private func runImport(only group: SettingsTransfer.SettingsGroup? = nil) async {
         let panel = NSOpenPanel()
         panel.title = "Nhập cấu hình"
         panel.allowedContentTypes = [Self.fileType]
@@ -106,7 +138,9 @@ struct SettingsTransferCommands: Commands {
             }.value
             switch result {
             case .success(let bundle):
-                opened = (bundle, password)
+                var kept = bundle
+                if let group { kept.entries = bundle.entries.filter { $0.group == group } }
+                opened = (kept, password)
             case .failure(let error as SettingsTransferError) where error == .wrongPassword:
                 note = error.message
             case .failure(let error):
@@ -242,7 +276,35 @@ struct SettingsTransferCommands: Commands {
                     id: ID.secretPrefix + name, group: .apiKeys, title: Self.knownKeyTitles[name] ?? "Khoá \(name)",
                     value: .string(value), isSecret: true))
         }
+        return entries + sharedEntries()
+    }
 
+    /// Gói gửi máy dự phòng (TM.11): không đọc Keychain, không có khoá API; `StandbySettings.encode` lọc lại lần nữa. Kèm
+    /// "Lệnh thiết bị khi nhận quyền" (``standbyStepsID``), mục này không ra tệp `.tccfg`.
+    func standbyBundle() -> SettingsBundle {
+        var entries = sharedEntries()
+        let settings = environment.settings.value
+        let steps = settings.nodeHost.standby.deviceSteps
+        if !steps.isEmpty {
+            let used = Set(steps.map(\.device))
+            let payload = StandbyDeviceSteps(
+                steps: steps, devices: settings.externalDevices.filter { used.contains($0.id) })
+            if let data = Self.encode(payload) {
+                entries.append(
+                    SettingsEntry(
+                        id: Self.standbyStepsID, group: .general, title: "Lệnh thiết bị khi nhận quyền",
+                        value: .json(data)))
+            }
+        }
+        return makeBundle(entries)
+    }
+
+    /// Mục chỉ có trong gói gửi máy dự phòng; nội dung là ``StandbyDeviceSteps``.
+    nonisolated static let standbyStepsID = "standby.deviceSteps"
+
+    /// Phần cấu hình không bí mật.
+    private func sharedEntries() -> [SettingsEntry] {
+        var entries: [SettingsEntry] = []
         let defaults = UserDefaults.standard
         let contexts =
             (defaults.dictionary(forKey: InterpretationController.eventContextsKey) as? [String: String]) ?? [:]

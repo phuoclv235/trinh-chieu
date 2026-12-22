@@ -47,6 +47,17 @@ struct RenderStallMonitorTests {
         #expect(abs((all[1].duration ?? 0) - 1.6) < 0.001)
     }
 
+    @Test("Tuổi lần vẽ kẹt theo vai (nhịp tim máy chính, TM.11): 0 khi rảnh hay vai khác")
+    func stuckSeconds() {
+        let fake = Fake()
+        let monitor = make(fake)
+        #expect(monitor.stuckSeconds(role: .program) == 0)
+        fake.busy.withLock { $0 = fake.now }
+        fake.advance(1.5)
+        #expect(abs(monitor.stuckSeconds(role: .program) - 1.5) < 0.001)
+        #expect(monitor.stuckSeconds(role: .stage) == 0)
+    }
+
     @Test("Không có khung vì vẽ theo nhu cầu, màn ngủ hay cảnh đứng yên: không báo")
     func idleIsNotStall() {
         let fake = Fake()

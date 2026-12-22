@@ -97,6 +97,11 @@ import os
         refresh()
     }
 
+    /// Chiều cao của nguồn thấp nhất đang có hình (TM.18, cho báo cáo của phòng phụ); `nil` khi không có nguồn nào.
+    var lowestReceivingHeight: Int? {
+        inputs.items.filter { receiving.contains($0.id) }.map(\.height).min()
+    }
+
     /// Đóng mọi luồng (rời máy chủ, thoát). Khung cuối bị gỡ khỏi lõi dựng hình.
     func closeAll() {
         for id in subscriptions.closeAll() {

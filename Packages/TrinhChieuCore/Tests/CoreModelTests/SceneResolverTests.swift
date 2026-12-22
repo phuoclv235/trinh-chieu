@@ -114,6 +114,7 @@ import Testing
 
     var program: RenderScene { sink.outputs.last!.program }
     var stage: RenderScene { sink.outputs.last!.stage }
+    var broadcast: RenderScene { sink.outputs.last!.broadcast }
 
     func layer(_ kind: LayerKind, in scene: RenderScene? = nil) -> RenderLayer? {
         (scene ?? program).layers.first { $0.kind == kind }

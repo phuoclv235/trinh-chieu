@@ -63,6 +63,8 @@ public final class NodeProgramAudioRenderer: @unchecked Sendable {
     private let reanchorCount = Atomic<Int>(0)
     private let bufferedFrames = Atomic<Int>(0)
     private let audible = Atomic<Bool>(false)
+    /// Mức tiếng vừa đưa ra loa, cho thanh mức ở cửa sổ máy con.
+    public let meter = NodeAudioLevelMeter()
     /// Bit của số giây từ lúc mẫu rời ứng dụng tới lúc ra loa.
     private let latencyBits = Atomic<UInt64>(0)
 
@@ -150,6 +152,7 @@ public final class NodeProgramAudioRenderer: @unchecked Sendable {
     public func outputStopped() {
         audible.store(false, ordering: .relaxed)
         bufferedFrames.store(0, ordering: .relaxed)
+        meter.reset()
     }
 
     /// Trễ của thiết bị ra (giây), cộng vào giờ của mỗi khối.
@@ -182,6 +185,7 @@ public final class NodeProgramAudioRenderer: @unchecked Sendable {
             left[frame] = sample.left
             right[frame] = sample.right
         }
+        meter.note(left: left, right: right, frames: frames)
         publish()
     }
 

@@ -29,6 +29,13 @@ final class SurfaceLoop: @unchecked Sendable {
     private let logger = Logger(.render, "SurfaceLoop")
     /// Chỉ đọc ghi trên `queue`.
     private var lastRevision: UInt64?
+    /// Khung đứng yên vừa vẽ xong (T1.16, TR.7): cảnh không đổi thì giao lại đệm này thay vì dựng lại; chỉ đọc ghi
+    /// trên `queue`. Không ghi gì vào đệm sau khi giao, nên bên nhận (Cầu nối Zoom, bộ ghi) đọc lại vẫn đúng hình.
+    private var settledFrame: CVPixelBuffer?
+    /// Số nhịp đã giao lại `settledFrame` liên tiếp; tới ``refreshEvery`` thì dựng lại một lần cho chắc.
+    private var reusedTicks = 0
+    /// `TC_DIAG_NO_SURFACE_REUSE=1` (đo T1.16, TR.7): mỗi nhịp đều dựng lại như trước.
+    static let reuseSettledFrames = ProcessInfo.processInfo.environment["TC_DIAG_NO_SURFACE_REUSE"] != "1"
 
     init(
         label: String,
@@ -86,6 +93,9 @@ final class SurfaceLoop: @unchecked Sendable {
                 guard let source = timer else { return }
                 source.cancel()
                 timer = nil
+                queue.async { [weak self] in
+                    self?.settledFrame = nil
+                }
                 logger.info("Dừng vòng vẽ bề mặt \(self.label, privacy: .public)")
             }
         }
@@ -97,16 +107,34 @@ final class SurfaceLoop: @unchecked Sendable {
         queue.sync {}
     }
 
+    /// Dựng lại ít nhất mỗi giây một lần kể cả khi đứng yên (số nhịp, theo `frameRate`).
+    private var refreshEvery: Int { max(1, Int(frameRate.rounded())) }
+
     /// Vẽ một khung: cảnh mới nhất → đệm từ pool → chờ GPU → `onFrame`. Chạy trên `queue`.
+    ///
+    /// Cảnh đứng yên (không đổi, không hoà tan, không video hay nguồn vào, không còn lớp chờ dựng) thì giao lại khung
+    /// đã dựng (T1.16 mục 3 "nhịp giữ ấm chỉ đưa lại khung cũ"): bên nhận vẫn được đủ nhịp đều, Hệ thống không tốn GPU
+    /// và không chờ GPU. Mỗi giây vẫn dựng lại một lần.
     private func tick() {
         guard isActive else { return }
         let time = CACurrentMediaTime()
         let size = pixelSize.cgSize
+        var changed = false
         if let entry = mailbox.latest() {
             if entry.revision != lastRevision || compositor.isAnimating || compositor.hasPendingLayers {
+                changed = true
                 lastRevision = entry.revision
                 compositor.update(scene: entry.scene, targetSize: size, time: time)
             }
+        } else {
+            changed = true
+        }
+        if changed {
+            settledFrame = nil
+        } else if let settledFrame, reusedTicks < refreshEvery {
+            reusedTicks += 1
+            onFrame(settledFrame, CMClockGetTime(CMClockGetHostTimeClock()))
+            return
         }
         var buffer: CVPixelBuffer?
         guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
@@ -131,7 +159,14 @@ final class SurfaceLoop: @unchecked Sendable {
         // Hàng đợi riêng của bề mặt: chờ GPU ở đây không chặn luồng chính hay vòng vẽ của màn.
         commandBuffer.waitUntilCompleted()
         withExtendedLifetime(cvTexture) {}
-        guard commandBuffer.status == .completed, isActive else { return }
+        guard commandBuffer.status == .completed, isActive else {
+            settledFrame = nil
+            return
+        }
+        // Khung này đã là hình đứng yên (cảnh đã dựng xong, không động): giữ để giao lại ở các nhịp sau.
+        let settled = !compositor.isAnimating && !compositor.hasPendingLayers && lastRevision != nil
+        settledFrame = settled && Self.reuseSettledFrames ? buffer : nil
+        reusedTicks = 0
         onFrame(buffer, CMClockGetTime(CMClockGetHostTimeClock()))
     }
 

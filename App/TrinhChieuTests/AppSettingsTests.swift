@@ -153,6 +153,25 @@ struct AppSettingsTests {
         #expect(lenient == NodeHostSettings(enabled: true))
     }
 
+    @Test("TM.11: vai máy dự phòng mặc định trống; vòng kín; trường hỏng hay số giây lạ thì về mặc định")
+    func standbyHost() throws {
+        let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))
+        #expect(old.standby == StandbyHostSettings())
+        #expect(old.standby.node == nil && old.standby.autoTakeover == nil)
+        var saved = NodeHostSettings(enabled: true)
+        saved.standby.node = NodeID(UUID())
+        saved.standby.name = "Máy dự phòng"
+        saved.standby.address = "192.0.2.20"
+        saved.standby.autoTakeover = 10
+        saved.standby.deviceSteps = [.init(device: UUID(), command: .pjlink(.powerOn))]
+        saved.standby.lastRehearsal = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        let broken = #"{"enabled":true,"standby":{"node":3,"autoTakeover":7,"deviceSteps":"x","name":1}}"#
+        let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
+        #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
     @Test("TM.16: độ trễ phát theo máy con mặc định trống; vòng kín; trường hỏng thì về mặc định")
     func nodePlayout() throws {
         let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))
@@ -164,6 +183,23 @@ struct AppSettingsTests {
         let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
         #expect(again == saved)
         let broken = #"{"enabled":true,"playoutByNode":"x"}"#
+        let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
+        #expect(lenient == NodeHostSettings(enabled: true))
+    }
+
+    @Test(
+        "TM.18: Trang chờ theo máy con mặc định trống (máy con dùng ảnh cấp sẵn); vòng kín; trường hỏng thì về mặc định"
+    )
+    func nodeHolding() throws {
+        let old = try JSONDecoder().decode(NodeHostSettings.self, from: Data(#"{"enabled":true}"#.utf8))
+        #expect(old.holdingByNode.isEmpty)
+        var saved = NodeHostSettings(enabled: true)
+        saved.holdingByNode = [
+            NodeID(UUID()): NodeHoldingPage(afterSeconds: 60), NodeID(UUID()): NodeHoldingPage.none,
+        ]
+        let again = try JSONDecoder().decode(NodeHostSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again == saved)
+        let broken = #"{"enabled":true,"holdingByNode":"x"}"#
         let lenient = try JSONDecoder().decode(NodeHostSettings.self, from: Data(broken.utf8))
         #expect(lenient == NodeHostSettings(enabled: true))
     }
@@ -191,7 +227,7 @@ struct AppSettingsTests {
     @Test("Máy con: địa chỉ máy chủ nhập tay lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
     func nodeModeMasterAddress() throws {
         var saved = AppSettings()
-        saved.nodeMode = NodeModeSettings(masterAddress: "192.0.2.10:8717")
+        saved.nodeMode = NodeModeSettings(masterAddress: "192.0.2.10:8717", standbyFolder: "/Volumes/Phu/Ban sao")
         let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
         #expect(again.nodeMode.masterAddress == "192.0.2.10:8717")
         saved.nodeMode.masterAddress = ""
@@ -199,6 +235,31 @@ struct AppSettingsTests {
         #expect(cleared.nodeMode.masterAddress.isEmpty)
         let old = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"nodeMode":{"nodeID":7}}"#.utf8))
         #expect(old.nodeMode.masterAddress == NodeModeSettings.legacyMasterAddress)
+    }
+
+    @Test("TM.15: thiết bị phát của máy con lưu trong cài đặt; cài đặt cũ thiếu trường là loa mặc định")
+    func nodeModeAudioDevice() throws {
+        var saved = AppSettings()
+        saved.nodeMode.programAudioDeviceUID = "LOA-PHONG-PHU"
+        let again = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(saved))
+        #expect(again.nodeMode.programAudioDeviceUID == "LOA-PHONG-PHU")
+        let old = try JSONDecoder().decode(
+            AppSettings.self, from: Data(#"{"nodeMode":{"programAudioDeviceUID":7,"shareCameras":true}}"#.utf8))
+        #expect(old.nodeMode.programAudioDeviceUID == nil)
+        #expect(old.nodeMode.shareCameras)
+    }
+
+    @Test("TM.14m: đổi tiếng cho máy con mới ghép không đụng lựa chọn đang dùng của máy đã ghép")
+    func nodeAudioDefaultFreezes() {
+        let first = NodeID(UUID())
+        let second = NodeID(UUID())
+        var settings = NodeHostSettings(audioSource: .local)
+        settings.audioSourceByNode[second] = .program
+        settings.audioSourceByNode = settings.audioSources(frozenFor: [first, second])
+        settings.audioSource = .off
+        #expect(settings.audioSource(for: first) == .local)
+        #expect(settings.audioSource(for: second) == .program)
+        #expect(settings.audioSource(for: NodeID(UUID())) == .off)
     }
 
     @Test("TM.9: Zoom và camera trên máy con lưu trong cài đặt; cài đặt cũ thiếu trường thì theo khoá UserDefaults cũ")
