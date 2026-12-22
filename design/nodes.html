@@ -26,6 +26,10 @@
   ["settings-remote", "TM.14m: máy con đường xa (phòng phụ thành phố khác)"], ["settings-remote-weak", "TM.14m: đường xa yếu"],
   ["toolbar-audio", "TM.14m: nút Gửi tiếng trên thanh công cụ"], ["node-window-audio", "TM.14m: máy con, tiếng của máy này"],
   ["node-window-audio-wait", "TM.14m: máy con, máy chủ đang tắt gửi"],
+  ["settings-remote-watch", "TM.18m: thẻ phòng phụ, Hình gửi đi, Đang phát, Trang chờ"], ["settings-remote-lost", "TM.18m: phòng phụ mất liên lạc, đang hiện Trang chờ"],
+  ["settings-remote-journal", "TM.18m: Nhật ký phòng phụ"], ["preflight-remote", "TM.18m: Kiểm tra trước buổi nhóm, mục Phòng phụ"],
+  ["node-window-audio-status", "TM.18m: máy con, khối tình trạng lớn"], ["node-window-audio-status-weak", "TM.18m: máy con, đường yếu"],
+  ["node-window-audio-status-lost", "TM.18m: máy con, mất liên lạc"],
     /* TM.11m (bổ sung 2026-12-22): Máy dự phòng nóng, TM.11 mục 9 */
     ["standby-settings", "Dự phòng · Cài đặt: sẵn sàng"], ["standby-settings-copying", "Dự phòng · Cài đặt: đang chép"], ["standby-settings-version", "Dự phòng · Cài đặt: khác phiên bản"],
     ["standby-toolbar", "Dự phòng · Thanh công cụ: sẵn sàng"], ["standby-toolbar-copying", "Dự phòng · Thanh công cụ: đang chép"], ["standby-toolbar-notready", "Dự phòng · Thanh công cụ: chưa sẵn sàng"],
@@ -68,6 +72,28 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
 .facts dd label.check input { accent-color: var(--accent); margin: 0; }
 .state-btn--send.is-on { border-color: var(--ok); color: var(--text); }
 .state-btn--send.is-on .lamp { background: var(--ok); opacity: 1; }
+.evts { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; font-size: var(--fs-12); color: var(--text-2); }
+.evts li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: var(--sp-2); }
+.evts time { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.evts b { color: var(--text); font-weight: var(--fw-medium); }
+.facts dd.evt { align-items: flex-start; }
+.facts dd.evt .btn { flex: none; margin-left: auto; }
+.stby { width: 64px; aspect-ratio: 16 / 9; flex: none; border: 1px solid var(--line-strong); border-radius: var(--r-sm, 4px); background: linear-gradient(135deg, #1d2733, #0e141b); display: grid; place-items: center; font-size: 6px; color: var(--text-2); letter-spacing: .02em; }
+.facts dd .select { flex: none; width: 212px; }
+.bigst { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 2px 14px; align-items: center; margin: 0 18px 4px; padding: 16px 18px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); }
+.bigst i { width: 14px; height: 14px; border-radius: 50%; background: var(--ok, #3fb950); }
+.bigst b { font-size: 22px; line-height: 28px; font-weight: var(--fw-semibold); letter-spacing: -.01em; }
+.bigst span { grid-column: 2; font-size: var(--fs-125); color: var(--text-2); }
+.bigst.is-weak i { background: var(--late); } .bigst.is-weak { border-color: var(--late); }
+.bigst.is-lost i { background: var(--danger); } .bigst.is-lost { border-color: var(--danger); }
+.bigst .num { font-variant-numeric: tabular-nums; }
+.pf { width: min(760px, 100%); }
+.pf__row { display: grid; grid-template-columns: 74px 168px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: 9px var(--sp-4); font-size: var(--fs-125); }
+.pf__row + .pf__row { border-top: 1px solid var(--line); }
+.pf__row > b { font-weight: var(--fw-medium); }
+.pf__row > span:nth-child(3) { color: var(--text-2); min-width: 0; }
+.pf__lv { font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.pf__lv.is-ok { color: var(--ok, #3fb950); } .pf__lv.is-note { color: var(--late); } .pf__lv.is-err { color: var(--danger); }
 .nw-aud__row { display: flex; align-items: center; gap: var(--sp-3); padding: 10px var(--sp-4); }
 .nw-aud__row + .nw-aud__row { border-top: 1px solid var(--line); }
 .nw-aud__row > b { font-weight: var(--fw-medium); font-size: var(--fs-125); flex: 1; min-width: 0; }
@@ -590,7 +616,22 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       ];
     }
     if (st.startsWith("settings-remote")) {
-      const weak = st === "settings-remote-weak";
+      const weak = st === "settings-remote-weak", watch = st === "settings-remote-watch" || st === "settings-remote-journal", gone = st === "settings-remote-lost";
+      if (watch || gone) return [
+        { name: "Mac mini điểm nhóm phụ", far: true, lamp: gone ? "is-lost" : "is-ok", clock: gone ? "lệch —" : "lệch 1,6 ms", ver: "0.9.17",
+          seen: gone ? "Mất liên lạc · 42 giây" : "Đang nối", seenCls: gone ? "is-danger-text" : "", open: true, remoteLost: gone,
+          screens: [{ name: "Màn LED điểm nhóm phụ", sub: "Màn 1 · HDMI", res: gone ? "Trang chờ" : "1920 × 1080", role: 0, held: gone }],
+          media: { done: gone ? "Đủ media lúc báo lần cuối (10:41:25)" : "Đủ media · 42 tệp, 18,6 GB" }, fonts: "ok",
+          link: gone ? { warn: true, text: "<b>Không có trả lời từ 10:41:25.</b> Đang thử nối lại mỗi 5 giây" } : { text: "Khứ hồi 38 ms · mất gói 0,1% · đang gửi 7,4 Mb/s" },
+          delay: { v: 1.0, auto: true, note: "hình, tiếng, chữ khớp nhau" },
+          audio: { mode: 2, note: gone ? "Phòng phụ đang im" : "Đang phát · đệm 0,9 giây · 0 lần hụt" },
+          video: { sel: 0, note: gone ? "Tạm ngừng gửi" : "Camera sân khấu 1080p · 6 Mb/s; Zoom 720p · 1,5 Mb/s" },
+          playing: gone ? null : "Hình 1080p · Tiếng đang phát · Chữ khớp",
+          standby: { after: "30 giây", showing: gone },
+          events: gone ? [["10:42:07", "<b>Đang hiện Trang chờ</b>"], ["10:41:37", "Giữ hình cuối, tiếng tắt dần"], ["10:41:25", "<b>Mất liên lạc</b>"], ["10:18:40", "Lên lại hình 1080p"], ["10:18:02", "Đường yếu 18 giây, hạ hình 720p"]]
+            : [["10:18:40", "Lên lại hình 1080p"], ["10:18:02", "Đường yếu 18 giây, hạ hình 720p"], ["9:02:11", "Tăng độ trễ phát lên 1,0 giây"], ["8:55:30", "Đã chép đủ media"], ["8:41:06", "Đã nối"]] },
+        Object.assign({}, sanh, { open: false, media: { done: "Đủ media · 42 tệp, 18,6 GB" }, audio: { mode: 1 } }),
+      ];
       return [
         { name: "Mac mini điểm nhóm phụ", far: true, lamp: weak ? "is-late" : "is-ok", clock: weak ? "lệch 3,8 ms" : "lệch 1,6 ms", clockLate: weak, ver: "0.9.17",
           seen: weak ? "Đường yếu" : "Đang nối", seenCls: weak ? "is-late-text" : "", open: true,
@@ -687,7 +728,11 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     const audio = n.audio ? `<dt>Tiếng</dt><dd>${seg(`${n.name} · tiếng trên máy con`, AUDIO, n.audio.mode)}${n.audio.note ? `<small class="${n.audio.idle ? "is-late-text" : ""}">${n.audio.note}</small>` : ""}</dd>` : "";
     const link = n.link ? `<dt>Mạng</dt><dd class="${n.link.warn ? "warn" : "ok"}">${TC.icon(n.link.warn ? "warning" : "check")}<span>${n.link.text}</span></dd>` : "";
     const delay = n.delay ? `<dt>Độ trễ phát</dt><dd class="dly"><input type="range" class="slider" min="0.5" max="3" step="0.1" value="${n.delay.v}" style="--v:${Math.round((n.delay.v - 0.5) / 2.5 * 100)}%" aria-label="Độ trễ phát của ${esc(n.name)}, giây"><b class="num" style="flex:none">${String(n.delay.v.toFixed(1)).replace(".", ",")} giây</b><button class="btn btn--sm autob ${n.delay.auto ? "is-on" : ""}" aria-pressed="${!!n.delay.auto}" data-tip="Hệ thống tự tăng giảm độ trễ theo độ rung của đường truyền">Tự chỉnh</button><small>${n.delay.note}</small></dd>` : "";
-    const alert = n.version
+    const video = n.video ? `<dt>Hình gửi đi</dt><dd><select class="select" aria-label="Tốc độ hình gửi tới ${esc(n.name)}">${["Tự động (khuyến nghị)", "Tối đa 8 Mb/s", "Tối đa 6 Mb/s", "Tối đa 4 Mb/s", "Tối đa 2,5 Mb/s", "Tối đa 1,5 Mb/s"].map((o, k) => `<option ${k === n.video.sel ? "selected" : ""}>${o}</option>`).join("")}</select><small>${n.video.note}</small></dd>` : "";
+    const playing = n.playing ? `<dt>Đang phát</dt><dd class="ok">${TC.icon("check")}<span>${n.playing}</span></dd>` : "";
+    const standby = n.standby ? `<dt>Trang chờ</dt><dd><span class="stby" aria-hidden="true">ĐANG NỐI LẠI</span><span>${n.standby.showing ? "<b>Đang hiện trên màn phòng phụ.</b> Nối lại là tự về cảnh đang chiếu" : "Hiện khi mất liên lạc quá"}</span>${n.standby.showing ? "" : `<select class="select" style="width:128px" aria-label="Hiện Trang chờ sau khi mất liên lạc bao lâu"><option>10 giây</option><option selected>30 giây</option><option>60 giây</option><option>120 giây</option><option>Không bao giờ, giữ hình cuối</option></select>`}<button class="btn btn--sm">Chọn ảnh…</button></dd>` : "";
+    const events = n.events ? `<dt>Gần đây</dt><dd class="evt"><ul class="evts">${n.events.map(([t, e]) => `<li><time>${t}</time><span>${e}</span></li>`).join("")}</ul><button class="btn btn--sm">Nhật ký phòng phụ…</button></dd>` : "";
+    const alert = n.remoteLost ? `<div class="nd__alert is-lost" role="status">${TC.icon("warning")}<span><b>Phòng phụ mất liên lạc 42 giây, đang tự nối lại.</b> Màn phòng phụ đang hiện Trang chờ, loa im. Quá 60 giây: nhắn người phụ trách chuyển sang Zoom dự phòng.</span><button class="btn btn--sm">Xem hướng dẫn dự phòng</button></div>` : n.version
       ? `<div class="nd__alert" role="status">${TC.icon("warning")}<span><b>Khác phiên bản:</b> máy con 0.9.16, máy chủ 0.9.17. Máy con giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật.</span><button class="btn btn--sm">Cách cập nhật</button></div>`
       : n.lost ? `<div class="nd__alert is-lost" role="status">${TC.icon("warning")}<span><b>Mất liên lạc từ 9:41:06.</b> Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng.</span></div>` : "";
     return `<div class="nd ${n.open ? "is-open" : ""}" data-i="${i}">
@@ -705,7 +750,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
         ${alert}
         ${n.standbyUi ? standbyBlock(n) : ""}
         <div class="scr">${scr}</div>
-        <dl class="facts">${link}${delay}${audio}<dt>Media</dt>${media}<dt>Phông</dt>${fonts}${input}</dl>
+        <dl class="facts">${playing}${link}${delay}${video}${audio}${standby}<dt>Media</dt>${media}<dt>Phông</dt>${fonts}${input}${events}</dl>
       </div>
     </div>`;
   }
@@ -764,6 +809,13 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
             <li><span class="num">2</span><b>Chọn Chế độ máy con</b><span>Ở màn chào, hoặc Cài đặt › Máy con trên máy đó. Mã 6 số hiện lên màn của nó</span></li>
             <li><span class="num">3</span><b>Gõ mã ở đây</b><span>Yêu cầu ghép hiện ngay ở đầu trang này</span></li>
           </ol></div>`;
+    const journal = st === "settings-remote-journal" ? `<section aria-labelledby="g-jr"><div class="sec-head"><h2 class="form-title" id="g-jr">Nhật ký phòng phụ</h2><span class="sec-head__meta">10 buổi gần nhất · không ghi địa chỉ mạng</span></div>
+      <div class="form-group">
+        ${row("Buổi nhóm", "Từ lúc bật LIVE tới 10 phút sau khi tắt", `<select class="select" aria-label="Chọn buổi"><option>Chúa Nhật 20/12 · 8:40 đến 11:05</option><option>Thứ Năm 17/12 · 19:00 đến 20:40</option></select><button class="btn btn--sm">Chép</button>`)}
+        <div style="padding:10px var(--sp-4) 12px"><ul class="evts">
+          ${[["8:41:06", "Mac mini điểm nhóm phụ <b>đã nối</b>, đường xa"], ["8:55:30", "Đã chép đủ media"], ["9:02:11", "Tăng độ trễ phát lên 1,0 giây"], ["10:18:02", "<b>Đường yếu 18 giây</b>, hạ hình 720p"], ["10:18:40", "Lên lại hình 1080p"], ["10:41:25", "<b>Mất liên lạc 1 phút 12 giây</b>"], ["10:42:07", "Hiện Trang chờ 30 giây"], ["10:42:37", "Đã nối lại, tiếng lên sau 2 giây"], ["11:05:00", "Hết buổi · 1 lần mất liên lạc, 1 lần đường yếu, tiếng hụt 0 lần ngoài lúc mất liên lạc"]].map(([t, e]) => `<li><time>${t}</time><span>${e}</span></li>`).join("")}
+        </ul></div>
+      </div></section>` : "";
     const nodesSec = `<section aria-labelledby="g-nodes"><div class="sec-head"><h2 class="form-title" id="g-nodes">Máy con đã ghép</h2><span class="sec-head__meta">${meta}</span></div>
       <div class="form-group nodes ${st === "settings-look-menu" ? "is-menu-open" : ""}">${listHtml}</div></section>`;
     const extra = st.startsWith("settings-inputs") || st === "settings-sync" || st.startsWith("settings-look");
@@ -784,7 +836,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
         <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Máy con</span></div>
         <nav class="settings__tabs" aria-label="Nhóm cài đặt">${tabs.map(([ic, l]) => `<button class="${l === "Máy con" ? "is-selected" : ""}" data-icon="${ic}" data-icon-class="i--lg">${l}</button>`).join("")}</nav>
       </header>
-      <div class="settings__body">${head}${pair}${audioSec}${nodesSec}${opts}</div>
+      <div class="settings__body">${head}${pair}${audioSec}${nodesSec}${journal}${opts}</div>
     </div>`;
   }
 
@@ -850,17 +902,22 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     const look = st === "node-window-look";
     const cam = st.startsWith("node-window-camera") ? st.slice("node-window-camera-".length) : "";
     const aud = st.startsWith("node-window-audio"), audWait = st === "node-window-audio-wait";
-    const lamp = lost ? "is-lost" : pair ? "is-idle" : ver ? "is-late" : "is-ok";
-    const pill = lost ? `<span class="pill pill--lost">Mất liên lạc, đang thử lại</span>` : manual ? `<span class="pill pill--line">Đang tìm máy chủ</span>` : pair ? `<span class="pill pill--line">Đang chờ ghép</span>`
+    const big = st.startsWith("node-window-audio-status"), bigWeak = st.endsWith("-weak"), bigLost = st === "node-window-audio-status-lost";
+    const bigBox = !big ? "" : bigLost ? `<div class="bigst is-lost" role="status"><i></i><b>Mất liên lạc <em style="font-style:normal;font-variant-numeric:tabular-nums">01:12</em>, đang tự nối lại</b><span>Không cần bấm gì. Màn đang hiện Trang chờ. Nếu cần, mở Zoom theo hướng dẫn dự phòng.</span></div>`
+      : bigWeak ? `<div class="bigst is-weak" role="status"><i></i><b>Đường yếu, Hệ thống đang tự chỉnh</b><span>Hình tạm hạ độ nét. Chữ và tiếng không đổi. Không cần bấm gì.</span></div>`
+      : `<div class="bigst" role="status"><i></i><b>Đang nhận từ hội trường chính</b><span>Hình 1080p · tiếng đang phát · phát chậm 1,0 giây so với hội trường chính</span></div>`;
+    const lamp = bigLost ? "is-lost" : bigWeak ? "is-late" : lost ? "is-lost" : pair ? "is-idle" : ver ? "is-late" : "is-ok";
+    const pill = bigLost ? `<span class="pill pill--lost">Mất liên lạc, đang thử lại</span>` : bigWeak ? `<span class="pill pill--late">Đường yếu</span>` : lost ? `<span class="pill pill--lost">Mất liên lạc, đang thử lại</span>` : manual ? `<span class="pill pill--line">Đang tìm máy chủ</span>` : pair ? `<span class="pill pill--line">Đang chờ ghép</span>`
       : ver ? `<span class="pill pill--late">Khác phiên bản</span>` : `<span class="pill pill--ok">Đang nối</span>`;
     const sub = lost ? `Mất liên lạc với máy chủ <b>${MASTER.name}</b> từ 9:41:06`
       : manual ? `Chưa thấy máy chủ nào trong mạng nội bộ · đang tìm tiếp`
       : pair ? `Đã thấy máy chủ <b>${MASTER.name}</b> · chờ gõ mã ở máy đó`
+      : bigLost ? `Mất liên lạc với máy chủ <b>${MASTER.name}</b> từ 10:41:25`
       : st.startsWith("node-window-audio") ? `Đang nối với máy chủ <b>${MASTER.name}</b> qua VPN · 10.8.0.1`
       : `Đang nối với máy chủ <b>${MASTER.name}</b> · ${MASTER.addr.split(":")[0]}`;
     const facts = [
-      ["Trạng thái", lost ? "Thử lại sau 5 giây" : manual ? "Đang tìm" : pair ? "Chờ ghép" : ver ? "Giữ hình" : "Đang nhận cảnh"],
-      ["Đồng hồ", pair ? "Chưa đo" : lost ? `<span class="num">—</span>` : `lệch <span class="num">0,4 ms</span>`],
+      ["Trạng thái", bigLost ? "Thử lại sau 5 giây" : lost ? "Thử lại sau 5 giây" : manual ? "Đang tìm" : pair ? "Chờ ghép" : ver ? "Giữ hình" : "Đang nhận cảnh"],
+      ["Đồng hồ", pair ? "Chưa đo" : lost || bigLost ? `<span class="num">—</span>` : `lệch <span class="num">0,4 ms</span>`],
       ["Media", pair ? "Chưa chép" : `<span class="bar"><i style="width:90%"></i></span><span class="num">38 / 42</span>`],
       ["Phiên bản", ver ? `<span class="is-late-text num">0.9.16</span>` : `<span class="num">0.9.17</span>`],
     ];
@@ -881,13 +938,13 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
         <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Màn quầy đón tiếp</b><span>Màn 2 · 2560 × 1440</span></span><span class="nw-role is-none">Đang hiện mã ghép</span></div>`;
     } else if (aud) {
       mid = `<h2>Màn của máy này</h2>
-        <div class="nw-scr">${thumb("slide")}<span class="nw-scr__name"><b>Màn LED điểm nhóm phụ</b><span>Màn 1 · 1920 × 1080</span></span><span class="nw-role"><i class="lamp is-on"></i>Đầu ra chính</span></div>
-        <p class="nw-ok">${TC.icon("check", "i--sm")}<span>Đường xa · khứ hồi 38 ms · mất gói 0,1% · trễ phát 1,0 giây</span></p>
+        <div class="nw-scr">${bigLost ? `<span class="stby" style="width:112px;font-size:8px">ĐANG NỐI LẠI</span>` : thumb("slide")}<span class="nw-scr__name"><b>Màn LED điểm nhóm phụ</b><span>Màn 1 · ${bigLost ? "đang hiện Trang chờ" : "1920 × 1080"}</span></span><span class="nw-role"><i class="lamp ${bigLost ? "" : "is-on"}"></i>Đầu ra chính</span></div>
+        ${bigLost ? `<p class="nw-msg is-lost">${TC.icon("warning", "i--sm")}<span>Mất liên lạc với hội trường chính từ 10:41:25. Thử lại sau 5 giây.</span></p>` : `<p class="nw-ok">${TC.icon("check", "i--sm")}<span>Đường xa · ${bigWeak ? "khứ hồi 96 ms · mất gói 1,8% · trễ phát 1,6 giây" : "khứ hồi 38 ms · mất gói 0,1% · trễ phát 1,0 giây"}</span></p>`}
         <h2 style="margin-top:6px">Tiếng của máy này</h2>
         <div class="nw-cam">
-          <div class="nw-aud__row"><b>Tiếng chương trình từ máy chủ<small>${audWait ? "Máy chủ đang tắt gửi tiếng. Bật lại ở máy chủ là tự phát, không cần bấm gì ở đây" : "Đang phát · đệm 0,9 giây · 0 lần hụt trong 30 phút"}</small></b>
-            <span class="lvl ${audWait ? "is-off" : ""}" role="img" aria-label="Mức tiếng trái và phải"><span><i style="width:58%"></i></span><span><i style="width:64%"></i></span></span>
-            ${audWait ? `<span class="pill pill--line">Đang chờ</span>` : `<span class="pill pill--ok">Đang phát</span>`}</div>
+          <div class="nw-aud__row"><b>Tiếng chương trình từ máy chủ<small>${audWait ? "Máy chủ đang tắt gửi tiếng. Bật lại ở máy chủ là tự phát, không cần bấm gì ở đây" : bigLost ? "Đang im vì mất liên lạc. Có lại đường là tự phát" : "Đang phát · đệm 0,9 giây · 0 lần hụt trong 30 phút"}</small></b>
+            <span class="lvl ${audWait || bigLost ? "is-off" : ""}" role="img" aria-label="Mức tiếng trái và phải"><span><i style="width:58%"></i></span><span><i style="width:64%"></i></span></span>
+            ${audWait || bigLost ? `<span class="pill pill--line">Đang chờ</span>` : `<span class="pill pill--ok">Đang phát</span>`}</div>
           <div class="nw-aud__row"><b>Phát ra<small>Rút thiết bị này thì im; cắm lại là phát tiếp</small></b>
             <select class="select srcsel" aria-label="Thiết bị phát tiếng"><option>Scarlett 2i2 USB</option><option>HDMI · Màn LED điểm nhóm phụ</option><option>Loa trong máy</option></select>
             <button class="btn btn--sm" data-tip="Phát một tiếng bíp ngắn ra thiết bị này" data-tip-pos="left">Thử loa</button></div>
@@ -916,6 +973,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     return `<div class="stack"><div class="nwin ${manual || look || cam || aud ? "nwin--auto" : ""}" id="win">
       <div class="nwin__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span>Hệ thống · Chế độ máy con</span></div>
       <div class="nw-head"><i class="lamp ${lamp}"></i><h1>${who}</h1>${pill}<p>${sub}</p></div>
+      ${bigBox}
       <dl class="nw-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
       <div class="nw-screens">${mid}</div>
       <div class="nw-foot"><span class="grow"><label class="switch"><input type="checkbox" checked aria-label="Tự mở khi đăng nhập máy"><span></span></label>Tự mở khi đăng nhập máy</span>
@@ -1201,11 +1259,38 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
   }
 
   /* ---------- Dựng ---------- */
+  /* TM.18m: mục "Phòng phụ" trong Kiểm tra trước buổi nhóm. */
+  function preflight() {
+    const L = { ok: ["is-ok", "Đạt"], note: ["is-note", "Lưu ý"], err: ["is-err", "Lỗi"] };
+    const rows = [
+      ["ok", "Đang nối", "Mac mini điểm nhóm phụ · đường xa", ""],
+      ["ok", "Bản ứng dụng", "Cùng bản 0.9.17", ""],
+      ["ok", "Đồng hồ", "16 mẫu · sai số 19 ms", ""],
+      ["note", "Đường truyền", "Thử 30 giây: khứ hồi 38 ms, dao động 6 ms, mất 1 lượt. Vẫn dùng được; Hệ thống tự tăng độ trễ phát nếu cần", ""],
+      ["note", "Media hôm nay", "Còn đang chép 2 tệp · khoảng 6 phút", ""],
+      ["ok", "Phông chữ", "Đủ 3 phông", ""],
+      ["err", "Tiếng chương trình", "Máy con đặt Tiếng chương trình nhưng công tắc Gửi tiếng chương trình đang tắt", `<button class="btn btn--sm">Bật gửi tiếng</button>`],
+      ["ok", "Hình", "Camera sân khấu 1080p", ""],
+      ["ok", "Độ trễ phát", "Tự chỉnh · 1,0 giây", ""],
+      ["ok", "Màn của máy con", "1 màn đã gán, 60 Hz", ""],
+      ["ok", "Chống ngủ", "Máy con đang giữ máy thức", ""],
+    ];
+    return `<div class="win settings pf" id="win">
+      <header class="toolbar"><div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Kiểm tra trước buổi nhóm</span></div></header>
+      <div class="settings__body">
+        <section aria-labelledby="g-pf"><div class="sec-head"><h2 class="form-title" id="g-pf">Phòng phụ</h2><span class="sec-head__meta"><b>1 lỗi</b> · 2 lưu ý · thử lúc 8:52</span></div>
+          <div class="form-group">${rows.map(([lv, name, text, act]) => `<div class="pf__row"><span class="pf__lv ${L[lv][0]}">${L[lv][1]}</span><b>${name}</b><span>${text}</span>${act || "<span></span>"}</div>`).join("")}</div>
+          <div class="list-foot">${TC.icon("nodes", "i--sm")}<span>Thử phòng phụ chạy 30 giây: hiện Ảnh thử và phát tiếng bíp ở phòng phụ để người phụ trách xác nhận thấy và nghe. Không chạy được khi LIVE đang bật.</span><button class="btn btn--sm btn--primary" style="margin-left:auto;flex:none">Thử phòng phụ</button></div>
+        </section>
+      </div></div>`;
+  }
+
   function render() {
     const st = root.getAttribute("data-state") || "settings";
     let html, center = true;
     const sb = st.startsWith("standby") ? standby(st) : null;
     if (sb) { html = sb.html; center = sb.center; }
+    else if (st === "preflight-remote") html = preflight();
     else if (st.startsWith("settings")) html = settings(st);
     else if (st.startsWith("toolbar")) { html = toolbar(st); center = false; }
     else if (st.startsWith("node-window") || st === "node-pairing-manual") html = nodeWindow(st);
@@ -1215,6 +1300,10 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     app.innerHTML = html;
     TC.fill(app);
     if (st.startsWith("toolbar") || (sb && sb.pop)) placePop();
+    /* TM.18m: phần mới nằm dưới thẻ máy con, cuộn sẵn tới đó. */
+    const to = st === "settings-remote-journal" ? "g-jr" : st === "settings-remote-watch" || st === "settings-remote-lost" ? "g-nodes" : "";
+    const el = to && document.getElementById(to), body = app.querySelector(".settings__body");
+    if (el && body) body.scrollTop = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12;
   }
   function placePop() {
     const ind = document.getElementById("nodes-ind"), pop = document.getElementById("pop");
