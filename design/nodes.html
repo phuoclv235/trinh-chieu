@@ -26,6 +26,12 @@
   ["settings-remote", "TM.14m: máy con đường xa (phòng phụ thành phố khác)"], ["settings-remote-weak", "TM.14m: đường xa yếu"],
   ["toolbar-audio", "TM.14m: nút Gửi tiếng trên thanh công cụ"], ["node-window-audio", "TM.14m: máy con, tiếng của máy này"],
   ["node-window-audio-wait", "TM.14m: máy con, máy chủ đang tắt gửi"],
+    /* TM.11m (bổ sung 2026-12-22): Máy dự phòng nóng, TM.11 mục 9 */
+    ["standby-settings", "Dự phòng · Cài đặt: sẵn sàng"], ["standby-settings-copying", "Dự phòng · Cài đặt: đang chép"], ["standby-settings-version", "Dự phòng · Cài đặt: khác phiên bản"],
+    ["standby-toolbar", "Dự phòng · Thanh công cụ: sẵn sàng"], ["standby-toolbar-copying", "Dự phòng · Thanh công cụ: đang chép"], ["standby-toolbar-notready", "Dự phòng · Thanh công cụ: chưa sẵn sàng"],
+    ["standby-window", "Dự phòng · Cửa sổ máy dự phòng"], ["standby-window-folder", "Dự phòng · Chọn thư mục thư viện"],
+    ["standby-alert-lost", "Dự phòng · Bảng lớn: mất liên lạc"], ["standby-alert-stalled", "Dự phòng · Bảng lớn: máy chính đứng"], ["standby-alert-countdown", "Dự phòng · Bảng lớn: đếm ngược tự nhận"],
+    ["standby-took", "Dự phòng · Sau khi nhận quyền"], ["standby-return", "Dự phòng · Máy chính quay lại"], ["standby-preflight", "Dự phòng · Kiểm tra trước buổi nhóm"],
 ];</script>
 <script src="ui.js"></script>
 <style>
@@ -367,6 +373,153 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
 .facts .cam .rec-dot { margin: 0 3px; }
 .facts .off { color: var(--text-3); }
 .facts .off > svg.i { color: var(--text-3); }
+/* ---------- TM.11m: Máy dự phòng nóng (TM.11 mục 9; bổ sung 2026-12-22) ----------
+   Xanh lá = đang theo máy chính, sẵn sàng; vàng chanh = đang chép, máy chính đứng; đỏ chữ = mất liên lạc, chưa sẵn sàng.
+   Cam đất chỉ cho nút "Nhận điều khiển" trên bảng lớn, lựa chọn mặc định và đèn "máy này đang điều khiển".
+   Vạch nhịp: mỗi vạch là một nhịp tim 1 giây của máy chính. Vạch rỗng viền đỏ = nhịp không tới;
+   vạch vàng = nhịp vẫn tới nhưng máy chính báo đang đứng. Không thêm biến vào tokens.css. */
+.beats { display: inline-flex; align-items: stretch; gap: 3px; height: 12px; flex: none; }
+.beats i { width: 3px; border-radius: 1px; background: var(--ok); }
+.beats i.is-miss { background: transparent; box-shadow: inset 0 0 0 1px var(--danger); }
+.beats i.is-stall { background: var(--late); }
+.beats--lg { height: 30px; gap: 5px; }
+.beats--lg i { width: 6px; border-radius: 2px; }
+.lamp.is-danger { background: var(--danger); }
+
+/* Thẻ máy con: khối Máy dự phòng */
+.sb { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-window); }
+.sb__top { display: flex; align-items: center; gap: var(--sp-4); min-height: 46px; padding: var(--sp-2) var(--sp-3) var(--sp-2) 12px; }
+.sb__top .beats { margin-right: -4px; }
+.sb .form-row { padding: var(--sp-2) var(--sp-3) var(--sp-2) 12px; border-top: 1px solid var(--line); }
+.sb .form-row .seg button { font-size: var(--fs-12); padding: 0 10px; }
+.sb__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); }
+.sb__cell { padding: 8px 12px 9px; display: grid; gap: 3px; align-content: start; min-width: 0; border-left: 1px solid var(--line); }
+.sb__cell:nth-child(3n + 1) { border-left: 0; }
+.sb__cell:nth-child(n + 4) { border-top: 1px solid var(--line); }
+.sb__cell dt { font-size: var(--fs-11); color: var(--text-3); }
+.sb__cell dd { margin: 0; display: grid; gap: 2px; min-width: 0; }
+.sb__v { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-125); color: var(--text); white-space: nowrap; }
+.sb__v b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; }
+.sb__v > svg.i { width: 13px; height: 13px; flex: none; color: var(--ok); }
+.sb__v .bar { width: 56px; flex: none; }
+.sb__v .bar i { background: var(--late); }
+.sb__cell.is-warn .sb__v > svg.i { color: var(--late); }
+.sb__cell.is-warn .sb__v b { color: var(--late); font-weight: var(--fw-semibold); }
+.sb__cell.is-bad .sb__v > svg.i, .sb__cell.is-bad .sb__v b { color: var(--danger); }
+.sb__cell.is-bad .sb__v b { font-weight: var(--fw-semibold); }
+.sb__cell small { font-size: var(--fs-11); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb__foot { display: flex; align-items: center; gap: var(--sp-3); padding: 8px 8px 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.sb__foot > span { flex: 1 1 auto; min-width: 0; }
+.sb__foot .num { color: var(--text-2); }
+.result.is-late-text, .result.is-danger-text { font-weight: var(--fw-semibold); }
+.result.is-late-text { color: var(--late); }
+.result.is-danger-text { color: var(--danger); }
+
+/* Thanh công cụ máy chính: dấu dự phòng trong cụm máy con */
+.tb-ind__sb { display: inline-flex; align-items: center; gap: 6px; margin-left: 3px; padding-left: 10px; border-left: 1px solid var(--line-strong); align-self: stretch; font-weight: var(--fw-medium); color: var(--text-2); }
+.tb-ind.is-sb-late { border-color: var(--late); }
+.tb-ind.is-sb-late .tb-ind__sb { color: var(--late); }
+.tb-ind.is-sb-lost { border-color: var(--danger); }
+.tb-ind.is-sb-lost .tb-ind__sb { color: var(--danger); font-weight: var(--fw-semibold); }
+.inote.is-lost > svg.i { color: var(--danger); }
+.pop__row b .far { margin-left: 8px; vertical-align: 1px; font-weight: var(--fw-regular); }
+.pop__row em.is-ok-text { color: var(--ok); }
+.pop__foot { gap: var(--sp-2); }
+.sb-legend { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); max-width: calc(100% - 48px); padding: var(--sp-3) var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--bg-window); font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; text-align: center; }
+.sb-legend b { color: var(--text-2); font-weight: var(--fw-semibold); }
+
+/* Cửa sổ máy dự phòng */
+.sbwin { width: 600px; height: auto; grid-template-rows: 38px repeat(5, auto); }
+.sbwin .nw-screens { padding-bottom: 14px; }
+.sb-beatrow { display: flex; align-items: center; gap: var(--sp-3); padding: 0 18px 12px 35px; font-size: var(--fs-11); color: var(--text-3); }
+.sb-beatrow .num { margin-left: auto; color: var(--text-2); font-size: var(--fs-11); }
+.sb-list { display: grid; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); }
+.sb-item { display: grid; grid-template-columns: 15px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 8px 6px 12px; }
+.sb-item + .sb-item { border-top: 1px solid var(--line); }
+.sb-item > svg.i { color: var(--text-3); }
+.sb-item .nw-scr__name b { font-size: var(--fs-125); }
+.sb-item .nw-scr__name span { font-size: var(--fs-12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-item .path { font-family: var(--font-num); font-size: var(--fs-11); color: var(--text-2); }
+.sb-item__end { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.sb-item__end > svg.i { width: 13px; height: 13px; color: var(--ok); }
+.sb-item__end.is-late-text { color: var(--late); }
+.sbwin .nw-foot .sb-hold { font-size: var(--fs-11); color: var(--text-3); margin-right: 2px; }
+.sbwin .dialog { width: 440px; }
+
+/* Bảng lớn: mất liên lạc, máy chính đứng */
+.sbwin.is-alert { width: 760px; grid-template-rows: 38px auto; }
+.sba { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 0 28px; padding: 28px 32px 24px; }
+.sba__count { display: grid; align-content: start; gap: 8px; padding-right: var(--sp-5); border-right: 1px solid var(--line); }
+.sba__count b { font: 600 92px/0.86 var(--font-num); letter-spacing: -0.05em; color: var(--danger); font-variant-numeric: tabular-nums; }
+.sba__count.is-stall b { color: var(--late); }
+.sba__count b i { font: var(--fw-semibold) var(--fs-15)/1 var(--font-ui); letter-spacing: 0; margin-left: 8px; }
+.sba__count span { font-size: var(--fs-12); color: var(--text-2); line-height: 1.35; }
+.sba__kick { margin: 0; display: flex; align-items: center; gap: 8px; font-size: var(--fs-12); color: var(--text-2); }
+.sba h1 { margin: 8px 0 8px; font: var(--fw-bold) var(--fs-26)/1.15 var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+.sba__lead { margin: 0; color: var(--text-2); line-height: 1.5; max-width: 54ch; }
+.sba__lead b { color: var(--text); font-weight: var(--fw-medium); }
+.sba__beats { grid-column: 1 / -1; margin-top: 24px; display: flex; align-items: center; gap: var(--sp-4); padding: 12px 0; border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.sba__beats > span:first-child { width: 172px; flex: none; line-height: 1.35; }
+.sba__beats .num { margin-left: auto; color: var(--text-2); white-space: nowrap; }
+.sba__facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sba__facts > div { padding: 10px 14px 11px 0; display: grid; gap: 3px; align-content: start; }
+.sba__facts > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.sba__facts dt { font-size: var(--fs-11); color: var(--text-3); }
+.sba__facts dd { margin: 0; font-size: var(--fs-125); color: var(--text); line-height: 1.4; }
+.sba__act { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); padding-top: 20px; }
+.sba__hint { flex: 1 1 auto; min-width: 0; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; padding-right: var(--sp-4); }
+.sba__auto { flex: 1 1 auto; min-width: 0; display: grid; gap: 6px; padding-right: var(--sp-5); font-size: var(--fs-125); color: var(--text-2); }
+.sba__auto b { color: var(--text); font-weight: var(--fw-semibold); }
+.sba__auto .bar { height: 4px; }
+.sba__auto .bar i { background: var(--text); }
+.sba__act .btn { height: 44px; padding: 0 16px; flex: none; }
+.sba__go { font-size: var(--fs-15); font-weight: var(--fw-bold); gap: 10px; padding: 0 18px 0 20px !important; }
+
+/* Dải sau khi nhận quyền (chế độ đầy đủ) */
+.sbband { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid var(--line); background: var(--bg-raised); }
+.sbband__t { display: grid; grid-template-columns: 7px auto; gap: 2px 10px; align-content: center; align-items: center; padding: 10px var(--sp-5) 10px var(--sp-4); }
+.sbband__t b { font-weight: var(--fw-semibold); white-space: nowrap; }
+.sbband__t span { grid-column: 2; font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.sbband__miss { display: flex; min-width: 0; border-left: 1px solid var(--line); }
+.sbband__h { align-self: center; padding: 0 var(--sp-3) 0 var(--sp-4); font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--late); white-space: nowrap; }
+.sbband__cell { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px var(--sp-3); align-items: center; align-content: center; padding: 8px var(--sp-3); border-left: 1px solid var(--line); }
+.sbband__cell b { font-size: var(--fs-125); font-weight: var(--fw-semibold); }
+.sbband__cell small { grid-column: 1; font-size: var(--fs-12); color: var(--text-3); line-height: 1.35; }
+.sbband__cell .btn { grid-column: 2; grid-row: 1 / 3; }
+.sbband > .ibtn { align-self: center; margin: 0 var(--sp-2); }
+
+/* Hộp hỏi ở máy chính khi quay lại */
+.dialog.sbret { width: min(520px, calc(100% - 32px)); gap: var(--sp-3); }
+.sbret .dialog__title { font-size: var(--fs-16); }
+.sbret__opts { display: grid; gap: var(--sp-2); padding-top: var(--sp-1); }
+.sbret .choice { grid-template-columns: minmax(0, 1fr) auto; padding: var(--sp-3) var(--sp-4); background: var(--bg-raised); }
+.sbret .choice b { grid-column: 1; }
+.sbret .choice span { grid-column: 1; }
+.sbret .choice .kbd { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.sbret__foot { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; margin: 0; }
+
+/* Kiểm tra trước buổi nhóm: dòng Máy dự phòng (khung .pf lấy từ service-flow.html, TD.8) */
+.sbpf { display: grid; grid-template-columns: repeat(3, minmax(0, 372px)); gap: var(--sp-5); align-items: start; justify-content: center; width: 100%; }
+.sbpf__name { font-size: var(--fs-12); color: var(--text-3); margin: 0 0 var(--sp-2) 2px; }
+.sbpf__name b { color: var(--text-2); font-weight: var(--fw-semibold); }
+.pf { border-radius: var(--r-pop); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); overflow: hidden; }
+.pf__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+.pf__title { font-weight: var(--fw-bold); font-size: var(--fs-13); flex: 1 1 auto; white-space: nowrap; }
+.pf__meta { white-space: nowrap; font-size: var(--fs-11); color: var(--text-3); font-family: var(--font-num); }
+.pf__group { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.pf__group:last-child { border-bottom: 0; }
+.pf__label { display: flex; align-items: center; gap: 6px; padding: 2px var(--sp-4) 4px; font-size: var(--fs-11); font-weight: var(--fw-semibold); letter-spacing: 0.02em; }
+.pf__label.is-fix { color: var(--late); }
+.pf__label.is-info { color: var(--text-3); }
+.pf__label.is-ok { color: var(--ok); }
+.pf__row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; padding: 5px var(--sp-3) 5px var(--sp-4); }
+.pf__row > svg.i { width: 14px; height: 14px; margin-top: 2px; color: var(--text-3); }
+.pf__row.is-dim { opacity: .5; }
+.pf__what { display: grid; gap: 1px; min-width: 0; }
+.pf__what b { font-weight: var(--fw-medium); font-size: var(--fs-125); }
+.pf__what span { font-size: var(--fs-11); color: var(--text-3); line-height: 1.4; }
+.pf__row > .btn { align-self: center; }
+.pf__row > .ok { align-self: center; color: var(--ok); width: 13px; height: 13px; }
 @media (prefers-reduced-motion: reduce) { .rec-dot { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .nd__fold svg { transition: none; } }
 </style>
@@ -389,6 +542,15 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       screens: [{ name: "Máy chiếu phòng phụ", sub: "Màn 2 · HDMI", res: "1920 × 1200", role: 0 }, { name: "Màn tích hợp", sub: "Màn 1 · trong máy", res: "3024 × 1964", role: 3 }],
       media: { done: "Đủ media · 42 tệp, 18,6 GB" }, fonts: "ok" };
     if (st === "settings-empty") return [];
+    if (st.startsWith("standby-settings")) {
+      const ver = st === "standby-settings-version";
+      return [
+        { name: SB.name, lamp: "is-ok", clock: "lệch 0,3 ms", ver: ver ? "0.9.16" : "0.9.17", verLate: ver, seen: "Đang nối", open: true, standbyUi: true, standby: standbyData(st),
+          screens: [{ name: "Màn LED hội trường", sub: "Màn 2 · HDMI", res: "1920 × 1080", role: 0 }, { name: "Màn nhắc", sub: "Màn 3 · USB-C", res: "1920 × 1080", role: 2 }],
+          media: { done: "Dùng thư viện bản sao, không chép media hai lần" }, fonts: "ok" },
+        Object.assign({}, sanh, { open: false, standbyUi: true, media: { done: "Đủ media · 42 tệp, 18,6 GB" } }),
+      ];
+    }
     if (st.startsWith("settings-look")) {
       const missing = st === "settings-look-missing";
       return [
@@ -532,7 +694,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       <div class="nd__head">
         <button class="nd__fold" aria-expanded="${n.open}" aria-label="${n.open ? "Thu gọn" : "Mở"} ${esc(n.name)}" data-act="fold">${TC.icon("chevron-right")}</button>
         <i class="lamp ${n.lamp}" title="${n.lamp === "is-ok" ? "Đang nối" : n.lamp === "is-late" ? "Chậm" : "Mất liên lạc"}"></i>
-        <span class="nd__who"><span class="nd__name"><b title="${esc(n.name)}">${esc(n.name)}</b>${n.far ? `<span class="far" title="Nối qua VPN từ ngoài mạng nội bộ">Đường xa</span>` : ""}<button class="ibtn ibtn--sm ibtn--bare" aria-label="Đổi tên ${esc(n.name)}" data-tip="Đổi tên" data-icon="pencil"></button></span>
+        <span class="nd__who"><span class="nd__name"><b title="${esc(n.name)}">${esc(n.name)}</b>${n.far ? `<span class="far" title="Nối qua VPN từ ngoài mạng nội bộ">Đường xa</span>` : ""}${n.standby ? `<span class="far" title="Máy con này đang được dùng làm máy dự phòng">Máy dự phòng</span>` : ""}<button class="ibtn ibtn--sm ibtn--bare" aria-label="Đổi tên ${esc(n.name)}" data-tip="Đổi tên" data-icon="pencil"></button></span>
         <span class="nd__roles" title="${esc(plainRoles)}">${roles}</span></span>
         <span class="nd__stat ${n.clockLate ? "is-late-text" : ""}" title="Độ lệch đồng hồ so với máy chủ">${n.clock}</span>
         <span class="nd__stat ${n.verLate ? "is-late-text" : ""}" title="Phiên bản Hệ thống trên máy con">bản ${n.ver}</span>
@@ -541,6 +703,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       </div>
       <div class="nd__body">
         ${alert}
+        ${n.standbyUi ? standbyBlock(n) : ""}
         <div class="scr">${scr}</div>
         <dl class="facts">${link}${delay}${audio}<dt>Media</dt>${media}<dt>Phông</dt>${fonts}${input}</dl>
       </div>
@@ -812,11 +975,238 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       <div class="out__guide"><span>Vạch chỉ có trong mẫu: dưới vạch là 1/6 dưới của màn, phần khuất của LED. Màn ghép không đặt gì ở đó.</span></div></div>`;
   }
 
+  /* ================= TM.11m: Máy dự phòng nóng (TM.11 mục 9; bổ sung 2026-12-22) =================
+     Tên máy, giờ, số tệp là dữ liệu mẫu. Thuật ngữ theo TM.11 mục 10: Máy chính, Máy dự phòng,
+     Nhận điều khiển, Chuyển quyền điều khiển. Mặc định "hỏi rồi mới nhận" (Tự nhận sau: Tắt). */
+  const SB = { name: "MacBook dự phòng", since: "09:31" };
+  function beats(n, miss, kind, cls) {
+    const label = miss ? (kind === "stall" ? `Máy chính báo đứng ${miss} nhịp gần nhất` : `${miss} nhịp gần nhất không tới`) : "Nhịp tim máy chính đều";
+    return `<span class="beats ${cls || ""}" role="img" aria-label="${label}">${Array.from({ length: n }, (_, i) => `<i class="${i >= n - miss ? (kind === "stall" ? "is-stall" : "is-miss") : ""}"></i>`).join("")}</span>`;
+  }
+  function standbyData(st) {
+    const copying = st === "standby-settings-copying", ver = st === "standby-settings-version";
+    return {
+      kind: ver ? "bad" : copying ? "copying" : "ready",
+      cells: [
+        copying ? ["Thư viện", "warn", `<span class="bar" aria-hidden="true"><i style="width:76%"></i></span><b>Còn 12 tệp · 1,2 GB</b>`, "Khoảng 2 phút · đang chép media", true]
+          : ["Thư viện", "ok", "<b>Đủ · 1 284 tệp</b>", "21,4 GB · khớp máy chính"],
+        ver ? ["Trạng thái", "bad", "<b>Không đọc được</b>", "Đang giữ bản lúc 09:12:40"] : ["Trạng thái", "ok", "<b>Trễ 0,3 giây</b>", "Trang, lớp, Cảnh đầu ra, đồng hồ"],
+        ["Cài đặt", "ok", "<b>Đã nhận</b>", "Áp khi nhận điều khiển"],
+        copying ? ["Khoá API", "warn", "<b>Chưa nhập</b>", "Nhập ở máy dự phòng bằng tệp .tccfg"] : ["Khoá API", "ok", "<b>Đã nhập ở máy dự phòng</b>", "Phiên dịch bật lại bằng tay"],
+        ["Zoom", "ok", "<b>Cầu nối đã cài, đã đăng nhập</b>", "Nhận xong thì bấm vào phòng"],
+        ver ? ["Phiên bản", "bad", `<b class="num">0.9.16</b>`, "Máy chính đang chạy 0.9.17"] : ["Phiên bản", "ok", `<b class="num">0.9.17</b>`, "Khớp máy chính"],
+      ],
+    };
+  }
+  function standbyBlock(n) {
+    const s = n.standby;
+    const sw = `<label class="switch"><input type="checkbox" ${s ? "checked" : ""} aria-label="Dùng ${esc(n.name)} làm máy dự phòng"><span></span></label>`;
+    const label = `<span class="form-row__label"><b>Dùng làm máy dự phòng</b><span>Máy này giữ sẵn thư viện, trạng thái buổi nhóm và cài đặt để điều khiển thay khi máy chính hỏng. Mỗi lúc chỉ một máy.</span></span>`;
+    if (!s) return `<div class="sb"><div class="sb__top">${label}${sw}</div></div>`;
+    const status = s.kind === "ready" ? `${beats(12, 0)}<span class="result"><i class="lamp is-ok"></i>Sẵn sàng nhận điều khiển</span>`
+      : s.kind === "copying" ? `${beats(12, 0)}<span class="result is-late-text"><i class="lamp is-late"></i>Đang chép thư viện</span>`
+      : `${beats(12, 0)}<span class="result is-danger-text"><i class="lamp is-lost"></i>Chưa sẵn sàng</span>`;
+    const cell = ([k, cls, v, note, noIcon]) => `<div class="sb__cell is-${cls}"><dt>${k}</dt><dd><span class="sb__v">${noIcon ? "" : TC.icon(cls === "ok" ? "check" : "warning")}${v}</span><small title="${esc(note)}">${note}</small></dd></div>`;
+    const bad = s.kind === "bad";
+    const warn = bad ? `<div class="nd__alert is-lost" role="status">${TC.icon("warning")}<span><b>Chưa sẵn sàng: khác phiên bản.</b> Máy dự phòng 0.9.16, máy chính 0.9.17. Nếu máy chính hỏng lúc này, máy dự phòng chỉ giữ được hình cuối, chưa điều khiển thay được.</span><button class="btn btn--sm">Cách cập nhật</button></div>` : "";
+    return `${warn}<div class="sb">
+      <div class="sb__top">${label}${status}${sw}</div>
+      <dl class="sb__grid" aria-label="Tình trạng bản sao ở máy dự phòng">${s.cells.map(cell).join("")}</dl>
+      ${row("Tự nhận sau", "Tắt: máy dự phòng hỏi rồi mới nhận. Chỉ bật khi hai máy nối dây chung một bộ chia mạng", seg("Tự nhận sau", ["Tắt", "5 giây", "10 giây", "30 giây"], 0))}
+      ${row("Lệnh thiết bị khi nhận quyền", "Hệ thống gửi ngay khi máy dự phòng nhận điều khiển, ví dụ bấm bộ chuyển HDMI sang cổng của máy dự phòng", `<span class="result">2 lệnh · Bộ chuyển HDMI, WING</span><button class="btn btn--sm">Sửa lệnh…</button>`)}
+      <div class="sb__foot"><span>${bad ? "Cập nhật máy dự phòng lên cùng bản rồi mới chuyển được." : `Diễn tập chuyển máy lần cuối: <span class="num">14/12</span>. Máy này sẽ mở lại làm máy dự phòng của máy kia.`}</span>
+        <button class="btn btn--sm" ${bad ? "disabled" : ""} data-tip="Chuyển quyền điều khiển có chủ ý: để diễn tập, hoặc để khởi động lại máy này" data-tip-pos="left">Chuyển sang máy dự phòng…</button></div>
+    </div>`;
+  }
+
+  /* Khung cửa sổ chính rút gọn dùng cho thanh công cụ, dải sau khi nhận quyền, hộp hỏi khi quay lại */
+  function sbShell(o) {
+    return `<div class="win mainwin" id="win" ${o.band ? "" : `style="grid-template-rows:auto minmax(0,1fr)"`}>
+      <header class="toolbar">
+        <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="seg" role="tablist" aria-label="Chế độ"><a class="is-selected" role="tab">Trực tiếp</a><a role="tab">Soạn thảo</a></div>
+        <div class="toolbar__spacer"></div>
+        <button class="search search--toolbar" aria-label="Mở bảng lệnh" data-icon="search"><span class="truncate" style="flex:1;text-align:left">Tìm bài hát, câu Kinh Thánh, lệnh…</span><span class="kbd">⌘K</span></button>
+        <div class="toolbar__spacer"></div>
+        <div class="toolbar__group">
+          <span class="meter" data-tip="Khung hình đều, không rớt khung" data-tip-pos="left"><i class="lamp is-ok"></i>60 khung/giây</span>
+          <span class="meter meter--text" data-tip="Cửa sổ phát đang mở" data-tip-pos="left"><i class="lamp is-ok"></i>Phát</span>
+          ${o.ind}
+          <button class="state-btn state-btn--rehearsal" aria-pressed="false"><i class="lamp"></i>Tập dượt<span class="kbd kbd--bare">⌘R</span></button>
+          <button class="state-btn state-btn--freeze" aria-pressed="false"><i class="lamp"></i>Đóng băng<span class="kbd kbd--bare">⌘⇧F</span></button>
+        </div>
+      </header>
+      ${o.band || ""}
+      <div class="mainbody">
+        <div class="col"><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div><div class="fake fake--row"></div></div>
+        <div class="col"><div class="fakegrid">${'<div class="fake fake--169"></div>'.repeat(12)}</div></div>
+        <div class="col"><div class="fake fake--169"></div><div class="fake fake--row"></div><div class="fake fake--169"></div></div>
+        ${o.inner || ""}
+      </div>
+      ${o.over || ""}
+    </div>`;
+  }
+
+  function standbyToolbar(st) {
+    const k = st === "standby-toolbar-copying" ? "copying" : st === "standby-toolbar-notready" ? "bad" : "ready";
+    const mark = { ready: ["", "is-ok", "Dự phòng", "Máy con: 3 đang nối. Máy dự phòng sẵn sàng nhận điều khiển"],
+      copying: ["is-sb-late", "is-late", "Dự phòng đang chép", "Máy con: 3 đang nối. Máy dự phòng đang chép thư viện, còn 12 tệp"],
+      bad: ["is-sb-lost", "is-lost", "Dự phòng chưa sẵn sàng", "Máy con: 3 đang nối. Máy dự phòng chưa sẵn sàng: khác phiên bản"] }[k];
+    const em = { ready: ["is-ok-text", "Sẵn sàng · trễ 0,3 giây"], copying: ["is-late-text", "Còn 12 tệp · 1,2 GB"], bad: ["is-danger-text", "Khác phiên bản"] }[k];
+    const ind = `<button class="tb-ind ${mark[0]} is-open" id="nodes-ind" aria-expanded="true" aria-label="${mark[3]}" data-tip="${mark[3]}" data-tip-pos="left">${TC.icon("nodes")}<i class="lamp is-ok"></i><span class="num">3</span><span class="tb-ind__sb"><i class="lamp ${mark[1]}"></i>${mark[2]}</span></button>`;
+    const band = k === "bad" ? `<div class="inote is-lost" role="status">${TC.icon("warning")}<span>Máy dự phòng <b>${SB.name}</b> chưa sẵn sàng: khác phiên bản (máy đó 0.9.16, máy này 0.9.17). Nếu máy này hỏng lúc này, chưa có máy điều khiển thay.</span><button class="btn btn--sm">Mở Cài đặt › Máy con</button><button class="ibtn ibtn--sm ibtn--bare" aria-label="Ẩn cảnh báo" data-icon="x"></button></div>` : "";
+    const rows = [
+      { lamp: mark[1], name: `${SB.name}<span class="far">Máy dự phòng</span>`, sub: "Màn LED: Đầu ra chính · Màn nhắc: Màn hình nhắc", em: em[1], cls: em[0] },
+      { lamp: "is-ok", name: "Mac mini sảnh", sub: "Tivi sảnh: Đầu ra chính", em: "lệch 0,4 ms", cls: "" },
+      { lamp: "is-ok", name: "Mac mini phòng trẻ", sub: "Tivi phòng trẻ: Màn hình nhắc", em: "lệch 0,5 ms", cls: "" },
+    ];
+    const inner = `<div class="pop" id="pop" role="dialog" aria-label="Máy con">
+        <div class="pop__head"><b>Máy con</b><span>3 / 3 đang nối · ${k === "ready" ? "máy dự phòng sẵn sàng" : k === "copying" ? "máy dự phòng đang chép" : "máy dự phòng chưa sẵn sàng"}</span></div>
+        ${rows.map((r) => `<div class="pop__row"><i class="lamp ${r.lamp}"></i><div><b>${r.name}</b><small title="${esc(r.sub)}">${r.sub}</small></div><em class="${r.cls}">${r.em}</em></div>`).join("")}
+        <div class="pop__foot"><button class="btn btn--sm" ${k === "bad" ? "disabled" : ""}>Chuyển sang máy dự phòng…</button><button class="btn btn--sm">Mở Cài đặt › Máy con</button></div>
+      </div>
+      <p class="sb-legend"><b>Chỉ trong mẫu:</b> dấu dự phòng nằm trong cụm máy con. Xanh lá là sẵn sàng, vàng chanh là đang chép, đỏ là chưa sẵn sàng và luôn kèm lý do ở dải báo.</p>`;
+    return sbShell({ ind, band, inner });
+  }
+
+  function standbyWindow(st) {
+    const folder = st === "standby-window-folder";
+    const item = (ic, name, sub, end) => `<div class="sb-item">${TC.icon(ic)}<span class="nw-scr__name"><b>${name}</b><span>${sub}</span></span>${end}</div>`;
+    const okEnd = (t) => `<span class="sb-item__end">${TC.icon("check")}${t}</span>`;
+    const dialog = folder ? `<div class="scrim"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="sf-t">
+        <h3 class="dialog__title" id="sf-t">Dùng thư mục “Thư viện phòng phụ” làm bản sao?</h3>
+        <p class="dialog__body">Thư mục này đang có một thư viện khác (312 tệp). Hệ thống sẽ thay nội dung cho khớp máy chính <b>${MASTER.name}</b>. Tệp bị thay chuyển vào thùng rác của thư viện và giữ 30 ngày.</p>
+        <div class="dialog__actions"><button class="btn">Chọn thư mục khác…</button><button class="btn btn--danger">Thay nội dung thư mục này</button></div></div></div>` : "";
+    return `<div class="stack"><div class="nwin sbwin" id="win">
+      <div class="nwin__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span>Hệ thống · Máy dự phòng</span></div>
+      <div class="nw-head"><i class="lamp is-ok"></i><h1>${SB.name}</h1><span class="pill pill--ok">Sẵn sàng nhận điều khiển</span><p>Đang theo máy chính <b>${MASTER.name}</b> · ${MASTER.addr.split(":")[0]}</p></div>
+      <div class="sb-beatrow"><span>Nhịp tim máy chính</span>${beats(30, 0)}<span class="num">nhịp cuối 09:12:41</span></div>
+      <dl class="nw-facts">
+        <div><dt>Thư viện</dt><dd><span>Đủ · 1 284 tệp</span></dd></div>
+        <div><dt>Trạng thái</dt><dd><span>Trễ 0,3 giây</span></dd></div>
+        <div><dt>Cài đặt</dt><dd>Đã nhận</dd></div>
+        <div><dt>Phiên bản</dt><dd><span class="num">0.9.17</span></dd></div>
+      </dl>
+      <div class="nw-screens">
+        <h2>Màn của máy này</h2>
+        <div class="nw-scr">${thumb("slide")}<span class="nw-scr__name"><b>Màn LED hội trường</b><span>Màn 2 · 1920 × 1080</span></span><span class="nw-role"><i class="lamp is-on"></i>Đầu ra chính</span></div>
+        <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Màn nhắc</b><span>Màn 3 · 1920 × 1080</span></span><span class="nw-role"><i class="lamp is-on"></i>Màn hình nhắc</span></div>
+        <h2 style="margin-top:6px">Bản sao trên máy này</h2>
+        <div class="sb-list">
+          ${item("folder", "Thư mục thư viện", `<span class="path">~/Documents/TrinhChieu-DuPhong</span> · 21,4 GB · còn trống 186 GB`, `<button class="btn btn--sm">Chọn thư mục…</button>`)}
+          ${item("key", "Khoá API và tài khoản Zoom", "Không chép qua mạng. Nhập một lần ở máy này", `<span class="sb-item__end">${TC.icon("check")}Đã nhập<button class="btn btn--sm">Nhập từ tệp .tccfg…</button></span>`)}
+          ${item("live", "Cầu nối Zoom", "Đã cài, đã đăng nhập. Nhận điều khiển xong thì bấm vào phòng", okEnd("Sẵn sàng"))}
+        </div>
+      </div>
+      <div class="nw-foot"><span class="grow"><label class="switch"><input type="checkbox" checked aria-label="Tự mở khi đăng nhập máy"><span></span></label>Tự mở khi đăng nhập máy</span>
+        <span class="sb-hold">Máy chính đang chạy: giữ 1 giây</span><button class="btn btn--sm" data-tip="Máy chính còn chạy: giữ 1 giây rồi xác nhận" data-tip-pos="left">Nhận điều khiển…</button></div>
+      ${dialog}
+    </div>${folder ? "" : `<p class="mock-note"><b>Chỉ trong mẫu:</b> máy dự phòng là một máy con, nên hai màn của nó lúc nào cũng có đúng hình đang chiếu. Cửa sổ này chỉ thêm bản sao (thư viện, trạng thái, cài đặt) và nút Nhận điều khiển.</p>`}</div>`;
+  }
+
+  function standbyAlert(st) {
+    const stall = st === "standby-alert-stalled", auto = st === "standby-alert-countdown";
+    const n = stall ? 7 : 6;
+    const lead = stall
+      ? `<b>${MASTER.name}</b> vẫn nối mạng nhưng không vẽ khung hình mới từ 09:31:07. Màn LED đang đứng ở hình cuối.`
+      : `<b>${MASTER.name}</b> không trả lời từ 09:31:08. Có thể máy đã tắt, treo, hoặc dây mạng giữa hai máy bị rút.`;
+    const act = auto
+      ? `<div class="sba__auto"><span>Hệ thống tự nhận điều khiển sau <b class="num">4 giây</b></span><span class="bar" aria-hidden="true"><i style="width:40%"></i></span></div>
+         <button class="btn">Dừng tự nhận</button><button class="btn btn--primary sba__go">Nhận điều khiển ngay<span class="kbd">⏎</span></button>`
+      : `<span class="sba__hint">Chưa bấm gì thì máy này không tự làm gì. Bảng tự đóng khi máy chính trả lời lại 3 nhịp liền.</span>
+         <button class="btn">Chưa cần</button><button class="btn btn--primary sba__go">Nhận điều khiển<span class="kbd">⏎</span></button>`;
+    return `<div class="stack"><div class="nwin sbwin is-alert" id="win" role="alertdialog" aria-labelledby="sba-t">
+      <div class="nwin__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span>Hệ thống · Máy dự phòng</span></div>
+      <div class="sba">
+        <div class="sba__count ${stall ? "is-stall" : ""}"><b aria-hidden="true">${n}<i>giây</i></b><span>${stall ? "máy chính không vẽ khung hình mới" : "không có nhịp tim nào tới"}</span></div>
+        <div>
+          <p class="sba__kick"><i class="lamp ${stall ? "is-late" : "is-lost"}"></i>${SB.name} · Máy dự phòng</p>
+          <h1 id="sba-t" aria-label="${stall ? "Máy chính đang đứng" : "Mất liên lạc với máy chính"} ${n} giây">${stall ? "Máy chính đang đứng" : "Mất liên lạc với máy chính"}</h1>
+          <p class="sba__lead">${lead}</p>
+        </div>
+        <div class="sba__beats"><span>Nhịp tim máy chính<br>mỗi vạch một giây</span>${beats(30, n, stall ? "stall" : "miss", "beats--lg")}<span class="num">${stall ? "đứng từ 09:31:07" : "nhịp cuối 09:31:08"}</span></div>
+        <dl class="sba__facts">
+          <div><dt>Hội chúng đang thấy</dt><dd>${stall ? "Hình cuối của máy chính, đứng yên" : "Hình cuối. Video và nhạc nền đang phát vẫn chạy"}</dd></div>
+          <div><dt>Khi bạn nhận điều khiển</dt><dd>Màn giữ hình vài giây, không đen. Đúng trang, lớp, Cảnh đầu ra. Gửi 2 lệnh thiết bị</dd></div>
+          <div><dt>Chưa có ngay</dt><dd>Tiếng Wing, Zoom, phiên dịch</dd></div>
+        </dl>
+        <div class="sba__act">${act}</div>
+      </div>
+    </div><p class="mock-note" style="max-width:760px"><b>Chỉ trong mẫu:</b> bảng này chỉ hiện ở cửa sổ điều khiển của máy dự phòng. Màn đầu ra không hiện chữ gì. ${auto ? "Biến thể này là khi máy chính đặt “Tự nhận sau: 10 giây”; mặc định là Tắt." : stall ? "Vạch vàng: nhịp tim vẫn tới nhưng máy chính báo luồng dựng hình đã đứng." : "Vạch rỗng viền đỏ: nhịp tim không tới."}</p></div>`;
+  }
+
+  function standbyTook() {
+    const ind = `<button class="tb-ind" aria-label="Máy con: 2 đang nối" data-tip="Máy con: 2 đang nối. Chưa có máy dự phòng" data-tip-pos="left">${TC.icon("nodes")}<i class="lamp is-ok"></i><span class="num">2</span><span class="tb-ind__sb"><i class="lamp is-idle"></i>Chưa có dự phòng</span></button>`;
+    const band = `<div class="sbband" role="status" aria-label="Máy này đang điều khiển từ ${SB.since}">
+      <div class="sbband__t"><i class="lamp is-on"></i><b>Máy này đang điều khiển từ <span class="num">${SB.since}</span></b><span>Nhận thay ${MASTER.name} · 2 máy con đã theo</span></div>
+      <div class="sbband__miss"><span class="sbband__h">Chưa có</span>
+        <div class="sbband__cell"><b>Tiếng Wing</b><small>Chuyển dây USB của Wing sang máy này</small></div>
+        <div class="sbband__cell"><b>Zoom</b><small>Chưa vào phòng</small><button class="btn btn--sm">Vào phòng Zoom</button></div>
+        <div class="sbband__cell"><b>Phiên dịch</b><small>Đang tắt</small><button class="btn btn--sm">Bật phiên dịch</button></div>
+      </div>
+      <button class="ibtn ibtn--sm ibtn--bare" aria-label="Thu gọn dải báo" data-tip="Thu gọn" data-tip-pos="left" data-icon="x"></button>
+    </div>`;
+    const inner = `<p class="sb-legend"><b>Chỉ trong mẫu:</b> dải chỉ liệt kê thứ máy này thật sự chưa có (TM.11 mục 8). Đề xuất chờ bạn duyệt: thứ nào có rồi thì ô đó tự mất, hết ô thì dải thu thành một dòng.</p>`;
+    return sbShell({ ind, band, inner });
+  }
+
+  function standbyReturn() {
+    const ind = `<span class="tb-ind" aria-label="Chưa phát cảnh cho máy con">${TC.icon("nodes")}<i class="lamp is-idle"></i><span class="num">0</span></span>`;
+    const over = `<div class="scrim"><div class="dialog sbret" role="alertdialog" aria-modal="true" aria-labelledby="sr-t">
+      <h3 class="dialog__title" id="sr-t">Máy dự phòng đang điều khiển buổi nhóm từ <span class="num">${SB.since}</span></h3>
+      <p class="dialog__body"><b style="color:var(--text);font-weight:var(--fw-medium)">${SB.name}</b> đã nhận điều khiển khi máy này mất liên lạc. Máy này chưa phát cảnh nào ra màn; hình hội chúng đang thấy không đổi cho tới khi bạn chọn.</p>
+      <div class="sbret__opts" role="group" aria-label="Máy này làm gì tiếp">
+        <button class="choice is-selected"><b>Làm máy dự phòng cho máy đó</b><span>Buổi nhóm chạy tiếp trên ${SB.name}, không gián đoạn. Máy này tự ghép lại, chép ngược thư viện và trạng thái về.</span><span class="kbd">⏎</span></button>
+        <button class="choice"><b>Lấy lại quyền điều khiển</b><span>Chuyển quyền điều khiển về máy này. Các màn giữ hình vài giây trong lúc chuyển; nên làm khi không có video đang phát.</span></button>
+      </div>
+      <p class="sbret__foot">Chưa chọn thì máy này đứng chờ, không làm máy chủ và không đổi gì trên màn.</p>
+    </div></div>`;
+    return sbShell({ ind, over });
+  }
+
+  function standbyPreflight() {
+    const head = (meta) => `<div class="pf__head"><span class="pf__title">Kiểm tra trước buổi nhóm</span><span class="pf__meta">${meta}</span></div>`;
+    const r = (ic, b, s, end, cls) => `<div class="pf__row ${cls || ""}">${TC.icon(ic)}<span class="pf__what"><b>${b}</b><span>${s}</span></span>${end || ""}</div>`;
+    const ok = `<svg class="i ok" aria-hidden="true"><use href="#i-check"/></svg>`;
+    return `<div class="sbpf" id="win">
+      <div><p class="sbpf__name"><b>Sẵn sàng</b> · dòng nằm trong nhóm đã kiểm</p><div class="pf">${head("kiểm lúc 08:40 · 6 giây")}
+        <div class="pf__group"><div class="pf__label is-ok"><span class="lamp is-ok" style="animation:none"></span>ĐÃ KIỂM · không có gì cần xem</div>
+          ${r("display", "3 màn đầu ra đã gắn", "Màn LED, Màn nhắc, Cửa sổ phát", ok, "is-dim")}
+          ${r("nodes", "Máy dự phòng sẵn sàng", `${SB.name} · thư viện đủ, trễ 0,3 giây, cùng bản 0.9.17 · diễn tập 14/12`, ok)}
+          ${r("speaker", "Wing USB đang nối", "Tiếng clip và tiếng gửi Zoom", ok, "is-dim")}
+        </div></div></div>
+      <div><p class="sbpf__name"><b>Thiếu tệp</b> · cũng dùng cho khác phiên bản, chưa nối</p><div class="pf">${head("kiểm lúc 08:41 · 7 giây")}
+        <div class="pf__group"><div class="pf__label is-fix"><span class="lamp is-late"></span>NÊN SỬA · có thể xấu</div>
+          ${r("nodes", "Máy dự phòng thiếu 12 tệp", `${SB.name} còn chép 1,2 GB, khoảng 2 phút`, `<button class="btn btn--sm">Mở Cài đặt › Máy con</button>`)}
+          ${r("nodes", "Máy dự phòng khác phiên bản", "Máy đó 0.9.16, máy này 0.9.17: chưa nhận điều khiển được", `<button class="btn btn--sm">Cách cập nhật</button>`, "is-dim")}
+          ${r("nodes", "Máy dự phòng chưa nối", "Không thấy máy đó trong mạng nội bộ", "", "is-dim")}
+        </div></div></div>
+      <div><p class="sbpf__name"><b>Nhắc nhẹ</b> · không chặn, không đổi màu đèn</p><div class="pf">${head("kiểm lúc 08:42 · 6 giây")}
+        <div class="pf__group"><div class="pf__label is-info"><span class="lamp"></span>BIẾT THÔI</div>
+          ${r("nodes", "Chưa diễn tập chuyển máy trong 30 ngày", "Lần cuối 18/11. Nên diễn tập trước giờ nhóm", `<button class="btn btn--sm">Diễn tập…</button>`)}
+          ${r("key", "Máy dự phòng chưa có khoá API", "Nhận điều khiển xong chưa bật được phiên dịch", "", "is-dim")}
+          ${r("live", "Máy dự phòng chưa cài Cầu nối Zoom", "Nhận điều khiển xong chưa vào được phòng Zoom", "", "is-dim")}
+        </div></div></div>
+    </div>`;
+  }
+
+  function standby(st) {
+    if (st.startsWith("standby-settings")) return { html: settings(st), center: true };
+    if (st.startsWith("standby-toolbar")) return { html: standbyToolbar(st), center: false, pop: true };
+    if (st.startsWith("standby-window")) return { html: standbyWindow(st), center: true };
+    if (st.startsWith("standby-alert")) return { html: standbyAlert(st), center: true };
+    if (st === "standby-took") return { html: standbyTook(), center: false };
+    if (st === "standby-return") return { html: standbyReturn(), center: false };
+    return { html: standbyPreflight(), center: true };
+  }
+
   /* ---------- Dựng ---------- */
   function render() {
     const st = root.getAttribute("data-state") || "settings";
     let html, center = true;
-    if (st.startsWith("settings")) html = settings(st);
+    const sb = st.startsWith("standby") ? standby(st) : null;
+    if (sb) { html = sb.html; center = sb.center; }
+    else if (st.startsWith("settings")) html = settings(st);
     else if (st.startsWith("toolbar")) { html = toolbar(st); center = false; }
     else if (st.startsWith("node-window") || st === "node-pairing-manual") html = nodeWindow(st);
     else if (st === "node-welcome") html = welcome();
@@ -824,7 +1214,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     document.body.classList.toggle("v-center", center);
     app.innerHTML = html;
     TC.fill(app);
-    if (st.startsWith("toolbar")) placePop();
+    if (st.startsWith("toolbar") || (sb && sb.pop)) placePop();
   }
   function placePop() {
     const ind = document.getElementById("nodes-ind"), pop = document.getElementById("pop");
@@ -839,7 +1229,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     const b = e.target.closest("[data-act=fold]");
     if (b) { const nd = b.closest(".nd"); nd.classList.toggle("is-open"); b.setAttribute("aria-expanded", nd.classList.contains("is-open")); }
   });
-  window.addEventListener("resize", () => { if ((root.getAttribute("data-state") || "").startsWith("toolbar")) placePop(); });
+  window.addEventListener("resize", () => { if (/^(standby-)?toolbar/.test(root.getAttribute("data-state") || "")) placePop(); });
   document.addEventListener("mockstate", render);
   render();
 })();

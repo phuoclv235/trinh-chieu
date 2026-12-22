@@ -105,6 +105,20 @@ public struct NodeScriptStep: Sendable, Hashable {
         case loss(node: String, percent: Double)
         /// Máy chủ đặt độ trễ phát cho một máy con (mili giây, TM.16); chỉ có hiệu lực ở đường xa.
         case playout(node: String, delayMs: Int)
+        /// Đánh dấu máy con làm máy dự phòng (`nil`: bỏ), kèm "Tự nhận sau" (giây) (TM.11).
+        case standby(node: String?, autoTakeover: Int?)
+        /// Luồng chính của máy chủ đứng (nhịp vẫn tới, `uiAge` tăng) hay chạy lại.
+        case beatStall(Bool)
+        /// Máy chính chết: tiến trình thoát (kết nối bị từ chối), hay mất điện (`silent`, chỉ im).
+        case killMaster(silent: Bool)
+        /// Người trực bấm "Nhận điều khiển" ở máy dự phòng.
+        case takeover(node: String, confirmed: Bool)
+        /// Máy chính cũ mở lại: dò rồi chạy hay hỏi.
+        case masterReturns
+        /// Máy chính giao quyền có chủ ý.
+        case handover
+        /// Dây mạng giữa máy chính và máy dự phòng đứt (`true`) hay nối lại; máy con khác vẫn thấy cả hai.
+        case split(Bool)
         case status
         case end
     }
@@ -152,7 +166,11 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":3,"op":"program-audio","on":true,"delay":200,"sources":{"A":"program","B":"local"}}   (TM.15)
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
-/// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
+/// {"at":5,"op":"standby","node":"B","auto":5}   (TM.11: B là máy dự phòng; `node` vắng là bỏ; `auto` vắng là hỏi)
+/// {"at":8,"op":"beat-stall","on":true}   {"at":9,"op":"kill-master","silent":true}   (TM.11: đứng; mất điện)
+/// {"at":12,"op":"takeover","node":"B","confirm":true}   {"at":30,"op":"master-returns"}   (TM.11)
+/// {"at":20,"op":"handover"}   {"at":20,"op":"split","on":true}   (TM.11: chuyển quyền; đứt dây giữa hai máy)
+/// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
 /// {"at":5,"op":"link-down","node":"A"}    {"op":"link-up"}    {"op":"master-restart"}    {"op":"revoke"}
@@ -193,6 +211,9 @@ public enum NodeScript {
         var sources: [String: String]?
         var link: String?
         var percent: Double?
+        var auto: Int?
+        var silent: Bool?
+        var confirm: Bool?
     }
 
     private struct RawCamera: Decodable {
@@ -420,6 +441,30 @@ public enum NodeScript {
                 return fail("playout cần `node` đã khai báo và `delay` từ 0 tới \(NodePlayout.range.upperBound)")
             }
             action = .playout(node: node, delayMs: delay)
+        case "standby":
+            if raw.node != nil, known(raw.node) == nil {
+                return fail("standby: `node` chưa khai báo")
+            }
+            if let auto = raw.auto, !StandbyNotice.autoTakeoverChoices.contains(auto) {
+                return fail("standby: `auto` là 5, 10 hay 30")
+            }
+            action = .standby(node: raw.node, autoTakeover: raw.auto)
+        case "beat-stall", "split":
+            guard let on = raw.on else {
+                return fail("\(op) cần `on` là true hay false")
+            }
+            action = op == "split" ? .split(on) : .beatStall(on)
+        case "kill-master":
+            action = .killMaster(silent: raw.silent ?? false)
+        case "takeover":
+            guard let node = known(raw.node) else {
+                return fail("takeover cần `node` đã khai báo")
+            }
+            action = .takeover(node: node, confirmed: raw.confirm ?? false)
+        case "master-returns":
+            action = .masterReturns
+        case "handover":
+            action = .handover
         case "bye":
             action = .bye
         case "status":
