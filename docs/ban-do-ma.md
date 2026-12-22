@@ -363,6 +363,7 @@ Thư mục `~/Library/Application Support/TrinhChieu/Diagnostics/` (menu Trợ g
 | Tệp | Nội dung | Mã nguồn |
 | --- | --- | --- |
 | `incidents.jsonl` (và `.1`, `.2`) | Mỗi sự cố một dòng JSON: loại, thời lượng, việc đang làm (`activity`), module (`module`), 20 lệnh gần nhất (`recentCommands`), chế độ, có đang chiếu không | `Packages/TrinhChieuCore/Sources/LibraryStore/IncidentLog.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Diagnostics/IncidentRecord.swift` |
+| `Journal/commands.json` (thư mục `TrinhChieu/Journal`, không phải `Diagnostics`) | Tên loại 20 lệnh gần nhất, ghi kèm ảnh chụp `show.json`; lần mở sau đưa vào bản ghi `uncleanExit` (TR.4). Bản ghi `uncleanExit` không có lệnh: tệp thiếu, hỏng, hoặc app sập trước lần ghi sổ đầu tiên | `Packages/TrinhChieuCore/Sources/LibraryStore/ShowJournal.swift` (`writeCommands`, `lastCommands`), `App/TrinhChieu/Environment/AppEnvironment.swift` (`recoveredState`) |
 | `treo-*.txt` | Stack luồng chính chụp khi app đứng | `App/TrinhChieu/Diagnostics/HangSampler.swift` |
 | Tệp MetricKit | Báo cáo crash, treo của macOS | `App/TrinhChieu/Diagnostics/MetricKitReceiver.swift` |
 
