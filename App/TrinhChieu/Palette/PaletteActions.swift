@@ -465,7 +465,7 @@ extension AppEnvironment {
     /// nguồn nào thì không làm gì (lệnh vẫn hiện, như các lệnh khác không có đích).
     func openAdjustForLiveInput() {
         let list = captureSources.list
-        let pinned = show?.state.pinnedInput?.id.flatMap { list[$0] != nil ? $0 : nil }
+        let pinned = show?.state.pinnedInput.flatMap { list[$0.id] != nil ? $0.id : nil }
         guard let id = pinned ?? list.mainCameraID ?? list.sources.first?.id else { return }
         captureSources.openAdjust(id)
     }
