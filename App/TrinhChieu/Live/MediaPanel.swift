@@ -698,14 +698,18 @@ private struct RoleTabs: View {
         }
     }
 
-    /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang ghim lên lớp Zoom.
+    /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang lên lớp Zoom, Nền
+    /// hay Lớp phủ (T1.27).
     private var inputsSegment: some View {
         Button {
             inputsOpen = true
         } label: {
             label(
                 tag: .zoom, title: "Nguồn vào", selected: inputsOpen, targeted: false,
-                live: environment.show?.state.pinnedInput != nil
+                live: [LayerKind.zoom, .background, .overlay].contains {
+                    if case .input? = environment.show?.state.layers[$0] { return true }
+                    return false
+                }
             )
         }
         .buttonStyle(.plain)

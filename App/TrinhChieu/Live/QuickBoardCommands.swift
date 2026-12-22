@@ -96,6 +96,12 @@ extension AppEnvironment {
             moveQuickItem(id, to: index)
             return true
         }
+        // Thẻ Nguồn vào kéo xuống (T1.27): ô lên lớp Zoom; đổi lớp ở menu chuột phải thẻ.
+        if value.hasPrefix(CaptureSourceCard.dragPrefix) {
+            let id = InputSourceID(String(value.dropFirst(CaptureSourceCard.dragPrefix.count)))
+            guard captureSources.list[id] != nil else { return false }
+            return pinQuickTarget(.input(id, layer: .zoom), at: index)
+        }
         // Dòng thư viện kéo xuống (bài hát, bộ trình chiếu, media).
         if let row = LibraryDrag.row(from: value, environment: self) {
             switch row.source {

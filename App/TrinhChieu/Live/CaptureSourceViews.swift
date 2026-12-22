@@ -162,12 +162,13 @@ struct CaptureSourceCard: View {
 
     var body: some View {
         let sources = environment.captureSources
-        let isLive = environment.show?.state.pinnedInput?.id == source.id
+        let liveLayer = environment.show?.state.layer(holdingInput: source.id)
+        let isLive = liveLayer != nil
         let state =
             nodeState()
             ?? Self.state(
                 source, status: sources.statuses[source.id], denied: sources.denied.contains(source.id),
-                permitted: sources.hasPermission, isLive: isLive, hint: sources.cadenceHint(for: source.id))
+                permitted: sources.hasPermission, liveLayer: liveLayer, hint: sources.cadenceHint(for: source.id))
         VStack(alignment: .leading, spacing: 6) {
             ZStack {
                 Palette.bgStage
@@ -189,8 +190,9 @@ struct CaptureSourceCard: View {
                         lineWidth: isLive ? 2 : 1)
             )
             .overlay(alignment: .topTrailing) {
-                if isLive {
-                    Pill(text: "Trên nền", foreground: Palette.onAccent, background: Palette.accent).padding(6)
+                if let liveLayer {
+                    Pill(text: Self.onLayerText(liveLayer), foreground: Palette.onAccent, background: Palette.accent)
+                        .padding(6)
                 }
             }
             .overlay(alignment: .bottomLeading) {
@@ -238,8 +240,26 @@ struct CaptureSourceCard: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .onTapGesture { environment.toggleCaptureSource(source.id) }
+        .draggable(Self.dragPrefix + source.id.rawValue)
         .contextMenu {
-            Button(isLive ? "Bỏ khỏi Nền" : "Lên Nền") { environment.toggleCaptureSource(source.id) }
+            // T1.27 (mẫu `input-sources`): ba lớp; đang ở lớp nào thì mục của lớp đó là gỡ.
+            ForEach(Self.layers, id: \.self) { layer in
+                Button(liveLayer == layer ? Self.removeTitle(layer) : Self.putTitle(layer)) {
+                    environment.toggleCaptureSource(source.id, on: layer)
+                }
+            }
+            Menu("Ghim vào Bảng bấm nhanh") {
+                ForEach(QuickInputLayer.allCases, id: \.self) { layer in
+                    let target = QuickTarget.input(source.id, layer: layer)
+                    Button(Self.quickTitle(layer)) { environment.toggleQuickPin(target) }
+                        .disabled(environment.isQuickPinned(target))
+                }
+            }
+            .disabled(!environment.canEditQuickBoard)
+            if let pinned = pinnedQuickTarget() {
+                Button("Gỡ khỏi Bảng bấm nhanh") { environment.toggleQuickPin(pinned) }
+                    .disabled(!environment.canEditQuickBoard)
+            }
             Divider()
             if source.kind.isCamera {
                 Button("Camera chính") { sources.setMainCamera(source.id) }
@@ -262,6 +282,51 @@ struct CaptureSourceCard: View {
         .help(Text(verbatim: "\(source.name) · \(state.hint ?? state.text)"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// Tiền tố chuỗi kéo thẻ Nguồn vào (thả lên hàng Nền, Lớp phủ của ô Lớp là lên lớp đó).
+    static let dragPrefix = LibraryDrag.prefix + "input:"
+
+    /// Lớp nguồn vào lên được, theo thứ tự menu.
+    static let layers: [LayerKind] = [.zoom, .background, .overlay]
+
+    static func putTitle(_ layer: LayerKind) -> String {
+        switch layer {
+        case .background: return "Lên Nền"
+        case .overlay: return "Lên Lớp phủ"
+        default: return "Lên lớp Zoom"
+        }
+    }
+
+    static func removeTitle(_ layer: LayerKind) -> String {
+        switch layer {
+        case .background: return "Gỡ khỏi Nền"
+        case .overlay: return "Gỡ khỏi Lớp phủ"
+        default: return "Gỡ khỏi lớp Zoom"
+        }
+    }
+
+    /// Nhãn trên thẻ khi nguồn đang lên lớp.
+    static func onLayerText(_ layer: LayerKind) -> String {
+        switch layer {
+        case .background: return "Trên nền"
+        case .overlay: return "Trên lớp phủ"
+        default: return "Trên lớp Zoom"
+        }
+    }
+
+    static func quickTitle(_ layer: QuickInputLayer) -> String {
+        switch layer {
+        case .zoom: return "Lớp Zoom"
+        case .background: return "Nền"
+        case .overlay: return "Lớp phủ"
+        }
+    }
+
+    /// Ô ghim đầu tiên của nguồn này (lớp nào cũng được), cho mục "Gỡ khỏi Bảng bấm nhanh".
+    private func pinnedQuickTarget() -> QuickTarget? {
+        QuickInputLayer.allCases.map { QuickTarget.input(source.id, layer: $0) }
+            .first { environment.isQuickPinned($0) }
     }
 
     /// TM.12: tình trạng camera máy con theo kế hoạch gửi về của `NodeBridge`; `nil` với nguồn khác.
@@ -289,8 +354,8 @@ struct CaptureSourceCard: View {
 
     /// Dòng trạng thái dưới tên thẻ.
     static func state(
-        _ source: InputSource, status: ScreenCaptureSupervisor.Status?, denied: Bool, permitted: Bool, isLive: Bool,
-        hint: String? = nil
+        _ source: InputSource, status: ScreenCaptureSupervisor.Status?, denied: Bool, permitted: Bool,
+        liveLayer: LayerKind?, hint: String? = nil
     ) -> CardState {
         let what = detail(source.kind)
         let isCamera = source.kind.isCamera
@@ -306,7 +371,7 @@ struct CaptureSourceCard: View {
         case .connecting:
             return CardState(text: "Đang nối · \(what)", lamp: .steady(Palette.late), isWaiting: false)
         case .running:
-            let base = isLive ? "Trên nền · \(what)" : "Đang bắt · \(what)"
+            let base = liveLayer.map { "\(onLayerText($0)) · \(what)" } ?? "Đang bắt · \(what)"
             return CardState(
                 text: hint == nil ? base : "\(base) · lệch hệ khung", lamp: .breathing(Palette.accent),
                 isWaiting: false, hint: hint)
