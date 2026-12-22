@@ -1,0 +1,2 @@
+minor
+Máy dự phòng có hộp "Lệnh thiết bị khi nhận quyền": thêm, sắp thứ tự, đặt khoảng chờ và gửi thử các lệnh OSC, PJLink, MIDI (ví dụ đổi nguồn LED sang cổng của máy dự phòng). Khi nhận điều khiển, Hệ thống gửi cả chuỗi ở nền; lệnh nào lỗi thì báo nhẹ rồi gửi tiếp. Phần "Lấy lại quyền điều khiển" theo mẫu mới: báo còn bao nhiêu tệp, nêu tên máy, hộp "Giao quyền" nằm ở góc dưới phải để không che lưới trang.

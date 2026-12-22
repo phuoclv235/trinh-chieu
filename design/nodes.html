@@ -36,6 +36,13 @@
     ["standby-window", "Dự phòng · Cửa sổ máy dự phòng"], ["standby-window-folder", "Dự phòng · Chọn thư mục thư viện"],
     ["standby-alert-lost", "Dự phòng · Bảng lớn: mất liên lạc"], ["standby-alert-stalled", "Dự phòng · Bảng lớn: máy chính đứng"], ["standby-alert-countdown", "Dự phòng · Bảng lớn: đếm ngược tự nhận"],
     ["standby-took", "Dự phòng · Sau khi nhận quyền"], ["standby-return", "Dự phòng · Máy chính quay lại"], ["standby-preflight", "Dự phòng · Kiểm tra trước buổi nhóm"],
+    /* TM.11n (bổ sung 2026-12-22): chỗ chọn "Lệnh thiết bị khi nhận quyền", hai phương án A (hộp riêng) và B (ngay trong thẻ) */
+    ["standby-steps-a", "TM.11n · A: hộp lệnh, có 2 lệnh"], ["standby-steps-a-empty", "TM.11n · A: chưa có lệnh"], ["standby-steps-a-add", "TM.11n · A: đang thêm lệnh"],
+    ["standby-steps-a-test", "TM.11n · A: vừa gửi thử"], ["standby-steps-b", "TM.11n · B: chọn ngay trong thẻ"],
+    /* TM.11n (bổ sung 2026-12-22): "Lấy lại quyền điều khiển" bằng bàn giao êm (TM.11 mục 5.4 điều 3, 5.5) */
+    ["standby-reclaim-ask", "Lấy lại quyền · Hộp hỏi lúc mở"], ["standby-reclaim-ask-offline", "Lấy lại quyền · Hộp hỏi, không nối được máy kia"],
+    ["standby-reclaim-copying", "Lấy lại quyền · Đang chép bản sao"], ["standby-reclaim-sent", "Lấy lại quyền · Đã gửi yêu cầu"], ["standby-reclaim-declined", "Lấy lại quyền · Máy kia chưa giao"],
+    ["standby-reclaim-request", "Lấy lại quyền · Hộp Giao quyền ở máy đang điều khiển"], ["standby-reclaim-request-locked", "Lấy lại quyền · Hộp Giao quyền khi đang khoá"],
 ];</script>
 <script src="ui.js"></script>
 <style>
@@ -522,6 +529,70 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
 .sbret .choice b { grid-column: 1; }
 .sbret .choice span { grid-column: 1; }
 .sbret .choice .kbd { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+/* TM.11n: hộp "Lệnh thiết bị khi nhận quyền" (A) và ba ô chọn trong thẻ (B) */
+.stp-scrim { grid-template-rows: auto auto; align-content: center; gap: var(--sp-3); border-radius: inherit; }
+.dialog.stpdlg { width: min(680px, calc(100% - 32px)); gap: var(--sp-3); }
+.stpdlg .dialog__body b { color: var(--text); font-weight: var(--fw-medium); }
+.stp-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); }
+.stp + .stp { border-top: 1px solid var(--line); }
+.stp__row { display: flex; align-items: center; gap: var(--sp-2); min-height: 48px; padding: 6px 8px 6px 4px; }
+.stp__grip { flex: none; width: 20px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--r-xs); background: none; color: var(--text-3); cursor: grab; }
+.stp__grip:hover { color: var(--text-2); background: var(--bg-hover, transparent); }
+.stp__n { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); font-size: var(--fs-11); color: var(--text-2); }
+.stp__what { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.stp__what b { font-weight: var(--fw-medium); font-size: var(--fs-13); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stp__what small { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-11); color: var(--text-3); }
+.stp__what .addr { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stp__kind { flex: none; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--fs-11); line-height: 15px; color: var(--text-2); }
+.stp__wait { flex: none; width: 116px; }
+.stp__msg { display: flex; align-items: center; gap: var(--sp-2); padding: 7px 8px 8px 50px; border-top: 1px dashed var(--line); font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; }
+.stp__msg > svg { flex: none; }
+.stp__msg > span { flex: 1 1 auto; min-width: 0; }
+.stp__msg.is-ok > svg { color: var(--ok); }
+.stp__msg.is-bad > svg { color: var(--danger); }
+.stp__msg.is-bad b { color: var(--danger); font-weight: var(--fw-semibold); }
+.stp-bar { display: flex; align-items: center; gap: var(--sp-2); }
+.stp-bar__sp { flex: 1 1 auto; }
+.stp-add { position: relative; }
+.stp__menu { position: absolute; z-index: 5; left: 0; top: calc(100% + 4px); width: 300px; }
+.stp__menu button { justify-content: flex-start; }
+.stp__menu button small { margin-left: auto; font-size: var(--fs-11); color: var(--text-3); }
+.stp__menu button:disabled { color: var(--text-3); }
+.stp__menu button:disabled:hover { background: none; color: var(--text-3); }
+.stp__menu button.is-hover { background: var(--accent-fill); color: var(--on-accent); }
+.stp__mh { padding: 6px var(--sp-2) 2px; font-size: var(--fs-11); color: var(--text-3); }
+.stp-empty { display: grid; justify-items: center; gap: var(--sp-2); padding: var(--sp-5) var(--sp-5); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); text-align: center; }
+.stp-empty b { font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.stp-empty span { max-width: 46ch; font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+.stp-empty .btn { margin-top: var(--sp-1); }
+.stp-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.stp-notes li { display: flex; gap: var(--sp-2); align-items: flex-start; }
+.stp-notes svg { flex: none; margin-top: 2px; width: 13px; height: 13px; }
+.stp-notes b { color: var(--text-2); font-weight: var(--fw-medium); }
+.stp-notes .is-warn svg { color: var(--late); }
+.stp-legend { margin: 0; width: min(680px, calc(100% - 32px)); padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--line-strong); border-radius: var(--r-lg); background: var(--bg-window); font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+.stp-legend b { color: var(--text-2); font-weight: var(--fw-semibold); }
+.stp-legend--in { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); box-shadow: var(--shadow-pop); }
+.form-row.stpb { align-items: flex-start; }
+.stpb__ctl { display: grid; gap: 6px; justify-items: stretch; }
+.stpb__line { display: flex; align-items: center; gap: var(--sp-2); }
+.stpb__line .select { width: 264px; }
+/* TM.11n: lấy lại quyền điều khiển */
+.sb-reclaim { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-2) var(--sp-3); margin: 0 18px 12px; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-raised); font-size: var(--fs-12); color: var(--text-2); line-height: 1.45; }
+.sb-reclaim > .sb-spin, .sb-reclaim > svg.i { margin-top: 3px; }
+.sb-reclaim__act { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.sb-reclaim b { color: var(--text); font-weight: var(--fw-medium); }
+.sb-reclaim > svg.i { flex: none; color: var(--late); }
+.sb-reclaim .btn { flex: none; }
+.sb-spin { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line-strong); border-top-color: var(--text-2); animation: sb-spin 0.9s linear infinite; }
+@keyframes sb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sb-spin { animation: none; } }
+.sbret .choice.is-risk b { color: var(--late); }
+.dialog.sbreq { position: absolute; right: 16px; bottom: 76px; z-index: 50; width: min(520px, calc(100% - 32px)); }
+.sbreq__foot { display: flex; align-items: center; gap: var(--sp-2); padding-top: var(--sp-1); }
+.sbreq__foot .sbret__foot { flex: 1 1 auto; min-width: 0; }
+.sbreq__foot .btn { flex: none; }
+.sb-legend--left { left: 24px; bottom: 76px; transform: none; max-width: min(560px, calc(100% - 600px)); }
 .sbret__foot { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; margin: 0; }
 
 /* Kiểm tra trước buổi nhóm: dòng Máy dự phòng (khung .pf lấy từ service-flow.html, TD.8) */
@@ -568,10 +639,11 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       screens: [{ name: "Máy chiếu phòng phụ", sub: "Màn 2 · HDMI", res: "1920 × 1200", role: 0 }, { name: "Màn tích hợp", sub: "Màn 1 · trong máy", res: "3024 × 1964", role: 3 }],
       media: { done: "Đủ media · 42 tệp, 18,6 GB" }, fonts: "ok" };
     if (st === "settings-empty") return [];
-    if (st.startsWith("standby-settings")) {
+    if (st.startsWith("standby-settings") || st.startsWith("standby-steps")) {
       const ver = st === "standby-settings-version";
       return [
         { name: SB.name, lamp: "is-ok", clock: "lệch 0,3 ms", ver: ver ? "0.9.16" : "0.9.17", verLate: ver, seen: "Đang nối", open: true, standbyUi: true, standby: standbyData(st),
+          steps: st === "standby-steps-b" ? "b" : st === "standby-steps-a-empty" ? "empty" : "",
           screens: [{ name: "Màn LED hội trường", sub: "Màn 2 · HDMI", res: "1920 × 1080", role: 0 }, { name: "Màn nhắc", sub: "Màn 3 · USB-C", res: "1920 × 1080", role: 2 }],
           media: { done: "Dùng thư viện bản sao, không chép media hai lần" }, fonts: "ok" },
         Object.assign({}, sanh, { open: false, standbyUi: true, media: { done: "Đủ media · 42 tệp, 18,6 GB" } }),
@@ -1071,7 +1143,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       <div class="sb__top">${label}${status}${sw}</div>
       <dl class="sb__grid" aria-label="Tình trạng bản sao ở máy dự phòng">${s.cells.map(cell).join("")}</dl>
       ${row("Tự nhận sau", "Tắt: máy dự phòng hỏi rồi mới nhận. Chỉ bật khi hai máy nối dây chung một bộ chia mạng", seg("Tự nhận sau", ["Tắt", "5 giây", "10 giây", "30 giây"], 0))}
-      ${row("Lệnh thiết bị khi nhận quyền", "Hệ thống gửi ngay khi máy dự phòng nhận điều khiển, ví dụ bấm bộ chuyển HDMI sang cổng của máy dự phòng", `<span class="result">2 lệnh · Bộ chuyển HDMI, WING</span><button class="btn btn--sm">Sửa lệnh…</button>`)}
+      ${n.steps === "b" ? stepsInline() : row("Lệnh thiết bị khi nhận quyền", "Hệ thống gửi ngay khi máy dự phòng nhận điều khiển, ví dụ bấm bộ chuyển HDMI sang cổng của máy dự phòng", n.steps === "empty" ? `<span class="result">Chưa có lệnh</span><button class="btn btn--sm">Thêm lệnh…</button>` : `<span class="result">2 lệnh · Bộ chuyển HDMI, ${st0().startsWith("standby-steps") ? "Bàn trộn" : "WING"}</span><button class="btn btn--sm">Sửa lệnh…</button>`)}
       <div class="sb__foot"><span>${bad ? "Cập nhật máy dự phòng lên cùng bản rồi mới chuyển được." : `Diễn tập chuyển máy lần cuối: <span class="num">14/12</span>. Máy này sẽ mở lại làm máy dự phòng của máy kia.`}</span>
         <button class="btn btn--sm" ${bad ? "disabled" : ""} data-tip="Chuyển quyền điều khiển có chủ ý: để diễn tập, hoặc để khởi động lại máy này" data-tip-pos="left">Chuyển sang máy dự phòng…</button></div>
     </div>`;
@@ -1127,7 +1199,15 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     return sbShell({ ind, band, inner });
   }
 
+  /* TM.11n: máy chính cũ (MASTER) nay là máy dự phòng của máy đang điều khiển (SB) và đang xin lấy lại quyền. */
+  const RECLAIM = {
+    "standby-reclaim-copying": { spin: true, text: `Đang chép bản sao để lấy lại quyền điều khiển, còn <b>38 tệp · 2,6 GB</b>. Chép xong Hệ thống tự gửi yêu cầu.`, retry: false },
+    "standby-reclaim-sent": { spin: true, text: `Đã gửi yêu cầu. Chờ người trực ở <b>${SB.name}</b> bấm “Giao quyền”.`, retry: false },
+    "standby-reclaim-declined": { spin: false, text: `<b>${SB.name}</b> chưa giao quyền và vẫn đang điều khiển. Bạn gửi lại khi bên đó sẵn sàng.`, retry: true },
+  };
   function standbyWindow(st) {
+    const rc = RECLAIM[st] || null, copying = st === "standby-reclaim-copying";
+    const me = rc ? MASTER.name : SB.name, lead = rc ? SB.name : MASTER.name, leadAddr = rc ? "192.168.1.31" : MASTER.addr.split(":")[0];
     const folder = st === "standby-window-folder";
     const item = (ic, name, sub, end) => `<div class="sb-item">${TC.icon(ic)}<span class="nw-scr__name"><b>${name}</b><span>${sub}</span></span>${end}</div>`;
     const okEnd = (t) => `<span class="sb-item__end">${TC.icon("check")}${t}</span>`;
@@ -1137,10 +1217,11 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
         <div class="dialog__actions"><button class="btn">Chọn thư mục khác…</button><button class="btn btn--danger">Thay nội dung thư mục này</button></div></div></div>` : "";
     return `<div class="stack"><div class="nwin sbwin" id="win">
       <div class="nwin__bar"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span>Hệ thống · Máy dự phòng</span></div>
-      <div class="nw-head"><i class="lamp is-ok"></i><h1>${SB.name}</h1><span class="pill pill--ok">Sẵn sàng nhận điều khiển</span><p>Đang theo máy chính <b>${MASTER.name}</b> · ${MASTER.addr.split(":")[0]}</p></div>
-      <div class="sb-beatrow"><span>Nhịp tim máy chính</span>${beats(30, 0)}<span class="num">nhịp cuối 09:12:41</span></div>
+      <div class="nw-head"><i class="lamp ${copying ? "is-late" : "is-ok"}"></i><h1>${me}</h1>${copying ? `<span class="pill pill--late">Đang chép bản sao</span>` : `<span class="pill pill--ok">Sẵn sàng nhận điều khiển</span>`}<p>Đang theo máy chính <b>${lead}</b> · ${leadAddr}</p></div>
+      ${rc ? `<div class="sb-reclaim" role="status">${rc.spin ? `<span class="sb-spin" aria-hidden="true"></span>` : TC.icon("warning")}<span>${rc.text}</span><div class="sb-reclaim__act">${rc.retry ? `<button class="btn btn--sm">Gửi lại</button>` : ""}<button class="btn btn--sm">Thôi, ở lại làm máy dự phòng</button></div></div>` : ""}
+      <div class="sb-beatrow"><span>Nhịp tim máy chính</span>${beats(30, 0)}<span class="num">nhịp cuối ${rc ? "10:04:12" : "09:12:41"}</span></div>
       <dl class="nw-facts">
-        <div><dt>Thư viện</dt><dd><span>Đủ · 1 284 tệp</span></dd></div>
+        <div><dt>Thư viện</dt><dd><span>${copying ? "Còn 38 tệp · 2,6 GB" : "Đủ · 1 284 tệp"}</span></dd></div>
         <div><dt>Trạng thái</dt><dd><span>Trễ 0,3 giây</span></dd></div>
         <div><dt>Cài đặt</dt><dd>Đã nhận</dd></div>
         <div><dt>Phiên bản</dt><dd><span class="num">0.9.17</span></dd></div>
@@ -1151,7 +1232,8 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
         <div class="nw-scr nw-scr--slim">${TC.icon("display")}<span class="nw-scr__name"><b>Màn nhắc</b><span>Màn 3 · 1920 × 1080</span></span><span class="nw-role"><i class="lamp is-on"></i>Màn hình nhắc</span></div>
         <h2 style="margin-top:6px">Bản sao trên máy này</h2>
         <div class="sb-list">
-          ${item("folder", "Thư mục thư viện", `<span class="path">~/Documents/TrinhChieu-DuPhong</span> · 21,4 GB · còn trống 186 GB`, `<button class="btn btn--sm">Chọn thư mục…</button>`)}
+          ${rc ? item("folder", "Thư mục thư viện", `<span class="path">~/Documents/TrinhChieu</span> · thư viện sẵn có của máy này`, `<button class="btn btn--sm">Chọn thư mục…</button>`)
+            : item("folder", "Thư mục thư viện", `<span class="path">~/Documents/TrinhChieu-DuPhong</span> · 21,4 GB · còn trống 186 GB`, `<button class="btn btn--sm">Chọn thư mục…</button>`)}
           ${item("key", "Khoá API và tài khoản Zoom", "Không chép qua mạng. Nhập một lần ở máy này", `<span class="sb-item__end">${TC.icon("check")}Đã nhập<button class="btn btn--sm">Nhập từ tệp .tccfg…</button></span>`)}
           ${item("live", "Cầu nối Zoom", "Đã cài, đã đăng nhập. Nhận điều khiển xong thì bấm vào phòng", okEnd("Sẵn sàng"))}
         </div>
@@ -1159,7 +1241,7 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
       <div class="nw-foot"><span class="grow"><label class="switch"><input type="checkbox" checked aria-label="Tự mở khi đăng nhập máy"><span></span></label>Tự mở khi đăng nhập máy</span>
         <span class="sb-hold">Máy chính đang chạy: giữ 1 giây</span><button class="btn btn--sm" data-tip="Máy chính còn chạy: giữ 1 giây rồi xác nhận" data-tip-pos="left">Nhận điều khiển…</button></div>
       ${dialog}
-    </div>${folder ? "" : `<p class="mock-note"><b>Chỉ trong mẫu:</b> máy dự phòng là một máy con, nên hai màn của nó lúc nào cũng có đúng hình đang chiếu. Cửa sổ này chỉ thêm bản sao (thư viện, trạng thái, cài đặt) và nút Nhận điều khiển.</p>`}</div>`;
+    </div>${rc ? `<p class="mock-note"><b>Chỉ trong mẫu:</b> đây là máy chính cũ sau khi bạn chọn “Lấy lại quyền điều khiển”. Nó làm máy dự phòng trước để chép về mọi thay đổi của buổi nhóm, rồi mới xin quyền. ${st === "standby-reclaim-declined" ? "Người trực bên kia bấm “Để sau”, hoặc không bấm gì trong 60 giây." : "Máy kia mất liên lạc lúc này thì bảng báo lớn vẫn hiện như thường và bạn nhận điều khiển được ngay."}</p>` : folder ? "" : `<p class="mock-note"><b>Chỉ trong mẫu:</b> máy dự phòng là một máy con, nên hai màn của nó lúc nào cũng có đúng hình đang chiếu. Cửa sổ này chỉ thêm bản sao (thư viện, trạng thái, cài đặt) và nút Nhận điều khiển.</p>`}</div>`;
   }
 
   function standbyAlert(st) {
@@ -1208,18 +1290,35 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     return sbShell({ ind, band, inner });
   }
 
-  function standbyReturn() {
+  function standbyReturn(st) {
+    const rc = (st || "").startsWith("standby-reclaim-ask"), off = st === "standby-reclaim-ask-offline";
     const ind = `<span class="tb-ind" aria-label="Chưa phát cảnh cho máy con">${TC.icon("nodes")}<i class="lamp is-idle"></i><span class="num">0</span></span>`;
     const over = `<div class="scrim"><div class="dialog sbret" role="alertdialog" aria-modal="true" aria-labelledby="sr-t">
       <h3 class="dialog__title" id="sr-t">Máy dự phòng đang điều khiển buổi nhóm từ <span class="num">${SB.since}</span></h3>
       <p class="dialog__body"><b style="color:var(--text);font-weight:var(--fw-medium)">${SB.name}</b> đã nhận điều khiển khi máy này mất liên lạc. Máy này chưa phát cảnh nào ra màn; hình hội chúng đang thấy không đổi cho tới khi bạn chọn.</p>
       <div class="sbret__opts" role="group" aria-label="Máy này làm gì tiếp">
         <button class="choice is-selected"><b>Làm máy dự phòng cho máy đó</b><span>Buổi nhóm chạy tiếp trên ${SB.name}, không gián đoạn. Máy này tự ghép lại, chép ngược thư viện và trạng thái về.</span><span class="kbd">⏎</span></button>
-        <button class="choice"><b>Lấy lại quyền điều khiển</b><span>Chuyển quyền điều khiển về máy này. Các màn giữ hình vài giây trong lúc chuyển; nên làm khi không có video đang phát.</span></button>
+        <button class="choice"><b>Lấy lại quyền điều khiển</b><span>${rc ? `Máy này làm máy dự phòng của ${SB.name} trước, chép đủ thư viện và trạng thái buổi nhóm về, rồi xin người trực ở đó giao quyền. Các màn giữ hình vài giây lúc chuyển.` : "Chuyển quyền điều khiển về máy này. Các màn giữ hình vài giây trong lúc chuyển; nên làm khi không có video đang phát."}</span></button>
+        ${off ? `<button class="choice is-risk"><b>Giành quyền ngay (không chờ máy kia)</b><span>Hệ thống không nối được tới ${SB.name}. Máy này điều khiển ngay bằng thư viện và trạng thái đang có ở đây. Những gì đã đổi ở máy kia từ ${SB.since} sẽ không có ở máy này.</span></button>` : ""}
       </div>
       <p class="sbret__foot">Chưa chọn thì máy này đứng chờ, không làm máy chủ và không đổi gì trên màn.</p>
     </div></div>`;
-    return sbShell({ ind, over });
+    const note = rc ? `<p class="sb-legend"><b>Chỉ trong mẫu:</b> ${off ? "lựa chọn thứ ba chỉ hiện khi máy kia không trả lời trong lần dò lúc mở. Nếu máy kia còn chạy mà bạn giành quyền, hai máy sẽ cùng điều khiển cho tới khi một máy nhường." : "khác mẫu đã duyệt ở lời mô tả của “Lấy lại quyền điều khiển”: không giành quyền đột ngột nữa mà chép về trước rồi xin giao."}</p>` : "";
+    return sbShell({ ind, over, inner: note });
+  }
+
+  /* TM.11n: ở máy đang điều khiển, máy chính cũ xin lấy lại quyền. Hộp không phủ mờ, không nhận ⏎ hay esc. */
+  function standbyReclaimRequest(st) {
+    const locked = st === "standby-reclaim-request-locked";
+    const ind = `<button class="tb-ind" aria-label="Máy con: 3 đang nối. Máy dự phòng sẵn sàng" data-tip="Máy con: 3 đang nối. Máy dự phòng sẵn sàng nhận điều khiển" data-tip-pos="left">${TC.icon("nodes")}<i class="lamp is-ok"></i><span class="num">3</span><span class="tb-ind__sb"><i class="lamp is-ok"></i>Dự phòng</span></button>`;
+    const inner = `<div class="dialog sbret sbreq" role="dialog" aria-labelledby="rq-t">
+      <h3 class="dialog__title" id="rq-t">${MASTER.name} muốn lấy lại quyền điều khiển</h3>
+      <p class="dialog__body">Máy đó đã chép đủ thư viện và trạng thái buổi nhóm. Giao quyền thì máy này mở lại làm máy dự phòng; các màn giữ hình vài giây, nên làm khi không có video đang phát.</p>
+      <div class="sbreq__foot"><p class="sbret__foot">${locked ? `Đang khoá khi đang nhóm: giữ <span class="kbd">⌥</span> rồi bấm “Giao quyền”. Yêu cầu tự hết sau <span class="num">48 giây</span>.` : `Bạn chưa chọn thì máy này vẫn điều khiển. Yêu cầu tự hết sau <span class="num">48 giây</span>.`}</p>
+        <button class="btn btn--sm">Để sau</button><button class="btn btn--sm">${locked ? `<span class="kbd kbd--bare">⌥</span>` : ""}Giao quyền</button></div>
+    </div>
+    <p class="sb-legend sb-legend--left"><b>Chỉ trong mẫu:</b> hộp nằm ở góc dưới phải, không phủ mờ và không nhận phím ⏎ hay esc, để bạn vẫn bấm trang bình thường và không giao nhầm. ${locked ? "Đang bật “Khoá khi đang nhóm” nên phải giữ ⌥ mới giao được." : "Hai nút ngang hàng, không nút nào là mặc định."}</p>`;
+    return sbShell({ ind, inner });
   }
 
   function standbyPreflight() {
@@ -1248,7 +1347,83 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     </div>`;
   }
 
+  /* TM.11n: chỗ chọn "Lệnh thiết bị khi nhận quyền". Lệnh là lệnh của Thiết bị ngoài (N11: OSC, PJLink, MIDI). */
+  const st0 = () => root.getAttribute("data-state") || "";
+  const STEPS = [
+    { dev: "Bộ chuyển HDMI", kind: "MIDI", what: "Chọn cổng vào 2", raw: "Program Change 2 · kênh 1", wait: 0 },
+    { dev: "Bàn trộn", kind: "OSC", what: "Gọi cảnh “Dự phòng”", raw: "192.168.1.40:2223 · /scene/recall 12", wait: 1 },
+  ];
+  const waitSel = (i, v) => `<select class="select stp__wait" aria-label="Chờ bao lâu trước khi gửi lệnh ${i + 1}">${[0, 1, 2, 3, 5, 10].map((x) => `<option ${x === v ? "selected" : ""}>${x === 0 ? "Gửi ngay" : `Chờ ${x} giây`}</option>`).join("")}</select>`;
+  function stepsDialog(st) {
+    const empty = st === "standby-steps-a-empty", add = st === "standby-steps-a-add", test = st === "standby-steps-a-test";
+    const msg = (i) => !test ? "" : i === 0
+      ? `<div class="stp__msg is-ok" role="status">${TC.icon("check")}<span>Đã gửi lúc <span class="num">09:12:05</span>. MIDI không báo lại, bạn nhìn bộ chuyển xem đèn cổng 2 đã sáng chưa.</span></div>`
+      : `<div class="stp__msg is-bad" role="alert">${TC.icon("warning")}<span><b>Chưa gửi được tới Bàn trộn.</b> Máy này không thấy 192.168.1.40 trong mạng. Xem bàn đã bật và đã cắm dây mạng chưa, rồi gửi thử lại.</span><button class="btn btn--sm">Gửi thử lại</button></div>`;
+    const item = (s, i) => `<li class="stp ${test && i === 1 ? "is-bad" : ""}">
+        <div class="stp__row">
+          <button class="stp__grip" aria-label="Kéo để đổi thứ tự lệnh ${i + 1}, hoặc bấm ⌥↑ ⌥↓" data-tip="Kéo để đổi thứ tự">${TC.icon("grip")}</button>
+          <span class="stp__n num" aria-hidden="true">${i + 1}</span>
+          <span class="stp__what"><b>${s.dev}: ${s.what}</b><small><span class="stp__kind">${s.kind}</span><span class="addr" title="${esc(s.raw)}">${s.raw}</span></small></span>
+          ${waitSel(i, s.wait)}
+          <button class="btn btn--sm">Gửi thử</button>
+          <button class="ibtn ibtn--sm ibtn--bare" aria-label="Gỡ lệnh ${i + 1}" data-tip="Gỡ lệnh" data-tip-pos="left" data-icon="trash"></button>
+        </div>${msg(i)}
+      </li>`;
+    const menu = !add ? "" : `<div class="menu stp__menu" role="menu" aria-label="Chọn lệnh để thêm">
+        <span class="stp__mh">Bộ chuyển HDMI · MIDI</span>
+        <button role="menuitem">Chọn cổng vào 1</button><button role="menuitem" disabled>Chọn cổng vào 2<small>đã có</small></button>
+        <span class="stp__mh">Bộ xử lý LED · OSC</span>
+        <button role="menuitem" class="is-hover">Đổi nguồn sang HDMI 2</button><button role="menuitem">Đổi nguồn sang HDMI 1</button>
+        <span class="stp__mh">Bàn trộn · OSC</span>
+        <button role="menuitem" disabled>Gọi cảnh “Dự phòng”<small>đã có</small></button><button role="menuitem">Tắt tiếng nhóm Zoom</button>
+        <span class="stp__mh">Máy chiếu phụ · PJLink</span>
+        <button role="menuitem">Chọn cổng HDMI 2</button>
+        <hr>
+        <button role="menuitem">${TC.icon("plus")}Soạn lệnh mới…</button>
+        <button role="menuitem">Thêm thiết bị ngoài ở Cài đặt › Thiết bị…</button>
+      </div>`;
+    const list = empty
+      ? `<div class="stp-empty"><b>Chưa có lệnh nào</b><span>Lúc này khi ${SB.name} nhận điều khiển, bạn phải tự bấm bộ chuyển HDMI bằng tay. Thêm lệnh để Hệ thống bấm thay bạn.</span><button class="btn btn--primary">${TC.icon("plus")}Thêm lệnh</button></div>`
+      : `<ol class="stp-list" aria-label="Các lệnh, gửi theo thứ tự từ trên xuống">${STEPS.map(item).join("")}</ol>
+         <div class="stp-bar"><span class="stp-add"><button class="btn btn--sm" aria-haspopup="menu" aria-expanded="${add}">${TC.icon("plus")}Thêm lệnh</button>${menu}</span>
+           <span class="stp-bar__sp"></span>
+           <button class="btn btn--sm" data-tip="Gửi cả ${STEPS.length} lệnh từ máy này, đúng thứ tự và đúng khoảng chờ" data-tip-pos="left">${TC.icon("play")}Gửi thử cả chuỗi</button></div>`;
+    const notes = `<ul class="stp-notes">
+        <li>${TC.icon("nodes")}<span><b>Khi nhận quyền, lệnh đi từ ${SB.name}</b>, không phải từ máy này. Thiết bị phải với tới được từ máy đó: cùng mạng dây, còn bàn MIDI thì cắm thẳng vào nó.</span></li>
+        ${empty ? "" : `<li class="is-warn">${TC.icon("warning")}<span><b>Gửi thử chạy từ máy này và là lệnh thật:</b> màn LED sẽ đổi sang cổng của máy dự phòng. Thử ngoài giờ nhóm, xong nhớ đổi lại cổng cũ.</span></li>`}
+        <li>${TC.icon("check")}<span>Một lệnh gửi không được thì Hệ thống báo nhẹ và gửi tiếp lệnh sau. Việc nhận điều khiển không chờ lệnh.</span></li>
+      </ul>`;
+    return `<div class="scrim stp-scrim"><div class="dialog stpdlg" role="dialog" aria-modal="true" aria-labelledby="stp-t">
+        <h3 class="dialog__title" id="stp-t">Lệnh thiết bị khi nhận quyền</h3>
+        <p class="dialog__body">Ngay khi <b>${SB.name}</b> nhận điều khiển, Hệ thống gửi các lệnh dưới đây theo thứ tự từ trên xuống.</p>
+        ${list}${notes}
+        <div class="dialog__actions">${empty ? `<button class="btn">Đóng</button>` : `<button class="btn">Huỷ</button><button class="btn btn--primary">Lưu lệnh<span class="kbd kbd--bare">⏎</span></button>`}</div>
+      </div>
+      <p class="stp-legend"><b>Chỉ trong mẫu · Phương án A (khuyến nghị).</b> Ưu: có thứ tự, khoảng chờ, gửi thử từng lệnh và cả chuỗi, không giới hạn số lệnh. Khuyết: thêm một hộp phải mở.</p>
+    </div>`;
+  }
+  function stepsInline() {
+    const opts = ["Không gửi lệnh", "Bộ chuyển HDMI: chọn cổng vào 2", "Bộ chuyển HDMI: chọn cổng vào 1", "Bộ xử lý LED: đổi nguồn sang HDMI 2", "Bàn trộn: gọi cảnh “Dự phòng”", "Máy chiếu phụ: chọn cổng HDMI 2"];
+    const line = (i, sel) => `<div class="stpb__line"><span class="stp__n num" aria-hidden="true">${i + 1}</span>
+        <select class="select" aria-label="Lệnh thứ ${i + 1} khi nhận quyền">${opts.map((o, k) => `<option ${k === sel ? "selected" : ""}>${o}</option>`).join("")}</select>
+        <button class="btn btn--sm" ${sel ? "" : "disabled"}>Gửi thử</button></div>`;
+    return `<div class="form-row stpb"><span class="form-row__label"><b>Lệnh thiết bị khi nhận quyền</b><span>Hệ thống gửi lần lượt ngay khi máy dự phòng nhận điều khiển. Lệnh đi từ máy dự phòng, nên thiết bị phải với tới được từ máy đó. Gửi thử là lệnh thật, màn LED sẽ đổi nguồn.</span></span>
+      <span class="form-row__control stpb__ctl">${line(0, 1)}${line(1, 4)}${line(2, 0)}</span></div>`;
+  }
+  function standbySteps(st) {
+    const html = settings(st);
+    const over = st === "standby-steps-b"
+      ? `<p class="stp-legend stp-legend--in"><b>Chỉ trong mẫu · Phương án B.</b> Ưu: thấy ngay trong thẻ, không mở hộp, code ít. Khuyết: tối đa 3 lệnh, không có khoảng chờ, không đổi thứ tự bằng kéo, không gửi thử cả chuỗi, thẻ dài thêm.</p>`
+      : stepsDialog(st);
+    const cut = html.lastIndexOf("</div>");
+    return html.slice(0, cut) + over + html.slice(cut);
+  }
+
   function standby(st) {
+    if (st.startsWith("standby-steps")) return { html: standbySteps(st), center: true };
+    if (st.startsWith("standby-reclaim-ask")) return { html: standbyReturn(st), center: false };
+    if (st.startsWith("standby-reclaim-request")) return { html: standbyReclaimRequest(st), center: false };
+    if (st.startsWith("standby-reclaim")) return { html: standbyWindow(st), center: true };
     if (st.startsWith("standby-settings")) return { html: settings(st), center: true };
     if (st.startsWith("standby-toolbar")) return { html: standbyToolbar(st), center: false, pop: true };
     if (st.startsWith("standby-window")) return { html: standbyWindow(st), center: true };
@@ -1304,6 +1479,9 @@ body.v-center #app { min-height: 100vh; width: 100%; display: grid; place-items:
     const to = st === "settings-remote-journal" ? "g-jr" : st === "settings-remote-watch" || st === "settings-remote-lost" ? "g-nodes" : "";
     const el = to && document.getElementById(to), body = app.querySelector(".settings__body");
     if (el && body) body.scrollTop = el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 12;
+    /* TM.11n phương án B: ba ô chọn nằm sâu trong thẻ, cuộn sẵn cho thấy. */
+    const sbRow = st === "standby-steps-b" && app.querySelector(".stpb");
+    if (sbRow && body) body.scrollTop = sbRow.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 260;
   }
   function placePop() {
     const ind = document.getElementById("nodes-ind"), pop = document.getElementById("pop");

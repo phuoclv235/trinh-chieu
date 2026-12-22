@@ -1452,7 +1452,10 @@ import os
             manualAddress = ""
             session?.manualEndpoint = nil
         }
-        Task { await StandbyFiles.clearReturn() }
+        // Còn xin lấy lại quyền điều khiển thì giữ dấu tới khi xong hay thôi, để mở lại giữa chừng vẫn nhớ.
+        if standby.reclaim == nil {
+            Task { await StandbyFiles.clearReturn() }
+        }
     }
 
     /// Cửa sổ để gắn hộp hỏi; `nil` khi cửa sổ đang đóng.

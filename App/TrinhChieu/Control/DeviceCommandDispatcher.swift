@@ -17,6 +17,8 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
         var ok: Bool
         var text: String
         var at: Date
+        /// Loại lỗi khi `ok` là `false`.
+        var fault: DeviceSendFault?
     }
 
     static let maxPending = 16
@@ -77,6 +79,20 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
         return status
     }
 
+    /// Gửi một lệnh và chờ kết quả (tối đa 2 giây), lỗi thì báo nhẹ như ``send(_:to:)``: chuỗi "Lệnh thiết bị khi nhận
+    /// quyền" cần lệnh trước xong rồi mới tới lệnh sau. `nil` khi máy này không có thiết bị đó.
+    func deliver(_ command: DeviceCommand, to id: UUID) async -> Status? {
+        guard let device = device(id), device.link.accepts(command) else { return nil }
+        var password = passwords[id]
+        if password == nil, case .pjlink = device.link {
+            // Vừa mở ứng dụng, danh sách mật khẩu có thể chưa đọc xong.
+            password = await PJLinkPasswordStore.load(id)
+        }
+        let result = await DeviceTransport.send(command, link: device.link, password: password)
+        report(result, device: id)
+        return Self.status(result, device: device)
+    }
+
     /// Sự kiện phát ra (ĐC14): OSC tới mọi thiết bị OSC có bật "Nhận sự kiện".
     func broadcast(_ events: [ShowEvent]) {
         guard !events.isEmpty else { return }
@@ -134,8 +150,8 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
         case .ok(let reply):
             let text = reply.map { "\(device.name) trả lời “\($0)”." } ?? "Đã gửi tới \(device.name)."
             return Status(ok: true, text: text, at: Date())
-        case .failed(let reason):
-            return Status(ok: false, text: "Không gửi được tới \(device.name): \(reason).", at: Date())
+        case .failed(let reason, let fault):
+            return Status(ok: false, text: "Không gửi được tới \(device.name): \(reason).", at: Date(), fault: fault)
         }
     }
 }

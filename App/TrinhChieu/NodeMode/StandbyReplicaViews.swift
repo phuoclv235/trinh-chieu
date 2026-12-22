@@ -36,6 +36,7 @@ struct StandbyWindowHead: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 12)
             }
+            StandbyReclaimRow(standby: standby)
             HStack(spacing: 12) {
                 Text(verbatim: StandbyText.beatsTitle)
                     .foregroundStyle(Palette.text2)
@@ -77,6 +78,69 @@ struct StandbyNoticeLine: View {
         }
         .font(Typography.caption)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tình trạng "Lấy lại quyền điều khiển" ở máy chính cũ (mẫu `standby-reclaim-copying`, `-sent`, `-declined`): khối có
+/// viền, chữ ở trên, nút gửi lại và thôi ở hàng dưới. Ẩn khi không xin, hay khi máy kia đang
+/// giao (dòng báo khác nói rồi).
+struct StandbyReclaimRow: View {
+    let standby: StandbyReplica
+
+    var body: some View {
+        if let reclaim = standby.reclaim, !isHandingOver {
+            let line = StandbyText.reclaimLine(
+                reclaim.phase, isStandby: standby.isActive, masterName: standby.masterName, facts: standby.facts)
+            HStack(alignment: .top, spacing: 12) {
+                mark(reclaim.phase)
+                    .frame(width: 14, height: 16)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(spans: line, strong: Palette.text)
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        if reclaim.phase == .refused {
+                            Button {
+                                standby.retryReclaim()
+                            } label: {
+                                Text(verbatim: StandbyText.reclaimRetry)
+                            }
+                            .buttonStyle(ControlButtonStyle(small: true))
+                        }
+                        Button {
+                            standby.stopReclaim()
+                        } label: {
+                            Text(verbatim: StandbyText.reclaimStop)
+                        }
+                        .buttonStyle(ControlButtonStyle(small: true))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private var isHandingOver: Bool {
+        if case .handingOver = standby.phase { return true }
+        return false
+    }
+
+    @ViewBuilder private func mark(_ phase: StandbyReclaim.Phase) -> some View {
+        switch phase {
+        case .copying, .waiting:
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+        case .refused, .unsupported:
+            Image(systemName: "exclamationmark.triangle")
+                .font(Typography.caption)
+                .foregroundStyle(Palette.late)
+                .accessibilityHidden(true)
+        }
     }
 }
 

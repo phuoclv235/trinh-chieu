@@ -12,6 +12,8 @@ enum StandbyProbe {
         var name: String?
         var host: String
         var port: Int
+        /// Máy đó trả lời `GET /node/term`; `false` là chỉ còn thấy tên nó trong Bonjour.
+        var isReachable = false
 
         var found: MasterStartup.Found { MasterStartup.Found(term: term, since: since) }
     }
@@ -46,7 +48,7 @@ enum StandbyProbe {
                         // Có giờ nhận quyền nên đứng trước bản chỉ thấy qua Bonjour.
                         let hit = Hit(
                             term: reply.term, since: reply.since, name: endpoint.name, host: endpoint.host,
-                            port: endpoint.port)
+                            port: endpoint.port, isReachable: true)
                         hits.withLock { $0.insert(hit, at: 0) }
                     }
                 }

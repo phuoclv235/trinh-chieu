@@ -152,6 +152,8 @@ Máy Mac thứ hai chạy ở Chế độ máy con, giữ sẵn thư viện và 
 | **H2.** Bộ chuyển HDMI 2 vào 1 ra | Bấm nút trên hộp |
 | **H3.** Rút dây cắm sang máy dự phòng | Mất 15 đến 30 giây không hình, chỉ là đường cùng |
 
+**Để Hệ thống tự đổi nguồn LED (H1, H2 khi bộ xử lý hay bộ chuyển nhận lệnh qua OSC, PJLink hay MIDI):** khai thiết bị ở **Cài đặt › Thiết bị**, rồi ở **Cài đặt › Máy con**, thẻ máy dự phòng, bấm **Sửa lệnh…**, thêm lệnh chọn cổng của máy dự phòng, đặt khoảng chờ nếu cần, bấm **Lưu lệnh**. Trước buổi nhóm bấm **Gửi thử** và nhìn màn LED: đây là lệnh thật, thử xong nhớ đổi lại cổng cũ. Gửi thử đi từ máy chính, còn khi nhận quyền thì lệnh đi từ máy dự phòng: thiết bị phải cùng mạng dây với máy đó, thiết bị MIDI cắm thẳng vào máy đó, mật khẩu PJLink (nếu có) nhập riêng ở máy đó. Vì vậy nên diễn tập chuyển máy một lần. Muốn tự đổi cổng về khi trả quyền cho máy chính thì sau khi chuyển, đặt lệnh ngược lại ở máy đang điều khiển.
+
 **Khi máy chính hỏng:** máy dự phòng hiện bảng báo, bấm **⏎** để nhận điều khiển, rồi chuyển dây hình theo cách đã chọn. Sau đó làm tay:
 
 - **Wing:** chuyển dây USB của Wing sang máy dự phòng, Hệ thống tự nhận. Trước khi chuyển thì clip và Zoom chưa có tiếng ra bàn trộn.
@@ -159,7 +161,9 @@ Máy Mac thứ hai chạy ở Chế độ máy con, giữ sẵn thư viện và 
 - **Phiên dịch:** bấm **Bật phiên dịch** (cần khoá API và tiếng từ Wing).
 - Remote web phải ghép lại; Stream Deck, MIDI, dây đèn USB phải chuyển dây.
 
-Máy chính cũ mở lại thì Hệ thống hỏi: chọn làm máy dự phòng để buổi nhóm không bị ngắt.
+Máy chính cũ mở lại thì Hệ thống hỏi: chọn **Làm máy dự phòng cho máy đó** để buổi nhóm không bị ngắt.
+
+**Lấy lại quyền cho máy chính cũ:** chọn **Lấy lại quyền điều khiển**. Máy này chép buổi nhóm từ máy kia về trước, rồi máy kia hiện hộp hỏi; người trực ở đó bấm **Giao quyền** (đang khoá khi đang nhóm thì giữ ⌥) trong 60 giây. Chưa giao thì bấm **Gửi lại**. Nên làm lúc không có video đang phát. **Giành quyền ngay** chỉ hiện khi không nối được tới máy kia, và những gì sửa ở máy kia sẽ không về.
 
 ---
 

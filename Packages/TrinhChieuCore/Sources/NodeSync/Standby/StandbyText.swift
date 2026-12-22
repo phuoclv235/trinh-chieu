@@ -545,13 +545,15 @@ public enum StandbyText {
         /// Lựa chọn mặc định (⏎).
         public var follow: Line
         public var reclaim: Line
+        /// Chỉ có khi không nối được tới máy kia: giành quyền mà không chờ.
+        public var seize: Line?
         public var footnote: String
     }
 
     /// Hộp hỏi khi máy chính cũ thấy máy khác đang cầm quyền (mục 5.4). `isPresenting`: máy này đang chiếu (hai máy cùng
-    /// chạy rồi mạng nối lại), không phải vừa mở lại.
+    /// chạy rồi mạng nối lại), không phải vừa mở lại. `isReachable`: máy kia trả lời trong lần dò.
     public static func returnPrompt(
-        standbyName: String, since: Date?, isPresenting: Bool = false, timeZone: TimeZone
+        standbyName: String, since: Date?, isPresenting: Bool = false, isReachable: Bool = true, timeZone: TimeZone
     ) -> ReturnPrompt {
         let from = since.map { " từ \(time($0, timeZone: timeZone))" } ?? ""
         return ReturnPrompt(
@@ -568,8 +570,17 @@ public enum StandbyText {
             reclaim: Line(
                 title: "Lấy lại quyền điều khiển",
                 detail:
-                    "Chuyển quyền điều khiển về máy này. Các màn giữ hình vài giây trong lúc chuyển; nên làm khi không "
-                    + "có video đang phát."),
+                    "Máy này làm máy dự phòng của \(standbyName) trước, chép đủ thư viện và trạng thái buổi nhóm về, rồi xin "
+                    + "người trực ở đó giao quyền. Các màn giữ hình vài giây lúc chuyển."),
+            seize: isReachable
+                ? nil
+                : Line(
+                    title: "Giành quyền ngay (không chờ máy kia)",
+                    detail:
+                        "Hệ thống không nối được tới \(standbyName). Máy này điều khiển ngay bằng thư viện và trạng thái đang "
+                        + "có ở đây. Những gì đã đổi ở máy kia từ "
+                        + (since.map { time($0, timeZone: timeZone) } ?? "lúc nhận điều khiển")
+                        + " sẽ không có ở máy này."),
             footnote: isPresenting
                 ? "Bạn chưa chọn thì máy này không đổi gì trên màn."
                 : "Bạn chưa chọn thì máy này đứng chờ, không làm máy chủ và không đổi gì trên màn.")
@@ -643,6 +654,31 @@ public enum StandbyText {
         case .notReady(.version): "Cập nhật máy dự phòng lên cùng bản rồi mới chuyển được"
         case .notReady(let why): "Máy dự phòng chưa sẵn sàng: \(reason(why))"
         }
+    }
+
+    // MARK: - Máy dự phòng xin lấy lại quyền
+
+    public static let giveControl = "Giao quyền"
+
+    /// Hộp hỏi ở máy đang điều khiển.
+    public static func handoverRequest(from name: String, isRecording: Bool) -> Line {
+        Line(
+            title: "\(name) muốn lấy lại quyền điều khiển",
+            detail:
+                "Máy đó đã chép đủ thư viện và trạng thái buổi nhóm. Giao quyền thì máy này mở lại làm máy dự phòng; các màn "
+                + "giữ hình vài giây, nên làm khi không có video đang phát."
+                + (isRecording ? " " + handoverRecording : ""))
+    }
+
+    /// Dấu trước chữ "Giao quyền" khi đang khoá.
+    public static let giveControlLockedKey = "⌥"
+
+    /// Dòng cuối của hộp đó: hạn tự đóng, đang khoá thì thêm lời nhắc giữ ⌥.
+    public static func handoverRequestFootnote(secondsLeft: TimeInterval, isLocked: Bool) -> String {
+        (isLocked
+            ? "Đang khoá khi đang nhóm: giữ ⌥ rồi bấm “\(giveControl)”."
+            : "Bạn chưa chọn thì máy này vẫn điều khiển.")
+            + " Yêu cầu tự hết sau \(seconds(secondsLeft.rounded(.up))) giây."
     }
 
     // MARK: - Kiểm tra trước buổi nhóm
