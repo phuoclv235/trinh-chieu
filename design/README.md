@@ -593,7 +593,7 @@ Phuoc 2026-12-20: "Không gian này đang chiếm chỗ vì không phải lúc n
 
 Phuoc 2026-12-20: "Tối ưu lại bố cục toàn phần trên này", "Cho không gian chỗ Zoom rộng chiều ngang hơn". Mẫu ở cỡ thật (cửa sổ 1920, dải 300): Hiện tại, A (đệm 12 đều, Zoom rộng hơn), B (A + dải tua clip xuống đáy ô Lớp để khung LED cao hết ô, 414 × 233). Phuoc chỉnh trên mẫu B bằng bình luận rồi chốt "Đã chỉnh xong, code đi": ô Zoom 420 (khung 292 trái, cột Lên màn 96 thẳng mép trên dưới khung, nút to Bảng ⌥S, dòng trạng thái phòng dồn trái, hàng Bố cục + Tiếng bề rộng tự nhiên); ⚙ ở ô Màn nhắc (7 khối) và khung LED (bảng Màn LED); ô Cảnh hình 50 × 28 tô màu theo loại vùng, số góc phải; ô Lớp hàng tách, hàng trống chỉ vạch, nút "✕ F5" to; nút Bắt đầu đếm bỏ màu cam; mũi tên ô chọn theo chuẩn macOS.
 
-## TM.14m Phòng nhóm phụ ở xa và tiếng chương trình (bổ sung `nodes.html`, chờ Phuoc duyệt)
+## TM.14m Phòng nhóm phụ ở xa và tiếng chương trình (bổ sung `nodes.html`, Phuoc duyệt như mẫu 2026-12-22 18:09 giờ VN)
 
 Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-doan-2b/phong-nhom-phu-tu-xa.md` mục 5 đến 7. Chỉ thêm trạng thái vào `nodes.html`, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-<cỡ>-toi.png`. Bản xem được: artifact https://claude.ai/artifact/Nm7FDvhrZwej99ovGbEejV (bản chép ở `/mnt/project-files/mau-may-con/tm14m/`).
 
@@ -611,6 +611,23 @@ Theo `plans/giai-doan-2b/TM.15-tieng-chuong-trinh.md` mục 2 và `plans/giai-do
 Ghi chú: không thêm biến màu, cỡ chữ, bo góc vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.lvl`, `.far`, `.autob`, `.state-btn--send`, `.nw-aud__row`). Xanh lá = đang gửi, có tín hiệu; vàng chanh = đường yếu; đỏ chữ = mất thiết bị. Phím `⌃⌘G` là gợi ý, gán lại được (`⌃⌘T` đã dùng cho đếm ngược màn nhắc).
 
 
-## T1.11b Hướng dẫn sử dụng trong app (mẫu `help-window.html`, chờ Phuoc chọn, 2026-12-22)
+## T1.11b Hướng dẫn sử dụng trong app (mẫu `help-window.html`, Phuoc chọn A 2026-12-22)
 
 Năm trạng thái: A cửa sổ riêng (thanh bên 9 bài theo ba nhóm Làm quen, Trong buổi nhóm, Khi cần; ô tìm toàn văn tô chữ khớp; vùng đọc một cột 620), A đang tìm, A tìm từ ô Tìm của menu Trợ giúp macOS; B ngăn trượt 440 mở từ Bảng lệnh ⌘K; C sổ trợ giúp Help Viewer của macOS. Đề xuất A. Tên nút trong bài hiện như nút thật (khung mảnh, chữ đậm), phím tắt dạng phím. Không thêm màu, cỡ chữ, bo góc mới.
+
+## TM.18m Giám sát phòng nhóm phụ (bổ sung `nodes.html`, Phuoc duyệt 2026-12-22 18:21 giờ VN, kèm "Trang chờ mặc định bật")
+
+Theo `plans/giai-doan-2b/TM.18-do-ben-giam-sat-phong-phu.md` mục 2 và `TM.17-nguon-vao-duong-xa.md` mục 2. Chỉ thêm trạng thái, không đổi trạng thái đã duyệt. Ảnh `screenshots/nodes-<trạng thái>-1512-toi.png`. Bản xem được: artifact https://claude.ai/artifact/B8o94BnaUhjM3BZF1W6HVh (bản chép ở `/mnt/project-files/mau-may-con/tm18m/`).
+
+| Trạng thái | Nội dung |
+| --- | --- |
+| `settings-remote-watch` | Thẻ máy con đường xa thêm bốn dòng: "Đang phát" (hình, tiếng, chữ), "Hình gửi đi" (ô chọn Tự động hoặc trần tốc độ, kèm bậc đang chạy), "Trang chờ" (ảnh nhỏ, thời gian chờ, nút "Chọn ảnh…"), "Gần đây" (5 việc mới nhất có giờ, nút "Nhật ký phòng phụ…") |
+| `settings-remote-lost` | Phòng phụ mất liên lạc 42 giây: khung cảnh báo trên thẻ kèm nút "Xem hướng dẫn dự phòng", dòng Trang chờ ghi đang hiện trên màn phòng phụ |
+| `settings-remote-journal` | Khối "Nhật ký phòng phụ": chọn buổi, nút "Chép", danh sách việc theo giờ, dòng tổng kết buổi |
+| `preflight-remote` | Kiểm tra trước buổi nhóm, mục "Phòng phụ": 11 dòng Đạt, Lưu ý, Lỗi; dòng Lỗi có nút sửa ngay; nút "Thử phòng phụ" |
+| `node-window-audio-status` | Cửa sổ máy con: khối tình trạng lớn "Đang nhận từ hội trường chính" |
+| `node-window-audio-status-weak` | Khối vàng chanh "Đường yếu, Hệ thống đang tự chỉnh" |
+| `node-window-audio-status-lost` | Khối đỏ "Mất liên lạc 01:12, đang tự nối lại", màn ghi đang hiện Trang chờ, tiếng ghi đang im |
+
+Ghi chú: không thêm biến vào `tokens.css`; lớp mới chỉ trong `nodes.html` (`.evts`, `.stby`, `.bigst`, `.pf`, `.pf__row`, `.pf__lv`). Ba trạng thái Cài đặt tự cuộn tới phần mới vì cửa sổ Cài đặt cao cố định.
+
