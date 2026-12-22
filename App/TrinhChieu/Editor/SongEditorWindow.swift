@@ -7,6 +7,9 @@ struct SongEditorWindow: View {
 
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismissWindow) private var dismissWindow
+    /// Hộp "Đóng cửa sổ khi còn N thay đổi chưa lên màn?" (T1.14, mẫu `design/editor.html` trạng thái "Hộp đóng cửa
+    /// sổ", Phuoc duyệt 2026-12-16).
+    @State private var confirmClose = false
 
     /// "‹ Điều khiển" và "Lên màn" đặt chế độ về Trực tiếp: ở cửa sổ riêng thì đóng cửa sổ, về màn Trực tiếp.
     private var mode: Binding<WorkspaceMode> {
@@ -30,5 +33,72 @@ struct SongEditorWindow: View {
         }
         .frame(minWidth: 1100, minHeight: 640)
         .background(Palette.bgStage)
+        .background {
+            WindowCloseGuard(
+                shouldClose: { environment.heldChangeCount == 0 },
+                onBlocked: { confirmClose = true })
+        }
+        .sheet(isPresented: $confirmClose) {
+            EditorCloseDialog(
+                changeCount: environment.heldChangeCount,
+                discard: {
+                    environment.discardHeldChanges()
+                    close()
+                },
+                apply: {
+                    environment.applyHeldChanges()
+                    close()
+                },
+                keep: close)
+        }
+    }
+
+    private func close() {
+        confirmClose = false
+        dismissWindow(id: Self.windowID)
+    }
+}
+
+/// Ba nút khi đóng Cửa sổ Soạn thảo còn bản nháp: Bỏ nháp (trái, nhẹ), Áp dụng, Giữ bản nháp (chính). `Esc` là ở lại
+/// sửa tiếp. Bản nháp đã nằm trên đĩa nên "Giữ bản nháp" chỉ đóng cửa sổ.
+struct EditorCloseDialog: View {
+    let changeCount: Int
+    let discard: () -> Void
+    let apply: () -> Void
+    let keep: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: "Đóng cửa sổ khi còn \(changeCount) thay đổi chưa lên màn?")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            Text(
+                verbatim:
+                    "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy "
+                    + "bản đang chiếu."
+            )
+            .font(Typography.body)
+            .foregroundStyle(Palette.text2)
+            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button(action: discard) { Text(verbatim: "Bỏ nháp") }
+                    .buttonStyle(ControlButtonStyle(kind: .quiet))
+                Spacer(minLength: 8)
+                Button("Ở lại sửa") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .hidden()
+                    .frame(width: 0)
+                Button(action: apply) { Text(verbatim: "Áp dụng") }
+                    .buttonStyle(ControlButtonStyle())
+                Button(action: keep) { Text(verbatim: "Giữ bản nháp") }
+                    .buttonStyle(ControlButtonStyle(kind: .primary))
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 4)
+        }
+        .padding(20)
+        .frame(width: 440)
+        .background(Palette.bgRaised)
     }
 }
