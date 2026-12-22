@@ -40,7 +40,14 @@ struct PersonMatteTests {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let source = try #require(FakePixelSource(width: 640, height: 360))
         let id = InputSourceID("camera-a")
-        let engine = PersonMatteEngine(device: device) { requested in requested == id ? source : nil }
+        // Test này kiểm đường ống ra mặt nạ, không kiểm bộ điều tiết: ngân sách rộng để máy bận (chạy chung cả bộ test)
+        // không làm bộ điều tiết về nguyên khung, mặt nạ có mà mức trộn về 0 (CI-39 lần 2).
+        var tuning = CutoutTuning.standard
+        tuning.budget = .seconds(10)
+        tuning.staleMask = .seconds(60)
+        tuning.overloadToBypass = .seconds(300)
+        #expect(tuning.isValid)
+        let engine = PersonMatteEngine(device: device, tuning: tuning) { requested in requested == id ? source : nil }
         engine.setDemand([id], ceilings: [id: .fast])
         var matte: InputMatte?
         // Lần đầu Vision nạp mô hình (0,06 đến 1 giây khi máy rảnh) và chạy chung cả bộ test thì lâu hơn nhiều: hạn
@@ -49,7 +56,7 @@ struct PersonMatteTests {
         while ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(50))
             matte = engine.latestMatte(for: id, at: CACurrentMediaTime() + 1)
-            if matte != nil { break }
+            if let matte, matte.strength > 0 { break }
         }
         let found = try #require(matte)
         #expect(found.texture.pixelFormat == .r8Unorm)

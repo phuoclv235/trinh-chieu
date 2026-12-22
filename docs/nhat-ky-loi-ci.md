@@ -349,10 +349,10 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-39. Test bộ tách người chờ mặt nạ đầu tiên quá ngắn
 
 - **Dấu hiệu:** `PersonMatteTests\.swift:[0-9]+.*matte.*nil`
-- **Lần gặp:** 1 (22/12, PR 446 không đụng tách nền, `check.sh --full` trên MacBook): "Chạy thật: camera giả có khung…" báo `matte → nil`; chạy riêng thì đạt 3/3, khoảng 0,2 giây.
+- **Lần gặp:** 2 (22/12, PR 446 không đụng tách nền, `check.sh --full` trên MacBook): "Chạy thật: camera giả có khung…" báo `matte → nil`; chạy riêng thì đạt 3/3, khoảng 0,2 giây. Lần 2 (PR 458, sau PR 454): `found.strength → 0.0`.
 - **Nguyên nhân:** test chờ mặt nạ đầu tiên tối đa 3 giây (60 × 50 ms); lần đầu Vision phải nạp mô hình, và khi chạy chung cả bộ test, GPU và ANE bận nên lâu hơn 3 giây.
-- **Cách sửa:** vòng chờ theo `ContinuousClock` với hạn 30 giây làm chốt chống treo, có mặt nạ là thoát ngay (`Packages/TrinhChieuMedia/Tests/RenderEngineTests/PersonMatteTests.swift`).
-- **Phòng:** như CI-38: test chờ việc nền thì đặt hạn chống treo rộng, đừng dùng hạn ngắn làm điều kiện đạt.
+- **Cách sửa:** vòng chờ theo `ContinuousClock` với hạn 30 giây làm chốt chống treo, có mặt nạ là thoát ngay (`Packages/TrinhChieuMedia/Tests/RenderEngineTests/PersonMatteTests.swift`). Lần 2: máy bận làm từng lần tách vượt ngân sách 33 ms, bộ điều tiết về nguyên khung nên mức trộn về 0; test dùng `CutoutTuning` ngân sách rộng (test kiểm đường ống, bộ điều tiết có test riêng ở lõi) và chờ tới khi mức trộn trên 0.
+- **Phòng:** như CI-38: test chờ việc nền thì đặt hạn chống treo rộng, đừng dùng hạn ngắn làm điều kiện đạt. Test chạy thật một bộ có điều tiết theo thời gian thì nới tham số điều tiết, đừng để tốc độ máy quyết định kết quả.
 
 ## 5. Mẫu thêm mục mới
 
