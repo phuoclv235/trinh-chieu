@@ -166,6 +166,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/ShowCommand.swift` | `LiveSource`, `ShowCommand`: Lệnh điều khiển trình chiếu. |
 | `Show/ShowContentProvider.swift` | `ShowContentProvider`, `InMemoryContentProvider`: Nguồn nội dung cho `ShowController` và `SceneResolving`. |
 | `Show/ShowController.swift` | `CommandResult`, `IgnoreReason`, `ShowController`, `ShowCommand` (mở rộng): Lõi điều phối: nhận `ShowCommand`, đổi `ShowState`, dựng cảnh và giao cho đầu ra. |
+| `Show/ShowPreview.swift` | `PreviewChange`, `PreviewScene`, `SceneResolver` (mở rộng): Thay đổi được Xem thử (T1.28, `⌥` bấm thẻ): media lên một lớp, hoặc Cảnh của một đầu ra. |
 | `Show/ShowSnapshot.swift` | `ShowSnapshot`, `ShowJournaling`: Ảnh chụp trạng thái buổi nhóm để mở lại sau crash (TR.2). |
 | `Show/ShowState.swift` | `ShowState`, `AutoAdvanceState`, `PlannedStartEvent`, `LayerClear`, `AudioLayerState`, `LayerTransport`, ...: Ảnh chụp trạng thái trình chiếu. |
 | `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |

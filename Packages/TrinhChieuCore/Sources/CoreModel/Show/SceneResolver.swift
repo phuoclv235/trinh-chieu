@@ -34,7 +34,7 @@ import Foundation
     public nonisolated static let monospacedDigitFontFamily = "system-monospaced-digits"
 
     private let log: any LogSink
-    private let calendar: Calendar
+    let calendar: Calendar
     /// Lần phát video nền đang dùng.
     var backgroundPlayback: BackgroundPlayback?
     /// Media đã báo mất, để không ghi log lặp lại mỗi giây.
