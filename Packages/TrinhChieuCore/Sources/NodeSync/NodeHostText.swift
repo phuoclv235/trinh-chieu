@@ -490,6 +490,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     /// Phần của phòng phụ (TM.18, ``attachFarRoom(status:holding:playoutMs:recent:now:timeZone:)``); `nil` với máy mạng
     /// nội bộ.
     public var farRoom: FarRoom?
+    /// Dòng "Hình gửi đi" (TM.17); `nil` với máy mạng nội bộ.
+    public var picture: Picture?
 
     public var rolesText: String {
         roles.isEmpty ? "Chưa gán màn nào" : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")

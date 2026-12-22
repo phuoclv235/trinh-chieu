@@ -451,3 +451,31 @@ struct NodeFarLabel: View {
             .help(Text(verbatim: NodeHostText.farHelp))
     }
 }
+
+/// Dòng "Hình gửi đi" của một máy con đường xa (TM.17, mẫu `settings-remote-watch`): Tự động hay một trần tốc độ, kèm bậc
+/// đang chạy của từng nguồn.
+struct NodePictureRateControl: View {
+    let name: String
+    let picture: NodeRow.Picture
+    let onChange: (NodeFarRateSetting) -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Picker(selection: Binding(get: { picture.setting }, set: { onChange($0) })) {
+                ForEach(NodeFarRateSetting.allCases, id: \.self) { setting in
+                    Text(verbatim: NodeHostText.pictureOption(setting)).tag(setting)
+                }
+            } label: {
+                Text(verbatim: NodeHostText.pictureLabel(name))
+            }
+            .labelsHidden()
+            .controlSize(.small)
+            .frame(width: 176)
+            .accessibilityLabel(Text(verbatim: NodeHostText.pictureLabel(name)))
+            Text(verbatim: picture.note)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

@@ -41,6 +41,13 @@ final class NodeInputRelay: @unchecked Sendable {
     private var keyFrameRequests: Set<InputSourceID> = []
     private var published = NodeInputs.none
     private var failures: Set<InputSourceID> = []
+    private var nativeSizes: [InputSourceID: SourceSize] = [:]
+
+    /// Cỡ hình gốc của một nguồn, trước khi thu về 720p (TM.17: hồ sơ đường xa chọn bậc theo cỡ này).
+    struct SourceSize: Sendable, Equatable {
+        var width: Int
+        var height: Int
+    }
 
     private final class Stream {
         let encoder: NodeInputEncoder
@@ -56,10 +63,13 @@ final class NodeInputRelay: @unchecked Sendable {
         }
     }
 
-    init(hub: InputFrameHub) {
+    /// `farKeyFrames`: lời xin khung khoá của hồ sơ đường xa, cho ``NodeFarInputRelay``.
+    init(hub: InputFrameHub, farKeyFrames: NodeFarKeyFrameBox) {
         self.hub = hub
         let requests = KeyFrameMailbox()
-        fanout = NodeInputFanout(clock: { CACurrentMediaTime() }, onKeyFrameRequest: { requests.add($0) })
+        fanout = NodeInputFanout(
+            clock: { CACurrentMediaTime() }, onKeyFrameRequest: { requests.add($0) },
+            onFarKeyFrameRequest: { farKeyFrames.request($0) })
         requests.relay = self
     }
 
@@ -87,6 +97,7 @@ final class NodeInputRelay: @unchecked Sendable {
             lock.withLock {
                 published = .none
                 failures = []
+                nativeSizes = [:]
             }
         }
     }
@@ -110,6 +121,14 @@ final class NodeInputRelay: @unchecked Sendable {
 
     /// Danh sách nguồn đang sẵn sàng (cho sự kiện `inputs`).
     var inputs: NodeInputs { lock.withLock { published } }
+
+    /// Cỡ hình gốc của các nguồn trong ``inputs``.
+    var sourceSizes: [InputSourceID: SourceSize] { lock.withLock { nativeSizes } }
+
+    /// Điểm ảnh mỗi giây của các bộ nén đang có máy con nhận (trần tải máy của TM.17).
+    var activePixelRate: Int {
+        inputs.items.filter { fanout.subscriberCount($0.id) > 0 }.reduce(0) { $0 + $1.width * $1.height * $1.fps }
+    }
 
     /// Nguồn bộ nén vừa lỗi (cảnh báo nhẹ).
     var failedSources: Set<InputSourceID> { lock.withLock { failures } }
@@ -175,7 +194,9 @@ final class NodeInputRelay: @unchecked Sendable {
 
     private func publish(_ items: [NodeInputItem]) {
         let next = NodeInputs(items: items)
+        let sizes = streams.mapValues { SourceSize(width: $0.sourceWidth, height: $0.sourceHeight) }
         let changed: Bool = lock.withLock {
+            if sizes != nativeSizes { nativeSizes = sizes }
             guard next != published else { return false }
             published = next
             return true

@@ -165,6 +165,8 @@ public struct NodeStatusBlockInput: Sendable, Equatable {
     /// Tình trạng tiếng chương trình; `nil` khi máy chủ không đặt máy này nhận.
     public var programAudio: NodeProgramAudioReport?
     public var playoutMs = 0
+    /// Hình đang bị hạ vì đường truyền (TM.17, ``NodeFarPictureTracker``).
+    public var isPictureLowered = false
 
     public init(isFar: Bool, phase: NodeClientPhase) {
         self.isFar = isFar
@@ -182,7 +184,8 @@ extension NodeModeText {
         case .online where input.isWeak:
             return NodeStatusBlock(
                 tone: .weak, title: "Đường yếu, Hệ thống đang tự chỉnh",
-                detail: "Chữ và tiếng không đổi. Không cần bấm gì.")
+                detail: (input.isPictureLowered ? "Hình tạm hạ độ nét. " : "")
+                    + "Chữ và tiếng không đổi. Không cần bấm gì.")
         case .online:
             var parts = [input.videoHeight.map { "Hình \($0)p" } ?? "Đang nhận cảnh"]
             switch input.programAudio?.state {

@@ -154,6 +154,7 @@
 | Tiếng chung của buổi nhóm (đường ra của bàn trộn hay card tiếng) máy chủ gửi cho máy con phát (TM.15) | Tiếng chương trình | `NodeProgramAudio` | Tiếng Wing, program audio, audio feed |
 | Lựa chọn máy con phát tiếng gì: tắt, tự phát tiếng video và nhạc nền, hay nhận Tiếng chương trình | Tiếng trên máy con | `NodeAudioSource` (`off`, `local`, `program`) | Nguồn âm thanh, audio source |
 | Máy con ở nơi khác, nối về máy chủ qua VPN (TM.14) | Đường xa | `NodeLink.far` | Remote node, WAN |
+| Mức tốc độ hình máy chủ gửi tới một máy con đường xa: tự động hay có trần (TM.17) | Hình gửi đi | `NodeFarRateSetting` | Bitrate, chất lượng stream |
 | Các địa chỉ VPN mà máy chủ cho máy con nối vào (TM.14) | Dải địa chỉ VPN | `RemoteRange` | Subnet, CIDR |
 | Máy con đường xa trình mọi thứ chậm hơn máy chủ chừng nào, để hình, tiếng, phụ đề đi cùng nhau (TM.16) | Độ trễ phát | `NodePlayout` | Delay, buffer, latency |
 | Phòng nhóm ở nơi khác, xem hình và nghe tiếng của hội trường chính qua máy con đường xa (TM.18) | Phòng phụ | `NodeRemoteReadiness` | Remote room, overflow room |

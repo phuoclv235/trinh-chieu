@@ -99,6 +99,9 @@ final class NodeProgramAudioSender: NodeProgramAudioServing, @unchecked Sendable
     /// Máy con đang nhận.
     var subscribers: Set<NodeID> { fanout.subscribers }
 
+    /// Số lần hàng chờ tiếng của từng máy con tràn từ lần gọi trước (TM.17: dấu hiệu đường nghẽn).
+    func takeOverflows() -> [NodeID: Int] { fanout.takeOverflows() }
+
     /// Công tắc "Gửi tiếng chương trình". Tắt thì mọi đường đóng ngay.
     func setOn(_ on: Bool) {
         fanout.setRunning(on)

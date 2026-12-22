@@ -370,6 +370,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
     /// "Trang chờ" của từng máy con đường xa (TM.18, mẫu TM.18m); không có thì mặc định ``NodeHoldingPage/builtIn``: ảnh cấp
     /// sẵn, sau 30 giây. Máy con mạng nội bộ không dùng.
     var holdingByNode: [NodeID: NodeHoldingPage] = [:]
+    /// "Hình gửi đi" của từng máy con đường xa (TM.17, mẫu TM.18m): trần tốc độ; không có thì Tự động. Máy con mạng nội
+    /// bộ không dùng.
+    var pictureRateByNode: [NodeID: NodeFarRateSetting] = [:]
     /// "Cho nối từ xa qua VPN" (TM.14): công tắc và dải địa chỉ VPN được nối tới đường máy con; mặc định tắt, dải hỏng thì
     /// bỏ dải đó. Ô nhập để trống là tắt (mẫu TM.14m). Nơi dùng đọc ``effectiveRemoteAccess``.
     var remoteAccess = RemoteAccess.off
@@ -391,6 +394,14 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
 
     static var playoutTestDelayMs: Int? {
         NodePlayoutPlanner.testDelay(UserDefaults.standard.object(forKey: playoutTestKey))
+    }
+
+    /// Khoá `UserDefaults` để thử TM.17: trần tốc độ hình gửi tới mọi máy con đường xa (Mb/s, ví dụ 2.5), thắng
+    /// ``pictureRateByNode``. Vắng hay không phải số dương: theo cài đặt từng máy con.
+    static let farMaxMbpsKey = "TCNodeFarMaxMbps"
+
+    static var farRateTestCeiling: Double? {
+        NodeFarRateSetting.testCeiling(UserDefaults.standard.object(forKey: farMaxMbpsKey))
     }
 
     /// Khoá `UserDefaults` dự phòng cho Trang chờ của mọi phòng phụ (TM.18), thắng ``holdingByNode``: mã media hay tên tệp
@@ -486,6 +497,9 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
             ?? [:]
         holdingByNode =
             ((try? container.decodeIfPresent([NodeID: NodeHoldingPage].self, forKey: .holdingByNode)) ?? nil)
+            ?? [:]
+        pictureRateByNode =
+            ((try? container.decodeIfPresent([NodeID: NodeFarRateSetting].self, forKey: .pictureRateByNode)) ?? nil)
             ?? [:]
         programAudioOn = ((try? container.decodeIfPresent(Bool.self, forKey: .programAudioOn)) ?? nil) ?? false
         programAudioDeviceUID =

@@ -52,6 +52,16 @@ Phòng phụ ở xa phát chậm hơn hội trường chính một khoảng cố
 
 Dự phòng bằng Terminal ở **máy chủ**, áp cho mọi máy con đường xa và lấn thanh trượt (mili giây, từ 0 đến 3000, có hiệu lực trong khoảng 5 giây): `defaults write app.trinhchieu.TrinhChieu TCNodePlayoutMs -int 1000`. Về tự chỉnh: `defaults delete app.trinhchieu.TrinhChieu TCNodePlayoutMs`. Máy con trong mạng nội bộ không bị ảnh hưởng.
 
+### Hình gửi đi
+
+Phòng phụ ở xa nhận hình camera, Zoom bằng một bản riêng nét tới 1080p; máy con trong mạng nội bộ vẫn nhận 720p như trước. Đường yếu thì Hệ thống tự hạ hình và tạm dừng ô nhỏ trước, chữ và tiếng không đổi; đường tốt lại khoảng một phút là hình tự nét lại. Thẻ của phòng phụ ghi đang gửi nguồn nào, bậc nào.
+
+Nên để **Tự động**. Mạng của một trong hai nơi có hạn mức thì đặt trần: Cài đặt › Máy con, dòng **Hình gửi đi** của máy đó, chọn "Tối đa 8, 6, 4, 2,5 hay 1,5 Mb/s" (tính cả tiếng). Các mức tốc độ này còn là giả định, chờ đo trên đường thật.
+
+Hình chỉ lên 1080p khi nguồn gốc là 1080p (hình Zoom thường là 720p). Máy con cần giải nén được HEVC; có một máy con đường xa không giải nén được thì cả nhóm dùng H.264, tốn đường gấp rưỡi.
+
+Dự phòng bằng Terminal ở **máy chủ**, áp cho mọi máy con đường xa và lấn ô chọn (Mb/s, có hiệu lực trong vài giây): `defaults write app.trinhchieu.TrinhChieu TCNodeFarMaxMbps -float 2.5`. Bỏ: `defaults delete app.trinhchieu.TrinhChieu TCNodeFarMaxMbps`.
+
 ### Tiếng chương trình
 
 1. Ở máy chủ, Cài đặt › Máy con, khối "Tiếng chương trình": chọn thiết bị và cặp kênh ở **Lấy tiếng từ** (mặc định như "Tiếng gửi lên Zoom"), rồi bật **Gửi tiếng chương trình**. Lúc nhóm thì bấm nút "Gửi tiếng" trên thanh công cụ hay `⌃⌘G`.
@@ -67,6 +77,8 @@ Khoá cũ `TCNodeProgramAudioDevice` ở máy con chỉ còn dùng khi chưa ch�
 | Máy con báo không nối được | VPN đã lên chưa, địa chỉ và cổng đúng chưa, dải đã khai có chứa địa chỉ VPN **của máy con** không. Nhật ký máy chủ (nhóm `node`) ghi "Cho nối từ xa qua VPN: bật" kèm số dải |
 | Nhật ký ghi "Khoá thử dải VPN rỗng hay không hợp lệ" | Có dải viết sai hay quá rộng |
 | VPN rớt giữa buổi nhóm | Màn của máy con giữ hình cuối, quá 30 giây thì hiện Trang chờ (mục 6), có mạng lại thì tự nối, không ghép lại |
+| Camera, Zoom ở phòng phụ mờ hay ô nhỏ đứng hình | Đường đang yếu: xem dòng "Mạng", "Hình gửi đi" và "Nguồn vào" trên thẻ của phòng phụ. Ô nhỏ "tạm dừng" quá 1 phút thì mờ đi, đường tốt lại là chạy tiếp |
+| Máy chủ báo "Hình đường xa của … đang dùng bản 720p" | Bộ nén của máy chủ bận hay lỗi; phòng phụ vẫn có hình 720p, Hệ thống tự thử lại sau 30 giây. Lặp lại thì tắt bớt việc nén khác (ghi hình) |
 | Remote web, trang phụ đề hay OSC không dùng được từ một máy | Máy đó nằm trong dải VPN đã khai: thu hẹp dải |
 | Tắt mà máy con vẫn nối được | Dải VPN thuộc địa chỉ nội bộ (`10.x`, `172.16.x` đến `172.31.x`, `192.168.x`): máy con nối lại như máy nội bộ, đúng như trước khi có tính năng này. Muốn chặn hẳn thì gỡ máy con hoặc tắt "Cho máy con nối vào" |
 

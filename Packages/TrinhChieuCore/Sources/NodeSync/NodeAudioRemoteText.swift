@@ -26,7 +26,7 @@ extension NodeRow {
 
     static func remotePartsEqual(_ lhs: NodeRow, _ rhs: NodeRow) -> Bool {
         lhs.isFar == rhs.isFar && lhs.isWeak == rhs.isWeak && lhs.network == rhs.network && lhs.playout == rhs.playout
-            && lhs.audio == rhs.audio && lhs.farRoom == rhs.farRoom
+            && lhs.audio == rhs.audio && lhs.farRoom == rhs.farRoom && lhs.picture == rhs.picture
     }
 
     /// Gắn dòng "Mạng" và "Độ trễ phát". `raisedFrom`: mức trước khi Hệ thống tự tăng vì đường yếu. Máy mạng nội bộ
