@@ -19,6 +19,11 @@ import Foundation
 
 setvbuf(stdout, nil, _IONBF, 0)
 
+/// Chờ mà vẫn chạy vòng sự kiện của luồng chính (AVPlayer cần nó để nạp tệp và báo trạng thái).
+func wait(_ seconds: Double) {
+    RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+}
+
 let arguments = CommandLine.arguments
 func option(_ name: String) -> String? {
     guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
@@ -96,7 +101,7 @@ func createAggregate(subdevices: [String], clock: String) -> AudioObjectID? {
         return nil
     }
     // Thiết bị gộp cần một nhịp để sẵn sàng.
-    Thread.sleep(forTimeInterval: 0.5)
+    wait(0.5)
     return id
 }
 
@@ -174,7 +179,7 @@ final class Meter: @unchecked Sendable {
         lock.lock()
         peak = [0, 0]
         lock.unlock()
-        Thread.sleep(forTimeInterval: seconds)
+        wait(seconds)
         lock.lock()
         defer { lock.unlock() }
         return peak.map { $0 <= 0 ? -120 : (20 * log10(Double($0))).rounded() }
@@ -216,11 +221,14 @@ do { try meter.start(inputDevice: blackHole.id) } catch {
 print("Lặng trước khi phát (đo nền): \(meter.measure(1))")
 
 let tone = try makeTone()
+print("Quyền Micro: \(AVCaptureDevice.authorizationStatus(for: .audio).rawValue) (3 = đã cho, 0 = chưa hỏi)")
 let player = AVPlayer(url: tone)
 player.audioOutputDeviceUniqueID = aggregateUID
 setStereoPair(aggregate, 3, 4)
 player.play()
-Thread.sleep(forTimeInterval: 1.5)
+for _ in 0..<50 where player.currentItem?.status != .readyToPlay { wait(0.1) }
+print("  bộ phát: status \(player.currentItem?.status.rawValue ?? -1) (1 = sẵn sàng), lỗi \(String(describing: player.currentItem?.error))")
+wait(1.5)
 
 var results: [String: Bool] = [:]
 
@@ -231,7 +239,7 @@ print("  BlackHole: \(a) dBFS → \(loud(a) ? "CÓ TIẾNG" : "IM")")
 print("[1b] Đổi sang cặp 1–2 khi đang phát: mong BlackHole im")
 let before = player.currentTime().seconds
 setStereoPair(aggregate, 1, 2)
-Thread.sleep(forTimeInterval: 0.5)
+wait(0.5)
 let b = meter.measure(2)
 let after = player.currentTime().seconds
 print("  BlackHole: \(b) dBFS → \(loud(b) ? "CÓ TIẾNG" : "IM")")
@@ -241,21 +249,21 @@ results["2 đổi cặp khi phát không đứng"] = after - before > 2
 
 print("[1c] Về lại 3–4: mong có tiếng")
 setStereoPair(aggregate, 3, 4)
-Thread.sleep(forTimeInterval: 0.5)
+wait(0.5)
 let c = meter.measure(2)
 print("  BlackHole: \(c) dBFS → \(loud(c) ? "CÓ TIẾNG" : "IM")")
 if !loud(c) { results["1 đúng cặp kênh"] = false }
 
 print("\n[1d] Đối chứng: bộ phát gắn thẳng BlackHole (không qua thiết bị gộp)")
 player.audioOutputDeviceUniqueID = blackHole.uid
-Thread.sleep(forTimeInterval: 0.8)
+wait(0.8)
 print("  BlackHole: \(meter.measure(1.5)) dBFS")
 player.audioOutputDeviceUniqueID = aggregateUID
-Thread.sleep(forTimeInterval: 0.8)
+wait(0.8)
 
 print("\n[3] Giả rút cắm: huỷ thiết bị gộp, dựng lại cùng UID, gán lại bộ phát")
 destroyAggregate(aggregate)
-Thread.sleep(forTimeInterval: 1)
+wait(1)
 let duringGone = player.currentTime().seconds
 print("  khi vắng: rate \(player.rate), lỗi \(String(describing: player.currentItem?.error)), BlackHole \(meter.measure(1))")
 let rebuiltAt = Date()
@@ -295,7 +303,7 @@ print("  (5) trễ hình tiếng và 4b kill -9: thử riêng")
 
 if hold {
     print("\n--hold: giữ tiến trình, PID \(ProcessInfo.processInfo.processIdentifier). Thử kill -9 rồi xem system_profiler.")
-    while true { Thread.sleep(forTimeInterval: 1) }
+    while true { wait(1) }
 }
 player.pause()
 destroyAggregate(aggregate)
