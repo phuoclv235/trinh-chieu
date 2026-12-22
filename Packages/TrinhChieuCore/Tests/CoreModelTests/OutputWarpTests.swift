@@ -120,4 +120,62 @@ struct OutputWarpTests {
             _ = try? JSONDecoder().decode(OutputWarp.self, from: variant.data)
         }
     }
+
+    // MARK: G1 lớp phủ Core Animation theo kéo góc
+
+    @Test("Ma trận của lớp phủ: góc lớp (gốc dưới trái) tới đúng góc đã kéo, giữa vào giao hai đường chéo")
+    func layerProjectionCorners() throws {
+        let shape = quad([P(0.1, 0.05), P(0.95, 0.1), P(0.9, 0.92), P(0.05, 0.85)])
+        let warp = OutputWarp(enabled: true, corners: shape)
+        let (w, h) = (1920.0, 1080.0)
+        let m = warp.layerProjection(width: w, height: h)
+        // Góc trên trái của khung là (0, h) trong lớp không lật; tới (0,1·w, h − 0,05·h).
+        let cases: [((Double, Double), P)] = [
+            ((0, h), shape.topLeft), ((w, h), shape.topRight), ((w, 0), shape.bottomRight), ((0, 0), shape.bottomLeft),
+        ]
+        for ((x, y), corner) in cases {
+            let mapped = try #require(m.apply(x: x, y: y))
+            #expect(abs(mapped.x - corner.x * w) < 1e-6)
+            #expect(abs(mapped.y - (h - corner.y * h)) < 1e-6)
+        }
+        // Mọi điểm: lớp phủ trùng chỗ hình Metal (shader lấy mẫu `H⁻¹` của điểm màn).
+        let homography = warp.homography
+        for (u, v) in [(0.5, 0.5), (0.25, 0.8), (0.9, 0.1)] {
+            let metal = try #require(homography.apply(x: u, y: v))
+            let layer = try #require(m.apply(x: u * w, y: (1 - v) * h))
+            #expect(abs(layer.x - metal.x * w) < 1e-6)
+            #expect(abs(layer.y - (1 - metal.y) * h) < 1e-6)
+        }
+    }
+
+    @Test("Tắt kéo góc, cỡ hỏng: lớp phủ đứng yên")
+    func layerProjectionIdentity() {
+        let shape = quad([P(0.1, 0.1), P(0.9, 0.1), P(0.9, 0.9), P(0.1, 0.9)])
+        #expect(OutputWarp(enabled: false, corners: shape).layerProjection(width: 100, height: 100) == .identity)
+        #expect(OutputWarp(enabled: true, corners: shape).layerProjection(width: 0, height: 100) == .identity)
+        #expect(OutputWarp(enabled: true, corners: shape).layerProjection(width: .nan, height: 100) == .identity)
+        let still = OutputWarp(enabled: true).layerProjection(width: 1920, height: 1080)
+        for (a, b) in zip(still.values, Matrix3x3.identity.values) { #expect(abs(a - b) < 1e-9) }
+    }
+
+    @Test("Mặt nạ của lớp phủ khớp shader: che mép, ô che, mép mềm")
+    func maskCoverage() {
+        let warp = OutputWarp(
+            enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0.2, left: 0),
+            blocks: [UnitRect(x: 0.4, y: 0.4, width: 0.2, height: 0.2)], feather: 0)
+        #expect(warp.hasMask)
+        #expect(warp.maskCoverage(x: 0.5, y: 0.05) == 0)
+        #expect(warp.maskCoverage(x: 0.5, y: 0.9) == 0)
+        #expect(warp.maskCoverage(x: 0.5, y: 0.5) == 0)
+        #expect(warp.maskCoverage(x: 0.2, y: 0.3) == 1)
+        let soft = OutputWarp(enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0, bottom: 0, left: 0), feather: 0.04)
+        let middle = soft.maskCoverage(x: 0.5, y: 0.12)
+        #expect(middle > 0 && middle < 1)
+        #expect(soft.maskCoverage(x: 0.5, y: 0.2) == 1)
+        #expect(!OutputWarp(enabled: true).hasMask)
+        #expect(!OutputWarp(enabled: false, blocks: [UnitRect(x: 0, y: 0, width: 0.5, height: 0.5)]).hasMask)
+        #expect(OutputWarp(enabled: false, edgeMask: EdgeInsets(top: 0.3, right: 0, bottom: 0, left: 0))
+            .maskCoverage(x: 0.5, y: 0.1) == 1)
+    }
 }
+
