@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thao tác Trực tiếp còn lại: Xem thử, gắn vào trang, khối màn nhắc</title>
+<meta name="claude:search" content="Mẫu giao diện tối màu cho ứng dụng trình chiếu: ô Xem thử khi giữ Option bấm thẻ media, thả thẻ lên thẻ trang để gắn nền hay hành động, trình đơn của thẻ Nguồn vào, và trình soạn khối riêng của màn hình nhắc. Người xem đổi qua ba mục, so các phương án và bảng ưu khuyết để chọn.">
+<style>
+  /* Biến chép gọn từ design/tokens.css (Hướng 5 Bàn trộn) để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --on-accent:#1e0d03; --accent-soft:rgb(240 129 74 / .13); --accent-line:rgb(240 129 74 / .5);
+    --ok:#5fcf8a; --late:#e8cf55; --stage:#7fb4e8;
+    --r-xs:4px; --r:6px; --r-lg:8px; --r-pop:10px;
+    --font-ui:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    --font-num:ui-monospace, "SF Mono", Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font:13px/1.45 var(--font-ui); }
+  main { max-width:1360px; margin:0 auto; padding:28px 24px 72px; }
+  h1 { font-size:22px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  h2 { font-size:15px; font-weight:600; margin:0 0 4px; }
+  h3 { font-size:13px; font-weight:600; margin:0 0 4px; }
+  p { margin:0; }
+  .lead { color:var(--text-2); max-width:76ch; margin-bottom:20px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:var(--r-xs);
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .tag.quiet { background:var(--bg-pressed); color:var(--text-2); }
+  kbd { font:500 11px var(--font-num); color:var(--text-2); }
+
+  /* Thẻ chuyển mục */
+  nav.tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); margin-bottom:24px; overflow-x:auto; }
+  nav.tabs button { all:unset; cursor:pointer; padding:9px 14px; color:var(--text-2); font-weight:500; white-space:nowrap;
+                    border-bottom:2px solid transparent; margin-bottom:-1px; }
+  nav.tabs button:hover { color:var(--text); }
+  nav.tabs button[aria-selected="true"] { color:var(--text); border-bottom-color:var(--accent); }
+  button:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--stage); outline-offset:2px; border-radius:var(--r-xs); }
+  section[hidden] { display:none; }
+
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; min-width:0; }
+  figcaption { margin-top:12px; color:var(--text-2); max-width:62ch; }
+  figcaption b { display:block; color:var(--text); font-weight:600; font-size:14px; margin-bottom:3px; }
+  .frame { background:var(--bg-window); border:1px solid var(--line); border-radius:var(--r-lg); padding:14px; position:relative; }
+  .frame-title { display:flex; align-items:center; gap:8px; margin-bottom:10px; color:var(--text-2); font-size:12px; }
+  .frame-title b { color:var(--text); font-weight:600; font-size:13px; }
+  .seg { display:inline-flex; height:22px; border:1px solid var(--line-strong); border-radius:var(--r); overflow:hidden; background:var(--bg-raised); }
+  .seg span { padding:0 9px; display:flex; align-items:center; font-size:12px; color:var(--text-2); }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+  .btn { display:inline-flex; align-items:center; gap:6px; height:24px; padding:0 9px; border:1px solid var(--line-strong);
+         border-radius:var(--r); background:var(--bg-raised); color:var(--text); font-size:12px; font-weight:500; white-space:nowrap; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+  .btn.primary kbd { color:rgb(30 13 3 / .72); }
+  .btn.ghost { background:transparent; color:var(--text-2); }
+
+  /* Thẻ media và hình giả */
+  .grid { display:grid; grid-template-columns:repeat(4, 132px); gap:10px; }
+  .card { border:1px solid var(--line); border-radius:var(--r); background:var(--bg-panel); overflow:hidden; position:relative; }
+  .card .pic { aspect-ratio:16/9; display:block; }
+  .card .cap { padding:5px 7px; font-size:11.5px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card.sel { border-color:var(--stage); box-shadow:0 0 0 1px var(--stage); }
+  .card.live { border-color:var(--accent); }
+  .card.live .cap { color:var(--accent); font-weight:600; }
+  .m1 { background:linear-gradient(160deg,#1b3a4a,#0c1a24 60%,#152b33); }
+  .m2 { background:linear-gradient(200deg,#3b2a1c,#1a120c 55%,#2e2116); }
+  .m3 { background:radial-gradient(120% 90% at 30% 20%,#27405c,#0d1520 70%); }
+  .m4 { background:linear-gradient(135deg,#243528,#0e1611 60%,#1c2a20); }
+  .m5 { background:linear-gradient(180deg,#2a2440,#100e1a); }
+  .m6 { background:repeating-linear-gradient(115deg,#1d2a33 0 14px,#17222a 14px 28px); }
+  .m7 { background:radial-gradient(90% 120% at 80% 90%,#4a3320,#15100b 70%); }
+  .m8 { background:linear-gradient(160deg,#18303a,#0b1418); }
+
+  /* Hình LED giả: chữ trang đang chiếu trên media */
+  .led { aspect-ratio:16/9; border-radius:var(--r-xs); position:relative; overflow:hidden; display:flex; align-items:center;
+         justify-content:center; text-align:center; padding:8%; }
+  .led .lyric { font-weight:600; font-size:17px; line-height:1.35; color:#fff; text-shadow:0 1px 10px rgb(0 0 0 / .55); letter-spacing:-.005em; }
+  .led .ref { position:absolute; left:0; right:0; bottom:9%; font-size:10.5px; color:rgb(255 255 255 / .82); }
+
+  /* Ô nổi Xem thử */
+  .pop { width:452px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:var(--r-pop);
+         padding:12px; box-shadow:0 18px 48px rgb(0 0 0 / .55); }
+  .pop-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .pop-head b { font-weight:600; }
+  .still { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--late); margin-left:auto; }
+  .still i { width:7px; height:7px; border-radius:50%; border:1.5px solid var(--late); }
+  .pop-foot { display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .pop-foot .note { color:var(--text-3); font-size:11.5px; flex:1 0 100%; }
+  .pop-foot .btn.ghost { margin-right:auto; }
+  .arrow { position:absolute; width:12px; height:12px; background:var(--bg-raised); border-left:1px solid var(--line-strong);
+           border-bottom:1px solid var(--line-strong); transform:rotate(45deg); }
+
+  /* Khay Xem thử cố định (phương án B) */
+  .tray { display:grid; grid-template-columns:236px 1fr; gap:12px; padding:10px; border:1px solid var(--line-strong);
+          border-radius:var(--r-lg); background:var(--bg-raised); margin-bottom:12px; }
+  .tray .led .lyric { font-size:10px; } .tray .led .ref { font-size:7px; }
+  .tray-side { display:flex; flex-direction:column; gap:8px; min-width:0; }
+
+  /* Thẻ trang */
+  .slides { display:grid; grid-template-columns:repeat(4, 172px); gap:12px; margin-top:22px; }
+  .slides.two { grid-template-columns:repeat(2, 172px); }
+  .slide { border:1px solid var(--line); border-radius:var(--r); background:var(--bg-panel); position:relative; }
+  .slide .pic { aspect-ratio:16/9; border-radius:5px 5px 0 0; display:flex; align-items:center; justify-content:center;
+                text-align:center; font-size:10.5px; font-weight:600; color:#fff; padding:8px; background:#101216; }
+  .slide .meta { display:flex; align-items:center; gap:6px; padding:5px 7px; font-size:11.5px; color:var(--text-2); }
+  .slide .meta .n { font:500 11px var(--font-num); color:var(--text-3); }
+  .slide.live { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .slide.live .meta { color:var(--accent); font-weight:600; }
+  .slide.drop { border:1.5px dashed var(--accent); background:var(--accent-soft); }
+  .slide.off { opacity:.45; }
+  .mark { margin-left:auto; display:inline-flex; gap:4px; }
+  .mark i { width:14px; height:14px; border-radius:3px; border:1px solid var(--line-strong); background:var(--bg-raised);
+            display:grid; place-items:center; font:600 8.5px var(--font-ui); font-style:normal; color:var(--text-2); }
+  .hint { position:absolute; left:50%; top:-13px; transform:translateX(-50%); white-space:nowrap; z-index:2;
+          background:var(--accent); color:var(--on-accent); font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:99px; }
+  .drag { position:absolute; width:96px; border:1px solid var(--line-strong); border-radius:var(--r); overflow:hidden;
+          box-shadow:0 10px 28px rgb(0 0 0 / .6); transform:rotate(-3deg); opacity:.92; z-index:3; }
+  .drag span { display:block; aspect-ratio:16/9; }
+  .toast { display:inline-flex; align-items:center; gap:12px; margin-top:14px; padding:7px 10px 7px 12px; background:var(--bg-raised);
+           border:1px solid var(--line-strong); border-radius:var(--r-lg); font-size:12.5px; }
+  .toast .ok { width:7px; height:7px; border-radius:50%; background:var(--ok); }
+
+  /* Trình đơn chuột phải */
+  .menu { width:292px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:var(--r-lg);
+          padding:5px; box-shadow:0 14px 36px rgb(0 0 0 / .5); font-size:12.5px; }
+  .menu div { display:flex; align-items:center; gap:8px; padding:4px 9px; border-radius:var(--r-xs); color:var(--text); }
+  .menu div.hi { background:var(--bg-pressed); }
+  .menu div.new { box-shadow:inset 2px 0 0 var(--accent); }
+  .menu div.sub::after { content:"›"; margin-left:auto; color:var(--text-3); }
+  .menu div span { margin-left:auto; color:var(--text-3); font-size:11.5px; }
+  .menu div.dim { color:var(--text-disabled); }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 2px; }
+  .menus { display:flex; gap:20px; flex-wrap:wrap; margin-top:28px; }
+  .menus figure figcaption { max-width:292px; }
+
+  /* Trình soạn Cảnh, thẻ Màn hình nhắc */
+  .editor { display:grid; grid-template-columns:196px minmax(0,1fr) 208px; gap:0; border:1px solid var(--line); border-radius:var(--r-lg);
+            overflow:hidden; background:var(--bg-window); width:100%; max-width:1080px; }
+  .ed-bar { grid-column:1 / -1; display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line);
+            background:var(--bg-panel); flex-wrap:wrap; }
+  .ed-bar .sp { margin-left:auto; }
+  .ed-col { padding:10px; background:var(--bg-panel); min-width:0; }
+  .ed-col + .ed-canvas, .ed-canvas + .ed-col { border-left:1px solid var(--line); }
+  .ed-col h4 { margin:10px 4px 4px; font-size:11px; font-weight:600; color:var(--text-3); letter-spacing:.02em; }
+  .ed-col h4:first-child { margin-top:2px; }
+  .li { display:flex; align-items:center; gap:7px; padding:4px 6px; border-radius:var(--r-xs); font-size:12.5px; color:var(--text); }
+  .li.on { background:var(--bg-pressed); box-shadow:inset 2px 0 0 var(--stage); }
+  .li.dim { color:var(--text-disabled); }
+  .li .sw { width:9px; height:9px; border-radius:2px; flex:none; }
+  .li small { margin-left:auto; color:var(--text-3); font-size:11px; }
+  .ed-canvas { padding:18px; background:var(--bg-stage); border-left:1px solid var(--line); border-right:1px solid var(--line); min-width:0; }
+  .canvas { position:relative; aspect-ratio:16/9; background:#000; border:1px solid var(--line-strong); container-type:inline-size; }
+  .blk { position:absolute; border:1px solid rgb(127 180 232 / .55); border-radius:2px; padding:1.6cqw; overflow:hidden; color:#fff; }
+  .blk.common { border-color:rgb(255 255 255 / .22); }
+  .blk.on { border:1.5px solid var(--stage); }
+  .blk.on::before, .blk.on::after { content:""; position:absolute; width:7px; height:7px; background:var(--stage); }
+  .blk.on::before { left:-4px; top:-4px; } .blk.on::after { right:-4px; bottom:-4px; }
+  .blk .lab { position:absolute; left:0; top:0; background:var(--stage); color:#06131f; font:600 1.25cqw var(--font-ui); padding:.2cqw .7cqw; }
+  .blk.common .lab { background:rgb(255 255 255 / .2); color:#fff; }
+  .cur { font-weight:600; font-size:3.5cqw; line-height:1.3; display:flex; align-items:center; height:100%; }
+  .nxt { font-size:2.05cqw; line-height:1.35; color:rgb(255 255 255 / .78); padding-top:1.6cqw; }
+  .nts { font-size:1.7cqw; line-height:1.4; color:var(--late); padding-top:1.6cqw; }
+  .clk { font:600 3.4cqw var(--font-num); display:grid; place-items:center; height:100%; }
+  .cnt { font:600 3.4cqw var(--font-num); color:var(--ok); display:grid; place-items:center; height:100%; }
+  .field { display:grid; grid-template-columns:54px 1fr; align-items:center; gap:6px; margin:5px 4px; font-size:12px; color:var(--text-2); }
+  .field span.v { height:22px; border:1px solid var(--line-strong); border-radius:var(--r-xs); background:var(--bg-window); color:var(--text);
+                  display:flex; align-items:center; padding:0 7px; font:500 12px var(--font-num); }
+  .warnline { margin:10px 4px 0; padding:7px 8px; border:1px solid rgb(232 207 85 / .35); border-radius:var(--r-xs); color:var(--late); font-size:11.5px; }
+  .presets { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; max-width:660px; }
+  .preset { border:1px solid var(--line); border-radius:var(--r); padding:8px; background:var(--bg-panel); }
+  .preset .canvas { margin-bottom:7px; }
+  .preset.on { border-color:var(--stage); }
+
+  table { border-collapse:collapse; margin-top:32px; width:100%; max-width:1080px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; }
+  td:first-child { font-weight:600; white-space:nowrap; }
+  .tablewrap { overflow-x:auto; }
+  .sign { margin-top:18px; color:var(--text-2); max-width:86ch; }
+  .sign b { color:var(--text); font-weight:600; }
+  @media (max-width:760px) {
+    main { padding:20px 14px 56px; }
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); } .slides, .slides.two { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .pop, .menu { width:100%; } .tray { grid-template-columns:1fr; }
+    .editor { grid-template-columns:1fr; } .ed-canvas { border-left:0; border-right:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .presets { grid-template-columns:1fr; }
+    .popwrap { position:static !important; margin-top:12px; } .arrow, .drag { display:none; }
+    .frame { width:auto !important; padding-bottom:14px !important; } .hint { white-space:normal; width:max-content; max-width:140px; text-align:center; top:-20px; }
+    nav.tabs button { padding:13px 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thao tác Trực tiếp còn lại</h1>
+  <p class="lead">Ba chỗ có giao diện mới trong đặc tả T1.27, T1.28, T1.29, TB.7. Mục 1 và mục 3 cần bạn chọn phương án trước khi code giao diện; mục 2 theo quy ước kéo thả sẵn có, gửi để bạn xem trước. Thẻ đúng cỡ thật của ứng dụng, chỉ giao diện tối.</p>
+
+  <nav class="tabs" role="tablist" aria-label="Các mục của mẫu">
+    <button role="tab" id="t-xem-thu" aria-controls="xem-thu" aria-selected="true">1 · Xem thử (⌥ bấm)</button>
+    <button role="tab" id="t-gan-vao-trang" aria-controls="gan-vao-trang" aria-selected="false" tabindex="-1">2 · Gắn vào trang và trình đơn</button>
+    <button role="tab" id="t-khoi-man-nhac" aria-controls="khoi-man-nhac" aria-selected="false" tabindex="-1">3 · Khối màn nhắc</button>
+  </nav>
+
+  <!-- 1 -->
+  <section id="xem-thu" role="tabpanel" aria-labelledby="t-xem-thu">
+    <h2>Giữ ⌥ bấm thẻ media hay thẻ Cảnh: xem chữ đang chiếu trên media đó, LED chưa đổi</h2>
+    <p class="lead">Trang đang trên màn là Thi Thiên 23:1. Người trực giữ ⌥ bấm thẻ "Đồng cỏ sớm mai" ở ngăn Nền để xem chữ có dễ đọc trên nền đó không.</p>
+    <div class="row">
+      <figure>
+        <div class="frame" style="width:612px; max-width:100%; padding-bottom:244px">
+          <div class="frame-title"><b>Media</b><div class="seg"><span class="on">Nền</span><span>Clip</span><span>Lớp phủ</span><span>Âm thanh</span></div></div>
+          <div class="grid">
+            <div class="card live"><span class="pic m1"></span><div class="cap">Trên nền · Sóng xanh</div></div>
+            <div class="card sel"><span class="pic m4"></span><div class="cap">Đồng cỏ sớm mai</div></div>
+            <div class="card"><span class="pic m2"></span><div class="cap">Gỗ ấm</div></div>
+            <div class="card"><span class="pic m3"></span><div class="cap">Trời đêm</div></div>
+            <div class="card"><span class="pic m5"></span><div class="cap">Tím chiều</div></div>
+            <div class="card"><span class="pic m6"></span><div class="cap">Sọc chéo</div></div>
+            <div class="card"><span class="pic m7"></span><div class="cap">Nắng cuối ngày</div></div>
+            <div class="card"><span class="pic m8"></span><div class="cap">Biển lặng</div></div>
+          </div>
+          <div class="popwrap" style="position:absolute; left:148px; top:142px; max-width:calc(100% - 28px)">
+            <span class="arrow" style="left:60px; top:-7px; transform:rotate(135deg)"></span>
+            <div class="pop">
+              <div class="pop-head"><b>Xem thử</b><span style="color:var(--text-2)">Đồng cỏ sớm mai · video 0:42</span><span class="still"><i></i>LED chưa đổi</span></div>
+              <div class="led m4"><div class="lyric">Đức Giê-hô-va là Đấng chăn giữ tôi:<br>tôi sẽ chẳng thiếu thốn gì.</div><div class="ref">Thi Thiên 23:1 · Bản Truyền Thống 1925</div></div>
+              <div class="pop-foot"><span class="note">Khung đại diện của video, trong Cảnh "Toàn màn"</span>
+                <span class="btn ghost">Đóng <kbd>Esc</kbd></span><span class="btn">Lên Lớp phủ <kbd>⇧↩</kbd></span><span class="btn primary">Lên Nền <kbd>↩</kbd></span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption><b>A · Ô nổi cạnh thẻ <span class="tag">Đề xuất</span></b>Mắt không rời thẻ vừa bấm; hình thử lớn (420 điểm) nên đọc được chữ. Dải vàng "LED chưa đổi" luôn hiện để không ai nhầm với đầu ra. Điểm nhấn: hình thử là đúng chữ đang chiếu, đúng Cảnh đang dùng, không phải ảnh nhỏ của tệp.</figcaption>
+      </figure>
+
+      <figure>
+        <div class="frame" style="width:612px; max-width:100%">
+          <div class="frame-title"><b>Media</b><div class="seg"><span class="on">Nền</span><span>Clip</span><span>Lớp phủ</span><span>Âm thanh</span></div></div>
+          <div class="tray">
+            <div class="led m4"><div class="lyric">Đức Giê-hô-va là Đấng chăn giữ tôi:<br>tôi sẽ chẳng thiếu thốn gì.</div><div class="ref">Thi Thiên 23:1 · Bản Truyền Thống 1925</div></div>
+            <div class="tray-side">
+              <div class="pop-head" style="margin:0"><b>Xem thử</b><span class="still"><i></i>LED chưa đổi</span></div>
+              <span style="color:var(--text-2)">Đồng cỏ sớm mai · video 0:42</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:auto"><span class="btn primary">Lên Nền <kbd>↩</kbd></span><span class="btn">Lên Lớp phủ <kbd>⇧↩</kbd></span><span class="btn ghost">Đóng <kbd>Esc</kbd></span></div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="card live"><span class="pic m1"></span><div class="cap">Trên nền · Sóng xanh</div></div>
+            <div class="card sel"><span class="pic m4"></span><div class="cap">Đồng cỏ sớm mai</div></div>
+            <div class="card"><span class="pic m2"></span><div class="cap">Gỗ ấm</div></div>
+            <div class="card"><span class="pic m3"></span><div class="cap">Trời đêm</div></div>
+          </div>
+        </div>
+        <figcaption><b>B · Khay cố định ở đầu khung Media</b>Luôn ở một chỗ, không che thẻ nào. Đổi lại hình thử nhỏ (236 điểm), chữ khó soi; khay đẩy lưới thẻ xuống mỗi lần mở, đúng lỗi "nhảy danh sách" bạn đã báo ngày 10/12.</figcaption>
+      </figure>
+    </div>
+
+    <div class="tablewrap"><table>
+      <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+      <tr><td>A · Ô nổi cạnh thẻ</td><td>Hình lớn, ngay chỗ đang nhìn; lưới không xê dịch; bấm ⌥ thẻ khác thì ô chuyển theo</td><td>Che tạm vài thẻ bên dưới tới khi đóng</td></tr>
+      <tr><td>B · Khay cố định</td><td>Vị trí đoán trước được; không che thẻ</td><td>Hình nhỏ; lưới nhảy khi mở, đóng; tốn chiều cao khung Media</td></tr>
+      <tr><td>C · Mượn ô LED ở dải màn hình</td><td>Hình lớn nhất</td><td>Dễ tưởng LED đã đổi, trái quy tắc "Xem trước = LED". Mình không đề xuất nên không vẽ</td></tr>
+    </table></div>
+    <p class="sign"><b>Chung cho A và B:</b> video chỉ hiện một khung đại diện (không mở thêm bộ giải mã khi đang chiếu, LED không bị ảnh hưởng). ⌥ bấm thẻ trang vẫn là "chiếu trần", ⌥ bấm tệp âm thanh vẫn là xếp hàng chờ. Thẻ Cảnh ở dải Cảnh cũng xem thử được, nút chính là "Lên LED ↩". Tham khảo luồng: vMix (Preview rồi mới Cut), Resolume (màn xem trước riêng).</p>
+  </section>
+
+  <!-- 2 -->
+  <section id="gan-vao-trang" role="tabpanel" aria-labelledby="t-gan-vao-trang" hidden>
+    <h2>Kéo thẻ thả lên thẻ trang, và các dòng mới trong trình đơn chuột phải</h2>
+    <p class="lead">Bộ "Thông báo tuần" đang chiếu trang 1. Người trực kéo thẻ nền "Gỗ ấm" thả lên trang 2 để trang đó có nền riêng khi bấm sang.</p>
+    <div class="row">
+      <figure>
+        <div class="frame" style="width:max-content; max-width:100%">
+          <div class="frame-title"><b>Thông báo tuần</b><span>4 trang</span></div>
+          <div class="slides">
+            <div class="slide live"><div class="pic m1">Chào mừng đến buổi nhóm</div><div class="meta"><span class="n">1</span>Trên màn</div></div>
+            <div class="slide drop"><span class="hint">Nền riêng của trang 2</span><div class="pic">Nhóm cầu nguyện<br>Thứ Tư · 19:30</div><div class="meta"><span class="n">2</span>Cầu nguyện</div>
+              <span class="drag" style="right:-30px; top:74px"><span class="m2"></span></span></div>
+            <div class="slide"><div class="pic">Trường Chúa Nhật<br>8:00 sáng</div><div class="meta"><span class="n">3</span>Trường Chúa Nhật<span class="mark" title="Trang có hành động: đổi Cảnh"><i>C</i></span></div></div>
+            <div class="slide"><div class="pic">Dâng hiến</div><div class="meta"><span class="n">4</span>Dâng hiến</div></div>
+          </div>
+          <div class="toast"><span class="ok"></span>Đã đặt nền riêng cho trang 2 · Cầu nguyện<span class="btn">Hoàn tác <kbd>⌘Z</kbd></span></div>
+        </div>
+        <figcaption><b>Thả thẻ Nền: nền riêng của trang</b>Thẻ trang nhận được thì viền cam đứt, nhãn nói rõ việc sẽ xảy ra. Chỉ trang đó đổi nền; trang sau tự về nền mẫu. Vì trang 2 chưa lên màn nên lưu ngay, bấm sang là có nền, không phải vào Soạn thảo bấm Áp dụng.</figcaption>
+      </figure>
+      <figure>
+        <div class="frame" style="width:max-content; max-width:100%">
+          <div class="frame-title"><b>Thông báo tuần</b><span>đang giữ ⌥</span></div>
+          <div class="slides two">
+            <div class="slide drop"><span class="hint">Hành động: ghim nền từ trang 2</span><div class="pic">Nhóm cầu nguyện<br>Thứ Tư · 19:30</div><div class="meta"><span class="n">2</span>Cầu nguyện</div></div>
+            <div class="slide off"><div class="pic">Thi Thiên 23:1</div><div class="meta"><span class="n">K</span>Kinh Thánh, không nhận</div></div>
+          </div>
+        </div>
+        <figcaption><b>Giữ ⌥ khi thả: hành động "ghim nền"</b>Nền ở lại cho cả các trang sau, nên phải cố ý. Thẻ Lớp phủ, Âm thanh, Cảnh, Cảnh đèn luôn thành hành động của trang. Trang Kinh Thánh và thẻ Clip không nhận, thẻ mờ đi khi đang kéo.</figcaption>
+      </figure>
+    </div>
+
+    <div class="menus">
+      <figure><div class="menu" role="img" aria-label="Trình đơn chuột phải của thẻ media">
+        <div>Lên Nền<span>↩</span></div><div>Lên Lớp phủ<span>⇧↩</span></div><div class="new">Xem thử<span>⌥ bấm</span></div><hr>
+        <div>Gắn vào mục đang chọn: Thông báo</div>
+        <div class="new hi sub">Gắn vào trang đang chiếu: 1 · Chào mừng</div>
+        <div class="new sub">Gắn vào trang kế: 2 · Cầu nguyện</div><hr>
+        <div class="sub">Ghim vào Bảng bấm nhanh</div><div>Thêm vào chương trình</div></div>
+        <figcaption><b>Thẻ media, thẻ Cảnh</b>Màn Trực tiếp không có "trang đang chọn", nên dòng mới ghi rõ trang đang chiếu và trang kế. Thẻ Nền mở mục con: "Làm nền riêng" hoặc "Ghim nền từ trang này". Vạch cam là dòng mới.</figcaption></figure>
+      <figure><div class="menu" role="img" aria-label="Trình đơn chuột phải của thẻ trang">
+        <div>Lên màn<span>↩</span></div><div>Chiếu trần (không chạy hành động)<span>⌥ bấm</span></div><hr>
+        <div class="new">Gỡ nền riêng</div><div class="new hi sub">Hành động của trang</div><hr>
+        <div>Ghim vào Bảng bấm nhanh</div><div>Mở trong Soạn thảo</div></div>
+        <figcaption><b>Thẻ trang</b>Gỡ được ngay tại chỗ thứ vừa gắn. "Hành động của trang" liệt kê từng hành động kèm nút Gỡ.</figcaption></figure>
+      <figure><div class="menu" role="img" aria-label="Trình đơn chuột phải của thẻ Nguồn vào">
+        <div>Lên lớp Zoom<span>bấm</span></div><div class="new hi">Lên Nền</div><div class="new">Lên Lớp phủ</div><hr>
+        <div>Thiết lập…</div><div>Chỉnh hình…</div>
+        <div class="new sub">Ghim vào Bảng bấm nhanh</div><hr><div>Xoá nguồn…</div></div>
+        <figcaption><b>Thẻ Nguồn vào (camera, cửa sổ, Zoom)</b>Đúng mẫu Nguồn vào bạn duyệt ngày 10/12. "Lên Nền" đặt camera dưới lời bài hát; "Lên Lớp phủ" đặt trên cùng (hợp với camera tách nền). Một nguồn chỉ ở một lớp.</figcaption></figure>
+    </div>
+    <p class="sign"><b>Khi trang đang trên màn:</b> đổi nền riêng của chính trang đang chiếu thì giữ ở bản nháp, LED không đổi, lời báo ghi "Trang đang trên màn: đã giữ ở bản nháp". Gắn hành động thì lưu ngay và chạy từ lần trang lên màn kế tiếp. Đang Khoá thì thẻ trang không nhận thả.</p>
+  </section>
+
+  <!-- 3 -->
+  <section id="khoi-man-nhac" role="tabpanel" aria-labelledby="t-khoi-man-nhac" hidden>
+    <h2>Trình soạn Cảnh, thẻ Màn hình nhắc: trang kế, ghi chú, giờ, đếm ngược có chỗ riêng</h2>
+    <p class="lead">Hôm nay màn nhắc dùng một Cảnh thì mất chữ trang kế và ghi chú. Mẫu này mở khoá thẻ "Màn hình nhắc" trong trình soạn Cảnh và thêm nhóm "Khối màn nhắc". Khối chỉ hiện trên màn nhắc; cùng Cảnh đưa lên LED thì hội chúng không thấy.</p>
+
+    <figure>
+      <div class="editor">
+        <div class="ed-bar"><b>Cảnh: Người hướng dẫn</b><div class="seg"><span>LED</span><span>Cửa sổ phát</span><span class="on">Màn hình nhắc</span></div>
+          <span class="btn">Thêm ▾</span><span class="sp"></span><span class="btn ghost">Bỏ thay đổi</span><span class="btn primary">Lên màn nhắc <kbd>⌘↩</kbd></span></div>
+        <div class="ed-col">
+          <h4>Vùng của Cảnh</h4>
+          <div class="li"><i class="sw" style="background:#fff"></i>Trang chiếu</div>
+          <div class="li"><i class="sw" style="background:#3a3d46"></i>Nền<small>ẩn</small></div>
+          <h4>Khối màn nhắc</h4>
+          <div class="li on"><i class="sw" style="background:var(--stage)"></i>Trang kế</div>
+          <div class="li"><i class="sw" style="background:var(--late)"></i>Ghi chú</div>
+          <div class="li"><i class="sw" style="background:var(--stage)"></i>Giờ</div>
+          <div class="li"><i class="sw" style="background:var(--ok)"></i>Đếm ngược</div>
+          <div class="li dim"><i class="sw" style="background:var(--bg-pressed)"></i>Tiêu đề<small>chưa thêm</small></div>
+          <div class="li dim"><i class="sw" style="background:var(--bg-pressed)"></i>Clip còn lại<small>chưa thêm</small></div>
+          <div class="warnline">Cảnh này chưa có ô Clip còn lại: khi phát clip, màn nhắc không báo thời gian.</div>
+        </div>
+        <div class="ed-canvas">
+          <div class="canvas">
+            <div class="blk common" style="left:3%; top:5%; width:56%; height:66%"><span class="lab">Trang chiếu</span>
+              <div class="cur">Đức Giê-hô-va là Đấng chăn giữ tôi: tôi sẽ chẳng thiếu thốn gì.</div></div>
+            <div class="blk on" style="left:62%; top:5%; width:35%; height:38%"><span class="lab">Trang kế</span>
+              <div class="nxt">Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi, dẫn tôi đến mé nước bình tịnh.</div></div>
+            <div class="blk" style="left:62%; top:46%; width:35%; height:25%"><span class="lab">Ghi chú</span>
+              <div class="nts">Đọc chậm. Sau câu 2 mời hội chúng đứng lên.</div></div>
+            <div class="blk" style="left:3%; top:76%; width:27%; height:19%"><span class="lab">Giờ</span><div class="clk">09:41:20</div></div>
+            <div class="blk" style="left:33%; top:76%; width:26%; height:19%"><span class="lab">Đếm ngược</span><div class="cnt">12:30</div></div>
+          </div>
+        </div>
+        <div class="ed-col">
+          <h4>Trang kế</h4>
+          <div class="field">X<span class="v">1190</span></div><div class="field">Y<span class="v">54</span></div>
+          <div class="field">Rộng<span class="v">672</span></div><div class="field">Cao<span class="v">410</span></div>
+          <div class="field">Cỡ chữ<span class="v">100%</span></div>
+          <h4>Luôn hiện</h4>
+          <p style="margin:4px; color:var(--text-2); font-size:12px">Lời nhắn gửi màn nhắc và hình Zoom (⌃⌘Z) luôn hiện ở chỗ mặc định, dù Cảnh có khối gì.</p>
+        </div>
+      </div>
+      <figcaption><b>A · Kéo thả từng khối trong trình soạn Cảnh <span class="tag">Đề xuất</span></b>Một nơi soạn cho cả LED lẫn màn nhắc; đặt chữ trang lớn bên trái, trang kế và ghi chú bên phải, hay bất kỳ cách nào người hướng dẫn quen mắt. Điểm nhấn: khung vẽ dùng đúng chữ của trang đang chiếu, và khối màn nhắc có màu viền riêng (xanh nhạt) để phân biệt với vùng mà hội chúng thấy.</figcaption>
+    </figure>
+
+    <h3 style="margin-top:32px">B · Không có trình soạn: chọn một trong ba bố cục dựng sẵn</h3>
+    <div class="presets" style="margin-top:10px">
+      <div class="preset on"><div class="canvas"><div class="blk common" style="left:3%;top:5%;width:56%;height:66%"></div><div class="blk" style="left:62%;top:5%;width:35%;height:38%"></div><div class="blk" style="left:62%;top:46%;width:35%;height:25%"></div><div class="blk" style="left:3%;top:76%;width:56%;height:19%"></div></div>Chữ trái, kế và ghi chú phải</div>
+      <div class="preset"><div class="canvas"><div class="blk common" style="left:3%;top:5%;width:94%;height:50%"></div><div class="blk" style="left:3%;top:59%;width:60%;height:36%"></div><div class="blk" style="left:66%;top:59%;width:31%;height:36%"></div></div>Chữ trên, kế dưới</div>
+      <div class="preset"><div class="canvas"><div class="blk common" style="left:3%;top:22%;width:94%;height:73%"></div><div class="blk" style="left:3%;top:5%;width:30%;height:13%"></div><div class="blk" style="left:67%;top:5%;width:30%;height:13%"></div></div>Chỉ chữ lớn và giờ</div>
+    </div>
+
+    <div class="tablewrap"><table>
+      <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+      <tr><td>A · Kéo thả từng khối</td><td>Tuỳ ý theo từng người hướng dẫn, từng cỡ màn; dùng lại trình soạn Cảnh đã có (nháp, hoàn tác); có "Thêm bộ khối mặc định" để bắt đầu nhanh</td><td>Nhiều việc code hơn (khoảng 2 ngày Mac); người soạn phải biết trình soạn Cảnh</td></tr>
+      <tr><td>B · Ba bố cục dựng sẵn</td><td>Chọn là xong, không cần soạn; code nhanh (dưới 1 ngày)</td><td>Không dời, không đổi cỡ khối được; không ghép được với Cảnh có Zoom hay camera</td></tr>
+      <tr><td>C · A, kèm ba bố cục của B làm điểm bắt đầu</td><td>Người mới chọn sẵn, người kỹ tính chỉnh tiếp</td><td>Tổng việc lớn nhất; nên làm A trước rồi thêm sau</td></tr>
+    </table></div>
+    <p class="sign"><b>An toàn tệp:</b> khối màn nhắc lưu ở một trường cộng thêm của Cảnh. Bản ứng dụng cũ và máy con vẫn đọc được Cảnh, chỉ không thấy khối. Tham khảo luồng: ProPresenter (Stage Layout Editor), EasyWorship (Foldback).</p>
+  </section>
+</main>
+<script>
+  // Thẻ chuyển mục: bấm, mũi tên trái phải, và nhớ theo #tên trên địa chỉ.
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function show(id, focus) {
+    const tab = tabs.find(t => t.getAttribute('aria-controls') === id) || tabs[0];
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    }
+    if (focus) tab.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => { location.hash = t.getAttribute('aria-controls'); show(t.getAttribute('aria-controls')); });
+    t.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const next = tabs[(i + d + tabs.length) % tabs.length].getAttribute('aria-controls');
+      location.hash = next; show(next, true);
+    });
+  });
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1));
+</script>
+</body>
+</html>
