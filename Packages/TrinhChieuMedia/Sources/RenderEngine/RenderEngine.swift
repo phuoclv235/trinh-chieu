@@ -234,8 +234,10 @@ public final class RenderEngine {
     /// Gắn một đầu ra bề mặt (TZ.2, camera ảo): vẽ cảnh của `role` vào đệm `CVPixelBuffer` cỡ `pixelSize` (BGRA,
     /// IOSurface) `frameRate` lần mỗi giây và giao cho `onFrame` trên hàng đợi riêng, kèm mốc giờ đồng hồ máy chủ.
     /// Không phát tiếng. Gắn xong ở trạng thái dừng: gọi ``setSurfaceOutputActive(_:_:)`` khi có người dùng.
+    /// `fill` (TX.1, Hình chia sẻ): khác ``SharedOutputFill/asOutput`` thì chỉ vẽ các lớp kiểu nền giữ lại, khung
+    /// xoá trong suốt; đệm là BGRA alpha nhân sẵn.
     public func attachSurfaceOutput(
-        id: OutputID, role: OutputRole, pixelSize: PixelSize, frameRate: Float,
+        id: OutputID, role: OutputRole, pixelSize: PixelSize, frameRate: Float, fill: SharedOutputFill = .asOutput,
         onFrame: @escaping @Sendable (CVPixelBuffer, CMTime) -> Void
     ) throws {
         detachOutput(id)
@@ -243,7 +245,7 @@ public final class RenderEngine {
         surfaces[id] = try SurfaceLoop(
             label: "\(role.rawValue).\(id.rawValue)", role: role, pixelSize: pixelSize, frameRate: frameRate,
             gpu: gpu, pipelines: pipelines, cache: cache, video: videoPool, inputs: inputs, mailbox: mailbox,
-            onFrame: onFrame)
+            fill: fill, onFrame: onFrame)
     }
 
     /// Bật, dừng nhịp vẽ của đầu ra bề mặt. Không ai dùng camera thì dừng hẳn (CPU, GPU về 0).
