@@ -23,9 +23,12 @@ Không làm (giữ đúng đặc tả và kiến trúc):
 Bản đo: build Release của `main` (trước) và của nhánh PR (sau), cùng thư viện, cùng trang Kinh Thánh, hai đầu ra ngoài.
 
 ```
-scripts/do-cpu-canh-tinh.sh <TrinhChieu.app> --tu-the truoc
-scripts/do-cpu-canh-tinh.sh <TrinhChieu.app> --tu-the che
+scripts/do-cpu-truoc-sau.sh
 ```
+
+Một lệnh: dựng bản ngay trước PR 421 và bản `main` mới nhất trong `~/TrinhChieuDo/do-cpu/`, đo mỗi bản ở hai tư thế
+cửa sổ (khoảng 25 phút), bạn chỉ chiếu một trang Kinh Thánh và bấm Enter khi được hỏi; bảng gộp ghi ra
+`~/TrinhChieuDo/do-cpu/ket-qua-*.md`. Đo riêng từng bản: `scripts/do-cpu-canh-tinh.sh <TrinhChieu.app> --tu-the truoc`.
 
 Dán hai bảng (trước, sau) vào mục 3. Nếu bản sau vẫn quá 3% thì đọc bảng tách phần (cấu hình `khong-xem-truoc`, `khong-giu-am`, `khong-dong-ho`, `khong-dau-ra`) để chọn chỗ sửa kế, kèm một lượt Time Profiler 60 giây.
 

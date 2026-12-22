@@ -375,4 +375,6 @@ Thứ tự đọc khi có sự cố: `incidents.jsonl` (biết lúc nào, module
 - một đường dẫn trong dấu `` ` `` ở tệp này, `CLAUDE.md` gốc hay `CLAUDE.md` module không còn tồn tại;
 - một tệp mã nằm ngoài mọi module.
 
+"Tệp mã" là tệp git đang theo dõi hoặc tệp mới chưa bị `.gitignore` bỏ (`git ls-files -co --exclude-standard`): bản build cũ trong thư mục mã (ví dụ thư mục build của công cụ zoom-probe) không tính.
+
 **Rà định kỳ:** phép kiểm chỉ bắt được tên sai, không bắt được mô tả đã lỗi thời về ý nghĩa. Mỗi lần phát hành (Deploy), thread phát hành đọc lại mục 1 và mục "Việc" của các module có tệp đổi nhiều nhất từ bản trước (`git diff --stat <tag trước>..HEAD`), sửa chỗ sai trong một PR tài liệu.

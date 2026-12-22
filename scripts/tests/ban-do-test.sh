@@ -55,6 +55,19 @@ mv "$mod/Log.swift" "$tmp/App/TrinhChieu/Demo/Log.swift"
 expect 1 "Logger(subsystem:) trong mã ứng dụng" "Log.swift:2: dùng"
 rm -rf "$tmp/App"
 
+# Trong repo git: tệp bị .gitignore (bản build cũ trong thư mục module) không tính; tệp mới chưa bị bỏ thì vẫn đỏ.
+if command -v git >/dev/null 2>&1; then
+  git -C "$tmp" init -q && git -C "$tmp" add -A
+  git -C "$tmp" -c user.name=t -c user.email=t@example.invalid commit -qm mau
+  printf 'build/\n' >"$mod/.gitignore"
+  mkdir -p "$mod/build/Cu.app"
+  printf 'struct Cu {}\n' >"$mod/build/Cu.app/Cu.swift"
+  expect 0 "tệp build bị .gitignore không tính" "Bản đồ mã khớp"
+  printf 'struct Delta {}\n' >"$mod/Delta.swift"
+  expect 1 "tệp mới chưa add, chưa bị bỏ, vẫn phải ghi" "thiếu dòng cho tệp \`Delta.swift\`"
+  rm -rf "$mod/Delta.swift" "$mod/build" "$mod/.gitignore" "$tmp/.git"
+fi
+
 mkdir -p "$tmp/Packages/TrinhChieuCore/Sources/Moi"
 printf 'struct Moi {}\n' >"$tmp/Packages/TrinhChieuCore/Sources/Moi/Moi.swift"
 expect 1 "module mới thiếu CLAUDE.md" "Moi: thiếu CLAUDE.md"
