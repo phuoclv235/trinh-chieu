@@ -48,6 +48,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+ServiceLog.swift` | `ServiceLogState`, `LibraryStore` (mở rộng): Nhật ký buổi nhóm đang ghi. |
 | `LibraryStore+ServiceLogHistory.swift` | `ServiceLogSummary`, `ServiceLogTrashTicket`, `LibraryStore` (mở rộng): Một buổi nhóm đã ghi trong `logs/` (TS.1), cho danh sách ở màn xem lại. |
 | `LibraryStore+Settings.swift` | `LibraryStore` (mở rộng) |
+| `LibraryStore+SlideEdit.swift` | `SlideEditOutcome`, `SlideEditError`, `LibraryStore` (mở rộng): Kết quả một lần sửa bài từ màn Trực tiếp (T1.29), giữ đủ để Hoàn tác. |
 | `LibraryStore+StagePresets.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Themes.swift` | `ThemeRemoval`, `ThemeUsage`, `LibraryStore` (mở rộng): thêm, sửa, xoá Mẫu trình bày (nhân bản, đổi tên, trả về bản dựng sẵn, đếm chỗ dùng, xoá có mẫu thay và Hoàn tác `restoreTheme`). |
 | `LibraryStore+Trash.swift` | `LibraryStore` (mở rộng) |

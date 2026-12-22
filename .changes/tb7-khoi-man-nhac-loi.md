@@ -1,0 +1,2 @@
+minor
+Lõi TB.7: một Cảnh đầu ra giữ được chỗ riêng cho từng khối của màn hình nhắc (Tiêu đề, Giờ, Đếm ngược, Clip còn lại, Trang kế, Ghi chú). Màn nhắc dùng Cảnh có khối thì dựng từng khối vào đúng chỗ; lời nhắn màn nhắc và Zoom toàn màn luôn hiện ở chỗ mặc định. Cùng Cảnh đưa lên LED thì không thấy khối nào. Tệp Cảnh cũ đọc như trước, bản cũ vẫn mở được Cảnh mới. Trình soạn khối làm ở bản Mac sau khi mẫu được duyệt.

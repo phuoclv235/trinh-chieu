@@ -88,6 +88,9 @@
 | Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có lớp mặc định và Khi phát hết theo danh sách | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
 | Lớp mà một ảnh hoặc video thuộc về trong khung Media (mỗi media một ngăn: Nền, Clip/Ảnh, Lớp phủ); bấm thẻ là lên lớp đó | Ngăn | `MediaRole`, `MediaAssetInfo.role` | Loại, nhóm, category, đích (công tắc "Bấm để lên" cũ) |
 | Nền do Hệ thống tự vẽ bằng shader, không cần tệp video (N7, ĐC9); một media loại video có tệp `.tcbg` | Nền chuyển động | `GeneratedBackground` | Shader, nền động, motion background, nền sinh |
+| Nền chỉ của một trang chiếu, thay nền của mẫu trình bày; trang sau về nền mẫu (T1.29) | Nền riêng của trang | `Slide.background`, `SlideAttachment.ownBackground` | Nền trang riêng, nền tuỳ chỉnh |
+| Khung tĩnh dựng ngoài màn cho thấy đầu ra sẽ ra sao nếu bấm một thẻ media hay thẻ Cảnh (`⌥` bấm, T1.28); LED không đổi | Xem thử | `PreviewChange`, `PreviewScene`, `SceneResolver.previewScene` | Preview thử, xem nháp |
+| Một ô thông tin của màn hình nhắc (Tiêu đề, Giờ, Đếm ngược, Clip còn lại, Trang kế, Ghi chú) đặt ở chỗ riêng trong một Cảnh đầu ra (TB.7) | Khối màn nhắc | `StageBlockRegion`, `OutputLook.stageBlocks` | Widget màn nhắc, ô màn nhắc |
 | Sáng, tương phản, bão hoà, cân trắng, xoay 180 độ của một Nguồn vào, chỉnh một lần, mọi đầu ra cùng thấy (N3a, ĐC11) | Chỉnh hình nguồn | `SourceAdjust`, `InputSource.adjust` | Bộ lọc nguồn (dễ lẫn Bộ lọc của vùng), color grading |
 | Bấm vào chỗ trắng trong hình để Hệ thống tự cân trắng | Lấy trắng | `SourceAdjust.whiteBalance(sample:keeping:)` | Cân bằng trắng tự động, eyedropper |
 | Làm tiếng chậm lại cho khớp môi với hình camera đến trễ | Trễ tiếng | `AudioDelayLine` | Audio delay, độ trễ âm |

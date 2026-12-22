@@ -451,10 +451,14 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
     /// "Dùng cả phần khuất" (TB.4): cảnh đặt vùng trên cả khung vẽ, bỏ qua vùng xem chính của đầu ra (chiếu một video
     /// toàn màn mà chấp nhận bị che). Mặc định `false`; chỉ ghi ra tệp khi `true`.
     public var usesBlindZone: Bool
+    /// Khối màn nhắc (TB.7): chỉ có nghĩa khi Cảnh dùng cho màn hình nhắc; LED, Cửa sổ phát, hình gửi Zoom, máy con bỏ
+    /// qua. Rỗng: màn nhắc dựng như trước TB.7. Rỗng thì không ghi ra tệp; bản cũ bỏ qua trường lạ nên Cảnh vẫn đọc được.
+    public var stageBlocks: [StageBlockRegion]
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), name: String,
-        canvasSize: PixelSize, regions: [LookRegion], builtIn: Bool = false, usesBlindZone: Bool = false
+        canvasSize: PixelSize, regions: [LookRegion], builtIn: Bool = false, usesBlindZone: Bool = false,
+        stageBlocks: [StageBlockRegion] = []
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -463,6 +467,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         self.regions = regions
         self.builtIn = builtIn
         self.usesBlindZone = usesBlindZone
+        self.stageBlocks = StageBlockRegion.normalized(stageBlocks)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -473,9 +478,11 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         case regions
         case builtIn
         case usesBlindZone
+        case stageBlocks
     }
 
-    /// Khoá `usesBlindZone` (TB.4) thiếu thì `false`, nên tệp trước TB.4 đọc như cũ.
+    /// Khoá `usesBlindZone` (TB.4) thiếu thì `false`, nên tệp trước TB.4 đọc như cũ. `stageBlocks` (TB.7) đọc khoan
+    /// dung từng phần tử: phần tử lạ, hỏng bị bỏ riêng, không từ chối cả Cảnh.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -484,7 +491,9 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
             canvasSize: try container.decode(PixelSize.self, forKey: .canvasSize),
             regions: try container.decode([LookRegion].self, forKey: .regions),
             builtIn: try container.decode(Bool.self, forKey: .builtIn),
-            usesBlindZone: try container.decodeIfPresent(Bool.self, forKey: .usesBlindZone) ?? false)
+            usesBlindZone: try container.decodeIfPresent(Bool.self, forKey: .usesBlindZone) ?? false,
+            stageBlocks: ((try? container.decodeIfPresent([LossyStageBlock].self, forKey: .stageBlocks)) ?? [])
+                .compactMap(\.value))
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -497,6 +506,9 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         try container.encode(builtIn, forKey: .builtIn)
         if usesBlindZone {
             try container.encode(usesBlindZone, forKey: .usesBlindZone)
+        }
+        if !stageBlocks.isEmpty {
+            try container.encode(stageBlocks, forKey: .stageBlocks)
         }
     }
 

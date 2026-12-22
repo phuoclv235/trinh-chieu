@@ -34,7 +34,7 @@ import Foundation
     public nonisolated static let monospacedDigitFontFamily = "system-monospaced-digits"
 
     private let log: any LogSink
-    private let calendar: Calendar
+    let calendar: Calendar
     /// Lần phát video nền đang dùng.
     var backgroundPlayback: BackgroundPlayback?
     /// Media đã báo mất, để không ghi log lặp lại mỗi giây.
@@ -655,6 +655,14 @@ import Foundation
         let transform = RegionTransform(
             content: prompt.canvasSize, region: PixelRect(size: scene.canvasSize), fit: .fit)
         overlay.items = overlay.items.map { $0.transformed(by: transform) }
+        if !look.stageBlocks.isEmpty {
+            // TB.7: Cảnh có khối màn nhắc thì dựng từng khối vào khung của nó thay bố cục mặc định co giãn; lời nhắn
+            // màn nhắc luôn ở chỗ mặc định.
+            overlay.items =
+                stageBlockItems(
+                    look.stageBlocks, canvas: scene.canvasSize, state: state, live: live, provider: provider, now: now)
+                + StageLayout.messageItems(state.stageMessage).map { $0.transformed(by: transform) }
+        }
         if state.stageInput == .full {
             // Zoom toàn màn của ⌃⌘Z nằm ở lớp nền của bố cục mặc định: đưa lên đầu lớp đè, trên nền đen phủ kín khung.
             let zoomItems = prompt.layers.filter { $0.contentID == StageLayout.backgroundContentID }
@@ -1061,7 +1069,7 @@ import Foundation
     }
 
     /// Chữ trang kế; ở trang cuối của mục thì "Tiếp theo: <tiêu đề mục kế>" của chương trình.
-    private func upcomingText(sequence: SlideSequence, index: Int, provider: any ShowContentProvider) -> String? {
+    func upcomingText(sequence: SlideSequence, index: Int, provider: any ShowContentProvider) -> String? {
         let slides = sequence.slides
         if let next = slides.indices.first(where: { $0 > index && slides[$0].slide.enabled }) {
             let text = Self.plainText(of: slides[next].slide)
