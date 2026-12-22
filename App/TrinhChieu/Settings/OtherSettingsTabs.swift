@@ -497,6 +497,50 @@ struct LiveSettingsTab: View {
                     }
                 }
             }
+            // TE.1 (mẫu `design/text-motion.html` khối "Cài đặt › Trực tiếp", Phuoc duyệt 2026-12-22).
+            SectionHeader(
+                title: "Hiệu ứng chữ", systemImage: "text.line.first.and.arrowtriangle.forward",
+                detail: "Kiểu hiệu ứng chọn ở Mẫu trình bày, ghi đè cả buổi ở ô Hiệu ứng trên khung LED.")
+            SettingsGroup {
+                SettingsRow(
+                    title: "Bấm nhanh thì bỏ hiệu ứng",
+                    detail:
+                        "Hai lần đổi trang gần hơn mức này thì chữ hiện ngay, người trực không phải chờ hiệu ứng."
+                ) {
+                    Picker(
+                        selection: Binding(
+                            get: { environment.settings.value.textMotionBurst },
+                            set: { environment.setTextMotionBurst($0) })
+                    ) {
+                        ForEach(TextMotionBurst.choices, id: \.self) { seconds in
+                            Text(verbatim: Self.burstTitle(seconds)).tag(seconds)
+                        }
+                    } label: {
+                        Text(verbatim: "Bấm nhanh thì bỏ hiệu ứng")
+                    }
+                    .labelsHidden()
+                    .frame(width: SettingsMetrics.controlWidth)
+                }
+                SettingsRow(
+                    title: "Hiệu ứng trên hình gửi Zoom",
+                    detail:
+                        "Chọn \"Chỉ Mờ chéo\" nếu hình gửi bị nén nhoè lúc chuyển trang (Zoom nén mạnh khi hình đổi nhiều).",
+                    showsDivider: false
+                ) {
+                    Picker(
+                        selection: Binding(
+                            get: { environment.settings.value.broadcastTextMotion },
+                            set: { environment.setBroadcastTextMotion($0) })
+                    ) {
+                        Text(verbatim: "Giống LED").tag(true)
+                        Text(verbatim: "Chỉ Mờ chéo").tag(false)
+                    } label: {
+                        Text(verbatim: "Hiệu ứng trên hình gửi Zoom")
+                    }
+                    .labelsHidden()
+                    .frame(width: SettingsMetrics.controlWidth)
+                }
+            }
             // Bảng phím đầy đủ ở trang Phím tắt; ở đây chỉ dẫn sang, không chép lại (mẫu `settings-pages.html`).
             SectionHeader(
                 title: "Phím tắt", systemImage: "keyboard",
@@ -528,6 +572,12 @@ struct LiveSettingsTab: View {
                 environment.setClearFade(value)
             }
         )
+    }
+
+    /// "Dưới 0,25 s", hay "Không bỏ" khi 0.
+    static func burstTitle(_ seconds: Double) -> String {
+        guard seconds > 0 else { return "Không bỏ" }
+        return "Dưới \(seconds.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "vi_VN")))) s"
     }
 
     private var advance: Binding<Bool> {

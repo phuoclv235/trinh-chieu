@@ -44,6 +44,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Hiệu ứng chữ ghi đè cả buổi (TE.1, mẫu `design/text-motion.html`): "Theo mẫu", "Tắt" hay một kiểu cho mọi
     /// trang. Lưu trên máy này, giữ tới khi bạn đổi lại.
     var liveTextMotion: TextMotionChoice
+    /// "Bấm nhanh thì bỏ hiệu ứng" (Cài đặt › Trực tiếp, TE.1): giây giữa hai lần đổi trang; 0 là không bao giờ bỏ.
+    var textMotionBurst: Double
+    /// "Hiệu ứng trên hình gửi Zoom" (Cài đặt › Trực tiếp, TE.1): `true` giống LED, `false` chỉ Mờ chéo.
+    var broadcastTextMotion: Bool
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -141,6 +145,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.textTemplates = []
         self.liveTextChoice = nil
         self.liveTextMotion = .theme
+        self.textMotionBurst = TextMotionBurst.defaultThreshold
+        self.broadcastTextMotion = true
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
@@ -188,6 +194,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         textTemplates = field(.textTemplates, defaults.textTemplates)
         liveTextChoice = field(.liveTextChoice, defaults.liveTextChoice)
         liveTextMotion = field(.liveTextMotion, defaults.liveTextMotion)
+        textMotionBurst = field(.textMotionBurst, defaults.textMotionBurst)
+        broadcastTextMotion = field(.broadcastTextMotion, defaults.broadcastTextMotion)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)

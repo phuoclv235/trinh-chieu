@@ -116,6 +116,7 @@ import Foundation
         // N7: Nền chuyển động đứng yên trên Cửa sổ phát (hình gửi Zoom) cho chữ nét, nhẹ bộ mã hoá. Sau tạm dừng và
         // tua để không bị hai bước đó ghi đè; LED và màn hình nhắc vẫn chuyển động.
         broadcast.markGeneratedStill(provider: provider)
+        broadcast.applyBroadcastOverrides(provider.broadcastOverrides, provider: provider)
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 

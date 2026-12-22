@@ -26,6 +26,8 @@ import Foundation
     func allowsCutout(_ id: InputSourceID) -> Bool
     /// Hiệu ứng chữ ghi đè cả buổi (TE.1, ô "Hiệu ứng chữ" dưới khung LED): áp lên mẫu khi dựng lớp Trang chiếu.
     var textMotionChoice: TextMotionChoice { get }
+    /// Ghi đè riêng cho hình gửi Zoom (TE.1, TV.6): chỉ Mờ chéo cho chữ, làm mờ phông camera nhanh.
+    var broadcastOverrides: BroadcastOverrides { get }
     /// Bộ trình chiếu chứa trang `slideID`, để biết lớp nền hay lớp chữ đang lấy từ bộ nào (T1.14a). Chỉ
     /// ``ShowState/presentationsOnAir(provider:)`` dùng, khi trạng thái đổi; đường xử lý lệnh và `SceneResolver` không
     /// gọi. `nil` là không thuộc bộ nào (mẫu, media, Kinh Thánh) hoặc nguồn không tra được.
@@ -49,6 +51,8 @@ import Foundation
 
 extension ShowContentProvider {
     public var textMotionChoice: TextMotionChoice { .theme }
+
+    public var broadcastOverrides: BroadcastOverrides { BroadcastOverrides() }
 
     public func lightSceneDirectory() -> LightSceneDirectory {
         .unavailable
@@ -172,6 +176,7 @@ extension ShowContentProvider {
 
     /// Hiệu ứng chữ ghi đè cả buổi (TE.1).
     public var textMotionChoice: TextMotionChoice = .theme
+    public var broadcastOverrides = BroadcastOverrides()
 
     public func macro(_ id: UUID) -> Macro? {
         macros[id]
