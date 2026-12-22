@@ -161,6 +161,20 @@ public enum LibrarySyncPlanner {
         return file.etag == item.etag || (file.etag.isEmpty && !LibraryPath.isDocument(item.path))
     }
 
+    /// Xếp lại phần còn phải tải khi media đang lên màn đổi, không phải quét lại thư mục.
+    static func prioritized(_ downloads: some Sequence<LibraryDownload>, urgent: [String]) -> [LibraryDownload] {
+        var documents: [LibraryDownload] = []
+        var media: [LibraryDownload] = []
+        for download in downloads {
+            if LibraryPath.isDocument(download.item.path) {
+                documents.append(download)
+            } else {
+                media.append(download)
+            }
+        }
+        return documents + sorted(media, urgent: urgent)
+    }
+
     private static func sorted(_ media: [LibraryDownload], urgent: [String]) -> [LibraryDownload] {
         guard !urgent.isEmpty, !media.isEmpty else {
             return media

@@ -274,8 +274,10 @@ public enum LibraryManifestBuilder {
     public static let maxRejectedSamples = 20
 
     /// `version` tăng một so với `previous` khi nội dung khác, giữ nguyên khi giống; không có `previous` thì 1.
-    public static func build(files: [LibraryFileFacts], previous: LibraryManifest? = nil) -> LibraryManifestBuildResult
-    {
+    /// `truncated`: bên liệt kê biết danh sách chưa đủ.
+    public static func build(
+        files: [LibraryFileFacts], previous: LibraryManifest? = nil, truncated: Bool = false
+    ) -> LibraryManifestBuildResult {
         var items: [LibraryManifestItem] = []
         items.reserveCapacity(files.count)
         var excluded = 0
@@ -300,7 +302,7 @@ public enum LibraryManifestBuilder {
                     modifiedAt: millis.isFinite && abs(millis) < 9e15 ? Int64(millis) : 0,
                     etag: MediaManifestBuilder.etag(byteCount: file.byteCount, modifiedAt: file.modifiedAt)))
         }
-        var manifest = LibraryManifest(version: 1, items: items)
+        var manifest = LibraryManifest(version: 1, items: items, truncated: truncated)
         if let previous {
             if manifest.hasSameContent(as: previous) {
                 manifest.version = previous.version
