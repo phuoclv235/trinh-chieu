@@ -159,7 +159,9 @@ Máy Mac thứ hai chạy ở Chế độ máy con, giữ sẵn thư viện và 
 - **Phiên dịch:** bấm **Bật phiên dịch** (cần khoá API và tiếng từ Wing).
 - Remote web phải ghép lại; Stream Deck, MIDI, dây đèn USB phải chuyển dây.
 
-Máy chính cũ mở lại thì Hệ thống hỏi: chọn làm máy dự phòng để buổi nhóm không bị ngắt.
+Máy chính cũ mở lại thì Hệ thống hỏi: chọn **Làm máy dự phòng cho máy đó** để buổi nhóm không bị ngắt.
+
+**Lấy lại quyền cho máy chính cũ:** chọn **Lấy lại quyền điều khiển**. Máy này chép buổi nhóm từ máy kia về trước, rồi máy kia hiện hộp hỏi; người trực ở đó bấm **Giao quyền** (đang khoá khi đang nhóm thì giữ ⌥) trong 60 giây. Chưa giao thì bấm **Gửi lại**. Nên làm lúc không có video đang phát. **Giành quyền ngay** chỉ hiện khi không nối được tới máy kia, và những gì sửa ở máy kia sẽ không về.
 
 ---
 

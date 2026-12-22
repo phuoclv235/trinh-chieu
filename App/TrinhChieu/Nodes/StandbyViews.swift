@@ -321,6 +321,14 @@ struct StandbyReturnOverlay: View {
                     option(request.text.reclaim, isDefault: false)
                 }
                 .buttonStyle(.plain)
+                if let seize = request.text.seize {
+                    Button {
+                        environment.nodes.standby.choose(.seize)
+                    } label: {
+                        option(seize, isDefault: false)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             HStack(spacing: 12) {
                 Text(verbatim: request.text.footnote).font(Typography.caption).foregroundStyle(Palette.text3)
@@ -369,5 +377,60 @@ struct StandbyReturnOverlay: View {
                 .strokeBorder(isDefault ? Palette.accent : Palette.lineStrong, lineWidth: 1)
         )
         .contentShape(Rectangle())
+    }
+}
+
+/// Hộp "… muốn lấy lại quyền điều khiển" ở máy đang điều khiển (cùng kiểu hộp `standby-return`). Không phủ mờ cửa sổ,
+/// không nhận phím nào: người trực vẫn bấm trang bằng bàn phím và chuột quanh hộp, lỡ ⏎ hay esc không giao nhầm.
+struct StandbyControlRequestOverlay: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let standby = environment.nodes.standby
+        if let request = standby.controlRequest, !standby.isHandingOver, !standby.isRelaunching,
+            standby.returnRequest == nil
+        {
+            card(request, standby: standby)
+        }
+    }
+
+    private func card(
+        _ request: StandbyHostController.ControlRequest, standby: StandbyHostController
+    ) -> some View {
+        let text = StandbyText.handoverRequest(from: request.name, isRecording: environment.recording.isActive)
+        let isLocked = environment.isShowLocked
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: text.title).font(Typography.blockTitle).foregroundStyle(Palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: text.detail).font(Typography.body).foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                Text(
+                    verbatim: StandbyText.handoverRequestFootnote(
+                        secondsLeft: request.secondsLeft, isLocked: isLocked)
+                )
+                .font(Typography.caption).monospacedDigit().foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    standby.postponeControl()
+                } label: {
+                    Text(verbatim: StandbyText.postpone)
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                Button {
+                    standby.giveControl(environment)
+                } label: {
+                    Text(verbatim: StandbyText.giveControl)
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+        }
+        .padding(20)
+        .frame(width: 520)
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgOverlay))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusPop).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .accessibilityElement(children: .contain)
     }
 }

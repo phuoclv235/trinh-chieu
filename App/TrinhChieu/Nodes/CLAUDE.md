@@ -69,10 +69,10 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.sw
 | `NodesSettingsTab.swift` | `NodesSettingsTab`, `NodeBlock`, `NodePairRequestView`: Cài đặt › Máy con theo mẫu `design/nodes.html`: công tắc Máy chủ, yêu cầu ghép kèm ô mã 6 số và lời báo sai mã, máy con đã ghép (vai từng màn, ảnh nhỏ, Cảnh đầu ra riêng và Sửa Cảnh…, độ lệch, bản, media, phông, nguồn vào, gỡ), trạng thái rỗng, chép cả thư viện; `NodeLookContext`. |
 | `StandbyFeeds.swift` | `StandbyJournalTee` (bọc sổ trạng thái), `StandbyStateFeed` (gộp 400 ms, mã hoá `ShowSnapshot` ở nền), `StandbyAccess` (thư viện cho đường tệp, địa chỉ máy dự phòng), `StandbyLibraryFeed` (theo dõi và quét thư viện ở nền) |
 | `StandbyFiles.swift` | `StandbyBackground` (việc nền có thời hạn), `StandbyFiles` (tên và nơi các tệp `standby-*.json`, thư mục bản sao mặc định, danh sách máy con của bản sao ở Keychain `standby.registry`), `StandbyMasterToken` (mã thiết bị của chính máy chính, Keychain `standby.master`) |
-| `StandbyHostController.swift` | `StandbyHostController`: máy dự phòng nhìn từ máy chính: vai, nhịp tim, ba bản sao, tình trạng, chuyển quyền, dò nhiệm kỳ lúc mở, hộp hỏi |
+| `StandbyHostController.swift` | `StandbyHostController`: máy dự phòng nhìn từ máy chính: vai, nhịp tim, ba bản sao, tình trạng, chuyển quyền, yêu cầu lấy lại quyền của máy dự phòng (`controlRequest`, `giveControl`), dò nhiệm kỳ lúc mở, hộp hỏi |
 | `StandbyProbe.swift` | `StandbyProbe`: dò 2 giây lúc máy chính mở, tìm máy khác cùng `masterID` có nhiệm kỳ (Bonjour và `GET /node/term`) |
 | `StandbyTakeover.swift` | `StandbyTakeover`: nửa sau của việc nhận điều khiển, ở lần mở lại: đọc dấu, mở thư viện bản sao với ảnh chụp trạng thái mà không hỏi, cài đặt, danh sách máy con vào Keychain, xoá dấu; phần nào hỏng thì bỏ phần đó |
 | `StandbyTookBand.swift` | `StandbyTookBand`: dải "Máy này đang điều khiển từ …" sau khi nhận quyền, liệt kê thứ còn thiếu kèm việc làm tay (phòng Zoom, phiên dịch, dây) |
-| `StandbyViews.swift` | `StandbySection` (khối trong thẻ máy con), `StandbyHandoverButton`, `StandbyBeats` (vạch nhịp), `StandbyBadge`, `StandbyReturnOverlay` (hộp hỏi phủ cửa sổ chính) |
+| `StandbyViews.swift` | `StandbySection` (khối trong thẻ máy con), `StandbyHandoverButton`, `StandbyBeats` (vạch nhịp), `StandbyBadge`, `StandbyReturnOverlay` (hộp hỏi phủ cửa sổ chính), `StandbyControlRequestOverlay` (hộp "Giao quyền" khi máy dự phòng xin lấy lại quyền; không chặn cửa sổ, không nhận phím) |
 
 <!-- /ban-do:tep -->

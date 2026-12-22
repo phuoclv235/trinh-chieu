@@ -224,6 +224,7 @@ public actor NodeRouter {
     public static let clockBodyLimit = 1024
     public static let reportBodyLimit = 256 * 1024
     public static let standbyAckBodyLimit = 4 * 1024
+    public static let handoverRequestBodyLimit = 1024
     /// Số lần `POST /node/pair` tối đa từ một địa chỉ trong `pairWindow` giây.
     public static let pairAttemptsPerWindow = 6
     public static let pairWindow: TimeInterval = 60
@@ -285,10 +286,11 @@ public actor NodeRouter {
         case standbySettings
         case standbyRegistry
         case standbyAck
+        case standbyRequestHandover
 
         var method: String {
             switch self {
-            case .pair, .clock, .report, .leave, .uplink, .standbyAck: "POST"
+            case .pair, .clock, .report, .leave, .uplink, .standbyAck, .standbyRequestHandover: "POST"
             case .pairPoll, .events, .scene, .manifest, .media, .input, .programAudio, .term, .standbyLibrary,
                 .standbyFile, .standbySettings, .standbyRegistry:
                 "GET"
@@ -297,7 +299,9 @@ public actor NodeRouter {
 
         var isStandbyOnly: Bool {
             switch self {
-            case .standbyLibrary, .standbyFile, .standbySettings, .standbyRegistry, .standbyAck: true
+            case .standbyLibrary, .standbyFile, .standbySettings, .standbyRegistry, .standbyAck,
+                .standbyRequestHandover:
+                true
             default: false
             }
         }
@@ -317,6 +321,7 @@ public actor NodeRouter {
             case StandbyPath.settings: self = .standbySettings
             case StandbyPath.registry: self = .standbyRegistry
             case StandbyPath.ack: self = .standbyAck
+            case StandbyPath.requestHandover: self = .standbyRequestHandover
             case _ where path.hasPrefix(StandbyPath.file):
                 // Đường dẫn tệp có dấu `/`; rỗng hay xấu thì `400` sau khi soát vai.
                 self = .standbyFile(String(path.dropFirst(StandbyPath.file.count)))
@@ -475,6 +480,8 @@ public actor NodeRouter {
                     ifNoneMatch: request.headers["if-none-match"]))
         case .standbyAck:
             return await standbyAck(request, now: now)
+        case .standbyRequestHandover:
+            return await handoverRequest(request, nodeID: nodeID, now: now)
         case .leave:
             // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
             await revoke(nodeID)
@@ -623,6 +630,22 @@ public actor NodeRouter {
             return Self.error(409, "handover")
         }
         return Self.encoded(200, ["result": "ok"])
+    }
+
+    /// Máy dự phòng xin giao quyền (TM.11): `202` là đang chờ người trực, `409` kèm lý do khi chưa nhận hay đã đóng.
+    private func handoverRequest(_ request: HTTPRequest, nodeID: NodeID, now: Date) async -> NodeResponse {
+        guard request.body.count <= Self.handoverRequestBodyLimit else {
+            return Self.error(413, "too-large")
+        }
+        guard let body = Self.decode(StandbyHandoverRequest.self, request.body) else {
+            return Self.error(400, "body")
+        }
+        let name = await registry.node(nodeID)?.name ?? NodeRegistry.defaultName
+        if let refusal = await hub.record(handoverRequest: body, name: name, now: now) {
+            return Self.error(409, refusal.rawValue)
+        }
+        return body.isCancelled
+            ? Self.encoded(200, ["result": "ok"]) : Self.encoded(202, ["result": "pending"])
     }
 
     // MARK: - Bên trong

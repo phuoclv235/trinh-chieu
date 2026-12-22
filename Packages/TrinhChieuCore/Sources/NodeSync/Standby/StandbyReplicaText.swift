@@ -95,6 +95,25 @@ extension StandbyText {
     public static let folderUnavailable =
         "Không mở được thư mục bản sao. Máy này vẫn chiếu như một máy con; bạn chọn thư mục khác để làm dự phòng."
 
+    // MARK: - Lấy lại quyền điều khiển (máy chính cũ)
+
+    /// Dòng ở cửa sổ máy dự phòng. `isStandby`: máy kia đã chọn máy này làm máy dự phòng.
+    public static func reclaimLine(_ phase: StandbyReclaim.Phase, isStandby: Bool) -> String {
+        switch phase {
+        case .copying:
+            isStandby
+                ? "Đang chép bản sao để lấy lại quyền điều khiển…"
+                : "Đang chờ máy kia nhận máy này làm máy dự phòng để lấy lại quyền điều khiển…"
+        case .waiting: "Đã gửi yêu cầu, chờ máy kia giao quyền"
+        case .refused: "Máy kia chưa giao quyền"
+        case .unsupported:
+            "Máy kia chạy bản Hệ thống chưa nhận được yêu cầu này. Bạn bấm “Chuyển sang máy dự phòng…” ở máy đó."
+        }
+    }
+
+    public static let reclaimRetry = "Gửi lại"
+    public static let reclaimStop = "Thôi, ở lại làm máy dự phòng"
+
     // MARK: - Bảng lớn
 
     /// Ba ô dưới vạch nhịp.

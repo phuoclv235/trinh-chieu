@@ -107,6 +107,24 @@ struct StandbySimulationTests {
         #expect(!kept.lines.contains { $0.contains("đang điều khiển") })
     }
 
+    @Test("Máy dự phòng xin giao quyền: máy chính chỉ ghi nhận, giao rồi mới đổi máy điều khiển")
+    func requestHandover() async throws {
+        let ask = "{\"at\":10,\"op\":\"request-handover\",\"node\":\"B\"}\n"
+        let waiting = try await Self.run(Self.base() + ask + "{\"at\":28,\"op\":\"end\"}\n")
+        #expect(waiting.violations.isEmpty, "\(waiting.violations)")
+        #expect(waiting.lines.contains { $0.contains("B xin giao quyền: accepted") })
+        #expect(!waiting.lines.contains { $0.contains("đang điều khiển") })
+        let given = try await Self.run(
+            Self.base() + ask + "{\"at\":12,\"op\":\"handover\"}\n" + Self.publish(22, "Trang 2")
+                + "{\"at\":30,\"op\":\"end\"}\n")
+        #expect(given.violations.isEmpty, "\(given.violations)")
+        #expect(given.lines.contains { $0.contains("B đang điều khiển, nhiệm kỳ 1") })
+        // Máy con thường xin thì bị từ chối, không thành gì.
+        let other = try await Self.run(
+            Self.base() + "{\"at\":10,\"op\":\"request-handover\",\"node\":\"A\"}\n{\"at\":20,\"op\":\"end\"}\n")
+        #expect(!other.lines.contains { $0.contains("accepted") } && other.violations.isEmpty)
+    }
+
     @Test("20 hạt giống đứt mạng ngẫu nhiên: theo nhiệm kỳ cao nhất, không vẽ cảnh của máy cũ")
     func randomCuts() async throws {
         for seed in UInt64(1)...20 {
@@ -148,6 +166,7 @@ struct StandbySimulationTests {
         for line in [
             "{\"at\":1,\"op\":\"standby\",\"node\":\"Z\"}", "{\"at\":1,\"op\":\"standby\",\"auto\":7}",
             "{\"at\":1,\"op\":\"beat-stall\"}", "{\"at\":1,\"op\":\"split\"}", "{\"at\":1,\"op\":\"takeover\"}",
+            "{\"at\":1,\"op\":\"request-handover\"}",
         ] {
             guard case .failure(let error) = NodeScript.parse("\n" + line) else {
                 Issue.record("phải hỏng: \(line)")

@@ -22,8 +22,18 @@ import os
 
     enum ReturnChoice: Sendable {
         case follow
+        /// Lấy lại quyền êm: làm máy dự phòng của máy kia, chép đủ rồi xin giao quyền.
         case reclaim
+        /// Giành quyền ngay; chỉ có khi không nối được tới máy kia.
+        case seize
         case later
+    }
+
+    /// Máy dự phòng xin lấy lại quyền điều khiển, đang chờ người trực ở máy này.
+    struct ControlRequest: Equatable {
+        var id: UUID
+        var name: String
+        var secondsLeft: TimeInterval
     }
 
     /// Số vạch nhịp tim ở thẻ máy con.
@@ -40,6 +50,7 @@ import os
     private(set) var handoverNotice: String?
     private(set) var isHandingOver = false
     private(set) var returnRequest: ReturnRequest?
+    private(set) var controlRequest: ControlRequest?
     /// Sắp mở lại theo lựa chọn của người trực: bỏ hộp hỏi thoát.
     private(set) var isRelaunching = false
 
@@ -143,6 +154,7 @@ import os
                 library: libraryFeed.version, settings: settingsVersion, registry: registryVersion,
                 autoTakeover: environment.settings.value.nodeHost.standby.autoTakeover))
         await updateFacts(environment, hub: router.hub, node: node, status: status, now: now)
+        await updateControlRequest(router.hub, node: node, now: now)
     }
 
     private func activate(_ node: NodeID, environment: AppEnvironment, hub: NodeHub) async -> Bool {
@@ -163,6 +175,7 @@ import os
         access.files = nil
         access.forgetAddress()
         libraryRoot = nil
+        controlRequest = nil
         guard active != nil || facts != nil else { return }
         active = nil
         facts = nil
@@ -337,7 +350,42 @@ import os
         }
     }
 
-    private func confirmHandover(_ environment: AppEnvironment, optionHeld: Bool) async {
+    // MARK: - Máy dự phòng xin lấy lại quyền (mục 5.5)
+
+    private func updateControlRequest(_ hub: NodeHub, node: NodeID, now: Date) async {
+        let pending = await hub.pendingHandoverRequest(now: now)
+        guard active == node else { return }
+        let next = pending.map {
+            ControlRequest(id: $0.id, name: $0.name, secondsLeft: $0.secondsLeft(now: now))
+        }
+        if let next, next.id != controlRequest?.id {
+            logger.notice("Máy dự phòng xin lấy lại quyền điều khiển; chờ người trực")
+        }
+        if next != controlRequest { controlRequest = next }
+    }
+
+    /// "Giao quyền": hộp hỏi đã là lời xác nhận nên không hỏi thêm; mọi phép soát của việc chuyển quyền vẫn giữ.
+    func giveControl(_ environment: AppEnvironment) {
+        guard let request = controlRequest, !isHandingOver, !isRelaunching else { return }
+        // Đọc phím ngay lúc bấm.
+        let optionHeld = NSEvent.modifierFlags.contains(.option)
+        Task { @MainActor [weak self] in
+            await self?.confirmHandover(environment, optionHeld: optionHeld, answering: request.id)
+        }
+    }
+
+    /// "Để sau": máy kia biết ở lượt hỏi thăm kế.
+    func postponeControl() {
+        guard let request = controlRequest, !isHandingOver, let hub = router?.hub else { return }
+        controlRequest = nil
+        logger.notice("Người trực chưa giao quyền điều khiển")
+        Task { await hub.declineHandoverRequest(request.id) }
+    }
+
+    /// `answering`: yêu cầu đang được trả lời; `nil` là người trực tự bấm chuyển.
+    private func confirmHandover(
+        _ environment: AppEnvironment, optionHeld: Bool, answering request: UUID? = nil
+    ) async {
         guard let facts, let router else {
             await Self.inform(StandbyText.handoverNoStandby.title, StandbyText.handoverNoStandby.detail)
             return
@@ -349,6 +397,15 @@ import os
         }
         if let blocked = StandbyText.handoverBlocked(StandbyReadiness(facts)) {
             await Self.inform(StandbyText.handoverRefused, blocked + ".")
+            return
+        }
+        if let request {
+            guard !isHandingOver, !isRelaunching else { return }
+            await handOver(environment, router: router, name: facts.name)
+            guard !isRelaunching else { return }
+            // Giao không xong: đóng yêu cầu để máy kia báo và cho gửi lại.
+            controlRequest = nil
+            await router.hub.declineHandoverRequest(request)
             return
         }
         let line = StandbyText.confirmHandover(standbyName: facts.name)
@@ -426,11 +483,16 @@ import os
     /// Lần mở sau, ``NodeModeController`` đọc dấu, coi `term` là nhiệm kỳ cao nhất từng thấy (không theo nhầm máy cũ), nối
     /// được thì bỏ dấu. Máy kia đã chọn sẵn máy này làm máy dự phòng (``StandbyTakeover``). Thư viện đang có dùng luôn làm
     /// bản sao: chỉ chép ngược phần đổi, tệp bị thay nằm thùng rác 30 ngày.
-    private func becomeStandby(_ environment: AppEnvironment, term: Int, name: String?, address: String?) async {
+    ///
+    /// `wantsControl`: chép đủ bản sao xong thì máy này tự xin giao quyền (``StandbyReplica``).
+    private func becomeStandby(
+        _ environment: AppEnvironment, term: Int, name: String?, address: String?, wantsControl: Bool = false
+    ) async {
         let host = environment.settings.value.nodeHost
         guard let masterID = host.masterID else { return }
         let marker = StandbyReturnMarker(
-            term: term, masterID: masterID, masterName: name, address: address, at: Date())
+            term: term, masterID: masterID, masterName: name, address: address, at: Date(),
+            wantsControl: wantsControl ? true : nil)
         if await StandbyFiles.saveReturn(marker) == false {
             logger.warning("Không ghi được dấu mở lại làm máy dự phòng")
         }
@@ -491,8 +553,9 @@ import os
         let same = hits.filter { $0.term == found.term }
         let hit = same.first { $0.since != nil } ?? same.first
         let name = host.standby.name ?? hit?.name ?? StandbyText.badge
-        let choice = await ask(name: name, since: hit?.since, isPresenting: false)
-        guard choice == .follow else {
+        let choice = await ask(
+            name: name, since: hit?.since, isPresenting: false, isReachable: same.contains { $0.isReachable })
+        guard choice == .follow || choice == .reclaim else {
             await raiseTerm(above: found.term)
             return true
         }
@@ -500,7 +563,8 @@ import os
             logger.warning("Không cất được mã nối; máy này sẽ phải ghép lại bằng mã 6 số")
         }
         await becomeStandby(
-            environment, term: found.term, name: name, address: hit.map { "\($0.host):\($0.port)" })
+            environment, term: found.term, name: name, address: hit.map { "\($0.host):\($0.port)" },
+            wantsControl: choice == .reclaim)
         return false
     }
 
@@ -520,30 +584,45 @@ import os
     private func resolveHigherTerm(_ seen: Int, environment: AppEnvironment) async {
         let standby = environment.settings.value.nodeHost.standby
         let name = standby.name ?? StandbyText.badge
-        switch await ask(name: name, since: nil, isPresenting: true) {
+        // Dò lại máy kia: còn nối được thì lấy lại quyền êm, không giành.
+        var hits: [StandbyProbe.Hit] = []
+        if let masterID = environment.settings.value.nodeHost.masterID {
+            if masterToken == nil { masterToken = await StandbyMasterToken.load() }
+            hits = await StandbyProbe.run(masterID: masterID, address: standby.address, token: masterToken)
+                .filter { $0.term >= seen }
+            guard !isHandingOver, !isRelaunching else { return }
+        }
+        let hit = hits.first { $0.isReachable } ?? hits.first
+        let term = max(seen, hit?.term ?? 0)
+        let address = hit.map { "\($0.host):\($0.port)" } ?? standby.address
+        let choice = await ask(
+            name: name, since: hit?.since, isPresenting: true, isReachable: hit?.isReachable ?? false)
+        switch choice {
         case .later:
             postponed =
                 StandbyText.returnPrompt(standbyName: name, since: nil, isPresenting: true, timeZone: .current)
                 .title
-        case .reclaim:
+        case .seize:
             postponed = nil
             askAgainAt = .distantPast
-            await raiseTerm(above: seen)
+            await raiseTerm(above: term)
             await environment.nodes.restart(environment)
-        case .follow:
+        case .follow, .reclaim:
             postponed = nil
             _ = await saveCredentials(environment, masterName: name)
-            await becomeStandby(environment, term: seen, name: name, address: standby.address)
+            await becomeStandby(
+                environment, term: term, name: name, address: address, wantsControl: choice == .reclaim)
         }
     }
 
-    private func ask(name: String, since: Date?, isPresenting: Bool) async -> ReturnChoice {
+    private func ask(name: String, since: Date?, isPresenting: Bool, isReachable: Bool) async -> ReturnChoice {
         guard answer == nil else { return .later }
         return await withCheckedContinuation { continuation in
             answer = continuation
             returnRequest = ReturnRequest(
                 text: StandbyText.returnPrompt(
-                    standbyName: name, since: since, isPresenting: isPresenting, timeZone: .current),
+                    standbyName: name, since: since, isPresenting: isPresenting, isReachable: isReachable,
+                    timeZone: .current),
                 isPresenting: isPresenting)
         }
     }
@@ -562,7 +641,7 @@ import os
         term.raise(to: next, since: Date())
         let saved = await StandbyFiles.saveTerm(term)
         logger.notice(
-            "Lấy lại quyền điều khiển, nhiệm kỳ \(next, privacy: .public), ghi đĩa \(saved ? "xong" : "lỗi", privacy: .public)"
+            "Giành quyền điều khiển, nhiệm kỳ \(next, privacy: .public), ghi đĩa \(saved ? "xong" : "lỗi", privacy: .public)"
         )
     }
 

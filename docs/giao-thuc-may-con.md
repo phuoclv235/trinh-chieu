@@ -31,6 +31,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `GET /node/standby/settings` (TM.11) | Có, máy dự phòng | `200` gói cài đặt đã lọc (không có khoá API); chưa có `404 {"error":"no-settings"}` |
 | `GET /node/standby/registry` (TM.11) | Có, máy dự phòng | `200` danh sách máy con đã ghép kèm mã thiết bị (`NodeRegistryArchive`); chưa có `404 {"error":"no-registry"}` |
 | `POST /node/standby/ack` thân `StandbyAck` (TM.11) | Có, máy dự phòng | `200 {"result":"ok"}`; `term` cao hơn của máy chủ là câu nhận bàn giao: không ai mời, quá hạn hay `ready` là `false` thì `409 {"error":"handover"}` |
+| `POST /node/standby/request-handover` thân `{"id":"<UUID>","reason":"reclaim"}` (TM.11) | Có, máy dự phòng | Xin máy đang điều khiển giao quyền. `202 {"result":"pending"}` là đang chờ người trực; `409` với `error` là `not-ready` (`ack` cuối chưa đủ bản sao), `handover` (đang có bàn giao khác), `declined` (người trực để sau) hay `expired` (quá 60 giây). Thêm `"cancel":true` là rút yêu cầu: `200` |
 
 Mã thiết bị đi trong tiêu đề `Authorization: Bearer <mã>`. Máy con là ứng dụng (`URLSession`), không phải trình duyệt, nên không có đường nào nhận mã qua truy vấn.
 
@@ -42,7 +43,7 @@ Kiểm theo thứ tự, trước việc của từng đường:
 2. Đường lạ dưới `/node/` (kể cả `/node/media/a/b`): `404 {"error":"not-found"}`. Đúng đường sai phương thức: `405 {"error":"method"}`.
 3. `POST /node/pair` quá giới hạn tốc độ: `429`.
 4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`. Đường `/node/standby/…` gọi bằng mã của máy con không phải máy dự phòng: `403 {"error":"not-standby"}` (TM.11).
-5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB, `POST /node/standby/ack` 4 KB.
+5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB, `POST /node/standby/ack` 4 KB, `POST /node/standby/request-handover` 1 KB.
 6. Thân không đọc được: `400 {"error":"body"}`.
 
 Mọi trả lời mang `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`; thân JSON một dòng, khoá xếp theo chữ cái, ngày là số mili giây từ 1970 (có phần lẻ). Lỗi trả `{"error":"<mã>"}`. Bảng đường không ném lỗi: mọi thân rác thành mã HTTP.
@@ -324,6 +325,7 @@ Một máy con được máy chủ đánh dấu làm **máy dự phòng** (tối
 - **Phát hiện** (`MasterLossDetector`): không có nhịp từ 2 giây, hay `uiAge` từ 2 giây, là nghi ngờ; không có nhịp từ 4 giây hay 3 lần kết nối bị từ chối liên tiếp là mất; `uiAge` từ 5 giây, hay `frameAge` từ 5 giây khi LIVE, là đứng. Đủ 3 nhịp tốt liên tiếp mới về bình thường. Không dùng giờ trong tin.
 - **Nhận quyền** (`TakeoverPolicy`): mặc định chỉ hỏi. "Tự nhận sau" chỉ chạy khi máy chủ bật và bản sao đã đủ. Máy chính còn sống mà bấm nhận thì phải xác nhận.
 - **Chuyển quyền có chủ ý:** `NodeHub.handOver(_:now:)` gửi `handover` với `term` cộng một, hạn 10 giây. Máy dự phòng gửi `ack` có `term` đó và `ready` là `true`; máy chính trả `200` thì mới được nhận quyền, `409` thì thôi. Mất trả lời thì gửi lại, máy chính đã nhận vẫn trả `200`.
+- **Lấy lại quyền điều khiển:** máy chính cũ làm máy dự phòng của máy đang điều khiển, chép đủ bản sao rồi gửi `request-handover`, gửi lại **cùng `id`** mỗi 2 giây để hỏi thăm (không kéo dài hạn 60 giây). `NodeHub.pendingHandoverRequest(now:)` chỉ ghi nhận để hỏi người trực, không bao giờ tự giao; người trực đồng ý thì chạy đúng `handOver` ở trên. Yêu cầu đã đóng không sống lại: "Gửi lại" dùng `id` mới. Máy chủ bản cũ trả `404`, người trực chuyển quyền bằng tay từ máy đó.
 - **Máy con đặt "Về đen"** ("Khi máy chủ thoát"): lúc chuyển quyền hay dựng lại máy chủ với nhiệm kỳ mới, máy chính không gửi `bye` cho máy đó mà gửi `config` có `onMasterExit` là `hold` rồi đóng luồng; máy con giữ hình cuối và nối lại.
 - **Máy chính mở lại** (`MasterStartup.decide`): dò 2 giây, thấy máy cùng `masterID` có `term` cao hơn thì không làm máy chủ mà hỏi.
 - **Thư viện:** danh sách tối đa 100 000 tệp, bỏ tệp tạm, bản sao cũ, bản xung đột, thùng rác và bộ đệm (trừ ảnh nhỏ). Đường dẫn tương đối, không `..`, không ký tự điều khiển, tối đa 512 ký tự và 1900 byte sau mã hoá. Danh sách rỗng, bị cắt hay có mục hỏng thì máy dự phòng không chuyển tệp nào vào thùng rác.

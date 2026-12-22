@@ -27,6 +27,7 @@ struct RootView: View {
         .frame(minWidth: 1180, minHeight: 700)
         .background(Palette.bgWindow)
         .background(WindowConfigurator { window in environment.outputs.observeMainWindow(window) })
+        .overlay { StandbyControlRequestOverlay() }
         .overlay { StandbyReturnOverlay() }
         .task { await environment.start() }
         .onChange(of: environment.phase) { _, phase in

@@ -36,6 +36,7 @@ struct StandbyWindowHead: View {
                     .padding(.horizontal, 20)
                     .padding(.bottom, 12)
             }
+            StandbyReclaimRow(standby: standby)
             HStack(spacing: 12) {
                 Text(verbatim: StandbyText.beatsTitle)
                     .foregroundStyle(Palette.text2)
@@ -77,6 +78,58 @@ struct StandbyNoticeLine: View {
         }
         .font(Typography.caption)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Tình trạng "Lấy lại quyền điều khiển" ở máy chính cũ, kèm nút gửi lại và thôi. Ẩn khi không xin, hay khi máy kia đang
+/// giao (dòng báo khác nói rồi).
+struct StandbyReclaimRow: View {
+    let standby: StandbyReplica
+
+    var body: some View {
+        if let reclaim = standby.reclaim, !isHandingOver {
+            HStack(spacing: 10) {
+                mark(reclaim.phase)
+                Text(verbatim: StandbyText.reclaimLine(reclaim.phase, isStandby: standby.isActive))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if reclaim.phase == .refused {
+                    Button {
+                        standby.retryReclaim()
+                    } label: {
+                        Text(verbatim: StandbyText.reclaimRetry)
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                }
+                Button {
+                    standby.stopReclaim()
+                } label: {
+                    Text(verbatim: StandbyText.reclaimStop)
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private var isHandingOver: Bool {
+        if case .handingOver = standby.phase { return true }
+        return false
+    }
+
+    @ViewBuilder private func mark(_ phase: StandbyReclaim.Phase) -> some View {
+        switch phase {
+        case .copying, .waiting:
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+        case .refused, .unsupported:
+            Image(systemName: "exclamationmark.triangle")
+                .font(Typography.caption)
+                .foregroundStyle(Palette.late)
+                .accessibilityHidden(true)
+        }
     }
 }
 

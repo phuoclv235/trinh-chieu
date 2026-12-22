@@ -92,6 +92,7 @@ struct NodeModeWindow: View {
             } else {
                 head(text)
                 facts(text)
+                StandbyReclaimRow(standby: standby)
             }
             Hairline()
             if controller.phase == .searching {

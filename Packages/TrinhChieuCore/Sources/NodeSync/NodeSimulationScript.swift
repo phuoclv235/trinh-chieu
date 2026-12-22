@@ -117,6 +117,8 @@ public struct NodeScriptStep: Sendable, Hashable {
         case masterReturns
         /// Máy chính giao quyền có chủ ý.
         case handover
+        /// Máy dự phòng xin máy chính giao quyền ("Lấy lại quyền điều khiển").
+        case requestHandover(node: String)
         /// Dây mạng giữa máy chính và máy dự phòng đứt (`true`) hay nối lại; máy con khác vẫn thấy cả hai.
         case split(Bool)
         case status
@@ -170,6 +172,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":8,"op":"beat-stall","on":true}   {"at":9,"op":"kill-master","silent":true}   (TM.11: đứng; mất điện)
 /// {"at":12,"op":"takeover","node":"B","confirm":true}   {"at":30,"op":"master-returns"}   (TM.11)
 /// {"at":20,"op":"handover"}   {"at":20,"op":"split","on":true}   (TM.11: chuyển quyền; đứt dây giữa hai máy)
+/// {"at":18,"op":"request-handover","node":"B"}   (TM.11: máy dự phòng xin lấy lại quyền; máy chính trả lời bằng `handover`)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
 /// {"at":4,"op":"media-arrive","node":"A","media":"nen-1"}
@@ -463,6 +466,11 @@ public enum NodeScript {
             action = .takeover(node: node, confirmed: raw.confirm ?? false)
         case "master-returns":
             action = .masterReturns
+        case "request-handover":
+            guard let node = known(raw.node) else {
+                return fail("request-handover cần `node` đã khai báo")
+            }
+            action = .requestHandover(node: node)
         case "handover":
             action = .handover
         case "bye":

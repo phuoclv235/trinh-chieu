@@ -1134,6 +1134,8 @@ public actor NodeSimulation {
             schedule(now + MasterStartup.probeTime, .masterProbed)
         case .handover:
             await handOver()
+        case .requestHandover(let name):
+            requestHandover(name)
         case .split(let on):
             await split(on)
         case .status:
@@ -1497,6 +1499,7 @@ public actor NodeSimulation {
         case registry(version: UInt64)
         case progress
         case answer
+        case ask
     }
 
     /// Bản sao và bộ nhận quyền của máy dự phòng.
@@ -1737,6 +1740,18 @@ public actor NodeSimulation {
         await pump()
     }
 
+    private func requestHandover(_ name: String) {
+        guard let node = find(name) else {
+            return
+        }
+        // Mã yêu cầu theo giờ kịch bản để đầu ra lặp lại được.
+        let id = Self.countedUUID(prefix: "BBBBBBBB", UInt64(max(now, 0) * 1000))
+        log("\(name) xin giao quyền")
+        if let request = node.client.standbyHandoverRequest(StandbyHandoverRequest(id: id)) {
+            sendStandby(request, .ask, node: node)
+        }
+    }
+
     private func standbyEffect(_ effect: StandbyClientEffect, node: SimNode) async {
         switch effect {
         case .role(let isStandby):
@@ -1815,6 +1830,9 @@ public actor NodeSimulation {
         switch call {
         case .progress:
             break
+        case .ask:
+            let answer = StandbyReclaim.Answer(status: status, body: String(decoding: body, as: UTF8.self))
+            log("\(node.name) xin giao quyền: \(answer)")
         case .registry(let version):
             guard status == 200 else {
                 log("\(node.name) kéo danh sách máy con: " + (status.map { "máy chủ trả \($0)" } ?? "không được"))
