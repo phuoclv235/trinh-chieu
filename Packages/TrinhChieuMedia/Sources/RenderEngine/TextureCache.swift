@@ -55,6 +55,8 @@ struct CachedTexture: @unchecked Sendable {
     let padding: Int
     /// Chữ bị cắt dòng cuối vì vẫn tràn sau khi co.
     let truncated: Bool
+    /// Dải hàng của từng dòng chữ trong texture (TE.1), trên xuống; rỗng với màu, ảnh, phụ đề.
+    var lineBands: [ClosedRange<Int>] = []
 
     var cost: Int { texture.width * texture.height * 4 }
 }
@@ -325,8 +327,16 @@ final class TextureCache: Sendable {
                 let family = textKey.style.fontFamily
                 health?.report(.fontMissing(family), message: "Không có phông \(family), đã dùng phông hệ thống")
             }
+            // Tách dòng cho hiệu ứng chữ (TE.1): một lượt đọc bitmap ở luồng nền, phụ đề không cần.
+            let bands =
+                textKey.caption
+                ? []
+                : TextLineBands.detect(
+                    rowInk: result.bitmap.rowMaxAlpha(),
+                    lineHeight: textKey.style.fontSize * max(1, textKey.style.lineHeight) * textKey.scale)
             return TextRasterizer.makeTexture(result.bitmap, device: device).map {
-                CachedTexture(texture: $0, padding: result.padding, truncated: result.truncated)
+                CachedTexture(
+                    texture: $0, padding: result.padding, truncated: result.truncated, lineBands: bands)
             }
         case .image(let imageKey):
             guard let url = mediaLocator.url(for: imageKey.media) else {
