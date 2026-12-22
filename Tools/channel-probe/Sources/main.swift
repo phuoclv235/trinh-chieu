@@ -293,12 +293,13 @@ player.seek(to: resumeAt)
 player.play()
 wait(1)
 print("  item mới: status \(player.currentItem?.status.rawValue ?? -1), BlackHole \(meter.measure(1))")
-player.audioOutputDeviceUniqueID = nil
+// Không dùng nil: trên máy thử, loa mặc định là BlackHole nên phép đo sẽ đạt giả. Dùng thiết bị A (không phải BlackHole).
+player.audioOutputDeviceUniqueID = other.uid
 wait(0.3)
 destroyAggregate(aggregate)
 wait(1)
 let gone3b = player.currentTime().seconds
-print("  khi vắng (đang ra loa hệ thống): status \(player.currentItem?.status.rawValue ?? -1), lỗi \(String(describing: player.currentItem?.error))")
+print("  khi vắng (đang ra \(other.name)): BlackHole \(meter.measure(1)), status \(player.currentItem?.status.rawValue ?? -1), lỗi \(String(describing: player.currentItem?.error))")
 let rebuilt3bAt = Date()
 guard let rebuilt3b = createAggregate(subdevices: [other.uid, blackHole.uid], clock: blackHole.uid) else { exit(1) }
 aggregate = rebuilt3b
