@@ -22,9 +22,11 @@ TM.18 PR 2: phòng phụ (chỉ khi `config` ghi đường xa). `linkKnown` gi�
 
 TM.18 PR 3 (mẫu TM.18m): khối tình trạng lớn của máy đường xa (`NodeModeController.statusBlock`, lời ở `NodeModeText.statusBlock` của lõi) dưới tên máy; đường yếu chấm bằng `NodeLinkGradeTracker` như máy chủ, cập nhật mỗi giây. `isHolding` chỉ bật khi Trang chờ đã vẽ; dòng màn và nhãn ảnh nhỏ theo giá trị này.
 
+TM.11 PR 4: **máy dự phòng**. `NodeModeController.standby` (`StandbyReplica`) nhận hiệu ứng `.standby(…)` của `NodeClient`. Máy không được đánh dấu thì không chạy gì. Được đánh dấu: cửa sổ đổi sang mẫu `standby-window`; thư viện chép vào `NodeModeSettings.standbyFolder` (trống là `~/Library/Application Support/TrinhChieu/Thư viện dự phòng`, xem `StandbyFiles.defaultLibrary`), tệp cảnh đang cần chép trước (`setUrgent`). Máy chính mất hay đứng: `presentStandbyAlert` đưa cửa sổ ra màn **không** đang chiếu, ⏎ chỉ có tác dụng khi bảng báo hiện. Bấm nhận: ghi nhiệm kỳ và dấu nhận quyền, gán màn theo `takeoverRoles`, đổi `appMode`, rồi `relaunchForTakeover`; bước nào hỏng thì trả lại và vẫn làm máy con. Lúc thoát để nhận quyền, `shutdown()` không gửi `bye` cho Màn chắn và không đóng cửa sổ đầu ra, nên Màn chắn giữ khung cuối tới khi bản mới lên hình; Màn chắn tắt thì màn tối vài giây. `AppRelaunch.quit()` thoát từ vòng chạy, không gọi `terminate` từ trong một `Task` của luồng chính (chờ lẫn nhau). Nửa sau ở `Nodes/StandbyTakeover.swift`. Máy chính cũ quay lại làm dự phòng: `StandbyFiles.loadReturn()` ở `standby.prepare`, xoá dấu sau lần nối đầu (`finishReturn`).
+
 ## Kiểu chính
 
-`NodeModeController`, `NodeSession`, `NodeHTTP`, `NodeInputReceiver`, `NodeCameraUplink`, `NodeUplinkStreamer`, `NodeUplinkLink`, `NodeInputLink`, `NodeHTTPExchange`, `NodeMasterBrowser`, `NodeCredentialStore`, `NodeMediaLocator`, `NodeScreenCards`, `NodeTestPatternWindows`, `NodeTestPatternView`, `NodeModeWindow`, `AppModeChooser`, `NodeProgramAudioPlayer`, `NodeProgramAudioOutput`, `NodeProgramAudioSpeaker`, `NodeProgramAudioDecoder`, `NodeInputPlayout`
+`NodeModeController`, `NodeSession`, `NodeHTTP`, `NodeInputReceiver`, `NodeCameraUplink`, `NodeUplinkStreamer`, `NodeUplinkLink`, `NodeInputLink`, `NodeHTTPExchange`, `NodeMasterBrowser`, `NodeCredentialStore`, `NodeMediaLocator`, `NodeScreenCards`, `NodeTestPatternWindows`, `NodeTestPatternView`, `NodeModeWindow`, `AppModeChooser`, `NodeProgramAudioPlayer`, `NodeProgramAudioOutput`, `NodeProgramAudioSpeaker`, `NodeProgramAudioDecoder`, `NodeInputPlayout`, `StandbyReplica`
 
 ## Tệp nguy hiểm
 
@@ -55,5 +57,7 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeModeTests.sw
 | `NodeProgramAudioPlayer.swift` | `NodeProgramAudioPlayer`: tiếng chương trình trên máy con (TM.15): mở, đóng `GET /node/program-audio` theo `NodeProgramAudioSubscription` (lõi), nhận và giải mã trong tác vụ nền, đồng hồ máy chủ, sức khoẻ, báo cáo `programAudioStatus`. |
 | `NodeScreenCards.swift` | `NodeScreenCards`, `NodeScreenCardView`, `NodeTestPatternWindows`, `NodeTestPatternView`: màn ghép (mã 6 số, đếm 5 phút) và màn chờ gán vai trên từng màn, cửa sổ đen mức `.screenSaver`, chừa 1/6 dưới (mẫu `node-pairing*`, `node-paired-waiting`); Ảnh thử trên từng màn (TM.7). |
 | `NodeSession.swift` | `NodeSession`: chạy `NodeClient` bằng mạng thật: hàng sự kiện không gọi lồng, yêu cầu, luồng SSE, hẹn giờ, Bonjour và địa chỉ tay (`manualEndpoint`, `useManual`); bỏ kết quả của yêu cầu đã huỷ; hẹn giờ `.apply` ("Đổi đồng khung", TM.7b) ngủ với dung sai 1 ms. |
+| `StandbyReplica.swift` | `StandbyReplica`: máy dự phòng nhìn từ chính nó, chỉ chạy khi máy chính đánh dấu máy này: kéo thư viện, cài đặt, danh sách máy con, giữ ảnh chụp trạng thái, gửi `ack` mỗi giây, chạy `TakeoverPolicy` nhịp 0,5 giây, các bước trước khi mở lại (hỏng thì quay về làm máy con) |
+| `StandbyReplicaViews.swift` | Phần máy dự phòng của cửa sổ máy con: `StandbyWindowHead`, vạch nhịp tim, ô tình trạng, thư mục bản sao, nút nhận điều khiển (giữ 1 giây khi máy chính còn sống), `StandbyAlertPanel` (bảng báo, ⏎), `StandbyTakingOverPanel` |
 
 <!-- /ban-do:tep -->

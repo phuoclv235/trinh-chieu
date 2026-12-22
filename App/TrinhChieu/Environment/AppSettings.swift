@@ -41,6 +41,13 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Mẫu chữ khi chiếu (mẫu `design/theme-edit.html` trạng thái `live*`): một Mẫu chữ áp cho ô lời chính của mọi
     /// trang đang chiếu. `nil` là "Theo từng bài". Giữ tới khi bạn đổi lại.
     var liveTextChoice: LiveTextChoice?
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1, mẫu `design/text-motion.html`): "Theo mẫu", "Tắt" hay một kiểu cho mọi
+    /// trang. Lưu trên máy này, giữ tới khi bạn đổi lại.
+    var liveTextMotion: TextMotionChoice
+    /// "Bấm nhanh thì bỏ hiệu ứng" (Cài đặt › Trực tiếp, TE.1): giây giữa hai lần đổi trang; 0 là không bao giờ bỏ.
+    var textMotionBurst: Double
+    /// "Hiệu ứng trên hình gửi Zoom" (Cài đặt › Trực tiếp, TE.1): `true` giống LED, `false` chỉ Mờ chéo.
+    var broadcastTextMotion: Bool
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -137,6 +144,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.bilingualTranslation = nil
         self.textTemplates = []
         self.liveTextChoice = nil
+        self.liveTextMotion = .theme
+        self.textMotionBurst = TextMotionBurst.defaultThreshold
+        self.broadcastTextMotion = true
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
@@ -183,6 +193,9 @@ struct AppSettings: Codable, Equatable, Sendable {
         bilingualTranslation = field(.bilingualTranslation, defaults.bilingualTranslation)
         textTemplates = field(.textTemplates, defaults.textTemplates)
         liveTextChoice = field(.liveTextChoice, defaults.liveTextChoice)
+        liveTextMotion = field(.liveTextMotion, defaults.liveTextMotion)
+        textMotionBurst = field(.textMotionBurst, defaults.textMotionBurst)
+        broadcastTextMotion = field(.broadcastTextMotion, defaults.broadcastTextMotion)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
@@ -525,6 +538,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     /// "Phát ra" (TM.15, mẫu `node-window-audio`): UID thiết bị phát tiếng chương trình; `nil` là loa mặc định của máy.
     /// Khoá `UserDefaults` cũ `NodeProgramAudioOutput.deviceKey` chỉ còn dùng khi trường này trống.
     var programAudioDeviceUID: String?
+    /// Thư mục thư viện bản sao khi máy này là máy dự phòng (TM.11); `nil` là thư mục mặc định trong Application Support.
+    var standbyFolder: String?
 
     /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
     static let legacyMasterAddressKey = "TCNodeMasterAddress"
@@ -535,13 +550,14 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
 
     init(
         nodeID: UUID? = nil, lastAssignment: [String: OutputTarget] = [:], lastMasterName: String? = nil,
-        masterAddress: String? = nil, shareCameras: Bool = false
+        masterAddress: String? = nil, shareCameras: Bool = false, standbyFolder: String? = nil
     ) {
         self.nodeID = nodeID
         self.lastAssignment = lastAssignment
         self.lastMasterName = lastMasterName
         self.masterAddress = masterAddress ?? Self.legacyMasterAddress
         self.shareCameras = shareCameras
+        self.standbyFolder = standbyFolder
     }
 
     init(from decoder: any Decoder) throws {
@@ -556,6 +572,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         wasFar = ((try? container.decodeIfPresent(Bool.self, forKey: .wasFar)) ?? nil) ?? false
         programAudioDeviceUID =
             (try? container.decodeIfPresent(String.self, forKey: .programAudioDeviceUID)) ?? nil
+        let folder = (try? container.decodeIfPresent(String.self, forKey: .standbyFolder)) ?? nil
+        standbyFolder = folder.flatMap { $0.hasPrefix("/") ? $0 : nil }
     }
 }
 

@@ -133,7 +133,37 @@ Cầu nối lấy hình từng người qua quyền ghi: tài khoản chủ phò
 
 ---
 
-## F. Khi app đứng hoặc có sự cố
+## F. Máy dự phòng (máy Mac thứ hai)
+
+Máy Mac thứ hai chạy ở Chế độ máy con, giữ sẵn thư viện và buổi nhóm đang chiếu. Máy chính hỏng thì máy này nhận điều khiển.
+
+**Chuẩn bị (một lần):**
+
+1. Hai máy cài cùng phiên bản Hệ thống, cùng mạng dây nội bộ. Máy thứ hai chọn Chế độ máy con và ghép với máy chính.
+2. Trên máy chính: **Cài đặt › Máy con**, chọn máy đó làm **Máy dự phòng**. Chờ tới khi báo sẵn sàng (lần đầu phải chép cả thư viện).
+3. Trên máy dự phòng: nhập khoá API, cài Cầu nối và đăng nhập Zoom sẵn. Khoá API không tự chép sang.
+4. Để **Màn chắn** bật ở cả hai máy, nhờ đó màn giữ hình trong lúc Hệ thống mở lại.
+
+**Dây hình ra LED, chọn một cách:**
+
+| Cách | Khi chuyển |
+| --- | --- |
+| **H1.** Bộ xử lý LED có hai cổng vào: máy chính cổng 1, máy dự phòng cổng 2 | Đổi cổng trên bộ xử lý. Máy chính **đứng** thì HDMI vẫn có tín hiệu, bộ xử lý không tự đổi, phải bấm. **[kiểm tại chỗ]** bộ xử lý có mục nguồn dự phòng không |
+| **H2.** Bộ chuyển HDMI 2 vào 1 ra | Bấm nút trên hộp |
+| **H3.** Rút dây cắm sang máy dự phòng | Mất 15 đến 30 giây không hình, chỉ là đường cùng |
+
+**Khi máy chính hỏng:** máy dự phòng hiện bảng báo, bấm **⏎** để nhận điều khiển, rồi chuyển dây hình theo cách đã chọn. Sau đó làm tay:
+
+- **Wing:** chuyển dây USB của Wing sang máy dự phòng, Hệ thống tự nhận. Trước khi chuyển thì clip và Zoom chưa có tiếng ra bàn trộn.
+- **Zoom:** bấm **Vào phòng Zoom** trên dải nhắc.
+- **Phiên dịch:** bấm **Bật phiên dịch** (cần khoá API và tiếng từ Wing).
+- Remote web phải ghép lại; Stream Deck, MIDI, dây đèn USB phải chuyển dây.
+
+Máy chính cũ mở lại thì Hệ thống hỏi: chọn làm máy dự phòng để buổi nhóm không bị ngắt.
+
+---
+
+## G. Khi app đứng hoặc có sự cố
 
 - Hệ thống tự ghi nhật ký sự cố; khi luồng chính đứng quá 2 giây thì tự chụp tệp **`treo-….txt`**. Dữ liệu chỉ nằm trên máy.
 - Menu **Trợ giúp › Mở thư mục chẩn đoán** (`~/Library/Application Support/TrinhChieu/Diagnostics`), hoặc **Xuất gói chẩn đoán…** để gom thành tệp ZIP gửi cho Claude.

@@ -213,6 +213,7 @@ struct OutputPreviewCard: View {
             Spacer(minLength: 8)
             if role == .program {
                 LiveTextStyleMenu()
+                LiveTextMotionMenu()
             }
             Text(verbatim: screenDescription)
                 .font(Typography.caption)

@@ -110,6 +110,14 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case toggleProgramAudio
     /// "Chuyển sang máy dự phòng…" (TM.11 mục 5.5): soát, hỏi rồi mới chuyển.
     case handOverToStandby
+    /// Hiệu ứng chữ ghi đè cả buổi (TE.1, ô "Hiệu ứng" dưới khung LED): Theo mẫu, Tắt, một kiểu.
+    case textMotionTheme
+    case textMotionOff
+    case textMotionRise
+    case textMotionFocus
+    case textMotionSweep
+    /// Bật tắt "Phông camera: Mờ" trên hình gửi Zoom (TV.6, nút ở ô Zoom).
+    case toggleBroadcastBlurCamera
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

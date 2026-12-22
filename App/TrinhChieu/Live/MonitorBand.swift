@@ -898,6 +898,10 @@ private struct SendLookRow: View {
             .buttonStyle(ControlButtonStyle(kind: otherName == nil ? .standard : .primary, small: true))
             .fixedSize()
             .help(Text(verbatim: "Chọn bố cục khác cho hình gửi lên Zoom"))
+            // "Phông camera: Mờ" (TV.6, mẫu `design/text-motion.html`): chỉ khi bố cục gửi đi có camera.
+            if let look = looks.first(where: { $0.id == current }), Self.usesCamera(look) {
+                BlurCameraButton()
+            }
         }
         .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
         .help(Text(verbatim: "Hình gửi lên Zoom riêng với LED, không bao giờ có hình Zoom"))
@@ -1113,5 +1117,30 @@ private struct BandTabs: View {
             if case .lost = environment.zoomSource.phase { return .steady(Palette.late) }
             return environment.zoomSource.isReady ? .steady(Palette.ok) : .off
         }
+    }
+}
+
+/// Nút nhanh "Phông camera: Mờ" ở hàng Gửi đi của ô Zoom (TV.6): làm mờ phông camera trên hình gửi Zoom cho buổi này,
+/// LED giữ nguyên. Camera chưa cho phép tách nền thì nút mờ và chỉ chỗ bật.
+private struct BlurCameraButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let on = environment.broadcastBlurCamera
+        let canCut = environment.captureSources.list.cameras.contains(where: \.allowsCutout)
+        Button {
+            environment.toggleBroadcastBlurCamera()
+        } label: {
+            Text(verbatim: "Mờ phông").lineLimit(1)
+        }
+        .buttonStyle(ControlButtonStyle(kind: on ? .primary : .standard, small: true))
+        .fixedSize()
+        .disabled(!canCut && !on)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .help(
+            Text(
+                verbatim: canCut
+                    ? "Làm mờ phông camera trên hình gửi Zoom (LED giữ nguyên). ⌘K \"Mờ phông camera\""
+                    : "Cho phép tách nền ở khung Media › Nguồn vào › chuột phải camera › Thiết lập"))
     }
 }

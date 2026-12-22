@@ -36,6 +36,7 @@ struct TrinhChieuApp: App {
                 NodeModeRoot(controller: controller)
                     .onAppear {
                         delegate.nodeMode = controller
+                        wireStandby(controller)
                         startNodeUpdater(controller)
                     }
             }
@@ -158,6 +159,15 @@ struct TrinhChieuApp: App {
                 showingOnProgram: environment.isShowingOnProgram,
                 interpreting: interpretation.isRunning || interpretation.listensOnly,
                 virtualCameraInUse: environment.virtualCamera.state.isInUse)
+        }
+    }
+
+    /// Máy dự phòng (TM.11) nhập khoá API bằng tệp `.tccfg` ngay ở cửa sổ máy con.
+    private func wireStandby(_ controller: NodeModeController) {
+        controller.standby.importKeys = { [environment, interpretation, weak controller] in
+            SettingsTransferController(environment: environment, interpretation: interpretation).importKeys {
+                controller?.standby.recheckMachine()
+            }
         }
     }
 

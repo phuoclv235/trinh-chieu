@@ -121,7 +121,7 @@ extension SceneResolver {
                 }
                 layer = RenderLayer(
                     kind: .slide, contentID: Self.contentID(slideID, in: look), items: placed,
-                    textMotion: theme.textMotion)
+                    textMotion: provider.textMotionChoice.resolve(theme.textMotion))
             case .captions:
                 continue
             case .clip:
