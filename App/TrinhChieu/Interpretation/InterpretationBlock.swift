@@ -8,6 +8,7 @@ import SwiftUI
 struct InterpretationBlock: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var controller
+    @Environment(\.openWindow) private var openWindow
 
     /// Đang nghỉ dịch thì chữ vàng cho dễ thấy.
     private var statusColor: Color {
@@ -20,6 +21,14 @@ struct InterpretationBlock: View {
             .padding(.vertical, 12)
             // Bối cảnh dịch đi theo chương trình đang mở: đổi chương trình là đổi bối cảnh, cả khi đang dịch.
             .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
+    }
+
+    /// Mở Thư viện › Nhật ký buổi nhóm ở buổi mới nhất, hộp Xuất chọn sẵn Bản chép (TA.3).
+    private func exportTranscript() {
+        let defaults = UserDefaults.standard
+        defaults.set(LibraryWindow.Section.serviceLog.rawValue, forKey: LibraryWindow.sectionKey)
+        defaults.set(Date().timeIntervalSince1970, forKey: ServiceLogPane.transcriptRequestKey)
+        openWindow(id: LibraryWindow.windowID)
     }
 
     private var full: some View {
@@ -67,6 +76,19 @@ struct InterpretationBlock: View {
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .help(Text(verbatim: "Chủ đề, tên riêng, thuật ngữ của buổi nhóm để dịch sát hơn"))
+            }
+            if !controller.isRunning, controller.hasTranscript {
+                Button {
+                    exportTranscript()
+                } label: {
+                    Label {
+                        Text(verbatim: "Xuất lời buổi này…")
+                    } icon: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text(verbatim: "Phụ đề .srt, .vtt cho bản ghi hình, hay văn bản song ngữ"))
             }
             HStack(spacing: 8) {
                 captionToggle(.program, title: "LED")
