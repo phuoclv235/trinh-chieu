@@ -85,7 +85,7 @@ Chạy 2026-12-22 trên Mac mini M4 (máy chiếu buổi nhóm), macOS 27.2.1, b
 | (4b) Mất khi `kill -9` | Chưa thử (chờ cho phép chạy lệnh trên máy). Theo tài liệu Apple thiết bị gộp riêng tư gắn với tiến trình tạo ra nó |
 | (5) Trễ hình tiếng | Chưa đo; đo ở PR 2 với clip thật |
 
-**Chọn đường A**, kèm hai luật cho PR 2: (a) app chủ động đổi hay dựng lại thiết bị gộp thì chuyển bộ phát sang thiết bị thật (hoặc "theo hệ thống") **trước** khi huỷ; (b) thiết bị con biến mất đột ngột (rút cáp Wing) thì item có thể hỏng như điều (3): dùng đúng đường loa vắng đã có (PR 238, `AbsentAudioDevicePoolTests`) là thay item mới và tua về chỗ cũ, hình không đứng. Điều (3) phải thử lại với Wing thật trước khi merge PR 2.
+**Chọn đường A**, kèm hai luật cho PR 2: (a) app chủ động đổi hay dựng lại thiết bị gộp thì chuyển bộ phát sang thiết bị thật (hoặc "theo hệ thống") **trước** khi huỷ; (b) thiết bị con biến mất đột ngột (rút cáp Wing) thì item có thể hỏng như điều (3): đường loa vắng đã có (PR 238, `VideoPlayerPool.outputDevice`, `setAudioOutputDevice`) chỉ lo player mới và lúc cắm lại, nên PR 2 thêm: item hỏng vì `-12746` khi đang phát thì dựng item mới ra "theo hệ thống" (tắt tiếng), tua về chỗ cũ, hình không đứng; cắm lại thì dựng lại thiết bị gộp và gán như (3b). Thêm test cho trường hợp này vào `AbsentAudioDevicePoolTests`. Điều (3) phải thử lại với Wing thật trước khi merge PR 2.
 
 ## 7. Không làm trong task này
 
