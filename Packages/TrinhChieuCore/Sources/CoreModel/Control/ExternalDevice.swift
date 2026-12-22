@@ -6,18 +6,23 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
     public static let maxNameLength = 60
     public static let maxDevices = 32
     public static let defaultPJLinkPort: UInt16 = 4352
+    /// Cổng lệnh Telnet của grandMA2 (30001 chỉ đọc). TL.13.
+    public static let defaultGrandMA2Port: UInt16 = 30000
+    public static let defaultGrandMA2User = "administrator"
 
     public enum Link: Sendable, Hashable, Codable {
         case osc(host: String, port: UInt16)
         case pjlink(host: String, port: UInt16)
         case midi(device: String)
+        /// grandMA2 (console hay onPC) nhận dòng lệnh qua Telnet (TL.13). Mật khẩu ở Keychain như PJLink.
+        case grandMA2(host: String, port: UInt16, user: String)
 
         private enum CodingKeys: String, CodingKey {
-            case type, host, port, device
+            case type, host, port, device, user
         }
 
         private enum Kind: String, Codable {
-            case osc, pjlink, midi
+            case osc, pjlink, midi, grandMA2
         }
 
         public init(from decoder: any Decoder) throws {
@@ -35,6 +40,14 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
                 )
             case .midi:
                 self = .midi(device: try container.decode(String.self, forKey: .device))
+            case .grandMA2:
+                let user = (try container.decodeIfPresent(String.self, forKey: .user))?
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                self = .grandMA2(
+                    host: try container.decode(String.self, forKey: .host),
+                    port: (try container.decodeIfPresent(UInt16.self, forKey: .port))
+                        ?? ExternalDevice.defaultGrandMA2Port,
+                    user: (user?.isEmpty ?? true) ? ExternalDevice.defaultGrandMA2User : user ?? "")
             }
         }
 
@@ -52,13 +65,18 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
             case .midi(let device):
                 try container.encode(Kind.midi, forKey: .type)
                 try container.encode(device, forKey: .device)
+            case .grandMA2(let host, let port, let user):
+                try container.encode(Kind.grandMA2, forKey: .type)
+                try container.encode(host, forKey: .host)
+                try container.encode(port, forKey: .port)
+                try container.encode(user, forKey: .user)
             }
         }
 
         /// Lệnh `command` có hợp với đường nối này không (lệnh OSC chỉ gửi tới thiết bị OSC...).
         public func accepts(_ command: DeviceCommand) -> Bool {
             switch (self, command) {
-            case (.osc, .osc), (.pjlink, .pjlink), (.midi, .midi): return true
+            case (.osc, .osc), (.pjlink, .pjlink), (.midi, .midi), (.grandMA2, .grandMA2): return true
             default: return false
             }
         }
@@ -193,16 +211,18 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
     case osc(OSCMessage)
     case pjlink(PJLinkCommand)
     case midi(MIDIOutMessage)
+    /// Dòng lệnh grandMA2 qua Telnet (TL.13).
+    case grandMA2(GrandMA2Command)
 
     public static let maxOSCArguments = 8
     public static let maxOSCString = 200
 
     private enum CodingKeys: String, CodingKey {
-        case type, message, pjlink, midi
+        case type, message, pjlink, midi, grandMA2
     }
 
     private enum Kind: String, Codable {
-        case osc, pjlink, midi
+        case osc, pjlink, midi, grandMA2
     }
 
     public init(from decoder: any Decoder) throws {
@@ -211,6 +231,7 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
         case .osc: self = .osc(try container.decode(OSCMessage.self, forKey: .message))
         case .pjlink: self = .pjlink(try container.decode(PJLinkCommand.self, forKey: .pjlink))
         case .midi: self = .midi(try container.decode(MIDIOutMessage.self, forKey: .midi))
+        case .grandMA2: self = .grandMA2(try container.decode(GrandMA2Command.self, forKey: .grandMA2))
         }
     }
 
@@ -226,6 +247,9 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
         case .midi(let message):
             try container.encode(Kind.midi, forKey: .type)
             try container.encode(message, forKey: .midi)
+        case .grandMA2(let command):
+            try container.encode(Kind.grandMA2, forKey: .type)
+            try container.encode(command, forKey: .grandMA2)
         }
     }
 
@@ -258,6 +282,8 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
             case .programChange:
                 return "MIDI: chương trình \(Int(message.number) + 1), kênh \(Int(message.channel) + 1)"
             }
+        case .grandMA2(let command):
+            return "grandMA2: \(command.text ?? "lệnh không hợp lệ")"
         }
     }
 
@@ -281,6 +307,8 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
             return .osc(OSCMessage(address, message.arguments))
         case .pjlink(.input(let input)):
             return (11...99).contains(input) ? self : nil
+        case .grandMA2(let command):
+            return command.validated.map { .grandMA2($0) }
         default:
             return self
         }
@@ -296,6 +324,8 @@ public enum DeviceSendFault: String, Sendable, Hashable, CaseIterable {
     case noAnswer
     /// Cổng MIDI không cắm vào máy này.
     case notPlugged
+    /// Sai mật khẩu PJLink, hay MA2 không cho đăng nhập Telnet (sai tên, mật khẩu, Telnet chưa bật "Login
+    /// Enabled").
     case password
     /// Máy chiếu đang khởi động hay làm nguội.
     case busy

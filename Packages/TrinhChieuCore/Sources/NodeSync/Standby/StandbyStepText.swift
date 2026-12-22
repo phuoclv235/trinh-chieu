@@ -35,6 +35,7 @@ extension StandbyText {
             case .controlChange: return "CC \(message.number) = \(message.value)"
             case .programChange: return "Đổi chương trình \(Int(message.number) + 1)"
             }
+        case .grandMA2(let command): return command.text ?? "Lệnh grandMA2"
         }
     }
 
@@ -48,6 +49,7 @@ extension StandbyText {
         case .osc: "OSC"
         case .pjlink: "PJLink"
         case .midi: "MIDI"
+        case .grandMA2: "grandMA2"
         }
     }
 
@@ -56,6 +58,7 @@ extension StandbyText {
         case .osc: "OSC"
         case .pjlink: "PJLink"
         case .midi: "MIDI"
+        case .grandMA2: "grandMA2"
         }
     }
 
@@ -70,7 +73,8 @@ extension StandbyText {
             }
         }
         switch link {
-        case .osc(let host, let port)?, .pjlink(let host, let port)?: return "\(host):\(port)"
+        case .osc(let host, let port)?, .pjlink(let host, let port)?, .grandMA2(let host, let port, _)?:
+            return "\(host):\(port)"
         case .midi?, nil: return "Khai lại ở \(devicesPlace)"
         }
     }
@@ -107,7 +111,8 @@ extension StandbyText {
         var host = "thiết bị"
         var port = "điều khiển"
         switch link {
-        case .osc(let address, let number)?, .pjlink(let address, let number)?:
+        case .osc(let address, let number)?, .pjlink(let address, let number)?,
+            .grandMA2(let address, let number, _)?:
             host = address
             port = String(number)
         case .midi(let name)?: port = name
@@ -125,7 +130,13 @@ extension StandbyText {
             return
                 "Máy này không thấy cổng MIDI “\(port)”. Xem dây đã cắm vào máy này và thiết bị đã bật chưa, rồi gửi "
                 + "thử lại."
-        case .password: return "Mật khẩu PJLink chưa khớp. Nhập lại ở \(devicesPlace), rồi gửi thử lại."
+        case .password:
+            if case .grandMA2? = link {
+                return
+                    "grandMA2 chưa cho đăng nhập. Trên MA2 xem Setup › Console › Global Settings › Telnet đã chọn "
+                    + "Login Enabled, tên và mật khẩu người dùng khớp ở \(devicesPlace), rồi gửi thử lại."
+            }
+            return "Mật khẩu PJLink chưa khớp. Nhập lại ở \(devicesPlace), rồi gửi thử lại."
         case .busy: return "Thiết bị đang khởi động hay làm nguội. Chờ khoảng một phút rồi gửi thử lại."
         case .rejected:
             return

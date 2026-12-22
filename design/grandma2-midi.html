@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grandMA2 và bàn MIDI cho đèn · Mẫu TrinhChieu (TL.13)</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [
+  ["ma2", "Thiết bị ngoài có grandMA2, đã đăng nhập"],
+  ["ma2-add", "Thêm thiết bị grandMA2"],
+  ["ma2-fail", "grandMA2 không cho đăng nhập"],
+  ["ma2-cmd", "Lệnh grandMA2 ở trang, mục"],
+  ["ma2-cmd-raw", "Lệnh grandMA2 gõ tay"],
+  ["faders", "Cần gạt và đèn nút"],
+  ["fader-listen", "Đang chờ kéo một cần"],
+  ["fader-catch", "Cần chưa bắt kịp mức"],
+  ["off", "Mặc định: chưa có gì"]
+];</script>
+<script src="ui.js"></script>
+<style>
+/* TL.13 (plans/den/TL.13-cau-grandma2-va-ban-midi.md): đích grandMA2 qua Telnet trong Thiết bị ngoài, ô lệnh
+   grandMA2 của "Gửi lệnh ra thiết bị", cần gạt MIDI và đèn trên nút. Cùng khung với settings-control-devices.html. */
+body { display: grid; place-items: center; padding: 24px; min-height: 100%; }
+.settings { position: relative; }
+.settings__tabs button { width: 84px; }
+.addr { font-family: var(--font-num); font-size: var(--fs-125); color: var(--text); }
+.result { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--text-2); white-space: nowrap; }
+.result.is-ok { color: var(--ok); }
+.result.is-late { color: var(--late); }
+.note { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-12); color: var(--text-3); margin: var(--sp-2) 2px 0; }
+.note svg { flex: none; margin-top: 1px; }
+.dl .table td { height: 46px; }
+.dl .table td:last-child { text-align: right; padding-right: var(--sp-2); white-space: nowrap; }
+.dl__name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.dl__name b { font-weight: var(--fw-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl__sub { font-size: var(--fs-12); color: var(--text-2); font-family: var(--font-num); }
+.dl__kind { display: inline-flex; height: 20px; align-items: center; padding: 0 6px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); font: var(--fw-medium) var(--fs-11) var(--font-ui); color: var(--text-2); letter-spacing: .02em; }
+.dl__kind--ma { border-color: var(--accent); color: var(--accent); }
+.dl-foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-3); }
+.dl-foot .btn:first-of-type { margin-left: auto; }
+.dl-empty { padding: var(--sp-4); display: grid; gap: 4px; justify-items: center; text-align: center; color: var(--text-2); font-size: var(--fs-13); }
+.dl-empty b { color: var(--text); }
+.row-msg { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-12); color: var(--text-2); border-top: 1px solid var(--line); line-height: 1.45; }
+.row-msg > svg { flex: none; margin-top: 1px; }
+.row-msg.is-late > svg { color: var(--late); }
+.row-msg.is-ok > svg { color: var(--ok); }
+.dl .table td.msg-cell { padding: 0; white-space: normal; text-align: left; }
+#ext .table td:first-child { width: 26%; }
+#ext .table td:nth-child(2) { width: 32%; white-space: nowrap; }
+#ext .table td:nth-child(3) { white-space: nowrap; }
+.dialog.wide { width: min(500px, calc(100% - 32px)); }
+.field { display: grid; gap: 4px; font-size: var(--fs-12); color: var(--text-2); }
+.field input, .field select { height: 30px; }
+.field-row { display: grid; grid-template-columns: 1fr 96px; gap: var(--sp-2); }
+.field-row--3 { grid-template-columns: 1fr 1fr; }
+.port-num { width: 76px; font-family: var(--font-num); }
+.steps { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-2) 30px; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--fs-12); color: var(--text-2); line-height: 1.55; }
+.steps b { color: var(--text); font-weight: var(--fw-medium); }
+
+/* Điểm nhấn 1: dòng lệnh MA2 hiện đúng chữ sẽ gửi, như dòng lệnh trên bàn. */
+.cmdline { display: flex; align-items: center; gap: var(--sp-2); height: 34px; padding: 0 var(--sp-3); border-radius: var(--r-sm); background: var(--bg-window); border: 1px solid var(--line-strong); font: var(--fs-13) var(--font-num); color: var(--text); }
+.cmdline__prompt { color: var(--text-3); }
+.cmdline__text { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmdline__caret { width: 7px; height: 15px; background: var(--accent); opacity: .85; }
+.cmdline.is-bad { border-color: var(--late); }
+.kind-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.kind-grid button { height: 28px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); font: var(--fs-12) var(--font-ui); cursor: pointer; }
+.kind-grid button.is-selected { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+.hint { font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+
+/* Cần gạt */
+.fader-row { display: grid; grid-template-columns: 92px 1fr 200px auto; align-items: center; gap: var(--sp-3); padding: 0 var(--sp-3); height: 52px; border-bottom: 1px solid var(--line); }
+.fader-row:last-of-type { border-bottom: 0; }
+.fader-row__cc { font: var(--fs-12) var(--font-num); color: var(--text-2); }
+.fader-row__what b { display: block; font-weight: var(--fw-medium); font-size: var(--fs-13); color: var(--text); }
+.fader-row__what span { font-size: var(--fs-12); color: var(--text-2); }
+/* Điểm nhấn 2: thước mức có vạch "cần ở đâu" và "mức ở đâu", thấy ngay vì sao cần chưa bắt kịp. */
+.gauge { position: relative; height: 6px; border-radius: 3px; background: var(--line-strong); }
+.gauge__fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--accent); }
+.gauge__hand { position: absolute; top: -4px; width: 2px; height: 14px; border-radius: 1px; background: var(--text); }
+.gauge.is-loose .gauge__fill { background: var(--text-3); }
+.gauge.is-loose .gauge__hand { background: var(--late); }
+.gauge-label { display: flex; white-space: nowrap; gap: 8px; justify-content: space-between; margin-top: 4px; font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.gauge-label .is-late { color: var(--late); }
+.is-listening { background: var(--accent-soft); height: auto; min-height: 52px; padding-top: 8px; padding-bottom: 8px; }
+.fader-row__what .select { width: auto; min-width: 0; height: 24px; margin-left: 4px; display: inline-block; font-size: var(--fs-12); }
+.listen { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); color: var(--accent); }
+.listen i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .listen i { animation: none; } }
+
+/* Đèn nút: bản thu nhỏ của APC mini MK2 */
+.pads-wrap { display: grid; grid-template-columns: auto 1fr; gap: var(--sp-4); padding: var(--sp-3); align-items: start; }
+.pads { display: grid; grid-template-columns: repeat(8, 18px); gap: 4px; padding: 10px; border-radius: var(--r-sm); background: var(--bg-window); border: 1px solid var(--line); }
+.pad { width: 18px; height: 18px; border-radius: 3px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.pad.is-avail { background: color-mix(in srgb, var(--text) 55%, transparent); }
+.pad.is-active { background: var(--ok); box-shadow: 0 0 6px var(--ok-glow); }
+.pads-legend { display: grid; gap: 8px; font-size: var(--fs-12); color: var(--text-2); }
+.pads-legend div { display: flex; align-items: center; gap: 8px; }
+.pads-legend .pad { flex: none; }
+.pads-legend b { color: var(--text); font-weight: var(--fw-medium); }
+.is-dim { opacity: .45; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="win settings" id="win">
+  <header class="toolbar">
+    <div class="settings__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div><span class="toolbar__title">Thiết bị</span></div>
+    <nav class="settings__tabs" aria-label="Nhóm cài đặt">
+      <button data-icon="display" data-icon-class="i--lg">Đầu ra</button>
+      <button data-icon="speaker" data-icon-class="i--lg">Âm thanh</button>
+      <button data-icon="folder" data-icon-class="i--lg">Thư viện</button>
+      <button data-icon="live" data-icon-class="i--lg">Trực tiếp</button>
+      <button data-icon="caption" data-icon-class="i--lg">Phiên dịch</button>
+      <button data-icon="bulb" data-icon-class="i--lg">Đèn</button>
+      <button class="is-selected" data-icon="sliders" data-icon-class="i--lg">Thiết bị</button>
+      <button data-icon="key" data-icon-class="i--lg">Phím tắt</button>
+    </nav>
+  </header>
+  <div class="settings__body" id="body">
+    <section aria-labelledby="g-fad" id="sec-fad">
+      <h2 class="form-title" id="g-fad">Cần gạt MIDI</h2>
+      <div class="form-group" id="fad"></div>
+      <p class="note"><span data-icon="sliders"></span><span>Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nhảy. Một CC chỉ làm một việc: CC đã gán cho cần thì không gán làm nút được nữa.</span></p>
+    </section>
+    <section aria-labelledby="g-pad" id="sec-pad">
+      <h2 class="form-title" id="g-pad">Đèn trên nút</h2>
+      <div class="form-group" id="pad"></div>
+    </section>
+    <section aria-labelledby="g-ext" id="sec-ext">
+      <h2 class="form-title" id="g-ext">Thiết bị ngoài</h2>
+      <div class="form-group dl" id="ext"></div>
+      <p class="note"><span data-icon="bring"></span><span>grandMA2 vẫn chạy đèn như cũ; Hệ thống chỉ gửi dòng lệnh khi trang, mục hay Thao tác nhanh có hành động “Gửi lệnh ra thiết bị”. PC tắt hay mất mạng thì buổi nhóm vẫn chạy, chỉ có một dòng báo nhẹ. Tập dượt không gửi lệnh.</span></p>
+    </section>
+  </div>
+  <div id="over"></div>
+</div>
+<script>
+(function () {
+  const root = document.documentElement, $ = (s) => document.querySelector(s);
+  const st = () => root.getAttribute("data-state") || "ma2";
+  const EXT = [
+    { name: "Máy chiếu phòng phụ", kind: "PJLink", addr: "192.168.1.30:4352" },
+    { name: "Bàn trộn Wing", kind: "OSC", addr: "192.168.1.40:2223" },
+    { name: "grandMA2 PC đèn", kind: "grandMA2", addr: "192.168.1.50:30000", user: "telnet" },
+  ];
+  function ext(s) {
+    if (s === "off") return `<div class="dl-empty"><b>Chưa có thiết bị ngoài</b><span>Thêm grandMA2 trên PC để trang, mục đổi đèn qua MA2; hay máy chiếu (PJLink), bàn trộn (OSC).</span></div>
+      <div class="dl-foot"><span></span><button class="btn btn--sm btn--primary" data-act="ma2-add" data-icon="plus">Thêm thiết bị</button></div>`;
+    let html = `<table class="table"><tbody>`;
+    EXT.forEach((d) => {
+      const ma = d.kind === "grandMA2";
+      const fail = ma && s === "ma2-fail";
+      const status = !ma ? `<span class="result is-ok"><i class="lamp is-ok"></i>Gửi được</span>`
+        : fail ? `<span class="result is-late"><i class="lamp is-late"></i>Chưa vào được</span>`
+        : `<span class="result is-ok"><i class="lamp is-ok"></i>Đã vào · ${d.user}</span>`;
+      html += `<tr><td><span class="dl__name"><b title="${d.name}">${d.name}</b></span></td>
+        <td><span class="dl__kind ${ma ? "dl__kind--ma" : ""}">${d.kind}</span> <span class="dl__sub">${d.addr}</span></td>
+        <td>${status}</td>
+        <td><button class="btn btn--sm" data-act="${ma ? "test" : ""}">Gửi thử</button> <button class="ibtn ibtn--sm" aria-label="Sửa ${d.name}" data-icon="pencil"></button></td></tr>`;
+      if (ma && s === "ma2") html += `<tr><td colspan="4" class="msg-cell"><div class="row-msg is-ok"><span data-icon="check"></span><span>Đã nối và đăng nhập sau 0,4 giây. Lệnh thử không đổi gì trên MA2.</span></div></td></tr>`;
+      if (fail) html += `<tr><td colspan="4" class="msg-cell"><div class="row-msg is-late"><span data-icon="warning"></span><span><b>grandMA2 chưa cho đăng nhập.</b> Trên MA2 xem Setup › Console › Global Settings › Telnet đã chọn “Login Enabled”, tên và mật khẩu người dùng khớp với ô ở đây (phân biệt hoa thường), rồi gửi thử lại.</span></div></td></tr>`;
+    });
+    return html + `</tbody></table><div class="dl-foot"><span>${EXT.length} thiết bị · mật khẩu giữ trong Keychain của máy</span><button class="btn btn--sm btn--primary" data-act="ma2-add" data-icon="plus">Thêm thiết bị</button></div>`;
+  }
+  function gauge(level, hand, loose) {
+    return `<div class="gauge ${loose ? "is-loose" : ""}" role="img" aria-label="Mức ${level}%, cần ở ${hand}%"><span class="gauge__fill" style="width:${level}%"></span><span class="gauge__hand" style="left:calc(${hand}% - 1px)"></span></div>
+      <div class="gauge-label"><span>Mức ${level}%</span><span class="${loose ? "is-late" : ""}">${loose ? `Cần ${hand}% · kéo qua ${level}%` : "Cần đang giữ"}</span></div>`;
+  }
+  function fad(s) {
+    if (s === "off") return `<div class="dl-empty"><b>Chưa gán cần gạt nào</b><span>Kéo một cần trên bàn MIDI sau khi bấm “Gán cần”.</span></div>
+      <div class="dl-foot"><span></span><button class="btn btn--sm btn--primary" data-act="fader-listen" data-icon="plus">Gán cần</button></div>`;
+    const rows = [
+      { cc: "CC 48 · APC", what: "Cần tổng đèn", sub: "Mảng Đèn của Hệ thống", level: 80, hand: s === "fader-catch" ? 22 : 80, loose: s === "fader-catch" },
+      { cc: "CC 49 · APC", what: "grandMA2 · Executor 1.1", sub: "grandMA2 PC đèn", level: 100, hand: 100, loose: false },
+    ];
+    let html = rows.map((r) => `<div class="fader-row"><span class="fader-row__cc">${r.cc}</span>
+      <span class="fader-row__what"><b>${r.what}</b><span>${r.sub}</span></span>
+      <span>${gauge(r.level, r.hand, r.loose)}</span>
+      <span><button class="ibtn ibtn--sm" aria-label="Gỡ cần ${r.what}" data-icon="trash"></button></span></div>`).join("");
+    if (s === "fader-listen") html += `<div class="fader-row is-listening"><span class="fader-row__cc">—</span>
+      <span class="fader-row__what"><b>Cần mới</b><span>Đích: <select class="select" aria-label="Đích của cần"><option>grandMA2 · Executor…</option><option>Cần tổng đèn</option></select></span></span>
+      <span class="listen"><i></i>Kéo một cần trên bàn (10 giây)</span>
+      <span><button class="btn btn--sm" data-act="faders">Thôi</button></span></div>`;
+    return html + `<div class="dl-foot"><span>Bàn: Akai APC mini mk2 · tối đa 16 cần</span><button class="btn btn--sm btn--primary" data-act="fader-listen" data-icon="plus">Gán cần</button></div>`;
+  }
+  function pad(s) {
+    const on = s !== "off";
+    const pads = [];
+    for (let i = 0; i < 64; i++) {
+      // Hàng dưới cùng (nốt 0…7) là Cảnh đèn 1…8, theo cách APC đánh số từ góc dưới trái.
+      const row = 7 - Math.floor(i / 8), col = i % 8, note = row * 8 + col;
+      const cls = !on ? "" : note === 1 ? "is-active" : note < 6 ? "is-avail" : "";
+      pads.push(`<span class="pad ${cls}"></span>`);
+    }
+    return `<div class="form-row"><span class="form-row__label"><b>Cho nút sáng theo Cảnh đèn</b><span>Nút gán cho “Cảnh đèn N” sáng xanh khi cảnh đang chạy, trắng khi có mà chưa chạy</span></span>
+        <span class="form-row__control"><label class="switch"><input type="checkbox" ${on ? "checked" : ""} aria-label="Cho nút sáng theo Cảnh đèn"><span></span></label></span></div>
+      <div class="form-row ${on ? "" : "is-dim"}"><span class="form-row__label"><b>Bàn</b><span>Bảng màu theo loại bàn</span></span>
+        <span class="form-row__control"><select class="select" aria-label="Loại bàn"><option>Akai APC mini mk2</option><option>Bàn khác (sáng, tắt)</option></select></span></div>
+      <div class="pads-wrap ${on ? "" : "is-dim"}"><div class="pads" aria-label="Bản thu nhỏ của bàn">${pads.join("")}</div>
+        <div class="pads-legend"><div><span class="pad is-active"></span><span><b>Cảnh đèn 2 · Giảng</b> đang chạy</span></div>
+          <div><span class="pad is-avail"></span><span>Cảnh đèn 1, 3 đến 6: có, chưa chạy</span></div>
+          <div><span class="pad"></span><span>Nút chưa gán, hay mảng Đèn đang tắt</span></div>
+          <span class="hint">Xem thử ở đây giống hệt đèn trên bàn. Rút bàn ra cắm lại thì Hệ thống gửi lại đủ màu.</span></div></div>`;
+  }
+  function cmdDialog(raw) {
+    const kinds = ["Chạy (Go)", "Lùi (GoBack)", "Tắt (Off)", "Tới cue", "Đặt fader", "Macro", "Gõ lệnh"];
+    const sel = raw ? 6 : 3;
+    const line = raw ? `Label Group 3 "Bục giảng"` : "Goto Cue 3 Executor 1.5";
+    const fields = raw
+      ? `<label class="field">Dòng lệnh MA2<input class="input" style="font-family:var(--font-num)" value='Label Group 3 "Bục giảng"'></label>
+         <span class="hint">Gửi nguyên văn như gõ ở dòng lệnh của MA2. Tối đa 200 ký tự, không xuống dòng.</span>`
+      : `<div class="field-row field-row--3"><label class="field">Executor (trang.số)<input class="input input--num" value="1.5"></label><label class="field">Cue<input class="input input--num" value="3"></label></div>`;
+    return `<div class="scrim"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="cmd-t">
+      <h3 class="dialog__title" id="cmd-t">Gửi lệnh ra thiết bị</h3>
+      <label class="field">Thiết bị<select class="select"><option>grandMA2 PC đèn · grandMA2</option><option>Bàn trộn Wing · OSC</option></select></label>
+      <div class="field">Lệnh<div class="kind-grid" role="radiogroup" aria-label="Loại lệnh">${kinds.map((k, i) => `<button role="radio" aria-checked="${i === sel}" class="${i === sel ? "is-selected" : ""}">${k}</button>`).join("")}</div></div>
+      ${fields}
+      <div class="field">Hệ thống sẽ gửi<div class="cmdline"><span class="cmdline__prompt">[Channel]&gt;</span><span class="cmdline__text">${line}</span><span class="cmdline__caret"></span></div></div>
+      <div class="dialog__actions"><button class="btn" data-act="ma2">Huỷ</button><button class="btn">Gửi thử</button><button class="btn btn--primary" data-act="ma2">Thêm hành động</button></div></div></div>`;
+  }
+  function addDialog() {
+    return `<div class="scrim"><div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="add-t">
+      <h3 class="dialog__title" id="add-t">Thêm thiết bị ngoài</h3>
+      <label class="field">Tên<input class="input" value="grandMA2 PC đèn"></label>
+      <div class="field">Loại<div class="seg seg--sm" role="radiogroup" aria-label="Loại thiết bị"><button>Máy chiếu (PJLink)</button><button>OSC</button><button>MIDI</button><button class="is-selected">grandMA2</button></div></div>
+      <div class="field-row"><label class="field">Địa chỉ của PC chạy MA2<input class="input" value="192.168.1.50"></label><label class="field">Cổng<input class="input port-num" value="30000"></label></div>
+      <div class="field-row field-row--3"><label class="field">Người dùng<input class="input" value="telnet"></label><label class="field">Mật khẩu<input class="input" type="password" value="••••"></label></div>
+      <ol class="steps"><li>Trên MA2: <b>Setup › Console › Global Settings › Telnet</b>, chọn <b>Login Enabled</b>.</li><li>Nên tạo người dùng riêng cho Hệ thống (MA khuyên vậy); tên, mật khẩu phân biệt hoa thường.</li><li>PC và máy này cùng mạng nội bộ.</li></ol>
+      <div class="dialog__actions"><button class="btn" data-act="ma2">Huỷ</button><button class="btn" data-act="ma2">Gửi thử</button><button class="btn btn--primary" data-act="ma2">Thêm</button></div></div></div>`;
+  }
+  function render() {
+    const s = st();
+    const midiStates = ["faders", "fader-listen", "fader-catch"];
+    const showMidi = midiStates.includes(s) || s === "off";
+    $("#sec-fad").hidden = !showMidi;
+    $("#sec-pad").hidden = !showMidi;
+    $("#sec-ext").hidden = midiStates.includes(s);
+    $("#fad").innerHTML = fad(s);
+    $("#pad").innerHTML = pad(s);
+    $("#ext").innerHTML = ext(s);
+    $("#over").innerHTML = s === "ma2-add" ? addDialog() : s === "ma2-cmd" ? cmdDialog(false) : s === "ma2-cmd-raw" ? cmdDialog(true) : "";
+    TC.fill(document.body);
+  }
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-act]");
+    if (!a || !a.dataset.act) return;
+    const act = a.dataset.act === "test" ? "ma2" : a.dataset.act;
+    root.setAttribute("data-state", act);
+    render();
+  });
+  document.addEventListener("mockstate", render);
+  render();
+})();
+</script>
+</body>
+</html>

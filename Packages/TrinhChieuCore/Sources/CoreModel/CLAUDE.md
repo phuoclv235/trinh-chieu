@@ -28,7 +28,8 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | --- | --- |
 | `Control/ControlAction.swift` | `ControlAction`: Một việc gán được vào phím, nút cứng hay remote web (giai đoạn 5, `plans/giai-doan-5/remote-web-va-phim-gan.md` mục 3.1). |
 | `Control/ControlBinding.swift` | `ControlTrigger`, `ControlContext`, `ControlBinding`, `KeyBindingSet`, `TriggerSlot`: phím, nút MIDI, địa chỉ OSC gán cho hành động theo ngữ cảnh; bảng phím chỉ lưu phần khác mặc định, giải mã khoan dung. |
-| `Control/ExternalDevice.swift` | `ExternalDevice`, `PJLinkCommand`, `MIDIOutMessage`, `DeviceCommand`, `DeviceCommandSink`, `RecordingDeviceCommandSink`: Thiết bị ngoài và Lệnh ra thiết bị (N11, ĐC14): máy chiếu PJLink, OSC cho bàn trộn, bàn đèn, MIDI; nơi nhận `DeviceCommandSink` (không đổi `ShowState`, không vào Sổ trạng thái). |
+| `Control/ExternalDevice.swift` | `ExternalDevice`, `PJLinkCommand`, `MIDIOutMessage`, `DeviceCommand`, `DeviceCommandSink`, `RecordingDeviceCommandSink`: Thiết bị ngoài và Lệnh ra thiết bị (N11, ĐC14): máy chiếu PJLink, OSC cho bàn trộn, bàn đèn, MIDI, grandMA2 qua Telnet (TL.13); nơi nhận `DeviceCommandSink` (không đổi `ShowState`, không vào Sổ trạng thái). |
+| `Control/GrandMA2Command.swift` | `GrandMA2Command`: Lệnh grandMA2 (TL.13): Go, GoBack, Off, Goto Cue theo Executor trang.số, fader phần trăm, Macro, dòng gõ tay; kiểm hợp lệ, JSON khoá `type`. |
 | `Control/KeyBindingCatalog.swift` | `KeyBindingRow`, `KeyBindingGroup`, `KeyBindingCatalog`: Danh mục các việc gán được phím, theo nhóm của mẫu `design/settings-shortcuts.html` (giai đoạn 5, K3). |
 | `Control/KeyBindingConflicts.swift` | `KeyBindingIssue`, `ReservedChords`, `KeyBindingConflicts`: Kiểm một phím trước khi gán hay gỡ. |
 | `Control/KeyBindingDefaults.swift` | `KeyBindingDefaults`, `KeyBindingResolver`: phím mặc định chép đúng `LiveKeyMap` của App; tìm hành động theo phím (Bảng Sân khấu, luật khi gõ chữ). |
@@ -36,6 +37,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Control/KeyChord.swift` | `KeyModifiers`, `KeyChord`, `KeyCode`: Một tổ hợp phím: mã phím vật lý (Carbon `kVK_*`) cộng phím bổ trợ. |
 | `Control/LightingSink.swift` | `LightSceneRef`, `LightSceneDirectory`, `LightingSinkResult`, `LightingSink`, `RecordingLightingSink`, `LightSceneUsage`: Đường duy nhất trình chiếu nói với mảng Đèn (TL.8, kiến trúc mục 9 quy tắc 2): chạy và nhả cảnh, hỏi cảnh đang sáng. |
 | `Control/LiveReveal.swift` | `LiveReveal`: "Về đang chiếu" (Phuoc 2026-12-20, `⌃⌘L`): chọn thẻ media khung Media mở tới (Clip, Nền, Lớp phủ; bấm lặp trong 4 giây sang lớp kế). |
+| `Control/MIDIFaderBinding.swift` | `MIDIFaderBinding`: Một cần gạt (CC) trên bàn MIDI gán cho một mức (TL.13 mục 5): cần tổng của mảng Đèn hay fader một executor của grandMA2; danh sách đọc khoan dung, một CC một việc. |
 | `Control/MIDITrigger.swift` | `MIDITrigger`: Nút MIDI (N11): nốt, CC hay đổi chương trình gán cho một hành động; kênh, thiết bị để trống là nhận mọi; khớp lần nhấn, báo chồng. |
 | `Control/OSCMessage.swift` | `OSCArgument`, `OSCMessage`: thông điệp OSC (địa chỉ, tham số `i f s T F N`), dùng chung cho lệnh vào, ra. |
 | `Control/ShowEvent.swift` | `ShowEvent`, `ShowEventDeriver`: Sự kiện phát ra (N11, ĐC14): so hai trạng thái liền nhau thành tin đổi trang, mục, lớp, Cảnh, đóng băng, khoá, đồng hồ; không mang chữ trang. |
