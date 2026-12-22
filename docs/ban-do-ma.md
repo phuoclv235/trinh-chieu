@@ -25,6 +25,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Không mở được cửa sổ Cảnh đèn, Lưu cảnh bị khoá, chấm sơ đồ sai màu, đóng cửa sổ mà đèn vẫn theo bản xem thử | `App/TrinhChieu/Lighting/LightSceneEditorWindow.swift`, `App/TrinhChieu/Lighting/LightSceneDraft.swift`, `Packages/TrinhChieuCore/Sources/Lighting/Scene/SceneValidator.swift` | `light` |
 | Nhật ký buổi nhóm trống, buổi vừa chạy không hiện, báo "Không đọc được", Xuất ra sai, xoá không hoàn tác được | `App/TrinhChieu/Library/ServiceLogBrowser.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+ServiceLogHistory.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/ServiceLogReport.swift` | `lib` |
 | Xuất tờ lời hay tờ chương trình: PDF trắng, sai khổ giấy, thiếu bài, mục menu Xuất tờ không mở cửa sổ; Xuất ảnh các trang: ảnh đen, thiếu trang, còn tệp dở sau Dừng | `App/TrinhChieu/Library/SheetExportWindow.swift`, `App/TrinhChieu/Library/SlideImageExport.swift`, `Packages/TrinhChieuCore/Sources/Importers/Export/Sheets.swift`, `Packages/TrinhChieuCore/Sources/Importers/Export/SheetRenderer.swift` | `lib` |
+| Hướng dẫn sử dụng: ⌘? không mở cửa sổ, thiếu bài, ô Tìm của menu Trợ giúp không ra bài, chữ bài sai, Xem thêm không mở bài | `App/TrinhChieu/Help/HelpWindow.swift`, `App/TrinhChieu/Help/HelpBook.swift`, `App/Resources/Help/` | `app` |
 | Dọn media không ra media thừa, dọn mất media đang dùng, nút dọn bị khoá, Hoàn tác hay Khôi phục không trả media | `App/TrinhChieu/Library/MediaCleanupPane.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/Maintenance/MediaUsage.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/Maintenance/LibraryStore+MediaTrash.swift` | `lib` |
 | Xử lý xung đột không liệt kê tệp `.conflict-`, so đoạn sai, Áp dụng không mất cảnh báo, bài đang chiếu bị đổi | `App/TrinhChieu/Library/ConflictPane.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/LibraryStore+Conflicts.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Editing/PresentationDiff.swift` | `lib` |
 | Không tự sao lưu đúng giờ, báo "Chưa thấy thư mục sao lưu", xoá nhầm bản cũ, sao lưu khi đang chiếu | `App/TrinhChieu/Library/BackupScheduler.swift`, `App/TrinhChieu/Settings/BackupSettingsTab.swift`, `Packages/TrinhChieuCore/Sources/LibraryStore/Maintenance/BundleBackupPolicy.swift` | `lib` |
@@ -279,6 +280,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/NodeMode/` | Chế độ máy con: tìm máy chủ, ghép, nhận cảnh, chép media, màn ghép, cửa sổ máy con, màn chọn chế độ | `node` |
 | `App/TrinhChieu/Lighting/` | Mảng Đèn trong ứng dụng: công tắc, phiên đèn, cảnh báo dây | `light` |
 | `App/TrinhChieu/Library/` | Cửa sổ Thư viện: Nhật ký buổi nhóm, bảo trì thư viện | `lib` |
+| `App/TrinhChieu/Help/` | Cửa sổ Hướng dẫn sử dụng (⌘?), tìm bài từ menu Trợ giúp | `app` |
 | `App/TrinhChieu/Design/` | Màu, chữ, thành phần chung | |
 | `Extensions/VirtualCamera/` | Tiện ích camera ảo | riêng |
 | `Extensions/Curtain/` | Tiến trình phụ Màn chắn (`TrinhChieuCurtain.app`) | riêng |

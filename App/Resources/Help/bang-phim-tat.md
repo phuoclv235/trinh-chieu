@@ -37,6 +37,7 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 | Phím | Việc |
 | --- | --- |
 | ⌘K | Bảng lệnh |
+| ⌘? | Mở cửa sổ Hướng dẫn sử dụng |
 | ⌘F | Tìm mọi thứ |
 | / | Tìm trong Thư viện |
 | ⌘1, ⌘2 | Trực tiếp, Soạn thảo |
