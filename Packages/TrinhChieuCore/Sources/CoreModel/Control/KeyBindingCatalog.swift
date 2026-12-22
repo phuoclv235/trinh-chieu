@@ -97,6 +97,8 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(.nudgeTransport(seconds: KeyBindingDefaults.transportStep), "Tua tới 10 giây"),
                     KeyBindingRow(.nudgeTransport(seconds: -KeyBindingDefaults.transportLongStep), "Tua lùi 30 giây"),
                     KeyBindingRow(.nudgeTransport(seconds: KeyBindingDefaults.transportLongStep), "Tua tới 30 giây"),
+                    KeyBindingRow(
+                        .addMediaCue, "Thêm mốc ở vị trí đang chạy", note: "Clip video đang ở dải tua; mở bảng Mốc"),
                 ]),
             KeyBindingGroup("Bấm nhanh, Cảnh, Thao tác nhanh", quick),
             KeyBindingGroup(

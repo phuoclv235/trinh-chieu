@@ -1,0 +1,2 @@
+minor
+Trình soạn và thao tác Trực tiếp (G7): trong trình soạn Cảnh, ⌘D nhân bản vùng đang chọn (không chọn vùng thì nhân bản Cảnh), ⌘] đưa vùng lên trên, ⌘[ đưa xuống dưới; menu chuột phải hiện phím. Bảng lệnh ⌘K có "Chỉnh hình nguồn vào: sáng, màu, xoay…" mở thẳng bảng chỉnh của nguồn đang ghim (hoặc camera chính). Phím M ở chế độ Trực tiếp thêm mốc tại vị trí đang chạy của clip (gán lại được ở Cài đặt > Phím tắt). Trình soạn Nền chuyển động có nút "Lấy màu theo Mẫu trình bày": lấy tông từ Mẫu trình bày đang chiếu (hoặc mẫu mặc định), đủ tối cho chữ dễ đọc.

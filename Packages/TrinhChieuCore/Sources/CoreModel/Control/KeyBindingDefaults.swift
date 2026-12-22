@@ -33,6 +33,7 @@ public enum KeyBindingDefaults {
             .key(K.j, [], .nudgeTransport(seconds: -transportStep)),
             .key(K.k, [], .toggleTransportPause),
             .key(K.l, [], .nudgeTransport(seconds: transportStep)),
+            .key(K.m, [], .addMediaCue),
             .key(K.j, .shift, .nudgeTransport(seconds: -transportLongStep)),
             .key(K.l, .shift, .nudgeTransport(seconds: transportLongStep)),
             .key(K.s, .option, .toggleStageBoard),

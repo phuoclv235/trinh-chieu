@@ -84,6 +84,9 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case revealLive
     /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15, `⌃⌘G`).
     case toggleProgramAudio
+    /// Thêm mốc ở vị trí đang chạy của clip trên dải tua và mở bảng Mốc của clip (N3b, phím `M`; G7). Không có clip
+    /// video nào để tua thì phím đi tiếp. Không cho remote; không chạy khi đang gõ (phím trần sinh chữ).
+    case addMediaCue
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -183,6 +186,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case toggleZoomRibbon
         case revealLive
         case toggleProgramAudio
+        case addMediaCue
     }
 
     private var kind: Kind {
@@ -226,6 +230,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleZoomRibbon: return .toggleZoomRibbon
         case .revealLive: return .revealLive
         case .toggleProgramAudio: return .toggleProgramAudio
+        case .addMediaCue: return .addMediaCue
         }
     }
 
@@ -278,6 +283,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleZoomRibbon: self = .toggleZoomRibbon
         case .revealLive: self = .revealLive
         case .toggleProgramAudio: self = .toggleProgramAudio
+        case .addMediaCue: self = .addMediaCue
         }
     }
 

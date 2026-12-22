@@ -118,6 +118,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case textMotionSweep
     /// Bật tắt "Phông camera: Mờ" trên hình gửi Zoom (TV.6, nút ở ô Zoom).
     case toggleBroadcastBlurCamera
+    /// "Chỉnh hình nguồn vào…" (N3a, G7): mở hộp Chỉnh hình của nguồn đang lên (ghim làm Nền), không thì camera chính,
+    /// không thì nguồn đầu tiên.
+    case adjustInputSource
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

@@ -179,6 +179,10 @@ extension AppEnvironment {
                 PaletteCommand(
                     id: .toggleBroadcastBlurCamera, title: "Mờ phông camera trên hình gửi Zoom: bật / tắt",
                     keywords: ["blur camera background", "mo phong camera", "zoom"], shortcut: nil),
+                PaletteCommand(
+                    id: .adjustInputSource, title: "Chỉnh hình nguồn vào: sáng, màu, xoay…",
+                    keywords: ["adjust input", "camera color", "chinh hinh", "can trang", "lay trang", "xoay camera"],
+                    shortcut: nil),
             ]
     }
 
@@ -428,6 +432,8 @@ extension AppEnvironment {
         case .textMotionSweep: setLiveTextMotion(.fixed(TextMotion(kind: .sweep, pace: liveTextMotionPace)))
         case .toggleBroadcastBlurCamera: toggleBroadcastBlurCamera()
         case .handOverToStandby: nodes.standby.requestHandover(self)
+        // Hộp Chỉnh hình mở sau khi Bảng lệnh đã đóng.
+        case .adjustInputSource: Task { @MainActor [weak self] in self?.openAdjustForLiveInput() }
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:
@@ -451,5 +457,16 @@ extension AppEnvironment {
         case .newPreServiceLoop: Task { @MainActor [weak self] in self?.beginPreServiceLoop() }
         case .manageMacros: Task { @MainActor [weak self] in self?.openMacroManager() }
         }
+    }
+}
+
+extension AppEnvironment {
+    /// Nguồn để chỉnh hình từ ⌘K: nguồn đang ghim làm Nền, không thì camera chính, không thì nguồn đầu tiên. Chưa có
+    /// nguồn nào thì không làm gì (lệnh vẫn hiện, như các lệnh khác không có đích).
+    func openAdjustForLiveInput() {
+        let list = captureSources.list
+        let pinned = show?.state.pinnedInput?.id.flatMap { list[$0] != nil ? $0 : nil }
+        guard let id = pinned ?? list.mainCameraID ?? list.sources.first?.id else { return }
+        captureSources.openAdjust(id)
     }
 }

@@ -68,6 +68,7 @@ struct OutputLookEditorWindow: View {
                         self.look = updated
                     }
                     .onDeleteCommand { deleteSelectedRegion() }
+                    .background { regionKeyButtons(look) }
                     .onExitCommand { selectedRegionID = nil }
                     .padding(24)
                 } else {
@@ -167,7 +168,7 @@ struct OutputLookEditorWindow: View {
                     Text(verbatim: "Nhân bản")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .keyboardShortcut("d", modifiers: .command)
+                .help(Text(verbatim: "Nhân bản cảnh (⌘D khi chưa chọn vùng nào)"))
                 Spacer()
                 Button {
                     confirmDelete = true
@@ -649,6 +650,7 @@ struct OutputLookEditorWindow: View {
         } label: {
             Text(verbatim: "Nhân bản")
         }
+        .keyboardShortcut("d", modifiers: .command)
         .disabled(!editable || !region.component.allowsCopies || !look.canAddRegion)
         Divider()
         Button {
@@ -681,6 +683,7 @@ struct OutputLookEditorWindow: View {
         } label: {
             Text(verbatim: "Lên trên một bậc")
         }
+        .keyboardShortcut("]", modifiers: .command)
         .disabled(!editable || region.locked || index >= look.regions.count - 1)
         Button {
             var updated = look
@@ -689,6 +692,7 @@ struct OutputLookEditorWindow: View {
         } label: {
             Text(verbatim: "Xuống dưới một bậc")
         }
+        .keyboardShortcut("[", modifiers: .command)
         .disabled(!editable || region.locked || index == 0)
         Divider()
         Button(role: .destructive) {
@@ -700,6 +704,44 @@ struct OutputLookEditorWindow: View {
             Text(verbatim: "Xoá vùng")
         }
         .disabled(!editable || region.locked)
+    }
+
+    /// Phím của mẫu TB.3 (`looks.html`, menu chuột phải vùng): `⌘D` nhân bản vùng đang chọn (chưa chọn vùng thì nhân
+    /// bản cảnh, như trước), `⌘]` lên trên một bậc, `⌘[` xuống dưới một bậc. Nút ẩn, không chiếm chỗ.
+    @ViewBuilder
+    private func regionKeyButtons(_ look: OutputLook) -> some View {
+        let region = selectedRegionID.flatMap { id in look.regions.first { $0.id == id } }
+        let index = region.flatMap { region in look.regions.firstIndex { $0.id == region.id } }
+        let movable = !look.builtIn && region.map { !$0.locked } == true
+        Group {
+            Button("") {
+                if let region {
+                    guard !look.builtIn, region.component.allowsCopies, look.canAddRegion else { return }
+                    duplicateRegion(region.id, in: look)
+                } else {
+                    duplicate(look)
+                }
+            }
+            .keyboardShortcut("d", modifiers: .command)
+            Button("") {
+                guard movable, let region, let index, index < look.regions.count - 1 else { return }
+                var updated = look
+                updated.bringForward(region.id)
+                commit(updated)
+            }
+            .keyboardShortcut("]", modifiers: .command)
+            Button("") {
+                guard movable, let region, let index, index > 0 else { return }
+                var updated = look
+                updated.sendBackward(region.id)
+                commit(updated)
+            }
+            .keyboardShortcut("[", modifiers: .command)
+        }
+        .buttonStyle(.plain)
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 
     private func duplicateRegion(_ regionID: UUID, in look: OutputLook) {
