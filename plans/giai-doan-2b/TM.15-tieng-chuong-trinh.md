@@ -18,7 +18,7 @@ Ba cách đã cân:
 
 ## 2. Hành vi nhìn từ người dùng
 
-- **Công tắc chính ở máy chủ: "Gửi tiếng chương trình"** (mặc định tắt). Tắt: máy chủ không thu, không nén, không gửi gì. Bật: gửi cho những máy con được đặt nhận. Bật tắt bằng: Cài đặt › Máy con, lệnh ⌘K "Gửi tiếng chương trình: bật / tắt", và một hành động gán được phím tắt (`ControlAction`, an toàn cho remote web). Nút bấm nhanh trên màn Trực tiếp chờ mẫu TM.14m.
+- **Công tắc chính ở máy chủ: "Gửi tiếng chương trình"** (mặc định tắt). Tắt: máy chủ không thu, không nén, không gửi gì. Bật: gửi cho những máy con được đặt nhận. Bật tắt bằng: Cài đặt › Máy con, lệnh ⌘K "Gửi tiếng chương trình: bật / tắt", và một hành động gán được phím tắt (`ControlAction`, an toàn cho remote web). Nút bấm nhanh trên thanh công cụ theo mẫu TM.14m (`design/nodes.html` trạng thái `toolbar-audio`, chờ Phuoc duyệt). Phím gợi ý `⌃⌘G`.
 - **Nguồn tiếng** chọn ở máy chủ: thiết bị + cặp kênh. Mặc định lấy đúng thiết bị và cặp kênh của "Tiếng gửi lên Zoom" (bus "ZOOM DI" của Wing), nên bật là có tiếng mà chưa phải chỉnh gì trên bàn. Khi có bus riêng cho phòng phụ thì đổi cặp kênh ở đây.
 - **"Tiếng trên máy con"** đổi từ công tắc thành ba lựa chọn: **Tắt** · **Tự phát tiếng clip và nhạc nền** (hành vi TM.7, TM.13 hôm nay) · **Tiếng chương trình từ máy chủ**. Hai lựa chọn sau loại trừ nhau: máy con nhận tiếng chương trình thì không tự phát tiếng clip, nhạc nền (tiếng đó đã nằm trong bản trộn Wing; phát cả hai là nghe hai lần).
   - PR đầu: một lựa chọn chung cho mọi máy con (thay đúng chỗ công tắc cũ). Giao thức đã mang lựa chọn **theo từng máy con**; giao diện chọn riêng từng máy chờ mẫu TM.14m.

@@ -621,6 +621,7 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Máy con (TM): mẫu TM.0m đã duyệt 2026-12-17; câu 1 (máy gì) đã chọn; còn hai câu ở [giai-doan-2b/README.md](giai-doan-2b/README.md) mục 9 (chiếu gì trước, có cần Zoom và camera ngay không)
 - [ ] Máy con (TM): câu 1 đã chọn 2026-12-17 (máy Mac), mẫu TM.0m đã duyệt 2026-12-17 (hết chặn TM.5, TM.6); còn hai câu ở [giai-doan-2b/README.md](giai-doan-2b/README.md) mục 9 (chiếu gì trước, có cần Zoom và camera ngay không)
 - [ ] Phòng nhóm phụ ở thành phố khác (đã chọn B 2026-12-22): trả lời các câu ở [giai-doan-2b/phong-nhom-phu-tu-xa.md](giai-doan-2b/phong-nhom-phu-tu-xa.md) mục 11 (tốc độ mạng hai đầu, loại VPN, người phụ trách và máy Mac ở phòng phụ, tương tác hai chiều, số màn, bus Wing và micro hội chúng); duyệt mẫu TM.14m khi có
+- [ ] Máy con TM.14m: duyệt mẫu phòng nhóm phụ ở xa và tiếng chương trình (artifact https://claude.ai/artifact/Nm7FDvhrZwej99ovGbEejV; 8 trạng thái mới ở `design/nodes.html`: công tắc "Gửi tiếng chương trình", tiếng theo từng máy con, máy con "Đường xa" có dòng Mạng và Độ trễ phát, nút "Gửi tiếng" trên thanh công cụ, khối "Tiếng của máy này" ở cửa sổ máy con). Chặn TM.15 PR 3 và giao diện TM.14, TM.16
 - [x] TD.9: chọn phương án cue tiết mục: **B bảng đầy đủ** (Phuoc 2026-12-15)
 - [ ] TD.9: duyệt mẫu Bảng hành động của mục khi có (chặn PR 2 Mac)
 - [x] Duyệt mẫu chặng 1c `design/service-flow.html` (Phuoc duyệt 2026-12-15) (Khoá, Kiểm tra trước buổi nhóm, Chương trình mẫu, Hành động theo trang, Đồng hồ) và bốn điểm cuối trang (chặn PR 2 của TD.1, TD.2, TD.4, TD.5, TD.8)
