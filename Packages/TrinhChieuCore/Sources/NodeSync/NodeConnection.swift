@@ -92,8 +92,8 @@ public enum NodeConnection {
             let item = await router.hub.manifestItem(media.id)
             return await serveMedia(
                 media, item: item, files: files, farNode: peer.link == .far ? nodeID : nil, send: send)
-        case .input(let nodeID, let source):
-            return await serveInput(source, nodeID: nodeID, inputs: inputs, send: send)
+        case .input(let nodeID, let source, let profile):
+            return await serveInput(source, nodeID: nodeID, profile: profile, inputs: inputs, send: send)
         case .uplink(let nodeID, let source):
             return await serveUplink(
                 source, nodeID: nodeID, uplinks: uplinks, receive: receive, close: close, send: send)
@@ -213,15 +213,20 @@ public enum NodeConnection {
 
     /// Luồng bản ghi của một Nguồn vào (TM.9): `200` `application/x-trinhchieu-input` không `Content-Length`, gửi từng
     /// bản ghi từ hàng chờ riêng của kết nối tới khi hàng đóng hay máy con đi. Máy chủ không chuyển tiếp nguồn đó (hay
-    /// không có bộ nén) `404 {"error":"not-relayed"}`; quá ngân sách kết nối `503 {"error":"busy"}` kèm `Retry-After`.
+    /// không có bộ nén) `404 {"error":"not-relayed"}`; quá ngân sách kết nối `503 {"error":"busy"}` kèm `Retry-After`; nguồn
+    /// không có hồ sơ được xin (TM.17) `409 {"error":"no-profile"}`.
     public static func serveInput(
-        _ source: InputSourceID, nodeID: NodeID, inputs: (any NodeInputServing)?, send: Send
+        _ source: InputSourceID, nodeID: NodeID, profile: NodeInputProfile = .lan, inputs: (any NodeInputServing)?,
+        send: Send
     ) async -> Outcome {
         guard let inputs else {
             _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
             return .input(status: 404, bytes: 0)
         }
-        switch await inputs.open(source, for: nodeID) {
+        switch await inputs.open(source, for: nodeID, profile: profile) {
+        case .noProfile:
+            _ = await answerError(409, "no-profile", retryAfter: nil, send: send)
+            return .input(status: 409, bytes: 0)
         case .notRelayed:
             _ = await answerError(404, "not-relayed", retryAfter: nil, send: send)
             return .input(status: 404, bytes: 0)

@@ -181,6 +181,10 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public var holding: Bool?
     /// Đang phát gì (TM.18).
     public var presenting: NodePresentingReport?
+    /// Máy con giải nén được gì (TM.17, tuỳ chọn): chỉ máy con đường xa gửi, như trường dưới.
+    public var decode: NodeDecodeReport?
+    /// Các nguồn đang nhận, theo hồ sơ (TM.17). Tối đa ``NodeReceivedInput/maxItems`` mục, mục hỏng bị bỏ.
+    public private(set) var inputs: [NodeReceivedInput]?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -204,6 +208,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
         awake: Bool? = nil,
         holding: Bool? = nil,
         presenting: NodePresentingReport? = nil,
+        decode: NodeDecodeReport? = nil,
+        inputs: [NodeReceivedInput]? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -221,6 +227,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.awake = awake
         self.holding = holding
         self.presenting = presenting
+        self.decode = decode
+        self.inputs = inputs.map(NodeReceivedInput.cleaned)
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
@@ -232,6 +240,11 @@ public struct NodeReport: Sendable, Equatable, Codable {
     /// Đặt danh sách camera (đã làm sạch như khi dựng).
     public mutating func setCameras(_ list: [NodeCameraInfo]?) {
         cameras = list.map(NodeCameraInfo.cleaned)
+    }
+
+    /// Đặt các nguồn đang nhận (đã làm sạch như khi dựng).
+    public mutating func setInputs(_ list: [NodeReceivedInput]?) {
+        inputs = list.map(NodeReceivedInput.cleaned)
     }
 
     private static func capped<T>(_ values: [T], _ truncated: inout Bool) -> [T] {
@@ -262,6 +275,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case awake
         case holding
         case presenting
+        case decode
+        case inputs
         case truncated
     }
 
@@ -305,6 +320,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
             awake: (try? container.decodeIfPresent(Bool.self, forKey: .awake)) ?? nil,
             holding: (try? container.decodeIfPresent(Bool.self, forKey: .holding)) ?? nil,
             presenting: (try? container.decodeIfPresent(NodePresentingReport.self, forKey: .presenting)) ?? nil,
+            decode: (try? container.decodeIfPresent(NodeDecodeReport.self, forKey: .decode)) ?? nil,
+            inputs: ((try? container.decodeIfPresent([NodeLenientElement<NodeReceivedInput>].self, forKey: .inputs))
+                ?? nil)?.compactMap(\.value),
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -334,6 +352,8 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encodeIfPresent(awake, forKey: .awake)
         try container.encodeIfPresent(holding, forKey: .holding)
         try container.encodeIfPresent(presenting, forKey: .presenting)
+        try container.encodeIfPresent(decode, forKey: .decode)
+        try container.encodeIfPresent(inputs, forKey: .inputs)
         try container.encode(truncated, forKey: .truncated)
     }
 }

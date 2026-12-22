@@ -19,21 +19,27 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
     public var adjust: SourceAdjust?
     /// Bù riêng của nguồn (mili giây, TM.16): máy con có độ trễ phát cộng vào `pts`. Thiếu hay hỏng là 0.
     public var offsetMs: Int
+    /// Hồ sơ đường xa của nguồn (TM.17); `nil` khi không có, hay hỏng.
+    public var far: NodeInputFar?
 
     /// Trần độ lớn của ``offsetMs``.
     public static let maxOffsetMs = 1000
 
-    public init(id: InputSourceID, width: Int, height: Int, fps: Int, adjust: SourceAdjust? = nil, offsetMs: Int = 0) {
+    public init(
+        id: InputSourceID, width: Int, height: Int, fps: Int, adjust: SourceAdjust? = nil, offsetMs: Int = 0,
+        far: NodeInputFar? = nil
+    ) {
         self.id = id
         self.width = width
         self.height = height
         self.fps = fps
         self.adjust = adjust
         self.offsetMs = min(max(offsetMs, -Self.maxOffsetMs), Self.maxOffsetMs)
+        self.far = far
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, width, height, fps, adjust, offsetMs
+        case id, width, height, fps, adjust, offsetMs, far
     }
 
     public init(from decoder: any Decoder) throws {
@@ -45,6 +51,7 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
         adjust = (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil
         let offset = ((try? container.decodeIfPresent(Int.self, forKey: .offsetMs)) ?? nil) ?? 0
         offsetMs = min(max(offset, -Self.maxOffsetMs), Self.maxOffsetMs)
+        far = (try? container.decodeIfPresent(NodeInputFar.self, forKey: .far)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -58,6 +65,7 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
         if offsetMs != 0 {
             try container.encode(offsetMs, forKey: .offsetMs)
         }
+        try container.encodeIfPresent(far, forKey: .far)
     }
 
     /// Mã nguồn dùng được trên đường dẫn: không rỗng, không quá trần, không `/`, `\`, không ký tự điều khiển, không
@@ -113,8 +121,11 @@ public struct NodeInputs: Sendable, Hashable, Codable {
     static func cleaned(_ items: [NodeInputItem]) -> [NodeInputItem] {
         var seen = Set<InputSourceID>()
         var result: [NodeInputItem] = []
-        for item in items where item.isValid && !seen.contains(item.id) {
+        for var item in items where item.isValid && !seen.contains(item.id) {
             seen.insert(item.id)
+            if item.far?.isValid == false {
+                item.far = nil
+            }
             result.append(item)
             if result.count == maxItems {
                 break

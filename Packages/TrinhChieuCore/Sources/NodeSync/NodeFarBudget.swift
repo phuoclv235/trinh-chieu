@@ -1,0 +1,162 @@
+import CoreModel
+import Foundation
+
+/// Một nguồn máy con đường xa đang cần (TM.17): diện tích thấy được trên màn của nó (``NodeInputPlanner/areas(in:)``) và cỡ
+/// hình gốc ở máy chủ.
+public struct NodeFarDemand: Sendable, Hashable {
+    public var id: InputSourceID
+    public var area: Double
+    public var width: Int
+    public var height: Int
+
+    public init(id: InputSourceID, area: Double, width: Int, height: Int) {
+        self.id = id
+        self.area = area.isFinite ? max(area, 0) : 0
+        self.width = width
+        self.height = height
+    }
+}
+
+/// Phần của một nguồn sau khi chia.
+public struct NodeFarGrant: Sendable, Hashable {
+    public var id: InputSourceID
+    /// `nil` là tạm dừng (chỉ nguồn phụ).
+    public var level: Int?
+    public var isMain: Bool
+
+    public init(id: InputSourceID, level: Int?, isMain: Bool) {
+        self.id = id
+        self.level = level
+        self.isMain = isMain
+    }
+}
+
+/// Chia trần tốc độ của một máy con đường xa cho các nguồn (TM.17, mục 3.3): tiếng luôn trừ trước, nguồn chính trước, nguồn
+/// phụ nhường. Thuần, đồng hồ truyền vào; giữ trạng thái để không đổi hạng, đổi bậc liên tục. Mỗi máy con một bộ.
+public struct NodeFarBudget: Sendable {
+    /// Một nguồn không đổi bậc quá một lần trong chừng này giây.
+    public static let minLevelInterval: TimeInterval = 2
+    /// Từ nguồn thứ ba trở đi không lên 1080p.
+    public static let maxFullHDSources = 2
+    static let maxDemands = NodeInputs.maxItems
+
+    /// Phần của tiếng và dư, trừ khỏi trần trước khi chia hình.
+    public static let reserved = NodeFarAssumptions.audioBitRate * (1 + NodeFarAssumptions.overheadShare)
+
+    public struct Allocation: Sendable, Hashable {
+        /// Theo hạng, nguồn chính đầu tiên.
+        public var grants: [NodeFarGrant] = []
+        /// Mọi nguồn đã ở bậc cao nhất của nó: tăng trần thêm cũng không dùng tới.
+        public var isSaturated = true
+    }
+
+    private struct Held: Sendable {
+        var level: Int?
+        var since: TimeInterval
+    }
+
+    private var order: [InputSourceID] = []
+    private var levels: [InputSourceID: Held] = [:]
+
+    public init() {}
+
+    /// Chia `limit` (bit/giây, cả tiếng). `maxLevel`: bậc cao nhất máy con giải nén kịp.
+    public mutating func allocate(
+        _ demands: [NodeFarDemand], limit: Double, codec: NodeInputCodec = .hevc,
+        maxLevel: Int = NodeFarLadder.topLevel, now: TimeInterval
+    ) -> Allocation {
+        let ranked = rank(demands)
+        guard !ranked.isEmpty else {
+            order = []
+            levels = [:]
+            return Allocation()
+        }
+        let limit = limit.isFinite ? max(limit, 0) : 0
+        let caps = ranked.enumerated().map { index, demand in
+            let own = NodeFarLadder.highestLevel(width: demand.width, height: demand.height)
+            let shared = index < Self.maxFullHDSources ? NodeFarLadder.topLevel : NodeFarLadder.highestBelowFullHD
+            return max(min(own, shared, maxLevel), 0)
+        }
+        let targets = Self.split(limit: limit, caps: caps, codec: codec)
+        var result = Allocation()
+        result.isSaturated = zip(targets, caps).allSatisfy { $0 == $1 }
+        var next: [InputSourceID: Held] = [:]
+        for (index, demand) in ranked.enumerated() {
+            let held = settle(levels[demand.id], target: targets[index], cap: caps[index], isMain: index == 0, now: now)
+            next[demand.id] = held
+            result.grants.append(NodeFarGrant(id: demand.id, level: held.level, isMain: index == 0))
+        }
+        order = ranked.map(\.id)
+        levels = next
+        return result
+    }
+
+    /// Bậc theo hạng (`nil` là tạm dừng), chưa tính giữ ổn định.
+    static func split(limit: Double, caps: [Int], codec: NodeInputCodec) -> [Int?] {
+        guard let mainCap = caps.first else {
+            return []
+        }
+        func rate(_ level: Int) -> Double { Double(NodeFarLadder.bitRate(level: level, codec: codec)) }
+        func highest(upTo level: Int, within room: Double) -> Int? {
+            (0...max(level, 0)).last { rate($0) <= room }
+        }
+        var room = limit - reserved
+        // Nguồn chính tới bậc khởi đầu; thiếu mấy cũng giữ bậc 0.
+        let main = highest(upTo: min(NodeFarLadder.mainStart, mainCap), within: room) ?? 0
+        room -= rate(main)
+        var levels: [Int?] = [main]
+        for cap in caps.dropFirst() {
+            guard limit >= NodeFarAssumptions.minimumLimit,
+                let level = highest(upTo: min(NodeFarLadder.secondaryStart, cap), within: room)
+            else {
+                levels.append(nil)
+                continue
+            }
+            room -= rate(level)
+            levels.append(level)
+        }
+        // Phần dư nâng nguồn chính, rồi nguồn phụ theo hạng.
+        for (index, cap) in caps.enumerated() {
+            while let level = levels[index], level < cap, rate(level + 1) - rate(level) <= room {
+                room -= rate(level + 1) - rate(level)
+                levels[index] = level + 1
+            }
+        }
+        return levels
+    }
+
+    /// Lớn nhất trước. Nguồn chính đang có được cộng ``NodeInputPlanner/stickiness`` khi so; hoà thì theo thứ tự cũ, rồi mã.
+    private func rank(_ demands: [NodeFarDemand]) -> [NodeFarDemand] {
+        var seen = Set<InputSourceID>()
+        let unique = demands.filter { seen.insert($0.id).inserted }
+        let previous = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let main = order.first
+        let ranked = unique.sorted { lhs, rhs in
+            let left = lhs.area * (lhs.id == main ? 1 + NodeInputPlanner.stickiness : 1)
+            let right = rhs.area * (rhs.id == main ? 1 + NodeInputPlanner.stickiness : 1)
+            if left != right {
+                return left > right
+            }
+            let leftOrder = previous[lhs.id] ?? Int.max
+            let rightOrder = previous[rhs.id] ?? Int.max
+            return leftOrder != rightOrder ? leftOrder < rightOrder : lhs.id < rhs.id
+        }
+        return Array(ranked.prefix(Self.maxDemands))
+    }
+
+    /// Giữ bậc cũ tới khi đủ ``minLevelInterval``. Hai ngoại lệ đổi ngay: nguồn vừa thành nguồn chính khi đang tạm dừng, và
+    /// bậc cũ vượt trần mới của nguồn (đổi cỡ gốc, tụt xuống hạng ba).
+    private func settle(_ held: Held?, target: Int?, cap: Int, isMain: Bool, now: TimeInterval) -> Held {
+        guard let held else {
+            return Held(level: target, since: now)
+        }
+        guard held.level != target else {
+            return held
+        }
+        let isForced = (isMain && held.level == nil) || (held.level ?? 0) > cap
+        guard isForced || now - held.since >= Self.minLevelInterval || now < held.since else {
+            return held
+        }
+        return Held(level: target, since: now)
+    }
+}

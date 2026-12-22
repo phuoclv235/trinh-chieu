@@ -65,7 +65,6 @@ public actor NodeHub {
     /// Nguồn vào máy chủ đang chuyển tiếp (TM.9), bản mới nhất; `nil` khi máy chủ chưa từng đặt (không gửi `inputs`,
     /// lời chào giữ như cũ).
     private var inputs: NodeInputs?
-    private var inputsLine: String?
     /// Camera máy con máy chủ đang cần, theo máy con (TM.12), bản mới nhất; máy con chưa từng được đặt thì không có
     /// (không gửi `uplinks`, lời chào giữ như cũ).
     private var uplinks: [NodeID: NodeUplinks] = [:]
@@ -448,6 +447,7 @@ public actor NodeHub {
         guard link != self.link(of: nodeID), links[nodeID] != nil || links.count < Self.maxNodes else {
             return
         }
+        let inputsBefore = currentInputs(for: nodeID)
         links[nodeID] = link
         linkGrades[nodeID] = nil
         if let fanout = fanouts[nodeID], let options = currentOptions(for: nodeID),
@@ -455,6 +455,7 @@ public actor NodeHub {
         {
             await fanout.publish(event: NodeEventName.config, data: data)
         }
+        await refreshInputs(nodeID, before: inputsBefore)
         await refreshPlayout(nodeID)
     }
 
@@ -569,18 +570,44 @@ public actor NodeHub {
     /// Các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp. Trùng bản trước thì không phát; khác thì mọi máy con nhận
     /// `inputs` (thay cả danh sách); máy nối mới nhận trong lời chào, `GET /node/scene` trả kèm cho máy con nhận `resync`.
     public func setInputs(_ next: NodeInputs) async {
-        guard next != inputs, let line = NodeCoding.encodeLine(next) else {
+        let before = inputs
+        guard next != before else {
             return
         }
         inputs = next
-        inputsLine = line
-        for fanout in fanouts.values {
+        // TM.17: khoá `far` chỉ gửi máy con đường xa dùng được; máy khác không nhận gì khi chỉ hồ sơ đường xa đổi.
+        for (nodeID, fanout) in fanouts {
+            let shown = visibleInputs(next, for: nodeID)
+            guard shown != before.map({ visibleInputs($0, for: nodeID) }), let line = NodeCoding.encodeLine(shown)
+            else {
+                continue
+            }
             await fanout.publish(event: NodeEventName.inputs, data: line)
         }
     }
 
     /// Danh sách nguồn chuyển tiếp mới nhất (đã đặt ít nhất một lần).
     public var currentInputs: NodeInputs? { inputs }
+
+    /// Bản gửi một máy con (TM.17).
+    public func currentInputs(for nodeID: NodeID) -> NodeInputs? {
+        inputs.map { visibleInputs($0, for: nodeID) }
+    }
+
+    /// Báo cáo gần nhất của một máy con (TM.17: khả năng giải nén, nguồn đang nhận); `nil` khi chưa báo.
+    public func report(for nodeID: NodeID) -> NodeReport? { reports[nodeID] }
+
+    private func visibleInputs(_ value: NodeInputs, for nodeID: NodeID) -> NodeInputs {
+        value.visible(link: link(of: nodeID), decode: reports[nodeID]?.decode)
+    }
+
+    /// Đường nối hay khả năng giải nén của máy con vừa đổi: gửi lại `inputs` nếu bản của nó khác `before`.
+    private func refreshInputs(_ nodeID: NodeID, before: NodeInputs?) async {
+        guard let shown = currentInputs(for: nodeID), shown != before, let line = NodeCoding.encodeLine(shown) else {
+            return
+        }
+        await fanouts[nodeID]?.publish(event: NodeEventName.inputs, data: line)
+    }
 
     // MARK: - Nhạc nền (TM.13)
 
@@ -832,10 +859,11 @@ public actor NodeHub {
     // MARK: - Tình trạng
 
     /// Báo cáo của máy con (`POST /node/report`).
-    public func record(report: NodeReport, now: Date) {
+    public func record(report: NodeReport, now: Date) async {
         guard reports[report.nodeID] != nil || reports.count < Self.maxNodes else {
             return
         }
+        let inputsBefore = currentInputs(for: report.nodeID)
         reports[report.nodeID] = report
         if expectsProgramAudio(report.nodeID), report.programAudio?.state != .playing {
             programAudioMissing[report.nodeID] = programAudioMissing[report.nodeID] ?? now
@@ -843,6 +871,7 @@ public actor NodeHub {
             programAudioMissing[report.nodeID] = nil
         }
         noteHeard(report.nodeID, now: now)
+        await refreshInputs(report.nodeID, before: inputsBefore)
     }
 
     /// Vừa nghe được máy con (mọi yêu cầu có mã thiết bị đúng).
@@ -971,8 +1000,8 @@ public actor NodeHub {
             await publishCurrentCaptions(channel, to: fanout)
         }
         // TM.9: nguồn chuyển tiếp, chỉ khi máy chủ đã từng đặt.
-        if let inputsLine {
-            await fanout.publish(event: NodeEventName.inputs, data: inputsLine)
+        if let shown = currentInputs(for: nodeID), let line = NodeCoding.encodeLine(shown) {
+            await fanout.publish(event: NodeEventName.inputs, data: line)
         }
         // TM.12: camera máy con này cần gửi về, chỉ khi máy chủ đã từng đặt cho nó.
         if let line = uplinksLines[nodeID] {

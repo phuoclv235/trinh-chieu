@@ -15,8 +15,9 @@ public enum NodeResponse: Sendable, Hashable {
     /// Danh sách cần có (`NodeHub.manifestItem`) rồi đọc byte ở nền; mã ngoài danh sách là `404`.
     case media(nodeID: NodeID, request: NodeMediaRequest)
     /// Luồng Nguồn vào (TM.9, `GET /node/input/<id>`): bảng đường chỉ soát mã nguồn và mã thiết bị; tầng ứng dụng
-    /// hỏi ``NodeInputServing`` (``NodeConnection``): không chuyển tiếp là `404`, quá ngân sách `503`.
-    case input(nodeID: NodeID, source: InputSourceID)
+    /// hỏi ``NodeInputServing`` (``NodeConnection``): không chuyển tiếp là `404`, quá ngân sách `503`, không có hồ sơ được
+    /// xin (`?profile=far`, TM.17) `409`.
+    case input(nodeID: NodeID, source: InputSourceID, profile: NodeInputProfile = .lan)
     /// Camera máy con gửi về (TM.12, `POST /node/uplink/<id>`): bảng đường đã soát mã thiết bị, `Upgrade` và nguồn nằm
     /// trong `uplinks` của đúng máy con; tầng ứng dụng hỏi ``NodeUplinkServing`` (``NodeConnection/serveUplink``): trả
     /// `101` rồi đọc bản ghi, `409` khi nguồn đã có kết nối, `503` khi quá ngân sách.
@@ -38,7 +39,7 @@ public enum NodeResponse: Sendable, Hashable {
         switch self {
         case .full: nil
         case .eventStream(_, let subscription): subscription.nodeID
-        case .media(let nodeID, _), .input(let nodeID, _), .uplink(let nodeID, _), .programAudio(let nodeID): nodeID
+        case .media(let nodeID, _), .input(let nodeID, _, _), .uplink(let nodeID, _), .programAudio(let nodeID): nodeID
         }
     }
 
@@ -348,7 +349,8 @@ public actor NodeRouter {
             let lookCaptions = await hub.currentLookCaptions(for: nodeID, acceptsLooks: looks)
             let snapshot = NodeSceneSnapshot(
                 epoch: hub.epoch, scenes: await hub.currentScenes(for: nodeID, acceptsLooks: looks),
-                captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks), inputs: await hub.currentInputs,
+                captions: await hub.currentCaptions(for: nodeID, acceptsLooks: looks),
+                inputs: await hub.currentInputs(for: nodeID),
                 lookCaptions: lookCaptions.isEmpty ? nil : lookCaptions, uplinks: await hub.currentUplinks(for: nodeID),
                 audio: await hub.currentAudio, programAudio: await hub.currentProgramAudio(for: nodeID),
                 playout: await hub.currentPlayout(for: nodeID))
@@ -381,7 +383,12 @@ public actor NodeRouter {
             guard let decoded = raw.removingPercentEncoding, NodeInputItem.isValidID(decoded) else {
                 return Self.error(400, "input-id")
             }
-            return .input(nodeID: nodeID, source: InputSourceID(decoded))
+            let profile = NodeInputProfile(query: request.query[NodeInputProfile.queryName])
+            // TM.17: hồ sơ đường xa chỉ dành cho máy con đang nối bằng đường xa.
+            guard profile == .lan || peer.link == .far else {
+                return Self.error(409, "no-profile")
+            }
+            return .input(nodeID: nodeID, source: InputSourceID(decoded), profile: profile)
         case .uplink(let raw):
             guard request.body.isEmpty else {
                 return Self.error(413, "too-large")

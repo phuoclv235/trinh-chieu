@@ -275,6 +275,9 @@ public actor NodeSimulation {
         var playoutLags: [Double] = []
         /// TM.18: đang hiện Trang chờ.
         var isHolding = false
+        /// TM.17: đường có sức chứa (bước `far-cap`) và các nguồn đang mở.
+        var farLink: NodeSimFarLink?
+        var farInputs = NodeSimFarInputs()
 
         init(
             name: String,
@@ -356,6 +359,10 @@ public actor NodeSimulation {
     private var holding: NodeHoldingPage?
     private var live: Bool?
     private var journals = NodeServiceJournalBook()
+    /// TM.17: hồ sơ hình đường xa; chỉ chạy khi kịch bản có bước `far-cap`.
+    private var farPlanner = NodeFarInputPlanner()
+    private var farLevels = NodeSimFarLevels()
+    private let inputFanout: NodeInputFanout
     private var uplinkPlan = NodeUplinkPlan()
     private var intake: NodeUplinkIntake
     private let uplinkLog = NodeSimUplinkLog()
@@ -395,6 +402,7 @@ public actor NodeSimulation {
         router = NodeRouter(registry: registry, hub: hub, clock: { clock.date })
         let log = uplinkLog
         intake = NodeUplinkIntake(clock: { clock.time }, deliver: { log.add($0, $1) })
+        inputFanout = NodeInputFanout(clock: { clock.time }, onKeyFrameRequest: { _ in })
         for target in OutputTarget.allCases {
             scenes[target] = RenderScene.empty(canvas: .fullHD)
         }
@@ -497,6 +505,7 @@ public actor NodeSimulation {
                 await uplinkUpkeep()
                 programAudioFrame()
                 await noteJournal()
+                await farTick()
             }
         case .uplinkArrive(let index, let id, let link, let generation):
             await uplinkArrive(index, id, link: link, generation: generation)
@@ -670,7 +679,8 @@ public actor NodeSimulation {
                 log("\(node.name) phụ đề: " + (captions.isVisible ? "hiện" : "bỏ"))
             case .inputs(let inputs):
                 // TM.9: kịch bản mẫu không chuyển tiếp nguồn vào nên dòng này không có trong đầu ra mẫu.
-                log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)")
+                log("\(node.name) nguồn chuyển tiếp: \(inputs.items.count)" + Self.describeFar(inputs))
+                node.farInputs.items = inputs.items
             case .audio(let audio):
                 // TM.13: chỉ kịch bản nhạc nền có dòng này.
                 log("\(node.name) nhạc nền: " + Self.describe(audio))
@@ -1046,6 +1056,23 @@ public actor NodeSimulation {
         case .live(let on):
             live = on
             log("máy chủ " + (on ? "bật" : "tắt") + " LIVE")
+        case .farCapacity(let name, let megabits):
+            guard let node = find(name) else {
+                return
+            }
+            log("\(name) đường xa còn " + String(format: "%.1f Mb/s", megabits))
+            if node.farLink == nil {
+                node.farLink = NodeSimFarLink(capacity: megabits * 1_000_000)
+                await deliver(node.index, .decodeCapability(NodeDecodeReport(hevc: true)))
+            } else {
+                node.farLink?.capacity = megabits * 1_000_000
+            }
+        case .congest(let name, let seconds):
+            guard let node = find(name) else {
+                return
+            }
+            log("\(name) nghẽn " + String(format: "%.0f giây", seconds))
+            node.farLink?.congestedUntil = now + seconds
         case .journal:
             printJournal()
         case .frameSync(let on):
@@ -1282,6 +1309,11 @@ public actor NodeSimulation {
             return RenderLayer(
                 kind: .zoom, contentID: UUID(hashing: "input:" + id.rawValue),
                 items: [.input(InputRef(id: id), frame: frame, fit: .fit)])
+        case .inset(let id):
+            let corner = PixelRect(x: 1400, y: 780, width: 480, height: 270)
+            return RenderLayer(
+                kind: .zoom, contentID: UUID(hashing: "input:" + id.rawValue),
+                items: [.input(InputRef(id: id), frame: corner, fit: .fit)])
         }
     }
 
@@ -1362,6 +1394,9 @@ public actor NodeSimulation {
         let log = uplinkLog
         intake = NodeUplinkIntake(clock: { clock.time }, deliver: { log.add($0, $1) })
         uplinkPlan = NodeUplinkPlan()
+        // TM.17: bộ nén và bộ điều khiển tốc độ bắt đầu lại.
+        inputFanout.closeAll()
+        farPlanner = NodeFarInputPlanner()
         for paired in await registry.nodes {
             await hub.register(nodeID: paired.id, assignment: paired.assignment)
             // TM.16: tầng ứng dụng lưu độ trễ theo máy con và đặt lại khi mở.
@@ -1392,6 +1427,138 @@ public actor NodeSimulation {
         for node in nodes where node.linkUp {
             schedule(now + delay(node), .client(node.index, .masterFound(Self.endpoint), link: node.link))
         }
+    }
+
+    // MARK: - Hình đường xa (TM.17)
+
+    /// Nhịp 1 giây như tầng ứng dụng: chọn nguồn (TM.9), chia bậc cho máy con đường xa, đặt `inputs`, rồi cho các luồng
+    /// đang mở chạy một giây qua đường có sức chứa.
+    private func farTick() async {
+        guard nodes.contains(where: { $0.farLink != nil }) else {
+            return
+        }
+        var scenes: [RenderScene] = []
+        var states: [NodeFarInputPlanner.Node] = []
+        let statuses = await hub.statuses(now: clock.date)
+        for node in nodes {
+            let shown = await hub.publishedScenes(forNode: node.nodeID)
+            scenes += shown
+            guard var link = node.farLink, let status = statuses.first(where: { $0.nodeID == node.nodeID }),
+                status.link == .far
+            else {
+                continue
+            }
+            var video: [InputSourceID: Double] = [:]
+            for (id, profile) in node.farInputs.open {
+                video[id] = Double(
+                    profile == .far ? farPlanner.plan.far[id]?.bitrate ?? 0 : NodeInputBudget.bitRate(for: id))
+            }
+            let outcome = link.step(video: video, audio: NodeFarAssumptions.audioBitRate, now: now)
+            node.farLink = link
+            if outcome.drops > 0 {
+                log("hàng chờ hình của \(node.name) bỏ dữ liệu (\(outcome.drops) nguồn)")
+            }
+            if outcome.isAudioLate {
+                violations.append(String(format: "%.3f", now) + " \(node.name) tiếng bị ứ trên đường xa")
+            }
+            let demands = NodeInputPlanner.areas(in: shown).sorted { $0.key < $1.key }.map { id, area in
+                let size = Self.sourceSize(id)
+                return NodeFarDemand(id: id, area: area, width: size.width, height: size.height)
+            }
+            states.append(
+                NodeFarInputPlanner.Node(
+                    id: node.nodeID, decode: await hub.report(for: node.nodeID)?.decode, demands: demands,
+                    stats: status.linkStats, grade: status.linkGrade, isConnected: status.connected,
+                    drops: outcome.drops, sentBitsPerSecond: link.sentBitsPerSecond(now: now)))
+        }
+        let plan = farPlanner.step(states, now: now)
+        let noted = farLevels.note(plan, now: now)
+        for line in noted.lines {
+            log(line)
+        }
+        violations += noted.violations.map { String(format: "%.3f", now) + " " + $0 }
+        let selected = NodeInputPlanner.plan(scenes: scenes).selected
+        inputFanout.setAvailable(Set(selected))
+        inputFanout.setFarAvailable(plan.streaming)
+        let items = selected.compactMap { id -> NodeInputItem? in
+            let source = Self.sourceSize(id)
+            return NodeInputBudget.targetSize(width: source.width, height: source.height).map {
+                NodeInputItem(id: id, width: $0.width, height: $0.height, fps: NodeInputBudget.fullFrameRate)
+            }
+        }
+        await hub.setInputs(NodeInputs(items: items).attaching(plan.far))
+        await pump()
+        for node in nodes {
+            await openInputs(node)
+        }
+    }
+
+    /// Máy con mở, đổi, đóng luồng theo `inputs` đã nhận: yêu cầu đi qua `HTTPRequestParser`, bảng đường và bộ phát thật.
+    private func openInputs(_ node: SimNode) async {
+        guard node.linkUp, node.streamOpened else {
+            node.farInputs.open = [:]
+            return
+        }
+        var open: [InputSourceID: NodeInputProfile] = [:]
+        for item in node.farInputs.items {
+            guard case .stream(let profile) = node.farInputs.book.choice(for: item, link: node.client.link, now: now)
+            else {
+                continue
+            }
+            guard node.farInputs.open[item.id] != profile else {
+                open[item.id] = profile
+                continue
+            }
+            let status = await openInput(item.id, profile: profile, node: node)
+            log("\(node.name) xin hình \(item.id.rawValue) hồ sơ \(profile.rawValue): \(status)")
+            if status == 200 {
+                open[item.id] = profile
+            } else if status == 409 {
+                node.farInputs.book.refused(item.id, now: now)
+            }
+        }
+        node.farInputs.book.keep(Set(node.farInputs.items.map(\.id)))
+        node.farInputs.open = open
+        await deliver(node.index, .inputsReceiving(Set(open.keys)))
+        await deliver(
+            node.index,
+            .inputsReceived(
+                open.sorted { $0.key < $1.key }.map { id, profile in
+                    let item = node.farInputs.items.first { $0.id == id }
+                    let height = profile == .far ? item?.far?.height : item?.height
+                    return NodeReceivedInput(id: id, profile: profile, height: height ?? 0)
+                }))
+    }
+
+    private func openInput(_ id: InputSourceID, profile: NodeInputProfile, node: SimNode) async -> Int {
+        var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+        guard let request = node.client.inputRequest(id, profile: profile),
+            case .request(let http) = parser.feed(Self.httpBytes(request)[...])
+        else {
+            return 400
+        }
+        let response = await router.respond(to: http, from: node.peer, now: clock.date)
+        guard case .input(let nodeID, let source, let wanted) = response else {
+            return response.status
+        }
+        switch await inputFanout.open(source, for: nodeID, profile: wanted) {
+        case .stream: return 200
+        case .noProfile: return 409
+        case .busy: return 503
+        default: return 404
+        }
+    }
+
+    /// Cỡ hình gốc giả định: Zoom 720p, còn lại 1080p.
+    private static func sourceSize(_ id: InputSourceID) -> (width: Int, height: Int) {
+        id.rawValue.hasPrefix("zoom") ? (1280, 720) : (1920, 1080)
+    }
+
+    static func describeFar(_ inputs: NodeInputs) -> String {
+        let far = inputs.items.compactMap { item in
+            item.far.map { "\(item.id.rawValue) " + ($0.paused ? "tạm dừng" : "\($0.height)p") }
+        }
+        return far.isEmpty ? "" : "; đường xa: " + far.joined(separator: ", ")
     }
 
     // MARK: - Buổi nhóm phòng phụ (TM.18)

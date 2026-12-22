@@ -153,6 +153,10 @@ public enum NodeClientEvent: Sendable {
     case awake(Bool)
     /// Máy con đang phát gì (TM.18), cho báo cáo của máy con đường xa.
     case presenting(NodePresentingReport?)
+    /// Máy này giải nén được gì (TM.17), cho báo cáo của máy con đường xa. Chưa báo thì máy chủ không cấp hồ sơ `far`.
+    case decodeCapability(NodeDecodeReport)
+    /// Các nguồn đang nhận, theo hồ sơ (TM.17), cho báo cáo của máy con đường xa; đi theo nhịp 2 giây.
+    case inputsReceived([NodeReceivedInput])
 }
 
 /// Việc `NodeClient` yêu cầu tầng ứng dụng làm.

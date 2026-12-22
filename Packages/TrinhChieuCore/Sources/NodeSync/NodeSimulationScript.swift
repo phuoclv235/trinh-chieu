@@ -2,12 +2,14 @@ import CoreModel
 import Foundation
 
 /// Một lớp cảnh viết gọn trong kịch bản `node-replay`: `text:"…"`, `image:<MediaID>`, `video:<MediaID>`,
-/// `input:<id>`.
+/// `input:<id>`, `pip:<id>` (nguồn vào ở ô nhỏ góc màn).
 public enum NodeScriptLayer: Sendable, Hashable {
     case text(String)
     case image(MediaID)
     case video(MediaID)
     case input(InputSourceID)
+    /// Nguồn vào ở ô nhỏ góc dưới phải (TM.17: nguồn phụ của máy con đường xa).
+    case inset(InputSourceID)
 
     /// Đọc dạng gọn; `nil` khi không hiểu.
     public init?(compact: String) {
@@ -22,13 +24,14 @@ public enum NodeScriptLayer: Sendable, Hashable {
                 value = String(value.dropFirst().dropLast())
             }
             self = .text(value)
-        case "image", "video", "input":
+        case "image", "video", "input", "pip":
             guard !value.isEmpty, !value.contains(where: { $0.isWhitespace || $0 == "\"" }) else {
                 return nil
             }
             switch kind {
             case "image": self = .image(MediaID(value))
             case "video": self = .video(MediaID(value))
+            case "pip": self = .inset(InputSourceID(value))
             default: self = .input(InputSourceID(value))
             }
         default:
@@ -111,6 +114,10 @@ public struct NodeScriptStep: Sendable, Hashable {
         case holding(media: MediaID?, afterSeconds: Int)
         /// Bật, tắt LIVE ở máy chủ (TM.18): có bước này thì mô phỏng ghi nhật ký buổi nhóm.
         case live(Bool)
+        /// Sức chứa đường tới một máy con đường xa (Mb/giây, TM.17): có bước này thì mô phỏng chạy cả hồ sơ hình đường xa.
+        case farCapacity(node: String, megabits: Double)
+        /// Hàng chờ hình của máy con bỏ dữ liệu mỗi giây trong chừng này giây (TM.17).
+        case congest(node: String, seconds: Double)
         /// In nhật ký các buổi nhóm (TM.18).
         case journal
         case status
@@ -161,6 +168,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
 /// {"at":2,"op":"holding","media":"trang-cho","after":30}   {"at":5,"op":"latency","node":"A","ms":160}   (TM.18)
+/// {"at":4,"op":"far-cap","node":"A","mbps":3}   {"at":9,"op":"congest","node":"A","seconds":5}   (TM.17: hình đường xa)
 /// {"at":3,"op":"live","on":true}   {"at":99,"op":"journal"}   (TM.18: nhật ký buổi nhóm phòng phụ)
 /// {"at":3,"op":"publish","target":"program","layers":["text:\"Trang {n}\"","image:nen-1"],"repeat":50,"every":0.2}
 /// {"at":3,"op":"manifest","items":[{"id":"nen-1","bytes":1000,"ext":"jpg"}]}
@@ -205,6 +213,8 @@ public enum NodeScript {
         var percent: Double?
         var ms: Double?
         var after: Int?
+        var mbps: Double?
+        var seconds: Double?
     }
 
     private struct RawCamera: Decodable {
@@ -437,6 +447,16 @@ public enum NodeScript {
                 return fail("latency cần `node` đã khai báo và `ms` từ 0 tới 5000")
             }
             action = .latency(node: node, ms: ms)
+        case "far-cap":
+            guard let node = known(raw.node), let mbps = raw.mbps, (0...1000).contains(mbps) else {
+                return fail("far-cap cần `node` đã khai báo và `mbps` từ 0 tới 1000")
+            }
+            action = .farCapacity(node: node, megabits: mbps)
+        case "congest":
+            guard let node = known(raw.node), let seconds = raw.seconds, (0...3600).contains(seconds) else {
+                return fail("congest cần `node` đã khai báo và `seconds` từ 0 tới 3600")
+            }
+            action = .congest(node: node, seconds: seconds)
         case "holding":
             let media = raw.media.map { MediaID($0) }
             if let media, !MediaFileName.isValidID(media) {

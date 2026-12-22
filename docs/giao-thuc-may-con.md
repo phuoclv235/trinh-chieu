@@ -22,7 +22,7 @@ Tên đường, mã trạng thái, tên sự kiện và tên trường dưới �
 | `GET /node/manifest` | Có | `200` Danh sách cần có (mục "Danh sách cần có"). Chưa có `404 {"error":"no-manifest"}` |
 | `POST /node/leave` (TM.7) | Có | `200 {"result":"ok"}`: máy con rời ("Rời máy chủ này…"), máy chủ gỡ ngay như bấm Gỡ (mã chết, luồng đóng). Máy chủ bản cũ trả `404`; máy con bỏ qua mọi lỗi và vẫn xoá mã của mình |
 | `GET /node/media/<MediaID>` | Có | Tệp media, có `Range` (mục "Tải media"). Mã media ngoài Danh sách cần có `404 {"error":"not-in-manifest"}`. Mã media được giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 256 ký tự `400 {"error":"media-id"}` |
-| `GET /node/input/<InputSourceID>` (TM.9) | Có | `200`, `Content-Type: application/x-trinhchieu-input`, không `Content-Length`: luồng bản ghi vô hạn của một Nguồn vào (mục "Chuyển tiếp Nguồn vào"). Nguồn không đang chuyển tiếp (hay máy chủ không có bộ nén) `404 {"error":"not-relayed"}`; quá 32 kết nối luồng nguồn `503 {"error":"busy"}` kèm `Retry-After: 5`. Mã nguồn giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 128 ký tự `400 {"error":"input-id"}`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
+| `GET /node/input/<InputSourceID>` (TM.9) | Có | `200`, `Content-Type: application/x-trinhchieu-input`, không `Content-Length`: luồng bản ghi vô hạn của một Nguồn vào (mục "Chuyển tiếp Nguồn vào"). Nguồn không đang chuyển tiếp (hay máy chủ không có bộ nén) `404 {"error":"not-relayed"}`; quá 32 kết nối luồng nguồn `503 {"error":"busy"}` kèm `Retry-After: 5`. Mã nguồn giải mã phần trăm; rỗng, có `/`, `\`, là `.` hay `..`, có ký tự điều khiển, quá 128 ký tự `400 {"error":"input-id"}`. `?profile=far` (TM.17, mục "Hình đường xa"): hồ sơ riêng của máy con đường xa; nguồn không có hồ sơ đó, hay máy gọi từ mạng nội bộ, thì `409 {"error":"no-profile"}`; tham số thiếu hay lạ là `lan`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 | `POST /node/uplink/<InputSourceID>` (TM.12) | Có | Máy con gửi camera của nó về máy chủ (mục "Camera máy con"). Cần `Connection: Upgrade`, `Upgrade: trinhchieu-input`, `Content-Length: 0`; đúng thì `101 Switching Protocols` rồi máy con ghi luồng bản ghi TM.9 trên chính kết nối đó. Mã nguồn không phải `camera-node-…` `400 {"error":"input-id"}`; thiếu `Upgrade` `400 {"error":"upgrade"}`; có thân `413`; nguồn không thuộc máy con này hay không nằm trong `uplinks` của nó `404 {"error":"not-requested"}`; nguồn đã có kết nối đang gửi `409`; quá ngân sách `503` kèm `Retry-After: 5`. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 | `GET /node/program-audio` (TM.15) | Có | `200`, `Content-Type: application/x-trinhchieu-audio`, luồng bản ghi tiếng không có độ dài (mục "Tiếng chương trình"). Công tắc gửi tắt hay bộ nén chưa chạy `404 {"error":"not-running"}` (xét trước); máy con này không ở chế độ `program` `409 {"error":"not-program"}`; quá 2 kết nối của một máy con (tính cả kết nối cũ chưa đóng xong) hay 16 kết nối cả hệ thống `503` kèm `Retry-After: 5`. Kết nối mới thay kết nối cũ của cùng máy con. Máy chủ bản cũ trả `404 {"error":"not-found"}` |
 
@@ -76,7 +76,7 @@ Mã thiết bị thật là 43 ký tự base64url (32 byte ngẫu nhiên), ở v
 
 | `captions` (TM.10) | `{"en":["Line 1"],"only":"vi","paragraph":true,"placement":{"canvas":{"height":1080,"width":1920},"frame":{"height":280,"width":1728,"x":96,"y":760}},"vi":["Dòng 1"]}`: phụ đề lớp hiệu ứng (`CaptionStyle.overlay`) của Đầu ra chính, đúng đầu vào `CaptionOverlay.update` của máy chủ; máy con vẽ cùng lớp phủ trên các màn vai Đầu ra chính và ô xem trước. `only` (`vi` hoặc `en`) vắng là hai chiều; `placement` (điểm ảnh của khung vẽ) vắng là ẩn lớp phủ (phụ đề đang ẩn); `{"off":true}` là bỏ hẳn lớp phủ (tắt phiên dịch, đổi kiểu). Chỉ gửi cho máy con có ít nhất một màn vai Đầu ra chính; gói trùng gói trước không gửi; không tính vào `revision`. Tối đa 32 dòng mỗi cột, 4 000 ký tự mỗi dòng; trường hỏng về mặc định, vùng hỏng là ẩn. Gửi lúc nối mới sau các `scene` (và khi vừa được gán Đầu ra chính) nếu máy chủ đã từng gửi, kể cả gói `off` |
 
-| `inputs` (TM.9) | `{"items":[{"fps":30,"height":720,"id":"zoom-1","width":1280}]}`: các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp (mục "Chuyển tiếp Nguồn vào"), thay cả danh sách; rỗng là không còn nguồn nào. `adjust` (tuỳ chọn, như `InputSource.adjust`: sáng, tương phản, bão hoà, cân trắng, xoay 180 độ) là chỉnh hình nguồn của máy chủ, máy con áp lúc vẽ như máy chủ. Gửi mọi máy con khi danh sách đổi; gói trùng không gửi; tối đa 16 mục, mục hỏng (mã rỗng, có `/`, cỡ ngoài 1 đến 8192) bị bỏ riêng mục đó, trùng mã giữ mục đầu. Gửi lúc nối mới sau các `scene` và `captions` (trước `manifest`) khi máy chủ đã từng đặt; `GET /node/scene` trả kèm khoá `inputs` |
+| `inputs` (TM.9) | `{"items":[{"fps":30,"height":720,"id":"zoom-1","width":1280}]}`: các Nguồn vào máy chủ đang sẵn sàng chuyển tiếp (mục "Chuyển tiếp Nguồn vào"), thay cả danh sách; rỗng là không còn nguồn nào. `adjust` (tuỳ chọn, như `InputSource.adjust`: sáng, tương phản, bão hoà, cân trắng, xoay 180 độ) là chỉnh hình nguồn của máy chủ, máy con áp lúc vẽ như máy chủ. Gửi mọi máy con khi danh sách đổi; gói trùng không gửi; tối đa 16 mục, mục hỏng (mã rỗng, có `/`, cỡ ngoài 1 đến 8192) bị bỏ riêng mục đó, trùng mã giữ mục đầu. Khoá tuỳ chọn `far` của một mục (TM.17) chỉ có trong bản gửi máy con đường xa. Gửi lúc nối mới sau các `scene` và `captions` (trước `manifest`) khi máy chủ đã từng đặt; `GET /node/scene` trả kèm khoá `inputs` |
 
 | `uplinks` (TM.12) | `{"items":[{"bitrate":6000000,"fps":30,"height":720,"id":"camera-node-cccccccc-3f9a0c","key":"3f9a0c","width":1280}]}`: các camera của **chính máy con này** mà máy chủ đang cần (mục "Camera máy con"), thay cả danh sách; rỗng là thôi gửi hết. Chỉ gửi cho máy con có camera được cần, gói trùng không gửi; tối đa 8 mục, mục hỏng (mã không phải `camera-node-`, `key` lạ, cỡ ngoài 16 đến 4096, `fps` ngoài 1 đến 60, `bitrate` ngoài 100 000 đến 50 000 000) bị bỏ riêng. Gửi lúc nối mới sau `inputs` (trước `manifest`) khi máy chủ đã từng đặt cho máy con này; `GET /node/scene` trả kèm khoá `uplinks` |
 
@@ -185,6 +185,7 @@ Máy chủ đưa gói `captions` vào `NodeHub` qua hộp thư giữ bản mới
   - `type 1` cấu hình (`NodeInputConfig`): rộng (2 byte), cao (2 byte), số bộ tham số (1 byte, 1 đến 8), rồi từng bộ (SPS trước, PPS sau) dạng độ dài 2 byte + dữ liệu. Luôn đứng trước khung khoá đầu tiên của kết nối và mỗi khi cỡ hình đổi.
   - `type 2` khung: một đơn vị truy cập AVCC (mỗi NAL có tiền tố độ dài 4 byte; máy chủ đổi tiền tố 1, 2 byte về 4, `NodeH264`).
   - `type 3` nhịp: không thân, mỗi 2 giây khi nguồn đứng hình.
+  - `type 5` cấu hình HEVC (TM.17), chỉ trong luồng `?profile=far`: thân như `type 1` với đúng ba bộ VPS, SPS, PPS; cỡ 16 đến 4096. Khung HEVC vẫn là `type 2`.
   - Loại lạ: bỏ qua theo `length`. `length` quá 4 MB (kể cả loại lạ): luồng hỏng, máy con đóng và nối lại.
 
 ```text
@@ -314,6 +315,26 @@ Chỉ cho máy con đường xa. Máy con mạng nội bộ không nhận khoá 
 - **Tương thích ngược:** không tăng `proto`; máy con bản cũ bỏ `holding` và giữ khung cuối.
 - **Nhật ký:** `NodeServiceJournal` so hai ảnh chụp tình trạng liên tiếp ở máy chủ, không gửi qua mạng và không chứa địa chỉ.
 - **`node-replay`:** bước `latency`, `holding`, `live` và `journal` (in nhật ký buổi nhóm), kịch bản `kich-ban-buoi-nhom-phong-phu.jsonl`.
+
+### Hình đường xa (TM.17)
+
+Đặc tả `plans/giai-doan-2b/TM.17-nguon-vao-duong-xa.md`. Mỗi Nguồn vào có thể có thêm một bộ nén `far` cho máy con đường xa, tới 1080p, tốc độ tự lên xuống. Máy con mạng nội bộ nhận, gửi đúng từng byte như trước. **Mọi con số tốc độ là giả định, chờ xác nhận**, nằm một chỗ ở `NodeFarAssumptions` (`NodeFarLadder.swift`).
+
+```text
+event: inputs
+data: {"items":[{"far":{"bitrate":6000000,"codec":"hevc","fps":30,"height":1080,"paused":false,"width":1920},"fps":30,"height":720,"id":"camera-a","width":1280}]}
+
+GET /node/input/camera-a?profile=far   Authorization: Bearer <mã>
+```
+
+- **Khoá `far` của một mục `inputs`:** `width`, `height`, `fps`, `codec` (`hevc`, `h264`), `bitrate` (bit/giây, 0 khi tạm dừng), `paused`. Hub chỉ gửi cho máy con đường xa đã báo `decode` và giải nén được (`NodeInputs.visible`). Đổi bậc thì gửi lại `inputs` cho riêng các máy đó. `far` hỏng hay `codec` lạ thì chỉ mất khoá này, máy con dùng hồ sơ `lan`.
+- **Máy con** (`NodeInputProfileBook`): có `far` thì mở `?profile=far`; gặp `409` thì mở `lan` và 30 giây sau thử lại. `paused` thì đóng luồng, giữ khung cuối, không tính là thiếu nguồn. Mỗi máy con một kết nối mỗi nguồn: mở hồ sơ kia thì kết nối cũ đóng.
+- **Báo cáo** (tuỳ chọn, chỉ máy đường xa gửi): `decode` là `{"hevc":true,"maxHeight":1080}`; `inputs` là danh sách `{"id","profile","height","lateFrames"}` đang nhận (tối đa 16). Không có `decode` thì không bao giờ được cấp `far`.
+- **Bậc** (`NodeFarLadder`): 0 là 540p15 0,6 Mb/s; 1 là 540p30 1; 2 là 720p30 1,5; 3 là 720p30 2,5; 4, 5, 6 là 1080p30 4, 6, 8 Mb/s. H.264 cùng cỡ thì nhân 1,5. Không phóng to nguồn.
+- **Chia tốc độ** (`NodeFarBudget`): trừ tiếng trước; nguồn lớn nhất trên màn là nguồn chính, không bao giờ tạm dừng; nguồn phụ nhường trước, thiếu nữa thì tạm dừng. Tối đa hai nguồn 1080p; không đổi bậc quá một lần mỗi 2 giây. Nhiều máy con đường xa thì chung một bộ nén, theo máy yếu nhất.
+- **Trần tốc độ** (`NodeFarRateController`): bắt đầu 6,5 Mb/s; hàng chờ bỏ dữ liệu, đường yếu, luồng đứng hay khứ hồi tăng thì nhân 0,7 (giữ 5 giây, không dưới 1 Mb/s); 30 giây sạch thì cộng 0,5 mỗi 10 giây, tới 9 Mb/s (12 khi có từ hai nguồn). Vừa giảm thì ngưng chép media sang máy đó 30 giây.
+- **Tương thích ngược:** không tăng `proto`, không có sự kiện mới. Máy con bản cũ không báo `decode` nên nhận như TM.9; máy chủ bản cũ bỏ tham số `profile`.
+- **`node-replay`:** bước `far-cap` (sức chứa đường, Mb/s), `congest` (hàng chờ bỏ dữ liệu trong n giây), lớp `pip:<id>` (ô nhỏ), kịch bản `kich-ban-hinh-duong-xa.jsonl`.
 
 ## Mức bảo vệ
 

@@ -208,7 +208,12 @@ replay_node() {
   # TM.18: buổi nhóm hai giờ có phòng phụ (đường yếu, đứt, Trang chờ, nhật ký buổi nhóm), tệp mẫu riêng.
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay \
     "$fixtures/kich-ban-buoi-nhom-phong-phu.jsonl" 2>/dev/null) || return 1
-  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-buoi-nhom-phong-phu.txt")")
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-buoi-nhom-phong-phu.txt")") \
+    || return 1
+  # TM.17: hình đường xa (đường 10 Mb/s tụt 3 rồi 1 rồi hồi, nghẽn, đứt), tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-hinh-duong-xa.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-hinh-duong-xa.txt")")
 }
 step "Kịch bản máy con (node-replay)" replay_node
 step "Test TrinhChieuCore" swift test --package-path Packages/TrinhChieuCore --skip PerformanceTests

@@ -1,0 +1,25 @@
+# Hình đường xa (TM.17). Máy, màn, dải địa chỉ đều là mẫu trung tính; tốc độ đường là giả định.
+# A: phòng phụ ở đường xa, camera chính đầy màn và hình Zoom ở ô nhỏ. B: mạng nội bộ, cùng cảnh, không bị ảnh hưởng.
+{"at":0,"op":"seed","seed":17}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":0.8,"latency":15,"jitter":5}
+{"at":0,"op":"link","node":"A","link":"far"}
+{"at":0,"op":"node","name":"B","displays":["D2"],"skew":-0.4,"latency":1,"jitter":0}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.5,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D2","target":"program"}
+{"at":4,"op":"publish","target":"program","layers":["input:camera-chinh"]}
+{"at":5,"op":"far-cap","node":"A","mbps":10}
+# Thêm ô nhỏ Zoom.
+{"at":60,"op":"publish","target":"program","layers":["input:camera-chinh","pip:zoom-1"]}
+{"at":120,"op":"status"}
+# Đường tụt còn 3 Mb/s, rồi 1 Mb/s, rồi hồi.
+{"at":120,"op":"far-cap","node":"A","mbps":3}
+{"at":180,"op":"far-cap","node":"A","mbps":1}
+{"at":240,"op":"status"}
+{"at":240,"op":"far-cap","node":"A","mbps":10}
+{"at":480,"op":"congest","node":"A","seconds":3}
+{"at":540,"op":"link-down","node":"A"}
+{"at":550,"op":"link-up","node":"A"}
+{"at":600,"op":"status"}
+{"at":601,"op":"end"}

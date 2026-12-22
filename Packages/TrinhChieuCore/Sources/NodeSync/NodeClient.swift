@@ -170,6 +170,9 @@ public struct NodeClient: Sendable {
     static let holdingRetry: TimeInterval = 1
     private var awake: Bool?
     private var presenting: NodePresentingReport?
+    /// TM.17: khả năng giải nén và các nguồn đang nhận, chỉ đi trong báo cáo khi ở đường xa.
+    private var decode: NodeDecodeReport?
+    private var receivedInputs: [NodeReceivedInput] = []
 
     /// `random` sinh mã ghép (mỗi lần một số 64 bit); mặc định lấy từ hệ thống. Công cụ phát lại truyền bộ sinh có hạt
     /// giống.
@@ -249,6 +252,18 @@ public struct NodeClient: Sendable {
         }
         return NodeRequest(
             id: NodeRequestID(UInt64.max), endpoint: endpoint, method: "GET", path: NodeProgramAudio.path,
+            headers: ["Authorization": "Bearer " + token])
+    }
+
+    /// Yêu cầu mở luồng một Nguồn vào theo hồ sơ (``NodeInputProfileBook``, TM.17). `409` là không có hồ sơ `far`: xin lại
+    /// `lan`. `nil` khi chưa có mã thiết bị, chưa biết máy chủ hay mã nguồn hỏng. `id` không dùng, như
+    /// ``programAudioRequest()``.
+    public func inputRequest(_ source: InputSourceID, profile: NodeInputProfile = .lan) -> NodeRequest? {
+        guard let token, let endpoint, let path = NodeInputItem.path(source, profile: profile) else {
+            return nil
+        }
+        return NodeRequest(
+            id: NodeRequestID(UInt64.max), endpoint: endpoint, method: "GET", path: path,
             headers: ["Authorization": "Bearer " + token])
     }
 
@@ -341,6 +356,15 @@ public struct NodeClient: Sendable {
             }
         case .presenting(let report):
             presenting = report
+        case .decodeCapability(let value):
+            if value != decode {
+                decode = value
+                if link == .far {
+                    reportSoon(now: t)
+                }
+            }
+        case .inputsReceived(let list):
+            receivedInputs = NodeReceivedInput.cleaned(list)
         }
         if playoutSlew.isActive(at: t) {
             rearmApply(now: t)
@@ -1090,6 +1114,7 @@ public struct NodeClient: Sendable {
 
     private mutating func emitInputs(_ value: NodeInputs) {
         inputsShown = !value.items.isEmpty
+        gate.setPausedInputs(link == .far ? value.pausedIDs : [])
         out.append(.inputs(value))
     }
 
@@ -1395,6 +1420,8 @@ public struct NodeClient: Sendable {
                 report.awake = awake
                 report.holding = holdingReport(now: now)
                 report.presenting = presenting
+                report.decode = decode
+                report.setInputs(receivedInputs.isEmpty ? nil : receivedInputs)
             }
             // `applied` chỉ tính cảnh đã thật sự lên màn: kênh có cảnh đang giữ báo `revision` đã vẽ trước đó.
             for channel in applySchedule.heldChannels where !channel.isPrivate {
