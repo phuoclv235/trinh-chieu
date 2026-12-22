@@ -35,6 +35,7 @@ import os
     @ObservationIgnored private var resting = false
     @ObservationIgnored private var stoppedAt: Date?
     @ObservationIgnored private var lastTitle: String?
+    @ObservationIgnored private var lastChurch: String?
     @ObservationIgnored private let logger = Logger(.caption, "CaptionWeb")
 
     var isEnabled: Bool { hub != nil }
@@ -108,6 +109,7 @@ import os
         hub = nil
         viewers = 0
         lastTitle = nil
+        lastChurch = nil
         status = .stopped
         warnings?.captionPageProblem = nil
         logger.notice("Tắt trang phụ đề trên điện thoại")
@@ -154,13 +156,15 @@ import os
         Task { await hub.setStatus(status) }
     }
 
-    /// Dòng đầu trang: tên chương trình buổi nhóm đang mở.
+    /// Dòng đầu trang: tên Hội Thánh (Cài đặt › Tương tác, TP.7) và tên chương trình buổi nhóm đang mở.
     private func pushTitle(_ environment: AppEnvironment) {
         guard let hub else { return }
+        let church = environment.audienceWeb.settings.displayChurchName
         let title = environment.activePlan?.title
-        guard title != lastTitle else { return }
+        guard title != lastTitle || church != lastChurch else { return }
         lastTitle = title
-        Task { await hub.setTitle(church: nil, service: title) }
+        lastChurch = church
+        Task { await hub.setTitle(church: church, service: title) }
     }
 
     private func update(_ status: LocalWebServer.Status) {

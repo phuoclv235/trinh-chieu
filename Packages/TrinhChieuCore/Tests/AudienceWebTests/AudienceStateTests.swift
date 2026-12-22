@@ -131,5 +131,40 @@ struct AudienceStateTests {
         #expect(decoded.maxViewers == AudienceSettings.viewerRange.upperBound)
         let junk = try JSONDecoder().decode(AudienceSettings.self, from: Data("[1,2]".utf8))
         #expect(junk == AudienceSettings())
+        // Bản lưu trước TP.7 không có tên: về trống.
+        #expect(decoded.churchName.isEmpty)
+        #expect(decoded.displayChurchName == nil)
+    }
+
+    @Test("Tên Hội Thánh (TP.7): làm sạch, cắt 80 ký tự, đi theo mọi trạng thái kể cả lúc trống, lưu và đọc lại")
+    func churchName() throws {
+        var settings = Self.all
+        settings.churchName = "  Hội Thánh\tTin Lành \n Đồi   Xanh  "
+        #expect(settings.displayChurchName == "Hội Thánh Tin Lành Đồi Xanh")
+        let long = AudienceSettings(churchName: String(repeating: "Ân điển ", count: 20))
+        #expect(long.churchName.count == AudienceSettings.churchNameLimit)
+        #expect(AudienceSettings(churchName: "   ").displayChurchName == nil)
+
+        let song = AudienceStateBuilder.build(
+            AudienceInput(itemKind: .song, title: "Ngợi khen", text: "Dòng một"), settings: settings, previous: nil)
+        #expect(song.church == "Hội Thánh Tin Lành Đồi Xanh")
+        #expect(song.json.contains(#""church":"Hội Thánh Tin Lành Đồi Xanh""#))
+        let rehearsal = AudienceStateBuilder.build(
+            AudienceInput(itemKind: .song, text: "a", rehearsal: true), settings: settings, previous: song)
+        #expect(rehearsal.church == "Hội Thánh Tin Lành Đồi Xanh")
+        #expect(rehearsal.lines.isEmpty)
+        // Đổi tên là đổi nội dung: revision tăng để trang tải lại.
+        var renamed = settings
+        renamed.churchName = "Hội Thánh Bờ Sông"
+        let again = AudienceStateBuilder.build(
+            AudienceInput(itemKind: .song, title: "Ngợi khen", text: "Dòng một"), settings: renamed, previous: song)
+        #expect(again.revision == song.revision + 1)
+        // Không đặt tên: không có khoá church trong JSON.
+        let plain = AudienceStateBuilder.build(
+            AudienceInput(itemKind: .song, text: "a"), settings: Self.all, previous: nil)
+        #expect(!plain.json.contains("church"))
+
+        let data = try JSONEncoder().encode(settings)
+        #expect(try JSONDecoder().decode(AudienceSettings.self, from: data) == settings)
     }
 }
