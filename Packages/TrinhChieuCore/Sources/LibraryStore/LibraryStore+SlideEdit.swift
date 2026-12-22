@@ -18,6 +18,17 @@ public struct SlideEditOutcome: Sendable, Hashable {
     public var previousDraft: EditingDraft?
     /// Dấu vân tay của bản vừa ghi (thư viện hoặc nội dung nháp): Hoàn tác chỉ chạy khi bản hiện tại còn đúng dấu này.
     public var resultFingerprint: String
+
+    public init(
+        presentationID: UUID, destination: Destination, previousPresentation: Presentation?,
+        previousDraft: EditingDraft?, resultFingerprint: String
+    ) {
+        self.presentationID = presentationID
+        self.destination = destination
+        self.previousPresentation = previousPresentation
+        self.previousDraft = previousDraft
+        self.resultFingerprint = resultFingerprint
+    }
 }
 
 /// Lỗi khi sửa bài từ màn Trực tiếp.

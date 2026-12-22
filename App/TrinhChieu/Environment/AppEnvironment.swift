@@ -132,6 +132,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
     /// Media vừa xoá khỏi thư viện từ khung Media (2026-12-20): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác media.
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
+    /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
+    @ObservationIgnored var slideEditUndo: SlideEditOutcome?
+    /// Lời báo sau khi gắn vào trang (T1.29), ở đáy lưới trang.
+    var slideAttachNotice: SlideAttachNotice?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
     @ObservationIgnored var pendingOverlayRoles: Set<MediaID> = []
 

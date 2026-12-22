@@ -230,6 +230,10 @@ private struct LightingLiveFull: View {
             }
             .disabled(!environment.canEditItemActions)
         }
+        if let scene = module.sceneDirectory.scene(summary.id) {
+            Divider()
+            AttachToSlideMenuItems(attachment: .lightScene(scene))
+        }
     }
 }
 

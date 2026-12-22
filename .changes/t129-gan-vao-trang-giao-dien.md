@@ -1,0 +1,2 @@
+minor
+Màn Trực tiếp: kéo thẻ Nền thả lên thẻ trang là đặt nền riêng cho trang đó (giữ ⌥ khi thả là hành động ghim nền); thẻ Lớp phủ, Âm thanh, Cảnh, nút Cảnh đèn thả lên thành hành động của trang. Thẻ trang có viền cam đứt và dòng gợi ý khi nhận được. Chuột phải thẻ media, thẻ Cảnh, nút Cảnh đèn có "Gắn vào trang đang chiếu" và "Gắn vào trang kế". Chuột phải thẻ trang: gỡ nền riêng, gỡ từng hành động, mở trong Soạn thảo. Trang đang trên màn ở chế độ nháp thì thay đổi được giữ ở bản nháp, LED không đổi; gắn cho trang kế thì có hiệu lực khi bấm sang trang. ⌘Z hoàn tác.
