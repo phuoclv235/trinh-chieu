@@ -21,6 +21,8 @@ struct TrinhChieuApp: App {
                     .environment(interpretation)
                     // Nền của thanh công cụ rỗng (giữ chỗ cho ba nút cửa sổ) không được che thanh tự vẽ.
                     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                    // T1.11b: cho menu Trợ giúp của macOS mở được cửa sổ Hướng dẫn.
+                    .background(HelpWindowOpener())
                     .onAppear {
                         delegate.environment = environment
                         environment.preflight.interpretation = interpretation
@@ -117,6 +119,15 @@ struct TrinhChieuApp: App {
         .windowLevel(.floating)
         .windowResizability(.contentSize)
         .defaultPosition(.bottomTrailing)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
+        // Hướng dẫn sử dụng (T1.11b, Phuoc chọn A 2026-12-22, mẫu `design/help-window.html`): đọc song song màn Trực
+        // tiếp; mở bằng ⌘? hay ô Tìm của menu Trợ giúp.
+        Window(Text(verbatim: "Hướng dẫn sử dụng"), id: HelpWindow.windowID) {
+            HelpWindow()
+        }
+        .defaultSize(width: 1100, height: 760)
         .restorationBehavior(.disabled)
         .commandsRemoved()
 
@@ -280,6 +291,7 @@ private struct FullModeCommands: Commands {
             OutputLookCommands()
             LibraryWindowCommands()
             SheetExportCommands(environment: environment)
+            HelpCommands()
         }
         OutputCommands(environment: environment)
         LightingCommands(environment: environment)

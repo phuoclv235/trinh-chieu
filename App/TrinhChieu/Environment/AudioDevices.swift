@@ -150,7 +150,9 @@ enum AudioDevices {
             .filter(hasOutput)
             .compactMap { id in
                 guard let uid = string(id, kAudioDevicePropertyDeviceUID),
-                    let name = string(id, kAudioObjectPropertyName)
+                    let name = string(id, kAudioObjectPropertyName),
+                    // Thiết bị gộp riêng của tiếng clip (TK.1) không phải lựa chọn của bạn.
+                    !uid.hasPrefix(ClipAudioRoute.uidPrefix)
                 else { return nil }
                 return AudioOutputDevice(uniqueID: uid, name: name, channelCount: outputChannelCount(id))
             }

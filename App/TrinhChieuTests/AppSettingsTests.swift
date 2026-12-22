@@ -38,6 +38,7 @@ struct AppSettingsTests {
         settings.hiddenStripLooks = [OutputLook.BuiltIn.textCaptions.id]
         settings.blindZones["program"] = BlindZoneSettings(screenHeight: 3.2, hiddenHeight: 0.6)
         settings.lighting = LightingSettings(isEnabled: true, cable: .fixed("EN000001"), confirmedCables: ["EN000001"])
+        settings.clipAudioPair = ChannelPair(first: 2)
         let data = try JSONEncoder().encode(settings)
         #expect(try JSONDecoder().decode(AppSettings.self, from: data) == settings)
     }
@@ -57,6 +58,8 @@ struct AppSettingsTests {
         // TL.5: mảng Đèn mặc định tắt khi cài đặt cũ chưa có trường `lighting`.
         #expect(settings.lighting == LightingSettings())
         #expect(!settings.lighting.isEnabled)
+        // TK.1: cài đặt cũ chưa có cặp kênh tiếng clip thì ra 1–2 như trước.
+        #expect(settings.clipAudioPair == nil)
     }
 
     @Test("TL.5: trường lighting hỏng chỉ mảng Đèn về mặc định (tắt), các trường khác giữ nguyên")
