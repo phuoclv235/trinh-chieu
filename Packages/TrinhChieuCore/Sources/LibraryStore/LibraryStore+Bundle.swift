@@ -237,6 +237,7 @@ extension LibraryStore {
     /// trình chiếu, bộ trình chiếu trỏ tới mẫu). "Thay bản trong thư viện" chuyển bản cũ vào thùng rác trước.
     ///
     /// `progress` được gọi trên luồng chính sau mỗi tệp media chép xong (hộp Mở gói, G2); trả về những gì đã đổi.
+    /// Huỷ `Task` đang gọi trong lúc chép media thì ném `CancellationError` và thư viện không đổi gì.
     @discardableResult
     public func importBundle(
         at url: URL, resolutions: [UUID: ConflictResolution], progress: ((BundleImportProgress) -> Void)? = nil
@@ -344,6 +345,10 @@ extension LibraryStore {
     }
 
     /// Chép media chưa có; trả số tệp đã chép.
+    ///
+    /// Hai bước để dừng hay lỗi giữa chừng không để lại gì (G2, nút Dừng): mọi tệp giải nén ra tệp tạm trước (xét huỷ
+    /// sau mỗi tệp; tệp đang giải nén chạy cho xong); đủ cả mới đổi tên vào `media/` và ghi thông tin. Huỷ hay lỗi ở
+    /// bước một thì xoá tệp tạm và ném lỗi, thư viện không đổi.
     private func importBundleMedia(
         _ contents: PortableBundleArchive.Contents, existing: Set<MediaID>, bundleURL: URL,
         progress: ((BundleImportProgress) -> Void)?
@@ -355,21 +360,38 @@ extension LibraryStore {
             copiedFiles: 0, totalFiles: copies.count, copiedBytes: 0,
             totalBytes: copies.reduce(0) { $0 + max(0, $1.byteCount ?? 0) })
         progress?(report)
-        for info in contents.media where !existing.contains(info.id) {
-            if info.origin.kind == .copied, let entryPath = contents.mediaEntries[info.id] {
-                let destination = layout.url(LibraryLayout.mediaFilePath(info.id, fileExtension: info.fileExtension))
+        var staged: [(info: MediaAssetInfo, temporary: URL)] = []
+        func discard() {
+            for item in staged { try? FileManager.default.removeItem(at: item.temporary) }
+        }
+        do {
+            for info in copies {
+                try Task.checkCancellation()
+                guard let entryPath = contents.mediaEntries[info.id] else { continue }
                 let temporary = layout.url(LibraryLayout.mediaDirectory)
                     .appendingPathComponent(".import-\(UUID().uuidString).tmp")
+                staged.append((info, temporary))
                 let id = info.id
                 try await Task.detached {
                     try PortableBundleArchive.extractMedia(id, path: entryPath, from: bundleURL, to: temporary)
-                    try AtomicFile.rename(temporary, to: destination)
                 }
                 .value
                 report.copiedFiles += 1
                 report.copiedBytes += max(0, info.byteCount ?? 0)
                 progress?(report)
             }
+            try Task.checkCancellation()
+        } catch {
+            discard()
+            throw error
+        }
+        // Bước hai: không xét huỷ nữa, đổi tên chạy rất nhanh.
+        for item in staged {
+            let destination = layout.url(
+                LibraryLayout.mediaFilePath(item.info.id, fileExtension: item.info.fileExtension))
+            try AtomicFile.rename(item.temporary, to: destination)
+        }
+        for info in contents.media where !existing.contains(info.id) {
             try await addMediaInfo(info)
         }
         return report.copiedFiles

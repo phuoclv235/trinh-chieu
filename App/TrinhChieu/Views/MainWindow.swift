@@ -210,6 +210,8 @@ struct MainWindowView: View {
         .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
             BundleOpenSheet(request: request)
         }
+        // Kéo tệp gói mang đi từ Finder vào bất kỳ chỗ nào của cửa sổ (G2); nơi thả bên trong nhận trước.
+        .dropDestination(for: URL.self) { urls, _ in environment.openDroppedBundle(urls) }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {
