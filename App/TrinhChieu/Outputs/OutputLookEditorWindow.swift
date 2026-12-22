@@ -1633,7 +1633,7 @@ private struct LookCanvas: View {
     }
 
     /// Khung nét đứt chỉ phần hình còn lại sau khi cắt (TB.3); không cắt thì không vẽ.
-    @ViewBuilder private func cropMark(_ crop: EdgeInsets, width: Double, height: Double) -> some View {
+    @ViewBuilder private func cropMark(_ crop: CoreModel.EdgeInsets, width: Double, height: Double) -> some View {
         if crop != .zero {
             Rectangle()
                 .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
