@@ -13,7 +13,7 @@ extension SceneResolver {
         let textScale = state.settings.effectiveStageTextScale
         var items: [RenderItem] = []
         for region in blocks where region.visible && options.isVisible(region.block) {
-            let frame = region.frame.pixelRect(in: canvas)
+            let frame = region.placement(canvas: canvas)
             let scale = region.effectiveScale * options.scale(region.block)
             switch region.block {
             case .countdown, .clip:

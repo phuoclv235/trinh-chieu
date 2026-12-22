@@ -29,6 +29,12 @@ public struct StageBlockRegion: Sendable, Hashable, Codable, Identifiable {
         self.scale = Self.validatedScale(scale)
     }
 
+    /// Khung điểm ảnh của khối trên màn hình nhắc. Màn nhắc không có phần khuất nên khối tính theo cả khung vẽ, không
+    /// qua ``OutputLook/placement(of:area:)`` của vùng thường.
+    public func placement(canvas: PixelSize) -> PixelRect {
+        frame.pixelRect(in: canvas)
+    }
+
     /// Cỡ hiệu lực của khối (1 khi chưa đặt).
     public var effectiveScale: Double {
         scale ?? 1
