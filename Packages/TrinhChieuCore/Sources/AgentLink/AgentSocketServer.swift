@@ -76,7 +76,13 @@ public final class AgentSocketServer: @unchecked Sendable {
             running = true
             helloGuard = AgentHelloGuard()
         }
-        let thread = Thread { [weak self] in self?.acceptLoop(fd) }
+        let thread = Thread { [weak self] in
+            guard let self else {
+                close(fd)
+                return
+            }
+            self.acceptLoop(fd)
+        }
         thread.name = "AgentSocketServer.accept"
         thread.start()
         onEvent("Mở ổ cắm Kết nối Claude")
@@ -84,18 +90,19 @@ public final class AgentSocketServer: @unchecked Sendable {
 
     /// Đóng ổ cắm, ngắt mọi kết nối, xoá ổ cắm và tệp mã.
     public func stop() {
-        let (fd, open) = lock.withLock { () -> (Int32, Set<Int32>) in
-            let result = (listenFD, clients)
+        // Ngắt kết nối ngay trong khoá: luồng phục vụ chỉ đóng số hiệu của mình sau khi gỡ khỏi
+        // `clients` (cũng trong khoá), nên không bao giờ ngắt nhầm số hiệu đã được cấp lại cho kết nối khác.
+        // Ổ nghe do luồng nhận tự đóng khi thấy `running` tắt, cùng lý do.
+        let wasRunning = lock.withLock { () -> Bool in
+            let result = running
+            for client in clients { _ = shutdown(client, Int32(SHUT_RDWR)) }
             listenFD = -1
             clients = []
             running = false
             token = ""
             return result
         }
-        guard fd >= 0 else { return }
-        _ = shutdown(fd, Int32(SHUT_RDWR))
-        close(fd)
-        for client in open { _ = shutdown(client, Int32(SHUT_RDWR)) }
+        guard wasRunning else { return }
         unlink(socketPath)
         unlink(tokenPath)
         onEvent("Đóng ổ cắm Kết nối Claude")
@@ -109,7 +116,7 @@ public final class AgentSocketServer: @unchecked Sendable {
         guard lstat(directory, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR, info.st_uid == getuid() else {
             throw .unsafeDirectory
         }
-        if info.st_mode & 0o077 != 0, chmod(directory, 0o700) != 0 { throw .unsafeDirectory }
+        if info.st_mode & 0o777 != 0o700, chmod(directory, 0o700) != 0 { throw .unsafeDirectory }
         // Ổ cắm cũ (app tắt đột ngột): chỉ xoá khi đúng là ổ cắm của mình, không đi theo liên kết mềm.
         var old = stat()
         if lstat(socketPath, &old) == 0 {
@@ -148,14 +155,13 @@ public final class AgentSocketServer: @unchecked Sendable {
             for (index, byte) in pathBytes.enumerated() { raw[index] = byte }
             raw[pathBytes.count] = 0
         }
-        // Tạo ổ cắm với quyền 0600 ngay từ đầu, không có khe hở trước `chmod`.
-        let previous = umask(0o177)
+        // Không đổi `umask` (chung cả tiến trình, làm hỏng quyền tệp của luồng khác). Khe hở giữa
+        // `bind` và `chmod` vô hại: thư mục chứa là 0700 của chính mình, người khác không tới được.
         let bound = withUnsafePointer(to: &address) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
                 bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
             }
         }
-        umask(previous)
         guard bound == 0, chmod(socketPath, 0o600) == 0, listen(fd, 4) == 0 else {
             let code = errno
             close(fd)
@@ -168,10 +174,17 @@ public final class AgentSocketServer: @unchecked Sendable {
     // MARK: - Nhận kết nối
 
     private func acceptLoop(_ fd: Int32) {
-        while true {
+        defer { close(fd) }
+        while lock.withLock({ running && listenFD == fd }) {
+            // Chờ có kết nối tối đa 0,2 giây rồi xem lại `running`: `close` hay `shutdown` ổ nghe từ
+            // luồng khác không đánh thức `accept` chắc chắn trên macOS.
+            var waiting = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+            let ready = poll(&waiting, 1, Self.acceptPollMilliseconds)
+            if ready < 0, errno != EINTR { return }
+            guard ready > 0 else { continue }
             let client = accept(fd, nil, nil)
             if client < 0 {
-                if errno == EINTR { continue }
+                if errno == EINTR || errno == EAGAIN || errno == ECONNABORTED { continue }
                 return
             }
             guard isRunning else {
@@ -211,6 +224,8 @@ public final class AgentSocketServer: @unchecked Sendable {
             return getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &credentials, &size) == 0 ? credentials.1 : nil
         #endif
     }
+
+    static let acceptPollMilliseconds: Int32 = 200
 
     private func serve(_ fd: Int32) {
         defer { close(fd) }
