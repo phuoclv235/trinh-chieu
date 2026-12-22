@@ -87,6 +87,7 @@ struct PageTimingStrip: View {
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text2)
                         .fixedSize()
+                    UpcomingPageBar()
                     IconButton(systemImage: "pause.fill", label: "Dừng nhịp", small: true) {
                         environment.send(.setPageTiming(trackID: nil))
                     }
@@ -137,5 +138,56 @@ struct PageTimingStrip: View {
             presentationID: presentationID, run: environment.show?.state.pageTiming,
             tracks: library.pageTimings(for: presentationID), audio: environment.show?.state.audio,
             hasMedia: { library.pageTimingHasMedia($0) })
+    }
+}
+
+/// Vạch tiến tới trang kế và "trang 04 sau 3,1 s" (TA.6 PR 3, mẫu `design/live-follow.html`). Vẽ lại 10 lần mỗi giây
+/// từ vị trí bản nhạc; không có mốc kế (đã qua mốc cuối, nhạc dừng) thì chỉ còn vạch đầy, không chữ.
+struct UpcomingPageBar: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+            let next = upcoming(at: context.date)
+            HStack(spacing: 6) {
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Palette.bgPressed)
+                        Capsule().fill(Palette.accent)
+                            .frame(width: proxy.size.width * (next?.progress ?? 1))
+                    }
+                }
+                .frame(width: 48, height: 3)
+                .accessibilityHidden(true)
+                if let next, let label = Self.label(next, number: pageNumber(next.step)) {
+                    Text(verbatim: label)
+                        .font(Typography.numberSmall)
+                        .foregroundStyle(Palette.text3)
+                        .fixedSize()
+                }
+            }
+        }
+    }
+
+    private func upcoming(at now: Date) -> PageTimingPlayer.Upcoming? {
+        guard let state = environment.show?.state, let run = state.pageTiming, let audio = state.audio,
+            audio.playbackID == run.playbackID, !audio.isPaused
+        else { return nil }
+        return run.player.upcoming(position: audio.position(at: now))
+    }
+
+    /// Số trang (đếm từ 1) của bước trong thứ tự hát đang lên màn.
+    private func pageNumber(_ step: PageTimingPlayer.Step) -> Int? {
+        guard let source = environment.show?.state.live?.source, let sequence = environment.sequence(for: source)
+        else { return nil }
+        return PageTimingPlayer.steps(in: sequence).firstIndex(of: step).map { $0 + 1 }
+    }
+
+    /// "trang 04 sau 3,1 s"; không biết số trang thì "trang kế sau 3,1 s". Quá 99 giây thì không hiện chữ.
+    static func label(_ next: PageTimingPlayer.Upcoming, number: Int?) -> String? {
+        guard next.secondsLeft < 100 else { return nil }
+        let seconds = String(format: "%.1f", next.secondsLeft).replacingOccurrences(of: ".", with: ",")
+        let page = number.map { String(format: "trang %02d", $0) } ?? "trang kế"
+        return "\(page) sau \(seconds) s"
     }
 }

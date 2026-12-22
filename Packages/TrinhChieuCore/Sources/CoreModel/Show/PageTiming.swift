@@ -284,6 +284,33 @@ public struct PageTimingPlayer: Sendable, Hashable, Codable {
         lastReturned = nil
     }
 
+    /// Mốc kế tiếp sau `position` (TA.6 PR 3: vạch tiến tới trang kế ở dải nhịp): trang, số giây còn lại, phần đã đi
+    /// (0…1) từ mốc trước (hay đầu bản) tới mốc kế. `nil` khi không theo, đã qua mốc cuối hay vị trí không hợp lệ.
+    public func upcoming(position: Double) -> Upcoming? {
+        guard status == .following, position.isFinite, !cues.isEmpty else { return nil }
+        var position = max(0, position)
+        if let mediaDuration, mediaDuration > 0, position >= mediaDuration {
+            position = position.truncatingRemainder(dividingBy: mediaDuration)
+        }
+        let current = coveringCue(position)
+        let nextIndex = current.map { $0 + 1 } ?? 0
+        guard nextIndex < cues.count else { return nil }
+        let start = current.map { max(0, cues[$0].at - lead) } ?? 0
+        let end = max(0, cues[nextIndex].at - lead)
+        let span = end - start
+        let progress = span > 0 ? min(1, max(0, (position - start) / span)) : 1
+        return Upcoming(
+            step: Step(slideID: cues[nextIndex].slideID, occurrence: cues[nextIndex].occurrence),
+            secondsLeft: max(0, end - position), progress: progress)
+    }
+
+    /// Mốc kế tiếp, xem ``upcoming(position:)``.
+    public struct Upcoming: Sendable, Hashable {
+        public var step: Step
+        public var secondsLeft: Double
+        public var progress: Double
+    }
+
     /// Chỉ số mốc cuối cùng có `at - lead <= position` (tìm nhị phân).
     private func coveringCue(_ position: Double) -> Int? {
         var low = 0

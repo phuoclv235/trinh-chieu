@@ -97,6 +97,29 @@ struct PageTimingPlayerTests {
         #expect(player.update(position: .nan, isPlaying: true) == nil)
     }
 
+    @Test("Mốc kế (vạch tiến tới trang kế): trang, giây còn lại, phần đã đi; hết mốc hay tạm dừng thì không có")
+    func upcoming() throws {
+        var player = PageTimingPlayer(track: Self.five, validSlides: steps([1, 2, 3, 4, 5]))
+        _ = player.update(position: 15, isPlaying: true)
+        let next = try #require(player.upcoming(position: 15))
+        #expect(next.step.slideID == uuid(3))
+        #expect(abs(next.secondsLeft - 4.75) < 1e-9)
+        // Từ 9,75 (mốc 10 trừ lead) tới 19,75: đi được 5,25 trên 10 giây.
+        #expect(abs(next.progress - 0.525) < 1e-9)
+        // Mốc đầu ở giây 0 đã phủ vị trí 0, nên mốc kế là trang 2.
+        #expect(player.upcoming(position: 0)?.step.slideID == uuid(2))
+        // Trước mốc đầu: tính từ đầu bản.
+        let late = PageTimingPlayer(track: track([(8, 1, 0), (16, 2, 0)]), validSlides: steps([1, 2]))
+        #expect(late.upcoming(position: 3.875)?.step.slideID == uuid(1))
+        #expect(abs((late.upcoming(position: 3.875)?.progress ?? 0) - 0.5) < 1e-9)
+        // Bản nhạc lặp: 135 giây với độ dài 120 là giây 15.
+        #expect(player.upcoming(position: 135)?.step.slideID == uuid(3))
+        #expect(player.upcoming(position: 50) == nil)
+        #expect(player.upcoming(position: .infinity) == nil)
+        player.noteManual(PageTimingPlayer.Step(slideID: uuid(5)))
+        #expect(player.upcoming(position: 15) == nil)
+    }
+
     @Test("Bấm tay trang khác: tạm dừng tới khi theo lại; bấm tay đúng trang vừa trả: vẫn theo")
     func manual() {
         var player = PageTimingPlayer(track: Self.five, validSlides: steps([1, 2, 3, 4, 5]))

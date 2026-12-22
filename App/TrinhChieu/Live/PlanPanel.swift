@@ -863,6 +863,7 @@ private struct PlanRow: View {
                                 .accessibilityLabel(Text("On screen"))
                         }
                         actionMarks(isSelected: isSelected)
+                        pageTimingMark(isSelected: isSelected)
                         if info.isLoop {
                             Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
                                 .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
@@ -945,6 +946,19 @@ private struct PlanRow: View {
 
     static func layerHelp(_ layer: LayerTagKind) -> String {
         layer == .audio ? "Phát ở hàng Âm thanh" : "Lên lớp \(layer.title)"
+    }
+
+    /// Biểu tượng đồng hồ nhỏ cho bài có nhịp trang đã ghi (TA.6 PR 3, mẫu `design/live-follow.html`).
+    @ViewBuilder private func pageTimingMark(isSelected: Bool) -> some View {
+        if case .presentation(let entry) = item, let library = environment.library,
+            !library.pageTimings(for: entry.presentationID).isEmpty
+        {
+            Image(systemName: "clock")
+                .font(.system(size: 10))
+                .foregroundStyle(isSelected ? Palette.text2 : Palette.text3)
+                .help(Text(verbatim: "Có nhịp trang đã ghi"))
+                .accessibilityLabel(Text(verbatim: "Có nhịp trang đã ghi"))
+        }
     }
 
     @ViewBuilder private func actionMarks(isSelected: Bool) -> some View {
