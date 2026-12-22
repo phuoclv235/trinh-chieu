@@ -332,6 +332,12 @@ struct QuickSlotCard: View {
             }
         case .slide, .document: return .slide
         case .macro, .ledCountdown, .zoomRibbon: return nil
+        case .input(_, let layer):
+            switch layer {
+            case .zoom: return .zoom
+            case .background: return .background
+            case .overlay: return .overlay
+            }
         }
     }
 
