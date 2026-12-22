@@ -67,6 +67,8 @@ struct AppWarning: Identifiable, Equatable {
         case openLightingSettings
         /// "Mở Cài đặt Thiết bị" (N11.4).
         case openDeviceSettings
+        /// Mở cửa sổ Thư viện ở mục "Xử lý xung đột" (TS.2): nút "Xem và chọn".
+        case openConflicts
         /// "Mở Cài đặt Máy con".
         case openNodeSettings
     }
@@ -227,11 +229,10 @@ struct AppWarning: Identifiable, Equatable {
             for problem in library.loadProblems {
                 let url = library.root.appendingPathComponent(problem.relativePath)
                 let exists = FileManager.default.fileExists(atPath: url.path)
-                result.append(
-                    AppWarning(
-                        id: .library(problem.id),
-                        message: problem.message,
-                        remedy: .revealInFinder(exists ? url : library.root)))
+                // Xung đột đồng bộ (TS.2): chọn bản ngay trong app thay vì mở Finder.
+                let remedy: AppWarning.Remedy =
+                    problem.kind == .syncConflict ? .openConflicts : .revealInFinder(exists ? url : library.root)
+                result.append(AppWarning(id: .library(problem.id), message: problem.message, remedy: remedy))
             }
         }
         if let notice = diagnosticNotice {

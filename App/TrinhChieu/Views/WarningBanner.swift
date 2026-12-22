@@ -4,6 +4,7 @@ import SwiftUI
 struct WarningBanner: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
     @State private var showsAll = false
 
@@ -91,6 +92,9 @@ struct WarningBanner: View {
         case .openDeviceSettings:
             settingsTab = SettingsTab.devices.rawValue
             openSettings()
+        case .openConflicts:
+            UserDefaults.standard.set(LibraryWindow.Section.conflicts.rawValue, forKey: LibraryWindow.sectionKey)
+            openWindow(id: LibraryWindow.windowID)
         }
     }
 
@@ -111,6 +115,7 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     case .openLightingSettings: return "Mở Cài đặt Đèn"
     case .openNodeSettings: return "Mở Cài đặt Máy con"
     case .openDeviceSettings: return "Mở Cài đặt Thiết bị"
+    case .openConflicts: return "Xem và chọn"
     }
 }
 

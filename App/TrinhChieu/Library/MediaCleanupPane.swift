@@ -186,8 +186,7 @@ struct MediaCleanupPane: View {
                     .disabled(isProtected)
                     .frame(width: 20)
                     HStack(spacing: 8) {
-                        Image(systemName: Self.symbol(row.kind)).foregroundStyle(Palette.text3)
-                            .accessibilityHidden(true)
+                        thumbnail(row)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: row.name).lineLimit(1)
                             if let reason = row.protectedReason {
@@ -205,6 +204,25 @@ struct MediaCleanupPane: View {
                 .padding(.vertical, 6)
                 Hairline()
             }
+        }
+    }
+
+    /// Hình nhỏ 16:9 cao 27 (TS.3 mục PR 2): ảnh, video dùng hình của khung Media (tạo ở nền, có hạn giờ); âm thanh hay
+    /// media đã mất thông tin thì biểu tượng loại.
+    @ViewBuilder
+    private func thumbnail(_ row: MediaUsageReport.Candidate) -> some View {
+        if row.kind != .audio, let info = library.media[row.id] {
+            MediaThumbnailView(info: info)
+                .frame(width: 48, height: 27)
+                .onAppear {
+                    environment.mediaThumbnails.request(
+                        info, file: environment.content?.mediaURL(row.id), libraryRoot: library.root)
+                }
+        } else {
+            Image(systemName: Self.symbol(row.kind)).foregroundStyle(Palette.text3)
+                .frame(width: 48, height: 27)
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgStage))
+                .accessibilityHidden(true)
         }
     }
 
