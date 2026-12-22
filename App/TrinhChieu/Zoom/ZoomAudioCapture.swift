@@ -11,6 +11,9 @@ import os
 ///
 /// Độ bền (`plans/do-ben/README.md` mục 5): vòng thu chỉ đổi định dạng rồi đẩy gói, không chờ gì; thiết bị rút ra
 /// thì im (không tự nghe micro khác, tránh lọt tiếng lạ lên phòng), cắm lại thì tự thu lại; lỗi chỉ ghi log.
+/// Mọi việc dựng, mở, dừng `AVAudioEngine` và nghe cắm rút chạy trên `engineQueue`: khi bàn trộn USB rớt, lời gọi
+/// xuống Core Audio có thể chờ hàng chục giây, luồng chính không được đứng theo (Phuoc 22/12 "đứng khi mất kết nối
+/// thiết bị").
 final class ZoomAudioCapture: @unchecked Sendable {
     static let deviceKey = "zoom.send.audioDevice"
     static let channelKey = "zoom.send.audioChannel"
@@ -19,6 +22,9 @@ final class ZoomAudioCapture: @unchecked Sendable {
 
     private let logger = Logger(.zoom, "ZoomAudioSend")
     private let lock = NSLock()
+    /// Hàng đợi riêng cho vòng đời bộ máy tiếng. `engine` (đọc dưới `lock`), `devicesListener`, `configObserver` chỉ
+    /// được gán trên hàng đợi này.
+    private let engineQueue = DispatchQueue(label: "app.trinhchieu.zoom-audio-send", qos: .userInitiated)
     private var engine: AVAudioEngine?
     private var converter: AVAudioConverter?
     private var pending: [Int16] = []
@@ -71,16 +77,18 @@ final class ZoomAudioCapture: @unchecked Sendable {
         self.sink = sink
         quickRestarts = 0
         lock.unlock()
-        if devicesListener == nil {
-            let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
-            var address = Self.devicesAddress
-            if AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
-                == noErr
-            {
-                devicesListener = listener
+        engineQueue.async { [self] in
+            if devicesListener == nil {
+                let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
+                var address = Self.devicesAddress
+                if AudioObjectAddPropertyListenerBlock(
+                    AudioObjectID(kAudioObjectSystemObject), &address, engineQueue, listener) == noErr
+                {
+                    devicesListener = listener
+                }
             }
+            attach()
         }
-        attach()
     }
 
     func stop() {
@@ -89,13 +97,15 @@ final class ZoomAudioCapture: @unchecked Sendable {
         sink = nil
         pending.removeAll()
         lock.unlock()
-        if let devicesListener {
-            var address = Self.devicesAddress
-            AudioObjectRemovePropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &address, .main, devicesListener)
+        engineQueue.async { [self] in
+            if let devicesListener {
+                var address = Self.devicesAddress
+                AudioObjectRemovePropertyListenerBlock(
+                    AudioObjectID(kAudioObjectSystemObject), &address, engineQueue, devicesListener)
+            }
+            devicesListener = nil
+            detach()
         }
-        devicesListener = nil
-        detach()
     }
 
     private static var devicesAddress: AudioObjectPropertyAddress {
@@ -104,6 +114,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
             mElement: kAudioObjectPropertyElementMain)
     }
 
+    /// Chạy trên `engineQueue`.
     private func devicesChanged() {
         lock.lock()
         let running = wantsRunning
@@ -117,6 +128,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
         }
     }
 
+    /// Chạy trên `engineQueue`.
     private func detach() {
         if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
         configObserver = nil
@@ -129,7 +141,12 @@ final class ZoomAudioCapture: @unchecked Sendable {
         old?.stop()
     }
 
+    /// Chạy trên `engineQueue`. Đã `stop()` hay đang có bộ máy thì không dựng thêm.
     private func attach() {
+        lock.lock()
+        let ready = wantsRunning && engine == nil
+        lock.unlock()
+        guard ready else { return }
         let (uid, first) = route
         guard let uid, let device = AudioDevices.deviceID(forUniqueID: uid) else {
             logger.info("Tiếng gửi lên Zoom: thiết bị chưa cắm, chờ cắm lại")
@@ -166,9 +183,9 @@ final class ZoomAudioCapture: @unchecked Sendable {
             self?.handle(buffer, left: left, right: right, pairFormat: pairFormat, target: target)
         }
         configObserver = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
-            self?.configurationChanged()
+            self?.configurationNotified()
         }
         engine.prepare()
         do {
@@ -184,6 +201,12 @@ final class ZoomAudioCapture: @unchecked Sendable {
     /// Đổi cấu hình (đổi tần số, thiết bị ngủ dậy): gắn lại một lần sau 1 giây. Tin tới ngay sau khi gắn thường do chính
     /// việc chọn thiết bị, nhưng AVAudioEngine vẫn tự dừng khi nhận tin đó (đo 11/12: bộ thu chết im ngay lúc vào phòng,
     /// không gói tiếng nào lên Zoom): khi ấy chỉ gắn lại nếu bộ thu đã dừng thật, tối đa 3 lần liền để không lặp vô hạn.
+    /// Tin đổi cấu hình tới trên luồng bất kỳ: chuyển sang `engineQueue`.
+    private func configurationNotified() {
+        engineQueue.async { [weak self] in self?.configurationChanged() }
+    }
+
+    /// Chạy trên `engineQueue`.
     private func configurationChanged() {
         lock.lock()
         let recent = Date().timeIntervalSince(attachedAt) < 2
@@ -191,7 +214,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
         if !skip { restartPending = true }
         lock.unlock()
         guard !skip else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+        engineQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self else { return }
             self.lock.lock()
             self.restartPending = false

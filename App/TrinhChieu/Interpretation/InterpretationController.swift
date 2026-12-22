@@ -373,7 +373,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 await engine.shutdown()
                 return
             }
-            guard capture.start() else {
+            guard await capture.start() else {
                 self.setStatus("Không mở được thiết bị thu tiếng (Cài đặt › Phiên dịch › Nguồn tiếng)", generation)
                 return
             }

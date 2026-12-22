@@ -118,10 +118,11 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
 
-- **Dấu hiệu:** `is not concurrency-safe because|risks causing data races|reference to captured var .* in concurrently-executing code|main actor-isolated .* in a synchronous nonisolated context|actor-isolated property .* nonisolated autoclosure|capture of .* with non-sendable type`
+- **Dấu hiệu:** `is not concurrency-safe because|is unavailable from asynchronous contexts|risks causing data races|reference to captured var .* in concurrently-executing code|main actor-isolated .* in a synchronous nonisolated context|actor-isolated property .* nonisolated autoclosure|capture of .* with non-sendable type`
 - **Lần gặp:** 17 job (27/11 đến 10/12).
 - **Cách sửa:** `static let` chứa kiểu không Sendable (ví dụ `LocalizedStringKey`) thêm `@MainActor`; biến bắt trong `Task` đổi thành `let` chụp trước; đọc thuộc tính actor trong `#expect` thì `let x = await actor.x` trước. Khối `NotificationCenter.addObserver(..., queue: .main) { note in MainActor.assumeIsolated { ... note ... } }` báo `sending 'note' risks causing data races` (PR 379): tính sẵn giá trị từ `name` bên ngoài, bắt `[weak window]` (kiểu MainActor), bỏ `note`.
 - **Phòng:** mã App không build được trên Linux, nên tự soát từng `Task {}` / closure `@Sendable` trước khi đẩy.
+- **Thêm 22/12 (PR 413):** `instance method 'lock' is unavailable from asynchronous contexts`: hàm `async` gọi `NSLock.lock()`/`unlock()`. Sửa: `lock.withLock { … }` (hoặc dời phần khoá sang hàm đồng bộ).
 - **Thêm 21/12 (PR 406):** `MainActor.assumeIsolated { Task { … } }` báo `ambiguous use of 'init(priority:operation:)'` vì `Task` là biểu thức trả về duy nhất của closure. Sửa: gán `let task: Task<Void, Never> = Task { … }` rồi `_ = task`.
 
 ### CI-11. Trùng tên kiểu
@@ -326,6 +327,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** `CorpusBudget.Stopwatch` đo đỉnh bộ nhớ thường trú của CẢ tiến trình (`ru_maxrss`, `VmHWM`). Không đặt `TRINHCHIEU_SERIAL_GPU=1` (máy Mac chạy tay) thì test Media chạy song song: test dựng ảnh 4K, video chạy cùng lúc đẩy đỉnh lên và bị tính cho tệp hỏng. CI macOS đặt `TRINHCHIEU_SERIAL_GPU=1` nên ít gặp.
 - **Cách sửa:** `scripts/check.sh --full` chạy gói Media với `--skip CorruptMedia`, rồi bước riêng `--filter CorruptMedia --no-parallel` (như test hiệu năng). Hai suite `CorruptMediaImportTests`, `CorruptMediaRenderTests` có chú thích giữ tên bắt đầu bằng `CorruptMedia`. Bước TSan của `macos.yml` vốn chạy `--no-parallel` nên không đổi.
 - **Phòng:** test mới có kiểm `peakGrowthBytes` hay `isWithin` của `CorpusBudget` phải chạy tuần tự: trong gói Media đặt tên suite bắt đầu bằng `CorruptMedia`; trong gói lõi thêm `.serialized` và báo nếu chập chờn để tách bước tương tự. Đừng nâng trần 200 MB để chữa.
+
+### CI-37. Trình biên dịch Swift sập ở bước SendNonSendable
+
+- **Dấu hiệu:** `SILFunctionTransform "SendNonSendable" on SILFunction|swift::Partition::assignElement`
+- **Lần gặp:** 1 (22/12, PR 413, Xcode 16.4): `attach()` của `ZoomAudioCapture` và `RecordingAudioCapture` sau khi chuyển vòng đời `AVAudioEngine` sang hàng đợi riêng; log chỉ có "Command SwiftCompile failed", không có dòng `error:`.
+- **Nguyên nhân:** phân tích vùng (region analysis) của Swift 6 sập trên hàm có closure lồng nhau bắt `self` yếu rồi gửi tiếp sang `DispatchQueue` (khối `addObserver { [weak self] in … queue.async { self… } }`), kèm `lock.withLock { … }` đọc thuộc tính không Sendable (`AVAudioEngine`) trong cùng hàm.
+- **Cách sửa:** đưa phần gửi sang hàng đợi ra một hàm riêng (`self?.configurationNotified()`, trong đó `queue.async { [weak self] in self?.… }`); đọc thuộc tính dưới khoá bằng `lock.lock()`/`unlock()` gán vào biến thường thay vì `withLock` trong `guard`.
+- **Phòng:** tìm stack bằng `grep -n "on SILFunction" <log>` để biết hàm nào; trong App tránh closure lồng closure gửi `self` qua hàng đợi, tách thành phương thức.
 
 ## 5. Mẫu thêm mục mới
 

@@ -9,6 +9,8 @@ import os
 /// xen kẽ kèm mốc giờ đồng hồ máy. Không đụng `ZoomAudioCapture` (tiếng gửi Zoom đang dùng trong buổi nhóm thật).
 ///
 /// Độ bền: thiết bị rút thì im (bộ ghi tự chèn tiếng im theo đồng hồ), cắm lại thì tự thu lại; lỗi chỉ ghi nhật ký.
+/// Mọi việc mở, dừng `AVAudioEngine` và nghe cắm rút chạy trên `engineQueue`, không trên luồng chính: thiết bị rớt thì
+/// lời gọi xuống Core Audio có thể chờ lâu, app không được đứng theo (Phuoc 22/12).
 final class RecordingAudioCapture: @unchecked Sendable {
     typealias Sink = @Sendable (_ samples: [Float], _ frames: Int, _ hostTime: Double) -> Void
 
@@ -16,6 +18,8 @@ final class RecordingAudioCapture: @unchecked Sendable {
 
     private let logger = Logger(.rec, "RecordingAudio")
     private let lock = NSLock()
+    /// Hàng đợi riêng cho vòng đời bộ máy tiếng; `devicesListener`, `configObserver` chỉ được gán trên hàng đợi này.
+    private let engineQueue = DispatchQueue(label: "app.trinhchieu.recording-audio", qos: .userInitiated)
     private var engine: AVAudioEngine?
     private var converter: AVAudioConverter?
     private var sink: Sink?
@@ -37,30 +41,35 @@ final class RecordingAudioCapture: @unchecked Sendable {
             self.sink = sink
             self.route = (uid, max(0, firstChannel))
         }
-        if devicesListener == nil {
-            let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
-            var address = Self.devicesAddress
-            if AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
-                == noErr
-            {
-                devicesListener = listener
+        engineQueue.async { [self] in
+            if devicesListener == nil {
+                let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in self?.devicesChanged() }
+                var address = Self.devicesAddress
+                if AudioObjectAddPropertyListenerBlock(
+                    AudioObjectID(kAudioObjectSystemObject), &address, engineQueue, listener) == noErr
+                {
+                    devicesListener = listener
+                }
             }
+            attach()
         }
-        attach()
     }
 
+    /// Dừng thu: không giao gói nào nữa ngay khi gọi, bộ máy tiếng dừng trên `engineQueue`.
     func stop() {
         lock.withLock {
             sink = nil
             route = nil
         }
-        if let devicesListener {
-            var address = Self.devicesAddress
-            AudioObjectRemovePropertyListenerBlock(
-                AudioObjectID(kAudioObjectSystemObject), &address, .main, devicesListener)
+        engineQueue.async { [self] in
+            if let devicesListener {
+                var address = Self.devicesAddress
+                AudioObjectRemovePropertyListenerBlock(
+                    AudioObjectID(kAudioObjectSystemObject), &address, engineQueue, devicesListener)
+            }
+            devicesListener = nil
+            detach()
         }
-        devicesListener = nil
-        detach()
     }
 
     private static var devicesAddress: AudioObjectPropertyAddress {
@@ -69,6 +78,7 @@ final class RecordingAudioCapture: @unchecked Sendable {
             mElement: kAudioObjectPropertyElementMain)
     }
 
+    /// Chạy trên `engineQueue`.
     private func devicesChanged() {
         let (uid, attached) = lock.withLock { (route?.uid, engine != nil) }
         guard let uid else { return }
@@ -84,6 +94,7 @@ final class RecordingAudioCapture: @unchecked Sendable {
         }
     }
 
+    /// Chạy trên `engineQueue`.
     private func detach() {
         if let configObserver { NotificationCenter.default.removeObserver(configObserver) }
         configObserver = nil
@@ -97,7 +108,12 @@ final class RecordingAudioCapture: @unchecked Sendable {
         old?.stop()
     }
 
+    /// Chạy trên `engineQueue`. Đang có bộ máy thì không dựng thêm.
     private func attach() {
+        lock.lock()
+        let busy = engine != nil
+        lock.unlock()
+        guard !busy else { return }
         guard let (uid, first) = lock.withLock({ route }),
             let device = AudioDevices.deviceID(forUniqueID: uid)
         else {
@@ -131,14 +147,9 @@ final class RecordingAudioCapture: @unchecked Sendable {
             self?.handle(buffer, when: when, left: picked.left, right: picked.right, stereo: stereo, target: target)
         }
         configObserver = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
-            // Đổi cấu hình (ngủ dậy, đổi tần số): gắn lại sau 1 giây.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                guard let self, self.lock.withLock({ self.route != nil }) else { return }
-                self.detach()
-                self.attach()
-            }
+            self?.configurationChanged()
         }
         engine.prepare()
         do {
@@ -147,6 +158,15 @@ final class RecordingAudioCapture: @unchecked Sendable {
         } catch {
             logger.error("Tiếng bản ghi: không mở được thiết bị (\(String(describing: error), privacy: .public))")
             detach()
+        }
+    }
+
+    /// Đổi cấu hình (ngủ dậy, đổi tần số): gắn lại sau 1 giây, trên `engineQueue`.
+    private func configurationChanged() {
+        engineQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, lock.withLock({ route != nil }) else { return }
+            detach()
+            attach()
         }
     }
 
