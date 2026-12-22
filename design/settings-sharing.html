@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chia sẻ hình qua Syphon và nền trong suốt · Mẫu TrinhChieu</title>
+<meta name="claude:search" content="Mẫu giao diện Cài đặt › Đầu ra › Chia sẻ hình của ứng dụng trình chiếu macOS (TX.1): gửi hình sang OBS, Resolume qua Syphon, kiểu nền trong suốt, ô xem trước nền ô cờ, trạng thái app đang nhận, giảm nhịp giữ màn LED. Hai phương án A, B kèm ưu khuyết.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["off", "Tắt (mặc định)"], ["idle", "Bật, chưa app nào nhận"], ["recv", "2 app đang nhận"], ["slow", "Giảm nhịp giữ LED"], ["fail", "Không mở được"]];</script>
+<script src="ui.js"></script>
+<style>
+html, body { height: auto !important; overflow: auto !important; }
+body { display: flex !important; flex-direction: column; align-items: center; gap: var(--sp-4); padding: 24px 24px 96px; }
+.intro, .cmp, .sw, .variant-pick { width: 1240px; max-width: 100%; }
+.intro { display: grid; gap: 6px; color: var(--text-2); font-size: var(--fs-12); }
+.intro b { color: var(--text); font-size: var(--fs-15); font-weight: var(--fw-semibold); }
+.intro .row { display: flex; gap: var(--sp-5); flex-wrap: wrap; }
+.intro .row span::before { content: "• "; color: var(--accent); }
+.variant-pick { display: flex; align-items: center; gap: var(--sp-3); font-size: var(--fs-12); color: var(--text-2); }
+
+/* Khung cửa sổ Cài đặt (theo mẫu settings-window.html đã duyệt 21/12) */
+.sw { height: 860px; border-radius: var(--r-pop); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); flex-direction: row; }
+.side { width: 232px; flex: none; display: flex; flex-direction: column; background: var(--bg-panel); border-right: 1px solid var(--line); }
+.side__top { display: flex; align-items: center; height: 44px; padding: 0 14px; }
+.side__list { flex: 1 1 auto; overflow: auto; padding: 0 8px 8px; }
+.side__group { margin-top: 10px; }
+.side__group > span { display: block; padding: 4px 8px; font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); }
+.side__item { width: 100%; display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 8px; border-radius: var(--r); color: var(--text-2); font-size: var(--fs-13); position: relative; }
+.side__item svg { color: var(--text-3); }
+.side__item.is-selected { background: var(--bg-pressed); color: var(--text); }
+.side__item.is-selected::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: var(--accent); }
+.side__item.is-selected svg { color: var(--accent); }
+.main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; background: var(--bg-panel); }
+.main__head { height: 52px; flex: none; display: flex; align-items: center; gap: var(--sp-3); padding: 0 28px; border-bottom: 1px solid var(--line); background: var(--bg-window); }
+.main__head h1 { margin: 0; font: var(--fw-semibold) 17px/1.2 var(--font-display); color: var(--text); }
+.main__head small { color: var(--text-3); font-size: var(--fs-12); }
+.main__body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 20px 28px 32px; }
+.collapsed { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.collapsed span { padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r); font-size: var(--fs-12); color: var(--text-3); }
+.sec h2 { margin: 0 0 8px; font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }
+.sec h2 span { font-weight: var(--fw-regular); color: var(--text-3); }
+.note { margin: 8px 2px 0; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.form-row__label { flex: 1 1 auto; min-width: 0; }
+.form-row__label b { display: block; }
+.form-row__control { flex: none; display: flex; gap: 6px; align-items: center; }
+
+/* Ô cờ: chỗ trong suốt thấy ngay (điểm nhấn) */
+.checker { --c1: #1b1c20; --c2: #26282d; background-color: var(--c1); background-image: linear-gradient(45deg, var(--c2) 25%, transparent 25%, transparent 75%, var(--c2) 75%), linear-gradient(45deg, var(--c2) 25%, transparent 25%, transparent 75%, var(--c2) 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.pv { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; }
+.pv .art { transition: opacity var(--dur) var(--ease); }
+.pv .zoomtile { position: absolute; left: 4%; top: 5%; width: 20%; aspect-ratio: 16/9; border-radius: 4px; background: linear-gradient(160deg, #3c4a5c, #1d2633); box-shadow: 0 0 0 1px rgba(255,255,255,.18); transition: opacity var(--dur) var(--ease); }
+.pv .zoomtile::after { content: "Zoom · Mục sư Hoà"; position: absolute; left: 5px; bottom: 3px; white-space: nowrap; font-size: 2.2cqw; color: #fff; opacity: .85; }
+.pv .lyric { position: absolute; left: 6%; right: 6%; top: 30%; text-align: center; color: #fff; font: var(--fw-semibold) 4.4cqw/1.35 var(--font-display); text-wrap: balance; }
+.pv .lyric small { display: block; margin-top: 1.2cqw; font-size: 2.4cqw; font-weight: var(--fw-regular); opacity: .75; }
+.pv .lower { position: absolute; right: 5%; bottom: 20%; padding: 1.2cqw 2.2cqw; border-radius: 6px; background: rgba(14, 16, 20, .72); color: #fff; font-size: 2.8cqw; }
+.pv .lower b { display: block; font-size: 3.2cqw; }
+.pv .blind { position: absolute; left: 0; right: 0; bottom: 0; height: 16.6%; border-top: 1px dashed rgba(255,255,255,.22); }
+.pv .tag { position: absolute; right: 8px; top: 8px; padding: 2px 7px; border-radius: 4px; background: rgba(10,11,13,.78); color: var(--text-2); font-size: var(--fs-11); }
+.pv[data-fill="text"] .art, .pv[data-fill="text"] .zoomtile { opacity: 0; }
+.pv[data-fill="nobg"] .art { opacity: 0; }
+.pv.is-paused::after { content: "Đã tạm dừng · app nhận giữ khung cuối"; position: absolute; inset: auto 0 0 0; padding: 6px; text-align: center; background: rgba(10,11,13,.82); color: var(--warn); font-size: var(--fs-11); }
+
+/* Phương án A: thẻ hai cột (xem trước lớn trái, chỉnh phải) */
+.share { display: grid; grid-template-columns: 400px 1fr; gap: 20px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-raised); }
+.share + .share { margin-top: 12px; }
+.share__side { display: grid; gap: 8px; align-content: start; }
+.share__status { display: flex; align-items: center; gap: 8px; font-size: var(--fs-12); color: var(--text-2); }
+.share__status .apps { margin-left: auto; color: var(--text-3); }
+.share__ctl { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.share__name { display: flex; gap: 8px; align-items: center; }
+.share__name .input { flex: 1 1 auto; }
+.share__name .faint { white-space: nowrap; font-size: var(--fs-12); }
+.lbl { font-size: var(--fs-12); color: var(--text-2); margin-bottom: 6px; display: block; }
+.fill-hint { margin-top: 6px; font-size: var(--fs-12); color: var(--text-3); line-height: 1.45; }
+.share__grid { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; }
+.share__foot { display: flex; gap: 8px; align-items: center; margin-top: 2px; }
+.share__foot .spacer { flex: 1 1 auto; }
+.banner-inline { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: var(--r); background: var(--warn-soft); color: var(--warn); font-size: var(--fs-12); }
+.banner-inline .btn { margin-left: auto; }
+.undo[hidden] { display: none; }
+.add-row { margin-top: 12px; display: flex; align-items: center; gap: 12px; font-size: var(--fs-12); color: var(--text-3); }
+
+/* Phương án B: dòng gọn trong nhóm như các mục khác */
+.rowlist .form-row { align-items: center; }
+.mini { width: 132px; flex: none; }
+.v-b .share-a { display: none; }
+.v-a .share-b { display: none; }
+
+/* Trạng thái mẫu */
+[data-state="off"] .when-on, :root:not([data-state]) .when-on { display: none !important; }
+[data-state="off"] .share-wrap, :root:not([data-state]) .share-wrap { opacity: .45; pointer-events: none; }
+.only-slow, .only-fail { display: none !important; }
+[data-state="slow"] .only-slow, [data-state="fail"] .only-fail { display: flex !important; }
+
+/* Dải trạng thái Trực tiếp: chấm Syphon */
+.strip { width: 1240px; max-width: 100%; display: flex; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-window); font-size: var(--fs-12); color: var(--text-2); }
+.strip .meter { height: 26px; }
+.strip .spacer { flex: 1 1 auto; }
+
+.cmp { border-collapse: collapse; font-size: var(--fs-12); color: var(--text-2); }
+.cmp th, .cmp td { text-align: left; vertical-align: top; padding: 8px 12px; border-top: 1px solid var(--line); line-height: 1.5; }
+.cmp th { color: var(--text); font-weight: var(--fw-semibold); }
+.cmp tr.is-rec td:first-child { color: var(--accent); font-weight: var(--fw-semibold); }
+@media (prefers-reduced-motion: reduce) { .pv .art, .pv .zoomtile { transition: none; } }
+</style>
+</head>
+<body>
+<div class="intro">
+  <b>Cài đặt › Đầu ra › Chia sẻ hình: gửi hình sang OBS, Resolume qua Syphon, có nền trong suốt (TX.1)</b>
+  <div class="row"><span>Đổi trạng thái ở thanh mẫu phía dưới</span><span>Bấm ba nút Kiểu nền để xem ô xem trước đổi theo</span><span>Ô cờ là chỗ trong suốt: OBS thấy camera ở dưới</span></div>
+</div>
+<div class="variant-pick">Phương án <div class="seg seg--sm" id="vpick"><button class="is-selected" data-v="a">A · Thẻ có xem trước lớn (đề xuất)</button><button data-v="b">B · Dòng gọn</button></div></div>
+
+<div class="win sw v-a" id="sw">
+  <aside class="side" aria-label="Mục cài đặt">
+    <div class="side__top"><div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div></div>
+    <nav class="side__list">
+      <div class="side__group"><span>Trình chiếu</span>
+        <div class="side__item is-selected" data-icon="display">Đầu ra</div><div class="side__item" data-icon="window">Màn hình nhắc</div><div class="side__item" data-icon="live">Trực tiếp</div><div class="side__item" data-icon="folder">Thư viện</div></div>
+      <div class="side__group"><span>Âm thanh và ghi hình</span>
+        <div class="side__item" data-icon="speaker">Âm thanh</div><div class="side__item" data-icon="rec">Ghi hình</div><div class="side__item" data-icon="caption">Phiên dịch</div></div>
+      <div class="side__group"><span>Kết nối</span>
+        <div class="side__item" data-icon="nodes">Máy con</div><div class="side__item" data-icon="phone">Từ xa</div><div class="side__item" data-icon="people">Tương tác</div><div class="side__item" data-icon="sliders">Thiết bị</div><div class="side__item" data-icon="bulb">Đèn</div></div>
+      <div class="side__group"><span>Hệ thống</span>
+        <div class="side__item" data-icon="key">Phím tắt</div><div class="side__item" data-icon="drive">Sao lưu</div></div>
+    </nav>
+  </aside>
+  <section class="main">
+    <header class="main__head"><h1>Đầu ra</h1><small>Màn hình, Cảnh đầu ra, phần khuất, phát cho Zoom, chia sẻ hình</small></header>
+    <div class="main__body">
+      <div class="collapsed" aria-label="Các nhóm phía trên (đã có)"><span>Màn hình đang cắm</span><span>Cảnh đầu ra</span><span>Phần khuất của màn</span><span>Phát cho Zoom và phần mềm họp</span><span>Khi Live tắt và khi gặp sự cố</span></div>
+
+      <section class="sec" id="s-share">
+        <h2>Chia sẻ hình sang app khác<span>Syphon · cùng máy này</span></h2>
+        <div class="form-group">
+          <div class="form-row"><span class="form-row__label"><b>Chia sẻ hình sang app khác (Syphon)</b><span>OBS, Resolume, Millumin trên máy này nhận được hình mà không cần mã hoá. Chưa app nào nhận thì Hệ thống không vẽ.</span></span>
+            <span class="form-row__control"><label class="switch"><input type="checkbox" id="master" aria-label="Bật chia sẻ hình"><span></span></label></span></div>
+        </div>
+
+        <div class="banner-inline only-fail" style="margin-top:12px" role="status"><svg class="i i--sm" aria-hidden="true"><use href="#i-warning"/></svg>Không mở được chia sẻ hình. Hệ thống thử lại sau ít phút, các đầu ra khác vẫn chạy.<button class="btn btn--sm">Thử lại ngay</button></div>
+        <div class="banner-inline only-slow" style="margin-top:12px" role="status"><svg class="i i--sm" aria-hidden="true"><use href="#i-gauge"/></svg>Hệ thống giảm nhịp hình chia sẻ xuống 15 khung để giữ màn LED. Tự trả lại khi máy rảnh.<button class="btn btn--sm">Chạy lại đủ nhịp</button></div>
+
+        <div class="share-wrap" style="margin-top:12px">
+          <!-- Phương án A -->
+          <div class="share-a" id="cards"></div>
+          <!-- Phương án B -->
+          <div class="share-b form-group rowlist" id="rows"></div>
+          <div class="banner-inline undo" id="undo" hidden role="status" style="margin-top:12px;background:var(--bg-pressed);color:var(--text-2)"><span id="undotext"></span><button class="btn btn--sm" id="undobtn">Hoàn tác</button></div>
+          <div class="add-row"><button class="btn btn--sm" data-icon="plus" id="add">Thêm hình chia sẻ</button><span id="addhint">Tối đa 2 hình. Mỗi hình thêm một lượt vẽ cho máy.</span></div>
+        </div>
+        <p class="note">Trong OBS: thêm nguồn "Syphon Client", chọn "TrinhChieu – Lời trong suốt", bật "Allow Transparency", đặt nguồn này trên camera. Phụ đề hai chiều chưa có trên hình chia sẻ (như camera ảo).</p>
+      </section>
+    </div>
+  </section>
+</div>
+
+<div class="strip" aria-label="Dải trạng thái màn Trực tiếp (trích)">
+  <span class="faint">Dải trạng thái Trực tiếp:</span>
+  <span class="meter meter--text"><span class="lamp is-ok"></span>Phát</span>
+  <span class="meter meter--text"><span class="lamp is-ok"></span>Camera ảo</span>
+  <span class="meter meter--text when-on" id="chip"><span class="lamp is-ok"></span>Syphon · 2 app</span>
+  <span class="spacer"></span><span class="faint">Chấm chỉ hiện khi có app đang nhận; bấm mở Cài đặt › Đầu ra › Chia sẻ hình</span>
+</div>
+
+<table class="cmp">
+  <tr><th style="width:220px">Phương án</th><th>Ưu điểm</th><th>Khuyết điểm</th></tr>
+  <tr class="is-rec"><td>A · Thẻ có xem trước lớn (đề xuất)</td><td>Xem trước nền ô cờ 400 pt thấy ngay chỗ nào trong suốt, chữ có viền đen hay không; ba nút Kiểu nền đổi tức thì; đèn và số app nhận nằm sát hình. Hợp quy tắc "xem trước = đầu ra".</td><td>Mỗi hình cao khoảng 250 pt, hai hình là hết một màn cuộn; trải cả hai cột của trang Đầu ra.</td></tr>
+  <tr><td>B · Dòng gọn</td><td>Giống các nhóm khác trong Cài đặt, gọn, nằm vừa một cột.</td><td>Ô xem trước nhỏ (132 pt) khó soát mép chữ; Kiểu nền là ô chọn nên phải bấm hai lần mới thấy khác.</td></tr>
+</table>
+
+<script>
+const FILLS = [["out", "Như màn chiếu", "Gửi đủ hình như đầu ra, nền đục."], ["nobg", "Bỏ nền", "Bỏ ảnh, video nền; giữ Zoom, clip, chữ. Phần nền trong suốt."], ["text", "Chỉ chữ và lớp phủ", "Chỉ lời, câu Kinh Thánh, lớp phủ, thông báo. Đè lên camera trong OBS."]];
+const SRC = ["Màn LED", "Hình gửi Zoom", "Màn hình nhắc"];
+let removed = null;
+let shares = [{ name: "Lời trong suốt", src: 0, fill: "text", size: "1080p", fps: "30", apps: 1 }, { name: "Màn LED", src: 0, fill: "out", size: "1080p", fps: "30", apps: 1 }];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const preview = (s, big) => `<div class="pv checker" data-fill="${s.fill}">
+    <div class="art art-sea"></div><div class="zoomtile"></div>
+    <div class="lyric">Ngợi khen Chúa, Đấng ban phước lành<br>Ngợi khen Ngài, hỡi muôn dân trên đất<small>Thánh ca · câu 1</small></div>
+    <div class="lower"><b>Mục sư Lê Minh Hoà</b>Hội Thánh Tin Lành Oneway</div>
+    ${big ? `<span class="tag">${s.size} · ${s.fps} khung</span>` : ""}
+  </div>`;
+const status = (s) => {
+  const st = document.documentElement.getAttribute("data-state");
+  if (st === "fail") return `<span class="lamp is-warn"></span>Chưa mở được`;
+  if (st === "recv" || st === "slow") return `<span class="lamp is-ok"></span>${s.apps} app đang nhận<span class="apps">${s.apps === 1 ? "OBS" : "OBS, Resolume"}</span>`;
+  return `<span class="lamp is-idle"></span>Chưa app nào nhận<span class="apps">Hệ thống chưa vẽ</span>`;
+};
+const seg = (opts, cur, attr) => `<div class="seg seg--sm" role="radiogroup">${opts.map(([v, l]) => `<button role="radio" aria-checked="${v === cur}" data-${attr}="${v}"${v === cur ? ' class="is-selected"' : ""}>${l}</button>`).join("")}</div>`;
+
+function render() {
+  const st = document.documentElement.getAttribute("data-state");
+  if (st === "recv" || st === "slow") { shares[0].apps = 2; shares[1] && (shares[1].apps = 1); }
+  document.getElementById("cards").innerHTML = shares.map((s, i) => `
+    <div class="share" data-i="${i}">
+      <div class="share__side">${preview(s, true)}<div class="share__status" role="status">${status(s)}</div></div>
+      <div class="share__ctl">
+        <div><label class="lbl" for="n${i}">Tên ở app nhận</label><div class="share__name"><input class="input" id="n${i}" value="${esc(s.name)}" maxlength="40"><span class="faint">TrinhChieu – ${esc(s.name)}</span></div></div>
+        <div><span class="lbl">Kiểu nền</span>${seg(FILLS.map(([v, l]) => [v, l]), s.fill, "fill")}<div class="fill-hint">${FILLS.find((f) => f[0] === s.fill)[2]}</div></div>
+        <div class="share__grid">
+          <div><label class="lbl" for="s${i}">Lấy hình từ</label><select class="select" id="s${i}" style="width:100%">${SRC.map((x, k) => `<option${k === s.src ? " selected" : ""}>${x}</option>`).join("")}</select></div>
+          <div><span class="lbl">Cỡ</span>${seg([["1080p", "1080p"], ["4K", "4K"]], s.size, "size")}</div>
+          <div><span class="lbl">Nhịp</span>${seg([["30", "30"], ["60", "60"]], s.fps, "fps")}</div>
+        </div>
+        <div class="share__foot"><span class="faint" style="font-size:var(--fs-12)">${s.size === "4K" || s.fps === "60" ? "Tốn GPU hơn. Mac mini M4: nên giữ 1080p 30 khi LED 4K có video." : "1080p 30 khung: nhẹ máy, đủ cho OBS."}</span><span class="spacer"></span>${shares.length > 1 ? `<button class="btn btn--sm btn--quiet" data-del="${i}" data-icon="trash">Gỡ hình này</button>` : ""}</div>
+      </div>
+    </div>`).join("");
+  document.getElementById("rows").innerHTML = shares.map((s, i) => `
+    <div class="form-row" data-i="${i}"><span class="mini">${preview(s, false)}</span>
+      <span class="form-row__label"><b>${esc(s.name)}</b><span>${SRC[s.src]} · ${s.size} · ${s.fps} khung · ${status(s).replace(/<[^>]+>/g, " ").trim()}</span></span>
+      <span class="form-row__control"><select class="select" style="width:180px" aria-label="Kiểu nền">${FILLS.map(([v, l]) => `<option${v === s.fill ? " selected" : ""} value="${v}">${l}</option>`).join("")}</select><button class="btn btn--sm">Sửa…</button></span></div>`).join("");
+  const add = document.getElementById("add");
+  add.disabled = shares.length >= 2;
+  document.getElementById("addhint").textContent = shares.length >= 2 ? "Đã đủ 2 hình." : "Tối đa 2 hình. Mỗi hình thêm một lượt vẽ cho máy.";
+  const chip = document.getElementById("chip");
+  const total = shares.some((s) => s.apps > 1) ? 2 : Math.max(...shares.map((s) => s.apps), 0);
+  chip.lastChild.textContent = st === "slow" ? "Syphon · giảm nhịp" : `Syphon · ${total} app`;
+  chip.querySelector(".lamp").className = "lamp " + (st === "slow" ? "is-warn" : "is-ok");
+  chip.style.display = st === "recv" || st === "slow" ? "" : "none";
+  document.getElementById("master").checked = !!st && st !== "off";
+  window.TC && TC.fill(document);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const card = b.closest("[data-i]");
+  if (b.dataset.fill && card) { shares[+card.dataset.i].fill = b.dataset.fill; render(); }
+  if (b.dataset.size && card) { shares[+card.dataset.i].size = b.dataset.size; render(); }
+  if (b.dataset.fps && card) { shares[+card.dataset.i].fps = b.dataset.fps; render(); }
+  if (b.dataset.del) { const i = +b.dataset.del; removed = [i, shares[i]]; shares.splice(i, 1); render(); const u = document.getElementById("undo"); u.hidden = false; document.getElementById("undotext").textContent = `Đã gỡ \u201C${removed[1].name}\u201D. ${removed[1].apps ? removed[1].apps + " app đang nhận sẽ báo mất nguồn." : ""}`; }
+  if (b.id === "undobtn" && removed) { shares.splice(removed[0], 0, removed[1]); removed = null; document.getElementById("undo").hidden = true; render(); }
+  if (b.id === "add" && shares.length < 2) { shares.push({ name: "Màn LED", src: 0, fill: "out", size: "1080p", fps: "30", apps: 0 }); render(); }
+  if (b.closest("#vpick")) {
+    document.querySelectorAll("#vpick button").forEach((x) => x.classList.toggle("is-selected", x === b));
+    const sw = document.getElementById("sw"); sw.classList.toggle("v-a", b.dataset.v === "a"); sw.classList.toggle("v-b", b.dataset.v === "b");
+  }
+});
+document.addEventListener("change", (e) => {
+  const card = e.target.closest("[data-i]");
+  if (e.target.matches(".rowlist select") && card) { shares[+card.dataset.i].fill = e.target.value; render(); }
+  if (e.target.id === "master") { document.documentElement.setAttribute("data-state", e.target.checked ? "idle" : "off"); render(); }
+});
+document.addEventListener("input", (e) => {
+  const card = e.target.closest(".share[data-i]");
+  if (card && e.target.matches("input.input")) { shares[+card.dataset.i].name = e.target.value || "Lời trong suốt"; card.querySelector(".share__name .faint").textContent = "TrinhChieu – " + (e.target.value.trim() || "Lời trong suốt"); }
+});
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-state"] });
+if (!document.documentElement.getAttribute("data-state")) document.documentElement.setAttribute("data-state", "recv");
+render();
+</script>
+</body>
+</html>
