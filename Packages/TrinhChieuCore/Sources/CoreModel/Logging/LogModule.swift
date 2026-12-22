@@ -53,6 +53,8 @@ public enum LogModule: String, Sendable, Hashable, Codable, CaseIterable {
     case light
     /// Máy con (TM.5 trở đi): máy chủ phát cảnh, ghép, chép media, Bonjour; phía máy con ở TM.6.
     case node
+    /// Kết nối Claude (TY.1): ổ cắm Unix, phiên MCP, công cụ.
+    case agent
 
     /// Subsystem chung của mọi dòng nhật ký trong tiến trình ứng dụng.
     public static let subsystem = "app.trinhchieu"

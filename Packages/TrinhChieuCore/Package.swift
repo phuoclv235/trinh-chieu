@@ -38,6 +38,7 @@ let package = Package(
         .library(name: "LightingIO", targets: ["LightingIO"]),
         .executable(name: "dmx-probe", targets: ["DMXProbe"]),
         .library(name: "AgentLink", targets: ["AgentLink"]),
+        .library(name: "AgentLibrary", targets: ["AgentLibrary"]),
         .executable(name: "trinhchieu-mcp", targets: ["AgentRelay"]),
     ],
     dependencies: [
@@ -175,6 +176,18 @@ let package = Package(
         .testTarget(name: "AgentLinkTests", dependencies: ["AgentLink"], swiftSettings: commonSettings),
         // Cầu stdio ↔ ổ cắm Unix `trinhchieu-mcp` (TY.1 mục 4.12), đóng gói vào `Contents/Helpers` (PR 2).
         .executableTarget(name: "AgentRelay", dependencies: ["AgentLink"], swiftSettings: commonSettings),
+        // Công cụ Kết nối Claude chạy trên thư viện (TY.1 PR 2): đọc, soạn chương trình, tạo bài, đọc Kinh Thánh.
+        .target(
+            name: "AgentLibrary",
+            dependencies: [
+                "AgentLink", "CoreModel", "LibraryStore", "LibraryIndex", "Scripture", "ComposeAssistant", "Importers",
+            ],
+            swiftSettings: commonSettings
+        ),
+        .testTarget(
+            name: "AgentLibraryTests", dependencies: ["AgentLibrary", "AgentLink", "LibraryStore", "CoreModel"],
+            swiftSettings: commonSettings
+        ),
         // Nút MIDI, OSC vào, sự kiện và lệnh ra thiết bị (N11): phần thuần. Tầng CoreMIDI, mạng ở ứng dụng.
         .target(name: "ControlLink", dependencies: ["CoreModel", "VietText"], swiftSettings: commonSettings),
         .testTarget(

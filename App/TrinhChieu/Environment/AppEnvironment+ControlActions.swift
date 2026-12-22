@@ -8,12 +8,14 @@ enum ControlOrigin: Equatable, Sendable {
     case remote(deviceID: String)
     case midi(device: String)
     case osc(host: String)
+    /// Kết nối Claude (TY.1): chỉ việc an toàn như remote.
+    case agent
 
     /// Nút cứng cắm vào máy: được mọi việc của phím (kể cả việc chỉ phím làm được).
     var isLocalHardware: Bool {
         switch self {
         case .keyboard, .midi: return true
-        case .remote, .osc: return false
+        case .remote, .osc, .agent: return false
         }
     }
 }

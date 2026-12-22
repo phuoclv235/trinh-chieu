@@ -111,7 +111,7 @@ Mẫu xem được: https://claude.ai/artifact/2bnmyUAye9vEhKfXiizmDh (A thang q
 | PR | Nơi | Nội dung |
 | --- | --- | --- |
 | 1 | Linux | Target `AgentLink` (giao thức, phiên, công cụ, lược đồ, quyền, giới hạn, hoạt động, chữ hiển thị), target thực thi `AgentRelay` (`trinhchieu-mcp`), test với host giả và kịch bản bắt tay thật; `docs/giao-thuc-ket-noi-claude.md`; thuật ngữ |
-| 2 | Mac | `AgentLinkServer` ổ cắm Unix, `AgentToolHost` thật, đóng gói `trinhchieu-mcp` vào `Contents/Helpers` (XcodeGen), khoá thử `-agentLink YES` |
+| 2 | Linux + Mac | Lõi: `AgentSocketServer` (ổ cắm Unix, test bằng ổ cắm thật trên Linux), target `AgentLibrary` (công cụ thư viện chạy trên `LibraryStore`, test trên Linux). Mac: `App/TrinhChieu/Agent` (`AgentLinkService`, `AppAgentToolHost`, `AgentShowTools`), đóng gói `trinhchieu-mcp` vào `Contents/Helpers` (XcodeGen), khoá thử `-agentLink YES`. Lệch ban đầu có chủ ý: phần thư viện chuyển xuống lõi để test được trên Linux |
 | 3 | Mac | Giao diện theo mẫu đã duyệt, `AppSettings.agentLink`, Hoàn tác, chấm thanh công cụ |
 
 ## 9. Test
