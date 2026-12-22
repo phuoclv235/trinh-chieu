@@ -56,6 +56,9 @@ enum DeviceTransport {
         case .midi(let device):
             return MIDIOutput.shared.hasDestination(device)
                 ? .ok(reply: nil) : .failed("Không thấy thiết bị MIDI “\(device)” đang cắm.", .notPlugged)
+        case .grandMA2:
+            // TL.13 PR 2 mới nối Telnet; bản này chưa gửi gì tới grandMA2.
+            return .failed("Bản này chưa gửi được tới grandMA2.", .unknownDevice)
         }
     }
 

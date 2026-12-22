@@ -27,12 +27,14 @@ enum ExternalDeviceText {
         case .osc: return "OSC"
         case .pjlink: return "PJLink"
         case .midi: return "MIDI"
+        case .grandMA2: return "grandMA2"
         }
     }
 
     static func address(_ link: ExternalDevice.Link) -> String {
         switch link {
-        case .osc(let host, let port), .pjlink(let host, let port): return "\(host):\(port)"
+        case .osc(let host, let port), .pjlink(let host, let port), .grandMA2(let host, let port, _):
+            return "\(host):\(port)"
         case .midi(let device): return device
         }
     }
@@ -62,7 +64,7 @@ enum ExternalDeviceText {
         case .pjlink(.input(let input)): what = "Đầu vào \(input)"
         case .osc(let message):
             what = command.summary.hasPrefix("OSC ") ? String(command.summary.dropFirst(4)) : message.address
-        case .midi: what = command.summary
+        case .midi, .grandMA2: what = command.summary
         }
         guard let deviceName else {
             return "Gửi \(what) tới thiết bị không có trên máy này (bỏ qua khi chạy; khai lại ở Cài đặt › Thiết bị)"
@@ -233,6 +235,9 @@ struct ExternalDeviceEditor: View {
         case .midi(let value):
             kind = .midi
             midiDevice = value
+        case .grandMA2:
+            // TL.13 PR 1: chưa có ô sửa grandMA2 (chờ mẫu duyệt); hộp này chỉ mở được với loại khác.
+            break
         }
     }
 

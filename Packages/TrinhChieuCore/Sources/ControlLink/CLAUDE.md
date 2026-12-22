@@ -6,13 +6,13 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Lõi điều khiển ngoài (N11, ĐC14; `plans/giai-doan-5/N11-midi-osc-stream-deck.md`): tách tin MIDI thành lần nhấn (`MIDIParser`, `MIDIPressDetector`), mã hoá giải mã OSC 1.0 (`OSCCodec`), bảng địa chỉ OSC cố định `/trinhchieu/…` (`OSCAddressMap`, hợp đồng ở `docs/giao-thuc-osc.md`), luật nhận OSC (`OSCInboundPolicy`: mặc định tắt, chỉ mạng nội bộ, trần 30 thông điệp mỗi giây, chỉ hành động `isRemoteSafe`); ra ngoài: PJLink lớp 1 (`PJLinkCodec`), Sự kiện phát ra thành OSC (`ShowEventOSC`). Kiểu dùng chung với tài liệu nằm ở `CoreModel/Control`: `OSCMessage`, `ExternalDevice`, `DeviceCommand`, `ShowEvent`. Nút MIDI, địa chỉ OSC gán được nằm ở `CoreModel/Control` (`MIDITrigger`, `ControlTrigger.midi`, `.osc`).
+Lõi điều khiển ngoài (N11, ĐC14; `plans/giai-doan-5/N11-midi-osc-stream-deck.md`): tách tin MIDI thành lần nhấn (`MIDIParser`, `MIDIPressDetector`), mã hoá giải mã OSC 1.0 (`OSCCodec`), bảng địa chỉ OSC cố định `/trinhchieu/…` (`OSCAddressMap`, hợp đồng ở `docs/giao-thuc-osc.md`), luật nhận OSC (`OSCInboundPolicy`: mặc định tắt, chỉ mạng nội bộ, trần 30 thông điệp mỗi giây, chỉ hành động `isRemoteSafe`); ra ngoài: PJLink lớp 1 (`PJLinkCodec`), Telnet grandMA2 (`GrandMA2Session`, TL.13), cần gạt bắt kịp mềm (`MIDIFaderPickup`), đèn nút (`MIDIPadFeedbackPlanner`), Sự kiện phát ra thành OSC (`ShowEventOSC`). Kiểu dùng chung với tài liệu nằm ở `CoreModel/Control`: `OSCMessage`, `ExternalDevice`, `DeviceCommand`, `ShowEvent`. Nút MIDI, địa chỉ OSC gán được nằm ở `CoreModel/Control` (`MIDITrigger`, `ControlTrigger.midi`, `.osc`).
 
 Mọi hàm không ném lỗi ra ngoài: gói hỏng, cụt, quá cỡ thì bỏ. Không phụ thuộc `ControlWeb`: ứng dụng đưa `PeerPolicy.isLocal` vào `OSCInboundPolicy`.
 
 ## Kiểu chính
 
-`MIDIEvent`, `MIDIParser`, `MIDIPressDetector`, `OSCCodec`, `OSCAddressMap`, `OSCInboundSettings`, `OSCInboundPolicy`, `PJLinkCodec`, `ShowEventOSC`
+`MIDIEvent`, `MIDIParser`, `MIDIPressDetector`, `OSCCodec`, `OSCAddressMap`, `OSCInboundSettings`, `OSCInboundPolicy`, `PJLinkCodec`, `ShowEventOSC`, `GrandMA2Codec`, `GrandMA2Session`, `MIDIFaderPickup`, `MIDIPadFeedbackPlanner`
 
 ## Tệp nguy hiểm
 
@@ -20,7 +20,7 @@ Mọi hàm không ném lỗi ra ngoài: gói hỏng, cụt, quá cỡ thì bỏ.
 
 ## Test
 
-`Tests/ControlLinkTests`: bảng địa chỉ đủ dòng, lần nhả, tham số sai; luật nhận; khứ hồi OSC, gói lồng, gói hỏng, bộ thử ngẫu nhiên 100.000 gói cho `OSCCodec` và `MIDIParser`; cần gạt kéo qua 64, trần tốc độ. PJLink lời đáp chuẩn, xác thực, rác. Nút MIDI trong bảng gán: `Tests/CoreModelTests/ButtonTriggerTests.swift`; lệnh ra thiết bị, Sự kiện phát ra: `Tests/CoreModelTests/DeviceCommandTests.swift`.
+`Tests/ControlLinkTests`: bảng địa chỉ đủ dòng, lần nhả, tham số sai; luật nhận; khứ hồi OSC, gói lồng, gói hỏng, bộ thử ngẫu nhiên 100.000 gói cho `OSCCodec` và `MIDIParser`; cần gạt kéo qua 64, trần tốc độ. PJLink lời đáp chuẩn, xác thực, rác. grandMA2 với máy giả lập, cần gạt, đèn nút: `GrandMA2TelnetTests`, `MIDIFaderFeedbackTests`. Nút MIDI trong bảng gán: `Tests/CoreModelTests/ButtonTriggerTests.swift`; lệnh ra thiết bị, Sự kiện phát ra: `Tests/CoreModelTests/DeviceCommandTests.swift`.
 
 ## Tệp
 
@@ -28,6 +28,9 @@ Mọi hàm không ném lỗi ra ngoài: gói hỏng, cụt, quá cỡ thì bỏ.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `GrandMA2Telnet.swift` | `GrandMA2Codec`, `GrandMA2Session`, `GrandMA2FaderThrottle`: Telnet tới grandMA2 (TL.13): dựng dòng lệnh, đăng nhập `Login "tên" "mật khẩu"`, phiên thuần (bỏ IAC, ANSI, đọc lời đáp khoan dung, hàng chờ 16, gộp fader), trần 20 lệnh cần gạt mỗi giây. |
+| `MIDIFaderPickup.swift` | `MIDIFaderPickup`: Bắt kịp mềm cho một cần gạt MIDI (TL.13 mục 5): cần vật lý chỉ điều khiển mức khi đã đi qua mức hiện tại (sai lệch tối đa ``tolerance``/127), để vừa chạm cần thì đèn không nhảy. |
+| `MIDIPadFeedback.swift` | `MIDIPadState`, `MIDIPadProfile`, `MIDIPadFeedbackSettings`, `MIDIPadFeedbackPlanner`: Đèn trên nút bàn MIDI (TL.13): trạng thái nút Cảnh đèn, bảng màu chung và Akai APC mini MK2, chỉ gửi nút đổi. |
 | `MIDIParser.swift` | `MIDIEvent`, `MIDIParser`, `MIDIPressDetector`: tách tin MIDI 1.0 (luồng byte, UMP) và đổi thành lần nhấn: nốt bật, CC qua 64, đổi chương trình; trần 30 lần mỗi giây mỗi thiết bị. |
 | `OSCAddressMap.swift` | `OSCAddressMap`: bảng địa chỉ OSC cố định `/trinhchieu/…` thành Hành động điều khiển; Thao tác nhanh theo tên; địa chỉ ngoài bảng tra bảng gán. |
 | `OSCCodec.swift` | `OSCArgument`, `OSCMessage`, `OSCCodec`: mã hoá, giải mã OSC 1.0 (kiểu `i f s T F N`, gói lồng tối đa 4 tầng, tối đa 4 KB). |

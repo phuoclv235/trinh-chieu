@@ -59,6 +59,9 @@ struct DeviceCommandSheet: View {
                 let channel = UInt8(midiChannel), (1...16).contains(channel)
             else { return nil }
             return .midi(MIDIOutMessage(midiKind, channel: channel - 1, number: number, value: value))
+        case .grandMA2:
+            // TL.13: ô soạn lệnh grandMA2 làm sau khi mẫu được duyệt.
+            return nil
         }
     }
 
@@ -90,7 +93,7 @@ struct DeviceCommandSheet: View {
                 oscFields
             case .midi:
                 midiFields
-            case nil:
+            case .grandMA2, nil:
                 EmptyView()
             }
             if let testResult {
