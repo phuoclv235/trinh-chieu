@@ -311,6 +311,29 @@ public struct VideoSyncBook: Sendable {
         return matching.last { $0.at <= shown } ?? matching.first
     }
 
+    /// Cảnh đưa cho lõi dựng hình của máy con có độ trễ phát (TM.16): mốc bắt đầu và mốc tua của mọi video lùi `delay`
+    /// giây, để bộ phát mở lên hay tua là đúng chỗ, không phải tua lại. Bản đưa vào ``step(videos:samples:masterNow:now:delay:)``
+    /// giữ nguyên mốc của máy chủ. Trễ 0 thì trả đúng cảnh đã nhận.
+    public static func delayed(_ scene: RenderScene, by delay: TimeInterval) -> RenderScene {
+        guard delay.isFinite, delay > 0 else {
+            return scene
+        }
+        var result = scene
+        for layer in result.layers.indices {
+            for item in result.layers[layer].items.indices {
+                guard case .video(var video, let frame, let fit) = result.layers[layer].items[item] else {
+                    continue
+                }
+                video.startedAt = video.startedAt.addingTimeInterval(delay)
+                if let seek = video.seek {
+                    video.seek = VideoSeek(id: seek.id, offset: seek.offset, at: seek.at.addingTimeInterval(delay))
+                }
+                result.layers[layer].items[item] = .video(video, frame: frame, fit: fit)
+            }
+        }
+        return result
+    }
+
     /// Các video (không trùng `playbackID`) trong các cảnh đang vẽ.
     public static func videos(in scenes: [RenderScene]) -> [VideoRef] {
         var seen = Set<UUID>()

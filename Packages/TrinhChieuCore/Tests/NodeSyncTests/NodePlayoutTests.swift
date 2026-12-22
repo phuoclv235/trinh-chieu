@@ -533,6 +533,13 @@ struct NodePlayoutTests {
         let kq37 = harness.send(.streamBytes(stream, H.sse([(6, "resync", "{}")])))
         #expect(
             kq37.presented.map(\.revision) == [2])
+        // Khung nguồn vào đang chờ bị bỏ khi `resync`, không bị bỏ khi mất máy chủ; không có độ trễ thì không ra việc này.
+        #expect(kq37.playoutFlushes == 1)
+        #expect(kq34.playoutFlushes == 0)
+        var plain = ClientHarness()
+        let plainStream = try NodeFrameSyncTests.onlineWithClock(&plain)
+        let kq38 = plain.send(.streamBytes(plainStream, H.sse([(3, "resync", "{}")])))
+        #expect(kq38.playoutFlushes == 0)
     }
 
     @Test("NodeClient: máy ngủ dậy thì lên cảnh cuối ngay và hỏi lại cảnh; máy chủ mở lại thì bỏ độ trễ")
@@ -678,6 +685,14 @@ struct NodePlayoutTests {
             #"{"at":0,"op":"node","name":"A"}"# + "\n" + #"{"at":0,"op":"playout","node":"A","delay":5000}"#,
         ] {
             #expect(throws: NodeScriptError.self) { try NodeScript.parse(line).get() }
+        }
+    }
+}
+
+extension [NodeClientEffect] {
+    fileprivate var playoutFlushes: Int {
+        count {
+            if case .playoutFlushed = $0 { true } else { false }
         }
     }
 }

@@ -244,54 +244,84 @@ public enum NodeInputPlanner {
 /// cảnh hết dùng nguồn thì đóng sau ``closeDelay`` giây (chuyển cảnh qua lại không mở đóng liên tục); nguồn không còn
 /// trong `inputs` thì đóng ngay (máy chủ đã thôi). Thuần, đồng hồ truyền vào.
 public struct NodeInputSubscriptions: Sendable {
+    /// Dài hơn độ trễ phát lớn nhất (``NodePlayout/range``): cảnh mới nhận thôi dùng nguồn thì cảnh cũ còn trên màn thêm
+    /// chừng độ trễ đó mà nguồn vẫn mở.
     public static let closeDelay: TimeInterval = 5
 
     public struct Changes: Sendable, Hashable {
         public var open: [InputSourceID]
         public var close: [InputSourceID]
+        /// Nguồn vừa có lại trong `inputs` khi còn đang mở (chỉ khi có độ trễ phát): đường có thể đang chờ sau `404`,
+        /// thử nối ngay.
+        public var retry: [InputSourceID]
 
-        public init(open: [InputSourceID] = [], close: [InputSourceID] = []) {
+        public init(open: [InputSourceID] = [], close: [InputSourceID] = [], retry: [InputSourceID] = []) {
             self.open = open
             self.close = close
+            self.retry = retry
         }
 
-        public var isEmpty: Bool { open.isEmpty && close.isEmpty }
+        public var isEmpty: Bool { open.isEmpty && close.isEmpty && retry.isEmpty }
     }
 
-    /// Nguồn đang mở; giá trị là lúc cảnh thôi dùng (`nil` khi cảnh còn dùng).
-    private var opened: [InputSourceID: TimeInterval?] = [:]
+    private struct Entry: Sendable {
+        /// Lúc cảnh thôi dùng; `nil` khi cảnh còn dùng.
+        var unusedSince: TimeInterval?
+        /// Lúc máy chủ thôi chuyển tiếp mà khung đã nhận còn chờ tới mốc (TM.16).
+        var withdrawnSince: TimeInterval?
+    }
+
+    /// Nguồn đang mở.
+    private var opened: [InputSourceID: Entry] = [:]
 
     public init() {}
 
     public var openSources: Set<InputSourceID> { Set(opened.keys) }
 
-    /// Lúc sớm nhất cần gọi lại ``update(wanted:available:now:)`` để đóng nguồn hết hạn; `nil` khi không có.
+    /// Lúc sớm nhất cần gọi lại ``update(wanted:available:now:delay:)`` để đóng nguồn cảnh thôi dùng; `nil` khi không có.
     public var nextDeadline: TimeInterval? {
-        opened.values.compactMap { $0.map { $0 + Self.closeDelay } }.min()
+        opened.values.compactMap { $0.unusedSince.map { $0 + Self.closeDelay } }.min()
     }
 
-    /// `wanted`: nguồn trong cảnh đang chiếu của máy con; `available`: mã trong `inputs` mới nhất.
+    /// `wanted`: nguồn trong cảnh mới nhất của máy con; `available`: mã trong `inputs` mới nhất; `delay`: độ trễ phát
+    /// đang áp (giây, TM.16). Máy chủ thôi chuyển tiếp thì đóng ngay; có độ trễ thì để khung đã nhận trình nốt rồi mới
+    /// đóng.
     public mutating func update(
-        wanted: Set<InputSourceID>, available: Set<InputSourceID>, now: TimeInterval
+        wanted: Set<InputSourceID>, available: Set<InputSourceID>, now: TimeInterval, delay: TimeInterval = 0
     ) -> Changes {
         var changes = Changes()
         for id in opened.keys.sorted() {
+            guard var entry = opened[id] else {
+                continue
+            }
             if !available.contains(id) {
-                opened[id] = nil
-                changes.close.append(id)
-            } else if wanted.contains(id) {
-                opened[id] = .some(nil)
-            } else if let since = opened[id] ?? nil {
-                if now - since >= Self.closeDelay {
+                let since = entry.withdrawnSince ?? now
+                guard delay > 0, now - since < delay else {
                     opened[id] = nil
                     changes.close.append(id)
+                    continue
+                }
+                entry.withdrawnSince = since
+            } else if entry.withdrawnSince != nil {
+                entry.withdrawnSince = nil
+                changes.retry.append(id)
+            }
+            if wanted.contains(id) {
+                entry.unusedSince = nil
+            } else if let since = entry.unusedSince {
+                if now - since >= Self.closeDelay {
+                    opened[id] = nil
+                    changes.retry.removeAll { $0 == id }
+                    changes.close.append(id)
+                    continue
                 }
             } else {
-                opened[id] = .some(now)
+                entry.unusedSince = now
             }
+            opened[id] = entry
         }
         for id in wanted.intersection(available).sorted() where opened[id] == nil {
-            opened[id] = .some(nil)
+            opened[id] = Entry()
             changes.open.append(id)
         }
         return changes

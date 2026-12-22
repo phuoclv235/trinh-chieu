@@ -199,4 +199,7 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// `NodeClient` giữ tới mốc; nguồn vào, tiếng, video lấy ``NodeClient/playoutClock(now:)`` và
     /// ``NodeClient/playoutDelay(now:)`` mỗi lần xét. Cũng ra `.immediate` khi máy chủ mở lại và khi bị thu hồi.
     case playout(NodePlayout)
+    /// Hàng chờ của độ trễ phát vừa bị bỏ (`resync`, `bye`, máy chủ mở lại, bị gỡ, máy ngủ dậy): ứng dụng bỏ khung
+    /// Nguồn vào đang chờ (``NodeInputPlayoutQueue/flush()``). Không ra khi không có độ trễ.
+    case playoutFlushed
 }

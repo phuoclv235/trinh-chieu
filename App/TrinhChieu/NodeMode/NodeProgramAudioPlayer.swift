@@ -15,6 +15,8 @@ import os
     var makeRequest: (() -> NodeRequest?)?
     /// Đồng hồ máy chủ mới nhất (`NodeClient.clock`).
     var masterClock: (() -> ClockEstimator?)?
+    /// Độ trễ phát đang áp của máy này (giây, `NodeClient.playoutDelay`, TM.16); 0 ở mạng nội bộ.
+    var playoutDelay: (() -> TimeInterval)?
 
     /// Trần byte đã nhận chưa xử lý (vài chục giây tiếng: quá là tác vụ nền đang kẹt).
     nonisolated static let maxPending = 1024 * 1024
@@ -60,17 +62,30 @@ import os
 
     /// Sự kiện `programAudio`; `nil` khi bị gỡ hay rời máy chủ.
     func setProgramAudio(_ next: NodeProgramAudio?) {
-        timing.withLock { $0.delay = (next ?? .off).playbackDelay }
-        apply(subscription.setProgramAudio(next, now: Self.now))
+        let actions = subscription.setProgramAudio(next, now: Self.now)
+        refreshDelay()
+        apply(actions)
     }
 
     func setPhase(_ phase: NodeClientPhase) {
-        apply(subscription.setPhase(phase, now: Self.now))
+        // TM.16: mất máy chủ khi có độ trễ phát thì phần tiếng đã nhận phát nốt cùng hình, không tắt ngay.
+        var plays = false
+        if case .reconnecting = phase { plays = currentPlayoutDelay > 0 }
+        apply(subscription.setPhase(phase, now: Self.now), playsOut: plays)
+    }
+
+    /// Độ trễ phát đang trượt hay vừa nhảy (TM.16): tiếng theo cùng đồng hồ và độ trễ với hình. Mạng nội bộ thì không làm
+    /// gì (nhịp 1 giây lo như trước).
+    func refreshPlayout() {
+        guard currentPlayoutDelay > 0 else { return }
+        refreshClock()
+        refreshDelay()
     }
 
     /// Nhịp 1 giây: thời hạn của đường, đồng hồ, loa, sức khoẻ.
     func tick() {
         refreshClock()
+        refreshDelay()
         let now = Self.now
         apply(subscription.tick(now: now))
         output.tick(now: now)
@@ -98,11 +113,11 @@ import os
 
     private var receives: Bool { subscription.options.audioSource == .program }
 
-    private func apply(_ actions: [NodeProgramAudioSubscription.Action]) {
+    private func apply(_ actions: [NodeProgramAudioSubscription.Action], playsOut: Bool = false) {
         for action in actions {
             switch action {
             case .connect: connect()
-            case .disconnect: disconnect()
+            case .disconnect: disconnect(playsOut: playsOut)
             }
         }
         output.setWanted(receives && subscription.programAudio?.isPlayable == true)
@@ -135,10 +150,12 @@ import os
         }
     }
 
-    private func disconnect() {
+    private func disconnect(playsOut: Bool) {
         linkID += 1
         link?.cancel()
         link = nil
+        // Mất máy chủ khi có độ trễ phát: bộ dựng phát hết phần đã nhận rồi tự mờ xuống.
+        guard !playsOut else { return }
         // Tắt gửi hay đổi lựa chọn: mờ xuống và im ngay, không phát hết phần còn trong bộ đệm.
         renderer.reset()
     }
@@ -238,6 +255,13 @@ import os
     private func refreshClock() {
         guard let clock = masterClock?() else { return }
         timing.withLock { $0.clock = clock }
+    }
+
+    private var currentPlayoutDelay: TimeInterval { playoutDelay?() ?? 0 }
+
+    private func refreshDelay() {
+        let delay = (subscription.programAudio ?? .off).playbackDelay(playout: currentPlayoutDelay)
+        timing.withLock { $0.delay = delay }
     }
 
     private func report(now: TimeInterval) {

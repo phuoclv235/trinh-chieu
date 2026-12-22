@@ -16,9 +16,11 @@ TM.15 PR 2: tiếng chương trình. `NodeModeController` đưa `config`, `progr
 
 TM.14 PR 2: `NodeInputLink` (`NodeStreamStallDetector`) và `NodeProgramAudioPlayer` (`NodeProgramAudioReceiver.stalls`) báo luồng đứng thành `NodeClientEvent.streamStalled`; yêu cầu ngắn ở đường xa hạn 8 giây (`NodeClient.requestTimeout`), mạng nội bộ giữ 10 giây.
 
+TM.16 PR 2: mốc phát chung ở máy con đường xa (độ trễ D). `NodeClient` giữ cảnh, phụ đề, nhạc nền; tầng này lo phần còn lại, tất cả lấy D từ `NodeModeController.playoutDelay`. Video: `draw` đưa lõi dựng hình cảnh đã lùi mốc (`VideoSyncBook.delayed`), `drawn` giữ mốc máy chủ, `videoSync.step(delay:)`. Nguồn vào: `NodeInputPlayout` giữ khung còn nén tới sát mốc; luồng mở ngay khi nhận cảnh còn chờ (`prepareHeldInputs`), đóng trễ D. Tiếng chương trình: `playbackDelay(playout:)`, mất máy chủ thì chạy nốt phần đã nhận. `.playoutFlushed` bỏ khung chờ và mở lại luồng để có khung khoá. Mạng nội bộ D = 0: mọi đường đi như trước. Nhật ký "Độ trễ phát: … ms".
+
 ## Kiểu chính
 
-`NodeModeController`, `NodeSession`, `NodeHTTP`, `NodeInputReceiver`, `NodeCameraUplink`, `NodeUplinkStreamer`, `NodeUplinkLink`, `NodeInputLink`, `NodeHTTPExchange`, `NodeMasterBrowser`, `NodeCredentialStore`, `NodeMediaLocator`, `NodeScreenCards`, `NodeTestPatternWindows`, `NodeTestPatternView`, `NodeModeWindow`, `AppModeChooser`, `NodeProgramAudioPlayer`, `NodeProgramAudioOutput`, `NodeProgramAudioSpeaker`, `NodeProgramAudioDecoder`
+`NodeModeController`, `NodeSession`, `NodeHTTP`, `NodeInputReceiver`, `NodeCameraUplink`, `NodeUplinkStreamer`, `NodeUplinkLink`, `NodeInputLink`, `NodeHTTPExchange`, `NodeMasterBrowser`, `NodeCredentialStore`, `NodeMediaLocator`, `NodeScreenCards`, `NodeTestPatternWindows`, `NodeTestPatternView`, `NodeModeWindow`, `AppModeChooser`, `NodeProgramAudioPlayer`, `NodeProgramAudioOutput`, `NodeProgramAudioSpeaker`, `NodeProgramAudioDecoder`, `NodeInputPlayout`
 
 ## Tệp nguy hiểm
 
@@ -37,6 +39,7 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeModeTests.sw
 | `NodeCameraUplink.swift` | `NodeCameraUplink`, `NodeCameraListing`, `ResumeOnce`, `NodeUplinkStreamer`, `NodeUplinkLink`: camera cắm ở máy con gửi hình về máy chủ (TM.12): công tắc, quyền, liệt kê camera ở nền có hạn (khoá `key` băm từ mã thiết bị), `NodeUplinkSenderState` (lõi) mở, đóng camera bằng `CameraCaptureSupervisor` riêng dưới mã nguồn của máy chủ, nén ở hàng đợi riêng, kết nối TCP `POST /node/uplink/<id>` chờ `101`, đọc lệnh `K`. |
 | `NodeCredentialStore.swift` | `NodeCredentialStore`: mã thiết bị của máy con trong Keychain (mục `TrinhChieu.nodeClient`, khác mục của máy chủ), đọc ghi ở nền có thời hạn; hỏng hay quá hạn thì coi như chưa ghép. |
 | `NodeHTTP.swift` | `NodeHTTP`, `NodeHTTPExchange`, `NodeHTTPMediaTransport`: `URLSession` riêng có thời hạn (yêu cầu 10 giây, luồng SSE 45 giây, media 20 giây); lượt nhận theo khúc bằng bộ uỷ quyền riêng của từng tác vụ; đường tải media cho `NodeMediaSyncer`; trần byte chưa xử lý của luồng SSE (`NodeStreamOverflow`, TM.7). |
+| `NodeInputPlayout.swift` | `NodeInputPlayout`: Khung còn nén của một Nguồn vào chờ tới mốc trên máy con (TM.16): bọc `NodeInputPlayoutQueue` (lõi) và bộ giải nén trong một hàng đợi riêng. |
 | `NodeInputReceiver.swift` | `NodeInputReceiver`, `NodeInputLink`: nhận Nguồn vào máy chủ chuyển tiếp (TM.9): mở, đóng luồng theo cảnh đang chiếu, giải nén bằng `NodeInputDecoder` (`Nodes/`), đăng ký vào `InputFrameHub` của lõi dựng hình máy con; nối lại, giữ khung cuối khi đứt; bỏ camera của chính máy này (`setOwnCameraPrefix`, TM.12). |
 | `NodeMasterBrowser.swift` | `NodeMasterBrowser`: Bonjour `_trinhchieu-node._tcp` bằng `NWBrowser` kèm TXT, hỏi địa chỉ thật (ưu tiên IPv4, hạn 5 giây), tự mở lại sau 5 giây khi hỏng. |
 | `NodeMediaLocator.swift` | `NodeMediaLocator`: `MediaLocator` của lõi dựng hình máy con, tra tệp đã chép đủ (bảng thay nguyên khối dưới khoá). |

@@ -218,6 +218,9 @@ import os
     }
 
     private func stepVideoSync() {
+        // TM.16: nguồn vào và tiếng theo độ trễ đang trượt (không có độ trễ thì hai lời gọi này không làm gì).
+        inputReceiver.refreshPlayout()
+        programAudio.refreshPlayout()
         guard let engine else { return }
         let videos = VideoSyncBook.videos(in: OutputTarget.allCases.compactMap { drawn[$0] })
         guard !videos.isEmpty || !videoSync.controllers.isEmpty else { return }
@@ -229,7 +232,8 @@ import os
                 position: state.position, duration: state.duration, rate: state.rate, seeking: state.seeking,
                 loop: state.loop)
         }
-        let actions = videoSync.step(videos: videos, samples: samples, masterNow: masterNow, now: uptime)
+        let actions = videoSync.step(
+            videos: videos, samples: samples, masterNow: masterNow, now: uptime, delay: playoutDelay)
         for (playbackID, action) in actions {
             switch action {
             case .hold:
@@ -376,7 +380,8 @@ import os
         }
         audioFadeTask?.cancel()
         audioFadeTask = nil
-        let local = NodeAudioSync.localState(state, masterNow: masterNow(), localNow: Date())
+        let local = NodeAudioSync.localState(
+            state, masterNow: masterNow(), localNow: Date(), delay: playoutDelay)
         playingAudio = (master: state, local: local)
         audioCheckDue = state.isPaused ? nil : NodeSession.now.uptime + NodeAudioSync.firstCheckDelay
         audioPlayer.audioDidChange(local, crossfade: crossfade)
@@ -456,7 +461,7 @@ import os
             let masterNow = masterNow(), let actual = audioPlayer.playingPosition,
             actual.playbackID == playing.local.playbackID
         else { return }
-        let expected = NodeAudioSync.position(state: playing.master, nowMaster: masterNow)
+        let expected = NodeAudioSync.position(state: playing.master, nowMaster: masterNow, delay: playoutDelay)
         // Gần hết bản: máy chủ sắp sang bản kế, tua lúc này chỉ làm hụt đuôi bản.
         if let duration = actual.duration, expected >= duration - 0.5 { return }
         guard case .seek(let target) = NodeAudioSync.correction(expected: expected, actual: actual.seconds) else {
@@ -472,9 +477,32 @@ import os
         session?.client.clock.masterDate(atNodeUptime: NodeSession.now.uptime)
     }
 
+    // MARK: - Độ trễ phát (TM.16)
+
+    /// Độ trễ đang áp (giây), kể cả khi đang trượt; 0 ở mạng nội bộ. Cảnh, phụ đề, nhạc nền đã được `NodeClient` giữ tới
+    /// mốc; ở đây chỉ còn vị trí video, vị trí nhạc, khung nguồn vào và tiếng chương trình.
+    private var playoutDelay: TimeInterval {
+        session?.client.playoutDelay(now: NodeSession.now) ?? 0
+    }
+
+    private func playoutChanged(_ next: NodePlayout) {
+        logger.notice("Độ trễ phát: \(next.delayMs, privacy: .public) ms")
+        inputReceiver.refreshPlayout()
+        programAudio.refreshPlayout()
+        checkAudioDrift()
+    }
+
+    /// Cảnh còn chờ tới mốc cũng cần nguồn vào của nó: mở luồng ngay khi nhận cảnh, để lúc cảnh lên màn đã có khung. Cảnh
+    /// cũ còn trên màn vẫn giữ nguồn của nó nhờ đóng trễ (``NodeInputSubscriptions/closeDelay``).
+    private func prepareHeldInputs() {
+        guard let session, session.client.playout.delayMs > 0 else { return }
+        inputReceiver.setWanted(Set(session.client.gate.sceneInputs))
+    }
+
     // MARK: - Tiếng chương trình (TM.15)
 
     private func wireProgramAudio() {
+        programAudio.playoutDelay = { [weak self] in self?.playoutDelay ?? 0 }
         programAudio.makeRequest = { [weak self] in self?.session?.client.programAudioRequest() }
         programAudio.masterClock = { [weak self] in self?.session?.client.clock }
         programAudio.onStalled = { [weak self] in self?.session?.send(.streamStalled) }
@@ -652,6 +680,8 @@ import os
             self?.receivingInputs = receiving.count
         }
         inputReceiver.onStreamStalled = { [weak session] in session?.send(.streamStalled) }
+        inputReceiver.playoutClock = { [weak session] in session?.client.playoutClock(now: NodeSession.now) }
+        session.onHandled = { [weak self] in self?.prepareHeldInputs() }
         hasCredentials = credentials != nil
         session.send(.start(savedToken: credentials?.token, savedMasterID: credentials?.masterID))
         // TM.12: phiên mới chưa biết camera của máy này; camera của chính máy này không xin máy chủ chuyển tiếp lại.
@@ -767,6 +797,10 @@ import os
             receiveAudio(next)
         case .programAudio(let next):
             programAudio.setProgramAudio(next)
+        case .playout(let next):
+            playoutChanged(next)
+        case .playoutFlushed:
+            inputReceiver.flushPlayout()
         default:
             break
         }
@@ -828,8 +862,10 @@ import os
     private func draw(_ scene: RenderScene, role target: OutputTarget) {
         guard let engine else { return }
         let role = Self.role(target)
-        engine.setScene(scene, for: role)
-        engine.setPreviewScene(scene, for: role)
+        // TM.16: bộ phát video mở lên hay tua theo mốc đã lùi độ trễ; `drawn` giữ mốc của máy chủ để khớp vị trí.
+        let shown = VideoSyncBook.delayed(scene, by: playoutDelay)
+        engine.setScene(shown, for: role)
+        engine.setPreviewScene(shown, for: role)
         drawn[target] = scene
         notePlaybackMedia()
     }

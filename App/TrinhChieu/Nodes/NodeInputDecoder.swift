@@ -9,11 +9,12 @@ import RenderEngine
 import VideoToolbox
 
 /// Nguồn khung của một Nguồn vào nhận qua mạng (TM.9 ở máy con, camera máy con ở máy chủ TM.12) trong `InputFrameHub`.
-/// Khung mới nhất giữ dưới khoá; lõi dựng hình chỉ đọc (không chặn). Mất luồng thì khung cuối vẫn giữ.
+/// Khung mới nhất giữ dưới khoá; lõi dựng hình chỉ đọc (không chặn). Mất luồng thì khung cuối vẫn giữ. Máy con có độ trễ
+/// phát (TM.16) thì khung đã giải nén chờ tới mốc trong `NodeTimedFrames` (lõi, tối đa vài khung).
 final class NodeInputFrameSource: InputFrameSource, @unchecked Sendable {
     let id: InputSourceID
     private let lock = NSLock()
-    private var frame: InputFrame?
+    private var frames = NodeTimedFrames<InputFrame>()
     private var lastFrameAt: TimeInterval?
 
     init(id: InputSourceID) {
@@ -21,13 +22,22 @@ final class NodeInputFrameSource: InputFrameSource, @unchecked Sendable {
     }
 
     func latestFrame() -> InputFrame? {
-        lock.withLock { frame }
+        let now = ProcessInfo.processInfo.systemUptime
+        return lock.withLock { frames.latest(now: now) }
     }
 
     func store(_ next: InputFrame, uptime: TimeInterval) {
         lock.withLock {
-            frame = next
+            frames.show(next)
             lastFrameAt = uptime
+        }
+    }
+
+    /// Trình từ lúc `due` (TM.16), không trình sớm hơn.
+    func store(_ next: InputFrame, until due: TimeInterval) {
+        lock.withLock {
+            frames.hold(next, until: due)
+            lastFrameAt = due
         }
     }
 
@@ -64,8 +74,9 @@ final class NodeInputDecoder: @unchecked Sendable {
         reset()
     }
 
-    /// Một bản ghi. `false` khi giải nén lỗi (bên gọi đếm bằng `NodeInputStreamHealth`).
-    func handle(_ record: NodeInputRecord) -> Bool {
+    /// Một bản ghi. `false` khi giải nén lỗi (bên gọi đếm bằng `NodeInputStreamHealth`). `presentation`: trình ngay, ở
+    /// mốc, hay chỉ giải nén để giữ chuỗi khung (TM.16).
+    func handle(_ record: NodeInputRecord, presentation: NodeInputPlayoutQueue.Presentation = .now) -> Bool {
         switch record.type {
         case .config:
             guard let next = NodeInputConfig(payload: record.payload) else { return false }
@@ -74,7 +85,7 @@ final class NodeInputDecoder: @unchecked Sendable {
             if waitingForKeyFrame {
                 guard record.isKeyFrame else { return true }
             }
-            guard session != nil, decode(record) else {
+            guard session != nil, decode(record, presentation: presentation) else {
                 waitingForKeyFrame = true
                 return false
             }
@@ -154,7 +165,9 @@ final class NodeInputDecoder: @unchecked Sendable {
         return true
     }
 
-    private func decode(_ record: NodeInputRecord) -> Bool {
+    private func decode(
+        _ record: NodeInputRecord, presentation: NodeInputPlayoutQueue.Presentation
+    ) -> Bool {
         guard let session, let format, !record.payload.isEmpty else { return false }
         let length = record.payload.count
         var block: CMBlockBuffer?
@@ -193,7 +206,7 @@ final class NodeInputDecoder: @unchecked Sendable {
             session, sampleBuffer: sample, flags: [], infoFlagsOut: nil
         ) { [self] status, _, imageBuffer, _, _ in
             guard status == noErr, let imageBuffer else { return }
-            decoded.set(store(imageBuffer))
+            decoded.set(store(imageBuffer, presentation: presentation))
         }
         return status == noErr && decoded.value
     }
@@ -216,7 +229,10 @@ final class NodeInputDecoder: @unchecked Sendable {
         }
     }
 
-    private func store(_ pixelBuffer: CVPixelBuffer) -> Bool {
+    private func store(
+        _ pixelBuffer: CVPixelBuffer, presentation: NodeInputPlayoutQueue.Presentation
+    ) -> Bool {
+        if presentation == .never { return true }
         let width = CVPixelBufferGetWidth(pixelBuffer)
         let height = CVPixelBufferGetHeight(pixelBuffer)
         var wrapped: CVMetalTexture?
@@ -228,9 +244,12 @@ final class NodeInputDecoder: @unchecked Sendable {
         else {
             return false
         }
-        source.store(
-            InputFrame(texture: texture, timestamp: CACurrentMediaTime(), retain: wrapped),
-            uptime: ProcessInfo.processInfo.systemUptime)
+        let frame = InputFrame(texture: texture, timestamp: CACurrentMediaTime(), retain: wrapped)
+        if case .at(let due) = presentation {
+            source.store(frame, until: due)
+        } else {
+            source.store(frame, uptime: ProcessInfo.processInfo.systemUptime)
+        }
         return true
     }
 }
