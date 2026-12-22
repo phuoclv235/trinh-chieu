@@ -50,6 +50,7 @@ enum PreflightText {
         case .standbyNoZoomBridge: return "video"
         case .lightingOff, .lightCableMissing, .lightRigIssues, .lightBlackout, .lightMasterLow, .lightPreviewing:
             return "lightbulb"
+        case .backupMissing: return "externaldrive"
         }
     }
 
@@ -208,6 +209,11 @@ enum PreflightText {
             return ("Cần tổng đèn đang ở \(first)%", "Đèn sẽ rất tối dù Cảnh đèn đang chạy")
         case .lightPreviewing:
             return ("Đang xem thử một Cảnh đèn chưa lưu", "Lưu hoặc thôi xem thử ở cửa sổ Cảnh đèn")
+        case .backupMissing:
+            return (
+                "Chương trình chưa có bản sao lưu mới",
+                (group.findings.first?.subject ?? "") + ". Bấm Sao lưu ngay ở Cài đặt › Sao lưu"
+            )
         }
     }
 

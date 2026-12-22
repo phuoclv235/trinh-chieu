@@ -29,6 +29,10 @@ private let backupLog = Logger(.lib, "BackupScheduler")
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var mountObserver: NSObjectProtocol?
     @ObservationIgnored private var job: Task<Void, Never>?
+    /// Canh lúc lên màn khi đang xuất: buổi nhóm bắt đầu thì huỷ ngay, bản cũ còn nguyên (TS.4 mục 5).
+    @ObservationIgnored private var liveWatch: Task<Void, Never>?
+    /// Mốc lịch quá hạn đã báo ở thanh cảnh báo: mỗi mốc báo một lần, bạn đóng thì không hiện lại.
+    @ObservationIgnored private var reportedOverdue: Date?
     @ObservationIgnored private var lastRevision = -1
     @ObservationIgnored private var lastActivity = Date.distantPast
 
@@ -107,6 +111,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             if lastRevision >= 0 { lastActivity = Date() }
             lastRevision = environment.contentRevision
         }
+        reportOverdue(environment)
         guard manual || settings.enabled else { return }
         guard let folder else {
             if manual { problem = "Chưa chọn thư mục sao lưu." }
@@ -160,6 +165,18 @@ private let backupLog = Logger(.lib, "BackupScheduler")
     ) {
         isRunning = true
         status = "Đang sao lưu…"
+        liveWatch?.cancel()
+        liveWatch = Task { [weak self, weak environment] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, let environment else { return }
+                if environment.isShowingOnProgram {
+                    backupLog.notice("Buổi nhóm bắt đầu: huỷ bản sao lưu đang xuất")
+                    self.cancelForService()
+                    return
+                }
+            }
+        }
         backupLog.notice("Sao lưu chương trình (\(reason.rawValue, privacy: .public))")
         job = Task(priority: .utility) { [weak self] in
             do {
@@ -180,6 +197,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
 
     private func finish(record: BundleBackupRecord?, problem: String?) {
         job = nil
+        liveWatch?.cancel()
+        liveWatch = nil
         isRunning = false
         if let record {
             last = record
@@ -192,6 +211,34 @@ private let backupLog = Logger(.lib, "BackupScheduler")
     /// Đang nhóm thì huỷ bản đang xuất (bản cũ còn nguyên).
     func cancelForService() {
         job?.cancel()
+    }
+
+    /// Quá 24 giờ sau lịch mà chưa có bản: một cảnh báo nhẹ ở thanh cảnh báo, mỗi mốc lịch một lần (TS.4 PR 2).
+    private func reportOverdue(_ environment: AppEnvironment) {
+        let policy = BundleBackupPolicy(settings: settings)
+        guard let slot = policy.overdueSlot(lastFinished: last?.finishedAt, now: Date()) else {
+            reportedOverdue = nil
+            environment.warnings.backupProblem = nil
+            return
+        }
+        guard slot != reportedOverdue else { return }
+        reportedOverdue = slot
+        let day = ServiceLogFormat.dayTitle(slot)
+        let reason = problem.map { " \($0)" } ?? ""
+        environment.warnings.backupProblem =
+            "Chưa có bản sao lưu chương trình từ lịch \(day) \(ServiceLogFormat.clock(slot)).\(reason)"
+    }
+
+    /// Dòng phụ cho phép kiểm trước buổi nhóm (TS.4): `nil` khi tự sao lưu tắt, không có chương trình, hay bản gần nhất
+    /// đã là của đúng chương trình này và chương trình không sửa từ đó.
+    func preflightMissing(plan: ServicePlan?, library: LibraryStore) -> String? {
+        guard settings.enabled, let plan else { return nil }
+        if let last, last.planID == plan.id, last.planFingerprint == library.backupFingerprint(of: plan) {
+            return nil
+        }
+        guard let last else { return "Chưa có bản nào" }
+        return "Bản gần nhất: \(ServiceLogFormat.dayTitle(last.finishedAt)) \(ServiceLogFormat.clock(last.finishedAt))"
+            + (last.planID == plan.id ? ", chương trình đã sửa sau đó" : ", của chương trình khác")
     }
 
     private func refreshStatus() {

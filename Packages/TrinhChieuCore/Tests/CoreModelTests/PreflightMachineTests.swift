@@ -54,6 +54,17 @@ struct PreflightMachineTests {
         #expect(found.allSatisfy { $0.severity == .shouldFix && $0.planItemID == nil })
     }
 
+    @Test("Chương trình chưa có bản sao lưu mới (TS.4): mức Nên sửa, một điểm")
+    func backupMissing() async throws {
+        var facts = PreflightMachineFacts()
+        #expect(try await run(facts).contains { $0.kind == .backupMissing } == false)
+        facts.backupMissing = "Chưa có bản nào"
+        let found = try await run(facts).filter { $0.kind == .backupMissing }
+        #expect(found.count == 1)
+        #expect(found.first?.severity == .shouldFix)
+        #expect(found.first?.subject == "Chưa có bản nào")
+    }
+
     @Test("Phiên dịch chỉ kiểm khi đang dùng: thiếu khoá, không mạng, mất micro")
     func interpretation() async throws {
         var facts = PreflightMachineFacts()
