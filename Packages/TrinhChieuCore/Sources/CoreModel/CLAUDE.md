@@ -128,6 +128,11 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Render/VideoAudioFade.swift` | `VideoAudioFade`: Tiếng của video mờ dần khi video rời đầu ra chính (Phuoc báo 2026-12-11: xoá clip khỏi màn thì tiếng bị cắt ngang). |
 | `Resilience/BoundedFileReader.swift` | `BoundedReadError`, `BoundedFileReader`, `RetrySchedule`, `Guarded`: Đọc tệp ở nền, có thời hạn (TR.6 mục 3.1, quy tắc độ bền 0 và 1). |
 | `Resilience/MediaFileAccess.swift` | `MediaFileAccess`: Đọc tệp media ở nền, có thời hạn, dùng chung cho cả tiến trình (TR.6 mục 3.1, quy tắc độ bền 1). |
+| `Sharing/SharedOutputFill.swift` | `SharedOutputFill`, `RenderScene` (mở rộng): Kiểu nền của một Hình chia sẻ (TX.1, ĐC15): lớp nào của cảnh được giữ lại khi gửi sang app khác. |
+| `Sharing/SharedOutputGovernor.swift` | `SharedOutputTier`, `SharedOutputGovernor`: Bộ canh Hình chia sẻ: nhường màn LED khi máy bận (TX.1 mục 3.3). |
+| `Sharing/SharedOutputPlanner.swift` | `SharedOutputPlan`, `SharedOutputPlanner`: Chuẩn hoá cài đặt Chia sẻ hình thành danh sách ``SharedOutputPlan`` (TX.1 mục 3.5). |
+| `Sharing/SharedOutputSettings.swift` | `SharedOutputSettings`: Cài đặt Chia sẻ hình qua Syphon (TX.1, ĐC16), lưu trong cài đặt ứng dụng của máy (`AppSettings.sharedOutputs`). |
+| `Sharing/SharedOutputText.swift` | `SharedOutputText`: Câu chữ của Chia sẻ hình (TX.1) dùng chung cho Cài đặt, cảnh báo, Kiểm tra trước buổi nhóm và bảng lệnh. |
 | `Show/AudioSink.swift` | `AudioSink`, `RecordingAudioSink`: Nơi nhận lớp Âm thanh (T1.18): bộ phát tiếng ở `TrinhChieuMedia`. |
 | `Show/BilingualLyrics.swift` | `BilingualLyrics`: Lời song ngữ (sự kiện 2026-12-03, chưa đổi định dạng tệp): trong ô chữ của trang, một dòng chỉ có `//` tách lời chính (trên) và lời dịch (dưới). |
 | `Show/BroadcastOverrides.swift` | `BroadcastOverrides`, `RenderScene` (mở rộng): ghi đè riêng cho hình gửi Zoom cả buổi (TE.1, TV.6): chữ chỉ Mờ chéo, mờ phông camera nhanh; áp sau khi dựng cảnh Cửa sổ phát. |
