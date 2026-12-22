@@ -138,7 +138,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 | Thao tác nhanh không bật máy chiếu, không gửi OSC tới bàn trộn, Kiểm tra báo thiết bị không có | `Packages/TrinhChieuCore/Sources/CoreModel/Control/ExternalDevice.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Show/ShowController.swift`, `Packages/TrinhChieuCore/Sources/ControlLink/PJLinkCodec.swift` | `remote` |
 | Remote web không ghép được, bị chặn, lệnh bị từ chối hay chạy hai lần | `Packages/TrinhChieuCore/Sources/ControlWeb/PairingRegistry.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/ControlWebRouter.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteCommandLedger.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/PeerPolicy.swift` | |
 | Remote hiện sai trang, thiếu trạng thái | `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateMapper.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteStateBuilder.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteHub.swift`, `App/TrinhChieu/Web/RemoteBridge.swift` | `remote` |
-| Claude Desktop hay Claude Code báo "Hệ thống chưa mở hoặc chưa bật Kết nối Claude", không thấy công cụ, công cụ báo thiếu quyền, đang Khoá hay đối số sai | `Packages/TrinhChieuCore/Sources/AgentLink/AgentSession.swift` (thứ tự kiểm), `Packages/TrinhChieuCore/Sources/AgentLink/AgentTool.swift` (nhóm quyền), `Packages/TrinhChieuCore/Sources/AgentRelay/main.swift` (nối ổ cắm, quyền tệp mã) | |
+| Claude Desktop hay Claude Code báo "Hệ thống chưa mở hoặc chưa bật Kết nối Claude", không thấy công cụ, công cụ báo thiếu quyền, đang Khoá hay đối số sai | `Packages/TrinhChieuCore/Sources/AgentLink/AgentSession.swift` (thứ tự kiểm), `Packages/TrinhChieuCore/Sources/AgentLink/AgentTool.swift` (nhóm quyền), `Packages/TrinhChieuCore/Sources/AgentRelay/main.swift` (nối ổ cắm, quyền tệp mã); phía app: `App/TrinhChieu/Agent/AgentLinkService.swift` (bật bằng `-agentLink YES` ở PR 2), `Packages/TrinhChieuCore/Sources/AgentLink/AgentSocketServer.swift` (thư mục, mã, lời chào); công cụ: `Packages/TrinhChieuCore/Sources/AgentLibrary/AgentLibraryTools.swift`, `App/TrinhChieu/Agent/AgentShowTools.swift` | `agent` |
 | Điện thoại không mở được trang remote, cổng bận, mất kết nối khi đổi Wi-Fi, thiết bị đã ghép bị quên | `App/TrinhChieu/Web/LocalWebServer.swift`, `Packages/TrinhChieuCore/Sources/ControlWeb/RemoteConnection.swift`, `App/TrinhChieu/Web/RemoteDeviceStore.swift` | `remote` |
 | Gán phím ở Cài đặt > Phím tắt không chạy, báo trùng sai, phím mất sau khi nhập `.tccfg` | `Packages/TrinhChieuCore/Sources/CoreModel/Control/KeyBindingEditor.swift`, `App/TrinhChieu/Settings/ShortcutsSettingsTab.swift`, `App/TrinhChieu/Live/LiveKeyMonitor.swift` | `settings`, `live` |
 | Bảng lệnh, ô Bảng bấm nhanh, ô Cảnh hiện phím cũ sau khi đổi phím; menu "Gán phím tắt…" không mở đúng dòng | `Packages/TrinhChieuCore/Sources/LibraryStore/Palette/PaletteShortcuts.swift`, `App/TrinhChieu/Settings/ShortcutAssignment.swift`, `App/TrinhChieu/Settings/ShortcutsSettingsTab.swift` | `settings` |
@@ -266,6 +266,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Packages/TrinhChieuCore/Sources/ControlWeb/` | Điều khiển từ xa: ghép thiết bị, quyền, bảng đường, trạng thái đẩy về | |
 | `Packages/TrinhChieuCore/Sources/AgentLink/` | Kết nối Claude (máy chủ MCP, TY.1), phần thuần: giao thức, phiên, công cụ, quyền, hạn mức | |
 | `Packages/TrinhChieuCore/Sources/AgentRelay/` | Cầu stdio `trinhchieu-mcp` của Kết nối Claude | |
+| `Packages/TrinhChieuCore/Sources/AgentLibrary/` | Công cụ thư viện của Kết nối Claude: tìm, đọc bài, Kinh Thánh, soạn chương trình, tạo bài | `agent` |
 | `Packages/TrinhChieuCore/Sources/ControlLink/` | Nút MIDI, OSC vào (N11): tách tin MIDI, mã OSC, bảng địa chỉ `/trinhchieu/…`, luật nhận | |
 | `Packages/TrinhChieuCore/Sources/NodeSync/` | Máy con trình chiếu đồng bộ, phần thuần: giao thức, đồng hồ, cổng nhận cảnh, nối lại, máy trạng thái phía máy con `NodeClient` và mô phỏng `NodeSimulation`; phía máy chủ: ghép, phát cảnh, tình trạng, bảng đường `/node/`; media: Danh sách cần có, kế hoạch tải, bộ đệm trên đĩa của máy con | `node` (từ TM.5) |
 | `Packages/TrinhChieuCore/Sources/ComposeAssistant/` | Trợ lý soạn | `compose` |
@@ -305,6 +306,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `App/TrinhChieu/ComposeAssistant/` | Cửa sổ Trợ lý soạn | `compose` |
 | `App/TrinhChieu/Updates/` | Tự cập nhật | `update` |
 | `App/TrinhChieu/Control/` | Nút MIDI và OSC vào (N11.3): CoreMIDI, máy nhận OSC UDP | `remote` |
+| `App/TrinhChieu/Agent/` | Kết nối Claude phần Mac (TY.1 PR 2): mở ổ cắm, công cụ trình chiếu | `agent` |
 | `App/TrinhChieu/Web/` | Máy chủ web nội bộ, remote web, trang phụ đề trên điện thoại | `remote`, `caption` |
 | `App/TrinhChieu/Nodes/` | Máy chủ của Máy con: bật tắt, ghép, gán vai, chép media, Cài đặt › Máy con, chấm trên thanh công cụ | `node` |
 | `App/TrinhChieu/NodeMode/` | Chế độ máy con: tìm máy chủ, ghép, nhận cảnh, chép media, màn ghép, cửa sổ máy con, màn chọn chế độ | `node` |
@@ -352,6 +354,7 @@ Mỗi dòng nhật ký mang mã module ở đầu mục (category), dạng `<mã
 | `audience` | Trang hội chúng: trạng thái công khai, luồng SSE `/live/`, lời nhắn | `AudienceWeb` (ứng dụng ở TI.1 PR 3) |
 | `light` | Điều khiển đèn: phiên đèn, dây USB-DMX, Cảnh đèn, Cài đặt › Đèn | `Lighting`, `LightingIO`, `App/TrinhChieu/Lighting` |
 | `node` | Máy con: máy chủ phát cảnh, ghép máy con, chép media, Bonjour, Cài đặt › Máy con (TM.5); phía máy con (TM.6); khớp vị trí video, tiếng, Ảnh thử, rời máy chủ (TM.7); phụ đề lớp hiệu ứng trên máy con (TM.10); Cảnh đầu ra riêng từng màn (TM.8) | `NodeSync`, `App/TrinhChieu/Nodes`, `App/TrinhChieu/NodeMode` |
+| `agent` | Kết nối Claude (TY.1): ổ cắm Unix `agent/agent.sock`, lời chào có mã, phiên MCP, công cụ thư viện và trình chiếu | `AgentLink`, `AgentLibrary`, `App/TrinhChieu/Agent` |
 
 Đọc nhật ký trên Mac (qua Remote Control):
 

@@ -188,6 +188,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let takeover = StandbyTakeover()
     /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
     let controlLink = ControlLinkService()
+    /// Kết nối Claude (TY.1): ổ cắm Unix cho cầu `trinhchieu-mcp`, tắt sẵn (PR 2 bật thử bằng `-agentLink YES`).
+    let agentLink = AgentLinkService()
     /// Lệnh ra thiết bị ngoài (N11.5): nơi nhận `DeviceCommandSink` của `ShowController`.
     let devices = DeviceCommandDispatcher()
     /// Sự kiện phát ra (ĐC14): OSC tới thiết bị có "Nhận sự kiện", SSE `/api/v1/events`.
@@ -314,6 +316,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         let locator = mediaLocator
         nodes.startIfEnabled(self, mediaURL: { locator.url(for: $0) })
         controlLink.start(self)
+        agentLink.start(self)
         devices.warnings = warnings
         devices.update(settings.value.externalDevices)
         showEvents.start(self)
@@ -801,6 +804,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         zoomMeeting.shutdown()
         zoomKit.cancel()
         controlLink.stop()
+        agentLink.stop()
         showEvents.stop()
         await captureSources.stop()
         logger.info("Thoát Hệ thống: ghi thư viện và nhật ký buổi nhóm")

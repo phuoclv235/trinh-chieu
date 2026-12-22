@@ -81,6 +81,13 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/Helpers
+      # Kết nối Claude (TY.1): cầu dòng lệnh `trinhchieu-mcp` ở Contents/Helpers, Claude Desktop chạy tệp này.
+      - target: trinhchieu-mcp
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
       - package: TrinhChieuCore
         product: CurtainKit
       - package: TrinhChieuCore
@@ -113,6 +120,10 @@ targets:
         product: AudienceWeb
       - package: TrinhChieuCore
         product: ControlLink
+      - package: TrinhChieuCore
+        product: AgentLink
+      - package: TrinhChieuCore
+        product: AgentLibrary
       - package: TrinhChieuCore
         product: NodeSync
       - package: TrinhChieuCore
@@ -191,6 +202,25 @@ targets:
     dependencies:
       - package: TrinhChieuCore
         product: CurtainKit
+
+  # Cầu stdio ↔ ổ cắm của Kết nối Claude (TY.1 PR 2). Mã ở gói lõi (`Sources/AgentRelay`), dựng lại ở đây để ký cùng
+  # ứng dụng và nằm trong gói.
+  trinhchieu-mcp:
+    type: tool
+    platform: macOS
+    sources:
+      - path: ../Packages/TrinhChieuCore/Sources/AgentRelay
+        excludes:
+          - "CLAUDE.md"
+    settings:
+      base:
+        PRODUCT_NAME: trinhchieu-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: $(TC_APP_BUNDLE_ID).mcp
+        CODE_SIGN_ENTITLEMENTS: ""
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: TrinhChieuCore
+        product: AgentLink
 
   TrinhChieuTests:
     type: bundle.unit-test
