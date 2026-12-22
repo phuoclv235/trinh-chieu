@@ -658,3 +658,11 @@ Lệch mẫu khi code (PR 3 của TM.18):
 - "Xem hướng dẫn dự phòng" mở bảng năm bước ngay tại chỗ, rút từ `docs/huong-dan-phong-nhom-phu.md` mục 7.
 - Khối "Nhật ký phòng phụ" chỉ hiện sau khi bấm "Nhật ký phòng phụ…"; quá 16 dòng thì cuộn riêng.
 
+
+## G2: hộp Mở gói mang đi (2026-12-23, chờ Phuoc duyệt)
+
+Theo `plans/CHECKLIST.md` mục 4.10 gói G2. Tệp `bundle-open.html`; bản xem được: artifact https://claude.ai/artifact/L8MtPxMPgRkUC6bLePDyVK (bản chép ở `/mnt/project-files/mau-goi-mang-di/`). Dữ liệu theo `LibraryStore.inspectBundle` và `importBundle(at:resolutions:)`: ba ô số (sẽ thêm, giống hệt bỏ qua, trùng khác nội dung), mục trùng chọn từng dòng Giữ cả hai (mặc định), Thay bản này, Bỏ qua; mục đang lên màn không thay được; media đã có không chép lại; bản Kinh Thánh thiếu báo vàng chanh. Ba phương án: A một hộp xem trước (đề xuất), B hai bước, C hỏi chung một lần. Trạng thái: không trùng, mục trùng đang lên màn, đang nhập, đã nhập, gói hỏng. Chưa code giao diện tới khi Phuoc chọn.
+
+## TP.7: ô Tên Hội Thánh (2026-12-23, chờ Phuoc duyệt)
+
+Tệp `settings-church-name.html`; bản xem được: artifact https://claude.ai/artifact/Emyuv39WHDR8FToQ6BG6tz. Một tên cho đầu trang phụ đề điện thoại và trang hội chúng, lưu theo máy; để trống thì chỉ hiện tên buổi nhóm; quá 48 ký tự thì đếm vàng chanh và gợi ý rút gọn. Ba chỗ đặt: A Cài đặt › Tương tác (đề xuất), B Cài đặt › Phiên dịch, C mục Chung mới. Không có ô đổi cổng (máy chủ web chung cố định 8717).
