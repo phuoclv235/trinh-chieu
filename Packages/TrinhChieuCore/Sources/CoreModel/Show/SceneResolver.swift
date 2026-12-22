@@ -168,6 +168,12 @@ import Foundation
         if case .input? = state.layers[.zoom] {
             return false
         }
+        // Nguồn Zoom ở Nền hay Lớp phủ (T1.27): hình gửi Zoom dựng riêng để không mang hình Zoom.
+        for layer in [LayerKind.background, .overlay] {
+            if case .input(let ref)? = state.layers[layer], ref.id.isZoom {
+                return false
+            }
+        }
         guard state.looks[.broadcast] == state.looks[.program] else {
             return false
         }
@@ -228,8 +234,20 @@ import Foundation
             let frame = look.placement(of: region, area: area).frame
             switch region.component {
             case .background:
-                guard !inputCoversCanvas,
-                    let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
+                guard !inputCoversCanvas else {
+                    continue
+                }
+                if Self.backgroundIsInput(state) {
+                    // Nguồn vào ở Nền (T1.27).
+                    if let layer = pinnedInputBackground(
+                        state: state, look: look, frame: frame, fit: region.fit, cameras: cameras,
+                        showsInputs: showsInputs, provider: provider, now: now)
+                    {
+                        layers.append(layer)
+                    }
+                    continue
+                }
+                guard let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
                 else {
                     continue
                 }
@@ -282,7 +300,9 @@ import Foundation
         Self.insertZoom(zoom, into: &layers)
         Self.insertClip(
             clipLayer(state: state, look: look, area: area, provider: provider), into: &layers, overlayKey: nil)
-        if let overlay = overlayLayer(state: state, look: look, area: area, provider: provider) {
+        if let overlay = overlayLayer(
+            state: state, look: look, area: area, provider: provider, cameras: cameras, showsInputs: showsInputs)
+        {
             layers.append(overlay)
         }
         guard !layers.isEmpty else {
@@ -318,10 +338,21 @@ import Foundation
     /// Lớp phủ (T1.17): media ghim nằm trên lớp chữ, dưới phụ đề; không có `frame` (vùng `foreground` của Cảnh đầu
     /// ra, TB.3) thì phủ kín vùng xem chính (TB.4) theo kiểu "vừa khung" (giữ tỉ lệ, giữ trong suốt). Media không còn
     /// trên đĩa thì bỏ lớp và ghi log.
+    ///
+    /// Nguồn vào ở Lớp phủ (T1.27) dựng cùng chỗ đó (``pinnedLayerInput(_:state:cameras:showsInputs:)``).
     func overlayLayer(
         state: ShowState, look: OutputLook, area: ViewingArea, provider: any ShowContentProvider,
-        frame: PixelRect? = nil, fit: ContentFit = .fit
+        frame: PixelRect? = nil, fit: ContentFit = .fit, cameras: [InputSourceID: InputRef] = [:],
+        showsInputs: Bool = true
     ) -> RenderLayer? {
+        if case .input? = state.layers[.overlay] {
+            guard let ref = Self.pinnedLayerInput(.overlay, state: state, cameras: cameras, showsInputs: showsInputs)
+            else {
+                return nil
+            }
+            let frame = frame ?? look.implicitPlacement(for: .foreground, area: area).safeFrame
+            return Self.inputOverlayLayer(ref, frame: frame, fit: fit, in: look)
+        }
         guard case .media(let id, let since)? = state.layers[.overlay], let url = locate(id, provider: provider) else {
             return nil
         }

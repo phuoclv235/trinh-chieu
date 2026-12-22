@@ -643,12 +643,12 @@ extension ShowSnapshot {
             return value
         }
         switch layers[.background] {
-        case .input(let ref)?:
+        case .input(let ref)? where layers[.zoom] == nil && Self.isLegacyInputBackground(ref, pinnedInput: pinnedInput):
             // Dạng trước T1.25.
             state.layers[.zoom] = .input(pinnedInput ?? ref)
             state.layers[.background] = under()
             state.backgroundUnderInput = nil
-        case .media?:
+        case .media?, .input?:
             if state.layers[.background] != nil {
                 state.backgroundUnderInput = under()
             } else {
@@ -665,6 +665,13 @@ extension ShowSnapshot {
         } else {
             state.pinnedInput = nil
         }
+    }
+
+    /// Ảnh chụp trước T1.25 ghim nguồn vào ở lớp nền và ghi chính nguồn đó ở `pinnedInput`. Từ T1.27 nguồn ở nền
+    /// không bao giờ là `pinnedInput` (một nguồn một lớp; `pinnedInput` chỉ nói lớp Zoom), nên hai mã trùng nhau là
+    /// dạng cũ.
+    static func isLegacyInputBackground(_ ref: InputRef, pinnedInput: InputRef?) -> Bool {
+        pinnedInput?.id == ref.id
     }
 
     /// Trang đang chiếu đã bị sửa (mã trang đổi) mà trang mới có nền riêng: nền theo trang lấy nền đó, như

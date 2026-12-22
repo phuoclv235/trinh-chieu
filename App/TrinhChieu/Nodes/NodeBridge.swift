@@ -1851,7 +1851,7 @@ import os
                 if let presentation = library?.presentations[id] {
                     extra.append(contentsOf: LibraryStore.mediaReferences(in: presentation))
                 }
-            case .macro, .ledCountdown, .zoomRibbon:
+            case .macro, .ledCountdown, .zoomRibbon, .input:
                 break
             }
         }

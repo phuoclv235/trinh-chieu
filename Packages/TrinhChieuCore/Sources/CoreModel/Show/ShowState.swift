@@ -113,13 +113,24 @@ public struct ShowState: Sendable, Equatable {
         return nil
     }
 
-    /// Lớp nền đang ghim media: nền theo trang nằm ở ``backgroundUnderInput``. Nguồn vào không còn ghim ở lớp nền
-    /// (T1.25: lớp Zoom riêng).
+    /// Lớp nền đang ghim media hoặc nguồn vào (T1.27): nền theo trang nằm ở ``backgroundUnderInput``.
     public var isBackgroundPinned: Bool {
-        if case .media? = layers[.background] {
+        switch layers[.background] {
+        case .media?, .input?:
             return true
+        default:
+            return false
         }
-        return false
+    }
+
+    /// Lớp đang chứa nguồn vào `id` (T1.27: Zoom, Nền hoặc Lớp phủ; một nguồn chỉ ở một lớp).
+    public func layer(holdingInput id: InputSourceID) -> LayerKind? {
+        for layer in [LayerKind.zoom, .background, .overlay] {
+            if case .input(let ref)? = layers[layer], ref.id == id {
+                return layer
+            }
+        }
+        return nil
     }
 
     /// Số bản tối đa trong hàng chờ.
@@ -437,7 +448,7 @@ public enum LayerState: Sendable, Equatable {
     /// `origin` là `slideID` hoặc `id` của mẫu, hoặc mã media băm thành UUID; dùng làm `contentID`.
     case background(SlideBackground, origin: UUID)
     case slide(slideID: UUID)
-    /// Nguồn vào ghim làm nền (TZ.3). Chỉ dùng ở khoá `.background`.
+    /// Nguồn vào ghim ở lớp Zoom (TZ.3, T1.25), lớp Nền hoặc Lớp phủ (T1.27).
     case input(InputRef)
     /// Media ghim vào lớp nền hoặc lớp phủ bằng khung Media (T1.17), độc lập với trang. `startedAt` là lúc ghim: video
     /// chạy từ đó và không phát lại khi đổi trang.

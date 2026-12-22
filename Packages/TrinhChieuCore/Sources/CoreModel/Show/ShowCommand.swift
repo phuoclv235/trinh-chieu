@@ -105,7 +105,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     case updateCaptions(CaptionFrameSnapshot)
     /// Xoá chữ phụ đề đang hiện, phiên dịch vẫn chạy.
     case clearCaptions
-    /// Bật: ghim nguồn vào làm lớp nền. Tắt: bỏ ghim, nền trở về theo trang đang chiếu (TZ.3).
+    /// Bật: ghim nguồn vào ở lớp Zoom (TZ.3, T1.25). Tắt: gỡ nguồn khỏi lớp Zoom.
     case setInputLive(InputSourceID, Bool)
     /// Tắt hoặc bật lại tiếng của media đang phát (video nền và video trong trang). Hình không đổi (T1.15).
     case setMediaMuted(Bool)
@@ -178,6 +178,11 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// Sân khấu Zoom; chưa vào phòng bằng Cầu nối thì `.ignored(.notFound)`), giữ Cảnh Màn LED đang dùng. `false` gỡ
     /// dải khỏi lớp Zoom; không có dải thì `.ignored(.nothingLive)`.
     case setZoomRibbon(Bool)
+    /// Đưa nguồn vào lên một lớp (T1.27): `.zoom` như ``setInputLive(_:_:)``, `.background` (nền theo trang nằm dưới,
+    /// trả lại khi gỡ) hoặc `.overlay`. Một nguồn chỉ ở một lớp: lên lớp này thì rời lớp kia. `nil`: gỡ nguồn đang ở
+    /// lớp đó (lớp không có nguồn: `.ignored(.nothingLive)`). Lớp khác: `.ignored(.notLiveable)`; nguồn không có
+    /// trong danh sách: `.ignored(.notFound)`.
+    case setLayerInput(LayerKind, InputSourceID?)
 
     private enum CodingKeys: String, CodingKey {
         case type
@@ -258,6 +263,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case resumePageTiming
         case setLedCountdown
         case setZoomRibbon
+        case setLayerInput
     }
 
     /// Bộ mã hoá dùng cho remote và nhật ký: JSON một dòng, khoá sắp xếp.
@@ -381,6 +387,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setLedCountdown(slot: slot, style: try container.decodeIfPresent(UUID.self, forKey: .style))
         case .setZoomRibbon:
             self = .setZoomRibbon(try container.decode(Bool.self, forKey: .enabled))
+        case .setLayerInput:
+            let layer = try container.decode(LayerKind.self, forKey: .layer)
+            self = .setLayerInput(layer, try container.decodeIfPresent(InputSourceID.self, forKey: .input))
         }
     }
 
@@ -541,6 +550,10 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setZoomRibbon(let enabled):
             try container.encode(Kind.setZoomRibbon, forKey: .type)
             try container.encode(enabled, forKey: .enabled)
+        case .setLayerInput(let layer, let input):
+            try container.encode(Kind.setLayerInput, forKey: .type)
+            try container.encode(layer, forKey: .layer)
+            try container.encodeIfPresent(input, forKey: .input)
         }
     }
 }

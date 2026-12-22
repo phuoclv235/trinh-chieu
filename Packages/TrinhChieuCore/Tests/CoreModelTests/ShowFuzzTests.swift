@@ -194,7 +194,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 46
+    static let kindCount = 47
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -245,6 +245,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case .resumePageTiming: return 43
         case .setLedCountdown: return 44
         case .setZoomRibbon: return 45
+        case .setLayerInput: return 46
         }
     }
 
@@ -376,6 +377,10 @@ struct FuzzRandom: RandomNumberGenerator {
         case 45:
             // TB.6: Dải Zoom bật tắt, có khi chưa vào phòng.
             return .setZoomRibbon(rng.pick([true, false]))
+        case 46:
+            // T1.27: nguồn vào lên Zoom, Nền, Lớp phủ, cả lớp không nhận nguồn; nguồn có, lạ, gỡ.
+            let inputs: [InputSourceID?] = [nil, .zoomWindow, InputSourceID("fuzz-missing")]
+            return .setLayerInput(rng.pick(LayerKind.allCases), rng.pick(inputs))
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:
@@ -671,9 +676,22 @@ struct FuzzFailure: CustomStringConvertible {
         } else if state.layers[.slide] != nil {
             return "không có trang đang chiếu nhưng lớp trang chiếu không trống"
         }
-        // T1.25: nguồn vào chỉ ở lớp Zoom, và lớp Zoom chỉ mang đúng nguồn đang ghim.
+        // T1.27: nguồn vào chỉ ở lớp Zoom, Nền, Lớp phủ; một nguồn một lớp. Lớp Zoom chỉ mang đúng nguồn đang ghim.
+        var inputLayers: [InputSourceID: LayerKind] = [:]
+        for (kind, layer) in state.layers {
+            guard case .input(let ref) = layer else { continue }
+            if ![.zoom, .background, .overlay].contains(kind) {
+                return "nguồn vào \(ref.id) nằm ở lớp \(kind)"
+            }
+            if let other = inputLayers.updateValue(kind, forKey: ref.id) {
+                return "nguồn vào \(ref.id) ở hai lớp \(other) và \(kind)"
+            }
+        }
         if case .input? = state.layers[.background] {
-            return "nguồn vào nằm ở lớp nền"
+            switch state.backgroundUnderInput {
+            case .media?, .input?: return "nền dưới nguồn vào không phải nền trang"
+            default: break
+            }
         }
         switch state.layers[.zoom] {
         case .input(let ref)?:
