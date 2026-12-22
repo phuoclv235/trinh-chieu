@@ -184,6 +184,7 @@ enum MachineFactsReader {
         facts.isOnBattery = isOnBattery()
         facts.outputModes = outputModes(environment)
         facts.nodes = environment.nodes.preflightNodes
+        facts.farRooms = environment.nodes.preflightFarRooms(environment)
         facts.lighting = environment.lighting.diagnostics.preflightFacts
         return facts
     }

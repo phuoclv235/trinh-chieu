@@ -35,6 +35,8 @@ final class NodeProgramAudioSender: NodeProgramAudioServing, @unchecked Sendable
     static let missingRetry: TimeInterval = 1
     /// Bộ thu chạy ổn chừng này giây thì quên các lần hỏng trước.
     static let settledAfter: TimeInterval = 5
+    /// Bíp thử chưa phát xong sau chừng này giây thì bỏ.
+    static let testToneDeadline: TimeInterval = 4
 
     private enum Source {
         case closed
@@ -73,6 +75,9 @@ final class NodeProgramAudioSender: NodeProgramAudioServing, @unchecked Sendable
     private var lastBlockAt: TimeInterval = 0
     private var lastRecordAt: TimeInterval = 0
     private var lastCheckAt: TimeInterval = 0
+    /// Tiếng bíp của "Thử phòng phụ" (TM.18) và hạn của nó: chưa có tiếng thu nào thì bỏ, không để dành tới lúc LIVE.
+    private var testTone: NodeTestTone?
+    private var testToneUntil: TimeInterval = 0
     private var supervisor: (any DispatchSourceTimer)?
     private var pump: (any DispatchSourceTimer)?
 
@@ -109,6 +114,19 @@ final class NodeProgramAudioSender: NodeProgramAudioServing, @unchecked Sendable
             policy.reset()
             supervise()
         }
+    }
+
+    /// Trộn một tiếng bíp vào đường gửi máy con (TM.18). Không ra loa hội trường, không giữ thiết bị thêm. Bên gọi bảo đảm
+    /// không gọi khi đang LIVE và gọi ``stopTestTone()`` ngay khi LIVE bật.
+    func playTestTone() {
+        queue.async { [self] in
+            testTone = NodeTestTone()
+            testToneUntil = Self.now + Self.testToneDeadline
+        }
+    }
+
+    func stopTestTone() {
+        queue.async { [self] in testTone = nil }
     }
 
     /// Đóng đường của một máy con (đổi "Tiếng trên máy con", bị gỡ).
@@ -306,9 +324,14 @@ final class NodeProgramAudioSender: NodeProgramAudioServing, @unchecked Sendable
         let now = Self.now
         // Giờ máy chủ là `Date()`, cùng đồng hồ `/node/clock` trả.
         let toMaster = Date().timeIntervalSince1970 - now
-        while let block = capture.ring.read() {
+        while var block = capture.ring.read() {
             lastBlockAt = now
             state.heard(peak: Self.peak(block), now: now)
+            // Sau khi đo mức nguồn, để bíp không bị tính là có tín hiệu.
+            if var tone = testTone {
+                let isPlaying = now < testToneUntil && tone.mix(into: &block, sampleRate: capture.sampleRate)
+                testTone = isPlaying ? tone : nil
+            }
             let at = AVAudioTime.seconds(forHostTime: block.hostTicks) + toMaster
             guard encode(block, at: at, sampleRate: capture.sampleRate, now: now) else {
                 logger.error("Tiếng chương trình: bộ nén lỗi, mở lại")

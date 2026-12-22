@@ -105,6 +105,8 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case nodeMissingMedia
         /// Máy con thiếu phông (TM.5); `subject` là tên máy con, `\u{1F}`, tên các phông.
         case nodeMissingFonts
+        /// Một dòng Lưu ý hay Lỗi của phòng phụ (TM.18); `subject` theo ``PreflightExternalFinding/finding(_:)``.
+        case farRoom
 
         // Đèn (TL.8 mục 5.5). Không điểm nào ở mức Chặn: đèn hỏng không được cản việc chiếu.
 

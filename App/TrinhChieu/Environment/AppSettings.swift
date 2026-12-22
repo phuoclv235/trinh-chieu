@@ -339,6 +339,37 @@ struct NodeHostSettings: Codable, Equatable, Sendable {
         NodePlayoutPlanner.testDelay(UserDefaults.standard.object(forKey: playoutTestKey))
     }
 
+    /// Khoá `UserDefaults` để thử Trang chờ của phòng phụ (TM.18) khi chưa có ô chọn: mã media hay tên tệp gốc trong thư
+    /// viện. Vắng, rỗng hay không tìm thấy là chưa đặt (máy con giữ khung cuối).
+    static let holdingMediaKey = "TCNodeStandbyMedia"
+    /// Số giây mất liên lạc trước khi hiện Trang chờ (10 đến 120, vắng là 30, 0 là không bao giờ).
+    static let holdingSecondsKey = "TCNodeStandbyAfter"
+
+    static var holdingTestMedia: String? {
+        UserDefaults.standard.string(forKey: holdingMediaKey)
+    }
+
+    static var holdingTestSeconds: Int? {
+        guard UserDefaults.standard.object(forKey: holdingSecondsKey) != nil else { return nil }
+        return UserDefaults.standard.integer(forKey: holdingSecondsKey)
+    }
+
+    /// Khoá `UserDefaults` bật phần nhìn thấy được của TM.18 ở máy chủ khi mẫu TM.14m chưa duyệt: dòng "Phòng phụ" trong
+    /// Kiểm tra trước buổi nhóm và cảnh báo mất liên lạc có số giây. Vắng là tắt, giao diện như cũ.
+    static let farRoomChecksKey = "TCNodeFarRoomChecks"
+
+    static var farRoomChecks: Bool { UserDefaults.standard.bool(forKey: farRoomChecksKey) }
+
+    /// Khoá `UserDefaults` thay nút "Thử phòng phụ": đặt `true` thì máy chủ thử một lượt 30 giây rồi tự xoá khoá.
+    static let farRoomProbeKey = "TCNodeFarRoomProbe"
+
+    /// Có yêu cầu thử thì nhận và xoá khoá.
+    static func takeFarRoomProbeRequest() -> Bool {
+        guard UserDefaults.standard.bool(forKey: farRoomProbeKey) else { return false }
+        UserDefaults.standard.removeObject(forKey: farRoomProbeKey)
+        return true
+    }
+
     var effectiveRemoteAccess: RemoteAccess {
         RemoteAccess.effective(saved: remoteAccess, testField: Self.remoteRangesTestField)
     }
@@ -427,6 +458,8 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
     /// "Cho máy chủ dùng camera của máy này" (TM.12, mẫu `node-window-camera-off`): mặc định tắt (quyền riêng tư); bật
     /// thì macOS mới hỏi quyền Camera và máy chủ mới thấy camera của máy này.
     var shareCameras: Bool
+    /// Lần nối gần nhất là đường xa (TM.18): mở lại máy thì giữ máy thức ngay, không chờ nối được.
+    var wasFar = false
 
     /// Khoá `UserDefaults` cũ của địa chỉ nhập tay (trước khi có ô nhập); chỉ còn đọc làm giá trị đầu.
     static let legacyMasterAddressKey = "TCNodeMasterAddress"
@@ -455,6 +488,7 @@ struct NodeModeSettings: Codable, Equatable, Sendable {
         masterAddress =
             ((try? container.decodeIfPresent(String.self, forKey: .masterAddress)) ?? nil) ?? Self.legacyMasterAddress
         shareCameras = ((try? container.decodeIfPresent(Bool.self, forKey: .shareCameras)) ?? nil) ?? false
+        wasFar = ((try? container.decodeIfPresent(Bool.self, forKey: .wasFar)) ?? nil) ?? false
     }
 }
 

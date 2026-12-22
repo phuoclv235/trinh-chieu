@@ -34,6 +34,17 @@ TM.14 PR 2: máy con đường xa qua VPN (`docs/huong-dan-phong-nhom-phu.md`). 
 
 TM.16 PR 2: độ trễ phát của máy con đường xa. `NodeBridge.restorePlayouts` đưa mức đã lưu cho hub trước khi mở đường, `updatePlayouts` chạy `NodePlayoutPlanner` (lõi) mỗi 5 giây, hay ngay khi có máy đường xa chưa được đặt; lưu ở `NodeHostSettings.playoutByNode` (`playoutMode`, `playoutMs`), gỡ máy con thì xoá. `setPlayout(_:node:environment:)` để giao diện PR 3 gọi. Để thử: `defaults write app.trinhchieu.TrinhChieu TCNodePlayoutMs -int 1000` đặt một mức (mili giây, 0 đến 3000) cho mọi máy con đường xa, đọc lại mỗi 5 giây; xoá khoá là tự chỉnh. `hasConnectedNodes` chỉ tính máy nội bộ, nên "Đổi đồng khung" không chờ máy đường xa. `NodeInputFrameSource` giữ khung đã giải nén tới mốc (`store(_:until:)`), chỉ dùng ở máy con có độ trễ.
 
+TM.18 PR 2: giám sát phòng phụ (máy con đường xa). Nhịp 1 giây `NodeBridge.updateFarRooms` nuôi `NodeFarRoomMonitor`: nhật ký 10 buổi ở `~/Library/Application Support/TrinhChieu/nhat-ky-phong-phu.json` (đọc, ghi ở hàng đợi nền; hỏng hay đĩa đầy chỉ ghi một dòng nhật ký `node`), số liệu cho Kiểm tra trước buổi nhóm. Chưa có máy con đường xa thì không đọc, không ghi tệp. Mẫu TM.14m chưa duyệt nên phần nhìn thấy được nằm sau khoá `UserDefaults` (`defaults write app.trinhchieu.TrinhChieu <khoá> …`, ở máy chủ), mặc định không đặt là giao diện như cũ:
+
+| Khoá | Giá trị | Tác dụng |
+| --- | --- | --- |
+| `TCNodeFarRoomChecks` | `-bool true` | Dòng "Phòng phụ" trong Kiểm tra trước buổi nhóm (thay các dòng máy con cũ của máy đường xa) và cảnh báo "Phòng phụ … mất liên lạc 12 giây" |
+| `TCNodeFarRoomProbe` | `-bool true` | Thay nút "Thử phòng phụ": một lượt 30 giây với Ảnh thử và bíp 1 kHz; máy chủ tự xoá khoá. Kết quả từng dòng ở nhật ký "Thử phòng phụ: …" và dùng cho lần Kiểm tra trong 15 phút sau. Đang LIVE thì không chạy, LIVE bật giữa chừng thì dừng ngay |
+| `TCNodeStandbyMedia` | mã media hay tên tệp gốc | Trang chờ của phòng phụ; xoá khoá là chưa đặt |
+| `TCNodeStandbyAfter` | `-int 30` | Mất liên lạc bao nhiêu giây thì hiện Trang chờ (10 đến 120; 0 là không bao giờ) |
+
+Bíp trộn vào mẫu đã thu ngay trước bộ nén (`NodeProgramAudioSender.playTestTone`): cần công tắc "Gửi tiếng chương trình" bật và thiết bị thu đang chạy; không ra loa hội trường, nhưng mọi máy con đang nhận tiếng chương trình đều nghe.
+
 ## Kiểu chính
 
 `NodeBridge`, `NodeInputRelay`, `NodeInputEncoder`, `NodeInputDecoder`, `NodeUplinkReceiver`, `NodeKeychainStore`, `NodesSettingsTab`, `NodeIndicator`, `NodeProgramAudioSender`, `NodeProgramAudioCapture`, `NodeProgramAudioEncoder`
@@ -53,6 +64,7 @@ Phần thuần ở `Packages/TrinhChieuCore/Tests/NodeSyncTests/NodeHostTests.sw
 | Tệp | Nội dung |
 | --- | --- |
 | `NodeBridge.swift` | `NodeBridge`: Máy chủ của Máy con (TM.5): bật tắt, gắn `/node/…` vào máy chủ chung và quảng bá Bonjour, chép cảnh đầu ra cho `NodeHub`, nhịp 1 giây (tình trạng, `NodeRow`, cảnh báo qua ân hạn 15 giây, nhịp giữ kết nối, lưu Keychain), lập Danh sách cần có ở hàng đợi riêng, giới hạn chép media khi LIVE; ghép, gán vai, gỡ; dòng cho Kiểm tra trước giờ; TM.10: chép phụ đề lớp hiệu ứng cho máy con (`publishCaptions`, `clearCaptions`); TM.9: lập kế hoạch chuyển tiếp Nguồn vào (`updateRelay`), công tắc `setRelayInputs`, tên nguồn từng máy con nhận và nguồn giữ hình cũ; TM.8: dựng và phát cảnh kênh riêng (`renderLooks`), gán Cảnh riêng (`setLook`), tên Cảnh, ảnh nhỏ từng kênh, cảnh báo Cảnh đã xoá; TM.13: chuyển lớp Âm thanh sang máy con (`audioSink(wrapping:)`, `setAudioRehearsal`, gửi lại mỗi 10 giây), nhạc trong Danh sách cần có. |
+| `NodeFarRoomMonitor.swift` | `NodeFarRoomMonitor`: Giám sát phòng phụ ở máy chủ (TM.18 PR 2): nuôi và lưu nhật ký buổi nhóm, giữ số liệu cho Kiểm tra trước buổi nhóm và kết quả "Thử phòng phụ" gần nhất. |
 | `NodeIndicator.swift` | `NodeIndicator`, `NodePopover`: cụm máy con trên thanh công cụ (đèn xanh, vàng, đỏ và số máy đang nối; chỉ hiện khi bật và đã ghép) và bảng nhỏ từng máy kèm nút mở Cài đặt › Máy con. |
 | `NodeInputDecoder.swift` | `NodeInputFrameSource`, `NodeInputDecoder`: giải nén H.264 phần cứng một nguồn (không lùi về phần mềm) thành texture Metal BGRA qua `CVMetalTextureCache`, nguồn khung giữ khung cuối dưới khoá; dùng chung cho TM.9 ở máy con (`NodeMode/NodeInputLink`) và camera máy con gửi về máy chủ (TM.12). |
 | `NodeInputEncoder.swift` | `NodeInputEncoder`, `NodeInputSurfaceCopier`: một phiên nén H.264 phần cứng (VideoToolbox) cho một Nguồn vào chuyển tiếp (TM.9): High AutoLevel, thời gian thực, không khung B, khoá mỗi 2 giây, gửi bản ghi cấu hình (SPS, PPS) trước mỗi khung khoá; lỗi thì báo một lần. Kèm `nodeInputPixelBuffer(of:copier:)`: khung `InputFrame` thành `CVPixelBuffer` (IOSurface hoặc chép GPU sang bể), dùng chung cho TM.9 và camera máy con gửi về (TM.12). |

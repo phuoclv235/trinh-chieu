@@ -129,6 +129,14 @@ import os
     @ObservationIgnored private var programAudioProblems: [WarningCenter.NodeProblem] = []
     /// Độ trễ phát của máy con đường xa (TM.16): bộ đề nghị theo đường truyền của từng máy.
     @ObservationIgnored private var playoutPlanner = NodePlayoutPlanner()
+    /// Phòng phụ (TM.18): nhật ký và số liệu kiểm tra, Trang chờ đang đặt, lượt thử đang chạy, màn đang bật Ảnh thử vì lượt
+    /// thử, việc canh LIVE trong lúc phát bíp.
+    @ObservationIgnored private let farRooms = NodeFarRoomMonitor()
+    @ObservationIgnored private var holdingPage = NodeHoldingPage.none
+    @ObservationIgnored private var holdingKey: HoldingKey?
+    @ObservationIgnored private var farRoomProbe: NodeFarRoomProbe?
+    @ObservationIgnored private var probePatterns: [NodeID: [String]] = [:]
+    @ObservationIgnored private var toneGuard: Task<Void, Never>?
 
     /// Hàng đợi đọc thông tin tệp cho Danh sách cần có (ổ NAS chậm không giữ luồng chính hay luồng của Swift
     /// Concurrency).
@@ -287,6 +295,169 @@ import os
         }
     }
 
+    // MARK: - Phòng phụ (TM.18)
+
+    private struct HoldingKey: Equatable {
+        var media: String?
+        var seconds: Int?
+        var revision: Int
+        var mediaCount: Int?
+    }
+
+    /// Mỗi giây: Trang chờ theo khoá thử, nhật ký, lượt "Thử phòng phụ". Không có máy con đường xa thì chỉ đọc khoá thử.
+    private func updateFarRooms(_ environment: AppEnvironment, router: NodeRouter, now: Date) async {
+        refreshHoldingPage(environment)
+        let far = statuses.values.filter { $0.link == .far }.sorted { $0.nodeID < $1.nodeID }
+        let asked = NodeHostSettings.takeFarRoomProbeRequest()
+        guard !far.isEmpty || farRooms.isActive else {
+            if asked { logger.notice("Thử phòng phụ: chưa có máy con đường xa nào") }
+            return
+        }
+        let ids = Set(far.map(\.nodeID))
+        let paired = await router.registry.nodes.filter { ids.contains($0.id) }
+        var playouts: [NodeID: NodePlayout] = [:]
+        for id in ids {
+            playouts[id] = await router.hub.currentPlayout(for: id)
+        }
+        guard self.router === router else { return }
+        let live = environment.settings.value.mainOutputAttached
+        farRooms.update(
+            far: far, nodes: paired, playouts: playouts, holding: holdingPage, live: live, now: now)
+        if asked { startFarRoomProbe(paired, live: live, hub: router.hub, now: now) }
+        stepFarRoomProbe(environment, far: far, live: live, hub: router.hub, now: now)
+    }
+
+    /// Khoá thử hay thư viện đổi thì tra lại; Trang chờ đổi thì báo máy con đường xa và dựng lại Danh sách cần có.
+    private func refreshHoldingPage(_ environment: AppEnvironment) {
+        let key = HoldingKey(
+            media: NodeHostSettings.holdingTestMedia, seconds: NodeHostSettings.holdingTestSeconds,
+            revision: environment.contentRevision, mediaCount: environment.library?.media.count)
+        guard key != holdingKey else { return }
+        holdingKey = key
+        let library = key.media == nil ? [] : (environment.library.map { Array($0.media.values) } ?? [])
+        let next = NodeHoldingPage.testValue(key.media, seconds: key.seconds, library: library)
+        guard next != holdingPage else { return }
+        holdingPage = next
+        logger.notice("Trang chờ của phòng phụ: \(next.isActive ? "đã đặt" : "chưa đặt", privacy: .public)")
+        pushOptions(environment)
+    }
+
+    /// "Thử phòng phụ" (nút ở PR 3, nay qua ``NodeHostSettings/farRoomProbeKey``): Ảnh thử trên các màn đã gán, bíp, 30 giây.
+    private func startFarRoomProbe(_ nodes: [PairedNode], live: Bool, hub: NodeHub, now: Date) {
+        guard !live else {
+            logger.notice("Thử phòng phụ: đang LIVE nên không thử")
+            return
+        }
+        guard farRoomProbe == nil else { return }
+        farRoomProbe = NodeFarRoomProbe(nodes: Set(nodes.map(\.id)), now: now)
+        probePatterns = [:]
+        logger.notice("Thử phòng phụ: bắt đầu, \(nodes.count, privacy: .public) máy con")
+        for node in nodes {
+            var pattern: NodeTestPattern?
+            for display in node.assignment.displays.keys.sorted()
+            where !testPatterns.isOn(node.id, display: display, now: now) {
+                pattern = testPatterns.toggle(node.id, display: display, now: now)
+                if testPatterns.isOn(node.id, display: display, now: now) {
+                    probePatterns[node.id, default: []].append(display)
+                }
+            }
+            guard let pattern else { continue }
+            let id = node.id
+            Task { await hub.setTestPattern(pattern, for: id) }
+        }
+    }
+
+    private func stepFarRoomProbe(
+        _ environment: AppEnvironment, far: [NodeStatus], live: Bool, hub: NodeHub, now: Date
+    ) {
+        guard var probe = farRoomProbe else { return }
+        guard !live else {
+            logger.notice("Thử phòng phụ: LIVE vừa bật, dừng thử")
+            cancelFarRoomProbe(hub: hub, now: now)
+            return
+        }
+        let online = Set(far.filter { NodeFarRoomMonitor.isOnline($0) }.map(\.nodeID))
+        let step = probe.observe(online: online, audio: programAudioStatus, now: now)
+        farRoomProbe = probe
+        switch step {
+        case .wait:
+            break
+        case .tone:
+            playProbeTone(environment)
+        case .finished(let results):
+            // Ảnh thử tự tắt sau 30 giây (`NodeTestPatternSchedule`).
+            farRoomProbe = nil
+            probePatterns = [:]
+            farRooms.finishProbe(results, now: now)
+            for row in farRooms.readiness(farRoomHost(environment), now: now) {
+                for finding in row.findings {
+                    let title = NodeHostText.readinessTitle(finding.check)
+                    let level = NodeHostText.readinessLevel(finding.level)
+                    logger.notice(
+                        "Thử phòng phụ: \(title, privacy: .public): \(level, privacy: .public) (\(finding.detailKey, privacy: .public))"
+                    )
+                }
+            }
+        }
+    }
+
+    /// LIVE bật hay máy con tắt giữa lượt thử: bỏ bíp, tắt Ảnh thử do lượt thử bật.
+    private func cancelFarRoomProbe(hub: NodeHub?, now: Date) {
+        guard farRoomProbe != nil else { return }
+        farRoomProbe = nil
+        toneGuard?.cancel()
+        toneGuard = nil
+        programAudio?.stopTestTone()
+        let patterns = probePatterns
+        probePatterns = [:]
+        guard let hub else { return }
+        for (id, displays) in patterns {
+            var pattern: NodeTestPattern?
+            for display in displays where testPatterns.isOn(id, display: display, now: now) {
+                pattern = testPatterns.toggle(id, display: display, now: now)
+            }
+            guard let pattern else { continue }
+            Task { await hub.setTestPattern(pattern, for: id) }
+        }
+    }
+
+    /// Bíp 2 giây qua đường tiếng chương trình. Canh LIVE mỗi 0,1 giây, không chờ nhịp 1 giây: bíp không được lọt vào buổi.
+    private func playProbeTone(_ environment: AppEnvironment) {
+        guard environment.settings.value.nodeHost.programAudioOn, let sender = programAudio else {
+            logger.notice("Thử phòng phụ: đang tắt gửi tiếng chương trình nên không có tiếng bíp")
+            return
+        }
+        guard !environment.settings.value.mainOutputAttached else { return }
+        sender.playTestTone()
+        toneGuard?.cancel()
+        toneGuard = Task { [weak environment] in
+            for _ in 0..<50 {
+                try? await Task.sleep(for: .milliseconds(100))
+                guard !Task.isCancelled else { return }
+                guard let environment, !environment.settings.value.mainOutputAttached else {
+                    sender.stopTestTone()
+                    return
+                }
+            }
+        }
+    }
+
+    private func farRoomHost(_ environment: AppEnvironment) -> NodeFarRoomMonitor.Host {
+        let manifestCount = manifest?.items.count ?? 0
+        return NodeFarRoomMonitor.Host(
+            masterVersion: Self.appVersion, settings: environment.settings.value.nodeHost,
+            audioStatus: programAudioStatus, manifestCount: manifestCount,
+            programCount: min(manifestInputs?.programCount ?? manifestCount, manifestCount))
+    }
+
+    /// Dòng "Phòng phụ" cho Kiểm tra trước giờ; rỗng khi khoá thử ``NodeHostSettings/farRoomChecksKey`` tắt.
+    func preflightFarRooms(_ environment: AppEnvironment) -> [PreflightExternalFinding] {
+        guard isRunning, NodeHostSettings.farRoomChecks else { return [] }
+        return farRooms.readiness(farRoomHost(environment), now: Date()).flatMap {
+            NodeRemoteReadiness.preflight(name: $0.name, findings: $0.findings)
+        }
+    }
+
     // MARK: - Tuỳ chọn khác gửi máy con
 
     /// "Khi máy chủ thoát" (TM.7): `true` là Về đen, `false` là Giữ hình (mặc định).
@@ -328,16 +499,23 @@ import os
             "Cho nối từ xa qua VPN: \(state, privacy: .public), \(access.ranges.count, privacy: .public) dải")
     }
 
-    nonisolated static func options(_ settings: NodeHostSettings) -> NodeOptions {
-        NodeOptions(audioSource: settings.audioSource, onMasterExit: settings.blackOnExit ? .black : .hold)
+    nonisolated static func options(
+        _ settings: NodeHostSettings, audioSource: NodeAudioSource? = nil, holding: NodeHoldingPage = .none
+    ) -> NodeOptions {
+        var options = NodeOptions(
+            audioSource: audioSource ?? settings.audioSource, onMasterExit: settings.blackOnExit ? .black : .hold)
+        // TM.18: hub chỉ gửi phần này cho máy con đường xa.
+        options.holding = holding
+        return options
     }
 
     private func pushOptions(_ environment: AppEnvironment) {
         guard let router else { return }
         let settings = environment.settings.value.nodeHost
-        let options = Self.options(settings)
+        let holding = holdingPage
+        let options = Self.options(settings, holding: holding)
         let own = settings.audioSourceByNode.mapValues {
-            NodeOptions(audioSource: $0, onMasterExit: options.onMasterExit)
+            Self.options(settings, audioSource: $0, holding: holding)
         }
         let removed = nodesWithOwnOptions.subtracting(own.keys)
         nodesWithOwnOptions = Set(own.keys)
@@ -506,6 +684,7 @@ import os
 
     func stop() {
         guard let router else { return }
+        cancelFarRoomProbe(hub: nil, now: Date())
         loop?.cancel()
         loop = nil
         publisher?.cancel()
@@ -569,6 +748,7 @@ import os
         logger.notice("Máy con: đã đóng đường /node/")
         Task { [weak self] in
             await router.hub.shutdown()
+            await self?.farRooms.flush()
             await self?.saveArchiveIfNeeded(router.registry, force: true)
         }
     }
@@ -578,6 +758,7 @@ import os
         guard let router else { return }
         programAudio?.setOn(false)
         await router.hub.shutdown()
+        await farRooms.flush()
         await saveArchiveIfNeeded(router.registry, force: true)
     }
 
@@ -917,8 +1098,10 @@ import os
     /// Dòng máy con cho Kiểm tra trước giờ; rỗng khi tắt.
     var preflightNodes: [PreflightMachineFacts.Node] {
         guard isRunning else { return [] }
+        // TM.18: phòng phụ có mục riêng thì không báo trùng ở đây.
+        let skipsFar = NodeHostSettings.farRoomChecks
         return rows.compactMap { row in
-            guard let status = statuses[row.id] else { return nil }
+            guard let status = statuses[row.id], !(skipsFar && status.link == .far) else { return nil }
             return PreflightMachineFacts.Node(name: row.name, status: status)
         }
     }
@@ -938,6 +1121,7 @@ import os
         await updateProgramAudio(environment, router: router, now: now)
         await refresh(router, now: now)
         await updatePlayouts(environment, router: router, ticks: ticks, now: now)
+        await updateFarRooms(environment, router: router, now: now)
         if !testPatterns.entries.isEmpty {
             for (nodeID, pattern) in testPatterns.expire(now: now) {
                 await router.hub.setTestPattern(pattern, for: nodeID)
@@ -1016,7 +1200,9 @@ import os
         if requests != pending { pending = requests }
         // Lời báo của yêu cầu đã biến mất (đã ghép, huỷ) giữ tới khi thẻ xoá; yêu cầu còn chờ thì giữ.
         let assigned = Set(nodes.filter { !$0.assignment.displays.isEmpty }.map(\.id))
-        var current = gate.warnings(statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now)
+        var current = gate.warnings(
+            statuses: list.filter { known.contains($0.nodeID) }, assigned: assigned, now: now,
+            farRoom: NodeHostSettings.farRoomChecks)
         // TM.15: thiết bị thu đang vắng thì lỗi ở máy chủ (một cảnh báo riêng), không báo từng máy con.
         if programAudioStatus == .noDevice {
             current.removeAll { if case .noProgramAudio = $0 { true } else { false } }
@@ -1266,6 +1452,8 @@ import os
         var groups: NodeManifestSources.Groups
         var fonts: [String]
         var wholeLibrary: Bool
+        /// Số tệp của chương trình và cảnh đang lên màn, không tính Bảng bấm nhanh hay cả thư viện (TM.18).
+        var programCount: Int
     }
 
     private struct FontsKey: Equatable {
@@ -1366,8 +1554,11 @@ import os
         extra.append(contentsOf: showState?.audioQueue ?? [])
         let groups = NodeManifestSources.groups(
             scenes: scenes, lookScenes: lookScenes, planItems: planItems, liveItemID: liveItemID, extra: extra,
-            audio: showState?.audio.map { [$0.mediaID] } ?? [])
-        return ManifestInputs(groups: groups, fonts: programFonts(environment), wholeLibrary: wholeLibrary)
+            audio: showState?.audio.map { [$0.mediaID] } ?? [],
+            holding: holdingPage.isActive ? holdingPage.mediaID : nil)
+        let program = Set(groups.onAir + groups.next + planItems.flatMap { $0.media })
+        return ManifestInputs(
+            groups: groups, fonts: programFonts(environment), wholeLibrary: wholeLibrary, programCount: program.count)
     }
 
     /// Phông của chương trình, chỉ tính lại khi nội dung hay chương trình đổi.

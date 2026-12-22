@@ -49,6 +49,8 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     public var processLoads: [ProcessLoad] = []
     /// Máy con đã ghép và đang được gán màn (TM.5): chỉ khi "Cho máy con nối vào" đang bật.
     public var nodes: [Node] = []
+    /// Phòng phụ (TM.18): các dòng Lưu ý và Lỗi đã xét ở `NodeSync`.
+    public var farRooms: [PreflightExternalFinding] = []
     /// Mảng Đèn (TL.8); `nil` khi công tắc "Dùng điều khiển đèn" tắt.
     public var lighting: LightingFacts?
 
@@ -291,6 +293,7 @@ public struct MachineFactsCheck: PreflightCheck {
                         subject: "\(node.name)\u{1F}\(node.missingFonts.joined(separator: ", "))"))
             }
         }
+        found.append(contentsOf: facts.farRooms.map { $0.finding(.farRoom) })
         if let free = facts.freeDiskBytes, free >= 0, free < PreflightMachineFacts.lowDiskThreshold {
             found.append(PreflightFinding(kind: .lowDiskSpace, severity: .info, subject: String(free)))
         }

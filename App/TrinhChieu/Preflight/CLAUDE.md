@@ -8,6 +8,8 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 Chạy các phép kiểm của lõi `Preflight`, giải mã thử media, hiện bảng kết quả.
 
+TM.18: dòng "Phòng phụ" (`PreflightFinding.Kind.farRoom`) lấy từ `NodeBridge.preflightFarRooms`, đi qua `PreflightExternalFinding`; chỉ có khi khoá thử `TCNodeFarRoomChecks` bật (`App/TrinhChieu/Nodes/CLAUDE.md`).
+
 ## Kiểu chính
 
 `PreflightController`, `MediaDecodeCheck`, `PreflightPanel`, `PreflightText`

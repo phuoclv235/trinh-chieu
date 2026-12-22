@@ -50,6 +50,44 @@ Phòng phụ ở xa phát chậm hơn hội trường chính một khoảng cố
 | --- | --- |
 | Máy con báo không nối được | VPN đã lên chưa, địa chỉ và cổng đúng chưa, dải đã khai có chứa địa chỉ VPN **của máy con** không. Nhật ký máy chủ (nhóm `node`) ghi "Cho nối từ xa qua VPN: bật" kèm số dải |
 | Nhật ký ghi "Khoá thử dải VPN rỗng hay không hợp lệ" | Có dải viết sai hay quá rộng |
-| VPN rớt giữa buổi nhóm | Màn của máy con giữ hình cuối, có mạng lại thì tự nối, không ghép lại |
+| VPN rớt giữa buổi nhóm | Màn của máy con giữ hình cuối (hay hiện Trang chờ nếu đã đặt, mục 6), có mạng lại thì tự nối, không ghép lại |
 | Remote web, trang phụ đề hay OSC không dùng được từ một máy | Máy đó nằm trong dải VPN đã khai: thu hẹp dải |
 | Tắt mà máy con vẫn nối được | Dải VPN thuộc địa chỉ nội bộ (`10.x`, `172.16.x` đến `172.31.x`, `192.168.x`): máy con nối lại như máy nội bộ, đúng như trước khi có tính năng này. Muốn chặn hẳn thì gỡ máy con hoặc tắt "Cho máy con nối vào" |
+
+## 6. Kiểm tra trước giờ và Trang chờ (bản thử)
+
+Giao diện chưa có, nên dùng Terminal ở **máy chủ**. Bản thử dùng mã ứng dụng khác thì thay như ở mục 3.
+
+```bash
+# Hiện dòng "Phòng phụ" trong Kiểm tra trước buổi nhóm và cảnh báo có số giây
+defaults write app.trinhchieu.TrinhChieu TCNodeFarRoomChecks -bool true
+# Thử phòng phụ một lượt 30 giây: Ảnh thử và tiếng bíp ở phòng phụ
+defaults write app.trinhchieu.TrinhChieu TCNodeFarRoomProbe -bool true
+# Trang chờ: tên tệp ảnh hay video đã nhập vào thư viện, hiện sau 30 giây mất liên lạc
+defaults write app.trinhchieu.TrinhChieu TCNodeStandbyMedia "trang-cho.png"
+defaults write app.trinhchieu.TrinhChieu TCNodeStandbyAfter -int 30
+```
+
+- Thử trước buổi nhóm, khi **chưa bật LIVE**. Đang LIVE thì Hệ thống không thử. Tiếng bíp chỉ có khi "Gửi tiếng chương trình" đang bật; mọi máy con đang nhận tiếng chương trình đều nghe, loa hội trường chính thì không. Đợi thử xong rồi mới bật LIVE.
+- Sau 30 giây, mở Kiểm tra trước buổi nhóm (`⌥⌘P`). Chỉ các dòng cần xem mới hiện; không có dòng "Phòng phụ" là mọi thứ Đạt.
+- Đặt Trang chờ sớm để máy con chép xong tệp. Chưa đặt, chưa chép xong hay tệp hỏng thì phòng phụ giữ hình cuối.
+- Hệ thống tự giữ máy con phòng phụ không ngủ và không tắt màn. Vẫn cần cắm sạc và không gập nắp máy.
+- Nhật ký 10 buổi gần nhất (mất liên lạc, nối lại, đường yếu, Trang chờ) nằm ở máy chủ: `~/Library/Application Support/TrinhChieu/nhat-ky-phong-phu.json`. Tệp không có địa chỉ mạng.
+- Bỏ một khoá: `defaults delete app.trinhchieu.TrinhChieu <tên khoá>`.
+
+## 7. Dành cho người phụ trách phòng phụ: thấy gì thì làm gì
+
+In bảng này và để cạnh máy con.
+
+| Thấy gì | Làm gì |
+| --- | --- |
+| Hình và tiếng bình thường | Không bấm gì |
+| Trước giờ nhóm, màn hiện Ảnh thử và có tiếng bíp | Nhắn hội trường chính: "Thấy hình, nghe tiếng" (hoặc nói rõ thiếu gì) |
+| Hình đứng yên, tiếng im | Chờ 30 giây. Hệ thống tự nối lại, không cần bấm gì |
+| Màn hiện Trang chờ | Phòng phụ đang mất liên lạc. Xem mạng và VPN của phòng còn chạy không; có mạng lại thì hình tự về |
+| Mất quá 1 phút | Nhắn người điều khiển ở hội trường chính. Nếu được báo chuyển, mở Zoom dự phòng trên máy khác hay điện thoại rồi nối ra màn và loa |
+| Hình mờ hay giật | Tắt bớt máy đang dùng mạng ở phòng phụ; dùng dây mạng thay Wi-Fi nếu được |
+| Có hình mà không có tiếng | Kiểm tra loa và dây tiếng ở phòng phụ, rồi nhắn hội trường chính |
+| Có tiếng mà màn đen | Kiểm tra dây hình và nguồn của màn hay máy chiếu; cắm lại là tự nhận |
+| Hệ thống trên máy con bị đóng | Mở lại Hệ thống. Máy tự nối, không phải ghép lại |
+| Hình và tiếng về lại sau khi đã mở Zoom | Tắt tiếng Zoom trước, rồi đưa màn và loa về máy con |

@@ -45,6 +45,28 @@ struct PreflightPanelTests {
         #expect(PreflightText.lines(for: busyGroup).title == "“Xcode” đang dùng 130% CPU")
     }
 
+    @Test("Phòng phụ (TM.18): một dòng hiện thẳng, nhiều dòng mỗi kết quả một hàng, hai phòng thì ghi tên")
+    func farRoomLines() {
+        func group(_ rows: [PreflightExternalFinding]) -> PreflightGroup {
+            PreflightGroup(kind: .farRoom, severity: .info, findings: rows.map { $0.finding(.farRoom) })
+        }
+        let clock = PreflightExternalFinding(
+            source: "Phòng A", order: 2, title: "Đồng hồ", detail: "Lệch.", severity: .info)
+        let awake = PreflightExternalFinding(
+            source: "Phòng A", order: 10, title: "Chống ngủ", detail: "Có thể ngủ.", severity: .shouldFix)
+        let other = PreflightExternalFinding(
+            source: "Phòng B", order: 0, title: "Đang nối", detail: "Chưa nối.", severity: .blocking)
+        let one = PreflightText.lines(for: group([clock]))
+        #expect(one.title == "Phòng phụ “Phòng A”: Đồng hồ")
+        #expect(one.detail == "Lệch.")
+        let two = PreflightText.lines(for: group([clock, awake]))
+        #expect(two.title == "Phòng phụ “Phòng A”: 2 điểm cần xem")
+        #expect(two.detail == "Đồng hồ: Lệch.\nChống ngủ: Có thể ngủ.")
+        let rooms = PreflightText.lines(for: group([other, clock]))
+        #expect(rooms.title == "Phòng phụ: 2 điểm cần xem")
+        #expect(rooms.detail == "Phòng B · Đang nối: Chưa nối.\nPhòng A · Đồng hồ: Lệch.")
+    }
+
     @Test("Chưa mở chương trình: đèn rỗng, bấm Kiểm tra không làm gì")
     func noPlan() throws {
         let suite = "app.trinhchieu.tests.\(UUID().uuidString)"
