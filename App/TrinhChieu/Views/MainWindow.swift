@@ -191,27 +191,8 @@ struct MainWindowView: View {
         .sheet(item: sourceAdjustBinding) { request in
             SourceAdjustSheet(request: request)
         }
-        .sheet(
-            item: Binding(
-                get: { environment.preServiceLoopDraft }, set: { environment.preServiceLoopDraft = $0 })
-        ) { draft in
-            PreServiceLoopSheet(draft: draft)
-        }
-        .sheet(
-            item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
-        ) { request in
-            MacroManagerSheet(request: request)
-        }
-        .sheet(
-            item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
-        ) { request in
-            ItemActionsSheet(request: request)
-        }
-        .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
-            BundleOpenSheet(request: request)
-        }
-        // Kéo tệp gói mang đi từ Finder vào bất kỳ chỗ nào của cửa sổ (G2); nơi thả bên trong nhận trước.
-        .dropDestination(for: URL.self) { urls, _ in environment.openDroppedBundle(urls) }
+        // Các hộp gắn vào `AppEnvironment`: tách ra modifier riêng để trình biên dịch suy kiểu kịp (CI-09).
+        .modifier(MainWindowSheets())
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {
@@ -296,5 +277,35 @@ struct MainWindowView: View {
 
     private var showsWelcome: Bool {
         environment.isLibraryEmpty && !environment.settings.value.welcomeDismissed
+    }
+}
+
+/// Hộp vòng chờ trước buổi nhóm, macro, thao tác mục, Mở gói mang đi của cửa sổ chính; thả tệp gói vào cửa sổ.
+private struct MainWindowSheets: ViewModifier {
+    @Environment(AppEnvironment.self) private var environment
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(
+                item: Binding(
+                    get: { environment.preServiceLoopDraft }, set: { environment.preServiceLoopDraft = $0 })
+            ) { draft in
+                PreServiceLoopSheet(draft: draft)
+            }
+            .sheet(
+                item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
+            ) { request in
+                MacroManagerSheet(request: request)
+            }
+            .sheet(
+                item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
+            ) { request in
+                ItemActionsSheet(request: request)
+            }
+            .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
+                BundleOpenSheet(request: request)
+            }
+            // Kéo tệp gói mang đi từ Finder vào bất kỳ chỗ nào của cửa sổ (G2); nơi thả bên trong nhận trước.
+            .dropDestination(for: URL.self) { urls, _ in environment.openDroppedBundle(urls) }
     }
 }
