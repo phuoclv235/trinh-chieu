@@ -82,6 +82,21 @@ public struct GrandMA2Session: Sendable {
         telnetSkip = 0
     }
 
+    /// Bỏ mọi lệnh đang chờ (lớp mạng gọi khi lần gửi đã báo lỗi cho người bấm, để lệnh cũ không chạy muộn khi PC MA2
+    /// nối lại giữa buổi nhóm). Trả số lệnh bị bỏ.
+    @discardableResult public mutating func discardQueue() -> Int {
+        defer { queue = [] }
+        return queue.count
+    }
+
+    /// Bắt đầu lại sau khi đăng nhập hỏng (bạn vừa sửa người dùng trên MA2): về chờ nối, hàng chờ rỗng.
+    public mutating func restart() {
+        phase = .connecting
+        queue = []
+        partial = []
+        telnetSkip = 0
+    }
+
     /// Xếp hay gửi một lệnh. Đã đăng nhập thì trả dòng để gửi ngay; chưa thì xếp chờ. Lệnh fader cùng executor
     /// đang chờ thì chỉ giữ giá trị mới nhất. Lệnh không hợp lệ bị bỏ.
     public mutating func send(_ command: GrandMA2Command) -> (lines: [String], events: [Event]) {

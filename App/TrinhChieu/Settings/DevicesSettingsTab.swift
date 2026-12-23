@@ -41,6 +41,13 @@ struct DevicesSettingsTab: View {
                 "Gán nút cho từng việc ở thẻ Phím tắt › Gán nút. Rút bàn ra cắm lại thì nút chạy tiếp, không phải gán "
                     + "lại.")
             SectionHeader(
+                title: "Cần gạt MIDI", systemImage: "slider.vertical.3", detail: "Kéo cần trên bàn để chỉnh mức đèn.")
+            SettingsGroup { MIDIFaderList() }
+            footnote(systemImage: "slider.horizontal.3", MIDISurfaceText.pickupNote)
+            SectionHeader(
+                title: "Đèn trên nút", systemImage: "lightbulb", detail: "Nút bàn MIDI báo Cảnh đèn nào đang chạy.")
+            SettingsGroup { PadFeedbackRows() }
+            SectionHeader(
                 title: "Nhận lệnh OSC", systemImage: "network", detail: "Cho bàn trộn, Companion gửi lệnh vào.")
             SettingsGroup { oscRows }
             footnote(
@@ -57,13 +64,13 @@ struct DevicesSettingsTab: View {
                     + "\(PairingRegistry.Limits().maxDevices) thiết bị cùng điện thoại ở thẻ Từ xa.")
             SectionHeader(
                 title: "Thiết bị ngoài", systemImage: "videoprojector",
-                detail: "Máy chiếu, thiết bị điều khiển qua mạng.")
+                detail: "Máy chiếu, bàn đèn grandMA2, thiết bị điều khiển qua mạng.")
             SettingsGroup { externalList }
             footnote(
                 systemImage: "antenna.radiowaves.left.and.right",
                 "Hệ thống gửi lệnh tới các thiết bị này khi chạy hành động “Gửi lệnh ra thiết bị” ở trang, mục hay Thao "
                     + "tác nhanh. Thiết bị tắt hay mất mạng thì buổi nhóm vẫn chạy, chỉ có một dòng báo nhẹ. Tập dượt "
-                    + "không gửi lệnh.")
+                    + "không gửi lệnh. grandMA2 vẫn chạy đèn như cũ; Hệ thống chỉ gửi dòng lệnh qua Telnet.")
         }
         .sheet(item: $editingDevice) { edit in
             ExternalDeviceEditor(edit: edit) { editingDevice = nil }
@@ -351,7 +358,7 @@ struct DevicesSettingsTab: View {
             }
         }
         HStack(spacing: 8) {
-            Text(verbatim: list.isEmpty ? "" : "\(list.count) thiết bị · mật khẩu PJLink giữ trong Keychain của máy")
+            Text(verbatim: list.isEmpty ? "" : "\(list.count) thiết bị · mật khẩu giữ trong Keychain của máy")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             Spacer()
             Button {
@@ -382,10 +389,12 @@ struct DevicesSettingsTab: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
+                let isMA2 = { if case .grandMA2 = device.link { true } else { false } }()
                 Text(verbatim: ExternalDeviceText.kind(device.link))
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.text2)
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(isMA2 ? Palette.accent : Palette.text2)
                     .padding(.horizontal, 5).frame(height: 18)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgRaised))
+                    .background(RoundedRectangle(cornerRadius: 3).fill(isMA2 ? Palette.accentSoft : Palette.bgRaised))
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(isMA2 ? Palette.accentLine : .clear))
                 Text(verbatim: ExternalDeviceText.address(device.link))
                     .font(Typography.numberSmall).foregroundStyle(Palette.text2)
                     .lineLimit(1)

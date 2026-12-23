@@ -118,6 +118,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var countdown: CountdownStyleLibrary
     /// Kiểu Dải Zoom dưới LED (TB.6): Trôi/Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất. Lưu theo máy, đi theo `.tccfg`.
     var zoomRibbon: ZoomRibbonStyle
+    /// Cần gạt MIDI gán cho một mức (TL.13 mục 5): cần tổng Đèn, fader executor grandMA2. Tối đa 16, một CC một việc.
+    var midiFaders: [MIDIFaderBinding]
+    /// Đèn trên nút bàn MIDI theo Cảnh đèn (TL.13 mục 6), mặc định tắt.
+    var midiPadFeedback: MIDIPadFeedbackSettings
     /// Chia sẻ hình qua Syphon (TX.1): công tắc (mặc định tắt) và tối đa 2 Hình chia sẻ. Theo máy, không ra `.tccfg`.
     var sharedOutputs: SharedOutputSettings
     /// Kết nối Claude (TY.1, Cài đặt › Claude): công tắc (mặc định tắt), nhóm quyền, khách "Luôn cho phép". Theo máy,
@@ -177,6 +181,8 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.externalDevices = []
         self.countdown = CountdownStyleLibrary()
         self.zoomRibbon = ZoomRibbonStyle()
+        self.midiFaders = []
+        self.midiPadFeedback = MIDIPadFeedbackSettings()
         self.sharedOutputs = SharedOutputSettings()
         self.agentLink = .off
         self.clipAudioPair = nil
@@ -232,6 +238,11 @@ struct AppSettings: Codable, Equatable, Sendable {
         sharedOutputs = field(.sharedOutputs, defaults.sharedOutputs)
         agentLink = field(.agentLink, defaults.agentLink)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
+        midiPadFeedback = field(.midiPadFeedback, defaults.midiPadFeedback)
+        // Khoan dung từng cần: một mục hỏng chỉ mất mục đó.
+        midiFaders = MIDIFaderBinding.normalized(
+            ((try? container.decodeIfPresent(LossyList<MIDIFaderBinding>.self, forKey: .midiFaders)) ?? nil)?.items
+                ?? [])
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =
             ((try? container.decodeIfPresent(LossyDeviceList.self, forKey: .externalDevices)) ?? nil)?.devices ?? []
@@ -714,6 +725,28 @@ struct LiveTextChoice: Codable, Equatable, Sendable {
 }
 
 /// Đọc danh sách thiết bị ngoài khoan dung (N11.5): mục hỏng hay loại lạ bị bỏ riêng, trùng mã giữ mục đầu.
+/// Danh sách đọc khoan dung: mục hỏng hay loại lạ bị bỏ, các mục khác giữ.
+struct LossyList<Element: Decodable>: Decodable {
+    var items: [Element]
+
+    private struct Skip: Decodable {
+        init(from decoder: any Decoder) throws {}
+    }
+
+    init(from decoder: any Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var list: [Element] = []
+        while !container.isAtEnd {
+            if let item = try? container.decode(Element.self) {
+                list.append(item)
+            } else if (try? container.decode(Skip.self)) == nil {
+                break
+            }
+        }
+        items = list
+    }
+}
+
 struct LossyDeviceList: Decodable {
     var devices: [ExternalDevice]
 

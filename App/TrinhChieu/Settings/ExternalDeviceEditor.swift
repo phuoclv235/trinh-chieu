@@ -1,3 +1,4 @@
+import ControlLink
 import CoreModel
 import SwiftUI
 
@@ -10,7 +11,7 @@ struct ExternalDeviceEdit: Identifiable {
 /// Chữ của thiết bị ngoài (N11.5), tách ra để test.
 enum ExternalDeviceText {
     enum Kind: String, CaseIterable, Identifiable {
-        case pjlink, osc, midi
+        case pjlink, osc, midi, grandMA2
         var id: String { rawValue }
 
         var title: String {
@@ -18,6 +19,7 @@ enum ExternalDeviceText {
             case .pjlink: return "Máy chiếu (PJLink)"
             case .osc: return "OSC"
             case .midi: return "MIDI"
+            case .grandMA2: return "grandMA2"
             }
         }
     }
@@ -40,17 +42,28 @@ enum ExternalDeviceText {
     }
 
     /// Dựng đường nối từ ô nhập; `nil` khi thiếu địa chỉ, cổng sai.
-    static func link(kind: Kind, host: String, port: String, midiDevice: String) -> ExternalDevice.Link? {
+    static func link(
+        kind: Kind, host: String, port: String, midiDevice: String,
+        user: String = ExternalDevice.defaultGrandMA2User
+    ) -> ExternalDevice.Link? {
         let host = host.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .midi:
             let name = midiDevice.trimmingCharacters(in: .whitespacesAndNewlines)
             return name.isEmpty ? nil : .midi(device: name)
-        case .osc, .pjlink:
+        case .osc, .pjlink, .grandMA2:
             guard !host.isEmpty, !host.contains(where: \.isWhitespace), host.count <= 253,
                 let value = Int(port.trimmingCharacters(in: .whitespaces)), (1...65535).contains(value)
             else { return nil }
-            return kind == .osc ? .osc(host: host, port: UInt16(value)) : .pjlink(host: host, port: UInt16(value))
+            switch kind {
+            case .osc: return .osc(host: host, port: UInt16(value))
+            case .pjlink: return .pjlink(host: host, port: UInt16(value))
+            default:
+                // Tên người dùng MA2 không được rỗng, có dấu nháy hay ký tự điều khiển (không gửi được trong Login).
+                let user = user.trimmingCharacters(in: .whitespaces)
+                guard GrandMA2Codec.loginLine(user: user, password: "") != nil else { return nil }
+                return .grandMA2(host: host, port: UInt16(value), user: user)
+            }
         }
     }
 
@@ -84,6 +97,7 @@ struct ExternalDeviceEditor: View {
     @State private var host = ""
     @State private var port = String(ExternalDevice.defaultPJLinkPort)
     @State private var midiDevice = ""
+    @State private var user = ExternalDevice.defaultGrandMA2User
     @State private var password = ""
     @State private var passwordChanged = false
     @State private var testResult: DeviceCommandDispatcher.Status?
@@ -91,7 +105,7 @@ struct ExternalDeviceEditor: View {
     @State private var loaded = false
 
     private var link: ExternalDevice.Link? {
-        ExternalDeviceText.link(kind: kind, host: host, port: port, midiDevice: midiDevice)
+        ExternalDeviceText.link(kind: kind, host: host, port: port, midiDevice: midiDevice, user: user)
     }
 
     private var draft: ExternalDevice? {
@@ -120,9 +134,17 @@ struct ExternalDeviceEditor: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .onChange(of: kind) { old, new in
-                    if new == .pjlink, port == "" || old == .osc { port = String(ExternalDevice.defaultPJLinkPort) }
-                    if new == .osc, port == String(ExternalDevice.defaultPJLinkPort) { port = "" }
+                .onChange(of: kind) { _, new in
+                    let defaults = [
+                        String(ExternalDevice.defaultPJLinkPort), String(ExternalDevice.defaultGrandMA2Port),
+                    ]
+                    if port.isEmpty || defaults.contains(port) {
+                        switch new {
+                        case .pjlink: port = String(ExternalDevice.defaultPJLinkPort)
+                        case .grandMA2: port = String(ExternalDevice.defaultGrandMA2Port)
+                        case .osc, .midi: port = ""
+                        }
+                    }
                 }
             }
             if kind == .midi {
@@ -132,7 +154,7 @@ struct ExternalDeviceEditor: View {
                 }
             } else {
                 HStack(spacing: 10) {
-                    field("Địa chỉ") {
+                    field(kind == .grandMA2 ? "Địa chỉ của PC chạy MA2" : "Địa chỉ") {
                         TextField("", text: $host, prompt: Text(verbatim: "192.168.1.31"))
                             .textFieldStyle(.roundedBorder)
                             .font(Typography.number)
@@ -150,6 +172,19 @@ struct ExternalDeviceEditor: View {
                         .textFieldStyle(.roundedBorder)
                         .onChange(of: password) { _, _ in passwordChanged = true }
                 }
+            }
+            if kind == .grandMA2 {
+                HStack(spacing: 10) {
+                    field("Người dùng") {
+                        TextField("", text: $user).textFieldStyle(.roundedBorder)
+                    }
+                    field("Mật khẩu") {
+                        SecureField("", text: $password)
+                            .textFieldStyle(.roundedBorder)
+                            .onChange(of: password) { _, _ in passwordChanged = true }
+                    }
+                }
+                GrandMA2SetupSteps()
             }
             if let testResult {
                 HStack(alignment: .top, spacing: 8) {
@@ -178,7 +213,8 @@ struct ExternalDeviceEditor: View {
                     guard let draft else { return }
                     testing = true
                     Task {
-                        testResult = await environment.devices.test(draft, password: kind == .pjlink ? password : nil)
+                        testResult = await environment.devices.test(
+                            draft, password: draft.link.usesPassword ? password : nil)
                         testing = false
                     }
                 }
@@ -211,6 +247,7 @@ struct ExternalDeviceEditor: View {
         }
         if kind == .pjlink { return status.text + " (lệnh thử: hỏi trạng thái nguồn, không bật tắt gì)." }
         if kind == .osc { return status.text + " (gửi /trinhchieu/ping; UDP không báo bên kia có nhận hay không)." }
+        if kind == .grandMA2 { return status.text + " (chỉ đăng nhập, không gửi lệnh nào tới MA2)." }
         return status.text
     }
 
@@ -235,9 +272,15 @@ struct ExternalDeviceEditor: View {
         case .midi(let value):
             kind = .midi
             midiDevice = value
-        case .grandMA2:
-            // TL.13 PR 1: chưa có ô sửa grandMA2 (chờ mẫu duyệt); hộp này chỉ mở được với loại khác.
-            break
+        case .grandMA2(let address, let value, let name):
+            kind = .grandMA2
+            host = address
+            port = String(value)
+            user = name
+            Task {
+                password = await PJLinkPasswordStore.load(device.id) ?? ""
+                passwordChanged = false
+            }
         }
     }
 
@@ -250,11 +293,33 @@ struct ExternalDeviceEditor: View {
             list.append(draft)
         }
         environment.setExternalDevices(list)
-        if kind == .pjlink, passwordChanged || edit.device == nil {
+        if draft.link.usesPassword, passwordChanged || edit.device == nil {
             let secret = password.isEmpty ? nil : password
             environment.devices.setPassword(secret, for: draft.id)
             Task { await PJLinkPasswordStore.save(secret, for: draft.id) }
         }
         onClose()
+    }
+}
+
+/// Ba bước bật Telnet trên MA2 (mẫu `design/grandma2-midi.html` trạng thái `ma2-add`).
+private struct GrandMA2SetupSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            step(1, "Trên MA2: **Setup › Console › Global Settings › Telnet**, chọn **Login Enabled**.")
+            step(2, "Nên tạo người dùng riêng cho Hệ thống (MA khuyên vậy); tên, mật khẩu phân biệt hoa thường.")
+            step(3, "PC và máy này cùng mạng nội bộ.")
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Palette.line))
+    }
+
+    private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: "\(number).").font(Typography.caption).foregroundStyle(Palette.text2)
+            Text(text).font(Typography.caption).foregroundStyle(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }

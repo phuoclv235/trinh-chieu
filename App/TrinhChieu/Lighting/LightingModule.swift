@@ -222,6 +222,22 @@ import os
     /// Lời báo của lệnh gần nhất ở ô Đèn (`nil` là không có).
     private(set) var liveNote: String?
 
+    /// Mức cần tổng hiện tại (cần gạt MIDI, TL.13); `nil` khi công tắc tắt hay chưa có phiên chạy.
+    var grandMasterLevel: Double? {
+        guard isEnabled, let session, session.phase == .running else { return nil }
+        return session.controller.state.grandMaster
+    }
+
+    /// Cảnh đèn theo thứ tự ô Đèn và các cảnh đang sáng (cảnh nền, cảnh chồng chưa nhả) cho đèn nút bàn MIDI (TL.13).
+    /// `nil` khi công tắc tắt hay chưa có phiên chạy.
+    var padSnapshot: (order: [UUID], lit: Set<UUID>)? {
+        guard isEnabled, let session, session.phase == .running else { return nil }
+        let state = session.controller.state
+        var lit = Set(state.overlays.filter { $0.releasingSince == nil && !$0.sceneDeleted }.map(\.sceneID))
+        if let base = state.base, base.releasingSince == nil { lit.insert(base.sceneID) }
+        return (state.scenes.map(\.id), lit)
+    }
+
     /// Cần tổng 0...1.
     func setGrandMaster(_ value: Double) {
         guard let session, session.phase == .running else { return }

@@ -44,6 +44,8 @@ final class ControlLinkService {
     @ObservationIgnored private let logger = Logger(.remote, "ControlLink")
     @ObservationIgnored private weak var environment: AppEnvironment?
     @ObservationIgnored private var midi: MIDIInputService?
+    /// Cần gạt và đèn nút bàn MIDI (TL.13).
+    @ObservationIgnored let surface = MIDISurfaceService()
     @ObservationIgnored private var osc: OSCServer?
     @ObservationIgnored private var oscSettings: OSCInboundSettings?
     @ObservationIgnored private var captureHandler: ((MIDITrigger) -> Void)?
@@ -55,9 +57,11 @@ final class ControlLinkService {
         if midi == nil {
             let midi = MIDIInputService(
                 handler: { [weak self] press in self?.handle(press) },
-                onDevices: { [weak self] names in self?.updateDevices(names) })
+                onDevices: { [weak self] names in self?.updateDevices(names) },
+                onControl: { [weak self] changes in self?.surface.receive(changes) })
             midi.start()
             self.midi = midi
+            surface.start(environment)
         }
         apply(environment.settings.value.oscInbound)
     }
@@ -66,6 +70,7 @@ final class ControlLinkService {
         cancelCapture()
         midi?.stop()
         midi = nil
+        surface.stop()
         stopOSC()
     }
 
@@ -133,6 +138,7 @@ final class ControlLinkService {
             goneMIDI[name] = nil
         }
         connectedMIDI = names
+        surface.devicesChanged(names)
         refreshProblem()
     }
 

@@ -14,7 +14,8 @@ enum DeviceSendResult: Sendable, Equatable {
     case failed(String, DeviceSendFault)
 }
 
-/// Gửi một lệnh tới một thiết bị ngoài (N11.5): OSC qua UDP, PJLink qua TCP, MIDI qua CoreMIDI. Chạy ngoài luồng chính,
+/// Gửi một lệnh tới một thiết bị ngoài (N11.5): OSC qua UDP, PJLink qua TCP, MIDI qua CoreMIDI, grandMA2 qua Telnet giữ
+/// kết nối (TL.13, ``GrandMA2Link``). Chạy ngoài luồng chính,
 /// mỗi lần gửi có hạn ``timeout`` (2 giây, đặc tả mục 2.7): quá hạn thì huỷ kết nối và trả lỗi, không bao giờ treo.
 enum DeviceTransport {
     static let timeout: TimeInterval = 2
@@ -37,13 +38,16 @@ enum DeviceTransport {
             ) {
                 MIDIOutput.shared.send(bytes, to: device)
             }
+        case (.grandMA2(let host, let port, let user), .grandMA2(let command)):
+            let link = GrandMA2Links.shared.link(host: host, port: port, user: user, password: password ?? "")
+            return await link.send(command)
         default:
             return .failed("Thiết bị không nhận loại lệnh này.", .unknownDevice)
         }
     }
 
     /// "Gửi thử" ở Cài đặt: máy chiếu thì hỏi trạng thái nguồn (không bật tắt gì); OSC gửi `/trinhchieu/ping`;
-    /// MIDI chỉ kiểm thiết bị có đang cắm.
+    /// MIDI chỉ kiểm thiết bị có đang cắm; grandMA2 chỉ nối và đăng nhập.
     static func test(_ link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
         switch link {
         case .osc(let host, let port):
@@ -56,9 +60,9 @@ enum DeviceTransport {
         case .midi(let device):
             return MIDIOutput.shared.hasDestination(device)
                 ? .ok(reply: nil) : .failed("Không thấy thiết bị MIDI “\(device)” đang cắm.", .notPlugged)
-        case .grandMA2:
-            // TL.13 PR 2 mới nối Telnet; bản này chưa gửi gì tới grandMA2.
-            return .failed("Bản này chưa gửi được tới grandMA2.", .unknownDevice)
+        case .grandMA2(let host, let port, let user):
+            // Chỉ nối và đăng nhập, không gửi lệnh nào tới MA2.
+            return await GrandMA2Links.shared.link(host: host, port: port, user: user, password: password ?? "").probe()
         }
     }
 

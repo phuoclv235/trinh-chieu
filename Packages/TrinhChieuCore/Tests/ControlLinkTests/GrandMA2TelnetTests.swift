@@ -35,6 +35,29 @@ struct GrandMA2TelnetTests {
         #expect(GrandMA2Command.raw("Label Group 1 \"Bục\"").validated != nil)
     }
 
+    @Test("Bỏ hàng chờ khi lần gửi đã báo lỗi; nối lại không chạy lệnh cũ")
+    func discardQueue() {
+        var session = GrandMA2Session(user: "telnet", password: "pw")
+        _ = session.send(.go(Self.exec))
+        _ = session.send(.off(Self.exec))
+        #expect(session.discardQueue() == 2)
+        _ = session.connected()
+        #expect(session.quietElapsed().isEmpty)
+        #expect(session.phase == .ready)
+    }
+
+    @Test("Đăng nhập hỏng rồi bắt đầu lại thì đăng nhập lại được")
+    func restartAfterLoginFailure() {
+        var session = GrandMA2Session(user: "telnet", password: "sai")
+        _ = session.connected()
+        _ = session.receive(Array("Login failed\r\n".utf8))
+        #expect(session.phase == .failed(.password))
+        session.restart()
+        #expect(session.phase == .connecting)
+        #expect(session.connected().first?.hasPrefix("Login") == true)
+        #expect(session.phase == .loggingIn)
+    }
+
     @Test("Executor đọc từ chữ")
     func executorParsing() {
         #expect(GrandMA2Command.Executor(parsing: "1.5") == .init(page: 1, number: 5))
