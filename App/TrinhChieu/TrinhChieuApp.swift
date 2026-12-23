@@ -1,4 +1,6 @@
 import AppKit
+import CoreModel
+import RenderEngine
 import SwiftUI
 
 @main
@@ -9,6 +11,13 @@ struct TrinhChieuApp: App {
     @State private var updater = AppUpdater()
     /// Chế độ của máy này (TM.6), đọc một lần lúc mở: chế độ đầy đủ, Chế độ máy con, hay chưa chọn (màn chọn).
     @State private var launch = AppLaunch()
+
+    init() {
+        // Lời song ngữ đặt theo căn dọc của Mẫu cần chiều cao chữ thật: đo bằng Core Text như lúc dựng hình.
+        BilingualLyrics.setHeightMeasure { block, width in
+            Double(TextRenderer.naturalHeight(block, width: CGFloat(width)))
+        }
+    }
 
     var body: some Scene {
         Window(Text("Main window"), id: "main") {
