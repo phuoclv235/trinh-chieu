@@ -13,6 +13,9 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case goToSlide(index: Int)
     /// Tới một mục của chương trình buổi nhóm.
     case goToPlanItem(id: UUID)
+    /// Tới lần kế tiếp của một loại đoạn trong bài đang xem, theo thứ tự hát (Phuoc 2026-12-23): `C` Điệp khúc, `B`
+    /// Cầu nối, `E` Kết, `P` Tiền điệp khúc, `I` Dạo đầu, `V` câu kế tiếp. Xem ``SlideSequence/groupJumpTarget(_:from:)``.
+    case goToGroup(GroupLabelKind)
     /// Xoá tất cả (`F1`).
     case clearAll
     /// Xoá một lớp, mờ dần theo Cài đặt (`F2` nền, `F3` trang chiếu, `F5` Clip, `F6` lớp phủ).
@@ -110,8 +113,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     /// Danh sách cho phép của remote web (mục 2.4). Hành động mới mặc định không cho remote.
     public var isRemoteSafe: Bool {
         switch self {
-        case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .clearAll, .quickSlot, .runMacro, .look,
-            .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
+        case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .goToGroup, .clearAll, .quickSlot, .runMacro,
+            .look, .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
             .toggleRecording, .resumePageTiming, .toggleLedCountdown, .toggleZoomRibbon,
             .toggleProgramAudio:
             // Ghi hình: chỉ thiết bị quyền đầy đủ (không thuộc ``isAdvance``).
@@ -144,6 +147,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case slot
         case text
         case command
+        case group
     }
 
     private enum Kind: String, Codable {
@@ -187,6 +191,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case revealLive
         case toggleProgramAudio
         case addMediaCue
+        case goToGroup
     }
 
     private var kind: Kind {
@@ -231,6 +236,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .revealLive: return .revealLive
         case .toggleProgramAudio: return .toggleProgramAudio
         case .addMediaCue: return .addMediaCue
+        case .goToGroup: return .goToGroup
         }
     }
 
@@ -284,6 +290,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .revealLive: self = .revealLive
         case .toggleProgramAudio: self = .toggleProgramAudio
         case .addMediaCue: self = .addMediaCue
+        case .goToGroup: self = .goToGroup(try container.decode(GroupLabelKind.self, forKey: .group))
         }
     }
 
@@ -306,6 +313,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
             try container.encodeIfPresent(text, forKey: .text)
         case .palette(let command):
             try container.encode(command, forKey: .command)
+        case .goToGroup(let kind):
+            try container.encode(kind, forKey: .group)
         default:
             break
         }

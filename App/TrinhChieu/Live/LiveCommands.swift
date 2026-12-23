@@ -185,6 +185,9 @@ extension AppEnvironment {
         // Không có gì tua được: phím đi tiếp (không nuốt chữ j, k, l của nơi khác).
         case .nudgeTransport(let delta): return nudgeTransport(by: delta)
         case .toggleTransportPause: return toggleTransportPause()
+        case .action(.goToGroup(let kind)):
+            // Bài không có đoạn đó: vẫn nhận phím (có câu báo), để phím chữ không kêu "bíp".
+            _ = perform(.goToGroup(kind), origin: .keyboard)
         case .action(let action): return perform(action, origin: .keyboard) == .applied
         }
         return true

@@ -67,6 +67,12 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(.next, "Trang kế", note: "Bấm chuyển trang không dây gửi → hoặc PageDown"),
                     KeyBindingRow(.previous, "Trang trước"),
                     KeyBindingRow(.firstSlide, "Trang đầu"),
+                    KeyBindingRow(.goToGroup(.chorus), "Tới Điệp khúc", note: "Bấm lại: lần Điệp khúc kế tiếp"),
+                    KeyBindingRow(.goToGroup(.verse), "Tới câu kế tiếp"),
+                    KeyBindingRow(.goToGroup(.prechorus), "Tới Tiền điệp khúc"),
+                    KeyBindingRow(.goToGroup(.bridge), "Tới Cầu nối"),
+                    KeyBindingRow(.goToGroup(.intro), "Tới Dạo đầu"),
+                    KeyBindingRow(.goToGroup(.ending), "Tới Kết"),
                     KeyBindingRow(
                         .revealLive, "Về đang chiếu",
                         note: "Đưa lưới trang, Chương trình, khung Media về thứ đang lên màn; bấm lại đổi lớp media"),

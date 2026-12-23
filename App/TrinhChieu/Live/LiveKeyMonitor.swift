@@ -266,6 +266,10 @@ struct LiveKeyMonitor: NSViewRepresentable {
     var mediaHasKeys = false
     /// Phím của khung nhận phím; trả `true` khi đã xử lý. Chạy trước bảng phím thường.
     var paneKey: (@MainActor (LivePaneKey) -> Bool)?
+    /// Ô gõ số trang đang mở (``SlideNumberEntry``): `↩`, `Esc`, `⌫` thuộc ô.
+    var numberEntryActive = false
+    /// Phím của ô gõ số trang; trả `true` khi đã xử lý. Chạy trước cả phím của khung nhận phím.
+    var numberKey: (@MainActor (SlideNumberKey) -> Bool)?
     /// Trả `true` khi đã xử lý phím.
     let handler: @MainActor (LiveKey) -> Bool
 
@@ -282,6 +286,16 @@ struct LiveKeyMonitor: NSViewRepresentable {
     private func configure(_ view: KeyMonitorView) {
         view.handler = handler
         view.bindings = bindings
+        if let numberKey {
+            let active = numberEntryActive
+            view.numberHandler = { keyCode, flags in
+                guard let key = SlideNumberKey.key(keyCode: keyCode, modifiers: flags, entryActive: active)
+                else { return false }
+                return numberKey(key)
+            }
+        } else {
+            view.numberHandler = nil
+        }
         if let paneKey {
             let mediaHasKeys = mediaHasKeys
             view.paneHandler = { keyCode, flags in
@@ -304,6 +318,8 @@ final class KeyMonitorView: NSView {
     var bindings: [ControlBinding] = KeyBindingDefaults.table
     /// Phím của khung nhận phím (``LivePaneKey``), chỉ ở cửa sổ chính, khi không gõ chữ.
     var paneHandler: (@MainActor (UInt16, NSEvent.ModifierFlags) -> Bool)?
+    /// Phím của ô gõ số trang (``SlideNumberKey``), chỉ ở cửa sổ chính, khi không gõ chữ.
+    var numberHandler: (@MainActor (UInt16, NSEvent.ModifierFlags) -> Bool)?
     private var monitor: Any?
     private var clickMonitor: Any?
 
@@ -361,6 +377,13 @@ final class KeyMonitorView: NSView {
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
         // Đang ghi phím ở Cài đặt > Phím tắt: mọi phím Trực tiếp tạm ngưng (K3).
         guard !KeyRecorder.isRecording else { return false }
+        // Gõ số trang (Phuoc 2026-12-23): chỉ khi cửa sổ chính nhận phím và không gõ chữ, nên số gõ trong ô tìm, ô
+        // ghi chú, Bảng lệnh không bao giờ chiếu nhầm.
+        if let window, let numberHandler, window.isKeyWindow, window.windowNumber == windowNumber,
+            window.attachedSheet == nil, !Self.isTyping(in: window), numberHandler(keyCode, flags)
+        {
+            return true
+        }
         if let window, let paneHandler, window.isKeyWindow, window.windowNumber == windowNumber,
             window.attachedSheet == nil, !Self.isTyping(in: window), paneHandler(keyCode, flags)
         {

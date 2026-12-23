@@ -210,6 +210,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var shortcutRequest: ControlAction?
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
+    /// Ô gõ số trang ở màn Trực tiếp (Phuoc 2026-12-23): gõ số rồi `↩` mới lên màn (`SlideNumberCommands.swift`).
+    var slideNumberEntry = SlideNumberEntry()
+    /// Câu báo ngắn dưới ô gõ số, hay khi phím theo đoạn không có đoạn ("Bài này không có Cầu nối"); tự tắt.
+    var slideNumberNotice: String?
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
     @ObservationIgnored var commandPaletteRequestedAt: ContinuousClock.Instant?
     /// Bản dịch (mã và lần nhập) đã gửi lập chỉ mục lời câu cho Tìm mọi thứ (T1.25), để khỏi gửi lại mỗi lần tìm.
