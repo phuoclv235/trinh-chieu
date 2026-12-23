@@ -12,6 +12,28 @@ extension AppEnvironment {
             audioRoute: { [weak self] in self?.recordingAudioRoute },
             planTitle: { [weak self] in self?.activePlan?.title },
             currentItem: { [weak self] in self?.recordingCurrentItem })
+        // TG.2: tự ghi theo mục.
+        recording.activePlanID = { [weak self] in self?.activePlan?.id }
+        recording.itemTitle = { [weak self] id in
+            guard let self, let item = self.activePlan?.items.first(where: { $0.id == id }) else { return nil }
+            return PlanItemInfo(item: item, environment: self).title
+        }
+        recording.stopItemTitle = { [weak self] id in self?.recordingStopItemTitle(after: id) }
+    }
+
+    /// Mục đầu tiên từ `id` trở đi có hành động Dừng ghi hình khi vào mục (kể cả trong Thao tác nhanh).
+    private func recordingStopItemTitle(after id: UUID?) -> String? {
+        guard let plan = activePlan else { return nil }
+        let start = id.flatMap { id in plan.items.firstIndex { $0.id == id } } ?? 0
+        let macros = library?.macros ?? [:]
+        for item in plan.items[start...] {
+            let marks = item.entryActions.flatMap { action -> [Bool] in
+                if case .runMacro(let macro) = action { return macros[macro]?.steps.compactMap(\.recordingMark) ?? [] }
+                return action.recordingMark.map { [$0] } ?? []
+            }
+            if marks.contains(false) { return PlanItemInfo(item: item, environment: self).title }
+        }
+        return nil
     }
 
     /// Thiết bị và kênh đầu (đếm từ 0) của tiếng ghi. "Như tiếng gửi Zoom" dùng đúng đường của Cài đặt › Âm thanh.

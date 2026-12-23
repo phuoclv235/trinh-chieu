@@ -272,6 +272,10 @@ struct MacroManagerSheet: View {
                 change(macro) { ItemActionsEditing.setLightFade(fade, at: index, in: &$0) }
             }
             .disabled(!editable)
+            RecordingMinutesAccessory(action: step) { minutes in
+                change(macro) { ItemActionsEditing.setRecordingMinutes(minutes, at: index, in: &$0) }
+            }
+            .disabled(!editable)
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
                 change(macro) { $0.swapAt(index, index - 1) }
             }

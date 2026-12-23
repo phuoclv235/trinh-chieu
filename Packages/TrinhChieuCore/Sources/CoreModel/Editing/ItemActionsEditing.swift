@@ -125,6 +125,13 @@ public enum ItemActionsEditing {
         }
     }
 
+    /// Trần phút của hành động Bắt đầu ghi hình ở `index` (TG.2), kẹp ``SlideAction/recordingMinutesRange``. Không phải
+    /// hành động đó thì không làm gì.
+    public static func setRecordingMinutes(_ minutes: Int, at index: Int, in actions: inout [SlideAction]) {
+        guard actions.indices.contains(index), case .startRecording = actions[index] else { return }
+        actions[index] = .startRecording(maxMinutes: SlideAction.validatedRecordingMinutes(minutes))
+    }
+
     /// Các lựa chọn của ô thời gian mờ: "Theo cảnh" (`nil`), "Cắt ngay" (0), rồi các giây hay dùng.
     public static let lightFadeChoices: [Double?] = [nil, 0, 1, 2, 3, 5, 10]
 

@@ -108,12 +108,13 @@ import Foundation
         }
     }
 
-    /// Dòng của hành động ghi hình (TG.2). Chữ theo đặc tả mục 6; giao diện chọn hành động chờ mẫu duyệt.
+    /// Dòng của hành động ghi hình (TG.2, mẫu `design/recording.html` trạng thái "actions"). Trần phút hiện ở ô riêng
+    /// cạnh dòng (``RecordingMinutesAccessory``).
     static func recordingLine(_ action: SlideAction) -> Line {
-        guard case .startRecording(let minutes) = action else {
-            return Line(text: "Dừng ghi hình (bản tự ghi)", icon: "stop.circle")
+        guard case .startRecording = action else {
+            return Line(text: "Dừng ghi hình", icon: "stop.circle")
         }
-        return Line(text: "Bắt đầu ghi hình, tối đa \(minutes) phút", icon: "record.circle")
+        return Line(text: "Bắt đầu ghi hình", icon: "record.circle")
     }
 
     /// Dòng của hành động đèn (TL.8 mục 6.2).

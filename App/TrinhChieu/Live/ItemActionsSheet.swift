@@ -360,6 +360,11 @@ struct ItemActionsSheet: View {
                     ItemActionsEditing.setLightFade(fade, at: index, in: &$0)
                 }
             }
+            RecordingMinutesAccessory(action: action) { minutes in
+                environment.editItemActions("Đổi trần ghi hình", id: item.id) {
+                    ItemActionsEditing.setRecordingMinutes(minutes, at: index, in: &$0)
+                }
+            }
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
                 environment.editItemActions("Đổi thứ tự hành động", id: item.id) {
                     ItemActionsEditing.move(index, by: -1, in: &$0, lights: lights)
