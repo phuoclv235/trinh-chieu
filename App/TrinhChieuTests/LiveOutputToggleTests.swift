@@ -26,7 +26,7 @@ struct LiveOutputToggleTests {
         #expect(broken.holdBlackWhenLiveOff)
     }
 
-    @Test("⌘B đổi qua lại; ô màn đen quyết định cách giữ màn; lưu vào cài đặt máy")
+    @Test("Nút LIVE đổi qua lại; ô màn đen quyết định cách giữ màn; lưu vào cài đặt máy")
     func toggleAndHold() throws {
         let (environment, defaults, suite) = try makeEnvironment()
         defer { defaults.removePersistentDomain(forName: suite) }

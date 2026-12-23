@@ -21,7 +21,7 @@ extension AppEnvironment {
         return settings.value.holdBlackWhenLiveOff ? .black : .released
     }
 
-    /// `⌘B`, nút LIVE, Bảng lệnh.
+    /// Nút LIVE, Bảng lệnh (không có phím tắt, Phuoc 2026-12-23).
     func toggleMainOutput() {
         setMainOutputLive(!settings.value.mainOutputAttached)
     }
@@ -65,7 +65,7 @@ struct LiveOffReminder: View {
                     Button {
                         environment.setMainOutputLive(true)
                     } label: {
-                        Text(verbatim: "Gắn màn LED (⌘B)")
+                        Text(verbatim: "Gắn màn LED")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
