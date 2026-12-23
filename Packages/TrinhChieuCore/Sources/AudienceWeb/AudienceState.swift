@@ -26,11 +26,13 @@ public struct AudienceState: Sendable, Hashable, Codable {
     public var captionsPath: String?
     /// Đang nhận lời nhắn hội chúng (PR 2).
     public var messagesOpen: Bool
+    /// Tên Hội Thánh ở đầu trang (TP.7, Cài đặt › Tương tác); `nil` thì trang ghi "Buổi nhóm".
+    public var church: String?
 
     public init(
         revision: Int = 0, kind: Kind = .blank, title: String? = nil, lines: [String] = [], secondary: [String] = [],
         itemTitle: String? = nil, program: [String]? = nil, programIndex: Int? = nil, captionsPath: String? = nil,
-        messagesOpen: Bool = false
+        messagesOpen: Bool = false, church: String? = nil
     ) {
         self.revision = revision
         self.kind = kind
@@ -42,6 +44,7 @@ public struct AudienceState: Sendable, Hashable, Codable {
         self.programIndex = programIndex
         self.captionsPath = captionsPath
         self.messagesOpen = messagesOpen
+        self.church = church
     }
 
     /// Trạng thái lúc chưa có gì: trang hiện "Đang chờ nội dung".
@@ -80,10 +83,18 @@ public struct AudienceSettings: Sendable, Hashable, Codable {
     public var maxViewers = 300 {
         didSet { maxViewers = Self.clampViewers(maxViewers) }
     }
+    /// Tên Hội Thánh ở đầu trang phụ đề và trang hội chúng (TP.7, mẫu `design/settings-church-name.html` phương án A,
+    /// Phuoc chọn 2026-12-23). Lưu theo máy; trống thì trang chỉ hiện tên buổi nhóm.
+    public var churchName = ""
+
+    /// Quá số ký tự này thì ô đếm chuyển vàng chanh (điện thoại nhỏ cắt bớt).
+    public static let churchNameSuggested = 48
+    /// Trần số ký tự ô nhập nhận.
+    public static let churchNameLimit = 80
 
     public init(
         enabled: Bool = false, showSongs: Bool = true, showScripture: Bool = true, showOtherSlides: Bool = false,
-        showProgram: Bool = false, messagesEnabled: Bool = false, maxViewers: Int = 300
+        showProgram: Bool = false, messagesEnabled: Bool = false, maxViewers: Int = 300, churchName: String = ""
     ) {
         self.enabled = enabled
         self.showSongs = showSongs
@@ -92,6 +103,22 @@ public struct AudienceSettings: Sendable, Hashable, Codable {
         self.showProgram = showProgram
         self.messagesEnabled = messagesEnabled
         self.maxViewers = Self.clampViewers(maxViewers)
+        self.churchName = Self.clampChurchName(churchName)
+    }
+
+    /// Cắt ô nhập về ``churchNameLimit`` ký tự.
+    public static func clampChurchName(_ value: String) -> String {
+        String(value.prefix(churchNameLimit))
+    }
+
+    /// Tên gửi lên trang: bỏ ký tự điều khiển, gộp khoảng trắng, bỏ khoảng trắng hai đầu; trống thì `nil`.
+    public var displayChurchName: String? {
+        let cleaned = churchName.precomposedStringWithCanonicalMapping.unicodeScalars
+            .map { CharacterSet.controlCharacters.contains($0) ? " " : String($0) }
+            .joined()
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        return cleaned.isEmpty ? nil : String(cleaned.prefix(Self.churchNameLimit))
     }
 
     static func clampViewers(_ value: Int) -> Int {
@@ -99,7 +126,7 @@ public struct AudienceSettings: Sendable, Hashable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, showSongs, showScripture, showOtherSlides, showProgram, messagesEnabled, maxViewers
+        case enabled, showSongs, showScripture, showOtherSlides, showProgram, messagesEnabled, maxViewers, churchName
     }
 
     public init(from decoder: any Decoder) throws {
@@ -117,7 +144,8 @@ public struct AudienceSettings: Sendable, Hashable, Codable {
             showOtherSlides: flag(.showOtherSlides, fallback.showOtherSlides),
             showProgram: flag(.showProgram, fallback.showProgram),
             messagesEnabled: flag(.messagesEnabled, fallback.messagesEnabled),
-            maxViewers: (try? container.decodeIfPresent(Int.self, forKey: .maxViewers)) ?? fallback.maxViewers)
+            maxViewers: (try? container.decodeIfPresent(Int.self, forKey: .maxViewers)) ?? fallback.maxViewers,
+            churchName: (try? container.decodeIfPresent(String.self, forKey: .churchName)) ?? fallback.churchName)
     }
 }
 
@@ -187,6 +215,7 @@ public enum AudienceStateBuilder {
         _ input: AudienceInput, settings: AudienceSettings, previous: AudienceState?
     ) -> AudienceState {
         var state = content(input, settings: settings)
+        state.church = settings.displayChurchName
         let base = previous ?? .empty
         state.revision = state.sameContent(as: base) ? base.revision : base.revision + 1
         return state

@@ -95,6 +95,7 @@
     fade: '<path d="M2 12.5C6 12.5 9 3.5 14 3.5"/><path d="M2 3.5h2M2 6.5h2" stroke-dasharray="1 1.5"/>',
     people: '<circle cx="5.5" cy="5.5" r="2"/><circle cx="11" cy="5.5" r="2"/><path d="M1.75 13c.5-2.2 2-3.5 3.75-3.5S8.75 10.8 9.25 13M8.9 10.2c.6-.5 1.3-.7 2.1-.7 1.75 0 3.25 1.3 3.75 3.5"/>',
     rec: '<circle cx="8" cy="8" r="5.75"/><circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none"/>',
+    stop: '<circle cx="8" cy="8" r="5.75"/><rect x="6" y="6" width="4" height="4" rx="0.75" fill="currentColor" stroke="none"/>',
     drive: '<rect x="1.75" y="4.25" width="12.5" height="7.5" rx="1.5"/><path d="M4.25 9h.01M6.75 9h.01"/>',
     flip: '<path d="M8 1.75v12.5"/><path d="M5.75 4.5 2 8l3.75 3.5zM10.25 4.5 14 8l-3.75 3.5"/>',
     nodes: '<rect x="1.75" y="2.25" width="8" height="5.5" rx="1"/><rect x="6.25" y="7.75" width="8" height="5.5" rx="1"/><path d="M3.75 9.75v2h1.5"/>',

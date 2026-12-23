@@ -6,7 +6,7 @@
 <title>Ghi hình · Mẫu TrinhChieu</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="ui.css">
-<script>window.MOCK_STATES = [["ready", "Nút Ghi: sẵn sàng"], ["rec", "Nút Ghi: đang ghi"], ["warn", "Nút Ghi: sắp đầy"], ["warn-audio", "Nút Ghi: không có tiếng"], ["error", "Nút Ghi: đã dừng vì lỗi"], ["stop", "Hỏi lại khi dừng"], ["quit", "Hỏi lại khi thoát"], ["crash", "Dải báo sau khi sập"], ["settings", "Cài đặt › Ghi hình"], ["settings-own", "Ghi hình: tiếng riêng, ổ mạng"], ["audio", "Cài đặt › Âm thanh: kênh tiếng clip"], ["audio-2ch", "Âm thanh: loa chỉ 2 kênh"]];</script>
+<script>window.MOCK_STATES = [["ready", "Nút Ghi: sẵn sàng"], ["rec", "Nút Ghi: đang ghi"], ["warn", "Nút Ghi: sắp đầy"], ["warn-audio", "Nút Ghi: không có tiếng"], ["error", "Nút Ghi: đã dừng vì lỗi"], ["stop", "Hỏi lại khi dừng"], ["quit", "Hỏi lại khi thoát"], ["crash", "Dải báo sau khi sập"], ["settings", "Cài đặt › Ghi hình"], ["settings-own", "Ghi hình: tiếng riêng, ổ mạng"], ["audio", "Cài đặt › Âm thanh: kênh tiếng clip"], ["audio-2ch", "Âm thanh: loa chỉ 2 kênh"], ["actions", "Tự ghi: thêm hành động (TG.2)"], ["auto", "Tự ghi: đang ghi"], ["auto-warn", "Tự ghi: còn 5 phút tới trần"], ["auto-cap", "Tự ghi: đã chạm trần"], ["auto-orphan", "Tự ghi: vẫn ghi sau khi đóng chương trình"]];</script>
 <script src="ui.js"></script>
 <style>
 /* TG.1 PR 3 + TK.1 PR 2 (mẫu TV.0m): nút Ghi trên thanh công cụ màn Trực tiếp, bảng chi tiết khi bấm,
@@ -56,7 +56,7 @@ body { background: var(--bg-desk); }
 .rp-warn__row b { color: var(--text); font-weight: var(--fw-semibold); }
 .rp-actions { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); }
 .rp-actions .grow { flex: 1 1 auto; }
-.rp-actions .linkish { border: 0; background: none; padding: 0; color: var(--text-2); font-size: var(--fs-12); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.rp-actions .linkish { white-space: nowrap; border: 0; background: none; padding: 0; color: var(--text-2); font-size: var(--fs-12); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 
 /* ---------- Trang trình bày trạng thái (chỉ có trong mẫu) ---------- */
 .body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--bg-stage); }
@@ -119,6 +119,44 @@ body.is-settings .win:not(.settings) { display: none; }
 .settings .input-unit { width: 116px; }
 .map-ch { display: inline-flex; gap: 3px; margin-left: var(--sp-2); vertical-align: -2px; }
 .map-ch i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line-strong); font: var(--fw-medium) 8.5px/12px var(--font-num); font-style: normal; color: var(--text-3); text-align: center; }
+/* ---------- TG.2 Tự ghi theo mục ---------- */
+.rec-auto { height: 16px; display: inline-flex; align-items: center; padding: 0 5px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); color: var(--text-2); font-size: var(--fs-11); font-weight: var(--fw-semibold); letter-spacing: 0.01em; }
+.rec-btn.is-warn .rec-auto { border-color: var(--late); color: var(--late); }
+.inote .btn--primary { margin-left: var(--sp-1); }
+.inote .num { color: var(--text); }
+.rec-pop.rec-pop--wide { width: 400px; }
+.states.states--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ta-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.ta-col { display: grid; gap: var(--sp-3); min-width: 0; }
+.ta-label { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); }
+.ta-label span { font-weight: var(--fw-regular); color: var(--text-3); }
+.menu .menu__head { font-size: var(--fs-11); font-weight: var(--fw-semibold); color: var(--text-3); padding: 6px var(--sp-2) 2px; }
+.menu .menu__sub { margin-left: auto; padding-left: var(--sp-3); color: var(--text-3); font-size: var(--fs-11); }
+.menu button.is-hover { background: var(--accent-fill); color: var(--on-accent); }
+.menu button.is-hover .menu__sub { color: inherit; }
+.menu .menu__note { font-size: var(--fs-11); color: var(--text-3); padding: 4px var(--sp-2) 6px; line-height: 1.45; }
+.menu button svg.i { width: 14px; height: 14px; flex: none; }
+.ta-list { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); }
+.ta-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); min-height: 40px; padding: 6px var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-125); }
+.ta-row:first-child { border-top: 0; }
+.ta-row > svg.i { width: 14px; height: 14px; color: var(--text-2); }
+.ta-row.is-rec > svg.i { color: var(--rec); }
+.ta-row .ta-sub { display: block; font-size: var(--fs-11); color: var(--text-3); margin-top: 2px; }
+.ta-row .input-unit { width: 104px; }
+.ta-row .ibtn { width: 24px; height: 24px; }
+.ta-head { display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3) var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); }
+.ta-head span { color: var(--text-3); font-weight: var(--fw-regular); }
+.ta-pf { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-panel); font-size: var(--fs-125); }
+.ta-pf > svg.i { width: 14px; height: 14px; color: var(--late); margin-top: 2px; }
+.ta-pf b { display: block; font-weight: var(--fw-semibold); }
+.ta-pf span { color: var(--text-2); font-size: var(--fs-12); }
+.ta-plan { display: grid; gap: 2px; font-size: var(--fs-12); color: var(--text-2); }
+.ta-plan div { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--sp-2); padding: 6px var(--sp-3); border-radius: var(--r); }
+.ta-plan div.is-on { background: var(--bg-raised); color: var(--text); }
+.ta-plan .num { color: var(--text-3); }
+.ta-plan i { font-style: normal; font-size: var(--fs-11); color: var(--text-3); display: inline-flex; gap: 4px; align-items: center; }
+.ta-plan i svg.i { width: 11px; height: 11px; color: var(--rec); }
+@media (max-width: 1400px) { .ta-grid { grid-template-columns: 300px minmax(0, 1fr); } }
 .map-ch i.is-on { border-color: var(--text-2); color: var(--text); background: var(--bg-pressed); }
 </style>
 </head>
@@ -166,8 +204,10 @@ body.is-settings .win:not(.settings) { display: none; }
     warn: { cls: "is-warn", html: `<span class="rec-dot"></span><span class="rec-time">1:46:51</span><span class="rec-sep"></span>${I("warning")}<span class="rec-left">còn 14 phút</span>`, tip: "Vẫn đang ghi · ổ sắp đầy, còn khoảng 14 phút" },
     "warn-audio": { cls: "is-warn", html: `<span class="rec-dot"></span><span class="rec-time">0:24:30</span><span class="rec-sep"></span>${I("warning")}<span class="rec-left">Không có tiếng</span>`, tip: "Vẫn đang ghi hình · thiết bị tiếng vắng, bản ghi đang im" },
     error: { cls: "is-error", html: `${I("warning")}Đã dừng ghi`, tip: "Đã dừng ghi vì ổ đầy · bấm để xem lý do" },
+    auto: { cls: "is-rec", html: `<span class="rec-dot"></span><span class="rec-auto">Tự ghi</span><span class="rec-time">1:12:08</span><span class="rec-sep"></span><span class="rec-left">dừng lúc 11:30</span>`, tip: "Tự ghi từ mục “Khai mạc” · tự dừng lúc 11:30" },
+    "auto-warn": { cls: "is-warn", html: `<span class="rec-dot"></span><span class="rec-auto">Tự ghi</span><span class="rec-time">2:55:00</span><span class="rec-sep"></span>${I("clock")}<span class="rec-left">dừng sau 5 phút</span>`, tip: "Tự ghi sẽ dừng lúc 11:30 · bấm để ghi thêm" },
   };
-  const btnKey = (t) => (t === "ready" ? "ready" : t === "warn" ? "warn" : t === "warn-audio" ? "warn-audio" : t === "error" ? "error" : t === "crash" ? "ready" : "rec");
+  const btnKey = (t) => (t === "ready" || t === "auto-cap" ? "ready" : t === "warn" ? "warn" : t === "warn-audio" ? "warn-audio" : t === "error" ? "error" : t === "crash" ? "ready" : t === "auto" || t === "auto-orphan" ? "auto" : t === "auto-warn" ? "auto-warn" : t === "actions" ? "ready" : "rec");
   const button = (k, id) => `<button class="rec-btn ${BTN[k].cls}" ${id ? `id="${id}" aria-haspopup="dialog" aria-expanded="true"` : 'tabindex="-1"'} aria-label="Ghi hình" title="${BTN[k].tip}">${BTN[k].html}</button>`;
 
   function pop(k) {
@@ -178,6 +218,9 @@ body.is-settings .win:not(.settings) { display: none; }
       `<div class="rp-actions"><button class="linkish">Cài đặt ghi hình…</button><span class="grow"></span><button class="btn btn--primary" data-icon="rec">Bắt đầu ghi</button></div>`;
     const head = (label, big, sub) => `<div class="rp-head"><span class="rec-dot" style="width:9px;height:9px;border-radius:50%;background:var(--rec)"></span><b>${label}</b><span class="rp-big">${big}</span><span class="sub">${sub}</span></div>`;
     const stopRow = `<div class="rp-actions"><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><span class="grow"></span><button class="btn">Dừng ghi…</button></div>`;
+    if (k === "auto" || k === "auto-warn") return head("Tự ghi", k === "auto" ? "1:12:08" : "2:55:00", "Bắt đầu ở mục “Khai mạc” lúc 08:30 · hình gửi Zoom") +
+      facts([["Tự dừng", k === "auto" ? `<span class="num">11:30</span> <span class="faint">· trần 180 phút của hành động</span>` : `<span class="num">11:30</span> <span class="faint">· còn 5 phút</span>`, k === "auto" ? "" : "is-late"], ["Dừng ở", `mục “Chúc phước”`], ["Tệp", FILE], ["Còn trống", `<span class="num">406 GB</span> <span class="faint">· khoảng 58 giờ</span>`], ["Tiếng", audio]]) +
+      `<div class="rp-actions"><button class="linkish">Hiện trong Finder</button><span class="grow"></span><button class="btn btn--sm" data-icon="plus">Ghi thêm 30 phút</button><button class="btn btn--sm">Dừng ghi…</button></div>`;
     if (k === "rec") return head("Đang ghi", "1:12:08", "Hình gửi Zoom · bắt đầu 08:30") +
       facts([["Tệp", FILE], ["Lưu vào", `~/Movies/TrinhChieu <span class="faint">· Macintosh HD</span>`], ["Còn trống", `<span class="num">406 GB</span> <span class="faint">· khoảng 58 giờ</span>`], ["Tiếng", audio], ["Khung rớt", `<span class="num">0,01%</span> <span class="faint">· 12 khung, dưới ngưỡng 0,1%</span>`]]) + stopRow;
     if (k === "warn") return head("Đang ghi", "1:46:51", "Hình gửi Zoom · bắt đầu 08:30") +
@@ -194,7 +237,53 @@ body.is-settings .win:not(.settings) { display: none; }
       `<div class="rp-actions"><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><span class="grow"></span><button class="btn btn--sm">Cài đặt ghi hình…</button></div>`;
   }
 
+  function autoSheet(cur) {
+    const cards = [
+      ["auto", "Tự ghi", "Như đang ghi, thêm nhãn <b>Tự ghi</b> và giờ tự dừng. Bảng chi tiết nói mục nào bắt đầu, mục nào dừng.", "auto"],
+      ["auto-warn", "Còn 5 phút tới trần", "Viền, lời vàng chanh như mọi cảnh báo; dải báo dưới thanh công cụ có <b>Ghi thêm 30 phút</b>. Không có hộp thoại.", "auto-warn"],
+      ["ready", "Đã chạm trần", "Hệ thống dừng sạch, <b>không hỏi lại</b>. Nút về Sẵn sàng; dải báo một dòng, có Hiện trong Finder.", "auto-cap"],
+      ["auto", "Đóng chương trình khi đang tự ghi", "Không tự dừng (dễ cắt nhầm buổi đang chạy). Dải báo có nút <b>Dừng ghi</b>; trần vẫn giữ.", "auto-orphan"],
+    ];
+    return `<div class="sheet__head"><h1>Tự ghi theo mục chương trình</h1><p>Hành động “Bắt đầu ghi hình” và “Dừng ghi hình” gắn vào mục, trang hay Thao tác nhanh. Chỉ chạy khi mục lên Màn LED thật và công tắc Chạy hành động đang bật; bấm thẻ để xem trước không ghi.</p></div>` +
+      `<div class="states states--2">${cards.map(([k, label, text, state]) => `<div class="st-card${state === cur ? " is-current" : ""}"><div class="st-card__label">${label}<span class="faint">${state === cur ? "đang xem" : ""}</span></div><div class="st-card__strip">${button(k)}</div><p>${text}</p></div>`).join("")}</div>` +
+      `<div class="rules">` +
+      `<div class="rule"><b>Không đụng bản ghi bấm tay</b>Đang ghi tay thì Bắt đầu không làm gì, Dừng cũng không dừng. Chỉ bản Tự ghi mới bị hành động Dừng hay trần dừng.</div>` +
+      `<div class="rule"><b>Ba lớp chặn quên dừng</b>Trần phút của hành động (mặc định 180), báo trước 5 phút, Kiểm trước buổi báo khi có Bắt đầu mà không có Dừng phía sau.</div>` +
+      `<div class="rule"><b>Rời mục không dừng</b>“Trả lại khi rời mục” không đụng ghi hình. Quay lại mục có Bắt đầu khi đang ghi: không mở tệp mới.</div>` +
+      `</div>`;
+  }
+
+  function actionsSheet() {
+    const m = (ic, label, sub = "", cls = "") => `<button type="button" class="${cls}">${I(ic)}${label}${sub ? `<span class="menu__sub">${sub}</span>` : ""}</button>`;
+    const menu = `<div class="menu" style="width:320px">` +
+      m("look", "Đổi Cảnh đầu ra…") + m("photo", "Đổi nền…") + m("speaker", "Phát nhạc…") + m("clock", "Chạy, dừng hoặc đặt Đồng hồ…") +
+      `<hr><div class="menu__head">Ghi hình</div>` +
+      m("rec", "Bắt đầu ghi hình", "trần 180 phút", "is-hover") + m("stop", "Dừng ghi hình", "chỉ bản Tự ghi") +
+      `<hr>` + m("list", "Chạy Thao tác nhanh…") +
+      `<div class="menu__note">Có ở hành động khi vào mục, theo trang, bước Thao tác nhanh và Bảng bấm nhanh.</div></div>`;
+    const row = (ic, title, sub, control, cls = "") => `<div class="ta-row ${cls}">${I(ic)}<span>${title}${sub ? `<span class="ta-sub">${sub}</span>` : ""}</span>${control}<button class="ibtn" aria-label="Xoá hành động" data-tip="Xoá hành động" data-icon="x"></button></div>`;
+    const list = `<div class="ta-list"><div class="ta-head">Khi vào mục “Khai mạc”<span>3 / 16 hành động</span></div>` +
+      row("look", "Màn LED đổi sang Cảnh Thánh ca", "", "<span></span>") +
+      row("rec", "Bắt đầu ghi hình", "Đang ghi thì không làm gì. Tới trần thì tự dừng sạch.", `<label class="input-unit"><input class="input input--num" value="180" aria-label="Tối đa bao nhiêu phút"><span>phút tối đa</span></label>`, "is-rec") +
+      row("speaker", "Phát nhạc dạo nhẹ (lặp)", "", "<span></span>") + `</div>`;
+    const list2 = `<div class="ta-list"><div class="ta-head">Khi vào mục “Chúc phước”<span>1 / 16 hành động</span></div>` +
+      row("stop", "Dừng ghi hình", "Chỉ dừng bản Tự ghi, không hỏi lại. Bản bấm tay giữ nguyên.", "<span></span>") + `</div>`;
+    const plan = `<div class="ta-plan">` +
+      `<div><span class="num">08:30</span><span>Khai mạc</span><i>${I("rec")}Bắt đầu ghi</i></div>` +
+      `<div><span class="num">08:40</span><span>Thờ phượng</span><span></span></div>` +
+      `<div class="is-on"><span class="num">09:10</span><span>Bài giảng</span><span></span></div>` +
+      `<div><span class="num">09:55</span><span>Chúc phước</span><i>${I("stop")}Dừng ghi</i></div></div>`;
+    const pf = `<div class="ta-pf">${I("warning")}<div><b>Có Bắt đầu ghi hình mà chưa có Dừng phía sau</b><span>Mục “Khai mạc”. Bản ghi sẽ chỉ dừng khi chạm trần; thêm hành động Dừng ghi hình ở mục cuối cần ghi.</span></div><button class="btn btn--sm">Đến mục</button></div>`;
+    return `<div class="sheet__head"><h1>Thêm hành động ghi hình</h1><p>Hai dòng mới trong danh sách “Thêm hành động”, dùng chung cho mục, trang và Thao tác nhanh. Ô phút chỉ có ở Bắt đầu; giá trị 10 đến 480, ngoài khoảng thì tự kẹp.</p></div>` +
+      `<div class="ta-grid"><div class="ta-col"><div class="ta-label">Thêm hành động <span>· dòng đang trỏ chuột</span></div>${menu}</div>` +
+      `<div class="ta-col"><div class="ta-label">Danh sách hành động của mục</div>${list}${list2}` +
+      `<div class="ta-label" style="margin-top:var(--sp-3)">Dấu trên dòng chương trình <span>· nhìn là biết đoạn nào được ghi</span></div>${plan}` +
+      `<div class="ta-label" style="margin-top:var(--sp-3)">Kiểm trước buổi <span>· mức Nên sửa, khi thiếu Dừng</span></div>${pf}</div></div>`;
+  }
+
   function sheet(cur) {
+    if (cur === "actions") return actionsSheet();
+    if (cur.startsWith("auto")) return autoSheet(cur);
     const cards = [
       ["ready", "Sẵn sàng", "Vòng rỗng, chữ “Ghi”. Chú giải nêu ghi gì, lưu ở đâu, còn bao nhiêu giờ.", ""],
       ["rec", "Đang ghi", "<b>Chấm đỏ thở</b>, thời lượng, giờ ghi còn lại của ổ. Cửa sổ hẹp 1280 chỉ còn chấm và thời lượng.", ""],
@@ -298,10 +387,15 @@ body.is-settings .win:not(.settings) { display: none; }
     $("#settings-host").innerHTML = settingsTab ? settingsWin(settingsTab) : "";
     const k = btnKey(t);
     $("#rec-host").innerHTML = button(k, "rec-btn");
-    const popOpen = !settingsTab && !["stop", "quit", "crash"].includes(t);
+    const popOpen = !settingsTab && !["stop", "quit", "crash", "actions", "auto-warn", "auto-cap", "auto-orphan"].includes(t);
     $("#rec-btn").setAttribute("aria-expanded", String(popOpen));
-    $("#pop-host").innerHTML = popOpen ? `<div class="rec-pop" role="dialog" aria-label="Ghi hình">${pop(k)}</div>` : "";
-    $("#note-host").innerHTML = t === "crash" ? `<div class="inote" role="status">${I("warning")}<span><b>Lần ghi trước chưa kết thúc đúng cách.</b> Tệp vẫn xem được tới 09:42 (“${FILE}”, 1 giờ 12 phút).</span><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><button class="btn btn--sm btn--quiet">Bỏ qua</button></div>` : "";
+    $("#pop-host").innerHTML = popOpen ? `<div class="rec-pop${k.startsWith("auto") ? " rec-pop--wide" : ""}" role="dialog" aria-label="Ghi hình">${pop(k)}</div>` : "";
+    const notes = {
+      "auto-warn": `<div class="inote" role="status">${I("clock")}<span><b>Tự ghi sẽ dừng lúc 11:30, còn 5 phút.</b> Trần 180 phút của hành động ở mục “Khai mạc”.</span><button class="btn btn--sm btn--quiet">Để tự dừng</button><button class="btn btn--sm btn--primary" data-icon="plus">Ghi thêm 30 phút</button></div>`,
+      "auto-cap": `<div class="inote" role="status">${I("rec")}<span><b>Đã tự dừng ghi lúc 11:30</b> vì chạm trần 180 phút. Tệp “${FILE}” xem được ngay.</span><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><button class="btn btn--sm btn--quiet">Bỏ qua</button></div>`,
+      "auto-orphan": `<div class="inote" role="status">${I("warning")}<span><b>Vẫn đang ghi hình</b> (tự bắt đầu ở mục “Khai mạc” của chương trình vừa đóng). Tự dừng lúc 11:30 nếu không dừng trước.</span><button class="btn btn--sm btn--quiet">Bỏ qua</button><button class="btn btn--sm">Dừng ghi…</button></div>`,
+    };
+    $("#note-host").innerHTML = notes[t] || (t === "crash" ? `<div class="inote" role="status">${I("warning")}<span><b>Lần ghi trước chưa kết thúc đúng cách.</b> Tệp vẫn xem được tới 09:42 (“${FILE}”, 1 giờ 12 phút).</span><button class="btn btn--sm" data-icon="folder">Hiện trong Finder</button><button class="btn btn--sm btn--quiet">Bỏ qua</button></div>` : "");
     $("#sheet").innerHTML = sheet(t);
     $("#dialog-host").innerHTML = dialog(t);
     TC.fill(document.body);
