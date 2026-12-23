@@ -5,24 +5,36 @@ import Foundation
 import Observation
 import os
 
-/// Kết nối Claude (TY.1 PR 2): mở ổ cắm Unix `agent/agent.sock` cho cầu `trinhchieu-mcp`, chạy công cụ trên thư viện
-/// và trình chiếu. Không mở cổng mạng nào.
+/// Kết nối Claude (TY.1): mở ổ cắm Unix `agent/agent.sock` cho cầu `trinhchieu-mcp`, chạy công cụ trên thư viện và
+/// trình chiếu. Không mở cổng mạng nào.
 ///
-/// PR 2 chưa có giao diện: chỉ bật khi mở ứng dụng với `-agentLink YES` (để thử), nhóm quyền theo mặc định (Đọc,
-/// Soạn, Xem trước; Lên Màn LED tắt), khách được cho phép luôn và ghi nhật ký. PR 3 thay bằng `AppSettings.agentLink`,
-/// thẻ "Claude muốn kết nối" và Cài đặt › Claude theo mẫu đã duyệt.
+/// Bật tắt và nhóm quyền theo `AppSettings.agentLink` (Cài đặt › Claude, mẫu `design/settings-claude.html` phương án A,
+/// Phuoc duyệt 2026-12-23). Lần đầu một khách nối, màn điều khiển hiện thẻ "… muốn kết nối" (``AgentApprovalCard``):
+/// chưa bấm thì mọi lệnh nhận lời "Đang chờ bạn bấm Cho phép".
 ///
 /// Độ bền: mọi lỗi của ổ cắm hay một kết nối chỉ ghi nhật ký `agent.*`; công cụ đi cùng đường với phím bấm nên Khoá,
 /// Tập dượt áp y như bấm tay.
 @MainActor
 @Observable
 final class AgentLinkService {
-    /// Khoá mở thử ở PR 2 (`-agentLink YES`).
-    static let launchFlag = "agentLink"
+    /// Một khách đã nối trong lần chạy này (tên do khách tự khai).
+    struct Guest: Identifiable, Hashable {
+        var name: String
+        var version: String?
+        var lastSeen: Date
+        var id: String { name }
+    }
 
     private(set) var isRunning = false
     private(set) var activity = AgentActivityLog()
     private(set) var problem: String?
+    /// Khách đang chờ bạn bấm Cho phép hay Từ chối (thẻ ở màn điều khiển). Mỗi lần một khách.
+    private(set) var pendingClient: AgentClientInfo?
+    /// Khách đã thấy trong lần chạy này, theo tên.
+    private(set) var guests: [String: Guest] = [:]
+    /// Cho phép, từ chối chỉ trong lần chạy này (không bấm "Luôn cho phép").
+    private(set) var allowedThisRun: Set<String> = []
+    private(set) var deniedThisRun: Set<String> = []
 
     @ObservationIgnored private let logger = Logger(.agent, "AgentLink")
     @ObservationIgnored private weak var environment: AppEnvironment?
@@ -42,13 +54,55 @@ final class AgentLinkService {
     }
 
     var settings: AgentLinkSettings {
-        AgentLinkSettings(enabled: UserDefaults.standard.bool(forKey: Self.launchFlag))
+        environment?.settings.value.agentLink ?? .off
     }
 
-    /// Gọi khi ứng dụng mở xong thư viện. Không bật thì không làm gì.
+    /// Số kết nối đang mở (đã qua lời chào). Đọc trực tiếp từ máy nghe, không theo dõi được: giao diện tự đọc lại.
+    var connectionCount: Int { server?.connectionCount ?? 0 }
+
+    /// Gọi khi ứng dụng mở xong thư viện.
     func start(_ environment: AppEnvironment) {
         self.environment = environment
-        guard settings.enabled, server == nil else { return }
+        apply()
+    }
+
+    /// Mở hay đóng ổ cắm cho khớp công tắc. Gọi sau mỗi lần đổi `AppSettings.agentLink`.
+    func apply() {
+        guard environment != nil else { return }
+        if settings.enabled {
+            if server == nil { open() }
+        } else if server != nil {
+            stop()
+            logger.notice("Kết nối Claude đã tắt")
+        }
+    }
+
+    /// Đổi cài đặt rồi áp ngay.
+    func update(_ change: (inout AgentLinkSettings) -> Void) {
+        guard let environment else { return }
+        var value = environment.settings.value.agentLink
+        change(&value)
+        guard value != environment.settings.value.agentLink else { return }
+        environment.settings.value.agentLink = value
+        apply()
+    }
+
+    /// "Đổi mã": đóng rồi mở lại ổ cắm với mã mới; khách đang nối phải nối lại.
+    func regenerateToken() {
+        guard server != nil else { return }
+        stop()
+        open()
+        logger.notice("Đã đổi mã Kết nối Claude")
+    }
+
+    func stop() {
+        server?.stop()
+        server = nil
+        isRunning = false
+        pendingClient = nil
+    }
+
+    private func open() {
         let host = AppAgentToolHost(service: self)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         let logger = self.logger
@@ -67,15 +121,10 @@ final class AgentLinkService {
             problem = nil
             logger.notice("Kết nối Claude đang bật (chỉ máy này, không cổng mạng)")
         } catch {
-            problem = "Không mở được Kết nối Claude (\(String(describing: error)))."
+            isRunning = false
+            problem = "Không mở được Kết nối Claude. Bạn tắt rồi bật lại công tắc; vẫn lỗi thì khởi động lại Hệ thống."
             logger.error("Không mở được ổ cắm: \(String(describing: error), privacy: .public)")
         }
-    }
-
-    func stop() {
-        server?.stop()
-        server = nil
-        isRunning = false
     }
 
     private func record(_ entry: AgentActivityEntry) {
@@ -85,6 +134,106 @@ final class AgentLinkService {
         )
     }
 
+    // MARK: - Cho phép khách
+
+    /// Trả lời thẻ "… muốn kết nối". `always` thì ghi vào cài đặt (lần sau không hỏi).
+    func respond(allow: Bool, always: Bool) {
+        guard let client = pendingClient else { return }
+        pendingClient = nil
+        if allow {
+            deniedThisRun.remove(client.name)
+            if always {
+                update { settings in
+                    if !settings.trustedClients.contains(client.name) {
+                        settings.trustedClients.append(client.name)
+                    }
+                }
+            } else {
+                allowedThisRun.insert(client.name)
+            }
+            logger.notice("Cho phép khách \(client.name, privacy: .public)\(always ? " (luôn)" : "", privacy: .public)")
+        } else {
+            deniedThisRun.insert(client.name)
+            logger.notice("Từ chối khách \(client.name, privacy: .public)")
+        }
+    }
+
+    /// "Gỡ" ở danh sách khách: bỏ "Luôn cho phép" và lời đã trả trong lần chạy này; lần nối sau hỏi lại.
+    func forget(_ name: String) {
+        update { $0.trustedClients.removeAll { $0 == name } }
+        allowedThisRun.remove(name)
+        deniedThisRun.remove(name)
+        guests[name] = nil
+    }
+
+    /// Cách Hệ thống đang đối xử với một khách, cho dòng mô tả ở danh sách khách.
+    func standing(of name: String) -> String {
+        if settings.trustedClients.contains(name) { return "luôn cho phép" }
+        if allowedThisRun.contains(name) { return "cho phép tới khi thoát Hệ thống" }
+        if deniedThisRun.contains(name) { return "đã từ chối" }
+        return "chờ bạn cho phép"
+    }
+
+    /// Mọi khách nên hiện: đã thấy trong lần chạy này, cộng khách "Luôn cho phép" từ trước.
+    var knownGuests: [Guest] {
+        var list = guests
+        for name in settings.trustedClients where list[name] == nil {
+            list[name] = Guest(name: name, version: nil, lastSeen: .distantPast)
+        }
+        return list.values.sorted { ($0.lastSeen, $0.name) > ($1.lastSeen, $1.name) }
+    }
+
+    // MARK: - Cài vào Claude
+
+    /// Tệp cấu hình của Claude Desktop trên máy này.
+    nonisolated static var claudeDesktopConfig: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/Claude/claude_desktop_config.json")
+    }
+
+    /// Lệnh cho Claude Code, theo đúng chỗ ứng dụng đang nằm.
+    nonisolated static var claudeCodeCommand: String {
+        AgentClientConfig.claudeCodeCommand(relayPath: relayPath)
+    }
+
+    /// Thêm mục `trinhchieu` vào cấu hình Claude Desktop, giữ bản `.bak` của tệp cũ. Chạy ở luồng nền; trả câu báo cho
+    /// bạn (thành công hay lỗi), không ném lỗi.
+    nonisolated static func installClaudeDesktop() async -> (ok: Bool, message: String) {
+        let url = claudeDesktopConfig
+        let relay = relayPath
+        return await Task.detached(priority: .userInitiated) { () -> (ok: Bool, message: String) in
+            let files = FileManager.default
+            let existing = files.fileExists(atPath: url.path) ? (try? Data(contentsOf: url)) : nil
+            if files.fileExists(atPath: url.path), existing == nil {
+                return (
+                    false,
+                    "Không đọc được tệp cấu hình của Claude Desktop. Bạn mở Claude Desktop › Settings › Developer để sửa tay."
+                )
+            }
+            let merged: Data
+            do {
+                merged = try AgentClientConfig.mergeClaudeDesktop(existing: existing, relayPath: relay)
+            } catch {
+                return (
+                    false,
+                    "Tệp cấu hình của Claude Desktop không đúng dạng JSON nên Hệ thống không ghi đè. Bạn mở tệp sửa tay rồi thử lại."
+                )
+            }
+            do {
+                try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if let existing {
+                    try existing.write(to: url.appendingPathExtension("bak"), options: .atomic)
+                }
+                try merged.write(to: url, options: .atomic)
+            } catch {
+                return (false, "Không ghi được tệp cấu hình của Claude Desktop (\(error.localizedDescription)).")
+            }
+            return (
+                true, "Đã thêm \"\(AgentPaths.serverKey)\" vào Claude Desktop. Bạn thoát hẳn Claude Desktop rồi mở lại."
+            )
+        }.value
+    }
+
     // MARK: - Phục vụ AgentToolHost (luồng chính)
 
     func gate() -> AgentGate {
@@ -92,9 +241,14 @@ final class AgentLinkService {
     }
 
     func approval(for client: AgentClientInfo) -> AgentApproval {
-        // PR 2: khoá thử `-agentLink YES` do người trực tự bật nên cho phép luôn; PR 3 có thẻ hỏi.
-        logger.notice("Khách nối: \(client.name, privacy: .public)")
-        return .allowed
+        guests[client.name] = Guest(name: client.name, version: client.version, lastSeen: Date())
+        if settings.trustedClients.contains(client.name) || allowedThisRun.contains(client.name) { return .allowed }
+        if deniedThisRun.contains(client.name) { return .denied }
+        if pendingClient == nil {
+            pendingClient = client
+            logger.notice("Khách mới xin kết nối: \(client.name, privacy: .public)")
+        }
+        return .pending
     }
 
     func run(_ call: AgentCall, client: AgentClientInfo) async -> AgentToolOutcome {

@@ -208,6 +208,17 @@ struct MainWindowView: View {
             ItemActionsSheet(request: request)
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
+        .overlay(alignment: .topTrailing) {
+            // Kết nối Claude: khách mới xin nối (TY.1). Thẻ nổi, không chặn phím trình chiếu.
+            if let client = environment.agentLink.pendingClient {
+                AgentApprovalCard(client: client)
+                    .id(client.name)
+                    .padding(.top, 60)
+                    .padding(.trailing, 24)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
         .overlay {
             if environment.show?.state.isRehearsal == true {
                 Rectangle()

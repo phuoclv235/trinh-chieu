@@ -1,6 +1,6 @@
 # TG.2 Bắt đầu, dừng ghi hình theo mục chương trình
 
-**Trạng thái:** đặc tả nháp chờ Phuoc duyệt hướng (2026-12-22). Chưa code.
+**Trạng thái:** Phuoc chọn hướng A (2026-12-22 23:17 UTC). PR 1 lõi đang làm; mẫu giao diện chờ duyệt. Hai câu ở mục 8 đang theo mặc định.
 **Model:** đặc tả Fable 5.2, code Opus 5.5.
 **Nguồn:** TG.1 mục 5 ghi "tự bắt đầu ghi theo giờ nhóm (làm được sau bằng Hành động của mục, TD.9)". Coordinator giao 2026-12-22.
 **Phụ thuộc:** TG.1 (bộ ghi, đã xong), TD.9 (hành động khi vào mục, đã xong), TD.4 (hành động theo trang, Thao tác nhanh).
@@ -68,8 +68,9 @@ Thêm hai trường hợp vào `SlideAction`:
   - Theo dõi lần ghi do hành động mở: `startedByAction`, mục mở, trần, mốc báo trước 5 phút, nút "Ghi thêm".
   - Quyết định có dừng hay không khi nhận Dừng.
   - Test 10.000 chuỗi sự kiện ngẫu nhiên giống `RecordingMachine`.
-- `ShowController` gọi nơi nhận mới `RecordingSink` (cùng kiểu `DeviceCommandSink`, `LightingSink`). Nơi nhận không đổi `ShowState` và không vào Sổ trạng thái, đúng quyết định của TG.1 là ghi hình nằm ngoài `ShowState`. App nối `RecordingSink` vào `RecordingController`.
-- Phép kiểm `recordingStartWithoutStop` trong `PreflightChecks`.
+- `ShowController` gọi nơi nhận mới `RecordingActionSink` (đặt qua thuộc tính `recordingSink`; tên `RecordingSink` đã có trong test) (cùng kiểu `DeviceCommandSink`, `LightingSink`). Nơi nhận không đổi `ShowState` và không vào Sổ trạng thái, đúng quyết định của TG.1 là ghi hình nằm ngoài `ShowState`. App nối `RecordingActionSink` vào `RecordingController`.
+- Phép kiểm `recordingStartWithoutStop` trong `PreflightChecks` (`RecordingActionCheck`, đọc `PreflightContent.Item.recordingMarks`).
+- Ghi thêm: mỗi lần 30 phút, tổng một lần tự ghi tối đa 720 phút (`RecordingActionGuard.maxTotalMinutes`).
 
 ## 6. Giao diện (cần mẫu, Phuoc duyệt trước khi code)
 
