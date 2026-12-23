@@ -180,7 +180,7 @@ extension AppEnvironment {
     /// không thêm bước hoàn tác.
     @discardableResult
     func movePlanItem(_ id: UUID, to destination: Int) -> Bool {
-        guard let items = plan?.items, let source = items.firstIndex(where: { $0.id == id }),
+        guard let items = activePlan?.items, let source = items.firstIndex(where: { $0.id == id }),
             PlanReorder.changesOrder(from: source, to: min(max(0, destination), items.count))
         else { return false }
         guard allowsPlanEdit(GuardedEdit.movePlanItem) else { return false }
@@ -193,7 +193,7 @@ extension AppEnvironment {
     /// Thả dòng `id` lên dòng `targetID`: mục chiếm đúng chỗ của dòng đó.
     @discardableResult
     func movePlanItem(_ id: UUID, onto targetID: UUID) -> Bool {
-        guard let items = plan?.items, let source = items.firstIndex(where: { $0.id == id }),
+        guard let items = activePlan?.items, let source = items.firstIndex(where: { $0.id == id }),
             let row = items.firstIndex(where: { $0.id == targetID })
         else { return false }
         return movePlanItem(id, to: PlanReorder.destination(from: source, onto: row))
