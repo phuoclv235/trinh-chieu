@@ -56,7 +56,7 @@ struct OutputsSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Khi Live tắt: để màn LED đen",
-                    detail: "Nút LIVE (⌘B) gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
+                    detail: "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
                         + "Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên.",
                     showsDivider: true
                 ) {

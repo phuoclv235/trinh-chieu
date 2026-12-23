@@ -26,7 +26,6 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 
 | Phím | Việc |
 | --- | --- |
-| ⌘B | Gắn, gỡ màn LED (LIVE) |
 | ⌘R | Tập dượt |
 | ⌘⇧F | Đóng băng |
 | ⌘L | Khoá khi đang nhóm |
@@ -55,6 +54,6 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 2. Bấm vào một phím để đổi, hoặc bấm **+** để gán thêm.
 3. Bấm **Trả mặc định cả bảng** nếu muốn về như ban đầu.
 
-Phím menu như ⌘B, ⌘L giữ cố định, bạn chỉ gán thêm phím khác cho việc đó.
+Phím menu như ⌘L, ⌘R giữ cố định, bạn chỉ gán thêm phím khác cho việc đó.
 
 Xem thêm: Trình chiếu · Khi có sự cố
