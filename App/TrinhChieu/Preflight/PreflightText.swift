@@ -27,6 +27,7 @@ enum PreflightText {
         case .brokenItemAction: return "bolt.slash"
         case .overPlannedTime: return "clock"
         case .loopWithoutPlannedStart: return "repeat"
+        case .recordingStartWithoutStop: return "record.circle"
         case .checkIncomplete: return "hourglass"
         case .missingFont: return "textformat"
         case .outputUnattached, .outputUnavailable, .outputSharedScreen: return "display"
@@ -94,6 +95,11 @@ enum PreflightText {
             return (
                 "\(count) vòng trước giờ nhóm chưa có giờ bắt đầu",
                 "Đặt giờ bắt đầu cho chương trình để đếm ngược và việc khi tới giờ chạy được"
+            )
+        case .recordingStartWithoutStop:
+            return (
+                "Có Bắt đầu ghi hình mà chưa có Dừng phía sau",
+                "Bản ghi sẽ chỉ dừng khi chạm trần; thêm hành động Dừng ghi hình ở mục cuối cần ghi"
             )
         case .checkIncomplete:
             return ("Chưa kiểm xong \(count) phần", "Quá thời hạn hoặc gặp lỗi; bấm Kiểm lại")

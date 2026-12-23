@@ -103,7 +103,17 @@ import Foundation
             return Line(text: "Đếm ngược \(TimerNames.title(slot)) lên LED, kiểu “\(name)”", icon: "stopwatch")
         case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
             return lightLine(action, sceneID: id, fade: fade, directory: environment.lighting.sceneDirectory)
+        case .startRecording, .stopRecording:
+            return recordingLine(action)
         }
+    }
+
+    /// Dòng của hành động ghi hình (TG.2). Chữ theo đặc tả mục 6; giao diện chọn hành động chờ mẫu duyệt.
+    static func recordingLine(_ action: SlideAction) -> Line {
+        guard case .startRecording(let minutes) = action else {
+            return Line(text: "Dừng ghi hình (bản tự ghi)", icon: "stop.circle")
+        }
+        return Line(text: "Bắt đầu ghi hình, tối đa \(minutes) phút", icon: "record.circle")
     }
 
     /// Dòng của hành động đèn (TL.8 mục 6.2).

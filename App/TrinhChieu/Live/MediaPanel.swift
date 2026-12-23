@@ -258,6 +258,11 @@ struct MediaPanel: View {
             else { return }
             keySelection = order[index]
             revealScroll = order[index]
+        case .preview:
+            guard !isSearching, !inputsOpen, tab != .audio, let id = keySelection,
+                let info = keyOrder.first(where: { $0.id == id })
+            else { return }
+            environment.openPreviewTrial(for: info)
         case .activate:
             guard !isSearching, !inputsOpen, let id = keySelection,
                 let info = keyOrder.first(where: { $0.id == id })
@@ -1184,7 +1189,14 @@ struct MediaCard: View {
             }
         }
         .onTapGesture {
+            // T1.28: giữ ⌥ bấm là Xem thử (LED chưa đổi); thẻ không xem thử được thì như bấm thường.
+            if NSEvent.modifierFlags.contains(.option), environment.openPreviewTrial(for: info) {
+                return
+            }
             onSend()
+        }
+        .popover(isPresented: environment.previewTrialBinding(.media(info.id)), arrowEdge: .bottom) {
+            PreviewTrialPopover().environment(environment)
         }
         .contextMenu {
             if info.isGeneratedBackground {
