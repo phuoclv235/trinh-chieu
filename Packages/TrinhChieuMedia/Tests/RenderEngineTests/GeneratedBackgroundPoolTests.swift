@@ -12,6 +12,8 @@ struct GeneratedBackgroundPoolTests {
             pausedAt: pausedAt)
     }
 
+    private static let led = VideoConsumer(role: .program)
+
     private static func directory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("N7-pool-\(UUID().uuidString)", isDirectory: true)
@@ -23,10 +25,11 @@ struct GeneratedBackgroundPoolTests {
     private static func settle(
         _ pool: GeneratedBackgroundPool, _ media: MediaID, until expected: VideoAvailability
     ) async -> VideoAvailability {
-        var last = pool.availability(of: media)
+        let ref = Self.video(media)
+        var last = pool.availability(of: media, video: ref)
         for _ in 0..<60 where last != expected {
             try? await Task.sleep(for: .milliseconds(50))
-            last = pool.availability(of: media)
+            last = pool.availability(of: media, video: ref)
         }
         return last
     }
@@ -80,19 +83,39 @@ struct GeneratedBackgroundPoolTests {
         #expect(!pool.handles("clip"))
         #expect(!pool.handles("khong-co"))
 
-        // Đang đọc vẫn tính là sẵn: lớp không chờ, vẽ bằng thông số mặc định.
-        #expect(pool.availability(of: "tot") == .ready)
-        #expect(pool.frame(of: Self.video("tot"), at: 0) != nil)
+        // Không chờ đọc tệp (vẽ bằng thông số mặc định), chỉ chờ khung đầu vẽ xong trên GPU (giữ lớp cũ, không đen).
+        #expect(await Self.settle(pool, "tot", until: .ready) == .ready)
+        #expect(pool.frame(of: Self.video("tot"), at: 0, consumer: Self.led) != nil)
 
         #expect(await Self.settle(pool, "hong", until: .failed) == .failed)
-        #expect(pool.frame(of: Self.video("hong"), at: 0) == nil)
+        #expect(pool.frame(of: Self.video("hong"), at: 0, consumer: Self.led) == nil)
         #expect(await Self.settle(pool, "rong", until: .failed) == .failed)
         #expect(health.drain().contains { $0.issue == .videoFailed("hong") })
 
         // Trình sửa đổi thông số cứu được nền hỏng ngay, không chờ đọc lại tệp.
         pool.update("hong", background: GeneratedBackground(style: .dust))
-        #expect(pool.availability(of: "hong") == .ready)
-        #expect(pool.frame(of: Self.video("hong"), at: 0) != nil)
+        #expect(await Self.settle(pool, "hong", until: .ready) == .ready)
+        #expect(pool.frame(of: Self.video("hong"), at: 0, consumer: Self.led) != nil)
+    }
+
+    @Test("Giật 23/12: Màn LED giữ nhịp vẽ, bản xem trước chỉ đọc lại khung; LED tắt thì bên khác nhận nhịp")
+    func ledHoldsClock() async throws {
+        let folder = try Self.directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("nen.tcbg")
+        try GeneratedBackground(style: .glow).encodedFile().write(to: file)
+        let pool = GeneratedBackgroundPool(
+            gpu: try GPUContext(), mediaLocator: DictionaryMediaLocator(urls: ["nen": file]))
+        let video = Self.video("nen")
+        #expect(await Self.settle(pool, "nen", until: .ready) == .ready)
+        let preview = VideoConsumer(role: .program, audible: false, isPreview: true)
+        // LED gọi trước, xem trước gọi sau cùng nhịp: cả hai nhận cùng một texture đã vẽ xong.
+        let now = CACurrentMediaTime()
+        let ledFrame = pool.frame(of: video, at: now + 0.016, consumer: Self.led)
+        let previewFrame = pool.frame(of: video, at: now + 0.030, consumer: preview)
+        #expect(ledFrame != nil)
+        #expect(previewFrame != nil)
+        #expect(ledFrame?.texture === previewFrame?.texture)
     }
 
     @Test("VideoPlayerPool giao .tcbg cho bể Nền chuyển động, không mở player")
@@ -106,7 +129,11 @@ struct GeneratedBackgroundPoolTests {
         let consumer = VideoConsumer(role: .program, audible: false)
         let availability = pool.availability(
             of: video, for: consumer, frame: CGSize(width: 1920, height: 1080), fit: .fill)
-        #expect(availability == .ready)
+        #expect(availability != .failed)
+        let size = CGSize(width: 1920, height: 1080)
+        for _ in 0..<60 where pool.availability(of: video, for: consumer, frame: size, fit: .fill) != .ready {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         #expect(pool.frame(of: video, for: consumer, at: 0) != nil)
         #expect(pool.playerCount == 0)
     }
