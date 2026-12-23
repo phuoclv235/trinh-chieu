@@ -5,7 +5,7 @@ import QuartzCore
 /// Cửa sổ đầu ra: không viền, phủ kín một màn hình, nằm trên mọi cửa sổ khác, ẩn con trỏ khi rê vào.
 @MainActor
 public final class OutputWindow {
-    public let screen: NSScreen
+    public private(set) var screen: NSScreen
     public let window: NSWindow
     public let metalLayer: CAMetalLayer
     private let contentView: OutputContentView
@@ -68,6 +68,18 @@ public final class OutputWindow {
     public func showTransparent() {
         window.alphaValue = 0
         window.orderFrontRegardless()
+    }
+
+    /// Màn đổi chỗ trong sắp xếp màn (cùng cỡ): dời cửa sổ theo, không dựng lại.
+    func move(to screen: NSScreen) {
+        self.screen = screen
+        window.setFrame(screen.frame, display: false)
+        window.orderFrontRegardless()
+    }
+
+    /// Hiện lại con trỏ nếu cửa sổ này đang ẩn nó.
+    func showCursor() {
+        contentView.releaseCursor()
     }
 
     public func reveal() {

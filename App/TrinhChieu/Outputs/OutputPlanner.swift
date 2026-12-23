@@ -32,6 +32,14 @@ enum OutputPlanner {
     struct Target: Equatable {
         var display: DisplayDescriptor
         var role: OutputRole
+
+        /// Chỉ khác chỗ đứng trong sắp xếp màn (một màn khác vừa tắt hay bật): dời cửa sổ là đủ, không dựng lại.
+        func isMoved(from old: Target) -> Bool {
+            role == old.role && display != old.display && display.frame.size == old.display.frame.size
+                && display.uuid == old.display.uuid && display.displayID == old.display.displayID
+                && display.pixelWidth == old.display.pixelWidth && display.pixelHeight == old.display.pixelHeight
+                && display.refreshRate == old.display.refreshRate
+        }
     }
 
     /// Mã đầu ra cố định theo màn, để cắm lại thì nhận lại đúng mã.

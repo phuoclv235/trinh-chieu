@@ -164,7 +164,33 @@ public final class RenderEngine {
             window.show()
         }
         loop.start()
-        renderStalls.watch(id, role: role) { [weak loop] in loop?.callbackStartedAt }
+        renderStalls.watch(
+            id, role: role, busySince: { [weak loop] in loop?.callbackStartedAt },
+            lastTickAt: { [weak loop] in loop?.lastTickAt })
+    }
+
+    /// Dời đầu ra theo màn vừa đổi chỗ trong sắp xếp màn (cùng màn, cùng cỡ): vòng vẽ và hình đang lên giữ nguyên,
+    /// không chớp đen. `false` khi không có đầu ra màn hình mang mã này trên đúng màn đó: bên gọi gắn lại như thường.
+    public func moveDisplayOutput(_ id: OutputID, to screen: NSScreen) -> Bool {
+        guard let output = displays[id], let window = output.window as? OutputWindow,
+            let number = Self.screenNumber(screen), output.screenNumber == number
+        else { return false }
+        window.move(to: screen)
+        return true
+    }
+
+    /// Vòng vẽ của đầu ra không được macOS gọi nhịp nào trong `seconds` giây vừa qua.
+    public func hasStoppedTicking(_ id: OutputID, for seconds: TimeInterval) -> Bool {
+        guard let output = displays[id] else { return false }
+        guard let last = output.loop.lastTickAt else { return true }
+        return CACurrentMediaTime() - last >= seconds
+    }
+
+    /// Hiện lại con trỏ mà các cửa sổ đầu ra đang ẩn.
+    public func showCursorOverOutputs() {
+        for output in displays.values {
+            (output.window as? OutputWindow)?.showCursor()
+        }
     }
 
     /// Hạn chờ khung đứng yên đầu tiên trước khi hiện đầu ra dù thế nào (TR.3 mục 1.7).
@@ -227,7 +253,9 @@ public final class RenderEngine {
         displays[id] = DisplayOutput(window: window, loop: loop, screenNumber: nil, role: role, overlay: nil)
         window.show()
         loop.start()
-        renderStalls.watch(id, role: role) { [weak loop] in loop?.callbackStartedAt }
+        renderStalls.watch(
+            id, role: role, busySince: { [weak loop] in loop?.callbackStartedAt },
+            lastTickAt: { [weak loop] in loop?.lastTickAt })
         return window
     }
 
