@@ -354,13 +354,13 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** vòng chờ theo `ContinuousClock` với hạn 30 giây làm chốt chống treo, có mặt nạ là thoát ngay (`Packages/TrinhChieuMedia/Tests/RenderEngineTests/PersonMatteTests.swift`). Lần 2: máy bận làm từng lần tách vượt ngân sách 33 ms, bộ điều tiết về nguyên khung nên mức trộn về 0; test dùng `CutoutTuning` ngân sách rộng (test kiểm đường ống, bộ điều tiết có test riêng ở lõi) và chờ tới khi mức trộn trên 0.
 - **Phòng:** như CI-38: test chờ việc nền thì đặt hạn chống treo rộng, đừng dùng hạn ngắn làm điều kiện đạt. Test chạy thật một bộ có điều tiết theo thời gian thì nới tham số điều tiết, đừng để tốc độ máy quyết định kết quả.
 
-### CI-40. Test ổ cắm thật đọc chặn trên nhóm luồng Swift, máy chủ không trả lời được
+### CI-40. Test ổ cắm thật của Kết nối Claude chờ quá hạn khi nhóm luồng Swift bận
 
-- **Dấu hiệu:** `AgentSocketServerTests\.swift:[0-9]+.*(client|third)\.receive\(\)`
-- **Lần gặp:** 1 (23/12, PR 467 sau khi gộp main có TY.1, job macos): "Lời chào đúng: bắt tay MCP qua ổ cắm thật" và "Tối đa 2 kết nối" đỏ sau đúng 300 giây (hết hạn chờ của khách thử); các bộ test khác chạy cùng lúc cũng đứng theo tới giây 313.
-- **Nguyên nhân:** test đồng bộ của Swift Testing chạy trên nhóm luồng Swift (rộng bằng số nhân, máy CI macOS 3 nhân). Khách thử gọi `read()` chặn ngay trong test, giữ luồng của nhóm; máy chủ trả lời qua `Task { await session.handle }` cũng cần nhóm luồng đó. Vài test cùng chặn là nhóm cạn, máy chủ không chạy được tới khi `read()` hết hạn. Container Linux 4 nhân chỉ chậm chứ không cạn hẳn nên kiểm cục bộ vẫn đạt.
-- **Cách sửa:** test thành `async`, khách thử đọc ở một `Thread` riêng rồi trả qua `withCheckedContinuation` (`TestClient.next()`); hạn chờ về 30 giây.
-- **Phòng:** test có đọc ghi chặn (ổ cắm, ống, tệp FIFO) mà phía bên kia cần `async` thì đọc ở luồng riêng, không bao giờ chặn trên nhóm luồng Swift. Nới hạn chờ không sửa được lỗi này.
+- **Dấu hiệu:** `AgentSocketServerTests\.swift:[0-9]+.*(client|third)\.(receive|next)\(\)`
+- **Lần gặp:** 2. Lần 1 (23/12, PR 467 sau khi gộp main có TY.1, job macos): "Lời chào đúng: bắt tay MCP qua ổ cắm thật" và "Tối đa 2 kết nối" đỏ sau đúng 300 giây; các bộ test khác cùng đứng tới giây 313. Lần 2 (PR 474, job coverage Linux): sau khi test thôi đọc chặn, hai test vẫn đỏ sau 30 giây.
+- **Nguyên nhân:** máy chủ trả lời qua `Task { await session.handle }`, tức cần một luồng của nhóm luồng Swift (rộng bằng số nhân). Lần 1: test đồng bộ gọi `read()` chặn ngay trên nhóm luồng, máy CI macOS 3 nhân cạn luồng, không ai chạy được tới khi hết hạn. Lần 2: test không chặn nữa nhưng các bộ test nặng khác (thử ngẫu nhiên 150 giây) giữ hết nhóm luồng trên máy coverage. Container Linux 4 nhân cục bộ chỉ chậm chứ không cạn hẳn nên kiểm cục bộ vẫn đạt.
+- **Cách sửa:** việc `async` của phiên chạy trên `AgentSessionExecutor` (hàng đợi GCD riêng, `Task(executorPreference:)`), không phụ thuộc nhóm luồng Swift; app cũng hưởng lợi khi nhóm luồng bận dựng hình. Test thành `async`, khách thử đọc ở `Thread` riêng (`TestClient.next()`). Test mới "Nhóm luồng Swift bận hết: máy chủ vẫn trả lời ngay" chiếm mọi luồng của nhóm 2,5 giây rồi hỏi: mã cũ trả lời sau 2,2 giây (đỏ), mã mới dưới 1,5 giây.
+- **Phòng:** mã phục vụ trên luồng riêng mà phải chờ việc `async` thì cho việc đó một executor riêng, đừng để nó tranh nhóm luồng Swift. Test có đọc ghi chặn thì đọc ở luồng riêng. Nới hạn chờ không sửa được lỗi này.
 
 ## 5. Mẫu thêm mục mới
 

@@ -132,6 +132,37 @@ struct AgentSocketServerTests {
         #expect(reply["result"]?["protocolVersion"]?.stringValue == "2025-06-18")
     }
 
+    @Test("Nhóm luồng Swift bận hết: máy chủ vẫn trả lời ngay (CI-40)")
+    func answersWhilePoolBusy() async throws {
+        let directory = makeDirectory()
+        let server = makeServer(directory)
+        try server.start()
+        defer {
+            server.stop()
+            try? FileManager.default.removeItem(atPath: directory)
+        }
+        let client = try #require(TestClient(path: server.socketPath))
+        let hello = AgentHello.line(token: readToken(server))
+        // Chiếm mọi luồng của nhóm 2,5 giây (ngủ chặn, cố ý), rồi hỏi máy chủ từ một luồng riêng.
+        let hogs = (0..<(ProcessInfo.processInfo.activeProcessorCount + 2)).map { _ in
+            Task.detached { usleep(2_500_000) }
+        }
+        let elapsed: TimeInterval? = await withCheckedContinuation { continuation in
+            let thread = Thread {
+                Thread.sleep(forTimeInterval: 0.3)
+                let start = Date()
+                client.send(hello)
+                client.send(#"{"jsonrpc":"2.0","id":5,"method":"ping"}"#)
+                let reply = client.receive()
+                continuation.resume(returning: reply == nil ? nil : Date().timeIntervalSince(start))
+            }
+            thread.start()
+        }
+        for hog in hogs { await hog.value }
+        let seconds = try #require(elapsed)
+        #expect(seconds < 1.5)
+    }
+
     @Test("Mã sai: đóng kết nối, không trả lời; mã cũ sau khi mở lại cũng sai")
     func wrongToken() async throws {
         let directory = makeDirectory()
