@@ -22,14 +22,13 @@ struct GeneratedParams {
 /// Bể Nền chuyển động (N7.2, đặc tả `plans/giai-doan-2/N7-nen-shader.md` mục 2.4).
 ///
 /// Media có tệp `.tcbg` đi qua `VideoPlayerPool` như video nền, nhưng không mở `AVPlayer`: bể này giữ một texture
-/// ngoài màn hình cho mỗi `MediaID`, vẽ lại tối đa 30 lần mỗi giây bằng `generated_fragment`. Mọi đầu ra và ô xem
-/// trước dùng chung texture đó. Tệp mô tả đọc ở nền có thời hạn; trong lúc chờ vẽ bằng thông số mặc định (không đen).
+/// ngoài màn hình xoay vòng cho mỗi `MediaID`, vẽ lại mỗi nhịp màn bằng `generated_fragment` theo thời điểm khung lên
+/// màn (`GeneratedBackgroundCadence`, sửa lỗi giật 23/12). Mọi đầu ra và ô xem trước dùng chung các texture đó, và chỉ
+/// đọc texture đã vẽ xong. Tệp mô tả đọc ở nền có thời hạn; trong lúc chờ vẽ bằng thông số mặc định (không đen).
 /// Tệp hỏng: lớp đó trống, `SourceHealth` báo, phần còn lại chạy tiếp.
 final class GeneratedBackgroundPool: @unchecked Sendable {
     /// Cỡ texture lớn nhất: nội dung mềm, không cần 4K.
     static let maxSize = (width: 1280, height: 720)
-    /// Nhịp vẽ lại tối đa.
-    static let redrawInterval: CFTimeInterval = 1.0 / 30.0
     /// Nền không ai dùng quá lâu thì nhả texture.
     static let idleRelease: CFTimeInterval = 10
     /// Vị trí đứng yên (giây thời gian shader) khi nền có tốc độ 0.
@@ -43,9 +42,19 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
 
     private final class Entry {
         var spec: Spec = .loading
-        var texture: (any MTLTexture)?
+        /// Texture xoay vòng (`GeneratedBackgroundCadence.slotCount`), tạo dần khi cần.
+        var slots: [(any MTLTexture)?] = Array(repeating: nil, count: GeneratedBackgroundCadence.slotCount)
+        /// Texture đã vẽ xong mới nhất: đầu ra chỉ đọc texture này.
+        var published: Int?
+        var publishedGeneration = 0
+        var lastWritten: Int?
+        var generation = 0
         var drawnKey: DrawKey?
-        var lastDraw: CFTimeInterval = 0
+        var lastDraw: CFTimeInterval?
+        /// Bên dùng đang giữ nhịp vẽ (`GeneratedBackgroundCadence.holdsClock`).
+        var leader: UUID?
+        var leaderIsMain = false
+        var leaderSeen: CFTimeInterval = 0
         var lastUse: CFTimeInterval
         init(now: CFTimeInterval) { lastUse = now }
     }
@@ -109,25 +118,30 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
 
     // MARK: - Vòng vẽ
 
-    /// Nền đã sẵn chưa. Đang đọc tệp vẫn tính là sẵn (vẽ bằng thông số mặc định), để lớp không chờ.
-    func availability(of media: MediaID) -> VideoAvailability {
+    /// Nền đã sẵn chưa. Đang đọc tệp vẫn vẽ được (thông số mặc định), để lớp không chờ đọc tệp; chỉ chờ khung đầu tiên
+    /// vẽ xong trên GPU (`.pending` giữ lớp cũ, không chớp đen). `video` có thì vẽ sẵn khung đầu ngay.
+    func availability(of media: MediaID, video: VideoRef? = nil) -> VideoAvailability {
         guard pipeline != nil else { return .failed }
         let now = CACurrentMediaTime()
-        let (spec, isNew): (Spec, Bool) = entries.withLockUnchecked { entries in
+        let (spec, isNew, hasFrame): (Spec, Bool, Bool) = entries.withLockUnchecked { entries in
             if let entry = entries[media] {
                 entry.lastUse = now
-                return (entry.spec, false)
+                return (entry.spec, false, entry.published != nil)
             }
             entries[media] = Entry(now: now)
-            return (.loading, true)
+            return (.loading, true, false)
         }
         if isNew { load(media) }
         if case .failed = spec { return .failed }
-        return .ready
+        if hasFrame { return .ready }
+        if let video { _ = frame(of: video, at: now, consumer: nil) }
+        return .pending
     }
 
-    /// Khung hiện tại của nền trong `video`, vẽ lại khi đã quá nhịp hoặc thông số đổi.
-    func frame(of video: VideoRef, at hostTime: Double) -> VideoFrame? {
+    /// Khung mới nhất đã vẽ xong của nền trong `video`; vẽ khung cho thời điểm lên màn `hostTime`
+    /// (`CACurrentMediaTime`) khi thời gian shader hay thông số đổi và `consumer` đang giữ nhịp (`nil`: vẽ khung đầu).
+    /// Chưa có khung nào vẽ xong thì trả `nil`.
+    func frame(of video: VideoRef, at hostTime: Double, consumer: VideoConsumer?) -> VideoFrame? {
         guard let pipeline else { return nil }
         let media = video.media.id
         let now = CACurrentMediaTime()
@@ -141,23 +155,52 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
             }
         }
         guard let (entry, background) = state else { return nil }
-        let key = DrawKey(background: background, time: Self.shaderTime(background, video: video))
-        let (texture, needsDraw): ((any MTLTexture)?, Bool) = entries.withLockUnchecked { _ in
-            if entry.texture == nil { entry.texture = makeTexture() }
-            let due = now - entry.lastDraw >= Self.redrawInterval
-            let changed = entry.drawnKey?.background != key.background
-            let moved = entry.drawnKey?.time != key.time
-            let draw = entry.drawnKey == nil || changed || (moved && due)
-            if draw {
-                entry.drawnKey = key
-                entry.lastDraw = now
+        let key = DrawKey(
+            background: background,
+            time: Self.shaderTime(background, video: video, targetHostTime: hostTime, nowHostTime: now))
+        typealias Job = (texture: any MTLTexture, slot: Int, generation: Int)
+        let (published, job): ((any MTLTexture)?, Job?) = entries.withLockUnchecked { _ in
+            let holdsClock: Bool
+            if let consumer {
+                let isMain = consumer.role == .program && !consumer.isPreview
+                holdsClock = GeneratedBackgroundCadence.holdsClock(
+                    callerIsLeader: entry.leader == consumer.id, callerIsMain: isMain,
+                    leaderIsMain: entry.leaderIsMain, leaderAge: entry.leader == nil ? nil : now - entry.leaderSeen)
+                if holdsClock {
+                    entry.leader = consumer.id
+                    entry.leaderIsMain = isMain
+                    entry.leaderSeen = now
+                }
+            } else {
+                // Vẽ sẵn khung đầu khi lớp hỏi `availability`; lần vẽ đó hỏng thì thử lại sau 0,1 giây.
+                holdsClock = entry.lastDraw.map { now - $0 > GeneratedBackgroundCadence.leaderTimeout } ?? true
             }
-            return (entry.texture, draw)
+            let draw =
+                holdsClock
+                && GeneratedBackgroundCadence.shouldDraw(
+                    lastDrawHostTime: entry.lastDraw, nowHostTime: now,
+                    specChanged: entry.drawnKey?.background != key.background,
+                    timeChanged: entry.drawnKey?.time != key.time)
+            var job: Job?
+            if draw {
+                let slot = GeneratedBackgroundCadence.nextSlot(
+                    lastWritten: entry.lastWritten, published: entry.published)
+                if entry.slots[slot] == nil { entry.slots[slot] = makeTexture() }
+                if let texture = entry.slots[slot] {
+                    entry.generation += 1
+                    entry.lastWritten = slot
+                    entry.drawnKey = key
+                    entry.lastDraw = now
+                    job = (texture, slot, entry.generation)
+                }
+            }
+            return (entry.published.flatMap { entry.slots[$0] }, job)
         }
-        guard let texture else { return nil }
-        if needsDraw { draw(key, into: texture, pipeline: pipeline) }
+        if let job {
+            draw(key, into: job.texture, pipeline: pipeline, entry: entry, slot: job.slot, generation: job.generation)
+        }
         sweep(now: now)
-        return VideoFrame(texture: texture, retain: nil)
+        return published.map { VideoFrame(texture: $0, retain: nil) }
     }
 
     /// Trình sửa đổi thông số: vẽ ngay theo thông số mới, không chờ đọc lại tệp.
@@ -171,13 +214,17 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
         }
     }
 
-    /// Thời gian đưa vào shader: tạm dừng thì đứng ở vị trí tạm dừng; tốc độ 0 thì đứng ở `stillTime`.
-    static func shaderTime(_ background: GeneratedBackground, video: VideoRef, now: Date = Date()) -> Double {
+    /// Thời gian đưa vào shader tại thời điểm khung lên màn: tạm dừng thì đứng ở vị trí tạm dừng; tốc độ 0 thì đứng
+    /// ở `stillTime`. `targetHostTime` 0 hoặc lệch quá xa thì dùng giờ hiện tại.
+    static func shaderTime(
+        _ background: GeneratedBackground, video: VideoRef, targetHostTime: Double = 0,
+        nowHostTime: Double = CACurrentMediaTime(), now: Date = Date()
+    ) -> Double {
         if background.isStill { return stillTime }
-        let elapsed = video.pausedAt ?? now.timeIntervalSince(video.startedAt)
-        let time = background.shaderTime(elapsed: elapsed)
-        // Lượng tử hoá theo nhịp vẽ để so sánh "đã đổi chưa" không vẽ thừa.
-        return (time * 30).rounded() / 30
+        let elapsed = GeneratedBackgroundCadence.elapsed(
+            startedAt: video.startedAt, pausedAt: video.pausedAt, targetHostTime: targetHostTime,
+            nowHostTime: nowHostTime, now: now)
+        return GeneratedBackgroundCadence.quantized(background.shaderTime(elapsed: elapsed))
     }
 
     static func params(_ background: GeneratedBackground, time: Double, size: CGSize) -> GeneratedParams {
@@ -204,11 +251,25 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
         return texture
     }
 
-    private func draw(_ key: DrawKey, into texture: any MTLTexture, pipeline: any MTLRenderPipelineState) {
+    /// Vẽ một khung vào texture `slot`. Bể ghi trên hàng lệnh chung của `GPUContext`, còn mỗi vòng vẽ đầu ra có hàng
+    /// lệnh riêng: không có thứ tự giữa hai hàng, nên texture chỉ được xuất bản cho đầu ra đọc khi GPU đã vẽ xong.
+    private func draw(
+        _ key: DrawKey, into texture: any MTLTexture, pipeline: any MTLRenderPipelineState, entry: Entry, slot: Int,
+        generation: Int
+    ) {
         guard let buffer = gpu.commandQueue.makeCommandBuffer() else { return }
         buffer.label = "Nền chuyển động"
         Self.encode(key.background, time: key.time, into: texture, pipeline: pipeline, buffer: buffer)
-        // Cùng hàng lệnh với vòng vẽ: lệnh vẽ đầu ra gửi sau sẽ chạy sau lệnh này.
+        let box = UncheckedSendableBox(entry)
+        buffer.addCompletedHandler { [entries] buffer in
+            guard buffer.status == .completed else { return }
+            entries.withLockUnchecked { _ in
+                let entry = box.value
+                guard generation > entry.publishedGeneration else { return }
+                entry.publishedGeneration = generation
+                entry.published = slot
+            }
+        }
         buffer.commit()
     }
 
