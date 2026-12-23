@@ -53,6 +53,7 @@ public enum ReservedChords {
             KeyChord(letter("N"), .command): "Bài hát mới",
             KeyChord(letter("D"), .command): "Nhân bản",
             KeyChord(letter("I"), .command): "Nhập",
+            KeyChord(letter("O"), .command): "Mở gói mang đi",
             KeyChord(letter("T"), .command): "Chỉ chữ",
             KeyChord(letter("."), .command): "Tạm dừng Tự chạy",
             KeyChord(letter("L"), [.command, .option]): "Cảnh đầu ra",

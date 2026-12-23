@@ -240,6 +240,9 @@ struct SegmentedChoice<Value: Hashable>: View {
     var small = false
     /// Giãn đủ bề ngang hàng, các mục chia đều (ô Zoom 20/12).
     var fills = false
+    /// Mục không chọn được (mờ 40%, như `.seg button:disabled`), kèm câu giải thích khi rê chuột.
+    var disabled: Set<Value> = []
+    var disabledHelp: String?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -248,6 +251,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                     Rectangle().fill(Palette.lineStrong).frame(width: 1)
                 }
                 let selected = option.value == selection
+                let isDisabled = disabled.contains(option.value)
                 Button {
                     selection = option.value
                 } label: {
@@ -266,6 +270,9 @@ struct SegmentedChoice<Value: Hashable>: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(isDisabled)
+                .opacity(isDisabled ? 0.4 : 1)
+                .help(isDisabled ? (disabledHelp ?? "") : "")
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
