@@ -43,7 +43,10 @@ WHOLE_MODULES = [
     "Extensions/ZoomBridge",
     "Tools/zoom-probe",
     "Tools/channel-probe",
+    "Packages/Vendor/Syphon",
 ]
+# Mã chép nguyên từ bên ngoài (không sửa tay, có kịch bản cập nhật): không liệt kê từng tệp trong bản đồ.
+VENDORED_DIRS = {"Packages/Vendor/Syphon/Sources/Syphon/Syphon"}
 # Thư mục chứa mã nhưng không thuộc bản đồ (test, tài nguyên, tệp gói).
 IGNORED_DIRS = {"Tests", "TrinhChieuTests", ".build", "Resources", "Assets.xcassets", ".git", "node_modules"}
 SEARCH_ROOTS = ["App", "Packages", "Extensions", "Tools"]
@@ -77,7 +80,11 @@ def is_code(path: Path) -> bool:
 
 def walk_code(base: Path):
     for dirpath, dirnames, filenames in os.walk(base):
-        dirnames[:] = sorted(d for d in dirnames if d not in IGNORED_DIRS)
+        dirnames[:] = sorted(
+            d
+            for d in dirnames
+            if d not in IGNORED_DIRS and (Path(dirpath) / d).relative_to(ROOT).as_posix() not in VENDORED_DIRS
+        )
         for name in sorted(filenames):
             p = Path(dirpath) / name
             if is_code(p):

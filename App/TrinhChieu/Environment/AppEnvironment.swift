@@ -61,6 +61,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
     let virtualCamera = VirtualCameraController()
+    /// Chia sẻ hình sang app khác qua Syphon (TX.1).
+    let sharedOutputs = SharedOutputController()
     /// Cài, cập nhật gói Cầu nối Zoom ngay trong app (TZ.16).
     let zoomKit = ZoomBridgeKitInstaller()
     let warnings = WarningCenter()
@@ -292,6 +294,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             zoomSend.warnings = warnings
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             startRecording(engine: engine)
+            sharedOutputs.start(
+                engine: engine,
+                settings: { [weak self] in self?.settings.value.sharedOutputs ?? SharedOutputSettings() },
+                canvas: { [weak self] target in
+                    guard let self else { return .fullHD }
+                    if target == .broadcast { return self.settings.value.broadcastWindow.pixelSize }
+                    return self.outputCanvas(for: target) ?? .fullHD
+                },
+                pressure: { [weak self] in self?.outputPressure.pressure ?? .normal })
             zoomKit.meetingActive = { [weak self] in self?.zoomMeeting.currentRoom != nil }
             let probe = MeetingLoadProbe.shared
             probe.inAppMeeting = { [weak self] in self?.zoomMeeting.currentRoom != nil }
@@ -419,6 +430,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.sink = sink
             self.clock = clock
             self.show = show
+            show.recordingSink = recording
             startMediaRemainingFeed(resolver: resolver)
             mediaLocator.update(from: store)
             let locator = mediaLocator
@@ -842,6 +854,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             // TM.11: mở lại làm máy dự phòng. Không gửi `bye`, không đóng cửa sổ đầu ra: Màn chắn giữ khung cuối trên các
             // màn của máy này rồi mở lại Hệ thống.
             virtualCamera.stop()
+            sharedOutputs.stop()
             await diagnostics.shutdown()
             return
         }
@@ -849,6 +862,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         curtain.shutdown()
         outputs.stop()
         virtualCamera.stop()
+        sharedOutputs.stop()
         statisticsTask?.cancel()
         playbackEndTask?.cancel()
         engine?.shutdown()

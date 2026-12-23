@@ -140,6 +140,10 @@ extension AppEnvironment {
     /// Thả tệp vào Chương trình ở Trực tiếp: loạt ảnh thành một bộ trình chiếu, PPTX thành bài hát, PDF và lời theo
     /// bộ nhập sẵn có; các bộ mới chèn vào chương trình tại `index`. Khoá khi đang nhóm vẫn cho thêm (TD.2).
     func importFilesIntoPlan(_ urls: [URL], at index: Int) async {
+        // Gói mang đi thả vào chương trình: mở hộp Mở gói (G2), các tệp khác nhập như thường.
+        openDroppedBundle(urls)
+        let urls = urls.filter { !BundleOpenSheet.isBundle($0) }
+        guard !urls.isEmpty else { return }
         let batch = ImageBatch.collect(urls)
         var ids: [UUID] = []
         var rows: [EditorImportReport.Row] = []

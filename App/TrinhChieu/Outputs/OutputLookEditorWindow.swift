@@ -31,6 +31,8 @@ struct OutputLookEditorWindow: View {
     @State private var applyNote: String?
     @AppStorage(OutputLookEditorWindow.selectionKey) private var requestedID = ""
     @State private var selectedRegionID: UUID?
+    /// Khối màn nhắc đang chọn ở thẻ Màn hình nhắc (TB.7); chọn khối thì bỏ chọn vùng và ngược lại.
+    @State private var selectedBlockID: UUID?
     /// Bộ lọc đã chép ("Chép bộ lọc" ở menu chuột phải của vùng), để dán sang vùng khác.
     @State private var copiedFilters: LookFilters?
     /// Bảng chọn ảnh đang mở: thêm vùng Ảnh mới, hay đổi ảnh của một vùng.
@@ -47,7 +49,7 @@ struct OutputLookEditorWindow: View {
     static let ledCanvas = PixelSize(width: 3840, height: 2160)
 
     var body: some View {
-        let onAirID = environment.currentLookID(for: target)
+        let onAirID = onAirLookID(for: target)
         HStack(spacing: 0) {
             lookList(onAirID: onAirID)
                 .frame(width: 252)
@@ -61,7 +63,8 @@ struct OutputLookEditorWindow: View {
                         Divider()
                     }
                     LookCanvas(
-                        look: look, area: area, hiddenLabel: hiddenLabel, selection: $selectedRegionID
+                        look: look, area: area, hiddenLabel: hiddenLabel, selection: $selectedRegionID,
+                        stageBlocks: target == .stage, blockSamples: blockSamples, blockSelection: $selectedBlockID
                     ) { updated in
                         commit(updated)
                     } preview: { updated in
@@ -89,7 +92,14 @@ struct OutputLookEditorWindow: View {
             if let id = UUID(uuidString: raw), look?.id != id { perform(.select(id)) }
         }
         .onChange(of: targetRaw) { _, _ in
-            perform(.select(environment.currentLookID(for: target)))
+            selectedBlockID = nil
+            perform(.select(onAirLookID(for: target)))
+        }
+        .onChange(of: selectedRegionID) { _, id in
+            if id != nil { selectedBlockID = nil }
+        }
+        .onChange(of: selectedBlockID) { _, id in
+            if id != nil { selectedRegionID = nil }
         }
         .onChange(of: environment.show?.state.isFrozen) { _, frozen in
             // Bỏ đóng băng: đưa bản đã áp dụng lên màn.
@@ -248,7 +258,7 @@ struct OutputLookEditorWindow: View {
             Spacer()
             undoButtons
             if let look {
-                if environment.currentLookID(for: target) == look.id {
+                if onAirLookID(for: target) == look.id {
                     Text(verbatim: "Đang lên " + Self.targetName(target))
                         .font(Typography.caption).foregroundStyle(Palette.accent)
                 } else {
@@ -257,7 +267,7 @@ struct OutputLookEditorWindow: View {
                         if hasDraft { saveDocument() }
                         environment.setOutputLook(target, lookID: look.id)
                     } label: {
-                        Text(verbatim: "Lên " + Self.targetName(target))
+                        Text(verbatim: target == .stage ? "Lên màn nhắc" : "Lên " + Self.targetName(target))
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .help(Text(verbatim: "Chiếu cảnh này lên " + Self.targetName(target) + " ngay"))
@@ -302,8 +312,16 @@ struct OutputLookEditorWindow: View {
                         Divider()
                         regionInspector(region, in: look)
                     }
-                    Divider()
-                    blindZoneToggle(look)
+                    if target == .stage {
+                        Divider()
+                        StageBlockInspector(look: look, selection: $selectedBlockID) { updated in
+                            commit(updated)
+                        }
+                    }
+                    if target != .stage {
+                        Divider()
+                        blindZoneToggle(look)
+                    }
                     ForEach(LookEditing.check(look).filter { $0.severity == .warning }) { issue in
                         Text(verbatim: OutputLookQuickEditor.message(for: issue.kind))
                             .font(Typography.caption).foregroundStyle(Palette.warn)
@@ -584,6 +602,33 @@ struct OutputLookEditorWindow: View {
                 } header: {
                     Text(verbatim: "Chỉ có một trong mỗi bố cục")
                 }
+                if target == .stage {
+                    Section {
+                        ForEach(StageBlockText.order, id: \.self) { kind in
+                            let exists = look.stageBlocks.contains { $0.block == kind }
+                            Button {
+                                var updated = look
+                                if let added = LookEditing.addStageBlock(kind, to: &updated) {
+                                    commit(updated)
+                                    selectedBlockID = added.id
+                                }
+                            } label: {
+                                Text(verbatim: StageBlockText.name(kind) + (exists ? " · đã có" : ""))
+                            }
+                            .disabled(exists)
+                        }
+                        Button {
+                            var updated = look
+                            LookEditing.addDefaultStageBlocks(to: &updated)
+                            commit(updated)
+                        } label: {
+                            Text(verbatim: "Thêm bộ khối mặc định")
+                        }
+                        .disabled(LookEditing.missingStageBlocks(in: look).isEmpty && !look.stageBlocks.isEmpty)
+                    } header: {
+                        Text(verbatim: "Khối màn nhắc")
+                    }
+                }
                 Section {
                     Text(verbatim: LookLayerText.capacity(look.regions.count))
                 }
@@ -597,7 +642,7 @@ struct OutputLookEditorWindow: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .font(Typography.control)
-            .disabled(full)
+            .disabled(full && target != .stage)
             if full {
                 Text(verbatim: LookLayerText.full)
                     .font(Typography.caption).foregroundStyle(Palette.warn)
@@ -1026,8 +1071,19 @@ struct OutputLookEditorWindow: View {
     // MARK: - Đầu ra, căn, cách đặt (TB.2 PR 6)
 
     private var target: OutputTarget {
-        let chosen = OutputTarget(rawValue: targetRaw) ?? .program
-        return chosen == .stage ? .program : chosen
+        OutputTarget(rawValue: targetRaw) ?? .program
+    }
+
+    /// Cảnh đang lên `output`. Màn hình nhắc chưa chọn Cảnh thì dùng "Màn nhắc mặc định" (không phải Cảnh soạn được).
+    private func onAirLookID(for output: OutputTarget) -> UUID {
+        output == .stage ? environment.stageLookID : environment.currentLookID(for: output)
+    }
+
+    /// Chữ mẫu của khối màn nhắc: chữ thật của trang đang chiếu (TB.7).
+    private var blockSamples: [StageDisplayOptions.Block: String] {
+        let live = environment.show?.state.live
+        let sequence = live.flatMap { environment.content?.sequence(for: $0.source) }
+        return StageBlockText.samples(sequence: sequence, index: live?.slideIndex, now: Date())
     }
 
     static func targetName(_ target: OutputTarget) -> String {
@@ -1038,7 +1094,7 @@ struct OutputLookEditorWindow: View {
         }
     }
 
-    /// Thẻ đầu ra đang soạn. Màn hình nhắc mờ: bố cục riêng của màn nhắc làm sau (mẫu `looks.html`).
+    /// Thẻ đầu ra đang soạn. Thẻ Màn hình nhắc soạn thêm khối màn nhắc (TB.7, mẫu `live-leftovers.html` mục 3).
     private var targetPicker: some View {
         HStack(spacing: 2) {
             ForEach([OutputTarget.program, .broadcast, .stage], id: \.self) { output in
@@ -1046,7 +1102,7 @@ struct OutputLookEditorWindow: View {
                     targetRaw = output.rawValue
                 } label: {
                     HStack(spacing: 5) {
-                        if environment.currentLookID(for: output) == look?.id, output != .stage {
+                        if onAirLookID(for: output) == look?.id {
                             Circle().fill(Palette.accent).frame(width: 5, height: 5)
                         }
                         Text(verbatim: Self.targetName(output))
@@ -1062,8 +1118,8 @@ struct OutputLookEditorWindow: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(output == .stage)
-                .help(Text(verbatim: output == .stage ? "Màn hình nhắc dùng bố cục riêng (có ở bản sau)" : ""))
+                .help(
+                    Text(verbatim: output == .stage ? "Soạn Cảnh cho màn hình nhắc, thêm trang kế, ghi chú, giờ" : ""))
             }
         }
         .padding(2)
@@ -1176,12 +1232,15 @@ struct OutputLookEditorWindow: View {
     private func load(_ id: UUID) {
         let looks = environment.availableLooks(for: target)
         // Cảnh đã chọn không còn (đã xoá ở nơi khác): mở cảnh đang lên LED thay vì để trống.
-        let onAir = environment.currentLookID(for: target)
+        let onAir = onAirLookID(for: target)
         let stored = looks.first { $0.id == id } ?? looks.first { $0.id == onAir }
         attach(stored)
         deleteError = nil
         if let look, !look.regions.contains(where: { $0.id == selectedRegionID }) {
             selectedRegionID = nil
+        }
+        if let look, !look.stageBlocks.contains(where: { $0.id == selectedBlockID }) {
+            selectedBlockID = nil
         }
     }
 
@@ -1240,7 +1299,7 @@ struct OutputLookEditorWindow: View {
         for output in OutputTarget.allCases where environment.currentLookID(for: output) == look.id {
             environment.setOutputLook(output, lookID: OutputLook.fullScreenID)
         }
-        select(environment.currentLookID(for: target))
+        select(onAirLookID(for: target))
     }
 }
 
@@ -1300,6 +1359,9 @@ extension OutputLookEditorWindow {
         look = document
         if let selected = selectedRegionID, !document.regions.contains(where: { $0.id == selected }) {
             selectedRegionID = nil
+        }
+        if let selected = selectedBlockID, !document.stageBlocks.contains(where: { $0.id == selected }) {
+            selectedBlockID = nil
         }
         guard !document.builtIn, let saved else { return }
         let differs = document != saved
@@ -1362,6 +1424,13 @@ extension OutputLookEditorWindow {
 
     /// `⌫` trên khung vẽ: xoá vùng đang chọn (không áp cho vùng khoá, cảnh dựng sẵn).
     func deleteSelectedRegion() {
+        if let look, let id = selectedBlockID, !look.builtIn {
+            var updated = look
+            LookEditing.removeStageBlock(id, from: &updated)
+            selectedBlockID = nil
+            commit(updated)
+            return
+        }
         guard let look, let id = selectedRegionID, LookCanvasRules.canEdit(id, in: look) else { return }
         var updated = look
         updated.removeRegion(id)
@@ -1480,6 +1549,10 @@ private struct LookCanvas: View {
     let area: ViewingArea
     let hiddenLabel: String
     @Binding var selection: UUID?
+    /// Thẻ Màn hình nhắc: vẽ và cho kéo khối màn nhắc (TB.7).
+    var stageBlocks = false
+    var blockSamples: [StageDisplayOptions.Block: String] = [:]
+    @Binding var blockSelection: UUID?
     let commit: (OutputLook) -> Void
     let preview: (OutputLook) -> Void
 
@@ -1495,7 +1568,10 @@ private struct LookCanvas: View {
             let size = CGSize(width: look.canvasSize.width * scale, height: look.canvasSize.height * scale)
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(Color.black)
-                    .onTapGesture { selection = nil }
+                    .onTapGesture {
+                        selection = nil
+                        blockSelection = nil
+                    }
                 blindZone(size: size, scale: scale)
                 safeArea(size: size, scale: scale)
                 ForEach(look.regions.filter(\.visible)) { region in
@@ -1505,6 +1581,11 @@ private struct LookCanvas: View {
                     ForEach(ResizeHandle.all, id: \.rawValue) { handle in
                         handleView(handle, regionID: id, frame: frame, scale: scale)
                     }
+                }
+                if stageBlocks {
+                    StageBlockCanvasLayer(
+                        look: look, scale: scale, samples: blockSamples, selection: $blockSelection,
+                        preview: preview, commit: commit)
                 }
                 ForEach(guides, id: \.self) { guide in
                     guideView(guide, size: size, scale: scale)
@@ -1808,7 +1889,7 @@ private struct LookNameField: View {
 }
 
 /// Ô số điểm ảnh: `Enter` hoặc rời ô thì áp; chữ không phải số thì trả về giá trị cũ.
-private struct LookPixelField: View {
+struct LookPixelField: View {
     let value: Double
     let enabled: Bool
     var width: CGFloat = 96

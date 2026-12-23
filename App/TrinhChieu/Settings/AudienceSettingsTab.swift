@@ -9,6 +9,7 @@ struct AudienceSettingsTab: View {
     var body: some View {
         let bridge = environment.audienceWeb
         SettingsPage {
+            churchNameSection(bridge)
             SectionHeader(
                 title: "Trang hội chúng", systemImage: "person.3",
                 detail: "Cho người dự theo dõi trên điện thoại, trong Wi-Fi của Hội Thánh.")
@@ -102,6 +103,81 @@ struct AudienceSettingsTab: View {
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)
         }
+    }
+
+    // MARK: - Tên Hội Thánh (TP.7)
+
+    /// Ô "Tên Hội Thánh" (mẫu `design/settings-church-name.html` phương án A, Phuoc chọn 2026-12-23): một tên cho đầu
+    /// trang phụ đề trên điện thoại và trang hội chúng; đếm ký tự, quá 48 thì vàng chanh kèm gợi ý rút gọn.
+    @ViewBuilder private func churchNameSection(_ bridge: AudienceBridge) -> some View {
+        let name = bridge.settings.churchName
+        let count = name.count
+        let over = count > AudienceSettings.churchNameSuggested
+        SectionHeader(
+            title: "Tên hiển thị trên trang điện thoại", systemImage: "building.columns",
+            detail: "Dùng chung cho trang phụ đề và trang hội chúng.")
+        SettingsGroup {
+            SettingsRow(
+                title: "Tên Hội Thánh",
+                detail: "Hiện ở đầu trang phụ đề và trang hội chúng. Để trống thì chỉ hiện tên buổi nhóm.",
+                showsDivider: true
+            ) {
+                HStack(spacing: 8) {
+                    TextField(
+                        text: Binding(
+                            get: { bridge.settings.churchName },
+                            set: { value in
+                                bridge.update(
+                                    { $0.churchName = AudienceSettings.clampChurchName(value) },
+                                    environment: environment)
+                            })
+                    ) {
+                        Text(verbatim: "Ví dụ: Hội Thánh Tin Lành Đồi Xanh")
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 280)
+                    .accessibilityLabel(Text(verbatim: "Tên Hội Thánh"))
+                    Text(verbatim: "\(count)/\(AudienceSettings.churchNameSuggested)")
+                        .font(Typography.number)
+                        .foregroundStyle(over ? Palette.late : Palette.text3)
+                        .frame(width: 44, alignment: .trailing)
+                }
+            }
+            SettingsRow(title: "Trên điện thoại", detail: nil, showsDivider: false) {
+                HStack(spacing: 8) {
+                    phoneHead("Trang hội chúng", name: bridge.settings.displayChurchName, sub: "Mục đang chiếu")
+                    phoneHead(
+                        "Phụ đề", name: bridge.settings.displayChurchName,
+                        sub: environment.activePlan?.title ?? "Tên chương trình")
+                }
+            }
+        }
+        Text(
+            verbatim: over
+                ? "Tên dài hơn 48 ký tự sẽ bị cắt bớt trên điện thoại nhỏ. Bạn có thể bỏ bớt phần tên chung của hệ phái."
+                : "Chỉ lưu trên máy này, không gửi đi đâu ngoài mạng Wi-Fi của Hội Thánh."
+        )
+        .font(Typography.caption)
+        .foregroundStyle(over ? Palette.late : Palette.text3)
+    }
+
+    /// Đầu trang điện thoại thu nhỏ: có tên thì tên đậm, tên buổi nhóm nhỏ bên dưới; không có thì chỉ tên buổi nhóm.
+    private func phoneHead(_ label: String, name: String?, sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: label).font(Typography.small).foregroundStyle(Palette.text3)
+            Text(verbatim: name ?? sub)
+                .font(Typography.controlStrong)
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            if name != nil {
+                Text(verbatim: sub).font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
+            }
+        }
+        .padding(8)
+        .frame(width: 150, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgStage))
+        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
     }
 
     private func statusText(_ bridge: AudienceBridge) -> String {

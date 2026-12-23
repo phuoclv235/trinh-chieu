@@ -14,10 +14,10 @@ Gói này không phải bản sao của cả thư viện.
 
 ## Mở gói mang đi trên máy khác
 
-1. Chọn **Tệp** › **Mở gói mang đi…** (⌘O) và chọn tệp `.tcbundle`.
+1. Chọn **Tệp** › **Mở gói mang đi…** (⌘O) và chọn tệp `.tcbundle`, hoặc kéo tệp đó từ Finder thả vào cửa sổ Hệ thống.
 2. Xem ba ô số: mục sẽ thêm, mục đã có giống hệt (bỏ qua), mục trùng khác nội dung.
 3. Với mỗi mục trùng, chọn **Giữ cả hai** (mặc định, bản trong gói thêm "(bản sao)"), **Thay bản này** (bản cũ vào Thùng rác) hoặc **Bỏ qua**.
-4. Bấm **Nhập vào thư viện**. Media đã có trong thư viện không chép lại.
+4. Bấm **Nhập vào thư viện**. Media đã có trong thư viện không chép lại. Cần dừng giữa chừng thì bấm **Dừng nhập** (Esc): thư viện giữ nguyên như trước, bấm Nhập lại để làm từ đầu.
 5. Nhập xong, bấm **Mở chương trình** để mở ngay chương trình vừa nhập.
 
 Bài đang lên màn không thay được: chọn Giữ cả hai hoặc Bỏ qua, rồi sửa sau ở Soạn thảo.

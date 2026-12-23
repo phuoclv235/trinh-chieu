@@ -65,6 +65,10 @@ struct RecordButton: View {
                 Text(verbatim: "Đã dừng ghi").font(Typography.controlStrong).foregroundStyle(Palette.danger)
             case .recording, .warning:
                 RecordDot(isOn: true)
+                if recording.autoRun != nil {
+                    // TG.2: bản do hành động mở.
+                    AutoRecordChip(isLate: look == .recording && Self.autoWarning(recording))
+                }
                 ElapsedText(start: recording.startedAt)
                 // Cửa sổ hẹp chỉ còn chấm và thời lượng.
                 ViewThatFits(in: .horizontal) {
@@ -81,6 +85,8 @@ struct RecordButton: View {
             if case .warning(let text) = look {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(Palette.late)
                 Text(verbatim: text).font(Typography.control).foregroundStyle(Palette.late)
+            } else if let run = recording.autoRun {
+                AutoStopText(stopAt: run.stopAt, isLate: Self.autoWarning(recording))
             } else if let left = recording.minutesLeft {
                 Text(verbatim: "còn \(RecordingFormat.hoursLeft(minutes: left))")
                     .font(Typography.control)
@@ -90,8 +96,15 @@ struct RecordButton: View {
         .fixedSize()
     }
 
+    /// Tự ghi còn ít phút tới trần (dải báo "Tự ghi sẽ dừng lúc …" đang hiện).
+    static func autoWarning(_ recording: RecordingController) -> Bool {
+        if case .warn? = recording.autoNotice { return recording.autoRun != nil }
+        return false
+    }
+
     private func border(_ look: Look) -> Color {
-        switch look {
+        if look == .recording, Self.autoWarning(environment.recording) { return Palette.late }
+        return switch look {
         case .ready, .recording: Palette.lineStrong
         case .warning: Palette.late
         case .failed: Palette.danger
@@ -103,9 +116,53 @@ struct RecordButton: View {
         case .ready:
             let target = recording.prospect().settings.target == .program ? "Màn LED" : "hình gửi Zoom"
             return "Ghi \(target) · bấm để xem chi tiết rồi Bắt đầu ghi"
-        case .recording: return "Đang ghi hình · bấm để xem chi tiết hoặc dừng"
+        case .recording:
+            if let run = recording.autoRun {
+                let item = run.itemTitle.map { " từ mục \u{201C}\($0)\u{201D}" } ?? ""
+                return "Tự ghi\(item) · tự dừng lúc \(RecordingFormat.clock(run.stopAt))"
+            }
+            return "Đang ghi hình · bấm để xem chi tiết hoặc dừng"
         case .warning(let text): return "Vẫn đang ghi · \(text)"
         case .failed: return "Đã dừng ghi vì lỗi · bấm để xem lý do"
+        }
+    }
+}
+
+/// Nhãn "Tự ghi" trên nút Ghi (TG.2): viền mảnh, vàng chanh khi sắp chạm trần.
+struct AutoRecordChip: View {
+    var isLate: Bool
+
+    var body: some View {
+        Text(verbatim: "Tự ghi")
+            .font(Typography.small.weight(.semibold))
+            .foregroundStyle(isLate ? Palette.late : Palette.text2)
+            .padding(.horizontal, 5)
+            .frame(height: 16)
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radiusXS)
+                    .strokeBorder(isLate ? Palette.late : Palette.lineStrong, lineWidth: 1))
+    }
+}
+
+/// "dừng lúc 11:30", hay "dừng sau 5 phút" (vàng chanh) khi sắp chạm trần; đếm lại mỗi 15 giây.
+struct AutoStopText: View {
+    var stopAt: Date
+    var isLate: Bool
+
+    var body: some View {
+        if isLate {
+            TimelineView(.periodic(from: .now, by: 15)) { context in
+                let minutes = max(1, Int((stopAt.timeIntervalSince(context.date) / 60).rounded(.up)))
+                HStack(spacing: 4) {
+                    Image(systemName: "clock").font(.system(size: 10))
+                    Text(verbatim: "dừng sau \(minutes) phút").font(Typography.control)
+                }
+                .foregroundStyle(Palette.late)
+            }
+        } else {
+            Text(verbatim: "dừng lúc \(RecordingFormat.clock(stopAt))")
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
         }
     }
 }

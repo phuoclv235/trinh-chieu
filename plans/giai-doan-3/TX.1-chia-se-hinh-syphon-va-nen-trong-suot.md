@@ -173,6 +173,13 @@ Mẫu `design/settings-sharing.html`: mục **Cài đặt › Đầu ra › Chia
 
 ## 10. Cần Phuoc chốt
 
-- Duyệt thêm Syphon-Framework (BSD-3) vào danh sách thư viện ngoài, cách đưa vào theo phương án A (chép mã nguồn phần máy chủ Metal).
-- Duyệt mẫu `design/settings-sharing.html`.
+- [x] Duyệt thêm Syphon-Framework (BSD-3) vào danh sách thư viện ngoài, cách đưa vào theo phương án A (chép mã nguồn phần máy chủ Metal): **Phuoc chọn "Duyệt nhúng mã nguồn" 2026-12-23**.
+- [x] Duyệt mẫu `design/settings-sharing.html`: **Phuoc chọn "A: Thẻ có xem trước" 2026-12-23**.
 - Hội Thánh có dùng OBS hay phần mềm nào nhận Syphon trên Mac mini không, để đo đúng phần mềm thật (Cần xác nhận).
+
+## 11. Lệch đặc tả khi code PR 3 (2026-12-23)
+
+1. Máy chủ Syphon tạo trên luồng chính, không ở nền: `SyphonServerBase` đăng ký thông báo phân tán (`NSDistributedNotificationCenter`) trên vòng chạy của luồng tạo nó, luồng nền không có vòng chạy thì app nhận không thấy máy chủ. Việc tạo chỉ dựng đối tượng, không đọc tệp hay mạng, nên không chặn đáng kể. Lỗi khi tạo được bắt (`@try/@catch` trong `TCSyphonPublisherShim`) và thử lại sau 5, 15, 60 giây.
+2. Syphon không cho biết số app đang nhận, chỉ có hay không (`hasClients`). Thẻ hiện "Có app đang nhận" thay cho "2 app" của mẫu.
+3. Bộ vẽ Metal của Syphon (`SyphonServerRendererMetal`) nạp thư viện shader từ gói framework; khi liên kết tĩnh trong app thì không có, nên `scripts/cap-nhat-syphon.sh` vá để chỉ tạo khi cần (đường không vẽ thẳng). Hình của Hệ thống là BGRA, không lật, nên luôn đi đường chép thẳng (blit), không cần bộ vẽ.
+4. Thêm dòng Kiểm tra trước buổi nhóm: "Không mở được chia sẻ hình" (Nên sửa), "Chia sẻ hình: N hình có app đang nhận" (Biết thôi). Tự cập nhật coi app đang nhận Syphon như camera ảo đang dùng: chờ, không tự cập nhật.

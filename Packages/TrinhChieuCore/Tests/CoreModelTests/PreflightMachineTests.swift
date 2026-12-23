@@ -104,6 +104,19 @@ struct PreflightMachineTests {
         #expect(try await run(facts).contains { $0.kind == .lowDiskSpace } == false)
     }
 
+    @Test("Chia sẻ hình (TX.1): không mở được là Nên sửa, có app nhận là Biết thôi")
+    func sharedOutputFacts() async throws {
+        var facts = PreflightMachineFacts()
+        #expect(try await run(facts).isEmpty)
+        facts.failedSharedOutputs = ["Lời trong suốt", "Màn LED"]
+        facts.receivingSharedOutputs = 1
+        let found = try await run(facts)
+        #expect(found.map(\.kind) == [.sharedOutputFailed, .sharedOutputReceiving])
+        #expect(found.map(\.severity) == [.shouldFix, .info])
+        #expect(found.first?.subject == "Lời trong suốt, Màn LED")
+        #expect(found.last?.subject == "1")
+    }
+
     @Test("Máy con (TM.5): mất liên lạc chỉ báo một điểm Chặn; khác bản Chặn; thiếu media, phông Nên sửa")
     func nodeFacts() async throws {
         var facts = PreflightMachineFacts()

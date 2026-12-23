@@ -41,6 +41,7 @@ enum PreflightText {
         case .lowDiskSpace: return "internaldrive"
         case .thermalPressure: return "thermometer.high"
         case .onBattery: return "battery.25"
+        case .sharedOutputFailed, .sharedOutputReceiving: return "rectangle.on.rectangle"
         case .textOverflow: return "text.badge.xmark"
         case .outputLowRefresh, .outputResolutionMismatch: return "display.trianglebadge.exclamationmark"
         case .busyCPU: return "cpu"
@@ -151,6 +152,10 @@ enum PreflightText {
             return ("Máy đang nóng", "macOS có thể hạ xung, dễ rớt khung")
         case .onBattery:
             return ("Máy đang chạy pin", "Cắm sạc trước buổi nhóm")
+        case .sharedOutputFailed:
+            return ("Không mở được chia sẻ hình", "\(first): Hệ thống đang thử lại, các đầu ra khác vẫn chạy")
+        case .sharedOutputReceiving:
+            return ("Chia sẻ hình: \(first) hình có app đang nhận", "OBS hay app khác đang nhận hình qua Syphon")
         case .textOverflow:
             let items = Set(group.findings.compactMap(\.planItemID)).count
             return (

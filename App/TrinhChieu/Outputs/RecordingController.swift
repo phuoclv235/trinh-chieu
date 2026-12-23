@@ -38,6 +38,16 @@ import os
     /// Lúc dừng vì lỗi và thời lượng đã ghi tới lúc đó (bảng chi tiết: "Đã dừng ghi lúc 10:05").
     private(set) var failedAt: Date?
     private(set) var failedDuration: TimeInterval = 0
+    /// Lần ghi do hành động Bắt đầu ghi hình mở (TG.2); `nil` khi ghi tay hay không ghi.
+    private(set) var autoRun: AutoRecordingRun?
+    /// Dải báo của tự ghi: còn ít phút tới trần, đã chạm trần, vẫn ghi sau khi đóng chương trình.
+    private(set) var autoNotice: AutoRecordingNotice?
+    /// Tra tên mục theo mã (TG.2: "Bắt đầu ở mục …"). App đặt.
+    @ObservationIgnored var itemTitle: (UUID) -> String? = { _ in nil }
+    /// Chương trình đang mở: đổi chương trình khi đang tự ghi thì hiện dải "Vẫn đang ghi hình".
+    @ObservationIgnored var activePlanID: () -> UUID? = { nil }
+    /// Mục phía sau có hành động Dừng ghi hình (tính từ mục đã cho); `nil` khi chưa có.
+    @ObservationIgnored var stopItemTitle: (UUID?) -> String? = { _ in nil }
 
     var isActive: Bool { machine.isActive }
     var isRecording: Bool {
@@ -46,6 +56,7 @@ import os
     }
 
     @ObservationIgnored private var machine = RecordingMachine()
+    @ObservationIgnored private var actionGuard = RecordingActionGuard()
     @ObservationIgnored private weak var engine: RenderEngine?
     @ObservationIgnored private var settings: () -> RecordingSettings = { RecordingSettings() }
     @ObservationIgnored private var audioRoute: () -> (uid: String, firstChannel: Int)? = { nil }
@@ -90,8 +101,14 @@ import os
 
     // MARK: - Bắt đầu, dừng
 
-    /// Bắt đầu ghi (đang ghi thì không làm gì). Kiểm thư mục và chỗ trống trước khi mở.
+    /// Bắt đầu ghi do người điều khiển bấm (đang ghi thì không làm gì). Hành động Dừng ghi hình không dừng bản này.
     func startRecording() {
+        beginRecording()
+        if machine.isActive { actionGuard.manualStarted() }
+    }
+
+    /// Mở bản ghi (đang ghi thì không làm gì). Kiểm thư mục và chỗ trống trước khi mở.
+    private func beginRecording() {
         guard !machine.isActive else { return }
         lastError = nil
         failedAt = nil
@@ -168,6 +185,7 @@ import os
         }
         scheduleDeadline()
         updateWatch()
+        if !machine.isActive { autoEnded() }
     }
 
     private func openPart(_ part: Int, fallback: Bool) {
@@ -323,6 +341,7 @@ import os
             var second = 0
             while !Task.isCancelled {
                 self?.watchItem()
+                self?.tickAuto()
                 self?.refreshFrameStats()
                 if second % 10 == 0 { self?.checkSpace() }
                 if second % 5 == 4 { self?.checkAudio() }
@@ -523,4 +542,122 @@ struct RecordingProspect {
     var fileName: String
     var settings: RecordingSettings
     var audioDescription: String
+}
+
+// MARK: - Tự ghi theo mục (TG.2)
+
+/// Lần ghi do hành động mở, như giao diện cần: mục bắt đầu, chương trình, mốc tự dừng (giờ máy).
+struct AutoRecordingRun: Equatable {
+    var itemID: UUID?
+    var itemTitle: String?
+    var planID: UUID?
+    var startedAt: Date
+    var stopAt: Date
+    /// Trần của lần ghi tính cả Ghi thêm, phút.
+    var capMinutes: Int
+}
+
+/// Dải báo của tự ghi (mẫu `design/recording.html` trạng thái "auto-warn", "auto-cap", "auto-orphan").
+enum AutoRecordingNotice: Equatable {
+    /// Còn ít phút tới trần: có nút Ghi thêm 30 phút.
+    case warn(stopAt: Date)
+    /// Đã chạm trần và dừng sạch, không hỏi lại.
+    case capped(at: Date, capMinutes: Int, file: String?)
+    /// Chương trình đã đóng mà bản tự ghi vẫn chạy.
+    case orphan
+}
+
+extension RecordingController: RecordingActionSink {
+    /// Hành động Bắt đầu ghi hình. Đang ghi (tay hay tự ghi) thì không làm gì; không mở được thì báo như bấm tay.
+    func startRecordingByAction(maxMinutes: Int, itemID: UUID?) {
+        let now = Self.now()
+        let decision = actionGuard.actionStart(maxMinutes: maxMinutes, itemID: itemID, now: now)
+        guard decision == .start else {
+            logger.info("Hành động Bắt đầu ghi hình bỏ qua: đang ghi")
+            return
+        }
+        beginRecording()
+        guard machine.isActive else {
+            actionGuard.recordingEnded()
+            logger.notice("Hành động Bắt đầu ghi hình không mở được bộ ghi")
+            return
+        }
+        autoNotice = nil
+        syncAutoRun(planID: activePlanID())
+        logger.notice("Tự ghi bắt đầu, trần \(maxMinutes) phút")
+    }
+
+    /// Hành động Dừng ghi hình: chỉ dừng bản tự ghi, không hỏi lại.
+    func stopRecordingByAction() {
+        switch actionGuard.actionStop() {
+        case .stop:
+            logger.notice("Hành động Dừng ghi hình: dừng bản tự ghi")
+            autoNotice = nil
+            stopRecording()
+        case .ignore(.manualRecording):
+            logger.info("Hành động Dừng ghi hình bỏ qua: bản ghi bấm tay")
+        case .ignore, .start:
+            break
+        }
+    }
+
+    /// "Ghi thêm 30 phút".
+    func extendAutoRecording() {
+        guard actionGuard.extend(now: Self.now()) else { return }
+        if case .warn? = autoNotice { autoNotice = nil }
+        syncAutoRun(planID: autoRun?.planID)
+        logger.notice("Tự ghi: ghi thêm \(RecordingActionGuard.extendMinutes) phút")
+    }
+
+    func dismissAutoNotice() {
+        autoNotice = nil
+    }
+
+    /// Mỗi giây khi đang ghi: báo trước, chạm trần thì dừng; đổi chương trình thì báo vẫn đang ghi.
+    fileprivate func tickAuto() {
+        guard autoRun != nil else { return }
+        switch actionGuard.tick(now: Self.now()) {
+        case .warn?:
+            if let run = autoRun { autoNotice = .warn(stopAt: run.stopAt) }
+        case .stopAtCap?:
+            let file = currentURL?.lastPathComponent
+            let cap = autoRun?.capMinutes ?? 0
+            logger.notice("Tự ghi chạm trần \(cap) phút: dừng")
+            autoRun = nil
+            stopRecording()
+            autoNotice = .capped(at: Date(), capMinutes: cap, file: file)
+            return
+        case nil:
+            break
+        }
+        if let run = autoRun, let planID = run.planID, activePlanID() != planID {
+            // Một lần cho mỗi lần tự ghi: bỏ qua dải thì không hiện lại.
+            autoRun?.planID = nil
+            if autoNotice == nil { autoNotice = .orphan }
+        }
+    }
+
+    /// Bản ghi đã kết thúc vì bất kỳ lý do gì.
+    fileprivate func autoEnded() {
+        actionGuard.recordingEnded()
+        guard autoRun != nil else { return }
+        autoRun = nil
+        switch autoNotice {
+        case .warn?, .orphan?: autoNotice = nil
+        case .capped?, nil: break
+        }
+    }
+
+    private func syncAutoRun(planID: UUID?) {
+        guard let run = actionGuard.run else {
+            autoRun = nil
+            return
+        }
+        let now = Self.now()
+        let wall = Date()
+        autoRun = AutoRecordingRun(
+            itemID: run.itemID, itemTitle: run.itemID.flatMap(itemTitle), planID: planID,
+            startedAt: wall.addingTimeInterval(run.startedAt - now), stopAt: wall.addingTimeInterval(run.stopAt - now),
+            capMinutes: Int(((run.stopAt - run.startedAt) / 60).rounded()))
+    }
 }

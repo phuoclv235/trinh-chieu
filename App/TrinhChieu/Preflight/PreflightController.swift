@@ -183,6 +183,9 @@ enum MachineFactsReader {
         facts.hasScreenCapturePermission = CGPreflightScreenCaptureAccess()
         facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         facts.isOnBattery = isOnBattery()
+        let shared = environment.sharedOutputs.statuses.values
+        facts.failedSharedOutputs = shared.filter(\.failed).map(\.serverName).sorted()
+        facts.receivingSharedOutputs = shared.filter(\.receiving).count
         facts.outputModes = outputModes(environment)
         facts.nodes = environment.nodes.preflightNodes
         facts.farRooms = environment.nodes.preflightFarRooms(environment)
