@@ -55,6 +55,8 @@ import os
     @ObservationIgnored private var broadcastWindow: BroadcastWindow?
     @ObservationIgnored private var pendingFrame: CGRect?
     @ObservationIgnored private var frameSaveTask: Task<Void, Never>?
+    /// Lần kiểm lại sau khi đổi màn; đổi màn tiếp thì bỏ lần cũ.
+    @ObservationIgnored private var settleTask: Task<Void, Never>?
 
     init() {
         readScreens()
@@ -157,6 +159,14 @@ import os
         let plan = OutputPlanner.plan(
             assignments: wanted, displays: displays, controlDisplayUUID: controlDisplayUUID,
             attached: Set(current.keys))
+        // Màn khác vừa tắt hay bật làm màn này đổi chỗ: dời cửa sổ, hình đang lên không gián đoạn.
+        for (id, old) in current {
+            guard let next = plan.outputs[id], next.isMoved(from: old), let screen = screens[next.display.uuid],
+                engine.moveDisplayOutput(id, to: screen)
+            else { continue }
+            current[id] = next
+            logger.notice("Dời đầu ra \(id.rawValue, privacy: .public) theo sắp xếp màn mới")
+        }
         for (id, target) in current where plan.outputs[id] != target {
             engine.detachOutput(id)
             current[id] = nil
@@ -218,6 +228,8 @@ import os
 
     /// Gỡ mọi đầu ra (khi thoát).
     func stop() {
+        settleTask?.cancel()
+        settleTask = nil
         for id in current.keys {
             engine?.detachOutput(id)
         }
@@ -328,12 +340,50 @@ import os
 
     private func screensDidChange() {
         refresh()
+        rescueCursor()
         // Danh sách màn của AppKit có khi cập nhật chậm hơn thông báo một nhịp khi cắm màn qua bộ chuyển: tính lại
         // thêm một lần sau 1 giây.
-        Task { @MainActor [weak self] in
+        settleTask?.cancel()
+        settleTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
             self?.refresh()
+            self?.rescueCursor()
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            self?.rebuildStoppedOutputs()
         }
+    }
+
+    /// Sau khi đổi màn, đầu ra nào không còn được macOS gọi nhịp vẽ thì dựng lại một lần, để màn còn lại không đứng hình.
+    private func rebuildStoppedOutputs() {
+        guard let engine else { return }
+        let stopped = current.keys.filter { engine.hasStoppedTicking($0, for: 1) }
+        guard !stopped.isEmpty else { return }
+        for id in stopped {
+            logger.warning("Đầu ra \(id.rawValue, privacy: .public) ngừng nhịp sau khi đổi màn: dựng lại")
+            engine.detachOutput(id)
+            current[id] = nil
+        }
+        refresh()
+    }
+
+    /// Con trỏ rơi vào màn đầu ra sau khi đổi màn (macOS chọn màn nhắc làm màn chính): đưa về cửa sổ điều khiển và hiện
+    /// lại. Không đụng con trỏ khi nó đang ở chỗ khác.
+    private func rescueCursor() {
+        guard let engine, let window = mainWindow, let screen = window.screen,
+            let primary = NSScreen.screens.first
+        else { return }
+        let covered = current.values.compactMap { screens[$0.display.uuid]?.frame }
+        let shown = window.isVisible ? window.frame.intersection(screen.visibleFrame) : .zero
+        let control = shown.isEmpty ? screen.visibleFrame : shown
+        guard let target = CursorRescue.destination(cursor: NSEvent.mouseLocation, outputs: covered, control: control)
+        else { return }
+        CGWarpMouseCursorPosition(CursorRescue.quartzPoint(target, primaryHeight: primary.frame.height))
+        // Dời con trỏ làm macOS bỏ qua chuột khoảng 0,25 giây; nối lại ngay để tay không thấy khựng.
+        CGAssociateMouseAndMouseCursorPosition(1)
+        engine.showCursorOverOutputs()
+        logger.notice("Đưa con trỏ từ màn đầu ra về màn điều khiển sau khi đổi màn")
     }
 
     private func readScreens() {

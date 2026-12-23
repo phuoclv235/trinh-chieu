@@ -17,6 +17,16 @@ public struct RenderStallEvent: Sendable, Equatable {
     public var hasEnded: Bool { duration != nil }
 }
 
+/// Một lần macOS ngừng gọi nhịp vẽ của một đầu ra còn gắn quá ``RenderStallMonitor/tickGapThreshold``.
+struct RenderTickGap: Sendable, Equatable {
+    let output: OutputID
+    let role: OutputRole
+    /// Nhịp cuối trước khi ngừng (`CACurrentMediaTime`).
+    let lastTickAt: CFTimeInterval
+    /// Khoảng ngừng (giây); `nil` khi còn đang ngừng.
+    let duration: Double?
+}
+
 /// Canh vòng vẽ của các đầu ra màn hình (LED, màn hình nhắc, cửa sổ phát): một lần vẽ chạy quá `limits.renderStall`
 /// (0,5 giây) là đứng hình, kể cả khi giao diện vẫn chạy bình thường.
 ///
@@ -24,16 +34,25 @@ public struct RenderStallEvent: Sendable, Equatable {
 /// theo nhu cầu, màn ngủ hay cảnh đứng yên đều không có khung mà không phải lỗi. GPU kẹt mà luồng vẽ vẫn chạy thì không
 /// bắt được (giả định, ghi ở `plans/CHECKLIST.md`).
 ///
+/// Riêng khoảng **mất nhịp màn** (macOS ngừng gọi vòng vẽ dù đầu ra còn gắn, ví dụ khi một màn khác rớt làm cả hệ
+/// thống màn hình đứng) chỉ ghi nhật ký, không báo người dùng: màn ngủ cũng mất nhịp mà không phải lỗi. Dòng này phân
+/// biệt "macOS ngừng nhịp" với "vòng vẽ của app kẹt" khi màn đứng hình.
+///
 /// Lấy mẫu 10 lần mỗi giây trên hàng đợi riêng, chỉ khi có đầu ra; đọc số nguyên tử của vòng vẽ, không khoá vòng vẽ.
 /// `onEvent` gọi trên hàng đợi đó: lúc vượt ngưỡng (còn kẹt, để ghi kể cả khi không bao giờ hết) và lúc hết.
 public final class RenderStallMonitor: @unchecked Sendable {
     static let sampleInterval: DispatchTimeInterval = .milliseconds(100)
+    /// Mất nhịp màn từ ngưỡng này (giây) thì ghi nhật ký.
+    static let tickGapThreshold: CFTimeInterval = 1
 
     private struct Watched {
         let role: OutputRole
         let busySince: @Sendable () -> CFTimeInterval?
+        let lastTickAt: @Sendable () -> CFTimeInterval?
         var detector: RenderStallDetector
         var episode: UUID?
+        /// Nhịp cuối của khoảng mất nhịp đang mở; `nil` khi nhịp đều.
+        var gapSince: CFTimeInterval?
     }
 
     private let queue = DispatchQueue(label: "TrinhChieu.RenderStallMonitor", qos: .utility)
@@ -43,6 +62,8 @@ public final class RenderStallMonitor: @unchecked Sendable {
     private var watched: [OutputID: Watched] = [:]
     private var timer: (any DispatchSourceTimer)?
     private let handler = OSAllocatedUnfairLock<(@Sendable (RenderStallEvent) -> Void)?>(initialState: nil)
+    private let gapHandler = OSAllocatedUnfairLock<(@Sendable (RenderTickGap) -> Void)?>(initialState: nil)
+    private let logger = Logger(.render, "RenderStallMonitor")
 
     public init(limits: StallLimits = .standard, now: @escaping @Sendable () -> CFTimeInterval = CACurrentMediaTime) {
         self.limits = limits
@@ -55,11 +76,22 @@ public final class RenderStallMonitor: @unchecked Sendable {
         set { handler.withLock { $0 = newValue } }
     }
 
-    /// Canh một đầu ra; `busySince` trả mốc bắt đầu lần vẽ đang chạy, `nil` khi rảnh.
-    func watch(_ id: OutputID, role: OutputRole, busySince: @escaping @Sendable () -> CFTimeInterval?) {
+    /// Nhận khoảng mất nhịp màn (test); nhật ký vẫn ghi dù không có ai nhận.
+    var onTickGap: (@Sendable (RenderTickGap) -> Void)? {
+        get { gapHandler.withLock { $0 } }
+        set { gapHandler.withLock { $0 = newValue } }
+    }
+
+    /// Canh một đầu ra; `busySince` trả mốc bắt đầu lần vẽ đang chạy, `nil` khi rảnh; `lastTickAt` trả nhịp màn gần
+    /// nhất, `nil` khi chưa có nhịp nào (không canh mất nhịp).
+    func watch(
+        _ id: OutputID, role: OutputRole, busySince: @escaping @Sendable () -> CFTimeInterval?,
+        lastTickAt: @escaping @Sendable () -> CFTimeInterval? = { nil }
+    ) {
         let limits = limits
         queue.async { [self] in
-            watched[id] = Watched(role: role, busySince: busySince, detector: RenderStallDetector(limits: limits))
+            watched[id] = Watched(
+                role: role, busySince: busySince, lastTickAt: lastTickAt, detector: RenderStallDetector(limits: limits))
             startTimerIfNeeded()
         }
     }
@@ -67,12 +99,18 @@ public final class RenderStallMonitor: @unchecked Sendable {
     /// Thôi canh một đầu ra (gỡ đầu ra). Lần đứng đang mở được đóng với thời lượng tới lúc gỡ.
     func unwatch(_ id: OutputID) {
         queue.async { [self] in
-            if let entry = watched.removeValue(forKey: id), let episode = entry.episode {
-                // Đầu ra bị gỡ khi đang kẹt: đóng lần đứng để nhật ký không treo một dòng chưa có thời lượng.
+            if let entry = watched.removeValue(forKey: id) {
+                // Đầu ra bị gỡ khi đang kẹt hay mất nhịp: đóng lại để nhật ký không treo một dòng chưa có thời lượng.
                 let current = now()
-                var detector = entry.detector
-                for event in detector.observe(lastFrameAt: current, isExpectingFrames: false, now: current) {
-                    emit(event, id: id, role: entry.role, episode: episode)
+                if let since = entry.gapSince {
+                    emitGap(
+                        RenderTickGap(output: id, role: entry.role, lastTickAt: since, duration: current - since))
+                }
+                if let episode = entry.episode {
+                    var detector = entry.detector
+                    for event in detector.observe(lastFrameAt: current, isExpectingFrames: false, now: current) {
+                        emit(event, id: id, role: entry.role, episode: episode)
+                    }
                 }
             }
             if watched.isEmpty {
@@ -111,8 +149,33 @@ public final class RenderStallMonitor: @unchecked Sendable {
                     entry.episode = nil
                 }
             }
+            observeTicks(id, entry: &entry, now: current)
             watched[id] = entry
         }
+    }
+
+    /// Mở, đóng khoảng mất nhịp. Lần vẽ đang chạy thì không tính: đó là `renderStall`.
+    private func observeTicks(_ id: OutputID, entry: inout Watched, now current: CFTimeInterval) {
+        guard let tick = entry.lastTickAt() else { return }
+        if let since = entry.gapSince {
+            guard tick > since else { return }
+            entry.gapSince = nil
+            emitGap(RenderTickGap(output: id, role: entry.role, lastTickAt: since, duration: tick - since))
+        } else if entry.busySince() == nil, current - tick >= Self.tickGapThreshold {
+            entry.gapSince = tick
+            emitGap(RenderTickGap(output: id, role: entry.role, lastTickAt: tick, duration: nil))
+        }
+    }
+
+    private func emitGap(_ gap: RenderTickGap) {
+        let name = "\(gap.role.rawValue) \(gap.output.rawValue)"
+        if let duration = gap.duration {
+            let seconds = String(format: "%.1f", duration)
+            logger.notice("Nhịp màn \(name, privacy: .public): có lại hoặc đã gỡ sau \(seconds, privacy: .public) giây")
+        } else {
+            logger.notice("Nhịp màn \(name, privacy: .public): macOS ngừng gọi vẽ quá 1 giây")
+        }
+        gapHandler.withLock { $0 }?(gap)
     }
 
     /// Lấy mẫu ngay và chờ xong (test).

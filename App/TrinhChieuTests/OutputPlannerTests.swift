@@ -52,6 +52,25 @@ struct OutputPlannerTests {
         #expect(replugged.outputs.count == 2)
     }
 
+    @Test("Tắt màn LED làm màn nhắc đổi chỗ (23/12): chỉ dời đầu ra màn nhắc, không dựng lại")
+    func movedDisplayIsNotRebuilt() {
+        func target(x: CGFloat, width: CGFloat = 1920, refresh: Int = 60, role: OutputRole = .stage)
+            -> OutputPlanner.Target
+        {
+            OutputPlanner.Target(
+                display: DisplayDescriptor(
+                    uuid: "STAGE", displayID: 1, name: "Bục giảng",
+                    frame: CGRect(x: x, y: 0, width: width, height: 1080), pixelWidth: Int(width), pixelHeight: 1080,
+                    refreshRate: refresh, isBuiltIn: false), role: role)
+        }
+        let old = target(x: -2572)
+        #expect(target(x: 0).isMoved(from: old))
+        #expect(!old.isMoved(from: old))
+        #expect(!target(x: 0, width: 1280).isMoved(from: old))
+        #expect(!target(x: 0, refresh: 30).isMoved(from: old))
+        #expect(!target(x: 0, role: .program).isMoved(from: old))
+    }
+
     @Test("Màn đang chứa cửa sổ chính: không gắn mới, nhưng không gỡ đầu ra đang chạy")
     func controlScreenBlocksOnlyNewAttachments() {
         let displays = [display("LED", x: 0), display("STAGE", x: 2000)]
