@@ -146,8 +146,79 @@ struct MainWindowView: View {
     }
 
     var body: some View {
+        // Tách đôi chuỗi modifier: một biểu thức quá dài làm trình biên dịch không suy kịp kiểu (CI-09).
+        workspaceWithSheets
+            .overlay(alignment: .topTrailing) {
+                // Kết nối Claude: khách mới xin nối (TY.1). Thẻ nổi, không chặn phím trình chiếu.
+                if let client = environment.agentLink.pendingClient {
+                    AgentApprovalCard(client: client)
+                        .id(client.name)
+                        .padding(.top, 60)
+                        .padding(.trailing, 24)
+                        .transition(.opacity)
+                }
+            }
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
+            .overlay {
+                if environment.show?.state.isRehearsal == true {
+                    Rectangle()
+                        .strokeBorder(Palette.warn, lineWidth: 2)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                if showsWelcome {
+                    WelcomeView()
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
+            }
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: showsWelcome)
+            .overlay {
+                if environment.isCommandPalettePresented {
+                    CommandPalette(host: paletteHost)
+                } else if warmsUpPalette {
+                    CommandPalette(host: paletteHost, isWarmUp: true)
+                        .opacity(0.001)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .task {
+                // Làm ấm Bảng lệnh sau khi cửa sổ đã vẽ xong: dựng thử một lần rồi bỏ.
+                try? await Task.sleep(for: .milliseconds(800))
+                guard !environment.isCommandPalettePresented else { return }
+                warmsUpPalette = true
+                try? await Task.sleep(for: .milliseconds(400))
+                warmsUpPalette = false
+            }
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.isCommandPalettePresented)
+            .background {
+                // `⌘K` mở Bảng lệnh ở cả hai chế độ.
+                Button("Open command palette") { environment.openCommandPalette() }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .onChange(of: environment.outputs.missing) { _, _ in
+                environment.warnings.pruneDismissed(outputs: environment.outputs)
+            }
+            .onChange(of: modeRaw, initial: true) { _, raw in
+                // Cửa sổ chính luôn ở màn Điều khiển; trạng thái "editor" cũ còn lưu từ bản trước thì trả về.
+                if raw == WorkspaceMode.editor.rawValue {
+                    modeRaw = WorkspaceMode.live.rawValue
+                    return
+                }
+                environment.diagnostics.context.set(mode: WorkspaceMode(rawValue: raw) ?? .live)
+            }
+    }
+
+    /// Thanh công cụ, màn làm việc và các hộp sheet (nửa đầu của ``body``).
+    private var workspaceWithSheets: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             MainToolbar(mode: modeBinding, showsBand: $showsBand)
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
@@ -208,71 +279,6 @@ struct MainWindowView: View {
             ItemActionsSheet(request: request)
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
-        .overlay(alignment: .topTrailing) {
-            // Kết nối Claude: khách mới xin nối (TY.1). Thẻ nổi, không chặn phím trình chiếu.
-            if let client = environment.agentLink.pendingClient {
-                AgentApprovalCard(client: client)
-                    .id(client.name)
-                    .padding(.top, 60)
-                    .padding(.trailing, 24)
-                    .transition(.opacity)
-            }
-        }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
-        .overlay {
-            if environment.show?.state.isRehearsal == true {
-                Rectangle()
-                    .strokeBorder(Palette.warn, lineWidth: 2)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
-            }
-        }
-        .overlay {
-            if showsWelcome {
-                WelcomeView()
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-            }
-        }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: showsWelcome)
-        .overlay {
-            if environment.isCommandPalettePresented {
-                CommandPalette(host: paletteHost)
-            } else if warmsUpPalette {
-                CommandPalette(host: paletteHost, isWarmUp: true)
-                    .opacity(0.001)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-        .task {
-            // Làm ấm Bảng lệnh sau khi cửa sổ đã vẽ xong: dựng thử một lần rồi bỏ.
-            try? await Task.sleep(for: .milliseconds(800))
-            guard !environment.isCommandPalettePresented else { return }
-            warmsUpPalette = true
-            try? await Task.sleep(for: .milliseconds(400))
-            warmsUpPalette = false
-        }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.isCommandPalettePresented)
-        .background {
-            // `⌘K` mở Bảng lệnh ở cả hai chế độ.
-            Button("Open command palette") { environment.openCommandPalette() }
-                .keyboardShortcut("k", modifiers: .command)
-                .opacity(0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .onChange(of: environment.outputs.missing) { _, _ in
-            environment.warnings.pruneDismissed(outputs: environment.outputs)
-        }
-        .onChange(of: modeRaw, initial: true) { _, raw in
-            // Cửa sổ chính luôn ở màn Điều khiển; trạng thái "editor" cũ còn lưu từ bản trước thì trả về.
-            if raw == WorkspaceMode.editor.rawValue {
-                modeRaw = WorkspaceMode.live.rawValue
-                return
-            }
-            environment.diagnostics.context.set(mode: WorkspaceMode(rawValue: raw) ?? .live)
-        }
     }
 
     private var modeBinding: Binding<WorkspaceMode> {
