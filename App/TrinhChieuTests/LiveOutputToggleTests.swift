@@ -14,8 +14,9 @@ struct LiveOutputToggleTests {
     }
 
     @Test("Cài đặt cũ thiếu khoá hay còn khoá cũ blackWhenLiveOff: Live bật, tắt Live là nhả màn")
-    func oldSettingsDefaultOn() throws {
-        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"advanceToNextItem": false, "blackWhenLiveOff": true}"#.utf8))
+    func oldSettingsReleaseByDefault() throws {
+        let old = Data(#"{"advanceToNextItem": false, "blackWhenLiveOff": true}"#.utf8)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: old)
         #expect(settings.mainOutputAttached)
         #expect(!settings.holdBlackWhenLiveOff)
         #expect(!settings.advanceToNextItem)
