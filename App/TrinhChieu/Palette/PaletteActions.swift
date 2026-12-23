@@ -99,10 +99,10 @@ extension AppEnvironment {
                 keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌃⌥⌘M"),
             PaletteCommand(
                 id: .attachMainOutput, title: "Gắn màn LED", keywords: ["live on", "attach led", "bat live"],
-                shortcut: nil),
+                shortcut: "⌘B"),
             PaletteCommand(
                 id: .detachMainOutput, title: "Gỡ màn LED", keywords: ["live off", "detach led", "tat live"],
-                shortcut: nil),
+                shortcut: "⌘B"),
             PaletteCommand(
                 id: .addCamera, title: "Thêm camera…", keywords: ["add camera", "them camera", "webcam", "fx30"],
                 shortcut: nil),

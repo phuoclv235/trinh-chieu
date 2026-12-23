@@ -26,6 +26,7 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 
 | Phím | Việc |
 | --- | --- |
+| ⌘B | Gắn, gỡ màn LED (LIVE) |
 | ⌘R | Tập dượt |
 | ⌘⇧F | Đóng băng |
 | ⌘L | Khoá khi đang nhóm |

@@ -18,10 +18,10 @@ extension AppEnvironment {
     /// Cách bộ gắn đầu ra giữ màn LED theo nút LIVE và ô "Khi Live tắt: để màn LED đen".
     var mainOutputHold: MainOutputHold {
         if settings.value.mainOutputAttached { return .attached }
-        return settings.value.blackWhenLiveOff ? .black : .released
+        return settings.value.holdBlackWhenLiveOff ? .black : .released
     }
 
-    /// Nút LIVE, Bảng lệnh (không có phím tắt, Phuoc 2026-12-23).
+    /// `⌘B`, nút LIVE, Bảng lệnh.
     func toggleMainOutput() {
         setMainOutputLive(!settings.value.mainOutputAttached)
     }
@@ -36,7 +36,7 @@ extension AppEnvironment {
 
     /// Đổi ô "Khi Live tắt: để màn LED đen": có hiệu lực ngay nếu Live đang tắt.
     func setBlackWhenLiveOff(_ black: Bool) {
-        settings.value.blackWhenLiveOff = black
+        settings.value.holdBlackWhenLiveOff = black
         outputs.refresh()
     }
 }
@@ -65,7 +65,7 @@ struct LiveOffReminder: View {
                     Button {
                         environment.setMainOutputLive(true)
                     } label: {
-                        Text(verbatim: "Gắn màn LED")
+                        Text(verbatim: "Gắn màn LED (⌘B)")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     IconButton(systemImage: "xmark", label: "Hide warning", small: true) {

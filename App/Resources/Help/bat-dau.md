@@ -25,7 +25,7 @@ Rút màn rồi cắm lại, Hệ thống tự gắn đúng vai cũ.
 ## Đưa hình ra màn LED
 
 1. Nhìn nút **LIVE** trên thanh công cụ.
-2. Nếu nút ghi **LIVE TẮT**, bấm nút đó (nút LIVE không có phím tắt).
+2. Nếu nút ghi **LIVE TẮT**, bấm nút đó hoặc bấm ⌘B.
 
 ## Chọn thư mục thư viện
 

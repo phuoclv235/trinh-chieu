@@ -56,8 +56,8 @@ struct OutputsSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Khi Live tắt: để màn LED đen",
-                    detail: "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
-                        + "Tắt: trả hẳn màn cho macOS (hiện nền máy Mac).",
+                    detail: "Nút LIVE (⌘B) gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
+                        + "Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên.",
                     showsDivider: true
                 ) {
                     Toggle(isOn: blackBinding) {
@@ -84,7 +84,7 @@ struct OutputsSettingsTab: View {
 
     private var blackBinding: Binding<Bool> {
         Binding(
-            get: { environment.settings.value.blackWhenLiveOff },
+            get: { environment.settings.value.holdBlackWhenLiveOff },
             set: { environment.setBlackWhenLiveOff($0) })
     }
 

@@ -78,8 +78,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     /// Nút LIVE (T1.25, đặc tả gọi `outputs.mainAttached`): Đầu ra chính đang gắn lên màn LED. Tắt là bạn chủ ý gỡ:
     /// cửa sổ đầu ra chính đóng, các lớp và bản xem trước vẫn chạy; cắm lại màn không tự gắn. Không vào `ShowState`.
     var mainOutputAttached: Bool
-    /// Khi Live tắt: giữ một cửa sổ đen không viền trên màn LED thay vì lộ nền máy Mac (mặc định bật).
-    var blackWhenLiveOff: Bool
+    /// Khi Live tắt: giữ một cửa sổ đen không viền trên màn LED thay vì nhả màn cho macOS. Mặc định tắt (Phuoc
+    /// 2026-12-23: "Bấm off Live thì trả lại màn hình extend trống để show cửa sổ khác"). Khoá mới thay khoá cũ
+    /// `blackWhenLiveOff` (mặc định bật): máy đã lưu khoá cũ cũng về nhả màn một lần, khoá cũ bỏ qua.
+    var holdBlackWhenLiveOff: Bool
     /// Phím tắt bạn đã đổi so với mặc định (giai đoạn 5, K2); `nil` là bảng mặc định. Theo máy vì bàn phím gắn với
     /// máy. Hỏng thì trường này về `nil`, Hệ thống dùng phím mặc định.
     var keyBindings: KeyBindingSet?
@@ -164,7 +166,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
-        self.blackWhenLiveOff = true
+        self.holdBlackWhenLiveOff = false
         self.keyBindings = nil
         self.remoteWeb = RemoteWebSettings()
         self.zoomLookID = nil
@@ -218,7 +220,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
-        blackWhenLiveOff = field(.blackWhenLiveOff, defaults.blackWhenLiveOff)
+        holdBlackWhenLiveOff = field(.holdBlackWhenLiveOff, defaults.holdBlackWhenLiveOff)
         keyBindings = field(.keyBindings, defaults.keyBindings)
         remoteWeb = field(.remoteWeb, defaults.remoteWeb)
         zoomLookID = field(.zoomLookID, defaults.zoomLookID)
