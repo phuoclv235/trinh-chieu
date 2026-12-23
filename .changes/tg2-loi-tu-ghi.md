@@ -1,0 +1,2 @@
+minor
+Lõi tự bắt đầu, dừng ghi hình theo mục chương trình (TG.2 PR 1): hai hành động "Bắt đầu ghi hình" (tối đa 10 đến 480 phút, mặc định 180) và "Dừng ghi hình" dùng được ở hành động khi vào mục, theo trang và Thao tác nhanh; bộ canh quên dừng (báo trước 5 phút, Ghi thêm 30 phút, chạm trần thì dừng sạch, không dừng bản ghi bấm tay); Kiểm trước buổi báo khi có Bắt đầu mà không có Dừng. Chưa có giao diện chọn hành động (chờ duyệt mẫu).

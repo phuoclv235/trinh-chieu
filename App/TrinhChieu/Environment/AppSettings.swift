@@ -1,3 +1,4 @@
+import AgentLink
 import ControlLink
 import ControlWeb
 import CoreGraphics
@@ -116,6 +117,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var zoomRibbon: ZoomRibbonStyle
     /// Chia sẻ hình qua Syphon (TX.1): công tắc (mặc định tắt) và tối đa 2 Hình chia sẻ. Theo máy, không ra `.tccfg`.
     var sharedOutputs: SharedOutputSettings
+    /// Kết nối Claude (TY.1, Cài đặt › Claude): công tắc (mặc định tắt), nhóm quyền, khách "Luôn cho phép". Theo máy,
+    /// không ra `.tccfg`: máy khác phải tự bật.
+    var agentLink: AgentLinkSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -170,6 +174,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.countdown = CountdownStyleLibrary()
         self.zoomRibbon = ZoomRibbonStyle()
         self.sharedOutputs = SharedOutputSettings()
+        self.agentLink = .off
         self.clipAudioPair = nil
     }
 
@@ -220,6 +225,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
         sharedOutputs = field(.sharedOutputs, defaults.sharedOutputs)
+        agentLink = field(.agentLink, defaults.agentLink)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
         // Khoan dung từng mục: một thiết bị hỏng hay loại lạ chỉ mất mục đó.
         externalDevices =

@@ -1,3 +1,4 @@
+import AgentLink
 import SwiftUI
 
 /// Mục của cửa sổ Cài đặt (`⌘,`). Lưu mục đang mở để "Chọn lại màn hình" mở thẳng mục Đầu ra.
@@ -13,6 +14,7 @@ enum SettingsTab: String, CaseIterable {
     case interpretation
     case lighting
     case remote
+    case agent
     case audience
     case nodes
     case devices
@@ -33,6 +35,7 @@ enum SettingsTab: String, CaseIterable {
         case .interpretation: "Phiên dịch"
         case .lighting: "Đèn"
         case .remote: "Từ xa"
+        case .agent: "Claude"
         case .audience: "Tương tác"
         case .nodes: "Máy con"
         case .devices: "Thiết bị"
@@ -54,6 +57,7 @@ enum SettingsTab: String, CaseIterable {
         case .interpretation: "Nguồn tiếng, gợi ý Kinh Thánh, lời buổi nhóm"
         case .lighting: "Điều khiển đèn qua dây USB-DMX"
         case .remote: "Điều khiển bằng điện thoại, thiết bị đã ghép"
+        case .agent: "Claude trên máy này tìm bài, soạn chương trình, đưa lên Xem trước"
         case .audience: "Trang hội chúng trên điện thoại"
         case .nodes: "Máy con chiếu đồng bộ trong mạng nội bộ"
         case .devices: "Bàn MIDI, OSC, bộ điều khiển, thiết bị ngoài"
@@ -74,6 +78,7 @@ enum SettingsTab: String, CaseIterable {
         case .interpretation: "captions.bubble"
         case .lighting: "lightbulb"
         case .remote: "iphone"
+        case .agent: "person.badge.key"
         case .audience: "person.3"
         case .nodes: "display.2"
         case .devices: "slider.horizontal.3"
@@ -95,6 +100,7 @@ enum SettingsTab: String, CaseIterable {
         case .interpretation: "dich phu de micro wing kinh thanh"
         case .lighting: "dmx usb canh den"
         case .remote: "dien thoai qr ghep"
+        case .agent: "claude ai tro ly mcp soan chuong trinh tu dong"
         case .audience: "hoi chung qr dien thoai"
         case .nodes: "dong bo ghep mang may chu"
         case .devices: "midi osc stream deck pjlink may chieu ban tron"
@@ -135,7 +141,7 @@ enum SettingsSidebarSection: CaseIterable {
         switch self {
         case .presenting: [.outputs, .zoom, .stage, .live, .library]
         case .audioVideo: [.audio, .recording, .interpretation]
-        case .connections: [.nodes, .remote, .audience, .devices, .lighting]
+        case .connections: [.nodes, .remote, .agent, .audience, .devices, .lighting]
         case .system: [.shortcuts, .backup]
         }
     }
@@ -302,6 +308,7 @@ struct SettingsView: View {
         case .nodes: return warnings.nodeProblems.first?.message
         case .devices: return warnings.controlProblem ?? warnings.deviceProblem
         case .remote: return warnings.remoteProblem
+        case .agent: return environment.agentLink.problem
         case .audio: return warnings.zoomAudioProblem
         case .zoom: return warnings.zoomCaptionProblem
         default: return nil
@@ -365,6 +372,19 @@ struct SettingsView: View {
         case .nodes:
             let on = settings.nodeHost.enabled
             chips.append(.init(tone: on ? .ok : .off, label: "Cho máy con nối vào", value: on ? "bật" : "tắt"))
+        case .agent:
+            let link = settings.agentLink
+            chips.append(.init(tone: link.enabled ? .ok : .off, label: "Kết nối", value: link.enabled ? "bật" : "tắt"))
+            if link.enabled {
+                let guest = environment.agentLink.knownGuests.first { $0.lastSeen != .distantPast }
+                chips.append(
+                    .init(
+                        tone: guest == nil ? .off : .ok, label: guest == nil ? "Khách" : "Đã nối",
+                        value: guest.map { AgentLinkText.clientTitle($0.name) } ?? "chưa có"))
+                let live = link.groups.contains(.live)
+                chips.append(.init(tone: live ? .hot : .off, label: "Lên Màn LED", value: live ? "đang bật" : "tắt"))
+            }
+            chips.append(.init(tone: .ok, label: "Phạm vi", value: "chỉ máy này, không cổng mạng"))
         case .audience:
             let on = environment.audienceWeb.settings.enabled
             chips.append(.init(tone: on ? .ok : .off, label: "Trang hội chúng", value: on ? "bật" : "tắt"))
@@ -391,6 +411,7 @@ struct SettingsView: View {
         case .interpretation: InterpretationSettingsTab()
         case .lighting: LightingSettingsTab()
         case .remote: RemoteSettingsTab()
+        case .agent: AgentSettingsTab()
         case .audience: AudienceSettingsTab()
         case .nodes: NodesSettingsTab()
         case .devices: DevicesSettingsTab()
@@ -543,6 +564,8 @@ struct SettingsStatusChip: Identifiable, Equatable {
         case ok
         case warn
         case off
+        /// Đang bật việc hội chúng thấy (Kết nối Claude: Lên Màn LED).
+        case hot
     }
 
     let tone: Tone
@@ -573,7 +596,7 @@ struct SettingsStatusChipView: View {
         .padding(.trailing, 10)
         .frame(height: 24)
         .background(Capsule().fill(Palette.bgRaised))
-        .overlay(Capsule().strokeBorder(chip.tone == .warn ? Palette.late.opacity(0.5) : Palette.lineStrong))
+        .overlay(Capsule().strokeBorder(borderColor))
         .help(Text(verbatim: "\(chip.label): \(chip.value)"))
         .accessibilityElement(children: .combine)
     }
@@ -583,6 +606,15 @@ struct SettingsStatusChipView: View {
         case .ok: Palette.ok
         case .warn: Palette.late
         case .off: .clear
+        case .hot: Palette.accent
+        }
+    }
+
+    private var borderColor: Color {
+        switch chip.tone {
+        case .warn: Palette.late.opacity(0.5)
+        case .hot: Palette.accentLine
+        case .ok, .off: Palette.lineStrong
         }
     }
 }

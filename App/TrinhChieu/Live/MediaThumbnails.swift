@@ -280,7 +280,7 @@ import os
 }
 
 /// Trả kết quả cho một continuation đúng một lần, ai gọi trước thắng.
-private final class OnceGate<Value: Sendable>: @unchecked Sendable {
+final class OnceGate<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Value, Never>?
     private var pending: Value?

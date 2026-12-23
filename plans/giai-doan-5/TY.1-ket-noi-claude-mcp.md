@@ -97,7 +97,7 @@ Lõi `AgentLink` (Linux, test được) phụ thuộc `CoreModel`; không đụn
 
 Khi một nhóm tắt, công cụ của nhóm đó **không có** trong `tools/list` (Claude không thử), và nếu khách vẫn gọi thì trả `isError` "Bạn chưa bật quyền …". Đổi quyền khi đang nối: phiên dùng quyền mới ngay ở lệnh kế (không gửi `list_changed` ở đợt này, `listChanged: false`).
 
-## 7. Giao diện (chờ duyệt mẫu `design/settings-claude.html`)
+## 7. Giao diện (mẫu `design/settings-claude.html`, Phuoc duyệt A như mẫu 2026-12-23)
 
 Mẫu xem được: https://claude.ai/artifact/2bnmyUAye9vEhKfXiizmDh (A thang quyền, đề xuất; B hai công tắc; C từng công cụ).
 
@@ -112,7 +112,8 @@ Mẫu xem được: https://claude.ai/artifact/2bnmyUAye9vEhKfXiizmDh (A thang q
 | --- | --- | --- |
 | 1 | Linux | Target `AgentLink` (giao thức, phiên, công cụ, lược đồ, quyền, giới hạn, hoạt động, chữ hiển thị), target thực thi `AgentRelay` (`trinhchieu-mcp`), test với host giả và kịch bản bắt tay thật; `docs/giao-thuc-ket-noi-claude.md`; thuật ngữ |
 | 2 | Linux + Mac | Lõi: `AgentSocketServer` (ổ cắm Unix, test bằng ổ cắm thật trên Linux), target `AgentLibrary` (công cụ thư viện chạy trên `LibraryStore`, test trên Linux). Mac: `App/TrinhChieu/Agent` (`AgentLinkService`, `AppAgentToolHost`, `AgentShowTools`), đóng gói `trinhchieu-mcp` vào `Contents/Helpers` (XcodeGen), khoá thử `-agentLink YES`. Lệch ban đầu có chủ ý: phần thư viện chuyển xuống lõi để test được trên Linux |
-| 3 | Mac | Giao diện theo mẫu đã duyệt, `AppSettings.agentLink`, Hoàn tác, chấm thanh công cụ |
+| 3 | Mac | Giao diện theo mẫu đã duyệt (Cài đặt › Claude, thẻ cho phép nổi góc trên phải, không chặn phím), `AppSettings.agentLink`, bỏ cờ `-agentLink`. Hoàn tác có sẵn từ PR 2 (`editPlan`) |
+| 4 | Mac | Chấm "Claude" trên thanh công cụ và nhãn "Claude" cạnh mục mới ở Chương trình: mẫu chưa vẽ hai chỗ này, cần mẫu riêng trước khi code |
 
 ## 9. Test
 

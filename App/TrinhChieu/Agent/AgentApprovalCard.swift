@@ -1,0 +1,80 @@
+import AgentLink
+import SwiftUI
+
+/// Thẻ "… muốn kết nối" ở góc trên bên phải màn điều khiển (TY.1 PR 3, mẫu `design/settings-claude.html` tình huống
+/// "Thẻ cho phép"). Không chặn màn điều khiển: người trực vẫn bấm phím trình chiếu bình thường; chưa trả lời thì Claude
+/// nhận lời "Đang chờ bạn bấm Cho phép".
+struct AgentApprovalCard: View {
+    @Environment(AppEnvironment.self) private var environment
+    let client: AgentClientInfo
+    @State private var always = false
+
+    private var groups: Set<AgentToolGroup> { environment.settings.value.agentLink.groups }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "person")
+                    .font(Typography.body)
+                    .foregroundStyle(Palette.accent)
+                    .frame(width: 28, height: 28)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Palette.accentSoft))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "\(AgentLinkText.clientTitle(client.name)) muốn kết nối")
+                        .font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                    Text(verbatim: origin)
+                        .font(Typography.caption).foregroundStyle(Palette.text3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(AgentToolGroup.allCases, id: \.self) { group in
+                    line(group)
+                }
+            }
+            .padding(.leading, 4)
+            Toggle(isOn: $always) {
+                Text(verbatim: "Luôn cho phép khách này trên máy này")
+                    .font(Typography.caption).foregroundStyle(Palette.text2)
+            }
+            .toggleStyle(.checkbox)
+            HStack(spacing: 8) {
+                Spacer()
+                Button("Từ chối") { environment.agentLink.respond(allow: false, always: false) }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                Button("Cho phép") { environment.agentLink.respond(allow: true, always: always) }
+                    .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+            }
+        }
+        .padding(16)
+        .frame(width: 360, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.bgOverlay))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.lineStrong))
+        .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: "Claude muốn kết nối"))
+    }
+
+    private var origin: String {
+        var text = "Khách tự khai tên “\(client.name)”"
+        if let version = client.version { text += ", bản \(version)" }
+        return text + ". Chạy trên chính máy này."
+    }
+
+    private func line(_ group: AgentToolGroup) -> some View {
+        let on = group == .read || groups.contains(group)
+        let title: String =
+            on
+            ? (group == .compose ? AgentLinkText.groupTitle(group) + " (có ⌘Z)" : AgentLinkText.groupTitle(group))
+            : "Không \(AgentLinkText.groupTitle(group).lowercased()) (chưa bật quyền)"
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: on ? "checkmark" : "minus")
+                .font(Typography.small)
+                .foregroundStyle(on ? Palette.ok : Palette.text3)
+                .frame(width: 12)
+                .accessibilityHidden(true)
+            Text(verbatim: title).font(Typography.caption).foregroundStyle(on ? Palette.text2 : Palette.text3)
+        }
+    }
+}
