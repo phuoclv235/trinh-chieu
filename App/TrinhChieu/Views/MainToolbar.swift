@@ -264,7 +264,7 @@ private struct StateToggleLabel: View {
     }
 }
 
-/// Nút LIVE (T1.25, `⌘B`): gắn hoặc gỡ màn LED của Đầu ra chính. Bật: nền cam đặc, chữ "LIVE", công tắc gạt phải.
+/// Nút LIVE (T1.25): gắn hoặc gỡ màn LED của Đầu ra chính. Bật: nền cam đặc, chữ "LIVE", công tắc gạt phải.
 /// Tắt: nền tối, chữ "LIVE TẮT", công tắc gạt trái. Không đụng lớp nào: lớp, clip, Zoom vẫn chạy trên xem trước.
 struct LiveOutputToggle: View {
     @Environment(AppEnvironment.self) private var environment
@@ -283,8 +283,6 @@ struct LiveOutputToggle: View {
                     Circle().fill(isOn ? Palette.onAccent : Palette.text3).frame(width: 14, height: 14).padding(2)
                 }
                 .frame(width: 30, height: 18)
-                KeyCap(keys: "⌘B", bare: true)
-                    .foregroundStyle(isOn ? Palette.onAccent : Palette.text3)
             }
             .foregroundStyle(isOn ? Palette.onAccent : Palette.text2)
             .padding(.leading, 11)
@@ -298,12 +296,13 @@ struct LiveOutputToggle: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .keyboardShortcut("b", modifiers: .command)
+        // Không có phím tắt (Phuoc 2026-12-23 "Bật tắt nút Live, không phím tắt"): lỡ tay bấm phím giữa buổi nhóm là
+        // gỡ màn LED, lộ màn nền máy lên LED. Chỉ bấm nút, công tắc ở bảng ⚙ khung LED hay Bảng lệnh ⌘K.
         .help(
             Text(
                 verbatim: isOn
-                    ? "Live đang bật: hình đang ra màn LED. Bấm để gỡ màn LED (⌘B)"
-                    : "Live đang tắt: Hệ thống không chiếm màn LED, hình chỉ hiện ở khung xem trước. Bấm để gắn màn LED (⌘B)"
+                    ? "Live đang bật: hình đang ra màn LED. Bấm để gỡ màn LED"
+                    : "Live đang tắt: Hệ thống không chiếm màn LED, hình chỉ hiện ở khung xem trước. Bấm để gắn màn LED"
             )
         )
         .accessibilityLabel(Text(verbatim: "Live, gắn màn LED"))

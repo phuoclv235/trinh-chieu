@@ -567,7 +567,7 @@ import Foundation
     }
 
     /// Khối chữ của phần tử; chữ rỗng (chỉ có khoảng trắng) thì không vẽ, kể cả hộp nền. Lời song ngữ
-    /// (``BilingualLyrics``) thành hai khối: lời chính ở trên, lời dịch ở dưới.
+    /// (``BilingualLyrics``) thành hai khối liền nhau, lời chính trên, lời dịch dưới, cụm đặt theo căn dọc của Mẫu.
     private func textItems(_ element: TextElement, theme: Theme) -> [RenderItem] {
         Self.textBlocks(element, theme: theme, expand: dynamic).map { .text($0.block, frame: $0.frame) }
     }
@@ -595,22 +595,17 @@ import Foundation
         // Ô chữ có thẻ thời gian: chữ số đều để chữ không nhảy ngang mỗi giây.
         resolved.tabularDigits = DynamicText.hasTimeTags(element.text)
         if let parts = BilingualLyrics.split(text) {
-            let frames = BilingualLyrics.frames(in: frame, mainFontSize: resolved.fontSize)
             let styles = BilingualLyrics.styles(resolved)
-            return [
-                (
-                    TextBlock(
-                        string: transformed(parts.main, style.transform), style: styles.main,
-                        autoFit: style.autoFit, maxLines: style.maxLines),
-                    frames.main
-                ),
-                (
-                    TextBlock(
-                        string: transformed(parts.translation, style.transform), style: styles.translation,
-                        autoFit: style.autoFit, maxLines: style.maxLines),
-                    frames.translation
-                ),
-            ]
+            let main = TextBlock(
+                string: transformed(parts.main, style.transform), style: styles.main, autoFit: style.autoFit,
+                maxLines: style.maxLines)
+            let translation = TextBlock(
+                string: transformed(parts.translation, style.transform), style: styles.translation,
+                autoFit: style.autoFit, maxLines: style.maxLines)
+            // Cụm hai khối theo căn dọc của Mẫu, không cố định giữa khung.
+            let frames = BilingualLyrics.frames(
+                in: frame, main: main, translation: translation, alignment: resolved.verticalAlignment)
+            return [(main, frames.main), (translation, frames.translation)]
         }
         let string = transformed(text, style.transform)
         return [(TextBlock(string: string, style: resolved, autoFit: style.autoFit, maxLines: style.maxLines), frame)]
