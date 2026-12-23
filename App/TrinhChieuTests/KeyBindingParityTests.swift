@@ -26,6 +26,10 @@ struct KeyBindingParityTests {
         if relevant == [.control, .command], keyCode == KeyCode.l { return .action(.revealLive) }
         // G7 (N3b): M thêm mốc ở vị trí đang chạy của clip (phím mới).
         if relevant.isEmpty, keyCode == KeyCode.m { return .action(.addMediaCue) }
+        // T1.30 (Phuoc 2026-12-23): C V P B I E tới đoạn của bài đang xem (phím mới).
+        if relevant.isEmpty, let hit = KeyBindingDefaults.groupKeys.first(where: { $0.key == keyCode }) {
+            return .action(.goToGroup(hit.kind))
+        }
         // TM.15 PR 3: ⌃⌘G bật tắt gửi tiếng chương trình tới máy con (phím mới).
         if relevant == [.control, .command], keyCode == KeyCode.g { return .action(.toggleProgramAudio) }
         if relevant == [.control, .option], let index = K.digits.firstIndex(of: keyCode) { return .look(index) }

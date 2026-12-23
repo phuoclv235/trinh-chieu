@@ -48,8 +48,17 @@ public enum KeyBindingDefaults {
         for (index, digit) in K.digits.enumerated() {
             list.append(.key(digit, [.control, .option], .look(index)))
         }
+        // Phím theo đoạn (Phuoc 2026-12-23), thêm ở cuối bảng để không xô thứ tự các dòng cũ. `B`, `C` khi khung Media
+        // nhận phím vẫn mở ngăn Media (``LivePaneKey`` chạy trước bảng này); phím chữ không chạy khi đang gõ.
+        list += groupKeys.map { .key($0.key, [], .goToGroup($0.kind)) }
         return list
     }()
+
+    /// Phím theo đoạn: loại đoạn và phím mặc định, theo thứ tự hiện ở Cài đặt › Phím tắt.
+    public static let groupKeys: [(kind: GroupLabelKind, key: UInt16)] = [
+        (.chorus, KeyCode.c), (.verse, KeyCode.v), (.prechorus, KeyCode.p), (.bridge, KeyCode.b),
+        (.intro, KeyCode.i), (.ending, KeyCode.e),
+    ]
 
     /// Phím chỉ chạy khi Bảng Sân khấu đang mở.
     static let stageBoard: [ControlBinding] = {

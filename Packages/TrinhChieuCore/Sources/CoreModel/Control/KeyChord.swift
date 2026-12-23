@@ -63,6 +63,12 @@ public struct KeyChord: Sendable, Hashable, Codable {
 /// Mã phím vật lý của bàn phím Mac (Carbon `kVK_*`, bố cục ANSI) và tên hiện của chúng.
 public enum KeyCode {
     public static let a: UInt16 = 0
+    public static let b: UInt16 = 11
+    public static let c: UInt16 = 8
+    public static let e: UInt16 = 14
+    public static let i: UInt16 = 34
+    public static let p: UInt16 = 35
+    public static let v: UInt16 = 9
     public static let s: UInt16 = 1
     public static let d: UInt16 = 2
     public static let z: UInt16 = 6

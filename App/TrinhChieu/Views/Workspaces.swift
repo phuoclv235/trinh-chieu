@@ -83,7 +83,9 @@ struct LiveWorkspace: View {
         .background {
             LiveKeyMonitor(
                 bindings: environment.settings.value.effectiveKeyBindings, mediaHasKeys: mediaKeysActive,
-                paneKey: { handlePaneKey($0) }
+                paneKey: { handlePaneKey($0) },
+                numberEntryActive: environment.slideNumberEntry.isActive,
+                numberKey: { handleNumberKey($0) }
             ) { key in
                 if key == .toggleMediaPanel {
                     showsMediaPanel.toggle()
@@ -229,6 +231,12 @@ struct LiveWorkspace: View {
     }
 
     /// Phím của Bảng Sân khấu: `⌥S` luôn chạy; các phím khác chỉ khi Bảng đang mở (đóng thì phím đi tiếp như cũ).
+    /// Ô gõ số trang: Bảng Sân khấu đang mở thì số `1` đến `4` là bố cục Sân khấu như cũ.
+    private func handleNumberKey(_ key: SlideNumberKey) -> Bool {
+        if key.isDigit, showsStageBoard { return false }
+        return environment.handleSlideNumber(key)
+    }
+
     private func handleStageKey(_ key: LiveKey) -> Bool? {
         let meeting = environment.zoomMeeting
         switch key {
@@ -293,6 +301,7 @@ struct LiveWorkspace: View {
                     HStack(spacing: 0) {
                         SlideStage(onEdit: onEdit)
                             .frame(width: slidesWidth)
+                            .overlay { SlideNumberBadge() }
                             .overlay(alignment: .top) { PaneKeyBar(active: !mediaKeysActive) }
                             .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = false })
                         PaneDivider(
@@ -312,6 +321,7 @@ struct LiveWorkspace: View {
                     HStack(spacing: 0) {
                         SlideStage(onEdit: onEdit)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .overlay { SlideNumberBadge() }
                         // Phuoc 2026-12-20 "Làm sao để bật lên khung Media nếu lỡ đóng": dải mỏng mở lại.
                         MediaFoldRail { showsMediaPanel = true }
                     }

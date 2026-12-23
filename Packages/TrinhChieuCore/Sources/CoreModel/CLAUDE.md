@@ -41,6 +41,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Control/MIDITrigger.swift` | `MIDITrigger`: Nút MIDI (N11): nốt, CC hay đổi chương trình gán cho một hành động; kênh, thiết bị để trống là nhận mọi; khớp lần nhấn, báo chồng. |
 | `Control/OSCMessage.swift` | `OSCArgument`, `OSCMessage`: thông điệp OSC (địa chỉ, tham số `i f s T F N`), dùng chung cho lệnh vào, ra. |
 | `Control/ShowEvent.swift` | `ShowEvent`, `ShowEventDeriver`: Sự kiện phát ra (N11, ĐC14): so hai trạng thái liền nhau thành tin đổi trang, mục, lớp, Cảnh, đóng băng, khoá, đồng hồ; không mang chữ trang. |
+| `Control/SlideNumberEntry.swift` | `SlideNumberEntry`: Ô gõ số trang ở màn Trực tiếp (Phuoc 2026-12-23 "Cho bấm số rồi enter mới nhảy"): gõ số chỉ hiện ô "Tới trang", `↩` mới đưa trang lên màn, `Esc` bỏ, `⌫` xoá số cuối. |
 | `Diagnostics/ActivityMarker.swift` | `ActivityMarker`, `CommandObserving`, `CommandBreadcrumbs`: Dấu việc đang chạy trên luồng chính (TR.4 mục 1.2): việc nặng tự đặt một nhãn ("mở thư viện", "lưu bài hát") |
 | `Diagnostics/DeviceIncidentTracker.swift` | `DeviceIncidentTracker`: Theo dõi thiết bị rớt và cắm lại để ghi nhật ký sự cố (TR.6, phần ghi vào nhật ký của TR.4). |
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
@@ -177,6 +178,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/ShowState.swift` | `ShowState`, `AutoAdvanceState`, `PlannedStartEvent`, `LayerClear`, `AudioLayerState`, `LayerTransport`, ...: Ảnh chụp trạng thái trình chiếu. |
 | `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |
 | `Show/SlidePlainText.swift` | `Slide.plainText`: chữ các phần tử chữ của trang (không ghi chú), dùng chung cho Màn hình nhắc, remote web, trang hội chúng |
+| `Show/SlideSequence+GroupJump.swift` | `SlideSequence` (mở rộng): Phím theo đoạn (Phuoc 2026-12-23): `C` tới Điệp khúc, `V` câu kế tiếp, `B` Cầu nối… của bài đang xem. |
 | `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |
 | `Show/ViewingArea.swift` | `ViewingArea`, `RegionPlacement`, `LookComponent` (mở rộng), `LookRegion` (mở rộng), `OutputLook` (mở rộng): Vùng xem chính của một đầu ra (TB.4): phần trên của khung vẽ mà người xem thấy rõ. |
 | `Show/ZoomLook.swift` | `ZoomLookRestore`, `InputSourceID` (mở rộng): Bản ghi trả lại Cảnh Màn LED khi tắt Zoom (Phuoc 2026-12-16: "Có cue khi bấm nguồn zoom với scene chưa", chọn A). |

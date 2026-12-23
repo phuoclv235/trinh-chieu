@@ -43,6 +43,7 @@ extension AppEnvironment {
         case .firstSlide: done = goToFirst()
         case .goToSlide(let index): done = goToLiveSlide(index)
         case .goToPlanItem(let id): done = goToPlanItem(id)
+        case .goToGroup(let kind): done = goToGroup(kind)
         case .clearAll: done = send(.clearAll) == .applied
         case .clearLayer(let layer): done = clearLayerByAction(layer)
         case .quickSlot(let index): done = runQuickSlot(index)
