@@ -172,7 +172,7 @@ struct LEDOutputSettingsButton: View {
     }
 }
 
-/// Bảng "Màn LED": màn đang gắn, Live (gắn màn LED hay chỉ xem trước, ⌘B), để màn đen khi Live tắt, vạch phần khuất,
+/// Bảng "Màn LED": màn đang gắn, Live (gắn màn LED hay chỉ xem trước), để màn đen khi Live tắt, vạch phần khuất,
 /// ảnh thử; gán màn và kéo góc mở Cài đặt › Đầu ra (bảng đầy đủ ở đó). Bấm đúp khung màn nhắc để đổi chỗ hai khung.
 struct LEDOutputPanel: View {
     let close: () -> Void
@@ -190,7 +190,7 @@ struct LEDOutputPanel: View {
                     .font(Typography.control).foregroundStyle(Palette.text2)
                     .lineLimit(1).truncationMode(.middle)
             }
-            row("Live", detail: "Gắn màn LED; tắt là chỉ xem trước (⌘B)") {
+            row("Live", detail: "Gắn màn LED; tắt là chỉ xem trước") {
                 Toggle(
                     isOn: Binding(
                         get: { environment.isMainOutputLive }, set: { environment.setMainOutputLive($0) })

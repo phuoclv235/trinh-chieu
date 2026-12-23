@@ -104,7 +104,7 @@ public enum KeyBindingCatalog {
             KeyBindingGroup(
                 "Trạng thái",
                 [
-                    KeyBindingRow(.toggleFreeze, "Đóng băng", note: "Phím menu ⌘B giữ nguyên"),
+                    KeyBindingRow(.toggleFreeze, "Đóng băng", note: "Phím menu ⌘⇧F giữ nguyên"),
                     KeyBindingRow(.toggleLock, "Khoá", note: "Phím menu ⌘L giữ nguyên"),
                     KeyBindingRow(.toggleRehearsal, "Tập dượt", note: "Phím menu ⌘R giữ nguyên"),
                     KeyBindingRow(.toggleAutoAdvancePause, "Tạm dừng Tự chạy", note: "Phím menu ⌘. giữ nguyên"),
