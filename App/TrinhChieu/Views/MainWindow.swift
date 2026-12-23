@@ -291,7 +291,7 @@ struct MainWindowView: View {
     }
 }
 
-/// Hộp vòng chờ trước buổi nhóm, macro, thao tác mục, Mở gói mang đi của cửa sổ chính.
+/// Hộp vòng chờ trước buổi nhóm, macro, thao tác mục, Mở gói mang đi của cửa sổ chính; thả tệp gói vào cửa sổ.
 private struct MainWindowSheets: ViewModifier {
     @Environment(AppEnvironment.self) private var environment
 
@@ -316,5 +316,7 @@ private struct MainWindowSheets: ViewModifier {
             .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
                 BundleOpenSheet(request: request)
             }
+            // Kéo tệp gói mang đi từ Finder vào bất kỳ chỗ nào của cửa sổ (G2); nơi thả bên trong nhận trước.
+            .dropDestination(for: URL.self) { urls, _ in environment.openDroppedBundle(urls) }
     }
 }

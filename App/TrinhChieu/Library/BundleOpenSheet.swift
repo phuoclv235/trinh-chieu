@@ -26,6 +26,19 @@ struct BundleOpenCommands: Commands {
     }
 }
 
+extension AppEnvironment {
+    /// Kéo tệp `.tcbundle` từ Finder vào cửa sổ chính (G2, mẫu A): mở hộp xem trước của tệp gói đầu tiên. Trả `true`
+    /// khi đã nhận một gói; những tệp còn lại (không phải gói) để nơi thả tự xử lý. Đang có hộp gói mở thì bỏ qua.
+    @discardableResult
+    func openDroppedBundle(_ urls: [URL]) -> Bool {
+        guard library != nil, bundleOpen == nil,
+            let url = urls.first(where: { $0.isFileURL && BundleOpenSheet.isBundle($0) })
+        else { return false }
+        bundleOpen = BundleOpenRequest(url: url)
+        return true
+    }
+}
+
 /// Hộp "Mở gói mang đi" (G2, mẫu `design/bundle-open.html` phương án A, Phuoc chọn 2026-12-23): ba ô số (sẽ thêm,
 /// giống hệt, trùng khác nội dung), mục trùng chọn từng dòng (mặc định Giữ cả hai; mục đang lên màn không Thay được),
 /// danh sách sẽ thêm, dòng media, bản Kinh Thánh thiếu; rồi đang nhập (tiến độ chép media), đã nhập, gói hỏng.
@@ -46,8 +59,14 @@ struct BundleOpenSheet: View {
 
     @State private var phase: Phase = .reading
     @State private var choices: [UUID: ConflictResolution] = [:]
+    /// Việc nhập đang chạy; "Dừng" huỷ nó (thư viện không đổi, `LibraryStore.importBundle`).
+    @State private var importTask: Task<Void, Never>?
+    /// Vừa dừng giữa chừng: hộp quay về xem trước kèm một dòng báo.
+    @State private var stopped = false
 
     static var fileType: UTType { UTType(filenameExtension: "tcbundle", conformingTo: .data) ?? .data }
+
+    nonisolated static func isBundle(_ url: URL) -> Bool { url.pathExtension.lowercased() == "tcbundle" }
 
     /// Hộp chọn tệp gắn vào cửa sổ chính; chọn xong thì mở hộp xem trước.
     @MainActor static func choose(environment: AppEnvironment) {
@@ -91,6 +110,8 @@ struct BundleOpenSheet: View {
         .frame(width: 600)
         .background(Palette.bgOverlay)
         .task { await read() }
+        // Hộp đóng vì lý do khác (cửa sổ đóng) giữa lúc nhập: dừng như bấm Dừng, không để dữ liệu dở.
+        .onDisappear { importTask?.cancel() }
     }
 
     // MARK: - Đầu hộp
@@ -169,6 +190,12 @@ struct BundleOpenSheet: View {
 
     private func preview(_ summary: BundleImportSummary) -> some View {
         VStack(alignment: .leading, spacing: 16) {
+            if stopped {
+                note(
+                    "stop.circle", lead: "Đã dừng nhập.",
+                    rest: "Thư viện giữ nguyên như trước, không còn tệp chép dở. Bấm Nhập để làm lại từ đầu.",
+                    tint: Palette.late)
+            }
             counts(summary)
             if !summary.conflicts.isEmpty {
                 conflicts(summary)
@@ -324,7 +351,7 @@ struct BundleOpenSheet: View {
             }
             note(
                 "dot.radiowaves.left.and.right", lead: "",
-                rest: "Chép chạy ở nền, đầu ra vẫn chạy như thường. Đóng hộp được sau khi nhập xong.",
+                rest: "Chép chạy ở nền, đầu ra vẫn chạy như thường. Dừng giữa chừng thì thư viện giữ nguyên.",
                 tint: Palette.text3)
         }
     }
@@ -355,7 +382,7 @@ struct BundleOpenSheet: View {
                 Spacer()
                 cancelButton
                 Button {
-                    Task { await runImport(summary) }
+                    importTask = Task { await runImport(summary) }
                 } label: {
                     Label("Nhập vào thư viện", systemImage: "square.and.arrow.down")
                 }
@@ -363,6 +390,14 @@ struct BundleOpenSheet: View {
                 .keyboardShortcut(.defaultAction)
             case .importing:
                 Spacer()
+                Button {
+                    importTask?.cancel()
+                } label: {
+                    Label("Dừng nhập", systemImage: "stop.fill")
+                }
+                .buttonStyle(ControlButtonStyle())
+                .keyboardShortcut(.cancelAction)
+                .help("Dừng giữa chừng: thư viện giữ nguyên như trước khi nhập, không còn tệp chép dở.")
             case .done(_, let outcome):
                 Spacer()
                 Button {
@@ -446,7 +481,9 @@ struct BundleOpenSheet: View {
     private func runImport(_ summary: BundleImportSummary) async {
         guard let library = environment.library else { return }
         let resolutions = summary.resolutions(choices, locked: lockedIDs)
+        stopped = false
         phase = .importing(summary, nil)
+        defer { importTask = nil }
         do {
             let outcome = try await library.importBundle(at: request.url, resolutions: resolutions) { progress in
                 phase = .importing(summary, progress)
@@ -454,6 +491,10 @@ struct BundleOpenSheet: View {
             bundleLog.info(
                 "Đã nhập gói: \(outcome.importedIDs.count) mục, \(outcome.copiedMediaCount) tệp media")
             phase = .done(summary, outcome)
+        } catch is CancellationError {
+            bundleLog.info("Đã dừng nhập gói giữa chừng; thư viện không đổi")
+            stopped = true
+            phase = .preview(summary)
         } catch {
             bundleLog.error("Không nhập được gói: \(String(describing: error), privacy: .public)")
             phase = .failed(Self.message(error))
