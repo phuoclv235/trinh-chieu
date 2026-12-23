@@ -538,11 +538,14 @@ private struct PlanList: View {
     @Environment(AppEnvironment.self) private var environment
     /// Dòng mục đang có thẻ kéo ngang qua (viền nhạt và dòng chữ giải thích bên dưới).
     @State private var dropTargetID: UUID?
+    /// Dòng Chương trình đang được kéo để đổi thứ tự và vạch chèn đang hiện (Phuoc 2026-12-23).
+    @State private var draggingItemID: UUID?
+    @State private var reorderMark: ReorderMark?
 
-    /// Đang khoá khi đang nhóm: không có hành động kéo xếp.
-    private var moveAction: ((IndexSet, Int) -> Void)? {
-        guard !environment.isActivePlanLocked else { return nil }
-        return { offsets, destination in environment.movePlanItems(from: offsets, to: destination) }
+    /// Vạch chèn cam ở mép trên hay mép dưới của dòng mà mục kéo sẽ chiếm chỗ.
+    private struct ReorderMark: Equatable {
+        let rowID: UUID
+        let below: Bool
     }
 
     var body: some View {
@@ -575,6 +578,18 @@ private struct PlanList: View {
                     }
                     let stage = PlanRow.Stage(item: item.id, progress: progress, liveID: environment.livePlanItemID)
                     PlanRow(item: item, start: starts[item.id], stage: stage, onPrompt: onPrompt)
+                        // Kéo dòng để đổi thứ tự (Phuoc 2026-12-23). Tự làm bằng mã kéo thay vì `List.onMove`: thả lên
+                        // dòng (gắn thẻ vào mục, TD.9) chiếm mất lần kéo của `onMove` trên macOS. Đang khoá thì tắt.
+                        .modifier(PlanRowDrag(enabled: !environment.isActivePlanLocked) {
+                            draggingItemID = item.id
+                            return NSItemProvider(object: PlanReorder.payload(for: item.id) as NSString)
+                        })
+                        .overlay(alignment: reorderMark?.below == true ? .bottom : .top) {
+                            if reorderMark?.rowID == item.id {
+                                Rectangle().fill(Palette.accent).frame(height: 2)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         .overlay {
                             if dropTargetID == item.id, item.isLiveable {
                                 Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1.5)
@@ -586,11 +601,7 @@ private struct PlanList: View {
                         .dropDestination(for: DropItem.self) { items, _ in
                             dropOnRow(items, item: item, index: index)
                         } isTargeted: { targeted in
-                            if targeted {
-                                dropTargetID = item.id
-                            } else if dropTargetID == item.id {
-                                dropTargetID = nil
-                            }
+                            rowTargeted(targeted, item: item, index: index)
                         }
                     if dropTargetID == item.id, item.isLiveable {
                         DropTip(locked: !environment.canEditItemActions)
@@ -604,10 +615,14 @@ private struct PlanList: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
-            // Đang khoá khi đang nhóm: tắt kéo để sắp xếp (tay nắm ẩn), thả bài mới vào vẫn được (TD.2).
-            .onMove(perform: moveAction)
+            // Đang khoá khi đang nhóm: tắt kéo để sắp xếp, thả bài mới vào vẫn được (TD.2).
             .dropDestination(for: DropItem.self) { items, index in
                 let (texts, files) = DropItem.split(items)
+                if let moving = Self.planDrag(in: texts) {
+                    endReorder()
+                    environment.movePlanItem(moving, to: index)
+                    return
+                }
                 if !files.isEmpty {
                     // Ảnh, PowerPoint từ Finder: thành bộ trình chiếu rồi vào chương trình (TN.1).
                     Task { await environment.importFilesIntoPlan(files, at: index) }
@@ -627,6 +642,11 @@ private struct PlanList: View {
     private func dropOnRow(_ items: [DropItem], item: ServicePlanItem, index: Int) -> Bool {
         dropTargetID = nil
         let (texts, files) = DropItem.split(items)
+        // Dòng Chương trình thả lên dòng khác: đổi thứ tự, mục chiếm chỗ dòng đó.
+        if let moving = Self.planDrag(in: texts) {
+            endReorder()
+            return environment.movePlanItem(moving, onto: item.id)
+        }
         if !files.isEmpty {
             Task { await environment.importFilesIntoPlan(files, at: index + 1) }
             return true
@@ -644,12 +664,63 @@ private struct PlanList: View {
         return !insertable.isEmpty && onDrop(insertable, index + 1)
     }
 
+    /// Thẻ kéo vào / ra khỏi một dòng: dòng Chương trình thì hiện vạch chèn, thẻ khác thì viền và dòng chữ gắn vào mục.
+    private func rowTargeted(_ targeted: Bool, item: ServicePlanItem, index: Int) {
+        guard targeted else {
+            if dropTargetID == item.id { dropTargetID = nil }
+            if reorderMark?.rowID == item.id { reorderMark = nil }
+            return
+        }
+        if let moving = currentPlanDrag() {
+            dropTargetID = nil
+            guard moving != item.id, let source = plan.items.firstIndex(where: { $0.id == moving }) else {
+                reorderMark = nil
+                return
+            }
+            reorderMark = ReorderMark(rowID: item.id, below: PlanReorder.insertsBelow(from: source, onto: index))
+        } else {
+            reorderMark = nil
+            dropTargetID = item.id
+        }
+    }
+
+    /// Mục Chương trình đang được kéo, đọc từ bảng kéo của macOS; bảng kéo chưa có chữ thì dùng mục vừa bắt đầu kéo.
+    private func currentPlanDrag() -> UUID? {
+        if let text = NSPasteboard(name: .drag).string(forType: .string) {
+            return PlanReorder.itemID(fromDrag: text)
+        }
+        return NSEvent.pressedMouseButtons != 0 ? draggingItemID : nil
+    }
+
+    private func endReorder() {
+        draggingItemID = nil
+        reorderMark = nil
+    }
+
+    static func planDrag(in texts: [String]) -> UUID? {
+        texts.lazy.compactMap(PlanReorder.itemID(fromDrag:)).first
+    }
+
     /// Vạch "bây giờ" nằm trước mục đầu tiên có giờ dự kiến sau lúc này (chỉ trong ngày nhóm).
     static func nowIndex(plan: ServicePlan, schedule: PlanSchedule, now: Date) -> Int? {
         guard let start = schedule.start, let end = schedule.end, Calendar.current.isDate(start, inSameDayAs: now),
             now >= start, now < end
         else { return nil }
         return plan.items.firstIndex { (schedule.starts[$0.id] ?? .distantPast) > now }
+    }
+}
+
+/// Cho kéo một dòng Chương trình để đổi thứ tự; tắt khi đang khoá khi đang nhóm.
+private struct PlanRowDrag: ViewModifier {
+    let enabled: Bool
+    let provider: () -> NSItemProvider
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onDrag(provider)
+        } else {
+            content
+        }
     }
 }
 
@@ -790,14 +861,17 @@ private struct PlanRow: View {
             if case .header(let header) = item {
                 VStack(alignment: .leading, spacing: 0) {
                     Rectangle().fill(Palette.line).frame(height: 1)
-                    Text(verbatim: header.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Palette.text3)
+                    // Tiêu đề phần mỏng, chữ đậm in hoa (Phuoc 2026-12-23: "Cho khung Tiêu đề phần mỏng lại, chữ đậm
+                    // in hoa"): cao 22 thay 36, chỉ đổi cách hiện, tên lưu trong tệp giữ nguyên.
+                    Text(verbatim: header.title.uppercased(with: Locale(identifier: "vi_VN")))
+                        .font(.system(size: 10.5, weight: .bold))
+                        .tracking(0.6)
+                        .foregroundStyle(Palette.text2)
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity, minHeight: 28, alignment: .bottomLeading)
+                        .frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
                         .padding(.leading, 16)
                         .padding(.trailing, 12)
-                        .padding(.top, 8)
+                        .padding(.vertical, 2)
                         .padding(.bottom, 4)
                 }
                 .padding(.top, 6)
