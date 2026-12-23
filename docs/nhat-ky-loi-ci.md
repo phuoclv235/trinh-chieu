@@ -113,8 +113,9 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-09. Trình biên dịch không suy được kiểu kịp
 
 - **Dấu hiệu:** `unable to type-check this expression in reasonable time|generic parameter '[A-Za-z]+' could not be inferred`
-- **Lần gặp:** 9 (27/11 đến 16/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua; 17/12 PR 312: `MainWindow.body` thêm một `.sheet(item: Binding(get:set:))` viết tại chỗ làm cả chuỗi modifier quá nặng).
+- **Lần gặp:** 10 (27/11 đến 23/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua; 17/12 PR 312: `MainWindow.body` thêm một `.sheet(item: Binding(get:set:))` viết tại chỗ làm cả chuỗi modifier quá nặng).
 - **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu. View có chuỗi modifier dài (`MainWindow.body`): đưa `Binding` ra thuộc tính riêng có ghi kiểu, không viết `Binding(get:set:)` tại chỗ.
+- **Thêm 23/12 (PR 463 làm main đỏ, sửa ở PR 470):** `MainWindow.swift:148` (`body`) lại quá nặng sau khi thêm `.overlay(alignment: .topTrailing) { if let … }` và `.animation(value:)`. Sửa: tách nửa đầu (khung, thanh, các `.sheet`) ra `windowWithSheets`, `body` chỉ còn lớp phủ, `task`, `onChange`. Phòng: thêm bổ ngữ vào `MainWindow.body` thì đặt vào thuộc tính con, không nối thêm vào chuỗi chính.
 
 ### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
 
