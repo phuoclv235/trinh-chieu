@@ -135,6 +135,20 @@ extension TextRenderer {
     }
 }
 
+extension TextRenderer {
+    /// Chiều cao tự nhiên (cỡ chữ gốc, chưa co) của khối khi ngắt dòng trong bề rộng `width`, cùng đơn vị khung vẽ:
+    /// lõi dùng để đặt cụm lời song ngữ theo căn dọc của Mẫu (``BilingualLyrics/setHeightMeasure(_:)``). Chạy được ở
+    /// luồng nền.
+    public static func naturalHeight(_ block: TextBlock, width: CGFloat) -> CGFloat {
+        let fonts = FontSource(family: block.style.fontFamily, weight: block.style.fontWeight)
+        let layout = TextLayout(
+            string: block.string.precomposedStringWithCanonicalMapping, style: block.style, fonts: fonts, scale: 1,
+            fontScale: 1, width: max(1, width.rounded()))
+        let count = min(layout.lines.count, block.maxLines.map { max(1, $0) } ?? Int.max)
+        return layout.blockHeight(lines: count)
+    }
+}
+
 /// Số đo chữ của một khối đã co (xem `TextRenderer.metrics`). Đường cơ sở dòng đầu cách đỉnh khối `ascent`,
 /// các dòng sau cách nhau `lineAdvance`; khối cao `ascent + (n - 1) * lineAdvance + descent`.
 public struct TextMetrics {
