@@ -49,7 +49,8 @@ struct BroadcastSendInputsTests {
         }
     }
 
-    @Test("Bật công tắc mà cùng Cảnh: hình gửi Zoom dùng lại cảnh LED (không dựng hai lần) nhưng không làm mờ phông Zoom")
+    @Test(
+        "Bật công tắc, cùng Cảnh: hình gửi Zoom dùng lại cảnh LED; nguồn họp thì dựng riêng")
     func sendInputsSharesLook() {
         let harness = harness(sendInputs: true)
         harness.controller.send(.setLayerInput(.zoom, Self.browser.id))
@@ -58,9 +59,11 @@ struct BroadcastSendInputsTests {
         #expect(!SceneResolver.broadcastSharesLook(state: harness.controller.state, provider: harness.library.provider))
     }
 
-    @Test("Bật công tắc: nguồn Zoom và cửa sổ app Zoom vẫn bị chặn ở mọi lớp (không quay vòng)", arguments: [
-        LayerKind.zoom, .background, .overlay,
-    ])
+    @Test(
+        "Bật công tắc: nguồn Zoom và cửa sổ app Zoom vẫn bị chặn ở mọi lớp (không quay vòng)",
+        arguments: [
+            LayerKind.zoom, .background, .overlay,
+        ])
     func meetingNeverLoops(layer: LayerKind) {
         for sendInputs in [false, true] {
             for id in [InputSourceID.zoomWindow, Self.zoomApp.id] {
@@ -108,7 +111,8 @@ struct BroadcastSendInputsTests {
         let window = InputSource(
             id: InputSource.newID(), name: "Zoom",
             kind: .window(bundleID: "us.zoom.xos", lastTitle: "Zoom Meeting", lastSize: nil))
-        let app = InputSource(id: InputSource.newID(), name: "Teams", kind: .application(bundleID: "com.microsoft.teams2"))
+        let app = InputSource(
+            id: InputSource.newID(), name: "Teams", kind: .application(bundleID: "com.microsoft.teams2"))
         let browser = InputSource(
             id: InputSource.newID(), name: "Safari",
             kind: .window(bundleID: "com.apple.Safari", lastTitle: "Trang", lastSize: nil))

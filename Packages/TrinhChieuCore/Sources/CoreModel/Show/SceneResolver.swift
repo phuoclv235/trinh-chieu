@@ -172,7 +172,8 @@ import Foundation
         }
         // Nguồn mang hình họp ở Nền hay Lớp phủ (T1.27): hình gửi Zoom dựng riêng để không mang hình Zoom.
         for layer in [LayerKind.background, .overlay] {
-            if case .input(let ref)? = state.layers[layer], !gate.allows(ref.id, onZoomLayer: false, provider: provider) {
+            if case .input(let ref)? = state.layers[layer], !gate.allows(ref.id, onZoomLayer: false, provider: provider)
+            {
                 return false
             }
         }
