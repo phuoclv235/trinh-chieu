@@ -42,8 +42,7 @@ struct ZoomSettingsTab: View {
                 // Phuoc 2026-12-16: "Khi chuyển Zoom thì tự động blur và tối nền đang chiếu để làm BG cho màn Zoom".
                 SettingsRow(
                     title: "Làm mờ, tối nền khi bật Zoom",
-                    detail: "Zoom trên Màn LED thì Nền và Trang chiếu mờ, tối đi làm phông; tắt Zoom là rõ lại.",
-                    showsDivider: false
+                    detail: "Zoom trên Màn LED thì Nền và Trang chiếu mờ, tối đi làm phông; tắt Zoom là rõ lại."
                 ) {
                     Toggle(
                         isOn: Binding(
@@ -51,6 +50,23 @@ struct ZoomSettingsTab: View {
                             set: { environment.setZoomBackdrop($0) })
                     ) {
                         Text(verbatim: "Làm mờ, tối nền khi bật Zoom")
+                    }
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+                // TZ.19 (Phuoc 2026-12-23, mẫu `design/send-inputs.html`): cùng công tắc với nút "Nguồn vào LED" ở ô Zoom.
+                SettingsRow(
+                    title: "Gửi cả nguồn vào lên Zoom",
+                    detail:
+                        "Nguồn đang trên Màn LED (chụp cửa sổ, màn hình, camera) cũng lên hình gửi Zoom. Hình Zoom và cửa sổ phần mềm họp không bao giờ gửi lại.",
+                    showsDivider: false
+                ) {
+                    Toggle(
+                        isOn: Binding(
+                            get: { environment.settings.value.broadcastSendInputs },
+                            set: { environment.setBroadcastSendInputs($0) })
+                    ) {
+                        Text(verbatim: "Gửi cả nguồn vào lên Zoom")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)

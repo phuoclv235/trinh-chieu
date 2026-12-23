@@ -532,6 +532,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         applyBroadcastOverrides()
     }
 
+    /// Nguồn đang ở lớp Zoom của LED mang hình họp (nguồn Zoom, cửa sổ app Zoom chụp bằng Nguồn bắt hình): hình gửi
+    /// Zoom không mang nó dù "Gửi cả nguồn vào lên Zoom" bật. Ô Zoom hiện dòng vàng nói rõ.
+    var zoomLayerInputBlockedOnBroadcast: Bool {
+        guard case .input(let ref)? = show?.state.layers[.zoom] else { return false }
+        return ref.id.isZoom || content?.carriesMeeting(ref.id) == true
+    }
+
     /// Đưa ghi đè của hình gửi Zoom vào nguồn nội dung; dựng lại trang đang chiếu nếu có đổi.
     func applyBroadcastOverrides() {
         TextMotionBurst.threshold = settings.value.textMotionBurst
