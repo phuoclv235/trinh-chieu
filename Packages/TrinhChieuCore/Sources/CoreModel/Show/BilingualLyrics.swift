@@ -1,8 +1,11 @@
 import Foundation
+import Synchronization
 
 /// Lời song ngữ (sự kiện 2026-12-03, chưa đổi định dạng tệp): trong ô chữ của trang, một dòng chỉ có `//` tách lời
-/// chính (trên) và lời dịch (dưới). Trang có dấu tách thì chiếu hai khối: lời chính ở phần trên của khung, lời dịch
-/// nhỏ hơn và dịu hơn ở phần dưới. Không có dấu tách, hoặc một bên rỗng, thì chiếu như cũ.
+/// chính (trên) và lời dịch (dưới). Trang có dấu tách thì chiếu hai khối liền nhau: lời chính ở trên, lời dịch nhỏ hơn
+/// và dịu hơn ở dưới. Cả cụm hai khối đặt theo căn dọc của Mẫu (trên, giữa, dưới khung) như trang một ngôn ngữ
+/// (Phuoc 2026-12-23: "nếu có tiếng Anh thì không đi theo template… bị giữ ở giữa màn"). Không có dấu tách, hoặc
+/// một bên rỗng, thì chiếu như cũ.
 public enum BilingualLyrics {
     /// Dòng tách lời chính và lời dịch (bỏ khoảng trắng hai đầu).
     public static let separator = "//"
@@ -81,6 +84,71 @@ public enum BilingualLyrics {
         let translation = PixelRect(
             x: frame.x, y: frame.y + translationTop, width: frame.width, height: frame.height - translationTop)
         return (main, translation)
+    }
+
+    // MARK: - Đặt cụm hai khối theo căn dọc của Mẫu
+
+    /// Đo chiều cao tự nhiên (cỡ chữ gốc, chưa co) của một khối chữ khi ngắt dòng trong bề rộng cho trước, cùng đơn vị
+    /// khung vẽ. Tầng Mac gắn bộ đo Core Text của lõi dựng hình (``setHeightMeasure(_:)``) để vị trí đúng như trên màn;
+    /// chưa gắn (Linux, công cụ dòng lệnh) thì dùng ước lượng ``estimatedHeight(_:width:)``.
+    public typealias HeightMeasure = @Sendable (_ block: TextBlock, _ width: Double) -> Double
+
+    private static let measure = Mutex<HeightMeasure?>(nil)
+
+    /// Gắn bộ đo chiều cao chữ (gọi một lần lúc mở app); `nil` trở về ước lượng.
+    public static func setHeightMeasure(_ measure: HeightMeasure?) {
+        self.measure.withLock { $0 = measure }
+    }
+
+    /// Chiều cao tự nhiên của khối theo bộ đo đã gắn, hoặc ước lượng. Bộ đo trả số không hợp lệ thì dùng ước lượng.
+    static func naturalHeight(_ block: TextBlock, width: Double) -> Double {
+        if let measured = measure.withLock({ $0 })?(block, width), measured.isFinite, measured >= 0 {
+            return measured.rounded(.up)
+        }
+        return estimatedHeight(block, width: width).rounded(.up)
+    }
+
+    /// Ước lượng chiều cao khi chưa có bộ đo thật: mỗi ký tự rộng khoảng 0,55 cỡ chữ, dòng cao khoảng 1,2 cỡ chữ
+    /// nhân giãn dòng; khối cao từ đỉnh dòng đầu tới đáy dòng cuối.
+    public static func estimatedHeight(_ block: TextBlock, width: Double) -> Double {
+        let size = max(1, block.style.fontSize)
+        let glyph = max(1, size * 0.55 + block.style.letterSpacing)
+        let perLine = max(1, Int((max(1, width) / glyph).rounded(.down)))
+        var lines = block.string.split(separator: "\n", omittingEmptySubsequences: false).reduce(0) {
+            $0 + max(1, ($1.count + perLine - 1) / perLine)
+        }
+        if let maxLines = block.maxLines { lines = min(lines, max(1, maxLines)) }
+        guard lines > 0 else { return 0 }
+        return size * (1 + 1.2 * max(0.1, block.style.lineHeight) * Double(lines - 1))
+    }
+
+    /// Khung của hai khối đã dựng sẵn kiểu (``styles(_:)``) trong `frame`, cụm đặt theo `alignment` của Mẫu: lời chính
+    /// lấy toàn bộ phần trên vạch, căn đáy; lời dịch lấy toàn bộ phần dưới, căn đỉnh; vạch đặt sao cho cụm (cao tự
+    /// nhiên hai khối cộng khoảng hở) nằm trên, giữa hoặc dưới khung. Mỗi khối có thừa chỗ phía ngoài nên đo lệch
+    /// vài điểm ảnh cũng không cắt chữ. Cụm cao hơn khung thì chia theo ``frames(in:mainFontSize:)`` để hai khối tự co.
+    public static func frames(
+        in frame: PixelRect, main: TextBlock, translation: TextBlock, alignment: VerticalAlignment
+    ) -> (main: PixelRect, translation: PixelRect) {
+        let spacing = gap(mainFontSize: main.style.fontSize, frameHeight: frame.height)
+        let mainHeight = naturalHeight(main, width: frame.width)
+        let translationHeight = naturalHeight(translation, width: frame.width)
+        let total = mainHeight + spacing + translationHeight
+        guard total <= frame.height else {
+            return frames(in: frame, mainFontSize: main.style.fontSize)
+        }
+        let start: Double
+        switch alignment {
+        case .top: start = 0
+        case .middle: start = ((frame.height - total) / 2).rounded()
+        case .bottom: start = frame.height - total
+        }
+        let divider = start + mainHeight
+        let translationTop = divider + spacing
+        return (
+            PixelRect(x: frame.x, y: frame.y, width: frame.width, height: divider),
+            PixelRect(
+                x: frame.x, y: frame.y + translationTop, width: frame.width, height: frame.height - translationTop)
+        )
     }
 
     /// Kiểu chữ của hai khối: lời chính dồn xuống sát vạch giữa, lời dịch nhỏ hơn, dịu hơn, dồn lên sát vạch giữa.

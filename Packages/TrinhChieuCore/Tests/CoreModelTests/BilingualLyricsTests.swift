@@ -49,3 +49,72 @@ struct BilingualLyricsTests {
         #expect(BilingualLyrics.gap(mainFontSize: 0, frameHeight: 300) == 0)
     }
 }
+
+@Suite("Lời song ngữ theo căn dọc của Mẫu")
+struct BilingualAlignmentTests {
+    static let frame = PixelRect(x: 100, y: 200, width: 3000, height: 1000)
+
+    static func blocks(_ alignment: VerticalAlignment) -> (main: TextBlock, translation: TextBlock) {
+        var base = TextStyle(fontWeight: 600, fontSize: 100, shadow: TextShadow.none)
+        base.verticalAlignment = alignment
+        let styles = BilingualLyrics.styles(ResolvedTextStyle(base))
+        let fit = AutoFit(mode: .shrink, minScale: 0.6)
+        return (
+            TextBlock(string: "Ân điển lạ lùng\nCứu kẻ hư mất như tôi", style: styles.main, autoFit: fit),
+            TextBlock(string: "Amazing grace\nThat saved a wretch like me", style: styles.translation, autoFit: fit)
+        )
+    }
+
+    /// Đỉnh chữ lời chính và đáy chữ lời dịch theo chiều cao tự nhiên (lời chính căn đáy, lời dịch căn đỉnh).
+    static func ink(_ alignment: VerticalAlignment) -> (top: Double, bottom: Double, gap: Double) {
+        let b = blocks(alignment)
+        let f = BilingualLyrics.frames(in: frame, main: b.main, translation: b.translation, alignment: alignment)
+        let mainHeight = BilingualLyrics.naturalHeight(b.main, width: frame.width)
+        let translationHeight = BilingualLyrics.naturalHeight(b.translation, width: frame.width)
+        #expect(f.main.y == frame.y && f.translation.y + f.translation.height == frame.y + frame.height)
+        return (
+            f.main.y + f.main.height - mainHeight, f.translation.y + translationHeight,
+            f.translation.y - (f.main.y + f.main.height)
+        )
+    }
+
+    @Test("Mẫu căn trên: cụm sát đỉnh khung")
+    func top() {
+        let ink = Self.ink(.top)
+        #expect(ink.top == Self.frame.y)
+        #expect(ink.gap == 35)
+    }
+
+    @Test("Mẫu căn dưới: cụm sát đáy khung, không bị giữ ở giữa")
+    func bottom() {
+        let ink = Self.ink(.bottom)
+        #expect(ink.bottom == Self.frame.y + Self.frame.height)
+        #expect(ink.gap == 35)
+    }
+
+    @Test("Mẫu căn giữa: cụm nằm giữa khung")
+    func middle() {
+        let ink = Self.ink(.middle)
+        let above = ink.top - Self.frame.y
+        let below = Self.frame.y + Self.frame.height - ink.bottom
+        #expect(abs(above - below) <= 1)
+    }
+
+    @Test("Cụm cao hơn khung: chia khung theo tỉ lệ cũ để hai khối tự co")
+    func overflowFallsBack() {
+        let b = Self.blocks(.bottom)
+        let small = PixelRect(x: 0, y: 0, width: 3000, height: 300)
+        let f = BilingualLyrics.frames(in: small, main: b.main, translation: b.translation, alignment: .bottom)
+        #expect(f == BilingualLyrics.frames(in: small, mainFontSize: 100))
+    }
+
+    @Test("Chưa gắn bộ đo: ước lượng, khung hẹp ngắt nhiều dòng hơn")
+    func estimate() {
+        let b = Self.blocks(.top)
+        let estimate = BilingualLyrics.naturalHeight(b.main, width: 3000)
+        #expect(estimate == BilingualLyrics.estimatedHeight(b.main, width: 3000).rounded(.up))
+        // Bước ngắt dòng theo bề rộng: khung hẹp thì nhiều dòng hơn, cao hơn.
+        #expect(
+            BilingualLyrics.estimatedHeight(b.main, width: 600) > BilingualLyrics.estimatedHeight(b.main, width: 3000))
+    }
+}
