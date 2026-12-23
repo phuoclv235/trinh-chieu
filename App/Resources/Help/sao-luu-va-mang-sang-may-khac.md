@@ -11,7 +11,17 @@ Giữ bản dự phòng của chương trình và chuyển dữ liệu sang máy
 
 Mỗi bản là một gói mang đi (`.tcbundle`) chứa chương trình sắp tới cùng bài hát, media và mẫu của nó.
 Gói này không phải bản sao của cả thư viện.
-Bản này chưa có nút mở gói mang đi, nên khi chuyển máy hãy chép cả thư viện theo cách dưới.
+
+## Mở gói mang đi trên máy khác
+
+1. Chọn **Tệp** › **Mở gói mang đi…** (⌘O) và chọn tệp `.tcbundle`.
+2. Xem ba ô số: mục sẽ thêm, mục đã có giống hệt (bỏ qua), mục trùng khác nội dung.
+3. Với mỗi mục trùng, chọn **Giữ cả hai** (mặc định, bản trong gói thêm "(bản sao)"), **Thay bản này** (bản cũ vào Thùng rác) hoặc **Bỏ qua**.
+4. Bấm **Nhập vào thư viện**. Media đã có trong thư viện không chép lại.
+5. Nhập xong, bấm **Mở chương trình** để mở ngay chương trình vừa nhập.
+
+Bài đang lên màn không thay được: chọn Giữ cả hai hoặc Bỏ qua, rồi sửa sau ở Soạn thảo.
+Gói cần bản Kinh Thánh mà máy chưa có thì nhập bản dịch ở **Cài đặt** › **Kinh Thánh**.
 
 ## Chuyển cả thư viện sang máy khác
 

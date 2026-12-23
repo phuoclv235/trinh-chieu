@@ -231,6 +231,120 @@ struct BundleTests {
         await source.store.close()
     }
 
+    @Test("Hộp Mở gói (G2): ba ô số, dòng sẽ thêm, media, tiến độ chép và kết quả nhập")
+    func importSummaryFirstImport() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let source = try await makeSource(dir, clock: clock)
+        let bundle = dir.url.appendingPathComponent("chua-nhat.tcbundle")
+        try await source.store.exportBundle(planID: source.plan.id, to: bundle)
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        let summary = BundleImportSummary(try await target.inspectBundle(at: bundle))
+        #expect(summary.addCount == 4)
+        #expect(summary.unchangedCount == 0)
+        #expect(summary.conflictCount == 0)
+        #expect(summary.addBreakdown == "1 chương trình, 2 bộ, 1 mẫu")
+        #expect(summary.additions.first?.detail == "Chương trình · 6 mục")
+        #expect(
+            summary.additions.contains {
+                $0.title == "Ân Điển Lạ Lùng" && $0.isSong && $0.detail.hasPrefix("Bài hát · ")
+            })
+        #expect(summary.footnote(summary.defaultResolutions) == "Không có mục trùng")
+        #expect(summary.subtitle(timeZone: .gmt).hasPrefix("Chương trình buổi nhóm · tạo "))
+        #expect(summary.subtitle(timeZone: .gmt).hasSuffix(" · 4 mục, 3 tệp media"))
+        let media = try #require(summary.mediaNote)
+        #expect(media.lead == "Media: 3 tệp, 12 KB.")
+        #expect(media.rest == "Chép cả 3 tệp vào thư viện.")
+        #expect(summary.bibleNote?.lead == "Gói cần bản Kinh Thánh VI1925 mà thư viện chưa có.")
+
+        var reports: [BundleImportProgress] = []
+        let outcome = try await target.importBundle(at: bundle, resolutions: [:]) { reports.append($0) }
+        #expect(reports.map(\.copiedFiles) == [0, 1, 2, 3])
+        #expect(reports.last?.fraction == 1)
+        #expect(reports.last?.text == "Đang chép media 3 / 3 · 12 / 12 KB")
+        #expect(outcome.copiedMediaCount == 3)
+        #expect(outcome.importedIDs.count == 4)
+        #expect(outcome.planID == source.plan.id)
+        #expect(summary.doneText(outcome).lead == "Đã thêm 4 mục và 3 tệp media.")
+        #expect(summary.doneText(outcome).rest.isEmpty)
+        await target.close()
+        await source.store.close()
+    }
+
+    @Test("Hộp Mở gói (G2): mục trùng mặc định Giữ cả hai, mục đang lên màn không Thay, câu kết quả")
+    func importSummaryConflicts() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let source = try await makeSource(dir, clock: clock)
+        let bundle = dir.url.appendingPathComponent("chua-nhat.tcbundle")
+        try await source.store.exportBundle(planID: source.plan.id, to: bundle)
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        try await target.importBundle(at: bundle, resolutions: [:])
+        var first = try #require(target.presentations[source.songs[0].id])
+        first.title = "Chúa Là Đá Muôn Đời (bản Hội Thánh B)"
+        target.save(first)
+        var second = try #require(target.presentations[source.songs[1].id])
+        second.tags = ["đã sửa"]
+        target.save(second)
+        var plan = try #require(target.plans[source.plan.id])
+        plan.title = "Chúa Nhật 30/11 (đã sửa)"
+        target.save(plan)
+
+        let summary = BundleImportSummary(try await target.inspectBundle(at: bundle))
+        #expect(summary.addCount == 0)
+        #expect(summary.addBreakdown == "Không có mục mới")
+        #expect(summary.unchangedCount == 1)
+        #expect(summary.conflictCount == 3)
+        let firstRow = try #require(summary.conflicts.first { $0.id == first.id })
+        #expect(firstRow.title == "Chúa Là Đá Muôn Đời")
+        #expect(firstRow.detail == "Bài hát · thư viện đang có “Chúa Là Đá Muôn Đời (bản Hội Thánh B)”")
+        #expect(summary.conflicts.first { $0.id == second.id }?.detail == "Bài hát · cùng tên, khác nội dung")
+        #expect(summary.mediaNote?.rest == "Mọi tệp đã có trong thư viện (cùng nội dung) nên không chép lại.")
+        #expect(summary.defaultResolutions.values.allSatisfy { $0 == .keepBoth })
+
+        // Bài thứ hai đang lên màn: chọn Thay thì về Giữ cả hai.
+        let picks = summary.resolutions(
+            [second.id: .replace, plan.id: .skip, UUID(): .replace], locked: [second.id])
+        #expect(picks == [first.id: .keepBoth, second.id: .keepBoth, plan.id: .skip])
+        #expect(summary.footnote(picks) == "3 mục trùng: 2 giữ cả hai, 1 bỏ qua")
+        let replacing = summary.resolutions([second.id: .replace, plan.id: .skip], locked: [])
+        #expect(summary.footnote(replacing) == "3 mục trùng: 1 giữ cả hai, 1 thay, 1 bỏ qua")
+
+        let outcome = try await target.importBundle(at: bundle, resolutions: replacing)
+        #expect(outcome.copiedMediaCount == 0)
+        #expect(outcome.replacedIDs == [second.id])
+        #expect(outcome.skippedIDs == [plan.id])
+        #expect(outcome.copies.keys.sorted() == [first.id])
+        // Chương trình bỏ qua: mở chương trình của thư viện.
+        #expect(outcome.planID == plan.id)
+        let done = summary.doneText(outcome)
+        #expect(done.lead == "Đã thêm 2 mục.")
+        #expect(
+            done.rest
+                == "Bỏ qua 1 mục giống hệt. “Chúa Là Đá Muôn Đời (bản sao)” nằm cạnh bản cũ; “Ân Điển Lạ Lùng”: bản cũ "
+                + "đã vào Thùng rác; “Chúa Nhật 30/11/2026”: giữ bản của thư viện.")
+        await target.close()
+        await source.store.close()
+    }
+
+    @Test("Hộp Mở gói (G2): dung lượng và giờ tạo gói viết kiểu Việt")
+    func importSummaryFormatting() {
+        #expect(BundleImportSummary.size(3_240_000_000) == "3,2 GB")
+        #expect(BundleImportSummary.size(400_000_000, unitOf: 1_100_000_000) == "0,4 GB")
+        #expect(BundleImportSummary.size(640_400_000) == "640 MB")
+        #expect(BundleImportSummary.size(12_288) == "12 KB")
+        #expect(BundleImportSummary.size(10) == "1 KB")
+        #expect(BundleImportSummary.size(0) == "0 KB")
+        let date = Date(timeIntervalSince1970: 1_798_296_000)  // 26/12/2026 21:40 giờ Việt Nam
+        let vietnam = TimeZone(secondsFromGMT: 7 * 3_600) ?? .gmt
+        #expect(BundleImportSummary.stamp(date, timeZone: vietnam) == "26/12/2026 21:40")
+        let progress = BundleImportProgress(copiedFiles: 2, totalFiles: 5, copiedBytes: 0, totalBytes: 0)
+        #expect(progress.fraction == 0.4)
+        #expect(progress.text == "Đang chép media 2 / 5")
+    }
+
     /// Chép gói sang tệp mới, cho phép sửa nội dung từng tệp. Hàm trả về thì tệp ZIP đã đóng.
     private func rewriteBundle(_ source: URL, to destination: URL, edit: (String, inout Data) -> Void) throws {
         let original = try Archive(url: source, accessMode: .read)

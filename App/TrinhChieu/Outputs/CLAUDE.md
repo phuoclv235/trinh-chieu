@@ -41,6 +41,7 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 | `RecordingAudioCapture.swift` | `RecordingAudioCapture`: Bộ thu tiếng **riêng** của bản ghi (TG.1 PR 2): một `AVAudioEngine` thứ hai trên cùng thiết bị và cặp kênh với "Tiếng gửi lên Zoom" (hoặc thiết bị riêng chọn ở Cài đặt › Ghi hình), lấy stereo, đổi san |
 | `RecordingController.swift` | `RecordingController`, `RecordingSettings` (mở rộng): Ghi hình một đầu ra kèm tiếng (TG.1 PR 2): chạy ``RecordingMachine``, gắn đầu ra bề mặt `recording` chỉ khi đang ghi, mở bộ ghi ``MovieRecorder`` và bộ thu tiếng riêng ``RecordingAudioCapture``, ghi s |
 | `RecordingWiring.swift` | `AppEnvironment` (mở rộng), `RecordingPrompts`: nối bộ ghi với cài đặt, đường tiếng gửi Zoom, mục đang lên; hộp hỏi lại khi dừng ghi, thoát lúc đang ghi. |
+| `StageBlockEditorViews.swift` | `StageBlockText`, `StageBlockCanvasLayer`, `StageBlockInspector`: Khối màn nhắc ở thẻ Màn hình nhắc của trình soạn Cảnh (TB.7, phương án A mẫu `design/live-leftovers.html` mục 3, Phuoc chọn 2026-12-23): vẽ khối viền xanh nhạt bằng chữ thật của trang đang chiếu, kéo dời, kéo góc đổi cỡ, nhóm "Khối màn nhắc" ở cột phải (thêm, ẩn hiện, X Y Rộng Cao, Cỡ chữ, Xoá), cảnh báo khối thiếu. |
 | `VirtualCameraController.swift` | `VirtualCameraState`, `VirtualCameraController`, `RequestDelegate`: Cài, gỡ và nối camera ảo với đầu ra bề mặt của lõi dựng hình. |
 | `VirtualCameraSink.swift` | `VirtualCameraSink`: Phía ứng dụng của camera ảo (TZ.2): tìm thiết bị "Hệ thống |
 
