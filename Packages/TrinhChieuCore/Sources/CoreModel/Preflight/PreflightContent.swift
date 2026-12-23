@@ -30,10 +30,13 @@ public struct PreflightContent: Sendable {
         /// Đích của hành động khi vào mục (TD.9) không còn: `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>`,
         /// `lightScene:<mã>`, `lightBase:<mã>` (TL.8, tính cả hành động đèn của các trang trong mục), mỗi đích một lần.
         public var brokenActions: [String]
+        /// Hành động ghi hình của mục theo thứ tự chạy (TG.2): `true` Bắt đầu, `false` Dừng. Gồm hành động khi vào mục,
+        /// của các trang, bước Thao tác nhanh.
+        public var recordingMarks: [Bool]
 
         public init(
             index: Int, item: ServicePlanItem, sequence: SlideSequence?, media: [MediaUse], missingThemes: [UUID],
-            brokenActions: [String] = []
+            brokenActions: [String] = [], recordingMarks: [Bool] = []
         ) {
             self.index = index
             self.item = item
@@ -41,6 +44,7 @@ public struct PreflightContent: Sendable {
             self.media = media
             self.missingThemes = missingThemes
             self.brokenActions = brokenActions
+            self.recordingMarks = recordingMarks
         }
 
         public var id: UUID { item.id }
@@ -154,7 +158,8 @@ public struct PreflightContent: Sendable {
             items.append(
                 Item(
                     index: index, item: item, sequence: sequence, media: media, missingThemes: missingThemes,
-                    brokenActions: brokenActions))
+                    brokenActions: brokenActions,
+                    recordingMarks: Self.recordingMarks(in: item.entryActions + slideActions, provider: provider)))
         }
         var missingLooks: [OutputTarget: UUID] = [:]
         var missingInputs: Set<InputSourceID> = []
@@ -245,6 +250,21 @@ extension PreflightContent {
             }
         }
         return targets
+    }
+
+    /// Hành động ghi hình trong `actions` theo thứ tự, tính cả bước của Thao tác nhanh (không lồng nhau).
+    @MainActor fileprivate static func recordingMarks(in actions: [SlideAction], provider: any ShowContentProvider)
+        -> [Bool]
+    {
+        actions.flatMap { action -> [Bool] in
+            if let mark = action.recordingMark {
+                return [mark]
+            }
+            guard case .runMacro(let id) = action, let macro = provider.macro(id) else {
+                return []
+            }
+            return macro.steps.compactMap(\.recordingMark)
+        }
     }
 
     /// Số hành động đèn trong `actions`, tính cả bước của Thao tác nhanh (không lồng nhau).

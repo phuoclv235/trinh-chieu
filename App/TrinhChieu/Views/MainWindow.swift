@@ -191,23 +191,20 @@ struct MainWindowView: View {
         .sheet(item: sourceAdjustBinding) { request in
             SourceAdjustSheet(request: request)
         }
-        .sheet(
-            item: Binding(
-                get: { environment.preServiceLoopDraft }, set: { environment.preServiceLoopDraft = $0 })
-        ) { draft in
-            PreServiceLoopSheet(draft: draft)
-        }
-        .sheet(
-            item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
-        ) { request in
-            MacroManagerSheet(request: request)
-        }
-        .sheet(
-            item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
-        ) { request in
-            ItemActionsSheet(request: request)
-        }
+        // Các hộp gắn vào `AppEnvironment`: tách ra modifier riêng để trình biên dịch suy kiểu kịp (CI-09).
+        .modifier(MainWindowSheets())
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
+        .overlay(alignment: .topTrailing) {
+            // Kết nối Claude: khách mới xin nối (TY.1). Thẻ nổi, không chặn phím trình chiếu.
+            if let client = environment.agentLink.pendingClient {
+                AgentApprovalCard(client: client)
+                    .id(client.name)
+                    .padding(.top, 60)
+                    .padding(.trailing, 24)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
         .overlay {
             if environment.show?.state.isRehearsal == true {
                 Rectangle()
@@ -291,5 +288,33 @@ struct MainWindowView: View {
 
     private var showsWelcome: Bool {
         environment.isLibraryEmpty && !environment.settings.value.welcomeDismissed
+    }
+}
+
+/// Hộp vòng chờ trước buổi nhóm, macro, thao tác mục, Mở gói mang đi của cửa sổ chính.
+private struct MainWindowSheets: ViewModifier {
+    @Environment(AppEnvironment.self) private var environment
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(
+                item: Binding(
+                    get: { environment.preServiceLoopDraft }, set: { environment.preServiceLoopDraft = $0 })
+            ) { draft in
+                PreServiceLoopSheet(draft: draft)
+            }
+            .sheet(
+                item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
+            ) { request in
+                MacroManagerSheet(request: request)
+            }
+            .sheet(
+                item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
+            ) { request in
+                ItemActionsSheet(request: request)
+            }
+            .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
+                BundleOpenSheet(request: request)
+            }
     }
 }

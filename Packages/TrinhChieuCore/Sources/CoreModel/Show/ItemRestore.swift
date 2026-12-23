@@ -155,8 +155,10 @@ extension SlideAction {
             }
             return keys
         case .playAudio, .stopAudio, .setTimer, .startTimer, .pauseTimer, .resetTimer, .autoAdvance,
-            .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene:
-            // Đèn đi đường riêng (``LightRestore``, TL.8 mục 5.4).
+            .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene, .startRecording,
+            .stopRecording:
+            // Đèn đi đường riêng (``LightRestore``, TL.8 mục 5.4). Ghi hình không trả lại khi rời mục (TG.2 mục 3):
+            // dừng ghi không đảo ngược được.
             return []
         }
     }

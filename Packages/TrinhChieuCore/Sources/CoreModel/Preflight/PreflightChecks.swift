@@ -177,6 +177,34 @@ public struct ItemActionCheck: PreflightCheck {
     }
 }
 
+/// Bắt đầu ghi hình mà không có Dừng phía sau (TG.2 mục 4, mức Nên sửa): bản ghi chỉ dừng khi chạm trần. Đi theo thứ
+/// tự mục, trong mục theo thứ tự chạy; điểm cần xem gắn vào mục có lần Bắt đầu còn mở.
+public struct RecordingActionCheck: PreflightCheck {
+    public let name = "recording-actions"
+
+    public init() {}
+
+    public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
+        var openAt: UUID?
+        for entry in content.items.sorted(by: { $0.index < $1.index }) {
+            for mark in entry.recordingMarks {
+                // Bắt đầu khi đang mở không mở tệp mới: lần mở đầu tiên vẫn là lần cần Dừng.
+                if mark {
+                    openAt = openAt ?? entry.id
+                } else {
+                    openAt = nil
+                }
+            }
+        }
+        guard let openAt else {
+            return []
+        }
+        return [
+            PreflightFinding(kind: .recordingStartWithoutStop, severity: .shouldFix, planItemID: openAt, subject: "")
+        ]
+    }
+}
+
 /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có (mức Nên sửa: vùng đó trống trên màn). `subject` là
 /// mã nguồn.
 public struct InputSourceCheck: PreflightCheck {

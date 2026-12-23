@@ -8,7 +8,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 Tầng Mac của TY.1 (`plans/giai-doan-5/TY.1-ket-noi-claude-mcp.md`, PR 2): `AgentLinkService` mở `AgentSocketServer` (lõi `AgentLink`) ở `~/Library/Application Support/TrinhChieu/agent/`, mỗi kết nối một `AgentSession`; `AppAgentToolHost` chuyển lời gọi sang luồng chính. Công cụ thư viện chạy ở lõi `AgentLibrary` (chương trình đang mở đi qua `editPlan`, nên có `⌘Z`); công cụ trình chiếu ở `AgentShowTools` đi cùng đường phím (`send`, `perform(_:origin: .agent)`), Xem trước là `selectItem`, Màn LED không đổi. Cầu `trinhchieu-mcp` dựng ở `App/project.yml` (target `trinhchieu-mcp`, chép vào `Contents/Helpers`).
 
-PR 2 chưa có giao diện: bật bằng `-agentLink YES` lúc mở app, khách được cho phép luôn. PR 3: `AppSettings.agentLink`, thẻ "Claude muốn kết nối", Cài đặt › Claude theo mẫu `design/settings-claude.html`.
+Bật tắt, nhóm quyền, khách "Luôn cho phép" ở `AppSettings.agentLink` (không ra `.tccfg`), sửa ở Cài đặt › Claude (`App/TrinhChieu/Settings/AgentSettingsTab.swift`, mẫu `design/settings-claude.html` phương án A, Phuoc duyệt 2026-12-23). Khách mới: `AgentLinkService.approval` trả `.pending` và đặt `pendingClient`, màn điều khiển hiện `AgentApprovalCard` (nổi, không chặn phím); Cho phép một lần giữ tới khi thoát, "Luôn cho phép" ghi vào cài đặt. Nút "Thêm vào Claude Desktop" ghi `claude_desktop_config.json` (giữ `.bak`) qua `AgentClientConfig`.
 
 ## Kiểu chính
 
@@ -28,7 +28,8 @@ Lõi: `Packages/TrinhChieuCore/Tests/AgentLinkTests/AgentSocketServerTests.swift
 
 | Tệp | Nội dung |
 | --- | --- |
-| `AgentLinkService.swift` | `AgentLinkService`, `AppAgentToolHost`: Kết nối Claude (TY.1 PR 2): mở ổ cắm Unix `agent/agent.sock` cho cầu `trinhchieu-mcp`, chạy công cụ trên thư viện và trình chiếu. |
+| `AgentApprovalCard.swift` | `AgentApprovalCard`: Thẻ "… muốn kết nối" ở góc trên bên phải màn điều khiển (TY.1 PR 3, mẫu `design/settings-claude.html` tình huống "Thẻ cho phép"). |
+| `AgentLinkService.swift` | `AgentLinkService`, `AppAgentToolHost`: Kết nối Claude (TY.1): mở ổ cắm Unix `agent/agent.sock` cho cầu `trinhchieu-mcp`, chạy công cụ trên thư viện và trình chiếu. |
 | `AgentShowTools.swift` | `AgentShowTools`: Công cụ trình chiếu của Kết nối Claude (TY.1 PR 2): tình trạng, đưa lên Xem trước, lên Màn LED, sang trang. |
 
 <!-- /ban-do:tep -->

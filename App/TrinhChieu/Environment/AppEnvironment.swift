@@ -124,6 +124,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var itemActions: ItemActionsRequest?
     /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.
     var preServiceLoopDraft: PreServiceLoopDraft?
+    /// Hộp "Mở gói mang đi" đang mở (G2), kèm tệp `.tcbundle` đã chọn.
+    var bundleOpen: BundleOpenRequest?
     /// Lần tới giờ nhóm người trực đã bấm "Bỏ qua" ở dải báo (TD.6), theo giờ bắt đầu.
     var dismissedPlannedStart: Date?
     /// Vòng báo giây còn lại của video, nhạc cho chữ động (TD.5 PR 2).
@@ -134,6 +136,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
     @ObservationIgnored var slideEditUndo: SlideEditOutcome?
+    /// Ô Xem thử đang mở (T1.28, `PreviewTrialCommands.swift`); `nil` khi đóng.
+    var previewTrial: PreviewTrial?
+    @ObservationIgnored var previewTrialTask: Task<Void, Never>?
     /// Lời báo sau khi gắn vào trang (T1.29), ở đáy lưới trang.
     var slideAttachNotice: SlideAttachNotice?
     /// Ảnh trong suốt đang được ghi ngăn Lớp phủ (tránh ghi trùng khi ảnh thu nhỏ đổi liên tục).
@@ -192,7 +197,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let takeover = StandbyTakeover()
     /// Nút MIDI và OSC (N11.3, N11.4): MIDI luôn nghe, OSC theo Cài đặt › Thiết bị.
     let controlLink = ControlLinkService()
-    /// Kết nối Claude (TY.1): ổ cắm Unix cho cầu `trinhchieu-mcp`, tắt sẵn (PR 2 bật thử bằng `-agentLink YES`).
+    /// Kết nối Claude (TY.1): ổ cắm Unix cho cầu `trinhchieu-mcp`, tắt sẵn; bật ở Cài đặt › Claude.
     let agentLink = AgentLinkService()
     /// Lệnh ra thiết bị ngoài (N11.5): nơi nhận `DeviceCommandSink` của `ShowController`.
     let devices = DeviceCommandDispatcher()
@@ -212,7 +217,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Lần "Về đang chiếu" trước: giờ bấm và lớp media đã mở tới, để bấm lặp sang lớp media kế.
     @ObservationIgnored var lastLiveReveal: (at: Date, layer: LayerKind?)?
 
-    @ObservationIgnored private let mediaLocator: LibraryMediaLocator
+    @ObservationIgnored let mediaLocator: LibraryMediaLocator
     @ObservationIgnored private var sink: AppSceneSink?
     @ObservationIgnored private var clock: SystemShowClock?
     @ObservationIgnored private var statisticsTask: Task<Void, Never>?

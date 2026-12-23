@@ -112,6 +112,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Primitives/MediaKind+FileExtension.swift` | `MediaKind` (mở rộng) |
 | `Primitives/RGBA.swift` | `RGBA`: Màu 8 bit mỗi kênh. |
 | `Primitives/UnitRect.swift` | `UnitRect`: Hình chữ nhật theo tỉ lệ của một khung (0...1 mỗi chiều), gốc ở góc trên trái. |
+| `Recording/RecordingActionGuard.swift` | `RecordingActionSink`, `CapturingRecordingActionSink`, `RecordingActionGuard`: Bộ canh lần ghi do hành động mở (TG.2 mục 4). |
 | `Recording/RecordingAudioTimeline.swift` | `RecordingAudioTimeline`: Dòng thời gian tiếng của bản ghi (TG.1 PR 2). |
 | `Recording/RecordingChapterLog.swift` | `RecordingChapterLog`: Mốc chương của bản ghi (TG.1): mỗi lần mục chương trình đang lên đổi thì thêm một mốc. |
 | `Recording/RecordingFileNamer.swift` | `RecordingFileNamer`: Tên tệp của bản ghi (TG.1): `yyyy-MM-dd HH.mm <tên chương trình>.mov`, phần sau khi đổi ổ thêm ` (phần 2)`, trùng tên thì thêm ` 2`, ` 3`. |
