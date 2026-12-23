@@ -19,6 +19,10 @@ struct LivePaneKeyTests {
         #expect(LivePaneKey.key(keyCode: 124, modifiers: [], mediaHasKeys: false) == nil)
         #expect(LivePaneKey.key(keyCode: 36, modifiers: [], mediaHasKeys: true) == .activate)
         #expect(LivePaneKey.key(keyCode: 53, modifiers: [], mediaHasKeys: true) == .leave)
+        // T1.28: ⌥↩ là Xem thử ô đang chọn, chỉ khi khung Media nhận phím.
+        #expect(LivePaneKey.key(keyCode: 36, modifiers: .option, mediaHasKeys: true) == .preview)
+        #expect(LivePaneKey.key(keyCode: 36, modifiers: .option, mediaHasKeys: false) == nil)
+        #expect(LivePaneKey.key(keyCode: 11, modifiers: .option, mediaHasKeys: true) == nil)
         // Space vẫn là sang trang dù khung Media nhận phím.
         #expect(LivePaneKey.key(keyCode: 49, modifiers: [], mediaHasKeys: true) == nil)
         #expect(LivePaneKey.key(keyCode: 11, modifiers: .command, mediaHasKeys: true) == nil)
