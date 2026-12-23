@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gửi cả nguồn vào lên Zoom</title>
+<meta name="claude:search" content="Mẫu công tắc Gửi cả nguồn vào lên Zoom ở ô Zoom (chế độ Gửi đi) của ứng dụng trình chiếu tối màu: ba trạng thái tắt, bật với cửa sổ Kahoot, bật nhưng nguồn là hình Zoom bị chặn; phương án đặt ở Cài đặt và bảng ưu khuyết.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --on-accent:#1e0d03; --ok:#5fcf8a; --late:#e8cf55;
+    --r:6px; --h:24px; --gap:6px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 64px; }
+  h1 { font-size:22px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  .lead { color:var(--text-2); margin:0 0 28px; max-width:72ch; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { margin-top:12px; max-width:340px; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:4px; font-size:14px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .scale { zoom:1.35; }
+
+  /* Ô Zoom thật: rộng 322, đệm 16 → nội dung 290 */
+  .cell { width:322px; height:290px; padding:16px; background:var(--bg-panel); border:1px solid var(--line);
+          border-radius:8px; display:flex; flex-direction:column; gap:8px; overflow:hidden; }
+  .head { display:flex; align-items:center; gap:6px; height:18px; }
+  .chev { color:var(--text-3); font-size:12px; width:12px; }
+  .lamp { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 6px rgb(95 207 138/.5); }
+  .title { font-weight:600; font-size:13px; }
+  .room { height:20px; padding:0 8px; border:1px solid var(--line-strong); border-radius:4px; background:var(--bg-raised);
+          font-size:12px; display:flex; align-items:center; gap:4px; }
+  .pair { margin-left:auto; display:flex; height:20px; border:1px solid var(--line-strong); border-radius:4px; overflow:hidden; font-size:11px; }
+  .pair span { padding:0 7px; display:flex; align-items:center; color:var(--text-3); }
+  .pair span.on { background:var(--bg-pressed); color:var(--text); }
+  .pair span + span { border-left:1px solid var(--line-strong); }
+
+  .preview { background:var(--bg-stage); border:1px solid var(--line-strong); border-radius:6px; aspect-ratio:16/9;
+             display:flex; align-items:center; justify-content:center; text-align:center; color:var(--text-2);
+             font-size:11px; padding:8px; flex:1 1 0; min-height:0; align-self:center; }
+
+  .btn { height:var(--h); padding:0 8px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+         color:var(--text); font-size:12px; font-weight:500; display:flex; align-items:center; justify-content:center; gap:5px;
+         white-space:nowrap; }
+  .btn.sq { width:var(--h); padding:0; flex:none; color:var(--text-2); }
+  .btn.on { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .kbd { font-size:10.5px; color:var(--text-3); font-weight:500; }
+  .btn.on .kbd { color:rgb(30 13 3/.7); }
+  .seg { height:var(--h); display:flex; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); overflow:hidden; }
+  .seg span { display:flex; align-items:center; justify-content:center; padding:0 10px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+  .seg.fill { flex:1; } .seg.fill span { flex:1; padding:0 4px; }
+  .seg.big { height:30px; }
+  .ctl { display:flex; align-items:center; gap:var(--gap); width:290px; }
+  .ico { width:16px; flex:none; color:var(--text-3); font-size:11px; text-align:center; }
+  .grow { flex:1; }
+  .hair { height:1px; background:var(--line); margin:-2px 0; flex:none; }
+  .cap { font-size:11px; color:var(--text-2); }
+  svg { width:12px; height:12px; stroke:currentColor; fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* "Hiện tại" dựng lại theo ảnh chụp: hàng lệch mép, phân đoạn cao 30 trong hàng 24 */
+  .now .preview { align-self:flex-start; }
+  .now .seg.big { margin:-3px 0; }
+
+  table { border-collapse:collapse; margin-top:36px; width:100%; max-width:1100px; font-size:13px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; }
+  td:first-child { font-weight:600; white-space:nowrap; }
+  .note { margin-top:20px; color:var(--text-2); max-width:80ch; }
+  .chip { height:var(--h); padding:0 8px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+          display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .chip.on { color:var(--text); border-color:rgb(240 129 74/.55); box-shadow:inset 3px 0 0 var(--accent); }
+  .chip .dot { width:6px; height:6px; border-radius:50%; background:var(--text-disabled); }
+  .chip.on .dot { background:var(--accent); }
+  .warn { font-size:11px; color:var(--late); display:flex; gap:5px; align-items:center; }
+  .sw { width:26px; height:15px; border-radius:8px; background:var(--bg-pressed); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:11px; height:11px; border-radius:50%; background:var(--text-2); }
+  .sw.on { background:var(--accent); } .sw.on::after { left:13px; background:#fff; }
+  .kahoot { background:linear-gradient(#46178f 0 22%, #1d2533 22%); color:#fff; display:flex; flex-direction:column; justify-content:flex-end; }
+  .kahoot b { font-size:13px; margin-bottom:6px; } .kahoot small { font-size:9px; opacity:.75; }
+  .set { width:560px; background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; padding:16px 18px; }
+  .set h3 { margin:0 0 10px; font-size:13px; font-weight:600; color:var(--text-2); }
+  .srow { display:flex; gap:16px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+  .srow:first-of-type { border-top:0; }
+  .srow .t { flex:1; } .srow .t div { font-weight:500; } .srow .t p { margin:2px 0 0; color:var(--text-2); font-size:12px; }
+  .palette { width:420px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:8px; padding:8px; margin-top:16px; }
+  .palette .q { padding:6px 8px; border-bottom:1px solid var(--line); color:var(--text-2); }
+  .palette .it { padding:7px 8px; display:flex; justify-content:space-between; border-radius:5px; background:var(--bg-pressed); margin-top:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gửi cả nguồn vào lên Zoom</h1>
+  <p class="lead">Bạn bấm thẻ nguồn (cửa sổ Kahoot, trình duyệt, camera) thì nó lên lớp Zoom của Màn LED. Hiện hình gửi Zoom bỏ lớp này. Công tắc mới cho nguồn đó lên cả Zoom, ở đúng chỗ như trên LED. Hình Zoom và cửa sổ của chính app Zoom, Teams luôn bị chặn để hình không quay vòng. Cỡ thật ô Zoom 322 điểm, phóng 1,35 lần.</p>
+
+  <h2 style="font-size:17px;font-weight:600;margin:8px 0 12px">A. Nút ở ô Zoom, chế độ Gửi đi <span class="tag">Đề xuất</span></h2>
+  <div class="row">
+    <figure><div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span>Nhận về</span><span class="on">Gửi đi</span></div></div>
+        <div class="preview" style="background:#1d2533;color:#fff;font-size:12px">Chúa Là Đá Muôn Đời · Câu 1</div>
+        <div class="ctl"><div class="seg fill"><span class="on">Nền và chữ</span><span>Chỉ nền</span></div><div class="btn">Khác ▾</div></div>
+        <div class="ctl"><div class="chip" title="Gửi cả nguồn vào lên Zoom"><span class="dot"></span>Nguồn vào LED</div><span class="grow"></span><span class="lamp"></span><span class="cap">Đang gửi</span></div>
+        
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">LED <span class="kbd">F4</span></div><div class="btn grow">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn grow">Màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>1. Tắt (mặc định)</b>Kahoot đang trên LED, Zoom vẫn thấy trang chiếu như hôm nay. Nút xám, chấm xám.</figcaption></figure>
+    <figure><div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span>Nhận về</span><span class="on">Gửi đi</span></div></div>
+        <div class="preview kahoot"><b>Câu 3/10: Sách nào mở đầu Tân Ước?</b><small>Kahoot · cửa sổ Chrome</small></div>
+        <div class="ctl"><div class="seg fill"><span class="on">Nền và chữ</span><span>Chỉ nền</span></div><div class="btn">Khác ▾</div></div>
+        <div class="ctl"><div class="chip on" title="Gửi cả nguồn vào lên Zoom"><span class="dot"></span>Nguồn vào LED <span class="kbd">Bật</span></div><span class="grow"></span><span class="lamp"></span><span class="cap">Đang gửi</span></div>
+        
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">LED <span class="kbd">F4</span></div><div class="btn grow">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn grow">Màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>2. Bật</b>Kahoot lên cả Zoom ngay (dưới 1 giây). Nút có vạch cam bên trái và chữ "Bật". Gỡ Kahoot khỏi LED thì Zoom trở về trang chiếu.</figcaption></figure>
+    <figure><div class="scale"><div class="cell">
+        <div class="head"><span class="chev">‹</span><span class="lamp"></span><span class="title">Zoom</span><span class="room">TNHN ⌃</span>
+          <div class="pair"><span>Nhận về</span><span class="on">Gửi đi</span></div></div>
+        <div class="preview" style="background:#1d2533;color:#fff;font-size:12px">Chúa Là Đá Muôn Đời · Câu 1</div>
+        <div class="ctl"><div class="seg fill"><span class="on">Nền và chữ</span><span>Chỉ nền</span></div><div class="btn">Khác ▾</div></div>
+        <div class="ctl"><div class="chip on" title="Gửi cả nguồn vào lên Zoom"><span class="dot"></span>Nguồn vào LED <span class="kbd">Bật</span></div><span class="grow"></span><span class="lamp"></span><span class="cap">Đang gửi</span></div>
+        <div class="warn">▲ Không gửi lại hình Zoom, Zoom thấy trang chiếu</div>
+        <div class="hair"></div>
+        <div class="ctl"><div class="btn grow">LED <span class="kbd">F4</span></div><div class="btn grow">Dải <span class="kbd">⌃⌘U</span></div><div class="btn sq">⚙</div><div class="btn grow">Màn nhắc</div></div>
+      </div></div>
+      <figcaption><b>3. Bật, nhưng nguồn là hình Zoom</b>Nguồn Zoom, Sân khấu Zoom, hay cửa sổ app Zoom chụp bằng Nguồn bắt hình: không gửi, dòng vàng nói rõ vì sao. Không cần bạn làm gì.</figcaption></figure>
+  </div>
+
+  <h2 style="font-size:17px;font-weight:600;margin:40px 0 12px">B. Chỉ trong Cài đặt › Zoom (và ⌘K)</h2>
+  <div class="row">
+    <figure><div class="set"><h3>Hình gửi lên Zoom</h3>
+      <div class="srow"><div class="t"><div>Gửi cả nguồn vào lên Zoom</div><p>Nguồn đang trên Màn LED (chụp cửa sổ, màn hình, camera) cũng lên hình gửi Zoom. Hình Zoom và cửa sổ phần mềm họp không bao giờ gửi lại.</p></div><span class="sw on"></span></div>
+      <div class="srow"><div class="t"><div>Hiệu ứng chữ trên hình gửi Zoom</div><p>Giống LED hay chỉ Mờ chéo.</p></div><span class="sw on"></span></div>
+    </div>
+    <div class="palette"><div class="q">gửi nguồn</div><div class="it"><span>Gửi cả nguồn vào lên Zoom: Bật</span><span class="kbd">Cài đặt › Zoom</span></div></div>
+    <figcaption><b>Đặt một lần, giữ mãi</b>Ô Zoom không thêm nút. Cả A và B đều có dòng này trong Cài đặt và lệnh ⌘K; A thêm nút nhanh ở ô Zoom.</figcaption></figure>
+  </div>
+
+  <table>
+    <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr><td>A. Nút ở ô Zoom <span class="tag">Đề xuất</span></td><td>Thấy ngay trạng thái lúc đang nhóm, bấm một lần là đổi; bạn biết chắc Zoom đang thấy gì. Nằm trên hàng trạng thái gửi sẵn có, không đẩy khung xem trước.</td><td>Thêm một nút ở ô vốn đã chật; dòng cảnh báo vàng chiếm một hàng khi gặp hình Zoom.</td></tr>
+    <tr><td>B. Chỉ Cài đặt và ⌘K</td><td>Ô Zoom gọn như cũ.</td><td>Giữa buổi muốn đổi phải mở Cài đặt hoặc nhớ phím; dễ quên đang bật, Zoom lộ hình bạn chỉ định chiếu trong hội trường.</td></tr>
+  </table>
+  <p class="note">Đề xuất A: việc này đổi theo tiết mục (trò chơi Kahoot thì bật, giảng thì tắt), nên cần thấy và bấm được ngay ở chỗ đang nhìn khung xem trước Gửi đi. Không đặt phím tắt sẵn (⌃⌥⌘I đã dùng cho Phiên dịch); bạn gán phím hay nút bàn MIDI ở Cài đặt › Phím tắt nếu cần. Lưu trên máy này, mở lại app vẫn giữ.</p>
+</main>
+</body>
+</html>
