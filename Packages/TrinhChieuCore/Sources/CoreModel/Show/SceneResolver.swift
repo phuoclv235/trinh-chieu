@@ -70,7 +70,7 @@ import Foundation
         let programArea = effectiveArea(for: .program, look: programLook, state: state, provider: provider)
         var base = outputScene(
             look: programLook, area: programArea, state: state, live: live, theme: theme,
-            provider: provider, now: now, showsInputs: true)
+            provider: provider, now: now, gate: .all)
         let ribbon = Self.ribbonPlacement(
             state: state, canvas: programLook.canvasSize, area: provider.viewingArea(for: .program))
         if let ribbon {
@@ -78,11 +78,12 @@ import Foundation
         }
         var broadcast = base
         if !Self.broadcastSharesLook(state: state, provider: provider) {
-            // Cửa sổ phát không mang nguồn vào (hình Zoom không quay lại Zoom): dựng riêng, nền theo trang.
+            // Cửa sổ phát không mang hình Zoom (không quay vòng lại Zoom), mặc định cũng không mang nguồn ở lớp Zoom:
+            // dựng riêng, nền theo trang. Bật "Gửi cả nguồn vào lên Zoom" thì giữ nguồn không phải hình họp.
             let look = activeLook(for: .broadcast, state: state, provider: provider, theme: theme)
             broadcast = outputScene(
                 look: look, area: provider.viewingArea(for: .broadcast), state: state, live: live, theme: theme,
-                provider: provider, now: now, showsInputs: false)
+                provider: provider, now: now, gate: .broadcast(sendInputs: provider.broadcastOverrides.sendInputs))
         }
         var program = base
         if ribbon == nil {
@@ -165,12 +166,13 @@ import Foundation
     /// Cửa sổ phát cùng Cảnh đầu ra, cùng khung vẽ đặt và cùng vùng xem chính với đầu ra chính, không ghim nguồn vào:
     /// dùng lại cảnh đã dựng.
     static func broadcastSharesLook(state: ShowState, provider: any ShowContentProvider) -> Bool {
-        if case .input? = state.layers[.zoom] {
+        let gate = InputGate.broadcast(sendInputs: provider.broadcastOverrides.sendInputs)
+        if case .input(let ref)? = state.layers[.zoom], !gate.allows(ref.id, onZoomLayer: true, provider: provider) {
             return false
         }
-        // Nguồn Zoom ở Nền hay Lớp phủ (T1.27): hình gửi Zoom dựng riêng để không mang hình Zoom.
+        // Nguồn mang hình họp ở Nền hay Lớp phủ (T1.27): hình gửi Zoom dựng riêng để không mang hình Zoom.
         for layer in [LayerKind.background, .overlay] {
-            if case .input(let ref)? = state.layers[layer], ref.id.isZoom {
+            if case .input(let ref)? = state.layers[layer], !gate.allows(ref.id, onZoomLayer: false, provider: provider) {
                 return false
             }
         }
@@ -186,21 +188,21 @@ import Foundation
     /// Cảnh theo Cảnh đầu ra `look` trên đầu ra có vùng xem chính `area` (TB.4): mọi vị trí đi qua
     /// ``OutputLook/placement(of:area:)`` hoặc ``OutputLook/implicitPlacement(for:area:)``.
     ///
-    /// Nguồn vào đang ghim (`showsInputs`, TZ.3): lớp `zoom` riêng (T1.25) gồm mục `.input` ở
+    /// Nguồn vào đang ghim (`gate`, TZ.3): lớp `zoom` riêng (T1.25) gồm mục `.input` ở
     /// ``OutputLook/inputPlacement(for:area:)``, ngay trên lớp chữ, dưới Clip và lớp phủ; nền trang vẫn vẽ bên dưới trừ
-    /// khi nguồn đục phủ kín khung vẽ. Bố cục có vùng nguồn đang ẩn thì không vẽ nguồn. Không `showsInputs` (cửa sổ
-    /// phát): bỏ nguồn ghim.
+    /// khi nguồn đục phủ kín khung vẽ. Bố cục có vùng nguồn đang ẩn thì không vẽ nguồn. `gate` không cho (cửa sổ phát
+    /// mặc định, nguồn mang hình họp): bỏ nguồn ghim.
     ///
     /// Vùng camera (TV.2) luôn bật, ở mọi đầu ra kể cả cửa sổ phát: vẽ theo thứ tự vùng khi máy có camera đó
     /// (``regionCameras(in:provider:)``); camera vừa ghim vừa có vùng chỉ vẽ theo vùng.
     private func outputScene(
         look: OutputLook, area: ViewingArea, state: ShowState, live: LiveContext, theme: Theme,
-        provider: any ShowContentProvider, now: Date, showsInputs: Bool
+        provider: any ShowContentProvider, now: Date, gate: InputGate
     ) -> RenderScene {
         if Self.usesLayers(look) {
             let layers = layeredLayers(
                 look: look, area: area, state: state, live: live, theme: theme, provider: provider, now: now,
-                showsInputs: showsInputs)
+                gate: gate)
             guard !layers.isEmpty else {
                 var scene = RenderScene.empty(canvas: look.canvasSize)
                 scene.transition = theme.transition
@@ -217,7 +219,7 @@ import Foundation
         var zoom: RenderLayer?
         let cameras = regionCameras(in: look, provider: provider)
         var inputCoversCanvas = cameras.keys.contains { Self.inputCoversBackground($0, in: look, area: area) }
-        if case .input(let input)? = state.layers[.zoom], showsInputs,
+        if case .input(let input)? = state.layers[.zoom], gate.allows(input.id, onZoomLayer: true, provider: provider),
             look.region(for: .input(input.id))?.visible != false,
             !cameras.values.contains(where: { $0.id == input.id })
         {
@@ -241,7 +243,7 @@ import Foundation
                     // Nguồn vào ở Nền (T1.27).
                     if let layer = pinnedInputBackground(
                         state: state, look: look, frame: frame, fit: region.fit, cameras: cameras,
-                        showsInputs: showsInputs, provider: provider, now: now)
+                        gate: gate, provider: provider, now: now)
                     {
                         layers.append(layer)
                     }
@@ -301,7 +303,7 @@ import Foundation
         Self.insertClip(
             clipLayer(state: state, look: look, area: area, provider: provider), into: &layers, overlayKey: nil)
         if let overlay = overlayLayer(
-            state: state, look: look, area: area, provider: provider, cameras: cameras, showsInputs: showsInputs)
+            state: state, look: look, area: area, provider: provider, cameras: cameras, gate: gate)
         {
             layers.append(overlay)
         }
@@ -339,14 +341,16 @@ import Foundation
     /// ra, TB.3) thì phủ kín vùng xem chính (TB.4) theo kiểu "vừa khung" (giữ tỉ lệ, giữ trong suốt). Media không còn
     /// trên đĩa thì bỏ lớp và ghi log.
     ///
-    /// Nguồn vào ở Lớp phủ (T1.27) dựng cùng chỗ đó (``pinnedLayerInput(_:state:cameras:showsInputs:)``).
+    /// Nguồn vào ở Lớp phủ (T1.27) dựng cùng chỗ đó (``pinnedLayerInput(_:state:cameras:gate:provider:)``).
     func overlayLayer(
         state: ShowState, look: OutputLook, area: ViewingArea, provider: any ShowContentProvider,
         frame: PixelRect? = nil, fit: ContentFit = .fit, cameras: [InputSourceID: InputRef] = [:],
-        showsInputs: Bool = true
+        gate: InputGate = .all
     ) -> RenderLayer? {
         if case .input? = state.layers[.overlay] {
-            guard let ref = Self.pinnedLayerInput(.overlay, state: state, cameras: cameras, showsInputs: showsInputs)
+            guard
+                let ref = Self.pinnedLayerInput(
+                    .overlay, state: state, cameras: cameras, gate: gate, provider: provider)
             else {
                 return nil
             }
@@ -641,13 +645,13 @@ import Foundation
         let look = builtIn ?? activeLook(for: .stage, state: state, provider: provider, theme: theme)
         // Màn nhắc theo bố cục của nó (Phuoc 2026-12-17: "nút bấm Zoom lên màn Led cũng đang cho tự lên màn nhắc"):
         // nguồn ghim lên LED chỉ hiện khi bố cục màn nhắc có vùng hiện cho nguồn đó; muốn xem Zoom thì ⌃⌘Z.
-        var showsInputs = false
-        if case .input(let ref)? = state.layers[.zoom] {
-            showsInputs = look.regions(for: .input(ref.id)).contains(where: \.visible)
+        var gate = InputGate.pinnedOnly
+        if case .input(let ref)? = state.layers[.zoom], look.regions(for: .input(ref.id)).contains(where: \.visible) {
+            gate = .all
         }
         var scene = outputScene(
             look: look, area: provider.viewingArea(for: .stage), state: state, live: live, theme: theme,
-            provider: provider, now: now, showsInputs: showsInputs)
+            provider: provider, now: now, gate: gate)
         addCaptions(to: &scene, target: .stage, state: state, provider: provider, theme: theme)
         guard var overlay = prompt.layers.first(where: { $0.contentID == StageLayout.clockContentID }) else {
             return scene

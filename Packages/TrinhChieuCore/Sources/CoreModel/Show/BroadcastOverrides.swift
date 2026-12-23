@@ -9,10 +9,15 @@ public struct BroadcastOverrides: Sendable, Hashable {
     /// `true`: vùng camera đang vẽ nguyên khung thì làm mờ phông mức Vừa (nút nhanh "Phông camera: Mờ" ở ô Zoom). Chỉ
     /// camera đã cho phép tách nền; vùng đã Bỏ phông hay Làm mờ giữ như bố cục.
     public var blurCamera: Bool
+    /// `true`: nguồn vào đang ở lớp Zoom của LED (chụp cửa sổ, màn hình, camera) cũng lên hình gửi Zoom (công tắc
+    /// "Gửi cả nguồn vào lên Zoom", Phuoc 2026-12-23). Nguồn Zoom và nguồn chụp phần mềm họp luôn bị bỏ
+    /// (``SceneResolver/InputGate``). Mặc định tắt: hình gửi Zoom dựng theo bố cục gửi đi như trước.
+    public var sendInputs: Bool
 
-    public init(textMotion: Bool = true, blurCamera: Bool = false) {
+    public init(textMotion: Bool = true, blurCamera: Bool = false, sendInputs: Bool = false) {
         self.textMotion = textMotion
         self.blurCamera = blurCamera
+        self.sendInputs = sendInputs
     }
 }
 

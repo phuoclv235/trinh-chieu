@@ -525,11 +525,19 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         applyBroadcastOverrides()
     }
 
+    /// Bật tắt "Gửi cả nguồn vào lên Zoom": nguồn đang ở lớp Zoom của LED cũng lên hình gửi Zoom, trừ hình Zoom và
+    /// cửa sổ phần mềm họp (lõi tự chặn). Lưu trên máy này. Không có trang đang chiếu thì nhịp mỗi giây dựng lại.
+    func setBroadcastSendInputs(_ on: Bool) {
+        settings.value.broadcastSendInputs = on
+        applyBroadcastOverrides()
+    }
+
     /// Đưa ghi đè của hình gửi Zoom vào nguồn nội dung; dựng lại trang đang chiếu nếu có đổi.
     func applyBroadcastOverrides() {
         TextMotionBurst.threshold = settings.value.textMotionBurst
         let overrides = BroadcastOverrides(
-            textMotion: settings.value.broadcastTextMotion, blurCamera: broadcastBlurCamera)
+            textMotion: settings.value.broadcastTextMotion, blurCamera: broadcastBlurCamera,
+            sendInputs: settings.value.broadcastSendInputs)
         guard let content, content.broadcastOverrides != overrides else { return }
         content.broadcastOverrides = overrides
         if let live = show?.state.live {
@@ -1027,6 +1035,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         content.inputs[.mainCamera] = list.inputRef(for: .mainCamera)
         // TV.5: camera bật "Tách nền" trên máy này.
         content.cutoutCameras = Set(list.cameras.filter(\.allowsCutout).map(\.id))
+        // Nguồn chụp cửa sổ, ứng dụng họp (Zoom…): hình gửi Zoom luôn bỏ, kể cả khi "Gửi cả nguồn vào lên Zoom" bật.
+        content.meetingCaptures = Set(list.sources.filter(\.showsMeetingApp).map(\.id))
     }
 
     /// Bấm thẻ Nguồn bắt hình: đang lên lớp nào thì gỡ khỏi lớp đó, chưa lên thì lên lớp Zoom (T1.27).
