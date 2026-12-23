@@ -306,6 +306,7 @@ private struct FullModeCommands: Commands {
             OutputLookCommands()
             LibraryWindowCommands()
             SheetExportCommands(environment: environment)
+            BundleOpenCommands(environment: environment)
             HelpCommands()
         }
         OutputCommands(environment: environment)
