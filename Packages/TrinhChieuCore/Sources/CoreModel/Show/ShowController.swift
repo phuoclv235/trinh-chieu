@@ -39,6 +39,8 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private let deviceSink: (any DeviceCommandSink)?
     /// Nơi giao lệnh ra mảng Đèn (TL.8). `nil` là máy không có mảng Đèn: hành động đèn bỏ im lặng.
     @ObservationIgnored private let lightingSink: (any LightingSink)?
+    /// Nơi nhận hành động ghi hình (TG.2). App đặt sau khi dựng bộ ghi; `nil` thì hai hành động bị bỏ im lặng.
+    @ObservationIgnored public weak var recordingSink: (any RecordingActionSink)?
     /// Bộ giữ lệnh đèn (TL.8 mục 5.2): xả ở cuối lệnh ngoài cùng, giữ khi Đóng băng.
     @ObservationIgnored private var pendingLight = LightOrderQueue()
     /// Độ lồng của ``send(_:)``: bộ giữ đèn chỉ xả khi lệnh ngoài cùng xong.
@@ -459,6 +461,14 @@ public enum IgnoreReason: Sendable, Equatable {
             }
         case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
             performLight(action, sceneID: id, fade: fade)
+        case .startRecording(let minutes):
+            // Tập dượt giữ đầu ra: không ghi (không phải lỗi). Đang ghi, ổ đầy… do bộ canh và bộ ghi lo, báo nhẹ ở đó.
+            guard !state.isRehearsal else { return }
+            recordingSink?.startRecordingByAction(
+                maxMinutes: SlideAction.validatedRecordingMinutes(minutes), itemID: currentItemRef()?.itemID)
+        case .stopRecording:
+            guard !state.isRehearsal else { return }
+            recordingSink?.stopRecordingByAction()
         default:
             guard var command = action.command() else {
                 return
@@ -646,14 +656,21 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Thời lượng dự kiến (giây) của mục đang chạy hành động, không thì của mục đang chiếu.
     private func currentItemDuration() -> Double? {
-        var ref = actionItem
-        if ref == nil, case .planItem(let planID, let itemID)? = state.live?.source {
-            ref = (planID, itemID)
-        }
-        guard let ref else {
+        guard let ref = currentItemRef() else {
             return nil
         }
         return provider.plan(ref.planID)?.items.first { $0.id == ref.itemID }?.plannedDuration
+    }
+
+    /// Mục đang chạy hành động (khi vào mục), không thì mục đang chiếu.
+    private func currentItemRef() -> (planID: UUID, itemID: UUID)? {
+        if let actionItem {
+            return actionItem
+        }
+        if case .planItem(let planID, let itemID)? = state.live?.source {
+            return (planID, itemID)
+        }
+        return nil
     }
 
     /// Khoá trả lại mà mục sắp vào sẽ tự đặt: Cảnh đầu ra chính của mục và những gì hành động của mục đổi.
