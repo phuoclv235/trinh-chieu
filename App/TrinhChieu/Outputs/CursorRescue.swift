@@ -3,7 +3,7 @@ import CoreGraphics
 /// Tìm chỗ đưa con trỏ về khi đổi màn làm nó rơi vào một màn đầu ra. Thuần, không đụng AppKit.
 ///
 /// Tắt màn LED thì macOS lấy lại kiểu xếp màn đã lưu và có thể chọn màn nhắc làm màn chính: con trỏ nhảy sang đó, nằm
-/// dưới cửa sổ đầu ra và bị ẩn, người trực thấy như chuột và cả máy bị đơ (23/12).
+/// dưới cửa sổ đầu ra và bị ẩn, người trực không tìm thấy con trỏ (nhật ký 23/12).
 enum CursorRescue {
     /// - Parameters:
     ///   - cursor: vị trí con trỏ, toạ độ chung của macOS (gốc dưới trái).

@@ -1,2 +1,2 @@
 patch
-Tắt màn LED giữa chừng không còn làm chuột như bị đơ: Hệ thống đưa con trỏ về màn điều khiển, màn nhắc giữ nguyên hình và tự dựng lại nếu bị đứng.
+Tắt màn LED giữa chừng: Hệ thống đưa con trỏ về màn điều khiển nếu macOS đẩy nó sang màn nhắc, màn nhắc giữ nguyên hình và tự dựng lại nếu ngừng vẽ.
