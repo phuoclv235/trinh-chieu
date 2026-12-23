@@ -145,9 +145,10 @@ struct MainWindowView: View {
         )
     }
 
-    var body: some View {
+    /// Khung làm việc và các hộp sheet. Tách khỏi `body` để trình biên dịch suy kiểu kịp (CI-09).
+    private var workspace: some View {
         let mode = WorkspaceMode(rawValue: modeRaw) ?? .live
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             MainToolbar(mode: modeBinding, showsBand: $showsBand)
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
@@ -208,71 +209,75 @@ struct MainWindowView: View {
             ItemActionsSheet(request: request)
         }
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
-        .overlay(alignment: .topTrailing) {
-            // Kết nối Claude: khách mới xin nối (TY.1). Thẻ nổi, không chặn phím trình chiếu.
-            if let client = environment.agentLink.pendingClient {
-                AgentApprovalCard(client: client)
-                    .id(client.name)
-                    .padding(.top, 60)
-                    .padding(.trailing, 24)
-                    .transition(.opacity)
+    }
+
+    var body: some View {
+        workspace
+            .overlay(alignment: .topTrailing) {
+                // Kết nối Claude: khách mới xin nối (TY.1). Thẻ nổi, không chặn phím trình chiếu.
+                if let client = environment.agentLink.pendingClient {
+                    AgentApprovalCard(client: client)
+                        .id(client.name)
+                        .padding(.top, 60)
+                        .padding(.trailing, 24)
+                        .transition(.opacity)
+                }
             }
-        }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
-        .overlay {
-            if environment.show?.state.isRehearsal == true {
-                Rectangle()
-                    .strokeBorder(Palette.warn, lineWidth: 2)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
+            .overlay {
+                if environment.show?.state.isRehearsal == true {
+                    Rectangle()
+                        .strokeBorder(Palette.warn, lineWidth: 2)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
             }
-        }
-        .overlay {
-            if showsWelcome {
-                WelcomeView()
-                    .ignoresSafeArea()
-                    .transition(.opacity)
+            .overlay {
+                if showsWelcome {
+                    WelcomeView()
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
             }
-        }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: showsWelcome)
-        .overlay {
-            if environment.isCommandPalettePresented {
-                CommandPalette(host: paletteHost)
-            } else if warmsUpPalette {
-                CommandPalette(host: paletteHost, isWarmUp: true)
-                    .opacity(0.001)
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: showsWelcome)
+            .overlay {
+                if environment.isCommandPalettePresented {
+                    CommandPalette(host: paletteHost)
+                } else if warmsUpPalette {
+                    CommandPalette(host: paletteHost, isWarmUp: true)
+                        .opacity(0.001)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .task {
+                // Làm ấm Bảng lệnh sau khi cửa sổ đã vẽ xong: dựng thử một lần rồi bỏ.
+                try? await Task.sleep(for: .milliseconds(800))
+                guard !environment.isCommandPalettePresented else { return }
+                warmsUpPalette = true
+                try? await Task.sleep(for: .milliseconds(400))
+                warmsUpPalette = false
+            }
+            .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.isCommandPalettePresented)
+            .background {
+                // `⌘K` mở Bảng lệnh ở cả hai chế độ.
+                Button("Open command palette") { environment.openCommandPalette() }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .opacity(0)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-        }
-        .task {
-            // Làm ấm Bảng lệnh sau khi cửa sổ đã vẽ xong: dựng thử một lần rồi bỏ.
-            try? await Task.sleep(for: .milliseconds(800))
-            guard !environment.isCommandPalettePresented else { return }
-            warmsUpPalette = true
-            try? await Task.sleep(for: .milliseconds(400))
-            warmsUpPalette = false
-        }
-        .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.isCommandPalettePresented)
-        .background {
-            // `⌘K` mở Bảng lệnh ở cả hai chế độ.
-            Button("Open command palette") { environment.openCommandPalette() }
-                .keyboardShortcut("k", modifiers: .command)
-                .opacity(0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .onChange(of: environment.outputs.missing) { _, _ in
-            environment.warnings.pruneDismissed(outputs: environment.outputs)
-        }
-        .onChange(of: modeRaw, initial: true) { _, raw in
-            // Cửa sổ chính luôn ở màn Điều khiển; trạng thái "editor" cũ còn lưu từ bản trước thì trả về.
-            if raw == WorkspaceMode.editor.rawValue {
-                modeRaw = WorkspaceMode.live.rawValue
-                return
+            .onChange(of: environment.outputs.missing) { _, _ in
+                environment.warnings.pruneDismissed(outputs: environment.outputs)
             }
-            environment.diagnostics.context.set(mode: WorkspaceMode(rawValue: raw) ?? .live)
-        }
+            .onChange(of: modeRaw, initial: true) { _, raw in
+                // Cửa sổ chính luôn ở màn Điều khiển; trạng thái "editor" cũ còn lưu từ bản trước thì trả về.
+                if raw == WorkspaceMode.editor.rawValue {
+                    modeRaw = WorkspaceMode.live.rawValue
+                    return
+                }
+                environment.diagnostics.context.set(mode: WorkspaceMode(rawValue: raw) ?? .live)
+            }
     }
 
     private var modeBinding: Binding<WorkspaceMode> {
