@@ -31,6 +31,8 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     /// Mốc bắt đầu (`CACurrentMediaTime`, dạng bit của `Double`) của lần vẽ đang chạy; 0 khi luồng vẽ rảnh. Luồng vẽ
     /// ghi, bộ canh đứng hình (``RenderStallMonitor``) đọc; số nguyên tử, không thêm khoá vào vòng vẽ (TR.4 mục 3).
     private let callbackStartedBits = Atomic<UInt64>(0)
+    /// Mốc nhịp màn gần nhất (`CACurrentMediaTime`, dạng bit); 0 khi chưa có nhịp nào. Ghi mỗi nhịp, kể cả nhịp không vẽ.
+    private let lastTickBits = Atomic<UInt64>(0)
     private let finished = DispatchSemaphore(value: 0)
     private var thread: Thread?
     /// Chỉ đọc ghi trên luồng vẽ.
@@ -157,8 +159,15 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         return bits == 0 ? nil : Double(bitPattern: bits)
     }
 
+    /// Nhịp màn gần nhất macOS gọi vòng vẽ (`CACurrentMediaTime`); `nil` khi chưa có nhịp nào. Đọc từ luồng bất kỳ.
+    var lastTickAt: CFTimeInterval? {
+        let bits = lastTickBits.load(ordering: .relaxed)
+        return bits == 0 ? nil : Double(bitPattern: bits)
+    }
+
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
         let callbackTime = CACurrentMediaTime()
+        lastTickBits.store(callbackTime.bitPattern, ordering: .relaxed)
         callbackStartedBits.store(callbackTime.bitPattern, ordering: .relaxed)
         defer { callbackStartedBits.store(0, ordering: .relaxed) }
         let targetTime = update.targetPresentationTimestamp
