@@ -41,6 +41,10 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     /// `ProcessInfo.thermalState` từ `serious` trở lên.
     public var isHot = false
     public var isOnBattery = false
+    /// Chia sẻ hình (TX.1): tên các hình không mở được máy chủ Syphon; rỗng khi tắt hay mọi hình đều mở.
+    public var failedSharedOutputs: [String] = []
+    /// Số Hình chia sẻ đang có app nhận.
+    public var receivingSharedOutputs = 0
     /// Họ phông đã cài trên máy; `nil` khi chưa đọc được (bỏ qua phép kiểm phông).
     public var installedFonts: Set<String>?
     /// Chế độ hiện tại của các màn đang giữ đầu ra (PR 3).
@@ -312,6 +316,17 @@ public struct MachineFactsCheck: PreflightCheck {
         }
         if facts.isOnBattery {
             found.append(PreflightFinding(kind: .onBattery, severity: .info, subject: "battery"))
+        }
+        if !facts.failedSharedOutputs.isEmpty {
+            found.append(
+                PreflightFinding(
+                    kind: .sharedOutputFailed, severity: .shouldFix,
+                    subject: facts.failedSharedOutputs.joined(separator: ", ")))
+        }
+        if facts.receivingSharedOutputs > 0 {
+            found.append(
+                PreflightFinding(
+                    kind: .sharedOutputReceiving, severity: .info, subject: String(facts.receivingSharedOutputs)))
         }
         found += Self.outputModeFindings(facts.outputModes)
         if let lighting = facts.lighting {

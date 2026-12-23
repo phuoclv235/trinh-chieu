@@ -61,6 +61,11 @@ struct SlideActionsSection: View {
             LightFadeAccessory(action: action) { fade in
                 change("Đổi thời gian mờ đèn") { ItemActionsEditing.setLightFade(fade, at: index, in: &$0) }
             }
+            RecordingMinutesAccessory(action: action) { minutes in
+                change("Đổi trần ghi hình", coalescing: "actions.recording") {
+                    ItemActionsEditing.setRecordingMinutes(minutes, at: index, in: &$0)
+                }
+            }
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
                 move(from: index, by: -1)
             }
@@ -194,6 +199,31 @@ struct SlideActionsSection: View {
     }
 }
 
+/// Ô "… phút tối đa" của hành động Bắt đầu ghi hình (TG.2, mẫu "actions"); hành động khác không hiện gì.
+struct RecordingMinutesAccessory: View {
+    let action: SlideAction
+    let onChange: (Int) -> Void
+
+    var body: some View {
+        if case .startRecording(let minutes) = action {
+            HStack(spacing: 4) {
+                TextField("", value: Binding(get: { minutes }, set: onChange), format: .number)
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.trailing)
+                    .frame(width: 52)
+                    .accessibilityLabel(Text(verbatim: "Tối đa bao nhiêu phút"))
+                    .help(
+                        Text(
+                            verbatim:
+                                "Tới trần thì Hệ thống tự dừng sạch. \(SlideAction.recordingMinutesRange.lowerBound) đến \(SlideAction.recordingMinutesRange.upperBound) phút"
+                        ))
+                Text(verbatim: "phút tối đa").font(Typography.small).foregroundStyle(Palette.text3)
+            }
+            .fixedSize()
+        }
+    }
+}
+
 /// Trình đơn "Thêm hành động" (TD.4): dùng ở mục Hành động của trang và ở hộp Thao tác nhanh (TD.4 PR 2b; ở đó không
 /// có "Thao tác nhanh" vì không lồng nhau). Tự sang trang có dòng riêng, không nằm trong trình đơn này.
 struct SlideActionAddMenu: View {
@@ -291,6 +321,15 @@ struct SlideActionAddMenu: View {
                 item("Bật tiếng media") { onAdd(.setMediaMuted(false)) }
             }
             LightAddMenu(onAdd: onAdd)
+            // TG.2 (mẫu "actions"): hai dòng Ghi hình; Dừng chỉ dừng bản Tự ghi.
+            Section {
+                item("Bắt đầu ghi hình, trần \(SlideAction.defaultRecordingMinutes) phút") {
+                    onAdd(.startRecording(maxMinutes: SlideAction.defaultRecordingMinutes))
+                }
+                item("Dừng ghi hình (chỉ bản Tự ghi)") { onAdd(.stopRecording) }
+            } header: {
+                Text(verbatim: "Ghi hình")
+            }
             // N11.5: chỉ hiện khi máy đã khai ít nhất một thiết bị ngoài (Cài đặt › Thiết bị).
             if !environment.settings.value.externalDevices.isEmpty {
                 item("Gửi lệnh ra thiết bị…") { askingDeviceCommand = true }

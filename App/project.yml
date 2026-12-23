@@ -11,6 +11,9 @@ packages:
     path: ../Packages/TrinhChieuCore
   TrinhChieuMedia:
     path: ../Packages/TrinhChieuMedia
+  # Máy chủ Metal của Syphon (TX.1, mã chép BSD-3, Phuoc duyệt 2026-12-23). Cập nhật: scripts/cap-nhat-syphon.sh.
+  Syphon:
+    path: ../Packages/Vendor/Syphon
   # Tự cập nhật (TU.1). Thư viện đã duyệt ở docs/kien-truc.md mục 6. Giữ cùng bản với SPARKLE_VERSION trong
   # scripts/phat-hanh.sh (công cụ ký sign_update).
   Sparkle:
@@ -90,6 +93,8 @@ targets:
           subpath: Contents/Helpers
       - package: TrinhChieuCore
         product: CurtainKit
+      - package: Syphon
+        product: Syphon
       - package: TrinhChieuCore
         product: VietText
       - package: TrinhChieuCore

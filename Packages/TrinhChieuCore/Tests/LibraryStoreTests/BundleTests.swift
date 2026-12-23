@@ -329,6 +329,45 @@ struct BundleTests {
         await source.store.close()
     }
 
+    @Test("Hộp Mở gói (G2): Dừng giữa lúc chép media thì thư viện không đổi, không còn tệp tạm; nhập lại vẫn đủ")
+    func importCancelLeavesNothing() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let source = try await makeSource(dir, clock: clock)
+        let bundle = dir.url.appendingPathComponent("chua-nhat.tcbundle")
+        try await source.store.exportBundle(planID: source.plan.id, to: bundle)
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        let plansBefore = target.plans.count
+        let presentationsBefore = target.presentations.count
+
+        final class Holder { var task: Task<BundleImportOutcome, any Error>? }
+        let holder = Holder()
+        let task = Task { @MainActor in
+            try await target.importBundle(at: bundle, resolutions: [:]) { report in
+                // Dừng ngay sau tệp media đầu tiên.
+                if report.copiedFiles == 1 { holder.task?.cancel() }
+            }
+        }
+        holder.task = task
+        await #expect(throws: CancellationError.self) { _ = try await task.value }
+        #expect(target.media.isEmpty)
+        #expect(target.plans.count == plansBefore)
+        #expect(target.presentations.count == presentationsBefore)
+        #expect(target.themes[source.theme.id] == nil)
+        let mediaDir = dir.url.appendingPathComponent("dich/media")
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: mediaDir.path)) ?? []
+        #expect(left.isEmpty)
+
+        // Nhập lại sau khi dừng: đủ như chưa từng dừng.
+        let outcome = try await target.importBundle(at: bundle, resolutions: [:])
+        #expect(outcome.copiedMediaCount == 3)
+        #expect(target.plans[source.plan.id] == source.plan)
+        #expect(target.media.count == 3)
+        await target.close()
+        await source.store.close()
+    }
+
     @Test("Hộp Mở gói (G2): dung lượng và giờ tạo gói viết kiểu Việt")
     func importSummaryFormatting() {
         #expect(BundleImportSummary.size(3_240_000_000) == "3,2 GB")

@@ -119,6 +119,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var midiFaders: [MIDIFaderBinding]
     /// Đèn trên nút bàn MIDI theo Cảnh đèn (TL.13 mục 6), mặc định tắt.
     var midiPadFeedback: MIDIPadFeedbackSettings
+    /// Chia sẻ hình qua Syphon (TX.1): công tắc (mặc định tắt) và tối đa 2 Hình chia sẻ. Theo máy, không ra `.tccfg`.
+    var sharedOutputs: SharedOutputSettings
     /// Kết nối Claude (TY.1, Cài đặt › Claude): công tắc (mặc định tắt), nhóm quyền, khách "Luôn cho phép". Theo máy,
     /// không ra `.tccfg`: máy khác phải tự bật.
     var agentLink: AgentLinkSettings
@@ -177,6 +179,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.zoomRibbon = ZoomRibbonStyle()
         self.midiFaders = []
         self.midiPadFeedback = MIDIPadFeedbackSettings()
+        self.sharedOutputs = SharedOutputSettings()
         self.agentLink = .off
         self.clipAudioPair = nil
     }
@@ -227,6 +230,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
+        sharedOutputs = field(.sharedOutputs, defaults.sharedOutputs)
         agentLink = field(.agentLink, defaults.agentLink)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
         midiPadFeedback = field(.midiPadFeedback, defaults.midiPadFeedback)

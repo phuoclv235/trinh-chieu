@@ -48,6 +48,8 @@ struct OutputsSettingsTab: View {
             .settingsWide()
             OutputLookSettings().settingsSection()
             BlindZoneSettingsView().settingsSection()
+            // TX.1: thẻ Hình chia sẻ trải cả hai cột (ô xem trước 400 pt cạnh các điều khiển).
+            SharedOutputSettingsView().settingsSection().settingsWide()
             SectionHeader(
                 title: "Khi Live tắt và khi gặp sự cố", systemImage: "lock.shield",
                 detail: "Giữ màn LED an toàn khi không chiếu hoặc khi Hệ thống dừng đột ngột.")

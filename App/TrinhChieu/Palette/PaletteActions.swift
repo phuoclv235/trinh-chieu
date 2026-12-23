@@ -113,6 +113,9 @@ extension AppEnvironment {
                 id: .stopRecording, title: "Dừng ghi hình…",
                 keywords: ["stop recording", "dung ghi hinh", "ghi hinh"], shortcut: nil),
             PaletteCommand(
+                id: .toggleSharedOutputs, title: "Bật hoặc tắt chia sẻ hình (Syphon)",
+                keywords: ["syphon", "obs", "chia se hinh", "nen trong suot", "share output"], shortcut: nil),
+            PaletteCommand(
                 id: .addBuiltInGeneratedBackgrounds, title: "Thêm bộ Nền chuyển động dựng sẵn",
                 keywords: ["motion background", "nen chuyen dong", "nen dong", "shader"], shortcut: nil),
             PaletteCommand(
@@ -407,6 +410,7 @@ extension AppEnvironment {
         case .addCamera: Task { @MainActor [weak self] in await self?.chooseCamera() }
         case .startRecording: recording.startRecording()
         case .stopRecording: confirmStopRecording()
+        case .toggleSharedOutputs: toggleSharedOutputs()
         case .disableAllOutputWarps: disableAllOutputWarps()
         case .testPatternGrid: Task { @MainActor [weak self] in self?.requestTestPattern(.grid, for: .program) }
         case .testPatternColorBars:

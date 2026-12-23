@@ -315,10 +315,13 @@ public final class AgentSocketServer: @unchecked Sendable {
     }
 
     /// Chờ một việc async trên luồng đọc riêng (không phải luồng của bể Swift Concurrency).
+    /// Chạy việc `async` của phiên và chờ ở luồng phục vụ. Việc chạy trên ``AgentSessionExecutor`` (hàng đợi riêng),
+    /// không trên nhóm luồng Swift: nhóm luồng bận (dựng hình, giải mã, hay cả bộ test chạy song song) không làm Claude
+    /// phải chờ (CI-40).
     private static func wait<Value: Sendable>(_ work: @escaping @Sendable () async -> Value) -> Value? {
         let box = ResultBox<Value>()
         let semaphore = DispatchSemaphore(value: 0)
-        Task {
+        Task(executorPreference: AgentSessionExecutor.shared) {
             box.set(await work())
             semaphore.signal()
         }
@@ -334,4 +337,17 @@ private final class ResultBox<Value: Sendable>: @unchecked Sendable {
     func set(_ new: Value) { lock.withLock { value = new } }
 
     func take() -> Value? { lock.withLock { value } }
+}
+
+/// Nơi chạy việc `async` của các phiên Kết nối Claude: một hàng đợi GCD riêng, ngoài nhóm luồng Swift.
+final class AgentSessionExecutor: TaskExecutor, @unchecked Sendable {
+    static let shared = AgentSessionExecutor()
+
+    private let queue = DispatchQueue(label: "AgentSocketServer.session", qos: .userInitiated, attributes: .concurrent)
+
+    func enqueue(_ job: consuming ExecutorJob) {
+        let job = UnownedJob(job)
+        let executor = asUnownedTaskExecutor()
+        queue.async { job.runSynchronously(on: executor) }
+    }
 }

@@ -156,7 +156,9 @@ struct MediaPanel: View {
         }
         // Kéo tệp hoặc thư mục từ Finder vào: nhập vào thư viện, vào ngăn đang mở (và danh sách đang chọn).
         .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
+            // Gói mang đi thả vào đây cũng mở hộp Mở gói (G2), không nhập như media.
+            if environment.openDroppedBundle(urls) { return true }
+            let files = urls.filter { $0.isFileURL && !BundleOpenSheet.isBundle($0) }
             guard !files.isEmpty else { return false }
             let playlist = selection.playlistID
             let role = tab.role

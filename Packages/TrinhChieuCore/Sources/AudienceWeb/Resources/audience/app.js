@@ -85,6 +85,7 @@
     if (state.revision === revision) return;
     revision = state.revision;
     var blank = state.kind === "blank" || !state.lines || state.lines.length === 0;
+    $("au-church").textContent = state.church || "Buổi nhóm";
     $("au-item").textContent = state.itemTitle || "";
     $("au-title").textContent = blank ? "" : (state.title || "");
     fill($("au-lines"), blank ? [] : state.lines);

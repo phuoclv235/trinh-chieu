@@ -101,6 +101,8 @@ enum Metrics {
     static let controlHeightSmall: CGFloat = 24
     static let railLeft: CGFloat = 288
     static let railRight: CGFloat = 320
+    /// Bo góc phím, nhãn nhỏ (`--r-xs`).
+    static let radiusXS: CGFloat = 4
     /// Bo góc điều khiển, thẻ trang chiếu, nút lớp.
     static let radius: CGFloat = 6
     /// Bo góc phiến chọn, nhóm biểu mẫu.

@@ -37,7 +37,7 @@ Máy chủ MCP không qua mạng (TY.1, `plans/giai-doan-5/TY.1-ket-noi-claude-m
 | `AgentProtocol.swift` | `AgentProtocolVersion`, `AgentMetaKey`, `AgentRPCCode`, `AgentRPC`, `AgentClientInfo`, `AgentServerInfo`: Phiên bản giao thức MCP mà Kết nối Claude phục vụ (TY.1 mục 5). |
 | `AgentSchema.swift` | `AgentFieldKind`, `AgentField`, `AgentShape`, `AgentArgumentError`, `AgentDates`: Lược đồ đối số: một nguồn cho `inputSchema` gửi khách và bộ kiểm (khoá lạ bị từ chối, chuỗi có trần, UUID, ngày, giờ). |
 | `AgentSession.swift` | `AgentSession`: Một kết nối MCP (TY.1 mục 5): đọc từng dòng JSON-RPC, trả các dòng trả lời. |
-| `AgentSocketServer.swift` | `AgentSocketServer`, `ResultBox`: Máy nghe ổ cắm Unix (TY.1 PR 2): thư mục 0700, ổ cắm và mã 0600, kiểm người nối cùng người dùng, lời chào có mã, tối đa 2 kết nối, mỗi kết nối một luồng và một phiên. |
+| `AgentSocketServer.swift` | `AgentSocketServer`, `ResultBox`, `AgentSessionExecutor`: Máy nghe ổ cắm Unix (TY.1 PR 2): thư mục 0700, ổ cắm và mã 0600, kiểm người nối cùng người dùng, lời chào có mã, tối đa 2 kết nối, mỗi kết nối một luồng và một phiên. |
 | `AgentTool.swift` | `AgentToolGroup`, `AgentToolName`, `AgentTool`, `AgentToolCatalog`: Nhóm quyền (Đọc, Soạn, Xem trước, Lên Màn LED tắt sẵn), tên và danh mục 15 công cụ kèm lược đồ, `annotations`. |
 | `AgentToolHost.swift` | `AgentLinkSettings`, `AgentGate`, `AgentApproval`, `AgentToolOutcome`, `AgentPlanItemRef`, `AgentToolHost`: Cài đặt (tắt sẵn), cổng trước mỗi lệnh, lời cho phép khách, kết quả công cụ, giao thức `AgentToolHost` ứng dụng cài đặt. |
 
