@@ -93,6 +93,8 @@ import os
                 setReceivingMessages(false, environment: environment)
             }
             lastInput = nil
+            // Đổi Tên Hội Thánh hay nội dung cho thấy: phát lại ngay, không chờ trang chiếu đổi.
+            if let hub { Task { await push(environment, hub: hub) } }
         }
     }
 
