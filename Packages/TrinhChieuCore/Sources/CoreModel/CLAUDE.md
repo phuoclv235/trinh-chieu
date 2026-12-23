@@ -79,6 +79,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/LookEditing.swift` | `LookAlignment`, `LookIssue`, `LookEditing`, `UnitRect` (mở rộng), `OutputLook` (mở rộng): Phép tính của trình soạn Cảnh đầu ra (đặc tả TB.2a): hút, đổi cỡ, kiểm tra bố cục. |
 | `Editing/OnAir.swift` | `ShowState` (mở rộng) |
 | `Editing/PlanDeletion.swift` | `PlanDeletionBlock`, `ShowState` (mở rộng): chương trình buổi nhóm có xoá được lúc này không: chặn khi đang khoá chương trình đang chạy hoặc một mục của nó đang lên màn (2026-12-20). |
+| `Editing/PlanReorder.swift` | `PlanReorder`: Kéo một dòng Chương trình để đổi thứ tự (Phuoc 2026-12-23: "Cho phép kéo thay đổi trình tự trong khung chương trình"). |
 | `Editing/PreServiceLoop.swift` | `PreServiceLoop`: Vòng trước giờ nhóm (TD.6): dựng một bộ trình chiếu thường từ danh sách ảnh, video. |
 | `Editing/PresentationDiff.swift` | `PresentationComparison`, `ConflictChoices`, `PresentationDiff`: So và gộp hai bản của một bộ trình chiếu (TS.2 mục 4.1). |
 | `Editing/PresentationEdits.swift` | `SlideLocation`, `Presentation` (mở rộng), `Arrangement` (mở rộng): Vị trí của một trang trong bộ trình chiếu: chỉ số đoạn và chỉ số trang trong đoạn. |

@@ -175,6 +175,30 @@ extension AppEnvironment {
         }
     }
 
+    /// Kéo một dòng Chương trình tới trước vị trí `destination` (theo mảng trước khi chuyển). Chỉ đổi thứ tự mục:
+    /// mục đang chiếu và màn LED giữ nguyên vì trình chiếu trỏ tới mục theo mã (``PlanReorder``). Thả về chỗ cũ thì
+    /// không thêm bước hoàn tác.
+    @discardableResult
+    func movePlanItem(_ id: UUID, to destination: Int) -> Bool {
+        guard let items = activePlan?.items, let source = items.firstIndex(where: { $0.id == id }),
+            PlanReorder.changesOrder(from: source, to: min(max(0, destination), items.count))
+        else { return false }
+        guard allowsPlanEdit(GuardedEdit.movePlanItem) else { return false }
+        editPlan(String(localized: "Move item")) { plan in
+            PlanReorder.move(&plan.items, itemID: id, to: destination)
+        }
+        return true
+    }
+
+    /// Thả dòng `id` lên dòng `targetID`: mục chiếm đúng chỗ của dòng đó.
+    @discardableResult
+    func movePlanItem(_ id: UUID, onto targetID: UUID) -> Bool {
+        guard let items = activePlan?.items, let source = items.firstIndex(where: { $0.id == id }),
+            let row = items.firstIndex(where: { $0.id == targetID })
+        else { return false }
+        return movePlanItem(id, to: PlanReorder.destination(from: source, onto: row))
+    }
+
     /// Thời lượng dự kiến (phút); `nil` là bỏ.
     func setPlannedDuration(minutes: Int?, for id: UUID) {
         guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
