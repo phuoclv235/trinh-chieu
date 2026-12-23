@@ -189,6 +189,18 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         InputRef(id: id, crop: crop)
     }
 
+    /// Nguồn mang hình phần mềm họp: chụp cửa sổ hay cả ứng dụng Zoom, Teams, Webex… (mã gói trong
+    /// ``MeetingLoad/meetingBundleIDs``). Hình gửi Zoom luôn bỏ nguồn này, kể cả khi bật "Gửi cả nguồn vào lên Zoom",
+    /// để hình Zoom không quay vòng lại Zoom. Bắt cả màn hình thì không biết được trên màn có cửa sổ họp hay không.
+    public var showsMeetingApp: Bool {
+        switch kind {
+        case .window(let bundleID, _, _), .application(let bundleID):
+            MeetingLoad.meetingBundleIDs.contains(bundleID)
+        case .display, .zoomFeed, .camera, .nodeCamera:
+            false
+        }
+    }
+
     /// Bắt cả màn hình: mọi thứ trên màn đó lên màn chiếu, kể cả thông báo. Giao diện gắn nhãn cảnh báo.
     public var exposesWholeDisplay: Bool {
         if case .display = kind {

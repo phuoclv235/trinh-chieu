@@ -40,7 +40,7 @@ extension SceneResolver {
     /// không bao giờ bị che. Bố cục không có vùng `foreground` thì lớp phủ phủ kín khung vẽ, trên mọi lớp vùng.
     func layeredLayers(
         look: OutputLook, area: ViewingArea, state: ShowState, live: LiveContext, theme: Theme,
-        provider: any ShowContentProvider, now: Date, showsInputs: Bool
+        provider: any ShowContentProvider, now: Date, gate: InputGate
     ) -> [RenderLayer] {
         let canvas = look.canvasSize
         let background = state.layers[.background]
@@ -52,7 +52,8 @@ extension SceneResolver {
             let regions = look.regions(for: .input(ref.id))
             let hidden = !regions.isEmpty && regions.allSatisfy { !$0.visible }
             let byRegion = cameras.values.contains { $0.id == ref.id }
-            input = showsInputs && !hidden && !byRegion ? ref : nil
+            let allowed = gate.allows(ref.id, onZoomLayer: true, provider: provider)
+            input = allowed && !hidden && !byRegion ? ref : nil
         }
         if background == nil {
             backgroundPlayback = nil
@@ -83,7 +84,7 @@ extension SceneResolver {
                     // Nguồn vào ở Nền (T1.27).
                     layer = pinnedInputBackground(
                         state: state, look: look, frame: frame, fit: region.fit, cameras: cameras,
-                        showsInputs: showsInputs, provider: provider, now: now)
+                        gate: gate, provider: provider, now: now)
                     break
                 }
                 guard let source = Self.backgroundSource(background, state: state, provider: provider, now: now)
@@ -141,7 +142,7 @@ extension SceneResolver {
                 placedOverlay = true
                 layer = overlayLayer(
                     state: state, look: look, area: area, provider: provider, frame: frame, fit: region.fit,
-                    cameras: cameras, showsInputs: showsInputs)
+                    cameras: cameras, gate: gate)
             case .image(let media):
                 // Ảnh mất: bỏ lớp, không vẽ ô trống lên đầu ra. Video làm lớp riêng chưa có (giai đoạn 3).
                 guard let url = locate(media, provider: provider), !Self.isVideo(url) else {
@@ -175,7 +176,7 @@ extension SceneResolver {
         }
         if !placedOverlay,
             let overlay = overlayLayer(
-                state: state, look: look, area: area, provider: provider, cameras: cameras, showsInputs: showsInputs)
+                state: state, look: look, area: area, provider: provider, cameras: cameras, gate: gate)
         {
             layers.append(overlay)
         }

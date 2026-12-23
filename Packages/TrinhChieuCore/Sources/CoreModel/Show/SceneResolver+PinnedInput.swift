@@ -3,17 +3,62 @@ import Foundation
 /// Nguồn vào ghim ở lớp Nền hoặc Lớp phủ (T1.27): camera làm nền dưới lời, khung người tách nền trên cùng. Lớp Zoom
 /// (T1.25) đi đường riêng trong ``SceneResolver/outputScene`` và ``SceneResolver/layeredLayers``.
 extension SceneResolver {
+    /// Nguồn vào nào được vẽ trên một đầu ra.
+    ///
+    /// - ``all``: Màn LED và bản xem trước của nó; màn hình nhắc có vùng hiện cho nguồn ở lớp Zoom.
+    /// - ``pinnedOnly``: hình gửi Zoom mặc định, màn hình nhắc không có vùng cho nguồn. Nguồn ở lớp Zoom bị bỏ (hình gửi
+    ///   đi theo bố cục riêng); nguồn ở Nền, Lớp phủ vẫn vẽ trừ nguồn mang hình họp.
+    /// - ``exceptMeeting``: hình gửi Zoom khi bật "Gửi cả nguồn vào lên Zoom" (Phuoc 2026-12-23, phương án A): mọi
+    ///   nguồn ở mọi lớp, trừ nguồn mang hình họp.
+    ///
+    /// "Nguồn mang hình họp" là nguồn Zoom (``InputSourceID/isZoom``) hoặc Nguồn bắt hình chụp cửa sổ, ứng dụng họp
+    /// (``ShowContentProvider/carriesMeeting(_:)``): không bao giờ lên hình gửi Zoom, để hình Zoom không quay vòng.
+    enum InputGate: Sendable, Equatable {
+        case all
+        case pinnedOnly
+        case exceptMeeting
+
+        /// Hình gửi Zoom theo công tắc ``BroadcastOverrides/sendInputs``.
+        static func broadcast(sendInputs: Bool) -> InputGate {
+            sendInputs ? .exceptMeeting : .pinnedOnly
+        }
+
+        /// Nguồn `id` ở lớp Zoom (`onZoomLayer`) hay ở Nền, Lớp phủ được vẽ trên đầu ra này.
+        @MainActor func allows(_ id: InputSourceID, onZoomLayer: Bool, provider: any ShowContentProvider) -> Bool {
+            switch self {
+            case .all:
+                return true
+            case .pinnedOnly where onZoomLayer:
+                return false
+            case .pinnedOnly, .exceptMeeting:
+                return !SceneResolver.carriesMeeting(id, provider: provider)
+            }
+        }
+    }
+
+    /// Nguồn mang hình họp: nguồn Zoom hoặc Nguồn bắt hình chụp phần mềm họp (bí danh đổi ra mã thật trước khi tra).
+    @MainActor static func carriesMeeting(_ id: InputSourceID, provider: any ShowContentProvider) -> Bool {
+        if id.isZoom || provider.carriesMeeting(id) {
+            return true
+        }
+        guard let real = provider.inputRef(for: id)?.id, real != id else {
+            return false
+        }
+        return real.isZoom || provider.carriesMeeting(real)
+    }
+
     /// Nguồn ở lớp `layer` (Nền hoặc Lớp phủ) cần vẽ trên đầu ra này, hoặc `nil`. Không vẽ khi:
     /// - lớp không mang nguồn vào;
-    /// - đầu ra không mang hình Zoom (`showsInputs` tắt: hình gửi Zoom) mà nguồn là nguồn Zoom;
+    /// - đầu ra không cho nguồn đó (`gate`: hình gửi Zoom bỏ nguồn mang hình họp);
     /// - Cảnh đã có vùng hiện cho đúng camera đó (`cameras`, TV.2): vùng của Cảnh thắng, không vẽ hai lần.
-    nonisolated static func pinnedLayerInput(
-        _ layer: LayerKind, state: ShowState, cameras: [InputSourceID: InputRef], showsInputs: Bool
+    @MainActor static func pinnedLayerInput(
+        _ layer: LayerKind, state: ShowState, cameras: [InputSourceID: InputRef], gate: InputGate,
+        provider: any ShowContentProvider
     ) -> InputRef? {
         guard case .input(let ref)? = state.layers[layer] else {
             return nil
         }
-        if !showsInputs && ref.id.isZoom {
+        if !gate.allows(ref.id, onZoomLayer: false, provider: provider) {
             return nil
         }
         if cameras.values.contains(where: { $0.id == ref.id }) {
@@ -47,9 +92,11 @@ extension SceneResolver {
     /// nguồn nếu vẽ được, không thì nền theo trang nằm dưới (hình gửi Zoom bỏ nguồn Zoom nhưng vẫn có nền).
     func pinnedInputBackground(
         state: ShowState, look: OutputLook, frame: PixelRect, fit: ContentFit, cameras: [InputSourceID: InputRef],
-        showsInputs: Bool, provider: any ShowContentProvider, now: Date
+        gate: InputGate, provider: any ShowContentProvider, now: Date
     ) -> RenderLayer? {
-        if let ref = Self.pinnedLayerInput(.background, state: state, cameras: cameras, showsInputs: showsInputs) {
+        if let ref = Self.pinnedLayerInput(
+            .background, state: state, cameras: cameras, gate: gate, provider: provider)
+        {
             return Self.inputBackgroundLayer(ref, frame: frame, in: look)
         }
         guard

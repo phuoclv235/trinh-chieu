@@ -302,6 +302,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-23 | "Duyệt nhúng mã nguồn" (thẻ "Duyệt nhúng mã nguồn Syphon-Framework vào app để chia sẻ hình chứ?"); "A: Thẻ có xem trước" (thẻ "Chọn mẫu giao diện Chia sẻ hình trong Cài đặt?") (khoảng 06:16 giờ VN) | Syphon-Framework thêm vào `docs/kien-truc.md` mục 6; TX.1 PR 3 code theo mẫu A (`design/settings-sharing.html`) |
 | 2026-12-23 | Chọn "A. Ô nổi cạnh thẻ" (06:16 giờ VN, thẻ quyết định "Chọn kiểu ô Xem thử khi giữ ⌥ bấm thẻ media", mục 1 mẫu `design/live-leftovers.html`) | T1.28 M2: ô nổi cạnh thẻ media, thẻ Cảnh, `⌥↩` trong khung Media; hình thử 420 điểm, "LED chưa đổi", nút Lên Nền, Lên Lớp phủ, Phát Clip, Lên LED (`PreviewTrialCommands.swift`) |
 | 2026-12-23 | Chọn "A. Kéo thả từng khối" (06:16 giờ VN, thẻ quyết định "Chọn cách đặt trang kế, ghi chú, giờ trên màn nhắc theo Cảnh", mục 3 mẫu) | TB.7 M3: trình soạn Cảnh màn nhắc kéo thả từng khối theo đặc tả mục 5.3; không làm ba bố cục dựng sẵn của phương án B |
+| 2026-12-23 | "Nguồnn vào không lên Zoom à" (08:09 giờ VN), "Nguồn capture cửa sổ" (08:10), "Capture màn Kahoot không lên, chỉ màn đen" (08:14), "Chỉ nội dung bị đen" (08:16) | TZ.19 Gửi cả nguồn vào lên Zoom: nguồn bấm lên mặc định vào lớp Zoom, hình gửi Zoom bỏ lớp này theo thiết kế (TV.2 mục 1.1). Lõi phương án A (coordinator đề xuất, đang chờ Phuoc chọn A hay B): `BroadcastOverrides.sendInputs`, `SceneResolver.InputGate`; nguồn Zoom và Nguồn bắt hình chụp cửa sổ phần mềm họp (`InputSource.showsMeetingApp`) không bao giờ lên hình gửi Zoom, kể cả ở Nền, Lớp phủ (sửa lỗ hổng quay vòng cũ). Mẫu `design/send-inputs.html`; Phuoc nhắn "tiếp" 09:18 VN, chưa bấm thẻ → coordinator chốt A (dễ đổi): nút "Nguồn vào LED" ở ô Zoom chế độ Gửi đi, dòng vàng khi nguồn là hình Zoom, dòng ở Cài đặt › Zoom, lệnh ⌘K. Nội dung Kahoot đen: mã chụp đúng, nghi trình duyệt ngừng vẽ khi cửa sổ bị che, chờ Phuoc trả lời trình duyệt nào |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
@@ -687,6 +688,7 @@ Không việc nào chặn chuỗi Linux.
 - [x] Máy con TM.14m và TM.18m: Phuoc duyệt như mẫu 2026-12-22 (TM.14m 18:09; TM.18m 18:21 giờ VN kèm lựa chọn "Trang chờ mặc định bật"). PR 3 giao diện của TM.14 đến TM.18 code được.
 - [x] TD.9: chọn phương án cue tiết mục: **B bảng đầy đủ** (Phuoc 2026-12-15)
 - [ ] TD.9: duyệt mẫu Bảng hành động của mục khi có (chặn PR 2 Mac)
+- [ ] TZ.19: đang code theo A (coordinator chốt thay khi Phuoc nhắn "tiếp"); Phuoc muốn B hay luôn gửi theo LED thì đổi. Kahoot đen: cho biết trình duyệt và cửa sổ có bị che không
 - [x] Duyệt mẫu chặng 1c `design/service-flow.html` (Phuoc duyệt 2026-12-15) (Khoá, Kiểm tra trước buổi nhóm, Chương trình mẫu, Hành động theo trang, Đồng hồ) và bốn điểm cuối trang (chặn PR 2 của TD.1, TD.2, TD.4, TD.5, TD.8)
 
 - [x] Duyệt phương án A của [TZ.15](giai-doan-1b/TZ.15-du-luong-hinh-zoom.md) (nhận đủ luồng hình Zoom): **Phuoc duyệt 2026-12-11**, kèm lưới 16 ô mỗi trang

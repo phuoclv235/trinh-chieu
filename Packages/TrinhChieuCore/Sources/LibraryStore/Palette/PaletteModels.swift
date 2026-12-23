@@ -120,6 +120,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case textMotionSweep
     /// Bật tắt "Phông camera: Mờ" trên hình gửi Zoom (TV.6, nút ở ô Zoom).
     case toggleBroadcastBlurCamera
+    /// Bật tắt "Gửi cả nguồn vào lên Zoom" (TZ.19, nút "Nguồn vào LED" ở ô Zoom).
+    case toggleBroadcastSendInputs
     /// "Chỉnh hình nguồn vào…" (N3a, G7): mở hộp Chỉnh hình của nguồn đang lên (ghim làm Nền), không thì camera chính,
     /// không thì nguồn đầu tiên.
     case adjustInputSource

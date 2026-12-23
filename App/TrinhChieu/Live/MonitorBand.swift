@@ -815,12 +815,14 @@ private struct SendBridgeRow: View {
         let send = environment.zoomSend
         let state = send.state
         HStack(spacing: 6) {
+            SendInputsButton()
+            Spacer(minLength: 4)
             Lamp(style: lamp(state))
-            Text(verbatim: send.isEnabled ? state.title : "Gửi qua Cầu nối: tắt")
+            Text(verbatim: send.isEnabled ? state.title : "Cầu nối: tắt")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text2)
                 .lineLimit(1)
-            Spacer(minLength: 0)
+                .truncationMode(.tail)
             Toggle(
                 isOn: Binding(get: { send.isEnabled }, set: { send.setEnabled($0) })
             ) {
@@ -832,6 +834,17 @@ private struct SendBridgeRow: View {
             .help(Text(verbatim: "Gửi hình này lên phòng Zoom như camera của Oneway Studio (không cần ứng dụng Zoom)"))
         }
         .frame(maxWidth: ZoomCell.width).frame(height: 20)
+        if environment.settings.value.broadcastSendInputs && environment.zoomLayerInputBlockedOnBroadcast {
+            // TZ.19 (mẫu `design/send-inputs.html`, trạng thái 3): hình Zoom không quay vòng lại Zoom.
+            Label {
+                Text(verbatim: "Không gửi lại hình Zoom, Zoom thấy trang chiếu").lineLimit(1)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .font(Typography.caption)
+            .foregroundStyle(Palette.late)
+            .frame(maxWidth: ZoomCell.width, alignment: .leading)
+        }
     }
 
     private func lamp(_ state: ZoomSendState) -> Lamp.Style {
@@ -1154,5 +1167,41 @@ private struct BlurCameraButton: View {
                 verbatim: canCut
                     ? "Làm mờ phông camera trên hình gửi Zoom (LED giữ nguyên). ⌘K \"Mờ phông camera\""
                     : "Cho phép tách nền ở khung Media › Nguồn vào › chuột phải camera › Thiết lập"))
+    }
+}
+
+/// "Nguồn vào LED" (TZ.19, mẫu `design/send-inputs.html` phương án A): bật thì nguồn đang ở lớp Zoom của LED (chụp
+/// cửa sổ, màn hình, camera) lên cả hình gửi Zoom; hình Zoom và cửa sổ phần mềm họp luôn bị chặn ở lõi.
+private struct SendInputsButton: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let on = environment.settings.value.broadcastSendInputs
+        Button {
+            environment.setBroadcastSendInputs(!on)
+        } label: {
+            HStack(spacing: 5) {
+                Circle().fill(on ? Palette.accent : Palette.textDisabled).frame(width: 6, height: 6)
+                Text(verbatim: "Nguồn vào LED").lineLimit(1)
+                if on {
+                    Text(verbatim: "Bật").font(Typography.caption).foregroundStyle(Palette.text2)
+                }
+            }
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .overlay(alignment: .leading) {
+            if on {
+                // Vạch cam bên trái như mẫu: thấy ngay đang bật mà nút không đổi cỡ.
+                Rectangle().fill(Palette.accent).frame(width: 3).padding(.vertical, 1)
+            }
+        }
+        .fixedSize()
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(Text(verbatim: "Gửi cả nguồn vào lên Zoom"))
+        .help(
+            Text(
+                verbatim:
+                    "Gửi cả nguồn vào lên Zoom: cửa sổ, màn hình, camera đang trên LED cũng lên Zoom. Hình Zoom không bao giờ gửi lại. ⌘K \"Gửi cả nguồn vào\""
+            ))
     }
 }

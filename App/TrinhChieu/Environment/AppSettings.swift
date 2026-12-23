@@ -49,6 +49,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var textMotionBurst: Double
     /// "Hiệu ứng trên hình gửi Zoom" (Cài đặt › Trực tiếp, TE.1): `true` giống LED, `false` chỉ Mờ chéo.
     var broadcastTextMotion: Bool
+    /// "Gửi cả nguồn vào lên Zoom" (Phuoc 2026-12-23): nguồn ở lớp Zoom của LED cũng lên hình gửi Zoom, trừ hình Zoom
+    /// và cửa sổ phần mềm họp. Mặc định tắt.
+    var broadcastSendInputs: Bool
     /// Hết trang thì sang mục kế (`ShowSettings.advanceToNextItem`).
     var advanceToNextItem: Bool
     /// Bạn đã đóng màn chào.
@@ -153,6 +156,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.liveTextMotion = .theme
         self.textMotionBurst = TextMotionBurst.defaultThreshold
         self.broadcastTextMotion = true
+        self.broadcastSendInputs = false
         self.hiddenStripLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
@@ -204,6 +208,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         liveTextMotion = field(.liveTextMotion, defaults.liveTextMotion)
         textMotionBurst = field(.textMotionBurst, defaults.textMotionBurst)
         broadcastTextMotion = field(.broadcastTextMotion, defaults.broadcastTextMotion)
+        broadcastSendInputs = field(.broadcastSendInputs, defaults.broadcastSendInputs)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)

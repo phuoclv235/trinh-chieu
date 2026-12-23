@@ -90,7 +90,7 @@ enum SettingsTab: String, CaseIterable {
     var keywords: String {
         switch self {
         case .outputs: "man hinh led canh dau ra phan khuat keo goc live chia se hinh syphon obs trong suot"
-        case .zoom: "zoom cau noi camera ao cua so phat oneway studio lam mo nen"
+        case .zoom: "zoom cau noi camera ao cua so phat oneway studio lam mo nen gui ca nguon vao"
         case .audio: "loa wing zoom kenh tieng media"
         case .recording: "ghi luu chat luong video"
         case .backup: "thu muc sao luu tuan"

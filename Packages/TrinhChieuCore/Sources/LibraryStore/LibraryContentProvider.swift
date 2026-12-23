@@ -85,6 +85,13 @@ import Scripture
         cutoutCameras.contains(inputs[id]?.id ?? id)
     }
 
+    /// Mã các Nguồn bắt hình chụp phần mềm họp (cửa sổ Zoom…): hình gửi Zoom luôn bỏ chúng.
+    public var meetingCaptures: Set<InputSourceID> = []
+
+    public func carriesMeeting(_ id: InputSourceID) -> Bool {
+        meetingCaptures.contains(id)
+    }
+
     // MARK: - Bản dịch
 
     /// Mã bản dịch thứ hai khi chiếu Kinh Thánh song ngữ (ví dụ `kjv`): câu của bản này hiện dưới câu của bản

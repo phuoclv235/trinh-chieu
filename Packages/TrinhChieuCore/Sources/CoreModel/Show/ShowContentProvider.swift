@@ -24,6 +24,9 @@ import Foundation
     /// Camera `id` (mã thật hay bí danh `camera-main`) được phép tách nền trên máy này (TV.5, công tắc "Tách nền" của
     /// camera). Mặc định `false`: mọi vùng xin tách vẽ nguyên khung.
     func allowsCutout(_ id: InputSourceID) -> Bool
+    /// Nguồn `id` mang hình phần mềm họp (chụp cửa sổ Zoom bằng Nguồn bắt hình, ``InputSource/showsMeetingApp``).
+    /// Nguồn Zoom (``InputSourceID/isZoom``) không cần báo ở đây. Mặc định `false`.
+    func carriesMeeting(_ id: InputSourceID) -> Bool
     /// Hiệu ứng chữ ghi đè cả buổi (TE.1, ô "Hiệu ứng chữ" dưới khung LED): áp lên mẫu khi dựng lớp Trang chiếu.
     var textMotionChoice: TextMotionChoice { get }
     /// Ghi đè riêng cho hình gửi Zoom (TE.1, TV.6): chỉ Mờ chéo cho chữ, làm mờ phông camera nhanh.
@@ -59,6 +62,10 @@ extension ShowContentProvider {
     }
 
     public func allowsCutout(_ id: InputSourceID) -> Bool {
+        false
+    }
+
+    public func carriesMeeting(_ id: InputSourceID) -> Bool {
         false
     }
 
@@ -172,6 +179,13 @@ extension ShowContentProvider {
 
     public func allowsCutout(_ id: InputSourceID) -> Bool {
         cutoutCameras.contains(inputs[id]?.id ?? id)
+    }
+
+    /// Mã các Nguồn bắt hình chụp phần mềm họp (``InputSource/showsMeetingApp``).
+    public var meetingCaptures: Set<InputSourceID> = []
+
+    public func carriesMeeting(_ id: InputSourceID) -> Bool {
+        meetingCaptures.contains(id)
     }
 
     /// Hiệu ứng chữ ghi đè cả buổi (TE.1).

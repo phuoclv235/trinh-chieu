@@ -242,8 +242,8 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-27. Tiến trình test lõi trên macOS bị bẫy giữa chừng
 
-- **Dấu hiệu:** `error: Exited with unexpected signal code (5|11)`
-- **Lần gặp:** 1 (2026-12-16; PR 289, bước "Test TrinhChieuCore" của job `macos`; job `core` Ubuntu xanh, test mới của PR đều đạt trước lúc bẫy).
+- **Dấu hiệu:** `error: Exited with unexpected signal code (5|11|13)`
+- **Lần gặp:** 2 (2026-12-16; PR 289, bước "Test TrinhChieuCore" của job `macos`; job `core` Ubuntu xanh, test mới của PR đều đạt trước lúc bẫy). 2026-12-23 PR 475 (lõi SceneResolver, test mới thuần, không mạng): signal 13 (SIGPIPE) giữa bước "Test TrinhChieuCore" của job `macos`, ngay sau các test chẩn đoán và luồng HTTP máy con; job `core` Ubuntu xanh, Build và test App đạt. Nghi một test máy chủ HTTP ghi vào ổ cắm bên kia đã đóng mà tiến trình không bỏ qua SIGPIPE; còn mở: đặt `signal(SIGPIPE, SIG_IGN)` hay `SO_NOSIGPIPE` cho ổ cắm trong test và máy chủ.
 - **Nguyên nhân:** chưa rõ. `swift test` chạy song song hàng trăm test; một test (không phải của PR) trúng bẫy Swift (signal 5) và kéo cả tiến trình chết, nhật ký không in tên test. Chạy lại một lần thì xanh.
 - **Cách sửa:** chạy lại job lỗi đúng một lần (`gh api -X POST repos/<chủ>/<kho>/actions/runs/<run>/rerun-failed-jobs`) và ghi bình luận trên PR. Gặp lần hai thì tìm test gây bẫy: liệt kê test có dòng `started` mà không có `passed` trước dòng lỗi, rồi chạy riêng từng suite trên Mac (`swift test --filter <Suite>`), sửa gốc và ghi vào mục này.
 - **Phòng:** không có bước kiểm trước; test mới tránh ép mở, chỉ số ngoài mảng, tràn số nguyên (đều là bẫy signal 5).
