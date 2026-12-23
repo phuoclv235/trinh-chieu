@@ -26,6 +26,7 @@ Không.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `AutoRecordingStrip.swift` | `AutoRecordingStrip`: Dải báo của tự ghi theo mục (TG.2): còn ít phút tới trần (Ghi thêm 30 phút), đã tự dừng vì chạm trần, vẫn ghi sau khi đóng chương trình. |
 | `FrameHealth.swift` | `FrameHealth`: Chỉ báo khung hình trên thanh công cụ, tính từ `RenderStatistics` mỗi giây. |
 | `RecordingRecoveryStrip.swift` | `RecordingRecoveryStrip`, `StartupBanners`: Dải báo sau khi sập lúc đang ghi (TG.1 PR 3, mẫu `design/recording.html` trạng thái "crash"): tệp ghi dở vẫn xem được tới lúc sập. |
 | `RecoveryBanner.swift` | `RecoveryNotice`, `RecoveryBanner`: Dải báo sau khi khôi phục (TR.2 mục 3), cùng kiểu thanh cảnh báo. |

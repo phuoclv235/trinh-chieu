@@ -417,6 +417,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.sink = sink
             self.clock = clock
             self.show = show
+            show.recordingSink = recording
             startMediaRemainingFeed(resolver: resolver)
             mediaLocator.update(from: store)
             let locator = mediaLocator

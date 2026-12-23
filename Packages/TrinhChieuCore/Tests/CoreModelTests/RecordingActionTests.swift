@@ -44,6 +44,18 @@ struct RecordingActionTests {
         #expect(SlideAction.setMediaMuted(true).recordingMark == nil)
     }
 
+    @Test("Sửa trần phút ở danh sách hành động: kẹp khoảng nhận, hành động khác giữ nguyên")
+    func editMinutes() {
+        var actions: [SlideAction] = [.stopRecording, .startRecording(maxMinutes: 180)]
+        ItemActionsEditing.setRecordingMinutes(90, at: 1, in: &actions)
+        #expect(actions[1] == .startRecording(maxMinutes: 90))
+        ItemActionsEditing.setRecordingMinutes(5, at: 1, in: &actions)
+        #expect(actions[1] == .startRecording(maxMinutes: 10))
+        ItemActionsEditing.setRecordingMinutes(90, at: 0, in: &actions)
+        ItemActionsEditing.setRecordingMinutes(90, at: 7, in: &actions)
+        #expect(actions[0] == .stopRecording)
+    }
+
     // MARK: - Bộ điều khiển
 
     @Test("Vào mục gọi nơi nhận kèm trần đã kẹp và mã mục; Dừng gọi nơi nhận; trạng thái không đổi")

@@ -20,7 +20,7 @@ struct RecordingPanel: View {
             actions(look: look, recording: recording)
         }
         .padding(14)
-        .frame(width: 380)
+        .frame(width: environment.recording.autoRun == nil ? 380 : 400)
         .background(Palette.bgOverlay)
     }
 
@@ -36,13 +36,19 @@ struct RecordingPanel: View {
                 "Bấm Bắt đầu ghi. Đầu ra chính không bị ảnh hưởng."
             }
         case .recording, .warning:
+            let run = recording.autoRun
             headRow(
-                dot: RecordDot(isOn: true), title: "Đang ghi",
+                dot: RecordDot(isOn: true), title: run == nil ? "Đang ghi" : "Tự ghi",
                 big: AnyView(
                     ElapsedText(
                         start: recording.startedAt, font: .system(size: 20, weight: .medium, design: .monospaced)))
             ) {
-                "\(target) · bắt đầu \(recording.startedAt.map(RecordingFormat.clock) ?? "")"
+                let start = recording.startedAt.map(RecordingFormat.clock) ?? ""
+                guard let run else { return "\(target) · bắt đầu \(start)" }
+                // TG.2: bản do hành động mở nói rõ mục nào bắt đầu.
+                let item =
+                    run.itemTitle.map { "Bắt đầu ở mục \u{201C}\($0)\u{201D} lúc \(start)" } ?? "Bắt đầu lúc \(start)"
+                return "\(item) · \(target.lowercased())"
             }
         case .failed:
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -137,6 +143,17 @@ struct RecordingPanel: View {
             rows.append(("Tiếng", prospect.audioDescription))
             rows.append(("Tên tệp", prospect.fileName))
         case .recording, .warning:
+            if let run = recording.autoRun {
+                let stop = RecordingFormat.clock(run.stopAt)
+                let detail =
+                    RecordButton.autoWarning(recording)
+                    ? "còn \(max(1, Int((run.stopAt.timeIntervalSinceNow / 60).rounded(.up)))) phút"
+                    : "trần \(run.capMinutes) phút của hành động"
+                rows.append(("Tự dừng", "\(stop) · \(detail)"))
+                let stopItem = environment.recording.stopItemTitle(run.itemID)
+                rows.append(
+                    ("Dừng ở", stopItem.map { "mục \u{201C}\($0)\u{201D}" } ?? "chưa có hành động Dừng: tới trần"))
+            }
             rows.append(("Tệp", prospect.fileName))
             rows.append(("Lưu vào", folderText(prospect)))
             rows.append(("Còn trống", spaceText(prospect)))
@@ -195,22 +212,44 @@ struct RecordingPanel: View {
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
             case .recording, .warning:
-                Button {
-                    recording.revealInFinder()
-                } label: {
-                    Label {
-                        Text(verbatim: "Hiện trong Finder")
-                    } icon: {
-                        Image(systemName: "folder")
+                if recording.autoRun != nil {
+                    // TG.2 (mẫu "auto"): Finder thành chữ để đủ chỗ cho Ghi thêm.
+                    Button("Hiện trong Finder") { recording.revealInFinder() }
+                        .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                    Spacer()
+                    Button {
+                        recording.extendAutoRecording()
+                    } label: {
+                        Label {
+                            Text(verbatim: "Ghi thêm \(RecordingActionGuard.extendMinutes) phút")
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
                     }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    Button("Dừng ghi…") {
+                        close()
+                        environment.confirmStopRecording()
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                } else {
+                    Button {
+                        recording.revealInFinder()
+                    } label: {
+                        Label {
+                            Text(verbatim: "Hiện trong Finder")
+                        } icon: {
+                            Image(systemName: "folder")
+                        }
+                    }
+                    .buttonStyle(ControlButtonStyle(small: true))
+                    Spacer()
+                    Button("Dừng ghi…") {
+                        close()
+                        environment.confirmStopRecording()
+                    }
+                    .buttonStyle(ControlButtonStyle())
                 }
-                .buttonStyle(ControlButtonStyle(small: true))
-                Spacer()
-                Button("Dừng ghi…") {
-                    close()
-                    environment.confirmStopRecording()
-                }
-                .buttonStyle(ControlButtonStyle())
             case .failed:
                 Button {
                     recording.revealInFinder()
