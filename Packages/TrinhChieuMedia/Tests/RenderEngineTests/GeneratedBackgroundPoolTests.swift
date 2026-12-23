@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import QuartzCore
 import Testing
 
 @testable import RenderEngine
