@@ -10,7 +10,7 @@ import Testing
 #endif
 
 /// Nối ổ cắm Unix như cầu `trinhchieu-mcp`, gửi và đọc từng dòng.
-private final class TestClient {
+private final class TestClient: @unchecked Sendable {
     let fd: Int32
     private var framer = AgentLineFramer()
     private var pending: [String] = []
@@ -38,8 +38,8 @@ private final class TestClient {
             close(fd)
             return nil
         }
-        // 300 giây: khi chạy cả bộ test song song, nhóm luồng Swift có lúc bận rất lâu.
-        var timeout = timeval(tv_sec: 300, tv_usec: 0)
+        // 30 giây: đủ cho máy CI bận; bình thường trả lời trong vài mili giây.
+        var timeout = timeval(tv_sec: 30, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
         self.fd = fd
     }
@@ -50,7 +50,17 @@ private final class TestClient {
         _ = AgentSocketServer.writeAll(fd, Array((line + "\n").utf8))
     }
 
-    /// Dòng kế tiếp, hay `nil` khi máy chủ đóng kết nối hoặc hết 300 giây (bình thường trả lời trong vài mili giây).
+    /// Dòng kế tiếp, hay `nil` khi máy chủ đóng kết nối hoặc hết 30 giây.
+    /// Đọc dòng kế tiếp ở một luồng riêng, không giữ luồng của nhóm luồng Swift: máy chủ cần nhóm luồng đó để trả lời
+    /// (`AgentSession.handle` là `async`). Đọc chặn ngay trong test (chạy trên nhóm luồng) làm cạn nhóm luồng trên máy ít
+    /// nhân như máy CI macOS 3 nhân, máy chủ không trả lời được tới hết hạn chờ (CI-40).
+    func next() async -> String? {
+        await withCheckedContinuation { continuation in
+            let thread = Thread { continuation.resume(returning: self.receive()) }
+            thread.start()
+        }
+    }
+
     func receive() -> String? {
         var buffer = [UInt8](repeating: 0, count: 4_096)
         while pending.isEmpty {
@@ -89,7 +99,7 @@ struct AgentSocketServerTests {
     }
 
     @Test("Mở: thư mục 0700, ổ cắm và tệp mã 0600, mã 64 hex; đóng thì xoá cả hai")
-    func permissions() throws {
+    func permissions() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
         try server.start()
@@ -104,7 +114,7 @@ struct AgentSocketServerTests {
     }
 
     @Test("Lời chào đúng: bắt tay MCP qua ổ cắm thật")
-    func handshake() throws {
+    func handshake() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
         try server.start()
@@ -117,13 +127,44 @@ struct AgentSocketServerTests {
         client.send(
             #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"thu","version":"1"}}}"#
         )
-        let reply = try #require(client.receive().flatMap(AgentJSON.parse))
+        let reply = try #require(await client.next().flatMap(AgentJSON.parse))
         #expect(reply["id"]?.integerValue == 1)
         #expect(reply["result"]?["protocolVersion"]?.stringValue == "2025-06-18")
     }
 
+    @Test("Nhóm luồng Swift bận hết: máy chủ vẫn trả lời ngay (CI-40)")
+    func answersWhilePoolBusy() async throws {
+        let directory = makeDirectory()
+        let server = makeServer(directory)
+        try server.start()
+        defer {
+            server.stop()
+            try? FileManager.default.removeItem(atPath: directory)
+        }
+        let client = try #require(TestClient(path: server.socketPath))
+        let hello = AgentHello.line(token: readToken(server))
+        // Chiếm mọi luồng của nhóm 2,5 giây (ngủ chặn, cố ý), rồi hỏi máy chủ từ một luồng riêng.
+        let hogs = (0..<(ProcessInfo.processInfo.activeProcessorCount + 2)).map { _ in
+            Task.detached { usleep(2_500_000) }
+        }
+        let elapsed: TimeInterval? = await withCheckedContinuation { continuation in
+            let thread = Thread {
+                Thread.sleep(forTimeInterval: 0.3)
+                let start = Date()
+                client.send(hello)
+                client.send(#"{"jsonrpc":"2.0","id":5,"method":"ping"}"#)
+                let reply = client.receive()
+                continuation.resume(returning: reply == nil ? nil : Date().timeIntervalSince(start))
+            }
+            thread.start()
+        }
+        for hog in hogs { await hog.value }
+        let seconds = try #require(elapsed)
+        #expect(seconds < 1.5)
+    }
+
     @Test("Mã sai: đóng kết nối, không trả lời; mã cũ sau khi mở lại cũng sai")
-    func wrongToken() throws {
+    func wrongToken() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
         try server.start()
@@ -138,11 +179,11 @@ struct AgentSocketServerTests {
         let client = try #require(TestClient(path: server.socketPath))
         client.send(AgentHello.line(token: old))
         client.send(#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)
-        #expect(client.receive() == nil)
+        #expect(await client.next() == nil)
     }
 
     @Test("Không chào mà gửi lệnh ngay: bị đóng")
-    func noHello() throws {
+    func noHello() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
         try server.start()
@@ -152,11 +193,11 @@ struct AgentSocketServerTests {
         }
         let client = try #require(TestClient(path: server.socketPath))
         client.send(#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#)
-        #expect(client.receive() == nil)
+        #expect(await client.next() == nil)
     }
 
     @Test("Tối đa 2 kết nối; kết nối thứ ba bị đóng")
-    func connectionLimit() throws {
+    func connectionLimit() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
         try server.start()
@@ -170,18 +211,18 @@ struct AgentSocketServerTests {
             let client = try #require(TestClient(path: server.socketPath))
             client.send(AgentHello.line(token: token))
             client.send(#"{"jsonrpc":"2.0","id":\#(index),"method":"ping"}"#)
-            #expect(client.receive() != nil)
+            #expect(await client.next() != nil)
             open.append(client)
         }
         let third = try #require(TestClient(path: server.socketPath))
         third.send(AgentHello.line(token: token))
         third.send(#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#)
-        #expect(third.receive() == nil)
+        #expect(await third.next() == nil)
         #expect(open.count == 2)
     }
 
     @Test("Ổ cắm cũ còn lại (app tắt đột ngột): mở lại được; liên kết mềm ở chỗ ổ cắm: từ chối")
-    func staleSocket() throws {
+    func staleSocket() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
         try server.start()

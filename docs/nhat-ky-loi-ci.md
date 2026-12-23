@@ -113,8 +113,8 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-09. Trình biên dịch không suy được kiểu kịp
 
 - **Dấu hiệu:** `unable to type-check this expression in reasonable time|generic parameter '[A-Za-z]+' could not be inferred`
-- **Lần gặp:** 9 (27/11 đến 16/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua; 17/12 PR 312: `MainWindow.body` thêm một `.sheet(item: Binding(get:set:))` viết tại chỗ làm cả chuỗi modifier quá nặng).
-- **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu. View có chuỗi modifier dài (`MainWindow.body`): đưa `Binding` ra thuộc tính riêng có ghi kiểu, không viết `Binding(get:set:)` tại chỗ.
+- **Lần gặp:** 10 (27/11 đến 23/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua; 17/12 PR 312: `MainWindow.body` thêm một `.sheet(item: Binding(get:set:))` viết tại chỗ làm cả chuỗi modifier quá nặng; 23/12 PR 465: lại `MainWindow.body`, thêm hộp Mở gói).
+- **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu. View có chuỗi modifier dài (`MainWindow.body`): đưa `Binding` ra thuộc tính riêng có ghi kiểu, không viết `Binding(get:set:)` tại chỗ. Từ 23/12 các hộp `.sheet(item:)` gắn vào `AppEnvironment` nằm ở `MainWindowSheets` (cuối `MainWindow.swift`): hộp mới thêm vào đó, không thêm vào `MainWindow.body`.
 
 ### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
 
@@ -353,6 +353,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** test chờ mặt nạ đầu tiên tối đa 3 giây (60 × 50 ms); lần đầu Vision phải nạp mô hình, và khi chạy chung cả bộ test, GPU và ANE bận nên lâu hơn 3 giây.
 - **Cách sửa:** vòng chờ theo `ContinuousClock` với hạn 30 giây làm chốt chống treo, có mặt nạ là thoát ngay (`Packages/TrinhChieuMedia/Tests/RenderEngineTests/PersonMatteTests.swift`). Lần 2: máy bận làm từng lần tách vượt ngân sách 33 ms, bộ điều tiết về nguyên khung nên mức trộn về 0; test dùng `CutoutTuning` ngân sách rộng (test kiểm đường ống, bộ điều tiết có test riêng ở lõi) và chờ tới khi mức trộn trên 0.
 - **Phòng:** như CI-38: test chờ việc nền thì đặt hạn chống treo rộng, đừng dùng hạn ngắn làm điều kiện đạt. Test chạy thật một bộ có điều tiết theo thời gian thì nới tham số điều tiết, đừng để tốc độ máy quyết định kết quả.
+
+### CI-40. Test ổ cắm thật của Kết nối Claude chờ quá hạn khi nhóm luồng Swift bận
+
+- **Dấu hiệu:** `AgentSocketServerTests\.swift:[0-9]+.*(client|third)\.(receive|next)\(\)`
+- **Lần gặp:** 2. Lần 1 (23/12, PR 467 sau khi gộp main có TY.1, job macos): "Lời chào đúng: bắt tay MCP qua ổ cắm thật" và "Tối đa 2 kết nối" đỏ sau đúng 300 giây; các bộ test khác cùng đứng tới giây 313. Lần 2 (PR 474, job coverage Linux): sau khi test thôi đọc chặn, hai test vẫn đỏ sau 30 giây.
+- **Nguyên nhân:** máy chủ trả lời qua `Task { await session.handle }`, tức cần một luồng của nhóm luồng Swift (rộng bằng số nhân). Lần 1: test đồng bộ gọi `read()` chặn ngay trên nhóm luồng, máy CI macOS 3 nhân cạn luồng, không ai chạy được tới khi hết hạn. Lần 2: test không chặn nữa nhưng các bộ test nặng khác (thử ngẫu nhiên 150 giây) giữ hết nhóm luồng trên máy coverage. Container Linux 4 nhân cục bộ chỉ chậm chứ không cạn hẳn nên kiểm cục bộ vẫn đạt.
+- **Cách sửa:** việc `async` của phiên chạy trên `AgentSessionExecutor` (hàng đợi GCD riêng, `Task(executorPreference:)`), không phụ thuộc nhóm luồng Swift; app cũng hưởng lợi khi nhóm luồng bận dựng hình. Test thành `async`, khách thử đọc ở `Thread` riêng (`TestClient.next()`). Test mới "Nhóm luồng Swift bận hết: máy chủ vẫn trả lời ngay" chiếm mọi luồng của nhóm 2,5 giây rồi hỏi: mã cũ trả lời sau 2,2 giây (đỏ), mã mới dưới 1,5 giây.
+- **Phòng:** mã phục vụ trên luồng riêng mà phải chờ việc `async` thì cho việc đó một executor riêng, đừng để nó tranh nhóm luồng Swift. Test có đọc ghi chặn thì đọc ở luồng riêng. Nới hạn chờ không sửa được lỗi này.
 
 ## 5. Mẫu thêm mục mới
 
