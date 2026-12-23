@@ -283,7 +283,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         frame: CGSize,
         fit: ContentFit
     ) -> VideoAvailability {
-        if generated.handles(video.media.id) { return generated.availability(of: video.media.id) }
+        if generated.handles(video.media.id) { return generated.availability(of: video.media.id, video: video) }
         let now = CACurrentMediaTime()
         enum Action {
             case none
@@ -424,7 +424,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     }
 
     func frame(of video: VideoRef, for consumer: VideoConsumer, at time: Double) -> VideoFrame? {
-        if generated.handles(video.media.id) { return generated.frame(of: video, at: time) }
+        if generated.handles(video.media.id) { return generated.frame(of: video, at: time, consumer: consumer) }
         let now = CACurrentMediaTime()
         let tap: PoolTap? = entries.withLockUnchecked { entries in
             guard let entry = entries[video.playbackID] else { return nil }
