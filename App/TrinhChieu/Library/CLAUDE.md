@@ -27,6 +27,7 @@ Lõi: `Packages/TrinhChieuCore/Tests/LibraryStoreTests` (nhật ký cũ), `CoreM
 | Tệp | Nội dung |
 | --- | --- |
 | `BackupScheduler.swift` | `BackupScheduler`: Tự xuất gói mang đi của chương trình sắp tới (TS.4 PR 2): xét mỗi phút, khi ổ gắn vào và khi bấm "Sao lưu ngay" |
+| `BundleOpenSheet.swift` | `BundleOpenRequest`, `BundleOpenCommands`, `BundleOpenSheet`: Tệp › Mở gói mang đi… (⌘O, G2 mẫu A): hộp xem trước ba ô số, mục trùng chọn từng dòng (bài đang lên màn không Thay), tiến độ chép media, đã nhập, gói hỏng. |
 | `ConflictPane.swift` | `ConflictPane`: Mục Xử lý xung đột: danh sách tệp `.conflict-`, so bộ trình chiếu hai cột theo đoạn và trường, chọn từng phần rồi Áp dụng; loại khác chọn cả bản; bài đang lên màn chỉ giữ bản của bạn. |
 | `LibraryWindow.swift` | `LibraryWindow`, `LibraryWindowCommands`: Cửa sổ Thư viện: thanh bên các mục (Nhật ký buổi nhóm, Dọn media, Xử lý xung đột), mục menu Cửa sổ › "Nhật ký buổi nhóm…". |
 | `MediaCleanupPane.swift` | `MediaCleanupPane`, `BannerStyle`: Mục Dọn media: quét media không còn dùng, chọn, chuyển vào thùng rác, Hoàn tác, khôi phục lần dọn trước; khoá khi đang Khoá, Tập dượt, có nội dung trên màn. |
