@@ -68,7 +68,7 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu "
-                        + "như ⌘L, ⌘B giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái."
+                        + "như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái."
                 )
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             }

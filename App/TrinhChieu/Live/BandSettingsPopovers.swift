@@ -202,7 +202,7 @@ struct LEDOutputPanel: View {
             row("Khi Live tắt", detail: "Để màn LED đen thay vì nhả màn") {
                 Toggle(
                     isOn: Binding(
-                        get: { environment.settings.value.blackWhenLiveOff },
+                        get: { environment.settings.value.holdBlackWhenLiveOff },
                         set: { environment.setBlackWhenLiveOff($0) })
                 ) {
                     Text(verbatim: "Để màn LED đen")

@@ -13,16 +13,17 @@ struct LiveOutputToggleTests {
         return (AppEnvironment(settings: SettingsStore(defaults: defaults)), defaults, suite)
     }
 
-    @Test("Cài đặt cũ thiếu khoá: Live bật, màn LED đen khi tắt")
-    func oldSettingsDefaultOn() throws {
-        let settings = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"advanceToNextItem": false}"#.utf8))
+    @Test("Cài đặt cũ thiếu khoá hay còn khoá cũ blackWhenLiveOff: Live bật, tắt Live là nhả màn")
+    func oldSettingsReleaseByDefault() throws {
+        let old = Data(#"{"advanceToNextItem": false, "blackWhenLiveOff": true}"#.utf8)
+        let settings = try JSONDecoder().decode(AppSettings.self, from: old)
         #expect(settings.mainOutputAttached)
-        #expect(settings.blackWhenLiveOff)
+        #expect(!settings.holdBlackWhenLiveOff)
         #expect(!settings.advanceToNextItem)
         let broken = try JSONDecoder().decode(
-            AppSettings.self, from: Data(#"{"mainOutputAttached": "x", "blackWhenLiveOff": false}"#.utf8))
+            AppSettings.self, from: Data(#"{"mainOutputAttached": "x", "holdBlackWhenLiveOff": true}"#.utf8))
         #expect(broken.mainOutputAttached)
-        #expect(!broken.blackWhenLiveOff)
+        #expect(broken.holdBlackWhenLiveOff)
     }
 
     @Test("⌘B đổi qua lại; ô màn đen quyết định cách giữ màn; lưu vào cài đặt máy")
@@ -33,9 +34,9 @@ struct LiveOutputToggleTests {
         #expect(environment.mainOutputHold == .attached)
         environment.toggleMainOutput()
         #expect(!environment.isMainOutputLive)
-        #expect(environment.mainOutputHold == .black)
-        environment.setBlackWhenLiveOff(false)
         #expect(environment.mainOutputHold == .released)
+        environment.setBlackWhenLiveOff(true)
+        #expect(environment.mainOutputHold == .black)
         let reopened = AppEnvironment(settings: SettingsStore(defaults: defaults))
         #expect(!reopened.isMainOutputLive)
         environment.toggleMainOutput()
