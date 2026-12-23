@@ -26,6 +26,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 | Tệp | Nội dung |
 | --- | --- |
+| `BundleImportSummary.swift` | `BundleImportProgress`, `BundleImportOutcome`, `BundleImportSummary`: chữ và số của hộp Mở gói (G2): ba ô số, dòng sẽ thêm, mục trùng, media, Kinh Thánh thiếu, câu chân hộp và câu sau khi nhập; tiến độ, kết quả `importBundle`. |
 | `DefaultThemes.swift` | `DefaultThemes`: Ba mẫu trình bày tạo sẵn cho thư viện mới, đọc từ `Resources/default-themes/*.json` (thứ tự theo tên tệp). |
 | `DraftStore.swift` | `EditingDraft`, `DraftHeader`, `DraftStatus`, `DraftStore`: Kho bản nháp: `<thư viện>/.cache/drafts/<mã bộ>.json`, mỗi bộ một tệp, ghi nguyên tử. |
 | `FileWatching.swift` | `FileChangeEvent`, `FileWatching`, `NoFileWatching`, `ManualFileWatcher`: Theo dõi thay đổi trong thư mục thư viện do chương trình khác gây ra (iCloud Drive, Dropbox). |

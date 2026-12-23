@@ -124,6 +124,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var itemActions: ItemActionsRequest?
     /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.
     var preServiceLoopDraft: PreServiceLoopDraft?
+    /// Hộp "Mở gói mang đi" đang mở (G2), kèm tệp `.tcbundle` đã chọn.
+    var bundleOpen: BundleOpenRequest?
     /// Lần tới giờ nhóm người trực đã bấm "Bỏ qua" ở dải báo (TD.6), theo giờ bắt đầu.
     var dismissedPlannedStart: Date?
     /// Vòng báo giây còn lại của video, nhạc cho chữ động (TD.5 PR 2).
