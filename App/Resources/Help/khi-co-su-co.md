@@ -5,7 +5,7 @@ Xử lý nhanh khi màn đen, không thấy màn chiếu hoặc chữ bị co nh
 
 ## Màn LED đen hoặc không có hình
 
-1. Xem nút **LIVE**: nếu ghi **LIVE TẮT**, bấm ⌘B.
+1. Xem nút **LIVE**: nếu ghi **LIVE TẮT**, bấm nút đó (nút LIVE không có phím tắt để tránh lỡ tay).
 2. Bấm lại vào trang cần chiếu, vì có thể vừa xoá lớp bằng F1.
 3. Kiểm tra **Tập dượt** đã tắt (⌘R) và **Đóng băng** đã tắt (⌘⇧F).
 4. Mở menu **Đầu ra** › **Ảnh thử** và chọn **Tắt mọi ảnh thử** nếu màn đang hiện hình thử.
