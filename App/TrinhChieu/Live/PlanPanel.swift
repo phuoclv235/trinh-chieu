@@ -580,10 +580,12 @@ private struct PlanList: View {
                     PlanRow(item: item, start: starts[item.id], stage: stage, onPrompt: onPrompt)
                         // Kéo dòng để đổi thứ tự (Phuoc 2026-12-23). Tự làm bằng mã kéo thay vì `List.onMove`: thả lên
                         // dòng (gắn thẻ vào mục, TD.9) chiếm mất lần kéo của `onMove` trên macOS. Đang khoá thì tắt.
-                        .modifier(PlanRowDrag(enabled: !environment.isActivePlanLocked) {
-                            draggingItemID = item.id
-                            return NSItemProvider(object: PlanReorder.payload(for: item.id) as NSString)
-                        })
+                        .modifier(
+                            PlanRowDrag(enabled: !environment.isActivePlanLocked) {
+                                draggingItemID = item.id
+                                return NSItemProvider(object: PlanReorder.payload(for: item.id) as NSString)
+                            }
+                        )
                         .overlay(alignment: reorderMark?.below == true ? .bottom : .top) {
                             if reorderMark?.rowID == item.id {
                                 Rectangle().fill(Palette.accent).frame(height: 2)
