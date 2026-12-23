@@ -215,6 +215,7 @@ public struct InputRef: Sendable, Hashable, Codable {
 | GRDB | SQLite, FTS5 | MIT | 1 (có điều kiện, xem T1.1) |
 | ZIPFoundation | Gói mang đi, đọc PPTX | MIT | 1 |
 | Sparkle | Tự cập nhật | MIT | 8 |
+| Syphon-Framework (**Phuoc duyệt 2026-12-23**, phương án A) | Chia sẻ hình cho app khác cùng máy (TX.1): chỉ phần máy chủ Metal, chép mã nguồn vào `Packages/Vendor/Syphon/` ở commit cố định, cập nhật bằng `scripts/cap-nhat-syphon.sh` | BSD-3 | 3 |
 | NDI SDK | NDI vào và ra | Có điều kiện | 3 |
 | Blackmagic DeckLink SDK | Card capture, SDI | Có điều kiện | 3 |
 | swift-protobuf | Đọc ProPresenter 7 | Apache 2.0 | 6 |
