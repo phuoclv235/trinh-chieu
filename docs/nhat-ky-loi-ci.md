@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 28 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26 |
+| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
@@ -39,7 +39,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
-6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12).
 7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
 8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
 9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
@@ -361,6 +361,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** máy chủ trả lời qua `Task { await session.handle }`, tức cần một luồng của nhóm luồng Swift (rộng bằng số nhân). Lần 1: test đồng bộ gọi `read()` chặn ngay trên nhóm luồng, máy CI macOS 3 nhân cạn luồng, không ai chạy được tới khi hết hạn. Lần 2: test không chặn nữa nhưng các bộ test nặng khác (thử ngẫu nhiên 150 giây) giữ hết nhóm luồng trên máy coverage. Container Linux 4 nhân cục bộ chỉ chậm chứ không cạn hẳn nên kiểm cục bộ vẫn đạt.
 - **Cách sửa:** việc `async` của phiên chạy trên `AgentSessionExecutor` (hàng đợi GCD riêng, `Task(executorPreference:)`), không phụ thuộc nhóm luồng Swift; app cũng hưởng lợi khi nhóm luồng bận dựng hình. Test thành `async`, khách thử đọc ở `Thread` riêng (`TestClient.next()`). Test mới "Nhóm luồng Swift bận hết: máy chủ vẫn trả lời ngay" chiếm mọi luồng của nhóm 2,5 giây rồi hỏi: mã cũ trả lời sau 2,2 giây (đỏ), mã mới dưới 1,5 giây.
 - **Phòng:** mã phục vụ trên luồng riêng mà phải chờ việc `async` thì cho việc đó một executor riêng, đừng để nó tranh nhóm luồng Swift. Test có đọc ghi chặn thì đọc ở luồng riêng. Nới hạn chờ không sửa được lỗi này.
+
+### CI-41. Thêm phím mặc định mà quên bảng phím cũ của test K2
+
+- **Dấu hiệu:** `KeyBindingParityTests\.swift:[0-9]+.*mismatches\.isEmpty`
+- **Lần gặp:** 1 (23/12, PR 484, `check.sh --full` trên MacBook): thêm `C V P B I E` vào `KeyBindingDefaults` thì "Mọi mã phím 0 đến 127…" báo `cũ nil → goToGroup(...)`. Linux không chạy test App nên `check.sh --quick` đạt.
+- **Nguyên nhân:** test K2 so bảng phím mặc định với bản sao `legacyKey` viết cứng; phím mới chỉ có ở bảng mới.
+- **Cách sửa:** thêm phím mới vào `legacyKey` trong `App/TrinhChieuTests/KeyBindingParityTests.swift` kèm dòng ghi chú "(phím mới)", như `⌃⌘D`, `M`.
+- **Phòng:** PR thêm hay đổi dòng ở `KeyBindingDefaults` thì sửa `legacyKey` trong cùng PR.
 
 ## 5. Mẫu thêm mục mới
 
