@@ -220,6 +220,8 @@ enum LivePaneKey: Equatable, Sendable {
     /// Dời ô chọn: `dx` theo hàng, `dy` theo cột.
     case move(dx: Int, dy: Int)
     case activate
+    /// `⌥↩`: mở Xem thử cho ô đang chọn (T1.28), LED không đổi.
+    case preview
     case leave
 
     static let tab: UInt16 = 48
@@ -230,7 +232,11 @@ enum LivePaneKey: Equatable, Sendable {
 
     /// Phím của khung nhận phím, hoặc `nil` để phím đi tiếp theo bảng phím thường. Chỉ phím trơn (không `⌘ ⌥ ⌃ ⇧`).
     static func key(keyCode: UInt16, modifiers: NSEvent.ModifierFlags, mediaHasKeys: Bool) -> LivePaneKey? {
-        guard modifiers.intersection([.command, .option, .control, .shift]).isEmpty else { return nil }
+        let held = modifiers.intersection([.command, .option, .control, .shift])
+        if held == .option {
+            return mediaHasKeys && (keyCode == returnKey || keyCode == enter) ? .preview : nil
+        }
+        guard held.isEmpty else { return nil }
         if keyCode == tab { return .switchPane }
         guard mediaHasKeys else { return nil }
         if let role = roleKeys[keyCode] { return .role(role) }

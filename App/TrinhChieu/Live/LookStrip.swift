@@ -43,7 +43,14 @@ struct LookStrip: View {
                         LookTile(
                             look: look, number: index < min(9, shown.count) ? index + 1 : nil,
                             isOnAir: look.id == current, compact: compact,
-                            select: { environment.setOutputLook(.program, lookID: look.id) },
+                            select: {
+                                // T1.28: giữ ⌥ bấm là Xem thử Cảnh trên LED, LED chưa đổi.
+                                if NSEvent.modifierFlags.contains(.option) {
+                                    environment.openPreviewTrial(.look(look.id))
+                                } else {
+                                    environment.setOutputLook(.program, lookID: look.id)
+                                }
+                            },
                             edit: {
                                 // Chỉ mở cảnh để soạn, LED giữ nguyên.
                                 UserDefaults.standard.set(
@@ -188,6 +195,9 @@ private struct LookTile: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
+        .popover(isPresented: environment.previewTrialBinding(.look(look.id)), arrowEdge: .bottom) {
+            PreviewTrialPopover().environment(environment)
+        }
         .help(Text(verbatim: keyLabel.map { "\(look.name) (\($0))" } ?? look.name))
         .accessibilityLabel(Text(verbatim: "Cảnh \(look.name)"))
         .accessibilityAddTraits(isOnAir ? .isSelected : [])

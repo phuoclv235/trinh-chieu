@@ -43,6 +43,9 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case overPlannedTime
         /// Mục có việc "Khi tới giờ bắt đầu" (Vòng trước giờ nhóm, TD.6) mà chương trình chưa đặt giờ bắt đầu.
         case loopWithoutPlannedStart
+        /// Chương trình có hành động Bắt đầu ghi hình mà không có Dừng ở chỗ nào phía sau (TG.2): bản ghi chỉ dừng khi
+        /// chạm trần. Gắn vào mục có lần Bắt đầu cuối chưa dừng.
+        case recordingStartWithoutStop
         /// Một phép kiểm quá thời hạn hoặc gặp lỗi: chưa kiểm được phần đó.
         case checkIncomplete
 

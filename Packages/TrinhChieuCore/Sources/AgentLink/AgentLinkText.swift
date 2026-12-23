@@ -21,6 +21,25 @@ public enum AgentLinkText {
         }
     }
 
+    /// Tên hiện ở thẻ cho phép và danh sách khách: tên khách tự khai đổi sang tên ứng dụng quen thuộc.
+    public static func clientTitle(_ name: String) -> String {
+        switch name.lowercased() {
+        case "claude-ai", "claude desktop", "claude-desktop": "Claude Desktop"
+        case "claude-code", "claude code": "Claude Code"
+        default: name
+        }
+    }
+
+    /// Nhãn kết quả một dòng ở "Hoạt động gần đây".
+    public static func resultLabel(_ result: AgentActivityEntry.Result) -> String {
+        switch result {
+        case .done: "Đã làm"
+        case .ignored: "Không làm"
+        case .failed: "Lỗi"
+        case .refused: "Chưa có quyền"
+        }
+    }
+
     public static func groupOff(_ group: AgentToolGroup) -> String {
         "Bạn chưa bật quyền \"\(groupTitle(group))\" ở Cài đặt › Claude."
     }

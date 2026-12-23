@@ -146,3 +146,20 @@ import Testing
         #expect(round == decoded)
     }
 }
+
+@Suite("Chữ ở Cài đặt › Claude (TY.1 PR 3)")
+struct AgentLinkTextTests {
+    @Test("Tên khách quen đổi sang tên ứng dụng, tên lạ giữ nguyên")
+    func clientTitle() {
+        #expect(AgentLinkText.clientTitle("claude-ai") == "Claude Desktop")
+        #expect(AgentLinkText.clientTitle("Claude-Code") == "Claude Code")
+        #expect(AgentLinkText.clientTitle("Trợ lý khác") == "Trợ lý khác")
+    }
+
+    @Test("Mỗi kết quả có nhãn riêng")
+    func resultLabels() {
+        let labels = [AgentActivityEntry.Result.done, .ignored, .failed, .refused].map(AgentLinkText.resultLabel)
+        #expect(Set(labels).count == 4)
+        #expect(AgentLinkText.resultLabel(.refused) == "Chưa có quyền")
+    }
+}

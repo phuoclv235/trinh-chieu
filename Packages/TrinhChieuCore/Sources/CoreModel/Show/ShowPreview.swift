@@ -14,6 +14,9 @@ public struct PreviewScene: Sendable, Equatable {
     public var scene: RenderScene
     /// Video trong cảnh thật ứng với từng ảnh thay: ứng dụng lấy khung đại diện của media đó.
     public var videoStills: Set<MediaID>
+    /// Cảnh thử còn nguyên mục video, cho bộ dựng ngoài màn (`RenderEngine.renderOffscreen` tự lấy một khung tĩnh của
+    /// video, không mở bộ giải mã chạy liên tục).
+    public var sceneWithVideos: RenderScene
     /// `false` khi thay đổi không dựng được (media không có tệp, tệp âm thanh, lớp không ghim được, Cảnh không còn):
     /// cảnh thử là cảnh hiện tại.
     public var isApplied: Bool
@@ -39,7 +42,7 @@ extension SceneResolver {
         case .stage: scene = publication.stage
         }
         let (still, videos) = Self.replacingVideos(in: scene)
-        return PreviewScene(scene: still, videoStills: videos, isApplied: applied)
+        return PreviewScene(scene: still, videoStills: videos, sceneWithVideos: scene, isApplied: applied)
     }
 
     /// Áp thay đổi lên bản sao trạng thái như lệnh thật (``ShowCommand/setLayerMedia(_:_:)``, ``ShowCommand/setLook(_:lookID:)``)

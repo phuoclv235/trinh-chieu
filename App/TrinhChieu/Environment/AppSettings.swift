@@ -1,3 +1,4 @@
+import AgentLink
 import ControlLink
 import ControlWeb
 import CoreGraphics
@@ -118,6 +119,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var midiFaders: [MIDIFaderBinding]
     /// Đèn trên nút bàn MIDI theo Cảnh đèn (TL.13 mục 6), mặc định tắt.
     var midiPadFeedback: MIDIPadFeedbackSettings
+    /// Kết nối Claude (TY.1, Cài đặt › Claude): công tắc (mặc định tắt), nhóm quyền, khách "Luôn cho phép". Theo máy,
+    /// không ra `.tccfg`: máy khác phải tự bật.
+    var agentLink: AgentLinkSettings
 
     /// Bảng phím đang có hiệu lực: mặc định cộng phần bạn đã đổi.
     var effectiveKeyBindings: [ControlBinding] {
@@ -173,6 +177,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.zoomRibbon = ZoomRibbonStyle()
         self.midiFaders = []
         self.midiPadFeedback = MIDIPadFeedbackSettings()
+        self.agentLink = .off
         self.clipAudioPair = nil
     }
 
@@ -222,6 +227,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
+        agentLink = field(.agentLink, defaults.agentLink)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)
         midiPadFeedback = field(.midiPadFeedback, defaults.midiPadFeedback)
         // Khoan dung từng cần: một mục hỏng chỉ mất mục đó.

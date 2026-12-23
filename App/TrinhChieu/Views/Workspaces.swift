@@ -151,7 +151,7 @@ struct LiveWorkspace: View {
         case .leave:
             mediaHasKeys = false
             return true
-        case .role, .move, .activate:
+        case .role, .move, .activate, .preview:
             guard mediaKeysActive else { return false }
             NotificationCenter.default.post(name: .mediaPaneKey, object: key)
             return true
