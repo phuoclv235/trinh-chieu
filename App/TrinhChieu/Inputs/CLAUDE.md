@@ -29,6 +29,8 @@ Không.
 | `CameraChooser.swift` | `AppEnvironment` (mở rộng) |
 | `CaptureSourcesController.swift` | `CaptureSourcesController`, `InputDemand` (mở rộng), `PickerObserver`: Nguồn bắt hình của máy này (TZ.4 PR 2b): danh sách lưu trong cài đặt, chạy chụp theo cảnh đang lên qua ``ScreenCaptureSupervisor``, thêm nguồn bằng bảng chọn của macOS, hình thu nhỏ cho thẻ trong khun; TM.12: nhu cầu camera máy con chuyển cho `NodeBridge` (`onNodeCameraDemand`, `setNodeCameraPreview`), không tính vào trần camera cắm máy này |
 | `SourceAdjustImaging.swift` | `SourceAdjustImaging`: Phần ảnh của hộp Chỉnh hình nguồn (N3a.3): vẽ khung thô với phép chỉnh giống bộ trộn, đổi điểm bấm trên ô xem sang điểm trên khung thô, đọc màu trung bình quanh điểm đó cho "Lấy trắng". |
+| `WebPageHost.swift` | `WebPageWindow`, `WebPageHost`: một trang đang chạy: `WKWebView` trong cửa sổ không bị kéo về màn, tắt phát hiện che, luật điều hướng, tải có hạn 15 s, từ chối quyền, hộp thoại không chặn |
+| `WebPageSources.swift` | `WebPageSources`: tạo, đỗ, giải phóng trang của Nguồn trang web theo nhu cầu (TH.1 PR 2); đỗ lại khi đổi, rút màn; theo dõi khoá màn hình; báo số cửa sổ cho bộ chụp |
 | `ZoomSourceController.swift` | `ZoomWindowCandidate`, `ZoomSourceSettings`, `ZoomSourceController`: Tìm cửa sổ Zoom, xin quyền, chụp cửa sổ làm nguồn vào `zoom-window` (TZ.3). |
 | `ZoomSourceSheet.swift` | `ZoomSourceSheet`, `WindowCard`, `ZoomCropEditor`, `CropCanvas`: Hộp thiết lập Nguồn Zoom (TZ.3), theo mẫu `design/zoom-source.html`: xin quyền, quyền bị từ chối, Zoom chưa mở, chọn cửa sổ, khung cắt. |
 

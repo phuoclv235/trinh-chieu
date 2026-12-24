@@ -104,6 +104,11 @@ import os
         screens[uuid]
     }
 
+    /// Khung các màn đang làm đầu ra (LED, màn nhắc, màn của hình gửi Zoom): cửa sổ trang web đỗ không chạm (TH.1).
+    var outputScreenFrames: [CGRect] {
+        attached.values.compactMap { screens[$0.uuid]?.frame }
+    }
+
     /// Vẽ số lớn lên từng màn trong 3 giây, đúng số thứ tự trong Cài đặt.
     func identifyScreens() {
         let ordered = displays.compactMap { screens[$0.uuid] }

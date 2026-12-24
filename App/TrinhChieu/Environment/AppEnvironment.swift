@@ -281,6 +281,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                     Self.syncInputRefs(list, into: content)
                     self.show?.send(.contentDidChange(ids: []))
                 })
+            // TH.1: trang web đỗ ở góc màn điều khiển, không bao giờ chạm màn đầu ra.
+            captureSources.webPages.outputFrames = { [weak self] in self?.outputs.outputScreenFrames ?? [] }
             // TV.3b: Trễ tiếng của camera đang chạy lùi tiếng gửi Zoom cho khớp miệng.
             captureSources.onSendAudioDelay = { [weak self] milliseconds in
                 self?.zoomSend.audioCapture.setDelay(milliseconds: milliseconds)
@@ -454,7 +456,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             }
             phase = .ready
             warmUpCommandPalette()
-            outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
+            outputs.onAttachedChange = { [weak self] in
+                self?.syncOutputCanvases()
+                self?.captureSources.webPages.reparkAll()
+            }
             outputs.onMissingChange = { [weak self] missing in
                 self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
             }

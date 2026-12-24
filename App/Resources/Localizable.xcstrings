@@ -68860,6 +68860,72 @@
           }
         }
       }
+    },
+    "Địa chỉ trang không dùng được. Mở Thiết lập nguồn để sửa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page address can't be used. Open Source settings to fix it."
+          }
+        }
+      }
+    },
+    "Trang chưa tải xong sau 15 giây. Kiểm mạng rồi bấm Tải lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page hasn't finished loading after 15 seconds. Check the network, then click Reload."
+          }
+        }
+      }
+    },
+    "Máy chưa có mạng. Có mạng lại thì bấm Tải lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac is offline. Click Reload once the network is back."
+          }
+        }
+      }
+    },
+    "Không tìm thấy trang này. Kiểm lại địa chỉ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page couldn't be found. Check the address."
+          }
+        }
+      }
+    },
+    "Trang có chứng chỉ không hợp lệ nên Hệ thống không mở.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page has an invalid certificate, so the System won't open it."
+          }
+        }
+      }
+    },
+    "Trang không tải được. Bấm Tải lại để thử lần nữa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page couldn't load. Click Reload to try again."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
