@@ -171,6 +171,43 @@ fragment float4 source_matte_fragment(QuadOut in [[stage_in]],
     return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover * keep);
 }
 
+// Khoá màu (TV.7). Bố cục phải khớp `ChromaParams` trong Compositor.swift (32 byte). Phép tính khớp
+// `ChromaKey.apply` của lõi (test bảng màu chạy trên Linux).
+struct ChromaParams {
+    float keyCb;     // Cb, Cr của màu phông theo BT.709
+    float keyCr;
+    float lower;     // khoảng cách Cb, Cr dưới mức này là phông
+    float upper;     // trên mức này giữ nguyên; giữa hai mức là viền mềm
+    float spill;     // khử ám màu phông, 0...1
+    int dominant;    // kênh trội của màu phông: 0 đỏ, 1 lục, 2 lam
+    float2 pad;
+};
+
+// Như `source_fragment`, thêm khoá màu tính từ màu gốc của khung (trước chỉnh hình, để chỉnh sáng không làm lệch khoá).
+// Khử ám: kéo kênh trội về trung bình hai kênh còn lại. Màu đã nhân sẵn alpha nên nhân cả bốn kênh với độ giữ lại.
+fragment float4 source_chroma_fragment(QuadOut in [[stage_in]],
+                                       constant QuadParams &p [[buffer(0)]],
+                                       constant MaskParams &m [[buffer(1)]],
+                                       constant SourceParams &sp [[buffer(3)]],
+                                       constant ChromaParams &k [[buffer(4)]],
+                                       texture2d<float> tex [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
+    float cover = clamp(0.5 - d, 0.0, 1.0);
+    float4 raw = tex.sample(s, in.uv);
+    float3 rgb = raw.a > 0.0 ? clamp(raw.rgb / raw.a, 0.0, 1.0) : float3(0.0);
+    float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
+    float2 chroma = float2((rgb.b - luma) / 1.8556, (rgb.r - luma) / 1.5748);
+    float keep = smoothstep(k.lower, max(k.upper, k.lower + 0.001), distance(chroma, float2(k.keyCb, k.keyCr)));
+    int dom = clamp(k.dominant, 0, 2);
+    float others = (rgb[(dom + 1) % 3] + rgb[(dom + 2) % 3]) * 0.5;
+    if (rgb[dom] > others) {
+        rgb[dom] -= (rgb[dom] - others) * clamp(k.spill, 0.0, 1.0);
+    }
+    float4 c = source_color(float4(rgb * raw.a, raw.a), sp);
+    return adjust_color(c, m.adjust) * (p.opacity * m.opacity * cover * keep);
+}
+
 // Kéo góc và mặt nạ đầu ra (N8.2). Bố cục phải khớp `WarpParams` trong Compositor.swift (208 byte). Quad phủ cả màn,
 // uv 0...1 theo màn; `h0..h2` là ba hàng của ma trận nghịch (màn → khung), toạ độ tỉ lệ, gốc trên trái.
 struct WarpParams {

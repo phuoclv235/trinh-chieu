@@ -205,6 +205,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     let agentLink = AgentLinkService()
     /// Lệnh ra thiết bị ngoài (N11.5): nơi nhận `DeviceCommandSink` của `ShowController`.
     let devices = DeviceCommandDispatcher()
+    /// Camera PTZ (TV.4): vị trí nhớ vừa gọi, bảng Điều khiển camera đang mở, hình thu nhỏ đã đọc.
+    let ptz = PTZState()
     /// Sự kiện phát ra (ĐC14): OSC tới thiết bị có "Nhận sự kiện", SSE `/api/v1/events`.
     let showEvents = ShowEventBroadcaster()
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ

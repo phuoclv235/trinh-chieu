@@ -197,6 +197,8 @@ import os
     private func applyAdjust(_ item: NodeInputItem) {
         let isDimmed = dimmed.contains(item.id)
         hub.setAdjust(isDimmed ? (item.adjust ?? SourceAdjust.none).dimmedForPause : item.adjust, for: item.id)
+        // Khoá màu (TV.7): máy con khoá từ cùng tham số của máy chủ.
+        hub.setChroma(item.chroma, for: item.id)
     }
 
     /// Thôi nhận luồng đang mở, trình nốt phần đã nhận (độ trễ phát), giữ khung cuối.

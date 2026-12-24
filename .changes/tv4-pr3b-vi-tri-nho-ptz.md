@@ -1,0 +1,2 @@
+minor
+Camera PTZ (TV.4): hàng vị trí nhớ dưới ngăn Nguồn vào (hình thu nhỏ và tên, tối đa 6 ô, còn lại trong "Thêm…"), bấm là camera quay tới, vị trí đang dùng có viền cam đất. Bảng Điều khiển camera: ô xem, bốn mũi tên và Về giữa, Thu, Phóng (giữ để chạy, nhả là dừng; mũi tên bàn phím cũng được), thanh tốc độ, Lưu vào vị trí (tự chụp hình thu nhỏ, trùng tên thì hỏi ghi đè). Rời cửa sổ hay app vào nền là camera dừng. Hành động "Gửi lệnh ra thiết bị" của mục, của trang chọn được vị trí nhớ. Camera không trả lời thì hàng mờ, dòng chữ vàng, hình vẫn lên bình thường.

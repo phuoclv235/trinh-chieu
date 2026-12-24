@@ -221,3 +221,31 @@ private struct LossyPTZPreset: Decodable {
     var value: PTZPreset?
     init(from decoder: any Decoder) throws { value = try? PTZPreset(from: decoder) }
 }
+
+extension PTZPreset {
+    /// Lưu góc hiện tại với tên `name` (bảng Điều khiển camera, "Lưu vào vị trí…"): trùng tên (không phân biệt hoa
+    /// thường) thì dùng lại số cũ và ghi đè, không thì lấy số trống nhỏ nhất. `nil` khi đã đủ ``maxCount`` vị trí.
+    public static func saving(name: String, thumbnail: String?, into presets: [PTZPreset]) -> (
+        preset: PTZPreset, list: [PTZPreset], replaced: Bool
+    )? {
+        let draft = PTZPreset(number: 0, name: name, thumbnail: thumbnail)
+        let existing = presets.first { $0.name.compare(draft.name, options: .caseInsensitive) == .orderedSame }
+        let number: Int
+        if let existing {
+            number = existing.number
+        } else {
+            let used = Set(presets.map(\.number))
+            guard let free = VISCACommand.presetRange.first(where: { !used.contains($0) }), presets.count < maxCount
+            else { return nil }
+            number = free
+        }
+        let preset = PTZPreset(number: number, name: draft.name, thumbnail: thumbnail)
+        let list = normalized(presets.filter { $0.number != number } + [preset])
+        return (preset, list, existing != nil)
+    }
+
+    /// Tên tệp hình thu nhỏ của vị trí `number` thuộc camera `device` (trong thư mục dữ liệu của ứng dụng).
+    public static func thumbnailFileName(device: UUID, number: Int) -> String {
+        "ptz-\(device.uuidString.lowercased())-\(number).jpg"
+    }
+}

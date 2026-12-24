@@ -5,13 +5,20 @@ import SwiftUI
 
 /// Hộp Chỉnh hình một Nguồn vào (N3a.3, mẫu `design/input-sources.html` trạng thái `adjust`, `adjust-pick`,
 /// `adjust-compare`, `adjust-copy`): ô xem lớn bên trái (Lấy trắng, giữ So với gốc, Xoay 180°), năm thanh trượt bên
-/// phải, ô Trễ tiếng của camera (TV.3b; Đo trễ còn chờ card thu), Chép sang nguồn khác. Kéo là LED và hình gửi Zoom đổi ngay (đẩy vào bộ
+/// phải, nhóm Tách nền (TV.7, mẫu `design/chroma-key.html`: Không tách, Tách người, Khoá màu với Lấy màu, ba thanh,
+/// Xem mặt nạ, ô xem nền ca rô), ô Trễ tiếng của camera (TV.3b; Đo trễ còn chờ card thu), Chép sang nguồn khác. Kéo là LED và hình gửi Zoom đổi ngay (đẩy vào bộ
 /// trộn); lưu cài đặt sau 0,3 giây ngừng kéo.
 struct SourceAdjustSheet: View {
     let request: SourceAdjustRequest
     @Environment(AppEnvironment.self) private var environment
     @State private var adjust = SourceAdjust.none
     @State private var isPicking = false
+    /// Ống hút đang lấy gì: chỗ trắng (cân màu) hay màu phông (Khoá màu).
+    @State private var pickTarget = PickTarget.white
+    @State private var matte = MatteMode.none
+    @State private var chroma = ChromaKey()
+    @State private var isShowingMask = false
+    @State private var showsAdjust = true
     @State private var isComparing = false
     @State private var isCopying = false
     @State private var hover: CGPoint?
@@ -37,13 +44,8 @@ struct SourceAdjustSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     viewer
                     tools
-                    Text(
-                        verbatim: isPicking
-                            ? String(localized: "Bấm vào tờ giấy, áo sơ mi trắng hay bức tường trắng. Esc để thôi.")
-                            : String(
-                                localized: "Lấy trắng: bấm vào một chỗ màu trắng trong hình để Hệ thống tự cân màu.")
-                    )
-                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                    Text(verbatim: viewerHint)
+                        .font(.system(size: 11)).foregroundStyle(Palette.text3)
                 }
                 .frame(minWidth: 480)
                 side.frame(width: 300)
@@ -80,10 +82,25 @@ struct SourceAdjustSheet: View {
             pushPreview()
             redraw()
         }
+        .onChange(of: matte) { _, _ in
+            if matte != .chroma { isShowingMask = false }
+            pushPreview()
+            redraw()
+            scheduleSave()
+        }
+        .onChange(of: chroma) { _, _ in
+            pushPreview()
+            redraw()
+            scheduleSave()
+        }
+        .onChange(of: isShowingMask) { _, _ in redraw() }
         .onDisappear {
             // Đóng bằng cách nào cũng lưu, và bộ trộn trở về đúng phép chỉnh đã lưu (thôi So với gốc).
             saveTask?.cancel()
-            if source != nil { sources.commitAdjust(adjust, for: request.sourceID) }
+            if source != nil {
+                sources.commitAdjust(adjust, for: request.sourceID)
+                sources.commitMatte(matte, chroma: chroma, for: request.sourceID)
+            }
             commitAudioDelay()
             if sources.adjusting?.id == request.id { sources.closeAdjust() }
         }
@@ -97,7 +114,11 @@ struct SourceAdjustSheet: View {
     private var viewer: some View {
         GeometryReader { geometry in
             ZStack {
-                Palette.bgStage
+                if matte == .chroma && !isShowingMask && !isComparing {
+                    CheckerBackground()
+                } else {
+                    Palette.bgStage
+                }
                 if let shown {
                     Image(decorative: shown, scale: 1).resizable().aspectRatio(contentMode: .fit)
                 } else {
@@ -133,7 +154,10 @@ struct SourceAdjustSheet: View {
             .onTapGesture(coordinateSpace: .local) { point in
                 guard isPicking else { return }
                 if let color = sample(at: point, in: geometry.size) {
-                    adjust = SourceAdjust.whiteBalance(sample: color, keeping: adjust)
+                    switch pickTarget {
+                    case .white: adjust = SourceAdjust.whiteBalance(sample: color, keeping: adjust)
+                    case .key: chroma.color = color
+                    }
                 }
                 isPicking = false
                 hover = nil
@@ -156,7 +180,13 @@ struct SourceAdjustSheet: View {
                 Text("Gốc, chưa chỉnh")
             } else if isPicking {
                 Image(systemName: "eyedropper").accessibilityHidden(true)
-                Text("Bấm vào chỗ đáng lẽ màu trắng")
+                Text(pickTarget == .key ? "Bấm vào phông · Esc để thôi" : "Bấm vào chỗ đáng lẽ màu trắng")
+            } else if isShowingMask {
+                Image(systemName: "circle.lefthalf.filled").accessibilityHidden(true)
+                Text("Mặt nạ · trắng là giữ")
+            } else if matte == .chroma {
+                Lamp(style: .steady(Palette.ok))
+                Text("Đang khoá màu · LED đổi theo")
             } else {
                 Lamp(style: .steady(Palette.ok))
                 Text("Đang chỉnh · LED đổi theo")
@@ -193,17 +223,25 @@ struct SourceAdjustSheet: View {
     private var tools: some View {
         HStack(spacing: 6) {
             Button {
-                isPicking.toggle()
-                if !isPicking { NSCursor.arrow.set() }
+                togglePicking(.white)
             } label: {
                 Label("Lấy trắng", systemImage: "eyedropper")
             }
             .buttonStyle(ControlButtonStyle(small: true))
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isPicking ? Palette.accentLine : .clear, lineWidth: 1)
+                    .strokeBorder(isPicking && pickTarget == .white ? Palette.accentLine : .clear, lineWidth: 1)
             )
             .disabled(sources.adjustFrame == nil)
+            if matte == .chroma {
+                Button {
+                    isShowingMask.toggle()
+                } label: {
+                    Label("Xem mặt nạ", systemImage: "circle.lefthalf.filled")
+                }
+                .buttonStyle(ControlButtonStyle(kind: isShowingMask ? .primary : .standard, small: true))
+                .help(Text("Trắng là phần giữ lại, đen là phần bỏ"))
+            }
             compareButton
             Spacer()
             Text(verbatim: "Xoay 180°").font(Typography.control).foregroundStyle(Palette.text2)
@@ -248,32 +286,44 @@ struct SourceAdjustSheet: View {
     // MARK: - Cột phải
 
     private var side: some View {
+        ScrollView(.vertical) {
+            sideContent
+        }
+        .scrollIndicators(.automatic)
+        .frame(maxHeight: 560)
+    }
+
+    private var sideContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Chỉnh hình").font(Typography.caption.weight(.semibold))
+                    Button {
+                        showsAdjust.toggle()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: showsAdjust ? "chevron.down" : "chevron.right")
+                                .font(.system(size: 10, weight: .semibold)).accessibilityHidden(true)
+                            Text("Chỉnh hình").font(Typography.caption.weight(.semibold))
+                        }
                         .foregroundStyle(Palette.text2)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(Text(showsAdjust ? "đang mở" : "đang gập"))
                     Spacer()
-                    Button("Về mặc định") { adjust = .none }
-                        .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                        .disabled(adjust.isNone)
+                    if showsAdjust {
+                        Button("Về mặc định") { adjust = .none }
+                            .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                            .disabled(adjust.isNone)
+                    } else if !adjust.isNone {
+                        Text("đã chỉnh").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                    }
                 }
-                row("Sáng", $adjust.brightness, SourceAdjust.brightnessRange, signed: true)
-                row("Tương phản", $adjust.contrast, SourceAdjust.contrastRange, signed: false)
-                row("Bão hoà", $adjust.saturation, SourceAdjust.saturationRange, signed: false)
-                row(
-                    "Nhiệt màu", $adjust.temperature, SourceAdjust.temperatureRange, signed: true,
-                    track: [
-                        Color(red: 0.36, green: 0.55, blue: 0.84), Color(white: 0.85),
-                        Color(red: 0.88, green: 0.63, blue: 0.31),
-                    ])
-                row(
-                    "Xanh – hồng", $adjust.tint, SourceAdjust.tintRange, signed: true,
-                    track: [
-                        Color(red: 0.37, green: 0.75, blue: 0.48), Color(white: 0.85),
-                        Color(red: 0.82, green: 0.44, blue: 0.72),
-                    ])
+                if showsAdjust { adjustRows }
             }
+            Divider().overlay(Palette.line)
+            matteSection
+            Divider().overlay(Palette.line)
             audioSection
             Button {
                 isCopying = true
@@ -283,6 +333,152 @@ struct SourceAdjustSheet: View {
             .buttonStyle(ControlButtonStyle(small: true))
             .disabled(!adjust.changesColor || copyTargets.isEmpty)
         }
+    }
+
+    @ViewBuilder private var adjustRows: some View {
+        Group {
+            row("Sáng", $adjust.brightness, SourceAdjust.brightnessRange, signed: true)
+            row("Tương phản", $adjust.contrast, SourceAdjust.contrastRange, signed: false)
+            row("Bão hoà", $adjust.saturation, SourceAdjust.saturationRange, signed: false)
+            row(
+                "Nhiệt màu", $adjust.temperature, SourceAdjust.temperatureRange, signed: true,
+                track: [
+                    Color(red: 0.36, green: 0.55, blue: 0.84), Color(white: 0.85),
+                    Color(red: 0.88, green: 0.63, blue: 0.31),
+                ])
+            row(
+                "Xanh – hồng", $adjust.tint, SourceAdjust.tintRange, signed: true,
+                track: [
+                    Color(red: 0.37, green: 0.75, blue: 0.48), Color(white: 0.85),
+                    Color(red: 0.82, green: 0.44, blue: 0.72),
+                ])
+        }
+    }
+
+    // MARK: - Tách nền (TV.7)
+
+    private var matteSection: some View {
+        let isCamera = source?.kind.isCamera == true
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Tách nền").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
+                Spacer()
+                if matte == .chroma {
+                    Button("Về mặc định") { chroma = ChromaKey() }
+                        .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                        .disabled(chroma == ChromaKey())
+                }
+            }
+            SegmentedChoice(
+                options: [
+                    .init(value: MatteMode.none, title: String(localized: "Không tách")),
+                    .init(value: MatteMode.person, title: String(localized: "Tách người")),
+                    .init(value: MatteMode.chroma, title: String(localized: "Khoá màu")),
+                ],
+                selection: $matte, accessibilityTitle: Text("Tách nền"), small: true,
+                disabled: isCamera ? [] : [.person],
+                disabledHelp: String(localized: "Tách người chỉ dùng cho camera."))
+            if !isCamera {
+                Text("Tách người chỉ dùng cho camera.").font(.system(size: 11)).foregroundStyle(Palette.text3)
+            }
+            if matte == .chroma {
+                Text("Màu phông").font(Typography.control).foregroundStyle(Palette.text2).padding(.top, 4)
+                HStack(spacing: 6) {
+                    keyChip(String(localized: "Xanh lá"), color: ChromaKey.green)
+                    keyChip(String(localized: "Xanh dương"), color: ChromaKey.blue)
+                    Button {
+                        togglePicking(.key)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if !isPresetColor {
+                                swatch(chroma.color)
+                            }
+                            Label("Lấy màu", systemImage: "eyedropper")
+                        }
+                    }
+                    .buttonStyle(ControlButtonStyle(kind: isPresetColor ? .standard : .primary, small: true))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Metrics.radius)
+                            .strokeBorder(isPicking && pickTarget == .key ? Palette.accentLine : .clear, lineWidth: 1)
+                    )
+                    .disabled(sources.adjustFrame == nil)
+                    .help(Text("Bấm vào phông trong ô xem để lấy đúng màu phông của phòng"))
+                }
+                chromaRow(String(localized: "Độ rộng màu"), $chroma.similarity, ChromaKey.similarityRange)
+                chromaRow(String(localized: "Viền mềm"), $chroma.smoothness, ChromaKey.smoothnessRange)
+                chromaRow(String(localized: "Khử ám màu"), $chroma.spill, ChromaKey.spillRange)
+                Text("Còn sót mảng xanh thì tăng Độ rộng màu. Tóc, vai bị ăn mất thì giảm lại và tăng Viền mềm.")
+                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if matte == .person {
+                Text("Tách người tự nhận ra người, hợp khi không dựng phông. Mức tách chỉnh ở Thiết lập camera.")
+                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var isPresetColor: Bool {
+        chroma.color == ChromaKey.green || chroma.color == ChromaKey.blue
+    }
+
+    private func keyChip(_ title: String, color: RGBA) -> some View {
+        let selected = chroma.color == color
+        return Button {
+            chroma.color = color
+        } label: {
+            HStack(spacing: 6) {
+                swatch(color)
+                Text(verbatim: title)
+            }
+        }
+        .buttonStyle(ControlButtonStyle(kind: selected ? .primary : .standard, small: true))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func swatch(_ color: RGBA) -> some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Color(red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255))
+            .frame(width: 12, height: 12)
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.25), lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+
+    private func chromaRow(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: title).font(Typography.control).foregroundStyle(Palette.text2)
+                .frame(width: 86, alignment: .leading)
+            Slider(value: value, in: range).controlSize(.small)
+                .accessibilityLabel(Text(verbatim: title))
+                .accessibilityValue(Text(verbatim: SourceAdjustImaging.label(value.wrappedValue, signed: false)))
+            Text(verbatim: SourceAdjustImaging.label(value.wrappedValue, signed: false))
+                .font(.system(size: 11).monospacedDigit()).foregroundStyle(Palette.text3)
+                .frame(width: 40, alignment: .trailing)
+        }
+    }
+
+    private func togglePicking(_ target: PickTarget) {
+        if isPicking && pickTarget == target {
+            isPicking = false
+            NSCursor.arrow.set()
+        } else {
+            pickTarget = target
+            isPicking = true
+        }
+    }
+
+    private var viewerHint: String {
+        if isPicking {
+            return pickTarget == .key
+                ? String(localized: "Bấm vào phông xanh trong hình. Esc để thôi.")
+                : String(localized: "Bấm vào tờ giấy, áo sơ mi trắng hay bức tường trắng. Esc để thôi.")
+        }
+        if isShowingMask {
+            return String(
+                localized:
+                    "Xem mặt nạ: trắng là phần giữ lại, đen là phần bỏ. Chỉnh tới khi người trắng đều, phông đen đều.")
+        }
+        return String(localized: "Lấy trắng: bấm vào một chỗ màu trắng trong hình để Hệ thống tự cân màu.")
     }
 
     private func row(
@@ -389,11 +585,17 @@ struct SourceAdjustSheet: View {
         guard !loaded else { return }
         loaded = true
         adjust = source?.adjust ?? .none
+        matte = source?.matteMode ?? .none
+        var key = source?.chromaKey ?? ChromaKey()
+        key.enabled = true
+        chroma = key
+        showsAdjust = matte != .chroma
         audioDelay = Double(source?.audioDelayMilliseconds ?? 0)
     }
 
     private func pushPreview() {
         sources.previewAdjust(isComparing ? nil : adjust, for: request.sourceID)
+        sources.previewChroma(isComparing || matte != .chroma ? nil : chroma, for: request.sourceID)
     }
 
     private func redraw() {
@@ -401,17 +603,33 @@ struct SourceAdjustSheet: View {
             shown = nil
             return
         }
-        shown = SourceAdjustImaging.adjusted(raw, adjust: isComparing ? nil : adjust, context: context) ?? raw
+        if isComparing {
+            shown = raw
+            return
+        }
+        // Khoá màu trước, chỉnh hình sau: cùng thứ tự với shader `source_chroma_fragment`.
+        var keyed = raw
+        if matte == .chroma, let image = SourceAdjustImaging.chromaKeyed(raw, key: chroma, mask: isShowingMask) {
+            if isShowingMask {
+                shown = image
+                return
+            }
+            keyed = image
+        }
+        shown = SourceAdjustImaging.adjusted(keyed, adjust: adjust, context: context) ?? keyed
     }
 
     private func scheduleSave() {
         saveTask?.cancel()
         let value = adjust
+        let choice = matte
+        let key = chroma
         let id = request.sourceID
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             sources.commitAdjust(value, for: id)
+            sources.commitMatte(choice, chroma: key, for: id)
         }
     }
 
@@ -427,8 +645,42 @@ struct SourceAdjustSheet: View {
 
     private func finish() {
         saveTask?.cancel()
-        if source != nil { sources.commitAdjust(adjust, for: request.sourceID) }
+        if source != nil {
+            sources.commitAdjust(adjust, for: request.sourceID)
+            sources.commitMatte(matte, chroma: chroma, for: request.sourceID)
+        }
         sources.closeAdjust()
+    }
+}
+
+/// Ống hút của hộp: chỗ trắng để cân màu, hay màu phông để Khoá màu.
+private enum PickTarget {
+    case white
+    case key
+}
+
+/// Nền ca rô của ô xem khi Khoá màu (mẫu `.v.check`): thấy rõ chỗ đã trong suốt.
+private struct CheckerBackground: View {
+    var body: some View {
+        Canvas { context, size in
+            let cell: CGFloat = 9
+            context.fill(
+                Path(CGRect(origin: .zero, size: size)), with: .color(Color(red: 0.106, green: 0.114, blue: 0.137)))
+            var path = Path()
+            var y: CGFloat = 0
+            var row = 0
+            while y < size.height {
+                var x: CGFloat = row.isMultiple(of: 2) ? 0 : cell
+                while x < size.width {
+                    path.addRect(CGRect(x: x, y: y, width: cell, height: cell))
+                    x += cell * 2
+                }
+                y += cell
+                row += 1
+            }
+            context.fill(path, with: .color(Color(red: 0.169, green: 0.180, blue: 0.212)))
+        }
+        .accessibilityHidden(true)
     }
 }
 

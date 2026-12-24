@@ -12,12 +12,18 @@ public struct InputFrame: @unchecked Sendable {
     public let retain: AnyObject?
     /// Chỉnh hình nguồn (N3a.2): ``InputFrameHub`` gắn vào khi trả khung. `nil`: vẽ nguyên khung như trước.
     public var adjust: SourceAdjust?
+    /// Khoá màu (TV.7): ``InputFrameHub`` gắn vào khi nguồn bật Khoá màu. `nil`: không khoá.
+    public var chroma: ChromaKey.Parameters?
 
-    public init(texture: any MTLTexture, timestamp: CFTimeInterval, retain: AnyObject?, adjust: SourceAdjust? = nil) {
+    public init(
+        texture: any MTLTexture, timestamp: CFTimeInterval, retain: AnyObject?, adjust: SourceAdjust? = nil,
+        chroma: ChromaKey.Parameters? = nil
+    ) {
         self.texture = texture
         self.timestamp = timestamp
         self.retain = retain
         self.adjust = adjust
+        self.chroma = chroma
     }
 }
 

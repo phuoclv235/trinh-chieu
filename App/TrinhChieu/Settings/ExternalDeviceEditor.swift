@@ -11,7 +11,7 @@ struct ExternalDeviceEdit: Identifiable {
 /// Chữ của thiết bị ngoài (N11.5), tách ra để test.
 enum ExternalDeviceText {
     enum Kind: String, CaseIterable, Identifiable {
-        case pjlink, osc, midi, grandMA2
+        case pjlink, osc, midi, grandMA2, ptz
         var id: String { rawValue }
 
         var title: String {
@@ -20,7 +20,18 @@ enum ExternalDeviceText {
             case .osc: return "OSC"
             case .midi: return "MIDI"
             case .grandMA2: return "grandMA2"
+            case .ptz: return String(localized: "Camera PTZ")
             }
+        }
+    }
+
+    /// Ô Hãng của camera PTZ (TV.4 mục 4): ba cấu hình chọn sẵn hay Tự nhập (`nil`).
+    static func profileTitle(_ profile: VISCAProfile?) -> String {
+        switch profile {
+        case .sony: return String(localized: "Sony, OBSBOT")
+        case .ptzOpticsTCP: return String(localized: "PTZOptics TCP")
+        case .ptzOpticsUDP: return String(localized: "PTZOptics UDP")
+        case nil: return String(localized: "Tự nhập")
         }
     }
 
@@ -46,13 +57,20 @@ enum ExternalDeviceText {
     /// Dựng đường nối từ ô nhập; `nil` khi thiếu địa chỉ, cổng sai.
     static func link(
         kind: Kind, host: String, port: String, midiDevice: String,
-        user: String = ExternalDevice.defaultGrandMA2User
+        user: String = ExternalDevice.defaultGrandMA2User, transport: VISCATransport = .udp,
+        framing: VISCAFraming = .sonyHeader
     ) -> ExternalDevice.Link? {
         let host = host.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .midi:
             let name = midiDevice.trimmingCharacters(in: .whitespacesAndNewlines)
             return name.isEmpty ? nil : .midi(device: name)
+        case .ptz:
+            // Không mật khẩu, không mã hoá: chỉ địa chỉ mạng nội bộ (TV.4 mục 6).
+            guard VISCAExchange.allows(host: host), !host.contains(where: \.isWhitespace),
+                let value = Int(port.trimmingCharacters(in: .whitespaces)), (1...65535).contains(value)
+            else { return nil }
+            return .visca(host: host, port: UInt16(value), transport: transport, framing: framing)
         case .osc, .pjlink, .grandMA2:
             guard !host.isEmpty, !host.contains(where: \.isWhitespace), host.count <= 253,
                 let value = Int(port.trimmingCharacters(in: .whitespaces)), (1...65535).contains(value)
@@ -106,9 +124,22 @@ struct ExternalDeviceEditor: View {
     @State private var testResult: DeviceCommandDispatcher.Status?
     @State private var testing = false
     @State private var loaded = false
+    @State private var ptzProfile: VISCAProfile? = .sony
+    @State private var ptzTransport = VISCATransport.udp
+    @State private var ptzFraming = VISCAFraming.sonyHeader
+    @State private var inputSourceID: InputSourceID?
+    @State private var testMilliseconds: Int?
 
     private var link: ExternalDevice.Link? {
-        ExternalDeviceText.link(kind: kind, host: host, port: port, midiDevice: midiDevice, user: user)
+        ExternalDeviceText.link(
+            kind: kind, host: host, port: port, midiDevice: midiDevice, user: user, transport: ptzTransport,
+            framing: ptzFraming)
+    }
+
+    /// Ô địa chỉ của camera PTZ đã gõ mà không phải mạng nội bộ (mẫu `design/ptz.html` mục 3, trạng thái lỗi).
+    private var ptzHostOutside: Bool {
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        return kind == .ptz && !trimmed.isEmpty && !VISCAExchange.allows(host: trimmed)
     }
 
     private var draft: ExternalDevice? {
@@ -116,7 +147,8 @@ struct ExternalDeviceEditor: View {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return ExternalDevice(
             id: edit.device?.id ?? UUID(), name: trimmed.isEmpty ? ExternalDeviceText.address(link) : trimmed,
-            link: link, receivesEvents: edit.device?.receivesEvents ?? false)
+            link: link, receivesEvents: edit.device?.receivesEvents ?? false,
+            inputSourceID: kind == .ptz ? inputSourceID : nil, ptzPresets: edit.device?.ptzPresets ?? [])
     }
 
     var body: some View {
@@ -145,11 +177,14 @@ struct ExternalDeviceEditor: View {
                         switch new {
                         case .pjlink: port = String(ExternalDevice.defaultPJLinkPort)
                         case .grandMA2: port = String(ExternalDevice.defaultGrandMA2Port)
+                        case .ptz: port = String(ptzProfile?.port ?? ExternalDevice.defaultVISCAPort)
                         case .osc, .midi: port = ""
                         }
                     }
+                    testResult = nil
                 }
             }
+            if kind == .ptz { ptzFields }
             if kind == .midi {
                 field("Thiết bị MIDI (tên như trong Cài đặt Âm thanh MIDI của macOS)") {
                     TextField("", text: $midiDevice, prompt: Text(verbatim: "Behringer Wing"))
@@ -158,9 +193,11 @@ struct ExternalDeviceEditor: View {
             } else {
                 HStack(spacing: 10) {
                     field(kind == .grandMA2 ? "Địa chỉ của PC chạy MA2" : "Địa chỉ") {
-                        TextField("", text: $host, prompt: Text(verbatim: "192.168.1.31"))
-                            .textFieldStyle(.roundedBorder)
-                            .font(Typography.number)
+                        TextField(
+                            "", text: $host, prompt: Text(verbatim: kind == .ptz ? "192.168.1.60" : "192.168.1.31")
+                        )
+                        .textFieldStyle(.roundedBorder)
+                        .font(Typography.number)
                     }
                     field("Cổng") {
                         TextField("", text: $port).textFieldStyle(.roundedBorder).font(Typography.number)
@@ -168,7 +205,12 @@ struct ExternalDeviceEditor: View {
                     }
                     .fixedSize()
                 }
+                if ptzHostOutside {
+                    Text("Chỉ nhận địa chỉ trong mạng nội bộ, ví dụ 192.168.1.60.")
+                        .font(Typography.caption).foregroundStyle(Palette.late)
+                }
             }
+            if kind == .ptz { ptzSourceField }
             if kind == .pjlink {
                 field("Mật khẩu PJLink (nếu máy chiếu đặt)") {
                     SecureField("", text: $password)
@@ -215,24 +257,95 @@ struct ExternalDeviceEditor: View {
                 Button(testing ? String(localized: "Đang gửi…") : String(localized: "Gửi thử")) {
                     guard let draft else { return }
                     testing = true
+                    let started = ContinuousClock.now
                     Task {
                         testResult = await environment.devices.test(
                             draft, password: draft.link.usesPassword ? password : nil)
+                        let elapsed = ContinuousClock.now - started
+                        testMilliseconds =
+                            Int(elapsed.components.seconds * 1000)
+                            + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
                         testing = false
                     }
                 }
                 .buttonStyle(ControlButtonStyle())
                 .disabled(draft == nil || testing)
-                Button(edit.device == nil ? "Thêm" : "Lưu") { save() }
+                Button(edit.device == nil ? (kind == .ptz ? "Thêm camera" : "Thêm") : "Lưu") { save() }
                     .buttonStyle(ControlButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(draft == nil)
             }
         }
         .padding(20)
-        .frame(width: 480)
+        .frame(width: 540)
         .background(Palette.bgOverlay)
         .onAppear(perform: load)
+    }
+
+    /// Hãng (tự điền cổng, kiểu nối, kiểu khung) và, khi Tự nhập, hai ô kiểu nối và kiểu khung.
+    @ViewBuilder private var ptzFields: some View {
+        field("Hãng") {
+            Picker(selection: $ptzProfile) {
+                ForEach(VISCAProfile.allCases) { profile in
+                    Text(verbatim: ExternalDeviceText.profileTitle(profile)).tag(VISCAProfile?.some(profile))
+                }
+                Text(verbatim: ExternalDeviceText.profileTitle(nil)).tag(VISCAProfile?.none)
+            } label: {
+                Text("Hãng camera")
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .onChange(of: ptzProfile) { _, new in
+                guard let new else { return }
+                port = String(new.port)
+                ptzTransport = new.transport
+                ptzFraming = new.framing
+                testResult = nil
+            }
+        }
+        if ptzProfile == nil {
+            HStack(spacing: 10) {
+                field("Kiểu nối") {
+                    Picker(selection: $ptzTransport) {
+                        Text(verbatim: "UDP").tag(VISCATransport.udp)
+                        Text(verbatim: "TCP").tag(VISCATransport.tcp)
+                    } label: {
+                        Text("Kiểu nối")
+                    }
+                    .labelsHidden().pickerStyle(.segmented).fixedSize()
+                }
+                field("Kiểu khung tin") {
+                    Picker(selection: $ptzFraming) {
+                        Text("Có đầu 8 byte (Sony)").tag(VISCAFraming.sonyHeader)
+                        Text("VISCA thô").tag(VISCAFraming.raw)
+                    } label: {
+                        Text("Kiểu khung tin")
+                    }
+                    .labelsHidden().pickerStyle(.segmented).fixedSize()
+                }
+            }
+        }
+    }
+
+    /// Nguồn vào ứng với camera này: để biết hình của camera và chụp hình thu nhỏ cho vị trí nhớ.
+    private var ptzSourceField: some View {
+        let cameras = environment.captureSources.list.cameras
+        return field("Nguồn vào") {
+            VStack(alignment: .leading, spacing: 4) {
+                Picker(selection: $inputSourceID) {
+                    Text("Chưa gắn").tag(InputSourceID?.none)
+                    ForEach(cameras) { source in
+                        Text(verbatim: source.name).tag(InputSourceID?.some(source.id))
+                    }
+                } label: {
+                    Text("Nguồn vào của camera")
+                }
+                .labelsHidden()
+                Text("Để Hệ thống biết hình của camera này và chụp hình thu nhỏ cho vị trí nhớ.")
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     private func field<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
@@ -244,6 +357,13 @@ struct ExternalDeviceEditor: View {
 
     private func testText(_ status: DeviceCommandDispatcher.Status) -> String {
         guard status.ok else {
+            if kind == .ptz {
+                return status.text + " "
+                    + String(
+                        localized:
+                            "Kiểm camera đã bật, cắm mạng, và đã bật điều khiển qua mạng (VISCA over IP) trong trang cài đặt của camera."
+                    )
+            }
             return status.text
                 + String(
                     localized: " Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy ")
@@ -252,6 +372,10 @@ struct ExternalDeviceEditor: View {
         if kind == .pjlink { return status.text + " (lệnh thử: hỏi trạng thái nguồn, không bật tắt gì)." }
         if kind == .osc { return status.text + " (gửi /trinhchieu/ping; UDP không báo bên kia có nhận hay không)." }
         if kind == .grandMA2 { return status.text + " (chỉ đăng nhập, không gửi lệnh nào tới MA2)." }
+        if kind == .ptz {
+            let lead = testMilliseconds.map { UIText.s("Camera trả lời sau %@ ms.", "\($0)") } ?? status.text
+            return lead + " " + String(localized: "Camera nhích nhẹ rồi về chỗ cũ, để bạn thấy đúng camera.")
+        }
         return status.text
     }
 
@@ -285,9 +409,14 @@ struct ExternalDeviceEditor: View {
                 password = await PJLinkPasswordStore.load(device.id) ?? ""
                 passwordChanged = false
             }
-        case .visca:
-            // Camera PTZ sửa ở hộp riêng (TV.4 PR 3); hộp này không đổi được nó.
-            break
+        case .visca(let address, let value, let transport, let framing):
+            kind = .ptz
+            host = address
+            port = String(value)
+            ptzTransport = transport
+            ptzFraming = framing
+            ptzProfile = VISCAProfile.matching(port: value, transport: transport, framing: framing)
+            inputSourceID = device.inputSourceID
         }
     }
 

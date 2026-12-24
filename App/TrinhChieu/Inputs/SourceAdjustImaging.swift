@@ -103,6 +103,48 @@ enum SourceAdjustImaging {
             red: UInt8(sums.0 / count), green: UInt8(sums.1 / count), blue: UInt8(sums.2 / count))
     }
 
+    /// Khung thô `image` sau Khoá màu `key` (TV.7), tính trên CPU bằng đúng ``ChromaKey/apply(red:green:blue:)`` mà
+    /// shader của bộ trộn làm theo, ở cỡ thu nhỏ (rộng tối đa `maxWidth`) cho nhẹ: 5 lần mỗi giây khi hộp mở. `mask`:
+    /// trả mặt nạ đen trắng (trắng là giữ). Ảnh ra có alpha nhân sẵn, ô xem vẽ trên nền ca rô. `nil` khi ảnh rỗng.
+    static func chromaKeyed(_ image: CGImage, key: ChromaKey, mask: Bool, maxWidth: Int = 480) -> CGImage? {
+        let scale = min(1, Double(maxWidth) / Double(max(image.width, 1)))
+        let width = max(Int((Double(image.width) * scale).rounded()), 1)
+        let height = max(Int((Double(image.height) * scale).rounded()), 1)
+        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let made = bytes.withUnsafeMutableBytes { buffer -> CGImage? in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return nil }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let pixels = buffer.bindMemory(to: UInt8.self)
+            for index in 0..<(width * height) {
+                let base = index * 4
+                let result = key.apply(
+                    red: Double(pixels[base]) / 255, green: Double(pixels[base + 1]) / 255,
+                    blue: Double(pixels[base + 2]) / 255)
+                let alpha = result.alpha
+                if mask {
+                    let value = UInt8((alpha * 255).rounded())
+                    pixels[base] = value
+                    pixels[base + 1] = value
+                    pixels[base + 2] = value
+                    pixels[base + 3] = 255
+                } else {
+                    pixels[base] = UInt8((result.rgb[0] * alpha * 255).rounded())
+                    pixels[base + 1] = UInt8((result.rgb[1] * alpha * 255).rounded())
+                    pixels[base + 2] = UInt8((result.rgb[2] * alpha * 255).rounded())
+                    pixels[base + 3] = UInt8((alpha * 255).rounded())
+                }
+            }
+            return context.makeImage()
+        }
+        return made
+    }
+
     /// Số trên thanh trượt kiểu Việt: dấu phẩy, dấu trừ thật; thang quanh 0 có dấu cộng, quanh 1 thì không.
     static func label(_ value: Double, signed: Bool) -> String {
         let rounded = (value * 100).rounded() / 100

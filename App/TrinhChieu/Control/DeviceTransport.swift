@@ -15,7 +15,7 @@ enum DeviceSendResult: Sendable, Equatable {
 }
 
 /// Gửi một lệnh tới một thiết bị ngoài (N11.5): OSC qua UDP, PJLink qua TCP, MIDI qua CoreMIDI, grandMA2 qua Telnet giữ
-/// kết nối (TL.13, ``GrandMA2Link``). Chạy ngoài luồng chính,
+/// kết nối (TL.13, ``GrandMA2Link``), camera PTZ qua VISCA (TV.4, ``VISCALink``). Chạy ngoài luồng chính,
 /// mỗi lần gửi có hạn ``timeout`` (2 giây, đặc tả mục 2.7): quá hạn thì huỷ kết nối và trả lỗi, không bao giờ treo.
 enum DeviceTransport {
     static let timeout: TimeInterval = 2
@@ -41,13 +41,16 @@ enum DeviceTransport {
         case (.grandMA2(let host, let port, let user), .grandMA2(let command)):
             let link = GrandMA2Links.shared.link(host: host, port: port, user: user, password: password ?? "")
             return await link.send(command)
+        case (.visca(let host, let port, let transport, let framing), .visca(let command)):
+            let link = VISCALinks.shared.link(host: host, port: port, transport: transport, framing: framing)
+            return await link.send(command)
         default:
             return .failed("Thiết bị không nhận loại lệnh này.", .unknownDevice)
         }
     }
 
     /// "Gửi thử" ở Cài đặt: máy chiếu thì hỏi trạng thái nguồn (không bật tắt gì); OSC gửi `/trinhchieu/ping`;
-    /// MIDI chỉ kiểm thiết bị có đang cắm; grandMA2 chỉ nối và đăng nhập.
+    /// MIDI chỉ kiểm thiết bị có đang cắm; grandMA2 chỉ nối và đăng nhập; camera PTZ gửi lệnh dừng.
     static func test(_ link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
         switch link {
         case .osc(let host, let port):
@@ -64,9 +67,21 @@ enum DeviceTransport {
         case .grandMA2(let host, let port, let user):
             // Chỉ nối và đăng nhập, không gửi lệnh nào tới MA2.
             return await GrandMA2Links.shared.link(host: host, port: port, user: user, password: password ?? "").probe()
-        case .visca:
-            // Bộ gửi VISCA làm ở TV.4 PR 3.
-            return .failed(String(localized: "Bản Hệ thống này chưa gửi được lệnh camera PTZ."), .unknownDevice)
+        case .visca(let host, let port, let transport, let framing):
+            // Lệnh dừng trước (vô hại, camera vẫn trả "đã nhận": biết camera còn sống và đúng Hãng), rồi nhích nhẹ
+            // sang phải và về lại (mẫu `design/ptz.html` mục 3) để người thử thấy đúng camera.
+            let link = VISCALinks.shared.link(host: host, port: port, transport: transport, framing: framing)
+            // Nhích chạy sau khi đã trả kết quả, để thời gian trả lời đo ở Cài đặt chỉ là một lượt lệnh.
+            let first = await link.send(.stop)
+            guard case .ok = first else { return first }
+            Task.detached {
+                _ = await link.send(.move(pan: 3, tilt: 0))
+                try? await Task.sleep(for: .milliseconds(180))
+                _ = await link.send(.move(pan: -3, tilt: 0))
+                try? await Task.sleep(for: .milliseconds(180))
+                _ = await link.send(.stop)
+            }
+            return first
         }
     }
 
