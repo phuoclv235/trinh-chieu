@@ -47,7 +47,8 @@ struct RenderStressTests {
             try SurfaceLoop(
                 label: label, role: label == "led" ? .program : .broadcast,
                 pixelSize: PixelSize(width: 960, height: 540), frameRate: 60, gpu: gpu, pipelines: pipelines,
-                cache: TextureCache(device: gpu.device, mediaLocator: NoMediaLocator()), video: StillVideoProvider.empty,
+                cache: TextureCache(device: gpu.device, mediaLocator: NoMediaLocator()),
+                video: StillVideoProvider.empty,
                 inputs: hub, mailbox: mailbox, onFrame: { _, _ in frames.add() })
         }
         for loop in loops { loop.setActive(true) }
@@ -185,5 +186,49 @@ private final class RingSource: InputFrameSource, @unchecked Sendable {
         descriptor.storageMode = .shared
         guard let texture = device.makeTexture(descriptor: descriptor, iosurface: surface, plane: 0) else { return nil }
         return Slot(surface: surface, texture: texture)
+    }
+}
+
+/// Hộp chờ nhả tài nguyên khung (phòng thủ cho lần văng 24/12): đối tượng được huỷ trên luồng gọi `release`, không
+/// trên luồng thêm vào (hàng đợi hoàn tất của Metal); quá giới hạn thì bỏ danh sách cũ nhất.
+@Suite("Hộp chờ nhả tài nguyên khung")
+struct FinishedFramesTests {
+    private final class Tracker {
+        let onDeinit: () -> Void
+        init(_ onDeinit: @escaping () -> Void) { self.onDeinit = onDeinit }
+        deinit { onDeinit() }
+    }
+
+    @Test("Thêm từ luồng khác: đối tượng chỉ huỷ khi luồng vẽ gọi release")
+    func releasesOnCaller() async {
+        let box = FinishedFrames()
+        let deinitOnMain = NSLock()
+        nonisolated(unsafe) var deinitThreads: [Bool] = []
+        do {
+            let tracker = Tracker { deinitOnMain.withLock { deinitThreads.append(Thread.isMainThread) } }
+            let frames = UncheckedSendableBox<[AnyObject]>([tracker])
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global().async {
+                    box.add(frames)
+                    continuation.resume()
+                }
+            }
+        }
+        #expect(box.count == 1)
+        #expect(deinitOnMain.withLock { deinitThreads.isEmpty })
+        await MainActor.run { box.release() }
+        #expect(box.count == 0)
+        #expect(deinitOnMain.withLock { deinitThreads } == [true])
+    }
+
+    @Test("Quá giới hạn thì bỏ danh sách cũ nhất, không giữ mãi")
+    func boundsPending() {
+        let box = FinishedFrames()
+        for _ in 0..<(FinishedFrames.limit + 5) {
+            box.add(UncheckedSendableBox<[AnyObject]>([NSObject()]))
+        }
+        #expect(box.count == FinishedFrames.limit)
+        box.release()
+        #expect(box.count == 0)
     }
 }
