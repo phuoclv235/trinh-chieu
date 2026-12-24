@@ -248,10 +248,12 @@ if [[ "$mode" == "--full" ]]; then
   # Máy chủ Syphon (TX.1, mã chép): lớp bọc tạo, chép một khung, dừng.
   step "Test Syphon" swift test --package-path Packages/Vendor/Syphon
   step "XcodeGen" xcodegen generate --spec App/project.yml --project App
+  # TQ.1: test App so chữ tiếng Việt; máy CI và máy để tiếng Anh sẽ chạy app bằng tiếng Anh nếu không ép (CI-42).
   step "Build và test App" xcodebuild \
     -project App/TrinhChieu.xcodeproj \
     -scheme TrinhChieu \
     -destination 'platform=macOS,arch=arm64' \
+    -testLanguage vi \
     build test
 fi
 
