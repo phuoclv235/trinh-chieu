@@ -94,7 +94,7 @@ public enum CameraCadenceHint {
         guard let camera = family(cameraRate), let output = family(outputRate), camera != output else {
             return nil
         }
-        return "Camera chạy hệ \(camera) khung, đầu ra \(outputRate) khung. "
-            + "Đặt camera hoặc Ghi hình cùng hệ để hình không giật."
+        return UIText.s("Camera chạy hệ %@ khung, đầu ra %@ khung. ", "\(camera)", "\(outputRate)")
+            + UIText.t("Đặt camera hoặc Ghi hình cùng hệ để hình không giật.")
     }
 }

@@ -43,17 +43,20 @@ public enum LightingNote: Sendable, Hashable {
 
     public var message: String {
         switch self {
-        case .alreadyRunning(let name): return "Cảnh đèn \"\(name)\" đang chạy."
+        case .alreadyRunning(let name): return LightingUIText.s("Cảnh đèn \"%@\" đang chạy.", "\(name)")
         case .tooManyOverlays:
-            return "Đã có \(LightingPlayback.maxOverlays) Cảnh đèn chồng; nhả bớt một cảnh rồi bấm lại."
+            return LightingUIText.s(
+                "Đã có %@ Cảnh đèn chồng; nhả bớt một cảnh rồi bấm lại.", "\(LightingPlayback.maxOverlays)")
         case .cannotReleaseBase(let name):
-            return "\"\(name)\" là Cảnh đèn nền, không nhả được. Muốn tối thì bấm Tắt đèn, muốn đổi thì chạy cảnh khác."
-        case .sceneMissing: return "Cảnh đèn này không còn; bỏ qua lệnh."
-        case .notRunning(let name): return "Cảnh đèn \"\(name)\" không đang chạy."
-        case .sceneRejected(let reason): return "Không lưu được Cảnh đèn: \(reason)"
-        case .nothingToRestore: return "Không có Cảnh đèn lần trước để chạy lại."
-        case .restored(let name): return "Đã đưa đèn về như lần trước (\(name))."
-        case .storage(let note): return "Tệp đèn: \(note.description)"
+            return LightingUIText.s(
+                "\"%@\" là Cảnh đèn nền, không nhả được. Muốn tối thì bấm Tắt đèn, muốn đổi thì chạy cảnh khác.",
+                "\(name)")
+        case .sceneMissing: return LightingUIText.t("Cảnh đèn này không còn; bỏ qua lệnh.")
+        case .notRunning(let name): return LightingUIText.s("Cảnh đèn \"%@\" không đang chạy.", "\(name)")
+        case .sceneRejected(let reason): return LightingUIText.s("Không lưu được Cảnh đèn: %@", "\(reason)")
+        case .nothingToRestore: return LightingUIText.t("Không có Cảnh đèn lần trước để chạy lại.")
+        case .restored(let name): return LightingUIText.s("Đã đưa đèn về như lần trước (%@).", "\(name)")
+        case .storage(let note): return LightingUIText.s("Tệp đèn: %@", "\(note.description)")
         }
     }
 }

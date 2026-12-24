@@ -578,7 +578,7 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         let height = canvasSize.height
         if !(width.isFinite && height.isFinite && width >= side && height >= side) {
             look.canvasSize = .fullHD
-            fixes.append("Khung vẽ \(width)x\(height) không hợp lệ, dùng 1920x1080.")
+            fixes.append(UIText.s("Khung vẽ %@x%@ không hợp lệ, dùng 1920x1080.", "\(width)", "\(height)"))
         }
         var seenComponents: Set<LookComponent> = []
         var seenIDs: Set<UUID> = []
@@ -586,39 +586,39 @@ public struct OutputLook: Sendable, Hashable, Codable, Identifiable {
         for (index, original) in regions.enumerated() {
             var region = original
             guard region.component.allowsCopies || seenComponents.insert(region.component).inserted else {
-                fixes.append("Bỏ vùng thứ \(index + 1): thành phần đã có vùng khác.")
+                fixes.append(UIText.s("Bỏ vùng thứ %@: thành phần đã có vùng khác.", "\(index + 1)"))
                 continue
             }
             if !seenIDs.insert(region.id).inserted {
                 region.id = UUID(hashing: "look:\(id.uuidString):region:\(index)")
                 seenIDs.insert(region.id)
-                fixes.append("Vùng thứ \(index + 1) trùng mã, đã cấp mã mới.")
+                fixes.append(UIText.s("Vùng thứ %@ trùng mã, đã cấp mã mới.", "\(index + 1)"))
             }
             if !region.frame.isClamped {
                 region.frame = region.frame.clamped
-                fixes.append("Vùng thứ \(index + 1) ra ngoài khung hoặc quá nhỏ, đã kẹp lại.")
+                fixes.append(UIText.s("Vùng thứ %@ ra ngoài khung hoặc quá nhỏ, đã kẹp lại.", "\(index + 1)"))
             }
             let opacity = region.opacity.isFinite ? min(max(region.opacity, 0), 1) : 1
             if opacity != region.opacity {
                 region.opacity = opacity
-                fixes.append("Độ mờ của vùng thứ \(index + 1) ngoài 0...1, đã kẹp lại.")
+                fixes.append(UIText.s("Độ mờ của vùng thứ %@ ngoài 0...1, đã kẹp lại.", "\(index + 1)"))
             }
             let filters = region.filters.clamped(for: region.component)
             if filters != region.filters {
                 region.filters = filters
-                fixes.append("Bộ lọc của vùng thứ \(index + 1) ngoài khoảng cho phép, đã kẹp lại.")
+                fixes.append(UIText.s("Bộ lọc của vùng thứ %@ ngoài khoảng cho phép, đã kẹp lại.", "\(index + 1)"))
             }
             if region.textLayout != nil, region.component != .slide {
                 region.textLayout = nil
-                fixes.append("Vùng thứ \(index + 1) không phải trang chiếu, bỏ cách dựng chữ.")
+                fixes.append(UIText.s("Vùng thứ %@ không phải trang chiếu, bỏ cách dựng chữ.", "\(index + 1)"))
             }
             if region.cutout != nil, !region.isCameraCutout {
                 region.cutout = nil
-                fixes.append("Vùng thứ \(index + 1) không phải camera, bỏ tách nền.")
+                fixes.append(UIText.s("Vùng thứ %@ không phải camera, bỏ tách nền.", "\(index + 1)"))
             }
             if region.backdropBlur != nil, region.cutout != .blur {
                 region.backdropBlur = nil
-                fixes.append("Vùng thứ \(index + 1) không mờ phông, bỏ mức mờ.")
+                fixes.append(UIText.s("Vùng thứ %@ không mờ phông, bỏ mức mờ.", "\(index + 1)"))
             }
             kept.append(region)
         }
@@ -664,29 +664,29 @@ extension OutputLook {
         public var name: String {
             switch self {
             case .fullScreen:
-                return "Toàn màn"
+                return UIText.t("Toàn màn")
             case .sourceLeft:
-                return "Nguồn bên trái, chữ bên phải"
+                return UIText.t("Nguồn bên trái, chữ bên phải")
             case .sourceFull:
-                return "Nguồn toàn màn, chữ dải dưới"
+                return UIText.t("Nguồn toàn màn, chữ dải dưới")
             case .textCaptions:
-                return "Chữ toàn màn, phụ đề dải dưới"
+                return UIText.t("Chữ toàn màn, phụ đề dải dưới")
             case .textLeft:
-                return "Chữ bên trái, nguồn bên phải"
+                return UIText.t("Chữ bên trái, nguồn bên phải")
             case .captionBlock:
-                return "Chữ nửa trên, phụ đề khung lớn"
+                return UIText.t("Chữ nửa trên, phụ đề khung lớn")
             case .captionsTop:
-                return "Phụ đề trên, chữ dưới"
+                return UIText.t("Phụ đề trên, chữ dưới")
             case .backgroundOnly:
-                return "Chỉ nền"
+                return UIText.t("Chỉ nền")
             case .cameraLowerThird:
-                return "Camera, chữ dải dưới"
+                return UIText.t("Camera, chữ dải dưới")
             case .cameraOnly:
-                return "Chỉ camera"
+                return UIText.t("Chỉ camera")
             case .personBesideText:
-                return "Người cạnh chữ"
+                return UIText.t("Người cạnh chữ")
             case .personOverSlide:
-                return "Người trước trang chiếu"
+                return UIText.t("Người trước trang chiếu")
             }
         }
 

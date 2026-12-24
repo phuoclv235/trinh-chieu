@@ -120,7 +120,7 @@ public struct Theme: Sendable, Hashable, Codable, Identifiable {
 
     /// Mẫu tối thiểu dùng khi thư viện chưa có mẫu nào: nền đen, chữ trắng giữa màn, khung vẽ 1920x1080.
     /// Mẫu mặc định thật của thư viện tạo ở T1.5.
-    public static func fallback(id: UUID = UUID(), name: String = "Mẫu cơ bản") -> Theme {
+    public static func fallback(id: UUID = UUID(), name: String = UIText.t("Mẫu cơ bản")) -> Theme {
         let body = TextStyle(fontWeight: 600, fontSize: 72, autoFit: AutoFit(mode: .shrink, minScale: 0.5))
         let title = TextStyle(fontWeight: 600, fontSize: 48)
         let reference = TextStyle(fontSize: 40, alignment: .right)

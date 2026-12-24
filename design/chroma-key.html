@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khoá màu</title>
+<meta name="claude:search" content="Mẫu TV.7 Khoá màu (phông xanh) của ứng dụng trình chiếu tối màu: nhóm Tách nền trong hộp Thiết lập nguồn, chọn màu phông, Lấy màu, ba thanh chỉnh, Xem mặt nạ, kết quả trên màn LED, các trạng thái.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --accent-soft:rgb(240 129 74/.12); --accent-line:rgb(240 129 74/.55); --on-accent:#1e0d03;
+    --ok:#6fcf86; --late:#e8cf55; --freeze:#8fd4f4; --danger:#f47272;
+    --slide-bg: radial-gradient(130% 110% at 0% 100%, #3a2116 0%, #1a1414 45%, #0e1014 80%);
+    --r:6px; --h:24px;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 72px; }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  h2 { font-size:16px; font-weight:600; margin:44px 0 4px; }
+  .lead, .sub { color:var(--text-2); margin:0 0 8px; max-width:76ch; }
+  .sub { margin-bottom:16px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; min-width:0; max-width:100%; }
+  figcaption { margin-top:10px; max-width:52ch; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:2px; }
+  svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .btn { height:var(--h); padding:0 9px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+         color:var(--text); font-size:12px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; }
+  .btn.sq { width:var(--h); padding:0; color:var(--text-2); }
+  .btn.pri { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+  .btn.on { background:var(--bg-pressed); box-shadow:inset 0 0 0 1px var(--text-2); }
+  .btn.quiet { background:none; border-color:transparent; color:var(--text-2); }
+  .btn.dis { color:var(--text-disabled); }
+  .lamp { width:7px; height:7px; border-radius:50%; background:var(--text-disabled); flex:none; display:inline-block; }
+  .lamp.ok { background:var(--ok); } .lamp.late { background:var(--late); } .lamp.air { background:var(--accent); box-shadow:0 0 6px rgb(240 129 74/.6); }
+  .seg { height:var(--h); display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); overflow:hidden; max-width:100%; }
+  .seg span { display:flex; align-items:center; padding:0 9px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; }
+  .seg span.dis { color:var(--text-disabled); }
+  .in { height:26px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-window); padding:0 8px; display:flex; align-items:center; gap:6px; font-size:12.5px; min-width:0; }
+  .in.focus { box-shadow:inset 0 0 0 2px var(--accent); border-color:var(--accent); }
+  .in.bad { border-color:var(--late); }
+  .in .m { font-family:var(--mono); font-size:11.5px; }
+  .sheet { background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:10px; padding:18px 20px 16px; box-shadow:0 18px 48px rgb(0 0 0/.5); max-width:100%; }
+  .sheet h3 { margin:0 0 2px; font-size:15px; font-weight:600; }
+  .sheet .ssub { color:var(--text-2); font-size:12px; margin:0 0 14px; }
+  .foot { display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:14px; }
+  .foot .auto { margin-right:auto; font-size:11px; color:var(--text-3); }
+  .gh { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:600; margin:0 0 8px; }
+  .sl { display:grid; grid-template-columns:96px 1fr 40px; gap:10px; align-items:center; font-size:12px; color:var(--text-2); height:24px; }
+  .sl .tr { height:4px; border-radius:2px; background:var(--bg-pressed); position:relative; }
+  .sl .tr::before { content:""; position:absolute; left:0; top:0; bottom:0; width:var(--v); border-radius:2px; background:var(--text-2); }
+  .sl .tr::after { content:""; position:absolute; left:calc(var(--v) - 6px); top:-4px; width:12px; height:12px; border-radius:50%; background:var(--text); }
+  .sl .n { font-family:var(--mono); font-size:11.5px; text-align:right; color:var(--text); font-variant-numeric:tabular-nums; }
+  .hint { font-size:11.5px; color:var(--text-3); margin:6px 0 0; }
+  .hint.warn { color:var(--late); }
+  .warnrow { width:100%; max-width:660px; display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-panel); margin-bottom:8px; }
+  .warnrow .t { flex:1; min-width:0; } .warnrow .t small { display:block; color:var(--text-2); font-size:12px; }
+  .warnrow .tri { color:var(--late); }
+  .menu { width:230px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:8px; padding:5px; box-shadow:0 12px 32px rgb(0 0 0/.5); font-size:12.5px; }
+  .menu div { padding:5px 9px; border-radius:5px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .menu div.hi { background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line); }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  .menu .dim { color:var(--text-3); }
+  table { border-collapse:collapse; margin-top:18px; width:100%; max-width:1100px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; } td:first-child { font-weight:600; }
+  .note { margin-top:16px; color:var(--text-2); max-width:84ch; }
+  .note b { color:var(--text); }
+  /* Hình mẫu: người đứng trước phông (vẽ bằng khối, không dùng ảnh người thật) */
+  .v { position:relative; aspect-ratio:16/9; overflow:hidden; border-radius:6px; border:1px solid var(--line-strong); background:#0a0b0d; }
+  .v.green { background:linear-gradient(100deg, #0a9a3c 0%, #00b140 45%, #0aa544 100%); }
+  .v.check { background:conic-gradient(#2b2e36 25%, #1b1d23 0 50%, #2b2e36 0 75%, #1b1d23 0) 0 0/18px 18px; }
+  .v.mask { background:#000; }
+  .v.led { background:var(--slide-bg); }
+  .p { position:absolute; left:50%; bottom:0; width:34%; height:78%; transform:translateX(-50%); }
+  .p i { position:absolute; left:50%; transform:translateX(-50%); display:block; }
+  .p .hd { top:0; width:34%; aspect-ratio:1/1.15; border-radius:48% 48% 46% 46%; background:#c99a7c; }
+  .p .hr { top:-3%; width:38%; height:16%; border-radius:50% 50% 30% 30%; background:#2a2220; }
+  .p .bd { top:27%; width:100%; bottom:0; border-radius:38% 38% 0 0/26% 26% 0 0; background:#34495f; }
+  .p .sh { top:27%; width:26%; height:22%; clip-path:polygon(0 0,100% 0,50% 100%); background:#e9e6df; }
+  .v.mask .p i { background:#fff; }
+  .v.spill .p .hd { background:#a9a67a; } .v.spill .p .bd { background:#2f5a55; } .v.spill .p .sh { background:#c9e6c9; }
+  .v .cap { position:absolute; left:8px; top:8px; font-size:11px; padding:2px 7px; border-radius:4px; background:rgb(8 9 11/.72); color:var(--text); display:flex; gap:6px; align-items:center; }
+  .v .verse { position:absolute; left:6%; right:44%; top:22%; color:#fff; font-weight:600; font-size:1em; line-height:1.3; }
+  .v .verse small { display:block; margin-top:8%; font-weight:400; font-size:.6em; opacity:.75; }
+  .v.led .p { left:74%; }
+  .drop { position:absolute; left:17%; top:36%; width:26px; height:26px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px rgb(0 0 0/.6), inset 0 0 0 1px rgb(0 0 0/.6); }
+  .drop::after { content:""; position:absolute; inset:9px; border-radius:50%; background:#fff; }
+  .sm { width:284px; max-width:100%; font-size:13px; }
+
+  /* Hộp Thiết lập nguồn */
+  .setup { width:940px; }
+  .grid2 { display:grid; grid-template-columns:minmax(0,1fr) 336px; gap:20px; }
+  @media (max-width:860px) { .grid2 { grid-template-columns:1fr; } }
+  .big { font-size:22px; }
+  .tools { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .side > div + div { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  .fold { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; }
+  .fold span { font-weight:400; color:var(--text-3); margin-left:auto; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 8px; }
+  .chip { height:var(--h); padding:0 9px 0 6px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); font-size:12px; display:inline-flex; gap:6px; align-items:center; white-space:nowrap; }
+  .chip i { width:13px; height:13px; border-radius:3px; display:block; }
+  .chip.on { background:var(--bg-pressed); box-shadow:inset 0 0 0 1px var(--text-2); font-weight:600; }
+  .lbl { font-size:12px; color:var(--text-2); margin-top:12px; }
+  .segw { display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Khoá màu</h1>
+  <p class="lead">Bỏ phông xanh phía sau người nói hay đồ hoạ để nền, lời bài hát hiện xuyên qua. Việc chính của màn hình này: chọn Khoá màu rồi bấm vào phông, xong.</p>
+  <p class="lead">Nằm ngay trong hộp Thiết lập nguồn sẵn có, cạnh Chỉnh hình, nên không thêm cửa sổ nào. Dùng được cho mọi Nguồn vào: camera, cửa sổ, trang web.</p>
+
+  <h2>1. Nhóm Tách nền trong hộp Thiết lập nguồn</h2>
+  <p class="sub">Ô xem có nền ca rô để thấy chỗ đã trong suốt. Kéo thanh là màn LED đổi theo ngay, vì ô xem và màn LED dùng chung một phép tính.</p>
+  <div class="sheet setup">
+    <h3>Thiết lập nguồn: Camera bục giảng</h3>
+    <p class="ssub">Card thu HDMI · 1920 × 1080 · 30 k/g. Chỉnh hình và Tách nền áp cho mọi chỗ dùng nguồn này: màn LED, hình gửi Zoom, bản ghi.</p>
+    <div class="grid2">
+      <div>
+        <div class="v check big"><div class="p"><i class="bd"></i><i class="sh"></i><i class="hd"></i><i class="hr"></i></div>
+          <span class="cap"><i class="lamp ok"></i>Đang khoá màu · màn LED đổi theo</span></div>
+        <div class="tools">
+          <span class="btn"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5"/><path d="M7 2v10" /><path d="M7 2a5 5 0 0 1 0 10z" fill="currentColor"/></svg>Xem mặt nạ</span>
+          <span class="btn"><svg viewBox="0 0 14 14"><path d="M1.5 7s2-4 5.5-4 5.5 4 5.5 4-2 4-5.5 4-5.5-4-5.5-4z"/><circle cx="7" cy="7" r="1.6"/></svg>Giữ: So với gốc</span>
+        </div>
+        <p class="hint">Xem mặt nạ: trắng là phần giữ lại, đen là phần bỏ. Chỉnh tới khi người trắng đều, phông đen đều.</p>
+      </div>
+      <div class="side">
+        <div class="fold"><svg viewBox="0 0 14 14"><path d="M5 3l4 4-4 4"/></svg>Chỉnh hình<span>đã chỉnh 4 thanh</span></div>
+        <div>
+          <div class="gh">Tách nền<span class="btn quiet">Về mặc định</span></div>
+          <div class="seg"><span>Không tách</span><span>Tách người</span><span class="on">Khoá màu</span></div>
+          <div class="lbl">Màu phông</div>
+          <div class="chips">
+            <span class="chip on"><i style="background:#00b140"></i>Xanh lá</span>
+            <span class="chip"><i style="background:#0047bb"></i>Xanh dương</span>
+            <span class="chip"><svg viewBox="0 0 14 14"><path d="M9.5 2.2l2.3 2.3-1.4 1.4-2.3-2.3zM8.4 4.4L3 9.8V11h1.2l5.4-5.4"/></svg>Lấy màu</span>
+          </div>
+          <div class="sl"><span>Độ rộng màu</span><span class="tr" style="--v:40%"></span><span class="n">0,40</span></div>
+          <div class="sl"><span>Viền mềm</span><span class="tr" style="--v:16%"></span><span class="n">0,08</span></div>
+          <div class="sl"><span>Khử ám màu</span><span class="tr" style="--v:10%"></span><span class="n">0,10</span></div>
+          <p class="hint">Còn sót mảng xanh thì tăng Độ rộng màu. Tóc, vai bị ăn mất thì giảm lại và tăng Viền mềm.</p>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span class="auto">Tự lưu khi ngừng kéo</span><span class="btn pri">Xong</span></div>
+  </div>
+
+  <h2>2. Bốn bước nhìn thấy khi chỉnh</h2>
+  <p class="sub">Từ trái sang: hình gốc, lúc bấm Lấy màu, lúc bật Xem mặt nạ, và kết quả trên màn LED.</p>
+  <div class="row">
+    <figure class="sm"><div class="v green spill"><div class="p"><i class="bd"></i><i class="sh"></i><i class="hd"></i><i class="hr"></i></div><span class="cap">Gốc, chưa khoá</span></div>
+      <figcaption><b>Hình gốc</b>Phông xanh hắt ánh xanh lên vai và tóc. Thanh Khử ám màu xử lý chỗ này.</figcaption></figure>
+    <figure class="sm"><div class="v green spill"><div class="p"><i class="bd"></i><i class="sh"></i><i class="hd"></i><i class="hr"></i></div><span class="drop"></span><span class="cap">Bấm vào phông · Esc để thôi</span></div>
+      <figcaption><b>Lấy màu</b>Bấm một lần vào phông là Hệ thống lấy đúng màu phông thật của phòng, không cần đoán.</figcaption></figure>
+    <figure class="sm"><div class="v mask"><div class="p"><i class="bd"></i><i class="sh"></i><i class="hd"></i><i class="hr"></i></div><span class="cap">Mặt nạ · trắng là giữ</span></div>
+      <figcaption><b>Xem mặt nạ</b>Dùng khi phông nhăn hay đèn không đều, để thấy ngay chỗ còn sót.</figcaption></figure>
+    <figure class="sm"><div class="v led"><div class="verse">Đức Giê-hô-va là Đấng chăn giữ tôi: tôi sẽ chẳng thiếu thốn gì.<small>Thi Thiên 23:1 · Bản Truyền Thống 1925</small></div><div class="p"><i class="bd"></i><i class="sh"></i><i class="hd"></i><i class="hr"></i></div><span class="cap"><i class="lamp air"></i>Màn LED</span></div>
+      <figcaption><b>Trên màn LED</b>Người nói đứng trên nền của trang chiếu. Hình gửi Zoom và bản ghi cũng y như vậy.</figcaption></figure>
+  </div>
+
+  <h2>3. Bộ chọn ba nấc ở từng loại nguồn</h2>
+  <p class="sub">Một nguồn chỉ tách theo một cách. Chọn nấc nào thì nấc kia tự nghỉ, tham số vẫn được giữ.</p>
+  <div class="row">
+    <figure class="segw"><div class="seg"><span>Không tách</span><span class="on">Tách người</span><span>Khoá màu</span></div>
+      <figcaption><b>Camera, không có phông xanh</b>Tách người (đã có từ trước) tự nhận ra người, hợp khi không dựng phông.</figcaption></figure>
+    <figure class="segw"><div class="seg"><span>Không tách</span><span>Tách người</span><span class="on">Khoá màu</span></div>
+      <figcaption><b>Camera, có phông xanh</b>Khoá màu cho viền sạch hơn và nhẹ máy hơn Tách người.</figcaption></figure>
+    <figure class="segw"><div class="seg"><span>Không tách</span><span class="dis">Tách người</span><span class="on">Khoá màu</span></div>
+      <p class="hint" style="margin:0">Tách người chỉ dùng cho camera.</p>
+      <figcaption><b>Cửa sổ, trang web</b>Đồ hoạ nền xanh (bảng điểm, hoạt hình) khoá màu được, không có Tách người.</figcaption></figure>
+  </div>
+
+  <h2>4. Khi có trục trặc</h2>
+  <p class="sub">Lỗi của khoá màu không làm mất hình: nguồn hiện nguyên khung, cảnh báo nhẹ ở màn điều khiển.</p>
+  <div class="warnrow"><svg class="tri" viewBox="0 0 14 14"><path d="M7 2l5.5 10h-11z"/><path d="M7 6v3M7 10.6v.2"/></svg>
+    <div class="t">Máy này chưa khoá màu được<small>Camera bục giảng đang hiện nguyên khung, chưa bỏ phông. Buổi nhóm vẫn chạy bình thường.</small></div>
+    <span class="btn">Mở Thiết lập nguồn</span></div>
+  <div class="warnrow"><svg class="tri" viewBox="0 0 14 14"><path d="M7 2l5.5 10h-11z"/><path d="M7 6v3M7 10.6v.2"/></svg>
+    <div class="t">Cài đặt khoá màu bị hỏng, đã về mặc định<small>Hệ thống dùng lại màu Xanh lá và ba mức mặc định. Bấm Lấy màu để chỉnh lại theo phông của bạn.</small></div>
+    <span class="btn">Mở Thiết lập nguồn</span></div>
+
+  <h2>5. Số bước và việc cần bạn chốt</h2>
+  <table>
+    <tr><th>Việc</th><th>Hệ thống</th><th>OBS (tham chiếu)</th></tr>
+    <tr><td>Bỏ phông xanh cho một nguồn</td><td>3 bước: mở Thiết lập nguồn, chọn Khoá màu, bấm Lấy màu vào phông</td><td>4 bước: thêm bộ lọc, chọn Chroma Key, chọn loại màu, chỉnh thanh</td></tr>
+    <tr><td>Tắt tạm, bật lại</td><td>1 bước: chọn Không tách. Màu và ba mức vẫn được giữ</td><td>1 bước: tắt con mắt của bộ lọc</td></tr>
+  </table>
+  <p class="note"><b>Điểm nhấn:</b> ô xem nền ca rô đổi cùng lúc với màn LED, và nút Lấy màu bấm thẳng vào phông thật. <b>Khác mẫu thông thường ở:</b> không có danh sách bộ lọc; khoá màu là một nấc của cùng bộ chọn với Tách người, nên không thể bật chồng hai cách lên nhau.</p>
+  <p class="note"><b>Cần bạn chốt:</b> duyệt bố trí này. Ngoài ra, Hội Thánh đã có phông xanh chưa? Chưa có thì tính năng vẫn dùng cho đồ hoạ nền xanh và trang web, còn phần người đứng trước phông mình chưa thử thật được.</p>
+</main>
+</body>
+</html>

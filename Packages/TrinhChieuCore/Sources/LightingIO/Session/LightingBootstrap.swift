@@ -26,7 +26,8 @@ public enum LightingBootstrap {
 
     /// "Đã gom 2 nhóm: RGB (6 đèn), Hai màu (12 đèn)." (lời báo kèm Hoàn tác).
     public static func message(groups: [FixtureGroup]) -> String {
-        let list = groups.map { "\($0.name) (\($0.members.count) đèn)" }.joined(separator: ", ")
-        return "Đã gom \(groups.count) nhóm: \(list)."
+        let list = groups.map { LightingUIText.s("%@ (%@ đèn)", "\($0.name)", "\($0.members.count)") }.joined(
+            separator: ", ")
+        return LightingUIText.s("Đã gom %@ nhóm: %@.", "\(groups.count)", "\(list)")
     }
 }

@@ -78,6 +78,17 @@ public struct RemoteAssets: Sendable, Hashable {
         }
         return RemoteAssets(index: load("index", "html"), script: load("app", "js"), style: load("app", "css"))
     }()
+
+    /// Trang theo ngôn ngữ giao diện của Hệ thống (TQ.1): `"en"` đặt `<html lang="en">`, `app.js` đọc thẻ này để đổi
+    /// chữ của trang sang tiếng Anh. Mã khác giữ trang tiếng Việt như cũ.
+    public func localized(_ language: String) -> RemoteAssets {
+        guard language == "en", let index, let html = String(data: index, encoding: .utf8) else {
+            return self
+        }
+        var copy = self
+        copy.index = Data(html.replacingOccurrences(of: "<html lang=\"vi\">", with: "<html lang=\"en\">").utf8)
+        return copy
+    }
 }
 
 /// Bảng đường của remote web (giai đoạn 5, mục 2.2), phần không đụng mạng. Hợp đồng: `docs/giao-thuc-remote-web.md`.

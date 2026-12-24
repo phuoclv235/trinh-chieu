@@ -289,7 +289,7 @@ enum DocumentDecoding {
             }
             return LoadProblem(kind: kind, relativePath: relativePath, message: documentError.message, occurredAt: date)
         }
-        let message = "Tệp \(relativePath) bị hỏng hoặc không đúng định dạng nên Hệ thống bỏ qua."
+        let message = UIText.s("Tệp %@ bị hỏng hoặc không đúng định dạng nên Hệ thống bỏ qua.", "\(relativePath)")
         return LoadProblem(kind: .unreadable, relativePath: relativePath, message: message, occurredAt: date)
     }
 }

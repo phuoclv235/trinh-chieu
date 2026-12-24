@@ -356,7 +356,7 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
                     "MIDI: chương trình %@, kênh %@", "\(Int(message.number) + 1)", "\(Int(message.channel) + 1)")
             }
         case .grandMA2(let command):
-            return "grandMA2: \(command.text ?? "lệnh không hợp lệ")"
+            return "grandMA2: \(command.text ?? UIText.t("lệnh không hợp lệ"))"
         case .visca(let command):
             return UIText.t("Camera: ") + command.summary
         }

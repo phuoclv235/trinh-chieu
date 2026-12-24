@@ -179,7 +179,7 @@ import Observation
         var (repaired, fixes) = look.repaired()
         if repaired.builtIn {
             repaired.builtIn = false
-            fixes.append("Cảnh trong thư viện không thể là bố cục dựng sẵn, đã bỏ cờ dựng sẵn.")
+            fixes.append(UIText.t("Cảnh trong thư viện không thể là bố cục dựng sẵn, đã bỏ cờ dựng sẵn."))
         }
         return (repaired, fixes)
     }

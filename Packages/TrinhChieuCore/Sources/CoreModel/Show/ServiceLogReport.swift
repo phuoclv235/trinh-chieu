@@ -76,7 +76,7 @@ public struct ServiceLogReport: Sendable, Hashable {
     /// Xoá rồi chiếu lại cùng mục trong khoảng này (giây) thì gộp làm một đoạn.
     public static let mergeGap: Double = 5
     /// Tên khi tài liệu không còn trong thư viện.
-    public static let missingTitle = "Không còn trong thư viện"
+    public static let missingTitle = UIText.t("Không còn trong thư viện")
 
     public var startedAt: Date
     public var endedAt: Date
@@ -178,7 +178,7 @@ private struct Builder {
             if event.enabled == true {
                 if frozenSince == nil {
                     frozenSince = event.at
-                    incidents.append(.init(at: event.at, kind: .freeze, detail: "Đóng băng đầu ra"))
+                    incidents.append(.init(at: event.at, kind: .freeze, detail: UIText.t("Đóng băng đầu ra")))
                 }
             } else if let since = frozenSince {
                 frozen += max(0, event.at.timeIntervalSince(since))
@@ -207,7 +207,8 @@ private struct Builder {
         case .mediaEnd:
             if event.failed == true {
                 let name = event.mediaID.flatMap(catalog.mediaName) ?? "Video"
-                incidents.append(.init(at: event.at, kind: .mediaFailed, detail: "\(name) không phát được"))
+                incidents.append(
+                    .init(at: event.at, kind: .mediaFailed, detail: UIText.s("%@ không phát được", "\(name)")))
             }
         case .setLook, .inputLive, .mediaMuted, .lock, .audioPlay, .audioStop, .layerMedia, .layerPause, .layerSeek:
             break
@@ -324,49 +325,58 @@ public enum ServiceLogExport {
     /// Bản tóm tắt tiếng Việt: tên buổi, giờ, bảng mục (giờ lên, thời lượng, lệch), bài hát, sự cố.
     public static func text(_ report: ServiceLogReport, timeZone: TimeZone) -> String {
         var lines: [String] = []
-        let title = report.planTitle ?? "Buổi nhóm"
+        let title = report.planTitle ?? UIText.t("Buổi nhóm")
         lines.append("\(title) · \(date(report.startedAt, timeZone)) \(clock(report.startedAt, timeZone))")
-        if report.rehearsal { lines.append("(Có Tập dượt)") }
-        lines.append("Thời lượng: \(duration(report.endedAt.timeIntervalSince(report.startedAt)))")
+        if report.rehearsal { lines.append(UIText.t("(Có Tập dượt)")) }
+        lines.append(UIText.s("Thời lượng: %@", "\(duration(report.endedAt.timeIntervalSince(report.startedAt)))"))
         lines.append("")
-        lines.append("Mục đã chiếu")
-        if report.segments.isEmpty { lines.append("  (không có)") }
+        lines.append(UIText.t("Mục đã chiếu"))
+        if report.segments.isEmpty { lines.append(UIText.t("  (không có)")) }
         for segment in report.segments {
             var line = "  \(clock(segment.startedAt, timeZone))  \(segment.title)  \(duration(segment.duration))"
             if let drift = segment.drift {
-                line += drift >= 0 ? "  (quá \(duration(drift)))" : "  (sớm \(duration(-drift)))"
+                line +=
+                    drift >= 0
+                    ? UIText.s("  (quá %@)", "\(duration(drift))") : UIText.s("  (sớm %@)", "\(duration(-drift))")
             }
             lines.append(line)
         }
         lines.append("")
-        lines.append("Bài hát đã dùng")
-        if report.songs.isEmpty { lines.append("  (không có)") }
+        lines.append(UIText.t("Bài hát đã dùng"))
+        if report.songs.isEmpty { lines.append(UIText.t("  (không có)")) }
         for song in report.songs {
             var parts = [song.title]
-            if let number = song.info?.number, !number.isEmpty { parts.append("số \(number)") }
+            if let number = song.info?.number, !number.isEmpty { parts.append(UIText.s("số %@", "\(number)")) }
             if let ccli = song.info?.ccli, !ccli.isEmpty { parts.append("CCLI \(ccli)") }
-            if song.count > 1 { parts.append("\(song.count) lần") }
+            if song.count > 1 { parts.append(UIText.s("%@ lần", "\(song.count)")) }
             lines.append("  " + parts.joined(separator: " · "))
         }
         if !report.incidents.isEmpty || report.frozenSeconds > 0 {
             lines.append("")
-            lines.append("Sự cố")
+            lines.append(UIText.t("Sự cố"))
             for incident in report.incidents {
                 lines.append("  \(clock(incident.at, timeZone))  \(incident.detail)")
             }
             if report.frozenSeconds > 0 {
-                lines.append("  Tổng thời gian đóng băng: \(duration(report.frozenSeconds))")
+                lines.append(UIText.s("  Tổng thời gian đóng băng: %@", "\(duration(report.frozenSeconds))"))
             }
         }
-        if report.blankSeconds > 0 { lines.append("Màn trống giữa các mục: \(duration(report.blankSeconds))") }
-        if report.captionSeconds > 0 { lines.append("Phiên dịch: \(duration(report.captionSeconds))") }
+        if report.blankSeconds > 0 {
+            lines.append(UIText.s("Màn trống giữa các mục: %@", "\(duration(report.blankSeconds))"))
+        }
+        if report.captionSeconds > 0 { lines.append(UIText.s("Phiên dịch: %@", "\(duration(report.captionSeconds))")) }
         return lines.joined(separator: "\n") + "\n"
     }
 
     /// CSV bài hát đã dùng: Ngày, Tên, Số, Tập, Tác giả, CCLI, Số lần. UTF-8 có BOM, phân cách dấu phẩy; trường có dấu
     /// phẩy, nháy kép, xuống dòng được bọc nháy kép; ô bắt đầu bằng `=`, `+`, `-`, `@` thêm nháy đơn phía trước.
     public static func songsCSV(_ report: ServiceLogReport, timeZone: TimeZone) -> String {
-        var rows = [["Ngày", "Tên", "Số", "Tập", "Tác giả", "CCLI", "Số lần"]]
+        var rows = [
+            [
+                UIText.t("Ngày"), UIText.t("Tên"), UIText.t("Số"), UIText.t("Tập"), UIText.t("Tác giả"), "CCLI",
+                UIText.t("Số lần"),
+            ]
+        ]
         let day = date(report.startedAt, timeZone)
         for song in report.songs {
             rows.append([

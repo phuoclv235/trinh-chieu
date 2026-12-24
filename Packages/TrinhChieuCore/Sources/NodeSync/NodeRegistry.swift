@@ -173,7 +173,7 @@ public actor NodeRegistry {
     /// Độ dài tên máy con tối đa (ký tự).
     public static let maxNameLength = 64
     /// Tên khi máy con không gửi tên dùng được.
-    public static let defaultName = "Máy con"
+    public static let defaultName = UIText.t("Máy con")
     /// Số byte ngẫu nhiên của mã thiết bị.
     public static let tokenBytes = 32
     /// Độ dài mã thiết bị đã mã hoá base64url không đệm.

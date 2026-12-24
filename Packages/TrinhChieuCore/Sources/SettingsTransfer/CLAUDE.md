@@ -29,6 +29,7 @@ Gói cấu hình `.tccfg` (TC.1): chọn nhóm cài đặt, mã hoá bằng mậ
 | `ImportPreview.swift` | `ImportChange`, `ImportPreview`: So sánh tệp với máy và áp phần bạn chọn. |
 | `SettingsArchive.swift` | `SettingsTransferError`, `SettingsCrypto`, `SettingsArchive`: Định dạng tệp `.tccfg`: phần đầu JSON đọc được (định dạng, tham số dẫn khoá, nonce) và phần thân là ``SettingsBundle`` mã hoá AES-256-GCM bằng khoá dẫn từ mật khẩu. |
 | `SettingsBundle.swift` | `SettingsGroup`, `SettingsValue`, `SettingsEntry`, `SettingsBundle`: Toàn bộ nội dung đã giải mã của một tệp cấu hình. |
+| `SettingsTransferUIText.swift` | `SettingsTransferUIText`: Chữ giao diện sinh ở `SettingsTransfer` theo ngôn ngữ giao diện (TQ.1). |
 | `StandbySettings.swift` | `StandbySettings`: gói cài đặt gửi máy dự phòng (TM.11 mục 4.3): nhóm nào được gửi, bỏ mọi khoá bí mật, lọc cả lúc gửi lẫn lúc đọc, trần 1 MB. |
 | `SystemSettingsCrypto.swift` | `SystemSettingsCrypto`: Mã hoá thật trên macOS |
 

@@ -8,12 +8,12 @@ extension Presentation {
     ) -> String {
         let name: String
         switch category {
-        case .announcement: name = "Thông báo"
-        case .sermon: name = "Bài giảng"
-        case .talk: name = "Trình bày"
-        case nil: name = "Nội dung"
+        case .announcement: name = UIText.t("Thông báo")
+        case .sermon: name = UIText.t("Bài giảng")
+        case .talk: name = UIText.t("Trình bày")
+        case nil: name = UIText.t("Nội dung")
         }
-        return "\(name) Chúa Nhật \(sundayLabel(now: now, calendar: calendar))"
+        return UIText.s("%@ Chúa Nhật %@", "\(name)", "\(sundayLabel(now: now, calendar: calendar))")
     }
 
     /// Bộ Nội dung trống loại `category` (như `newGeneric`); `title` `nil` thì dùng ``defaultContentTitle``.
@@ -40,7 +40,7 @@ extension Presentation {
         pinned = false
         if song == nil { song = SongInfo() }
         if arrangements.isEmpty {
-            let arrangement = Arrangement(name: "Mặc định", groupIDs: groups.map(\.id))
+            let arrangement = Arrangement(name: UIText.t("Mặc định"), groupIDs: groups.map(\.id))
             arrangements = [arrangement]
             activeArrangementID = arrangement.id
         }
@@ -96,7 +96,8 @@ extension Presentation {
             index -= 1
         }
         let trimmed = title.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? "Chúa Nhật \(sunday)" : "\(trimmed) · Chúa Nhật \(sunday)"
+        return trimmed.isEmpty
+            ? UIText.s("Chúa Nhật %@", "\(sunday)") : UIText.s("%@ · Chúa Nhật %@", "\(trimmed)", "\(sunday)")
     }
 
     /// Khoảng `d{1,2}/d{1,2}` quanh dấu `/` ở `slash`, không dính chữ số hay `/` khác hai bên.

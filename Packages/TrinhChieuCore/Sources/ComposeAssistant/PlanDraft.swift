@@ -171,6 +171,6 @@ public struct PlanDraft: Sendable, Hashable {
     }
 
     static func unmatchedText(_ text: String) -> String {
-        "Chưa khớp: \(text)"
+        UIText.s("Chưa khớp: %@", "\(text)")
     }
 }

@@ -92,15 +92,15 @@ extension NodeHostText {
         let rate = shortMegabits(Double(running.reduce(0) { $0 + $1.bitsPerSecond }))
         let paused = sources.filter(\.isPaused).map(\.name)
         return NodeRow.Fact(
-            kind: .warn, lead: "Hình hạ còn \(rate)\(paused.isEmpty ? "." : ",")",
-            text: (paused.isEmpty ? "" : "đã tạm bỏ \(paused.joined(separator: ", ")). ")
+            kind: .warn, lead: UIText.s("Hình hạ còn %@%@", "\(rate)", paused.isEmpty ? "." : ","),
+            text: (paused.isEmpty ? "" : UIText.s("đã tạm bỏ %@. ", paused.joined(separator: ", ")))
                 + UIText.t("Chữ và tiếng không đổi"),
             fraction: nil)
     }
 
     /// Cảnh báo nhẹ khi bộ nén đường xa của một nguồn lỗi: phòng phụ dùng bản 720p chung.
     public static func farEncoderWarning(_ names: [String]) -> String {
-        "Hình đường xa của \(names.joined(separator: ", ")) đang dùng bản 720p. Hệ thống thử lại sau "
+        UIText.s("Hình đường xa của %@ đang dùng bản 720p. Hệ thống thử lại sau ", names.joined(separator: ", "))
             + UIText.s("%@ giây.", "\(Int(NodeFarInputPlanner.failureCooldown))")
     }
 }

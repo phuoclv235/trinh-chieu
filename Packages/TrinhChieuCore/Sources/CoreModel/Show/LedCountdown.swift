@@ -163,14 +163,14 @@ public struct CountdownStyle: Sendable, Hashable, Codable, Identifiable {
 
     /// Giữa màn: 34%, không nền.
     public static let center = CountdownStyle(
-        id: UUID(hashing: "countdown-style:built-in:center"), name: "Giữa màn")
+        id: UUID(hashing: "countdown-style:built-in:center"), name: UIText.t("Giữa màn"))
     /// Góc: 9%, phải trên, kính mờ, không dòng chữ.
     public static let corner = CountdownStyle(
-        id: UUID(hashing: "countdown-style:built-in:corner"), name: "Góc", size: 9, label: "",
+        id: UUID(hashing: "countdown-style:built-in:corner"), name: UIText.t("Góc"), size: 9, label: "",
         box: .glass, anchor: .topRight)
     /// Dải dưới: 12%, giữa dưới, kính mờ.
     public static let band = CountdownStyle(
-        id: UUID(hashing: "countdown-style:built-in:band"), name: "Dải dưới", size: 12,
+        id: UUID(hashing: "countdown-style:built-in:band"), name: UIText.t("Dải dưới"), size: 12,
         label: "Bắt đầu sau", box: .glass, anchor: .bottom)
 
     /// Ba kiểu dựng sẵn, theo thứ tự trên bảng kiểu.

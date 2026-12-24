@@ -164,7 +164,7 @@ extension NodeHostText {
 
     /// Lời dưới "Lấy tiếng từ" khi không thấy thiết bị. `device` là tên thiết bị đã chọn nếu còn biết.
     public static func programAudioMissing(device: String?) -> String {
-        "\(device ?? "Bàn trộn") chưa cắm hoặc đã tắt. Cắm lại là tự gửi tiếp, không cần bấm gì"
+        UIText.s("%@ chưa cắm hoặc đã tắt. Cắm lại là tự gửi tiếp, không cần bấm gì", device ?? UIText.t("Bàn trộn"))
     }
 
     /// Chưa chọn thiết bị nào ở cả hai nơi.

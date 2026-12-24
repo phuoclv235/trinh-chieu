@@ -34,11 +34,11 @@ public enum MediaFileAccess {
     public static func imageMessage(for error: BoundedReadError) -> String {
         switch error {
         case .timedOut, .volumeUnresponsive:
-            return "Không đọc được ổ chứa ảnh"
+            return UIText.t("Không đọc được ổ chứa ảnh")
         case .tooLarge:
-            return "Ảnh quá lớn, không mở"
+            return UIText.t("Ảnh quá lớn, không mở")
         case .unreadable:
-            return "Không mở được ảnh"
+            return UIText.t("Không mở được ảnh")
         }
     }
 }

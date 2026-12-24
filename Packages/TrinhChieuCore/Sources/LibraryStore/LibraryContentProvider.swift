@@ -322,11 +322,11 @@ import Scripture
     ) -> CacheEntry? {
         let key = Self.key(code)
         guard let translation = translations[key] else {
-            report("Chưa mở bản dịch \(code) để chiếu \(reference).")
+            report(UIText.s("Chưa mở bản dịch %@ để chiếu %@.", "\(code)", "\(reference)"))
             return nil
         }
         guard case .reference(let parsed) = parser.parse(reference) else {
-            report("Không hiểu địa chỉ câu \"\(reference)\".")
+            report(UIText.s("Không hiểu địa chỉ câu \"%@\".", "\(reference)"))
             return nil
         }
         let themeID = override ?? store.info.defaultScriptureThemeID ?? store.info.defaultThemeID
@@ -335,7 +335,7 @@ import Scripture
         do {
             verses = try translation.verses(parsed)
         } catch {
-            report("Không tra được \(reference) (\(code)): \(error)")
+            report(UIText.s("Không tra được %@ (%@): %@", "\(reference)", "\(code)", "\(error)"))
             return nil
         }
         let options = ScriptureLayoutOptions(settings: theme.scripture)

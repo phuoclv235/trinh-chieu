@@ -28,8 +28,8 @@ public enum GroupSuggestions {
         }
         return [
             group(colorGroupID, "RGB", color),
-            group(whitePairGroupID, "Hai màu", whitePair),
-            group(dimmerGroupID, "Đèn trắng", dimmerOnly),
+            group(whitePairGroupID, LightingUIText.t("Hai màu"), whitePair),
+            group(dimmerGroupID, LightingUIText.t("Đèn trắng"), dimmerOnly),
         ].compactMap { $0 }
     }
 
@@ -52,23 +52,24 @@ public enum SceneTemplates {
         // (tên, đèn màu, đèn hai màu, đèn trắng)
         let table: [(String, LightLook, LightLook, LightLook)] = [
             (
-                "Sáng đều", LightLook(intensity: 1, tone: .white(balance: 0.5)),
+                LightingUIText.t("Sáng đều"), LightLook(intensity: 1, tone: .white(balance: 0.5)),
                 LightLook(intensity: 1, tone: .white(balance: 0.5)), LightLook(intensity: 1)
             ),
             (
-                "Giảng luận", LightLook(intensity: 0.3, tone: warmColor),
+                LightingUIText.t("Giảng luận"), LightLook(intensity: 0.3, tone: warmColor),
                 LightLook(intensity: 0.9, tone: .white(balance: 0.4)), LightLook(intensity: 0.9)
             ),
             (
-                "Thờ phượng", LightLook(intensity: 0.8, tone: .color(lavender)),
+                LightingUIText.t("Thờ phượng"), LightLook(intensity: 0.8, tone: .color(lavender)),
                 LightLook(intensity: 0.5, tone: .white(balance: 0.25)), LightLook(intensity: 0.5)
             ),
             (
-                "Cầu nguyện", LightLook(intensity: 0.2, tone: .color(amber)),
+                LightingUIText.t("Cầu nguyện"), LightLook(intensity: 0.2, tone: .color(amber)),
                 LightLook(intensity: 0.25, tone: .white(balance: 0.15)), LightLook(intensity: 0.25)
             ),
             (
-                "Nghỉ", LightLook(intensity: 0.1, tone: warmColor), LightLook(intensity: 0.1, tone: .white(balance: 0)),
+                LightingUIText.t("Nghỉ"), LightLook(intensity: 0.1, tone: warmColor),
+                LightLook(intensity: 0.1, tone: .white(balance: 0)),
                 LightLook(intensity: 0.1)
             ),
         ]

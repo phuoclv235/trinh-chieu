@@ -73,13 +73,15 @@ public struct LyricsSheet: Sendable, Hashable {
     public static func build(_ presentations: [Presentation], options: SheetOptions) -> LyricsSheet {
         var notes: [String] = []
         if presentations.count > maxSongs {
-            notes.append("Tờ chỉ gồm \(maxSongs) bài đầu trong \(presentations.count) bài đã chọn.")
+            notes.append(
+                UIText.s("Tờ chỉ gồm %@ bài đầu trong %@ bài đã chọn.", "\(maxSongs)", "\(presentations.count)"))
         }
         var songs: [Song] = []
         for presentation in presentations.prefix(maxSongs) {
             let (song, truncated) = buildSong(presentation, options: options)
             if truncated {
-                notes.append("Bài \"\(song.title)\" dài quá \(maxLinesPerSong) dòng nên đã bị cắt bớt.")
+                notes.append(
+                    UIText.s("Bài \"%@\" dài quá %@ dòng nên đã bị cắt bớt.", "\(song.title)", "\(maxLinesPerSong)"))
             }
             songs.append(song)
         }
@@ -166,13 +168,13 @@ public struct LyricsSheet: Sendable, Hashable {
             let text = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? nil : text
         }
-        let number = clean(song.number).map { "Số \($0)" }
+        let number = clean(song.number).map { UIText.s("Số %@", "\($0)") }
         let hymnal = clean(song.hymnal)
         let numberLine = [number, hymnal].compactMap { $0 }.joined(separator: " · ")
         if !numberLine.isEmpty { info.append(numberLine) }
         let authors = song.authors.compactMap(clean)
-        if !authors.isEmpty { info.append("Tác giả: " + authors.joined(separator: ", ")) }
-        if let key = clean(song.key) { info.append("Khoá: \(key)") }
+        if !authors.isEmpty { info.append(UIText.t("Tác giả: ") + authors.joined(separator: ", ")) }
+        if let key = clean(song.key) { info.append(UIText.s("Khoá: %@", "\(key)")) }
         if let copyright = clean(song.copyright) {
             info.append(copyright.hasPrefix("©") ? copyright : "© \(copyright)")
         }
@@ -207,7 +209,7 @@ public struct PlanSheet: Sendable, Hashable {
             case .header(let header):
                 rows.append(Row(time: time, title: oneLine(header.title), detail: nil, isHeader: true))
             case .presentation(let entry):
-                let title = titles(entry.presentationID).map(oneLine) ?? "Không tìm thấy"
+                let title = titles(entry.presentationID).map(oneLine) ?? UIText.t("Không tìm thấy")
                 rows.append(Row(time: time, title: title, detail: nil, isHeader: false))
             case .scripture(let entry):
                 rows.append(
@@ -215,10 +217,10 @@ public struct PlanSheet: Sendable, Hashable {
                         time: time, title: oneLine(entry.reference), detail: oneLine(entry.translation), isHeader: false
                     ))
             case .media(let entry):
-                let name = mediaNames(entry.mediaID).map(oneLine) ?? "Media không tìm thấy"
+                let name = mediaNames(entry.mediaID).map(oneLine) ?? UIText.t("Media không tìm thấy")
                 rows.append(Row(time: time, title: name, detail: nil, isHeader: false))
             case .note(let note):
-                rows.append(Row(time: time, title: "Ghi chú", detail: oneLine(note.text), isHeader: false))
+                rows.append(Row(time: time, title: UIText.t("Ghi chú"), detail: oneLine(note.text), isHeader: false))
             }
             if let duration = item.plannedDuration, duration.isFinite, duration >= 0, let current = minutes {
                 minutes = current + duration / 60

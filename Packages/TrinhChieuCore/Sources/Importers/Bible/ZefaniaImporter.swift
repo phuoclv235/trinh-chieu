@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Scripture
 
@@ -30,7 +31,7 @@ public struct ZefaniaImporter: BibleImporter {
         guard handler.isComplete else { throw XMLText.truncatedError(parser, filename: filename) }
         handler.flushVerse()
         guard handler.sawRoot else {
-            throw ImportError.invalidContent(filename: filename, reason: "phần tử gốc không phải <XMLBIBLE>.")
+            throw ImportError.invalidContent(filename: filename, reason: UIText.t("phần tử gốc không phải <XMLBIBLE>."))
         }
         return try handler.collector.finish()
     }
@@ -88,7 +89,7 @@ private final class ZefaniaHandler: NSObject, XMLParserDelegate {
             if let book {
                 if let name = attributes["bname"] { collector.setBookName(name, for: book) }
             } else {
-                collector.noteUnknownBook(attributes["bname"] ?? "số \(number)")
+                collector.noteUnknownBook(attributes["bname"] ?? UIText.s("số %@", "\(number)"))
             }
         case "CHAPTER":
             flushVerse()

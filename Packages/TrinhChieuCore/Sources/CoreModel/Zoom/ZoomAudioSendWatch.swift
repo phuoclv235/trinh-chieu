@@ -24,8 +24,8 @@ public struct ZoomAudioSendWatch: Sendable, Equatable {
             case .recovering(let reason):
                 let cause =
                     switch reason {
-                    case "roomChange": "Cầu nối vừa bị chuyển phòng (phòng phụ)"
-                    case "stalled": "Zoom ngừng nhận tiếng"
+                    case "roomChange": UIText.t("Cầu nối vừa bị chuyển phòng (phòng phụ)")
+                    case "stalled": UIText.t("Zoom ngừng nhận tiếng")
                     default: UIText.t("tiếng chưa lên phòng")
                     }
                 return UIText.s(

@@ -261,3 +261,25 @@ struct RemoteStateTests {
         #expect(await stream.next() == nil)
     }
 }
+
+@Suite("Trang điều khiển từ xa tiếng Anh (TQ.1)")
+struct RemoteAssetsLanguageTests {
+    @Test("en đặt <html lang=\"en\">; vi và mã lạ giữ nguyên trang")
+    func localizedSetsLanguage() {
+        let page = RemoteAssets(
+            index: Data("<!doctype html>\n<html lang=\"vi\">\n<head>".utf8), script: nil, style: nil)
+        let english = String(decoding: page.localized("en").index ?? Data(), as: UTF8.self)
+        #expect(english.contains("<html lang=\"en\">"))
+        #expect(page.localized("vi") == page)
+        #expect(page.localized("fr") == page)
+        #expect(RemoteAssets.missing.localized("en") == .missing)
+    }
+
+    @Test("Trang đóng gói có thẻ lang=\"vi\" để đổi được")
+    func bundledPageHasLanguageTag() {
+        let index = String(decoding: RemoteAssets.bundled.index ?? Data(), as: UTF8.self)
+        #expect(index.contains("<html lang=\"vi\">"))
+        let script = String(decoding: RemoteAssets.bundled.script ?? Data(), as: UTF8.self)
+        #expect(script.contains("translatePage()"))
+    }
+}

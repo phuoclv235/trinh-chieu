@@ -12,25 +12,28 @@ public enum BuiltInProfiles {
             id: Self.dimmer, manufacturer: "", name: "Dimmer",
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000010001"), name: "1 kênh", channelCount: 1,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000010001"), name: LightingUIText.t("1 kênh"),
+                    channelCount: 1,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1)
                     ])
             ],
-            source: .builtIn, notes: "Đèn chỉ có độ sáng, hoặc kênh của bộ dimmer."),
+            source: .builtIn, notes: LightingUIText.t("Đèn chỉ có độ sáng, hoặc kênh của bộ dimmer.")),
         FixtureProfile(
-            id: Self.warmCoolWhite, manufacturer: "", name: "Đèn LED trắng ấm lạnh",
+            id: Self.warmCoolWhite, manufacturer: "", name: LightingUIText.t("Đèn LED trắng ấm lạnh"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000020001"), name: "2 kênh", channelCount: 2,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000020001"), name: LightingUIText.t("2 kênh"),
+                    channelCount: 2,
                     headCount: 1,
                     channels: [
                         .init(attribute: .warmWhite, offset: 0, highlightValue: 1),
                         .init(attribute: .coolWhite, offset: 1, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000020002"), name: "3 kênh (độ sáng)", channelCount: 3,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000020002"), name: LightingUIText.t("3 kênh (độ sáng)"),
+                    channelCount: 3,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -38,12 +41,13 @@ public enum BuiltInProfiles {
                         .init(attribute: .coolWhite, offset: 2, highlightValue: 1),
                     ]),
             ],
-            source: .builtIn, notes: "Hai kênh trắng ấm và trắng lạnh, có bản thêm độ sáng đứng đầu."),
+            source: .builtIn, notes: LightingUIText.t("Hai kênh trắng ấm và trắng lạnh, có bản thêm độ sáng đứng đầu.")),
         FixtureProfile(
-            id: Self.rgb, manufacturer: "", name: "Đèn LED RGB",
+            id: Self.rgb, manufacturer: "", name: LightingUIText.t("Đèn LED RGB"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000030001"), name: "3 kênh", channelCount: 3,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000030001"), name: LightingUIText.t("3 kênh"),
+                    channelCount: 3,
                     headCount: 1,
                     channels: [
                         .init(attribute: .red, offset: 0, highlightValue: 1),
@@ -51,7 +55,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .blue, offset: 2, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000030002"), name: "4 kênh (độ sáng)", channelCount: 4,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000030002"), name: LightingUIText.t("4 kênh (độ sáng)"),
+                    channelCount: 4,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -60,7 +65,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .blue, offset: 3, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000030003"), name: "5 kênh (độ sáng, chớp)",
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000030003"),
+                    name: LightingUIText.t("5 kênh (độ sáng, chớp)"),
                     channelCount: 5, headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -70,12 +76,14 @@ public enum BuiltInProfiles {
                         .init(attribute: .strobe, offset: 4),
                     ]),
             ],
-            source: .builtIn, notes: "Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp."),
+            source: .builtIn,
+            notes: LightingUIText.t("Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp.")),
         FixtureProfile(
-            id: Self.rgbw, manufacturer: "", name: "Đèn LED RGBW",
+            id: Self.rgbw, manufacturer: "", name: LightingUIText.t("Đèn LED RGBW"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000040001"), name: "4 kênh", channelCount: 4,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000040001"), name: LightingUIText.t("4 kênh"),
+                    channelCount: 4,
                     headCount: 1,
                     channels: [
                         .init(attribute: .red, offset: 0, highlightValue: 1),
@@ -84,7 +92,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .white, offset: 3, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000040002"), name: "5 kênh (độ sáng)", channelCount: 5,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000040002"), name: LightingUIText.t("5 kênh (độ sáng)"),
+                    channelCount: 5,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -94,7 +103,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .white, offset: 4, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000040003"), name: "6 kênh (độ sáng, chớp)",
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000040003"),
+                    name: LightingUIText.t("6 kênh (độ sáng, chớp)"),
                     channelCount: 6, headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -105,12 +115,14 @@ public enum BuiltInProfiles {
                         .init(attribute: .strobe, offset: 5),
                     ]),
             ],
-            source: .builtIn, notes: "Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp."),
+            source: .builtIn,
+            notes: LightingUIText.t("Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp.")),
         FixtureProfile(
-            id: Self.rgba, manufacturer: "", name: "Đèn LED RGBA",
+            id: Self.rgba, manufacturer: "", name: LightingUIText.t("Đèn LED RGBA"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000050001"), name: "4 kênh", channelCount: 4,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000050001"), name: LightingUIText.t("4 kênh"),
+                    channelCount: 4,
                     headCount: 1,
                     channels: [
                         .init(attribute: .red, offset: 0, highlightValue: 1),
@@ -119,7 +131,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .amber, offset: 3),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000050002"), name: "5 kênh (độ sáng)", channelCount: 5,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000050002"), name: LightingUIText.t("5 kênh (độ sáng)"),
+                    channelCount: 5,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -129,7 +142,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .amber, offset: 4),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000050003"), name: "6 kênh (độ sáng, chớp)",
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000050003"),
+                    name: LightingUIText.t("6 kênh (độ sáng, chớp)"),
                     channelCount: 6, headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -140,12 +154,14 @@ public enum BuiltInProfiles {
                         .init(attribute: .strobe, offset: 5),
                     ]),
             ],
-            source: .builtIn, notes: "Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp."),
+            source: .builtIn,
+            notes: LightingUIText.t("Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp.")),
         FixtureProfile(
-            id: Self.rgbaw, manufacturer: "", name: "Đèn LED RGBAW",
+            id: Self.rgbaw, manufacturer: "", name: LightingUIText.t("Đèn LED RGBAW"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000060001"), name: "5 kênh", channelCount: 5,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000060001"), name: LightingUIText.t("5 kênh"),
+                    channelCount: 5,
                     headCount: 1,
                     channels: [
                         .init(attribute: .red, offset: 0, highlightValue: 1),
@@ -155,7 +171,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .white, offset: 4, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000060002"), name: "6 kênh (độ sáng)", channelCount: 6,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000060002"), name: LightingUIText.t("6 kênh (độ sáng)"),
+                    channelCount: 6,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -166,7 +183,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .white, offset: 5, highlightValue: 1),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000060003"), name: "7 kênh (độ sáng, chớp)",
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000060003"),
+                    name: LightingUIText.t("7 kênh (độ sáng, chớp)"),
                     channelCount: 7, headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -178,12 +196,14 @@ public enum BuiltInProfiles {
                         .init(attribute: .strobe, offset: 6),
                     ]),
             ],
-            source: .builtIn, notes: "Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp."),
+            source: .builtIn,
+            notes: LightingUIText.t("Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp.")),
         FixtureProfile(
-            id: Self.rgbawuv, manufacturer: "", name: "Đèn LED RGBAW + UV",
+            id: Self.rgbawuv, manufacturer: "", name: LightingUIText.t("Đèn LED RGBAW + UV"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000070001"), name: "6 kênh", channelCount: 6,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000070001"), name: LightingUIText.t("6 kênh"),
+                    channelCount: 6,
                     headCount: 1,
                     channels: [
                         .init(attribute: .red, offset: 0, highlightValue: 1),
@@ -194,7 +214,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .uv, offset: 5),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000070002"), name: "7 kênh (độ sáng)", channelCount: 7,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000070002"), name: LightingUIText.t("7 kênh (độ sáng)"),
+                    channelCount: 7,
                     headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -206,7 +227,8 @@ public enum BuiltInProfiles {
                         .init(attribute: .uv, offset: 6),
                     ]),
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000070003"), name: "8 kênh (độ sáng, chớp)",
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000070003"),
+                    name: LightingUIText.t("8 kênh (độ sáng, chớp)"),
                     channelCount: 8, headCount: 1,
                     channels: [
                         .init(attribute: .dimmer, offset: 0, highlightValue: 1),
@@ -219,12 +241,14 @@ public enum BuiltInProfiles {
                         .init(attribute: .strobe, offset: 7),
                     ]),
             ],
-            source: .builtIn, notes: "Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp."),
+            source: .builtIn,
+            notes: LightingUIText.t("Màu trộn từ các kênh màu; bản có kênh độ sáng đứng đầu, bản thêm kênh chớp.")),
         FixtureProfile(
-            id: Self.spot8, manufacturer: "", name: "Đầu quay Spot 8 bit",
+            id: Self.spot8, manufacturer: "", name: LightingUIText.t("Đầu quay Spot 8 bit"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000080001"), name: "7 kênh", channelCount: 7,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000080001"), name: LightingUIText.t("7 kênh"),
+                    channelCount: 7,
                     headCount: 1,
                     channels: [
                         .init(attribute: .pan, offset: 0, defaultValue: 0.5),
@@ -236,12 +260,14 @@ public enum BuiltInProfiles {
                         .init(attribute: .gobo, offset: 6, snaps: true),
                     ])
             ],
-            source: .builtIn, notes: "Đầu quay phổ thông: quay ngang, quay dọc, tốc độ, độ sáng, chớp, bánh màu, gobo."),
+            source: .builtIn,
+            notes: LightingUIText.t("Đầu quay phổ thông: quay ngang, quay dọc, tốc độ, độ sáng, chớp, bánh màu, gobo.")),
         FixtureProfile(
-            id: Self.spot16, manufacturer: "", name: "Đầu quay Spot 16 bit",
+            id: Self.spot16, manufacturer: "", name: LightingUIText.t("Đầu quay Spot 16 bit"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-000000090001"), name: "9 kênh", channelCount: 9,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-000000090001"), name: LightingUIText.t("9 kênh"),
+                    channelCount: 9,
                     headCount: 1,
                     channels: [
                         .init(attribute: .pan, offset: 0, fineOffset: 1, defaultValue: 0.5),
@@ -253,12 +279,13 @@ public enum BuiltInProfiles {
                         .init(attribute: .gobo, offset: 8, snaps: true),
                     ])
             ],
-            source: .builtIn, notes: "Như Spot 8 bit, quay ngang và dọc có kênh mịn."),
+            source: .builtIn, notes: LightingUIText.t("Như Spot 8 bit, quay ngang và dọc có kênh mịn.")),
         FixtureProfile(
-            id: Self.wash16, manufacturer: "", name: "Đầu quay Wash RGBW 16 bit",
+            id: Self.wash16, manufacturer: "", name: LightingUIText.t("Đầu quay Wash RGBW 16 bit"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-0000000A0001"), name: "11 kênh", channelCount: 11,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-0000000A0001"), name: LightingUIText.t("11 kênh"),
+                    channelCount: 11,
                     headCount: 1,
                     channels: [
                         .init(attribute: .pan, offset: 0, fineOffset: 1, defaultValue: 0.5),
@@ -272,12 +299,13 @@ public enum BuiltInProfiles {
                         .init(attribute: .white, offset: 10, highlightValue: 1),
                     ])
             ],
-            source: .builtIn, notes: "Đầu quay rọi màu RGBW, quay ngang và dọc có kênh mịn."),
+            source: .builtIn, notes: LightingUIText.t("Đầu quay rọi màu RGBW, quay ngang và dọc có kênh mịn.")),
         FixtureProfile(
-            id: Self.bar8, manufacturer: "", name: "Thanh LED 8 đoạn RGB",
+            id: Self.bar8, manufacturer: "", name: LightingUIText.t("Thanh LED 8 đoạn RGB"),
             modes: [
                 FixtureMode(
-                    id: Self.uuid("6C1A0000-0000-4000-8001-0000000B0001"), name: "24 kênh", channelCount: 24,
+                    id: Self.uuid("6C1A0000-0000-4000-8001-0000000B0001"), name: LightingUIText.t("24 kênh"),
+                    channelCount: 24,
                     headCount: 8,
                     channels: [
                         .init(attribute: .red, head: 0, offset: 0, highlightValue: 1),
@@ -306,7 +334,7 @@ public enum BuiltInProfiles {
                         .init(attribute: .blue, head: 7, offset: 23, highlightValue: 1),
                     ])
             ],
-            source: .builtIn, notes: "Tám đoạn, mỗi đoạn ba kênh đỏ, xanh lá, xanh dương (8 đầu)."),
+            source: .builtIn, notes: LightingUIText.t("Tám đoạn, mỗi đoạn ba kênh đỏ, xanh lá, xanh dương (8 đầu).")),
     ]
 
     /// Tra loại dựng sẵn theo mã.
