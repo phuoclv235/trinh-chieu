@@ -67,7 +67,9 @@ public enum RigValidator {
     }
 
     private static func label(_ fixture: Fixture) -> String {
-        fixture.name.isEmpty ? "Đèn \(fixture.number)" : "Đèn \(fixture.number) \"\(fixture.name)\""
+        fixture.name.isEmpty
+            ? LightingUIText.s("Đèn %@", "\(fixture.number)")
+            : LightingUIText.s("Đèn %@ \"%@\"", "\(fixture.number)", "\(fixture.name)")
     }
 
     private static func profileIssues(rig: LightRig, profiles: ProfileLookup) -> [RigIssue] {
@@ -75,12 +77,13 @@ public enum RigValidator {
             guard let profile = profiles[fixture.profileID] else {
                 return RigIssue(
                     kind: .missingProfile, severity: .blocking, fixtureIDs: [fixture.id],
-                    message: "\(label(fixture)) trỏ tới loại đèn không còn trong thư viện.")
+                    message: LightingUIText.s("%@ trỏ tới loại đèn không còn trong thư viện.", "\(label(fixture))"))
             }
             guard profile.mode(fixture.modeID) != nil else {
                 return RigIssue(
                     kind: .missingMode, severity: .blocking, fixtureIDs: [fixture.id],
-                    message: "\(label(fixture)) dùng chế độ kênh không còn trong loại \(profile.displayName).")
+                    message: LightingUIText.s(
+                        "%@ dùng chế độ kênh không còn trong loại %@.", "\(label(fixture))", "\(profile.displayName)"))
             }
             return nil
         }
@@ -98,8 +101,9 @@ public enum RigValidator {
                 result.append(
                     RigIssue(
                         kind: .addressOverflow, severity: .blocking, fixtureIDs: [fixture.id],
-                        message: "\(label(fixture)) ở \(address) cần \(width) kênh, tràn quá kênh 512 "
-                            + "(tới kênh \(last))."))
+                        message: LightingUIText.s(
+                            "%@ ở %@ cần %@ kênh, tràn quá kênh 512 ", "\(label(fixture))", "\(address)", "\(width)")
+                            + LightingUIText.s("(tới kênh %@).", "\(last)")))
             }
             placed.append((fixture, address.universe, address.channel...min(last, 512)))
         }
@@ -115,13 +119,19 @@ public enum RigValidator {
                         current.range.lowerBound, other.range.lowerBound)...min(
                         current.range.upperBound, other.range.upperBound)
                 let span =
-                    shared.count == 1 ? "kênh \(shared.lowerBound)" : "kênh \(shared.lowerBound)–\(shared.upperBound)"
+                    shared.count == 1
+                    ? LightingUIText.s("kênh %@", "\(shared.lowerBound)")
+                    : LightingUIText.s("kênh %@–%@", "\(shared.lowerBound)", "\(shared.upperBound)")
                 result.append(
                     RigIssue(
                         kind: .addressOverlap, severity: .blocking, fixtureIDs: [current.fixture.id, other.fixture.id],
                         message: "\(label(current.fixture)) (\(current.universe).\(current.range.lowerBound)–"
-                            + "\(current.range.upperBound)) và \(label(other.fixture)) (\(other.universe)."
-                            + "\(other.range.lowerBound)–\(other.range.upperBound)) cùng dùng \(span) của Đường DMX "
+                            + LightingUIText.s(
+                                "%@) và %@ (%@.", "\(current.range.upperBound)", "\(label(other.fixture))",
+                                "\(other.universe)")
+                            + LightingUIText.s(
+                                "%@–%@) cùng dùng %@ của Đường DMX ", "\(other.range.lowerBound)",
+                                "\(other.range.upperBound)", "\(span)")
                             + "\(current.universe)."))
             }
         }
@@ -133,7 +143,8 @@ public enum RigValidator {
             number, fixtures in
             RigIssue(
                 kind: .duplicateNumber, severity: .warning, fixtureIDs: fixtures.map(\.id),
-                message: "\(fixtures.count) đèn cùng số \(number): gõ số đèn sẽ không biết chọn đèn nào.")
+                message: LightingUIText.s(
+                    "%@ đèn cùng số %@: gõ số đèn sẽ không biết chọn đèn nào.", "\(fixtures.count)", "\(number)"))
         }
     }
 
@@ -146,8 +157,10 @@ public enum RigValidator {
                 RigIssue(
                     kind: .universeWithoutRoute, severity: .warning, fixtureIDs: used[universe, default: []].map(\.id),
                     message:
-                        "Đường DMX \(universe) có \(used[universe, default: []].count) đèn nhưng chưa có đường xuất "
-                        + "nào đang bật: các đèn này sẽ không sáng."))
+                        LightingUIText.s(
+                            "Đường DMX %@ có %@ đèn nhưng chưa có đường xuất ", "\(universe)",
+                            "\(used[universe, default: []].count)")
+                        + LightingUIText.t("nào đang bật: các đèn này sẽ không sáng.")))
         }
         var seen: [OutputDestination: OutputRoute] = [:]
         for route in rig.routes where route.isEnabled {
@@ -155,8 +168,9 @@ public enum RigValidator {
                 result.append(
                     RigIssue(
                         kind: .duplicateDestination, severity: .blocking, fixtureIDs: [],
-                        message: "Đường DMX \(first.universe) và \(route.universe) cùng gửi tới "
-                            + "\(route.destination.summary): đèn sẽ nháy giữa hai nguồn."))
+                        message: LightingUIText.s(
+                            "Đường DMX %@ và %@ cùng gửi tới ", "\(first.universe)", "\(route.universe)")
+                            + LightingUIText.s("%@: đèn sẽ nháy giữa hai nguồn.", "\(route.destination.summary)")))
             } else {
                 seen[route.destination] = route
             }
@@ -171,7 +185,8 @@ public enum RigValidator {
             guard missing > 0 else { return nil }
             return RigIssue(
                 kind: .groupMemberMissing, severity: .warning, fixtureIDs: [],
-                message: "Nhóm \"\(group.name)\" còn trỏ tới \(missing) đèn đã gỡ khỏi giàn.")
+                message: LightingUIText.s(
+                    "Nhóm \"%@\" còn trỏ tới %@ đèn đã gỡ khỏi giàn.", "\(group.name)", "\(missing)"))
         }
     }
 }

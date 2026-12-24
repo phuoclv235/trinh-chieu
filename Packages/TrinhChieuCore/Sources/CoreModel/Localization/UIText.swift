@@ -36,6 +36,12 @@ public enum UIText {
     /// điền bằng `arguments` theo thứ tự. Không qua `String(format:)` nên chạy như nhau trên Linux và Mac, nhận mọi kiểu
     /// đã đổi sang chữ ở nơi gọi (`"\(count)"`). Bản dịch lệch số chỗ điền thì dùng mẫu tiếng Việt.
     public static func s(_ key: String, _ arguments: String...) -> String {
+        s(key, arguments: arguments)
+    }
+
+    /// Như ``s(_:_:)`` nhưng nhận mảng; dùng để gắn bộ tra cho target lõi không phụ thuộc `CoreModel` (`Lighting`,
+    /// `AgentLink`).
+    public static func s(_ key: String, arguments: [String]) -> String {
         let template = t(key)
         let chosen = placeholderCount(template) == placeholderCount(key) ? template : key
         return fill(chosen, arguments)

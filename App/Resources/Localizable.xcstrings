@@ -62040,6 +62040,1007 @@
           }
         }
       }
+    },
+    "%@ %@, gốc %@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@, underlying %@: %@"
+          }
+        }
+      }
+    },
+    "%@ chuyển tệp %@ quá lâu (hơn 2 phút), Hệ thống đã dừng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ took too long converting the file %@ (over 2 minutes), the system stopped."
+          }
+        }
+      }
+    },
+    "%@ không chuyển được tệp %@%@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ couldn't convert the file %@%@."
+          }
+        }
+      }
+    },
+    "%@; giữ khung cuối, thử lại lần %@/%@ sau %@ giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@; holding the last frame, retry %@/%@ in %@ seconds"
+          }
+        }
+      }
+    },
+    "%@; đã thử lại %@ lần, giữ khung cuối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@; retried %@ times, holding the last frame"
+          }
+        }
+      }
+    },
+    "Camera bị ngắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera disconnected"
+          }
+        }
+      }
+    },
+    "Camera đã rút": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera unplugged"
+          }
+        }
+      }
+    },
+    "Chưa mở được video sau %@ giây, Hệ thống vẫn đang chờ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the video after %@ seconds, the system is still waiting"
+          }
+        }
+      }
+    },
+    "Chưa tua được clip, clip vẫn chạy tiếp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text overflowed the box after shrinking, the last line was cut"
+          }
+        }
+      }
+    },
+    "Chữ tràn khung sau khi co, đã cắt dòng cuối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't seek the clip, the clip keeps playing"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa giữ nguyên hình được tệp %@: máy cần Keynote (miễn phí trên App Store) hoặc ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system can't keep the file %@ looking exactly the same: this Mac needs Keynote (free on the App Store) or "
+          }
+        }
+      }
+    },
+    "Hệ thống chưa được phép điều khiển %@ để chuyển tệp %@. Bạn bật ở Cài đặt hệ thống › ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system isn't allowed to control %@ to convert the file %@. Turn it on in System Settings › "
+          }
+        }
+      }
+    },
+    "Hệ thống không dựng được trang %@ của tệp %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't render page %@ of the file %@."
+          }
+        }
+      }
+    },
+    "Hệ thống không đọc được tệp %@: tệp không phải PDF hoặc đã hỏng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't read the file %@: it isn't a PDF or it's damaged."
+          }
+        }
+      }
+    },
+    "Không có phông %@, đã dùng phông hệ thống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font %@ is missing, used the system font"
+          }
+        }
+      }
+    },
+    "Không giải mã được video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't decode the video"
+          }
+        }
+      }
+    },
+    "Không mở được tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the file"
+          }
+        }
+      }
+    },
+    "Không mở được video trong %@ giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the video within %@ seconds"
+          }
+        }
+      }
+    },
+    "Không mở được ảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open the image"
+          }
+        }
+      }
+    },
+    "Không thêm được rãnh hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't add the video track"
+          }
+        }
+      }
+    },
+    "Không thêm được rãnh tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't add the audio track"
+          }
+        }
+      }
+    },
+    "Không thêm được đầu ra khung hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't add the frame output"
+          }
+        }
+      }
+    },
+    "Không thêm được đầu vào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't add the input"
+          }
+        }
+      }
+    },
+    "Không tìm thấy tệp Nền chuyển động": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motion background file not found"
+          }
+        }
+      }
+    },
+    "Không tìm thấy tệp video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video file not found"
+          }
+        }
+      }
+    },
+    "Không đọc được tệp Nền chuyển động": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the Motion background file"
+          }
+        }
+      }
+    },
+    "Không đọc được ổ chứa tệp video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the drive holding the video file"
+          }
+        }
+      }
+    },
+    "Loa đã chọn không có mặt nên chưa mở được video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chosen speaker isn't present, so the video couldn't open yet"
+          }
+        }
+      }
+    },
+    "Lỗi phiên camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera session error"
+          }
+        }
+      }
+    },
+    "Màn của đầu ra %@ đã bị rút ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screen of output %@ was unplugged"
+          }
+        }
+      }
+    },
+    "Phiên không chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session not running"
+          }
+        }
+      }
+    },
+    "PowerPoint. Bạn có thể chọn \"Lấy lời thành bài hát\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PowerPoint. You can choose \"Take the lyrics as a song\"."
+          }
+        }
+      }
+    },
+    "Quyền riêng tư và bảo mật › Tự động hoá, hoặc chọn \"Lấy lời thành bài hát\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy & Security › Automation, or choose \"Take the lyrics as a song\"."
+          }
+        }
+      }
+    },
+    "Tệp %@ có mật khẩu; bạn mở khoá tệp rồi nhập lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file %@ has a password; unlock the file, then import again."
+          }
+        }
+      }
+    },
+    "Tệp %@ không có trang nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file %@ has no pages."
+          }
+        }
+      }
+    },
+    "Tệp Nền chuyển động hỏng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Motion background file is damaged"
+          }
+        }
+      }
+    },
+    "Video dừng giữa chừng vì lỗi đọc tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video stopped midway because of a file read error"
+          }
+        }
+      }
+    },
+    "bộ ghi dừng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the recorder stopped"
+          }
+        }
+      }
+    },
+    "không rõ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unknown"
+          }
+        }
+      }
+    },
+    "%@ (đầu %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (head %@)"
+          }
+        }
+      }
+    },
+    "%@ dùng chế độ kênh không còn trong loại %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ uses a channel mode that's no longer in fixture type %@."
+          }
+        }
+      }
+    },
+    "%@ trỏ tới loại đèn không còn trong thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ points to a fixture type that's no longer in the library."
+          }
+        }
+      }
+    },
+    "%@ đèn cùng số %@: gõ số đèn sẽ không biết chọn đèn nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ fixtures share number %@: typing the fixture number won't know which one to choose."
+          }
+        }
+      }
+    },
+    "%@ đầu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heads."
+          }
+        }
+      }
+    },
+    "%@ ở %@ cần %@ kênh, tràn quá kênh 512 ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ at %@ needs %@ channels, going past channel 512 "
+          }
+        }
+      }
+    },
+    "%@) và %@ (%@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@) and %@ (%@."
+          }
+        }
+      }
+    },
+    "%@: đèn sẽ nháy giữa hai nguồn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: the fixtures will flicker between two sources."
+          }
+        }
+      }
+    },
+    "%@–%@) cùng dùng %@ của Đường DMX ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@–%@) both use %@ of DMX universe "
+          }
+        }
+      }
+    },
+    "(tới kênh %@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(up to channel %@)."
+          }
+        }
+      }
+    },
+    "Bạn chưa bật quyền \"%@\" ở Cài đặt › Claude.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You haven't turned on the \"%@\" permission in Settings › Claude."
+          }
+        }
+      }
+    },
+    "Chưa có quyền": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not permitted"
+          }
+        }
+      }
+    },
+    "Chế độ \"%@\" chưa có kênh nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode \"%@\" has no channels."
+          }
+        }
+      }
+    },
+    "Chỉ gỡ được mục chính bạn vừa thêm trong lần kết nối này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can only remove items you just added in this connection."
+          }
+        }
+      }
+    },
+    "Claude sẽ đổi được thứ hội chúng thấy: lên màn, sang trang, lùi trang. Khoá vẫn chặn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude will be able to change what the congregation sees: put on screen, next page, previous page. Lock still blocks it."
+          }
+        }
+      }
+    },
+    "Cảnh chưa đặt độ sáng hay màu cho nhóm nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scene sets no brightness or color for any group."
+          }
+        }
+      }
+    },
+    "Cảnh sửa riêng một đèn không còn trong Giàn đèn; dòng này bị bỏ qua.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scene edits a fixture that's no longer in the Lighting rig; this line is skipped."
+          }
+        }
+      }
+    },
+    "Cảnh trỏ tới một nhóm đèn không còn trong Giàn đèn; hàng này bị bỏ qua.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scene points to a fixture group that's no longer in the Lighting rig; this row is skipped."
+          }
+        }
+      }
+    },
+    "Cảnh đèn chưa có tên.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The light scene has no name."
+          }
+        }
+      }
+    },
+    "Hai chế độ trùng mã (%@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two modes share an ID (%@)."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa mở hoặc chưa bật Kết nối Claude ở Cài đặt › Claude.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system isn't open or Claude connection isn't on in Settings › Claude."
+          }
+        }
+      }
+    },
+    "Không có công cụ này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No such tool."
+          }
+        }
+      }
+    },
+    "Không làm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not done"
+          }
+        }
+      }
+    },
+    "Kênh %@ thuộc đầu %@ nhưng chế độ \"%@\" chỉ có ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel %@ belongs to head %@ but mode \"%@\" only has "
+          }
+        }
+      }
+    },
+    "Kênh %@ và %@ cùng ở vị trí %@ của chế độ \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channels %@ and %@ are both at position %@ of mode \"%@\"."
+          }
+        }
+      }
+    },
+    "Kênh %@ ở vị trí %@, ngoài %@ kênh của ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel %@ is at position %@, outside the %@ channels of "
+          }
+        }
+      }
+    },
+    "Kênh %@: khoảng \"%@\" (%@–%@) chồng ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Channel %@: range \"%@\" (%@–%@) overlaps "
+          }
+        }
+      }
+    },
+    "Loại đèn %@ chưa có chế độ kênh nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixture type %@ has no channel modes."
+          }
+        }
+      }
+    },
+    "Lệnh tới dồn quá nhanh. Bạn chờ vài giây rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commands are coming too fast. Wait a few seconds, then try again."
+          }
+        }
+      }
+    },
+    "Mọi đèn sân khấu đều tắt. Muốn tắt hết thì dùng Tắt đèn; cảnh tối hẳn dễ bấm nhầm khi ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every stage light is off. To turn everything off use Lights off; a fully dark scene is easy to press by mistake while "
+          }
+        }
+      }
+    },
+    "Người trực đã từ chối kết nối này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The operator declined this connection."
+          }
+        }
+      }
+    },
+    "Nhóm %@ chưa chọn màu: đèn có thể không sáng nếu trước đó chưa có cảnh ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group %@ has no color chosen: the fixtures may not light if no earlier scene "
+          }
+        }
+      }
+    },
+    "Nhóm \"%@\" còn trỏ tới %@ đèn đã gỡ khỏi giàn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group \"%@\" still points to %@ fixtures removed from the rig."
+          }
+        }
+      }
+    },
+    "Soạn chương trình và bài hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compose plans and songs"
+          }
+        }
+      }
+    },
+    "Tìm bài, đọc lời, Kinh Thánh, chương trình và tình trạng đang chiếu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find songs, read lyrics, Scripture, plans and what's on screen."
+          }
+        }
+      }
+    },
+    "Tạo chương trình mới, thêm và dời mục, tạo bài hát mới. Không xoá, không sửa bài đã có. Có Hoàn tác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create new plans, add and move items, create new songs. Doesn't delete or edit existing songs. Has Undo."
+          }
+        }
+      }
+    },
+    "chế độ \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mode \"%@\"."
+          }
+        }
+      }
+    },
+    "kênh %@–%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "channels %@–%@"
+          }
+        }
+      }
+    },
+    "nào đang bật: các đèn này sẽ không sáng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "is on: these fixtures won't light."
+          }
+        }
+      }
+    },
+    "nào đặt màu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "set a color."
+          }
+        }
+      }
+    },
+    "Đang Khoá trình chiếu nên Hệ thống không nhận thay đổi. Bạn mở Khoá trên máy nếu muốn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presentation is Locked, so the system doesn't accept changes. Unlock it on the Mac if you want."
+          }
+        }
+      }
+    },
+    "Đang chờ bạn bấm Cho phép trên máy trình chiếu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for you to click Allow on the presenting Mac."
+          }
+        }
+      }
+    },
+    "Đã có cảnh tên “%@”. Đổi tên để lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A scene named “%@” already exists. Rename it to save."
+          }
+        }
+      }
+    },
+    "Đã làm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Đèn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixture %@"
+          }
+        }
+      }
+    },
+    "Đèn %@ \"%@\"": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixture %@ \"%@\""
+          }
+        }
+      }
+    },
+    "Đưa lên Xem trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put in Preview"
+          }
+        }
+      }
+    },
+    "Đường DMX %@ có %@ đèn nhưng chưa có đường xuất ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DMX universe %@ has %@ fixtures but no output "
+          }
+        }
+      }
+    },
+    "Đường DMX %@ và %@ cùng gửi tới ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DMX universe %@ and %@ both send to "
+          }
+        }
+      }
+    },
+    "Đọc thư viện và chương trình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the library and plans"
+          }
+        }
+      }
+    },
+    "Đối số sai ở %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong argument at %@."
+          }
+        }
+      }
+    },
+    "đang giảng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preaching."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -42,6 +42,7 @@ Mảng Điều khiển đèn (kế hoạch `plans/den/README.md`, bản gọn �
 | `Editing/RigTableEditing.swift` | `AddressMove`, `RigEditing` (mở rộng): Lời gợi ý dời một đèn đang chồng địa chỉ sang chỗ trống (Cài đặt › Đèn, nút "Dời … sang …"). |
 | `Engine/LightingEngine.swift` | `LightingEngine`, `LightingMeter`, `HeadMeter`: máy đèn, dựng khung DMX mỗi nhịp từ ảnh chụp; bảng tra dựng ở `update`, đường nóng chỉ tính trên mảng cấp sẵn. Đèn ra sai màu, sai độ sáng, mờ giật: mở tệp này. |
 | `Engine/LightingSnapshot.swift` | `AttributeKey`, `LightColor`, `LightValue`, `ActiveSource`, `LightingSnapshot`, `UniverseFrame`: đầu vào của máy đèn (nguồn đang chạy, mức có mặt khi trễ, mờ vào, nhả). |
+| `LightingUIText.swift` | `LightingUIText`: Chữ giao diện sinh ở `Lighting` theo ngôn ngữ giao diện (TQ.1). |
 | `Model/FixtureProfile.swift` | `ChannelRange`, `ChannelDefinition`, `FixtureMode`, `ProfileSource`, `FixtureProfile`: Loại đèn: hãng, tên, các chế độ kênh (`lighting/profiles/<uuid>.json`). |
 | `Model/LightAttribute.swift` | `LightAttribute`, `AttributeFamily`: Thứ chỉnh được của một đèn: độ sáng, một kênh màu, góc quay, gobo (TL.1 mục 2). |
 | `Model/LightRig.swift` | `DMXAddress`, `Fixture`, `HeadRef`, `FixtureGroup`, `OutputDestination`, `OutputRoute`, `LightRig`: Giàn đèn, mọi đèn, nhóm và đường xuất của một nơi (`lighting/rig.json`). |

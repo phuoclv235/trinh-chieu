@@ -32,7 +32,8 @@ public enum ProfileValidator {
         guard !profile.modes.isEmpty else {
             return [
                 ProfileIssue(
-                    kind: .noModes, modeID: nil, message: "Loại đèn \(profile.displayName) chưa có chế độ kênh nào.")
+                    kind: .noModes, modeID: nil,
+                    message: LightingUIText.s("Loại đèn %@ chưa có chế độ kênh nào.", "\(profile.displayName)"))
             ]
         }
         var result: [ProfileIssue] = []
@@ -41,7 +42,8 @@ public enum ProfileValidator {
             if !seenModes.insert(mode.id).inserted {
                 result.append(
                     ProfileIssue(
-                        kind: .duplicateModeID, modeID: mode.id, message: "Hai chế độ trùng mã (\(mode.name))."))
+                        kind: .duplicateModeID, modeID: mode.id,
+                        message: LightingUIText.s("Hai chế độ trùng mã (%@).", "\(mode.name)")))
             }
             result += issues(mode: mode)
         }
@@ -51,7 +53,9 @@ public enum ProfileValidator {
     public static func issues(mode: FixtureMode) -> [ProfileIssue] {
         guard !mode.channels.isEmpty else {
             return [
-                ProfileIssue(kind: .emptyMode, modeID: mode.id, message: "Chế độ \"\(mode.name)\" chưa có kênh nào.")
+                ProfileIssue(
+                    kind: .emptyMode, modeID: mode.id,
+                    message: LightingUIText.s("Chế độ \"%@\" chưa có kênh nào.", "\(mode.name)"))
             ]
         }
         var result: [ProfileIssue] = []
@@ -62,16 +66,20 @@ public enum ProfileValidator {
                 result.append(
                     ProfileIssue(
                         kind: .headOutOfRange, modeID: mode.id,
-                        message: "Kênh \(label) thuộc đầu \(head + 1) nhưng chế độ \"\(mode.name)\" chỉ có "
-                            + "\(mode.headCount) đầu."))
+                        message: LightingUIText.s(
+                            "Kênh %@ thuộc đầu %@ nhưng chế độ \"%@\" chỉ có ", "\(label)", "\(head + 1)",
+                            "\(mode.name)")
+                            + LightingUIText.s("%@ đầu.", "\(mode.headCount)")))
             }
             for offset in [channel.offset] + (channel.fineOffset.map { [$0] } ?? []) {
                 guard (0..<mode.channelCount).contains(offset) else {
                     result.append(
                         ProfileIssue(
                             kind: .channelOutOfRange, modeID: mode.id,
-                            message: "Kênh \(label) ở vị trí \(offset + 1), ngoài \(mode.channelCount) kênh của "
-                                + "chế độ \"\(mode.name)\"."))
+                            message: LightingUIText.s(
+                                "Kênh %@ ở vị trí %@, ngoài %@ kênh của ", "\(label)", "\(offset + 1)",
+                                "\(mode.channelCount)")
+                                + LightingUIText.s("chế độ \"%@\".", "\(mode.name)")))
                     continue
                 }
                 if let other = owners[offset] {
@@ -79,7 +87,9 @@ public enum ProfileValidator {
                         ProfileIssue(
                             kind: .channelCollision, modeID: mode.id,
                             message:
-                                "Kênh \(label) và \(other) cùng ở vị trí \(offset + 1) của chế độ \"\(mode.name)\"."))
+                                LightingUIText.s(
+                                    "Kênh %@ và %@ cùng ở vị trí %@ của chế độ \"%@\".", "\(label)", "\(other)",
+                                    "\(offset + 1)", "\(mode.name)")))
                 } else {
                     owners[offset] = label
                 }
@@ -89,7 +99,9 @@ public enum ProfileValidator {
                 result.append(
                     ProfileIssue(
                         kind: .rangeOverlap, modeID: mode.id,
-                        message: "Kênh \(label): khoảng \"\(previous.name)\" (\(previous.from)–\(previous.to)) chồng "
+                        message: LightingUIText.s(
+                            "Kênh %@: khoảng \"%@\" (%@–%@) chồng ", "\(label)", "\(previous.name)", "\(previous.from)",
+                            "\(previous.to)")
                             + "\"\(next.name)\" (\(next.from)–\(next.to))."))
             }
         }
@@ -97,6 +109,7 @@ public enum ProfileValidator {
     }
 
     private static func channelLabel(_ channel: ChannelDefinition) -> String {
-        channel.head.map { "\(channel.attribute.rawValue) (đầu \($0 + 1))" } ?? channel.attribute.rawValue
+        channel.head.map { LightingUIText.s("%@ (đầu %@)", "\(channel.attribute.rawValue)", "\($0 + 1)") }
+            ?? channel.attribute.rawValue
     }
 }

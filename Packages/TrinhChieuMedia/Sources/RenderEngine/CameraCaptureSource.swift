@@ -133,7 +133,7 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         }
         guard session.canAddInput(input) else {
             session.commitConfiguration()
-            throw CameraCaptureError.failed("Không thêm được đầu vào")
+            throw CameraCaptureError.failed(UIText.t("Không thêm được đầu vào"))
         }
         session.addInput(input)
         let output = AVCaptureVideoDataOutput()
@@ -145,7 +145,7 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         output.setSampleBufferDelegate(self, queue: frameQueue)
         guard session.canAddOutput(output) else {
             session.commitConfiguration()
-            throw CameraCaptureError.failed("Không thêm được đầu ra khung hình")
+            throw CameraCaptureError.failed(UIText.t("Không thêm được đầu ra khung hình"))
         }
         session.addOutput(output)
         // macOS không có preset `.inputPriority`: phiên tự chọn lại định dạng khi chạy, trừ khi thiết bị còn bị khoá cấu hình
@@ -162,7 +162,7 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
         session.startRunning()
         guard session.isRunning else {
             tearDown()
-            throw device.isInUseByAnotherApplication ? CameraCaptureError.inUse : .failed("Phiên không chạy")
+            throw device.isInUseByAnotherApplication ? CameraCaptureError.inUse : .failed(UIText.t("Phiên không chạy"))
         }
         return chosen
     }
@@ -199,12 +199,12 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
             forName: AVCaptureSession.runtimeErrorNotification, object: session, queue: nil
         ) { [weak self] note in
             let error = note.userInfo?[AVCaptureSessionErrorKey] as? NSError
-            self?.lose(error.map { String(describing: $0) } ?? "Lỗi phiên camera", inUse: false)
+            self?.lose(error.map { String(describing: $0) } ?? UIText.t("Lỗi phiên camera"), inUse: false)
         }
         let interrupted = center.addObserver(
             forName: AVCaptureSession.wasInterruptedNotification, object: session, queue: nil
         ) { [weak self] _ in
-            self?.lose("Camera bị ngắt", inUse: true)
+            self?.lose(UIText.t("Camera bị ngắt"), inUse: true)
         }
         observers = [runtime, interrupted]
     }
@@ -230,7 +230,7 @@ public final class CameraCaptureSource: NSObject, AVCaptureVideoDataOutputSample
 
     /// Thiết bị của nguồn vừa bị rút (bên giám sát gọi khi nhận thông báo ngắt thiết bị).
     public func deviceDisconnected() {
-        lose("Camera đã rút", inUse: false)
+        lose(UIText.t("Camera đã rút"), inUse: false)
     }
 
     private func setState(_ state: State) {

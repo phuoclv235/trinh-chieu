@@ -506,7 +506,7 @@ public final class RenderEngine {
         for (id, output) in displays {
             guard let number = output.screenNumber, !present.contains(number) else { continue }
             detachOutput(id)
-            health.report(.outputDetached(id), message: "Màn của đầu ra \(id.rawValue) đã bị rút ra")
+            health.report(.outputDetached(id), message: UIText.s("Màn của đầu ra %@ đã bị rút ra", "\(id.rawValue)"))
         }
     }
 
