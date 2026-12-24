@@ -55,33 +55,36 @@ extension NodeRow {
             return
         }
         alert = NodeHostText.farRoomLost(seconds: Int(lostFor), isHolding: isHolding)
-        seenText = "Mất liên lạc · \(NodeHostText.span(Int(lostFor)))"
+        seenText = UIText.s("Mất liên lạc · %@", "\(NodeHostText.span(Int(lostFor)))")
         network = Fact(
-            kind: .warn, lead: "Không có trả lời từ \(NodeHostText.clockTime(lastHeard, timeZone: timeZone)).",
-            text: "Đang thử nối lại mỗi \(Int(NodeReconnectPolicy.steadyDelay)) giây", fraction: nil)
+            kind: .warn,
+            lead: UIText.s("Không có trả lời từ %@.", "\(NodeHostText.clockTime(lastHeard, timeZone: timeZone))"),
+            text: UIText.s("Đang thử nối lại mỗi %@ giây", "\(Int(NodeReconnectPolicy.steadyDelay))"), fraction: nil)
         if audio.source == .program {
-            audio.note = "Phòng phụ đang im"
+            audio.note = UIText.t("Phòng phụ đang im")
         }
         for index in displays.indices where displays[index].held && displays[index].target != nil {
-            displays[index].size = isHolding ? "Trang chờ" : "giữ hình cuối"
+            displays[index].size = isHolding ? UIText.t("Trang chờ") : UIText.t("giữ hình cuối")
         }
     }
 }
 
 extension NodeHostText {
-    public static let playingField = "Đang phát"
-    public static let holdingField = "Trang chờ"
-    public static let holdingBefore = "Hiện khi mất liên lạc quá"
-    public static let holdingLabel = "Hiện Trang chờ sau khi mất liên lạc bao lâu"
-    public static let holdingPick = "Chọn ảnh…"
-    public static let holdingBuiltIn = "Dùng ảnh cấp sẵn"
-    public static let holdingThumbnail = "ĐANG NỐI LẠI"
-    public static let holdingShowing = ["Đang hiện trên màn phòng phụ.", " Nối lại là tự về cảnh đang chiếu"]
+    public static let playingField = UIText.t("Đang phát")
+    public static let holdingField = UIText.t("Trang chờ")
+    public static let holdingBefore = UIText.t("Hiện khi mất liên lạc quá")
+    public static let holdingLabel = UIText.t("Hiện Trang chờ sau khi mất liên lạc bao lâu")
+    public static let holdingPick = UIText.t("Chọn ảnh…")
+    public static let holdingBuiltIn = UIText.t("Dùng ảnh cấp sẵn")
+    public static let holdingThumbnail = UIText.t("ĐANG NỐI LẠI")
+    public static let holdingShowing = [
+        UIText.t("Đang hiện trên màn phòng phụ."), UIText.t(" Nối lại là tự về cảnh đang chiếu"),
+    ]
     /// Các mức của ô chọn thời gian chờ, giây; 0 là không bao giờ.
     public static let holdingChoices = [10, 30, 60, 120, 0]
 
     public static func holdingChoice(_ seconds: Int) -> String {
-        seconds > 0 ? "\(seconds) giây" : "Không bao giờ, giữ hình cuối"
+        seconds > 0 ? UIText.s("%@ giây", "\(seconds)") : UIText.t("Không bao giờ, giữ hình cuối")
     }
 
     /// Các mức cho ô chọn, thêm mức đang đặt khi nó không nằm trong danh sách (đặt bằng khoá thử).
@@ -97,44 +100,48 @@ extension NodeHostText {
         guard let status, let presenting = status.report?.presenting else {
             return nil
         }
-        let picture = presenting.video.map { "Hình \($0)p" } ?? "Không có camera hay Zoom"
+        let picture = presenting.video.map { UIText.s("Hình %@p", "\($0)") } ?? UIText.t("Không có camera hay Zoom")
         let sound: String
         switch presenting.audio {
-        case .playing: sound = "Tiếng đang phát"
-        case .waiting: sound = "Tiếng đang chờ"
-        case .off: sound = "Tiếng tắt"
+        case .playing: sound = UIText.t("Tiếng đang phát")
+        case .waiting: sound = UIText.t("Tiếng đang chờ")
+        case .off: sound = UIText.t("Tiếng tắt")
         }
         let matches =
             !status.epochMismatch && !status.incompatible
             && !status.behind.values.contains { $0 >= NodeStatus.laggingRevisions }
         return NodeRow.Fact(
             kind: matches && presenting.audio != .waiting ? .ok : .warn, lead: "",
-            text: [picture, sound, matches ? "Chữ khớp" : "Chữ đang trễ"].joined(separator: " · "), fraction: nil)
+            text: [picture, sound, matches ? UIText.t("Chữ khớp") : UIText.t("Chữ đang trễ")].joined(separator: " · "),
+            fraction: nil)
     }
 
     /// Hộp đỏ trên thẻ của phòng phụ đang mất liên lạc.
     static func farRoomLost(seconds: Int, isHolding: Bool) -> NodeRow.Alert {
-        let screen = isHolding ? "Màn phòng phụ đang hiện Trang chờ, loa im." : "Màn phòng phụ giữ hình cuối, loa im."
+        let screen =
+            isHolding
+            ? UIText.t("Màn phòng phụ đang hiện Trang chờ, loa im.") : UIText.t("Màn phòng phụ giữ hình cuối, loa im.")
         let hint =
             seconds > remoteLostHintAfter
-            ? "Nhắn người phụ trách chuyển sang Zoom dự phòng."
-            : "Quá \(remoteLostHintAfter) giây: nhắn người phụ trách chuyển sang Zoom dự phòng."
+            ? UIText.t("Nhắn người phụ trách chuyển sang Zoom dự phòng.")
+            : UIText.s("Quá %@ giây: nhắn người phụ trách chuyển sang Zoom dự phòng.", "\(remoteLostHintAfter)")
         return .lost(
-            lead: "Phòng phụ mất liên lạc \(span(seconds)), đang tự nối lại.",
+            lead: UIText.s("Phòng phụ mất liên lạc %@, đang tự nối lại.", "\(span(seconds))"),
             text: screen + " " + hint)
     }
 
     // MARK: - Hướng dẫn dự phòng
 
-    public static let backupGuideButton = "Xem hướng dẫn dự phòng"
-    public static let backupGuideTitle = "Hướng dẫn dự phòng cho phòng phụ"
+    public static let backupGuideButton = UIText.t("Xem hướng dẫn dự phòng")
+    public static let backupGuideTitle = UIText.t("Hướng dẫn dự phòng cho phòng phụ")
     /// Rút gọn từ `docs/huong-dan-phong-nhom-phu.md` mục 7.
     public static let backupGuideSteps = [
-        "Chờ 30 giây. Hệ thống tự nối lại, không cần bấm gì ở cả hai nơi.",
-        "Nhắn người phụ trách phòng phụ xem mạng và VPN của phòng còn chạy không.",
-        "Quá 60 giây: nhắn người phụ trách mở Zoom dự phòng trên máy khác hay điện thoại, rồi nối ra màn và loa.",
-        "Không đóng Hệ thống trên máy con. Có mạng lại là máy tự nối, không phải ghép lại.",
-        "Hình và tiếng về lại thì tắt tiếng Zoom trước, rồi đưa màn và loa về máy con.",
+        UIText.t("Chờ 30 giây. Hệ thống tự nối lại, không cần bấm gì ở cả hai nơi."),
+        UIText.t("Nhắn người phụ trách phòng phụ xem mạng và VPN của phòng còn chạy không."),
+        UIText.t(
+            "Quá 60 giây: nhắn người phụ trách mở Zoom dự phòng trên máy khác hay điện thoại, rồi nối ra màn và loa."),
+        UIText.t("Không đóng Hệ thống trên máy con. Có mạng lại là máy tự nối, không phải ghép lại."),
+        UIText.t("Hình và tiếng về lại thì tắt tiếng Zoom trước, rồi đưa màn và loa về máy con."),
     ]
 }
 
@@ -183,40 +190,42 @@ extension NodeModeText {
         switch input.phase {
         case .online where input.isWeak:
             return NodeStatusBlock(
-                tone: .weak, title: "Đường yếu, Hệ thống đang tự chỉnh",
-                detail: (input.isPictureLowered ? "Hình tạm hạ độ nét. " : "")
-                    + "Chữ và tiếng không đổi. Không cần bấm gì.")
+                tone: .weak, title: UIText.t("Đường yếu, Hệ thống đang tự chỉnh"),
+                detail: (input.isPictureLowered ? UIText.t("Hình tạm hạ độ nét. ") : "")
+                    + UIText.t("Chữ và tiếng không đổi. Không cần bấm gì."))
         case .online:
-            var parts = [input.videoHeight.map { "Hình \($0)p" } ?? "Đang nhận cảnh"]
+            var parts = [input.videoHeight.map { UIText.s("Hình %@p", "\($0)") } ?? UIText.t("Đang nhận cảnh")]
             switch input.programAudio?.state {
-            case .playing?: parts.append("tiếng đang phát")
-            case .silent?, .noDevice?, .off?: parts.append("tiếng đang chờ")
+            case .playing?: parts.append(UIText.t("tiếng đang phát"))
+            case .silent?, .noDevice?, .off?: parts.append(UIText.t("tiếng đang chờ"))
             case nil: break
             }
             if input.playoutMs > 0 {
-                parts.append("phát chậm \(NodeHostText.seconds(input.playoutMs)) so với hội trường chính")
+                parts.append(
+                    UIText.s("phát chậm %@ so với hội trường chính", "\(NodeHostText.seconds(input.playoutMs))"))
             }
             return NodeStatusBlock(
-                tone: .ok, title: "Đang nhận từ hội trường chính", detail: parts.joined(separator: " · "))
+                tone: .ok, title: UIText.t("Đang nhận từ hội trường chính"), detail: parts.joined(separator: " · "))
         case .reconnecting:
             let total = input.lostFor.isFinite ? min(max(Int(input.lostFor), 0), 359_999) : 0
             func two(_ value: Int) -> String { value < 10 ? "0\(value)" : "\(value)" }
             let clock =
                 (total >= 3_600 ? "\(two(total / 3_600)):" : "") + "\(two(total % 3_600 / 60)):\(two(total % 60))"
             return NodeStatusBlock(
-                tone: .lost, title: "Mất liên lạc \(clock), đang tự nối lại",
-                detail: "Không cần bấm gì. "
-                    + (input.isHolding ? "Màn đang hiện Trang chờ." : "Màn đang giữ hình cuối.")
-                    + (total > NodeHostText.remoteLostHintAfter ? " Nếu cần, mở Zoom theo hướng dẫn dự phòng." : ""))
+                tone: .lost, title: UIText.s("Mất liên lạc %@, đang tự nối lại", "\(clock)"),
+                detail: UIText.t("Không cần bấm gì. ")
+                    + (input.isHolding ? UIText.t("Màn đang hiện Trang chờ.") : UIText.t("Màn đang giữ hình cuối."))
+                    + (total > NodeHostText.remoteLostHintAfter
+                        ? UIText.t(" Nếu cần, mở Zoom theo hướng dẫn dự phòng.") : ""))
         default:
             return nil
         }
     }
 
     /// Tình trạng tiếng khi mất liên lạc.
-    public static let audioLostText = "Đang im vì mất liên lạc. Có lại đường là tự phát"
-    public static let holdingTag = "Trang chờ"
+    public static let audioLostText = UIText.t("Đang im vì mất liên lạc. Có lại đường là tự phát")
+    public static let holdingTag = UIText.t("Trang chờ")
 
     /// Dòng dưới tên màn khi màn đó đang hiện Trang chờ.
-    public static func holdingDetail(index: Int) -> String { "Màn \(index + 1) · đang hiện Trang chờ" }
+    public static func holdingDetail(index: Int) -> String { UIText.s("Màn %@ · đang hiện Trang chờ", "\(index + 1)") }
 }

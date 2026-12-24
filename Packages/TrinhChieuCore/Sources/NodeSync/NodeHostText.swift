@@ -9,10 +9,10 @@ public enum NodeHostText {
     /// Tên vai trên giao diện (`docs/thuat-ngu.md`); `nil` là Không dùng.
     public static func roleName(_ target: OutputTarget?) -> String {
         switch target {
-        case .program: "Đầu ra chính"
-        case .broadcast: "Cửa sổ phát"
-        case .stage: "Màn hình nhắc"
-        case nil: "Không dùng"
+        case .program: UIText.t("Đầu ra chính")
+        case .broadcast: UIText.t("Cửa sổ phát")
+        case .stage: UIText.t("Màn hình nhắc")
+        case nil: UIText.t("Không dùng")
         }
     }
 
@@ -47,15 +47,15 @@ public enum NodeHostText {
     public static func duration(_ seconds: TimeInterval) -> String {
         let value = seconds.isFinite ? max(Int(seconds), 0) : 0
         if value < 60 {
-            return "\(value) giây"
+            return UIText.s("%@ giây", "\(value)")
         }
         if value < 3_600 {
-            return "\(value / 60) phút"
+            return UIText.s("%@ phút", "\(value / 60)")
         }
         if value < 86_400 {
-            return "\(value / 3_600) giờ"
+            return UIText.s("%@ giờ", "\(value / 3_600)")
         }
-        return "\(value / 86_400) ngày"
+        return UIText.s("%@ ngày", "\(value / 86_400)")
     }
 
     /// Giờ `9:41:06` theo múi giờ cho trước.
@@ -80,12 +80,12 @@ public enum NodeHostText {
     /// "2 / 8 · 2 đang nối · 1 mất liên lạc"; rỗng thì "tối đa 8 máy".
     public static func listMeta(rows: [NodeRow], maxNodes: Int = NodeHub.maxNodes) -> String {
         guard !rows.isEmpty else {
-            return "tối đa \(maxNodes) máy"
+            return UIText.s("tối đa %@ máy", "\(maxNodes)")
         }
         let lost = rows.filter { $0.lamp == .lost }.count
-        var text = "\(rows.count) / \(maxNodes) · \(rows.count - lost) đang nối"
+        var text = UIText.s("%@ / %@ · %@ đang nối", "\(rows.count)", "\(maxNodes)", "\(rows.count - lost)")
         if lost > 0 {
-            text += " · \(lost) mất liên lạc"
+            text += UIText.s(" · %@ mất liên lạc", "\(lost)")
         }
         return text
     }
@@ -117,9 +117,9 @@ public enum NodeHostText {
         } else {
             level = .ok
         }
-        var summary = "Máy con: \(connected) đang nối"
+        var summary = UIText.s("Máy con: %@ đang nối", "\(connected)")
         if lost > 0 {
-            summary += ", \(lost) mất liên lạc"
+            summary += UIText.s(", %@ mất liên lạc", "\(lost)")
         }
         return (level, connected, summary)
     }
@@ -133,11 +133,11 @@ public enum NodeHostText {
 
     /// "2 / 3 đang nối" ở đầu bảng nhỏ của thanh công cụ; đang gửi tiếng thì thêm "· đang gửi tiếng tới 2 máy".
     public static func popoverMeta(rows: [NodeRow], audio: NodeProgramAudioHostStatus = .off) -> String {
-        let text = "\(rows.filter { $0.lamp != .lost }.count) / \(rows.count) đang nối"
+        let text = UIText.s("%@ / %@ đang nối", "\(rows.filter { $0.lamp != .lost }.count)", "\(rows.count)")
         guard let count = audio.receivingNodes, count > 0 else {
             return text
         }
-        return text + " · đang gửi tiếng tới \(count) máy"
+        return text + UIText.s(" · đang gửi tiếng tới %@ máy", "\(count)")
     }
 
     /// Chữ bên phải một dòng của bảng nhỏ: mất liên lạc, đang chép media, hay độ lệch.
@@ -146,16 +146,16 @@ public enum NodeHostText {
             return (row.seenText.replacingOccurrences(of: " · ", with: " "), .danger)
         }
         if let copy = row.copyProgress {
-            return ("Chép media \(copy.done) / \(copy.total)", .normal)
+            return (UIText.s("Chép media %@ / %@", "\(copy.done)", "\(copy.total)"), .normal)
         }
         if row.lamp == .late {
             return (row.seenText, .late)
         }
         if let playout = row.playout {
-            return ("trễ \(seconds(playout.delayMs))", .normal)
+            return (UIText.s("trễ %@", "\(seconds(playout.delayMs))"), .normal)
         }
         if let buffer = row.audio.bufferMs {
-            return ("đệm \(bufferText(buffer))", .normal)
+            return (UIText.s("đệm %@", "\(bufferText(buffer))"), .normal)
         }
         return (row.clockText, row.clockLate ? .late : .normal)
     }
@@ -167,23 +167,25 @@ public enum NodeHostText {
         switch warning {
         case .offline:
             let since = status?.lastHeard.map { " " + duration(now.timeIntervalSince($0)) } ?? ""
-            return "Máy con \(name) mất liên lạc\(since). Màn của nó đang giữ hình cuối."
+            return UIText.s("Máy con %@ mất liên lạc%@. Màn của nó đang giữ hình cuối.", "\(name)", "\(since)")
         case .lagging:
-            return "Máy con \(name) đang chậm: cảnh trên màn của nó có thể đổi trễ."
+            return UIText.s("Máy con %@ đang chậm: cảnh trên màn của nó có thể đổi trễ.", "\(name)")
         case .versionMismatch:
-            return "Máy con \(name) khác phiên bản với máy chủ: màn của nó giữ hình đang chiếu tới khi cập nhật."
+            return UIText.s(
+                "Máy con %@ khác phiên bản với máy chủ: màn của nó giữ hình đang chiếu tới khi cập nhật.", "\(name)")
         case .missingMedia(_, let count):
-            return "Máy con \(name) còn thiếu \(count) media; lớp thiếu tạm giữ hình cũ."
+            return UIText.s("Máy con %@ còn thiếu %@ media; lớp thiếu tạm giữ hình cũ.", "\(name)", "\(count)")
         case .missingFonts(_, let fonts):
             return "Máy con \(name) thiếu phông \(fonts.prefix(3).joined(separator: ", ")); chữ dùng phông thay thế."
         case .noInputs:
-            return "Máy con \(name) chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng."
+            return UIText.s("Máy con %@ chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng.", "\(name)")
         case .noProgramAudio:
-            return "Máy con \(name) không nhận được tiếng chương trình; hình trên màn của nó vẫn đúng."
+            return UIText.s("Máy con %@ không nhận được tiếng chương trình; hình trên màn của nó vẫn đúng.", "\(name)")
         case .linkWeak:
-            return "Đường xa tới máy con \(name) đang yếu: hình, tiếng trên máy đó có thể trễ hay khựng."
+            return UIText.s(
+                "Đường xa tới máy con %@ đang yếu: hình, tiếng trên máy đó có thể trễ hay khựng.", "\(name)")
         case .holdingShown:
-            return "Phòng phụ \(name) vừa phải hiện Trang chờ vì mất liên lạc; Hệ thống đã nối lại."
+            return UIText.s("Phòng phụ %@ vừa phải hiện Trang chờ vì mất liên lạc; Hệ thống đã nối lại.", "\(name)")
         case .remoteLost(_, let seconds):
             return remoteLost(name: name, seconds: seconds)
         }
@@ -191,15 +193,17 @@ public enum NodeHostText {
 
     /// Cảnh báo nhẹ khi quá ngân sách chuyển tiếp Nguồn vào (TM.9; câu chữ theo đặc tả mục 6, chờ mẫu bổ sung).
     public static func inputBudgetWarning(dropped: Int) -> String {
-        "Quá \(NodeInputBudget.maxSources) nguồn hình gửi máy con, \(dropped) nguồn nhỏ nhất giữ hình cũ trên máy con."
+        UIText.s(
+            "Quá %@ nguồn hình gửi máy con, %@ nguồn nhỏ nhất giữ hình cũ trên máy con.",
+            "\(NodeInputBudget.maxSources)", "\(dropped)")
     }
 
     /// Ba lựa chọn tiếng của máy con (TM.15), tên đầy đủ (lời khi rê chuột, trợ năng).
     public static func audioSourceOption(_ source: NodeAudioSource) -> String {
         switch source {
-        case .off: "Tắt"
-        case .local: "Tự phát tiếng clip và nhạc nền"
-        case .program: "Tiếng chương trình từ máy chủ"
+        case .off: UIText.t("Tắt")
+        case .local: UIText.t("Tự phát tiếng clip và nhạc nền")
+        case .program: UIText.t("Tiếng chương trình từ máy chủ")
         }
     }
 
@@ -207,28 +211,30 @@ public enum NodeHostText {
     public static func programAudioStatus(_ status: NodeProgramAudioHostStatus) -> String? {
         switch status {
         case .off: nil
-        case .waiting: "Đã bật, chưa máy con nào nhận"
-        case .starting: "Đang mở thiết bị tiếng"
-        case .noDevice: "Không thấy thiết bị tiếng"
-        case .noSignal: "Chưa có tín hiệu từ Wing"
-        case .sending(let nodes): "Đang gửi tới \(nodes) máy con"
+        case .waiting: UIText.t("Đã bật, chưa máy con nào nhận")
+        case .starting: UIText.t("Đang mở thiết bị tiếng")
+        case .noDevice: UIText.t("Không thấy thiết bị tiếng")
+        case .noSignal: UIText.t("Chưa có tín hiệu từ Wing")
+        case .sending(let nodes): UIText.s("Đang gửi tới %@ máy con", "\(nodes)")
         }
     }
 
     /// Cảnh báo nhẹ khi đang bật gửi mà thiết bị thu không cắm (TM.15).
     public static let programAudioDeviceWarning =
-        "Không thấy thiết bị tiếng để gửi tiếng chương trình; máy con đang im, cắm lại là có tiếng."
+        UIText.t("Không thấy thiết bị tiếng để gửi tiếng chương trình; máy con đang im, cắm lại là có tiếng.")
 
     /// Công tắc "Zoom và camera trên máy con" (TM.9, mẫu `settings-inputs`).
-    public static let relayInputsField = "Zoom và camera trên máy con"
+    public static let relayInputsField = UIText.t("Zoom và camera trên máy con")
     public static let relayInputsHint =
-        "Tối đa \(NodeInputBudget.maxSources) nguồn hình cùng lúc; nguồn nhỏ nhất giữ hình cũ khi quá."
+        UIText.s("Tối đa %@ nguồn hình cùng lúc; nguồn nhỏ nhất giữ hình cũ khi quá.", "\(NodeInputBudget.maxSources)")
 
     /// Công tắc "Đổi đồng khung" (TM.7b, mẫu `settings-sync`). Số giây theo ``NodeFrameSync/delay``, dấu phẩy thập phân.
-    public static let frameSyncField = "Đổi đồng khung"
+    public static let frameSyncField = UIText.t("Đổi đồng khung")
     public static var frameSyncHint: String {
         let tenths = Int((NodeFrameSync.delay * 10).rounded())
-        return "Mọi màn đổi trang cùng một khung hình; trang lên chậm hơn khoảng \(tenths / 10),\(tenths % 10) giây."
+        return UIText.s(
+            "Mọi màn đổi trang cùng một khung hình; trang lên chậm hơn khoảng %@,%@ giây.", "\(tenths / 10)",
+            "\(tenths % 10)")
     }
 
     /// Dòng cảnh báo trong nhóm "Khi có máy con" khi quá ngân sách (mẫu `settings-inputs-over`): phần đậm, phần
@@ -238,7 +244,8 @@ public enum NodeHostText {
             return nil
         }
         return (
-            "Quá \(NodeInputBudget.maxSources) nguồn hình,", "nguồn nhỏ nhất giữ hình cũ trên máy con: \(names(held))."
+            UIText.s("Quá %@ nguồn hình,", "\(NodeInputBudget.maxSources)"),
+            UIText.s("nguồn nhỏ nhất giữ hình cũ trên máy con: %@.", "\(names(held))")
         )
     }
 
@@ -248,25 +255,29 @@ public enum NodeHostText {
     public static func inputsFact(received: [String], held: [String]) -> NodeRow.Fact? {
         if !held.isEmpty {
             return NodeRow.Fact(
-                kind: .warn, lead: "Đang nhận \(received.count) nguồn hình.",
-                text: "\(names(held)) giữ hình cũ vì quá \(NodeInputBudget.maxSources) nguồn", fraction: nil)
+                kind: .warn, lead: UIText.s("Đang nhận %@ nguồn hình.", "\(received.count)"),
+                text: UIText.s("%@ giữ hình cũ vì quá %@ nguồn", "\(names(held))", "\(NodeInputBudget.maxSources)"),
+                fraction: nil)
         }
         guard !received.isEmpty else {
             return nil
         }
         return NodeRow.Fact(
-            kind: .ok, lead: "", text: "Đang nhận \(received.count) nguồn hình · \(names(received))", fraction: nil)
+            kind: .ok, lead: "",
+            text: UIText.s("Đang nhận %@ nguồn hình · %@", "\(received.count)", "\(names(received))"), fraction: nil)
     }
 
     private static func names(_ list: [String]) -> String {
         let shown = list.prefix(4).joined(separator: ", ")
-        return list.count > 4 ? "\(shown) và \(list.count - 4) nguồn khác" : shown
+        return list.count > 4 ? UIText.s("%@ và %@ nguồn khác", "\(shown)", "\(list.count - 4)") : shown
     }
 
     /// Cảnh báo nhẹ khi bộ nén phần cứng của máy chủ không nén được một nguồn (TM.9).
     public static let inputEncoderWarning =
-        "Hệ thống chưa nén được một nguồn hình gửi máy con (bộ nén phần cứng bận); máy con giữ hình cũ của nguồn đó, "
-        + "màn LED không bị ảnh hưởng. Hệ thống thử lại sau 30 giây."
+        UIText.t(
+            "Hệ thống chưa nén được một nguồn hình gửi máy con (bộ nén phần cứng bận); máy con giữ hình cũ của nguồn đó, "
+        )
+        + UIText.t("màn LED không bị ảnh hưởng. Hệ thống thử lại sau 30 giây.")
 
     /// Mã ổn định của một cảnh báo (để ẩn rồi hiện lại khi tình trạng đổi).
     public static func warningKey(_ warning: NodeWarning) -> String {
@@ -302,9 +313,9 @@ public enum NodeHostText {
             return lookFollowHost
         }
         if missing {
-            return name.map { "\($0) (đã xoá)" } ?? "Cảnh đã xoá"
+            return name.map { UIText.s("%@ (đã xoá)", "\($0)") } ?? UIText.t("Cảnh đã xoá")
         }
-        return name ?? "Cảnh riêng"
+        return name ?? UIText.t("Cảnh riêng")
     }
 
     /// Lời khi rê chuột lên ô "Cảnh đầu ra".
@@ -316,22 +327,23 @@ public enum NodeHostText {
     }
 
     /// "Theo máy chủ".
-    public static let lookFollowHost = "Theo máy chủ"
+    public static let lookFollowHost = UIText.t("Theo máy chủ")
     /// Nhãn ô chọn.
-    public static let lookField = "Cảnh đầu ra"
+    public static let lookField = UIText.t("Cảnh đầu ra")
     /// Đầu nhóm trong danh sách Cảnh.
-    public static let lookSavedHeader = "Cảnh đã lưu"
+    public static let lookSavedHeader = UIText.t("Cảnh đã lưu")
     /// Lời báo dưới màn có Cảnh riêng đã bị xoá.
-    public static let lookMissingNotice = "Cảnh đầu ra của màn này không còn. Đang chiếu theo máy chủ."
+    public static let lookMissingNotice = UIText.t("Cảnh đầu ra của màn này không còn. Đang chiếu theo máy chủ.")
 
     /// Chân danh sách Cảnh: "Đang dùng 1 / 4 Cảnh riêng trên mọi máy con".
     public static func lookUsage(used: Int, limit: Int = NodeHub.maxPrivateChannels) -> String {
-        "Đang dùng \(min(max(used, 0), limit)) / \(limit) Cảnh riêng trên mọi máy con"
+        UIText.s("Đang dùng %@ / %@ Cảnh riêng trên mọi máy con", "\(min(max(used, 0), limit))", "\(limit)")
     }
 
     /// Cảnh báo nhẹ ở thanh cảnh báo khi Cảnh riêng của một màn máy con không còn (màn đó chiếu theo máy chủ).
     public static func lookMissingWarning(node: String, display: String) -> String {
-        "Cảnh đầu ra của màn \(display) (máy con \(node)) không còn. Màn đó đang chiếu theo máy chủ."
+        UIText.s(
+            "Cảnh đầu ra của màn %@ (máy con %@) không còn. Màn đó đang chiếu theo máy chủ.", "\(display)", "\(node)")
     }
 
     /// Tỉ lệ khung vẽ rút gọn: "16:9", "32:9", "4:3"; số lạ thì "1920 × 1080".
@@ -358,12 +370,12 @@ public enum NodeHostText {
 
     /// Dòng phụ của một yêu cầu ghép: "Hệ thống 0.9.17 · 192.168.1.34 · 1 màn" (địa chỉ, số màn khi máy con gửi).
     public static func pairingDetail(_ request: NodePairingRequestInfo) -> String {
-        var parts = ["Hệ thống \(request.app.version)"]
+        var parts = [UIText.s("Hệ thống %@", "\(request.app.version)")]
         if let address = request.address {
             parts.append(address)
         }
         if let count = request.displayCount {
-            parts.append(count == 0 ? "chưa cắm màn" : "\(count) màn")
+            parts.append(count == 0 ? UIText.t("chưa cắm màn") : UIText.s("%@ màn", "\(count)"))
         }
         return parts.joined(separator: " · ")
     }
@@ -372,19 +384,21 @@ public enum NodeHostText {
     public static func approval(_ result: NodeApprovalResult) -> (text: String, isError: Bool) {
         switch result {
         case .approved(let node):
-            return ("Đã ghép \(node.name). Gán vai cho màn của nó ở danh sách dưới.", false)
+            return (UIText.s("Đã ghép %@. Gán vai cho màn của nó ở danh sách dưới.", "\(node.name)"), false)
         case .wrongCode(let left):
             return (
-                "Mã chưa đúng, còn \(left) lần. Sai cả \(left) lần thì yêu cầu bị huỷ, máy con hiện mã mới.", true
+                UIText.s(
+                    "Mã chưa đúng, còn %@ lần. Sai cả %@ lần thì yêu cầu bị huỷ, máy con hiện mã mới.", "\(left)",
+                    "\(left)"), true
             )
         case .cancelled:
-            return ("Sai mã quá số lần: yêu cầu đã huỷ, máy con hiện mã mới.", true)
+            return (UIText.t("Sai mã quá số lần: yêu cầu đã huỷ, máy con hiện mã mới."), true)
         case .expired:
-            return ("Yêu cầu đã quá 5 phút: máy con hiện mã mới, chờ nó gửi lại.", true)
+            return (UIText.t("Yêu cầu đã quá 5 phút: máy con hiện mã mới, chờ nó gửi lại."), true)
         case .notFound:
-            return ("Yêu cầu này không còn: máy con đã huỷ hay đã gửi lại.", true)
+            return (UIText.t("Yêu cầu này không còn: máy con đã huỷ hay đã gửi lại."), true)
         case .full:
-            return ("Đã đủ \(NodeHub.maxNodes) máy con. Gỡ bớt một máy trước khi ghép thêm.", true)
+            return (UIText.s("Đã đủ %@ máy con. Gỡ bớt một máy trước khi ghép thêm.", "\(NodeHub.maxNodes)"), true)
         }
     }
 }
@@ -494,7 +508,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     public var picture: Picture?
 
     public var rolesText: String {
-        roles.isEmpty ? "Chưa gán màn nào" : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")
+        roles.isEmpty
+            ? UIText.t("Chưa gán màn nào") : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")
     }
 
     public static func == (lhs: NodeRow, rhs: NodeRow) -> Bool {
@@ -540,8 +555,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             let size = "\(Int(display.pixelSize.width)) × \(Int(display.pixelSize.height))"
             displays.append(
                 Display(
-                    id: display.id, name: display.name, detail: "Màn \(index + 1)",
-                    size: lost ? "giữ hình cuối" : size, target: node.assignment.displays[display.id],
+                    id: display.id, name: display.name, detail: UIText.s("Màn %@", "\(index + 1)"),
+                    size: lost ? UIText.t("giữ hình cuối") : size, target: node.assignment.displays[display.id],
                     gone: false, held: lost))
             displays[displays.count - 1].attach(look: node.assignment.looks[display.id], names: lookNames)
         }
@@ -550,7 +565,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         where !known.contains(displayID) {
             displays.append(
                 Display(
-                    id: displayID, name: "Màn đã rút", detail: "cắm lại là chiếu tiếp", size: "đã rút",
+                    id: displayID, name: UIText.t("Màn đã rút"), detail: UIText.t("cắm lại là chiếu tiếp"),
+                    size: UIText.t("đã rút"),
                     target: target, gone: true, held: false))
             displays[displays.count - 1].attach(look: node.assignment.looks[displayID], names: lookNames)
         }
@@ -563,14 +579,14 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         }
 
         if lost {
-            clockText = "lệch —"
+            clockText = UIText.t("lệch —")
             clockLate = false
         } else if let clock = status?.clock, clock.samples > 0 {
-            clockText = "lệch \(NodeHostText.decimal(clock.uncertainty * 1000)) ms"
+            clockText = UIText.s("lệch %@ ms", "\(NodeHostText.decimal(clock.uncertainty * 1000))")
             // Đường xa: sai số luôn vài chục mili giây, chỉ đánh dấu khi đường yếu.
             clockLate = isFar ? isWeak : clock.uncertainty > 0.001
         } else {
-            clockText = "lệch —"
+            clockText = UIText.t("lệch —")
             clockLate = false
         }
         let incompatible = status?.incompatible ?? false
@@ -579,32 +595,33 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         versionLate = incompatible || (nodeVersion != nil && nodeVersion != masterVersion)
 
         if lost {
-            seenText = "Mất liên lạc · \(NodeHostText.duration(now.timeIntervalSince(lastHeard)))"
+            seenText = UIText.s("Mất liên lạc · %@", "\(NodeHostText.duration(now.timeIntervalSince(lastHeard)))")
             seenTone = .danger
             let time = NodeHostText.clockTime(lastHeard, timeZone: timeZone)
             alert = .lost(
-                lead: "Mất liên lạc từ \(time).",
-                text: "Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng.")
+                lead: UIText.s("Mất liên lạc từ %@.", "\(time)"),
+                text: UIText.t(
+                    "Màn của máy này đang giữ hình cuối, không hiện chữ gì lên màn. Máy con tự nối lại khi có mạng."))
         } else {
             if weak {
-                seenText = "Đường yếu"
+                seenText = UIText.t("Đường yếu")
                 seenTone = .late
             } else if lagging {
                 if let roundTrip = status?.clock?.roundTrip, roundTrip >= 0.05 {
-                    seenText = "Chậm · trễ \(Int((roundTrip * 1000).rounded())) ms"
+                    seenText = UIText.s("Chậm · trễ %@ ms", "\(Int((roundTrip * 1000).rounded()))")
                 } else {
-                    seenText = "Chậm"
+                    seenText = UIText.t("Chậm")
                 }
                 seenTone = .late
             } else {
-                seenText = "Đang nối"
+                seenText = UIText.t("Đang nối")
                 seenTone = .normal
             }
             if incompatible {
                 alert = .version(
-                    lead: "Khác phiên bản:",
+                    lead: UIText.t("Khác phiên bản:"),
                     text: "máy con \(nodeVersion ?? "—"), máy chủ \(masterVersion). Máy con giữ hình đang chiếu, "
-                        + "không nhận cảnh mới tới khi cập nhật.")
+                        + UIText.t("không nhận cảnh mới tới khi cập nhật."))
             } else {
                 alert = nil
             }
@@ -621,28 +638,32 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                 let time = NodeHostText.clockTime(lastHeard, timeZone: timeZone)
                 media =
                     missing == 0
-                    ? Fact(kind: .ok, lead: "", text: "Đủ media lúc báo lần cuối (\(time))", fraction: nil)
+                    ? Fact(
+                        kind: .ok, lead: "", text: UIText.s("Đủ media lúc báo lần cuối (%@)", "\(time)"), fraction: nil)
                     : Fact(
-                        kind: .warn, lead: "", text: "Thiếu \(missing) media lúc báo lần cuối (\(time))",
+                        kind: .warn, lead: "",
+                        text: UIText.s("Thiếu %@ media lúc báo lần cuối (%@)", "\(missing)", "\(time)"),
                         fraction: nil)
             } else if let progress, let broken = progress.brokenCount, broken > 0 {
                 // TM.7: tệp giải mã hỏng hai lần trên máy con; lớp đó trống, phần khác vẫn chiếu.
                 media = Fact(
-                    kind: .warn, lead: "Tệp hỏng:",
-                    text: "\(broken) media máy con không giải mã được. Kiểm tệp gốc trên máy chủ rồi thay tệp",
+                    kind: .warn, lead: UIText.t("Tệp hỏng:"),
+                    text: UIText.s(
+                        "%@ media máy con không giải mã được. Kiểm tệp gốc trên máy chủ rồi thay tệp", "\(broken)"),
                     fraction: nil)
             } else if let progress, progress.overBudgetCount > 0 {
                 media = Fact(
-                    kind: .warn, lead: "Ổ máy con đầy:",
-                    text: "\(progress.overBudgetCount) media không chép được. Dọn ổ của máy con rồi chờ chép tiếp",
+                    kind: .warn, lead: UIText.t("Ổ máy con đầy:"),
+                    text: UIText.s(
+                        "%@ media không chép được. Dọn ổ của máy con rồi chờ chép tiếp", "\(progress.overBudgetCount)"),
                     fraction: nil)
             } else if missing > 0 {
                 let whole = max(total, missing)
                 let done = whole - missing
                 copyProgress = (done, whole)
-                var text = "Đã chép \(done) / \(whole) media"
+                var text = UIText.s("Đã chép %@ / %@ media", "\(done)", "\(whole)")
                 if let progress, progress.bytesRemaining > 0 {
-                    text += " · còn \(NodeHostText.bytes(progress.bytesRemaining))"
+                    text += UIText.s(" · còn %@", "\(NodeHostText.bytes(progress.bytesRemaining))")
                 }
                 media = Fact(
                     kind: .progress, lead: "", text: text,
@@ -650,37 +671,42 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             } else {
                 media = Fact(
                     kind: .ok, lead: "",
-                    text: total > 0 ? "Đủ media · \(total) tệp, \(NodeHostText.bytes(totalBytes))" : "Đủ media",
+                    text: total > 0
+                        ? UIText.s("Đủ media · %@ tệp, %@", "\(total)", "\(NodeHostText.bytes(totalBytes))")
+                        : UIText.t("Đủ media"),
                     fraction: nil)
             }
         } else {
-            media = Fact(kind: .none, lead: "", text: "Chưa nhận báo cáo từ máy con", fraction: nil)
+            media = Fact(kind: .none, lead: "", text: UIText.t("Chưa nhận báo cáo từ máy con"), fraction: nil)
         }
         self.copyProgress = copyProgress
 
         // Phông.
         let missingFonts = status?.missingFonts ?? []
         if report == nil {
-            fonts = Fact(kind: .none, lead: "", text: "Chưa nhận báo cáo từ máy con", fraction: nil)
+            fonts = Fact(kind: .none, lead: "", text: UIText.t("Chưa nhận báo cáo từ máy con"), fraction: nil)
         } else if missingFonts.isEmpty {
             let count = manifest?.fonts.count ?? 0
             fonts = Fact(
                 kind: .ok, lead: "",
-                text: count > 0 ? "Đủ \(count) phông của các mẫu đang dùng" : "Đủ phông của các mẫu đang dùng",
+                text: count > 0
+                    ? UIText.s("Đủ %@ phông của các mẫu đang dùng", "\(count)")
+                    : UIText.t("Đủ phông của các mẫu đang dùng"),
                 fraction: nil)
         } else {
             fonts = Fact(
-                kind: .warn, lead: "Thiếu phông:",
+                kind: .warn, lead: UIText.t("Thiếu phông:"),
                 text: missingFonts.prefix(6).joined(separator: ", ")
-                    + ". Cài tay trên máy con; tạm thời chữ dùng phông thay thế",
+                    + UIText.t(". Cài tay trên máy con; tạm thời chữ dùng phông thay thế"),
                 fraction: nil)
         }
 
         // Nguồn vào.
         if let inputs = status?.unsupportedInputs, !inputs.isEmpty, !lost {
             self.inputs = Fact(
-                kind: .warn, lead: "Chưa hiện được Zoom, camera.",
-                text: "Cảnh đang có Nguồn vào; ô đó trên máy con để trống, chữ và nền vẫn đúng", fraction: nil)
+                kind: .warn, lead: UIText.t("Chưa hiện được Zoom, camera."),
+                text: UIText.t("Cảnh đang có Nguồn vào; ô đó trên máy con để trống, chữ và nền vẫn đúng"), fraction: nil
+            )
         } else {
             self.inputs = nil
         }
@@ -760,23 +786,26 @@ extension NodeHostText {
             return nil
         case .off?:
             return NodeRow.Fact(
-                kind: .idle, lead: "", text: "Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó.",
+                kind: .idle, lead: "", text: UIText.t("Chưa cho dùng camera. Bật ở cửa sổ Chế độ máy con trên máy đó."),
                 fraction: nil)
         case .denied?:
-            return NodeRow.Fact(kind: .warn, lead: "", text: "macOS chưa cho dùng camera trên máy đó", fraction: nil)
+            return NodeRow.Fact(
+                kind: .warn, lead: "", text: UIText.t("macOS chưa cho dùng camera trên máy đó"), fraction: nil)
         case .on?:
             guard !cameras.isEmpty else {
-                return NodeRow.Fact(kind: .idle, lead: "", text: "Không thấy camera nào trên máy đó", fraction: nil)
+                return NodeRow.Fact(
+                    kind: .idle, lead: "", text: UIText.t("Không thấy camera nào trên máy đó"), fraction: nil)
             }
             let sending = cameras.filter(\.sending).count
-            let lead = "\(cameras.count) camera" + (sending > 0 ? " · đang gửi \(sending):" : ":")
+            let lead = "\(cameras.count) camera" + (sending > 0 ? UIText.s(" · đang gửi %@:", "\(sending)") : ":")
             let ordered = cameras.filter(\.sending) + cameras.filter { !$0.sending }
             let parts = ordered.map { camera -> String in
                 guard let source = camera.source else {
-                    return "\(camera.name) chưa thêm"
+                    return UIText.s("%@ chưa thêm", "\(camera.name)")
                 }
                 return camera.sending
-                    ? "\(camera.name), dùng làm “\(source)”" : "\(camera.name), đã thêm làm “\(source)”"
+                    ? UIText.s("%@, dùng làm “%@”", "\(camera.name)", "\(source)")
+                    : UIText.s("%@, đã thêm làm “%@”", "\(camera.name)", "\(source)")
             }
             return NodeRow.Fact(
                 kind: sending > 0 ? .sending : .idle, lead: lead, text: parts.joined(separator: " · "), fraction: nil)
@@ -784,7 +813,7 @@ extension NodeHostText {
     }
 
     /// Nhãn trễ ở hộp "Thêm camera" (mẫu `camera-add-node`).
-    public static let nodeCameraDelayLabel = "trễ khoảng 0,1 đến 0,2 giây"
+    public static let nodeCameraDelayLabel = UIText.t("trễ khoảng 0,1 đến 0,2 giây")
 
     /// Dòng phụ của một camera máy con ở hộp "Thêm camera": "Tên máy con · trễ khoảng 0,1 đến 0,2 giây".
     public static func nodeCameraDetail(nodeName: String) -> String {
@@ -795,15 +824,18 @@ extension NodeHostText {
     public static func uplinkHeldWarning(_ reason: NodeUplinkHoldReason, camera: String, node: String) -> String {
         switch reason {
         case .overBudget:
-            "Quá \(NodeUplinkBudget.maxCameras) camera máy con cùng lúc: \(camera) giữ khung cuối."
+            UIText.s(
+                "Quá %@ camera máy con cùng lúc: %@ giữ khung cuối.", "\(NodeUplinkBudget.maxCameras)", "\(camera)")
         case .nodeOffline:
-            "Máy con \(node) mất liên lạc: \(camera) giữ khung cuối, nối lại thì tự chạy tiếp."
+            UIText.s("Máy con %@ mất liên lạc: %@ giữ khung cuối, nối lại thì tự chạy tiếp.", "\(node)", "\(camera)")
         case .shareOff:
-            "Máy con \(node) chưa cho dùng camera: \(camera) chưa có hình."
+            UIText.s("Máy con %@ chưa cho dùng camera: %@ chưa có hình.", "\(node)", "\(camera)")
         case .denied:
-            "Máy con \(node) chưa có quyền Camera: \(camera) chưa có hình. Mở Cài đặt hệ thống trên máy con để cho phép."
+            UIText.s(
+                "Máy con %@ chưa có quyền Camera: %@ chưa có hình. Mở Cài đặt hệ thống trên máy con để cho phép.",
+                "\(node)", "\(camera)")
         case .cameraMissing:
-            "\(camera) không còn trên máy con \(node): cắm lại thì tự chạy tiếp."
+            UIText.s("%@ không còn trên máy con %@: cắm lại thì tự chạy tiếp.", "\(camera)", "\(node)")
         }
     }
 }
@@ -812,42 +844,47 @@ extension NodeHostText {
 
 extension NodeHostText {
     /// Hai nhóm của danh sách thiết bị trong hộp Thêm camera (mẫu `camera-add-node`).
-    public static let hostCameraGroup = "Máy này"
-    public static let nodeCameraGroup = "Camera trên máy con"
+    public static let hostCameraGroup = UIText.t("Máy này")
+    public static let nodeCameraGroup = UIText.t("Camera trên máy con")
     /// Nhãn góc của hình xem trước khi đang xem camera máy con.
-    public static let nodeCameraPreviewLabel = "Xem trước qua máy con"
-    public static let nodeCameraWaitingLabel = "Đang chờ máy con"
+    public static let nodeCameraPreviewLabel = UIText.t("Xem trước qua máy con")
+    public static let nodeCameraWaitingLabel = UIText.t("Đang chờ máy con")
     /// Ghi chú dưới hình xem trước.
     public static let nodeCameraLagNote =
-        "Hình đi qua mạng nội bộ nên chậm hơn camera cắm máy này khoảng 0,1 đến 0,2 giây. Hợp gửi Zoom, ghi hình, chiếu toàn cảnh. Chiếu cận người đang nói lên LED cùng phòng thì nên dùng camera cắm máy này."
-    public static let nodeCameraFormatHint = "Camera qua máy con gửi tối đa 1280 × 720, 30 khung."
+        UIText.t(
+            "Hình đi qua mạng nội bộ nên chậm hơn camera cắm máy này khoảng 0,1 đến 0,2 giây. Hợp gửi Zoom, ghi hình, chiếu toàn cảnh. Chiếu cận người đang nói lên LED cùng phòng thì nên dùng camera cắm máy này."
+        )
+    public static let nodeCameraFormatHint = UIText.t("Camera qua máy con gửi tối đa 1280 × 720, 30 khung.")
     public static let nodeCameraKeepWarmHint =
-        "Tắt: máy con chỉ mở camera và gửi hình khi camera có trong cảnh. Bật: bấm là lên hình ngay, nhưng tốn mạng suốt buổi."
+        UIText.t(
+            "Tắt: máy con chỉ mở camera và gửi hình khi camera có trong cảnh. Bật: bấm là lên hình ngay, nhưng tốn mạng suốt buổi."
+        )
     public static let nodeCameraMainHint =
-        "Bố cục có vùng “Camera chính” dùng camera này. Đổi qua lại khi đang chiếu bằng một lần bấm trên thẻ."
-    public static let nodeCameraMirrorHint = "Lật gương đặt ở camera cắm máy này; camera qua máy con gửi đúng chiều."
+        UIText.t("Bố cục có vùng “Camera chính” dùng camera này. Đổi qua lại khi đang chiếu bằng một lần bấm trên thẻ.")
+    public static let nodeCameraMirrorHint = UIText.t(
+        "Lật gương đặt ở camera cắm máy này; camera qua máy con gửi đúng chiều.")
     public static let nodeCameraFacts = [
-        "Máy con mất liên lạc: giữ khung cuối, nối lại tự chạy", "Không thu tiếng của camera",
+        UIText.t("Máy con mất liên lạc: giữ khung cuối, nối lại tự chạy"), UIText.t("Không thu tiếng của camera"),
     ]
     /// Nút trên thẻ camera khi rê chuột (mẫu `camera-switch`, mọi thẻ camera chưa là chính).
-    public static let setMainLabel = "Đặt làm chính"
+    public static let setMainLabel = UIText.t("Đặt làm chính")
     public static let setMainHelp =
-        "Đặt làm Camera chính: mọi bố cục có vùng Camera chính đổi sang camera này ngay"
+        UIText.t("Đặt làm Camera chính: mọi bố cục có vùng Camera chính đổi sang camera này ngay")
 
     /// Dòng dưới danh sách camera máy con: máy con đang nối mà chưa cho dùng camera (hay chưa có quyền), và trần 2.
     public static func nodeCameraListNote(unavailable: [String]) -> String {
-        let limit = "Tối đa \(NodeUplinkBudget.maxCameras) camera máy con gửi về cùng lúc."
+        let limit = UIText.s("Tối đa %@ camera máy con gửi về cùng lúc.", "\(NodeUplinkBudget.maxCameras)")
         guard !unavailable.isEmpty else {
             return limit
         }
         return unavailable.joined(separator: ", ")
-            + " chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. " + limit
+            + UIText.t(" chưa cho dùng camera: bật ở cửa sổ Chế độ máy con trên máy đó. ") + limit
     }
 
     /// Phần sau tiêu đề nhóm Camera ở khung Media: thêm "· N qua máy con" khi có camera máy con.
     public static func cameraHeaderDetail(count: Int, viaNode: Int) -> String {
-        "luôn sẵn sàng · tối đa \(NodeUplinkBudget.maxCameras) camera · \(count) camera"
-            + (viaNode > 0 ? " · \(viaNode) qua máy con" : "")
+        UIText.s("luôn sẵn sàng · tối đa %@ camera · %@ camera", "\(NodeUplinkBudget.maxCameras)", "\(count)")
+            + (viaNode > 0 ? UIText.s(" · %@ qua máy con", "\(viaNode)") : "")
     }
 
     /// Tình trạng thẻ camera máy con.
@@ -875,28 +912,30 @@ extension NodeHostText {
     public static func nodeCameraCardState(
         held: NodeUplinkHoldReason?, sending: Bool, receiving: Bool, hasFrame: Bool, camera: String
     ) -> NodeCameraCardState {
-        let what = camera.isEmpty ? "camera máy con" : camera
+        let what = camera.isEmpty ? UIText.t("camera máy con") : camera
         switch held {
         case .nodeOffline?:
             return NodeCameraCardState(
-                text: hasFrame ? "Máy con mất liên lạc · giữ khung cuối" : "Máy con mất liên lạc · nối lại là tự chạy",
+                text: hasFrame
+                    ? UIText.t("Máy con mất liên lạc · giữ khung cuối")
+                    : UIText.t("Máy con mất liên lạc · nối lại là tự chạy"),
                 tone: .waiting)
         case .shareOff?:
-            return NodeCameraCardState(text: "Máy con chưa cho dùng camera", tone: .waiting)
+            return NodeCameraCardState(text: UIText.t("Máy con chưa cho dùng camera"), tone: .waiting)
         case .denied?:
-            return NodeCameraCardState(text: "Máy con chưa có quyền Camera", tone: .waiting)
+            return NodeCameraCardState(text: UIText.t("Máy con chưa có quyền Camera"), tone: .waiting)
         case .cameraMissing?:
-            return NodeCameraCardState(text: "Không còn trên máy con · cắm lại là tự chạy", tone: .waiting)
+            return NodeCameraCardState(text: UIText.t("Không còn trên máy con · cắm lại là tự chạy"), tone: .waiting)
         case .overBudget?:
             return NodeCameraCardState(
-                text: "Đang dùng hết \(NodeUplinkBudget.maxCameras) camera máy con", tone: .waiting)
+                text: UIText.s("Đang dùng hết %@ camera máy con", "\(NodeUplinkBudget.maxCameras)"), tone: .waiting)
         case nil:
             guard sending else {
-                return NodeCameraCardState(text: "Sẵn sàng · \(what)", tone: .ready)
+                return NodeCameraCardState(text: UIText.s("Sẵn sàng · %@", "\(what)"), tone: .ready)
             }
             return receiving
-                ? NodeCameraCardState(text: "Đang bắt · \(what)", tone: .running)
-                : NodeCameraCardState(text: "Đang nối · \(what)", tone: .waiting)
+                ? NodeCameraCardState(text: UIText.s("Đang bắt · %@", "\(what)"), tone: .running)
+                : NodeCameraCardState(text: UIText.s("Đang nối · %@", "\(what)"), tone: .waiting)
         }
     }
 
@@ -904,10 +943,11 @@ extension NodeHostText {
     public static func nodeCameraLostNote(node: String, camera: String, seconds: Int) -> (title: String, detail: String)
     {
         (
-            "Máy con “\(node)” mất liên lạc \(max(seconds, 0)) giây.",
-            "“\(camera)” giữ khung cuối trên LED và hình gửi Zoom; máy con nối lại là hình tự chạy tiếp."
+            UIText.s("Máy con “%@” mất liên lạc %@ giây.", "\(node)", "\(max(seconds, 0))"),
+            UIText.s(
+                "“%@” giữ khung cuối trên LED và hình gửi Zoom; máy con nối lại là hình tự chạy tiếp.", "\(camera)")
         )
     }
 
-    public static let openNodeSettingsButton = "Mở Cài đặt › Máy con"
+    public static let openNodeSettingsButton = UIText.t("Mở Cài đặt › Máy con")
 }

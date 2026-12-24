@@ -52,14 +52,14 @@ extension NodeHostText {
         }
     }
 
-    public static let pictureField = "Hình gửi đi"
+    public static let pictureField = UIText.t("Hình gửi đi")
 
     public static func pictureLabel(_ name: String) -> String {
-        "Tốc độ hình gửi tới \(name)"
+        UIText.s("Tốc độ hình gửi tới %@", "\(name)")
     }
 
     public static func pictureOption(_ setting: NodeFarRateSetting) -> String {
-        setting.bitsPerSecond.map { "Tối đa \(shortMegabits($0))" } ?? "Tự động (khuyến nghị)"
+        setting.bitsPerSecond.map { UIText.s("Tối đa %@", "\(shortMegabits($0))") } ?? UIText.t("Tự động (khuyến nghị)")
     }
 
     /// Bỏ phần lẻ bằng 0: "6 Mb/s", "1,5 Mb/s".
@@ -71,14 +71,14 @@ extension NodeHostText {
     /// "Camera sân khấu 1080p · 6 Mb/s; Zoom 720p · 1,5 Mb/s".
     static func pictureNote(_ sources: [PictureEntry], isLost: Bool) -> String {
         guard !isLost else {
-            return "Tạm ngừng gửi"
+            return UIText.t("Tạm ngừng gửi")
         }
         guard !sources.isEmpty else {
-            return "Không có camera hay Zoom"
+            return UIText.t("Không có camera hay Zoom")
         }
         return sources.map { source in
             source.isPaused
-                ? "\(source.name) tạm dừng"
+                ? UIText.s("%@ tạm dừng", "\(source.name)")
                 : "\(source.name) \(source.height)p · \(shortMegabits(Double(source.bitsPerSecond)))"
         }.joined(separator: "; ")
     }
@@ -93,14 +93,15 @@ extension NodeHostText {
         let paused = sources.filter(\.isPaused).map(\.name)
         return NodeRow.Fact(
             kind: .warn, lead: "Hình hạ còn \(rate)\(paused.isEmpty ? "." : ",")",
-            text: (paused.isEmpty ? "" : "đã tạm bỏ \(paused.joined(separator: ", ")). ") + "Chữ và tiếng không đổi",
+            text: (paused.isEmpty ? "" : "đã tạm bỏ \(paused.joined(separator: ", ")). ")
+                + UIText.t("Chữ và tiếng không đổi"),
             fraction: nil)
     }
 
     /// Cảnh báo nhẹ khi bộ nén đường xa của một nguồn lỗi: phòng phụ dùng bản 720p chung.
     public static func farEncoderWarning(_ names: [String]) -> String {
         "Hình đường xa của \(names.joined(separator: ", ")) đang dùng bản 720p. Hệ thống thử lại sau "
-            + "\(Int(NodeFarInputPlanner.failureCooldown)) giây."
+            + UIText.s("%@ giây.", "\(Int(NodeFarInputPlanner.failureCooldown))")
     }
 }
 

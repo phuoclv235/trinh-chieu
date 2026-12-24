@@ -73,7 +73,7 @@ extension NodeHostText {
 
     /// "1,0 giây".
     public static func seconds(_ milliseconds: Int) -> String {
-        "\(decimal(Double(max(milliseconds, 0)) / 1000)) giây"
+        UIText.s("%@ giây", "\(decimal(Double(max(milliseconds, 0)) / 1000))")
     }
 
     /// Mức đệm: "200 ms", từ nửa giây trở lên thì "0,9 giây".
@@ -88,24 +88,24 @@ extension NodeHostText {
 
     // MARK: - Máy con đường xa (mẫu `settings-remote`, `settings-remote-weak`)
 
-    public static let farLabel = "Đường xa"
-    public static let farHelp = "Nối qua VPN từ ngoài mạng nội bộ"
-    public static let playoutField = "Độ trễ phát"
-    public static let playoutAuto = "Tự chỉnh"
-    public static let playoutAutoHelp = "Hệ thống tự tăng giảm độ trễ theo độ rung của đường truyền"
+    public static let farLabel = UIText.t("Đường xa")
+    public static let farHelp = UIText.t("Nối qua VPN từ ngoài mạng nội bộ")
+    public static let playoutField = UIText.t("Độ trễ phát")
+    public static let playoutAuto = UIText.t("Tự chỉnh")
+    public static let playoutAutoHelp = UIText.t("Hệ thống tự tăng giảm độ trễ theo độ rung của đường truyền")
 
     /// "38 ms · mất gói 0,1%", đứng sau chữ "Khứ hồi".
     static func linkText(_ stats: NodeLinkStats) -> String {
-        "\(Int((stats.roundTrip * 1000).rounded())) ms · mất gói \(decimal(stats.lossPercent))%"
+        UIText.s("%@ ms · mất gói %@%%", "\(Int((stats.roundTrip * 1000).rounded()))", "\(decimal(stats.lossPercent))")
     }
 
     /// Dòng "Mạng": khứ hồi, mất gói, tốc độ đang gửi. Đường yếu thì hai số đầu in đậm kèm dấu cảnh báo.
     public static func networkFact(stats: NodeLinkStats?, isWeak: Bool, bitsPerSecond: Double?) -> NodeRow.Fact {
         guard let stats else {
-            return NodeRow.Fact(kind: .none, lead: "", text: "Chưa đo", fraction: nil)
+            return NodeRow.Fact(kind: .none, lead: "", text: UIText.t("Chưa đo"), fraction: nil)
         }
-        let link = "Khứ hồi " + linkText(stats)
-        let rate = bitsPerSecond.map { "· đang gửi \(megabits($0))" } ?? ""
+        let link = UIText.t("Khứ hồi ") + linkText(stats)
+        let rate = bitsPerSecond.map { UIText.s("· đang gửi %@", "\(megabits($0))") } ?? ""
         if isWeak {
             return NodeRow.Fact(kind: .warn, lead: link, text: rate, fraction: nil)
         }
@@ -114,47 +114,53 @@ extension NodeHostText {
 
     static func playoutNote(isAuto: Bool, delayMs: Int, raisedFrom: Int?) -> String {
         if isAuto, let raisedFrom, raisedFrom > 0, raisedFrom < delayMs {
-            return "tự tăng từ \(decimal(Double(raisedFrom) / 1000)) vì đường rung"
+            return UIText.s("tự tăng từ %@ vì đường rung", "\(decimal(Double(raisedFrom) / 1000))")
         }
-        return "hình, tiếng, chữ khớp nhau"
+        return UIText.t("hình, tiếng, chữ khớp nhau")
     }
 
     // MARK: - Cho nối từ xa qua VPN
 
-    public static let remoteAccessField = "Cho nối từ xa qua VPN"
+    public static let remoteAccessField = UIText.t("Cho nối từ xa qua VPN")
     public static let remoteAccessHint =
-        "Chỉ nhận máy con có địa chỉ trong dải này. Không mở cổng ra Internet; để trống là chỉ nhận máy trong mạng nội bộ"
-    public static let remoteAccessLabel = "Dải địa chỉ VPN được nối, dạng địa chỉ/số bit"
+        UIText.t(
+            "Chỉ nhận máy con có địa chỉ trong dải này. Không mở cổng ra Internet; để trống là chỉ nhận máy trong mạng nội bộ"
+        )
+    public static let remoteAccessLabel = UIText.t("Dải địa chỉ VPN được nối, dạng địa chỉ/số bit")
 
     /// Hộp hỏi khi bỏ dải VPN mà còn máy con đường xa đang nối.
     public static func remoteCutTitle(count: Int) -> String {
-        "Ngắt \(count) máy con đường xa?"
+        UIText.s("Ngắt %@ máy con đường xa?", "\(count)")
     }
 
     public static let remoteCutBody =
-        "Máy con ngoài dải mới bị ngắt ngay: màn của nó giữ hình cuối, tiếng chương trình im. Nhập lại dải thì nó tự nối "
-        + "lại, không cần ghép."
-    public static let remoteCutButton = "Ngắt"
+        UIText.t(
+            "Máy con ngoài dải mới bị ngắt ngay: màn của nó giữ hình cuối, tiếng chương trình im. Nhập lại dải thì nó tự nối "
+        )
+        + UIText.t("lại, không cần ghép.")
+    public static let remoteCutButton = UIText.t("Ngắt")
 
     // MARK: - Tiếng chương trình (mẫu `settings-audio`, `settings-audio-off`, `settings-audio-nodevice`)
 
-    public static let programAudioTitle = "Tiếng chương trình"
-    public static let programAudioMeta = "tiếng từ bàn trộn gửi sang máy con"
-    public static let programAudioField = "Gửi tiếng chương trình"
+    public static let programAudioTitle = UIText.t("Tiếng chương trình")
+    public static let programAudioMeta = UIText.t("tiếng từ bàn trộn gửi sang máy con")
+    public static let programAudioField = UIText.t("Gửi tiếng chương trình")
     public static let programAudioHint =
-        "Máy con đặt “Tiếng chương trình” sẽ phát tiếng này ra loa. Tắt là ngừng gửi ngay, máy con im"
-    public static let programAudioSourceField = "Lấy tiếng từ"
+        UIText.t("Máy con đặt “Tiếng chương trình” sẽ phát tiếng này ra loa. Tắt là ngừng gửi ngay, máy con im")
+    public static let programAudioSourceField = UIText.t("Lấy tiếng từ")
     public static let programAudioSourceHint =
-        "Mặc định dùng chung cặp kênh với “Tiếng gửi lên Zoom”. Có bus riêng cho phòng phụ thì chọn cặp kênh của bus đó"
-    public static let programAudioSourceLabel = "Thiết bị và cặp kênh lấy tiếng"
-    public static let programAudioMeterLabel = "Mức tiếng trái và phải"
+        UIText.t(
+            "Mặc định dùng chung cặp kênh với “Tiếng gửi lên Zoom”. Có bus riêng cho phòng phụ thì chọn cặp kênh của bus đó"
+        )
+    public static let programAudioSourceLabel = UIText.t("Thiết bị và cặp kênh lấy tiếng")
+    public static let programAudioMeterLabel = UIText.t("Mức tiếng trái và phải")
     /// Lời cảnh báo tiếng vọng, các phần xen kẽ thường và đậm (chỉ số lẻ in đậm).
     public static let programAudioEchoParts = [
-        "Phòng nghe được loa hội trường thì chọn ", "Tắt", " hoặc ", "Tự phát",
-        ": tiếng chương trình tới chậm khoảng 0,2 giây sẽ thành tiếng vọng.",
+        UIText.t("Phòng nghe được loa hội trường thì chọn "), UIText.t("Tắt"), UIText.t(" hoặc "), UIText.t("Tự phát"),
+        UIText.t(": tiếng chương trình tới chậm khoảng 0,2 giây sẽ thành tiếng vọng."),
     ]
-    public static let newNodeAudioField = "Tiếng cho máy con mới ghép"
-    public static let newNodeAudioHint = "Mỗi máy con chọn riêng ở dòng Tiếng của máy đó"
+    public static let newNodeAudioField = UIText.t("Tiếng cho máy con mới ghép")
+    public static let newNodeAudioHint = UIText.t("Mỗi máy con chọn riêng ở dòng Tiếng của máy đó")
 
     /// Lời dưới "Lấy tiếng từ" khi không thấy thiết bị. `device` là tên thiết bị đã chọn nếu còn biết.
     public static func programAudioMissing(device: String?) -> String {
@@ -162,27 +168,28 @@ extension NodeHostText {
     }
 
     /// Chưa chọn thiết bị nào ở cả hai nơi.
-    public static let programAudioUnset = "Chưa chọn thiết bị ở “Tiếng gửi lên Zoom”. Chọn thiết bị và cặp kênh ở đây"
+    public static let programAudioUnset = UIText.t(
+        "Chưa chọn thiết bị ở “Tiếng gửi lên Zoom”. Chọn thiết bị và cặp kênh ở đây")
 
     /// Một mục của danh sách "Lấy tiếng từ": "WING · USB 25–26 (như gửi Zoom)". Bàn Wing ghi số kênh USB như trên bàn,
     /// thiết bị khác ghi "kênh".
     public static func programAudioSourceOption(device: String, pair: ChannelPair, likeZoom: Bool) -> String {
-        let port = device.range(of: "wing", options: .caseInsensitive) == nil ? "kênh" : "USB"
-        return "\(device) · \(port) \(pair.title)" + (likeZoom ? " (như gửi Zoom)" : "")
+        let port = device.range(of: "wing", options: .caseInsensitive) == nil ? UIText.t("kênh") : "USB"
+        return "\(device) · \(port) \(pair.title)" + (likeZoom ? UIText.t(" (như gửi Zoom)") : "")
     }
 
     /// Chữ ngắn trên điều khiển phân đoạn "Tiếng".
     public static func audioSourceShort(_ source: NodeAudioSource) -> String {
         switch source {
-        case .off: "Tắt"
-        case .local: "Tự phát"
-        case .program: "Tiếng chương trình"
+        case .off: UIText.t("Tắt")
+        case .local: UIText.t("Tự phát")
+        case .program: UIText.t("Tiếng chương trình")
         }
     }
 
     /// Chữ cạnh công tắc "Gửi tiếng chương trình" (tắt là "Đang tắt").
     public static func programAudioSwitchText(_ status: NodeProgramAudioHostStatus) -> String {
-        programAudioStatus(status) ?? "Đang tắt"
+        programAudioStatus(status) ?? UIText.t("Đang tắt")
     }
 
     /// Ghi chú cạnh lựa chọn tiếng của một máy con.
@@ -197,42 +204,44 @@ extension NodeHostText {
         case .off:
             return NodeRow.Audio(source: source, note: nil, isWaiting: false)
         case .local:
-            return NodeRow.Audio(source: source, note: "Tiếng clip và nhạc nền phát từ tệp đã chép", isWaiting: false)
+            return NodeRow.Audio(
+                source: source, note: UIText.t("Tiếng clip và nhạc nền phát từ tệp đã chép"), isWaiting: false)
         case .program:
             guard !isLost else {
                 return NodeRow.Audio(source: source, note: nil, isWaiting: false)
             }
             if host == .off {
-                return waiting("Máy chủ đang tắt gửi")
+                return waiting(UIText.t("Máy chủ đang tắt gửi"))
             }
             if host == .noDevice {
-                return waiting("Chờ thiết bị tiếng ở máy chủ")
+                return waiting(UIText.t("Chờ thiết bị tiếng ở máy chủ"))
             }
             switch report?.state {
             case .playing?:
                 let buffer = report?.bufferMs ?? 0
-                let misses = isFar ? " · \(report?.underruns ?? 0) lần hụt" : ""
+                let misses = isFar ? UIText.s(" · %@ lần hụt", "\(report?.underruns ?? 0)") : ""
                 return NodeRow.Audio(
-                    source: source, note: "Đang phát · đệm \(bufferText(buffer))\(misses)", isWaiting: false,
+                    source: source, note: UIText.s("Đang phát · đệm %@%@", "\(bufferText(buffer))", "\(misses)"),
+                    isWaiting: false,
                     bufferMs: buffer)
             case .noDevice?:
-                return waiting("Máy con không thấy thiết bị phát")
+                return waiting(UIText.t("Máy con không thấy thiết bị phát"))
             case .silent?, .off?, nil:
-                return waiting("Đang chờ tiếng")
+                return waiting(UIText.t("Đang chờ tiếng"))
             }
         }
     }
 
     // MARK: - Thanh công cụ (mẫu `toolbar-audio`)
 
-    public static let sendAudioButton = "Gửi tiếng"
+    public static let sendAudioButton = UIText.t("Gửi tiếng")
 
     /// Lời khi rê chuột lên nút "Gửi tiếng".
     public static func sendAudioHelp(_ status: NodeProgramAudioHostStatus) -> String {
         switch status {
-        case .off: "Bấm để gửi tiếng bàn trộn tới máy con"
-        case .sending(let nodes): "Đang gửi tiếng bàn trộn tới \(nodes) máy con. Bấm để ngừng gửi"
-        default: "\(programAudioSwitchText(status)). Bấm để ngừng gửi"
+        case .off: UIText.t("Bấm để gửi tiếng bàn trộn tới máy con")
+        case .sending(let nodes): UIText.s("Đang gửi tiếng bàn trộn tới %@ máy con. Bấm để ngừng gửi", "\(nodes)")
+        default: UIText.s("%@. Bấm để ngừng gửi", "\(programAudioSwitchText(status))")
         }
     }
 
@@ -242,8 +251,8 @@ extension NodeHostText {
         let sound: String?
         switch row.audio.source {
         case .off: sound = nil
-        case .local: sound = "tự phát"
-        case .program: sound = "tiếng chương trình"
+        case .local: sound = UIText.t("tự phát")
+        case .program: sound = UIText.t("tiếng chương trình")
         }
         if row.isFar {
             return farLabel + (sound.map { " · " + $0 } ?? "")
@@ -258,15 +267,15 @@ extension NodeHostText {
 // MARK: - Cửa sổ máy con (mẫu `node-window-audio`, `node-window-audio-wait`)
 
 extension NodeModeText {
-    public static let audioTitle = "Tiếng của máy này"
-    public static let audioField = "Tiếng chương trình từ máy chủ"
-    public static let audioDeviceField = "Phát ra"
-    public static let audioDeviceHint = "Rút thiết bị này thì im; cắm lại là phát tiếp"
-    public static let audioDeviceLabel = "Thiết bị phát tiếng"
-    public static let audioDefaultDevice = "Loa mặc định của máy"
-    public static let audioTestButton = "Thử loa"
-    public static let audioTestHelp = "Phát một tiếng bíp ngắn ra thiết bị này"
-    public static let audioTestFailed = "Chưa phát được tiếng thử: không mở được thiết bị này."
+    public static let audioTitle = UIText.t("Tiếng của máy này")
+    public static let audioField = UIText.t("Tiếng chương trình từ máy chủ")
+    public static let audioDeviceField = UIText.t("Phát ra")
+    public static let audioDeviceHint = UIText.t("Rút thiết bị này thì im; cắm lại là phát tiếp")
+    public static let audioDeviceLabel = UIText.t("Thiết bị phát tiếng")
+    public static let audioDefaultDevice = UIText.t("Loa mặc định của máy")
+    public static let audioTestButton = UIText.t("Thử loa")
+    public static let audioTestHelp = UIText.t("Phát một tiếng bíp ngắn ra thiết bị này")
+    public static let audioTestFailed = UIText.t("Chưa phát được tiếng thử: không mở được thiết bị này.")
 
     /// Dòng tình trạng tiếng, chữ trên nhãn và có đang phát không. `misses`: số lần hụt và số phút đã theo dõi.
     public static func audioStatus(
@@ -274,19 +283,23 @@ extension NodeModeText {
     ) -> (text: String, pill: String, isPlaying: Bool) {
         switch report?.state {
         case .playing?:
-            var text = "Đang phát · đệm \(NodeHostText.bufferText(report?.bufferMs ?? 0))"
+            var text = UIText.s("Đang phát · đệm %@", "\(NodeHostText.bufferText(report?.bufferMs ?? 0))")
             if let misses {
-                text += " · \(misses.count) lần hụt trong \(misses.minutes) phút"
+                text += UIText.s(" · %@ lần hụt trong %@ phút", "\(misses.count)", "\(misses.minutes)")
             }
-            return (text, "Đang phát", true)
+            return (text, UIText.t("Đang phát"), true)
         case .off?, nil:
             return (
-                "Máy chủ đang tắt gửi tiếng. Bật lại ở máy chủ là tự phát, không cần bấm gì ở đây", "Đang chờ", false
+                UIText.t("Máy chủ đang tắt gửi tiếng. Bật lại ở máy chủ là tự phát, không cần bấm gì ở đây"),
+                UIText.t("Đang chờ"), false
             )
         case .noDevice?:
-            return ("Không thấy thiết bị phát. Cắm lại là phát tiếp, không cần bấm gì ở đây", "Đang chờ", false)
+            return (
+                UIText.t("Không thấy thiết bị phát. Cắm lại là phát tiếp, không cần bấm gì ở đây"),
+                UIText.t("Đang chờ"), false
+            )
         case .silent?:
-            return ("Đang chờ tiếng từ máy chủ", "Đang chờ", false)
+            return (UIText.t("Đang chờ tiếng từ máy chủ"), UIText.t("Đang chờ"), false)
         }
     }
 
@@ -297,12 +310,12 @@ extension NodeModeText {
         }
         var parts = [NodeHostText.farLabel]
         if let stats {
-            parts.append("khứ hồi " + NodeHostText.linkText(stats))
+            parts.append(UIText.t("khứ hồi ") + NodeHostText.linkText(stats))
         } else {
-            parts.append("chưa đo")
+            parts.append(UIText.t("chưa đo"))
         }
         if playoutMs > 0 {
-            parts.append("trễ phát \(NodeHostText.seconds(playoutMs))")
+            parts.append(UIText.s("trễ phát %@", "\(NodeHostText.seconds(playoutMs))"))
         }
         return parts.joined(separator: " · ")
     }

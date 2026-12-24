@@ -127,7 +127,7 @@ public struct NodeScreenCard: Sendable, Equatable {
     }
 
     /// "Máy con".
-    public var kind = "Máy con"
+    public var kind = UIText.t("Máy con")
     public var title: String
     /// "Màn 1 / 2 · Tivi sảnh · 1920 × 1080".
     public var screenLine: String
@@ -227,7 +227,7 @@ public struct NodeWindowText: Sendable, Equatable {
 
 /// Câu chữ phía máy con (TM.6). Thuần, không đọc giờ, test trên Linux.
 public enum NodeModeText {
-    public static let windowTitle = "Hệ thống · Chế độ máy con"
+    public static let windowTitle = UIText.t("Hệ thống · Chế độ máy con")
 
     /// Ba chữ số đầu và ba chữ số cuối của mã 6 số; mã lạ thì `nil`.
     public static func codeHalves(_ code: String) -> [String]? {
@@ -252,7 +252,7 @@ public enum NodeModeText {
 
     /// "Màn 1 · 1920 × 1080" (dòng phụ một màn ở cửa sổ máy con).
     public static func displayDetail(index: Int, display: NodeDisplay) -> String {
-        "Màn \(index + 1) · " + size(display.pixelSize)
+        UIText.s("Màn %@ · ", "\(index + 1)") + size(display.pixelSize)
     }
 
     /// Dòng nhỏ dưới tên vai của màn có Cảnh đầu ra riêng (mẫu `node-window-look`): "Cảnh: Chỉ lời, nền đen". Máy chủ
@@ -261,21 +261,21 @@ public enum NodeModeText {
         guard look != nil else {
             return nil
         }
-        return name.map { "Cảnh: " + $0 } ?? "Cảnh riêng"
+        return name.map { UIText.t("Cảnh: ") + $0 } ?? UIText.t("Cảnh riêng")
     }
 
     /// "Đang nhận 2 nguồn hình" ở cửa sổ máy con (TM.9, mẫu `node-window-look`); `nil` khi không nhận nguồn nào.
     public static func inputsLine(count: Int) -> String? {
-        count > 0 ? "Đang nhận \(count) nguồn hình" : nil
+        count > 0 ? UIText.s("Đang nhận %@ nguồn hình", "\(count)") : nil
     }
 
     /// Chữ bên phải một màn ở cửa sổ máy con.
     public static func screenRole(_ content: NodeScreenContent) -> String {
         switch content {
         case .output(let target): NodeHostText.roleName(target)
-        case .pairing: "Đang hiện mã ghép"
-        case .waiting: "Chờ máy chủ gán vai"
-        case .unused: "Không dùng"
+        case .pairing: UIText.t("Đang hiện mã ghép")
+        case .waiting: UIText.t("Chờ máy chủ gán vai")
+        case .unused: UIText.t("Không dùng")
         }
     }
 
@@ -291,31 +291,35 @@ public enum NodeModeText {
         secondsLeft: Int?,
         lifetime: TimeInterval = 300
     ) -> NodeScreenCard? {
-        let screenLine = "Màn \(index + 1) / \(max(count, index + 1)) · \(display.name) · " + size(display.pixelSize)
-        let master = masterName ?? "máy chủ"
+        let screenLine =
+            UIText.s("Màn %@ / %@ · %@ · ", "\(index + 1)", "\(max(count, index + 1))", "\(display.name)")
+            + size(display.pixelSize)
+        let master = masterName ?? UIText.t("máy chủ")
         switch content {
         case .pairing:
             let halves = code.flatMap(codeHalves)
             let found = halves != nil
             var card = NodeScreenCard(
                 title: nodeName, screenLine: screenLine, code: halves,
-                howTo: found ? "Gõ mã này ở máy chủ:" : nil, howToEmphasis: found ? "Cài đặt › Máy con" : nil,
-                status: found ? "Đã thấy máy chủ: \(master)" : "Đang tìm máy chủ trong mạng…",
+                howTo: found ? UIText.t("Gõ mã này ở máy chủ:") : nil,
+                howToEmphasis: found ? UIText.t("Cài đặt › Máy con") : nil,
+                status: found ? UIText.s("Đã thấy máy chủ: %@", "\(master)") : UIText.t("Đang tìm máy chủ trong mạng…"),
                 dot: found ? .ok : .idle)
             if case .incompatible = phase {
-                card.status = "Máy chủ \(master) khác phiên bản Hệ thống"
+                card.status = UIText.s("Máy chủ %@ khác phiên bản Hệ thống", "\(master)")
                 card.dot = .idle
             }
             if found, let secondsLeft {
-                card.countdown = "còn " + NodeHostText.countdown(secondsLeft)
+                card.countdown = UIText.t("còn ") + NodeHostText.countdown(secondsLeft)
                 card.countdownFraction = lifetime > 0 ? min(max(Double(secondsLeft) / lifetime, 0), 1) : nil
             }
             return card
         case .waiting:
             return NodeScreenCard(
                 title: nodeName, screenLine: screenLine,
-                waiting: "Đã ghép. Chờ máy chủ chọn nội dung cho màn này.",
-                waitingDetail: "Ở máy chủ \(master): Cài đặt › Máy con › \(nodeName) › \(display.name)",
+                waiting: UIText.t("Đã ghép. Chờ máy chủ chọn nội dung cho màn này."),
+                waitingDetail: UIText.s(
+                    "Ở máy chủ %@: Cài đặt › Máy con › %@ › %@", "\(master)", "\(nodeName)", "\(display.name)"),
                 status: statusLine(phase: phase, master: master), dot: isOnline(phase) ? .ok : .idle)
         case .output, .unused:
             return nil
@@ -331,17 +335,17 @@ public enum NodeModeText {
 
     private static func statusLine(phase: NodeClientPhase, master: String) -> String {
         switch phase {
-        case .online: "Đang nối với \(master)"
-        case .connecting: "Đang nối tới \(master)…"
-        case .reconnecting: "Mất liên lạc với \(master), đang thử lại"
-        case .searching: "Đang tìm máy chủ trong mạng…"
-        case .incompatible: "Máy chủ \(master) khác phiên bản Hệ thống"
-        case .pairing, .revoked: "Chờ ghép"
+        case .online: UIText.s("Đang nối với %@", "\(master)")
+        case .connecting: UIText.s("Đang nối tới %@…", "\(master)")
+        case .reconnecting: UIText.s("Mất liên lạc với %@, đang thử lại", "\(master)")
+        case .searching: UIText.t("Đang tìm máy chủ trong mạng…")
+        case .incompatible: UIText.s("Máy chủ %@ khác phiên bản Hệ thống", "\(master)")
+        case .pairing, .revoked: UIText.t("Chờ ghép")
         }
     }
 
     public static func window(_ input: NodeWindowInput) -> NodeWindowText {
-        let master = input.masterName ?? "máy chủ"
+        let master = input.masterName ?? UIText.t("máy chủ")
         let pairing = NodeScreenPlan.isPairing(phase: input.phase, hasCredentials: input.hasCredentials)
         let versionProblem: Bool
         if case .incompatible = input.phase {
@@ -358,77 +362,83 @@ public enum NodeModeText {
         switch input.phase {
         case .online:
             tone = .ok
-            pill = "Đang nối"
+            pill = UIText.t("Đang nối")
             subtitle = [
-                "Đang nối với máy chủ ", master,
+                UIText.t("Đang nối với máy chủ "), master,
                 (input.isFar ? " qua VPN" : "") + (input.masterHost.map { " · " + $0 } ?? ""),
             ]
-            status = "Đang nhận cảnh"
+            status = UIText.t("Đang nhận cảnh")
             if input.isFar, input.isWeak {
                 tone = .late
-                pill = "Đường yếu"
+                pill = UIText.t("Đường yếu")
             }
         case .connecting:
             tone = .idle
-            pill = "Đang nối"
-            subtitle = ["Đang nối tới máy chủ ", master, input.masterHost.map { " · " + $0 } ?? ""]
-            status = "Đang nối"
+            pill = UIText.t("Đang nối")
+            subtitle = [UIText.t("Đang nối tới máy chủ "), master, input.masterHost.map { " · " + $0 } ?? ""]
+            status = UIText.t("Đang nối")
         case .reconnecting:
             tone = .lost
-            pill = "Mất liên lạc, đang thử lại"
-            subtitle = ["Mất liên lạc với máy chủ ", master, input.lostSince.map { " từ " + $0 } ?? ""]
-            status = input.retryIn.map { "Thử lại sau \($0) giây" } ?? "Đang thử lại"
+            pill = UIText.t("Mất liên lạc, đang thử lại")
+            subtitle = [
+                UIText.t("Mất liên lạc với máy chủ "), master, input.lostSince.map { UIText.t(" từ ") + $0 } ?? "",
+            ]
+            status = input.retryIn.map { UIText.s("Thử lại sau %@ giây", "\($0)") } ?? UIText.t("Đang thử lại")
             // Phòng phụ có khối tình trạng lớn nói màn đang hiện gì; lời ở dưới chỉ còn giờ mất và lần thử kế.
             notice =
                 input.isFar
-                ? "Mất liên lạc với hội trường chính" + (input.lostSince.map { " từ \($0)" } ?? "") + ". \(status)."
-                : "Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. "
-                    + "Video đang phát vẫn chạy."
+                ? UIText.t("Mất liên lạc với hội trường chính")
+                    + (input.lostSince.map { UIText.s(" từ %@", "\($0)") } ?? "") + ". \(status)."
+                : UIText.t("Màn đầu ra giữ nguyên hình đang chiếu và không hiện chữ gì; hội chúng không thấy sự cố. ")
+                    + UIText.t("Video đang phát vẫn chạy.")
             holds = true
         case .searching:
             tone = .idle
-            pill = input.hasCredentials ? "Đang tìm máy chủ" : "Đang chờ ghép"
-            subtitle = ["Đang tìm máy chủ trong mạng nội bộ", "", ""]
-            status = "Đang tìm máy chủ"
+            pill = input.hasCredentials ? UIText.t("Đang tìm máy chủ") : UIText.t("Đang chờ ghép")
+            subtitle = [UIText.t("Đang tìm máy chủ trong mạng nội bộ"), "", ""]
+            status = UIText.t("Đang tìm máy chủ")
             holds = input.hasCredentials
         case .pairing:
             tone = .idle
-            pill = "Đang chờ ghép"
-            subtitle = ["Đã thấy máy chủ ", master, " · chờ gõ mã ở máy đó"]
-            status = "Chờ ghép"
+            pill = UIText.t("Đang chờ ghép")
+            subtitle = [UIText.t("Đã thấy máy chủ "), master, UIText.t(" · chờ gõ mã ở máy đó")]
+            status = UIText.t("Chờ ghép")
         case .revoked:
             tone = .idle
-            pill = "Đang chờ ghép"
-            subtitle = ["Máy chủ ", master, " đã gỡ máy này"]
-            status = "Chờ ghép"
+            pill = UIText.t("Đang chờ ghép")
+            subtitle = [UIText.t("Máy chủ "), master, UIText.t(" đã gỡ máy này")]
+            status = UIText.t("Chờ ghép")
         case .incompatible(let proto):
             tone = .late
-            pill = "Khác phiên bản"
-            subtitle = ["Máy chủ ", master, " khác phiên bản Hệ thống"]
-            status = "Giữ hình"
+            pill = UIText.t("Khác phiên bản")
+            subtitle = [UIText.t("Máy chủ "), master, UIText.t(" khác phiên bản Hệ thống")]
+            status = UIText.t("Giữ hình")
             notice =
-                "Máy chủ dùng giao thức máy con bản \(proto), máy này bản \(NodeProtocolVersion.current). Máy này "
-                + "giữ hình đang chiếu, không nhận cảnh mới tới khi hai máy cùng bản Hệ thống."
+                UIText.s(
+                    "Máy chủ dùng giao thức máy con bản %@, máy này bản %@. Máy này ", "\(proto)",
+                    "\(NodeProtocolVersion.current)")
+                + UIText.t("giữ hình đang chiếu, không nhận cảnh mới tới khi hai máy cùng bản Hệ thống.")
             holds = input.hasCredentials
         }
         if versionProblem, case .online = input.phase {
             tone = .late
-            pill = "Khác phiên bản"
-            status = "Giữ hình"
+            pill = UIText.t("Khác phiên bản")
+            status = UIText.t("Giữ hình")
             notice =
-                "Máy chủ gửi cảnh máy này chưa đọc được. Máy này giữ hình đang chiếu, không nhận cảnh mới tới khi "
-                + "hai máy cùng bản Hệ thống."
+                UIText.t(
+                    "Máy chủ gửi cảnh máy này chưa đọc được. Máy này giữ hình đang chiếu, không nhận cảnh mới tới khi ")
+                + UIText.t("hai máy cùng bản Hệ thống.")
             holds = true
         }
         let clock: String
         if pairing {
-            clock = "Chưa đo"
+            clock = UIText.t("Chưa đo")
         } else if case .reconnecting = input.phase {
             clock = "—"
         } else if let estimate = input.clock {
-            clock = "lệch \(NodeHostText.decimal(estimate.uncertainty * 1000)) ms"
+            clock = UIText.s("lệch %@ ms", "\(NodeHostText.decimal(estimate.uncertainty * 1000))")
         } else {
-            clock = "Đang đo"
+            clock = UIText.t("Đang đo")
         }
         let media: NodeWindowText.Fact
         if let total = input.manifestCount, !pairing {
@@ -438,14 +448,15 @@ public enum NodeModeText {
                 label: "Media", value: "\(have) / \(total)",
                 progress: total > 0 ? Double(have) / Double(total) : 1, tone: nil)
         } else {
-            media = NodeWindowText.Fact(label: "Media", value: "Chưa chép", progress: nil, tone: nil)
+            media = NodeWindowText.Fact(label: "Media", value: UIText.t("Chưa chép"), progress: nil, tone: nil)
         }
         let facts = [
-            NodeWindowText.Fact(label: "Trạng thái", value: status, progress: nil, tone: nil),
-            NodeWindowText.Fact(label: "Đồng hồ", value: clock, progress: nil, tone: nil),
+            NodeWindowText.Fact(label: UIText.t("Trạng thái"), value: status, progress: nil, tone: nil),
+            NodeWindowText.Fact(label: UIText.t("Đồng hồ"), value: clock, progress: nil, tone: nil),
             media,
             NodeWindowText.Fact(
-                label: "Phiên bản", value: input.appVersion, progress: nil, tone: versionProblem ? .late : nil),
+                label: UIText.t("Phiên bản"), value: input.appVersion, progress: nil, tone: versionProblem ? .late : nil
+            ),
         ]
         return NodeWindowText(
             tone: tone, pill: pill, subtitle: subtitle, facts: facts, notice: notice, holdsLastFrame: holds,
@@ -459,21 +470,31 @@ public enum NodeModeText {
     }
 
     public static func leaveBody(displayCount: Int) -> String {
-        let screens = displayCount == 1 ? "Màn của máy này" : "\(displayCount) màn của máy này"
+        let screens =
+            displayCount == 1 ? UIText.t("Màn của máy này") : UIText.s("%@ màn của máy này", "\(displayCount)")
         return
-            "\(screens) sẽ về màn ghép và hiện mã 6 số mới. Muốn nối lại, bạn phải ghép lại ở máy chủ. Media đã chép "
-            + "vẫn giữ."
+            UIText.s(
+                "%@ sẽ về màn ghép và hiện mã 6 số mới. Muốn nối lại, bạn phải ghép lại ở máy chủ. Media đã chép ",
+                "\(screens)")
+            + UIText.t("vẫn giữ.")
     }
 
-    public static let toFullTitle = "Về chế độ đầy đủ?"
+    public static let toFullTitle = UIText.t("Về chế độ đầy đủ?")
     public static let toFullBody =
-        "Hệ thống sẽ thoát rồi mở lại ở chế độ đầy đủ: có thư viện, soạn bài và điều khiển buổi nhóm. Màn của máy này "
-        + "thôi nhận cảnh từ máy chủ. Máy chủ vẫn nhớ máy này; chọn lại Chế độ máy con là nối lại, không cần ghép."
-    public static let toNodeTitle = "Chuyển sang Chế độ máy con?"
+        UIText.t(
+            "Hệ thống sẽ thoát rồi mở lại ở chế độ đầy đủ: có thư viện, soạn bài và điều khiển buổi nhóm. Màn của máy này "
+        )
+        + UIText.t(
+            "thôi nhận cảnh từ máy chủ. Máy chủ vẫn nhớ máy này; chọn lại Chế độ máy con là nối lại, không cần ghép.")
+    public static let toNodeTitle = UIText.t("Chuyển sang Chế độ máy con?")
     public static let toNodeBody =
-        "Hệ thống sẽ thoát rồi mở lại ở Chế độ máy con: chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, không "
-        + "có thư viện, không soạn, không điều khiển. Thư viện và cài đặt của máy này vẫn giữ; đổi lại được ở cửa sổ "
-        + "của máy con."
+        UIText.t(
+            "Hệ thống sẽ thoát rồi mở lại ở Chế độ máy con: chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, không "
+        )
+        + UIText.t(
+            "có thư viện, không soạn, không điều khiển. Thư viện và cài đặt của máy này vẫn giữ; đổi lại được ở cửa sổ "
+        )
+        + UIText.t("của máy con.")
 }
 
 /// Chữ của Ảnh thử trên một màn của máy con (TM.7).
@@ -499,16 +520,16 @@ extension NodeModeText {
         let role: String
         switch content {
         case .output(let target): role = NodeHostText.roleName(target)
-        default: role = "Chưa gán vai"
+        default: role = UIText.t("Chưa gán vai")
         }
         var footer = "Từ máy chủ \(masterName ?? "đã ghép")"
         if let seconds {
-            footer += " · tự tắt sau \(max(seconds, 0)) giây"
+            footer += UIText.s(" · tự tắt sau %@ giây", "\(max(seconds, 0))")
         }
         return NodeTestPatternText(
-            kind: "Ảnh thử",
+            kind: UIText.t("Ảnh thử"),
             title: nodeName,
-            screenLine: "Màn \(index + 1) / \(max(count, index + 1)) · \(display.name)",
+            screenLine: UIText.s("Màn %@ / %@ · %@", "\(index + 1)", "\(max(count, index + 1))", "\(display.name)"),
             roleLine: role + " · " + size(display.pixelSize),
             footer: footer)
     }
@@ -596,24 +617,30 @@ public enum NodeManualAddress {
 
     // MARK: - Chữ (mẫu `node-pairing-manual`)
 
-    public static let title = "Nối với máy chủ"
-    public static let toggle = "Nhập địa chỉ máy chủ…"
+    public static let title = UIText.t("Nối với máy chủ")
+    public static let toggle = UIText.t("Nhập địa chỉ máy chủ…")
     public static let hint =
-        "Dùng khi mạng chặn tự tìm. Địa chỉ ở máy chủ: Cài đặt › Máy con, dòng “Máy này là Máy chủ”."
-    public static let fieldLabel = "Địa chỉ máy chủ, dạng địa chỉ:cổng"
+        UIText.t("Dùng khi mạng chặn tự tìm. Địa chỉ ở máy chủ: Cài đặt › Máy con, dòng “Máy này là Máy chủ”.")
+    public static let fieldLabel = UIText.t("Địa chỉ máy chủ, dạng địa chỉ:cổng")
     /// Dải địa chỉ dành cho tài liệu (RFC 5737), không phải máy thật.
     public static let placeholder = "192.0.2.10:8717"
-    public static let connect = "Nối"
-    public static let checking = "Đang thử…"
-    public static let saved = "Hệ thống sẽ nối máy chủ ở địa chỉ này cả khi không tự tìm thấy."
+    public static let connect = UIText.t("Nối")
+    public static let checking = UIText.t("Đang thử…")
+    public static let saved = UIText.t("Hệ thống sẽ nối máy chủ ở địa chỉ này cả khi không tự tìm thấy.")
 
     /// Lời báo lỗi: phần đầu, phần gợi cách gỡ.
     public static func message(_ problem: Problem) -> (lead: String, help: String) {
         switch problem {
         case .invalid:
-            ("Địa chỉ chưa đúng dạng.", "Gõ địa chỉ:cổng như \(placeholder); cổng từ 1 đến 65535.")
+            (
+                UIText.t("Địa chỉ chưa đúng dạng."),
+                UIText.s("Gõ địa chỉ:cổng như %@; cổng từ 1 đến 65535.", "\(placeholder)")
+            )
         case .unreachable:
-            ("Không nối được máy chủ ở địa chỉ này.", "Xem máy chủ đã bật “Cho máy con nối vào” và hai máy cùng mạng.")
+            (
+                UIText.t("Không nối được máy chủ ở địa chỉ này."),
+                UIText.t("Xem máy chủ đã bật “Cho máy con nối vào” và hai máy cùng mạng.")
+            )
         }
     }
 }
@@ -623,15 +650,17 @@ public enum NodeManualAddress {
 extension NodeModeText {
     /// Khối "Camera của máy này" ở cửa sổ máy con (mẫu `node-window-camera-off`, `-on`, `-denied`, Phuoc duyệt
     /// 2026-12-18).
-    public static let cameraTitle = "Camera của máy này"
-    public static let cameraShareField = "Cho máy chủ dùng camera của máy này"
+    public static let cameraTitle = UIText.t("Camera của máy này")
+    public static let cameraShareField = UIText.t("Cho máy chủ dùng camera của máy này")
     public static let cameraShareHint =
-        "Bật thì máy chủ mới thấy và dùng được camera của máy này. Camera chỉ mở khi máy chủ đang cần; tiếng không gửi đi."
-    public static let cameraDeniedLine = "macOS chưa cho Hệ thống dùng camera."
+        UIText.t(
+            "Bật thì máy chủ mới thấy và dùng được camera của máy này. Camera chỉ mở khi máy chủ đang cần; tiếng không gửi đi."
+        )
+    public static let cameraDeniedLine = UIText.t("macOS chưa cho Hệ thống dùng camera.")
     public static let cameraDeniedDetail =
-        "Máy chủ chưa thấy camera nào của máy này. Cho phép ở Quyền riêng tư › Camera."
-    public static let cameraDeniedButton = "Mở Cài đặt hệ thống"
-    public static let cameraNone = "Chưa thấy camera nào. Cắm camera hay card thu hình vào máy này."
+        UIText.t("Máy chủ chưa thấy camera nào của máy này. Cho phép ở Quyền riêng tư › Camera.")
+    public static let cameraDeniedButton = UIText.t("Mở Cài đặt hệ thống")
+    public static let cameraNone = UIText.t("Chưa thấy camera nào. Cắm camera hay card thu hình vào máy này.")
 
     /// Một camera đang mở để gửi về máy chủ: tên, cỡ nén, số khung mỗi giây.
     public struct SendingCamera: Sendable, Hashable {
@@ -660,12 +689,14 @@ extension NodeModeText {
                 formats.append(format)
             }
         }
-        return ("Đang gửi camera: " + names, formats.joined(separator: ", ") + " · máy chủ đang dùng")
+        return (
+            UIText.t("Đang gửi camera: ") + names, formats.joined(separator: ", ") + UIText.t(" · máy chủ đang dùng")
+        )
     }
 
     /// Chữ bên phải từng camera trong danh sách: "Đang gửi" hay "Tắt · máy chủ chưa cần".
     public static func cameraState(sending: Bool) -> String {
-        sending ? "Đang gửi" : "Tắt · máy chủ chưa cần"
+        sending ? UIText.t("Đang gửi") : UIText.t("Tắt · máy chủ chưa cần")
     }
 
     /// Dòng phụ dưới tên camera theo loại thiết bị.
@@ -677,9 +708,9 @@ extension NodeModeText {
 
     public static func cameraKindText(_ kind: CameraKind) -> String {
         switch kind {
-        case .builtIn: "Sẵn trong máy"
-        case .continuity: "iPhone qua Camera Liền mạch"
-        case .external: "Cắm ngoài · USB hay card thu"
+        case .builtIn: UIText.t("Sẵn trong máy")
+        case .continuity: UIText.t("iPhone qua Camera Liền mạch")
+        case .external: UIText.t("Cắm ngoài · USB hay card thu")
         }
     }
 }

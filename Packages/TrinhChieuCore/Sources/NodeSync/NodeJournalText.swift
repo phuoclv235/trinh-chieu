@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một dòng của "Nhật ký phòng phụ" hay "Gần đây" (TM.18, mẫu TM.18m): giờ và các phần chữ thường, chữ đậm.
@@ -42,12 +43,17 @@ extension NodeServiceJournal {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let day = calendar.dateComponents([.weekday, .day, .month], from: startedAt)
-        let names = ["Chúa Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"]
+        let names = [
+            UIText.t("Chúa Nhật"), UIText.t("Thứ Hai"), UIText.t("Thứ Ba"), UIText.t("Thứ Tư"), UIText.t("Thứ Năm"),
+            UIText.t("Thứ Sáu"), UIText.t("Thứ Bảy"),
+        ]
         let index = (day.weekday ?? 1) - 1
         let name = names.indices.contains(index) ? names[index] : ""
         let start = NodeHostText.shortTime(startedAt, timeZone: timeZone)
-        let span = endedAt.map { "\(start) đến \(NodeHostText.shortTime($0, timeZone: timeZone))" }
-        return "\(name) \(day.day ?? 0)/\(day.month ?? 0) · " + (span ?? "từ \(start), đang ghi")
+        let span = endedAt.map {
+            UIText.s("%@ đến %@", "\(start)", "\(NodeHostText.shortTime($0, timeZone: timeZone))")
+        }
+        return "\(name) \(day.day ?? 0)/\(day.month ?? 0) · " + (span ?? UIText.s("từ %@, đang ghi", "\(start)"))
     }
 
     /// Các dòng của cả buổi, cũ trước, dòng cuối là tóm tắt. Từ hai máy con trở lên thì mỗi dòng có tên máy đứng đầu.
@@ -55,7 +61,7 @@ extension NodeServiceJournal {
         let nodes = Set(entries.map(\.node))
         var result: [NodeJournalLine] = []
         for id in nodes {
-            let name = names[id].map(Self.withoutAddresses) ?? "Máy con"
+            let name = names[id].map(Self.withoutAddresses) ?? UIText.t("Máy con")
             for (at, order, parts) in described(id, style: .service, name: name) {
                 var parts = parts
                 if nodes.count > 1, entries[order].kind != .connected {
@@ -76,9 +82,11 @@ extension NodeServiceJournal {
     /// "Hết buổi · 1 lần mất liên lạc, 1 lần đường yếu, tiếng hụt 0 lần ngoài lúc mất liên lạc".
     public var summary: String {
         func count(_ kind: NodeJournalEntry.Kind) -> Int { entries.filter { $0.kind == kind }.count }
-        return (endedAt == nil ? "Đang ghi" : "Hết buổi")
-            + " · \(count(.lost)) lần mất liên lạc, \(count(.weak)) lần đường yếu, tiếng hụt \(count(.audioLost)) lần "
-            + "ngoài lúc mất liên lạc"
+        return (endedAt == nil ? UIText.t("Đang ghi") : UIText.t("Hết buổi"))
+            + UIText.s(
+                " · %@ lần mất liên lạc, %@ lần đường yếu, tiếng hụt %@ lần ", "\(count(.lost))", "\(count(.weak))",
+                "\(count(.audioLost))")
+            + UIText.t("ngoài lúc mất liên lạc")
     }
 
     // MARK: - "Gần đây" trên thẻ máy con
@@ -99,11 +107,14 @@ extension NodeServiceJournal {
             let quiet = now.timeIntervalSince(last.at)
             let held = Double(max(playoutMs, 0)) / 1000
             if quiet >= held {
-                items.append((last.at.addingTimeInterval(held), [.init("Giữ hình cuối, tiếng tắt dần")]))
+                items.append((last.at.addingTimeInterval(held), [.init(UIText.t("Giữ hình cuối, tiếng tắt dần"))]))
             }
             if let holdingAfter, quiet >= Double(holdingAfter) {
                 items.append(
-                    (last.at.addingTimeInterval(Double(holdingAfter)), [.init("Đang hiện Trang chờ", strong: true)]))
+                    (
+                        last.at.addingTimeInterval(Double(holdingAfter)),
+                        [.init(UIText.t("Đang hiện Trang chờ"), strong: true)]
+                    ))
             }
         }
         let count = items.count
@@ -134,56 +145,69 @@ extension NodeServiceJournal {
             switch entry.kind {
             case .connected:
                 parts =
-                    isStrong ? [Part("\(name) "), Part("đã nối", strong: true), Part(", đường xa")] : [Part("Đã nối")]
+                    isStrong
+                    ? [Part("\(name) "), Part(UIText.t("đã nối"), strong: true), Part(UIText.t(", đường xa"))]
+                    : [Part(UIText.t("Đã nối"))]
             case .lost:
                 let back = later.first { $0.element.kind == .lost || $0.element.kind == .restored }?.element
                 let seconds = back?.kind == .restored ? back?.seconds : nil
-                let text = "Mất liên lạc" + (isStrong ? seconds.map { " " + NodeHostText.span($0) } ?? "" : "")
+                let text =
+                    UIText.t("Mất liên lạc") + (isStrong ? seconds.map { " " + NodeHostText.span($0) } ?? "" : "")
                 parts = [Part(text, strong: true)]
             case .restored:
-                parts = [Part("Đã nối lại")]
+                parts = [Part(UIText.t("Đã nối lại"))]
             case .weak:
-                parts = [Part("Đường yếu" + (length.map { " \($0)" } ?? ""), strong: isStrong)]
+                parts = [Part(UIText.t("Đường yếu") + (length.map { " \($0)" } ?? ""), strong: isStrong)]
                 let until = max(Double(entry.seconds ?? .max), Self.weakDropWithin)
                 let drop = later.first { $0.element.kind == .videoLevel }
                 if let drop, Self.isDrop(drop.element), let height = drop.element.value,
                     drop.element.at.timeIntervalSince(entry.at) <= until
                 {
                     merged.insert(drop.offset)
-                    parts.append(Part(", hạ hình \(height)p"))
+                    parts.append(Part(UIText.s(", hạ hình %@p", "\(height)")))
                 }
             case .weakEnded:
                 // Đã nằm trong số giây của dòng "Đường yếu".
                 continue
             case .videoLevel:
-                let level = number.map { "\($0)p" } ?? "mức khác"
+                let level = number.map { "\($0)p" } ?? UIText.t("mức khác")
                 let old = entry.from.flatMap(Int.init)
-                let verb = old == nil ? "Hình đổi sang" : Self.isDrop(entry) ? "Hạ hình" : "Lên lại hình"
+                let verb =
+                    old == nil
+                    ? UIText.t("Hình đổi sang") : Self.isDrop(entry) ? UIText.t("Hạ hình") : UIText.t("Lên lại hình")
                 parts = [Part("\(verb) \(level)")]
             case .playoutChanged:
-                let level = number.map(NodeHostText.seconds) ?? "mức khác"
+                let level = number.map(NodeHostText.seconds) ?? UIText.t("mức khác")
                 switch (number, entry.from.flatMap(Int.init)) {
                 case (let new?, let old?):
-                    parts = [Part((new > old ? "Tăng độ trễ phát lên " : "Giảm độ trễ phát xuống ") + level)]
+                    parts = [
+                        Part(
+                            (new > old ? UIText.t("Tăng độ trễ phát lên ") : UIText.t("Giảm độ trễ phát xuống "))
+                                + level)
+                    ]
                 default:
-                    parts = [Part("Độ trễ phát đổi thành \(level)")]
+                    parts = [Part(UIText.s("Độ trễ phát đổi thành %@", "\(level)"))]
                 }
             case .audioLost:
-                parts = [Part("Mất tiếng chương trình", strong: true)]
+                parts = [Part(UIText.t("Mất tiếng chương trình"), strong: true)]
             case .audioRestored:
-                parts = [Part("Có lại tiếng chương trình" + (length.map { " sau \($0)" } ?? ""))]
+                parts = [Part(UIText.t("Có lại tiếng chương trình") + (length.map { " sau \($0)" } ?? ""))]
             case .holdingShown:
                 let back = later.first { $0.element.kind == .restored }?.element
                 let shown = back.map { max(Int($0.at.timeIntervalSince(entry.at).rounded()), 0) } ?? 0
-                parts = [Part("Hiện Trang chờ" + (isStrong && shown > 0 ? " \(NodeHostText.span(shown))" : ""))]
+                parts = [
+                    Part(UIText.t("Hiện Trang chờ") + (isStrong && shown > 0 ? " \(NodeHostText.span(shown))" : ""))
+                ]
             case .mediaMissing:
-                parts = [Part("Còn thiếu " + (number.map { "\($0) media" } ?? "media"))]
+                parts = [Part(UIText.t("Còn thiếu ") + (number.map { "\($0) media" } ?? "media"))]
             case .mediaReady:
-                parts = [Part("Đã chép đủ media")]
+                parts = [Part(UIText.t("Đã chép đủ media"))]
             case .readinessFailed:
                 let check = entry.value.flatMap(NodeReadinessFinding.Check.init(rawValue:))
                 parts = [
-                    Part("Kiểm tra báo Lỗi" + (check.map { " ở dòng " + NodeHostText.readinessTitle($0) } ?? ""))
+                    Part(
+                        UIText.t("Kiểm tra báo Lỗi")
+                            + (check.map { UIText.t(" ở dòng ") + NodeHostText.readinessTitle($0) } ?? ""))
                 ]
             }
             result.append((entry.at, item.offset, parts))
@@ -205,14 +229,15 @@ extension NodeHostText {
         clockTime(date, timeZone: timeZone).split(separator: ":").prefix(2).joined(separator: ":")
     }
 
-    public static let journalTitle = "Nhật ký phòng phụ"
-    public static let journalMeta = "\(NodeServiceJournalBook.maxServices) buổi gần nhất · không ghi địa chỉ mạng"
-    public static let journalServiceField = "Buổi nhóm"
-    public static let journalServiceHint = "Từ lúc bật LIVE tới 10 phút sau khi tắt"
-    public static let journalServiceLabel = "Chọn buổi"
-    public static let journalCopy = "Chép"
-    public static let journalOpen = "Nhật ký phòng phụ…"
-    public static let journalEmpty = "Chưa có buổi nào. Hệ thống ghi từ lúc bật LIVE khi có máy con đường xa."
-    public static let recentField = "Gần đây"
-    public static let recentEmpty = "Chưa có việc nào trong buổi này"
+    public static let journalTitle = UIText.t("Nhật ký phòng phụ")
+    public static let journalMeta = UIText.s(
+        "%@ buổi gần nhất · không ghi địa chỉ mạng", "\(NodeServiceJournalBook.maxServices)")
+    public static let journalServiceField = UIText.t("Buổi nhóm")
+    public static let journalServiceHint = UIText.t("Từ lúc bật LIVE tới 10 phút sau khi tắt")
+    public static let journalServiceLabel = UIText.t("Chọn buổi")
+    public static let journalCopy = UIText.t("Chép")
+    public static let journalOpen = UIText.t("Nhật ký phòng phụ…")
+    public static let journalEmpty = UIText.t("Chưa có buổi nào. Hệ thống ghi từ lúc bật LIVE khi có máy con đường xa.")
+    public static let recentField = UIText.t("Gần đây")
+    public static let recentEmpty = UIText.t("Chưa có việc nào trong buổi này")
 }
