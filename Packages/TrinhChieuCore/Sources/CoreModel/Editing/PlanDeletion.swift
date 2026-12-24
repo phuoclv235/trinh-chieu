@@ -10,8 +10,8 @@ public enum PlanDeletionBlock: Sendable, Equatable {
     /// Câu giải thích trên menu, hộp xác nhận.
     public var message: String {
         switch self {
-        case .locked: "Chương trình đang khoá khi đang nhóm. Mở khoá rồi xoá."
-        case .onAir: "Một mục của chương trình đang lên màn. Xoá lớp chữ hoặc chiếu mục khác rồi xoá."
+        case .locked: UIText.t("Chương trình đang khoá khi đang nhóm. Mở khoá rồi xoá.")
+        case .onAir: UIText.t("Một mục của chương trình đang lên màn. Xoá lớp chữ hoặc chiếu mục khác rồi xoá.")
         }
     }
 }

@@ -151,16 +151,19 @@ public enum ZoomOAuth {
         public var message: String {
             switch self {
             case .signInExpired:
-                return "Phiên đăng nhập Zoom đã hết hạn. Bạn đăng nhập lại để Oneway Studio tự vào phòng."
+                return UIText.t("Phiên đăng nhập Zoom đã hết hạn. Bạn đăng nhập lại để Oneway Studio tự vào phòng.")
             case .missingScope:
-                return "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user:read:zak trên "
-                    + "Zoom Marketplace rồi đăng nhập lại."
+                return UIText.t(
+                    "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user:read:zak trên ")
+                    + UIText.t("Zoom Marketplace rồi đăng nhập lại.")
             case .badApp(let detail):
-                return "Zoom từ chối ứng dụng (\(detail)). Kiểm Client ID, Client Secret và địa chỉ trả về "
-                    + "\(ZoomOAuth.registeredRedirect) trên Zoom Marketplace."
+                return UIText.s(
+                    "Zoom từ chối ứng dụng (%@). Kiểm Client ID, Client Secret và địa chỉ trả về ", "\(detail)")
+                    + UIText.s("%@ trên Zoom Marketplace.", "\(ZoomOAuth.registeredRedirect)")
             case .unavailable:
-                return "Hệ thống chưa lấy được mã vào phòng từ Zoom. Oneway Studio vào như khách, có thể phải chờ "
-                    + "chủ phòng cho vào."
+                return UIText.t(
+                    "Hệ thống chưa lấy được mã vào phòng từ Zoom. Oneway Studio vào như khách, có thể phải chờ ")
+                    + UIText.t("chủ phòng cho vào.")
             }
         }
     }
@@ -171,7 +174,7 @@ public enum ZoomOAuth {
         guard (200..<300).contains(status) else { return .failure(tokenFailure(status: status, json: json)) }
         guard let access = json["access_token"] as? String, !access.isEmpty,
             let refresh = json["refresh_token"] as? String, !refresh.isEmpty
-        else { return .failure(.unavailable("thiếu mã trong câu trả lời")) }
+        else { return .failure(.unavailable(UIText.t("thiếu mã trong câu trả lời"))) }
         let expires = (json["expires_in"] as? NSNumber)?.doubleValue ?? 3600
         let tokens = Tokens(
             accessToken: access, refreshToken: refresh, expiresIn: expires, scope: json["scope"] as? String)
@@ -195,7 +198,7 @@ public enum ZoomOAuth {
         switch status {
         case 200..<300:
             guard let token = json["token"] as? String, !token.isEmpty else {
-                return .failure(.unavailable("thiếu ZAK trong câu trả lời"))
+                return .failure(.unavailable(UIText.t("thiếu ZAK trong câu trả lời")))
             }
             return .success(token)
         case 400, 401, 403:

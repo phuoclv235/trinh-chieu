@@ -130,7 +130,7 @@ public enum KeyCode {
 
     /// Tên hiện của phím; mã lạ thì `Phím <mã>`.
     public static func name(_ keyCode: UInt16) -> String {
-        characters[keyCode] ?? specials[keyCode] ?? "Phím \(keyCode)"
+        characters[keyCode] ?? specials[keyCode] ?? UIText.s("Phím %@", "\(keyCode)")
     }
 
     /// Phím sinh ký tự khi không kèm `⌘`, `⌃`: chữ, số, dấu và Space.

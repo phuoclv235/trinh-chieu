@@ -73,24 +73,24 @@ public enum ZoomSessionStatus: Sendable, Hashable {
     public var message: String? {
         switch self {
         case .notConfigured:
-            return "Chưa có khoá ứng dụng Zoom. Dán Client ID và Client Secret trong Cài đặt."
+            return UIText.t("Chưa có khoá ứng dụng Zoom. Dán Client ID và Client Secret trong Cài đặt.")
         case .idle, .receiving:
             return nil
         case .joining:
-            return "Đang vào phòng Zoom…"
+            return UIText.t("Đang vào phòng Zoom…")
         case .waitingRoom:
-            return "Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào, "
-                + "hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng."
+            return UIText.t("Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào, ")
+                + UIText.t("hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.")
         case .needsRecordingPermission:
-            return "Máy quản lý phòng cần cho Oneway Studio quyền ghi cục bộ hoặc làm đồng chủ phòng."
+            return UIText.t("Máy quản lý phòng cần cho Oneway Studio quyền ghi cục bộ hoặc làm đồng chủ phòng.")
         case .permissionRevoked:
-            return "Chủ phòng đã tắt quyền ghi. Hình Zoom giữ khung cuối."
+            return UIText.t("Chủ phòng đã tắt quyền ghi. Hình Zoom giữ khung cuối.")
         case .reconnecting(let attempt):
-            return "Mất kết nối Zoom, đang nối lại (lần \(max(1, attempt)))."
+            return UIText.s("Mất kết nối Zoom, đang nối lại (lần %@).", "\(max(1, attempt))")
         case .meetingEnded:
-            return "Phòng Zoom đã kết thúc."
+            return UIText.t("Phòng Zoom đã kết thúc.")
         case .sdkOutdated:
-            return "Cần cập nhật Hệ thống để tiếp tục nhận luồng Zoom. Tạm dùng chụp cửa sổ."
+            return UIText.t("Cần cập nhật Hệ thống để tiếp tục nhận luồng Zoom. Tạm dùng chụp cửa sổ.")
         case .failed(let failure):
             return failure.message
         }
@@ -102,23 +102,23 @@ extension ZoomFailure {
     public var message: String {
         switch self {
         case .invalidCredentials:
-            return "Zoom không nhận khoá ứng dụng. Kiểm lại Client ID và Client Secret."
+            return UIText.t("Zoom không nhận khoá ứng dụng. Kiểm lại Client ID và Client Secret.")
         case .meetingNotFound:
-            return "Không tìm thấy phòng Zoom. Kiểm lại số phòng và xem phòng đã mở chưa."
+            return UIText.t("Không tìm thấy phòng Zoom. Kiểm lại số phòng và xem phòng đã mở chưa.")
         case .wrongPasscode:
-            return "Mật khẩu phòng Zoom không đúng."
+            return UIText.t("Mật khẩu phòng Zoom không đúng.")
         case .timedOut:
-            return "Zoom không trả lời sau 15 giây. Kiểm lại mạng rồi thử lại."
+            return UIText.t("Zoom không trả lời sau 15 giây. Kiểm lại mạng rồi thử lại.")
         case .bridgeCrashedRepeatedly:
-            return "Cầu nối Zoom dừng nhiều lần. Hệ thống đã ngừng nối lại; dùng chụp cửa sổ Zoom."
+            return UIText.t("Cầu nối Zoom dừng nhiều lần. Hệ thống đã ngừng nối lại; dùng chụp cửa sổ Zoom.")
         case .bridgeMissing:
-            return "Máy này chưa có Cầu nối Zoom. Bấm \"Cài Cầu nối Zoom\" trong Phòng Zoom hoặc Cài đặt."
+            return UIText.t("Máy này chưa có Cầu nối Zoom. Bấm \"Cài Cầu nối Zoom\" trong Phòng Zoom hoặc Cài đặt.")
         case .bridgeOutdated:
-            return "Cầu nối Zoom trên máy chưa khớp bản Hệ thống này. Bấm \"Cập nhật Cầu nối Zoom\"."
+            return UIText.t("Cầu nối Zoom trên máy chưa khớp bản Hệ thống này. Bấm \"Cập nhật Cầu nối Zoom\".")
         case .silentOutputMissing:
-            return "Chưa có loa câm cho Zoom. Tiếng Zoom vẫn đi qua ứng dụng Zoom."
+            return UIText.t("Chưa có loa câm cho Zoom. Tiếng Zoom vẫn đi qua ứng dụng Zoom.")
         case .sdk(let code):
-            return "Zoom báo lỗi \(code). Thử nối lại."
+            return UIText.s("Zoom báo lỗi %@. Thử nối lại.", "\(code)")
         }
     }
 }

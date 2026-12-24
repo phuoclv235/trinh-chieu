@@ -29,13 +29,13 @@ public enum MediaCleanupError: Error, Sendable, Equatable, CustomStringConvertib
     public var message: String {
         switch self {
         case .blocked(let paths):
-            return "Hệ thống chưa đọc được \(paths.count) tệp nên chưa thể dọn media."
+            return UIText.s("Hệ thống chưa đọc được %@ tệp nên chưa thể dọn media.", "\(paths.count)")
         case .ticketMissing:
-            return "Lần dọn này không còn trong thùng rác."
+            return UIText.t("Lần dọn này không còn trong thùng rác.")
         case .moveFailed(let path, _):
-            return "Hệ thống chưa chuyển được tệp \(path)."
+            return UIText.s("Hệ thống chưa chuyển được tệp %@.", "\(path)")
         case .onScreen:
-            return "Media đang trên màn. Bạn gỡ khỏi màn rồi xoá."
+            return UIText.t("Media đang trên màn. Bạn gỡ khỏi màn rồi xoá.")
         }
     }
 
@@ -120,7 +120,8 @@ extension LibraryStore {
             for id in chosen {
                 guard let info = media[id] else { continue }
                 if let fault = mediaTrashFault, fault(id) {
-                    throw MediaCleanupError.moveFailed(path: LibraryLayout.mediaInfoPath(id), reason: "lỗi giả lập")
+                    throw MediaCleanupError.moveFailed(
+                        path: LibraryLayout.mediaInfoPath(id), reason: UIText.t("lỗi giả lập"))
                 }
                 // Bỏ khỏi bộ nhớ trước: sự kiện "tệp mất" từ bộ theo dõi thấy media không còn nên không báo "bị xoá
                 // từ ngoài".

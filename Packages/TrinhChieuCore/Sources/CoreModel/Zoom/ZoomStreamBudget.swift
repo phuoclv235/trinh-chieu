@@ -224,11 +224,11 @@ public enum ZoomBridgeRole: Sendable, Hashable, Codable, Comparable {
     public var displayName: String {
         switch self {
         case .main:
-            return "Cầu nối chính"
+            return UIText.t("Cầu nối chính")
         case .grid(let number):
-            return "Cầu nối lưới \(number)"
+            return UIText.s("Cầu nối lưới %@", "\(number)")
         case .send(let number):
-            return "Cầu nối gửi \(number)"
+            return UIText.s("Cầu nối gửi %@", "\(number)")
         }
     }
 

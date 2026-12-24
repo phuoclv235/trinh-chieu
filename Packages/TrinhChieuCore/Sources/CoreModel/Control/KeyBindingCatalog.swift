@@ -45,10 +45,12 @@ public enum KeyBindingCatalog {
     public static func groups(
         macros: [(id: UUID, name: String)], bindings: [ControlBinding], lightScenes: [String]? = nil
     ) -> [KeyBindingGroup] {
-        var quick: [KeyBindingRow] = (0..<9).map { KeyBindingRow(.quickSlot($0), "Ô bấm nhanh \($0 + 1)") }
-        quick += (0..<9).map { KeyBindingRow(.look($0), "Cảnh \($0 + 1)") }
+        var quick: [KeyBindingRow] = (0..<9).map {
+            KeyBindingRow(.quickSlot($0), UIText.s("Ô bấm nhanh %@", "\($0 + 1)"))
+        }
+        quick += (0..<9).map { KeyBindingRow(.look($0), UIText.s("Cảnh %@", "\($0 + 1)")) }
         let known = Set(macros.map(\.id))
-        quick += macros.map { KeyBindingRow(.runMacro($0.id), $0.name, note: "Thao tác nhanh") }
+        quick += macros.map { KeyBindingRow(.runMacro($0.id), $0.name, note: UIText.t("Thao tác nhanh")) }
         var lost: [UUID] = []
         for binding in bindings {
             if case .runMacro(let id) = binding.action, !known.contains(id), !lost.contains(id) {
@@ -57,90 +59,107 @@ public enum KeyBindingCatalog {
         }
         quick += lost.map {
             KeyBindingRow(
-                .runMacro($0), "Thao tác nhanh đã xoá", note: "Thao tác nhanh này đã bị xoá: phím không làm gì",
+                .runMacro($0), UIText.t("Thao tác nhanh đã xoá"),
+                note: UIText.t("Thao tác nhanh này đã bị xoá: phím không làm gì"),
                 missing: true)
         }
         var groups = [
             KeyBindingGroup(
                 "Sang trang",
                 [
-                    KeyBindingRow(.next, "Trang kế", note: "Bấm chuyển trang không dây gửi → hoặc PageDown"),
-                    KeyBindingRow(.previous, "Trang trước"),
-                    KeyBindingRow(.firstSlide, "Trang đầu"),
-                    KeyBindingRow(.goToGroup(.chorus), "Tới Điệp khúc", note: "Bấm lại: lần Điệp khúc kế tiếp"),
-                    KeyBindingRow(.goToGroup(.verse), "Tới câu kế tiếp"),
-                    KeyBindingRow(.goToGroup(.prechorus), "Tới Tiền điệp khúc"),
-                    KeyBindingRow(.goToGroup(.bridge), "Tới Cầu nối"),
-                    KeyBindingRow(.goToGroup(.intro), "Tới Dạo đầu"),
-                    KeyBindingRow(.goToGroup(.ending), "Tới Kết"),
                     KeyBindingRow(
-                        .revealLive, "Về đang chiếu",
-                        note: "Đưa lưới trang, Chương trình, khung Media về thứ đang lên màn; bấm lại đổi lớp media"),
+                        .next, UIText.t("Trang kế"), note: UIText.t("Bấm chuyển trang không dây gửi → hoặc PageDown")),
+                    KeyBindingRow(.previous, UIText.t("Trang trước")),
+                    KeyBindingRow(.firstSlide, UIText.t("Trang đầu")),
+                    KeyBindingRow(
+                        .goToGroup(.chorus), UIText.t("Tới Điệp khúc"), note: UIText.t("Bấm lại: lần Điệp khúc kế tiếp")
+                    ),
+                    KeyBindingRow(.goToGroup(.verse), UIText.t("Tới câu kế tiếp")),
+                    KeyBindingRow(.goToGroup(.prechorus), UIText.t("Tới Tiền điệp khúc")),
+                    KeyBindingRow(.goToGroup(.bridge), UIText.t("Tới Cầu nối")),
+                    KeyBindingRow(.goToGroup(.intro), UIText.t("Tới Dạo đầu")),
+                    KeyBindingRow(.goToGroup(.ending), UIText.t("Tới Kết")),
+                    KeyBindingRow(
+                        .revealLive, UIText.t("Về đang chiếu"),
+                        note: UIText.t(
+                            "Đưa lưới trang, Chương trình, khung Media về thứ đang lên màn; bấm lại đổi lớp media")),
                 ]),
             KeyBindingGroup(
-                "Lớp",
+                UIText.t("Lớp"),
                 [
-                    KeyBindingRow(.clearAll, "Xoá tất cả"),
-                    KeyBindingRow(.clearLayer(.background), "Xoá Nền"),
-                    KeyBindingRow(.unpinBackground, "Bỏ ghim Nền"),
-                    KeyBindingRow(.clearLayer(.slide), "Xoá Trang chiếu"),
-                    KeyBindingRow(.cutLayer(.slide), "Cắt Trang chiếu ngay", note: "Không mờ dần"),
-                    KeyBindingRow(.toggleZoomSource, "Bật, tắt Zoom"),
-                    KeyBindingRow(.cutLayer(.zoom), "Cắt Zoom ngay", note: "Không mờ dần"),
-                    KeyBindingRow(.clearLayer(.clip), "Xoá Clip/Ảnh"),
-                    KeyBindingRow(.cutLayer(.clip), "Cắt Clip/Ảnh ngay", note: "Không mờ dần"),
-                    KeyBindingRow(.clearLayer(.overlay), "Xoá Lớp phủ"),
-                    KeyBindingRow(.cutLayer(.overlay), "Cắt Lớp phủ ngay", note: "Không mờ dần"),
-                    KeyBindingRow(.clearAudio, "Xoá Âm thanh"),
-                    KeyBindingRow(.cutAudio, "Cắt nhạc ngay"),
+                    KeyBindingRow(.clearAll, UIText.t("Xoá tất cả")),
+                    KeyBindingRow(.clearLayer(.background), UIText.t("Xoá Nền")),
+                    KeyBindingRow(.unpinBackground, UIText.t("Bỏ ghim Nền")),
+                    KeyBindingRow(.clearLayer(.slide), UIText.t("Xoá Trang chiếu")),
+                    KeyBindingRow(.cutLayer(.slide), UIText.t("Cắt Trang chiếu ngay"), note: UIText.t("Không mờ dần")),
+                    KeyBindingRow(.toggleZoomSource, UIText.t("Bật, tắt Zoom")),
+                    KeyBindingRow(.cutLayer(.zoom), UIText.t("Cắt Zoom ngay"), note: UIText.t("Không mờ dần")),
+                    KeyBindingRow(.clearLayer(.clip), UIText.t("Xoá Clip/Ảnh")),
+                    KeyBindingRow(.cutLayer(.clip), UIText.t("Cắt Clip/Ảnh ngay"), note: UIText.t("Không mờ dần")),
+                    KeyBindingRow(.clearLayer(.overlay), UIText.t("Xoá Lớp phủ")),
+                    KeyBindingRow(.cutLayer(.overlay), UIText.t("Cắt Lớp phủ ngay"), note: UIText.t("Không mờ dần")),
+                    KeyBindingRow(.clearAudio, UIText.t("Xoá Âm thanh")),
+                    KeyBindingRow(.cutAudio, UIText.t("Cắt nhạc ngay")),
                 ]),
             KeyBindingGroup(
-                "Âm thanh và video",
+                UIText.t("Âm thanh và video"),
                 [
-                    KeyBindingRow(.toggleAudioPause, "Tạm dừng, phát tiếp Âm thanh"),
-                    KeyBindingRow(.nudgeTransport(seconds: -KeyBindingDefaults.transportStep), "Tua lùi 10 giây"),
-                    KeyBindingRow(.toggleTransportPause, "Tạm dừng, phát tiếp dải tua"),
-                    KeyBindingRow(.nudgeTransport(seconds: KeyBindingDefaults.transportStep), "Tua tới 10 giây"),
-                    KeyBindingRow(.nudgeTransport(seconds: -KeyBindingDefaults.transportLongStep), "Tua lùi 30 giây"),
-                    KeyBindingRow(.nudgeTransport(seconds: KeyBindingDefaults.transportLongStep), "Tua tới 30 giây"),
+                    KeyBindingRow(.toggleAudioPause, UIText.t("Tạm dừng, phát tiếp Âm thanh")),
                     KeyBindingRow(
-                        .addMediaCue, "Thêm mốc ở vị trí đang chạy", note: "Clip video đang ở dải tua; mở bảng Mốc"),
+                        .nudgeTransport(seconds: -KeyBindingDefaults.transportStep), UIText.t("Tua lùi 10 giây")),
+                    KeyBindingRow(.toggleTransportPause, UIText.t("Tạm dừng, phát tiếp dải tua")),
+                    KeyBindingRow(
+                        .nudgeTransport(seconds: KeyBindingDefaults.transportStep), UIText.t("Tua tới 10 giây")),
+                    KeyBindingRow(
+                        .nudgeTransport(seconds: -KeyBindingDefaults.transportLongStep), UIText.t("Tua lùi 30 giây")),
+                    KeyBindingRow(
+                        .nudgeTransport(seconds: KeyBindingDefaults.transportLongStep), UIText.t("Tua tới 30 giây")),
+                    KeyBindingRow(
+                        .addMediaCue, UIText.t("Thêm mốc ở vị trí đang chạy"),
+                        note: UIText.t("Clip video đang ở dải tua; mở bảng Mốc")),
                 ]),
-            KeyBindingGroup("Bấm nhanh, Cảnh, Thao tác nhanh", quick),
+            KeyBindingGroup(UIText.t("Bấm nhanh, Cảnh, Thao tác nhanh"), quick),
             KeyBindingGroup(
-                "Trạng thái",
+                UIText.t("Trạng thái"),
                 [
-                    KeyBindingRow(.toggleFreeze, "Đóng băng", note: "Phím menu ⌘⇧F giữ nguyên"),
-                    KeyBindingRow(.toggleLock, "Khoá", note: "Phím menu ⌘L giữ nguyên"),
-                    KeyBindingRow(.toggleRehearsal, "Tập dượt", note: "Phím menu ⌘R giữ nguyên"),
-                    KeyBindingRow(.toggleAutoAdvancePause, "Tạm dừng Tự chạy", note: "Phím menu ⌘. giữ nguyên"),
-                    KeyBindingRow(.toggleRecording, "Bắt đầu, dừng ghi hình", note: "Dừng ghi luôn hỏi lại"),
-                    KeyBindingRow(.resumePageTiming, "Theo lại nhịp trang"),
+                    KeyBindingRow(.toggleFreeze, UIText.t("Đóng băng"), note: UIText.t("Phím menu ⌘⇧F giữ nguyên")),
+                    KeyBindingRow(.toggleLock, UIText.t("Khoá"), note: UIText.t("Phím menu ⌘L giữ nguyên")),
+                    KeyBindingRow(.toggleRehearsal, UIText.t("Tập dượt"), note: UIText.t("Phím menu ⌘R giữ nguyên")),
                     KeyBindingRow(
-                        .toggleLedCountdown, "Đếm ngược lên LED, gỡ xuống",
-                        note: "Khe Đồng hồ đang chọn ở nút Đồng hồ"),
+                        .toggleAutoAdvancePause, UIText.t("Tạm dừng Tự chạy"), note: UIText.t("Phím menu ⌘. giữ nguyên")
+                    ),
                     KeyBindingRow(
-                        .toggleZoomRibbon, "Dải Zoom lên LED, gỡ xuống", note: "Cần vào phòng Zoom bằng Cầu nối"),
+                        .toggleRecording, UIText.t("Bắt đầu, dừng ghi hình"), note: UIText.t("Dừng ghi luôn hỏi lại")),
+                    KeyBindingRow(.resumePageTiming, UIText.t("Theo lại nhịp trang")),
                     KeyBindingRow(
-                        .toggleProgramAudio, "Gửi tiếng chương trình: bật / tắt", note: "Cần bật Máy con ở Cài đặt"),
+                        .toggleLedCountdown, UIText.t("Đếm ngược lên LED, gỡ xuống"),
+                        note: UIText.t("Khe Đồng hồ đang chọn ở nút Đồng hồ")),
+                    KeyBindingRow(
+                        .toggleZoomRibbon, UIText.t("Dải Zoom lên LED, gỡ xuống"),
+                        note: UIText.t("Cần vào phòng Zoom bằng Cầu nối")),
+                    KeyBindingRow(
+                        .toggleProgramAudio, UIText.t("Gửi tiếng chương trình: bật / tắt"),
+                        note: UIText.t("Cần bật Máy con ở Cài đặt")),
                 ]),
             KeyBindingGroup(
-                "Bảng Sân khấu (khi đang mở)",
-                [KeyBindingRow(.toggleStageBoard, "Hiện, ẩn Bảng Sân khấu")]
-                    + ["Lưới", "Tiêu điểm", "Cạnh nhau", "Chia sẻ"].enumerated().map {
-                        KeyBindingRow(.stageLayout($0.offset), "Bố cục \($0.element)", context: .stageBoard)
+                UIText.t("Bảng Sân khấu (khi đang mở)"),
+                [KeyBindingRow(.toggleStageBoard, UIText.t("Hiện, ẩn Bảng Sân khấu"))]
+                    + [UIText.t("Lưới"), UIText.t("Tiêu điểm"), UIText.t("Cạnh nhau"), UIText.t("Chia sẻ")].enumerated()
+                    .map {
+                        KeyBindingRow(
+                            .stageLayout($0.offset), UIText.s("Bố cục %@", "\($0.element)"), context: .stageBoard)
                     }
                     + [
-                        KeyBindingRow(.stageLock, "Khoá Sân khấu", context: .stageBoard),
-                        KeyBindingRow(.stagePage(-1), "Trang Sân khấu trước", context: .stageBoard),
-                        KeyBindingRow(.stagePage(1), "Trang Sân khấu sau", context: .stageBoard),
+                        KeyBindingRow(.stageLock, UIText.t("Khoá Sân khấu"), context: .stageBoard),
+                        KeyBindingRow(.stagePage(-1), UIText.t("Trang Sân khấu trước"), context: .stageBoard),
+                        KeyBindingRow(.stagePage(1), UIText.t("Trang Sân khấu sau"), context: .stageBoard),
                     ]
                     + (0..<9).map {
-                        KeyBindingRow(.stagePreset($0), "Bố cục đã lưu \($0 + 1)", context: .stageBoard)
+                        KeyBindingRow(.stagePreset($0), UIText.s("Bố cục đã lưu %@", "\($0 + 1)"), context: .stageBoard)
                     }),
         ]
         if let lightScenes {
-            groups.append(KeyBindingGroup("Đèn", lightRows(lightScenes)))
+            groups.append(KeyBindingGroup(UIText.t("Đèn"), lightRows(lightScenes)))
         }
         return groups
     }
@@ -152,8 +171,8 @@ public enum KeyBindingCatalog {
     /// 0,5 giây hoặc ⇧ bấm).
     static func lightRows(_ names: [String]) -> [KeyBindingRow] {
         (0..<lightSceneSlots).map { index in
-            let note = index < names.count ? names[index] : "Chưa có cảnh ở vị trí này"
-            return KeyBindingRow(.lightScene(index), "Cảnh đèn \(index + 1)", note: note)
+            let note = index < names.count ? names[index] : UIText.t("Chưa có cảnh ở vị trí này")
+            return KeyBindingRow(.lightScene(index), UIText.s("Cảnh đèn %@", "\(index + 1)"), note: note)
         }
     }
 
@@ -182,7 +201,7 @@ public enum KeyBindingCatalog {
                 return row.title
             }
         }
-        return "việc khác"
+        return UIText.t("việc khác")
     }
 
     static func fold(_ text: String) -> String {

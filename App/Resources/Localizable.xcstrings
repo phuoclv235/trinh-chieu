@@ -59389,6 +59389,2657 @@
           }
         }
       }
+    },
+    " (mã %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (code %@)"
+          }
+        }
+      }
+    },
+    " khi đang %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " while %@"
+          }
+        }
+      }
+    },
+    " và %@ tệp media.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and %@ media files."
+          }
+        }
+      }
+    },
+    " và chưa có lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and hasn't come back"
+          }
+        }
+      }
+    },
+    " · kênh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · channel %@"
+          }
+        }
+      }
+    },
+    "%@ app đang nhận": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ apps receiving"
+          }
+        }
+      }
+    },
+    "%@ mục trùng: ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ duplicate items: "
+          }
+        }
+      }
+    },
+    "%@ nằm cạnh bản cũ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sit next to the old versions"
+          }
+        }
+      }
+    },
+    "%@ phút trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ minutes ago"
+          }
+        }
+      }
+    },
+    "%@ thiết bị · %@ đang nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ devices · %@ connected"
+          }
+        }
+      }
+    },
+    "%@ trên Zoom Marketplace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ on Zoom Marketplace."
+          }
+        }
+      }
+    },
+    "%@ trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last %@"
+          }
+        }
+      }
+    },
+    "%@ tệp liên kết ngoài thư viện, không chép; máy này cần mở được đường dẫn đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files are linked outside the library and not copied; this Mac needs to be able to open that path."
+          }
+        }
+      }
+    },
+    "%@ tệp media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ media files"
+          }
+        }
+      }
+    },
+    "%@ tệp đã có trong thư viện (cùng nội dung) nên chỉ chép %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files are already in the library (same content), so only %@ files are copied"
+          }
+        }
+      }
+    },
+    "%@ và %@ mục khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %@ other items"
+          }
+        }
+      }
+    },
+    "%@ · cùng tên, khác nội dung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · same name, different content"
+          }
+        }
+      }
+    },
+    "%@ · thư viện đang có “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · the library has “%@”"
+          }
+        }
+      }
+    },
+    "%@ · tạo %@ · %@ mục, ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · created %@ · %@ items, "
+          }
+        }
+      }
+    },
+    "%@,%@ giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@.%@ seconds"
+          }
+        }
+      }
+    },
+    "%@: bản cũ đã vào Thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: the old version went to the Trash"
+          }
+        }
+      }
+    },
+    "%@: giữ bản của thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: kept the library's version"
+          }
+        }
+      }
+    },
+    ", có lại sau %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", back after %@"
+          }
+        }
+      }
+    },
+    ", cùng %@ sự cố khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", with %@ other incidents"
+          }
+        }
+      }
+    },
+    "1 app đang nhận": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 app receiving"
+          }
+        }
+      }
+    },
+    "; nay đã chạy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "; it's running again now."
+          }
+        }
+      }
+    },
+    "Bản nháp chưa lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved draft"
+          }
+        }
+      }
+    },
+    "Bảng Sân khấu (khi đang mở)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stage board (while open)"
+          }
+        }
+      }
+    },
+    "Bảng lệnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command palette"
+          }
+        }
+      }
+    },
+    "Bấm chuyển trang không dây gửi → hoặc PageDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wireless clickers send → or PageDown"
+          }
+        }
+      }
+    },
+    "Bấm lại: lần Điệp khúc kế tiếp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press again: next Chorus"
+          }
+        }
+      }
+    },
+    "Bấm nhanh, Cảnh, Thao tác nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick board, Looks, Quick actions"
+          }
+        }
+      }
+    },
+    "Bật chia sẻ hình (Syphon)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on picture sharing (Syphon)"
+          }
+        }
+      }
+    },
+    "Bật, tắt Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn Zoom on or off"
+          }
+        }
+      }
+    },
+    "Bắt đầu, dừng ghi hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start or stop recording"
+          }
+        }
+      }
+    },
+    "Bằng khung vẽ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the canvas"
+          }
+        }
+      }
+    },
+    "Bỏ ghim Nền": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpin Background"
+          }
+        }
+      }
+    },
+    "Bỏ qua %@ mục giống hệt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped %@ identical items."
+          }
+        }
+      }
+    },
+    "Bỏ ảnh, video nền; giữ Zoom, clip, chữ. Phần nền trong suốt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop the background image and video; keep Zoom, clips, text. The background is transparent."
+          }
+        }
+      }
+    },
+    "Bố cục %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout %@"
+          }
+        }
+      }
+    },
+    "Bố cục đã lưu %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved layout %@"
+          }
+        }
+      }
+    },
+    "Camera của “%@” chưa sẵn sàng: đang gửi thẻ tên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera of “%@” isn't ready: sending a name card"
+          }
+        }
+      }
+    },
+    "Chia sẻ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share"
+          }
+        }
+      }
+    },
+    "Chia sẻ hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture sharing"
+          }
+        }
+      }
+    },
+    "Chia sẻ hình sang app khác (Syphon)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share pictures with other apps (Syphon)"
+          }
+        }
+      }
+    },
+    "Chép cả %@ tệp vào thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy all %@ files into the library."
+          }
+        }
+      }
+    },
+    "Chưa app nào nhận": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app receiving yet"
+          }
+        }
+      }
+    },
+    "Chưa có cảnh ở vị trí này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No scene in this position yet"
+          }
+        }
+      }
+    },
+    "Chưa có khoá ứng dụng Zoom. Dán Client ID và Client Secret trong Cài đặt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Zoom app keys yet. Paste the Client ID and Client Secret in Settings."
+          }
+        }
+      }
+    },
+    "Chưa có loa câm cho Zoom. Tiếng Zoom vẫn đi qua ứng dụng Zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No silent speaker for Zoom yet. Zoom audio still goes through the Zoom app."
+          }
+        }
+      }
+    },
+    "Chưa có mã truy cập kho Cầu nối. Dán mã vào ô bên dưới, hoặc chọn tệp gói có sẵn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access code for the bridge repository yet. Paste the code in the box below, or choose an existing package file."
+          }
+        }
+      }
+    },
+    "Chương trình %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan %@"
+          }
+        }
+      }
+    },
+    "Chương trình buổi nhóm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service plan"
+          }
+        }
+      }
+    },
+    "Chương trình · %@ mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan · %@ items"
+          }
+        }
+      }
+    },
+    "Chương trình đang khoá khi đang nhóm. Mở khoá rồi xoá.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan is locked during the service. Unlock it, then delete."
+          }
+        }
+      }
+    },
+    "Chế độ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode %@"
+          }
+        }
+      }
+    },
+    "Chỉ chữ và lớp phủ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and overlays only"
+          }
+        }
+      }
+    },
+    "Chỉ lời, câu Kinh Thánh, lớp phủ, thông báo. Đè lên camera trong OBS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only lyrics, Scripture, overlays, notices. Layer over the camera in OBS."
+          }
+        }
+      }
+    },
+    "Chỉ sang trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next page only"
+          }
+        }
+      }
+    },
+    "Chủ phòng đã mời “%@” ra. Hệ thống không tự vào lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host removed “%@”. The system won't rejoin automatically"
+          }
+        }
+      }
+    },
+    "Chủ phòng đã tắt quyền ghi. Hình Zoom giữ khung cuối.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host turned off recording permission. The Zoom picture holds its last frame."
+          }
+        }
+      }
+    },
+    "Clip video đang ở dải tua; mở bảng Mốc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video clip in the transport strip; opens the Markers panel"
+          }
+        }
+      }
+    },
+    "Câu Kinh Thánh bản đó sẽ hiện trống cho tới khi bạn nhập bản dịch ở Cài đặt › Kinh Thánh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Scripture in that translation shows empty until you import it in Settings › Scripture."
+          }
+        }
+      }
+    },
+    "Cảnh đèn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light scene %@"
+          }
+        }
+      }
+    },
+    "Cần bật Máy con ở Cài đặt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Nodes in Settings"
+          }
+        }
+      }
+    },
+    "Cần cập nhật Hệ thống để tiếp tục nhận luồng Zoom. Tạm dùng chụp cửa sổ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system needs updating to keep receiving Zoom streams. Using window capture for now."
+          }
+        }
+      }
+    },
+    "Cần vào phòng Zoom bằng Cầu nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requires joining the Zoom room through the bridge"
+          }
+        }
+      }
+    },
+    "Cầu nối Zoom dừng nhiều lần. Hệ thống đã ngừng nối lại; dùng chụp cửa sổ Zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom bridge stopped several times. The system stopped reconnecting; using Zoom window capture."
+          }
+        }
+      }
+    },
+    "Cầu nối Zoom trên máy chưa khớp bản Hệ thống này. Bấm \"Cập nhật Cầu nối Zoom\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom bridge on this Mac doesn't match this version of the system. Click \"Update Zoom bridge\"."
+          }
+        }
+      }
+    },
+    "Cầu nối chính": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Main bridge"
+          }
+        }
+      }
+    },
+    "Cầu nối gửi %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send bridge %@"
+          }
+        }
+      }
+    },
+    "Cầu nối không gắn được micro ảo%@; Hệ thống đang thử lại. Phòng Zoom chưa có tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bridge couldn't attach the virtual microphone%@; the system is retrying. The Zoom room has no sound yet."
+          }
+        }
+      }
+    },
+    "Cầu nối lưới %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grid bridge %@"
+          }
+        }
+      }
+    },
+    "Cắt Clip/Ảnh ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut Clip/Image now"
+          }
+        }
+      }
+    },
+    "Cắt Lớp phủ ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut Overlay now"
+          }
+        }
+      }
+    },
+    "Cắt Trang chiếu ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut Slide now"
+          }
+        }
+      }
+    },
+    "Cắt Zoom ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut Zoom now"
+          }
+        }
+      }
+    },
+    "Cắt nhạc ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut music now"
+          }
+        }
+      }
+    },
+    "Cổng %@ đang bị ứng dụng khác dùng nên Hệ thống chuyển sang %@. Điện thoại đã ghép tự ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port %@ is being used by another app, so the system switched to %@. Paired phones find "
+          }
+        }
+      }
+    },
+    "Dải Zoom lên LED, gỡ xuống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom ribbon on the LED, take it off"
+          }
+        }
+      }
+    },
+    "Dừng ghi luôn hỏi lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping a recording always asks again"
+          }
+        }
+      }
+    },
+    "Gói cần bản Kinh Thánh %@ mà thư viện chưa có.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package needs Scripture translation %@, which the library doesn't have."
+          }
+        }
+      }
+    },
+    "Gói không có chữ ký hợp lệ của cùng nhà phát triển (%@). Hệ thống không cài.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The package has no valid signature from the same developer (%@). The system won't install it."
+          }
+        }
+      }
+    },
+    "Gửi đủ hình như đầu ra, nền đục.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the full picture like the output, opaque background."
+          }
+        }
+      }
+    },
+    "Hai luồng đang gửi cùng một hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two streams are sending the same picture"
+          }
+        }
+      }
+    },
+    "Hiện, ẩn Bảng Sân khấu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or hide the Stage board"
+          }
+        }
+      }
+    },
+    "Hôm qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday"
+          }
+        }
+      }
+    },
+    "Hẹp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa chuyển được tệp %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't move the file %@."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa lấy được mã vào phòng từ Zoom. Oneway Studio vào như khách, có thể phải chờ ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't get a join code from Zoom. Oneway Studio joins as a guest and may have to wait for "
+          }
+        }
+      }
+    },
+    "Hệ thống chưa đọc được %@ tệp nên chưa thể dọn media.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't read %@ files, so it can't clean up media yet."
+          }
+        }
+      }
+    },
+    "Hệ thống giảm nhịp hình chia sẻ để giữ màn LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system is lowering the sharing frame rate to protect the LED screen"
+          }
+        }
+      }
+    },
+    "Hệ thống vừa bị đứng %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system just froze for %@"
+          }
+        }
+      }
+    },
+    "Khe Đồng hồ đang chọn ở nút Đồng hồ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Timer slot chosen on the Timer button"
+          }
+        }
+      }
+    },
+    "Kho Cầu nối không nhận mã truy cập (sai, hết hạn hoặc thiếu quyền đọc). Dán mã mới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bridge repository didn't accept the access code (wrong, expired or missing read permission). Paste a new code."
+          }
+        }
+      }
+    },
+    "Kho Cầu nối trả lỗi %@. Thử lại sau ít phút.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bridge repository returned error %@. Try again in a few minutes."
+          }
+        }
+      }
+    },
+    "Kho Cầu nối trả lời không đọc được. Thử lại sau ít phút.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bridge repository's reply couldn't be read. Try again in a few minutes."
+          }
+        }
+      }
+    },
+    "Kho chưa có Cầu nối cho bản Hệ thống này (%@). Đưa gói lên kho trên máy dựng, rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The repository has no bridge for this version of the system (%@). Upload the package from the build Mac, then try again."
+          }
+        }
+      }
+    },
+    "Khoá Sân khấu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock the stage"
+          }
+        }
+      }
+    },
+    "Khung Thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library pane"
+          }
+        }
+      }
+    },
+    "Không có mục mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No new items"
+          }
+        }
+      }
+    },
+    "Không có mục trùng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No duplicate items"
+          }
+        }
+      }
+    },
+    "Không gửi được tiếng lên Zoom: thiếu loa câm (BlackHole) cho Cầu nối. Phòng Zoom chưa có tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't send audio to Zoom: the bridge is missing the silent speaker (BlackHole). The Zoom room has no sound yet."
+          }
+        }
+      }
+    },
+    "Không mờ dần": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No fade"
+          }
+        }
+      }
+    },
+    "Không mở được chia sẻ hình. Hệ thống thử lại sau ít phút, các đầu ra khác vẫn chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't start picture sharing. The system retries in a few minutes; other outputs keep running"
+          }
+        }
+      }
+    },
+    "Không thêm mục nào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added no items"
+          }
+        }
+      }
+    },
+    "Không tìm thấy phòng Zoom. Kiểm lại số phòng và xem phòng đã mở chưa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom room not found. Check the meeting ID and whether the room has started."
+          }
+        }
+      }
+    },
+    "Không tải được Cầu nối: %@. Kiểm lại mạng rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't download the bridge: %@. Check the network, then try again."
+          }
+        }
+      }
+    },
+    "Không đặt được Cầu nối vào thư mục: %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't put the bridge in the folder: %@."
+          }
+        }
+      }
+    },
+    "Luồng “%@” tạm tắt hình vì máy bận. Hệ thống tự bật lại khi máy rảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stream “%@” paused its picture because the Mac is busy. The system turns it back on when the Mac is free"
+          }
+        }
+      }
+    },
+    "Luồng “%@” đang gửi ít khung hơn vì máy bận": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stream “%@” is sending fewer frames because the Mac is busy"
+          }
+        }
+      }
+    },
+    "Làm lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo"
+          }
+        }
+      }
+    },
+    "Lần chạy trước %@ bị rớt lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time %@ dropped at %@"
+          }
+        }
+      }
+    },
+    "Lần chạy trước Hệ thống bị dừng đột ngột lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time the system stopped suddenly at %@"
+          }
+        }
+      }
+    },
+    "Lần chạy trước Hệ thống bị đứng %@ lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time the system froze %@ at %@"
+          }
+        }
+      }
+    },
+    "Lần chạy trước Hệ thống bị đứng lúc %@ và không chạy lại được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time the system froze at %@ and couldn't recover"
+          }
+        }
+      }
+    },
+    "Lần chạy trước Hệ thống không thoát bình thường (lần cuối còn chạy lúc %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time the system didn't quit normally (last seen running at %@)"
+          }
+        }
+      }
+    },
+    "Lần chạy trước một đầu ra ngừng ra hình lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time an output stopped showing a picture at %@"
+          }
+        }
+      }
+    },
+    "Lần dọn này không còn trong thùng rác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cleanup is no longer in the trash."
+          }
+        }
+      }
+    },
+    "MIDI: CC %@ = %@, kênh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI: CC %@ = %@, channel %@"
+          }
+        }
+      }
+    },
+    "MIDI: chương trình %@, kênh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI: program %@, channel %@"
+          }
+        }
+      }
+    },
+    "MIDI: nốt %@ lực %@, kênh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI: note %@ velocity %@, channel %@"
+          }
+        }
+      }
+    },
+    "Media đang trên màn. Bạn gỡ khỏi màn rồi xoá.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The media is on screen. Take it off screen, then delete."
+          }
+        }
+      }
+    },
+    "Máy chiếu: bật": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projector: on"
+          }
+        }
+      }
+    },
+    "Máy chiếu: che hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projector: shutter closed"
+          }
+        }
+      }
+    },
+    "Máy chiếu: mở hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projector: shutter open"
+          }
+        }
+      }
+    },
+    "Máy chiếu: tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projector: off"
+          }
+        }
+      }
+    },
+    "Máy chiếu: đầu vào %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projector: input %@"
+          }
+        }
+      }
+    },
+    "Máy này chưa có Cầu nối Zoom. Bấm \"Cài Cầu nối Zoom\" trong Phòng Zoom hoặc Cài đặt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac has no Zoom bridge yet. Click \"Install Zoom bridge\" in Zoom room or Settings."
+          }
+        }
+      }
+    },
+    "Máy quản lý phòng cần cho Oneway Studio quyền ghi cục bộ hoặc làm đồng chủ phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The room's host needs to give Oneway Studio local recording permission or make it a co-host."
+          }
+        }
+      }
+    },
+    "Mất kết nối Zoom, đang nối lại (lần %@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lost the Zoom connection, reconnecting (attempt %@)."
+          }
+        }
+      }
+    },
+    "Mật khẩu phòng Zoom không đúng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrong Zoom room password."
+          }
+        }
+      }
+    },
+    "Mọi tệp đã có trong thư viện (cùng nội dung) nên không chép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every file is already in the library (same content), so nothing is copied again."
+          }
+        }
+      }
+    },
+    "Một mục của chương trình đang lên màn. Xoá lớp chữ hoặc chiếu mục khác rồi xoá.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An item of the plan is on screen. Clear the text layer or show another item, then delete."
+          }
+        }
+      }
+    },
+    "Một tài liệu trong thùng rác còn dùng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A document in the trash still uses it"
+          }
+        }
+      }
+    },
+    "Một đầu ra vừa đứng hình %@; nay đã chạy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An output just froze for %@; it's running again now."
+          }
+        }
+      }
+    },
+    "Mới nhập %@ ngày trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %@ days ago"
+          }
+        }
+      }
+    },
+    "Mới nhập hôm nay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported today"
+          }
+        }
+      }
+    },
+    "Nhóm thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library groups"
+          }
+        }
+      }
+    },
+    "Như màn chiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like the screen"
+          }
+        }
+      }
+    },
+    "Nhịp trang: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page rhythm: %@"
+          }
+        }
+      }
+    },
+    "OBS, Resolume, Millumin trên máy này nhận được hình mà không cần mã hoá. Chưa app nào nhận thì Hệ thống không vẽ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS, Resolume, Millumin on this Mac receive the picture without encoding. When no app is receiving, the system doesn't draw."
+          }
+        }
+      }
+    },
+    "Phiên đăng nhập Zoom đã hết hạn. Bạn đăng nhập lại để Oneway Studio tự vào phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom sign-in session expired. Sign in again so Oneway Studio can join rooms by itself."
+          }
+        }
+      }
+    },
+    "Phím %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key %@"
+          }
+        }
+      }
+    },
+    "Phím menu ⌘. giữ nguyên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu key ⌘. stays"
+          }
+        }
+      }
+    },
+    "Phím menu ⌘L giữ nguyên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu key ⌘L stays"
+          }
+        }
+      }
+    },
+    "Phím menu ⌘R giữ nguyên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu key ⌘R stays"
+          }
+        }
+      }
+    },
+    "Phím menu ⌘⇧F giữ nguyên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu key ⌘⇧F stays"
+          }
+        }
+      }
+    },
+    "Phòng Zoom chưa nhận tiếng của Hệ thống. Xem chủ phòng có tắt micro hay xếp Cầu nối vào phòng ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom room isn't receiving the system's audio. Check whether the host muted it or moved the bridge into a breakout "
+          }
+        }
+      }
+    },
+    "Phòng Zoom đã kết thúc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom room has ended."
+          }
+        }
+      }
+    },
+    "Phòng chỉ cho người đã đăng nhập. Tắt mục đó trong cài đặt phòng Zoom, hoặc chỉ gửi một luồng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The room only allows signed-in users. Turn that off in the Zoom room settings, or send only one stream"
+          }
+        }
+      }
+    },
+    "Phòng đã khoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The room is locked"
+          }
+        }
+      }
+    },
+    "Sửa bài hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit song"
+          }
+        }
+      }
+    },
+    "Thao tác nhanh này đã bị xoá: phím không làm gì": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This quick action was deleted: the key does nothing"
+          }
+        }
+      }
+    },
+    "Thao tác nhanh đã xoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted quick action"
+          }
+        }
+      }
+    },
+    "Theo lại nhịp trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow page rhythm again"
+          }
+        }
+      }
+    },
+    "Tiếng gửi Zoom bị ngắt: %@. Hệ thống đang tự gắn lại micro ảo của Cầu nối.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio sent to Zoom was cut: %@. The system is reattaching the bridge's virtual microphone."
+          }
+        }
+      }
+    },
+    "Toàn màn hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full screen"
+          }
+        }
+      }
+    },
+    "Trang Sân khấu sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next stage page"
+          }
+        }
+      }
+    },
+    "Trang Sân khấu trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous stage page"
+          }
+        }
+      }
+    },
+    "Trang đầu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First page"
+          }
+        }
+      }
+    },
+    "Tròn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round"
+          }
+        }
+      }
+    },
+    "Trôi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drift"
+          }
+        }
+      }
+    },
+    "Trượt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glide"
+          }
+        }
+      }
+    },
+    "Tua lùi 10 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back 10 seconds"
+          }
+        }
+      }
+    },
+    "Tua lùi 30 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back 30 seconds"
+          }
+        }
+      }
+    },
+    "Tua tới 10 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward 10 seconds"
+          }
+        }
+      }
+    },
+    "Tua tới 30 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward 30 seconds"
+          }
+        }
+      }
+    },
+    "Tài liệu chưa ghi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled document"
+          }
+        }
+      }
+    },
+    "Tìm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find"
+          }
+        }
+      }
+    },
+    "Tìm trong Thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the library"
+          }
+        }
+      }
+    },
+    "Tĩnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still"
+          }
+        }
+      }
+    },
+    "Tạm dừng Tự chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Auto run"
+          }
+        }
+      }
+    },
+    "Tạm dừng chia sẻ hình để giữ màn LED. App nhận giữ khung cuối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture sharing paused to protect the LED screen. Receiving apps hold the last frame"
+          }
+        }
+      }
+    },
+    "Tạm dừng, phát tiếp dải tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause or resume the transport strip"
+          }
+        }
+      }
+    },
+    "Tạm dừng, phát tiếp Âm thanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause or resume Audio"
+          }
+        }
+      }
+    },
+    "Tắt chia sẻ hình (Syphon)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off picture sharing (Syphon)"
+          }
+        }
+      }
+    },
+    "Tệp này không phải gói Cầu nối Zoom (cần tệp .zip chứa ZoomBridgeHost.app).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file isn't a Zoom bridge package (needs a .zip containing ZoomBridgeHost.app)."
+          }
+        }
+      }
+    },
+    "Tệp tải về bị hỏng (tổng kiểm không khớp). Hệ thống đã xoá tệp, hãy thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The download is damaged (checksum mismatch). The system deleted the file, please try again."
+          }
+        }
+      }
+    },
+    "Tới Cầu nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Bridge"
+          }
+        }
+      }
+    },
+    "Tới Dạo đầu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Intro"
+          }
+        }
+      }
+    },
+    "Tới Kết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Ending"
+          }
+        }
+      }
+    },
+    "Tới Tiền điệp khúc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Pre-chorus"
+          }
+        }
+      }
+    },
+    "Tới câu kế tiếp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to next verse"
+          }
+        }
+      }
+    },
+    "Tới Điệp khúc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to Chorus"
+          }
+        }
+      }
+    },
+    "Vuông": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Square"
+          }
+        }
+      }
+    },
+    "Vừa xong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just now"
+          }
+        }
+      }
+    },
+    "Xoá Clip/Ảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Clip/Image"
+          }
+        }
+      }
+    },
+    "Xoá Lớp phủ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Overlay"
+          }
+        }
+      }
+    },
+    "Xoá Nền": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Background"
+          }
+        }
+      }
+    },
+    "Xoá Trang chiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Slide"
+          }
+        }
+      }
+    },
+    "Xoá mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete item"
+          }
+        }
+      }
+    },
+    "Xoá Âm thanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Audio"
+          }
+        }
+      }
+    },
+    "Zoom Marketplace rồi đăng nhập lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Marketplace, then sign in again."
+          }
+        }
+      }
+    },
+    "Zoom báo lỗi %@. Thử nối lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom reported error %@. Try reconnecting."
+          }
+        }
+      }
+    },
+    "Zoom không nhận khoá ứng dụng. Kiểm lại Client ID và Client Secret.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom didn't accept the app keys. Check the Client ID and Client Secret."
+          }
+        }
+      }
+    },
+    "Zoom không trả lời sau 15 giây. Kiểm lại mạng rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom didn't answer within 15 seconds. Check the network, then try again."
+          }
+        }
+      }
+    },
+    "Zoom từ chối “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom refused “%@”"
+          }
+        }
+      }
+    },
+    "Zoom từ chối ứng dụng (%@). Kiểm Client ID, Client Secret và địa chỉ trả về ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom refused the app (%@). Check the Client ID, Client Secret and redirect address "
+          }
+        }
+      }
+    },
+    "“%@” không vào được phòng sau nhiều lần thử": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” couldn't join the room after several tries"
+          }
+        }
+      }
+    },
+    "bỏ qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skip"
+          }
+        }
+      }
+    },
+    "bộ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "set"
+          }
+        }
+      }
+    },
+    "chương trình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plan"
+          }
+        }
+      }
+    },
+    "chủ phòng cho vào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "look"
+          }
+        }
+      }
+    },
+    "cảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keep both"
+          }
+        }
+      }
+    },
+    "giữ cả hai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "theme"
+          }
+        }
+      }
+    },
+    "hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "or sign in to Zoom in Zoom room so it joins directly next time."
+          }
+        }
+      }
+    },
+    "lỗi giả lập": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "simulated error"
+          }
+        }
+      }
+    },
+    "màn của một đầu ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "an output's screen"
+          }
+        }
+      }
+    },
+    "mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "theme"
+          }
+        }
+      }
+    },
+    "một thiết bị": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a device"
+          }
+        }
+      }
+    },
+    "phụ không; Hệ thống đang tự gắn lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "room; the system is reattaching it."
+          }
+        }
+      }
+    },
+    "thiết bị âm thanh đã chọn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the chosen audio device"
+          }
+        }
+      }
+    },
+    "thiếu ZAK trong câu trả lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the reply had no ZAK"
+          }
+        }
+      }
+    },
+    "thiếu mã trong câu trả lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the reply had no code"
+          }
+        }
+      }
+    },
+    "tiếng chưa lên phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio hasn't reached the room"
+          }
+        }
+      }
+    },
+    "tìm địa chỉ mới; mã QR cũ in ra giấy cần in lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "find the new address; printed QR codes need reprinting."
+          }
+        }
+      }
+    },
+    "việc khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "another action"
+          }
+        }
+      }
+    },
+    "Âm thanh và video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio and video"
+          }
+        }
+      }
+    },
+    "Ô bấm nhanh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick slot %@"
+          }
+        }
+      }
+    },
+    "Đang chép media %@ / %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying media %@ / %@"
+          }
+        }
+      }
+    },
+    "Đang gửi %@ luồng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending %@ streams"
+          }
+        }
+      }
+    },
+    "Đang gửi %@ trên %@ luồng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending %@ of %@ streams"
+          }
+        }
+      }
+    },
+    "Đang hiện %@ trên %@ người bật camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing %@ of %@ people with camera on"
+          }
+        }
+      }
+    },
+    "Đang hạ độ nét vì đông người": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowering quality because many people joined"
+          }
+        }
+      }
+    },
+    "Đang trên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On screen"
+          }
+        }
+      }
+    },
+    "Đang vào phòng Zoom…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joining the Zoom room…"
+          }
+        }
+      }
+    },
+    "Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào, ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the waiting room. The room's host needs to admit Oneway Studio, "
+          }
+        }
+      }
+    },
+    "Đang ở phòng chờ. Nhờ chủ phòng cho “%@” vào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the waiting room. Ask the host to admit “%@”"
+          }
+        }
+      }
+    },
+    "Đang ở trong phòng Zoom. Rời phòng rồi mới cài hoặc cập nhật Cầu nối.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a Zoom room. Leave the room before installing or updating the bridge."
+          }
+        }
+      }
+    },
+    "Điều khiển đầy đủ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full control"
+          }
+        }
+      }
+    },
+    "Đã ghép “%@” · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paired “%@” · %@"
+          }
+        }
+      }
+    },
+    "Đã huỷ quét": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan cancelled"
+          }
+        }
+      }
+    },
+    "Đã thêm %@ mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@ items"
+          }
+        }
+      }
+    },
+    "Đóng băng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze"
+          }
+        }
+      }
+    },
+    "Đưa lưới trang, Chương trình, khung Media về thứ đang lên màn; bấm lại đổi lớp media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring the page grid, Plan and Media panel back to what's on screen; press again to switch media layer"
+          }
+        }
+      }
+    },
+    "Đầy đủ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full"
+          }
+        }
+      }
+    },
+    "Đếm ngược lên LED, gỡ xuống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LED countdown on, off"
+          }
+        }
+      }
+    },
+    "Ổ đĩa còn %@, cần khoảng %@ để cài Cầu nối.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk has %@ left, about %@ is needed to install the bridge."
+          }
+        }
+      }
+    },
+    "Ứng dụng Zoom chưa được cấp quyền lấy mã vào phòng (ZAK). Thêm quyền user:read:zak trên ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom app doesn't have permission to get a join code (ZAK). Add the user:read:zak scope on "
+          }
+        }
+      }
+    },
+    "“%@ (bản sao)”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@ (copy)”"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

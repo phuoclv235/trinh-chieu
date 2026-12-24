@@ -23,7 +23,7 @@ public struct BundleImportProgress: Sendable, Hashable {
 
     /// "Đang chép media 2 / 5 · 0,4 / 1,1 GB".
     public var text: String {
-        var line = "Đang chép media \(copiedFiles) / \(totalFiles)"
+        var line = UIText.s("Đang chép media %@ / %@", "\(copiedFiles)", "\(totalFiles)")
         if totalBytes > 0 {
             // "0,4 / 1,1 GB": số đã chép theo đơn vị của tổng, chỉ ghi đơn vị một lần.
             let copied = BundleImportSummary.size(copiedBytes, unitOf: totalBytes).split(separator: " ").first ?? ""
@@ -98,7 +98,7 @@ public struct BundleImportSummary: Sendable, Hashable {
             place(
                 Row(
                     id: plan.id, kind: .plan, isSong: false, title: plan.title,
-                    detail: "Chương trình · \(plan.items.count) mục"))
+                    detail: UIText.s("Chương trình · %@ mục", "\(plan.items.count)")))
         }
         for presentation in inspection.presentations {
             let pages = presentation.groups.reduce(0) { $0 + $1.slides.count }
@@ -108,10 +108,10 @@ public struct BundleImportSummary: Sendable, Hashable {
                     title: presentation.title, detail: "\(Self.label(presentation)) · \(pages) trang"))
         }
         for theme in inspection.themes {
-            place(Row(id: theme.id, kind: .theme, isSong: false, title: theme.name, detail: "Mẫu trình bày"))
+            place(Row(id: theme.id, kind: .theme, isSong: false, title: theme.name, detail: UIText.t("Mẫu trình bày")))
         }
         for look in inspection.looks {
-            place(Row(id: look.id, kind: .look, isSong: false, title: look.name, detail: "Cảnh đầu ra"))
+            place(Row(id: look.id, kind: .look, isSong: false, title: look.name, detail: UIText.t("Cảnh đầu ra")))
         }
         additions = rows
         conflicts = inspection.conflicts.map { conflict in
@@ -122,8 +122,8 @@ public struct BundleImportSummary: Sendable, Hashable {
             let prefix = kindName.isEmpty ? Self.kindName(conflict.kind) : kindName
             row.detail =
                 conflict.libraryTitle == conflict.bundleTitle
-                ? "\(prefix) · cùng tên, khác nội dung"
-                : "\(prefix) · thư viện đang có “\(conflict.libraryTitle)”"
+                ? UIText.s("%@ · cùng tên, khác nội dung", "\(prefix)")
+                : UIText.s("%@ · thư viện đang có “%@”", "\(prefix)", "\(conflict.libraryTitle)")
             return row
         }
     }
@@ -132,12 +132,14 @@ public struct BundleImportSummary: Sendable, Hashable {
 
     /// "Chương trình buổi nhóm · tạo 26/12/2026 21:40 · 14 mục, 14 tệp media".
     public func subtitle(timeZone: TimeZone = .current) -> String {
-        let kind = inspection.manifest.kind == .plan ? "Chương trình buổi nhóm" : "Bộ trình chiếu"
+        let kind = inspection.manifest.kind == .plan ? UIText.t("Chương trình buổi nhóm") : UIText.t("Bộ trình chiếu")
         let documents =
             inspection.plans.count + inspection.presentations.count + inspection.themes.count
             + inspection.looks.count
-        return "\(kind) · tạo \(Self.stamp(inspection.manifest.createdAt, timeZone: timeZone)) · \(documents) mục, "
-            + "\(inspection.media.count) tệp media"
+        return UIText.s(
+            "%@ · tạo %@ · %@ mục, ", "\(kind)", "\(Self.stamp(inspection.manifest.createdAt, timeZone: timeZone))",
+            "\(documents)")
+            + UIText.s("%@ tệp media", "\(inspection.media.count)")
     }
 
     // MARK: - Ba ô số
@@ -148,9 +150,10 @@ public struct BundleImportSummary: Sendable, Hashable {
 
     /// Dòng nhỏ dưới ô "Sẽ thêm": "1 chương trình, 3 bộ, 1 mẫu".
     public var addBreakdown: String {
-        guard !additions.isEmpty else { return "Không có mục mới" }
+        guard !additions.isEmpty else { return UIText.t("Không có mục mới") }
         let parts: [(LibraryDocumentKind, String)] = [
-            (.plan, "chương trình"), (.presentation, "bộ"), (.theme, "mẫu"), (.look, "cảnh"),
+            (.plan, UIText.t("chương trình")), (.presentation, UIText.t("bộ")), (.theme, UIText.t("mẫu")),
+            (.look, UIText.t("cảnh")),
         ]
         return parts.compactMap { kind, name in
             let count = additions.filter { $0.kind == kind }.count
@@ -177,14 +180,16 @@ public struct BundleImportSummary: Sendable, Hashable {
 
     /// Câu chân hộp: "Không có mục trùng", "2 mục trùng: 1 giữ cả hai, 1 thay".
     public func footnote(_ resolutions: [UUID: ConflictResolution]) -> String {
-        guard !conflicts.isEmpty else { return "Không có mục trùng" }
+        guard !conflicts.isEmpty else { return UIText.t("Không có mục trùng") }
         let picks = conflicts.map { resolutions[$0.id] ?? .keepBoth }
-        let parts: [(ConflictResolution, String)] = [(.keepBoth, "giữ cả hai"), (.replace, "thay"), (.skip, "bỏ qua")]
+        let parts: [(ConflictResolution, String)] = [
+            (.keepBoth, UIText.t("giữ cả hai")), (.replace, "thay"), (.skip, UIText.t("bỏ qua")),
+        ]
         let text = parts.compactMap { choice, name in
             let count = picks.filter { $0 == choice }.count
             return count > 0 ? "\(count) \(name)" : nil
         }
-        return "\(conflicts.count) mục trùng: " + text.joined(separator: ", ")
+        return UIText.s("%@ mục trùng: ", "\(conflicts.count)") + text.joined(separator: ", ")
     }
 
     // MARK: - Media, Kinh Thánh
@@ -202,16 +207,18 @@ public struct BundleImportSummary: Sendable, Hashable {
         let lead = "Media: \(all.count) tệp\(bytes(copied) > 0 ? ", \(Self.size(bytes(copied)))" : "")."
         var rest: [String] = []
         if toCopy.isEmpty {
-            rest.append("Mọi tệp đã có trong thư viện (cùng nội dung) nên không chép lại.")
+            rest.append(UIText.t("Mọi tệp đã có trong thư viện (cùng nội dung) nên không chép lại."))
         } else if existing > 0 {
             rest.append(
-                "\(existing) tệp đã có trong thư viện (cùng nội dung) nên chỉ chép \(toCopy.count) tệp"
+                UIText.s(
+                    "%@ tệp đã có trong thư viện (cùng nội dung) nên chỉ chép %@ tệp", "\(existing)", "\(toCopy.count)")
                     + (bytes(toCopy) > 0 ? ", \(Self.size(bytes(toCopy)))." : "."))
         } else {
-            rest.append("Chép cả \(toCopy.count) tệp vào thư viện.")
+            rest.append(UIText.s("Chép cả %@ tệp vào thư viện.", "\(toCopy.count)"))
         }
         if linked > 0 {
-            rest.append("\(linked) tệp liên kết ngoài thư viện, không chép; máy này cần mở được đường dẫn đó.")
+            rest.append(
+                UIText.s("%@ tệp liên kết ngoài thư viện, không chép; máy này cần mở được đường dẫn đó.", "\(linked)"))
         }
         return (lead, rest.joined(separator: " "))
     }
@@ -222,8 +229,8 @@ public struct BundleImportSummary: Sendable, Hashable {
         guard !codes.isEmpty else { return nil }
         let names = codes.map { $0.uppercased() }.joined(separator: ", ")
         return (
-            "Gói cần bản Kinh Thánh \(names) mà thư viện chưa có.",
-            "Câu Kinh Thánh bản đó sẽ hiện trống cho tới khi bạn nhập bản dịch ở Cài đặt › Kinh Thánh."
+            UIText.s("Gói cần bản Kinh Thánh %@ mà thư viện chưa có.", "\(names)"),
+            UIText.t("Câu Kinh Thánh bản đó sẽ hiện trống cho tới khi bạn nhập bản dịch ở Cài đặt › Kinh Thánh.")
         )
     }
 
@@ -233,26 +240,26 @@ public struct BundleImportSummary: Sendable, Hashable {
     /// Thùng rác."
     public func doneText(_ outcome: BundleImportOutcome) -> (lead: String, rest: String) {
         let added = outcome.importedIDs.count
-        var lead = added == 0 ? "Không thêm mục nào" : "Đã thêm \(added) mục"
-        lead += outcome.copiedMediaCount > 0 ? " và \(outcome.copiedMediaCount) tệp media." : "."
+        var lead = added == 0 ? UIText.t("Không thêm mục nào") : UIText.s("Đã thêm %@ mục", "\(added)")
+        lead += outcome.copiedMediaCount > 0 ? UIText.s(" và %@ tệp media.", "\(outcome.copiedMediaCount)") : "."
         var rest: [String] = []
-        if outcome.unchangedCount > 0 { rest.append("Bỏ qua \(outcome.unchangedCount) mục giống hệt.") }
+        if outcome.unchangedCount > 0 { rest.append(UIText.s("Bỏ qua %@ mục giống hệt.", "\(outcome.unchangedCount)")) }
         let titles = Dictionary(uniqueKeysWithValues: conflicts.map { ($0.id, $0.title) })
         func names(_ ids: [UUID], _ format: (String) -> String) -> String? {
             let list = ids.compactMap { titles[$0] }.sorted()
             guard !list.isEmpty else { return nil }
             let shown = list.prefix(2).map(format).joined(separator: ", ")
-            return list.count > 2 ? "\(shown) và \(list.count - 2) mục khác" : shown
+            return list.count > 2 ? UIText.s("%@ và %@ mục khác", "\(shown)", "\(list.count - 2)") : shown
         }
         var notes: [String] = []
-        if let copies = names(Array(outcome.copies.keys), { "“\($0) (bản sao)”" }) {
-            notes.append("\(copies) nằm cạnh bản cũ")
+        if let copies = names(Array(outcome.copies.keys), { UIText.s("“%@ (bản sao)”", "\($0)") }) {
+            notes.append(UIText.s("%@ nằm cạnh bản cũ", "\(copies)"))
         }
         if let replaced = names(Array(outcome.replacedIDs), { "“\($0)”" }) {
-            notes.append("\(replaced): bản cũ đã vào Thùng rác")
+            notes.append(UIText.s("%@: bản cũ đã vào Thùng rác", "\(replaced)"))
         }
         if let skipped = names(Array(outcome.skippedIDs), { "“\($0)”" }) {
-            notes.append("\(skipped): giữ bản của thư viện")
+            notes.append(UIText.s("%@: giữ bản của thư viện", "\(skipped)"))
         }
         if !notes.isEmpty { rest.append(notes.joined(separator: "; ") + ".") }
         return (lead, rest.joined(separator: " "))
@@ -261,22 +268,22 @@ public struct BundleImportSummary: Sendable, Hashable {
     // MARK: - Định dạng
 
     static func label(_ presentation: Presentation) -> String {
-        if presentation.kind == .song { return "Bài hát" }
+        if presentation.kind == .song { return UIText.t("Bài hát") }
         switch presentation.category {
-        case .sermon: return "Bài giảng"
-        case .announcement: return "Thông báo"
-        case .talk: return "Trình bày"
-        case nil: return "Bộ trình chiếu"
+        case .sermon: return UIText.t("Bài giảng")
+        case .announcement: return UIText.t("Thông báo")
+        case .talk: return UIText.t("Trình bày")
+        case nil: return UIText.t("Bộ trình chiếu")
         }
     }
 
     static func kindName(_ kind: LibraryDocumentKind) -> String {
         switch kind {
-        case .plan: "Chương trình"
-        case .presentation: "Bộ trình chiếu"
-        case .theme: "Mẫu trình bày"
-        case .look: "Cảnh đầu ra"
-        default: "Tài liệu"
+        case .plan: UIText.t("Chương trình")
+        case .presentation: UIText.t("Bộ trình chiếu")
+        case .theme: UIText.t("Mẫu trình bày")
+        case .look: UIText.t("Cảnh đầu ra")
+        default: UIText.t("Tài liệu")
         }
     }
 

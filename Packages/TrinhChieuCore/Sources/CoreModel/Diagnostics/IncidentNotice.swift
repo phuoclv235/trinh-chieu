@@ -23,53 +23,53 @@ public enum IncidentNotice {
         switch worst.kind {
         case .stall, .hangReport, .hitch:
             if let duration = worst.duration {
-                text = "Lần chạy trước Hệ thống bị đứng \(secondsText(duration)) lúc \(time)"
+                text = UIText.s("Lần chạy trước Hệ thống bị đứng %@ lúc %@", "\(secondsText(duration))", "\(time)")
             } else {
-                text = "Lần chạy trước Hệ thống bị đứng lúc \(time) và không chạy lại được"
+                text = UIText.s("Lần chạy trước Hệ thống bị đứng lúc %@ và không chạy lại được", "\(time)")
             }
             if let activity = worst.activity {
-                text += " khi đang \(activity)"
+                text += UIText.s(" khi đang %@", "\(activity)")
             }
         case .renderStall:
-            text = "Lần chạy trước một đầu ra ngừng ra hình lúc \(time)"
+            text = UIText.s("Lần chạy trước một đầu ra ngừng ra hình lúc %@", "\(time)")
         case .crashReport:
-            text = "Lần chạy trước Hệ thống bị dừng đột ngột lúc \(time)"
+            text = UIText.s("Lần chạy trước Hệ thống bị dừng đột ngột lúc %@", "\(time)")
         case .uncleanExit:
-            text = "Lần chạy trước Hệ thống không thoát bình thường (lần cuối còn chạy lúc \(time))"
+            text = UIText.s("Lần chạy trước Hệ thống không thoát bình thường (lần cuối còn chạy lúc %@)", "\(time)")
         case .deviceLost:
             text = deviceLost(worst, time: time)
         }
         let others = relevant.reduce(0) { $0 + $1.count } - worst.count
         if others > 0 {
-            text += ", cùng \(others) sự cố khác"
+            text += UIText.s(", cùng %@ sự cố khác", "\(others)")
         }
         return text + "."
     }
 
     /// "Lần chạy trước thiết bị âm thanh đã chọn bị rớt lúc 10:42, có lại sau 3 giây".
     static func deviceLost(_ record: IncidentRecord, time: String) -> String {
-        let device = record.device?.localizedName ?? "một thiết bị"
-        var text = "Lần chạy trước \(device) bị rớt lúc \(time)"
+        let device = record.device?.localizedName ?? UIText.t("một thiết bị")
+        var text = UIText.s("Lần chạy trước %@ bị rớt lúc %@", "\(device)", "\(time)")
         if let duration = record.duration {
-            text += ", có lại sau \(secondsText(duration))"
+            text += UIText.s(", có lại sau %@", "\(secondsText(duration))")
         } else {
-            text += " và chưa có lại"
+            text += UIText.t(" và chưa có lại")
         }
         return text
     }
 
     /// Lời báo ngay sau khi luồng chính hết đứng (chỉ cho `stall`; `hitch` không báo gì).
     public static func stallEnded(duration: Double, activity: String?) -> String {
-        var text = "Hệ thống vừa bị đứng \(secondsText(duration))"
+        var text = UIText.s("Hệ thống vừa bị đứng %@", "\(secondsText(duration))")
         if let activity {
-            text += " khi đang \(activity)"
+            text += UIText.s(" khi đang %@", "\(activity)")
         }
-        return text + "; nay đã chạy lại."
+        return text + UIText.t("; nay đã chạy lại.")
     }
 
     /// Lời báo ngay khi một đầu ra hết đứng hình (`renderStall`).
     public static func renderStallEnded(duration: Double) -> String {
-        "Một đầu ra vừa đứng hình \(secondsText(duration)); nay đã chạy lại."
+        UIText.s("Một đầu ra vừa đứng hình %@; nay đã chạy lại.", "\(secondsText(duration))")
     }
 
     /// "3 giây"; dưới 10 giây không tròn thì một chữ số thập phân ("2,5 giây").
@@ -79,9 +79,9 @@ public enum IncidentNotice {
         if value < 10, tenths.truncatingRemainder(dividingBy: 10) != 0 {
             let whole = Int(tenths / 10)
             let fraction = Int(tenths) % 10
-            return "\(whole),\(fraction) giây"
+            return UIText.s("%@,%@ giây", "\(whole)", "\(fraction)")
         }
-        return "\(Int(value.rounded())) giây"
+        return UIText.s("%@ giây", "\(Int(value.rounded()))")
     }
 
     /// "10:42" khi cùng ngày, "10:42 ngày 09/12" khi khác ngày.
@@ -91,7 +91,7 @@ public enum IncidentNotice {
         if calendar.isDate(date, inSameDayAs: now) {
             return clock
         }
-        return clock + " ngày \(twoDigits(parts.day))/\(twoDigits(parts.month))"
+        return clock + UIText.s(" ngày %@/%@", "\(twoDigits(parts.day))", "\(twoDigits(parts.month))")
     }
 
     private static func twoDigits(_ value: Int?) -> String {

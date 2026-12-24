@@ -91,19 +91,20 @@ public enum ZoomSendLineStatus: Sendable, Hashable {
     public func guidance(name: String) -> String? {
         switch self {
         case .waitingRoom:
-            return "Đang ở phòng chờ. Nhờ chủ phòng cho \u{201C}\(name)\u{201D} vào"
+            return UIText.s("Đang ở phòng chờ. Nhờ chủ phòng cho \u{201C}%@\u{201D} vào", "\(name)")
         case .rejected(.signInRequired):
-            return "Phòng chỉ cho người đã đăng nhập. Tắt mục đó trong cài đặt phòng Zoom, hoặc chỉ gửi một luồng"
+            return UIText.t(
+                "Phòng chỉ cho người đã đăng nhập. Tắt mục đó trong cài đặt phòng Zoom, hoặc chỉ gửi một luồng")
         case .rejected(.removedByHost):
-            return "Chủ phòng đã mời \u{201C}\(name)\u{201D} ra. Hệ thống không tự vào lại"
+            return UIText.s("Chủ phòng đã mời \u{201C}%@\u{201D} ra. Hệ thống không tự vào lại", "\(name)")
         case .rejected(.roomLocked):
-            return "Phòng đã khoá"
+            return UIText.t("Phòng đã khoá")
         case .rejected(.other):
-            return "Zoom từ chối \u{201C}\(name)\u{201D}"
+            return UIText.s("Zoom từ chối \u{201C}%@\u{201D}", "\(name)")
         case .failed:
-            return "\u{201C}\(name)\u{201D} không vào được phòng sau nhiều lần thử"
+            return UIText.s("\u{201C}%@\u{201D} không vào được phòng sau nhiều lần thử", "\(name)")
         case .sourceMissing:
-            return "Camera của \u{201C}\(name)\u{201D} chưa sẵn sàng: đang gửi thẻ tên"
+            return UIText.s("Camera của \u{201C}%@\u{201D} chưa sẵn sàng: đang gửi thẻ tên", "\(name)")
         case .off, .joining, .waitingToSend, .sending:
             return nil
         }
@@ -143,8 +144,8 @@ public struct ZoomSendSummary: Sendable, Hashable {
 
     /// "Đang gửi 3 luồng", "Đang gửi 2 trên 3 luồng", "Không gửi".
     public var title: String {
-        if sendingCount == 0 { return "Không gửi" }
-        if sendingCount == activeCount { return "Đang gửi \(sendingCount) luồng" }
-        return "Đang gửi \(sendingCount) trên \(activeCount) luồng"
+        if sendingCount == 0 { return UIText.t("Không gửi") }
+        if sendingCount == activeCount { return UIText.s("Đang gửi %@ luồng", "\(sendingCount)") }
+        return UIText.s("Đang gửi %@ trên %@ luồng", "\(sendingCount)", "\(activeCount)")
     }
 }

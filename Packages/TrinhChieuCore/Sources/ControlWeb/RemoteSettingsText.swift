@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LocalWeb
 
@@ -51,8 +52,8 @@ public enum RemoteSettingsText {
     /// Tên quyền trên giao diện. `short` cho cột bảng thiết bị ("Đầy đủ").
     public static func role(_ role: RemoteRole, short: Bool = false) -> String {
         switch role {
-        case .advance: return "Chỉ sang trang"
-        case .operator: return short ? "Đầy đủ" : "Điều khiển đầy đủ"
+        case .advance: return UIText.t("Chỉ sang trang")
+        case .operator: return short ? UIText.t("Đầy đủ") : UIText.t("Điều khiển đầy đủ")
         }
     }
 
@@ -60,27 +61,27 @@ public enum RemoteSettingsText {
     /// trước), "Thứ Tư" (trong tuần này), hoặc "03/12".
     public static func lastSeen(_ date: Date, connected: Bool, now: Date, calendar: Calendar = .current) -> String {
         if connected {
-            return "Đang nối"
+            return UIText.t("Đang nối")
         }
         let elapsed = now.timeIntervalSince(date)
         if elapsed < 60 {
-            return "Vừa xong"
+            return UIText.t("Vừa xong")
         }
         if elapsed < 3_600 {
-            return "\(Int(elapsed / 60)) phút trước"
+            return UIText.s("%@ phút trước", "\(Int(elapsed / 60))")
         }
         if calendar.isDate(date, inSameDayAs: now) {
-            return "Hôm nay"
+            return UIText.t("Hôm nay")
         }
         let startOfToday = calendar.startOfDay(for: now)
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: startOfToday).day ?? 0
         if days == 1 {
-            return "Hôm qua"
+            return UIText.t("Hôm qua")
         }
         if days < 7 {
             let weekday = weekdayName(calendar.component(.weekday, from: date))
             let sameWeek = calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear)
-            return sameWeek ? weekday : "\(weekday) trước"
+            return sameWeek ? weekday : UIText.s("%@ trước", "\(weekday)")
         }
         let parts = calendar.dateComponents([.day, .month], from: date)
         let day = parts.day ?? 1
@@ -90,7 +91,7 @@ public enum RemoteSettingsText {
 
     /// Chân bảng thiết bị: "3 thiết bị · 2 đang nối".
     public static func footer(count: Int, connected: Int) -> String {
-        "\(count) thiết bị · \(connected) đang nối"
+        UIText.s("%@ thiết bị · %@ đang nối", "\(count)", "\(connected)")
     }
 
     /// Lời báo khi Hệ thống phải nghe ở cổng khác cổng mặc định; `nil` khi đúng cổng mặc định.
@@ -98,25 +99,27 @@ public enum RemoteSettingsText {
         guard port != preferred else {
             return nil
         }
-        return "Cổng \(preferred) đang bị ứng dụng khác dùng nên Hệ thống chuyển sang \(port). Điện thoại đã ghép tự "
-            + "tìm địa chỉ mới; mã QR cũ in ra giấy cần in lại."
+        return UIText.s(
+            "Cổng %@ đang bị ứng dụng khác dùng nên Hệ thống chuyển sang %@. Điện thoại đã ghép tự ", "\(preferred)",
+            "\(port)")
+            + UIText.t("tìm địa chỉ mới; mã QR cũ in ra giấy cần in lại.")
     }
 
     /// Lời báo sau khi ghép xong: "Đã ghép “iPhone” · Chỉ sang trang".
     public static func paired(_ device: RemoteDevice) -> String {
-        "Đã ghép “\(device.name)” · \(role(device.role))"
+        UIText.s("Đã ghép “%@” · %@", "\(device.name)", "\(role(device.role))")
     }
 
     /// Tên thứ theo `Calendar.component(.weekday)` (1 là Chúa Nhật).
     static func weekdayName(_ weekday: Int) -> String {
         switch weekday {
-        case 1: return "Chúa Nhật"
-        case 2: return "Thứ Hai"
-        case 3: return "Thứ Ba"
-        case 4: return "Thứ Tư"
-        case 5: return "Thứ Năm"
-        case 6: return "Thứ Sáu"
-        default: return "Thứ Bảy"
+        case 1: return UIText.t("Chúa Nhật")
+        case 2: return UIText.t("Thứ Hai")
+        case 3: return UIText.t("Thứ Ba")
+        case 4: return UIText.t("Thứ Tư")
+        case 5: return UIText.t("Thứ Năm")
+        case 6: return UIText.t("Thứ Sáu")
+        default: return UIText.t("Thứ Bảy")
         }
     }
 }

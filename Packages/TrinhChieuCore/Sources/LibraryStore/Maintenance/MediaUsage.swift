@@ -42,7 +42,7 @@ extension LibraryStore {
     /// Trần mỗi tệp khi quét tham chiếu media.
     nonisolated static let mediaScanMaxBytes = 16 * 1_024 * 1_024
     /// Lời báo khi quét bị huỷ giữa chừng (đưa vào `blockedBy`).
-    public nonisolated static let mediaScanCancelled = "Đã huỷ quét"
+    public nonisolated static let mediaScanCancelled = UIText.t("Đã huỷ quét")
 
     /// Quét media dùng ở đâu, ở nền (TS.3). `graceDays`: media nhập gần hơn số ngày này được bảo vệ. Ghi hết thay đổi
     /// chưa ghi trước khi quét, rồi đọc mọi tài liệu trên đĩa: thư mục tài liệu (kể cả tệp xung đột), tệp ở gốc thư
@@ -56,12 +56,16 @@ extension LibraryStore {
         for key in dirty {
             guard let data = try? encodeDocument(key) else { continue }
             let reference = MediaReference(
-                owner: Self.owner(of: key.kind), documentID: key.id, title: titles[key.id] ?? "Tài liệu chưa ghi")
+                owner: Self.owner(of: key.kind), documentID: key.id,
+                title: titles[key.id] ?? UIText.t("Tài liệu chưa ghi"))
             extra.append((reference, MediaReferences.scan(data)))
         }
         if let liveState {
             extra.append(
-                (MediaReference(owner: .liveState, title: "Đang trên màn"), MediaReferences.ids(in: liveState)))
+                (
+                    MediaReference(owner: .liveState, title: UIText.t("Đang trên màn")),
+                    MediaReferences.ids(in: liveState)
+                ))
         }
         var blocked = loadProblems.filter { $0.kind == .unreadable || $0.kind == .newerSchema }.map(\.relativePath)
         let root = layout.root
@@ -77,7 +81,8 @@ extension LibraryStore {
             var candidate = candidate
             if let importedAt = candidate.importedAt, now.timeIntervalSince(importedAt) < grace {
                 let days = max(0, Int(now.timeIntervalSince(importedAt) / 86_400))
-                candidate.protectedReason = days == 0 ? "Mới nhập hôm nay" : "Mới nhập \(days) ngày trước"
+                candidate.protectedReason =
+                    days == 0 ? UIText.t("Mới nhập hôm nay") : UIText.s("Mới nhập %@ ngày trước", "\(days)")
             }
             return candidate
         }
@@ -96,7 +101,8 @@ extension LibraryStore {
         for (id, value) in mediaPlaylists { titles[id] = value.name }
         for (id, value) in pageTimings {
             titles[id] =
-                value.name ?? presentations[value.presentationID].map { "Nhịp trang: \($0.title)" } ?? "Nhịp trang"
+                value.name ?? presentations[value.presentationID].map { UIText.s("Nhịp trang: %@", "\($0.title)") }
+                ?? UIText.t("Nhịp trang")
         }
         return titles
     }
@@ -226,11 +232,11 @@ extension LibraryStore {
         }
         for name in names(LibraryLayout.trashDirectory) where !name.hasPrefix("log-") {
             let reference = MediaReference(
-                owner: .trashedDocument, title: "Một tài liệu trong thùng rác còn dùng")
+                owner: .trashedDocument, title: UIText.t("Một tài liệu trong thùng rác còn dùng"))
             targets.append(ScanTarget(path: "\(LibraryLayout.trashDirectory)/\(name)", reference: reference))
         }
         for name in names(DraftStore.directoryPath) {
-            let reference = MediaReference(owner: .draft, title: "Bản nháp chưa lưu")
+            let reference = MediaReference(owner: .draft, title: UIText.t("Bản nháp chưa lưu"))
             targets.append(ScanTarget(path: "\(DraftStore.directoryPath)/\(name)", reference: reference))
         }
         for name in names(LibraryLayout.mediaDirectory) {
