@@ -247,3 +247,31 @@ struct LivePlacementGeometryTests {
         #expect(hidden == nil)
     }
 }
+
+@Suite("Vị trí trực tiếp: dóng khi kéo")
+struct LivePlacementSnapTests {
+    @Test("Dời khối: mép gần mép vùng hay tâm thì hút, xa thì giữ nguyên")
+    func moveSnaps() {
+        let near = LivePlacementSnap.snap(UnitRect(x: 0.008, y: 0.3, width: 0.3, height: 0.2), edges: .move)
+        #expect(near.frame.x == 0)
+        #expect(near.verticalGuides == [0])
+        let center = LivePlacementSnap.snap(UnitRect(x: 0.355, y: 0.3, width: 0.3, height: 0.2), edges: .move)
+        #expect(abs(center.frame.x - 0.35) < 1e-9)
+        let far = LivePlacementSnap.snap(UnitRect(x: 0.2, y: 0.3, width: 0.25, height: 0.17), edges: .move)
+        #expect(far.frame == UnitRect(x: 0.2, y: 0.3, width: 0.25, height: 0.17))
+        #expect(far.verticalGuides.isEmpty && far.horizontalGuides.isEmpty)
+    }
+
+    @Test("Kéo mép: chỉ mép đang kéo hút, mép đối diện đứng yên; hút cả vào khối kia")
+    func edgeSnaps() {
+        let other = UnitRect(x: 0.6, y: 0.1, width: 0.3, height: 0.3)
+        let right = LivePlacementSnap.snap(
+            UnitRect(x: 0.1, y: 0.1, width: 0.495, height: 0.2), edges: .right, others: [other])
+        #expect(right.frame.x == 0.1)
+        #expect(abs(right.frame.width - 0.5) < 1e-9)
+        let top = LivePlacementSnap.snap(
+            UnitRect(x: 0.1, y: 0.405, width: 0.2, height: 0.2), edges: .top, others: [other])
+        #expect(abs(top.frame.y - 0.4) < 1e-9)
+        #expect(abs(top.frame.y + top.frame.height - 0.605) < 1e-9)
+    }
+}

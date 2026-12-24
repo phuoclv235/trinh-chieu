@@ -246,3 +246,83 @@ extension SceneResolver {
         }
     }
 }
+
+/// Dóng khối khi kéo ở chế độ Chỉnh vị trí: mép hay tâm khối sát mép, tâm vùng xem chính hay khối kia (dưới
+/// ``threshold``) thì hút vào. Toạ độ đơn vị theo vùng xem chính.
+public enum LivePlacementSnap {
+    /// Khoảng hút, theo phần của vùng xem chính (1,2%).
+    public static let threshold = 0.012
+
+    /// Mép đang kéo. Dời cả khối là `.move`.
+    public struct Edges: OptionSet, Sendable, Hashable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static let left = Edges(rawValue: 1)
+        public static let right = Edges(rawValue: 2)
+        public static let top = Edges(rawValue: 4)
+        public static let bottom = Edges(rawValue: 8)
+        public static let move: Edges = [.left, .right, .top, .bottom]
+    }
+
+    /// Kết quả dóng: khung sau khi hút và các đường dóng đang dùng (để vẽ vạch).
+    public struct Result: Sendable, Equatable {
+        public var frame: UnitRect
+        public var verticalGuides: [Double]
+        public var horizontalGuides: [Double]
+    }
+
+    /// Hút `frame` vào mép, tâm vùng xem chính và mép, tâm của các khối `others`.
+    public static func snap(_ frame: UnitRect, edges: Edges, others: [UnitRect] = []) -> Result {
+        var xs: [Double] = [0, 0.5, 1]
+        var ys: [Double] = [0, 0.5, 1]
+        for other in others {
+            xs += [other.x, other.x + other.width / 2, other.x + other.width]
+            ys += [other.y, other.y + other.height / 2, other.y + other.height]
+        }
+        var result = frame
+        var vertical: [Double] = []
+        var horizontal: [Double] = []
+        if edges == .move {
+            if let (delta, line) = nearest([frame.x, frame.x + frame.width / 2, frame.x + frame.width], xs) {
+                result.x += delta
+                vertical.append(line)
+            }
+            if let (delta, line) = nearest([frame.y, frame.y + frame.height / 2, frame.y + frame.height], ys) {
+                result.y += delta
+                horizontal.append(line)
+            }
+            return Result(frame: result, verticalGuides: vertical, horizontalGuides: horizontal)
+        }
+        if edges.contains(.left), let (delta, line) = nearest([frame.x], xs) {
+            result.x += delta
+            result.width -= delta
+            vertical.append(line)
+        } else if edges.contains(.right), let (delta, line) = nearest([frame.x + frame.width], xs) {
+            result.width += delta
+            vertical.append(line)
+        }
+        if edges.contains(.top), let (delta, line) = nearest([frame.y], ys) {
+            result.y += delta
+            result.height -= delta
+            horizontal.append(line)
+        } else if edges.contains(.bottom), let (delta, line) = nearest([frame.y + frame.height], ys) {
+            result.height += delta
+            horizontal.append(line)
+        }
+        return Result(frame: result, verticalGuides: vertical, horizontalGuides: horizontal)
+    }
+
+    /// Độ dời nhỏ nhất (dưới ``threshold``) đưa một trong `values` về một đường trong `lines`.
+    private static func nearest(_ values: [Double], _ lines: [Double]) -> (Double, Double)? {
+        var best: (Double, Double)?
+        for value in values {
+            for line in lines {
+                let delta = line - value
+                if abs(delta) <= threshold, abs(delta) < abs(best?.0 ?? .infinity) {
+                    best = (delta, line)
+                }
+            }
+        }
+        return best
+    }
+}
