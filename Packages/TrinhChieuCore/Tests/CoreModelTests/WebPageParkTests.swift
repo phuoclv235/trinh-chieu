@@ -2,6 +2,10 @@ import CoreModel
 import Foundation
 import Testing
 
+#if canImport(CoreGraphics)
+    import CoreGraphics
+#endif
+
 @Suite("Chỗ đỗ và vòng đời trang web")
 struct WebPageParkTests {
     let size = CGSize(width: 1920, height: 1080)

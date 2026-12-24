@@ -36,7 +36,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 
 1. Dòng dài tối đa **120 ký tự**, thụt lề **4 dấu cách** (`.swift-format`). Xuống dòng giữa danh sách tham số thì mỗi tham số một dòng, dấu `)` cùng thụt với dòng mở; mảng, từ điển nhiều dòng có dấu phẩy cuối (CI-01).
 2. Không `.forEach { }` (dùng `for in`), không ngoặc quanh điều kiện `if (x)`, `case let (a, b)` thay vì `case (let a, let b)` (CI-01).
-3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05).
+3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-46).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
 6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12).
@@ -401,6 +401,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân (suy đoán, Cần xác nhận):** suite chạy trên `@MainActor`, nhịp đầu của `SystemShowClock` tới sau 1 giây; khi máy bận và nhiều test cùng giữ luồng chính, nhịp trễ quá cửa sổ chờ 1,5 giây.
 - **Cách sửa:** chưa sửa mã. Chạy lại `check.sh --full` một lần; đạt thì merge và ghi cả hai lượt vào PR. Đỏ lần hai thì xem `SystemShowClock` có bị chặn nhịp thật không.
 - **Phòng:** gặp lại thì nới cửa sổ chờ (chờ tới khi có nhịp, hạn 5 giây) thay vì ngủ cố định 1,5 giây; ghi vào `docs/so-cach-ly-test.md` nếu lặp.
+
+### CI-46. Tệp lõi dùng `CGRect` chỉ `import Foundation`: Linux biên dịch được, macOS không
+
+- **Dấu hiệu:** `value of type 'CGRect' has no member '(minX|maxX|minY|maxY|width|height|intersection|union)'|binary operator '==' cannot be applied to two 'CGRect'`
+- **Lần gặp:** 1 (25/12, TH.1 PR 2, PR 507, `check.sh --full` trên Mac Studio hỏng từ bước Build TrinhChieuCore; `--quick` trong container đạt).
+- **Nguyên nhân:** trên Linux, swift-corelibs-foundation tự khai báo `CGRect` cùng các thuộc tính hình học; trên macOS `Foundation` chỉ mang kiểu `CGRect` còn phần mở rộng (`minX`, `width`, `intersection`, `==`…) nằm ở `CoreGraphics`.
+- **Cách sửa:** thêm `#if canImport(CoreGraphics)` / `import CoreGraphics` / `#endif` sau `import Foundation` (như `WebPagePark.swift`).
+- **Phòng:** tệp lõi mới dùng `CGRect`, `CGPoint`, `CGSize` thì thêm khối import này ngay; `--quick` trên Linux không bắt được lỗi này (mục 3).
 
 ## 5. Mẫu thêm mục mới
 

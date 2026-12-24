@@ -151,6 +151,10 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         /// Tự sao lưu đang bật mà chương trình sắp tới chưa có bản sao lưu mới (TS.4); `subject` là câu đã dựng
         /// (``PreflightMachineFacts/backupMissing``).
         case backupMissing
+
+        /// Camera PTZ mà chương trình có hành động gọi vị trí nhớ không trả lời trong 2 giây (TV.4 PR 3c); `subject` là
+        /// tên các camera, ngăn bằng ", ". Nên sửa, không chặn: camera hỏng không được cản việc chiếu.
+        case ptzNoAnswer
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

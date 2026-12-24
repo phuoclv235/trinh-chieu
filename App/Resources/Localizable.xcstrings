@@ -68926,6 +68926,28 @@
           }
         }
       }
+    },
+    "Camera PTZ không trả lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTZ camera not responding"
+          }
+        }
+      }
+    },
+    ". Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". Check the camera's network cable and power, then click Send test in Settings › Devices"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

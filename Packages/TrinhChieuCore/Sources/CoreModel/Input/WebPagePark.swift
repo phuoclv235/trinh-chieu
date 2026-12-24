@@ -1,5 +1,9 @@
 import Foundation
 
+#if canImport(CoreGraphics)
+    import CoreGraphics
+#endif
+
 /// Chỗ đỗ cửa sổ trang của Nguồn trang web (TH.1, hướng Phuoc chọn 24/12 "Đỗ trang ngoài màn hình").
 ///
 /// Bản thử PR 0 lượt 4 (đặc tả mục 13): cửa sổ nằm hẳn ngoài mọi màn thì macOS gần như ngừng gửi khung (~2 khung mỗi
