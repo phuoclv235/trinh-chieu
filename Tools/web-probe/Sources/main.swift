@@ -35,6 +35,7 @@ let only: Set<String> = Set((option("--only") ?? "a,b,alpha,audio,mem").split(se
 let seconds = Double(option("--seconds") ?? "5") ?? 5
 let videoPath = option("--video")
 let watchSeconds = Double(option("--watch") ?? "0") ?? 0
+let parkSeconds = Double(option("--park") ?? "600") ?? 600
 
 func log(_ text: String) { print(text) }
 func pad(_ text: String, _ width: Int) -> String {
@@ -549,7 +550,13 @@ func questionB() async {
     for size in [NSSize(width: 1280, height: 720), NSSize(width: 1920, height: 1080)] {
         let probe = Probe(size: size, origin: NSPoint(x: 0, y: 0))
         await probe.load("canvas")
-        for scene in [Scene.visible, .covered, .miniaturized] {
+        // Lượt 3 (24/12): đo thêm khi đã tắt phát hiện che, đường lùi khi cửa sổ trang bị che lúc thao tác.
+        let cells: [(Bool, Scene)] = [
+            (true, .visible), (true, .covered), (true, .miniaturized), (false, .covered),
+            (false, .miniaturized),
+        ]
+        for (detection, scene) in cells {
+            probe.setOcclusionDetection(detection)
             await apply(scene, to: probe, cover: cover)
             let pids = [getpid()] + (probe.webProcessID.map { [$0] } ?? [])
             let starts = pids.map { sample($0) }
@@ -587,7 +594,7 @@ func questionB() async {
                     Double(now.cpuNanoseconds &- first.cpuNanoseconds) / elapsed * 100)
             }.joined(separator: ", ")
             log(
-                "  \(Int(size.width)) × \(Int(size.height)) · \(pad(scene.rawValue, 12)) · "
+                "  \(Int(size.width)) × \(Int(size.height)) · che \(detection ? "bật" : "tắt") · \(pad(scene.rawValue, 12)) · "
                     + String(
                         format: "%.1f ảnh/giây, khác nhau %.1f/giây, lỗi %d", Double(count) / (elapsed / 1e9),
                         Double(distinct) / (elapsed / 1e9), failed)
@@ -895,11 +902,69 @@ func watch() async {
     probe.close()
 }
 
+// MARK: - Đỗ ngoài màn (hướng Phuoc chọn 24/12)
+
+/// Trang đỗ ở cửa sổ ngoài vùng màn hình, phát hiện che tắt, chụp bằng ScreenCaptureKit trong `parkSeconds` giây.
+/// Ghi mỗi 10 giây: khung chụp, khung khác nhau, trang tự vẽ, CPU và bộ nhớ. Sau đó đo thời gian khung chạy lại khi
+/// kéo cửa sổ vào màn (thao tác) rồi đỗ lại.
+@MainActor
+func questionPark() async {
+    log("\n## Câu 6. Đỗ ngoài màn \(Int(parkSeconds)) giây: phát hiện che tắt, trang video")
+    let probe = Probe(size: NSSize(width: 1920, height: 1080))
+    await probe.load(videoPath != nil ? "file" : "video")
+    probe.setOcclusionDetection(false)
+    let stats = CaptureStats()
+    guard let stream = await startCapture(probe.window, stats: stats, audio: false) else {
+        probe.close()
+        return
+    }
+    let parked = NSPoint(x: -20_000, y: -20_000)
+    probe.window.setFrameOrigin(parked)
+    await pause(1.5)
+    log("  Khung cửa sổ sau khi đỗ: \(NSStringFromRect(probe.window.frame)) (macOS có kéo về màn không)")
+    var worst = Double.infinity
+    let end = Date().addingTimeInterval(parkSeconds)
+    while Date() < end {
+        let pids = [getpid()] + (probe.webProcessID.map { [$0] } ?? [])
+        let starts = pids.map { sample($0) }
+        stats.reset()
+        let pageStart = await probe.pageFrames()
+        await pause(10)
+        let result = stats.read()
+        let page = await probe.pageFrames() - pageStart
+        let load = zip(pids, starts).map { pid, first -> String in
+            guard let first, let now = sample(pid) else { return "\(processName(pid)) —" }
+            return String(
+                format: "%@ %.0f%% %@", processName(pid), Double(now.cpuNanoseconds &- first.cpuNanoseconds) / 1e8,
+                megabytes(now.footprint))
+        }.joined(separator: ", ")
+        let rate = Double(result.complete) / 10
+        worst = min(worst, rate)
+        log(
+            "  \(DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)) "
+                + String(
+                    format: "chụp %.0f/giây, khác nhau %.0f/giây, trống %d, trang %.0f/giây", rate,
+                    Double(result.distinct) / 10, result.blank, Double(page) / 10) + " · \(load)")
+    }
+    log(String(format: "  Thấp nhất trong lúc đỗ: %.0f khung/giây (ngưỡng 25)", worst))
+    // Kéo vào màn để thao tác, rồi đỗ lại: khung có chạy liền không.
+    for (label, origin) in [("kéo vào màn", NSPoint(x: 80, y: 120)), ("đỗ lại", parked)] {
+        probe.window.setFrameOrigin(origin)
+        if origin == parked { probe.window.orderFront(nil) } else { probe.window.makeKeyAndOrderFront(nil) }
+        stats.reset()
+        await pause(2)
+        log(String(format: "  %@: 2 giây đầu chụp %.0f khung/giây", label, Double(stats.read().complete) / 2))
+    }
+    if let error = stats.stopError { log("  ! Luồng chụp dừng: \(error)") }
+    try? await stream.stopCapture()
+    probe.close()
+}
+
 // MARK: - Chạy
 
 // Không để bản thử treo mãi (hộp hỏi quyền, WebKit không trả lời): 20 phút là thoát.
-DispatchQueue.main.asyncAfter(deadline: .now() + 1200) {
-    print("! Quá 20 phút, thoát")
+DispatchQueue.main.asyncAfter(deadline: .now() + 1200 + (only.contains("park") ? parkSeconds : 0)) {
+    print("! Quá hạn giờ, thoát")
     exit(2)
 }
 let app = NSApplication.shared
@@ -931,6 +996,7 @@ Task { @MainActor in
         if only.contains("alpha") { await questionAlpha() }
         if only.contains("audio") { await questionAudio() }
         if only.contains("mem") { await questionMemory() }
+        if only.contains("park") { await questionPark() }
     }
     log("\nXong.")
     exit(0)
