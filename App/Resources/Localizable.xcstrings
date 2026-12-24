@@ -42933,6 +42933,897 @@
           }
         }
       }
+    },
+    "Chưa kiểm tra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked"
+          }
+        }
+      }
+    },
+    "Kiểm tra: sẵn sàng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check: ready"
+          }
+        }
+      }
+    },
+    "Kiểm tra: có điểm nên sửa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check: some things to fix"
+          }
+        }
+      }
+    },
+    "Kiểm tra: có điểm sẽ hỏng trên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check: some things will break on screen"
+          }
+        }
+      }
+    },
+    "Kiểm tra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        }
+      }
+    },
+    "Kiểm tra trước buổi nhóm (⌥⌘P)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pre-service check (⌥⌘P)"
+          }
+        }
+      }
+    },
+    "Đang chiếu nên chưa giải mã thử media; bấm Kiểm lại khi màn trống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live now, so media wasn't test-decoded; press Check again when the screen is clear."
+          }
+        }
+      }
+    },
+    "Kiểm lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        }
+      }
+    },
+    "đang kiểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "checking"
+          }
+        }
+      }
+    },
+    "Đang kiểm nội dung và máy…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking content and the Mac…"
+          }
+        }
+      }
+    },
+    "Sẵn sàng cho buổi nhóm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready for the service"
+          }
+        }
+      }
+    },
+    "Mở ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand"
+          }
+        }
+      }
+    },
+    "Bài hát hoặc bài trình chiếu đã bị xoá khỏi thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The song or presentation was deleted from the library"
+          }
+        }
+      }
+    },
+    "Media đã bị xoá khỏi thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The media was deleted from the library"
+          }
+        }
+      }
+    },
+    "Ổ NAS chưa gắn hoặc tệp đã dời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The NAS isn't mounted or the file was moved"
+          }
+        }
+      }
+    },
+    "Kiểm lại tên sách, chương, câu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the book, chapter and verse"
+          }
+        }
+      }
+    },
+    "Lên màn sẽ trống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screen will be empty when it goes live"
+          }
+        }
+      }
+    },
+    "Mọi ô chữ của trang đều rỗng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every text box on the slide is empty"
+          }
+        }
+      }
+    },
+    "Sẽ dùng mẫu mặc định": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The default theme will be used"
+          }
+        }
+      }
+    },
+    "Cảnh đầu ra đã xoá vẫn đang dùng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A deleted Output look is still in use"
+          }
+        }
+      }
+    },
+    "Thêm lại ở Nguồn bắt hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add it again under Capture sources"
+          }
+        }
+      }
+    },
+    "Cảnh đầu ra, nguồn vào, Thao tác nhanh, thiết bị ngoài hoặc Cảnh đèn không còn (hay lệnh nhả trỏ tới Cảnh đèn nền); hành động đó sẽ bị bỏ qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Output look, input, Quick action, external device or Light cue no longer exists (or a release points to the base Light cue); that action will be skipped"
+          }
+        }
+      }
+    },
+    "Tổng thời lượng các mục vượt giờ kết thúc dự kiến": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The total length of the items runs past the planned end time"
+          }
+        }
+      }
+    },
+    "Đặt giờ bắt đầu cho chương trình để đếm ngược và việc khi tới giờ chạy được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a start time for the service plan so the countdown and the at-start actions can run"
+          }
+        }
+      }
+    },
+    "Có Bắt đầu ghi hình mà chưa có Dừng phía sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start recording has no Stop after it"
+          }
+        }
+      }
+    },
+    "Bản ghi sẽ chỉ dừng khi chạm trần; thêm hành động Dừng ghi hình ở mục cuối cần ghi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording will only stop at its limit; add a Stop recording action on the last item to record"
+          }
+        }
+      }
+    },
+    "Quá thời hạn hoặc gặp lỗi; bấm Kiểm lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed out or failed; press Check again"
+          }
+        }
+      }
+    },
+    "Tệp hỏng, định dạng lạ hoặc mở quá 5 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broken file, unknown format, or took over 5 seconds to open"
+          }
+        }
+      }
+    },
+    "Tốn CPU, dễ rớt khung; nên chuyển sang H.264, HEVC": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses a lot of CPU and may drop frames; convert to H.264 or HEVC"
+          }
+        }
+      }
+    },
+    "Nên thu nhỏ để nạp nhanh, đỡ tốn bộ nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink it to load faster and use less memory"
+          }
+        }
+      }
+    },
+    "Cắm màn hoặc chọn lại màn trong Cài đặt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug in the screen or choose it again in Settings"
+          }
+        }
+      }
+    },
+    "Màn đang chứa cửa sổ điều khiển, hoặc gắn lỗi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screen holds the control window, or attaching failed"
+          }
+        }
+      }
+    },
+    "Mỗi màn chỉ nên giữ một đầu ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each screen should hold only one output"
+          }
+        }
+      }
+    },
+    "Media sẽ im lặng thay vì phát ra loa máy Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media will be silent instead of playing through the Mac speakers"
+          }
+        }
+      }
+    },
+    "Phiên dịch thiếu khoá API": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interpretation is missing an API key"
+          }
+        }
+      }
+    },
+    "Menu Phiên dịch › Đặt khoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interpretation menu › Set key"
+          }
+        }
+      }
+    },
+    "Phiên dịch cần mạng mà máy chưa có mạng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interpretation needs a network, but this Mac is offline"
+          }
+        }
+      }
+    },
+    "Kiểm Wi‑Fi hoặc dây mạng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Wi‑Fi or the network cable"
+          }
+        }
+      }
+    },
+    "Micro của phiên dịch không có mặt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The interpretation microphone isn't connected"
+          }
+        }
+      }
+    },
+    "Cắm lại hoặc chọn micro khác ở bảng Phiên dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug it back in or choose another microphone in the Interpretation panel"
+          }
+        }
+      }
+    },
+    "Chưa cấp quyền Ghi màn hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Recording permission not granted"
+          }
+        }
+      }
+    },
+    "Nguồn Zoom, nguồn bắt hình sẽ không có hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom sources and capture sources will have no picture"
+          }
+        }
+      }
+    },
+    "Chưa cắm hoặc chưa bật chế độ phát qua USB": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not plugged in, or USB streaming isn't on"
+          }
+        }
+      }
+    },
+    "Thư mục ghi hình không ghi được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording folder can't be written to"
+          }
+        }
+      }
+    },
+    "Ổ chưa cắm hoặc thư mục đã dời; bản ghi sẽ vào thư mục mặc định": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drive isn't plugged in or the folder moved; recordings will go to the default folder"
+          }
+        }
+      }
+    },
+    "Nên còn đủ 3 giờ ghi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep room for at least 3 hours of recording"
+          }
+        }
+      }
+    },
+    "Dưới 2 GB: ghi tệp lời phiên dịch, bản ghi có thể lỗi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 2 GB: interpretation transcripts and recordings may fail"
+          }
+        }
+      }
+    },
+    "Máy đang nóng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac is hot"
+          }
+        }
+      }
+    },
+    "macOS có thể hạ xung, dễ rớt khung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS may throttle and frames may drop"
+          }
+        }
+      }
+    },
+    "Máy đang chạy pin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac is on battery"
+          }
+        }
+      }
+    },
+    "Cắm sạc trước buổi nhóm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug in the charger before the service"
+          }
+        }
+      }
+    },
+    "Không mở được chia sẻ hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't start video sharing"
+          }
+        }
+      }
+    },
+    "OBS hay app khác đang nhận hình qua Syphon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OBS or another app is receiving the picture through Syphon"
+          }
+        }
+      }
+    },
+    "Video, chuyển cảnh sẽ giật; chọn 60 Hz trong Cài đặt hệ thống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video and transitions will stutter; choose 60 Hz in System Settings"
+          }
+        }
+      }
+    },
+    "Đầu ra sẽ có viền đen; sửa khung vẽ trong Cài đặt đầu ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The output will have black bars; fix the canvas in Output settings"
+          }
+        }
+      }
+    },
+    "Nên thoát trước buổi nhóm để đỡ rớt khung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit it before the service to avoid dropped frames"
+          }
+        }
+      }
+    },
+    "Màn của máy con đang giữ hình cuối; kiểm mạng và máy con": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The node's screen is holding the last frame; check the network and the node"
+          }
+        }
+      }
+    },
+    "Máy con giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The node keeps the current picture and won't take new looks until it's updated"
+          }
+        }
+      }
+    },
+    "Đang chép; lớp thiếu tạm giữ hình cũ trên máy con": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying; missing layers keep the old picture on the node for now"
+          }
+        }
+      }
+    },
+    "Cài tay trên từng máy con": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install by hand on each node"
+          }
+        }
+      }
+    },
+    "Đèn sẽ không đổi; bật ở Cài đặt › Đèn nếu cần": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lights won't change; turn it on in Settings › Lighting if needed"
+          }
+        }
+      }
+    },
+    "Chưa thấy dây USB-DMX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No USB-DMX cable found"
+          }
+        }
+      }
+    },
+    "Hành động đèn vẫn chạy nhưng đèn không nhận": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light actions still run but the fixtures don't receive them"
+          }
+        }
+      }
+    },
+    "Xem ở Cài đặt › Đèn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See Settings › Lighting"
+          }
+        }
+      }
+    },
+    "Tắt đèn đang bật": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lights off is on"
+          }
+        }
+      }
+    },
+    "Cảnh đèn chạy nhưng sân khấu vẫn tối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light cues run but the stage stays dark"
+          }
+        }
+      }
+    },
+    "Đèn sẽ rất tối dù Cảnh đèn đang chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lights will be very dim even with a Light cue running"
+          }
+        }
+      }
+    },
+    "Đang xem thử một Cảnh đèn chưa lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previewing an unsaved Light cue"
+          }
+        }
+      }
+    },
+    "Lưu hoặc thôi xem thử ở cửa sổ Cảnh đèn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or stop the preview in the Light cue window"
+          }
+        }
+      }
+    },
+    "Chương trình chưa có bản sao lưu mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan has no recent backup"
+          }
+        }
+      }
+    },
+    ". Bấm Sao lưu ngay ở Cài đặt › Sao lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". Press Back up now in Settings › Backup"
+          }
+        }
+      }
+    },
+    "Phòng phụ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breakout room"
+          }
+        }
+      }
+    },
+    "Không có gì cần xem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to review"
+          }
+        }
+      }
+    },
+    "Xem ở Cài đặt › Máy con": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See Settings › Nodes"
+          }
+        }
+      }
+    },
+    "Tới mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to item"
+          }
+        }
+      }
+    },
+    "Mở Cài đặt đầu ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Output settings"
+          }
+        }
+      }
+    },
+    "Mở Cài đặt âm thanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Audio settings"
+          }
+        }
+      }
+    },
+    "Mở quyền Ghi màn hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Screen Recording permission"
+          }
+        }
+      }
+    },
+    "CHẶN · sẽ hỏng trên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BLOCKING · will break on screen"
+          }
+        }
+      }
+    },
+    "NÊN SỬA · có thể xấu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHOULD FIX · may look wrong"
+          }
+        }
+      }
+    },
+    "BIẾT THÔI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FYI"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
