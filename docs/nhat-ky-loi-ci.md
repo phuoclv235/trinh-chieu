@@ -370,6 +370,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** thêm phím mới vào `legacyKey` trong `App/TrinhChieuTests/KeyBindingParityTests.swift` kèm dòng ghi chú "(phím mới)", như `⌃⌘D`, `M`.
 - **Phòng:** PR thêm hay đổi dòng ở `KeyBindingDefaults` thì sửa `legacyKey` trong cùng PR.
 
+
+### CI-42. TSan báo tranh luồng nhầm trong trình xử lý hoàn tất của Metal
+
+- **Dấu hiệu:** `SUMMARY: ThreadSanitizer: data race .*(addCompletedHandler|MTLDispatchListApply|FinishedFrames)` (stack có `MTLDispatchListApply`)
+- **Lần gặp:** 1 (24/12, PR 487, bước TSan gói Media của job macos; lần chạy TSan cục bộ trên MacBook không báo). Cùng job, lượt trước đỏ ở `LightingSessionTests` "Bộ thử ngẫu nhiên…" (`openTransportCount` còn 1 sau `stop`) và hiệu năng SemanticSearch (CI-13), cả hai không thuộc phần PR sửa, chạy lại thì xanh.
+- **Nguyên nhân:** TSan không thấy thứ tự giữa lúc tạo đối tượng ở một luồng và lúc trình xử lý hoàn tất của Metal đọc trường của đối tượng đó: hàng đợi nội bộ của Metal không được TSan theo dõi. Đọc trường `lock` của lớp `FinishedFrames` (tạo ở luồng test) bị báo là tranh với `init`.
+- **Cách sửa:** trình xử lý hoàn tất chỉ dùng giá trị chụp trên luồng vẽ (bản sao `struct` bọc `OSAllocatedUnfairLock`), không đọc trường của lớp tạo ở luồng khác. `FinishedFrames` đổi sang `struct` (PR 487). Không thêm mẫu loại trừ cho mã TrinhChieu.
+- **Phòng:** closure gắn `addCompletedHandler`, `addScheduledHandler` chỉ chụp giá trị hoặc khoá; chạy `swift test --sanitize=thread --no-parallel --filter RenderStressTests` (đúng lệnh CI) trước khi đẩy thay đổi ở phần đó.
 ## 5. Mẫu thêm mục mới
 
 ```

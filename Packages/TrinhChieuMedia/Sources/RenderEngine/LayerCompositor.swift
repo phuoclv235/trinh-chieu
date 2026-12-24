@@ -1006,13 +1006,16 @@ final class LayerCompositor {
 /// Hộp chờ tài nguyên khung đã dựng xong (lần văng 24/12): hàng đợi hoàn tất của Metal chỉ thêm vào, luồng vẽ lấy ra và
 /// nhả ngoài khoá. Quá ``limit`` danh sách (luồng vẽ ngừng gọi `encode`) thì bỏ danh sách cũ nhất ngay trong lúc thêm,
 /// để không giữ khung video, IOSurface lâu.
-final class FinishedFrames: @unchecked Sendable {
+///
+/// Là `struct` bọc khoá: trình xử lý hoàn tất nhận bản sao chụp trên luồng vẽ, không đọc trường của một đối tượng tạo ở
+/// luồng khác (TSan không thấy thứ tự qua hàng đợi của Metal và báo tranh luồng nhầm, CI macOS 24/12).
+struct FinishedFrames: Sendable {
+    typealias Frames = UncheckedSendableBox<[AnyObject]>
     static let limit = 16
-    private let lock = NSLock()
-    private var pending: [UncheckedSendableBox<[AnyObject]>] = []
+    private let state = OSAllocatedUnfairLock<[Frames]>(initialState: [])
 
-    func add(_ frames: UncheckedSendableBox<[AnyObject]>) {
-        let dropped: UncheckedSendableBox<[AnyObject]>? = lock.withLock {
+    func add(_ frames: Frames) {
+        let dropped: Frames? = state.withLock { pending in
             pending.append(frames)
             return pending.count > Self.limit ? pending.removeFirst() : nil
         }
@@ -1021,7 +1024,7 @@ final class FinishedFrames: @unchecked Sendable {
 
     /// Nhả mọi danh sách đang chờ trên luồng gọi, ngoài khoá.
     func release() {
-        let taken: [UncheckedSendableBox<[AnyObject]>] = lock.withLock {
+        let taken: [Frames] = state.withLock { pending in
             let taken = pending
             pending = []
             return taken
@@ -1029,5 +1032,5 @@ final class FinishedFrames: @unchecked Sendable {
         withExtendedLifetime(taken) {}
     }
 
-    var count: Int { lock.withLock { pending.count } }
+    var count: Int { state.withLock { $0.count } }
 }
