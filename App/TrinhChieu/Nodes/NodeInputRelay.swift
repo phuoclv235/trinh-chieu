@@ -31,6 +31,8 @@ final class NodeInputRelay: @unchecked Sendable {
     private var timer: (any DispatchSourceTimer)?
     private var plan: [InputSourceID] = []
     private var adjusts: [InputSourceID: SourceAdjust] = [:]
+    /// Khoá màu theo nguồn (TV.7), gửi kèm mục để máy con khoá như máy chủ.
+    private var chromas: [InputSourceID: ChromaKey] = [:]
     private var frameRate = NodeInputBudget.fullFrameRate
     private var streams: [InputSourceID: Stream] = [:]
     private var failedUntil: [InputSourceID: CFTimeInterval] = [:]
@@ -103,11 +105,14 @@ final class NodeInputRelay: @unchecked Sendable {
     }
 
     /// Kế hoạch mới (nhịp 1 giây của ``NodeBridge``): nguồn cần chuyển tiếp, chỉnh hình theo nguồn, nhịp khung.
-    func update(plan next: [InputSourceID], adjusts nextAdjusts: [InputSourceID: SourceAdjust], frameRate nextRate: Int)
-    {
+    func update(
+        plan next: [InputSourceID], adjusts nextAdjusts: [InputSourceID: SourceAdjust],
+        chromas nextChromas: [InputSourceID: ChromaKey] = [:], frameRate nextRate: Int
+    ) {
         queue.async { [self] in
             plan = next
             adjusts = nextAdjusts
+            chromas = nextChromas
             for id in Array(streams.keys) where !next.contains(id) {
                 streams.removeValue(forKey: id)?.encoder.invalidate()
             }
@@ -189,7 +194,8 @@ final class NodeInputRelay: @unchecked Sendable {
 
     private func item(_ id: InputSourceID, stream: Stream) -> NodeInputItem {
         NodeInputItem(
-            id: id, width: stream.encoder.width, height: stream.encoder.height, fps: frameRate, adjust: adjusts[id])
+            id: id, width: stream.encoder.width, height: stream.encoder.height, fps: frameRate, adjust: adjusts[id],
+            chroma: chromas[id])
     }
 
     private func publish(_ items: [NodeInputItem]) {

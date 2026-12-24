@@ -30,7 +30,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `CameraCaptureSource.swift` | `CameraCaptureSource`, `CameraCaptureError`, `CameraCall`: Bắt hình một camera bằng AVFoundation làm Nguồn vào (TV.1 PR 2). |
 | `CameraCaptureSupervisor.swift` | `CameraCaptureSupervisor`: Chạy các camera (TV.1 PR 2) theo ``CaptureSupervisor``, giống ``ScreenCaptureSupervisor`` cho Nguồn bắt hình: chỉ chạy camera đang được cần, nhận lại đúng thiết bị theo ``CameraMatcher``, thử lại 1, 2 |
 | `CameraDevices.swift` | `CameraDeviceProviding`, `CameraDevices`: Camera thật qua phiên dò của AVFoundation: ngoài (USB, card thu), sẵn trong máy, iPhone qua Camera Liền mạch. |
-| `Compositor.swift` | `QuadParams`, `MaskParams`, `ShapeParams`, `QuadFit`, `CanvasLayout`, `Compositor`: Các pipeline của `Compose.metal`: vẽ một texture, hoà tan hai texture, vẽ có mặt nạ bo góc, vẽ viền và bóng. |
+| `Compositor.swift` | `QuadParams`, `MaskParams`, `ShapeParams`, `QuadFit`, `CanvasLayout`, `Compositor`: Các pipeline của `Compose.metal`: vẽ một texture, hoà tan hai texture, vẽ có mặt nạ bo góc, vẽ viền và bóng; khoá màu `drawChroma` (TV.7, `ChromaParams`). |
 | `FrameLoop.swift` | `UncheckedSendableBox`, `FrameContext`, `FrameOutcome`, `FrameRenderer`, `FrameLoop`: Vòng vẽ của một đầu ra: một `CAMetalDisplayLink` chạy trên luồng riêng ưu tiên cao. |
 | `FramePacer.swift` | `FramePacer`: Vẽ theo nhu cầu, dạng giữ ấm (T0.6, biện pháp B1 được giữ |
 | `FrameStats.swift` | `FrameStats`, `Percentile`: Số đo của một đầu ra. |

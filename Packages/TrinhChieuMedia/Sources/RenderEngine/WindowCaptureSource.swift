@@ -281,6 +281,7 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
     public func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame? {
         guard var frame = sources.withLock({ $0[id] })?.latestFrame() else { return nil }
         frame.adjust = adjusts.withLock { $0[id] }
+        frame.chroma = chromas.withLock { $0[id] }
         return frame
     }
 
@@ -293,14 +294,27 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
         adjusts.withLock { $0[id] = cleaned?.isNone == false ? cleaned : nil }
     }
 
-    /// Thay cả bảng chỉnh hình theo danh sách nguồn (mỗi lần danh sách đổi).
+    /// Khoá màu theo nguồn (TV.7): bộ số shader tính sẵn một lần khi danh sách đổi, không tính mỗi khung.
+    private let chromas = OSAllocatedUnfairLock<[InputSourceID: ChromaKey.Parameters]>(initialState: [:])
+
+    /// Thay cả bảng chỉnh hình và Khoá màu theo danh sách nguồn (mỗi lần danh sách đổi).
     public func setAdjusts(from sources: [InputSource]) {
         var table: [InputSourceID: SourceAdjust] = [:]
+        var keys: [InputSourceID: ChromaKey.Parameters] = [:]
         for source in sources {
             if let adjust = source.adjust?.clamped(), !adjust.isNone { table[source.id] = adjust }
+            if source.matteMode == .chroma, let key = source.chromaKey { keys[source.id] = key.parameters }
         }
         let final = table
+        let finalKeys = keys
         adjusts.withLock { $0 = final }
+        chromas.withLock { $0 = finalKeys }
+    }
+
+    /// Đặt Khoá màu của một nguồn ngay (hộp chỉnh đang kéo thanh trượt), không chờ lưu danh sách. `nil` hay tắt: bỏ.
+    public func setChroma(_ key: ChromaKey?, for id: InputSourceID) {
+        let parameters = key.flatMap { $0.enabled ? $0.parameters : nil }
+        chromas.withLock { $0[id] = parameters }
     }
 
     private let matteSource = OSAllocatedUnfairLock<PersonMatteEngine?>(initialState: nil)
