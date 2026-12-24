@@ -68233,6 +68233,182 @@
           }
         }
       }
+    },
+    "Tự nhập": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        }
+      }
+    },
+    "Chỉ nhận địa chỉ trong mạng nội bộ, ví dụ 192.168.1.60.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local network addresses only, for example 192.168.1.60."
+          }
+        }
+      }
+    },
+    "Hãng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brand"
+          }
+        }
+      }
+    },
+    "Hãng camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera brand"
+          }
+        }
+      }
+    },
+    "Kiểu nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transport"
+          }
+        }
+      }
+    },
+    "Kiểu khung tin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message framing"
+          }
+        }
+      }
+    },
+    "Có đầu 8 byte (Sony)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8-byte header (Sony)"
+          }
+        }
+      }
+    },
+    "VISCA thô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw VISCA"
+          }
+        }
+      }
+    },
+    "Nguồn vào của camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera input source"
+          }
+        }
+      }
+    },
+    "Để Hệ thống biết hình của camera này và chụp hình thu nhỏ cho vị trí nhớ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So the System knows this camera's picture and can take thumbnails for presets."
+          }
+        }
+      }
+    },
+    "Kiểm camera đã bật, cắm mạng, và đã bật điều khiển qua mạng (VISCA over IP) trong trang cài đặt của camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the camera is on, connected to the network, and has network control (VISCA over IP) turned on in its settings page."
+          }
+        }
+      }
+    },
+    "Camera trả lời sau %@ ms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera answered after %@ ms."
+          }
+        }
+      }
+    },
+    "Camera nhích nhẹ rồi về chỗ cũ, để bạn thấy đúng camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera nudges and returns, so you can see it is the right one."
+          }
+        }
+      }
+    },
+    "Camera PTZ chỉ dùng địa chỉ mạng nội bộ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTZ cameras only use local network addresses."
+          }
+        }
+      }
+    },
+    "camera không trả lời sau 2 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera did not answer within 2 seconds"
+          }
+        }
+      }
+    },
+    "camera đóng kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera closed the connection"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

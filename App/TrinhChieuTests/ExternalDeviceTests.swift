@@ -23,6 +23,20 @@ struct ExternalDeviceTests {
         #expect(ExternalDeviceText.address(.osc(host: "10.0.0.2", port: 8000)) == "10.0.0.2:8000")
     }
 
+    @Test("Camera PTZ: chỉ địa chỉ mạng nội bộ; kiểu nối, kiểu khung lấy theo Hãng hay Tự nhập")
+    func ptzLinks() {
+        #expect(
+            ExternalDeviceText.link(kind: .ptz, host: " 192.168.1.60 ", port: "52381", midiDevice: "")
+                == .visca(host: "192.168.1.60", port: 52381, transport: .udp, framing: .sonyHeader))
+        #expect(
+            ExternalDeviceText.link(
+                kind: .ptz, host: "10.0.0.9", port: "5678", midiDevice: "", transport: .tcp, framing: .raw)
+                == VISCAProfile.ptzOpticsTCP.link(host: "10.0.0.9"))
+        #expect(ExternalDeviceText.link(kind: .ptz, host: "203.0.113.9", port: "52381", midiDevice: "") == nil)
+        #expect(ExternalDeviceText.link(kind: .ptz, host: "192.168.1.60", port: "0", midiDevice: "") == nil)
+        #expect(ExternalDeviceText.profileTitle(nil) == "Tự nhập")
+    }
+
     @Test("Câu hành động: tên thiết bị, lệnh; thiết bị không có trên máy thì báo bỏ qua")
     func actionLines() {
         #expect(
