@@ -62,14 +62,33 @@ struct HelpBookTests {
         #expect(book.search("không có chữ này").isEmpty)
     }
 
-    @Test("Bộ bài đi kèm app đủ bài, Xem thêm trỏ tới bài có thật")
-    func bundledBook() {
-        let book = HelpBook.load()
+    @Test(
+        "Bộ bài đi kèm app đủ bài, Xem thêm trỏ tới bài có thật", arguments: [InterfaceLanguage.vietnamese, .english])
+    func bundledBook(language: InterfaceLanguage) {
+        let book = HelpBook.load(language: language)
         #expect(book.articles.count == HelpBook.groups.flatMap(\.ids).count)
         for article in book.articles {
             for title in article.seeAlso {
                 #expect(book.article(titled: title) != nil, "\(article.id): Xem thêm “\(title)” không có bài")
             }
         }
+    }
+
+    @Test("Giao diện tiếng Anh đọc bản .en.md của từng bài (TQ.1)")
+    func englishArticles() {
+        let vietnamese = HelpBook.load(language: .vietnamese)
+        let english = HelpBook.load(language: .english)
+        #expect(english.article("bat-dau")?.title == "Getting started")
+        for article in english.articles {
+            #expect(article.title != vietnamese.article(article.id)?.title, "\(article.id): chưa có bản tiếng Anh")
+        }
+    }
+
+    @Test("Dòng See also: của bài tiếng Anh")
+    func parsesEnglishSeeAlso() {
+        let article = HelpArticle.parse(
+            id: "trinh-chieu",
+            markdown: "# Presenting\nPut lyrics on screen.\n\nSee also: Keyboard shortcuts · Scripture")
+        #expect(article.seeAlso == ["Keyboard shortcuts", "Scripture"])
     }
 }
