@@ -68409,6 +68409,457 @@
           }
         }
       }
+    },
+    "Về giữa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "chưa điều khiển được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not controllable yet"
+          }
+        }
+      }
+    },
+    "Điều khiển camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control"
+          }
+        }
+      }
+    },
+    "Điều khiển camera: quay tay, lưu vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control: move by hand, save presets"
+          }
+        }
+      }
+    },
+    "Chưa có vị trí nhớ. Mở Điều khiển camera, quay tới góc ưng ý rồi bấm Lưu vào vị trí.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No presets yet. Open Camera control, move to the angle you want, then click Save to preset."
+          }
+        }
+      }
+    },
+    "Thêm… %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More… %@"
+          }
+        }
+      }
+    },
+    "Hình vẫn lên bình thường. Kiểm dây mạng của camera; có lại là Hệ thống tự dùng tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The picture still shows normally. Check the camera's network cable; once it is back, the System picks up again."
+          }
+        }
+      }
+    },
+    "góc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "angle %@"
+          }
+        }
+      }
+    },
+    "PTZ sẵn sàng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTZ ready"
+          }
+        }
+      }
+    },
+    "Điều khiển camera: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control: %@"
+          }
+        }
+      }
+    },
+    "Chưa điều khiển được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not controllable yet"
+          }
+        }
+      }
+    },
+    "Đang lên màn LED: người xem thấy camera quay. Muốn đổi góc kín, chuyển sang nguồn khác trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the LED screen: viewers will see the camera move. To change angle unseen, switch to another source first."
+          }
+        }
+      }
+    },
+    "Rời cửa sổ hay nhả nút là camera dừng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaving the window or releasing the button stops the camera."
+          }
+        }
+      }
+    },
+    "Chưa gắn Nguồn vào cho camera này (Cài đặt › Thiết bị).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No input source linked to this camera yet (Settings › Devices)."
+          }
+        }
+      }
+    },
+    "Nguồn vào của camera chưa chạy. Vẫn quay được, chỉ không thấy hình ở đây.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera's input source is not running. You can still move it, just without a picture here."
+          }
+        }
+      }
+    },
+    "Đang lên màn LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the LED screen"
+          }
+        }
+      }
+    },
+    "Hình của camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera picture"
+          }
+        }
+      }
+    },
+    "Ngẩng lên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilt up"
+          }
+        }
+      }
+    },
+    "Quay trái": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pan left"
+          }
+        }
+      }
+    },
+    "Quay phải": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pan right"
+          }
+        }
+      }
+    },
+    "Cúi xuống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilt down"
+          }
+        }
+      }
+    },
+    "− Thu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "− Wide"
+          }
+        }
+      }
+    },
+    "Thu (giữ để chạy)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom out (hold to run)"
+          }
+        }
+      }
+    },
+    "＋ Phóng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "＋ Tele"
+          }
+        }
+      }
+    },
+    "Phóng (giữ để chạy)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom in (hold to run)"
+          }
+        }
+      }
+    },
+    "Tốc độ quay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move speed"
+          }
+        }
+      }
+    },
+    "Lưu vào vị trí…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to preset…"
+          }
+        }
+      }
+    },
+    "Xoá vị trí “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete preset “%@”"
+          }
+        }
+      }
+    },
+    "Lưu mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save new"
+          }
+        }
+      }
+    },
+    "Lưu góc hiện tại thành vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the current angle as a preset"
+          }
+        }
+      }
+    },
+    "Ban hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choir"
+          }
+        }
+      }
+    },
+    "Đã có vị trí “%@”: lưu sẽ ghi đè góc và hình cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset “%@” exists: saving replaces its angle and picture."
+          }
+        }
+      }
+    },
+    "Hình thu nhỏ chụp ngay lúc lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The thumbnail is taken when you save."
+          }
+        }
+      }
+    },
+    "Ghi đè vị trí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace preset"
+          }
+        }
+      }
+    },
+    "Lưu vị trí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save preset"
+          }
+        }
+      }
+    },
+    "Đã lưu vị trí “%@” (số %@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved preset “%@” (number %@)."
+          }
+        }
+      }
+    },
+    "Đã đủ 128 vị trí nhớ. Xoá bớt một vị trí rồi lưu lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All 128 presets are used. Delete one, then save again."
+          }
+        }
+      }
+    },
+    "Điều khiển camera…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control…"
+          }
+        }
+      }
+    },
+    "Lệnh camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera command"
+          }
+        }
+      }
+    },
+    "Vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset"
+          }
+        }
+      }
+    },
+    "Camera chưa có vị trí nhớ. Lưu ở bảng Điều khiển camera (ngăn Nguồn vào).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera has no presets yet. Save them in Camera control (Input sources tab)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

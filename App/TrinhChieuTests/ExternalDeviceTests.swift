@@ -37,6 +37,13 @@ struct ExternalDeviceTests {
         #expect(ExternalDeviceText.profileTitle(nil) == "Tự nhập")
     }
 
+    @Test("Bảng Điều khiển camera: mũi tên bàn phím thành hướng quay, phím khác bỏ qua")
+    func ptzKeys() {
+        #expect(PTZControlSheet.direction(.leftArrow) == .left)
+        #expect(PTZControlSheet.direction(.upArrow) == .up)
+        #expect(PTZControlSheet.direction(.space) == nil)
+    }
+
     @Test("Câu hành động: tên thiết bị, lệnh; thiết bị không có trên máy thì báo bỏ qua")
     func actionLines() {
         #expect(

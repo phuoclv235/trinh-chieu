@@ -41,6 +41,7 @@ Không.
 | `MIDIInputService.swift` | `MIDIInputService`, `MIDIControlChange`: Nhận nút từ bàn MIDI (N11.3, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.2): một `MIDIClient`, một cổng vào giao thức MIDI 1.0 nối với mọi nguồn đang cắm. |
 | `MIDISurfaceService.swift` | `MIDISurfaceService`: cần gạt MIDI (bắt kịp mềm, cần tổng Đèn hay fader executor grandMA2 tối đa 20 lệnh mỗi giây) và đèn nút theo Cảnh đèn (TL.13 mục 5, 6); cài đặt `AppSettings.midiFaders`, `midiPadFeedback`. |
 | `OSCServer.swift` | `OSCServer`: Nhận OSC qua UDP trong mạng nội bộ (N11.3, đặc tả `plans/giai-doan-5/N11-midi-osc-stream-deck.md` mục 2.3). |
+| `PTZController.swift` | `PTZState`, `PTZControlRequest`, `AppEnvironment` (mở rộng): Trạng thái camera PTZ trên màn điều khiển (TV.4 mục 7): vị trí nhớ vừa gọi (viền cam đất), camera đang mở bảng Điều khiển camera, hình thu nhỏ đã đọc từ đĩa. |
 | `VISCALink.swift` | `VISCALink`, `VISCALinks`, `VISCARequest`: Bộ gửi VISCA tới một camera PTZ (TV.4 mục 5). |
 
 <!-- /ban-do:tep -->

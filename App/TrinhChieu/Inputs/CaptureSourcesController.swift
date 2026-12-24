@@ -591,6 +591,12 @@ import os
     }
 
     /// Ảnh khung mới nhất của `id`, thu về rộng `width` điểm ảnh; `nil` khi chưa có khung.
+    /// Một khung của nguồn `id` rộng `width` điểm ảnh (hình thu nhỏ vị trí nhớ camera PTZ, TV.4). `nil` khi nguồn
+    /// chưa chạy.
+    func snapshot(of id: InputSourceID, hub: InputFrameHub, width: CGFloat = 320) -> CGImage? {
+        thumbnail(of: id, hub: hub, width: width)
+    }
+
     private func thumbnail(of id: InputSourceID, hub: InputFrameHub, width: CGFloat) -> CGImage? {
         guard let frame = hub.latestTexture(for: id, consumer: .program),
             let image = CIImage(
