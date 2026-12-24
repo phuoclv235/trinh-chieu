@@ -370,6 +370,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** thêm phím mới vào `legacyKey` trong `App/TrinhChieuTests/KeyBindingParityTests.swift` kèm dòng ghi chú "(phím mới)", như `⌃⌘D`, `M`.
 - **Phòng:** PR thêm hay đổi dòng ở `KeyBindingDefaults` thì sửa `legacyKey` trong cùng PR.
 
+### CI-42. Test App so chữ tiếng Việt nhưng app chạy tiếng Anh
+
+- **Dấu hiệu:** `✘ Test .*Expectation failed: .*→ "[A-Z][a-z]+[^"]*"\) == "[^"]*[àáảãạăâđèéêìíòóôơùúưỳý]`
+- **Lần gặp:** 1 (24/12, PR 491 TQ.1, job macos): 51 test đỏ kiểu `(row.kindLabel → "Hymns") == "Thánh ca"`, `LiveClock.dayText → "Sunday 29/11/2026"`; không có lỗi biên dịch.
+- **Nguyên nhân:** từ TQ.1 bảng chuỗi có bản `en`. Máy CI macOS để tiếng Anh nên app chủ của test chọn `en`; lựa chọn mặc định Tiếng Việt ghi ở `TrinhChieuApp.init` thì đã muộn vì thuộc tính `@State` dựng trước và tra chữ trước.
+- **Cách sửa:** `scripts/check.sh --full` thêm `-testLanguage vi` cho `xcodebuild test`; điểm vào `TrinhChieuMain` ghi `AppleLanguages` trước mọi lần tra chữ (`App/TrinhChieu/TrinhChieuApp.swift`).
+- **Phòng:** test kiểm chữ giao diện thì so bản tiếng Việt và chạy qua `check.sh`; test riêng cho tiếng Anh tra bảng chuỗi trực tiếp, đừng dựa vào ngôn ngữ của máy.
+
 ## 5. Mẫu thêm mục mới
 
 ```

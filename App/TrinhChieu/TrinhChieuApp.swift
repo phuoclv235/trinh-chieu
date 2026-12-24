@@ -3,7 +3,18 @@ import CoreModel
 import RenderEngine
 import SwiftUI
 
+/// Điểm vào: ghi ngôn ngữ mặc định (TQ.1) trước khi bất kỳ chữ nào được tra bảng chuỗi. Gọi ở `TrinhChieuApp.init`
+/// thì đã muộn: các thuộc tính `@State` (như `AppEnvironment()`) dựng trước thân `init` và có thể tra chữ, khiến gói
+/// ứng dụng chốt ngôn ngữ theo máy Mac. Ghi `AppleLanguages` trước lần tra đầu tiên thì lần mở đầu trên máy để tiếng
+/// Anh vẫn hiện Tiếng Việt.
 @main
+enum TrinhChieuMain {
+    static func main() {
+        InterfaceLanguage.applyDefaultIfNeeded()
+        TrinhChieuApp.main()
+    }
+}
+
 struct TrinhChieuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var environment = AppEnvironment()
@@ -13,6 +24,8 @@ struct TrinhChieuApp: App {
     @State private var launch = AppLaunch()
 
     init() {
+        // TQ.1: ngôn ngữ mặc định đã ghi ở `TrinhChieuMain`; chữ sinh ở lõi tra cùng bảng chuỗi với App.
+        InterfaceLanguage.installCoreLookup()
         // Lời song ngữ đặt theo căn dọc của Mẫu cần chiều cao chữ thật: đo bằng Core Text như lúc dựng hình.
         BilingualLyrics.setHeightMeasure { block, width in
             Double(TextRenderer.naturalHeight(block, width: CGFloat(width)))

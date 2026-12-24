@@ -222,3 +222,46 @@
 | Thánh ca, Thi thiên | Thánh vịnh |
 | Kinh Thánh | Thánh Kinh (trừ khi trích tên riêng) |
 | Lời cầu nguyện | Kinh nguyện |
+
+## Tên tiếng Anh trên giao diện (TQ.1)
+
+Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-dien-anh-viet.md`) dùng đúng một tên cho mỗi khái niệm, theo cách gọi quen của phần mềm trình chiếu nhà thờ. Từ Tin Lành: Church, service, Pastor, hymn, sermon, Scripture; không dùng Mass, Priest, homily, liturgy. Viết hoa kiểu câu như macOS ("Service plan", không "Service Plan").
+
+| Tên trên giao diện (Việt) | Tên tiếng Anh |
+| --- | --- |
+| Bộ trình chiếu | Presentation |
+| Trang chiếu | Slide |
+| Đoạn | Group |
+| Thứ tự hát | Arrangement |
+| Kệ Bài hát, Kệ Nội dung | Songs shelf, Content shelf |
+| Chương trình buổi nhóm | Service plan |
+| Mục | Item |
+| Mẫu trình bày | Theme |
+| Ô mẫu | Theme slot |
+| Đầu ra | Output |
+| Khung vẽ | Canvas |
+| Cảnh đầu ra | Output look |
+| Vùng | Region |
+| Vùng xem chính, Phần khuất | Main viewing area, Hidden zone |
+| Thành phần | Component |
+| Mảng màu | Color fill |
+| Bộ lọc | Filters |
+| Cửa sổ phát | Broadcast window |
+| Camera ảo | Virtual camera |
+| Hình chia sẻ | Shared output |
+| Màn hình nhắc | Stage display |
+| Màn LED | LED wall |
+| Nguồn vào | Input |
+| Nguồn Zoom | Zoom source |
+| Lớp | Layer |
+| Lớp phủ | Overlay |
+| Nền | Background |
+| Xem trước | Preview |
+| Lên màn | Go live |
+| Màn đen | Black |
+| Xoá chữ | Clear text |
+| Máy con | Node |
+| Cầu nối (Zoom) | Bridge |
+| Phiên dịch | Interpretation |
+| Hội Thánh, buổi nhóm, Mục sư, thánh ca, bài giảng | Church, service, Pastor, hymn, sermon |
+

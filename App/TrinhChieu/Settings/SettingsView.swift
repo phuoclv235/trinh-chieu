@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Mục của cửa sổ Cài đặt (`⌘,`). Lưu mục đang mở để "Chọn lại màn hình" mở thẳng mục Đầu ra.
 enum SettingsTab: String, CaseIterable {
+    /// Ngôn ngữ giao diện (TQ.1).
+    case general
     case outputs
     case zoom
     case audio
@@ -24,49 +26,52 @@ enum SettingsTab: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .outputs: "Đầu ra"
-        case .zoom: "Zoom"
-        case .audio: "Âm thanh"
-        case .recording: "Ghi hình"
-        case .backup: "Sao lưu"
-        case .library: "Thư viện"
-        case .live: "Trực tiếp"
-        case .stage: "Màn hình nhắc"
-        case .interpretation: "Phiên dịch"
-        case .lighting: "Đèn"
-        case .remote: "Từ xa"
-        case .agent: "Claude"
-        case .audience: "Tương tác"
-        case .nodes: "Máy con"
-        case .devices: "Thiết bị"
-        case .shortcuts: "Phím tắt"
+        case .general: String(localized: "Chung")
+        case .outputs: String(localized: "Đầu ra")
+        case .zoom: String(localized: "Zoom")
+        case .audio: String(localized: "Âm thanh")
+        case .recording: String(localized: "Ghi hình")
+        case .backup: String(localized: "Sao lưu")
+        case .library: String(localized: "Thư viện")
+        case .live: String(localized: "Trực tiếp")
+        case .stage: String(localized: "Màn hình nhắc")
+        case .interpretation: String(localized: "Phiên dịch")
+        case .lighting: String(localized: "Đèn")
+        case .remote: String(localized: "Từ xa")
+        case .agent: String(localized: "Claude")
+        case .audience: String(localized: "Tương tác")
+        case .nodes: String(localized: "Máy con")
+        case .devices: String(localized: "Thiết bị")
+        case .shortcuts: String(localized: "Phím tắt")
         }
     }
 
     /// Dòng phụ dưới tiêu đề trang.
     var summary: String {
         switch self {
-        case .outputs: "Vai từng màn, Cảnh đầu ra, phần khuất, chia sẻ hình"
-        case .zoom: "Cầu nối, hình gửi lên Zoom, khi bật Zoom"
-        case .audio: "Thiết bị ra cho media, tiếng Zoom về và gửi lên Zoom"
-        case .recording: "Ghi gì, lưu vào đâu, chất lượng, tiếng"
-        case .backup: "Tự sao lưu chương trình sắp tới mỗi tuần"
-        case .library: "Thư mục thư viện, Mẫu trình bày, mặc định"
-        case .live: "Chuyển trang và xoá lớp khi trình chiếu"
-        case .stage: "Khối thông tin trên màn bục giảng"
-        case .interpretation: "Nguồn tiếng, gợi ý Kinh Thánh, lời buổi nhóm"
-        case .lighting: "Điều khiển đèn qua dây USB-DMX"
-        case .remote: "Điều khiển bằng điện thoại, thiết bị đã ghép"
-        case .agent: "Claude trên máy này tìm bài, soạn chương trình, đưa lên Xem trước"
-        case .audience: "Trang hội chúng trên điện thoại"
-        case .nodes: "Máy con chiếu đồng bộ trong mạng nội bộ"
-        case .devices: "Bàn MIDI, OSC, bộ điều khiển, thiết bị ngoài"
-        case .shortcuts: "Phím tắt và nút gán cho từng việc"
+        case .general: String(localized: "Ngôn ngữ giao diện")
+        case .outputs: String(localized: "Vai từng màn, Cảnh đầu ra, phần khuất, chia sẻ hình")
+        case .zoom: String(localized: "Cầu nối, hình gửi lên Zoom, khi bật Zoom")
+        case .audio: String(localized: "Thiết bị ra cho media, tiếng Zoom về và gửi lên Zoom")
+        case .recording: String(localized: "Ghi gì, lưu vào đâu, chất lượng, tiếng")
+        case .backup: String(localized: "Tự sao lưu chương trình sắp tới mỗi tuần")
+        case .library: String(localized: "Thư mục thư viện, Mẫu trình bày, mặc định")
+        case .live: String(localized: "Chuyển trang và xoá lớp khi trình chiếu")
+        case .stage: String(localized: "Khối thông tin trên màn bục giảng")
+        case .interpretation: String(localized: "Nguồn tiếng, gợi ý Kinh Thánh, lời buổi nhóm")
+        case .lighting: String(localized: "Điều khiển đèn qua dây USB-DMX")
+        case .remote: String(localized: "Điều khiển bằng điện thoại, thiết bị đã ghép")
+        case .agent: String(localized: "Claude trên máy này tìm bài, soạn chương trình, đưa lên Xem trước")
+        case .audience: String(localized: "Trang hội chúng trên điện thoại")
+        case .nodes: String(localized: "Máy con chiếu đồng bộ trong mạng nội bộ")
+        case .devices: String(localized: "Bàn MIDI, OSC, bộ điều khiển, thiết bị ngoài")
+        case .shortcuts: String(localized: "Phím tắt và nút gán cho từng việc")
         }
     }
 
     var systemImage: String {
         switch self {
+        case .general: "globe"
         case .outputs: "display"
         case .zoom: "video"
         case .audio: "speaker.wave.2"
@@ -89,6 +94,7 @@ enum SettingsTab: String, CaseIterable {
     /// Từ khoá cho ô Tìm ở thanh bên, viết không dấu (so khớp bằng ``SettingsTab/fold(_:)``).
     var keywords: String {
         switch self {
+        case .general: "chung ngon ngu tieng anh tieng viet english language"
         case .outputs: "man hinh led canh dau ra phan khuat keo goc live chia se hinh syphon obs trong suot"
         case .zoom: "zoom cau noi camera ao cua so phat oneway studio lam mo nen gui ca nguon vao"
         case .audio: "loa wing zoom kenh tieng media"
@@ -130,10 +136,10 @@ enum SettingsSidebarSection: CaseIterable {
 
     var title: String {
         switch self {
-        case .presenting: "Trình chiếu"
-        case .audioVideo: "Âm thanh và ghi hình"
-        case .connections: "Kết nối"
-        case .system: "Hệ thống"
+        case .presenting: String(localized: "Trình chiếu")
+        case .audioVideo: String(localized: "Âm thanh và ghi hình")
+        case .connections: String(localized: "Kết nối")
+        case .system: String(localized: "Hệ thống")
         }
     }
 
@@ -142,7 +148,7 @@ enum SettingsSidebarSection: CaseIterable {
         case .presenting: [.outputs, .zoom, .stage, .live, .library]
         case .audioVideo: [.audio, .recording, .interpretation]
         case .connections: [.nodes, .remote, .agent, .audience, .devices, .lighting]
-        case .system: [.shortcuts, .backup]
+        case .system: [.general, .shortcuts, .backup]
         }
     }
 }
@@ -400,6 +406,7 @@ struct SettingsView: View {
     @ViewBuilder
     private func page(_ item: SettingsTab) -> some View {
         switch item {
+        case .general: GeneralSettingsTab()
         case .outputs: OutputsSettingsTab()
         case .zoom: ZoomSettingsTab()
         case .audio: AudioSettingsTab()
