@@ -668,9 +668,10 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         overlayPlacement = placement.map { OverlayPlacement(frame: $0.frame, canvas: $0.canvas) }
         let only = direction == .both ? nil : direction.outputs[.program]
         let shown = state.captions.visible.contains(.program) ? placement : nil
+        let followsBlock = SceneResolver().hasLivePlacement(.captions, for: .program, state: state, provider: provider)
         overlay.update(
             vietnamese: columns.vietnamese, english: columns.english, only: only, paragraph: paragraphCaptions,
-            placement: shown, on: engine.overlayHosts(for: .program))
+            placement: shown, followsBlock: followsBlock, on: engine.overlayHosts(for: .program))
         // TM.10: máy con có màn vai Đầu ra chính vẽ cùng lớp phủ từ cùng dữ liệu (máy con tắt thì không làm gì).
         environment.nodes.publishCaptions(
             vietnamese: columns.vietnamese, english: columns.english, only: only, paragraph: paragraphCaptions,
