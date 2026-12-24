@@ -14,6 +14,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `library.html` | Thư viện (cửa sổ riêng, quản lý) |
 | `settings-outputs.html` | Cài đặt đầu ra, âm thanh media, thư mục thư viện |
 | `settings-window.html` | Khung cửa sổ Cài đặt (21/12): A thanh bên đủ 14 mục + nội dung 2 cột (Phuoc chọn 21/12), B tab trên 2 hàng, C thanh bên + 1 cột + mục lục; đổi ở thanh mẫu, ô Tìm lọc mục |
+| `ui-language.html` | Giao diện song ngữ Anh Việt (24/12): A chọn một ngôn ngữ ở Cài đặt › Chung (đề xuất), B nhãn hai thứ tiếng, C = A + gợi ý tiếng kia khi rê chuột; bấm Tiếng Việt / English trong A, C để đổi cả màn |
 | `settings-pages.html` | Làm đẹp 14 trang Cài đặt (21/12): khuôn chung (dải trạng thái, khối có mô tả, cột điều khiển 200, 2 cột cân đối); A thêm mục Zoom riêng (đề xuất), B giữ chỗ cũ, so với bản hiện tại |
 | `settings-claude.html` | TY.1 Kết nối Claude (22/12): Cài đặt › Claude, thang quyền 4 bậc có vạch "Hội chúng thấy" (A, đề xuất), B hai công tắc, C từng công cụ; thẻ "Claude muốn kết nối"; **Phuoc duyệt A như mẫu 2026-12-23** (giữ bậc Lên Màn LED, tên mục "Claude") |
 | `live-leftovers.html` | T1.27, T1.28, T1.29, TB.7 (23/12): ô Xem thử khi `⌥` bấm (A ô nổi cạnh thẻ, đề xuất; B khay cố định), thả thẻ lên thẻ trang và ba trình đơn chuột phải, khối màn nhắc trong trình soạn Cảnh (A kéo thả, đề xuất; B ba bố cục dựng sẵn); trang đứng một mình, ba mục theo `#xem-thu`, `#gan-vao-trang`, `#khoi-man-nhac`; mục 1 và 3 chờ duyệt |
