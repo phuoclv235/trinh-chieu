@@ -283,6 +283,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 })
             // TH.1: trang web đỗ ở góc màn điều khiển, không bao giờ chạm màn đầu ra.
             captureSources.webPages.outputFrames = { [weak self] in self?.outputs.outputScreenFrames ?? [] }
+            captureSources.webPages.isLive = { [weak self] id in self?.show?.state.layer(holdingInput: id) != nil }
             // TV.3b: Trễ tiếng của camera đang chạy lùi tiếng gửi Zoom cho khớp miệng.
             captureSources.onSendAudioDelay = { [weak self] milliseconds in
                 self?.zoomSend.audioCapture.setDelay(milliseconds: milliseconds)
@@ -1111,6 +1112,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Lưu hộp thiết lập; nguồn đang lên lớp nào thì đưa lại lên lớp đó để vùng cắt mới có hiệu lực ngay.
     func saveCaptureSource(_ source: InputSource) {
         captureSources.commitEditing(source)
+        if let layer = show?.state.layer(holdingInput: source.id) {
+            putCaptureSource(source.id, on: layer)
+        }
+    }
+
+    /// Lưu hộp Thêm/Thiết lập trang web (TH.1 PR 3). Trang đang lên một lớp thì đẩy lại lớp đó cho khớp tên, cỡ.
+    func saveWebPage(_ source: InputSource, isNew: Bool) {
+        guard captureSources.saveWebPage(source) else { return }
+        captureSources.webPages.editing = nil
         if let layer = show?.state.layer(holdingInput: source.id) {
             putCaptureSource(source.id, on: layer)
         }

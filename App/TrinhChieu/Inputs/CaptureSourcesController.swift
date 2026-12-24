@@ -103,6 +103,8 @@ import os
         }
         self.supervisor = supervisor
         webPages.onWindowsChange = { [weak supervisor] windows in supervisor?.webPageWindows = windows }
+        webPages.hub = hub
+        webPages.onZoomChange = { [weak self] id, zoom in self?.setWebPageZoom(zoom, for: id) }
         let cameras = CameraCaptureSupervisor(hub: hub, device: device)
         cameras.onStatusChange = { [weak self, weak cameras] id, status in
             self?.statuses[id] = status
@@ -190,7 +192,7 @@ import os
             return nil
         }
         let pages = InputDemand.webPages(inScenes: orderedPages, keepAlive: keepAlive)
-        webPages.update(list: list, active: pages.active)
+        webPages.update(list: list, active: pages.active, onAir: Set(orderedPages))
         let allDenied = result.denied + cameraResult.denied + pages.denied
         if denied != allDenied { denied = allDenied }
         supervisor?.setDemand(result.active + pages.active)
@@ -503,6 +505,27 @@ import os
         if editingIsNew, let id = editing?.id { thumbnails[id] = nil }
         editing = nil
         editingIsNew = false
+    }
+
+    /// Lưu một Nguồn trang web từ hộp Thêm/Thiết lập; `false` khi đã đủ số nguồn (báo ở dòng dưới lưới).
+    func saveWebPage(_ source: InputSource) -> Bool {
+        var next = list
+        guard next.upsert(source) else {
+            notice = UIText.s("Đã đủ %@ nguồn. Xoá bớt một nguồn để thêm nguồn mới.", "\(InputSourceList.maxSources)")
+            return false
+        }
+        apply(next)
+        return true
+    }
+
+    /// Thu phóng chỉnh ở cửa sổ điều khiển trang: lưu vào nguồn để lần mở sau giữ cỡ chữ.
+    func setWebPageZoom(_ zoom: Double, for id: InputSourceID) {
+        guard var source = list[id], case .webPage(var page) = source.kind, page.pageZoom != zoom else { return }
+        page.pageZoom = zoom
+        source.kind = .webPage(page)
+        var next = list
+        guard next.upsert(source) else { return }
+        apply(next)
     }
 
     func remove(_ id: InputSourceID) {

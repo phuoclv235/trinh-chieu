@@ -33,6 +33,7 @@ struct InputSourcesSection: View {
                     CaptureSourceCard(source: source).frame(maxWidth: .infinity, alignment: .topLeading)
                 }
                 AddCameraCard().frame(maxWidth: .infinity, alignment: .topLeading)
+                AddWebPageCard().frame(maxWidth: .infinity, alignment: .topLeading)
                 AddSourceCard().frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .padding(.top, 10)
@@ -175,7 +176,8 @@ struct CaptureSourceCard: View {
         let liveLayer = environment.show?.state.layer(holdingInput: source.id)
         let isLive = liveLayer != nil
         let state =
-            nodeState()
+            webState()
+            ?? nodeState()
             ?? Self.state(
                 source, status: sources.statuses[source.id], denied: sources.denied.contains(source.id),
                 permitted: sources.hasPermission, liveLayer: liveLayer, hint: sources.cadenceHint(for: source.id))
@@ -279,14 +281,28 @@ struct CaptureSourceCard: View {
                 Button("Thiết lập: tên, định dạng, lật gương…") {
                     Task { await sources.openCameraSetup(editing: source) }
                 }
+            } else if source.kind.isWebPage {
+                Button("Thiết lập trang: địa chỉ, cỡ khung, cỡ chữ…") {
+                    sources.webPages.editing = WebPageDraft(editing: source)
+                }
             } else {
                 Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
             }
             Button("Chỉnh hình: sáng, màu, xoay…") { sources.openAdjust(source.id) }
+            if source.kind.isWebPage {
+                Button("Mở cửa sổ điều khiển trang") { sources.webPages.openControls(source.id) }
+                Button("Tải lại") { sources.webPages.reload(source.id) }
+                Button(
+                    sources.webPages.held.contains(source.id)
+                        ? String(localized: "Thả hình") : String(localized: "Giữ hình")
+                ) {
+                    sources.webPages.setHold(!sources.webPages.held.contains(source.id), for: source.id)
+                }
+            }
             if let ptz = environment.ptzCamera(for: source.id) {
                 Button("Điều khiển camera…") { environment.ptz.controlling = PTZControlRequest(deviceID: ptz.id) }
             }
-            if !source.kind.isCamera {
+            if !source.kind.isCamera, !source.kind.isWebPage {
                 Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
             }
             Divider()
@@ -348,6 +364,20 @@ struct CaptureSourceCard: View {
     }
 
     /// TM.12: tình trạng camera máy con theo kế hoạch gửi về của `NodeBridge`; `nil` với nguồn khác.
+    /// Thẻ Nguồn trang web: trạng thái theo trang (TH.1 PR 3).
+    private func webState() -> CardState? {
+        guard source.kind.isWebPage else { return nil }
+        let pages = environment.captureSources.webPages
+        let sources = environment.captureSources
+        if !sources.hasPermission {
+            return CardState(text: String(localized: "Chưa được phép"), lamp: .steady(Palette.late), isWaiting: true)
+        }
+        return Self.webState(
+            source, status: pages.statuses[source.id], denied: sources.denied.contains(source.id),
+            liveLayer: environment.show?.state.layer(holdingInput: source.id), held: pages.held.contains(source.id),
+            slow: pages.occlusionUnavailable)
+    }
+
     private func nodeState() -> CardState? {
         guard case .nodeCamera(let ref) = source.kind else { return nil }
         let nodes = environment.nodes

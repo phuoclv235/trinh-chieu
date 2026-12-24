@@ -60,3 +60,31 @@ struct WebPageHostTests {
         #expect(window.canBecomeKey)
     }
 }
+
+/// TH.1 PR 3: dòng trạng thái thẻ Nguồn trang web.
+@Suite("Thẻ Nguồn trang web")
+@MainActor
+struct WebPageCardTests {
+    let source = InputSource(
+        id: InputSource.newWebPageID(), name: "Đố vui", kind: .webPage(WebPageRef(url: "https://kahoot.it")))
+
+    @Test("Quá ngân sách, Giữ hình, lỗi tải, chế độ chậm: câu báo đúng, lỗi thì chờ")
+    func states() {
+        let denied = CaptureSourceCard.webState(
+            source, status: .running, denied: true, liveLayer: nil, held: false, slow: false)
+        #expect(denied.text == String(localized: "Đã có 2 trang web đang chạy"))
+        #expect(denied.isWaiting)
+        let held = CaptureSourceCard.webState(
+            source, status: .running, denied: false, liveLayer: .zoom, held: true, slow: false)
+        #expect(held.text == String(localized: "Đang giữ hình · LED đứng ở khung trước"))
+        let failed = CaptureSourceCard.webState(
+            source, status: .failed("Máy chưa có mạng."), denied: false, liveLayer: nil, held: false, slow: false)
+        #expect(failed.isWaiting && failed.hint == "Máy chưa có mạng.")
+        let slow = CaptureSourceCard.webState(
+            source, status: .running, denied: false, liveLayer: nil, held: false, slow: true)
+        #expect(slow.text.contains("kahoot.it") && slow.hint != nil)
+        let idle = CaptureSourceCard.webState(
+            source, status: nil, denied: false, liveLayer: nil, held: false, slow: false)
+        #expect(!idle.isWaiting)
+    }
+}

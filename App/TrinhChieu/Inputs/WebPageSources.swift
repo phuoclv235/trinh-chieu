@@ -2,6 +2,7 @@ import AppKit
 import CoreModel
 import Foundation
 import Observation
+import RenderEngine
 import os
 
 /// Các trang đang chạy của Nguồn trang web (TH.1 PR 2): tạo trang khi nguồn được cần (lên một đầu ra, Xem thử, "Luôn
@@ -23,6 +24,10 @@ final class WebPageSources {
     }
 
     private(set) var statuses: [InputSourceID: Status] = [:]
+    /// Nguồn đang Giữ hình: mọi đầu ra đứng ở khung lúc bấm (mẫu mục "Giữ hình").
+    private(set) var held: Set<InputSourceID> = []
+    /// Hộp Thêm/Thiết lập trang web đang mở.
+    var editing: WebPageDraft?
     /// Máy đang khoá màn hình: trang ngừng vẽ, đầu ra giữ khung cuối; thẻ nguồn báo nhẹ.
     private(set) var screenLocked = false
     /// Bản WebKit này không tắt được phát hiện che (trang dừng vẽ khi bị che).
@@ -35,7 +40,15 @@ final class WebPageSources {
     /// Khung màn chứa cửa sổ chính.
     @ObservationIgnored var mainFrame: () -> CGRect? = { NSApp.mainWindow?.screen?.frame }
 
+    /// Bộ nguồn vào chung, để Giữ hình.
+    @ObservationIgnored var hub: InputFrameHub?
+    /// Nguồn `id` đang lên một lớp (cho viền "Đang lên màn LED" của cửa sổ điều khiển trang).
+    @ObservationIgnored var isLive: (InputSourceID) -> Bool = { _ in false }
+    /// Lưu thu phóng chỉnh ở cửa sổ điều khiển trang vào nguồn.
+    @ObservationIgnored var onZoomChange: ((InputSourceID, Double) -> Void)?
     @ObservationIgnored private var hosts: [InputSourceID: WebPageHost] = [:]
+    @ObservationIgnored private var controls: [InputSourceID: WebPageControlWindow] = [:]
+    @ObservationIgnored private var onAir: Set<InputSourceID> = []
     @ObservationIgnored private var lifecycles: [InputSourceID: WebPageLifecycle] = [:]
     @ObservationIgnored private var active: Set<InputSourceID> = []
     @ObservationIgnored private var pages: [InputSourceID: WebPageRef] = [:]
@@ -61,13 +74,22 @@ final class WebPageSources {
     }
 
     /// Áp danh sách nguồn và các trang đang được cần (đã qua ngân sách ``InputDemand/webPages``).
-    func update(list: InputSourceList, active ids: [InputSourceID], now: Date = Date()) {
+    /// `onAir`: các trang đang nằm trong một cảnh (không tính "Luôn chạy sẵn"), để "Tải lại mỗi lần lên màn".
+    func update(
+        list: InputSourceList, active ids: [InputSourceID], onAir airIDs: Set<InputSourceID> = [], now: Date = Date()
+    ) {
         var next: [InputSourceID: WebPageRef] = [:]
         for source in list.sources {
             if case .webPage(let page) = source.kind { next[source.id] = page }
         }
         pages = next
         active = Set(ids).filter { next[$0] != nil }
+        for id in airIDs.subtracting(onAir) where next[id]?.reloadOnAir == true {
+            hosts[id]?.reload()
+        }
+        onAir = airIDs
+        for id in held where next[id] == nil { setHold(false, for: id) }
+        for id in controls.keys where next[id] == nil { closeControls(id) }
         for id in active { lifecycles[id, default: WebPageLifecycle()].needed(at: now) }
         reconcile(now: now)
         scheduleSweep()
@@ -91,8 +113,72 @@ final class WebPageSources {
         hosts[id]
     }
 
+    // MARK: - Cửa sổ điều khiển trang, Giữ hình
+
+    /// Mở (hay gọi lên) cửa sổ điều khiển trang trên màn điều khiển; trang chưa chạy thì mở ngay.
+    func openControls(_ id: InputSourceID) {
+        if let open = controls[id] {
+            open.bringToFront()
+            return
+        }
+        guard let page = pages[id] else { return }
+        lifecycles[id, default: WebPageLifecycle()].needed(at: Date())
+        if hosts[id] == nil { make(id, page: page) }
+        guard let host = hosts[id] else { return }
+        let window = WebPageControlWindow(host: host)
+        window.isLive = { [weak self] in self?.isLive(id) ?? false }
+        window.onClose = { [weak self] in self?.closeControls(id) }
+        window.onHold = { [weak self] on in self?.setHold(on, for: id) }
+        window.onZoom = { [weak self] zoom in self?.onZoomChange?(id, zoom) }
+        window.setHeld(held.contains(id))
+        controls[id] = window
+        window.show(on: controlScreen())
+        parkedIDs.insert(id)
+        if statuses[id] == .noParking { statuses[id] = .running }
+        publishWindows()
+    }
+
+    func closeControls(_ id: InputSourceID) {
+        guard let window = controls.removeValue(forKey: id) else { return }
+        window.detach()
+        if let host = hosts[id] { park(host) }
+        lifecycles[id]?.needed(at: Date())
+        publishWindows()
+        scheduleSweep()
+    }
+
+    func isControlling(_ id: InputSourceID) -> Bool {
+        controls[id] != nil
+    }
+
+    /// Giữ hình: mọi đầu ra đứng ở khung hiện tại của trang; trang vẫn chạy để bạn thao tác. Không tự thả.
+    func setHold(_ on: Bool, for id: InputSourceID) {
+        guard let hub else { return }
+        if on {
+            guard hub.setHold(true, for: id) else { return }
+            held.insert(id)
+        } else {
+            hub.setHold(false, for: id)
+            held.remove(id)
+        }
+        controls[id]?.setHeld(on && held.contains(id))
+        logger.info("Trang \(id.rawValue, privacy: .public) \(on ? "giữ hình" : "thả hình", privacy: .public)")
+    }
+
+    private func controlScreen() -> NSScreen? {
+        let outputs = outputFrames()
+        let frames = NSScreen.screens.map(\.frame)
+        guard let frame = WebPagePark.controlScreen(screens: frames, main: mainFrame(), outputs: outputs) else {
+            return NSScreen.main
+        }
+        return NSScreen.screens.first { $0.frame == frame }
+    }
+
     func stopAll() {
         sweep?.cancel()
+        for id in Array(controls.keys) { closeControls(id) }
+        for id in held { hub?.setHold(false, for: id) }
+        held.removeAll()
         for host in hosts.values { host.close() }
         hosts.removeAll()
         statuses.removeAll()
@@ -105,10 +191,11 @@ final class WebPageSources {
         for (id, host) in hosts {
             let page = pages[id]
             let keepAlive = page?.keepAlive ?? false
+            let needed = active.contains(id) || controls[id] != nil
             let keeps =
-                page != nil
-                && (lifecycles[id]?.keeps(at: now, needed: active.contains(id), keepAlive: keepAlive) ?? false)
+                page != nil && (lifecycles[id]?.keeps(at: now, needed: needed, keepAlive: keepAlive) ?? false)
             if !keeps {
+                if held.contains(id) { setHold(false, for: id) }
                 host.close()
                 hosts[id] = nil
                 lifecycles[id] = nil
@@ -159,7 +246,7 @@ final class WebPageSources {
     /// Hết hạn 5 phút của trang thôi cần: kiểm mỗi 30 giây khi còn trang không được cần.
     private func scheduleSweep() {
         sweep?.cancel()
-        guard hosts.keys.contains(where: { !active.contains($0) }) else { return }
+        guard hosts.keys.contains(where: { !active.contains($0) && controls[$0] == nil }) else { return }
         sweep = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self else { return }
@@ -181,6 +268,7 @@ final class WebPageSources {
     /// Đỗ cửa sổ trang ở chỗ lộ ít nhất trên màn điều khiển, không bao giờ chạm màn đầu ra. Không chỗ nào được: cất
     /// cửa sổ ra hẳn ngoài màn (trang vẫn chạy, chưa lên hình) và báo.
     private func park(_ host: WebPageHost) {
+        guard controls[host.id] == nil else { return }
         let screens = NSScreen.screens.map(\.frame)
         let outputs = outputFrames()
         let control = WebPagePark.controlScreen(screens: screens, main: mainFrame(), outputs: outputs)

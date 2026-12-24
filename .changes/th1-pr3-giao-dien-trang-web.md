@@ -1,0 +1,2 @@
+minor
+Giao diện Nguồn trang web (TH.1 PR 3): ô "Thêm trang web" ở ngăn Nguồn vào; hộp Thêm/Thiết lập trang web (dán địa chỉ là đủ, kiểm ngay, thiếu https thì tự thêm; cỡ khung, cỡ chữ trang, Luôn chạy sẵn, Tải lại mỗi lần lên màn, CSS riêng); thẻ trang web báo đang tải, đang chạy, lỗi, quá 2 trang, chế độ chậm; cửa sổ điều khiển trang với lùi, tới, tải lại, ô địa chỉ, cỡ chữ và Giữ hình (⌘.) để thao tác riêng trong trang mà LED vẫn đứng ở khung trước; viền cam khi trang đang lên màn.
