@@ -241,11 +241,12 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         static let lighting = "app.lighting"
         static let countdownStyles = "app.countdownStyles"
         static let zoomRibbonStyle = "app.zoomRibbonStyle"
+        static let livePlacements = "app.livePlacements"
 
         static let fixed: Set<String> = [
             eventContexts, legacyEventContext, restDuringSongs, overlay, paragraph, stageTextScale, lastCountdown,
             stageDisplay, zoomSource, broadcastWindow, textTemplates, defaultTranslation, bilingualTranslation,
-            advanceToNextItem, keyBindings, lighting, countdownStyles, zoomRibbonStyle,
+            advanceToNextItem, keyBindings, lighting, countdownStyles, zoomRibbonStyle, livePlacements,
         ]
     }
 
@@ -380,6 +381,13 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
                     id: ID.zoomRibbonStyle, group: .general, title: String(localized: "Kiểu Dải Zoom dưới LED"),
                     value: .json(data)))
         }
+        // Vị trí trực tiếp của khối Zoom và phụ đề theo Cảnh (TB.8).
+        if !settings.livePlacements.isEmpty, let data = Self.encode(settings.livePlacements) {
+            entries.append(
+                SettingsEntry(
+                    id: ID.livePlacements, group: .general, title: "Vị trí khối Zoom và phụ đề trên LED",
+                    value: .json(data)))
+        }
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {
             entries.append(
                 SettingsEntry(
@@ -493,6 +501,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
                 ok = Self.decode(CountdownStyleLibrary.self, data) { environment.settings.value.countdown = $0 }
             case (ID.zoomRibbonStyle, .json(let data)):
                 ok = Self.decode(ZoomRibbonStyle.self, data) { environment.settings.value.zoomRibbon = $0 }
+            case (ID.livePlacements, .json(let data)):
+                ok = Self.decode(LivePlacements.self, data) { environment.settings.value.livePlacements = $0 }
             case (ID.stageTextScale, .number(let value)):
                 let range = ShowSettings.stageTextScaleRange
                 let clamped = min(max(value, range.lowerBound), range.upperBound)

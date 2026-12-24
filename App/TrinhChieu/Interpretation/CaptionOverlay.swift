@@ -42,6 +42,15 @@ import RenderEngine
     }
     static let layerName = "trinhchieu.caption-overlay"
 
+    /// Cỡ chữ để đủ ``maxLines`` dòng và phần kính trong chiều cao `height` (khối đã chỉnh vị trí, TB.8): kéo khối cao
+    /// thì chữ to, giữ số dòng. Không dưới ``minimumFontSize``.
+    static func blockFontSize(height: CGFloat) -> CGFloat {
+        let reference: CGFloat = 100
+        let perPoint = (reference * chromeHeightRatio + CGFloat(maxLines) * lineHeight(reference)) / reference
+        guard perPoint > 0, height.isFinite else { return minimumFontSize }
+        return max(minimumFontSize, (height / perPoint).rounded(.down))
+    }
+
     private struct Column {
         let glass: CALayer
         let lines: CALayer
@@ -83,9 +92,10 @@ import RenderEngine
     /// `only`: dịch một chiều thì chỉ một cột ("vi" hoặc "en") rộng hết vùng (Phuoc 2026-12-03: "Cho giao diện dịch 1
     /// ngôn ngữ đồng bộ luôn").
     /// `paragraph`: kiểu đoạn văn (``updateParagraph``); tắt thì về kiểu từng câu.
+    /// `followsBlock`: khối phụ đề đã chỉnh vị trí trên LED (TB.8): cỡ chữ theo chiều cao khối, giữ số dòng.
     func update(
         vietnamese: [String], english: [String], only: String? = nil, paragraph: Bool = false,
-        placement: (frame: PixelRect, canvas: PixelSize)?, on layers: [CALayer]
+        placement: (frame: PixelRect, canvas: PixelSize)?, followsBlock: Bool = false, on layers: [CALayer]
     ) {
         let alive = Set(layers.map(ObjectIdentifier.init))
         for (key, host) in hosts where !alive.contains(key) || host.layer == nil {
@@ -100,7 +110,7 @@ import RenderEngine
             let host = hosts[ObjectIdentifier(layer)] ?? attach(to: layer)
             render(
                 host, vietnamese: vietnamese, english: english, only: only, paragraph: paragraph,
-                placement: placement)
+                placement: placement, followsBlock: followsBlock)
         }
     }
 
@@ -127,7 +137,7 @@ import RenderEngine
 
     private func render(
         _ host: Host, vietnamese: [String], english: [String], only: String?, paragraph: Bool,
-        placement: (frame: PixelRect, canvas: PixelSize)
+        placement: (frame: PixelRect, canvas: PixelSize), followsBlock: Bool
     ) {
         guard let layer = host.layer else { return }
         let bounds = layer.bounds
@@ -142,7 +152,10 @@ import RenderEngine
             x: origin.x + placement.frame.x * fit, y: origin.y + placement.frame.y * fit,
             width: placement.frame.width * fit, height: placement.frame.height * fit)
         // Bản xem trước nhỏ: chữ không dưới cỡ đọc được; kính cao thêm (lên phía trên, giữ đáy) cho đủ nhãn và 3 dòng.
-        let fontSize: CGFloat = max(Self.minimumFontSize, placement.canvas.width * Self.fontRatio * fit)
+        let fontSize: CGFloat =
+            followsBlock
+            ? Self.blockFontSize(height: area.height)
+            : max(Self.minimumFontSize, placement.canvas.width * Self.fontRatio * fit)
         let needed = fontSize * Self.chromeHeightRatio + CGFloat(Self.maxLines) * Self.lineHeight(fontSize)
         // Kiểu đoạn văn giữ đúng số dòng (Phuoc 2026-12-03: "Đoạn dịch giữ 3-4 dòng"): kính cao vừa đủ, giữ đáy.
         if area.height < needed || (paragraph && area.height > needed) {

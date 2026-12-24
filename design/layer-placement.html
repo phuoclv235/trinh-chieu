@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chỉnh cỡ, vị trí lớp Zoom và phụ đề</title>
+<meta name="claude:search" content="Mẫu thiết kế cho phần mềm trình chiếu: kéo và co giãn khối Sân khấu Zoom và khối phụ đề hai cột ngay trên khung xem trước màn LED, có vị trí đặt sẵn, ô số, đường dóng và phần khuất phía dưới. So sánh ba phương án và quy tắc cỡ chữ phụ đề khi đổi cỡ khối. Giao diện tối kiểu bàn điều khiển.">
+<style>
+:root{color-scheme:dark;--bg:#0e0f13;--panel:#121318;--raised:#1a1c22;--hover:#22252c;--line:#23252c;--line2:#363944;--ink:#ecebe9;--ink2:#a7a6aa;--ink3:#8f8e94;--ac:#f0814a;--acs:rgb(240 129 74/.13);--acl:rgb(240 129 74/.5);--ok:#6fcf86;--zoom:#d88ea2;--cap:#8fd4f4;--warn:#e8cf55;--bad:#f47272}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:32px;line-height:1.08;margin:0 0 8px;font-weight:600}
+h2{font-size:20px;margin:40px 0 10px;font-weight:600}
+h3{margin:0;font-size:13px;color:var(--ink3);font-weight:500}
+p{margin:0 0 10px;color:var(--ink2);max-width:72ch}
+.lead{color:var(--ink);font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:18px;margin-top:18px}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.frame{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px;color:var(--ink2)}
+.bar .ttl{font-weight:600;color:var(--ink);margin-right:auto}
+.led{position:relative;aspect-ratio:16/9;background:#000;border-radius:4px;overflow:hidden;outline:1px solid var(--line2);container-type:inline-size;touch-action:none;user-select:none}
+.bg{position:absolute;inset:0;background:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%)}
+.slide{position:absolute;left:6%;right:6%;top:30%;text-align:center;color:#fff;font-weight:600;font-size:3.3cqw;line-height:1.25;text-shadow:0 .2cqw 1.2cqw rgb(0 0 0/.6)}
+.slide small{display:block;font-weight:400;opacity:.7;font-size:.45em;margin-top:1cqw}
+.blind{position:absolute;left:0;right:0;bottom:0;height:16.667%;background:repeating-linear-gradient(135deg,rgb(255 255 255/.07) 0 6px,transparent 6px 14px);border-top:1px dashed rgb(255 255 255/.3);pointer-events:none}
+.blind span{position:absolute;right:1.2cqw;bottom:.8cqw;font-size:max(10px,1.1cqw);color:rgb(255 255 255/.6)}
+.blk{position:absolute;transition:left .4s cubic-bezier(.4,0,.2,1),top .4s cubic-bezier(.4,0,.2,1),width .4s cubic-bezier(.4,0,.2,1),height .4s cubic-bezier(.4,0,.2,1)}
+.led.drag .blk{transition:none}
+.zoomb{display:grid;align-content:center;justify-content:center}
+.tile{position:relative;border-radius:.5cqw;overflow:hidden;outline:1px solid rgb(255 255 255/.14);box-shadow:0 .3cqw 1cqw rgb(0 0 0/.45)}
+.tile.sp{outline:.2cqw solid var(--ac)}
+.tile i{position:absolute;left:50%;top:58%;width:30%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%)}
+.tile i::after{content:"";position:absolute;left:50%;top:118%;width:190%;height:120%;border-radius:50% 50% 0 0;transform:translateX(-50%);background:inherit}
+.tile b{position:absolute;left:4%;bottom:5%;font-weight:500;font-size:max(7px,.85cqw);padding:.05cqw .45cqw;border-radius:.35cqw;background:rgb(0 0 0/.55);color:#fff;white-space:nowrap}
+.capb{display:flex;gap:2%}
+.glass{flex:1;border-radius:.9cqw;background:rgb(20 22 28/.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);outline:1px solid rgb(255 255 255/.12);padding:.6em .8em;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;color:#fff;font-weight:300}
+.glass h5{margin:0 0 auto;font-size:.55em;font-weight:500;opacity:.6}
+.glass p{margin:0;color:#fff;max-width:none;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.glass p.old{opacity:.58}
+.sel{position:absolute;pointer-events:none;display:none;outline:2px solid var(--c);outline-offset:0}
+.led.edit .sel{display:block}
+.sel .lbl{position:absolute;left:0;top:-1.9em;font-size:12px;font-weight:600;background:var(--c);color:#14080a;padding:1px 7px;border-radius:4px;white-space:nowrap}
+.sel.low .lbl{top:auto;bottom:-1.9em}
+.h{position:absolute;width:14px;height:14px;background:#fff;border:2px solid var(--c);border-radius:3px;pointer-events:auto;transform:translate(-50%,-50%)}
+.hit{position:absolute;inset:0;pointer-events:auto;cursor:move}
+.sel:not(.on){outline-style:dashed;outline-width:1px}
+.sel:not(.on) .h{display:none}
+.guide{position:absolute;background:#ff4fd8;pointer-events:none;display:none}
+.guide.v{width:1px;top:0;bottom:0}.guide.hz{height:1px;left:0;right:0}
+.chip{position:absolute;left:1cqw;top:1cqw;font-size:12px;padding:3px 8px;border-radius:5px;background:rgb(232 207 85/.92);color:#1a1600;font-weight:600;display:none}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:14px;align-self:start}
+.seg{display:flex;background:var(--raised);border:1px solid var(--line2);border-radius:7px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:38px;border:0;border-radius:5px;background:transparent;color:var(--ink2);font:500 14px inherit;font-family:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acs);color:var(--ac);outline:1px solid var(--acl)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.big{min-height:44px;width:100%;border-radius:7px;border:1px solid var(--line2);background:var(--raised);color:var(--ink);font:600 14px inherit;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.big[aria-pressed=true]{background:var(--ac);color:#1e0d03;border-color:var(--ac)}
+.btn{min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line2);background:var(--raised);color:var(--ink);font:500 13px inherit;font-family:inherit;cursor:pointer}
+.btn:hover,.pre button:hover{background:var(--hover)}
+kbd{font:500 11.5px ui-monospace,Menlo,monospace;padding:1px 5px;border:1px solid var(--line2);border-radius:4px;color:var(--ink2)}
+.big[aria-pressed=true] kbd{color:#1e0d03;border-color:rgb(30 13 3/.4)}
+.pre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pre button{min-height:44px;border-radius:6px;border:1px solid var(--line2);background:var(--raised);color:var(--ink2);font:500 12.5px inherit;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px}
+.pre svg{width:34px;height:19px}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.nums label{font-size:12px;color:var(--ink3);display:flex;flex-direction:column;gap:3px}
+.nums input{width:100%;min-height:36px;border-radius:6px;border:1px solid var(--line2);background:var(--raised);color:var(--ink);font:16px ui-monospace,Menlo,monospace;padding:0 6px}
+label.row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;min-height:36px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
+input[type=range]{width:130px;accent-color:var(--ac)}
+.read{font-size:13px;color:var(--ink2);background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:8px 10px;line-height:1.55}
+.read b{color:var(--ink);font-weight:600}
+.read .w{color:var(--warn)}
+.note{font-size:13px;color:var(--ink3)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:820px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.opt.rec{border-color:var(--acl);background:linear-gradient(var(--acs),var(--acs)),var(--panel)}
+.opt h4{margin:0 0 4px;font-size:16px}
+.opt .tag{font-size:12px;color:var(--ac);font-weight:600}
+.opt ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--ink2)}
+.opt li.p::marker{content:"+ ";color:var(--ok)}.opt li.m::marker{content:"– ";color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+th{color:var(--ink3);font-weight:500}
+td:first-child{color:var(--ink);font-weight:500;width:28%}
+td{color:var(--ink2)}
+ol,ul.plain{color:var(--ink2);padding-left:20px;max-width:80ch}
+li{margin:4px 0}
+li b{color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;width:auto!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--ink3);font-weight:400}}
+@media(prefers-reduced-motion:reduce){.blk{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Kéo, co giãn lớp Zoom và phụ đề ngay trên khung LED</h1>
+<p class="lead">Đề xuất A: bấm <kbd>Chỉnh khung</kbd> trên khung xem trước LED, kéo khối Sân khấu Zoom hay khối phụ đề tới chỗ cần, kéo góc để đổi cỡ. LED đổi theo ngay, mượt 0,4 giây. Vị trí được nhớ cho Cảnh đang chiếu mà không sửa tệp Cảnh, bấm "Đặt lại" là về như Cảnh.</p>
+<p class="note">Mẫu tương tác, dữ liệu mẫu. Thử: bấm Chỉnh khung, kéo khối, kéo ô vuông ở góc, dùng phím mũi tên (Shift: bước lớn), <kbd>⌘Z</kbd> để lùi, <kbd>Esc</kbd> để thoát.</p>
+
+<div class="grid">
+  <div class="frame">
+    <div class="bar"><span class="ttl">Màn LED · Xem trước</span><span id="mode">Đang chiếu</span></div>
+    <div class="led" id="led" tabindex="0" aria-label="Khung xem trước LED">
+      <div class="bg"></div>
+      <div class="slide">Ngợi khen Chúa, Đấng ban muôn phước,<br>muôn dân dưới đất hãy hát mừng.<small>Thánh ca · câu 1</small></div>
+      <div class="blk zoomb" id="zoom"></div>
+      <div class="blk capb" id="cap">
+        <div class="glass"><h5>Tiếng Việt</h5><p class="old">Chúng ta cùng mở Kinh Thánh</p><p class="old">sách Giăng đoạn 3 câu 16,</p><p>Vì Đức Chúa Trời yêu thương thế gian</p></div>
+        <div class="glass"><h5>English</h5><p class="old">Let us open our Bibles</p><p class="old">to John chapter 3 verse 16,</p><p>For God so loved the world</p></div>
+      </div>
+      <div class="blind"><span>Phần khuất của màn (1/6 dưới)</span></div>
+      <div class="sel" id="selZoom" style="--c:var(--zoom)"><div class="hit" data-k="zoom"></div><span class="lbl">Sân khấu Zoom</span></div>
+      <div class="sel" id="selCap" style="--c:var(--cap)"><div class="hit" data-k="cap"></div><span class="lbl">Phụ đề</span></div>
+      <div class="guide v" id="gv"></div><div class="guide hz" id="gh"></div>
+      <div class="chip" id="chip"></div>
+    </div>
+  </div>
+
+  <aside class="side" aria-label="Bảng chỉnh khung">
+    <button class="big" id="edit" aria-pressed="false">Chỉnh khung <kbd>⌃⌘K</kbd></button>
+    <div><h3>Lớp đang chỉnh</h3>
+      <div class="seg" id="which" style="margin-top:6px">
+        <button data-k="zoom" aria-pressed="true"><span class="dot" style="background:var(--zoom)"></span>Zoom</button>
+        <button data-k="cap" aria-pressed="false"><span class="dot" style="background:var(--cap)"></span>Phụ đề</button>
+      </div>
+    </div>
+    <div><h3>Vị trí đặt sẵn</h3><div class="pre" id="pre" style="margin-top:6px"></div></div>
+    <div><h3>Vị trí, cỡ (% khung LED)</h3>
+      <div class="nums" style="margin-top:6px">
+        <label>X<input id="nx" inputmode="decimal"></label><label>Y<input id="ny" inputmode="decimal"></label>
+        <label>Rộng<input id="nw" inputmode="decimal"></label><label>Cao<input id="nh" inputmode="decimal"></label>
+      </div>
+    </div>
+    <label class="row" id="ppl">Người dự (mẫu) <input type="range" id="count" min="1" max="9" value="4"></label>
+    <label class="row">Cho tràn xuống phần khuất <input type="checkbox" id="bleed"></label>
+    <label class="row">Dóng theo mép, giữa, khối kia <input type="checkbox" id="snap" checked></label>
+    <div class="read" id="read"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="reset">Đặt lại theo Cảnh</button>
+      <button class="btn" id="save">Lưu vào Cảnh…</button>
+    </div>
+    <p class="note" id="saved" style="margin:0">Vị trí này chỉ nhớ cho Cảnh "Thờ phượng chính", tệp Cảnh không đổi.</p>
+  </aside>
+</div>
+
+<h2>Ba cách làm</h2>
+<p>Hiện nay muốn dời khối Zoom hay phụ đề phải mở trình soạn Cảnh <kbd>⌥⌘L</kbd> và sửa cả Cảnh. Cách đó vẫn giữ, ba phương án dưới đây là lối nhanh hơn.</p>
+<div class="opts">
+  <div class="opt rec"><span class="tag">Khuyến nghị</span><h4>A. Kéo trên khung LED, nhớ theo Cảnh</h4>
+    <p>Như mẫu trên. Lưu là "vị trí trực tiếp" cho từng Cảnh, không ghi đè tệp Cảnh.</p>
+    <ul><li class="p">Nhanh nhất, nhìn đúng hình đang lên LED.</li><li class="p">Không làm hỏng Cảnh dùng chung, bấm Đặt lại là về.</li><li class="p">Có cả đặt sẵn và ô số cho lúc cần chính xác.</li><li class="m">Nhiều việc nhất (lõi + giao diện, khoảng 2 PR).</li><li class="m">Phải khoá khi không bật Chỉnh khung để tránh lỡ tay lúc đang chiếu.</li></ul></div>
+  <div class="opt"><h4>B. Chỉ vị trí đặt sẵn và thanh cỡ</h4>
+    <p>Ô Zoom và bảng phụ đề có 6 vị trí sẵn và thanh trượt cỡ, không kéo thả.</p>
+    <ul><li class="p">An toàn tuyệt đối khi đang chiếu.</li><li class="p">Ít việc (1 PR).</li><li class="m">Không đặt được chỗ tự do, ví dụ né logo hay né bục giảng.</li></ul></div>
+  <div class="opt"><h4>C. Nút mở thẳng trình soạn Cảnh</h4>
+    <p>Thêm nút "Chỉnh vị trí…" mở <kbd>⌥⌘L</kbd> với khối Zoom hay phụ đề chọn sẵn.</p>
+    <ul><li class="p">Ít việc nhất.</li><li class="m">Sửa thẳng Cảnh, ảnh hưởng mọi buổi dùng Cảnh đó.</li><li class="m">Rời màn Trực tiếp, chậm khi đang chiếu.</li></ul></div>
+</div>
+
+<h2>Khi đổi cỡ khối phụ đề thì chữ ra sao</h2>
+<p>Quy tắc đề xuất: phụ đề luôn giữ <b>3 dòng</b> như Phuoc đã chốt. Chiều cao của khối quyết định cỡ chữ, bề rộng quyết định một dòng dài bao nhiêu chữ.</p>
+<table class="stack"><thead><tr><th>Thao tác</th><th>Kết quả</th></tr></thead><tbody>
+<tr><td data-l="Thao tác">Kéo cao lên, thấp xuống</td><td data-l="Kết quả">Chữ to lên, nhỏ đi theo; vẫn 3 dòng, dòng đẩy lên như cũ.</td></tr>
+<tr><td data-l="Thao tác">Kéo rộng ra, hẹp lại</td><td data-l="Kết quả">Cỡ chữ giữ nguyên; mỗi dòng chứa nhiều hay ít chữ hơn, bản dịch xuống dòng sớm hơn.</td></tr>
+<tr><td data-l="Thao tác">Kéo góc</td><td data-l="Kết quả">Cả hai cùng lúc. Bảng bên phải báo chữ cao bao nhiêu điểm ảnh trên LED và khoảng bao nhiêu chữ một dòng.</td></tr>
+<tr><td data-l="Thao tác">Khối quá thấp</td><td data-l="Kết quả">Không nhỏ hơn mức đọc được ở cuối hội trường (chữ cao 1,6% màn, khoảng 35 px ở 4K): khối dừng co và báo vàng.</td></tr>
+<tr><td data-l="Thao tác">Khối quá hẹp</td><td data-l="Kết quả">Dưới 40% bề rộng màn thì mỗi cột dưới 14 chữ một dòng: báo vàng, gợi ý chuyển một chiều (chỉ bản dịch tiếng Việt).</td></tr>
+<tr><td data-l="Thao tác">Hai chiều, một chiều</td><td data-l="Kết quả">Hai cột chia đôi bề rộng khối. Một chiều thì một cột rộng hết khối.</td></tr>
+</tbody></table>
+
+<h2>Sân khấu Zoom khi đổi cỡ</h2>
+<ul class="plain">
+<li><b>Khung người tự dàn lại</b> trong khối mới, giữ tỉ lệ 16:9 từng khung, chọn số cột cho khung to nhất (kéo thanh "Người dự" ở mẫu để xem).</li>
+<li><b>Khối nhỏ quá</b> (khung người thấp hơn 9% màn): báo vàng "Khung người nhỏ, khó nhận mặt".</li>
+<li><b>Phủ kín</b> vẫn là một vị trí đặt sẵn, như hôm nay khi bật F4.</li>
+<li><b>Dải Zoom</b> dưới LED giữ kiểu riêng đã có, chỉ thêm kéo cạnh trên trong Chỉnh khung để đổi độ cao. Cần xác nhận.</li>
+</ul>
+
+<h2>Những điều đã chốt mà mẫu giữ đúng</h2>
+<ul class="plain">
+<li><b>Xem trước luôn giống hệt LED</b>: khối kéo tới đâu, LED và bản xem trước lên đúng chỗ đó, kể cả lớp phụ đề kính mờ.</li>
+<li><b>Phần khuất 1/6 dưới</b>: mặc định khối không xuống được vùng gạch chéo; muốn thì bật "Cho tràn xuống phần khuất" cho riêng lớp đó.</li>
+<li><b>Thứ tự lớp không đổi</b>: Zoom trên trang chiếu, dưới Clip và lớp phủ; phụ đề trên cùng. Hai khối chồng nhau thì báo vàng, không tự đẩy.</li>
+<li><b>Hình gửi Zoom, màn nhắc</b> dùng Cảnh riêng thì không đổi theo; hình gửi Zoom dùng chung Cảnh với LED thì đổi theo.</li>
+</ul>
+
+<h2>Đề xuất thêm (tách riêng, làm sau nếu Phuoc muốn)</h2>
+<ul class="plain">
+<li><b>Lưu vị trí thành nút</b>: lưu "Zoom góc phải", "Zoom phủ kín" thành vị trí có tên, gán vào Bảng bấm nhanh hay phím, kiểu Preset của vMix và Props của ProPresenter.</li>
+<li><b>Cắt viền hình Zoom</b> (bỏ viền đen của người dự quay dọc), kiểu Crop của OBS.</li>
+<li><b>Chuyển vị trí theo mục Chương trình</b>: mục bài giảng tự đưa Zoom lên góc, mục thờ phượng tự thu nhỏ (gắn vào cue tiết mục TD.9).</li>
+</ul>
+
+<h2>Cách làm khi được duyệt</h2>
+<ol>
+<li><b>PR 1, lõi</b>: kiểu vị trí trực tiếp theo Cảnh và lớp, lệnh trong ShowCommand, bộ dựng cảnh dùng vị trí này cho khối Zoom, khối phụ đề, kèm test (tệp hỏng, giá trị ngoài khung, phần khuất). Lưu cài đặt có chuyển đổi và bản .bak.</li>
+<li><b>PR 2, Mac</b>: chế độ Chỉnh khung trên khung xem trước LED, đặt sẵn, ô số, đường dóng, ⌘Z, lớp phụ đề kính mờ theo cỡ khối mới, danh sách thử tay 8 bước.</li>
+<li>Dựa trên main đã có bản sửa dựng hình khung Zoom đang chờ merge, để không xung đột.</li>
+</ol>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const led=$('led'),Z=$('zoom'),C=$('cap'),S={zoom:$('selZoom'),cap:$('selCap')};
+const BL=100-100/6;
+const home={zoom:{x:56,y:8,w:40,h:46},cap:{x:5,y:4,w:90,h:20}};
+const st={zoom:{...home.zoom},cap:{x:5,y:58,w:90,h:21}};
+st.cap={...home.cap};st.cap.y=4;
+const opt={bleed:{zoom:false,cap:false}};
+let k='zoom',edit=false,hist=[];
+const names=['Mục sư Minh','Chị Hà','Anh Tuấn','Gia đình Lan','Nhóm Đà Lạt','Anh David','Chị Grace','Hội Thánh Q.7','Em Phúc'];
+const cols=['#6b5040','#3e5668','#5a4a6a','#476349','#6a4b55','#4b5a70','#6b6040','#405f62','#5f4a43'];
+const presets={zoom:[['Góc phải',{x:56,y:8,w:40,h:46}],['Góc trái',{x:4,y:8,w:40,h:46}],['Bên phải',{x:50,y:4,w:46,h:77}],['Dải trên',{x:4,y:4,w:92,h:24}],['Giữa lớn',{x:12,y:4,w:76,h:77}],['Phủ kín',{x:0,y:0,w:100,h:83.33}]],
+ cap:[['Mép trên',{x:5,y:4,w:90,h:20}],['Trên chữ',{x:5,y:58,w:90,h:21}],['Trên, nhỏ',{x:20,y:4,w:60,h:15}],['Trái',{x:4,y:30,w:44,h:24}],['Phải',{x:52,y:30,w:44,h:24}],['Lớn',{x:4,y:4,w:92,h:30}]]};
+const MINH={zoom:12,cap:9},MINW={zoom:14,cap:24};
+function svg(r,c){return `<svg viewBox="0 0 32 18"><rect x=".5" y=".5" width="31" height="17" rx="1.5" fill="none" stroke="#5a5a61"/><rect x="0" y="15" width="32" height="3" fill="#2a2d35"/><rect x="${r.x*.32}" y="${r.y*.18}" width="${r.w*.32}" height="${r.h*.18}" rx="1" fill="${c}"/></svg>`}
+function drawPre(){const c=k=='zoom'?'#d88ea2':'#8fd4f4';$('pre').innerHTML=presets[k].map((p,i)=>`<button data-i="${i}">${svg(p[1],c)}${p[0]}</button>`).join('');$('ppl').style.display=k=='zoom'?'':'none'}
+function tiles(){const n=+$('count').value,r=Z.getBoundingClientRect(),W=r.width,H=r.height,g=W*0.012;let best=[1,0];
+ for(let c=1;c<=n;c++){const rows=Math.ceil(n/c);let tw=(W-g*(c-1))/c,th=tw*9/16;if(th*rows+g*(rows-1)>H){th=(H-g*(rows-1))/rows;tw=th*16/9}if(tw>best[1])best=[c,tw]}
+ const [c,tw]=best;Z.style.gridTemplateColumns=`repeat(${c},${tw}px)`;Z.style.gap=g+'px';
+ Z.innerHTML=names.slice(0,n).map((m,i)=>`<div class="tile${i==0?' sp':''}" style="width:${tw}px;aspect-ratio:16/9;background:linear-gradient(160deg,${cols[i]},#121318)"><i style="background:${cols[i]}cc"></i><b>${m}</b></div>`).join('');return tw/led.clientWidth*100*9/16*16/9}
+function place(el,r){Object.assign(el.style,{left:r.x+'%',top:r.y+'%',width:r.w+'%',height:r.h+'%'})}
+function render(){place(Z,st.zoom);place(C,st.cap);place(S.zoom,st.zoom);place(S.cap,st.cap);
+ const fs=Math.max(1,(st.cap.h/100*led.clientHeight)/5.6);C.style.fontSize=fs+'px';
+ for(const key of['zoom','cap']){S[key].classList.toggle('on',key==k);S[key].classList.toggle('low',st[key].y<6);
+  S[key].querySelectorAll('.h').forEach(h=>h.remove());if(key==k)['nw','n','ne','e','se','s','sw','w'].forEach(d=>{const h=document.createElement('div');h.className='h';h.dataset.d=d;h.style.left=(d.includes('w')?0:d.includes('e')?100:50)+'%';h.style.top=(d.includes('n')?0:d.includes('s')?100:50)+'%';h.style.cursor=d+'-resize';if(d.length==1&&'ns'.includes(d))h.style.cursor='ns-resize';if(d.length==1&&'ew'.includes(d))h.style.cursor='ew-resize';S[key].appendChild(h)})}
+ const r=st[k];['x','y','w','h'].forEach(a=>{const el=$('n'+a);if(document.activeElement!==el)el.value=r[a].toFixed(1)});
+ $('bleed').checked=opt.bleed[k];
+ setTimeout(read,k=='zoom'?0:0);}
+function read(){const tw=tiles();const z=st.zoom,c=st.cap,warn=[];let html;
+ if(k=='zoom'){const n=+$('count').value,thPct=(Z.querySelector('.tile')?.offsetHeight||0)/led.clientHeight*100;
+  html=`<b>Sân khấu Zoom</b> · ${n} người<br>Khung người cao ${thPct.toFixed(1)}% màn (≈ ${Math.round(thPct*21.6)} px ở 4K)`;
+  if(thPct<9)warn.push('Khung người nhỏ, khó nhận mặt')}
+ else{const linePct=c.h/5.6;const px=Math.round(linePct*21.6);const chars=Math.round((c.w/2-2)/100*3840/(px*0.52));
+  html=`<b>Phụ đề</b> · 3 dòng · hai cột<br>Chữ cao ≈ ${px} px ở 4K · khoảng ${chars} chữ một dòng mỗi cột`;
+  if(c.w<40)warn.push('Cột hẹp, nên chuyển một chiều')}
+ const ov=!(z.x+z.w<=c.x||c.x+c.w<=z.x||z.y+z.h<=c.y||c.y+c.h<=z.y);if(ov)warn.push('Zoom và phụ đề chồng nhau');
+ if((st[k].y+st[k].h)>BL+0.01)warn.push('Đang nằm trong phần khuất');
+ $('read').innerHTML=html+warn.map(w=>`<br><span class="w">⚠ ${w}</span>`).join('');
+ const chip=$('chip');chip.style.display=warn.length&&edit?'block':'none';chip.textContent=warn[0]||''}
+function clamp(r,key,d){const maxB=opt.bleed[key]?100:BL;r.w=Math.max(MINW[key],Math.min(100,r.w));r.h=Math.max(MINH[key],Math.min(maxB,r.h));
+ if(d&&d.includes('s')&&r.y+r.h>maxB)r.h=maxB-r.y;r.x=Math.max(0,Math.min(100-r.w,r.x));r.y=Math.max(0,Math.min(maxB-r.h,r.y));
+ for(const a of['x','y','w','h'])r[a]=Math.round(r[a]*10)/10;return r}
+function push(){hist.push(JSON.stringify(st));if(hist.length>50)hist.shift()}
+function snapR(r,key,d){const gv=$('gv'),gh=$('gh');gv.style.display=gh.style.display='none';if(!$('snap').checked)return r;
+ const o=st[key=='zoom'?'cap':'zoom'];const T=1.2;const xs=[0,50,100,4,96,o.x,o.x+o.w],ys=[0,50,BL,4,o.y,o.y+o.h];
+ const tryX=(v,set)=>{for(const s of xs)if(Math.abs(v-s)<T){set(s);gv.style.left=s+'%';gv.style.display='block';return true}};
+ const tryY=(v,set)=>{for(const s of ys)if(Math.abs(v-s)<T){set(s);gh.style.top=s+'%';gh.style.display='block';return true}};
+ if(!d){tryX(r.x,s=>r.x=s)||tryX(r.x+r.w,s=>r.x=s-r.w)||tryX(r.x+r.w/2,s=>r.x=s-r.w/2);tryY(r.y,s=>r.y=s)||tryY(r.y+r.h,s=>r.y=s-r.h)}
+ else{if(d.includes('e'))tryX(r.x+r.w,s=>r.w=s-r.x);if(d.includes('w'))tryX(r.x,s=>{r.w+=r.x-s;r.x=s});if(d.includes('s'))tryY(r.y+r.h,s=>r.h=s-r.y);if(d.includes('n'))tryY(r.y,s=>{r.h+=r.y-s;r.y=s})}
+ return r}
+let drag=null;
+led.addEventListener('pointerdown',e=>{if(!edit)return;const t=e.target;let key=t.dataset.k||(t.classList.contains('h')?k:null);if(!key)return;
+ if(key!==k){k=key;syncWhich();render()}push();const b=led.getBoundingClientRect();drag={d:t.dataset.d||null,sx:e.clientX,sy:e.clientY,r0:{...st[k]},b};led.classList.add('drag');led.setPointerCapture(e.pointerId);e.preventDefault()});
+led.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/drag.b.width*100,dy=(e.clientY-drag.sy)/drag.b.height*100;const r={...drag.r0},d=drag.d;
+ if(!d){r.x+=dx;r.y+=dy}else{if(d.includes('e'))r.w+=dx;if(d.includes('s'))r.h+=dy;if(d.includes('w')){r.x+=dx;r.w-=dx}if(d.includes('n')){r.y+=dy;r.h-=dy}
+  if(d.includes('w')&&r.w<MINW[k]){r.x-=MINW[k]-r.w}if(d.includes('n')&&r.h<MINH[k]){r.y-=MINH[k]-r.h}}
+ st[k]=clamp(snapR(r,k,d),k,d);render()});
+const end=()=>{if(!drag)return;drag=null;led.classList.remove('drag');$('gv').style.display=$('gh').style.display='none';render()};
+led.addEventListener('pointerup',end);led.addEventListener('pointercancel',end);
+function setEdit(v){edit=v;led.classList.toggle('edit',v);$('edit').setAttribute('aria-pressed',v);$('mode').textContent=v?'Chỉnh khung · LED đổi theo ngay':'Đang chiếu';if(v)led.focus();read()}
+$('edit').onclick=()=>setEdit(!edit);
+function syncWhich(){document.querySelectorAll('#which button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));drawPre()}
+$('which').onclick=e=>{const b=e.target.closest('button');if(!b)return;k=b.dataset.k;syncWhich();render()};
+$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;push();st[k]=clamp({...presets[k][+b.dataset.i][1]},k);if(!edit)setEdit(true);render();setTimeout(render,420)};
+['x','y','w','h'].forEach(a=>$('n'+a).addEventListener('change',e=>{const v=parseFloat(e.target.value.replace(',','.'));if(isNaN(v)){render();return}push();st[k][a]=v;st[k]=clamp(st[k],k);render();setTimeout(render,420)}));
+$('count').oninput=()=>read();
+$('bleed').onchange=e=>{opt.bleed[k]=e.target.checked;push();st[k]=clamp(st[k],k);render()};
+$('reset').onclick=()=>{push();st[k]={...home[k]};render();setTimeout(render,420)};
+$('save').onclick=()=>{$('saved').textContent='Mẫu: hỏi lại "Lưu vị trí này vào Cảnh "Thờ phượng chính"? Mọi buổi dùng Cảnh này sẽ đổi theo." trước khi ghi.'};
+led.addEventListener('keydown',e=>{if(!edit)return;if(e.key=='Escape'){setEdit(false);return}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()=='z'){const s=hist.pop();if(s){Object.assign(st,JSON.parse(s));render();setTimeout(render,420)}e.preventDefault();return}
+ const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!m)return;e.preventDefault();push();const s=e.shiftKey?5:0.5;st[k].x+=m[0]*s;st[k].y+=m[1]*s;st[k]=clamp(st[k],k);render()});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.metaKey&&e.key.toLowerCase()=='k'){setEdit(!edit);e.preventDefault()}});
+new ResizeObserver(()=>render()).observe(led);
+drawPre();render();
+}
+</script>
+</body>
+</html>

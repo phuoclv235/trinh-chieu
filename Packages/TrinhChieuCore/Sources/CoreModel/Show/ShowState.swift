@@ -494,6 +494,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public var countdownSlotStyles: [Int: UUID] = [:]
     /// Kiểu Dải Zoom dưới màn LED (TB.6): Trôi hay Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất.
     public var zoomRibbonStyle: ZoomRibbonStyle = ZoomRibbonStyle()
+    /// Vị trí trực tiếp của khối Zoom và khối phụ đề theo từng Cảnh đầu ra (Phuoc chọn 2026-12-24), lưu theo máy.
+    public var livePlacements: LivePlacements = LivePlacements()
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -538,6 +540,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case countdownStyles
         case countdownSlotStyles
         case zoomRibbonStyle
+        case livePlacements
     }
 
     /// Phần tử hỏng thì bỏ, phần còn lại vẫn đọc.
@@ -576,6 +579,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         countdownSlotStyles = slots
         zoomRibbonStyle =
             (try? container.decodeIfPresent(ZoomRibbonStyle.self, forKey: .zoomRibbonStyle)) ?? ZoomRibbonStyle()
+        livePlacements =
+            ((try? container.decodeIfPresent(LivePlacements.self, forKey: .livePlacements)) ?? nil) ?? LivePlacements()
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -595,6 +600,9 @@ public struct ShowSettings: Sendable, Equatable, Codable {
             try container.encode(raw, forKey: .countdownSlotStyles)
         }
         try container.encode(zoomRibbonStyle, forKey: .zoomRibbonStyle)
+        if !livePlacements.isEmpty {
+            try container.encode(livePlacements, forKey: .livePlacements)
+        }
     }
 
     /// Thời lượng mờ hiệu lực của một lệnh xoá lớp: `fade` của lệnh, không có thì thiết lập; kẹp trong 0...3, giá trị
