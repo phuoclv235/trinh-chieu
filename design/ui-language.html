@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giao diện song ngữ Anh Việt</title>
+<meta name="claude:search" content="Mẫu so sánh ba cách làm giao diện ứng dụng trình chiếu macOS bằng tiếng Việt và tiếng Anh: chọn một ngôn ngữ trong Cài đặt, nhãn hai thứ tiếng cùng lúc, hoặc chọn một ngôn ngữ kèm gợi ý thứ tiếng kia khi rê chuột. Giao diện tối, có bảng ưu khuyết và lộ trình làm.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+html, body { height: auto !important; overflow: auto !important; }
+body { margin: 0; background: var(--bg-desk); color: var(--text); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; }
+* { box-sizing: border-box; min-width: 0; }
+.page { max-width: 1240px; margin: 0 auto; padding: 32px 20px 80px; display: grid; gap: 28px; }
+h1 { margin: 0; font: 600 30px/1.15 var(--font-display); letter-spacing: -.01em; }
+h2 { margin: 0 0 10px; font: 600 18px/1.25 var(--font-display); }
+p { margin: 0; max-width: 72ch; color: var(--text-2); }
+.lead { display: grid; gap: 10px; }
+.lead b { color: var(--text); }
+.reading { border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-panel); padding: 14px 16px; display: grid; gap: 6px; }
+.reading strong { color: var(--accent); font-weight: 600; }
+
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .opts { grid-template-columns: 1fr; } }
+.opt { border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--bg-window); overflow: hidden; display: flex; flex-direction: column; }
+.opt.is-rec { border-color: var(--accent); }
+.opt__head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
+.opt__head h3 { margin: 0; font: 600 15px/1.3 var(--font-display); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.opt__head p { font-size: 12.5px; }
+.tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 4px; background: var(--accent); color: var(--on-accent); }
+
+/* Cửa sổ thu nhỏ màn Trực tiếp */
+.mini { margin: 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg-window); overflow: hidden; }
+.mini__bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--bg-panel); flex-wrap: wrap; }
+.dots { display: flex; gap: 5px; margin-right: 4px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--bg-pressed); display: block; }
+.mb { height: 26px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--bg-raised); color: var(--text); font: 500 11.5px/1 var(--font-ui); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; position: relative; }
+.mb--live { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+.mb kbd { font: 500 10px/1 var(--font-num); color: var(--text-3); }
+.mb--live kbd { color: inherit; opacity: .75; }
+.mini__body { display: grid; grid-template-columns: 38% 1fr; min-height: 168px; }
+.plan { border-right: 1px solid var(--line); padding: 6px 0; }
+.plan h4 { margin: 0; padding: 2px 10px 4px; font: 600 10px/1.3 var(--font-ui); color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+.pr { padding: 4px 10px; font-size: 11.5px; color: var(--text-2); display: grid; }
+.pr.is-on { background: var(--bg-pressed); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.grid { padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-content: start; }
+.sl { aspect-ratio: 16/9; border-radius: 4px; background: #000; color: #fff; font-size: 9.5px; line-height: 1.3; display: grid; place-items: center; text-align: center; padding: 6px; border: 1px solid var(--line); }
+.sl.is-on { outline: 2px solid var(--accent); outline-offset: -1px; }
+.sl small { display: block; color: #bbb; font-size: 8.5px; margin-top: 2px; }
+.mini__foot { border-top: 1px solid var(--line); padding: 6px 8px; display: flex; gap: 6px; flex-wrap: wrap; font-size: 11px; color: var(--text-3); align-items: center; }
+
+/* B: nhãn hai dòng */
+.bi { display: grid; line-height: 1.1; text-align: left; }
+.bi em { font-style: normal; font-size: 9px; color: var(--text-3); font-weight: 400; }
+.mb--live .bi em { color: inherit; opacity: .75; }
+.is-b .mb { height: 32px; }
+
+/* C: gợi ý thứ tiếng kia */
+.tip { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); background: var(--bg-overlay); border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 8px; font-size: 10.5px; color: var(--text); white-space: nowrap; box-shadow: var(--shadow-pop); z-index: 3; pointer-events: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.tip b { color: var(--text-3); font-weight: 500; margin-right: 4px; }
+.is-c .mb:hover .tip, .is-c .mb.show-tip .tip { opacity: 1; }
+
+/* Dòng Cài đặt */
+.set { margin: 0 12px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-panel); }
+.set__row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.set__row:last-child { border-bottom: 0; }
+.set__row b { font-weight: 500; font-size: 12.5px; display: block; }
+.set__row span { font-size: 11.5px; color: var(--text-3); display: block; }
+.seg2 { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: var(--bg-raised); }
+.seg2 button { border: 0; background: none; color: var(--text-2); font: 500 12px/1 var(--font-ui); padding: 0 12px; min-height: 30px; cursor: pointer; }
+.seg2 button[aria-pressed=true] { background: var(--bg-pressed); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.seg2 button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sw { width: 30px; height: 18px; border-radius: 9px; background: var(--accent-fill); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.sw.off { background: var(--bg-pressed); }
+.sw.off::after { right: auto; left: 2px; }
+
+.pc { padding: 0 14px 14px; display: grid; gap: 8px; font-size: 12.5px; margin-top: auto; }
+.pc ul { margin: 0; padding-left: 16px; color: var(--text-2); display: grid; gap: 3px; }
+.pc .plus li::marker { content: "+  "; color: var(--ok, #6fbf73); }
+.pc .minus li::marker { content: "−  "; color: var(--danger, #e5675c); }
+.mark { font-size: 12px; color: var(--text-3); border-top: 1px solid var(--line); padding-top: 8px; }
+.mark b { color: var(--text-2); font-weight: 600; }
+
+.cmp { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg-panel); border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden; }
+.cmp th, .cmp td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cmp th { color: var(--text-3); font-weight: 600; font-size: 12px; }
+.cmp td:first-child { color: var(--text-2); }
+.cmp .win { color: var(--accent); font-weight: 600; }
+.scroll { overflow-x: auto; }
+
+.steps { display: grid; gap: 8px; }
+.step { display: grid; grid-template-columns: 120px minmax(0, 1fr) 150px; gap: 12px; padding: 10px 14px; background: var(--bg-panel); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; align-items: start; }
+.step b { font-weight: 600; }
+.step span { color: var(--text-2); }
+.step i { font-style: normal; color: var(--text-3); font-size: 12px; }
+@media (max-width: 700px) { .step { grid-template-columns: 1fr; gap: 4px; } }
+.ask { display: grid; gap: 6px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+.ask ul { margin: 0; padding-left: 18px; color: var(--text-2); display: grid; gap: 4px; }
+.small { font-size: 12px; color: var(--text-3); }
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<main class="page">
+
+<section class="lead">
+  <h1>Giao diện song ngữ Anh Việt: ba cách làm</h1>
+  <p><b>Đề xuất: A, một ngôn ngữ cho cả app, đổi ở Cài đặt › Chung.</b> Người vận hành nói tiếng Việt hay tiếng Anh đều có giao diện gọn như bây giờ, và đây là cách ProPresenter, OBS, Resolume đang làm. B làm nút to gấp đôi trên màn 1280, C là A cộng thêm gợi ý khi rê chuột.</p>
+  <div class="reading">
+    <span><strong>Cách hiểu của mình:</strong> chữ của chính app (menu, nút, Cài đặt, thông báo, cảnh báo, cửa sổ Hướng dẫn) có bản tiếng Việt và tiếng Anh, người dùng chọn.</span>
+    <span>Không đụng tới: lời bài hát song ngữ (đã có công tắc ⌃⌘B), phụ đề phiên dịch, Kinh Thánh và mọi nội dung lên LED. Nếu ý bạn là hiện hai thứ tiếng cùng lúc trên nhãn thì đó là phương án B.</span>
+  </div>
+</section>
+
+<section class="opts" id="opts"></section>
+
+<section>
+  <h2>So sánh nhanh</h2>
+  <div class="scroll">
+  <table class="cmp">
+    <thead><tr><th>Tiêu chí</th><th>A. Chọn một ngôn ngữ</th><th>B. Hai thứ tiếng cùng lúc</th><th>C. A + gợi ý khi rê chuột</th></tr></thead>
+    <tbody>
+      <tr><td>Gọn trên màn 1280 khi chiếu</td><td class="win">Như hiện nay</td><td>Nút cao hơn, chữ dài gấp đôi, nhiều chỗ phải cắt chữ</td><td class="win">Như hiện nay</td></tr>
+      <tr><td>Hai người khác tiếng cùng ngồi bàn</td><td>Mỗi lúc một tiếng</td><td class="win">Ai cũng đọc được</td><td>Rê chuột là thấy tiếng kia</td></tr>
+      <tr><td>Công dịch (khoảng 10.000 chuỗi)</td><td>Như nhau</td><td>Như nhau</td><td>Như nhau</td></tr>
+      <tr><td>Công làm lại bố cục</td><td class="win">Gần như không</td><td>Sửa lại mọi thanh nút, ô hẹp</td><td>Thêm gợi ý cho từng nút</td></tr>
+      <tr><td>Hợp bán ra ngoài sau này</td><td class="win">Có, thêm tiếng khác dễ</td><td>Chỉ hợp cặp Anh Việt</td><td class="win">Có</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>Lộ trình nếu bạn chọn A</h2>
+  <div class="steps">
+    <div class="step"><b>PR 1 · nền</b><span>Thêm tiếng Anh vào app, ô Ngôn ngữ giao diện ở Cài đặt › Chung, mở lại để áp dụng (đang Live thì chờ hết Live). Kịch bản đếm chuỗi chưa dịch, CI báo khi thêm chữ tiếng Việt mà thiếu bản Anh. Cột tiếng Anh trong bảng thuật ngữ.</span><i>Linux + Mac, nhỏ</i></div>
+    <div class="step"><b>PR 2 · màn chính</b><span>Menu, màn Trực tiếp, Bảng lệnh ⌘K, cảnh báo khi chiếu. Đây là chỗ người vận hành nhìn nhiều nhất.</span><i>khoảng 2.500 chuỗi</i></div>
+    <div class="step"><b>PR 3 · soạn và cài đặt</b><span>Trình soạn, Thư viện, Cài đặt 14 mục, Zoom, Đèn, Máy con.</span><i>khoảng 4.000 chuỗi</i></div>
+    <div class="step"><b>PR 4 · lõi và hướng dẫn</b><span>Chữ sinh ở lõi (cảnh báo, phép kiểm trước buổi nhóm, nhật ký sự cố) và 10 bài trong cửa sổ Hướng dẫn.</span><i>khoảng 3.400 chuỗi + 10 bài</i></div>
+  </div>
+  <p class="small" style="margin-top:8px">Số chuỗi đếm thô từ mã hiện tại (chữ có dấu tiếng Việt trong App và lõi), Cần xác nhận sau khi lọc chuỗi chỉ dùng trong nhật ký. Thuật ngữ tiếng Anh theo cách gọi quen của dân trình chiếu nhà thờ: Presentation, Slide, Arrangement, Service plan, Theme, Look, Stage display, Overlay. Lời Hội Thánh dùng từ Tin Lành: Church, Service, Pastor, Hymn, không dùng Mass, Priest.</p>
+</section>
+
+<section class="ask">
+  <h2>Cần xác nhận</h2>
+  <ul>
+    <li>Ai sẽ dùng giao diện tiếng Anh: tình nguyện viên người nước ngoài, nhóm ở Singapore, hay chuẩn bị bán ra ngoài? Điều này quyết định có cần làm hết lõi và hướng dẫn ngay không.</li>
+    <li>Đổi ngôn ngữ mở lại app là được chứ? Đổi tức thì không cần mở lại thì phải viết lại cách gọi chữ ở nhiều chỗ, tốn hơn nhiều.</li>
+    <li>Mặc định theo ngôn ngữ của máy Mac, hay luôn là tiếng Việt cho tới khi chọn?</li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+{
+  const T = {
+    plan: ["Chương trình", "Service plan"],
+    live: ["LIVE", "LIVE"],
+    black: ["Màn đen", "Black"],
+    clear: ["Xoá chữ", "Clear text"],
+    zoom: ["Zoom", "Zoom"],
+    stage: ["Màn nhắc", "Stage"],
+    i1: ["Chào mừng", "Welcome"],
+    i2: ["Thánh ca 15 · Ngợi khen Chúa", "Hymn 15 · Praise the Lord"],
+    i3: ["Đọc Kinh Thánh · Giăng 3:16", "Scripture · John 3:16"],
+    i4: ["Bài giảng", "Sermon"],
+    v1: ["Câu 1", "Verse 1"],
+    ch: ["Điệp khúc", "Chorus"],
+    next: ["Kế tiếp: Điệp khúc", "Next: Chorus"],
+    out: ["Màn LED · Đang chiếu", "LED wall · Live"],
+    lang: ["Ngôn ngữ giao diện", "Interface language"],
+    langNote: ["Áp dụng khi mở lại app. Không đổi lời bài hát, Kinh Thánh hay chữ trên LED.", "Applies after reopening. Lyrics, Scripture and LED text stay as they are."],
+    tipRow: ["Gợi ý tiếng còn lại khi rê chuột", "Show the other language on hover"],
+    tipNote: ["Rê chuột lên nút để xem tên bằng tiếng kia.", "Hover a button to see its name in the other language."],
+    biRow: ["Nhãn hai thứ tiếng", "Bilingual labels"],
+    biNote: ["Tiếng Việt to, tiếng Anh nhỏ bên dưới.", "Vietnamese large, English small below."],
+    reopen: ["Mở lại ngay", "Reopen now"]
+  };
+  const state = { a: 0, c: 0 };
+  const lbl = (k, mode, l) => {
+    if (mode === "b") return `<span class="bi">${T[k][0]}<em>${T[k][1]}</em></span>`;
+    if (mode === "c") return `${T[k][l]}<span class="tip"><b>${l ? "VI" : "EN"}</b>${T[k][1 - l]}</span>`;
+    return T[k][l];
+  };
+  const one = (k, mode, l) => mode === "b" ? `${T[k][0]} <span style="color:var(--text-3)">· ${T[k][1]}</span>` : T[k][l];
+  const mini = (mode, l) => `
+    <div class="mini${mode === "b" ? " is-b" : ""}${mode === "c" ? " is-c" : ""}">
+      <div class="mini__bar">
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="mb mb--live">${lbl("live", mode, l)}</span>
+        <span class="mb${mode === "c" ? " show-tip" : ""}">${lbl("black", mode, l)} <kbd>F1</kbd></span>
+        <span class="mb">${lbl("clear", mode, l)} <kbd>F2</kbd></span>
+        <span class="mb">${lbl("zoom", mode, l)} <kbd>F4</kbd></span>
+        <span class="mb">${lbl("stage", mode, l)}</span>
+      </div>
+      <div class="mini__body">
+        <div class="plan">
+          <h4>${one("plan", mode, l)}</h4>
+          <div class="pr">${one("i1", mode, l)}</div>
+          <div class="pr is-on">${one("i2", mode, l)}</div>
+          <div class="pr">${one("i3", mode, l)}</div>
+          <div class="pr">${one("i4", mode, l)}</div>
+        </div>
+        <div class="grid">
+          <div class="sl is-on">Ngợi khen Chúa, hỡi linh hồn ta<small>${one("v1", mode, l)}</small></div>
+          <div class="sl">Hãy ca ngợi danh Ngài đời đời<small>${one("ch", mode, l)}</small></div>
+        </div>
+      </div>
+      <div class="mini__foot"><span class="lamp" style="background:var(--accent)"></span>${one("out", mode, l)} · ${one("next", mode, l)}</div>
+    </div>`;
+  const seg = (id, l) => `<span class="seg2" role="group" aria-label="${T.lang[l]}">
+      <button type="button" data-set="${id}" data-l="0" aria-pressed="${l === 0}">Tiếng Việt</button>
+      <button type="button" data-set="${id}" data-l="1" aria-pressed="${l === 1}">English</button></span>`;
+  const opts = [
+    { id: "a", rec: true, name: "A. Chọn một ngôn ngữ", sub: "Cài đặt › Chung có ô Tiếng Việt / English. Bấm thử ô bên dưới để xem cả màn đổi tiếng.",
+      set: l => `<div class="set__row"><div><b>${T.lang[l]}</b><span>${T.langNote[l]}</span></div>${seg("a", l)}</div>`,
+      plus: ["Màn chiếu gọn như hiện nay, không cắt chữ ở 1280", "Thêm tiếng khác sau này chỉ là thêm bản dịch", "Chữ số, ngày giờ đổi theo tiếng đã chọn"],
+      minus: ["Hai người khác tiếng cùng bàn thì mỗi lúc một tiếng", "Đổi tiếng phải mở lại app"],
+      mark: "Ô đổi tiếng hiện cả câu \"Không đổi lời bài hát, Kinh Thánh hay chữ trên LED\" để người dùng yên tâm khi đổi giữa buổi chuẩn bị." },
+    { id: "b", name: "B. Hai thứ tiếng cùng lúc", sub: "Mỗi nhãn có dòng tiếng Anh nhỏ dưới tiếng Việt, không cần chọn.",
+      set: () => `<div class="set__row"><div><b>${T.biRow[0]} · ${T.biRow[1]}</b><span>${T.biNote[0]}</span></div><span class="sw"></span></div>`,
+      plus: ["Người Việt và người nước ngoài cùng đọc được ngay", "Không cần mở lại app"],
+      minus: ["Nút cao hơn, chữ dài gấp đôi: thanh nút ở 1280 tràn, nhiều chỗ phải cắt chữ", "Rối mắt khi đang chiếu, trái nguyên tắc một nhãn một ý", "Phải sửa lại bố cục mọi màn"],
+      mark: "Hợp cho một số chỗ riêng lẻ như thẻ chọn Cảnh, không hợp cho cả app." },
+    { id: "c", name: "C. A + gợi ý tiếng kia", sub: "Như A, thêm công tắc: rê chuột lên nút thì hiện tên bằng tiếng còn lại (nút Màn đen đang hiện mẫu).",
+      set: l => `<div class="set__row"><div><b>${T.lang[l]}</b><span>${T.langNote[l]}</span></div>${seg("c", l)}</div>
+                 <div class="set__row"><div><b>${T.tipRow[l]}</b><span>${T.tipNote[l]}</span></div><span class="sw off"></span></div>`,
+      plus: ["Gọn như A", "Giúp người mới học tên nút bằng tiếng kia, hợp nhóm hai thứ tiếng"],
+      minus: ["Thêm việc: mỗi nút phải mang cả hai bản dịch", "Gợi ý chồng lên gợi ý hiện có (phím tắt) nên phải gộp chung"],
+      mark: "Có thể làm sau A như một bước thêm, không cần quyết ngay." }
+  ];
+  const root = document.getElementById("opts");
+  const draw = () => {
+    root.innerHTML = opts.map(o => {
+      const l = state[o.id] || 0;
+      return `<article class="opt${o.rec ? " is-rec" : ""}">
+        <div class="opt__head"><h3>${o.name}${o.rec ? '<span class="tag">Đề xuất</span>' : ""}</h3><p>${o.sub}</p></div>
+        ${mini(o.id, l)}
+        <div class="set">${o.set(l)}</div>
+        <div class="pc">
+          <ul class="plus">${o.plus.map(x => `<li>${x}</li>`).join("")}</ul>
+          <ul class="minus">${o.minus.map(x => `<li>${x}</li>`).join("")}</ul>
+          <div class="mark"><b>Điểm nhấn:</b> ${o.mark}</div>
+        </div>
+      </article>`;
+    }).join("");
+  };
+  root.addEventListener("click", e => {
+    const b = e.target.closest("[data-set]");
+    if (!b) return;
+    state[b.dataset.set] = +b.dataset.l;
+    draw();
+  });
+  draw();
+}
+</script>
+</body>
+</html>
