@@ -58,4 +58,14 @@ struct PTZPreflightTests {
         #expect(found.first?.severity == .shouldFix)
         #expect(found.first?.subject == "Camera bục giảng, Camera ban hát")
     }
+
+    @Test("Trang web bật tiếng mà tiếng chưa tới đường tiếng clip: Nên sửa")
+    func webAudio() async throws {
+        let content = PreflightContent(plan: ServicePlan(title: "Chúa Nhật", date: "2026-12-27"), items: [])
+        var facts = PreflightMachineFacts()
+        facts.webPageAudioProblem = "chưa được phép thu âm thanh"
+        let found = try await MachineFactsCheck(facts: facts).run(content)
+        #expect(found.map(\.kind) == [.webPageAudioMissing])
+        #expect(found.first?.severity == .shouldFix)
+    }
 }

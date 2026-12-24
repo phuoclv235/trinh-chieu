@@ -47,6 +47,12 @@ struct InputSourcesSection: View {
                         .padding(.top, 8)
                 }
             }
+            // TH.1: máy khoá màn hình thì trang ngừng vẽ, đầu ra giữ khung cuối.
+            if sources.webPages.screenLocked, sources.list.sources.contains(where: \.kind.isWebPage) {
+                Text("Máy đang khoá màn hình: trang web ngừng vẽ, màn chiếu giữ khung cuối. Mở khoá là chạy lại.")
+                    .font(Typography.caption).foregroundStyle(Palette.late)
+                    .padding(.top, 10)
+            }
             // TH.1 PR 3b: tiếng trang web chưa tới được đường tiếng clip.
             if let problem = sources.webPages.audio.problem {
                 Text(verbatim: problem).font(Typography.caption).foregroundStyle(Palette.late)
@@ -380,7 +386,9 @@ struct CaptureSourceCard: View {
         return Self.webState(
             source, status: pages.statuses[source.id], denied: sources.denied.contains(source.id),
             liveLayer: environment.show?.state.layer(holdingInput: source.id), held: pages.held.contains(source.id),
-            slow: pages.occlusionUnavailable)
+            slow: pages.occlusionUnavailable,
+            heldLong: pages.heldSince[source.id].map { Date().timeIntervalSince($0) > WebPageSources.holdReminder }
+                ?? false)
     }
 
     private func nodeState() -> CardState? {

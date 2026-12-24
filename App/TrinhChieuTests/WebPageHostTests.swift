@@ -78,6 +78,9 @@ struct WebPageCardTests {
         let held = CaptureSourceCard.webState(
             source, status: .running, denied: false, liveLayer: .zoom, held: true, slow: false)
         #expect(held.text == String(localized: "Đang giữ hình · LED đứng ở khung trước"))
+        let heldLong = CaptureSourceCard.webState(
+            source, status: .running, denied: false, liveLayer: .zoom, held: true, slow: false, heldLong: true)
+        #expect(heldLong.text == String(localized: "Đang giữ hình quá 2 phút · bấm Thả hình khi xong"))
         let failed = CaptureSourceCard.webState(
             source, status: .failed("Máy chưa có mạng."), denied: false, liveLayer: nil, held: false, slow: false)
         #expect(failed.isWaiting && failed.hint == "Máy chưa có mạng.")

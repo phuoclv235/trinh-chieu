@@ -155,6 +155,9 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         /// Camera PTZ mà chương trình có hành động gọi vị trí nhớ không trả lời trong 2 giây (TV.4 PR 3c); `subject` là
         /// tên các camera, ngăn bằng ", ". Nên sửa, không chặn: camera hỏng không được cản việc chiếu.
         case ptzNoAnswer
+
+        /// Có Nguồn trang web bật tiếng mà tiếng trang chưa tới được đường tiếng clip (TH.1 mục 7); `subject` là câu lý do.
+        case webPageAudioMissing
     }
 
     /// Ổn định qua các lần kiểm: loại, mục và đối tượng. Giao diện dùng để giữ trạng thái mở, đóng.

@@ -69443,6 +69443,39 @@
           }
         }
       }
+    },
+    "Máy đang khoá màn hình: trang web ngừng vẽ, màn chiếu giữ khung cuối. Mở khoá là chạy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac's screen is locked: web pages stop drawing and the screens keep the last frame. Unlock to resume."
+          }
+        }
+      }
+    },
+    "Đang giữ hình quá 2 phút · bấm Thả hình khi xong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holding for over 2 minutes · click Release hold when done"
+          }
+        }
+      }
+    },
+    "Người dự Zoom sẽ không nghe tiếng trang web": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees won't hear the web page"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

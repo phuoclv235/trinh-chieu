@@ -54,6 +54,7 @@ enum PreflightText {
             return "lightbulb"
         case .backupMissing: return "externaldrive"
         case .ptzNoAnswer: return "video.badge.exclamationmark"
+        case .webPageAudioMissing: return "speaker.slash"
         }
     }
 
@@ -330,6 +331,11 @@ enum PreflightText {
             return (
                 String(localized: "Chương trình chưa có bản sao lưu mới"),
                 (group.findings.first?.subject ?? "") + String(localized: ". Bấm Sao lưu ngay ở Cài đặt › Sao lưu")
+            )
+        case .webPageAudioMissing:
+            return (
+                String(localized: "Người dự Zoom sẽ không nghe tiếng trang web"),
+                group.findings.first?.subject ?? ""
             )
         case .ptzNoAnswer:
             return (

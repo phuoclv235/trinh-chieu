@@ -37,6 +37,8 @@ final class WebPageAudio {
         self.pair = pair ?? .firstTwo
         lost = false
         rebuild()
+        // Thiết bị có lại: dựng bộ thu trước rồi mới mở tiếng các trang, để tiếng không lọt ra loa máy.
+        applyPageMutes()
     }
 
     /// Thiết bị đã chọn vắng: tắt tiếng mọi trang và bỏ bộ thu (không để tiếng trang rơi ra loa máy).
@@ -99,6 +101,11 @@ final class WebPageAudio {
     }
 
     private func rebuild() {
+        // Tắt tiếng trong trang trong lúc đổi bộ thu: bỏ bộ thu cũ là tiếng trang về đường ra gốc (có thể là loa máy).
+        if session != nil {
+            for host in hosts { host.setAudioMuted(true) }
+        }
+        defer { applyPageMutes() }
         stopSession()
         guard !lost, !processes.isEmpty else { return }
         let outputUID = device ?? AudioDevices.defaultOutputID().flatMap(AudioDevices.uniqueID(of:))

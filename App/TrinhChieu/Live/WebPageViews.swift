@@ -222,7 +222,7 @@ extension CaptureSourceCard {
     /// Dòng trạng thái của thẻ Nguồn trang web (mẫu mục 1, 4): đang tải, đang chạy, lỗi, đang mở lại, chế độ chậm.
     static func webState(
         _ source: InputSource, status: WebPageSources.Status?, denied: Bool, liveLayer: LayerKind?, held: Bool,
-        slow: Bool
+        slow: Bool, heldLong: Bool = false
     ) -> CardState {
         let host: String
         if case .webPage(let page) = source.kind { host = page.host } else { host = "" }
@@ -233,8 +233,10 @@ extension CaptureSourceCard {
         }
         if held {
             return CardState(
-                text: String(localized: "Đang giữ hình · LED đứng ở khung trước"), lamp: .steady(Palette.freeze),
-                isWaiting: false)
+                text: heldLong
+                    ? String(localized: "Đang giữ hình quá 2 phút · bấm Thả hình khi xong")
+                    : String(localized: "Đang giữ hình · LED đứng ở khung trước"),
+                lamp: heldLong ? .breathing(Palette.freeze) : .steady(Palette.freeze), isWaiting: false)
         }
         switch status {
         case .loading?:

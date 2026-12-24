@@ -193,6 +193,11 @@ enum MachineFactsReader {
         facts.farRooms = environment.nodes.preflightFarRooms(environment)
         facts.standby = environment.nodes.standby.preflightFindings(now: Date())
         facts.lighting = environment.lighting.diagnostics.preflightFacts
+        let pagesWithSound = environment.captureSources.list.sources.contains { source in
+            if case .webPage(let page) = source.kind { return !page.muted }
+            return false
+        }
+        if pagesWithSound { facts.webPageAudioProblem = environment.captureSources.webPages.audio.problem }
         if let library = environment.library {
             facts.backupMissing = environment.backup.preflightMissing(plan: environment.activePlan, library: library)
         }

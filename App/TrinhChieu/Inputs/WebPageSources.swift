@@ -26,6 +26,10 @@ final class WebPageSources {
     private(set) var statuses: [InputSourceID: Status] = [:]
     /// Nguồn đang Giữ hình: mọi đầu ra đứng ở khung lúc bấm (mẫu mục "Giữ hình").
     private(set) var held: Set<InputSourceID> = []
+    /// Lúc bắt đầu Giữ hình, để thẻ nhắc khi quá 2 phút (không tự thả).
+    private(set) var heldSince: [InputSourceID: Date] = [:]
+    /// Giữ hình quá lâu thì thẻ nhắc nhẹ.
+    static let holdReminder: TimeInterval = 120
     /// Tiếng của trang lên hội trường và Zoom (PR 3b).
     let audio = WebPageAudio()
     /// Hộp Thêm/Thiết lập trang web đang mở.
@@ -160,9 +164,11 @@ final class WebPageSources {
         if on {
             guard hub.setHold(true, for: id) else { return }
             held.insert(id)
+            heldSince[id] = Date()
         } else {
             hub.setHold(false, for: id)
             held.remove(id)
+            heldSince[id] = nil
         }
         controls[id]?.setHeld(on && held.contains(id))
         logger.info("Trang \(id.rawValue, privacy: .public) \(on ? "giữ hình" : "thả hình", privacy: .public)")
@@ -190,6 +196,7 @@ final class WebPageSources {
         for id in Array(controls.keys) { closeControls(id) }
         for id in held { hub?.setHold(false, for: id) }
         held.removeAll()
+        heldSince.removeAll()
         for host in hosts.values { host.close() }
         hosts.removeAll()
         statuses.removeAll()
