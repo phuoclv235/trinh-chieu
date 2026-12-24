@@ -156,31 +156,34 @@ public enum ZoomBridgeKitFailure: Error, Sendable, Hashable {
     public var message: String {
         switch self {
         case .tokenMissing:
-            return "Chưa có mã truy cập kho Cầu nối. Dán mã vào ô bên dưới, hoặc chọn tệp gói có sẵn."
+            return UIText.t("Chưa có mã truy cập kho Cầu nối. Dán mã vào ô bên dưới, hoặc chọn tệp gói có sẵn.")
         case .unauthorized:
-            return "Kho Cầu nối không nhận mã truy cập (sai, hết hạn hoặc thiếu quyền đọc). Dán mã mới."
+            return UIText.t("Kho Cầu nối không nhận mã truy cập (sai, hết hạn hoặc thiếu quyền đọc). Dán mã mới.")
         case .notPublished(let tag):
-            return "Kho chưa có Cầu nối cho bản Hệ thống này (\(tag)). Đưa gói lên kho trên máy dựng, rồi thử lại."
+            return UIText.s(
+                "Kho chưa có Cầu nối cho bản Hệ thống này (%@). Đưa gói lên kho trên máy dựng, rồi thử lại.", "\(tag)")
         case .http(let code):
-            return "Kho Cầu nối trả lỗi \(code). Thử lại sau ít phút."
+            return UIText.s("Kho Cầu nối trả lỗi %@. Thử lại sau ít phút.", "\(code)")
         case .badResponse:
-            return "Kho Cầu nối trả lời không đọc được. Thử lại sau ít phút."
+            return UIText.t("Kho Cầu nối trả lời không đọc được. Thử lại sau ít phút.")
         case .network(let detail):
-            return "Không tải được Cầu nối: \(detail). Kiểm lại mạng rồi thử lại."
+            return UIText.s("Không tải được Cầu nối: %@. Kiểm lại mạng rồi thử lại.", "\(detail)")
         case .notEnoughSpace(let needed, let available):
-            return "Ổ đĩa còn \(Self.gigabytes(available)), cần khoảng \(Self.gigabytes(needed)) để cài Cầu nối."
+            return UIText.s(
+                "Ổ đĩa còn %@, cần khoảng %@ để cài Cầu nối.", "\(Self.gigabytes(available))",
+                "\(Self.gigabytes(needed))")
         case .checksumMismatch:
-            return "Tệp tải về bị hỏng (tổng kiểm không khớp). Hệ thống đã xoá tệp, hãy thử lại."
+            return UIText.t("Tệp tải về bị hỏng (tổng kiểm không khớp). Hệ thống đã xoá tệp, hãy thử lại.")
         case .notAKit:
-            return "Tệp này không phải gói Cầu nối Zoom (cần tệp .zip chứa ZoomBridgeHost.app)."
+            return UIText.t("Tệp này không phải gói Cầu nối Zoom (cần tệp .zip chứa ZoomBridgeHost.app).")
         case .versionMismatch(let found, let expected):
             return "Gói là bản \(found ?? "cũ, không ghi phiên bản"), bản Hệ thống này cần \(expected)."
         case .signatureInvalid(let detail):
-            return "Gói không có chữ ký hợp lệ của cùng nhà phát triển (\(detail)). Hệ thống không cài."
+            return UIText.s("Gói không có chữ ký hợp lệ của cùng nhà phát triển (%@). Hệ thống không cài.", "\(detail)")
         case .meetingActive:
-            return "Đang ở trong phòng Zoom. Rời phòng rồi mới cài hoặc cập nhật Cầu nối."
+            return UIText.t("Đang ở trong phòng Zoom. Rời phòng rồi mới cài hoặc cập nhật Cầu nối.")
         case .installFailed(let detail):
-            return "Không đặt được Cầu nối vào thư mục: \(detail)."
+            return UIText.s("Không đặt được Cầu nối vào thư mục: %@.", "\(detail)")
         }
     }
 

@@ -51,8 +51,9 @@ public enum ZoomReceiveFeedback {
 
         public var text: String {
             switch self {
-            case .missing(let shown, let total): return "Đang hiện \(shown) trên \(total) người bật camera"
-            case .degraded: return "Đang hạ độ nét vì đông người"
+            case .missing(let shown, let total):
+                return UIText.s("Đang hiện %@ trên %@ người bật camera", "\(shown)", "\(total)")
+            case .degraded: return UIText.t("Đang hạ độ nét vì đông người")
             }
         }
 

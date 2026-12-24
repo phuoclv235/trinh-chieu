@@ -43,8 +43,8 @@ public enum ZoomSendSource: Sendable, Hashable, Codable {
     /// Nhãn mặc định khi người dùng chưa đặt (mục 2.3).
     func defaultLabel(cameraNames: [InputSourceID: String]) -> String {
         switch self {
-        case .output(.program): return "Màn LED"
-        case .output: return "Trang chiếu"
+        case .output(.program): return UIText.t("Màn LED")
+        case .output: return UIText.t("Trang chiếu")
         case .camera(let id): return cameraNames[id].flatMap(ZoomSendLine.cleanLabel) ?? "Camera"
         }
     }
@@ -111,7 +111,7 @@ public enum ZoomSendLineupWarning: Sendable, Hashable {
 
     public var text: String {
         switch self {
-        case .duplicateSource: return "Hai luồng đang gửi cùng một hình"
+        case .duplicateSource: return UIText.t("Hai luồng đang gửi cùng một hình")
         }
     }
 }

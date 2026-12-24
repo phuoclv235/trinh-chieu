@@ -269,18 +269,23 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
             return (["OSC", message.address] + arguments).joined(separator: " ")
         case .pjlink(let command):
             switch command {
-            case .powerOn: return "Máy chiếu: bật"
-            case .powerOff: return "Máy chiếu: tắt"
-            case .shutter(let closed): return closed ? "Máy chiếu: che hình" : "Máy chiếu: mở hình"
-            case .input(let input): return "Máy chiếu: đầu vào \(input)"
+            case .powerOn: return UIText.t("Máy chiếu: bật")
+            case .powerOff: return UIText.t("Máy chiếu: tắt")
+            case .shutter(let closed): return closed ? UIText.t("Máy chiếu: che hình") : UIText.t("Máy chiếu: mở hình")
+            case .input(let input): return UIText.s("Máy chiếu: đầu vào %@", "\(input)")
             }
         case .midi(let message):
             switch message.kind {
-            case .note: return "MIDI: nốt \(message.number) lực \(message.value), kênh \(Int(message.channel) + 1)"
+            case .note:
+                return UIText.s(
+                    "MIDI: nốt %@ lực %@, kênh %@", "\(message.number)", "\(message.value)",
+                    "\(Int(message.channel) + 1)")
             case .controlChange:
-                return "MIDI: CC \(message.number) = \(message.value), kênh \(Int(message.channel) + 1)"
+                return UIText.s(
+                    "MIDI: CC %@ = %@, kênh %@", "\(message.number)", "\(message.value)", "\(Int(message.channel) + 1)")
             case .programChange:
-                return "MIDI: chương trình \(Int(message.number) + 1), kênh \(Int(message.channel) + 1)"
+                return UIText.s(
+                    "MIDI: chương trình %@, kênh %@", "\(Int(message.number) + 1)", "\(Int(message.channel) + 1)")
             }
         case .grandMA2(let command):
             return "grandMA2: \(command.text ?? "lệnh không hợp lệ")"

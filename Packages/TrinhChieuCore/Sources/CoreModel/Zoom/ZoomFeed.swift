@@ -52,13 +52,13 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
     public var displayName: String {
         switch self {
         case .speaker:
-            return "Người đang nói"
+            return UIText.t("Người đang nói")
         case .share:
-            return "Màn chia sẻ"
+            return UIText.t("Màn chia sẻ")
         case .stage:
-            return "Sân khấu Zoom"
+            return UIText.t("Sân khấu Zoom")
         case .ribbon:
-            return "Dải Zoom"
+            return UIText.t("Dải Zoom")
         case .slot(let number):
             return "Khe \(number)"
         }

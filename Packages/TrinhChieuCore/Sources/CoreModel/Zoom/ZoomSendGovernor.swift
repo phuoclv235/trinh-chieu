@@ -62,9 +62,10 @@ public enum ZoomSendNotice: Sendable, Hashable {
 
     public func text(name: String) -> String {
         switch self {
-        case .reduced: return "Luồng \u{201C}\(name)\u{201D} đang gửi ít khung hơn vì máy bận"
+        case .reduced: return UIText.s("Luồng \u{201C}%@\u{201D} đang gửi ít khung hơn vì máy bận", "\(name)")
         case .paused:
-            return "Luồng \u{201C}\(name)\u{201D} tạm tắt hình vì máy bận. Hệ thống tự bật lại khi máy rảnh"
+            return UIText.s(
+                "Luồng \u{201C}%@\u{201D} tạm tắt hình vì máy bận. Hệ thống tự bật lại khi máy rảnh", "\(name)")
         }
     }
 }

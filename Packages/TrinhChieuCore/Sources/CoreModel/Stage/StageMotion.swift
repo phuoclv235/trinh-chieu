@@ -8,9 +8,9 @@ public enum StageMotionStyle: String, Sendable, Hashable, Codable, CaseIterable 
 
     public var title: String {
         switch self {
-        case .glide: "Trượt"
-        case .crossfade: "Mờ chéo"
-        case .cut: "Cắt"
+        case .glide: UIText.t("Trượt")
+        case .crossfade: UIText.t("Mờ chéo")
+        case .cut: UIText.t("Cắt")
         }
     }
 }
@@ -23,9 +23,9 @@ public enum StageGap: String, Sendable, Hashable, Codable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .narrow: "Hẹp"
-        case .medium: "Vừa"
-        case .wide: "Rộng"
+        case .narrow: UIText.t("Hẹp")
+        case .medium: UIText.t("Vừa")
+        case .wide: UIText.t("Rộng")
         }
     }
 
@@ -47,9 +47,9 @@ public enum StageCorner: String, Sendable, Hashable, Codable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .square: "Vuông"
-        case .soft: "Nhẹ"
-        case .round: "Tròn"
+        case .square: UIText.t("Vuông")
+        case .soft: UIText.t("Nhẹ")
+        case .round: UIText.t("Tròn")
         }
     }
 
@@ -124,10 +124,10 @@ extension StagePace {
     /// Tên trên Bảng Sân khấu.
     public var title: String {
         switch self {
-        case .cut: "Cắt"
+        case .cut: UIText.t("Cắt")
         case .fast: "Nhanh"
-        case .smooth: "Vừa"
-        case .slow: "Chậm"
+        case .smooth: UIText.t("Vừa")
+        case .slow: UIText.t("Chậm")
         }
     }
 }

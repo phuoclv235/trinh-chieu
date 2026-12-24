@@ -72,11 +72,11 @@ public struct MIDITrigger: Sendable, Hashable, Codable {
     public var displayText: String {
         var text: String
         switch kind {
-        case .note: text = "Nốt \(number)"
+        case .note: text = UIText.s("Nốt %@", "\(number)")
         case .controlChange: text = "CC \(number)"
-        case .programChange: text = "Chương trình \(Int(number) + 1)"
+        case .programChange: text = UIText.s("Chương trình %@", "\(Int(number) + 1)")
         }
-        if let channel { text += " · kênh \(Int(channel) + 1)" }
+        if let channel { text += UIText.s(" · kênh %@", "\(Int(channel) + 1)") }
         if let device { text = "\(device): \(text)" }
         return text
     }

@@ -26,17 +26,21 @@ public struct ZoomAudioSendWatch: Sendable, Equatable {
                     switch reason {
                     case "roomChange": "Cầu nối vừa bị chuyển phòng (phòng phụ)"
                     case "stalled": "Zoom ngừng nhận tiếng"
-                    default: "tiếng chưa lên phòng"
+                    default: UIText.t("tiếng chưa lên phòng")
                     }
-                return "Tiếng gửi Zoom bị ngắt: \(cause). Hệ thống đang tự gắn lại micro ảo của Cầu nối."
+                return UIText.s(
+                    "Tiếng gửi Zoom bị ngắt: %@. Hệ thống đang tự gắn lại micro ảo của Cầu nối.", "\(cause)")
             case .failed(let code):
-                let suffix = code.map { " (mã \($0))" } ?? ""
-                return "Cầu nối không gắn được micro ảo\(suffix); Hệ thống đang thử lại. Phòng Zoom chưa có tiếng."
+                let suffix = code.map { UIText.s(" (mã %@)", "\($0)") } ?? ""
+                return UIText.s(
+                    "Cầu nối không gắn được micro ảo%@; Hệ thống đang thử lại. Phòng Zoom chưa có tiếng.", "\(suffix)")
             case .noMuteSpeaker:
-                return "Không gửi được tiếng lên Zoom: thiếu loa câm (BlackHole) cho Cầu nối. Phòng Zoom chưa có tiếng."
+                return UIText.t(
+                    "Không gửi được tiếng lên Zoom: thiếu loa câm (BlackHole) cho Cầu nối. Phòng Zoom chưa có tiếng.")
             case .notSending:
-                return "Phòng Zoom chưa nhận tiếng của Hệ thống. Xem chủ phòng có tắt micro hay xếp Cầu nối vào phòng "
-                    + "phụ không; Hệ thống đang tự gắn lại."
+                return UIText.t(
+                    "Phòng Zoom chưa nhận tiếng của Hệ thống. Xem chủ phòng có tắt micro hay xếp Cầu nối vào phòng ")
+                    + UIText.t("phụ không; Hệ thống đang tự gắn lại.")
             }
         }
     }

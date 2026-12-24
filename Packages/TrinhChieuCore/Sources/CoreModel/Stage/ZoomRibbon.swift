@@ -18,8 +18,8 @@ public enum ZoomRibbonMotion: String, Sendable, Hashable, Codable, CaseIterable 
 
     public var displayName: String {
         switch self {
-        case .drift: "Trôi"
-        case .still: "Tĩnh"
+        case .drift: UIText.t("Trôi")
+        case .still: UIText.t("Tĩnh")
         }
     }
 }
@@ -32,8 +32,8 @@ public enum ZoomRibbonSpeed: String, Sendable, Hashable, Codable, CaseIterable {
 
     public var displayName: String {
         switch self {
-        case .slow: "Chậm"
-        case .medium: "Vừa"
+        case .slow: UIText.t("Chậm")
+        case .medium: UIText.t("Vừa")
         case .fast: "Nhanh"
         }
     }

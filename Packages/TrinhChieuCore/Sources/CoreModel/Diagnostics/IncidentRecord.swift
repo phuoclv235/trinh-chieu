@@ -37,8 +37,8 @@ public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
     /// Tên tiếng Việt cho lời báo.
     public var localizedName: String {
         switch self {
-        case .audioOutput: return "thiết bị âm thanh đã chọn"
-        case .display: return "màn của một đầu ra"
+        case .audioOutput: return UIText.t("thiết bị âm thanh đã chọn")
+        case .display: return UIText.t("màn của một đầu ra")
         case .camera: return "camera"
         }
     }

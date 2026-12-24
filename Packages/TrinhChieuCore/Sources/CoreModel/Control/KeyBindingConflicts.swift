@@ -41,33 +41,33 @@ public enum ReservedChords {
             K.characters.first { $0.value == name }?.key ?? 0
         }
         var map: [KeyChord: String] = [
-            KeyChord(letter("Z"), .command): "Hoàn tác",
-            KeyChord(letter("Z"), [.command, .shift]): "Làm lại",
-            KeyChord(letter("K"), .command): "Bảng lệnh",
-            KeyChord(letter("L"), .command): "Khoá",
-            KeyChord(letter("R"), .command): "Tập dượt",
-            KeyChord(letter("B"), .command): "Đóng băng",
-            KeyChord(letter("E"), .command): "Sửa bài hát",
-            KeyChord(letter("F"), .command): "Tìm",
-            KeyChord(letter("F"), [.command, .shift]): "Toàn màn hình",
-            KeyChord(letter("N"), .command): "Bài hát mới",
-            KeyChord(letter("D"), .command): "Nhân bản",
-            KeyChord(letter("I"), .command): "Nhập",
-            KeyChord(letter("O"), .command): "Mở gói mang đi",
-            KeyChord(letter("T"), .command): "Chỉ chữ",
-            KeyChord(letter("."), .command): "Tạm dừng Tự chạy",
-            KeyChord(letter("L"), [.command, .option]): "Cảnh đầu ra",
+            KeyChord(letter("Z"), .command): UIText.t("Hoàn tác"),
+            KeyChord(letter("Z"), [.command, .shift]): UIText.t("Làm lại"),
+            KeyChord(letter("K"), .command): UIText.t("Bảng lệnh"),
+            KeyChord(letter("L"), .command): UIText.t("Khoá"),
+            KeyChord(letter("R"), .command): UIText.t("Tập dượt"),
+            KeyChord(letter("B"), .command): UIText.t("Đóng băng"),
+            KeyChord(letter("E"), .command): UIText.t("Sửa bài hát"),
+            KeyChord(letter("F"), .command): UIText.t("Tìm"),
+            KeyChord(letter("F"), [.command, .shift]): UIText.t("Toàn màn hình"),
+            KeyChord(letter("N"), .command): UIText.t("Bài hát mới"),
+            KeyChord(letter("D"), .command): UIText.t("Nhân bản"),
+            KeyChord(letter("I"), .command): UIText.t("Nhập"),
+            KeyChord(letter("O"), .command): UIText.t("Mở gói mang đi"),
+            KeyChord(letter("T"), .command): UIText.t("Chỉ chữ"),
+            KeyChord(letter("."), .command): UIText.t("Tạm dừng Tự chạy"),
+            KeyChord(letter("L"), [.command, .option]): UIText.t("Cảnh đầu ra"),
             KeyChord(letter("M"), [.command, .option]): "Khung Media",
-            KeyChord(letter("B"), [.command, .option]): "Khung Thư viện",
-            KeyChord(letter("P"), [.command, .option]): "Kiểm tra trước buổi nhóm",
-            KeyChord(letter("G"), .option): "Nhóm thư viện",
-            KeyChord(K.returnKey, .command): "Áp dụng lên màn",
-            KeyChord(K.slash, []): "Tìm trong Thư viện",
-            KeyChord(K.backspace, []): "Xoá mục",
-            KeyChord(K.forwardDelete, []): "Xoá mục",
+            KeyChord(letter("B"), [.command, .option]): UIText.t("Khung Thư viện"),
+            KeyChord(letter("P"), [.command, .option]): UIText.t("Kiểm tra trước buổi nhóm"),
+            KeyChord(letter("G"), .option): UIText.t("Nhóm thư viện"),
+            KeyChord(K.returnKey, .command): UIText.t("Áp dụng lên màn"),
+            KeyChord(K.slash, []): UIText.t("Tìm trong Thư viện"),
+            KeyChord(K.backspace, []): UIText.t("Xoá mục"),
+            KeyChord(K.forwardDelete, []): UIText.t("Xoá mục"),
         ]
         for (index, digit) in K.digits.prefix(3).enumerated() {
-            map[KeyChord(digit, .command)] = "Chế độ \(index + 1)"
+            map[KeyChord(digit, .command)] = UIText.s("Chế độ %@", "\(index + 1)")
         }
         return map
     }()
