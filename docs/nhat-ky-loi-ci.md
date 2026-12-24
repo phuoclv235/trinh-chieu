@@ -191,7 +191,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 - **Dấu hiệu:** `The job was not started because|The operation was canceled|was not acquired by Runner|Due to capacity constraints`
 - **Lần gặp:** nhiều lần 10/12 (hết máy arm64); 16/12 PR 270 ("The job was not acquired by Runner of type hosted even after multiple attempts"). Job bị huỷ kiểu này không có log; `scripts/tra-loi-ci.sh` đọc lời chú thích của GitHub thay cho log.
-- **Cách xử lý (Phuoc 2026-12-10):** không chạy lại job bị huỷ vì hết máy; chạy `scripts/check.sh --full` trên MacBook qua Remote Control, core xanh + check local đạt thì merge, ghi kết quả vào PR.
+- **Cách xử lý (Phuoc 2026-12-10):** không chạy lại job bị huỷ vì hết máy; chạy `scripts/check.sh --full` trên Mac Studio qua Remote Control (trước 24/12/2026 là MacBook), core xanh + check local đạt thì merge, ghi kết quả vào PR.
 
 ### CI-21. Máy ảo macOS hết bộ nhớ GPU
 
