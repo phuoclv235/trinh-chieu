@@ -308,7 +308,7 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
 
     private func load(_ media: MediaID) {
         guard let url = mediaLocator.url(for: media) else {
-            fail(media, reason: "Không tìm thấy tệp Nền chuyển động")
+            fail(media, reason: UIText.t("Không tìm thấy tệp Nền chuyển động"))
             return
         }
         let reader = self.reader
@@ -321,10 +321,10 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
                     let background = try GeneratedBackground.decode(data)
                     self.entries.withLockUnchecked { $0[media]?.spec = .ready(background.normalized) }
                 } catch {
-                    self.fail(media, reason: "Tệp Nền chuyển động hỏng")
+                    self.fail(media, reason: UIText.t("Tệp Nền chuyển động hỏng"))
                 }
             case .failure:
-                self.fail(media, reason: "Không đọc được tệp Nền chuyển động")
+                self.fail(media, reason: UIText.t("Không đọc được tệp Nền chuyển động"))
             }
         }
     }

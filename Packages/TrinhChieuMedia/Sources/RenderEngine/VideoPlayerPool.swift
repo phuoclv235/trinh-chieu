@@ -462,9 +462,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     static func failureReason(for error: (any Error)?) -> String {
         let underlying = (error as NSError?)?.userInfo[NSUnderlyingErrorKey] as? NSError
         if underlying?.domain == NSOSStatusErrorDomain, underlying?.code == -12746 {
-            return "Loa đã chọn không có mặt nên chưa mở được video"
+            return UIText.t("Loa đã chọn không có mặt nên chưa mở được video")
         }
-        return "Không giải mã được video"
+        return UIText.t("Không giải mã được video")
     }
 
     private static let errorLogger = Logger(.media, "VideoPlayerPool")
@@ -477,7 +477,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         let ns = error as NSError
         let underlying = (ns.userInfo[NSUnderlyingErrorKey] as? NSError).map { "\($0.domain) \($0.code)" } ?? "-"
-        let detail = "\(ns.domain) \(ns.code), gốc \(underlying): \(ns.localizedDescription)"
+        let detail = UIText.s(
+            "%@ %@, gốc %@: %@", "\(ns.domain)", "\(ns.code)", "\(underlying)", "\(ns.localizedDescription)")
         errorLogger.error("Video \(playbackID, privacy: .public) hỏng: \(detail, privacy: .public)")
     }
 
@@ -510,7 +511,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         guard let media else { return }
         guard let url = mediaLocator.url(for: media) else {
-            markFailed(playbackID, reason: "Không tìm thấy tệp video")
+            markFailed(playbackID, reason: UIText.t("Không tìm thấy tệp video"))
             return
         }
         let probe = existence
@@ -537,9 +538,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     static func reason(for error: BoundedReadError) -> String {
         switch error {
         case .timedOut, .volumeUnresponsive:
-            return "Không đọc được ổ chứa tệp video"
+            return UIText.t("Không đọc được ổ chứa tệp video")
         case .tooLarge, .unreadable:
-            return "Không tìm thấy tệp video"
+            return UIText.t("Không tìm thấy tệp video")
         }
     }
 
@@ -818,7 +819,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 guard late else { return }
                 player.currentItem?.cancelPendingSeeks()
                 if ducked { Self.rampVolumeUp(player) }
-                self.health?.report(.videoFailed(media), message: "Chưa tua được clip, clip vẫn chạy tiếp")
+                self.health?.report(.videoFailed(media), message: UIText.t("Chưa tua được clip, clip vẫn chạy tiếp"))
             }
         }
     }
@@ -834,7 +835,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         guard let media = current else { return }
         if ducked { Self.rampVolumeUp(player) }
         if !finished {
-            health?.report(.videoFailed(media), message: "Chưa tua được clip, clip vẫn chạy tiếp")
+            health?.report(.videoFailed(media), message: UIText.t("Chưa tua được clip, clip vẫn chạy tiếp"))
         }
     }
 
@@ -975,7 +976,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     @MainActor
     private func itemDidFail(_ item: ObjectIdentifier) {
         guard let playbackID = owner(of: item) else { return }
-        markFailed(playbackID, reason: "Video dừng giữa chừng vì lỗi đọc tệp")
+        markFailed(playbackID, reason: UIText.t("Video dừng giữa chừng vì lỗi đọc tệp"))
     }
 
     /// Một item của player chạy tới cuối.
@@ -1113,7 +1114,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             return
         case .expired(let observations, let looper, let player):
             Self.tearDown(observations: observations, looper: looper, player: player)
-            markFailed(playbackID, reason: "Không mở được video trong \(Int(hardOpenTimeout.rounded())) giây")
+            markFailed(
+                playbackID, reason: UIText.s("Không mở được video trong %@ giây", "\(Int(hardOpenTimeout.rounded()))"))
         case .waiting(let player, let alreadyLate):
             let readable = player.currentItem?.status == .readyToPlay
             if !alreadyLate, !readable || elapsed >= 2 * openTimeout - 0.001 {
@@ -1126,7 +1128,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                     return true
                 }
                 if isLate, let video = entries.withLockUnchecked({ $0[playbackID]?.video }) {
-                    let reason = "Chưa mở được video sau \(Int(elapsed.rounded())) giây, Hệ thống vẫn đang chờ"
+                    let reason = UIText.s(
+                        "Chưa mở được video sau %@ giây, Hệ thống vẫn đang chờ", "\(Int(elapsed.rounded()))")
                     logger.warning("\(reason, privacy: .public): \(video.media.id.rawValue, privacy: .private)")
                     health?.report(.videoFailed(video.media.id), message: reason)
                 }
@@ -1189,7 +1192,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             if report { reportEnd(playbackID, failed: true) }
         case .retry(let media, let attempt, let delay):
             let total = retrySchedule.delays.count
-            let message = "\(reason); giữ khung cuối, thử lại lần \(attempt)/\(total) sau \(Int(delay)) giây"
+            let message = UIText.s(
+                "%@; giữ khung cuối, thử lại lần %@/%@ sau %@ giây", "\(reason)", "\(attempt)", "\(total)",
+                "\(Int(delay))")
             logger.warning("\(message, privacy: .public): \(media.rawValue, privacy: .private)")
             health?.report(.videoFailed(media), message: message)
             entries.withLockUnchecked { $0[playbackID]?.player }?.pause()
@@ -1198,7 +1203,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 MainActor.assumeIsolated { self?.retry(playbackID) }
             }
         case .gaveUp(let media, let report):
-            let message = "\(reason); đã thử lại \(retrySchedule.delays.count) lần, giữ khung cuối"
+            let message = UIText.s(
+                "%@; đã thử lại %@ lần, giữ khung cuối", "\(reason)", "\(retrySchedule.delays.count)")
             logger.warning("\(message, privacy: .public): \(media.rawValue, privacy: .private)")
             health?.report(.videoFailed(media), message: message)
             entries.withLockUnchecked { $0[playbackID]?.player }?.pause()

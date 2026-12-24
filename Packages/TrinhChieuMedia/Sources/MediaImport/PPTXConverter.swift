@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import Foundation
 
 /// Lỗi chuyển PPTX sang PDF. Thông báo tiếng Việt có tên tệp.
@@ -15,16 +16,20 @@ public enum PPTXConvertError: Error, Sendable, Equatable, LocalizedError, Custom
     public var message: String {
         switch self {
         case .noConverter(let filename):
-            return "Hệ thống chưa giữ nguyên hình được tệp \(filename): máy cần Keynote (miễn phí trên App Store) hoặc "
-                + "PowerPoint. Bạn có thể chọn \"Lấy lời thành bài hát\"."
+            return UIText.s(
+                "Hệ thống chưa giữ nguyên hình được tệp %@: máy cần Keynote (miễn phí trên App Store) hoặc ",
+                "\(filename)")
+                + UIText.t("PowerPoint. Bạn có thể chọn \"Lấy lời thành bài hát\".")
         case .permissionDenied(let filename, let app):
-            return "Hệ thống chưa được phép điều khiển \(app) để chuyển tệp \(filename). Bạn bật ở Cài đặt hệ thống › "
-                + "Quyền riêng tư và bảo mật › Tự động hoá, hoặc chọn \"Lấy lời thành bài hát\"."
+            return UIText.s(
+                "Hệ thống chưa được phép điều khiển %@ để chuyển tệp %@. Bạn bật ở Cài đặt hệ thống › ", "\(app)",
+                "\(filename)")
+                + UIText.t("Quyền riêng tư và bảo mật › Tự động hoá, hoặc chọn \"Lấy lời thành bài hát\".")
         case .timedOut(let filename, let app):
-            return "\(app) chuyển tệp \(filename) quá lâu (hơn 2 phút), Hệ thống đã dừng."
+            return UIText.s("%@ chuyển tệp %@ quá lâu (hơn 2 phút), Hệ thống đã dừng.", "\(app)", "\(filename)")
         case .failed(let filename, let app, let detail):
             let tail = detail.isEmpty ? "" : " (\(detail))"
-            return "\(app) không chuyển được tệp \(filename)\(tail)."
+            return UIText.s("%@ không chuyển được tệp %@%@.", "\(app)", "\(filename)", "\(tail)")
         }
     }
 

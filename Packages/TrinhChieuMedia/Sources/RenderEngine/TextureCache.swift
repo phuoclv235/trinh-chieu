@@ -321,11 +321,12 @@ final class TextureCache: Sendable {
             }
             if result.truncated {
                 logger.warning("Chữ tràn khung sau khi co, đã cắt dòng cuối: \(textKey.string, privacy: .private)")
-                health?.report(.textTruncated, message: "Chữ tràn khung sau khi co, đã cắt dòng cuối")
+                health?.report(.textTruncated, message: UIText.t("Chữ tràn khung sau khi co, đã cắt dòng cuối"))
             }
             if result.usedFallbackFont {
                 let family = textKey.style.fontFamily
-                health?.report(.fontMissing(family), message: "Không có phông \(family), đã dùng phông hệ thống")
+                health?.report(
+                    .fontMissing(family), message: UIText.s("Không có phông %@, đã dùng phông hệ thống", "\(family)"))
             }
             // Tách dòng cho hiệu ứng chữ (TE.1): một lượt đọc bitmap ở luồng nền, phụ đề không cần.
             let bands =
@@ -340,7 +341,7 @@ final class TextureCache: Sendable {
             }
         case .image(let imageKey):
             guard let url = mediaLocator.url(for: imageKey.media) else {
-                health?.report(.imageFailed(imageKey.media), message: "Không mở được ảnh")
+                health?.report(.imageFailed(imageKey.media), message: UIText.t("Không mở được ảnh"))
                 return nil
             }
             // Đọc cả tệp qua bộ đọc có thời hạn rồi giải mã trong bộ nhớ: ổ NAS treo chỉ làm ảnh này hỏng (lớp giữ
@@ -360,7 +361,7 @@ final class TextureCache: Sendable {
                     fit: imageKey.fit
                 )
             else {
-                health?.report(.imageFailed(imageKey.media), message: "Không mở được ảnh")
+                health?.report(.imageFailed(imageKey.media), message: UIText.t("Không mở được ảnh"))
                 return nil
             }
             return TextRasterizer.makeTexture(bitmap, device: device).map {

@@ -122,7 +122,7 @@ public final class MovieRecorder: @unchecked Sendable {
                 kCVPixelBufferWidthKey as String: width,
                 kCVPixelBufferHeightKey as String: height,
             ])
-        guard writer.canAdd(video) else { throw MovieRecorderError.cannotCreate("Không thêm được rãnh hình") }
+        guard writer.canAdd(video) else { throw MovieRecorderError.cannotCreate(UIText.t("Không thêm được rãnh hình")) }
         writer.add(video)
         videoInput = video
         if config.audio {
@@ -135,7 +135,9 @@ public final class MovieRecorder: @unchecked Sendable {
                     AVEncoderBitRateKey: RecordingSettings.audioBitsPerSecond,
                 ])
             audio.expectsMediaDataInRealTime = true
-            guard writer.canAdd(audio) else { throw MovieRecorderError.cannotCreate("Không thêm được rãnh tiếng") }
+            guard writer.canAdd(audio) else {
+                throw MovieRecorderError.cannotCreate(UIText.t("Không thêm được rãnh tiếng"))
+            }
             writer.add(audio)
             audioInput = audio
             audioFormat = Self.makeAudioFormat()
@@ -154,7 +156,8 @@ public final class MovieRecorder: @unchecked Sendable {
             writer.startWriting()
         }
         guard ok else {
-            throw MovieRecorderError.failed(writer.error.map { String(describing: $0) } ?? "Không mở được tệp")
+            throw MovieRecorderError.failed(
+                writer.error.map { String(describing: $0) } ?? UIText.t("Không mở được tệp"))
         }
         shared.withLock { $0.accepting = true }
         logger.info("Bắt đầu ghi \(self.config.url.lastPathComponent, privacy: .public)")
@@ -231,7 +234,7 @@ public final class MovieRecorder: @unchecked Sendable {
                     if ok {
                         logger.info("Đã đóng tệp ghi \(name, privacy: .public)")
                     } else {
-                        let reason = writer.error.map { String(describing: $0) } ?? "không rõ"
+                        let reason = writer.error.map { String(describing: $0) } ?? UIText.t("không rõ")
                         logger.error("Đóng tệp ghi lỗi: \(reason, privacy: .public)")
                     }
                     resume(ok)
@@ -302,7 +305,7 @@ public final class MovieRecorder: @unchecked Sendable {
             return !state.failed
         }
         if first {
-            let reason = writer.error.map { String(describing: $0) } ?? "bộ ghi dừng"
+            let reason = writer.error.map { String(describing: $0) } ?? UIText.t("bộ ghi dừng")
             logger.error("Bộ ghi hỏng: \(reason, privacy: .public)")
             onFailure?(reason)
         }

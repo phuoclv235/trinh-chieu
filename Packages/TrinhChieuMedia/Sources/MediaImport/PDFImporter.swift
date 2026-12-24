@@ -14,13 +14,13 @@ public enum PDFImportError: Error, Sendable, Equatable, LocalizedError, CustomSt
     public var message: String {
         switch self {
         case .unreadable(let filename):
-            return "Hệ thống không đọc được tệp \(filename): tệp không phải PDF hoặc đã hỏng."
+            return UIText.s("Hệ thống không đọc được tệp %@: tệp không phải PDF hoặc đã hỏng.", "\(filename)")
         case .locked(let filename):
-            return "Tệp \(filename) có mật khẩu; bạn mở khoá tệp rồi nhập lại."
+            return UIText.s("Tệp %@ có mật khẩu; bạn mở khoá tệp rồi nhập lại.", "\(filename)")
         case .empty(let filename):
-            return "Tệp \(filename) không có trang nào."
+            return UIText.s("Tệp %@ không có trang nào.", "\(filename)")
         case .renderFailed(let filename, let page):
-            return "Hệ thống không dựng được trang \(page) của tệp \(filename)."
+            return UIText.s("Hệ thống không dựng được trang %@ của tệp %@.", "\(page)", "\(filename)")
         }
     }
 
