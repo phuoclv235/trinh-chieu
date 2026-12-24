@@ -554,7 +554,7 @@ import os
             alert.addButton(withTitle: StandbyText.chooseOtherFolder)
             let replace = alert.addButton(withTitle: StandbyText.replaceFolderButton)
             replace.hasDestructiveAction = true
-            alert.addButton(withTitle: "Huỷ")
+            alert.addButton(withTitle: String(localized: "Huỷ"))
             switch await run(alert) {
             case .alertFirstButtonReturn: continue
             case .alertSecondButtonReturn:
@@ -823,7 +823,7 @@ import os
 
     // MARK: - Dữ kiện cho giao diện
 
-    var masterName: String { node?.masterName ?? "Máy chính" }
+    var masterName: String { node?.masterName ?? String(localized: "Máy chính") }
 
     var facts: StandbyReplicaFacts {
         StandbyReplicaFacts(
@@ -873,8 +873,8 @@ import os
             alert.messageText = StandbyText.confirmTakeover.title
             alert.informativeText = StandbyText.confirmTakeover.detail
             // "Huỷ" là nút mặc định: lỡ bấm ⏎ không làm đổi máy điều khiển.
-            alert.addButton(withTitle: "Nhận điều khiển").keyEquivalent = ""
-            alert.addButton(withTitle: "Huỷ").keyEquivalent = "\r"
+            alert.addButton(withTitle: String(localized: "Nhận điều khiển")).keyEquivalent = ""
+            alert.addButton(withTitle: String(localized: "Huỷ")).keyEquivalent = "\r"
             guard await self?.run(alert) == .alertFirstButtonReturn else { return }
             self?.handle(.takeoverPressed(confirmed: true))
         }

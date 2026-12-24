@@ -202,7 +202,8 @@ import os
         guard let record else { return }
         self.record = nil
         took = Took(
-            since: record.at, masterName: record.masterName ?? "máy chính", missingFiles: record.missingFiles,
+            since: record.at, masterName: record.masterName ?? String(localized: "máy chính"),
+            missingFiles: record.missingFiles,
             failed: failed + (hasFailedCommand ? [.deviceCommand] : []))
         Task { [weak self] in
             while self?.took != nil {

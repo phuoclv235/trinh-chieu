@@ -200,7 +200,7 @@ import os
             // Mức `notice` để nhật ký hệ thống giữ lại (mức `info` không được lưu): lần mất máy chiếu 22/12 8:00 không
             // có dòng nào của đầu ra.
             let names = plan.missing.map { "\($0.role.rawValue) “\($0.displayName)”" }.joined(separator: ", ")
-            let text = names.isEmpty ? "đủ màn" : "vắng " + names
+            let text = names.isEmpty ? String(localized: "đủ màn") : String(localized: "vắng ") + names
             logger.notice("Màn đầu ra: \(text, privacy: .public)")
             missing = plan.missing
             onMissingChange?(missing)

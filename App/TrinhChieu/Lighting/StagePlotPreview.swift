@@ -29,7 +29,7 @@ struct StagePlotPreview: View {
             }
             .padding(.top, 22).padding(.horizontal, 14)
             Spacer(minLength: 16)
-            Text(verbatim: "Bục giảng")
+            Text("Bục giảng")
                 .font(Typography.small).foregroundStyle(Palette.text3)
                 .frame(maxWidth: .infinity).padding(.vertical, 6)
                 .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
@@ -81,7 +81,7 @@ struct StagePlotLegend: View {
                             "\(swatch.name) · \(rig.groups.first { $0.id == swatch.groupID }?.members.count ?? 0) đèn")
                 }
             }
-            Text(verbatim: "Bấm một chấm để sửa riêng đèn đó").foregroundStyle(Palette.text3)
+            Text("Bấm một chấm để sửa riêng đèn đó").foregroundStyle(Palette.text3)
         }
         .font(Typography.small).foregroundStyle(Palette.text2)
     }

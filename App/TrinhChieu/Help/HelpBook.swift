@@ -21,7 +21,7 @@ struct HelpArticle: Identifiable, Equatable, Sendable {
     /// Câu tóm tắt (dòng thứ hai của tệp).
     let lede: String
     let blocks: [HelpBlock]
-    /// Tên các bài ở dòng `Xem thêm:` cuối bài, đúng thứ tự.
+    /// Tên các bài ở dòng `Xem thêm:` (bản tiếng Anh: `See also:`) cuối bài, đúng thứ tự.
     let seeAlso: [String]
 
     /// Đọc một tệp. Tệp không có dòng `# Tiêu đề` thì lấy tên tệp làm tiêu đề, không bỏ bài.
@@ -72,9 +72,9 @@ struct HelpArticle: Identifiable, Equatable, Sendable {
             } else if line.hasPrefix("## ") {
                 flush()
                 blocks.append(.heading(String(line.dropFirst(3)), level: 2))
-            } else if line.hasPrefix("Xem thêm:") {
+            } else if let prefix = Self.seeAlsoPrefixes.first(where: { line.hasPrefix($0) }) {
                 flush()
-                seeAlso = line.dropFirst("Xem thêm:".count)
+                seeAlso = line.dropFirst(prefix.count)
                     .split(separator: "·")
                     .map { $0.trimmingCharacters(in: .whitespaces) }
                     .filter { !$0.isEmpty }
@@ -98,6 +98,9 @@ struct HelpArticle: Identifiable, Equatable, Sendable {
         flush()
         return HelpArticle(id: id, title: title, lede: lede, blocks: blocks, seeAlso: seeAlso)
     }
+
+    /// Đầu dòng liệt kê bài liên quan: bài tiếng Việt và bài tiếng Anh (TQ.1).
+    private static let seeAlsoPrefixes = ["Xem thêm:", "See also:"]
 
     /// `12. Bấm …` → `Bấm …`; dòng không phải bước thì `nil`.
     private static func stepText(_ line: String) -> String? {
@@ -147,27 +150,32 @@ struct HelpBook: Sendable {
     /// Thứ tự trên thanh bên theo mẫu `design/help-window.html` (A). Bốn bài Zoom và Màn chắn viết từ trước T1.11b
     /// được thêm vào nhóm "Zoom" và "Khi cần".
     static let groups: [Group] = [
-        Group(title: "Làm quen", ids: ["bat-dau", "chuan-bi-buoi-nhom", "soan-bai-hat"]),
-        Group(title: "Trong buổi nhóm", ids: ["trinh-chieu", "kinh-thanh", "bang-phim-tat"]),
+        Group(title: String(localized: "Làm quen"), ids: ["bat-dau", "chuan-bi-buoi-nhom", "soan-bai-hat"]),
+        Group(title: String(localized: "Trong buổi nhóm"), ids: ["trinh-chieu", "kinh-thanh", "bang-phim-tat"]),
         Group(title: "Zoom", ids: ["phat-len-zoom", "camera-va-loi-len-zoom", "cai-zoom-de-trinh-chieu-muot"]),
         Group(
-            title: "Khi cần",
+            title: String(localized: "Khi cần"),
             ids: ["nhap-tep", "sao-luu-va-mang-sang-may-khac", "khi-co-su-co", "khi-he-thong-dung-dot-ngot"]),
     ]
 
     let articles: [HelpArticle]
 
-    /// Đọc các bài từ gói ứng dụng (Xcode chép `Resources/Help/*.md` vào gốc gói hoặc thư mục `Help`). Bài thiếu
-    /// hay đọc lỗi thì bỏ qua, các bài khác vẫn hiện. Chạy ở nền: đọc đĩa.
-    static func load(from bundle: Bundle = .main) -> HelpBook {
+    /// Đọc các bài từ gói ứng dụng (Xcode chép `Resources/Help/*.md` vào gốc gói hoặc thư mục `Help`). Giao diện
+    /// tiếng Anh (TQ.1) đọc `<id>.en.md`; bài chưa có bản Anh thì hiện bản Việt, không bỏ bài. Bài thiếu hay đọc lỗi
+    /// thì bỏ qua, các bài khác vẫn hiện. Chạy ở nền: đọc đĩa.
+    static func load(from bundle: Bundle = .main, language: InterfaceLanguage = .current) -> HelpBook {
         let ids = groups.flatMap(\.ids)
         let articles = ids.compactMap { id -> HelpArticle? in
-            guard
-                let url = bundle.url(forResource: id, withExtension: "md")
-                    ?? bundle.url(forResource: id, withExtension: "md", subdirectory: "Help"),
-                let text = try? String(contentsOf: url, encoding: .utf8)
-            else { return nil }
-            return HelpArticle.parse(id: id, markdown: text)
+            let names = language == .english ? ["\(id).en", id] : [id]
+            for name in names {
+                guard
+                    let url = bundle.url(forResource: name, withExtension: "md")
+                        ?? bundle.url(forResource: name, withExtension: "md", subdirectory: "Help"),
+                    let text = try? String(contentsOf: url, encoding: .utf8)
+                else { continue }
+                return HelpArticle.parse(id: id, markdown: text)
+            }
+            return nil
         }
         return HelpBook(articles: articles)
     }

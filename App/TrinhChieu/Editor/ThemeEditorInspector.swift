@@ -9,8 +9,8 @@ enum ThemeEditorTab: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .text: return "Chữ"
-        case .background: return "Nền"
+        case .text: return String(localized: "Chữ")
+        case .background: return String(localized: "Nền")
         case .paging: return "Chia trang"
         }
     }
@@ -88,16 +88,16 @@ private struct ThemeTextFields: View {
                         .init(value: ThemeSlotKind.title, title: "Tiêu đề"),
                         .init(value: ThemeSlotKind.reference, title: "Địa chỉ câu"),
                     ],
-                    selection: $slot, accessibilityTitle: Text(verbatim: "Ô mẫu đang sửa"))
+                    selection: $slot, accessibilityTitle: Text("Ô mẫu đang sửa"))
             }
             InspectorField("Phông chữ") {
                 Picker(selection: value(\.fontFamily, key: "fontFamily")) {
-                    Text(verbatim: "Hệ thống").tag("system")
+                    Text("Hệ thống").tag("system")
                     ForEach(FontFamilies.all, id: \.self) { family in
                         Text(verbatim: family).tag(family)
                     }
                 } label: {
-                    Text(verbatim: "Phông chữ")
+                    Text("Phông chữ")
                 }
                 .labelsHidden()
             }
@@ -108,7 +108,7 @@ private struct ThemeTextFields: View {
                             Text(weight.title).tag(weight.value)
                         }
                     } label: {
-                        Text(verbatim: "Độ đậm")
+                        Text("Độ đậm")
                     }
                     .labelsHidden()
                 }
@@ -126,7 +126,7 @@ private struct ThemeTextFields: View {
                             .init(value: .right, systemImage: "text.alignright", label: "Căn phải"),
                         ],
                         selection: value(\.alignment, key: "alignment"),
-                        accessibilityTitle: Text(verbatim: "Căn ngang"))
+                        accessibilityTitle: Text("Căn ngang"))
                 }
                 InspectorField("Căn dọc") {
                     IconChoice<CoreModel.VerticalAlignment>(
@@ -136,7 +136,7 @@ private struct ThemeTextFields: View {
                             .init(value: .bottom, systemImage: "align.vertical.bottom", label: "Căn dưới"),
                         ],
                         selection: value(\.verticalAlignment, key: "verticalAlignment"),
-                        accessibilityTitle: Text(verbatim: "Căn dọc"))
+                        accessibilityTitle: Text("Căn dọc"))
                 }
             }
             InspectorField("Màu chữ") {
@@ -172,7 +172,7 @@ private struct ThemeTextFields: View {
             }
             motionFields
             InspectorGroup {
-                Text(verbatim: "Vị trí và cỡ ô").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Vị trí và cỡ ô").font(Typography.caption).foregroundStyle(Palette.text2)
                 HStack(alignment: .top, spacing: 8) {
                     frameField("X", \.x, range: -4000...8000)
                     frameField("Y", \.y, range: -4000...8000)
@@ -207,12 +207,12 @@ private struct ThemeTextFields: View {
                             }
                         })
                 ) {
-                    Text(verbatim: "Mờ chéo").tag(TextMotion.Kind?.none)
+                    Text("Mờ chéo").tag(TextMotion.Kind?.none)
                     ForEach(TextMotion.Kind.allCases, id: \.self) { kind in
                         Text(verbatim: kind.title).tag(TextMotion.Kind?.some(kind))
                     }
                 } label: {
-                    Text(verbatim: "Hiệu ứng chữ")
+                    Text("Hiệu ứng chữ")
                 }
                 .labelsHidden()
             }
@@ -227,13 +227,18 @@ private struct ThemeTextFields: View {
                                     theme.textMotion = TextMotion(kind: motion.kind, pace: pace)
                                 }
                             }),
-                        accessibilityTitle: Text(verbatim: "Nhịp"))
+                        accessibilityTitle: Text("Nhịp"))
                 }
             }
             Text(
                 verbatim: motion == nil
-                    ? "Chữ đổi cùng nền theo kiểu chuyển trang. Chọn một hiệu ứng để lời hiện theo từng dòng."
-                    : "Hiệu ứng chữ thay Mờ chéo cho riêng lớp chữ; nền vẫn theo kiểu chuyển trang. Bấm nhanh liền nhau thì chữ hiện ngay."
+                    ? String(
+                        localized:
+                            "Chữ đổi cùng nền theo kiểu chuyển trang. Chọn một hiệu ứng để lời hiện theo từng dòng.")
+                    : String(
+                        localized:
+                            "Hiệu ứng chữ thay Mờ chéo cho riêng lớp chữ; nền vẫn theo kiểu chuyển trang. Bấm nhanh liền nhau thì chữ hiện ngay."
+                    )
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)
@@ -296,14 +301,17 @@ private struct ThemeBackgroundFields: View {
                         .init(value: BackgroundKind.media, title: "Ảnh, video"),
                         .init(value: BackgroundKind.none, title: "Trong suốt"),
                     ],
-                    selection: kind, accessibilityTitle: Text(verbatim: "Kiểu nền"))
+                    selection: kind, accessibilityTitle: Text("Kiểu nền"))
             }
             switch background.kind {
             case .none:
                 Text(
                     verbatim:
-                        "Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng "
-                        + "thường ngày ở buổi nhóm."
+                        String(
+                            localized:
+                                "Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng "
+                        )
+                        + String(localized: "thường ngày ở buổi nhóm.")
                 )
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
@@ -328,7 +336,7 @@ private struct ThemeBackgroundFields: View {
         InspectorField("Media") {
             Menu {
                 if items.isEmpty {
-                    Text(verbatim: "Thư viện Media đang trống")
+                    Text("Thư viện Media đang trống")
                 }
                 ForEach(items, id: \.id) { info in
                     Button {
@@ -338,7 +346,7 @@ private struct ThemeBackgroundFields: View {
                     }
                 }
             } label: {
-                Text(verbatim: current?.originalName ?? "Chọn từ Media…").lineLimit(1)
+                Text(verbatim: current?.originalName ?? String(localized: "Chọn từ Media…")).lineLimit(1)
             }
             .menuStyle(.button)
         }
@@ -388,10 +396,10 @@ private struct ThemePagingFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Bài hát").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Bài hát").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             InspectorField("Số dòng tối đa mỗi trang") {
                 NumberField(
-                    title: "Số dòng tối đa mỗi trang", unit: "dòng",
+                    title: "Số dòng tối đa mỗi trang", unit: String(localized: "dòng"),
                     value: Binding(
                         get: { Double(theme.lyrics.maxLinesPerSlide) },
                         set: { value in
@@ -409,7 +417,7 @@ private struct ThemePagingFields: View {
             .foregroundStyle(Palette.text3)
             .fixedSize(horizontal: false, vertical: true)
             Hairline()
-            Text(verbatim: "Kinh Thánh").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Kinh Thánh").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             InspectorField("Số ký tự tối đa mỗi trang") {
                 NumberField(
                     title: "Số ký tự tối đa mỗi trang", unit: nil,
@@ -438,7 +446,7 @@ private struct ThemePagingFields: View {
                     selection: Binding(
                         get: { theme.scripture.verseNumbers },
                         set: { style in edit("Đổi cách chia trang", nil) { $0.scripture.verseNumbers = style } }),
-                    accessibilityTitle: Text(verbatim: "Số câu"))
+                    accessibilityTitle: Text("Số câu"))
             }
         }
     }

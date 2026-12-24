@@ -39,8 +39,9 @@ struct SourceAdjustSheet: View {
                     tools
                     Text(
                         verbatim: isPicking
-                            ? "Bấm vào tờ giấy, áo sơ mi trắng hay bức tường trắng. Esc để thôi."
-                            : "Lấy trắng: bấm vào một chỗ màu trắng trong hình để Hệ thống tự cân màu."
+                            ? String(localized: "Bấm vào tờ giấy, áo sơ mi trắng hay bức tường trắng. Esc để thôi.")
+                            : String(
+                                localized: "Lấy trắng: bấm vào một chỗ màu trắng trong hình để Hệ thống tự cân màu.")
                     )
                     .font(.system(size: 11)).foregroundStyle(Palette.text3)
                 }
@@ -48,7 +49,7 @@ struct SourceAdjustSheet: View {
                 side.frame(width: 300)
             }
             HStack(spacing: 8) {
-                Text(verbatim: "Tự lưu khi ngừng kéo").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                Text("Tự lưu khi ngừng kéo").font(.system(size: 11)).foregroundStyle(Palette.text3)
                 Spacer()
                 Button("Xong") { finish() }
                     .buttonStyle(ControlButtonStyle(kind: .primary))
@@ -145,20 +146,20 @@ struct SourceAdjustSheet: View {
             RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1)
         )
         .overlay(alignment: .topLeading) { tag.padding(8) }
-        .accessibilityLabel(Text(verbatim: "Hình của nguồn"))
+        .accessibilityLabel(Text("Hình của nguồn"))
     }
 
     private var tag: some View {
         HStack(spacing: 5) {
             if isComparing {
                 Image(systemName: "eye").accessibilityHidden(true)
-                Text(verbatim: "Gốc, chưa chỉnh")
+                Text("Gốc, chưa chỉnh")
             } else if isPicking {
                 Image(systemName: "eyedropper").accessibilityHidden(true)
-                Text(verbatim: "Bấm vào chỗ đáng lẽ màu trắng")
+                Text("Bấm vào chỗ đáng lẽ màu trắng")
             } else {
                 Lamp(style: .steady(Palette.ok))
-                Text(verbatim: "Đang chỉnh · LED đổi theo")
+                Text("Đang chỉnh · LED đổi theo")
             }
         }
         .font(.system(size: 11, weight: .medium)).foregroundStyle(.white)
@@ -208,7 +209,7 @@ struct SourceAdjustSheet: View {
             Text(verbatim: "Xoay 180°").font(Typography.control).foregroundStyle(Palette.text2)
             Toggle(isOn: $adjust.rotate180) { EmptyView() }
                 .toggleStyle(.switch).labelsHidden()
-                .accessibilityLabel(Text(verbatim: "Xoay 180 độ"))
+                .accessibilityLabel(Text("Xoay 180 độ"))
         }
     }
 
@@ -233,9 +234,9 @@ struct SourceAdjustSheet: View {
                     .onChanged { _ in if !isComparing { isComparing = true } }
                     .onEnded { _ in isComparing = false }
             )
-            .help(Text(verbatim: "Giữ để xem hình gốc, thả ra về hình đã chỉnh"))
+            .help(Text("Giữ để xem hình gốc, thả ra về hình đã chỉnh"))
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: Text(verbatim: "So với gốc trong 2 giây")) {
+            .accessibilityAction(named: Text("So với gốc trong 2 giây")) {
                 isComparing = true
                 Task {
                     try? await Task.sleep(for: .seconds(2))
@@ -250,7 +251,7 @@ struct SourceAdjustSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text(verbatim: "Chỉnh hình").font(Typography.caption.weight(.semibold))
+                    Text("Chỉnh hình").font(Typography.caption.weight(.semibold))
                         .foregroundStyle(Palette.text2)
                     Spacer()
                     Button("Về mặc định") { adjust = .none }
@@ -318,20 +319,20 @@ struct SourceAdjustSheet: View {
         let range = InputSource.audioDelayRange
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(verbatim: "Âm thanh đi kèm hình").font(Typography.caption.weight(.semibold))
+                Text("Âm thanh đi kèm hình").font(Typography.caption.weight(.semibold))
                 Spacer()
                 Button("Đo trễ…") {}.buttonStyle(ControlButtonStyle(small: true)).disabled(true)
-                    .help(Text(verbatim: "Cần card thu HDMI và camera chĩa vào màn LED. Chưa dùng được."))
+                    .help(Text("Cần card thu HDMI và camera chĩa vào màn LED. Chưa dùng được."))
             }
             HStack(spacing: 8) {
-                Text(verbatim: "Trễ tiếng").font(Typography.control).frame(width: 78, alignment: .leading)
+                Text("Trễ tiếng").font(Typography.control).frame(width: 78, alignment: .leading)
                 Slider(
                     value: $audioDelay, in: Double(range.lowerBound)...Double(range.upperBound), step: 10
                 ) { editing in
                     if !editing { commitAudioDelay() }
                 }
                 .controlSize(.small).disabled(!isCamera)
-                .accessibilityLabel(Text(verbatim: "Trễ tiếng"))
+                .accessibilityLabel(Text("Trễ tiếng"))
                 .accessibilityValue(Text(verbatim: "\(Int(audioDelay)) mili giây"))
                 Text(verbatim: "\(Int(audioDelay)) ms").font(.system(size: 11).monospacedDigit())
                     .frame(width: 44, alignment: .trailing)
@@ -344,8 +345,11 @@ struct SourceAdjustSheet: View {
             }
             Text(
                 verbatim: isCamera
-                    ? "Tiếng gửi Zoom lùi lại chừng này khi camera đang chạy, để khớp miệng người nói. Nghe tiếng sớm hơn môi thì tăng; card thu thường cần 40 đến 120 ms. Bản ghi có ô Bù trễ tiếng riêng ở Cài đặt › Ghi hình."
-                    : "Chỉ camera mới có Trễ tiếng."
+                    ? String(
+                        localized:
+                            "Tiếng gửi Zoom lùi lại chừng này khi camera đang chạy, để khớp miệng người nói. Nghe tiếng sớm hơn môi thì tăng; card thu thường cần 40 đến 120 ms. Bản ghi có ô Bù trễ tiếng riêng ở Cài đặt › Ghi hình."
+                    )
+                    : String(localized: "Chỉ camera mới có Trễ tiếng.")
             )
             .font(.system(size: 11)).foregroundStyle(isCamera ? Palette.text3 : Palette.textDisabled)
             .fixedSize(horizontal: false, vertical: true)
@@ -372,7 +376,7 @@ struct SourceAdjustSheet: View {
             parts.append("Nguồn bắt hình")
         }
         let lead = parts.isEmpty ? "" : parts.joined(separator: " · ") + ". "
-        return lead + "Chỉnh hình áp cho mọi chỗ dùng nguồn này: LED, hình gửi Zoom, bản ghi."
+        return lead + String(localized: "Chỉnh hình áp cho mọi chỗ dùng nguồn này: LED, hình gửi Zoom, bản ghi.")
     }
 
     private var copyTargets: [InputSource] {
@@ -437,9 +441,9 @@ private struct SourceAdjustCopySheet: View {
     var body: some View {
         let others = environment.captureSources.list.sources.filter { $0.id != from }
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "Chép chỉnh hình sang nguồn khác").font(Typography.blockTitle)
+            Text("Chép chỉnh hình sang nguồn khác").font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text(verbatim: "Chép Sáng, Tương phản, Bão hoà, Nhiệt màu, Xanh – hồng. Không chép Xoay 180° và vùng cắt.")
+            Text("Chép Sáng, Tương phản, Bão hoà, Nhiệt màu, Xanh – hồng. Không chép Xoay 180° và vùng cắt.")
                 .font(Typography.caption).foregroundStyle(Palette.text2)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(others) { source in
@@ -451,7 +455,7 @@ private struct SourceAdjustCopySheet: View {
                     ) {
                         HStack(spacing: 6) {
                             Text(verbatim: source.name).font(Typography.control)
-                            Text(verbatim: isCamera ? "camera" : "cửa sổ · không cần chỉnh màu")
+                            Text(verbatim: isCamera ? "camera" : String(localized: "cửa sổ · không cần chỉnh màu"))
                                 .font(.system(size: 11)).foregroundStyle(Palette.text3)
                         }
                     }

@@ -145,7 +145,7 @@ final class CurtainClient {
     }
 
     static let notRunningMessage =
-        "Màn chắn không chạy: nếu Hệ thống dừng đột ngột, màn đầu ra sẽ không giữ được hình."
+        String(localized: "Màn chắn không chạy: nếu Hệ thống dừng đột ngột, màn đầu ra sẽ không giữ được hình.")
 
     // MARK: - Bộ chụp
 

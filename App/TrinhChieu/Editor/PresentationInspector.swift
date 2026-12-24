@@ -97,15 +97,15 @@ private struct PresentationFields: View {
                         ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
                             Text(verbatim: ContentKindStyle.name(kind)).tag(PresentationCategory?.some(kind))
                         }
-                        Text(verbatim: "Khác").tag(PresentationCategory?.none)
+                        Text("Khác").tag(PresentationCategory?.none)
                     }
                     .labelsHidden()
                 }
                 Toggle(isOn: pinnedBinding) {
-                    Text(verbatim: "Giữ lâu dài")
+                    Text("Giữ lâu dài")
                 }
                 .toggleStyle(.checkbox)
-                .help(Text(verbatim: "Không bị Dọn, luôn ở nhóm Giữ lâu dài"))
+                .help(Text("Không bị Dọn, luôn ở nhóm Giữ lâu dài"))
             }
             if presentation.kind == .song {
                 HStack(spacing: 8) {
@@ -163,13 +163,13 @@ private struct PresentationFields: View {
             Button {
                 if let themeID { ThemeEditorWindow.open(themeID, openWindow: openWindow) }
             } label: {
-                Text(verbatim: "Sửa mẫu…").frame(maxWidth: .infinity)
+                Text("Sửa mẫu…").frame(maxWidth: .infinity)
             }
             .disabled(themeID == nil)
             Button {
                 newThemeFromPresentation(themeID)
             } label: {
-                Text(verbatim: "Mẫu mới…").frame(maxWidth: .infinity)
+                Text("Mẫu mới…").frame(maxWidth: .infinity)
             }
             .disabled(themeID == nil)
         }

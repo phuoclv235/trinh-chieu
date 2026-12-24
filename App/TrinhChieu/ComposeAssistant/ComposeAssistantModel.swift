@@ -318,7 +318,7 @@ import Observation
 
     /// Chi phí hiện cạnh nút: chi phí thật lần trước, hoặc ước tính.
     var costLabel: String {
-        guard let cost = lastCostUSD else { return "~500 đ" }
+        guard let cost = lastCostUSD else { return String(localized: "~500 đ") }
         let dong = Int((cost * Self.dongPerUSD / 10).rounded()) * 10
         return "\(max(dong, 10)) đ"
     }
@@ -429,7 +429,7 @@ extension AppEnvironment {
             guard editingPresentation?.id == id else { return false }
             let title = model.title
             let suggested = model.useSuggestedOrder
-            editPresentation("Áp dụng lời từ Trợ lý soạn") { presentation in
+            editPresentation(String(localized: "Áp dụng lời từ Trợ lý soạn")) { presentation in
                 presentation = ComposeApply.merge(
                     draft, into: presentation, title: title, useSuggestedOrder: suggested)
             }
@@ -447,10 +447,11 @@ extension AppEnvironment {
         if case .presentation(let id) = model.target, let old = library.presentations[id],
             title.trimmingCharacters(in: .whitespacesAndNewlines) == old.title
         {
-            title = old.title + " (bản mới)"
+            title = old.title + String(localized: " (bản mới)")
         }
         let song = ComposeApply.makePresentation(
-            model.draft, title: title, useSuggestedOrder: model.useSuggestedOrder, fallbackTitle: "Bài hát mới",
+            model.draft, title: title, useSuggestedOrder: model.useSuggestedOrder,
+            fallbackTitle: String(localized: "Bài hát mới"),
             now: Date())
         library.save(song)
         openEditor(song.id)

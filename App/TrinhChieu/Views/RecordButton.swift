@@ -34,7 +34,7 @@ struct RecordButton: View {
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: tooltip(look: look, recording: recording)))
-        .accessibilityLabel(Text(verbatim: "Ghi hình"))
+        .accessibilityLabel(Text("Ghi hình"))
         .popover(isPresented: $isShown, arrowEdge: .bottom) {
             RecordingPanel(close: { isShown = false })
                 .environment(environment)
@@ -62,7 +62,7 @@ struct RecordButton: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.danger)
-                Text(verbatim: "Đã dừng ghi").font(Typography.controlStrong).foregroundStyle(Palette.danger)
+                Text("Đã dừng ghi").font(Typography.controlStrong).foregroundStyle(Palette.danger)
             case .recording, .warning:
                 RecordDot(isOn: true)
                 if recording.autoRun != nil {
@@ -121,9 +121,9 @@ struct RecordButton: View {
                 let item = run.itemTitle.map { " từ mục \u{201C}\($0)\u{201D}" } ?? ""
                 return "Tự ghi\(item) · tự dừng lúc \(RecordingFormat.clock(run.stopAt))"
             }
-            return "Đang ghi hình · bấm để xem chi tiết hoặc dừng"
+            return String(localized: "Đang ghi hình · bấm để xem chi tiết hoặc dừng")
         case .warning(let text): return "Vẫn đang ghi · \(text)"
-        case .failed: return "Đã dừng ghi vì lỗi · bấm để xem lý do"
+        case .failed: return String(localized: "Đã dừng ghi vì lỗi · bấm để xem lý do")
         }
     }
 }
@@ -133,7 +133,7 @@ struct AutoRecordChip: View {
     var isLate: Bool
 
     var body: some View {
-        Text(verbatim: "Tự ghi")
+        Text("Tự ghi")
             .font(Typography.small.weight(.semibold))
             .foregroundStyle(isLate ? Palette.late : Palette.text2)
             .padding(.horizontal, 5)

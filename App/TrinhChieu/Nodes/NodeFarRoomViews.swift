@@ -119,8 +119,10 @@ private struct NodeHoldingThumbnail: View {
     }
 
     private var help: String {
-        if holding.isMissing { return "Ảnh đã chọn không còn trong thư viện; phòng phụ hiện ảnh cấp sẵn" }
-        return holding.mediaName ?? "Ảnh cấp sẵn: " + NodeHoldingPage.builtInText
+        if holding.isMissing {
+            return String(localized: "Ảnh đã chọn không còn trong thư viện; phòng phụ hiện ảnh cấp sẵn")
+        }
+        return holding.mediaName ?? String(localized: "Ảnh cấp sẵn: ") + NodeHoldingPage.builtInText
     }
 }
 
@@ -240,7 +242,7 @@ struct NodeJournalSection: View {
                 Text(verbatim: NodeHostText.journalCopy)
             }
             .buttonStyle(ControlButtonStyle(small: true))
-            .help(Text(verbatim: "Chép cả buổi thành chữ để gửi đi"))
+            .help(Text("Chép cả buổi thành chữ để gửi đi"))
         }
     }
 

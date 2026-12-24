@@ -83,7 +83,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
     func chooseFolder() {
         guard
             let url = FilePicker.folder(
-                message: "Chọn thư mục để Hệ thống tự lưu gói mang đi của chương trình", prompt: "Chọn",
+                message: String(localized: "Chọn thư mục để Hệ thống tự lưu gói mang đi của chương trình"),
+                prompt: String(localized: "Chọn"),
                 startingAt: folder)
         else { return }
         do {
@@ -94,7 +95,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             refreshStatus()
         } catch {
             backupLog.error("Không lưu được dấu trang thư mục sao lưu: \(String(describing: error), privacy: .public)")
-            problem = "Không ghi nhớ được thư mục này. Bạn chọn thư mục khác."
+            problem = String(localized: "Không ghi nhớ được thư mục này. Bạn chọn thư mục khác.")
         }
     }
 
@@ -114,12 +115,12 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         reportOverdue(environment)
         guard manual || settings.enabled else { return }
         guard let folder else {
-            if manual { problem = "Chưa chọn thư mục sao lưu." }
+            if manual { problem = String(localized: "Chưa chọn thư mục sao lưu.") }
             refreshStatus()
             return
         }
         guard FileManager.default.fileExists(atPath: folder.path) else {
-            problem = "Chưa thấy thư mục sao lưu (ổ chưa cắm?)."
+            problem = String(localized: "Chưa thấy thư mục sao lưu (ổ chưa cắm?).")
             refreshStatus()
             return
         }
@@ -130,11 +131,11 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         let decision: BundleBackupDecision
         if manual {
             guard !isLive else {
-                problem = "Đang có nội dung trên màn chính: xoá hết lớp rồi sao lưu."
+                problem = String(localized: "Đang có nội dung trên màn chính: xoá hết lớp rồi sao lưu.")
                 return
             }
             guard let plan = policy.targetPlan(in: plans, today: now) else {
-                problem = "Không có chương trình nào từ hôm nay trở đi để sao lưu."
+                problem = String(localized: "Không có chương trình nào từ hôm nay trở đi để sao lưu.")
                 return
             }
             decision = .run(planID: plan.id, fileName: policy.fileName(for: plan), reason: .manual)
@@ -164,7 +165,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         policy: BundleBackupPolicy
     ) {
         isRunning = true
-        status = "Đang sao lưu…"
+        status = String(localized: "Đang sao lưu…")
         liveWatch?.cancel()
         liveWatch = Task { [weak self, weak environment] in
             while !Task.isCancelled {
@@ -190,7 +191,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
                 self?.finish(record: nil, problem: nil)
             } catch {
                 backupLog.error("Sao lưu không thành: \(String(describing: error), privacy: .public)")
-                self?.finish(record: nil, problem: "Lần sao lưu gần nhất không thành. Bản cũ vẫn còn.")
+                self?.finish(
+                    record: nil, problem: String(localized: "Lần sao lưu gần nhất không thành. Bản cũ vẫn còn."))
             }
         }
     }
@@ -236,7 +238,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         if let last, last.planID == plan.id, last.planFingerprint == library.backupFingerprint(of: plan) {
             return nil
         }
-        guard let last else { return "Chưa có bản nào" }
+        guard let last else { return String(localized: "Chưa có bản nào") }
         return "Bản gần nhất: \(ServiceLogFormat.dayTitle(last.finishedAt)) \(ServiceLogFormat.clock(last.finishedAt))"
             + (last.planID == plan.id ? ", chương trình đã sửa sau đó" : ", của chương trình khác")
     }
@@ -249,7 +251,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             status = "Bản gần nhất: \(day) \(time) · \(MediaCleanupPane.bytes(last.byteCount))"
             if !last.missingMedia.isEmpty { status += " · thiếu \(last.missingMedia.count) media" }
         } else {
-            status = settings.enabled ? "Chưa có bản sao lưu nào." : "Đang tắt."
+            status = settings.enabled ? String(localized: "Chưa có bản sao lưu nào.") : String(localized: "Đang tắt.")
         }
     }
 

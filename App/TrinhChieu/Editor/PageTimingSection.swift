@@ -38,17 +38,19 @@ struct PageTimingSection: View {
         let id = presentation.id
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Text(verbatim: "Dò theo lời hát").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Dò theo lời hát").font(Typography.caption).foregroundStyle(Palette.text2)
                 Spacer(minLength: 0)
                 SegmentedChoice(
                     options: [
-                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(value: .off, title: "Tắt"),
-                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(value: .hint, title: "Gợi ý"),
+                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(
+                            value: .off, title: String(localized: "Tắt")),
+                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(
+                            value: .hint, title: String(localized: "Gợi ý")),
                     ],
                     selection: Binding(
                         get: { LyricFollowCoordinator.mode(for: id) },
                         set: { follow.choose($0, for: id) }),
-                    accessibilityTitle: Text(verbatim: "Dò theo lời hát"))
+                    accessibilityTitle: Text("Dò theo lời hát"))
             }
             Text(verbatim: lyricFollowNote)
                 .font(Typography.caption).foregroundStyle(Palette.text3)
@@ -58,16 +60,16 @@ struct PageTimingSection: View {
 
     private var lyricFollowNote: String {
         switch LyricFollowCoordinator.storedDefault {
-        case .disabled: "Đang tắt cho mọi bài ở Cài đặt › Trực tiếp."
-        case .all: "Đang gợi ý cho mọi bài ở Cài đặt › Trực tiếp."
-        case .perSong: "Nhớ theo máy, không đổi tệp bài hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy."
+        case .disabled: String(localized: "Đang tắt cho mọi bài ở Cài đặt › Trực tiếp.")
+        case .all: String(localized: "Đang gợi ý cho mọi bài ở Cài đặt › Trực tiếp.")
+        case .perSong: String(localized: "Nhớ theo máy, không đổi tệp bài hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy.")
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(verbatim: "Nhịp trang").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Nhịp trang").font(Typography.caption).foregroundStyle(Palette.text2)
                 Spacer(minLength: 0)
                 if let track {
                     Text(verbatim: "\(track.cues.count) mốc")
@@ -75,12 +77,12 @@ struct PageTimingSection: View {
                 }
             }
             Picker(selection: mediaBinding) {
-                Text(verbatim: "Chọn bản nhạc…").tag(MediaID?.none)
+                Text("Chọn bản nhạc…").tag(MediaID?.none)
                 ForEach(audioChoices, id: \.id) { info in
                     Text(verbatim: label(info)).tag(MediaID?.some(info.id))
                 }
             } label: {
-                Text(verbatim: "Bản nhạc")
+                Text("Bản nhạc")
             }
             .labelsHidden()
             .disabled(session != nil)
@@ -162,19 +164,24 @@ struct PageTimingSection: View {
             return "Đang nghe lại: \(pageAt(session?.position ?? 0))"
         case nil:
             if let track, !(environment.library?.pageTimingHasMedia(track) ?? true) {
-                return "Thiếu bản nhạc của nhịp trong thư viện: chọn bản khác rồi ghi lại."
+                return String(localized: "Thiếu bản nhạc của nhịp trong thư viện: chọn bản khác rồi ghi lại.")
             }
             return cues.isEmpty
-                ? "Ghi một lần, các buổi sau Hệ thống tự chuyển trang theo bản nhạc khi bạn bấm \"Theo nhịp\"."
-                : "Kéo mốc để chỉnh. Nhịp dùng thứ tự hát đang chọn."
+                ? String(
+                    localized:
+                        "Ghi một lần, các buổi sau Hệ thống tự chuyển trang theo bản nhạc khi bạn bấm \"Theo nhịp\".")
+                : String(localized: "Kéo mốc để chỉnh. Nhịp dùng thứ tự hát đang chọn.")
         }
     }
 
     private func pageAt(_ position: Double) -> String {
-        guard let index = cues.lastIndex(where: { $0.at <= position }) else { return "chưa tới trang nào" }
+        guard let index = cues.lastIndex(where: { $0.at <= position }) else {
+            return String(localized: "chưa tới trang nào")
+        }
         let cue = cues[index]
         let page = steps.firstIndex(of: PageTimingPlayer.Step(slideID: cue.slideID, occurrence: cue.occurrence))
-        return page.map { "trang \(String(format: "%02d", $0 + 1)) / \(steps.count)" } ?? "trang đã xoá"
+        return page.map { "trang \(String(format: "%02d", $0 + 1)) / \(steps.count)" }
+            ?? String(localized: "trang đã xoá")
     }
 
     // MARK: - Dải thời gian
@@ -246,7 +253,7 @@ struct PageTimingSection: View {
                 Button {
                     nextPage()
                 } label: {
-                    Text(verbatim: "Trang kế")
+                    Text("Trang kế")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .keyboardShortcut(.rightArrow, modifiers: [])
@@ -263,20 +270,20 @@ struct PageTimingSection: View {
                 Button {
                     stop(save: false)
                 } label: {
-                    Text(verbatim: "Huỷ")
+                    Text("Huỷ")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 Button {
                     stop(save: true)
                 } label: {
-                    Text(verbatim: "Dừng và lưu")
+                    Text("Dừng và lưu")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
             case .listening:
                 Button {
                     stop(save: false)
                 } label: {
-                    Text(verbatim: "Dừng nghe")
+                    Text("Dừng nghe")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 Spacer(minLength: 0)
@@ -284,7 +291,7 @@ struct PageTimingSection: View {
                 Button {
                     start(.listening)
                 } label: {
-                    Text(verbatim: "Nghe lại")
+                    Text("Nghe lại")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(cues.isEmpty)
@@ -293,7 +300,7 @@ struct PageTimingSection: View {
                     Button {
                         _ = try? environment.library?.moveToTrash([track.id])
                     } label: {
-                        Text(verbatim: "Xoá nhịp")
+                        Text("Xoá nhịp")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }
@@ -312,7 +319,7 @@ struct PageTimingSection: View {
 
     private func start(_ mode: Session.Mode) {
         guard let mediaID, let url = environment.content?.mediaURL(mediaID) else {
-            problem = "Không tìm thấy tệp của bản nhạc."
+            problem = String(localized: "Không tìm thấy tệp của bản nhạc.")
             return
         }
         problem = nil
@@ -321,7 +328,7 @@ struct PageTimingSection: View {
         let arrangementID = presentation.activeArrangementID
         Task {
             guard let box = await PlayerBox.open(url) else {
-                problem = "Không mở được bản nhạc này. Thử bản khác."
+                problem = String(localized: "Không mở được bản nhạc này. Thử bản khác.")
                 timingLog.error("Không mở được bản nhạc của nhịp trang")
                 return
             }

@@ -19,9 +19,9 @@ struct LibraryWindow: View {
 
         var title: String {
             switch self {
-            case .serviceLog: "Nhật ký buổi nhóm"
-            case .mediaCleanup: "Dọn media"
-            case .conflicts: "Xử lý xung đột"
+            case .serviceLog: String(localized: "Nhật ký buổi nhóm")
+            case .mediaCleanup: String(localized: "Dọn media")
+            case .conflicts: String(localized: "Xử lý xung đột")
             }
         }
 
@@ -56,7 +56,7 @@ struct LibraryWindow: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: "Thư viện")
+            Text("Thư viện")
                 .font(Typography.columnTitle)
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 12)
@@ -131,7 +131,7 @@ struct LibraryWindowCommands: Commands {
                 sectionRaw = LibraryWindow.Section.serviceLog.rawValue
                 openWindow(id: LibraryWindow.windowID)
             } label: {
-                Text(verbatim: "Nhật ký buổi nhóm…")
+                Text("Nhật ký buổi nhóm…")
             }
         }
     }

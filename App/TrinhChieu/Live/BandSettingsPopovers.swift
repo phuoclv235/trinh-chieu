@@ -36,9 +36,9 @@ struct StageBlocksPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Khối thông tin trên màn nhắc").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Khối thông tin trên màn nhắc").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 8)
-                Text(verbatim: "Áp cho mọi bố cục").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Áp cho mọi bố cục").font(Typography.caption).foregroundStyle(Palette.text3)
             }
             VStack(spacing: 2) {
                 ForEach(Array(StageSettingsTab.blocks.enumerated()), id: \.offset) { _, item in
@@ -52,12 +52,12 @@ struct StageBlocksPanel: View {
                         get: { options.clipEndNotice },
                         set: { value in update { $0.clipEndNotice = value } })
                 ) {
-                    Text(verbatim: "Báo trước khi clip hết")
+                    Text("Báo trước khi clip hết")
                 }
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                Text(verbatim: "Báo trước khi clip hết").font(Typography.control).foregroundStyle(Palette.text)
+                Text("Báo trước khi clip hết").font(Typography.control).foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
                 Text(verbatim: "\(Int(options.effectiveClipWarning)) giây")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
@@ -69,7 +69,7 @@ struct StageBlocksPanel: View {
                     environment.setStageDisplay(options)
                     environment.setStageTextScale(1)
                 } label: {
-                    Text(verbatim: "Về mặc định")
+                    Text("Về mặc định")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 Spacer(minLength: 8)
@@ -78,7 +78,7 @@ struct StageBlocksPanel: View {
                     settingsTab = SettingsTab.stage.rawValue
                     openSettings()
                 } label: {
-                    Text(verbatim: "Mở Cài đặt › Màn nhắc…")
+                    Text("Mở Cài đặt › Màn nhắc…")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             }
@@ -184,7 +184,7 @@ struct LEDOutputPanel: View {
     var body: some View {
         let pattern = environment.outputs.testPatterns[.program]
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Màn LED").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Màn LED").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             row("Màn gắn") {
                 Text(verbatim: displayText)
                     .font(Typography.control).foregroundStyle(Palette.text2)
@@ -205,13 +205,13 @@ struct LEDOutputPanel: View {
                         get: { environment.settings.value.holdBlackWhenLiveOff },
                         set: { environment.setBlackWhenLiveOff($0) })
                 ) {
-                    Text(verbatim: "Để màn LED đen")
+                    Text("Để màn LED đen")
                 }
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
             row("Vạch phần khuất", detail: "Phần dưới LED dễ bị che") {
                 Toggle(isOn: $showsBlindZoneGuide) {
-                    Text(verbatim: "Hiện vạch phần khuất")
+                    Text("Hiện vạch phần khuất")
                 }
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
@@ -220,7 +220,7 @@ struct LEDOutputPanel: View {
                     Button {
                         environment.requestTestPattern(nil, for: .program)
                     } label: {
-                        Text(verbatim: "Tắt")
+                        Text("Tắt")
                     }
                     Divider()
                     ForEach(TestPattern.allCases, id: \.self) { item in
@@ -235,13 +235,13 @@ struct LEDOutputPanel: View {
                         }
                     }
                 } label: {
-                    Text(verbatim: pattern?.title ?? "Tắt").lineLimit(1)
+                    Text(verbatim: pattern?.title ?? String(localized: "Tắt")).lineLimit(1)
                 }
                 .menuStyle(.button)
                 .buttonStyle(ControlButtonStyle(kind: pattern == nil ? .standard : .danger, small: true))
                 .fixedSize()
             }
-            Text(verbatim: "Bấm đúp khung màn nhắc để đổi chỗ với khung LED.")
+            Text("Bấm đúp khung màn nhắc để đổi chỗ với khung LED.")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
             Hairline()
@@ -250,7 +250,7 @@ struct LEDOutputPanel: View {
                 settingsTab = SettingsTab.outputs.rawValue
                 openSettings()
             } label: {
-                Text(verbatim: "Mở Cài đặt › Đầu ra… (gán màn, kéo góc)")
+                Text("Mở Cài đặt › Đầu ra… (gán màn, kéo góc)")
             }
             .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
         }
@@ -266,7 +266,7 @@ struct LEDOutputPanel: View {
         if let display = environment.outputs.heldDisplay {
             return "\(display.name) · chưa gắn"
         }
-        return "Chưa có màn"
+        return String(localized: "Chưa có màn")
     }
 
     private func row<Content: View>(

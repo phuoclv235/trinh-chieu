@@ -71,8 +71,8 @@ struct BundleOpenSheet: View {
     /// Hộp chọn tệp gắn vào cửa sổ chính; chọn xong thì mở hộp xem trước.
     @MainActor static func choose(environment: AppEnvironment) {
         let panel = NSOpenPanel()
-        panel.title = "Mở gói mang đi"
-        panel.prompt = "Mở gói"
+        panel.title = String(localized: "Mở gói mang đi")
+        panel.prompt = String(localized: "Mở gói")
         panel.allowedContentTypes = [fileType]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -118,18 +118,18 @@ struct BundleOpenSheet: View {
 
     private var title: String {
         switch phase {
-        case .reading, .preview: "Mở gói mang đi"
-        case .importing: "Đang nhập gói"
-        case .done: "Đã nhập gói"
-        case .failed: "Không mở được gói"
+        case .reading, .preview: String(localized: "Mở gói mang đi")
+        case .importing: String(localized: "Đang nhập gói")
+        case .done: String(localized: "Đã nhập gói")
+        case .failed: String(localized: "Không mở được gói")
         }
     }
 
     private var subtitle: String {
         switch phase {
-        case .reading: "Đang đọc gói…"
+        case .reading: String(localized: "Đang đọc gói…")
         case .preview(let summary), .importing(let summary, _), .done(let summary, _): summary.subtitle()
-        case .failed: "Gói mang đi"
+        case .failed: String(localized: "Gói mang đi")
         }
     }
 
@@ -183,8 +183,11 @@ struct BundleOpenSheet: View {
         case .failed(let message):
             note(
                 "exclamationmark.triangle", lead: message,
-                rest: "Tệp có thể chưa chép xong hoặc bị hỏng khi gửi. Bạn nhờ người gửi xuất lại gói, hoặc chép lại "
-                    + "từ ổ USB.", tint: Palette.late)
+                rest: String(
+                    localized:
+                        "Tệp có thể chưa chép xong hoặc bị hỏng khi gửi. Bạn nhờ người gửi xuất lại gói, hoặc chép lại "
+                )
+                    + String(localized: "từ ổ USB."), tint: Palette.late)
         }
     }
 
@@ -192,8 +195,9 @@ struct BundleOpenSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             if stopped {
                 note(
-                    "stop.circle", lead: "Đã dừng nhập.",
-                    rest: "Thư viện giữ nguyên như trước, không còn tệp chép dở. Bấm Nhập để làm lại từ đầu.",
+                    "stop.circle", lead: String(localized: "Đã dừng nhập."),
+                    rest: String(
+                        localized: "Thư viện giữ nguyên như trước, không còn tệp chép dở. Bấm Nhập để làm lại từ đầu."),
                     tint: Palette.late)
             }
             counts(summary)
@@ -248,12 +252,12 @@ struct BundleOpenSheet: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late)
-                Text(verbatim: "Trùng, khác nội dung")
+                Text("Trùng, khác nội dung")
                 Spacer(minLength: 0)
                 Button {
                     for row in summary.conflicts { choices[row.id] = .keepBoth }
                 } label: {
-                    Text(verbatim: "Giữ cả hai cho tất cả")
+                    Text("Giữ cả hai cho tất cả")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             }
@@ -271,12 +275,14 @@ struct BundleOpenSheet: View {
                         set: { choices[row.id] = $0 }),
                     accessibilityTitle: Text(verbatim: "Cách xử lý “\(row.title)”"), small: true,
                     disabled: locked.contains(row.id) ? [.replace] : [],
-                    disabledHelp: "Đang lên màn: nhập xong rồi thay ở Soạn thảo")
+                    disabledHelp: String(localized: "Đang lên màn: nhập xong rồi thay ở Soạn thảo"))
             }
             note(
                 "arrow.uturn.backward", lead: "",
-                rest: "Giữ cả hai: bản trong gói thêm “(bản sao)”. Thay: bản cũ vào Thùng rác của thư viện, lấy lại "
-                    + "được trong 30 ngày.", tint: Palette.text3)
+                rest: String(
+                    localized:
+                        "Giữ cả hai: bản trong gói thêm “(bản sao)”. Thay: bản cũ vào Thùng rác của thư viện, lấy lại ")
+                    + String(localized: "được trong 30 ngày."), tint: Palette.text3)
         }
     }
 
@@ -338,9 +344,12 @@ struct BundleOpenSheet: View {
     private func importing(_ progress: BundleImportProgress?) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: progress.map { $0.totalFiles > 0 ? $0.text : "Đang ghi vào thư viện" } ?? "Đang đọc gói")
-                    .font(Typography.caption.weight(.semibold))
-                    .foregroundStyle(Palette.text2)
+                Text(
+                    verbatim: progress.map { $0.totalFiles > 0 ? $0.text : String(localized: "Đang ghi vào thư viện") }
+                        ?? String(localized: "Đang đọc gói")
+                )
+                .font(Typography.caption.weight(.semibold))
+                .foregroundStyle(Palette.text2)
                 if let progress, progress.totalFiles > 0 {
                     ProgressView(value: progress.fraction)
                         .progressViewStyle(.linear)
@@ -351,7 +360,8 @@ struct BundleOpenSheet: View {
             }
             note(
                 "dot.radiowaves.left.and.right", lead: "",
-                rest: "Chép chạy ở nền, đầu ra vẫn chạy như thường. Dừng giữa chừng thì thư viện giữ nguyên.",
+                rest: String(
+                    localized: "Chép chạy ở nền, đầu ra vẫn chạy như thường. Dừng giữa chừng thì thư viện giữ nguyên."),
                 tint: Palette.text3)
         }
     }
@@ -403,7 +413,7 @@ struct BundleOpenSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(verbatim: "Đóng")
+                    Text("Đóng")
                 }
                 .buttonStyle(ControlButtonStyle(kind: outcome.planID == nil ? .primary : .standard))
                 .keyboardShortcut(outcome.planID == nil ? .defaultAction : .cancelAction)
@@ -418,7 +428,7 @@ struct BundleOpenSheet: View {
                     .keyboardShortcut(.defaultAction)
                 }
             case .failed:
-                Text(verbatim: "Thư viện không bị đổi gì.")
+                Text("Thư viện không bị đổi gì.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                 Spacer()
@@ -431,7 +441,7 @@ struct BundleOpenSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(verbatim: "Đóng")
+                    Text("Đóng")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
@@ -443,7 +453,7 @@ struct BundleOpenSheet: View {
         Button {
             dismiss()
         } label: {
-            Text(verbatim: "Huỷ")
+            Text("Huỷ")
         }
         .buttonStyle(ControlButtonStyle())
         .keyboardShortcut(.cancelAction)
@@ -503,7 +513,7 @@ struct BundleOpenSheet: View {
 
     private static func message(_ error: Error) -> String {
         if let error = error as? LibraryStoreError { return error.message }
-        return "Hệ thống không đọc được gói này."
+        return String(localized: "Hệ thống không đọc được gói này.")
     }
 
     private static func icon(_ row: BundleImportSummary.Row) -> String {
@@ -518,7 +528,7 @@ struct BundleOpenSheet: View {
 
     private static func lockText(_ row: BundleImportSummary.Row) -> String {
         row.kind == .plan
-            ? "Đang mở ở Trực tiếp: chưa thay được, chọn Giữ cả hai hoặc Bỏ qua"
-            : "Đang lên màn: chưa thay được, chọn Giữ cả hai hoặc Bỏ qua"
+            ? String(localized: "Đang mở ở Trực tiếp: chưa thay được, chọn Giữ cả hai hoặc Bỏ qua")
+            : String(localized: "Đang lên màn: chưa thay được, chọn Giữ cả hai hoặc Bỏ qua")
     }
 }

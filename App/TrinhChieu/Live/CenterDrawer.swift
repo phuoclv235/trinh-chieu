@@ -19,7 +19,8 @@ struct LiveCenterDrawer: View {
         HStack(spacing: 0) {
             let origin = environment.browseOrigin
             tab(
-                title: "Trang chiếu & Media", systemImage: "rectangle.split.2x1", selected: !showsStageBoard,
+                title: String(localized: "Trang chiếu & Media"), systemImage: "rectangle.split.2x1",
+                selected: !showsStageBoard,
                 tint: origin?.color ?? Palette.accent,
                 source: origin.map {
                     (color: $0.color, title: $0.title(planPosition: environment.planPosition(of: $0)))
@@ -29,7 +30,8 @@ struct LiveCenterDrawer: View {
             }
             Rectangle().fill(Palette.line).frame(width: 1).padding(.vertical, 6)
             tab(
-                title: "Bảng Zoom", systemImage: "rectangle.3.group", selected: showsStageBoard, key: "⌥S",
+                title: String(localized: "Bảng Zoom"), systemImage: "rectangle.3.group", selected: showsStageBoard,
+                key: "⌥S",
                 tint: Palette.layerZoom
             ) {
                 LiveCenterPane.set(boardOpen: !showsStageBoard)
@@ -104,7 +106,8 @@ enum LiveCenterPane {
     /// Dòng trạng thái cạnh ngăn Bảng Zoom: chưa vào phòng thì không hiện gì.
     static func zoomStatus(inRoom: Bool, guests: Int, isLive: Bool) -> String? {
         guard inRoom else { return nil }
-        return "\(guests) người dự · " + (isLive ? "Sân khấu đang trên LED" : "Sân khấu chưa lên màn")
+        return "\(guests) người dự · "
+            + (isLive ? String(localized: "Sân khấu đang trên LED") : String(localized: "Sân khấu chưa lên màn"))
     }
 }
 

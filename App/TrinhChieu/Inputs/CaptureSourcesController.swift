@@ -222,12 +222,13 @@ import os
     func cameraCandidates() async -> [CameraCandidate] {
         notice = nil
         guard await CameraCaptureSupervisor.requestAccess() else {
-            notice = "Hệ thống chưa được phép dùng camera. Bật trong Cài đặt hệ thống, Quyền riêng tư, Camera."
+            notice = String(
+                localized: "Hệ thống chưa được phép dùng camera. Bật trong Cài đặt hệ thống, Quyền riêng tư, Camera.")
             return []
         }
         let found = await cameraSupervisor?.candidates() ?? []
         if found.isEmpty {
-            notice = "Không thấy camera nào. Kiểm dây cắm hoặc card thu hình rồi thử lại."
+            notice = String(localized: "Không thấy camera nào. Kiểm dây cắm hoặc card thu hình rồi thử lại.")
         }
         return found
     }
@@ -507,7 +508,7 @@ import os
             return
         }
         guard #available(macOS 15.2, *) else {
-            notice = "Thêm nguồn cần macOS 15.2 trở lên."
+            notice = String(localized: "Thêm nguồn cần macOS 15.2 trở lên.")
             return
         }
         let observer = PickerObserver { [weak self] result in
@@ -525,7 +526,7 @@ import os
         case .failed(let message):
             logger.error("Bảng chọn lỗi: \(message, privacy: .public)")
             hasPermission = CGPreflightScreenCaptureAccess()
-            notice = hasPermission ? "Không mở được bảng chọn của macOS. Bạn thử lại." : nil
+            notice = hasPermission ? String(localized: "Không mở được bảng chọn của macOS. Bạn thử lại.") : nil
         case .chosen(let choice):
             var source =
                 replacing
@@ -720,7 +721,7 @@ private final class PickerObserver: NSObject, SCContentSharingPickerObserver, @u
                 ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
                     == display.displayID
             }
-            return (.display(stableID: stableID), screen?.localizedName ?? "Màn hình")
+            return (.display(stableID: stableID), screen?.localizedName ?? String(localized: "Màn hình"))
         }
         return nil
     }

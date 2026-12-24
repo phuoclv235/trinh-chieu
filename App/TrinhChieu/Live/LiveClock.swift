@@ -55,8 +55,8 @@ struct LiveClockBlock: View {
     static func punctualityText(_ punctuality: Punctuality) -> String {
         switch punctuality {
         case .onTime: return String(localized: "On time")
-        case .early(let minutes) where minutes >= 60: return "Sớm " + spanText(minutes: minutes)
-        case .late(let minutes) where minutes >= 60: return "Trễ " + spanText(minutes: minutes)
+        case .early(let minutes) where minutes >= 60: return String(localized: "Sớm ") + spanText(minutes: minutes)
+        case .late(let minutes) where minutes >= 60: return String(localized: "Trễ ") + spanText(minutes: minutes)
         case .early(let minutes): return String(format: String(localized: "%lld min early"), minutes)
         case .late(let minutes): return String(format: String(localized: "%lld min late"), minutes)
         }
@@ -98,7 +98,11 @@ struct ClockRow: View {
 /// Định dạng giờ cho khối đồng hồ.
 enum LiveClock {
     /// Tên thứ theo cách gọi của Hội Thánh Tin Lành: Chúa Nhật, không "Chủ Nhật".
-    static let weekdays = ["Chúa Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"]
+    static let weekdays = [
+        String(localized: "Chúa Nhật"), String(localized: "Thứ Hai"), String(localized: "Thứ Ba"),
+        String(localized: "Thứ Tư"), String(localized: "Thứ Năm"), String(localized: "Thứ Sáu"),
+        String(localized: "Thứ Bảy"),
+    ]
 
     /// "Chúa Nhật 30/11/2026".
     static func dayText(_ date: Date, calendar: Calendar = .current) -> String {

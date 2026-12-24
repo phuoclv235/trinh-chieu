@@ -21,7 +21,7 @@ struct LightAddMenu: View {
         if environment.lighting.sceneDirectory.isAvailable {
             Menu {
                 if scenes.isEmpty {
-                    Text(verbatim: "Chưa có Cảnh đèn")
+                    Text("Chưa có Cảnh đèn")
                 } else {
                     Section("Chạy Cảnh đèn") {
                         ForEach(scenes) { scene in
@@ -49,11 +49,11 @@ struct LightAddMenu: View {
                 Button {
                     openWindow(id: LightSceneEditorWindow.windowID)
                 } label: {
-                    Text(verbatim: "Soạn cảnh…")
+                    Text("Soạn cảnh…")
                 }
             } label: {
                 Label {
-                    Text(verbatim: "Đèn")
+                    Text("Đèn")
                 } icon: {
                     Image(systemName: "lightbulb")
                 }
@@ -122,7 +122,7 @@ struct LightFadePicker: View {
         .labelsHidden()
         .controlSize(.small)
         .fixedSize()
-        .help(Text(verbatim: "Thời gian mờ"))
+        .help(Text("Thời gian mờ"))
     }
 
     private var choices: [Double?] {
@@ -132,7 +132,7 @@ struct LightFadePicker: View {
     }
 
     static func title(_ value: Double?) -> String {
-        guard let value else { return "Theo cảnh" }
+        guard let value else { return String(localized: "Theo cảnh") }
         if value == 0 { return "Cắt ngay" }
         return "\(LightingLiveText.seconds(value)) giây"
     }
@@ -173,7 +173,7 @@ struct LightBasePicker: View {
         let current = ItemActionsEditing.lightBase(in: item.entryActions, lights: lights)
         let bases = environment.lighting.menuScenes.filter { $0.stacking == .base }
         Picker(selection: Binding(get: { current }, set: { set($0, lights: lights) })) {
-            Text(verbatim: "Không đổi").tag(UUID?.none)
+            Text("Không đổi").tag(UUID?.none)
             Divider()
             ForEach(bases) { scene in
                 Label {
@@ -191,7 +191,7 @@ struct LightBasePicker: View {
     }
 
     private func set(_ id: UUID?, lights: LightSceneDirectory) {
-        environment.editItemActions("Đổi Cảnh đèn của mục", id: item.id) { list in
+        environment.editItemActions(String(localized: "Đổi Cảnh đèn của mục"), id: item.id) { list in
             ItemActionsEditing.setLightBase(id, in: &list, lights: lights)
         }
     }
@@ -215,7 +215,7 @@ extension AppEnvironment {
         if scenes.contains(where: { $0.stacking == .overlay }) {
             commands.append(
                 PaletteCommand(
-                    id: .releaseLightOverlays, title: "Nhả mọi Cảnh đèn chồng",
+                    id: .releaseLightOverlays, title: String(localized: "Nhả mọi Cảnh đèn chồng"),
                     keywords: ["den", "canh den chong", "release light overlays"]))
         }
         return commands

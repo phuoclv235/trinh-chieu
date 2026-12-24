@@ -15,11 +15,11 @@ struct CountdownStylePanel: View {
 
     /// Năm màu của mẫu: trắng, kem, vàng, cam đất, đen.
     static let swatches: [(name: String, color: RGBA)] = [
-        ("Trắng", .white),
+        (String(localized: "Trắng"), .white),
         ("Kem", RGBA(red: 0xF5, green: 0xE6, blue: 0xC8)),
-        ("Vàng", RGBA(red: 0xE8, green: 0xCF, blue: 0x55)),
-        ("Cam đất", RGBA(red: 0xF0, green: 0x81, blue: 0x4A)),
-        ("Đen", RGBA(red: 0x15, green: 0x16, blue: 0x1A)),
+        (String(localized: "Vàng"), RGBA(red: 0xE8, green: 0xCF, blue: 0x55)),
+        (String(localized: "Cam đất"), RGBA(red: 0xF0, green: 0x81, blue: 0x4A)),
+        (String(localized: "Đen"), RGBA(red: 0x15, green: 0x16, blue: 0x1A)),
     ]
 
     var body: some View {
@@ -30,10 +30,10 @@ struct CountdownStylePanel: View {
                 previewView
                     .padding(.bottom, 12)
                 presets(selected: style.id)
-                group("Chữ") { textControls(style) }
-                group("Vị trí") { positionControls(style) }
-                group("Chuyển động") { motionControls(style) }
-                group("Khi hết giờ") { endControls(style) }
+                group(String(localized: "Chữ")) { textControls(style) }
+                group(String(localized: "Vị trí")) { positionControls(style) }
+                group(String(localized: "Chuyển động")) { motionControls(style) }
+                group(String(localized: "Khi hết giờ")) { endControls(style) }
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 16)
@@ -53,7 +53,7 @@ struct CountdownStylePanel: View {
             Text(verbatim: "Kiểu đếm ngược · \(TimerNames.title(slot))")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text(verbatim: "Lưu theo máy và theo tệp cấu hình xuất ra. Mỗi khe Đồng hồ chọn một kiểu.")
+            Text("Lưu theo máy và theo tệp cấu hình xuất ra. Mỗi khe Đồng hồ chọn một kiểu.")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,7 @@ struct CountdownStylePanel: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
-        .accessibilityLabel(Text(verbatim: "Xem trước khối đếm ngược"))
+        .accessibilityLabel(Text("Xem trước khối đếm ngược"))
     }
 
     private func presets(selected: UUID) -> some View {
@@ -86,12 +86,12 @@ struct CountdownStylePanel: View {
                 }
             }
             HStack(spacing: 6) {
-                smallButton("Nhân bản kiểu này") {
+                smallButton(String(localized: "Nhân bản kiểu này")) {
                     environment.duplicateCountdownStyle(selected, forSlot: slot)
                 }
                 .disabled(library.styles.count >= CountdownStyleLibrary.maxStyles)
                 if !CountdownStyleLibrary.isBuiltIn(selected) {
-                    smallButton("Xoá kiểu") { environment.removeCountdownStyle(selected) }
+                    smallButton(String(localized: "Xoá kiểu")) { environment.removeCountdownStyle(selected) }
                 }
             }
         }
@@ -162,7 +162,7 @@ struct CountdownStylePanel: View {
     @ViewBuilder private func textControls(_ style: CountdownStyle) -> some View {
         field("Phông") {
             Picker(selection: binding(style, \.fontFamily)) {
-                Text(verbatim: "Phông hệ thống").tag("system")
+                Text("Phông hệ thống").tag("system")
                 if !fonts.isEmpty { Divider() }
                 ForEach(fonts, id: \.self) { family in
                     Text(verbatim: family).tag(family)
@@ -178,7 +178,10 @@ struct CountdownStylePanel: View {
         hint("Mọi phông đã cài trên máy. Phông không có thì dùng phông hệ thống.")
         field("Độ đậm") {
             SegmentRow(
-                options: [(200, "Mảnh"), (400, "Vừa"), (600, "Đậm"), (800, "Rất đậm")],
+                options: [
+                    (200, String(localized: "Mảnh")), (400, String(localized: "Vừa")), (600, String(localized: "Đậm")),
+                    (800, String(localized: "Rất đậm")),
+                ],
                 selection: binding(style, \.fontWeight))
         }
         field("Cỡ") {
@@ -199,12 +202,15 @@ struct CountdownStylePanel: View {
             }
         }
         field("Dòng chữ") {
-            TextField(text: binding(style, \.label)) { Text(verbatim: "Không có dòng chữ") }
+            TextField(text: binding(style, \.label)) { Text("Không có dòng chữ") }
                 .textFieldStyle(.roundedBorder)
         }
         field("Nền chữ") {
             SegmentRow(
-                options: [(CountdownBox.none, "Không"), (.glass, "Kính mờ"), (.solid, "Đặc")],
+                options: [
+                    (CountdownBox.none, String(localized: "Không")), (.glass, String(localized: "Kính mờ")),
+                    (.solid, String(localized: "Đặc")),
+                ],
                 selection: binding(style, \.box))
         }
     }
@@ -275,22 +281,33 @@ struct CountdownStylePanel: View {
     @ViewBuilder private func motionControls(_ style: CountdownStyle) -> some View {
         field("Số đổi") {
             SegmentRow(
-                options: [(CountdownTick.cut, "Cắt"), (.fade, "Mờ"), (.roll, "Cuộn"), (.pop, "Nảy")],
+                options: [
+                    (CountdownTick.cut, String(localized: "Cắt")), (.fade, String(localized: "Mờ")),
+                    (.roll, String(localized: "Cuộn")), (.pop, String(localized: "Nảy")),
+                ],
                 selection: binding(style, \.tick))
         }
         field("Hiện, ẩn") {
             SegmentRow(
-                options: [(CountdownShow.fade, "Mờ"), (.zoom, "Phóng"), (.rise, "Trượt lên")],
+                options: [
+                    (CountdownShow.fade, String(localized: "Mờ")), (.zoom, String(localized: "Phóng")),
+                    (.rise, String(localized: "Trượt lên")),
+                ],
                 selection: binding(style, \.show))
         }
         field("10 giây cuối") {
             SegmentRow(
-                options: [(CountdownLastSeconds.none, "Không"), (.beat, "Nhịp đập"), (.big, "Số lớn")],
+                options: [
+                    (CountdownLastSeconds.none, String(localized: "Không")), (.beat, String(localized: "Nhịp đập")),
+                    (.big, String(localized: "Số lớn")),
+                ],
                 selection: binding(style, \.lastSeconds))
         }
         hint("Số lớn: chỉ còn số giây, to giữa màn, mỗi giây nảy một lần.")
         field("Đổi màu") {
-            SegmentRow(options: [(false, "Không"), (true, "Vàng 1 phút cuối")], selection: binding(style, \.warnColor))
+            SegmentRow(
+                options: [(false, String(localized: "Không")), (true, String(localized: "Vàng 1 phút cuối"))],
+                selection: binding(style, \.warnColor))
         }
     }
 
@@ -324,10 +341,10 @@ struct CountdownStylePanel: View {
                         environment.updateCountdownStyle(updated)
                     })
             ) {
-                Text(verbatim: "Tự ẩn khỏi LED").tag(EndKind.hide)
-                Text(verbatim: "Giữ 00:00").tag(EndKind.hold)
-                Text(verbatim: "Hiện dòng chữ").tag(EndKind.text)
-                Text(verbatim: "Đếm âm (quá giờ, màu đỏ)").tag(EndKind.overrun)
+                Text("Tự ẩn khỏi LED").tag(EndKind.hide)
+                Text("Giữ 00:00").tag(EndKind.hold)
+                Text("Hiện dòng chữ").tag(EndKind.text)
+                Text("Đếm âm (quá giờ, màu đỏ)").tag(EndKind.overrun)
             } label: {
                 EmptyView()
             }
@@ -343,7 +360,7 @@ struct CountdownStylePanel: View {
                             updated.end = .text(String(text.prefix(CountdownEnd.maxText)))
                             environment.updateCountdownStyle(updated)
                         })
-                ) { Text(verbatim: "Chúng ta cùng bắt đầu") }
+                ) { Text("Chúng ta cùng bắt đầu") }
                 .textFieldStyle(.roundedBorder)
             }
         }
@@ -351,7 +368,7 @@ struct CountdownStylePanel: View {
 
     private static func endText(_ end: CountdownEnd) -> String {
         if case .text(let text) = end, !text.isEmpty { return text }
-        return "Chúng ta cùng bắt đầu"
+        return String(localized: "Chúng ta cùng bắt đầu")
     }
 
     // MARK: - Hỗ trợ

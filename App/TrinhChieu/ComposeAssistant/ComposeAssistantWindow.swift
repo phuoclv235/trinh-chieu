@@ -88,10 +88,10 @@ private struct ComposeTopBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Trợ lý soạn")
+            Text("Trợ lý soạn")
                 .font(Typography.columnTitle)
                 .foregroundStyle(Palette.text)
-            SegmentedChoice(options: tabOptions, selection: tabBinding, accessibilityTitle: Text(verbatim: "Soạn gì"))
+            SegmentedChoice(options: tabOptions, selection: tabBinding, accessibilityTitle: Text("Soạn gì"))
             Spacer(minLength: 12)
             if model.tab == .lyrics {
                 titleField
@@ -106,10 +106,10 @@ private struct ComposeTopBar: View {
     private var titleField: some View {
         TextField(
             text: $model.title,
-            prompt: Text(verbatim: "Tên bài hát (để trống thì lấy từ dòng “Tiêu đề:”)").foregroundStyle(
+            prompt: Text("Tên bài hát (để trống thì lấy từ dòng “Tiêu đề:”)").foregroundStyle(
                 Palette.text3)
         ) {
-            Text(verbatim: "Tên bài hát")
+            Text("Tên bài hát")
         }
         .textFieldStyle(.plain)
         .font(Typography.body)
@@ -117,7 +117,7 @@ private struct ComposeTopBar: View {
         .frame(width: 320, height: Metrics.controlHeight)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-        .accessibilityLabel(Text(verbatim: "Tên bài hát"))
+        .accessibilityLabel(Text("Tên bài hát"))
     }
 }
 
@@ -133,18 +133,18 @@ private struct ComposeSourceColumn: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text(verbatim: "Lời gốc")
+                Text("Lời gốc")
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
                 Spacer(minLength: 8)
                 SegmentedChoice(
                     options: [
                         SegmentedChoice<ComposeAssistantModel.SourceMode>.Option(
-                            value: .twoBoxes, title: "Hai ô riêng"),
+                            value: .twoBoxes, title: String(localized: "Hai ô riêng")),
                         SegmentedChoice<ComposeAssistantModel.SourceMode>.Option(
-                            value: .mixed, title: "Một ô lẫn hai thứ tiếng"),
+                            value: .mixed, title: String(localized: "Một ô lẫn hai thứ tiếng")),
                     ],
-                    selection: modeBinding, accessibilityTitle: Text(verbatim: "Cách dán"))
+                    selection: modeBinding, accessibilityTitle: Text("Cách dán"))
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -152,22 +152,25 @@ private struct ComposeSourceColumn: View {
             case .twoBoxes:
                 VStack(spacing: 12) {
                     SourceBox(
-                        title: "Tiếng Việt, lời chính", text: model.vietnamese,
-                        placeholder: "Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; "
-                            + "không có nhãn thì chia theo khoảng trống giữa các đoạn.",
+                        title: String(localized: "Tiếng Việt, lời chính"), text: model.vietnamese,
+                        placeholder: String(
+                            localized: "Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; ")
+                            + String(localized: "không có nhãn thì chia theo khoảng trống giữa các đoạn."),
                         onChange: { model.setVietnamese($0) })
                     SourceBox(
-                        title: "Tiếng Anh, lời dịch", text: model.english,
-                        placeholder: "Dán lời tiếng Anh (không bắt buộc). Có lời dịch thì mỗi trang chiếu song ngữ.",
+                        title: String(localized: "Tiếng Anh, lời dịch"), text: model.english,
+                        placeholder: String(
+                            localized: "Dán lời tiếng Anh (không bắt buộc). Có lời dịch thì mỗi trang chiếu song ngữ."),
                         onChange: { model.setEnglish($0) })
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
             case .mixed:
                 SourceBox(
-                    title: "Lời Việt và Anh, dán chung", text: model.mixed,
-                    placeholder: "Dán lời vào đây. Lời tiếng Anh ở cuối mỗi đoạn, hoặc sau một dòng chỉ có //, "
-                        + "là lời dịch của đoạn đó.",
+                    title: String(localized: "Lời Việt và Anh, dán chung"), text: model.mixed,
+                    placeholder: String(
+                        localized: "Dán lời vào đây. Lời tiếng Anh ở cuối mỗi đoạn, hoặc sau một dòng chỉ có //, ")
+                        + String(localized: "là lời dịch của đoạn đó."),
                     onChange: { model.setMixed($0) }
                 )
                 .padding(.horizontal, 16)
@@ -275,7 +278,7 @@ private struct ComposeDraftColumn: View {
 
     private func header(groups: [LyricsDraftPageGroup]) -> some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Bản nháp")
+            Text("Bản nháp")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             if !model.draft.isEmpty {
@@ -286,13 +289,13 @@ private struct ComposeDraftColumn: View {
             }
             Spacer(minLength: 8)
             HStack(spacing: 6) {
-                Text(verbatim: "Dòng mỗi trang")
+                Text("Dòng mỗi trang")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
                 SegmentedChoice(
                     options: (1...4).map { SegmentedChoice<Int>.Option(value: $0, title: "\($0)") },
                     selection: linesBinding,
-                    accessibilityTitle: Text(verbatim: "Dòng mỗi trang"))
+                    accessibilityTitle: Text("Dòng mỗi trang"))
             }
             aiButton
         }
@@ -305,7 +308,7 @@ private struct ComposeDraftColumn: View {
         if model.aiState == .running {
             Button("Dừng") { model.stopAI() }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Dừng lời gọi AI; bản nháp đang hiện giữ nguyên"))
+                .help(Text("Dừng lời gọi AI; bản nháp đang hiện giữ nguyên"))
         } else {
             Button {
                 model.arrangeWithAI()
@@ -313,7 +316,7 @@ private struct ComposeDraftColumn: View {
                 HStack(spacing: 6) {
                     Image(systemName: "rectangle.split.2x1")
                         .accessibilityHidden(true)
-                    Text(verbatim: "Sắp song ngữ bằng AI")
+                    Text("Sắp song ngữ bằng AI")
                     Text(verbatim: model.costLabel)
                         .font(Typography.numberSmall)
                         .foregroundStyle(Palette.text3)
@@ -327,11 +330,15 @@ private struct ComposeDraftColumn: View {
 
     private var aiHelp: String {
         if !model.hasAIKey {
-            return "Chưa có khoá AI. Bạn thêm khoá Anthropic trong Cài đặt (dùng chung với phiên dịch)."
+            return String(
+                localized: "Chưa có khoá AI. Bạn thêm khoá Anthropic trong Cài đặt (dùng chung với phiên dịch).")
         }
         return
-            "Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản nháp. "
-            + "Lời bạn dán sẽ được gửi tới dịch vụ AI của Anthropic."
+            String(
+                localized:
+                    "Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản nháp. "
+            )
+            + String(localized: "Lời bạn dán sẽ được gửi tới dịch vụ AI của Anthropic.")
     }
 
     private func summary(_ groups: [LyricsDraftPageGroup]) -> String {
@@ -344,26 +351,26 @@ private struct ComposeDraftColumn: View {
     @ViewBuilder private func notices(options: LyricsComposeOptions) -> some View {
         if model.timedOut {
             Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                Text(verbatim: "Hệ thống chưa xử lý kịp văn bản này. Bạn thử dán từng phần.")
+                Text("Hệ thống chưa xử lý kịp văn bản này. Bạn thử dán từng phần.")
             }
         }
         switch model.aiState {
         case .running:
             Notice(kind: .ai, systemImage: "rectangle.split.2x1") {
-                Text(verbatim: "AI đang đọc lời Việt và Anh để ngắt câu, ghép cặp. Thường mất 5 đến 10 giây.")
+                Text("AI đang đọc lời Việt và Anh để ngắt câu, ghép cặp. Thường mất 5 đến 10 giây.")
             } trailing: {
                 ProgressView().progressViewStyle(.linear).frame(width: 120).tint(Palette.accent)
             }
         case .done(let changed):
             Notice(kind: .ai, systemImage: "checkmark") {
                 Text(verbatim: "AI đã sắp lại \(changed) trang").bold()
-                    + Text(verbatim: ", không đổi chữ nào của lời. Bạn vẫn xem và sửa được từng trang.")
+                    + Text(", không đổi chữ nào của lời. Bạn vẫn xem và sửa được từng trang.")
             } trailing: {
                 Button {
                     model.revertToRules()
                 } label: {
                     Label {
-                        Text(verbatim: "Về bản theo luật")
+                        Text("Về bản theo luật")
                     } icon: {
                         Image(systemName: "arrow.uturn.backward")
                     }
@@ -383,7 +390,7 @@ private struct ComposeDraftColumn: View {
             let review = model.draft.reviewCount(options: options)
             if model.separatedLanguages {
                 Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                    Text(verbatim: "Hệ thống đã tách lời Việt và Anh").bold()
+                    Text("Hệ thống đã tách lời Việt và Anh").bold()
                         + Text(verbatim: " theo dấu tiếng Việt." + (review > 0 ? " \(review) trang cần xem lại." : ""))
                 }
             } else if review > 0 {
@@ -472,7 +479,7 @@ private struct IssueList: View {
                 Button {
                     expanded.toggle()
                 } label: {
-                    Text(verbatim: expanded ? "Thu gọn" : "Xem thêm \(issues.count - 2) điều")
+                    Text(verbatim: expanded ? String(localized: "Thu gọn") : "Xem thêm \(issues.count - 2) điều")
                 }
                 .buttonStyle(.plain)
                 .font(Typography.caption)
@@ -528,7 +535,7 @@ private struct DraftPageView: View {
         VStack(alignment: .leading, spacing: 6) {
             Button(action: action) { screen }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: "Bấm để sửa trang này"))
+                .help(Text("Bấm để sửa trang này"))
                 .accessibilityLabel(Text(verbatim: "Trang \(page.number): \(page.main)"))
             HStack(spacing: 6) {
                 Text(verbatim: Self.twoDigits(page.number))
@@ -544,7 +551,7 @@ private struct DraftPageView: View {
                 }
                 Spacer(minLength: 4)
                 if page.aiChanged {
-                    Text(verbatim: "AI đã sửa")
+                    Text("AI đã sửa")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                 }
@@ -639,8 +646,10 @@ private struct PageEditor: View {
                     .buttonStyle(ControlButtonStyle(small: true))
             }
             HStack(spacing: 12) {
-                editorField(title: "Tiếng Việt", text: model.editMain) { model.editMain = $0 }
-                editorField(title: "Tiếng Anh", text: model.editTranslation) { model.editTranslation = $0 }
+                editorField(title: String(localized: "Tiếng Việt"), text: model.editMain) { model.editMain = $0 }
+                editorField(title: String(localized: "Tiếng Anh"), text: model.editTranslation) {
+                    model.editTranslation = $0
+                }
             }
             .frame(height: 110)
         }
@@ -678,7 +687,7 @@ private struct ComposeFooter: View {
             orderView
             Spacer(minLength: 12)
             if onAir {
-                Text(verbatim: "Bài này đang lên màn. Bạn áp dụng sau khi rời bài, hoặc lưu thành bài mới.")
+                Text("Bài này đang lên màn. Bạn áp dụng sau khi rời bài, hoặc lưu thành bài mới.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.late)
                     .lineLimit(2)
@@ -688,7 +697,7 @@ private struct ComposeFooter: View {
                 .buttonStyle(ControlButtonStyle())
                 .disabled(blocked)
             } else if missing {
-                Text(verbatim: "Bài này không còn trong thư viện. Bạn lưu thành bài mới.")
+                Text("Bài này không còn trong thư viện. Bạn lưu thành bài mới.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.late)
                     .lineLimit(2)
@@ -698,7 +707,7 @@ private struct ComposeFooter: View {
                 .buttonStyle(ControlButtonStyle())
                 .disabled(blocked)
             } else {
-                Text(verbatim: "Bài hát chưa đổi cho tới khi bạn bấm Áp dụng.")
+                Text("Bài hát chưa đổi cho tới khi bạn bấm Áp dụng.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .lineLimit(1)
@@ -711,7 +720,7 @@ private struct ComposeFooter: View {
                 if environment.applyComposeAssistant() { close() }
             } label: {
                 HStack(spacing: 6) {
-                    Text(verbatim: "Áp dụng")
+                    Text("Áp dụng")
                     KeyCap(keys: "⌘↩", bare: true)
                 }
             }
@@ -729,7 +738,7 @@ private struct ComposeFooter: View {
         let hasSuggestion = model.draft.suggestedOrder != nil
         let names = model.draft.orderNames(suggested: hasSuggestion && model.useSuggestedOrder)
         return HStack(spacing: 6) {
-            Text(verbatim: "Thứ tự hát")
+            Text("Thứ tự hát")
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
             ForEach(Array(names.prefix(12).enumerated()), id: \.offset) { _, name in
@@ -746,11 +755,11 @@ private struct ComposeFooter: View {
             }
             if hasSuggestion {
                 Toggle(isOn: $model.useSuggestedOrder) {
-                    Text(verbatim: "Dùng thứ tự hát gợi ý")
+                    Text("Dùng thứ tự hát gợi ý")
                 }
                 .toggleStyle(.checkbox)
                 .font(Typography.caption)
-                .help(Text(verbatim: "Thứ tự hát đề nghị, sửa được sau trong Soạn thảo"))
+                .help(Text("Thứ tự hát đề nghị, sửa được sau trong Soạn thảo"))
             }
         }
         .lineLimit(1)
@@ -837,15 +846,16 @@ private struct PlanSourceColumn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Văn bản chương trình")
+            Text("Văn bản chương trình")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
             SourceBox(
-                title: "Dán tin nhắn hoặc văn bản chương trình", text: model.text,
-                placeholder: "Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, "
-                    + "người phụ trách. Mỗi mục một dòng.",
+                title: String(localized: "Dán tin nhắn hoặc văn bản chương trình"), text: model.text,
+                placeholder: String(
+                    localized: "Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, ")
+                    + String(localized: "người phụ trách. Mỗi mục một dòng."),
                 onChange: { model.setText($0) }
             )
             .padding(.horizontal, 16)
@@ -863,7 +873,7 @@ private struct PlanDraftColumn: View {
         let rows = model.draft.rows
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Text(verbatim: "Bản nháp")
+                Text("Bản nháp")
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
                 if !rows.isEmpty {
@@ -874,7 +884,7 @@ private struct PlanDraftColumn: View {
                 }
                 Spacer(minLength: 8)
                 if model.isPreparing {
-                    Text(verbatim: "Đang đọc thư viện…")
+                    Text("Đang đọc thư viện…")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                 }
@@ -884,7 +894,7 @@ private struct PlanDraftColumn: View {
             .padding(.bottom, 8)
             if model.timedOut {
                 Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                    Text(verbatim: "Hệ thống chưa xử lý kịp văn bản này. Bạn thử dán từng phần.")
+                    Text("Hệ thống chưa xử lý kịp văn bản này. Bạn thử dán từng phần.")
                 }
             }
             if rows.isEmpty {
@@ -987,7 +997,7 @@ private struct PlanRowView: View {
                         Button {
                             toggle()
                         } label: {
-                            Text(verbatim: "Để trống, chọn sau")
+                            Text("Để trống, chọn sau")
                                 .font(Typography.control)
                                 .foregroundStyle(Palette.text2)
                                 .padding(.horizontal, 8)
@@ -1040,7 +1050,8 @@ private struct PlanRowView: View {
         case .header: parts.append("Tiêu đề phần")
         case .song(let query, _, let match, let candidates):
             switch row.status {
-            case .matched: parts.append("“\(query)” → " + (match.map(Self.songDetail) ?? "bài trong thư viện"))
+            case .matched:
+                parts.append("“\(query)” → " + (match.map(Self.songDetail) ?? String(localized: "bài trong thư viện")))
             case .uncertain: parts.append("“\(query)” khớp \(candidates.count) bài, bấm để chọn")
             default: parts.append("Không thấy trong thư viện")
             }
@@ -1053,7 +1064,7 @@ private struct PlanRowView: View {
     }
 
     static func songDetail(_ entry: SongCatalog.Entry) -> String {
-        let hymnal = entry.hymnal ?? "Thư viện"
+        let hymnal = entry.hymnal ?? String(localized: "Thư viện")
         guard let number = entry.number, !number.isEmpty else { return hymnal }
         return "\(hymnal) · số \(number)"
     }
@@ -1063,15 +1074,15 @@ private struct PlanRowView: View {
             switch row.status {
             case .matched:
                 Circle().fill(Palette.ok).frame(width: 8, height: 8)
-                Text(verbatim: "Đã khớp")
+                Text("Đã khớp")
             case .uncertain:
                 Circle().fill(Palette.late).frame(width: 8, height: 8)
-                Text(verbatim: "Chưa chắc")
+                Text("Chưa chắc")
             case .unmatched:
                 Circle().strokeBorder(Palette.text3, lineWidth: 1.5).frame(width: 8, height: 8)
-                Text(verbatim: "Chưa khớp")
+                Text("Chưa khớp")
             case .plain:
-                Text(verbatim: "Ghi chú")
+                Text("Ghi chú")
             }
         }
         .font(Typography.caption)
@@ -1124,14 +1135,15 @@ private struct ContentSourceColumn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Chữ thô")
+            Text("Chữ thô")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
             SourceBox(
-                title: "Dán thông báo, dàn ý bài giảng hoặc bài trình bày", text: model.text,
-                placeholder: "Dán chữ vào đây. Một dòng trống tách hai trang; dòng bắt đầu bằng # là tiêu đề trang.",
+                title: String(localized: "Dán thông báo, dàn ý bài giảng hoặc bài trình bày"), text: model.text,
+                placeholder: String(
+                    localized: "Dán chữ vào đây. Một dòng trống tách hai trang; dòng bắt đầu bằng # là tiêu đề trang."),
                 onChange: { model.setText($0) }
             )
             .padding(.horizontal, 16)
@@ -1149,7 +1161,7 @@ private struct ContentDraftColumn: View {
         let sections = model.draft.sections
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                Text(verbatim: "Bản nháp")
+                Text("Bản nháp")
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
                 if model.draft.pageCount > 0 {
@@ -1203,39 +1215,43 @@ private struct ContentDraftColumn: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "text.badge.star")
-                Text(verbatim: "Trình bày bằng AI")
+                Text("Trình bày bằng AI")
                 Text(verbatim: model.costLabel).foregroundStyle(Palette.text3)
             }
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .disabled(!model.canArrangeWithAI)
-        .help(Text(verbatim: model.hasAIKey ? "AI chia trang, đặt tiêu đề" : "Chưa có khoá AI trong Cài đặt"))
+        .help(
+            Text(
+                verbatim: model.hasAIKey
+                    ? String(localized: "AI chia trang, đặt tiêu đề")
+                    : String(localized: "Chưa có khoá AI trong Cài đặt")))
     }
 
     @ViewBuilder private var notices: some View {
         if model.timedOut {
             Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                Text(verbatim: "Hệ thống chưa xử lý kịp chữ này. Bạn thử dán từng phần.")
+                Text("Hệ thống chưa xử lý kịp chữ này. Bạn thử dán từng phần.")
             }
         }
         switch model.aiState {
         case .running:
             Notice(kind: .ai, systemImage: "text.badge.star") {
-                Text(verbatim: "AI đang đọc và chia trang. Thường mất 5 đến 10 giây.")
+                Text("AI đang đọc và chia trang. Thường mất 5 đến 10 giây.")
             } trailing: {
                 Button("Dừng") { model.stopAI() }
                     .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             }
         case .done:
             Notice(kind: .ai, systemImage: "checkmark") {
-                Text(verbatim: "AI đã trình bày lại").bold()
-                    + Text(verbatim: ", giữ nguyên mọi con số. Bạn vẫn xem lại trước khi Áp dụng.")
+                Text("AI đã trình bày lại").bold()
+                    + Text(", giữ nguyên mọi con số. Bạn vẫn xem lại trước khi Áp dụng.")
             } trailing: {
                 Button {
                     model.revertToRules()
                 } label: {
                     Label {
-                        Text(verbatim: "Về bản theo luật")
+                        Text("Về bản theo luật")
                     } icon: {
                         Image(systemName: "arrow.uturn.backward")
                     }
@@ -1290,10 +1306,13 @@ private struct ContentFooter: View {
         HStack(spacing: 12) {
             Text(
                 verbatim: onAir
-                    ? "Bộ này đang lên màn. Bạn áp dụng sau khi rời bộ, hoặc bật Live trong Soạn thảo."
+                    ? String(
+                        localized: "Bộ này đang lên màn. Bạn áp dụng sau khi rời bộ, hoặc bật Live trong Soạn thảo.")
                     : missing
-                        ? "Bộ này không còn trong thư viện."
-                        : "Bộ trình chiếu chưa đổi cho tới khi bạn bấm Áp dụng. Trang ảnh, video giữ nguyên."
+                        ? String(localized: "Bộ này không còn trong thư viện.")
+                        : String(
+                            localized:
+                                "Bộ trình chiếu chưa đổi cho tới khi bạn bấm Áp dụng. Trang ảnh, video giữ nguyên.")
             )
             .font(Typography.caption)
             .foregroundStyle(onAir || missing ? Palette.late : Palette.text3)
@@ -1306,7 +1325,7 @@ private struct ContentFooter: View {
                 if environment.applyContentAssistant() { close() }
             } label: {
                 HStack(spacing: 6) {
-                    Text(verbatim: "Áp dụng")
+                    Text("Áp dụng")
                     KeyCap(keys: "⌘↩", bare: true)
                 }
             }

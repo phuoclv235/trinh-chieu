@@ -37,7 +37,7 @@ struct SharedOutputSettingsView: View {
                 if let notice = controller.governorNotice {
                     SharedOutputBanner(
                         systemImage: "gauge.with.dots.needle.33percent", text: notice + ".",
-                        action: ("Chạy lại đủ nhịp", { controller.resume() }))
+                        action: (String(localized: "Chạy lại đủ nhịp"), { controller.resume() }))
                 }
                 ForEach(Array(config.outputs.prefix(SharedOutputSettings.maxOutputs).enumerated()), id: \.offset) {
                     index, output in
@@ -51,28 +51,31 @@ struct SharedOutputSettingsView: View {
                     SharedOutputBanner(
                         systemImage: "arrow.uturn.backward",
                         text: "Đã gỡ “\(SharedOutputPlanner.cleanName(removed.output.name, index: removed.index))”.",
-                        action: ("Hoàn tác", { undoRemove() }))
+                        action: (String(localized: "Hoàn tác"), { undoRemove() }))
                 }
                 HStack(spacing: 12) {
                     Button {
                         add()
                     } label: {
                         Label {
-                            Text(verbatim: "Thêm hình chia sẻ")
+                            Text("Thêm hình chia sẻ")
                         } icon: {
                             Image(systemName: "plus")
                         }
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(config.outputs.count >= SharedOutputSettings.maxOutputs)
-                    Text(verbatim: "Tối đa 2 hình. Mỗi hình thêm một lượt vẽ cho máy.")
+                    Text("Tối đa 2 hình. Mỗi hình thêm một lượt vẽ cho máy.")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                 }
                 Text(
                     verbatim:
                         "Trong OBS: thêm nguồn \"Syphon Client\", chọn \"TrinhChieu – \(SharedOutputPlanner.cleanName(config.outputs.first?.name ?? "", index: 0))\", "
-                        + "bật \"Allow Transparency\", đặt nguồn này trên camera. Phụ đề hai chiều chưa có trên hình chia sẻ (như camera ảo)."
+                        + String(
+                            localized:
+                                "bật \"Allow Transparency\", đặt nguồn này trên camera. Phụ đề hai chiều chưa có trên hình chia sẻ (như camera ảo)."
+                        )
                 )
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
@@ -153,7 +156,7 @@ private struct SharedOutputCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 field("Tên ở app nhận") {
                     HStack(spacing: 8) {
-                        TextField(text: $name) { Text(verbatim: "Tên ở app nhận") }
+                        TextField(text: $name) { Text("Tên ở app nhận") }
                             .textFieldStyle(.roundedBorder)
                             .focused($nameFocused)
                             .onSubmit(commitName)
@@ -171,7 +174,7 @@ private struct SharedOutputCard: View {
                                 Text(verbatim: SharedOutputText.fillName(fill)).tag(fill)
                             }
                         } label: {
-                            Text(verbatim: "Kiểu nền")
+                            Text("Kiểu nền")
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
@@ -188,7 +191,7 @@ private struct SharedOutputCard: View {
                                 Text(verbatim: SharedOutputText.targetName(target)).tag(target)
                             }
                         } label: {
-                            Text(verbatim: "Lấy hình từ")
+                            Text("Lấy hình từ")
                         }
                         .labelsHidden()
                     }
@@ -198,7 +201,7 @@ private struct SharedOutputCard: View {
                                 Text(verbatim: SharedOutputText.sizeName(size)).tag(size)
                             }
                         } label: {
-                            Text(verbatim: "Cỡ")
+                            Text("Cỡ")
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
@@ -209,7 +212,7 @@ private struct SharedOutputCard: View {
                             Text(verbatim: "30").tag(30)
                             Text(verbatim: "60").tag(60)
                         } label: {
-                            Text(verbatim: "Nhịp")
+                            Text("Nhịp")
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
@@ -224,7 +227,7 @@ private struct SharedOutputCard: View {
                     if canRemove {
                         Button(role: .destructive, action: remove) {
                             Label {
-                                Text(verbatim: "Gỡ hình này")
+                                Text("Gỡ hình này")
                             } icon: {
                                 Image(systemName: "trash")
                             }
@@ -246,15 +249,15 @@ private struct SharedOutputCard: View {
         HStack(spacing: 8) {
             if status?.failed == true {
                 Lamp(style: .steady(Palette.late))
-                Text(verbatim: "Chưa mở được")
+                Text("Chưa mở được")
             } else if status?.receiving == true {
                 Lamp(style: .breathing(Palette.ok))
-                Text(verbatim: "Có app đang nhận")
+                Text("Có app đang nhận")
             } else {
                 Lamp(style: .idle)
                 Text(verbatim: SharedOutputText.clientsStatus(0))
                 Spacer(minLength: 8)
-                Text(verbatim: "Hệ thống chưa vẽ").foregroundStyle(Palette.text3)
+                Text("Hệ thống chưa vẽ").foregroundStyle(Palette.text3)
             }
         }
         .font(Typography.caption)
@@ -265,8 +268,8 @@ private struct SharedOutputCard: View {
 
     private var costHint: String {
         output.size == .uhd2160 || output.frameRate == 60
-            ? "Tốn GPU hơn. Mac mini M4: nên giữ 1080p 30 khi LED 4K có video."
-            : "1080p 30 khung: nhẹ máy, đủ cho OBS."
+            ? String(localized: "Tốn GPU hơn. Mac mini M4: nên giữ 1080p 30 khi LED 4K có video.")
+            : String(localized: "1080p 30 khung: nhẹ máy, đủ cho OBS.")
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
@@ -311,7 +314,7 @@ private struct SharedOutputPreview: View {
                     .interpolation(.medium)
                     .aspectRatio(contentMode: .fit)
             } else {
-                Text(verbatim: "Hiện hình khi có app nhận")
+                Text("Hiện hình khi có app nhận")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
             }
@@ -319,7 +322,7 @@ private struct SharedOutputPreview: View {
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Xem trước hình chia sẻ"))
+        .accessibilityLabel(Text("Xem trước hình chia sẻ"))
     }
 }
 

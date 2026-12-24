@@ -27,7 +27,7 @@ struct PreServiceLoopSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Tạo Vòng trước giờ nhóm")
+            Text("Tạo Vòng trước giờ nhóm")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
             Text(verbatim: Self.lead)
@@ -35,17 +35,17 @@ struct PreServiceLoopSheet: View {
                 .foregroundStyle(Palette.text2)
                 .fixedSize(horizontal: false, vertical: true)
             field("Tên") {
-                TextField(text: $title) { Text(verbatim: "Tên vòng") }
+                TextField(text: $title) { Text("Tên vòng") }
                     .textFieldStyle(.roundedBorder)
             }
             field("Thứ tự", hint: "kéo để đổi · sửa số giây riêng từng ảnh · \(rows.count) media") {
                 list
             }
             HStack(alignment: .top, spacing: 24) {
-                field("Mỗi ảnh đứng", hint: "3 đến 120 giây") {
+                field("Mỗi ảnh đứng", hint: String(localized: "3 đến 120 giây")) {
                     HStack(spacing: 6) {
                         secondsField($secondsPerImage)
-                        Text(verbatim: "giây").font(Typography.body).foregroundStyle(Palette.text2)
+                        Text("giây").font(Typography.body).foregroundStyle(Palette.text2)
                     }
                 }
                 field(countdownTitle) {
@@ -70,9 +70,9 @@ struct PreServiceLoopSheet: View {
             field("Khi tới giờ bắt đầu") {
                 VStack(alignment: .leading, spacing: 6) {
                     Picker(selection: $when) {
-                        Text(verbatim: "Chờ bấm").tag(PlannedStartBehavior.wait)
-                        Text(verbatim: "Dừng ở trang đang chiếu").tag(PlannedStartBehavior.stop)
-                        Text(verbatim: "Sang mục kế").tag(PlannedStartBehavior.goNext)
+                        Text("Chờ bấm").tag(PlannedStartBehavior.wait)
+                        Text("Dừng ở trang đang chiếu").tag(PlannedStartBehavior.stop)
+                        Text("Sang mục kế").tag(PlannedStartBehavior.goNext)
                     } label: {
                         EmptyView()
                     }
@@ -95,12 +95,12 @@ struct PreServiceLoopSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(verbatim: "Huỷ")
+                    Text("Huỷ")
                 }
                 .buttonStyle(ControlButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 Button(action: create) {
-                    Text(verbatim: "Tạo vòng")
+                    Text("Tạo vòng")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
@@ -122,7 +122,7 @@ struct PreServiceLoopSheet: View {
     private var list: some View {
         VStack(spacing: 0) {
             if rows.isEmpty {
-                Text(verbatim: "Chưa có media. Bấm “Thêm media” để chọn ảnh, video từ thư viện.")
+                Text("Chưa có media. Bấm “Thêm media” để chọn ảnh, video từ thư viện.")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity, minHeight: 60)
@@ -160,7 +160,7 @@ struct PreServiceLoopSheet: View {
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.text3)
-                .help(Text(verbatim: "Kéo để đổi thứ tự"))
+                .help(Text("Kéo để đổi thứ tự"))
             Group {
                 if let info {
                     MediaThumbnailView(info: info, isMissing: isMissing)
@@ -170,7 +170,7 @@ struct PreServiceLoopSheet: View {
             }
             .frame(width: 58, height: 33)
             .clipShape(RoundedRectangle(cornerRadius: 4))
-            Text(verbatim: info?.originalName ?? "Media đã xoá")
+            Text(verbatim: info?.originalName ?? String(localized: "Media đã xoá"))
                 .font(Typography.body)
                 .foregroundStyle(isMissing ? Palette.text3 : Palette.text)
                 .strikethrough(isMissing)
@@ -178,8 +178,8 @@ struct PreServiceLoopSheet: View {
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if isMissing {
-                Pill(text: "Thiếu tệp", foreground: Palette.text2, background: Palette.bgRaised)
-                    .help(Text(verbatim: "Trang này giữ nền của trang trước, vẫn sang trang đúng nhịp"))
+                Pill(text: String(localized: "Thiếu tệp"), foreground: Palette.text2, background: Palette.bgRaised)
+                    .help(Text("Trang này giữ nền của trang trước, vẫn sang trang đúng nhịp"))
             }
             if isVideo && !isMissing {
                 Text(verbatim: Self.videoText(info?.duration))
@@ -195,16 +195,16 @@ struct PreServiceLoopSheet: View {
                                 row.wrappedValue.holdSeconds = clamped == secondsPerImage ? nil : clamped
                             }),
                         custom: isCustom)
-                    Text(verbatim: "giây")
+                    Text("giây")
                         .font(Typography.numberSmall)
                         .foregroundStyle(isCustom ? Palette.accent : Palette.text3)
                 }
-                .help(Text(verbatim: isCustom ? Self.customHint : "Theo số giây chung"))
+                .help(Text(verbatim: isCustom ? Self.customHint : String(localized: "Theo số giây chung")))
                 .contextMenu {
                     Button {
                         row.wrappedValue.holdSeconds = nil
                     } label: {
-                        Text(verbatim: "Theo số giây chung")
+                        Text("Theo số giây chung")
                     }
                     .disabled(!isCustom)
                 }
@@ -220,7 +220,7 @@ struct PreServiceLoopSheet: View {
         Menu {
             let items = environment.loopCandidateMedia
             if items.isEmpty {
-                Text(verbatim: "Thư viện chưa có ảnh hay video")
+                Text("Thư viện chưa có ảnh hay video")
             }
             ForEach(items, id: \.id) { info in
                 Button {
@@ -231,7 +231,7 @@ struct PreServiceLoopSheet: View {
             }
         } label: {
             Label {
-                Text(verbatim: "Thêm media")
+                Text("Thêm media")
             } icon: {
                 Image(systemName: "plus")
             }
@@ -256,39 +256,41 @@ struct PreServiceLoopSheet: View {
     // MARK: - Chữ
 
     private static let lead =
-        "Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. "
-        + "Bạn sửa vòng sau như sửa một bài bình thường."
+        String(localized: "Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. ")
+        + String(localized: "Bạn sửa vòng sau như sửa một bài bình thường.")
 
-    private static let customHint = "Đã chỉnh riêng, chuột phải để về số giây chung"
+    private static let customHint = String(localized: "Đã chỉnh riêng, chuột phải để về số giây chung")
 
     private var startDate: Date? { environment.activePlanStartDate }
 
     private var countdownTitle: String {
-        guard let start = startDate else { return "Đồng hồ đếm ngược (chương trình chưa có giờ bắt đầu)" }
+        guard let start = startDate else {
+            return String(localized: "Đồng hồ đếm ngược (chương trình chưa có giờ bắt đầu)")
+        }
         return "Đồng hồ đếm ngược tới \(LiveClock.shortTime(start))"
     }
 
     static func cornerName(_ corner: PreServiceLoop.Corner) -> String {
         switch corner {
-        case .bottomTrailing: return "Góc dưới phải"
-        case .bottomLeading: return "Góc dưới trái"
-        case .topTrailing: return "Góc trên phải"
-        case .topLeading: return "Góc trên trái"
+        case .bottomTrailing: return String(localized: "Góc dưới phải")
+        case .bottomLeading: return String(localized: "Góc dưới trái")
+        case .topTrailing: return String(localized: "Góc trên phải")
+        case .topLeading: return String(localized: "Góc trên trái")
         }
     }
 
     static func whenHint(_ behavior: PlannedStartBehavior) -> String {
         switch behavior {
         case .wait:
-            return "Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. "
-                + "Không có gì tự đổi trên màn LED. (mặc định)"
-        case .stop: return "Huỷ tự sang trang, nhạc mờ dần 3 giây, hình giữ nguyên."
-        case .goNext: return "Đúng một lệnh sang mục kế của chương trình, nhạc mờ dần."
+            return String(localized: "Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. ")
+                + String(localized: "Không có gì tự đổi trên màn LED. (mặc định)")
+        case .stop: return String(localized: "Huỷ tự sang trang, nhạc mờ dần 3 giây, hình giữ nguyên.")
+        case .goNext: return String(localized: "Đúng một lệnh sang mục kế của chương trình, nhạc mờ dần.")
         }
     }
 
     static func videoText(_ duration: Double?) -> String {
-        guard let duration, duration.isFinite, duration > 0 else { return "hết video" }
+        guard let duration, duration.isFinite, duration > 0 else { return String(localized: "hết video") }
         let seconds = Int(duration.rounded())
         return String(format: "%d:%02d · hết video", seconds / 60, seconds % 60)
     }
@@ -337,7 +339,7 @@ struct PreServiceLoopSheet: View {
         let warnings = environment.createPreServiceLoop(
             title: title, entries: entries, options: options, atPlannedStart: when)
         if warnings.contains(.empty) {
-            warning = "Không có ảnh hay video nào dùng được: vòng chưa được tạo."
+            warning = String(localized: "Không có ảnh hay video nào dùng được: vòng chưa được tạo.")
             return
         }
         dismiss()

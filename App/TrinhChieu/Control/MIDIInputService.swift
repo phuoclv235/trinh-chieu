@@ -131,7 +131,7 @@ final class MIDIInputService: @unchecked Sendable {
         {
             return name
         }
-        return "Bàn MIDI"
+        return String(localized: "Bàn MIDI")
     }
 
     // MARK: - Nhận

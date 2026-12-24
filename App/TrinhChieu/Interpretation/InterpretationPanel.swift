@@ -31,7 +31,7 @@ import SwiftUI
             backing: .buffered,
             defer: false
         )
-        panel.title = "Phiên dịch"
+        panel.title = String(localized: "Phiên dịch")
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false

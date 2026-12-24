@@ -20,7 +20,7 @@ struct LightingCommands: Commands {
             Button {
                 openWindow(id: LightSceneEditorWindow.windowID)
             } label: {
-                Text(verbatim: "Cảnh đèn…")
+                Text("Cảnh đèn…")
             }
         }
     }

@@ -31,23 +31,23 @@ enum ThemeSample: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .lyricsShort: return "Lời 2 dòng"
-        case .lyricsLong: return "Lời 4 dòng"
-        case .bilingual: return "Lời song ngữ"
-        case .scriptureShort: return "Kinh Thánh ngắn"
-        case .scriptureLong: return "Kinh Thánh dài"
-        case .title: return "Tiêu đề"
+        case .lyricsShort: return String(localized: "Lời 2 dòng")
+        case .lyricsLong: return String(localized: "Lời 4 dòng")
+        case .bilingual: return String(localized: "Lời song ngữ")
+        case .scriptureShort: return String(localized: "Kinh Thánh ngắn")
+        case .scriptureLong: return String(localized: "Kinh Thánh dài")
+        case .title: return String(localized: "Tiêu đề")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .lyricsShort: return "Thi Thiên 23"
-        case .lyricsLong: return "Điệp khúc dài"
-        case .bilingual: return "Việt // Anh"
-        case .scriptureShort: return "Thi Thiên 23:1"
-        case .scriptureLong: return "Rô-ma 8:38-39"
-        case .title: return "Tên bài, thông báo"
+        case .lyricsShort: return String(localized: "Thi Thiên 23")
+        case .lyricsLong: return String(localized: "Điệp khúc dài")
+        case .bilingual: return String(localized: "Việt // Anh")
+        case .scriptureShort: return String(localized: "Thi Thiên 23:1")
+        case .scriptureLong: return String(localized: "Rô-ma 8:38-39")
+        case .title: return String(localized: "Tên bài, thông báo")
         }
     }
 
@@ -57,26 +57,33 @@ enum ThemeSample: String, CaseIterable, Identifiable, Sendable {
     func text(_ slot: ThemeSlotKind) -> String {
         switch (self, slot) {
         case (.lyricsShort, .body):
-            return "Dầu khi tôi đi trong trũng bóng chết,\nTôi sẽ chẳng sợ tai họa nào"
+            return String(localized: "Dầu khi tôi đi trong trũng bóng chết,\nTôi sẽ chẳng sợ tai họa nào")
         case (.lyricsLong, .body):
-            return "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\n"
-                + "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh."
+            return String(localized: "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\n")
+                + String(localized: "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh.")
         case (.bilingual, .body):
-            return "Đức Giê-hô-va là Đấng chăn giữ tôi\nThe Lord is my shepherd; I shall not want."
+            return String(localized: "Đức Giê-hô-va là Đấng chăn giữ tôi\nThe Lord is my shepherd; I shall not want.")
         case (.scriptureShort, .body):
-            return "Đức Giê-hô-va là Đấng chăn giữ tôi; tôi sẽ chẳng thiếu thốn gì."
+            return String(localized: "Đức Giê-hô-va là Đấng chăn giữ tôi; tôi sẽ chẳng thiếu thốn gì.")
         case (.scriptureLong, .body):
-            return "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu "
-                + "đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu "
-                + "thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta."
+            return String(
+                localized:
+                    "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu ")
+                + String(
+                    localized:
+                        "đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu "
+                )
+                + String(
+                    localized:
+                        "thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta.")
         case (.scriptureShort, .reference):
-            return "Thi Thiên 23:1"
+            return String(localized: "Thi Thiên 23:1")
         case (.scriptureLong, .reference):
-            return "Rô-ma 8:38-39"
+            return String(localized: "Rô-ma 8:38-39")
         case (.title, .title):
-            return "Thông báo"
+            return String(localized: "Thông báo")
         case (.title, .body):
-            return "Mời Hội Thánh cùng đứng lên thờ phượng"
+            return String(localized: "Mời Hội Thánh cùng đứng lên thờ phượng")
         default:
             return ""
         }

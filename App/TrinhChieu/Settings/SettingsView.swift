@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Mục của cửa sổ Cài đặt (`⌘,`). Lưu mục đang mở để "Chọn lại màn hình" mở thẳng mục Đầu ra.
 enum SettingsTab: String, CaseIterable {
+    /// Ngôn ngữ giao diện (TQ.1).
+    case general
     case outputs
     case zoom
     case audio
@@ -24,49 +26,52 @@ enum SettingsTab: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .outputs: "Đầu ra"
-        case .zoom: "Zoom"
-        case .audio: "Âm thanh"
-        case .recording: "Ghi hình"
-        case .backup: "Sao lưu"
-        case .library: "Thư viện"
-        case .live: "Trực tiếp"
-        case .stage: "Màn hình nhắc"
-        case .interpretation: "Phiên dịch"
-        case .lighting: "Đèn"
-        case .remote: "Từ xa"
-        case .agent: "Claude"
-        case .audience: "Tương tác"
-        case .nodes: "Máy con"
-        case .devices: "Thiết bị"
-        case .shortcuts: "Phím tắt"
+        case .general: String(localized: "Chung")
+        case .outputs: String(localized: "Đầu ra")
+        case .zoom: String(localized: "Zoom")
+        case .audio: String(localized: "Âm thanh")
+        case .recording: String(localized: "Ghi hình")
+        case .backup: String(localized: "Sao lưu")
+        case .library: String(localized: "Thư viện")
+        case .live: String(localized: "Trực tiếp")
+        case .stage: String(localized: "Màn hình nhắc")
+        case .interpretation: String(localized: "Phiên dịch")
+        case .lighting: String(localized: "Đèn")
+        case .remote: String(localized: "Từ xa")
+        case .agent: String(localized: "Claude")
+        case .audience: String(localized: "Tương tác")
+        case .nodes: String(localized: "Máy con")
+        case .devices: String(localized: "Thiết bị")
+        case .shortcuts: String(localized: "Phím tắt")
         }
     }
 
     /// Dòng phụ dưới tiêu đề trang.
     var summary: String {
         switch self {
-        case .outputs: "Vai từng màn, Cảnh đầu ra, phần khuất, chia sẻ hình"
-        case .zoom: "Cầu nối, hình gửi lên Zoom, khi bật Zoom"
-        case .audio: "Thiết bị ra cho media, tiếng Zoom về và gửi lên Zoom"
-        case .recording: "Ghi gì, lưu vào đâu, chất lượng, tiếng"
-        case .backup: "Tự sao lưu chương trình sắp tới mỗi tuần"
-        case .library: "Thư mục thư viện, Mẫu trình bày, mặc định"
-        case .live: "Chuyển trang và xoá lớp khi trình chiếu"
-        case .stage: "Khối thông tin trên màn bục giảng"
-        case .interpretation: "Nguồn tiếng, gợi ý Kinh Thánh, lời buổi nhóm"
-        case .lighting: "Điều khiển đèn qua dây USB-DMX"
-        case .remote: "Điều khiển bằng điện thoại, thiết bị đã ghép"
-        case .agent: "Claude trên máy này tìm bài, soạn chương trình, đưa lên Xem trước"
-        case .audience: "Trang hội chúng trên điện thoại"
-        case .nodes: "Máy con chiếu đồng bộ trong mạng nội bộ"
-        case .devices: "Bàn MIDI, OSC, bộ điều khiển, thiết bị ngoài"
-        case .shortcuts: "Phím tắt và nút gán cho từng việc"
+        case .general: String(localized: "Ngôn ngữ giao diện")
+        case .outputs: String(localized: "Vai từng màn, Cảnh đầu ra, phần khuất, chia sẻ hình")
+        case .zoom: String(localized: "Cầu nối, hình gửi lên Zoom, khi bật Zoom")
+        case .audio: String(localized: "Thiết bị ra cho media, tiếng Zoom về và gửi lên Zoom")
+        case .recording: String(localized: "Ghi gì, lưu vào đâu, chất lượng, tiếng")
+        case .backup: String(localized: "Tự sao lưu chương trình sắp tới mỗi tuần")
+        case .library: String(localized: "Thư mục thư viện, Mẫu trình bày, mặc định")
+        case .live: String(localized: "Chuyển trang và xoá lớp khi trình chiếu")
+        case .stage: String(localized: "Khối thông tin trên màn bục giảng")
+        case .interpretation: String(localized: "Nguồn tiếng, gợi ý Kinh Thánh, lời buổi nhóm")
+        case .lighting: String(localized: "Điều khiển đèn qua dây USB-DMX")
+        case .remote: String(localized: "Điều khiển bằng điện thoại, thiết bị đã ghép")
+        case .agent: String(localized: "Claude trên máy này tìm bài, soạn chương trình, đưa lên Xem trước")
+        case .audience: String(localized: "Trang hội chúng trên điện thoại")
+        case .nodes: String(localized: "Máy con chiếu đồng bộ trong mạng nội bộ")
+        case .devices: String(localized: "Bàn MIDI, OSC, bộ điều khiển, thiết bị ngoài")
+        case .shortcuts: String(localized: "Phím tắt và nút gán cho từng việc")
         }
     }
 
     var systemImage: String {
         switch self {
+        case .general: "globe"
         case .outputs: "display"
         case .zoom: "video"
         case .audio: "speaker.wave.2"
@@ -89,6 +94,7 @@ enum SettingsTab: String, CaseIterable {
     /// Từ khoá cho ô Tìm ở thanh bên, viết không dấu (so khớp bằng ``SettingsTab/fold(_:)``).
     var keywords: String {
         switch self {
+        case .general: "chung ngon ngu tieng anh tieng viet english language"
         case .outputs: "man hinh led canh dau ra phan khuat keo goc live chia se hinh syphon obs trong suot"
         case .zoom: "zoom cau noi camera ao cua so phat oneway studio lam mo nen gui ca nguon vao"
         case .audio: "loa wing zoom kenh tieng media"
@@ -130,10 +136,10 @@ enum SettingsSidebarSection: CaseIterable {
 
     var title: String {
         switch self {
-        case .presenting: "Trình chiếu"
-        case .audioVideo: "Âm thanh và ghi hình"
-        case .connections: "Kết nối"
-        case .system: "Hệ thống"
+        case .presenting: String(localized: "Trình chiếu")
+        case .audioVideo: String(localized: "Âm thanh và ghi hình")
+        case .connections: String(localized: "Kết nối")
+        case .system: String(localized: "Hệ thống")
         }
     }
 
@@ -142,7 +148,7 @@ enum SettingsSidebarSection: CaseIterable {
         case .presenting: [.outputs, .zoom, .stage, .live, .library]
         case .audioVideo: [.audio, .recording, .interpretation]
         case .connections: [.nodes, .remote, .agent, .audience, .devices, .lighting]
-        case .system: [.shortcuts, .backup]
+        case .system: [.general, .shortcuts, .backup]
         }
     }
 }
@@ -225,10 +231,10 @@ struct SettingsView: View {
             }
             Rectangle().fill(Palette.line).frame(height: 1)
             VStack(spacing: 6) {
-                footerButton("Nhập cấu hình…", systemImage: "square.and.arrow.down") {
+                footerButton(String(localized: "Nhập cấu hình…"), systemImage: "square.and.arrow.down") {
                     SettingsTransferController(environment: environment, interpretation: interpretation).import()
                 }
-                footerButton("Xuất cấu hình…", systemImage: "square.and.arrow.up") {
+                footerButton(String(localized: "Xuất cấu hình…"), systemImage: "square.and.arrow.up") {
                     SettingsTransferController(environment: environment, interpretation: interpretation).export()
                 }
             }
@@ -350,49 +356,71 @@ struct SettingsView: View {
         switch item {
         case .outputs:
             let router = environment.outputs
-            chips.append(.init(tone: .ok, label: "Màn đang cắm", value: "\(router.displays.count)"))
+            chips.append(.init(tone: .ok, label: String(localized: "Màn đang cắm"), value: "\(router.displays.count)"))
             if let led = router.attached[.program] {
-                chips.append(.init(tone: .ok, label: "Màn LED", value: "\(led.pixelWidth) × \(led.pixelHeight)"))
+                chips.append(
+                    .init(
+                        tone: .ok, label: String(localized: "Màn LED"), value: "\(led.pixelWidth) × \(led.pixelHeight)")
+                )
             } else {
-                chips.append(.init(tone: .off, label: "Màn LED", value: "chưa gắn"))
+                chips.append(
+                    .init(tone: .off, label: String(localized: "Màn LED"), value: String(localized: "chưa gắn")))
             }
             if let stage = router.attached[.stage] {
-                chips.append(.init(tone: .ok, label: "Màn hình nhắc", value: stage.name))
+                chips.append(.init(tone: .ok, label: String(localized: "Màn hình nhắc"), value: stage.name))
             }
         case .zoom:
             let window = settings.broadcastWindow
             chips.append(
                 .init(
-                    tone: window.enabled ? .ok : .off, label: "Cửa sổ phát",
+                    tone: window.enabled ? .ok : .off, label: String(localized: "Cửa sổ phát"),
                     value: window.enabled ? "bật · \(window.pixelHeight == 720 ? "1280 × 720" : "1920 × 1080")" : "tắt")
             )
         case .lighting:
             let on = settings.lighting.isEnabled
-            chips.append(.init(tone: on ? .ok : .off, label: "Điều khiển đèn", value: on ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: on ? .ok : .off, label: String(localized: "Điều khiển đèn"),
+                    value: on ? String(localized: "bật") : String(localized: "tắt")))
         case .nodes:
             let on = settings.nodeHost.enabled
-            chips.append(.init(tone: on ? .ok : .off, label: "Cho máy con nối vào", value: on ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: on ? .ok : .off, label: String(localized: "Cho máy con nối vào"),
+                    value: on ? String(localized: "bật") : String(localized: "tắt")))
         case .agent:
             let link = settings.agentLink
-            chips.append(.init(tone: link.enabled ? .ok : .off, label: "Kết nối", value: link.enabled ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: link.enabled ? .ok : .off, label: String(localized: "Kết nối"),
+                    value: link.enabled ? String(localized: "bật") : String(localized: "tắt")))
             if link.enabled {
                 let guest = environment.agentLink.knownGuests.first { $0.lastSeen != .distantPast }
                 chips.append(
                     .init(
                         tone: guest == nil ? .off : .ok, label: guest == nil ? "Khách" : "Đã nối",
-                        value: guest.map { AgentLinkText.clientTitle($0.name) } ?? "chưa có"))
+                        value: guest.map { AgentLinkText.clientTitle($0.name) } ?? String(localized: "chưa có")))
                 let live = link.groups.contains(.live)
-                chips.append(.init(tone: live ? .hot : .off, label: "Lên Màn LED", value: live ? "đang bật" : "tắt"))
+                chips.append(
+                    .init(
+                        tone: live ? .hot : .off, label: String(localized: "Lên Màn LED"),
+                        value: live ? String(localized: "đang bật") : String(localized: "tắt")))
             }
-            chips.append(.init(tone: .ok, label: "Phạm vi", value: "chỉ máy này, không cổng mạng"))
+            chips.append(
+                .init(
+                    tone: .ok, label: String(localized: "Phạm vi"),
+                    value: String(localized: "chỉ máy này, không cổng mạng")))
         case .audience:
             let on = environment.audienceWeb.settings.enabled
-            chips.append(.init(tone: on ? .ok : .off, label: "Trang hội chúng", value: on ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: on ? .ok : .off, label: String(localized: "Trang hội chúng"),
+                    value: on ? String(localized: "bật") : String(localized: "tắt")))
         default:
             break
         }
         if let problem = problem(for: item) {
-            chips.append(.init(tone: .warn, label: "Cần để ý", value: problem))
+            chips.append(.init(tone: .warn, label: String(localized: "Cần để ý"), value: problem))
         }
         return chips
     }
@@ -400,6 +428,7 @@ struct SettingsView: View {
     @ViewBuilder
     private func page(_ item: SettingsTab) -> some View {
         switch item {
+        case .general: GeneralSettingsTab()
         case .outputs: OutputsSettingsTab()
         case .zoom: ZoomSettingsTab()
         case .audio: AudioSettingsTab()
@@ -648,7 +677,7 @@ struct SettingsDisclosure<Content: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(isExpanded ? Text(verbatim: "Đang mở") : Text(verbatim: "Đang gập"))
+            .accessibilityValue(isExpanded ? Text("Đang mở") : Text("Đang gập"))
             if isExpanded {
                 Hairline()
                 content

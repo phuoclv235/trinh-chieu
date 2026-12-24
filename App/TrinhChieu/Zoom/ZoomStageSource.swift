@@ -219,7 +219,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         guard let texture = device.makeTexture(descriptor: descriptor, iosurface: surface, plane: 0) else {
             return nil
         }
-        texture.label = "Sân khấu Zoom"
+        texture.label = String(localized: "Sân khấu Zoom")
         return Slot(surface: surface, texture: texture)
     }
 }

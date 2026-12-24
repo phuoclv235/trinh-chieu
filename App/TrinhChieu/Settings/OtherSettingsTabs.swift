@@ -39,7 +39,7 @@ struct AudioSettingsTab: View {
                             Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
                         }
                     } label: {
-                        Text(verbatim: "Kênh")
+                        Text("Kênh")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -51,10 +51,13 @@ struct AudioSettingsTab: View {
                 SettingsRow(
                     title: "Thiết bị",
                     detail:
-                        "Tiếng người dự trong phòng Zoom (bật, tắt ở ô Zoom). Chọn bàn trộn để khỏi cần dây 3.5."
+                        String(
+                            localized:
+                                "Tiếng người dự trong phòng Zoom (bật, tắt ở ô Zoom). Chọn bàn trộn để khỏi cần dây 3.5."
+                        )
                 ) {
                     Picker(selection: zoomDevice) {
-                        Text(verbatim: "Theo thiết bị media").tag(String?.none)
+                        Text("Theo thiết bị media").tag(String?.none)
                         if let missing = missingZoomDevice {
                             Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
                         }
@@ -62,14 +65,14 @@ struct AudioSettingsTab: View {
                             Text(verbatim: device.name).tag(String?.some(device.uniqueID))
                         }
                     } label: {
-                        Text(verbatim: "Thiết bị")
+                        Text("Thiết bị")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Cặp kênh về bàn trộn (ví dụ Wing USB 27–28); gửi và về được cùng số.",
+                    detail: String(localized: "Cặp kênh về bàn trộn (ví dụ Wing USB 27–28); gửi và về được cùng số."),
                     showsDivider: false
                 ) {
                     Picker(selection: zoomChannel) {
@@ -77,7 +80,7 @@ struct AudioSettingsTab: View {
                             Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
                         }
                     } label: {
-                        Text(verbatim: "Kênh")
+                        Text("Kênh")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -89,10 +92,13 @@ struct AudioSettingsTab: View {
                 SettingsRow(
                     title: "Thiết bị",
                     detail:
-                        "Gửi cùng hình khi bật \"Gửi lên phòng\". Dùng bus không có tiếng Zoom về để khỏi vọng."
+                        String(
+                            localized:
+                                "Gửi cùng hình khi bật \"Gửi lên phòng\". Dùng bus không có tiếng Zoom về để khỏi vọng."
+                        )
                 ) {
                     Picker(selection: sendDevice) {
-                        Text(verbatim: "Không gửi tiếng").tag(String?.none)
+                        Text("Không gửi tiếng").tag(String?.none)
                         if let missing = missingSendDevice {
                             Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
                         }
@@ -100,21 +106,22 @@ struct AudioSettingsTab: View {
                             Text(verbatim: device.name).tag(String?.some(device.uniqueID))
                         }
                     } label: {
-                        Text(verbatim: "Thiết bị")
+                        Text("Thiết bị")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 25–26), gửi stereo khi Zoom nhận."
+                    detail: String(
+                        localized: "Cặp kênh mang tiếng hội trường (ví dụ Wing USB 25–26), gửi stereo khi Zoom nhận.")
                 ) {
                     Picker(selection: sendChannel) {
                         ForEach(ChannelPair.all(channelCount: sendChannelCount).map(\.first), id: \.self) { first in
                             Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
                         }
                     } label: {
-                        Text(verbatim: "Kênh")
+                        Text("Kênh")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -124,11 +131,14 @@ struct AudioSettingsTab: View {
                 SettingsRow(
                     title: "Khử vọng",
                     detail:
-                        "Tắt cho tiếng nhạc trung thực nhất. Chỉ bật khi người trong phòng Zoom nghe vọng tiếng của họ.",
+                        String(
+                            localized:
+                                "Tắt cho tiếng nhạc trung thực nhất. Chỉ bật khi người trong phòng Zoom nghe vọng tiếng của họ."
+                        ),
                     showsDivider: false
                 ) {
                     Toggle(isOn: echoCancellation) {
-                        Text(verbatim: "Khử vọng")
+                        Text("Khử vọng")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -261,7 +271,10 @@ struct AudioSettingsTab: View {
             return "Đã lưu Kênh \(saved.title), loa này chỉ có \(count) kênh: đang phát ra 1–2. "
                 + "Cắm lại bàn trộn là tự về \(saved.title)."
         }
-        return "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh \u{201C}RETURN\u{201D}. Âm báo của macOS vẫn ra 1–2."
+        return String(
+            localized:
+                "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh \u{201C}RETURN\u{201D}. Âm báo của macOS vẫn ra 1–2."
+        )
     }
 
     private var selection: Binding<String?> {
@@ -348,7 +361,7 @@ struct LibrarySettingsTab: View {
                     Button {
                         environment.chooseAndImportBible()
                     } label: {
-                        Text(verbatim: "Thêm bản dịch…")
+                        Text("Thêm bản dịch…")
                     }
                     .disabled(environment.library == nil)
                 }
@@ -446,14 +459,17 @@ struct LiveSettingsTab: View {
                 SettingsRow(
                     title: "Tự chuyển trang theo nhịp đã ghi",
                     detail:
-                        "Khi bài có nhịp và bản nhạc của nhịp đang phát. Tắt: chỉ chạy khi bạn bấm \"Theo nhịp\" cho từng bài. Bấm tay bất kỳ là dừng nhịp."
+                        String(
+                            localized:
+                                "Khi bài có nhịp và bản nhạc của nhịp đang phát. Tắt: chỉ chạy khi bạn bấm \"Theo nhịp\" cho từng bài. Bấm tay bất kỳ là dừng nhịp."
+                        )
                 ) {
                     Toggle(
                         isOn: Binding(
                             get: { environment.show?.state.settings.followPageTiming ?? false },
                             set: { environment.setFollowPageTiming($0) })
                     ) {
-                        Text(verbatim: "Tự chuyển trang theo nhịp đã ghi")
+                        Text("Tự chuyển trang theo nhịp đã ghi")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -461,7 +477,8 @@ struct LiveSettingsTab: View {
                 // TA.7 PR 2 (mẫu `design/live-follow.html` trạng thái `settings`): mặc định theo từng bài.
                 SettingsRow(
                     title: "Dò theo lời hát",
-                    detail: "Gợi ý trang kế khi nghe được lời đang hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy."
+                    detail: String(
+                        localized: "Gợi ý trang kế khi nghe được lời đang hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy.")
                 ) {
                     Picker(
                         selection: Binding(
@@ -471,11 +488,11 @@ struct LiveSettingsTab: View {
                             },
                             set: { environment.lyricFollow.chooseDefault($0) })
                     ) {
-                        Text(verbatim: "Theo từng bài").tag(LyricFollowCoordinator.Default.perSong)
-                        Text(verbatim: "Gợi ý cho mọi bài").tag(LyricFollowCoordinator.Default.all)
-                        Text(verbatim: "Tắt hết").tag(LyricFollowCoordinator.Default.disabled)
+                        Text("Theo từng bài").tag(LyricFollowCoordinator.Default.perSong)
+                        Text("Gợi ý cho mọi bài").tag(LyricFollowCoordinator.Default.all)
+                        Text("Tắt hết").tag(LyricFollowCoordinator.Default.disabled)
                     } label: {
-                        Text(verbatim: "Dò theo lời hát mặc định")
+                        Text("Dò theo lời hát mặc định")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -483,7 +500,8 @@ struct LiveSettingsTab: View {
                 // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",
-                    detail: "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay.",
+                    detail: String(
+                        localized: "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay."),
                     showsDivider: false
                 ) {
                     HStack(spacing: 8) {
@@ -505,7 +523,10 @@ struct LiveSettingsTab: View {
                 SettingsRow(
                     title: "Bấm nhanh thì bỏ hiệu ứng",
                     detail:
-                        "Hai lần đổi trang gần hơn mức này thì chữ hiện ngay, người trực không phải chờ hiệu ứng."
+                        String(
+                            localized:
+                                "Hai lần đổi trang gần hơn mức này thì chữ hiện ngay, người trực không phải chờ hiệu ứng."
+                        )
                 ) {
                     Picker(
                         selection: Binding(
@@ -516,7 +537,7 @@ struct LiveSettingsTab: View {
                             Text(verbatim: Self.burstTitle(seconds)).tag(seconds)
                         }
                     } label: {
-                        Text(verbatim: "Bấm nhanh thì bỏ hiệu ứng")
+                        Text("Bấm nhanh thì bỏ hiệu ứng")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -524,7 +545,10 @@ struct LiveSettingsTab: View {
                 SettingsRow(
                     title: "Hiệu ứng trên hình gửi Zoom",
                     detail:
-                        "Chọn \"Chỉ Mờ chéo\" nếu hình gửi bị nén nhoè lúc chuyển trang (Zoom nén mạnh khi hình đổi nhiều).",
+                        String(
+                            localized:
+                                "Chọn \"Chỉ Mờ chéo\" nếu hình gửi bị nén nhoè lúc chuyển trang (Zoom nén mạnh khi hình đổi nhiều)."
+                        ),
                     showsDivider: false
                 ) {
                     Picker(
@@ -532,10 +556,10 @@ struct LiveSettingsTab: View {
                             get: { environment.settings.value.broadcastTextMotion },
                             set: { environment.setBroadcastTextMotion($0) })
                     ) {
-                        Text(verbatim: "Giống LED").tag(true)
-                        Text(verbatim: "Chỉ Mờ chéo").tag(false)
+                        Text("Giống LED").tag(true)
+                        Text("Chỉ Mờ chéo").tag(false)
                     } label: {
-                        Text(verbatim: "Hiệu ứng trên hình gửi Zoom")
+                        Text("Hiệu ứng trên hình gửi Zoom")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -547,13 +571,14 @@ struct LiveSettingsTab: View {
                 detail: "Bảng phím đầy đủ, ghi phím mới và báo trùng ở trang Phím tắt.")
             SettingsGroup {
                 SettingsRow(
-                    title: "Phím hay dùng", detail: "→ ← sang trang, F1 xoá hết, F4 bật tắt Zoom, ⌘K bảng lệnh",
+                    title: "Phím hay dùng",
+                    detail: String(localized: "→ ← sang trang, F1 xoá hết, F4 bật tắt Zoom, ⌘K bảng lệnh"),
                     showsDivider: false
                 ) {
                     Button {
                         settingsTab = SettingsTab.shortcuts.rawValue
                     } label: {
-                        Text(verbatim: "Mở Phím tắt")
+                        Text("Mở Phím tắt")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }
@@ -576,7 +601,7 @@ struct LiveSettingsTab: View {
 
     /// "Dưới 0,25 s", hay "Không bỏ" khi 0.
     static func burstTitle(_ seconds: Double) -> String {
-        guard seconds > 0 else { return "Không bỏ" }
+        guard seconds > 0 else { return String(localized: "Không bỏ") }
         return "Dưới \(seconds.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "vi_VN")))) s"
     }
 

@@ -254,7 +254,7 @@ final class NodeInputRelay: @unchecked Sendable {
         streams.removeValue(forKey: id)?.encoder.invalidate()
         failedUntil[id] = CACurrentMediaTime() + Self.failureCooldown
         lock.withLock { _ = failures.insert(id) }
-        let code = status.map { String($0) } ?? "không có bộ nén phần cứng"
+        let code = status.map { String($0) } ?? String(localized: "không có bộ nén phần cứng")
         logger.warning(
             "Tắt chuyển tiếp nguồn \(id.rawValue, privacy: .public) (\(code, privacy: .public)); thử lại sau 30 giây")
     }

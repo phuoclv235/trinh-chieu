@@ -7,10 +7,10 @@ import SwiftUI
 enum ContentKindStyle {
     static func name(_ category: PresentationCategory?) -> String {
         switch category {
-        case .announcement: return "Thông báo"
-        case .sermon: return "Bài giảng"
-        case .talk: return "Trình bày"
-        case nil: return "Khác"
+        case .announcement: return String(localized: "Thông báo")
+        case .sermon: return String(localized: "Bài giảng")
+        case .talk: return String(localized: "Trình bày")
+        case nil: return String(localized: "Khác")
         }
     }
 
@@ -26,11 +26,12 @@ enum ContentKindStyle {
     static func groupTitle(_ kind: ContentShelfGroupKind, now: Date, calendar: Calendar = .current) -> String {
         switch kind {
         case .thisWeek:
-            return "Tuần này · Chúa Nhật " + dayMonth(ContentShelf.upcomingSunday(now: now, calendar: calendar))
-        case .pinned: return "Giữ lâu dài"
-        case .lastWeek: return "Tuần trước"
-        case .thisMonth: return "Trong tháng"
-        case .older: return "Cũ hơn 4 tuần"
+            return String(localized: "Tuần này · Chúa Nhật ")
+                + dayMonth(ContentShelf.upcomingSunday(now: now, calendar: calendar))
+        case .pinned: return String(localized: "Giữ lâu dài")
+        case .lastWeek: return String(localized: "Tuần trước")
+        case .thisMonth: return String(localized: "Trong tháng")
+        case .older: return String(localized: "Cũ hơn 4 tuần")
         }
     }
 
@@ -130,7 +131,7 @@ struct EditorLibraryPane: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Thư viện")
+            Text("Thư viện")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 8)
@@ -141,7 +142,7 @@ struct EditorLibraryPane: View {
                 }
                 Divider()
                 Section(
-                    "Nội dung cho Chúa Nhật "
+                    String(localized: "Nội dung cho Chúa Nhật ")
                         + ContentKindStyle.dayMonth(ContentShelf.upcomingSunday(now: Date(), calendar: .current))
                 ) {
                     ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
@@ -158,7 +159,7 @@ struct EditorLibraryPane: View {
                 Button("Import…") { EditorImport.choose(environment) }
             } label: {
                 Label {
-                    Text(verbatim: "Mới")
+                    Text("Mới")
                 } icon: {
                     Image(systemName: "plus")
                 }
@@ -166,7 +167,7 @@ struct EditorLibraryPane: View {
             .menuStyle(.button)
             .controlSize(.small)
             .fixedSize()
-            .help(Text(verbatim: "Tạo bài hát hoặc nội dung mới"))
+            .help(Text("Tạo bài hát hoặc nội dung mới"))
         }
         .padding(.leading, 14)
         .padding(.trailing, 10)
@@ -176,14 +177,14 @@ struct EditorLibraryPane: View {
 
     private var shelfTabs: some View {
         HStack(spacing: 0) {
-            shelfTab(.songs, title: "Bài hát", symbol: "music.note", count: counts.songs)
+            shelfTab(.songs, title: String(localized: "Bài hát"), symbol: "music.note", count: counts.songs)
             Rectangle().fill(Palette.line).frame(width: 1)
-            shelfTab(.content, title: "Nội dung", symbol: "display", count: counts.content)
+            shelfTab(.content, title: String(localized: "Nội dung"), symbol: "display", count: counts.content)
         }
         .frame(height: 34)
         .overlay(alignment: .bottom) { Hairline() }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Kệ thư viện"))
+        .accessibilityLabel(Text("Kệ thư viện"))
     }
 
     private func shelfTab(_ value: LibraryShelf, title: String, symbol: String, count: Int) -> some View {
@@ -215,7 +216,7 @@ struct EditorLibraryPane: View {
 
     private var categoryChips: some View {
         HStack(spacing: 4) {
-            chip(nil, title: "Tất cả", symbol: nil, count: nil)
+            chip(nil, title: String(localized: "Tất cả"), symbol: nil, count: nil)
             ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
                 chip(
                     kind, title: ContentKindStyle.name(kind), symbol: ContentKindStyle.symbol(kind),
@@ -224,7 +225,7 @@ struct EditorLibraryPane: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Lọc theo loại nội dung"))
+        .accessibilityLabel(Text("Lọc theo loại nội dung"))
     }
 
     private func chip(_ value: PresentationCategory?, title: String, symbol: String?, count: Int?) -> some View {
@@ -302,15 +303,15 @@ struct EditorLibraryPane: View {
     }
 
     private var emptyTitle: String {
-        if !query.isEmpty { return "Không có kết quả" }
+        if !query.isEmpty { return String(localized: "Không có kết quả") }
         return shelf == .songs ? "Chưa có bài hát" : "Chưa có nội dung"
     }
 
     private var emptyMessage: String {
-        if !query.isEmpty { return "Bạn thử ít chữ hơn, hoặc tìm theo số thánh ca." }
+        if !query.isEmpty { return String(localized: "Bạn thử ít chữ hơn, hoặc tìm theo số thánh ca.") }
         return shelf == .songs
-            ? "Bấm Mới để tạo bài hát, hoặc Nhập tệp lời."
-            : "Bấm Mới để tạo thông báo, bài giảng hay bài trình bày cho Chúa Nhật này."
+            ? String(localized: "Bấm Mới để tạo bài hát, hoặc Nhập tệp lời.")
+            : String(localized: "Bấm Mới để tạo thông báo, bài giảng hay bài trình bày cho Chúa Nhật này.")
     }
 
     private func groupHeader(_ group: ContentShelfGroup) -> some View {
@@ -504,7 +505,7 @@ struct EditorLibraryPane: View {
         let date = group == .pinned ? "" : ContentKindStyle.dayMonth(entry.anchor)
         return LibraryRow(
             id: entry.id.uuidString, leading: .symbol(ContentKindStyle.symbol(kind)), title: entry.title,
-            subtitle: ContentKindStyle.name(kind) + (entry.inPlan ? " · trong chương trình" : ""),
+            subtitle: ContentKindStyle.name(kind) + (entry.inPlan ? String(localized: " · trong chương trình") : ""),
             source: .presentation(id: entry.id, arrangementID: nil),
             kindLabel: entry.classification.pinned ? "Giữ lâu dài" : date)
     }

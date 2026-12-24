@@ -15,10 +15,10 @@ struct DeviceCommandSheet: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .int: return "Số"
-            case .float: return "Số thực"
-            case .string: return "Chữ"
-            case .bool: return "Đúng / Sai"
+            case .int: return String(localized: "Số")
+            case .float: return String(localized: "Số thực")
+            case .string: return String(localized: "Chữ")
+            case .bool: return String(localized: "Đúng / Sai")
             }
         }
     }
@@ -35,20 +35,21 @@ struct DeviceCommandSheet: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .go: return "Chạy (Go)"
-            case .goBack: return "Lùi (GoBack)"
-            case .off: return "Tắt (Off)"
-            case .gotoCue: return "Tới cue"
-            case .fader: return "Đặt fader"
+            case .go: return String(localized: "Chạy (Go)")
+            case .goBack: return String(localized: "Lùi (GoBack)")
+            case .off: return String(localized: "Tắt (Off)")
+            case .gotoCue: return String(localized: "Tới cue")
+            case .fader: return String(localized: "Đặt fader")
             case .macro: return "Macro"
-            case .raw: return "Gõ lệnh"
+            case .raw: return String(localized: "Gõ lệnh")
             }
         }
         var needsExecutor: Bool { ![.macro, .raw].contains(self) }
     }
 
     static let pjlinkOptions: [(PJLinkCommand, String)] = [
-        (.powerOn, "Bật"), (.powerOff, "Tắt"), (.shutter(true), "Che hình"), (.shutter(false), "Bỏ che"),
+        (.powerOn, String(localized: "Bật")), (.powerOff, String(localized: "Tắt")),
+        (.shutter(true), String(localized: "Che hình")), (.shutter(false), String(localized: "Bỏ che")),
     ]
 
     @State private var deviceID: UUID?
@@ -91,7 +92,7 @@ struct DeviceCommandSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "Gửi lệnh ra thiết bị").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Gửi lệnh ra thiết bị").font(Typography.blockTitle).foregroundStyle(Palette.text)
             field("Thiết bị") {
                 Picker(
                     selection: Binding(
@@ -106,7 +107,7 @@ struct DeviceCommandSheet: View {
                             Optional(device.id))
                     }
                 } label: {
-                    Text(verbatim: "Thiết bị")
+                    Text("Thiết bị")
                 }
                 .labelsHidden()
             }
@@ -132,7 +133,7 @@ struct DeviceCommandSheet: View {
             }
             HStack(spacing: 8) {
                 Spacer()
-                Button(testing ? "Đang gửi…" : "Gửi thử") {
+                Button(testing ? String(localized: "Đang gửi…") : String(localized: "Gửi thử")) {
                     guard let device, let command else { return }
                     testing = true
                     Task {
@@ -203,7 +204,7 @@ struct DeviceCommandSheet: View {
                             Picker(selection: $argument.kind) {
                                 ForEach(ArgumentKind.allCases) { Text(verbatim: $0.title).tag($0) }
                             } label: {
-                                Text(verbatim: "Kiểu")
+                                Text("Kiểu")
                             }
                             .labelsHidden()
                             .frame(width: 100)
@@ -280,7 +281,7 @@ struct DeviceCommandSheet: View {
             field("Hệ thống sẽ gửi") {
                 HStack(spacing: 6) {
                     Text(verbatim: "[Channel]>").foregroundStyle(Palette.text3)
-                    Text(verbatim: command.flatMap(\.ma2Text) ?? "lệnh chưa đủ")
+                    Text(verbatim: command.flatMap(\.ma2Text) ?? String(localized: "lệnh chưa đủ"))
                         .foregroundStyle(command == nil ? Palette.late : Palette.text)
                     Spacer(minLength: 0)
                 }
@@ -302,11 +303,11 @@ struct DeviceCommandSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             field("Loại tin") {
                 Picker(selection: $midiKind) {
-                    Text(verbatim: "Nốt").tag(MIDITrigger.Kind.note)
+                    Text("Nốt").tag(MIDITrigger.Kind.note)
                     Text(verbatim: "CC").tag(MIDITrigger.Kind.controlChange)
-                    Text(verbatim: "Đổi chương trình").tag(MIDITrigger.Kind.programChange)
+                    Text("Đổi chương trình").tag(MIDITrigger.Kind.programChange)
                 } label: {
-                    Text(verbatim: "Loại tin")
+                    Text("Loại tin")
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)

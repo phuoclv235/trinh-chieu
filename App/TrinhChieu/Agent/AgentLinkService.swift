@@ -122,7 +122,9 @@ final class AgentLinkService {
             logger.notice("Kết nối Claude đang bật (chỉ máy này, không cổng mạng)")
         } catch {
             isRunning = false
-            problem = "Không mở được Kết nối Claude. Bạn tắt rồi bật lại công tắc; vẫn lỗi thì khởi động lại Hệ thống."
+            problem = String(
+                localized:
+                    "Không mở được Kết nối Claude. Bạn tắt rồi bật lại công tắc; vẫn lỗi thì khởi động lại Hệ thống.")
             logger.error("Không mở được ổ cắm: \(String(describing: error), privacy: .public)")
         }
     }
@@ -171,7 +173,7 @@ final class AgentLinkService {
         if settings.trustedClients.contains(name) { return "luôn cho phép" }
         if allowedThisRun.contains(name) { return "cho phép tới khi thoát Hệ thống" }
         if deniedThisRun.contains(name) { return "đã từ chối" }
-        return "chờ bạn cho phép"
+        return String(localized: "chờ bạn cho phép")
     }
 
     /// Mọi khách nên hiện: đã thấy trong lần chạy này, cộng khách "Luôn cho phép" từ trước.
@@ -207,7 +209,10 @@ final class AgentLinkService {
             if files.fileExists(atPath: url.path), existing == nil {
                 return (
                     false,
-                    "Không đọc được tệp cấu hình của Claude Desktop. Bạn mở Claude Desktop › Settings › Developer để sửa tay."
+                    String(
+                        localized:
+                            "Không đọc được tệp cấu hình của Claude Desktop. Bạn mở Claude Desktop › Settings › Developer để sửa tay."
+                    )
                 )
             }
             let merged: Data
@@ -216,7 +221,10 @@ final class AgentLinkService {
             } catch {
                 return (
                     false,
-                    "Tệp cấu hình của Claude Desktop không đúng dạng JSON nên Hệ thống không ghi đè. Bạn mở tệp sửa tay rồi thử lại."
+                    String(
+                        localized:
+                            "Tệp cấu hình của Claude Desktop không đúng dạng JSON nên Hệ thống không ghi đè. Bạn mở tệp sửa tay rồi thử lại."
+                    )
                 )
             }
             do {
@@ -255,7 +263,7 @@ final class AgentLinkService {
         guard let environment else { return .ignored("unavailable", AgentLinkText.unavailable) }
         if AgentLibraryTools.handles(call) {
             guard let tools = libraryTools(environment) else {
-                return .ignored("unavailable", "Thư viện chưa mở.")
+                return .ignored("unavailable", String(localized: "Thư viện chưa mở."))
             }
             return await tools.run(call)
         }

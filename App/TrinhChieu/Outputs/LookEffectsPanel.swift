@@ -50,40 +50,42 @@ struct LookEffectsPanel: View {
 
     static let presets: [Preset] = [
         Preset(
-            name: "Phẳng", cornerRadius: 0, borderWidth: 0, borderColor: LookFilters.defaultBorderColor,
+            name: String(localized: "Phẳng"), cornerRadius: 0, borderWidth: 0,
+            borderColor: LookFilters.defaultBorderColor,
             shadowRadius: 0, shadowOffset: 12, shadowOpacity: 0.45),
         Preset(
-            name: "Kính", cornerRadius: 0.06, borderWidth: 1.5,
+            name: String(localized: "Kính"), cornerRadius: 0.06, borderWidth: 1.5,
             borderColor: RGBA(red: 255, green: 255, blue: 255, alpha: 70),
             shadowRadius: 30, shadowOffset: 10, shadowOpacity: 0.35),
         Preset(
-            name: "Viền mảnh", cornerRadius: 0.03, borderWidth: 2,
+            name: String(localized: "Viền mảnh"), cornerRadius: 0.03, borderWidth: 2,
             borderColor: RGBA(red: 255, green: 255, blue: 255, alpha: 200),
             shadowRadius: 0, shadowOffset: 12, shadowOpacity: 0.45),
         Preset(
-            name: "Nổi", cornerRadius: 0.05, borderWidth: 0, borderColor: LookFilters.defaultBorderColor,
+            name: String(localized: "Nổi"), cornerRadius: 0.05, borderWidth: 0,
+            borderColor: LookFilters.defaultBorderColor,
             shadowRadius: 48, shadowOffset: 18, shadowOpacity: 0.6),
     ]
 
     /// Màu viền: trắng, đen, vàng nhạt; độ trong chỉnh riêng.
     static let borderColors: [(name: String, color: RGBA)] = [
-        ("Trắng", RGBA(red: 255, green: 255, blue: 255)),
-        ("Đen", RGBA(red: 0, green: 0, blue: 0)),
-        ("Vàng nhạt", RGBA(red: 232, green: 201, blue: 135)),
+        (String(localized: "Trắng"), RGBA(red: 255, green: 255, blue: 255)),
+        (String(localized: "Đen"), RGBA(red: 0, green: 0, blue: 0)),
+        (String(localized: "Vàng nhạt"), RGBA(red: 232, green: 201, blue: 135)),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text(verbatim: "Bộ lọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
+                Text("Bộ lọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
                 Spacer()
                 let count = filters.activeCount
-                Text(verbatim: count > 0 ? "\(count) đang bật" : "chưa bật")
+                Text(verbatim: count > 0 ? "\(count) đang bật" : String(localized: "chưa bật"))
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                 Button {
                     change(.none, true)
                 } label: {
-                    Text(verbatim: "Đặt lại")
+                    Text("Đặt lại")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(count == 0)
@@ -99,8 +101,8 @@ struct LookEffectsPanel: View {
                     .buttonStyle(ControlButtonStyle(kind: active ? .primary : .standard, small: true))
                 }
             }
-            slider("Bo góc", value: \.cornerRadius, in: 0...0.25) { "\(Int(($0 * 100).rounded()))%" }
-            slider("Viền", value: \.borderWidth, in: 0...12) { Self.pixels($0) }
+            slider(String(localized: "Bo góc"), value: \.cornerRadius, in: 0...0.25) { "\(Int(($0 * 100).rounded()))%" }
+            slider(String(localized: "Viền"), value: \.borderWidth, in: 0...12) { Self.pixels($0) }
             if filters.borderWidth > 0 {
                 HStack(spacing: 6) {
                     ForEach(Self.borderColors, id: \.name) { entry in
@@ -108,7 +110,9 @@ struct LookEffectsPanel: View {
                     }
                     Spacer()
                 }
-                slider("Độ đậm viền", value: \.borderAlpha, in: 0.05...1) { "\(Int(($0 * 100).rounded()))%" }
+                slider(String(localized: "Độ đậm viền"), value: \.borderAlpha, in: 0.05...1) {
+                    "\(Int(($0 * 100).rounded()))%"
+                }
             }
             Toggle(
                 isOn: Binding(
@@ -119,14 +123,16 @@ struct LookEffectsPanel: View {
                         change(updated, true)
                     })
             ) {
-                Text(verbatim: "Đổ bóng mềm").font(Typography.body)
+                Text("Đổ bóng mềm").font(Typography.body)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
             if filters.shadowRadius > 0 {
-                slider("Độ mềm", value: \.shadowRadius, in: 4...80) { Self.pixels($0) }
-                slider("Độ lệch", value: \.shadowOffset, in: 0...40) { Self.pixels($0) }
-                slider("Độ đậm bóng", value: \.shadowOpacity, in: 0.1...1) { "\(Int(($0 * 100).rounded()))%" }
+                slider(String(localized: "Độ mềm"), value: \.shadowRadius, in: 4...80) { Self.pixels($0) }
+                slider(String(localized: "Độ lệch"), value: \.shadowOffset, in: 0...40) { Self.pixels($0) }
+                slider(String(localized: "Độ đậm bóng"), value: \.shadowOpacity, in: 0.1...1) {
+                    "\(Int(($0 * 100).rounded()))%"
+                }
             }
             cropSection
             colorSection
@@ -140,7 +146,7 @@ struct LookEffectsPanel: View {
                         change(updated, true)
                     })
             ) {
-                Text(verbatim: "Lật ngang").font(Typography.body)
+                Text("Lật ngang").font(Typography.body)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -155,10 +161,11 @@ struct LookEffectsPanel: View {
     /// Cắt bốn cạnh, phần trăm cạnh tương ứng (0...45%).
     private var cropSection: some View {
         let edges: [(String, WritableKeyPath<CoreModel.EdgeInsets, Double>)] = [
-            ("Trên", \.top), ("Phải", \.right), ("Dưới", \.bottom), ("Trái", \.left),
+            (String(localized: "Trên"), \.top), (String(localized: "Phải"), \.right),
+            (String(localized: "Dưới"), \.bottom), (String(localized: "Trái"), \.left),
         ]
         return VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: "Cắt").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Cắt").font(Typography.caption).foregroundStyle(Palette.text3)
             HStack(spacing: 6) {
                 ForEach(edges, id: \.0) { edge in
                     VStack(alignment: .leading, spacing: 2) {
@@ -180,9 +187,9 @@ struct LookEffectsPanel: View {
         if carriesText {
             EmptyView()
         } else if canBlur || filters.blurRadius > 0 {
-            slider("Làm mờ", value: \.blurRadius, in: LookFilters.blurRange) { Self.pixels($0) }
+            slider(String(localized: "Làm mờ"), value: \.blurRadius, in: LookFilters.blurRange) { Self.pixels($0) }
         } else {
-            slider("Làm mờ", value: \.blurRadius, in: LookFilters.blurRange) { Self.pixels($0) }
+            slider(String(localized: "Làm mờ"), value: \.blurRadius, in: LookFilters.blurRange) { Self.pixels($0) }
                 .disabled(true)
             Label {
                 Text(verbatim: LookLayerText.blurFull(blurredNames))
@@ -197,7 +204,7 @@ struct LookEffectsPanel: View {
     /// Chỉnh màu: làm tối nền dưới chữ hay dưới bản video nhỏ. Chạy trong shader của lớp, gần như không tốn GPU.
     @ViewBuilder private var colorSection: some View {
         HStack(spacing: 6) {
-            Text(verbatim: "Màu").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Màu").font(Typography.caption).foregroundStyle(Palette.text3)
             Spacer()
             Button {
                 var updated = filters
@@ -205,10 +212,10 @@ struct LookEffectsPanel: View {
                 updated.saturation = Self.dimmed.saturation
                 change(updated, true)
             } label: {
-                Text(verbatim: "Nền tối")
+                Text("Nền tối")
             }
             .buttonStyle(ControlButtonStyle(small: true))
-            .help(Text(verbatim: "Làm tối và giảm màu để chữ hay video nhỏ phía trên nổi lên"))
+            .help(Text("Làm tối và giảm màu để chữ hay video nhỏ phía trên nổi lên"))
             Button {
                 var updated = filters
                 updated.brightness = 0
@@ -216,17 +223,21 @@ struct LookEffectsPanel: View {
                 updated.saturation = 1
                 change(updated, true)
             } label: {
-                Text(verbatim: "Màu gốc")
+                Text("Màu gốc")
             }
             .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             .disabled(filters.brightness == 0 && filters.contrast == 1 && filters.saturation == 1)
         }
-        slider("Độ sáng", value: \.brightness, in: LookFilters.brightnessRange) { value in
+        slider(String(localized: "Độ sáng"), value: \.brightness, in: LookFilters.brightnessRange) { value in
             let percent = Int((value * 100).rounded())
             return percent > 0 ? "+\(percent)%" : "\(percent)%"
         }
-        slider("Tương phản", value: \.contrast, in: LookFilters.contrastRange) { "\(Int(($0 * 100).rounded()))%" }
-        slider("Bão hoà", value: \.saturation, in: LookFilters.saturationRange) { "\(Int(($0 * 100).rounded()))%" }
+        slider(String(localized: "Tương phản"), value: \.contrast, in: LookFilters.contrastRange) {
+            "\(Int(($0 * 100).rounded()))%"
+        }
+        slider(String(localized: "Bão hoà"), value: \.saturation, in: LookFilters.saturationRange) {
+            "\(Int(($0 * 100).rounded()))%"
+        }
     }
 
     /// Kiểu "Nền tối": tối 45%, màu còn 80%.
@@ -366,7 +377,7 @@ struct LookOpacitySlider: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(verbatim: "Độ mờ").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Độ mờ").font(Typography.caption).foregroundStyle(Palette.text2)
                 Spacer()
                 Text(verbatim: "\(Int(((dragged ?? opacity) * 100).rounded()))%")
                     .font(Typography.number).foregroundStyle(Palette.text3)
@@ -380,7 +391,7 @@ struct LookOpacitySlider: View {
                     }),
                 in: 0...1
             ) {
-                Text(verbatim: "Độ mờ")
+                Text("Độ mờ")
             } onEditingChanged: { editing in
                 if !editing {
                     change(dragged ?? opacity, true)

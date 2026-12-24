@@ -36,9 +36,11 @@ struct MediaCleanupPane: View {
 
     private var busyReason: String? {
         guard let state = environment.show?.state else { return nil }
-        if state.isLocked { return "Đang Khoá: mở khoá rồi mới dọn được." }
-        if state.isRehearsal { return "Đang Tập dượt: tắt Tập dượt rồi mới dọn được." }
-        if environment.isShowingOnProgram { return "Đang có nội dung trên màn chính: xoá hết lớp rồi mới dọn được." }
+        if state.isLocked { return String(localized: "Đang Khoá: mở khoá rồi mới dọn được.") }
+        if state.isRehearsal { return String(localized: "Đang Tập dượt: tắt Tập dượt rồi mới dọn được.") }
+        if environment.isShowingOnProgram {
+            return String(localized: "Đang có nội dung trên màn chính: xoá hết lớp rồi mới dọn được.")
+        }
         return nil
     }
 
@@ -49,7 +51,7 @@ struct MediaCleanupPane: View {
     private var head: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: "Dọn media").font(Typography.sourceTitle).foregroundStyle(Palette.text)
+                Text("Dọn media").font(Typography.sourceTitle).foregroundStyle(Palette.text)
                 Text(verbatim: subtitle).font(.system(size: 12.5)).foregroundStyle(Palette.text2)
                 if let busyReason {
                     Text(verbatim: busyReason).font(Typography.caption).foregroundStyle(Palette.late)
@@ -71,7 +73,7 @@ struct MediaCleanupPane: View {
                 Task { await moveSelected() }
             } label: {
                 Label {
-                    Text(verbatim: "Chuyển vào thùng rác")
+                    Text("Chuyển vào thùng rác")
                 } icon: {
                     Image(systemName: "trash")
                 }
@@ -87,7 +89,9 @@ struct MediaCleanupPane: View {
 
     private var subtitle: String {
         guard let report else {
-            return "Tìm ảnh, video, âm thanh không còn bài hát, chương trình, cảnh hay bảng bấm nhanh nào dùng."
+            return String(
+                localized: "Tìm ảnh, video, âm thanh không còn bài hát, chương trình, cảnh hay bảng bấm nhanh nào dùng."
+            )
         }
         let count = report.unused.count
         let total = Self.bytes(report.totalUnusedBytes)
@@ -104,7 +108,7 @@ struct MediaCleanupPane: View {
             Button {
                 FilePicker.revealInFinder(library.root)
             } label: {
-                Text(verbatim: "Mở trong Finder")
+                Text("Mở trong Finder")
             }
             .buttonStyle(ControlButtonStyle(small: true))
         }
@@ -120,7 +124,7 @@ struct MediaCleanupPane: View {
         if isScanning {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(verbatim: "Đang quét thư viện…").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Đang quét thư viện…").font(Typography.caption).foregroundStyle(Palette.text3)
             }
             .padding(20)
             Spacer()
@@ -128,7 +132,7 @@ struct MediaCleanupPane: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if report.unused.isEmpty {
-                        Text(verbatim: "Không có media nào cần dọn.")
+                        Text("Không có media nào cần dọn.")
                             .font(Typography.control).foregroundStyle(Palette.text3)
                     } else {
                         table(report.unused)
@@ -163,10 +167,10 @@ struct MediaCleanupPane: View {
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .frame(width: 20)
-                Text(verbatim: "Tên").frame(maxWidth: .infinity, alignment: .leading)
-                Text(verbatim: "Loại").frame(width: 70, alignment: .leading)
-                Text(verbatim: "Dung lượng").frame(width: 90, alignment: .trailing)
-                Text(verbatim: "Nhập ngày").frame(width: 90, alignment: .trailing)
+                Text("Tên").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Loại").frame(width: 70, alignment: .leading)
+                Text("Dung lượng").frame(width: 90, alignment: .trailing)
+                Text("Nhập ngày").frame(width: 90, alignment: .trailing)
             }
             .font(Typography.caption).foregroundStyle(Palette.text3)
             .padding(.vertical, 6)
@@ -228,8 +232,8 @@ struct MediaCleanupPane: View {
 
     private var trashSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Media trong thùng rác").font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Text(verbatim: "Tự dọn hẳn sau 30 ngày.").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Media trong thùng rác").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Tự dọn hẳn sau 30 ngày.").font(Typography.caption).foregroundStyle(Palette.text3)
             ForEach(trashed, id: \.folder) { ticket in
                 HStack {
                     Text(verbatim: "\(Self.day(ticket.deletedAt)) · \(ticket.ids.count) media")
@@ -238,7 +242,7 @@ struct MediaCleanupPane: View {
                     Button {
                         Task { await restore(ticket) }
                     } label: {
-                        Text(verbatim: "Khôi phục")
+                        Text("Khôi phục")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(isMoving)
@@ -257,7 +261,7 @@ struct MediaCleanupPane: View {
                 Button {
                     Task { await restore(lastTicket) }
                 } label: {
-                    Text(verbatim: "Hoàn tác")
+                    Text("Hoàn tác")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .keyboardShortcut("z", modifiers: .command)
@@ -292,12 +296,14 @@ struct MediaCleanupPane: View {
             let ticket = try await library.moveMediaToTrash(Array(selection), liveState: environment.show?.state)
             selection = []
             lastTicket = ticket.ids.isEmpty ? nil : ticket
-            if ticket.ids.isEmpty { note = "Không có media nào được dọn: các media đã chọn vừa được dùng lại." }
+            if ticket.ids.isEmpty {
+                note = String(localized: "Không có media nào được dọn: các media đã chọn vừa được dùng lại.")
+            }
         } catch let error as MediaCleanupError {
             note = error.message
         } catch {
             cleanupLog.error("Không dọn được media: \(String(describing: error), privacy: .public)")
-            note = "Hệ thống chưa dọn được media. Bạn quét lại rồi thử lần nữa."
+            note = String(localized: "Hệ thống chưa dọn được media. Bạn quét lại rồi thử lần nữa.")
         }
         await refreshTrash()
         await scan()
@@ -314,7 +320,7 @@ struct MediaCleanupPane: View {
             note = error.message
         } catch {
             cleanupLog.error("Không khôi phục được media: \(String(describing: error), privacy: .public)")
-            note = "Hệ thống chưa khôi phục được media."
+            note = String(localized: "Hệ thống chưa khôi phục được media.")
         }
         await refreshTrash()
         if report != nil { await scan() }
@@ -345,9 +351,9 @@ struct MediaCleanupPane: View {
 
     static func kindName(_ kind: MediaKind) -> String {
         switch kind {
-        case .image: "Ảnh"
+        case .image: String(localized: "Ảnh")
         case .video: "Video"
-        case .audio: "Âm thanh"
+        case .audio: String(localized: "Âm thanh")
         }
     }
 }

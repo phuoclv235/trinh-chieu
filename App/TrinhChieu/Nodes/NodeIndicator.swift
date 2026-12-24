@@ -141,7 +141,7 @@ private struct NodePopover: View {
         let standbyNode = facts == nil ? nil : environment.settings.value.nodeHost.standby.node
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(verbatim: "Máy con").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Máy con").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer()
                 Text(verbatim: metaText(rows, facts))
                     .font(Typography.caption).foregroundStyle(Palette.text3)

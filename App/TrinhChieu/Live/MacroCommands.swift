@@ -31,7 +31,7 @@ extension AppEnvironment {
     }
 
     /// Tạo Thao tác nhanh rỗng tên "Thao tác nhanh mới" (trùng thì thêm số). Đang Khoá: `nil`.
-    @discardableResult func createMacro(name: String = "Thao tác nhanh mới") -> UUID? {
+    @discardableResult func createMacro(name: String = String(localized: "Thao tác nhanh mới")) -> UUID? {
         guard canEditMacros, let library else { return nil }
         let macro = Macro(name: Self.uniqueMacroName(name, existing: library.macros.values.map(\.name)))
         library.save(macro)

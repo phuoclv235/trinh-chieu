@@ -51,7 +51,7 @@ Không đổi: lời bài hát (kể cả song ngữ `//`), Kinh Thánh, phụ �
 | 1 | Nền: `InterfaceLanguage`, mặc định `vi`, mục Chung + Mở lại ngay, `en` trong bảng và gói, `scripts/ngon-ngu.py` + `--check` vào CI, `UIText` ở lõi, cột tiếng Anh trong thuật ngữ, dịch 616 khoá sẵn có và thanh bên Cài đặt | Linux + Mac |
 | 2 | Màn chính: menu, màn Trực tiếp, Bảng lệnh ⌘K, cảnh báo khi chiếu (khoảng 2.500 chuỗi) | Mac |
 | 3 | Trình soạn, Thư viện, Cài đặt 16 mục, Zoom, Đèn, Máy con (khoảng 4.000 chuỗi) | Mac |
-| 4 | Chữ ở lõi qua `UIText`, phép kiểm trước buổi nhóm, 13 bài Hướng dẫn (`App/Resources/Help/en/`), bật kiểm "thiếu bản Anh" | Linux + Mac |
+| 4 | Chữ ở lõi qua `UIText`, phép kiểm trước buổi nhóm, 13 bài Hướng dẫn (`App/Resources/Help/<mã>.en.md`: Xcode chép tài nguyên phẳng nên không dùng thư mục `en/`, trùng tên), bật kiểm "thiếu bản Anh" | Linux + Mac |
 
 Mỗi PR: `scripts/ngon-ngu.py --report` trong mô tả PR, bản đồ mã cập nhật, danh sách thử tay. Đổi chữ ở nhiều tệp dễ đụng thread khác: mỗi PR chia theo thư mục, giữ ngắn, merge sớm.
 

@@ -66,13 +66,13 @@ struct SheetExportWindow: View {
     private var title: String {
         let parts = request.split(separator: ":", maxSplits: 1).map(String.init)
         guard parts.count == 2, let id = UUID(uuidString: parts[1]), let library = environment.library else {
-            return "Xuất tờ"
+            return String(localized: "Xuất tờ")
         }
         switch parts[0] {
         case "lyrics": return "Tờ lời · \(library.presentations[id]?.title ?? "")"
         case "planLyrics": return "Tờ lời cả chương trình · \(library.plans[id]?.title ?? "")"
         case "plan": return "Tờ chương trình · \(library.plans[id]?.title ?? "")"
-        default: return "Xuất tờ"
+        default: return String(localized: "Xuất tờ")
         }
     }
 
@@ -133,49 +133,51 @@ struct SheetExportWindow: View {
             Text(verbatim: title).font(Typography.columnTitle).foregroundStyle(Palette.text).lineLimit(2)
                 .padding(.top, 40)
             if content == nil {
-                Text(verbatim: "Không tìm thấy bài hay chương trình cần xuất. Bạn mở lại từ menu Tệp › Xuất.")
+                Text("Không tìm thấy bài hay chương trình cần xuất. Bạn mở lại từ menu Tệp › Xuất.")
                     .font(Typography.control).foregroundStyle(Palette.late)
             }
-            labeled("Khổ giấy") {
+            labeled(String(localized: "Khổ giấy")) {
                 SegmentedChoice(
                     options: SheetOptions.Paper.allCases.map {
                         SegmentedChoice<SheetOptions.Paper>.Option(value: $0, title: Self.paperName($0))
                     },
-                    selection: $options.paper, accessibilityTitle: Text(verbatim: "Khổ giấy"))
+                    selection: $options.paper, accessibilityTitle: Text("Khổ giấy"))
             }
             if isLyrics {
-                labeled("Số cột") {
+                labeled(String(localized: "Số cột")) {
                     SegmentedChoice(
                         options: [1, 2].map { SegmentedChoice<Int>.Option(value: $0, title: "\($0) cột") },
-                        selection: $options.columns, accessibilityTitle: Text(verbatim: "Số cột"))
+                        selection: $options.columns, accessibilityTitle: Text("Số cột"))
                 }
-                labeled("Cỡ chữ") {
+                labeled(String(localized: "Cỡ chữ")) {
                     Stepper(value: $options.fontSize, in: SheetOptions.fontSizeRange, step: 1) {
                         Text(verbatim: "\(Int(options.fontSize)) pt").font(Typography.number)
                     }
                 }
-                labeled("Thứ tự") {
+                labeled(String(localized: "Thứ tự")) {
                     SegmentedChoice(
                         options: [
-                            SegmentedChoice<SheetOptions.Order>.Option(value: .asWritten, title: "Như đã soạn"),
-                            SegmentedChoice<SheetOptions.Order>.Option(value: .asSung, title: "Thứ tự hát"),
+                            SegmentedChoice<SheetOptions.Order>.Option(
+                                value: .asWritten, title: String(localized: "Như đã soạn")),
+                            SegmentedChoice<SheetOptions.Order>.Option(
+                                value: .asSung, title: String(localized: "Thứ tự hát")),
                         ],
-                        selection: $options.order, accessibilityTitle: Text(verbatim: "Thứ tự"))
+                        selection: $options.order, accessibilityTitle: Text("Thứ tự"))
                 }
-                Toggle(isOn: $options.collapseRepeats) { Text(verbatim: "Gộp đoạn lặp lại") }
-                Toggle(isOn: $options.includeSongInfo) { Text(verbatim: "Ghi tác giả, CCLI") }
-                Toggle(isOn: $options.includeSecondaryText) { Text(verbatim: "Kèm lời dịch") }
+                Toggle(isOn: $options.collapseRepeats) { Text("Gộp đoạn lặp lại") }
+                Toggle(isOn: $options.includeSongInfo) { Text("Ghi tác giả, CCLI") }
+                Toggle(isOn: $options.includeSecondaryText) { Text("Kèm lời dịch") }
                 if request.hasPrefix("planLyrics:") {
-                    Toggle(isOn: $options.onePerPage) { Text(verbatim: "Mỗi bài một trang giấy") }
+                    Toggle(isOn: $options.onePerPage) { Text("Mỗi bài một trang giấy") }
                 }
             }
-            labeled("Định dạng") {
+            labeled(String(localized: "Định dạng")) {
                 SegmentedChoice(
                     options: Format.allCases.map {
                         SegmentedChoice<Format>.Option(
                             value: $0, title: $0 == .md ? "Markdown" : $0.rawValue.uppercased())
                     },
-                    selection: $format, accessibilityTitle: Text(verbatim: "Định dạng"))
+                    selection: $format, accessibilityTitle: Text("Định dạng"))
             }
             Spacer()
             if let note {
@@ -186,7 +188,7 @@ struct SheetExportWindow: View {
                 Button {
                     save()
                 } label: {
-                    Text(verbatim: isSaving ? "Đang xuất…" : "Xuất…")
+                    Text(verbatim: isSaving ? String(localized: "Đang xuất…") : String(localized: "Xuất…"))
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
@@ -238,7 +240,7 @@ struct SheetExportWindow: View {
             note = "Đã xuất \(url.lastPathComponent)."
         } catch {
             sheetLog.error("Không ghi được tờ: \(String(describing: error), privacy: .public)")
-            note = "Không ghi được tệp. Bạn chọn thư mục khác thử lại."
+            note = String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")
         }
     }
 }
@@ -347,25 +349,25 @@ struct SheetExportCommands: Commands {
             Button {
                 if let presentationID { open("lyrics:\(presentationID.uuidString)") }
             } label: {
-                Text(verbatim: "Tờ lời của bài đang soạn…")
+                Text("Tờ lời của bài đang soạn…")
             }
             .disabled(presentationID == nil)
             Button {
                 if let planID { open("planLyrics:\(planID.uuidString)") }
             } label: {
-                Text(verbatim: "Tờ lời cả chương trình…")
+                Text("Tờ lời cả chương trình…")
             }
             .disabled(planID == nil)
             Button {
                 if let planID { open("plan:\(planID.uuidString)") }
             } label: {
-                Text(verbatim: "Tờ chương trình…")
+                Text("Tờ chương trình…")
             }
             .disabled(planID == nil)
             Button {
                 if let presentationID { open("images:\(presentationID.uuidString)") }
             } label: {
-                Text(verbatim: "Ảnh các trang của bài đang soạn…")
+                Text("Ảnh các trang của bài đang soạn…")
             }
             .disabled(presentationID == nil)
         }

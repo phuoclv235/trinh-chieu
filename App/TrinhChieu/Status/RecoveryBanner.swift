@@ -60,7 +60,7 @@ struct RecoveryBanner: View {
 
     private func message(_ notice: RecoveryNotice) -> String {
         // Màn chắn mở lại Hệ thống sau khi sập (TR.3 mục 1.6).
-        let relaunched = CurtainClient.relaunchedByCurtain ? " Hệ thống đã tự mở lại." : ""
+        let relaunched = CurtainClient.relaunchedByCurtain ? String(localized: " Hệ thống đã tự mở lại.") : ""
         return baseMessage(notice) + relaunched
     }
 

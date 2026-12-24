@@ -135,7 +135,8 @@ extension AppEnvironment {
         guard let library, let draft = verifiedPlanDraft else { return false }
         let title = draft.title.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
         let date = draft.date ?? PlanTemplate.defaultDate(from: Date(), calendar: .current)
-        let plan = draft.makePlan(title: title.isEmpty ? "Chương trình từ văn bản" : title, date: date)
+        let plan = draft.makePlan(
+            title: title.isEmpty ? String(localized: "Chương trình từ văn bản") : title, date: date)
         library.save(plan)
         openPlan(plan.id)
         composeAssistant.plan.clear()

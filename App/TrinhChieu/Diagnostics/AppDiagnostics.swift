@@ -233,10 +233,11 @@ final class DiagnosticsContext: Sendable {
     func exportBundle() {
         guard let log else { return }
         let panel = NSSavePanel()
-        panel.title = "Xuất gói chẩn đoán"
+        panel.title = String(localized: "Xuất gói chẩn đoán")
         panel.message =
-            "Gói gồm nhật ký sự cố và báo cáo của macOS, không có lời bài hát, tên bài hay tên tệp. "
-            + "Dữ liệu này chỉ nằm trên máy của bạn; bạn tự quyết có gửi cho người phát triển hay không."
+            String(localized: "Gói gồm nhật ký sự cố và báo cáo của macOS, không có lời bài hát, tên bài hay tên tệp. ")
+            + String(
+                localized: "Dữ liệu này chỉ nằm trên máy của bạn; bạn tự quyết có gửi cho người phát triển hay không.")
         panel.nameFieldStringValue = "Chẩn đoán TrinhChieu \(Self.dayStamp()).zip"
         panel.allowedContentTypes = [.zip]
         panel.begin { response in
@@ -248,7 +249,7 @@ final class DiagnosticsContext: Sendable {
                 } catch {
                     let alert = NSAlert()
                     alert.alertStyle = .warning
-                    alert.messageText = "Hệ thống chưa xuất được gói chẩn đoán"
+                    alert.messageText = String(localized: "Hệ thống chưa xuất được gói chẩn đoán")
                     alert.informativeText = error.localizedDescription
                     alert.runModal()
                 }

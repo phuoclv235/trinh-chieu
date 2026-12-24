@@ -14,19 +14,19 @@ import SwiftUI
     /// Ba nhóm như mẫu: giờ; đồng hồ; media và vị trí.
     static func sections() -> [[Entry]] {
         let time = [
-            Entry(title: "Giờ hiện tại", tag: "clock"),
-            Entry(title: "Giờ hiện tại có giây", tag: "clock:HH:mm:ss"),
-            Entry(title: "Ngày", tag: "date"),
-            Entry(title: "Đếm ngược tới giờ nhóm", tag: "countdown"),
+            Entry(title: String(localized: "Giờ hiện tại"), tag: "clock"),
+            Entry(title: String(localized: "Giờ hiện tại có giây"), tag: "clock:HH:mm:ss"),
+            Entry(title: String(localized: "Ngày"), tag: "date"),
+            Entry(title: String(localized: "Đếm ngược tới giờ nhóm"), tag: "countdown"),
         ]
         let timers = TimerState.slots.map { Entry(title: TimerNames.title($0), tag: "timer:\($0)") }
         let live = [
-            Entry(title: "Video còn lại", tag: "video"),
-            Entry(title: "Nhạc còn lại", tag: "audio"),
-            Entry(title: "Mục đang chiếu", tag: "item"),
-            Entry(title: "Mục kế tiếp", tag: "next"),
-            Entry(title: "Địa chỉ câu đang chiếu", tag: "ref"),
-            Entry(title: "Trang trên tổng số", tag: "slide"),
+            Entry(title: String(localized: "Video còn lại"), tag: "video"),
+            Entry(title: String(localized: "Nhạc còn lại"), tag: "audio"),
+            Entry(title: String(localized: "Mục đang chiếu"), tag: "item"),
+            Entry(title: String(localized: "Mục kế tiếp"), tag: "next"),
+            Entry(title: String(localized: "Địa chỉ câu đang chiếu"), tag: "ref"),
+            Entry(title: String(localized: "Trang trên tổng số"), tag: "slide"),
         ]
         return [time, timers, live]
     }
@@ -78,14 +78,14 @@ struct InsertDynamicValueButton: View {
             }
         } label: {
             Label {
-                Text(verbatim: "Chèn giá trị")
+                Text("Chèn giá trị")
             } icon: {
                 Image(systemName: "clock.badge")
             }
         }
         .menuStyle(.button)
         .fixedSize()
-        .help(Text(verbatim: "Chèn giờ, đếm ngược, đồng hồ, video còn lại… vào ô chữ"))
+        .help(Text("Chèn giờ, đếm ngược, đồng hồ, video còn lại… vào ô chữ"))
     }
 
     private func insert(_ token: String) {

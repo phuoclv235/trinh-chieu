@@ -113,18 +113,18 @@ struct OutputLookEditorWindow: View {
                 applyDraft()
                 runPending()
             } label: {
-                Text(verbatim: "Áp dụng lên màn rồi tiếp")
+                Text("Áp dụng lên màn rồi tiếp")
             }
             Button(role: .destructive) {
                 discardDraft()
                 runPending()
             } label: {
-                Text(verbatim: "Bỏ thay đổi")
+                Text("Bỏ thay đổi")
             }
             Button(role: .cancel) {
                 pendingAction = nil
             } label: {
-                Text(verbatim: "Ở lại cảnh này")
+                Text("Ở lại cảnh này")
             }
         }
         .confirmationDialog(
@@ -133,16 +133,16 @@ struct OutputLookEditorWindow: View {
             Button(role: .destructive) {
                 deleteCurrent()
             } label: {
-                Text(verbatim: "Chuyển vào thùng rác")
+                Text("Chuyển vào thùng rác")
             }
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Giữ lại")
+                Text("Giữ lại")
             }
         } message: {
             Text(
                 verbatim: "Cảnh vào thùng rác của thư viện, lấy lại được. "
-                    + "Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này.")
+                    + String(localized: "Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này."))
         }
     }
 
@@ -153,11 +153,11 @@ struct OutputLookEditorWindow: View {
         return VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
-                    sectionTitle("Dựng sẵn")
+                    sectionTitle(String(localized: "Dựng sẵn"))
                     ForEach(looks.filter(\.builtIn)) { item in
                         lookRow(item, onAir: item.id == onAirID)
                     }
-                    sectionTitle("Của Hội Thánh")
+                    sectionTitle(String(localized: "Của Hội Thánh"))
                     ForEach(looks.filter { !$0.builtIn }) { item in
                         lookRow(item, onAir: item.id == onAirID)
                     }
@@ -169,16 +169,16 @@ struct OutputLookEditorWindow: View {
                 Button {
                     perform(.create)
                 } label: {
-                    Text(verbatim: "Cảnh mới")
+                    Text("Cảnh mới")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 Button {
                     if let look { duplicate(look) }
                 } label: {
-                    Text(verbatim: "Nhân bản")
+                    Text("Nhân bản")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Nhân bản cảnh (⌘D khi chưa chọn vùng nào)"))
+                .help(Text("Nhân bản cảnh (⌘D khi chưa chọn vùng nào)"))
                 Spacer()
                 Button {
                     confirmDelete = true
@@ -187,7 +187,7 @@ struct OutputLookEditorWindow: View {
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .disabled(look?.builtIn ?? true)
-                .help(Text(verbatim: "Xoá cảnh"))
+                .help(Text("Xoá cảnh"))
             }
             .padding(8)
         }
@@ -231,18 +231,18 @@ struct OutputLookEditorWindow: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text(verbatim: "Cảnh đầu ra").font(Typography.columnTitle).foregroundStyle(Palette.text)
+            Text("Cảnh đầu ra").font(Typography.columnTitle).foregroundStyle(Palette.text)
             targetPicker
             if let look {
                 Text(verbatim: "\(Int(look.canvasSize.width.rounded())) × \(Int(look.canvasSize.height.rounded()))")
                     .font(Typography.number).foregroundStyle(Palette.text3)
                 if look.builtIn {
-                    Text(verbatim: "Bố cục dựng sẵn chỉ xem. Nhân bản để chỉnh.")
+                    Text("Bố cục dựng sẵn chỉ xem. Nhân bản để chỉnh.")
                         .font(Typography.caption).foregroundStyle(Palette.text2)
                     Button {
                         duplicate(look)
                     } label: {
-                        Text(verbatim: "Nhân bản")
+                        Text("Nhân bản")
                     }
                     .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 } else if let deleteError {
@@ -250,7 +250,7 @@ struct OutputLookEditorWindow: View {
                         .font(Typography.caption).foregroundStyle(Palette.warn)
                         .lineLimit(1)
                 } else {
-                    Text(verbatim: "Kéo để dời, kéo tay nắm để đổi cỡ, ⇧ giữ tỉ lệ, phím mũi tên dời 1 điểm ảnh.")
+                    Text("Kéo để dời, kéo tay nắm để đổi cỡ, ⇧ giữ tỉ lệ, phím mũi tên dời 1 điểm ảnh.")
                         .font(Typography.caption).foregroundStyle(Palette.text3)
                         .lineLimit(1)
                 }
@@ -286,7 +286,7 @@ struct OutputLookEditorWindow: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let look {
                     if !look.builtIn {
-                        Text(verbatim: "Tên cảnh").font(Typography.caption).foregroundStyle(Palette.text3)
+                        Text("Tên cảnh").font(Typography.caption).foregroundStyle(Palette.text3)
                         LookNameField(name: look.name) { name in
                             var updated = look
                             updated.name = name
@@ -294,7 +294,7 @@ struct OutputLookEditorWindow: View {
                         }
                     }
                     HStack(spacing: 6) {
-                        Text(verbatim: "Vùng (trên cùng ở đầu)").font(Typography.caption).foregroundStyle(Palette.text3)
+                        Text("Vùng (trên cùng ở đầu)").font(Typography.caption).foregroundStyle(Palette.text3)
                         Spacer()
                         Text(verbatim: "\(look.regions.count) / \(LookEditing.maximumRegions)")
                             .font(Typography.numberSmall)
@@ -331,13 +331,13 @@ struct OutputLookEditorWindow: View {
                                 updated.moveCaptionsBelowSlide(area: area)
                                 commit(updated)
                             } label: {
-                                Text(verbatim: "Dời phụ đề xuống dưới chữ")
+                                Text("Dời phụ đề xuống dưới chữ")
                             }
                             .buttonStyle(ControlButtonStyle(small: true))
                         }
                     }
                     if look.usesBlindZone && Self.showsText(look) {
-                        Text(verbatim: "Chữ có thể bị che ở phần khuất.")
+                        Text("Chữ có thể bị che ở phần khuất.")
                             .font(Typography.caption).foregroundStyle(Palette.warn)
                     }
                 }
@@ -363,7 +363,7 @@ struct OutputLookEditorWindow: View {
                         commit(updated)
                     })
             ) {
-                Text(verbatim: "Hiện")
+                Text("Hiện")
             }
             .labelsHidden()
             .toggleStyle(.checkbox)
@@ -394,7 +394,10 @@ struct OutputLookEditorWindow: View {
             }
             .buttonStyle(.plain)
             .disabled(look.builtIn)
-            .help(Text(verbatim: region.locked ? "Mở khoá chỗ" : "Khoá chỗ: không kéo, không đổi cỡ"))
+            .help(
+                Text(
+                    verbatim: region.locked
+                        ? String(localized: "Mở khoá chỗ") : String(localized: "Khoá chỗ: không kéo, không đổi cỡ")))
         }
     }
 
@@ -422,8 +425,8 @@ struct OutputLookEditorWindow: View {
         let disabled = look.builtIn || region.locked
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(verbatim: "Phông camera").font(Typography.body).foregroundStyle(Palette.text)
-                Pill(text: "Thử nghiệm", foreground: Palette.text2, background: Palette.bgHover)
+                Text("Phông camera").font(Typography.body).foregroundStyle(Palette.text)
+                Pill(text: String(localized: "Thử nghiệm"), foreground: Palette.text2, background: Palette.bgHover)
             }
             SegmentedChoice(
                 options: [
@@ -438,7 +441,7 @@ struct OutputLookEditorWindow: View {
                         updated.setBackdrop(mode.cutout, level: region.backdropBlur, of: region.id)
                         commit(updated)
                     }),
-                accessibilityTitle: Text(verbatim: "Phông camera"), small: true, fills: true
+                accessibilityTitle: Text("Phông camera"), small: true, fills: true
             )
             .disabled(disabled)
             if region.cutout == .blur {
@@ -451,7 +454,7 @@ struct OutputLookEditorWindow: View {
                             updated.setBackdrop(.blur, level: level, of: region.id)
                             commit(updated)
                         }),
-                    accessibilityTitle: Text(verbatim: "Độ mờ phông"), small: true, fills: true
+                    accessibilityTitle: Text("Độ mờ phông"), small: true, fills: true
                 )
                 .disabled(disabled)
             }
@@ -467,11 +470,13 @@ struct OutputLookEditorWindow: View {
     private static func backdropHint(_ cutout: InputCutout?) -> String {
         switch cutout {
         case nil:
-            return "Hiện nguyên khung camera. Làm mờ hay Bỏ phông cần bật Tách nền ở camera trước."
+            return String(localized: "Hiện nguyên khung camera. Làm mờ hay Bỏ phông cần bật Tách nền ở camera trước.")
         case .blur:
-            return "Người giữ nét, phông phía sau mờ đi. Máy bận thì tự về nguyên khung."
+            return String(localized: "Người giữ nét, phông phía sau mờ đi. Máy bận thì tự về nguyên khung.")
         case .person:
-            return "Chỉ giữ người, bỏ phông phía sau; nền trang và chữ vẽ bên dưới. Máy bận thì tự về nguyên khung."
+            return String(
+                localized:
+                    "Chỉ giữ người, bỏ phông phía sau; nền trang và chữ vẽ bên dưới. Máy bận thì tự về nguyên khung.")
         }
     }
 
@@ -480,7 +485,10 @@ struct OutputLookEditorWindow: View {
             statusLine(
                 "\(source.name.isEmpty ? "Camera" : source.name) chưa bật Tách nền",
                 detail:
-                    "Vùng đang hiện nguyên khung camera. Cho phép ở khung Media › Nguồn vào › chuột phải camera › Thiết lập.",
+                    String(
+                        localized:
+                            "Vùng đang hiện nguyên khung camera. Cho phép ở khung Media › Nguồn vào › chuột phải camera › Thiết lập."
+                    ),
                 color: Palette.late)
         } else if let notice, notice != .lowered {
             statusLine(
@@ -491,8 +499,10 @@ struct OutputLookEditorWindow: View {
             statusLine(
                 blur ? "Đang làm mờ phông · tách mức \(level)" : "Đang tách nền · mức \(level)",
                 detail: blur
-                    ? "Bản xem trước, hình gửi Zoom và bản ghi giống nhau."
-                    : "Nền trang vẫn vẽ bên dưới người. Bản xem trước, hình gửi Zoom và bản ghi giống nhau.",
+                    ? String(localized: "Bản xem trước, hình gửi Zoom và bản ghi giống nhau.")
+                    : String(
+                        localized:
+                            "Nền trang vẫn vẽ bên dưới người. Bản xem trước, hình gửi Zoom và bản ghi giống nhau."),
                 color: Palette.ok)
         }
     }
@@ -522,7 +532,7 @@ struct OutputLookEditorWindow: View {
                         commit(updated)
                     })
             ) {
-                Text(verbatim: "Chữ dàn theo vùng").font(Typography.body).foregroundStyle(Palette.text)
+                Text("Chữ dàn theo vùng").font(Typography.body).foregroundStyle(Palette.text)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -548,7 +558,7 @@ struct OutputLookEditorWindow: View {
                         imagePick = .add
                     } label: {
                         Label {
-                            Text(verbatim: "Ảnh, logo…")
+                            Text("Ảnh, logo…")
                         } icon: {
                             Image(systemName: "photo")
                         }
@@ -557,7 +567,7 @@ struct OutputLookEditorWindow: View {
                         add(.color(LookComponent.defaultColor), to: look)
                     } label: {
                         Label {
-                            Text(verbatim: "Mảng màu")
+                            Text("Mảng màu")
                         } icon: {
                             Image(systemName: "rectangle.fill")
                         }
@@ -569,25 +579,25 @@ struct OutputLookEditorWindow: View {
                             Label("Camera chính", systemImage: "video")
                         }
                         if sources.isEmpty {
-                            Text(verbatim: "Chưa có nguồn vào. Thêm ở khung Media › Nguồn vào")
+                            Text("Chưa có nguồn vào. Thêm ở khung Media › Nguồn vào")
                         }
                         ForEach(sources) { source in
                             let used = look.regions.contains { $0.component == .input(source.id) }
                             Button {
                                 add(.input(source.id), to: look)
                             } label: {
-                                Text(verbatim: source.name + (used ? " · đã có, thêm nữa" : ""))
+                                Text(verbatim: source.name + (used ? String(localized: " · đã có, thêm nữa") : ""))
                             }
                         }
                     } label: {
                         Label {
-                            Text(verbatim: "Nguồn vào")
+                            Text("Nguồn vào")
                         } icon: {
                             Image(systemName: "display")
                         }
                     }
                 } header: {
-                    Text(verbatim: "Thêm được nhiều lần")
+                    Text("Thêm được nhiều lần")
                 }
                 Section {
                     ForEach(LookLayerText.singleRoles, id: \.title) { role in
@@ -595,12 +605,12 @@ struct OutputLookEditorWindow: View {
                         Button {
                             add(role.component, to: look)
                         } label: {
-                            Text(verbatim: role.title + (exists ? " · đã có" : " · " + role.detail))
+                            Text(verbatim: role.title + (exists ? String(localized: " · đã có") : " · " + role.detail))
                         }
                         .disabled(exists)
                     }
                 } header: {
-                    Text(verbatim: "Chỉ có một trong mỗi bố cục")
+                    Text("Chỉ có một trong mỗi bố cục")
                 }
                 if target == .stage {
                     Section {
@@ -613,7 +623,8 @@ struct OutputLookEditorWindow: View {
                                     selectedBlockID = added.id
                                 }
                             } label: {
-                                Text(verbatim: StageBlockText.name(kind) + (exists ? " · đã có" : ""))
+                                Text(
+                                    verbatim: StageBlockText.name(kind) + (exists ? String(localized: " · đã có") : ""))
                             }
                             .disabled(exists)
                         }
@@ -622,11 +633,11 @@ struct OutputLookEditorWindow: View {
                             LookEditing.addDefaultStageBlocks(to: &updated)
                             commit(updated)
                         } label: {
-                            Text(verbatim: "Thêm bộ khối mặc định")
+                            Text("Thêm bộ khối mặc định")
                         }
                         .disabled(LookEditing.missingStageBlocks(in: look).isEmpty && !look.stageBlocks.isEmpty)
                     } header: {
-                        Text(verbatim: "Khối màn nhắc")
+                        Text("Khối màn nhắc")
                     }
                 }
                 Section {
@@ -634,7 +645,7 @@ struct OutputLookEditorWindow: View {
                 }
             } label: {
                 Label {
-                    Text(verbatim: "Thêm vùng")
+                    Text("Thêm vùng")
                 } icon: {
                     Image(systemName: "plus")
                 }
@@ -687,13 +698,13 @@ struct OutputLookEditorWindow: View {
             selectedRegionID = region.id
             renamingRegionID = region.id
         } label: {
-            Text(verbatim: "Đổi tên")
+            Text("Đổi tên")
         }
         .disabled(!editable)
         Button {
             duplicateRegion(region.id, in: look)
         } label: {
-            Text(verbatim: "Nhân bản")
+            Text("Nhân bản")
         }
         .keyboardShortcut("d", modifiers: .command)
         .disabled(!editable || !region.component.allowsCopies || !look.canAddRegion)
@@ -701,7 +712,7 @@ struct OutputLookEditorWindow: View {
         Button {
             copiedFilters = region.filters
         } label: {
-            Text(verbatim: "Chép bộ lọc")
+            Text("Chép bộ lọc")
         }
         Button {
             guard let copiedFilters else { return }
@@ -709,7 +720,7 @@ struct OutputLookEditorWindow: View {
             updated.setFilters(copiedFilters, of: region.id)
             commit(updated)
         } label: {
-            Text(verbatim: "Dán bộ lọc")
+            Text("Dán bộ lọc")
         }
         .disabled(!editable || region.locked || copiedFilters == nil)
         Button {
@@ -717,7 +728,7 @@ struct OutputLookEditorWindow: View {
             updated.resetFilters(of: region.id)
             commit(updated)
         } label: {
-            Text(verbatim: "Đặt lại bộ lọc")
+            Text("Đặt lại bộ lọc")
         }
         .disabled(!editable || region.locked || region.filters == .none)
         Divider()
@@ -726,7 +737,7 @@ struct OutputLookEditorWindow: View {
             updated.bringForward(region.id)
             commit(updated)
         } label: {
-            Text(verbatim: "Lên trên một bậc")
+            Text("Lên trên một bậc")
         }
         .keyboardShortcut("]", modifiers: .command)
         .disabled(!editable || region.locked || index >= look.regions.count - 1)
@@ -735,7 +746,7 @@ struct OutputLookEditorWindow: View {
             updated.sendBackward(region.id)
             commit(updated)
         } label: {
-            Text(verbatim: "Xuống dưới một bậc")
+            Text("Xuống dưới một bậc")
         }
         .keyboardShortcut("[", modifiers: .command)
         .disabled(!editable || region.locked || index == 0)
@@ -746,7 +757,7 @@ struct OutputLookEditorWindow: View {
             if selectedRegionID == region.id { selectedRegionID = nil }
             commit(updated)
         } label: {
-            Text(verbatim: "Xoá vùng")
+            Text("Xoá vùng")
         }
         .disabled(!editable || region.locked)
     }
@@ -830,7 +841,7 @@ struct OutputLookEditorWindow: View {
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .disabled(look.builtIn)
-                .help(Text(verbatim: "Đổi tên"))
+                .help(Text("Đổi tên"))
                 Button {
                     duplicateRegion(region.id, in: look)
                 } label: {
@@ -838,7 +849,10 @@ struct OutputLookEditorWindow: View {
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .disabled(look.builtIn || !region.component.allowsCopies || !look.canAddRegion)
-                .help(Text(verbatim: region.component.allowsCopies ? "Nhân bản" : "Vùng này chỉ có một"))
+                .help(
+                    Text(
+                        verbatim: region.component.allowsCopies
+                            ? String(localized: "Nhân bản") : String(localized: "Vùng này chỉ có một")))
             }
             Text(verbatim: kindLine(region))
                 .font(Typography.caption).foregroundStyle(Palette.text3)
@@ -862,7 +876,7 @@ struct OutputLookEditorWindow: View {
                             commit(updated)
                         })
                 ) {
-                    Text(verbatim: "Hiện").font(Typography.body)
+                    Text("Hiện").font(Typography.body)
                 }
                 .disabled(look.builtIn)
                 Toggle(
@@ -874,7 +888,7 @@ struct OutputLookEditorWindow: View {
                             commit(updated)
                         })
                 ) {
-                    Text(verbatim: "Khoá chỗ").font(Typography.body)
+                    Text("Khoá chỗ").font(Typography.body)
                 }
                 .disabled(look.builtIn)
             }
@@ -940,7 +954,7 @@ struct OutputLookEditorWindow: View {
                     Button {
                         imagePick = .replace(region.id)
                     } label: {
-                        Text(verbatim: "Chọn ảnh khác…")
+                        Text("Chọn ảnh khác…")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(look.builtIn)
@@ -963,7 +977,7 @@ struct OutputLookEditorWindow: View {
                     Button {
                         imagePick = .replace(region.id)
                     } label: {
-                        Text(verbatim: "Đổi ảnh…")
+                        Text("Đổi ảnh…")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(look.builtIn)
@@ -980,11 +994,11 @@ struct OutputLookEditorWindow: View {
                         }),
                     supportsOpacity: false
                 ) {
-                    Text(verbatim: "Màu")
+                    Text("Màu")
                 }
                 .labelsHidden()
                 .disabled(!editable)
-                Text(verbatim: "Màu").font(Typography.body).foregroundStyle(Palette.text)
+                Text("Màu").font(Typography.body).foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
                 LookHexField(color: color, enabled: editable) { rgba in
                     setColor(rgba, of: region.id, in: look)
@@ -1050,7 +1064,7 @@ struct OutputLookEditorWindow: View {
         let editable = !look.builtIn && look.regions.first { $0.id == regionID }?.locked != true
         let fields: [(String, Double, (inout PixelRect, Double) -> Void)] = [
             ("X", frame.x, { $0.x = $1 }), ("Y", frame.y, { $0.y = $1 }),
-            ("Rộng", frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
+            (String(localized: "Rộng"), frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
         ]
         return HStack(spacing: 6) {
             ForEach(fields, id: \.0) { field in
@@ -1089,8 +1103,8 @@ struct OutputLookEditorWindow: View {
     static func targetName(_ target: OutputTarget) -> String {
         switch target {
         case .program: return "LED"
-        case .broadcast: return "Cửa sổ phát"
-        case .stage: return "Màn hình nhắc"
+        case .broadcast: return String(localized: "Cửa sổ phát")
+        case .stage: return String(localized: "Màn hình nhắc")
         }
     }
 
@@ -1139,10 +1153,10 @@ struct OutputLookEditorWindow: View {
                         commit(updated)
                     })
             ) {
-                Text(verbatim: "Vừa khung").tag(ContentFit.fit)
-                Text(verbatim: "Phủ kín").tag(ContentFit.fill)
+                Text("Vừa khung").tag(ContentFit.fit)
+                Text("Phủ kín").tag(ContentFit.fill)
             } label: {
-                Text(verbatim: "Nội dung")
+                Text("Nội dung")
             }
             .pickerStyle(.segmented)
             .disabled(look.builtIn || region.locked)
@@ -1159,7 +1173,7 @@ struct OutputLookEditorWindow: View {
     /// Nhãn của dải phần khuất trên khung vẽ, theo số mét trong Cài đặt.
     private var hiddenLabel: String {
         let metres = environment.blindZone(for: target).hiddenHeight
-        return "Phần khuất · " + Self.metres(metres)
+        return String(localized: "Phần khuất · ") + Self.metres(metres)
     }
 
     static func metres(_ value: Double) -> String {
@@ -1170,9 +1184,14 @@ struct OutputLookEditorWindow: View {
     }
 
     static let bleedNote =
-        "Chỉ có tác dụng khi mép dưới vùng chạm đáy vùng xem chính. Chữ trên vùng vẫn nằm trên phần khuất."
+        String(
+            localized:
+                "Chỉ có tác dụng khi mép dưới vùng chạm đáy vùng xem chính. Chữ trên vùng vẫn nằm trên phần khuất.")
     static let blindZoneNote =
-        "Chỉ bật cho cảnh chiếu video toàn màn chấp nhận bị che. Bình thường mọi vùng nằm trong vùng xem chính."
+        String(
+            localized:
+                "Chỉ bật cho cảnh chiếu video toàn màn chấp nhận bị che. Bình thường mọi vùng nằm trong vùng xem chính."
+        )
 
     /// Cảnh có trang chiếu hoặc phụ đề đang hiện.
     static func showsText(_ look: OutputLook) -> Bool {
@@ -1193,7 +1212,7 @@ struct OutputLookEditorWindow: View {
                         commit(updated)
                     })
             ) {
-                Text(verbatim: "Tràn xuống phần khuất").font(Typography.body).foregroundStyle(Palette.text)
+                Text("Tràn xuống phần khuất").font(Typography.body).foregroundStyle(Palette.text)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -1216,7 +1235,7 @@ struct OutputLookEditorWindow: View {
                         commit(updated)
                     })
             ) {
-                Text(verbatim: "Dùng cả phần khuất").font(Typography.body).foregroundStyle(Palette.text)
+                Text("Dùng cả phần khuất").font(Typography.body).foregroundStyle(Palette.text)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -1271,13 +1290,13 @@ struct OutputLookEditorWindow: View {
     }
 
     private func createNew() {
-        var copy = OutputLook.fullScreen(canvas: canvas).duplicated(name: "Cảnh mới")
+        var copy = OutputLook.fullScreen(canvas: canvas).duplicated(name: String(localized: "Cảnh mới"))
         copy.setCanvasSize(canvas)
         adopt(copy)
     }
 
     private func duplicate(_ source: OutputLook) {
-        var copy = source.duplicated(name: source.name + " (bản sao)")
+        var copy = source.duplicated(name: source.name + String(localized: " (bản sao)"))
         copy.setCanvasSize(canvas)
         adopt(copy)
     }
@@ -1288,7 +1307,7 @@ struct OutputLookEditorWindow: View {
         do {
             try library.moveToTrash([look.id])
         } catch {
-            deleteError = "Hệ thống chưa xoá được cảnh này. Cảnh vẫn giữ nguyên trên màn."
+            deleteError = String(localized: "Hệ thống chưa xoá được cảnh này. Cảnh vẫn giữ nguyên trên màn.")
             return
         }
         deleteError = nil
@@ -1398,7 +1417,7 @@ extension OutputLookEditorWindow {
         for target in onAirTargets.sorted(by: { $0.rawValue < $1.rawValue }) {
             let applied = environment.setOutputLook(target, lookID: id)
             if !applied, environment.show?.state.isFrozen == true {
-                applyNote = "Đang đóng băng, bố cục sẽ lên màn khi bỏ đóng băng."
+                applyNote = String(localized: "Đang đóng băng, bố cục sẽ lên màn khi bỏ đóng băng.")
             }
         }
     }
@@ -1470,7 +1489,7 @@ extension OutputLookEditorWindow {
             .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             .keyboardShortcut("z", modifiers: .command)
             .disabled(!(editor?.canUndo ?? false))
-            .help(Text(verbatim: "Hoàn tác ⌘Z"))
+            .help(Text("Hoàn tác ⌘Z"))
             Button {
                 redo()
             } label: {
@@ -1479,7 +1498,7 @@ extension OutputLookEditorWindow {
             .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             .keyboardShortcut("z", modifiers: [.command, .shift])
             .disabled(!(editor?.canRedo ?? false))
-            .help(Text(verbatim: "Làm lại ⇧⌘Z"))
+            .help(Text("Làm lại ⇧⌘Z"))
         }
     }
 
@@ -1502,17 +1521,17 @@ extension OutputLookEditorWindow {
                 Button {
                     discardDraft()
                 } label: {
-                    Text(verbatim: "Bỏ thay đổi")
+                    Text("Bỏ thay đổi")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 Button {
                     applyDraft()
                 } label: {
-                    Text(verbatim: "Áp dụng lên màn")
+                    Text("Áp dụng lên màn")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 .keyboardShortcut(.return, modifiers: .command)
-                .help(Text(verbatim: "Áp dụng lên màn ⌘↩"))
+                .help(Text("Áp dụng lên màn ⌘↩"))
             }
         }
         .padding(.horizontal, 16)
@@ -1523,10 +1542,11 @@ extension OutputLookEditorWindow {
     /// Tên đầu ra cho dải nháp, theo thứ tự cố định.
     nonisolated static func targetNames(_ targets: Set<OutputTarget>) -> String {
         let names: [(OutputTarget, String)] = [
-            (.program, "LED"), (.broadcast, "Cửa sổ phát"), (.stage, "Màn hình nhắc"),
+            (.program, "LED"), (.broadcast, String(localized: "Cửa sổ phát")),
+            (.stage, String(localized: "Màn hình nhắc")),
         ]
         let shown = names.filter { targets.contains($0.0) }.map(\.1)
-        return shown.isEmpty ? "không đầu ra nào" : shown.joined(separator: ", ")
+        return shown.isEmpty ? String(localized: "không đầu ra nào") : shown.joined(separator: ", ")
     }
 }
 
@@ -1595,7 +1615,7 @@ private struct LookCanvas: View {
             .overlay(Rectangle().strokeBorder(Palette.lineStrong, lineWidth: 1))
             .overlay(alignment: .top) {
                 if cropping {
-                    Text(verbatim: "⌥ Đang cắt: kéo tay nắm để cắt, thả chuột để giữ")
+                    Text("⌥ Đang cắt: kéo tay nắm để cắt, thả chuột để giữ")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 10)
@@ -1863,7 +1883,7 @@ private struct LookNameField: View {
 
     var body: some View {
         TextField(text: $text) {
-            Text(verbatim: "Tên cảnh")
+            Text("Tên cảnh")
         }
         .labelsHidden()
         .textFieldStyle(.roundedBorder)
@@ -1959,9 +1979,9 @@ extension BackdropBlur {
     /// Tên mức mờ trên giao diện.
     var title: String {
         switch self {
-        case .light: return "Nhẹ"
-        case .medium: return "Vừa"
-        case .strong: return "Mạnh"
+        case .light: return String(localized: "Nhẹ")
+        case .medium: return String(localized: "Vừa")
+        case .strong: return String(localized: "Mạnh")
         }
     }
 }

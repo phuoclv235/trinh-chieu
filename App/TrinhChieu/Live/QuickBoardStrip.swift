@@ -53,7 +53,10 @@ struct QuickBoardStrip: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Palette.accent)
-                .help(Text(verbatim: isExpanded ? "Chỉ hiện hàng ⌃1 đến ⌃9" : "Hiện thêm tới 27 ô"))
+                .help(
+                    Text(
+                        verbatim: isExpanded
+                            ? String(localized: "Chỉ hiện hàng ⌃1 đến ⌃9") : String(localized: "Hiện thêm tới 27 ô")))
             }
             sizeSwitch
         }
@@ -86,7 +89,7 @@ struct QuickBoardStrip: View {
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Cỡ ô Bảng bấm nhanh"))
+        .accessibilityLabel(Text("Cỡ ô Bảng bấm nhanh"))
     }
 
     private func grid(_ slots: [QuickBoardResolver.Slot]) -> some View {
@@ -95,7 +98,7 @@ struct QuickBoardStrip: View {
             ForEach(0..<rowCount, id: \.self) { row in
                 if row == 1 {
                     HStack(spacing: 8) {
-                        Text(verbatim: "Ô 10 trở đi: chưa có phím")
+                        Text("Ô 10 trở đi: chưa có phím")
                             .font(Typography.caption)
                             .foregroundStyle(Palette.text3)
                         Rectangle().fill(Palette.line).frame(height: 1)
@@ -158,7 +161,7 @@ private struct EmptyQuickSlot: View {
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
-        .help(Text(verbatim: "Ô trống: kéo media vào, hoặc chuột phải thẻ media, trang, bài hát để ghim"))
+        .help(Text("Ô trống: kéo media vào, hoặc chuột phải thẻ media, trang, bài hát để ghim"))
         .contextMenu { QuickBoardAddMenu(index: index) }
         .dropDestination(for: String.self) { values, _ in
             guard let value = values.first else { return false }
@@ -179,7 +182,7 @@ private struct QuickBoardAddMenu: View {
         let macros = environment.quickMacroChoices
         Menu {
             if macros.isEmpty {
-                Text(verbatim: "Thư viện chưa có Thao tác nhanh nào")
+                Text("Thư viện chưa có Thao tác nhanh nào")
             }
             ForEach(macros) { macro in
                 Button {
@@ -190,13 +193,13 @@ private struct QuickBoardAddMenu: View {
                 .disabled(environment.isQuickPinned(.macro(macro.id)))
             }
         } label: {
-            Text(verbatim: "Ghim Thao tác nhanh")
+            Text("Ghim Thao tác nhanh")
         }
         .disabled(!environment.canEditQuickBoard)
         Button {
             environment.openMacroManager()
         } label: {
-            Text(verbatim: "Quản lý Thao tác nhanh… (⌃⌥⌘M)")
+            Text("Quản lý Thao tác nhanh… (⌃⌥⌘M)")
         }
         if environment.quickHiddenCount > 0 {
             Divider()
@@ -253,20 +256,20 @@ struct QuickSlotCard: View {
         }
         .contextMenu { menu }
         .help(Text(verbatim: helpText(title)))
-        .alert(Text(verbatim: "Đổi tên ô"), isPresented: $isRenaming) {
-            TextField(text: $draftTitle) { Text(verbatim: "Tên ô") }
+        .alert(Text("Đổi tên ô"), isPresented: $isRenaming) {
+            TextField(text: $draftTitle) { Text("Tên ô") }
             Button {
                 environment.renameQuickItem(slot.item.id, to: draftTitle)
             } label: {
-                Text(verbatim: "Đổi tên")
+                Text("Đổi tên")
             }
             Button(role: .cancel) {
                 isRenaming = false
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
         } message: {
-            Text(verbatim: "Để trống thì dùng lại tên của đích.")
+            Text("Để trống thì dùng lại tên của đích.")
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(slot.isActive ? [.isButton, .isSelected] : .isButton)
@@ -302,12 +305,12 @@ struct QuickSlotCard: View {
                 badge(Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8)))
                     .foregroundStyle(Palette.late)
                     .padding(4)
-                    .accessibilityLabel(Text(verbatim: "Mất đích"))
+                    .accessibilityLabel(Text("Mất đích"))
             } else if slot.isPinned {
                 // Ô ghim phân biệt với ô tự lấp chỉ bằng biểu tượng ghim nhỏ (Phuoc duyệt 2026-12-02).
                 badge(Image(systemName: "pin.fill").font(.system(size: 7)))
                     .padding(4)
-                    .accessibilityLabel(Text(verbatim: "Đã ghim"))
+                    .accessibilityLabel(Text("Đã ghim"))
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -440,7 +443,7 @@ struct QuickSlotCard: View {
                 draftTitle = slot.item.title ?? ""
                 isRenaming = true
             } label: {
-                Text(verbatim: "Đổi tên…")
+                Text("Đổi tên…")
             }
             .disabled(!editable)
             if case .media(let id, let layer) = slot.item.target, layer != .audio {
@@ -449,10 +452,13 @@ struct QuickSlotCard: View {
                     selection: Binding(
                         get: { layer }, set: { environment.setQuickLayer(slot.item.id, layer: $0) })
                 ) {
-                    Text(verbatim: "Nền").tag(QuickMediaLayer.background)
-                    Text(verbatim: "Lớp phủ").tag(QuickMediaLayer.overlay)
+                    Text("Nền").tag(QuickMediaLayer.background)
+                    Text("Lớp phủ").tag(QuickMediaLayer.overlay)
                 } label: {
-                    Text(verbatim: followsRole ? "Đổi lớp đích (đang theo ngăn của media)" : "Đổi lớp đích")
+                    Text(
+                        verbatim: followsRole
+                            ? String(localized: "Đổi lớp đích (đang theo ngăn của media)")
+                            : String(localized: "Đổi lớp đích"))
                 }
                 .disabled(!editable || followsRole)
             }
@@ -460,27 +466,27 @@ struct QuickSlotCard: View {
             Button {
                 environment.moveQuickItem(slot.item.id, to: slot.index - 1)
             } label: {
-                Text(verbatim: "Dời sang trái")
+                Text("Dời sang trái")
             }
             .disabled(!editable || slot.index == 0)
             Button {
                 environment.moveQuickItem(slot.item.id, to: slot.index + 1)
             } label: {
-                Text(verbatim: "Dời sang phải")
+                Text("Dời sang phải")
             }
             .disabled(!editable || slot.index >= pinnedCount - 1)
             Divider()
             Button {
                 environment.unpinQuickItem(slot.item.id)
             } label: {
-                Text(verbatim: "Gỡ khỏi Bảng bấm nhanh")
+                Text("Gỡ khỏi Bảng bấm nhanh")
             }
             .disabled(!editable)
         } else {
             Button {
                 environment.toggleQuickPin(slot.item.target)
             } label: {
-                Text(verbatim: "Ghim vào Bảng bấm nhanh")
+                Text("Ghim vào Bảng bấm nhanh")
             }
             .disabled(!editable)
             // Ô tự lấp từ media của chương trình: ẩn khỏi bảng (Phuoc 2026-12-20), media vẫn ở chương trình.
@@ -488,7 +494,7 @@ struct QuickSlotCard: View {
                 Button {
                     environment.hideQuickAutoMedia(id)
                 } label: {
-                    Text(verbatim: "Ẩn khỏi Bảng bấm nhanh")
+                    Text("Ẩn khỏi Bảng bấm nhanh")
                 }
                 .disabled(!editable)
             }
@@ -498,7 +504,7 @@ struct QuickSlotCard: View {
             Button {
                 environment.openMacroManager(selecting: id)
             } label: {
-                Text(verbatim: "Sửa Thao tác nhanh…")
+                Text("Sửa Thao tác nhanh…")
             }
         }
         if slot.index < QuickBoardResolver.rowSize {
@@ -517,7 +523,9 @@ struct QuickPinButton: View {
         Button {
             environment.toggleQuickPin(target)
         } label: {
-            Text(verbatim: environment.isQuickPinned(target) ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
+            Text(
+                verbatim: environment.isQuickPinned(target)
+                    ? String(localized: "Gỡ khỏi Bảng bấm nhanh") : String(localized: "Ghim vào Bảng bấm nhanh"))
         }
         .disabled(!environment.canEditQuickBoard)
     }

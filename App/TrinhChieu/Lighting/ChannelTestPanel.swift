@@ -49,7 +49,7 @@ struct ChannelTestPanel: View {
 
 /// Chữ của bảng Thử kênh, hàm thuần để test.
 enum ChannelTestText {
-    static let note = "Thử kênh: kéo để kiểm từng đèn. Đóng bảng là đèn về cảnh đang chạy."
+    static let note = String(localized: "Thử kênh: kéo để kiểm từng đèn. Đóng bảng là đèn về cảnh đang chạy.")
 
     /// "RGB 1 · đỏ".
     static func label(name: String, part: ChannelTest.Part) -> String { "\(name) · \(part.label)" }
@@ -58,9 +58,10 @@ enum ChannelTestText {
     static func linkWarning(_ link: LightingLinkStatus) -> String? {
         switch link {
         case .sending, .ready: return nil
-        case .dropped: return "Đang rớt dây: kéo vẫn được, cắm lại là đèn theo."
-        case .busy: return "Phần mềm khác đang giữ dây: đèn chưa nhận mức thử."
-        case .noCable, .unconfirmed, .choose: return "Chưa có dây USB-DMX: kéo vẫn được, đèn chưa sáng."
+        case .dropped: return String(localized: "Đang rớt dây: kéo vẫn được, cắm lại là đèn theo.")
+        case .busy: return String(localized: "Phần mềm khác đang giữ dây: đèn chưa nhận mức thử.")
+        case .noCable, .unconfirmed, .choose:
+            return String(localized: "Chưa có dây USB-DMX: kéo vẫn được, đèn chưa sáng.")
         }
     }
 }

@@ -329,7 +329,7 @@ import os
         guard links[id]?.generation == generation else { return }
         links[id] = nil
         streamer.detach(id)
-        let code = status.map { String($0) } ?? "mạng"
+        let code = status.map { String($0) } ?? String(localized: "mạng")
         logger.notice("Kết nối gửi camera \(id.rawValue, privacy: .public) đóng (\(code, privacy: .public))")
         apply(state.linkFailed(id, status: status, retryAfter: retryAfter, now: Self.now()))
     }

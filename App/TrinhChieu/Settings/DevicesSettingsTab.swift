@@ -84,7 +84,7 @@ struct DevicesSettingsTab: View {
             ControllerTokenSheet(device: device, address: apiAddress) { newToken = nil }
         }
         .alert(
-            Text(verbatim: "Đổi tên bộ điều khiển"),
+            Text("Đổi tên bộ điều khiển"),
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
             presenting: renaming
         ) { device in
@@ -106,9 +106,9 @@ struct DevicesSettingsTab: View {
                 removing = nil
             }
         } message: { _ in
-            Text(verbatim: "Mã của bộ điều khiển này hết dùng được ngay. Companion phải dán mã mới.")
+            Text("Mã của bộ điều khiển này hết dùng được ngay. Companion phải dán mã mới.")
         }
-        .alert(Text(verbatim: "Chưa tạo được mã"), isPresented: $tokenFailed) {
+        .alert(Text("Chưa tạo được mã"), isPresented: $tokenFailed) {
             Button("Đã hiểu", role: .cancel) {}
         } message: {
             Text(
@@ -167,8 +167,8 @@ struct DevicesSettingsTab: View {
     }
 
     private func statusText(_ device: ControlLinkService.MIDIDevice) -> String {
-        if device.connected { return "Đang cắm" }
-        guard let gone = device.goneAt else { return "Đang rút · nút giữ nguyên" }
+        if device.connected { return String(localized: "Đang cắm") }
+        guard let gone = device.goneAt else { return String(localized: "Đang rút · nút giữ nguyên") }
         return "Đã rút lúc \(gone.formatted(date: .omitted, time: .shortened)) · nút giữ nguyên"
     }
 
@@ -177,7 +177,8 @@ struct DevicesSettingsTab: View {
     @ViewBuilder private var oscRows: some View {
         SettingsRow(
             title: "Cho phần mềm khác điều khiển bằng OSC",
-            detail: "QLab, TouchOSC, bàn đèn trong cùng mạng gửi lệnh theo bảng địa chỉ /trinhchieu/…"
+            detail: String(
+                localized: "QLab, TouchOSC, bàn đèn trong cùng mạng gửi lệnh theo bảng địa chỉ /trinhchieu/…")
         ) {
             Toggle(isOn: Binding(get: { osc.enabled }, set: { value in update { $0.enabled = value } })) {
                 Text("Nhận lệnh OSC")
@@ -192,7 +193,7 @@ struct DevicesSettingsTab: View {
                     .textFieldStyle(.roundedBorder)
                     .font(Typography.number)
                     .frame(width: 72)
-                    .accessibilityLabel(Text(verbatim: "Cổng OSC"))
+                    .accessibilityLabel(Text("Cổng OSC"))
                     .onSubmit(commitPort)
                     .overlay(
                         RoundedRectangle(cornerRadius: 5).strokeBorder(
@@ -200,11 +201,14 @@ struct DevicesSettingsTab: View {
             }
         }
         .opacity(osc.enabled ? 1 : 0.5)
-        SettingsRow(title: "Chỉ nhận từ", detail: "Để trống là mọi máy trong mạng nội bộ", showsDivider: false) {
+        SettingsRow(
+            title: "Chỉ nhận từ", detail: String(localized: "Để trống là mọi máy trong mạng nội bộ"),
+            showsDivider: false
+        ) {
             TextField("", text: $hostsText, prompt: Text(verbatim: "192.168.1.40, 192.168.1.41"))
                 .textFieldStyle(.roundedBorder)
                 .frame(width: SettingsMetrics.controlWidth)
-                .accessibilityLabel(Text(verbatim: "Máy được phép gửi OSC"))
+                .accessibilityLabel(Text("Máy được phép gửi OSC"))
                 .onSubmit(commitHosts)
         }
         .opacity(osc.enabled ? 1 : 0.5)
@@ -215,20 +219,20 @@ struct DevicesSettingsTab: View {
     }
 
     private var portDetail: String {
-        if portInvalid { return "Cổng phải từ 1024 tới 65535" }
+        if portInvalid { return String(localized: "Cổng phải từ 1024 tới 65535") }
         guard osc.enabled, let host = JoinInfo.bestAddress(LocalAddresses.current()) else {
-            return "UDP · chỉ nhận máy trong mạng nội bộ"
+            return String(localized: "UDP · chỉ nhận máy trong mạng nội bộ")
         }
         return "UDP · gửi tới \(host):\(osc.port)"
     }
 
     @ViewBuilder private var oscStatusLabel: some View {
         let (style, text, tint): (Lamp.Style, String, Color) = {
-            guard osc.enabled else { return (.idle, "Đang tắt", Palette.text2) }
+            guard osc.enabled else { return (.idle, String(localized: "Đang tắt"), Palette.text2) }
             switch link.oscStatus {
-            case .listening: return (.steady(Palette.ok), "Đang nghe", Palette.text2)
-            case .failed: return (.steady(Palette.late), "Cổng bận, đang thử lại", Palette.late)
-            case .stopped: return (.idle, "Đang mở…", Palette.text2)
+            case .listening: return (.steady(Palette.ok), String(localized: "Đang nghe"), Palette.text2)
+            case .failed: return (.steady(Palette.late), String(localized: "Cổng bận, đang thử lại"), Palette.late)
+            case .stopped: return (.idle, String(localized: "Đang mở…"), Palette.text2)
             }
         }()
         HStack(spacing: 6) {
@@ -287,8 +291,11 @@ struct DevicesSettingsTab: View {
             }
         }
         HStack(spacing: 8) {
-            Text(verbatim: bridge.isRunning ? "\(list.count) bộ điều khiển" : "Bật Điều khiển từ xa ở thẻ Từ xa trước")
-                .font(Typography.caption).foregroundStyle(Palette.text3)
+            Text(
+                verbatim: bridge.isRunning
+                    ? "\(list.count) bộ điều khiển" : String(localized: "Bật Điều khiển từ xa ở thẻ Từ xa trước")
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text3)
             Spacer()
             Button {
                 Task {
@@ -411,11 +418,11 @@ struct DevicesSettingsTab: View {
                                 replace(copy)
                             })
                     ) {
-                        Text(verbatim: "Nhận sự kiện").font(Typography.caption)
+                        Text("Nhận sự kiện").font(Typography.caption)
                     }
                     .toggleStyle(.switch)
                     .controlSize(.mini)
-                    .help(Text(verbatim: "Gửi /trinhchieu/event/… khi trang, mục, lớp đổi"))
+                    .help(Text("Gửi /trinhchieu/event/… khi trang, mục, lớp đổi"))
                 } else {
                     Text(verbatim: "—").foregroundStyle(Palette.text3)
                 }
@@ -492,11 +499,14 @@ private struct ControllerTokenSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Mã cho bộ điều khiển").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Mã cho bộ điều khiển").font(Typography.blockTitle).foregroundStyle(Palette.text)
             Text(
                 verbatim:
-                    "Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề Authorization: Bearer …). Mã chỉ hiện một "
-                    + "lần; mất thì gỡ và tạo mã mới."
+                    String(
+                        localized:
+                            "Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề Authorization: Bearer …). Mã chỉ hiện một "
+                    )
+                    + String(localized: "lần; mất thì gỡ và tạo mã mới.")
             )
             .font(Typography.body).foregroundStyle(Palette.text2)
             .fixedSize(horizontal: false, vertical: true)
@@ -523,7 +533,9 @@ private struct ControllerTokenSheet: View {
                     NSPasteboard.general.setString(device.token, forType: .string)
                     copied = true
                 } label: {
-                    Label(copied ? "Đã chép" : "Chép mã", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    Label(
+                        copied ? String(localized: "Đã chép") : String(localized: "Chép mã"),
+                        systemImage: copied ? "checkmark" : "doc.on.doc")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)

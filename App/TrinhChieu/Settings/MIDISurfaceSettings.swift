@@ -14,7 +14,7 @@ enum MIDISurfaceText {
     static func target(_ target: MIDIFaderBinding.Target, devices: [ExternalDevice]) -> (String, String) {
         switch target {
         case .lightingGrandMaster:
-            return ("Cần tổng đèn", "Mảng Đèn của Hệ thống")
+            return (String(localized: "Cần tổng đèn"), String(localized: "Mảng Đèn của Hệ thống"))
         case .grandMA2Fader(let id, let executor):
             let name = devices.first { $0.id == id }?.name ?? "thiết bị đã gỡ"
             return ("grandMA2 · Executor \(executor.text)", name)
@@ -23,16 +23,19 @@ enum MIDISurfaceText {
 
     /// Nhãn dưới thước: mức, và vị trí cần khi chưa bắt kịp.
     static func gauge(level: Double?, hand: Double?, caught: Bool) -> (String, String) {
-        let levelText = level.map { "Mức \(percent($0))%" } ?? "Mức —"
-        guard let hand, !caught, let level else { return (levelText, "Cần đang giữ") }
+        let levelText = level.map { "Mức \(percent($0))%" } ?? String(localized: "Mức —")
+        guard let hand, !caught, let level else { return (levelText, String(localized: "Cần đang giữ")) }
         return (levelText, "Cần \(percent(hand))% · kéo qua \(percent(level))%")
     }
 
     static func percent(_ value: Double) -> Int { Int((min(max(value, 0), 1) * 100).rounded()) }
 
     static let pickupNote =
-        "Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nháy. Một CC chỉ làm một việc: CC "
-        + "đã gán cho cần thì không gán làm nút được nữa."
+        String(
+            localized:
+                "Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nháy. Một CC chỉ làm một việc: CC "
+        )
+        + String(localized: "đã gán cho cần thì không gán làm nút được nữa.")
 }
 
 /// Cài đặt › Thiết bị, danh sách Cần gạt MIDI (TL.13 PR 3, mẫu `design/grandma2-midi.html` trạng thái `faders`,
@@ -141,15 +144,15 @@ struct MIDIFaderList: View {
             Text(verbatim: "—").font(Typography.numberSmall).foregroundStyle(Palette.text3)
                 .frame(width: 92, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Cần mới").font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
+                Text("Cần mới").font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
                 HStack(spacing: 4) {
-                    Text(verbatim: "Đích:").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("Đích:").font(Typography.caption).foregroundStyle(Palette.text2)
                     Picker(
                         selection: Binding(
                             get: { capture.target },
                             set: { surface.setCaptureTarget($0) })
                     ) {
-                        Text(verbatim: "Cần tổng đèn").tag(MIDIFaderBinding.Target.lightingGrandMaster)
+                        Text("Cần tổng đèn").tag(MIDIFaderBinding.Target.lightingGrandMaster)
                         ForEach(ma2Devices) { device in
                             ForEach(1...10, id: \.self) { number in
                                 let executor = GrandMA2Command.Executor(page: 1, number: number)
@@ -158,7 +161,7 @@ struct MIDIFaderList: View {
                             }
                         }
                     } label: {
-                        Text(verbatim: "Đích")
+                        Text("Đích")
                     }
                     .labelsHidden()
                     .controlSize(.small)
@@ -168,7 +171,7 @@ struct MIDIFaderList: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
                 Lamp(style: .steady(Palette.accent))
-                Text(verbatim: "Kéo một cần trên bàn (10 giây)").font(Typography.caption)
+                Text("Kéo một cần trên bàn (10 giây)").font(Typography.caption)
                     .foregroundStyle(Palette.accent)
             }
             Button("Thôi") { surface.cancelCapture() }
@@ -230,20 +233,22 @@ struct PadFeedbackRows: View {
     @ViewBuilder private var rows: some View {
         SettingsRow(
             title: "Cho nút sáng theo Cảnh đèn",
-            detail: "Nút gán cho “Cảnh đèn N” sáng xanh khi cảnh đang chạy, trắng khi có mà chưa chạy"
+            detail: String(
+                localized: "Nút gán cho “Cảnh đèn N” sáng xanh khi cảnh đang chạy, trắng khi có mà chưa chạy")
         ) {
             Toggle(isOn: Binding(get: { settings.isEnabled }, set: { value in update { $0.isEnabled = value } })) {
-                Text(verbatim: "Cho nút sáng theo Cảnh đèn")
+                Text("Cho nút sáng theo Cảnh đèn")
             }
             .labelsHidden()
             .toggleStyle(.switch)
         }
-        SettingsRow(title: "Bàn", detail: "Bảng màu theo loại bàn", showsDivider: settings.isEnabled) {
+        SettingsRow(title: "Bàn", detail: String(localized: "Bảng màu theo loại bàn"), showsDivider: settings.isEnabled)
+        {
             Picker(selection: Binding(get: { settings.profile }, set: { value in update { $0.profile = value } })) {
                 Text(verbatim: "Akai APC mini mk2").tag(MIDIPadProfile.apcMiniMK2)
-                Text(verbatim: "Bàn khác (nốt bật tắt)").tag(MIDIPadProfile.generic)
+                Text("Bàn khác (nốt bật tắt)").tag(MIDIPadProfile.generic)
             } label: {
-                Text(verbatim: "Loại bàn")
+                Text("Loại bàn")
             }
             .labelsHidden()
             .frame(width: SettingsMetrics.controlWidth)
@@ -291,12 +296,12 @@ struct PadFeedbackRows: View {
                 legend(
                     color(.active),
                     runningNames.isEmpty
-                        ? "Chưa có cảnh nào đang chạy"
+                        ? String(localized: "Chưa có cảnh nào đang chạy")
                         : runningNames.joined(separator: ", ")
-                            + " đang chạy")
-                legend(color(.available), "Cảnh đèn có, chưa chạy")
-                legend(color(.off), "Nút chưa gán, hay mảng Đèn đang tắt")
-                Text(verbatim: "Xem thử ở đây giống hệt đèn trên bàn. Rút bàn ra cắm lại thì Hệ thống gửi lại đủ màu.")
+                            + String(localized: " đang chạy"))
+                legend(color(.available), String(localized: "Cảnh đèn có, chưa chạy"))
+                legend(color(.off), String(localized: "Nút chưa gán, hay mảng Đèn đang tắt"))
+                Text("Xem thử ở đây giống hệt đèn trên bàn. Rút bàn ra cắm lại thì Hệ thống gửi lại đủ màu.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                     .fixedSize(horizontal: false, vertical: true)
             }

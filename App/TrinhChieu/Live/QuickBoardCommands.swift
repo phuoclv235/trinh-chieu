@@ -218,7 +218,7 @@ enum QuickBoardEdit {
 
     /// "Mở rộng · 18 ô" / "Thu gọn về một hàng".
     static func expandTitle(expanded: Bool, count: Int) -> String {
-        expanded ? "Thu gọn về một hàng" : "Mở rộng · \(count) ô"
+        expanded ? String(localized: "Thu gọn về một hàng") : "Mở rộng · \(count) ô"
     }
 
     /// Chia các ô thành hàng chín ô.
@@ -234,22 +234,24 @@ enum QuickBoardEdit {
         }
         switch slot.item.target {
         case .media(let id, _):
-            return environment.library?.media[id]?.originalName ?? "Tệp đã mất"
+            return environment.library?.media[id]?.originalName ?? String(localized: "Tệp đã mất")
         case .slide(let document, let slideID):
-            guard let presentation = environment.library?.presentations[document] else { return "Đích đã xoá" }
+            guard let presentation = environment.library?.presentations[document] else {
+                return String(localized: "Đích đã xoá")
+            }
             let slides = environment.sequence(for: .presentation(id: document, arrangementID: nil))?.slides ?? []
             guard let index = slides.firstIndex(where: { $0.slide.id == slideID }) else { return presentation.title }
             return "\(presentation.title) · trang \(index + 1)"
         case .document(let document):
-            return environment.library?.presentations[document]?.title ?? "Đích đã xoá"
+            return environment.library?.presentations[document]?.title ?? String(localized: "Đích đã xoá")
         case .macro(let id):
-            return environment.content?.macro(id)?.name ?? "Đích đã xoá"
+            return environment.content?.macro(id)?.name ?? String(localized: "Đích đã xoá")
         case .ledCountdown(let timerSlot):
             return "Đếm ngược LED · Đồng hồ \(timerSlot)"
         case .zoomRibbon:
-            return "Dải Zoom dưới LED"
+            return String(localized: "Dải Zoom dưới LED")
         case .input(let id, let layer):
-            let name = environment.captureSources.list[id]?.name ?? "Nguồn đã gỡ"
+            let name = environment.captureSources.list[id]?.name ?? String(localized: "Nguồn đã gỡ")
             switch layer {
             case .zoom: return "\(name) · lớp Zoom"
             case .background: return "\(name) · Nền"
@@ -263,11 +265,11 @@ enum QuickBoardEdit {
         switch target {
         case .media: return nil
         case .slide: return "Trang"
-        case .document: return "Bài"
-        case .macro: return "Thao tác"
-        case .ledCountdown: return "Đồng hồ"
+        case .document: return String(localized: "Bài")
+        case .macro: return String(localized: "Thao tác")
+        case .ledCountdown: return String(localized: "Đồng hồ")
         case .zoomRibbon: return "Zoom"
-        case .input: return "Nguồn vào"
+        case .input: return String(localized: "Nguồn vào")
         }
     }
 }

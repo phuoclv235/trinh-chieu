@@ -42,9 +42,9 @@ enum BrowseOrigin: Equatable {
         switch self {
         case .plan:
             if let planPosition { return "Chương trình · mục \(planPosition.index + 1)/\(planPosition.count)" }
-            return "Chương trình"
-        case .library: return "Thư viện"
-        case .scripture: return "Kinh Thánh"
+            return String(localized: "Chương trình")
+        case .library: return String(localized: "Thư viện")
+        case .scripture: return String(localized: "Kinh Thánh")
         case .media: return "Media"
         }
     }
@@ -81,6 +81,10 @@ struct BrowseOriginChip: View {
         .frame(height: 20)
         .background(RoundedRectangle(cornerRadius: 4).fill(origin.color.opacity(0.13)))
         .fixedSize()
-        .help(Text(verbatim: origin.isPlan ? "Đang mở từ khung Chương trình" : "Đang mở từ khung Thư viện"))
+        .help(
+            Text(
+                verbatim: origin.isPlan
+                    ? String(localized: "Đang mở từ khung Chương trình")
+                    : String(localized: "Đang mở từ khung Thư viện")))
     }
 }

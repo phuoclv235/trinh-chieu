@@ -111,7 +111,8 @@ import os
     private func runSignIn() async {
         guard let app = await Self.appCredentials() else {
             finishSignIn(
-                failure: "Chưa có Client ID và Client Secret của ứng dụng Zoom. Bạn dán ở Thiết lập Zoom trước.")
+                failure: String(
+                    localized: "Chưa có Client ID và Client Secret của ứng dụng Zoom. Bạn dán ở Thiết lập Zoom trước."))
             return
         }
         let verifier = ZoomOAuth.verifier(from: Self.randomBytes(32))
@@ -122,7 +123,7 @@ import os
         guard await listener.start() != nil else {
             finishSignIn(
                 failure: "Hệ thống chưa mở được cổng \(ZoomOAuth.callbackPort) để nhận trả về của Zoom "
-                    + "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây.")
+                    + String(localized: "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây."))
             return
         }
         guard !Task.isCancelled else { return }
@@ -140,10 +141,10 @@ import os
         case .denied(let reason)?:
             let text =
                 reason == "access_denied"
-                ? "Bạn đã từ chối cho phép trên Zoom." : "Zoom báo lỗi khi đăng nhập (\(reason))."
+                ? String(localized: "Bạn đã từ chối cho phép trên Zoom.") : "Zoom báo lỗi khi đăng nhập (\(reason))."
             finishSignIn(failure: text)
         case .wrongState?, .unrelated?, nil:
-            finishSignIn(failure: "Hết thời gian chờ đăng nhập Zoom. Bấm Đăng nhập Zoom để thử lại.")
+            finishSignIn(failure: String(localized: "Hết thời gian chờ đăng nhập Zoom. Bấm Đăng nhập Zoom để thử lại."))
         }
     }
 
@@ -160,7 +161,7 @@ import os
             finishSignIn(failure: failure.message)
         case .success(let tokens):
             guard KeychainSecrets.write(Self.refreshKey, value: tokens.refreshToken) else {
-                finishSignIn(failure: "Keychain chưa cho lưu phiên đăng nhập Zoom. Thử lại.")
+                finishSignIn(failure: String(localized: "Keychain chưa cho lưu phiên đăng nhập Zoom. Thử lại."))
                 return
             }
             access = (tokens.accessToken, Date().addingTimeInterval(tokens.expiresIn - 60))
@@ -420,16 +421,25 @@ final class ZoomLoopbackServer: @unchecked Sendable {
             let page: (status: String, body: String)
             switch callback {
             case .code:
-                page = ("200 OK", "Đã đăng nhập Zoom cho Hệ thống. Bạn có thể đóng thẻ này và quay lại Hệ thống.")
+                page = (
+                    "200 OK",
+                    String(localized: "Đã đăng nhập Zoom cho Hệ thống. Bạn có thể đóng thẻ này và quay lại Hệ thống.")
+                )
             case .denied:
-                page = ("200 OK", "Chưa đăng nhập Zoom. Bạn có thể đóng thẻ này và thử lại trong Hệ thống.")
+                page = (
+                    "200 OK",
+                    String(localized: "Chưa đăng nhập Zoom. Bạn có thể đóng thẻ này và thử lại trong Hệ thống.")
+                )
             case .wrongState:
-                page = ("400 Bad Request", "Lần đăng nhập này đã cũ. Bấm Đăng nhập Zoom trong Hệ thống để thử lại.")
+                page = (
+                    "400 Bad Request",
+                    String(localized: "Lần đăng nhập này đã cũ. Bấm Đăng nhập Zoom trong Hệ thống để thử lại.")
+                )
             case .unrelated:
                 page = ("404 Not Found", "")
             }
             let html =
-                "<!doctype html><meta charset=utf-8><title>Hệ thống</title>"
+                String(localized: "<!doctype html><meta charset=utf-8><title>Hệ thống</title>")
                 + "<body style=\"font:16px -apple-system;background:#141210;color:#eee;padding:48px\">"
                 + "<p>\(page.body)</p></body>"
             let bodyData = Data(html.utf8)

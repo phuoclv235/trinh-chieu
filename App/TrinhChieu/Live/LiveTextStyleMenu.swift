@@ -22,7 +22,7 @@ struct LiveTextStyleMenu: View {
             }
             Divider()
             if templates.isEmpty {
-                Text(verbatim: "Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Chữ › Lưu thành mẫu")
+                Text("Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Chữ › Lưu thành mẫu")
             }
             ForEach(templates) { template in
                 Button {
@@ -35,9 +35,9 @@ struct LiveTextStyleMenu: View {
             }
             if let choice {
                 Divider()
-                Text(verbatim: "Áp cho")
-                Toggle(isOn: binding(\.lyrics, choice)) { Text(verbatim: "Lời bài hát") }
-                Toggle(isOn: binding(\.scripture, choice)) { Text(verbatim: "Kinh Thánh") }
+                Text("Áp cho")
+                Toggle(isOn: binding(\.lyrics, choice)) { Text("Lời bài hát") }
+                Toggle(isOn: binding(\.scripture, choice)) { Text("Kinh Thánh") }
             }
         } label: {
             Text(verbatim: label)
@@ -47,15 +47,15 @@ struct LiveTextStyleMenu: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .foregroundStyle(chosen == nil ? Palette.text3 : Palette.text)
-        .help(Text(verbatim: "Mẫu chữ khi chiếu: một kiểu chữ chung cho mọi bài đang chiếu, không sửa bài"))
-        .accessibilityLabel(Text(verbatim: "Mẫu chữ khi chiếu"))
+        .help(Text("Mẫu chữ khi chiếu: một kiểu chữ chung cho mọi bài đang chiếu, không sửa bài"))
+        .accessibilityLabel(Text("Mẫu chữ khi chiếu"))
         .accessibilityValue(Text(verbatim: label))
     }
 
     private var label: String {
         if let chosen { return "Mẫu chữ: \(chosen.name)" }
         if choice != nil { return "Mẫu chữ đã xoá · theo từng bài" }
-        return "Mẫu chữ: theo từng bài"
+        return String(localized: "Mẫu chữ: theo từng bài")
     }
 
     private func binding(_ keyPath: WritableKeyPath<LiveTextChoice, Bool>, _ choice: LiveTextChoice) -> Binding<Bool> {

@@ -16,15 +16,15 @@ struct SceneListColumn: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(verbatim: "Cảnh").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Cảnh").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer()
                 Text(verbatim: "\(summaries.count)").font(Typography.number).foregroundStyle(Palette.text3)
             }
             .padding(.horizontal, 14).frame(height: 38)
             Hairline()
             List {
-                section(.base, title: "Cảnh đèn nền: bấm là thay cảnh trước")
-                section(.overlay, title: "Cảnh đèn chồng: bật lên trên, nhả là về")
+                section(.base, title: String(localized: "Cảnh đèn nền: bấm là thay cảnh trước"))
+                section(.overlay, title: String(localized: "Cảnh đèn chồng: bật lên trên, nhả là về"))
             }
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
@@ -36,7 +36,9 @@ struct SceneListColumn: View {
         let rows = summaries.filter { $0.stacking == stacking }
         return Section {
             if let unsaved, unsaved.stacking == stacking {
-                row(name: unsaved.name + " (chưa lưu)", fade: unsaved.fadeIn, swatches: [], isSelected: true)
+                row(
+                    name: unsaved.name + String(localized: " (chưa lưu)"), fade: unsaved.fadeIn, swatches: [],
+                    isSelected: true)
             }
             ForEach(rows) { summary in
                 row(
@@ -50,7 +52,7 @@ struct SceneListColumn: View {
                 onReorder(LightSceneEditing.reordered(summaries, stacking: stacking, from: source, to: destination))
             }
             if rows.isEmpty, unsaved?.stacking != stacking {
-                Text(verbatim: "Chưa có cảnh nào.").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Chưa có cảnh nào.").font(Typography.caption).foregroundStyle(Palette.text3)
             }
         } header: {
             Text(verbatim: title).font(Typography.small).foregroundStyle(Palette.text3)

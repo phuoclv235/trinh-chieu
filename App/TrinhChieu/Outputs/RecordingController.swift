@@ -119,14 +119,14 @@ import os
             let folder = Self.prepareFolder(Self.folder(for: settings, fallback: false))
                 ?? Self.prepareFolder(Self.defaultFolder)
         else {
-            lastError = "Không ghi được vào thư mục ghi hình nào. Kiểm lại Cài đặt › Ghi hình."
+            lastError = String(localized: "Không ghi được vào thư mục ghi hình nào. Kiểm lại Cài đặt › Ghi hình.")
             perform(machine.handle(.noFolder, now: Self.now()))
             return
         }
         if let free = Self.freeBytes(at: folder),
             case .full = RecordingSpaceGuard.level(freeBytes: free, settings: settings)
         {
-            lastError = "Ổ ghi còn dưới 2 GB. Chọn thư mục ở ổ khác hoặc dọn bớt rồi bấm Ghi lại."
+            lastError = String(localized: "Ổ ghi còn dưới 2 GB. Chọn thư mục ở ổ khác hoặc dọn bớt rồi bấm Ghi lại.")
             return
         }
         parts = []
@@ -409,10 +409,11 @@ import os
 
     /// "Wing · kênh 25–26", "Không ghi tiếng", "Chưa chọn thiết bị tiếng".
     private func audioDescription() -> String {
-        guard settings().recordsAudio else { return "Không ghi tiếng" }
-        guard let route = audioRoute() else { return "Chưa chọn thiết bị tiếng" }
+        guard settings().recordsAudio else { return String(localized: "Không ghi tiếng") }
+        guard let route = audioRoute() else { return String(localized: "Chưa chọn thiết bị tiếng") }
         let name =
-            AudioDevices.deviceID(forUniqueID: route.uid).flatMap(AudioDevices.name(of:)) ?? "Thiết bị đang không cắm"
+            AudioDevices.deviceID(forUniqueID: route.uid).flatMap(AudioDevices.name(of:))
+            ?? String(localized: "Thiết bị đang không cắm")
         return "\(name) · kênh \(ChannelPair(first: route.firstChannel).title)"
     }
 
@@ -474,10 +475,12 @@ import os
 
     static func describe(_ failure: RecordingMachine.Failure) -> String {
         switch failure {
-        case .noFolder: "Không ghi được vào thư mục ghi hình nào."
-        case .diskFull: "Ổ ghi còn dưới 2 GB nên Hệ thống đã dừng ghi sạch. Phần đã ghi vẫn xem được."
-        case .writerFailed: "Bộ ghi lỗi ở cả thư mục dự phòng nên đã dừng. Buổi chiếu không bị ảnh hưởng."
-        case .startTimedOut: "Mở tệp ghi quá lâu nên đã dừng. Bấm Ghi để thử lại."
+        case .noFolder: String(localized: "Không ghi được vào thư mục ghi hình nào.")
+        case .diskFull:
+            String(localized: "Ổ ghi còn dưới 2 GB nên Hệ thống đã dừng ghi sạch. Phần đã ghi vẫn xem được.")
+        case .writerFailed:
+            String(localized: "Bộ ghi lỗi ở cả thư mục dự phòng nên đã dừng. Buổi chiếu không bị ảnh hưởng.")
+        case .startTimedOut: String(localized: "Mở tệp ghi quá lâu nên đã dừng. Bấm Ghi để thử lại.")
         }
     }
 

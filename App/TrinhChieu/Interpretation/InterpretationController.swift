@@ -19,9 +19,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .vietnameseToEnglish: "Việt sang Anh"
-        case .englishToVietnamese: "Anh sang Việt"
-        case .both: "Hai chiều"
+        case .vietnameseToEnglish: String(localized: "Việt sang Anh")
+        case .englishToVietnamese: String(localized: "Anh sang Việt")
+        case .both: String(localized: "Hai chiều")
         }
     }
 
@@ -52,7 +52,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     /// Phiên dịch tắt nhưng vẫn nghe để gợi ý câu Kinh Thánh (TA.1): gửi tiếng tới bộ nhận dạng, không dịch, không có
     /// phụ đề.
     private(set) var listensOnly = false
-    private(set) var status = "Đang tắt"
+    private(set) var status = String(localized: "Đang tắt")
     var direction = InterpretationDirection.vietnameseToEnglish {
         didSet {
             guard direction != oldValue, isRunning || listensOnly, let environment else { return }
@@ -79,8 +79,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     /// Dòng tình trạng khi đang nghe bình thường.
-    private var liveStatus: String { listensOnly ? Self.listeningStatus : "Đang nghe và dịch" }
-    static let listeningStatus = "Chỉ nghe để gợi ý câu"
+    private var liveStatus: String { listensOnly ? Self.listeningStatus : String(localized: "Đang nghe và dịch") }
+    static let listeningStatus = String(localized: "Chỉ nghe để gợi ý câu")
     /// Tắt hẳn gợi ý câu: `defaults write <mã ứng dụng> interpretation.suggestScripture -bool NO`.
     static let suggestScriptureKey = "interpretation.suggestScripture"
     /// Tắt dò câu đọc nguyên văn: `defaults write <mã ứng dụng> interpretation.suggestQuotes -bool NO`.
@@ -214,7 +214,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         environment.lyricFollow.setListening(true, environment: environment)
         generation += 1
         let generation = self.generation
-        status = "Đang kết nối"
+        status = String(localized: "Đang kết nối")
         let direction = self.direction
         if !listenOnly {
             for (target, language) in direction.outputs {
@@ -283,7 +283,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                         MainActor.assumeIsolated { environment.captionWeb.source(id: id, text: text) }
                     }
                 }
-                let text = verbose ? unit.text : "(ẩn chữ)"
+                let text = verbose ? unit.text : String(localized: "(ẩn chữ)")
                 interpretationLog.notice(
                     "Câu gốc \(unit.language.rawValue, privacy: .public) \(unit.text.count) ký tự: \(text, privacy: .public)"
                 )
@@ -301,10 +301,10 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 }
                 // Chẩn đoán nhận dạng (Mac thử 2026-12-03: mất đuôi câu tiếng Anh): mọi đoạn nháp và chốt của Gemini.
                 // Chữ lời nói chỉ vào nhật ký hệ thống khi bật khoá chẩn đoán; mặc định chỉ ghi độ dài.
-                let kind = segment.isFinal ? "chốt" : "nháp"
+                let kind = segment.isFinal ? String(localized: "chốt") : String(localized: "nháp")
                 let id = String(segment.id.uuidString.prefix(8))
                 let time = String(format: "%.2f–%.2f", segment.startTime, segment.endTime)
-                let text = verbose ? segment.text : "(ẩn chữ)"
+                let text = verbose ? segment.text : String(localized: "(ẩn chữ)")
                 interpretationLog.notice(
                     "Nhận dạng \(kind, privacy: .public) \(id, privacy: .public) \(segment.language.rawValue, privacy: .public) \(time, privacy: .public) \(segment.text.count) ký tự: \(text, privacy: .public)"
                 )
@@ -498,7 +498,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         if let environment { environment.lyricFollow.setListening(false, environment: environment) }
         suggestions.end()
         generation += 1
-        status = "Đang tắt"
+        status = String(localized: "Đang tắt")
         feeder?.cancel()
         feeder = nil
         capture?.stop()
@@ -524,7 +524,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     static let inputDeviceKey = "interpretation.inputDevice"
     static let inputChannelKey = "interpretation.inputChannel"
-    static let sourceWarningPrefix = "Nguồn tiếng: "
+    static let sourceWarningPrefix = String(localized: "Nguồn tiếng: ")
 
     /// Thiết bị phiên dịch nghe (`uniqueID` Core Audio); `nil` là thiết bị vào mặc định của hệ thống. Nhớ qua các
     /// lần mở; gắn với máy này nên không đi theo tệp cấu hình.
@@ -574,7 +574,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     // MARK: - Nghỉ dịch khi chiếu bài hát
 
     static let restDuringSongsKey = "interpretation.restDuringSongs"
-    static let restingStatus = "Đang nghỉ dịch vì đang chiếu bài hát"
+    static let restingStatus = String(localized: "Đang nghỉ dịch vì đang chiếu bài hát")
 
     /// Tạm nghỉ dịch khi trang bài hát đang chiếu. Mặc định tắt: luôn dịch, an toàn hơn cho buổi nhóm (thử trên Mac
     /// 2026-12-03: nghỉ nhầm cả buổi). Nhớ qua các lần mở.
@@ -707,15 +707,16 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     func askKey(name: String, title: String) {
         let alert = NSAlert()
         alert.messageText = title
-        alert.informativeText = "Khoá được lưu trong Keychain của máy này. Để trống rồi bấm Lưu để xoá khoá."
-        alert.addButton(withTitle: "Lưu")
-        alert.addButton(withTitle: "Huỷ")
+        alert.informativeText = String(
+            localized: "Khoá được lưu trong Keychain của máy này. Để trống rồi bấm Lưu để xoá khoá.")
+        alert.addButton(withTitle: String(localized: "Lưu"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24))
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         guard KeychainSecrets.write(name, value: field.stringValue) else {
-            status = "Không lưu được khoá vào Keychain"
+            status = String(localized: "Không lưu được khoá vào Keychain")
             return
         }
         keysDidChange()
@@ -747,13 +748,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         syncEventContext(environment)
         let alert = NSAlert()
         let planTitle = environment.activePlan?.title ?? ""
-        alert.messageText = planTitle.isEmpty ? "Bối cảnh buổi nhóm" : "Bối cảnh: \(planTitle)"
+        alert.messageText = planTitle.isEmpty ? String(localized: "Bối cảnh buổi nhóm") : "Bối cảnh: \(planTitle)"
         alert.informativeText = """
             Chủ đề, tên diễn giả, tên riêng và thuật ngữ của buổi nhóm, để Hệ thống dịch sát hơn. Lưu riêng cho \
             chương trình đang mở. Tối đa \(TranslationPrompt.eventLimit) ký tự. Không làm chậm bản dịch.
             """
-        alert.addButton(withTitle: "Lưu")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Lưu"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 160))
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
@@ -778,12 +779,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         interpretationLog.notice("Gemini: \(String(describing: state), privacy: .public)")
         let text: String
         switch state {
-        case .idle: text = isRunning || listensOnly ? "Đang chờ micrô" : "Đang tắt"
-        case .connecting: text = "Đang kết nối dịch vụ nhận dạng"
-        case .live: text = listensOnly ? Self.listeningStatus : "Đang nghe và dịch"
+        case .idle:
+            text = isRunning || listensOnly ? String(localized: "Đang chờ micrô") : String(localized: "Đang tắt")
+        case .connecting: text = String(localized: "Đang kết nối dịch vụ nhận dạng")
+        case .live: text = listensOnly ? Self.listeningStatus : String(localized: "Đang nghe và dịch")
         case .reconnecting(let attempt, let retryIn):
             text = "Mất kết nối, thử lại lần \(attempt) sau \(Int(retryIn.rounded(.up))) giây"
-        case .missingKey: text = "Chưa có khoá Gemini: menu Phiên dịch › Đặt khoá Gemini"
+        case .missingKey: text = String(localized: "Chưa có khoá Gemini: menu Phiên dịch › Đặt khoá Gemini")
         case .rejected(let message): text = "Gemini từ chối: \(message)"
         }
         setStatus(text, generation)

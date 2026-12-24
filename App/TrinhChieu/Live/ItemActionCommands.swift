@@ -51,7 +51,7 @@ extension AppEnvironment {
         guard let item = planItem(id: id), item.isLiveable, item.entryActions.count < SlideAction.maxPerItem else {
             return
         }
-        editItemActions("Thêm hành động của mục", id: id) { $0.append(action) }
+        editItemActions(String(localized: "Thêm hành động của mục"), id: id) { $0.append(action) }
     }
 }
 
@@ -92,7 +92,9 @@ extension AppEnvironment {
         var probe = item
         let lights = lighting.sceneDirectory
         guard ItemActionsEditing.attach(attachment, to: &probe, lights: lights) else { return false }
-        editPlanItem("Gắn vào mục", id: itemID) { ItemActionsEditing.attach(attachment, to: &$0, lights: lights) }
+        editPlanItem(String(localized: "Gắn vào mục"), id: itemID) {
+            ItemActionsEditing.attach(attachment, to: &$0, lights: lights)
+        }
         return true
     }
 
@@ -201,7 +203,8 @@ struct AttachToItemMenuItem: View {
             let name = environment.library?.media[audio.mediaID]?.originalName
             lines.append(
                 SlideActionText.Line(
-                    text: "Phát nhạc “\(name ?? "đã xoá")”" + (audio.loop ? " (lặp)" : ""), icon: "speaker.wave.2",
+                    text: "Phát nhạc “\(name ?? "đã xoá")”" + (audio.loop ? String(localized: " (lặp)") : ""),
+                    icon: "speaker.wave.2",
                     isMissing: name == nil))
         }
         let lights = environment.lighting.sceneDirectory
@@ -218,9 +221,9 @@ struct AttachToItemMenuItem: View {
 
     /// Câu khi di chuột lên dấu trên dòng mục.
     static func tooltip(_ item: ServicePlanItem, environment: AppEnvironment) -> String {
-        var text = ["VÀO MỤC"] + entryLines(item, environment: environment).map { "• " + $0.text }
+        var text = [String(localized: "VÀO MỤC")] + entryLines(item, environment: environment).map { "• " + $0.text }
         if item.restoresOnLeave {
-            text += ["RỜI MỤC", "• Trả lại như trước những gì mục đã đổi"]
+            text += [String(localized: "RỜI MỤC"), String(localized: "• Trả lại như trước những gì mục đã đổi")]
         }
         return text.joined(separator: "\n")
     }
@@ -232,12 +235,15 @@ struct AttachToItemMenuItem: View {
         if let restore = state?.itemRestore, restore.itemID != item.id,
             !restore.changes.isEmpty || (restore.light != nil && environment.lighting.sceneDirectory.isAvailable)
         {
-            lines.append(SlideActionText.Line(text: "Mục đang chiếu trả lại như trước", icon: "arrow.uturn.backward"))
+            lines.append(
+                SlideActionText.Line(
+                    text: String(localized: "Mục đang chiếu trả lại như trước"), icon: "arrow.uturn.backward"))
         }
         if let audio = state?.audio, audio.autoPlayItemID != nil, audio.autoPlayItemID != item.id,
             audio.fadeOutUntil == nil
         {
-            lines.append(SlideActionText.Line(text: "Nhạc đang phát mờ dần rồi dừng", icon: "speaker.slash"))
+            lines.append(
+                SlideActionText.Line(text: String(localized: "Nhạc đang phát mờ dần rồi dừng"), icon: "speaker.slash"))
         }
         lines += entryLines(item, environment: environment)
         return lines

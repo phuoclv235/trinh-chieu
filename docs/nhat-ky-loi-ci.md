@@ -370,7 +370,23 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** thêm phím mới vào `legacyKey` trong `App/TrinhChieuTests/KeyBindingParityTests.swift` kèm dòng ghi chú "(phím mới)", như `⌃⌘D`, `M`.
 - **Phòng:** PR thêm hay đổi dòng ở `KeyBindingDefaults` thì sửa `legacyKey` trong cùng PR.
 
-### CI-42. Test lõi văng Signal 11 ở máy mình sau khi thêm trường vào kiểu nằm trong `ShowState`
+### CI-42. Test App so chữ tiếng Việt nhưng app chạy tiếng Anh
+
+- **Dấu hiệu:** `✘ Test .*Expectation failed: .*→ "[A-Z][a-z]+[^"]*"\) == "[^"]*[àáảãạăâđèéêìíòóôơùúưỳý]`
+- **Lần gặp:** 1 (24/12, PR 491 TQ.1, job macos): 51 test đỏ kiểu `(row.kindLabel → "Hymns") == "Thánh ca"`, `LiveClock.dayText → "Sunday 29/11/2026"`; không có lỗi biên dịch.
+- **Nguyên nhân:** từ TQ.1 bảng chuỗi có bản `en`. Máy CI macOS để tiếng Anh nên app chủ của test chọn `en`; lựa chọn mặc định Tiếng Việt ghi ở `TrinhChieuApp.init` thì đã muộn vì thuộc tính `@State` dựng trước và tra chữ trước.
+- **Cách sửa:** `scripts/check.sh --full` thêm `-testLanguage vi` cho `xcodebuild test`; điểm vào `TrinhChieuMain` ghi `AppleLanguages` trước mọi lần tra chữ (`App/TrinhChieu/TrinhChieuApp.swift`).
+- **Phòng:** test kiểm chữ giao diện thì so bản tiếng Việt và chạy qua `check.sh`; test riêng cho tiếng Anh tra bảng chuỗi trực tiếp, đừng dựa vào ngôn ngữ của máy.
+
+### CI-43. TSan báo tranh luồng nhầm trong trình xử lý hoàn tất của Metal
+
+- **Dấu hiệu:** `SUMMARY: ThreadSanitizer: data race .*(addCompletedHandler|MTLDispatchListApply|FinishedFrames)` (stack có `MTLDispatchListApply`)
+- **Lần gặp:** 1 (24/12, PR 487, bước TSan gói Media của job macos; lần chạy TSan cục bộ trên MacBook không báo). Cùng job, lượt trước đỏ ở `LightingSessionTests` "Bộ thử ngẫu nhiên…" (`openTransportCount` còn 1 sau `stop`) và hiệu năng SemanticSearch (CI-13), cả hai không thuộc phần PR sửa, chạy lại thì xanh.
+- **Nguyên nhân:** TSan không thấy thứ tự giữa lúc tạo đối tượng ở một luồng và lúc trình xử lý hoàn tất của Metal đọc trường của đối tượng đó: hàng đợi nội bộ của Metal không được TSan theo dõi. Đọc trường `lock` của lớp `FinishedFrames` (tạo ở luồng test) bị báo là tranh với `init`.
+- **Cách sửa:** trình xử lý hoàn tất chỉ dùng giá trị chụp trên luồng vẽ (bản sao `struct` bọc `OSAllocatedUnfairLock`), không đọc trường của lớp tạo ở luồng khác. `FinishedFrames` đổi sang `struct` (PR 487). Không thêm mẫu loại trừ cho mã TrinhChieu.
+- **Phòng:** closure gắn `addCompletedHandler`, `addScheduledHandler` chỉ chụp giá trị hoặc khoá; chạy `swift test --sanitize=thread --no-parallel --filter RenderStressTests` (đúng lệnh CI) trước khi đẩy thay đổi ở phần đó.
+
+### CI-44. Test lõi văng Signal 11 ở máy mình sau khi thêm trường vào kiểu nằm trong `ShowState`
 
 - **Dấu hiệu:** `Program crashed: Bad pointer dereference|outlined (consume|release) of ShowState`
 - **Lần gặp:** 1 (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
