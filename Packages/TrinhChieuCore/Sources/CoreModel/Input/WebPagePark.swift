@@ -88,6 +88,9 @@ public enum WebPagePark {
 /// Vòng đời một trang (đặc tả mục 5): tạo khi cần, giải phóng sau 5 phút không cần (trừ "Luôn chạy sẵn"), tải lại theo
 /// nhịp 1, 2, 5, 10 giây khi tiến trình nội dung sập, tối đa 5 lần.
 public struct WebPageLifecycle: Sendable, Hashable {
+    /// Tiếng trang mờ tắt khi không trang nào còn lên màn (đặc tả mục 7), giây.
+    public static let audioFade = 0.3
+
     public static let idleRelease: TimeInterval = 300
     public static let loadTimeout: TimeInterval = 15
     public static let crashBackoff: [TimeInterval] = [1, 2, 5, 10, 10]

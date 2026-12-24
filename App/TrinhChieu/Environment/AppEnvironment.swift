@@ -294,6 +294,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 self?.audioPlayer.setDevice(uid)
             }
             clipRoute.apply(device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
+            captureSources.webPages.audio.apply(
+                device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
             zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             syncZoomRibbon()
@@ -774,6 +776,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.audioOutputDeviceID = uniqueID
         if engine != nil {
             clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair)
+            captureSources.webPages.audio.apply(device: uniqueID, pair: settings.value.clipAudioPair)
         } else {
             audioPlayer.setDevice(uniqueID)
         }
@@ -788,6 +791,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.clipAudioPair = pair.first == 0 ? nil : pair
         guard engine != nil else { return }
         clipRoute.apply(device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
+        captureSources.webPages.audio.apply(
+            device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
     }
 
     // MARK: - Thiết bị âm thanh (TR.6 PR 2)
@@ -814,6 +819,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         // Sau khi đã tắt tiếng: rời thiết bị gộp (nếu có) rồi mới huỷ nó, để bộ phát không hỏng item (TK.1).
         clipRoute.deviceLost()
+        captureSources.webPages.audio.deviceLost()
         warnings.audioDeviceMissing = audioOutputGuard.displayName(of: uniqueID)
         logger.warning("Thiết bị âm thanh đã chọn vắng, giữ im lặng")
         diagnostics.audioDeviceLost(uniqueID)
@@ -822,6 +828,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Thiết bị có lại (hoặc bạn chọn thiết bị khác): gắn lại đúng thiết bị khi còn tắt tiếng, rồi mở tiếng.
     private func audioDeviceRegained(_ uniqueID: String?) {
         // Dựng lại thiết bị gộp của cặp kênh (TK.1) rồi mới mở tiếng, để tiếng không lọt một nhịp ra kênh 1–2.
+        captureSources.webPages.audio.apply(device: uniqueID, pair: settings.value.clipAudioPair)
         clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair) { [weak self] in
             self?.engine?.setAudioSilenced(false)
             self?.audioPlayer.setSilenced(false)

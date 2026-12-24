@@ -26,6 +26,8 @@ final class WebPageSources {
     private(set) var statuses: [InputSourceID: Status] = [:]
     /// Nguồn đang Giữ hình: mọi đầu ra đứng ở khung lúc bấm (mẫu mục "Giữ hình").
     private(set) var held: Set<InputSourceID> = []
+    /// Tiếng của trang lên hội trường và Zoom (PR 3b).
+    let audio = WebPageAudio()
     /// Hộp Thêm/Thiết lập trang web đang mở.
     var editing: WebPageDraft?
     /// Máy đang khoá màn hình: trang ngừng vẽ, đầu ra giữ khung cuối; thẻ nguồn báo nhẹ.
@@ -88,6 +90,7 @@ final class WebPageSources {
             hosts[id]?.reload()
         }
         onAir = airIDs
+        defer { refreshAudio() }
         for id in held where next[id] == nil { setHold(false, for: id) }
         for id in controls.keys where next[id] == nil { closeControls(id) }
         for id in active { lifecycles[id, default: WebPageLifecycle()].needed(at: now) }
@@ -174,8 +177,16 @@ final class WebPageSources {
         return NSScreen.screens.first { $0.frame == frame }
     }
 
+    /// Trang được phát tiếng: không tắt tiếng và đang lên đầu ra chính hay Cửa sổ phát.
+    private func refreshAudio() {
+        let running = Array(hosts.values)
+        let audible = Set(running.filter { !$0.page.muted && onAir.contains($0.id) }.map(\.id))
+        audio.update(hosts: running, audible: audible)
+    }
+
     func stopAll() {
         sweep?.cancel()
+        audio.stop()
         for id in Array(controls.keys) { closeControls(id) }
         for id in held { hub?.setHold(false, for: id) }
         held.removeAll()

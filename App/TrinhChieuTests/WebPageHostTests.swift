@@ -1,3 +1,4 @@
+import CoreAudio
 import CoreModel
 import Foundation
 import Testing
@@ -86,5 +87,62 @@ struct WebPageCardTests {
         let idle = CaptureSourceCard.webState(
             source, status: nil, denied: false, liveLayer: nil, held: false, slow: false)
         #expect(!idle.isWaiting)
+    }
+}
+
+/// TH.1 PR 3b: phần chạy trên luồng tiếng của tiếng trang web.
+@Suite("Tiếng trang web vào cặp kênh của tiếng clip")
+struct TapMixerTests {
+    /// Bộ đệm xen kẽ `channels` kênh, `frames` khung.
+    final class Buffers {
+        let storage: UnsafeMutablePointer<Float>
+        let list: UnsafeMutableAudioBufferListPointer
+        let frames: Int
+        init(channels: Int, frames: Int, fill: (Int, Int) -> Float = { _, _ in 0 }) {
+            self.frames = frames
+            storage = .allocate(capacity: channels * frames)
+            for frame in 0..<frames {
+                for channel in 0..<channels { storage[frame * channels + channel] = fill(frame, channel) }
+            }
+            list = AudioBufferList.allocate(maximumBuffers: 1)
+            list[0] = AudioBuffer(
+                mNumberChannels: UInt32(channels), mDataByteSize: UInt32(channels * frames * 4),
+                mData: UnsafeMutableRawPointer(storage))
+        }
+        func sample(_ frame: Int, _ channel: Int, channels: Int) -> Float { storage[frame * channels + channel] }
+        deinit {
+            storage.deallocate()
+            list.unsafeMutablePointer.deallocate()
+        }
+    }
+
+    @Test("Hai kênh cuối của đầu vào vào đúng cặp kênh ra, kênh khác im; tắt thì mờ dần chứ không cắt")
+    func render() {
+        // Đầu vào: 4 kênh của thiết bị (giá trị 9, không được lọt ra) rồi 2 kênh tap (0,5 và -0,5).
+        let input = Buffers(channels: 6, frames: 480) { _, channel in channel < 4 ? 9 : (channel == 4 ? 0.5 : -0.5) }
+        let output = Buffers(channels: 8, frames: 480)
+        let mixer = TapMixer(pairFirst: 4, sampleRate: 1_600)  // 0,3 giây = 480 khung.
+        mixer.setTarget(1)
+        mixer.render(input: UnsafePointer(input.list.unsafePointer), output: output.list.unsafeMutablePointer)
+        #expect(abs(output.sample(479, 4, channels: 8) - 0.5) < 0.001)
+        #expect(abs(output.sample(479, 5, channels: 8) + 0.5) < 0.001)
+        #expect(output.sample(0, 4, channels: 8) < 0.01)
+        for channel in [0, 1, 2, 3, 6, 7] { #expect(output.sample(479, channel, channels: 8) == 0) }
+        mixer.setTarget(0)
+        mixer.render(input: UnsafePointer(input.list.unsafePointer), output: output.list.unsafeMutablePointer)
+        #expect(output.sample(0, 4, channels: 8) > 0.49)
+        #expect(abs(output.sample(479, 4, channels: 8)) < 0.001)
+    }
+
+    @Test("Cặp kênh vượt số kênh của thiết bị, đầu vào trống: không ghi gì, không sập")
+    func outOfRange() {
+        let input = Buffers(channels: 2, frames: 16) { _, _ in 0.3 }
+        let output = Buffers(channels: 2, frames: 16)
+        let mixer = TapMixer(pairFirst: 24, sampleRate: 48_000)
+        mixer.setTarget(1)
+        mixer.render(input: UnsafePointer(input.list.unsafePointer), output: output.list.unsafeMutablePointer)
+        #expect(output.sample(15, 0, channels: 2) == 0)
+        let empty = Buffers(channels: 0, frames: 0)
+        mixer.render(input: UnsafePointer(empty.list.unsafePointer), output: output.list.unsafeMutablePointer)
     }
 }

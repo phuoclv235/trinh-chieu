@@ -47,6 +47,11 @@ struct InputSourcesSection: View {
                         .padding(.top, 8)
                 }
             }
+            // TH.1 PR 3b: tiếng trang web chưa tới được đường tiếng clip.
+            if let problem = sources.webPages.audio.problem {
+                Text(verbatim: problem).font(Typography.caption).foregroundStyle(Palette.late)
+                    .padding(.top, 10)
+            }
             if let notice = sources.notice {
                 Text(verbatim: notice).font(Typography.caption).foregroundStyle(Palette.late)
                     .padding(.top, 10)

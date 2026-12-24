@@ -69410,6 +69410,39 @@
           }
         }
       }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: chưa thấy thiết bị ra tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: no audio output device found."
+          }
+        }
+      }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: Hệ thống chưa được phép thu âm thanh. Mở Cài đặt macOS › Quyền riêng tư › Ghi âm thanh hệ thống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: the System isn't allowed to capture audio. Open macOS Settings › Privacy › System Audio Recording."
+          }
+        }
+      }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: không mở được đường tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: the audio path couldn't be opened."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

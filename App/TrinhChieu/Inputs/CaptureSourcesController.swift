@@ -158,10 +158,13 @@ import os
         var ordered: [InputSourceID] = []
         var orderedCameras: [InputSourceID] = []
         var orderedPages: [InputSourceID] = []
+        // Trang đang lên đầu ra chính hay Cửa sổ phát (không tính xem trước): chỉ các trang này phát tiếng (TH.1 mục 7).
+        var airPages: Set<InputSourceID> = []
         var nodeDemand: [NodeUplinkDemand] = []
         var seen: Set<InputSourceID> = []
-        for scene in [program, broadcast, preview] {
+        for (index, scene) in [program, broadcast, preview].enumerated() {
             for raw in InputDemand.inputs(in: scene) {
+                if index < 2, let id = list.resolved(raw), list[id]?.kind.isWebPage == true { airPages.insert(id) }
                 guard let id = list.resolved(raw), seen.insert(id).inserted, let source = list[id] else { continue }
                 switch source.kind {
                 // TH.1: nguồn trang web có ngân sách riêng (`InputDemand.webPages`).
@@ -192,7 +195,7 @@ import os
             return nil
         }
         let pages = InputDemand.webPages(inScenes: orderedPages, keepAlive: keepAlive)
-        webPages.update(list: list, active: pages.active, onAir: Set(orderedPages))
+        webPages.update(list: list, active: pages.active, onAir: airPages)
         let allDenied = result.denied + cameraResult.denied + pages.denied
         if denied != allDenied { denied = allDenied }
         supervisor?.setDemand(result.active + pages.active)

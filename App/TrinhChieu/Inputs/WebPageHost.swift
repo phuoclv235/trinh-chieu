@@ -106,6 +106,32 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         return true
     }
 
+    /// PID tiến trình nội dung của trang (lệnh nội bộ, đọc có kiểm tồn tại), để thu tiếng đúng tiến trình.
+    var webProcessID: pid_t? {
+        guard webView.responds(to: NSSelectorFromString("_webProcessIdentifier")),
+            let number = webView.value(forKey: "_webProcessIdentifier") as? NSNumber, number.int32Value > 0
+        else { return nil }
+        return pid_t(number.int32Value)
+    }
+
+    private var audioMuted: Bool?
+
+    /// Tắt, mở tiếng ngay trong trang (lệnh nội bộ `_setPageMuted:`, có kiểm tồn tại). Bản WebKit không còn lệnh thì
+    /// tạm dừng mọi media của trang khi tắt.
+    func setAudioMuted(_ muted: Bool) {
+        guard audioMuted != muted else { return }
+        audioMuted = muted
+        let selector = NSSelectorFromString("_setPageMuted:")
+        if webView.responds(to: selector), let method = class_getInstanceMethod(type(of: webView), selector) {
+            typealias Setter = @convention(c) (AnyObject, Selector, UInt) -> Void
+            let setter = unsafeBitCast(method_getImplementation(method), to: Setter.self)
+            // `_WKMediaAudioMuted` = 1.
+            setter(webView, selector, muted ? 1 : 0)
+        } else if muted {
+            webView.pauseAllMediaPlayback(completionHandler: nil)
+        }
+    }
+
     // MARK: - Tải
 
     func load() {
