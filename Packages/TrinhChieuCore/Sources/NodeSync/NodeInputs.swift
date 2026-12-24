@@ -21,13 +21,16 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
     public var offsetMs: Int
     /// Hồ sơ đường xa của nguồn (TM.17); `nil` khi không có, hay hỏng.
     public var far: NodeInputFar?
+    /// Khoá màu (TV.7) của máy chủ: như ``adjust``, lõi dựng hình khoá lúc vẽ nên máy con khoá từ cùng tham số. `nil`:
+    /// không khoá. Hỏng thì đọc thành `nil`; bản trước TV.7 bỏ qua trường lạ.
+    public var chroma: ChromaKey?
 
     /// Trần độ lớn của ``offsetMs``.
     public static let maxOffsetMs = 1000
 
     public init(
         id: InputSourceID, width: Int, height: Int, fps: Int, adjust: SourceAdjust? = nil, offsetMs: Int = 0,
-        far: NodeInputFar? = nil
+        far: NodeInputFar? = nil, chroma: ChromaKey? = nil
     ) {
         self.id = id
         self.width = width
@@ -36,10 +39,11 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
         self.adjust = adjust
         self.offsetMs = min(max(offsetMs, -Self.maxOffsetMs), Self.maxOffsetMs)
         self.far = far
+        self.chroma = chroma
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, width, height, fps, adjust, offsetMs, far
+        case id, width, height, fps, adjust, offsetMs, far, chroma
     }
 
     public init(from decoder: any Decoder) throws {
@@ -52,6 +56,7 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
         let offset = ((try? container.decodeIfPresent(Int.self, forKey: .offsetMs)) ?? nil) ?? 0
         offsetMs = min(max(offset, -Self.maxOffsetMs), Self.maxOffsetMs)
         far = (try? container.decodeIfPresent(NodeInputFar.self, forKey: .far)) ?? nil
+        chroma = (try? container.decodeIfPresent(ChromaKey.self, forKey: .chroma)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -66,6 +71,7 @@ public struct NodeInputItem: Sendable, Hashable, Codable {
             try container.encode(offsetMs, forKey: .offsetMs)
         }
         try container.encodeIfPresent(far, forKey: .far)
+        try container.encodeIfPresent(chroma, forKey: .chroma)
     }
 
     /// Mã nguồn dùng được trên đường dẫn: không rỗng, không quá trần, không `/`, `\`, không ký tự điều khiển, không

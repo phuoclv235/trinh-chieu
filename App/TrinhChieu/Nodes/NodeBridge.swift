@@ -1466,12 +1466,14 @@ import os
         relayPlan = plan.selected
         let rate = relayRate.record(droppedFrames: environment.frameHealth.droppedPerSecond.last ?? 0)
         var adjusts: [InputSourceID: SourceAdjust] = [:]
+        var chromas: [InputSourceID: ChromaKey] = [:]
         for source in environment.settings.value.inputSources.sources {
             if let adjust = source.adjust?.clamped(), !adjust.isNone { adjusts[source.id] = adjust }
+            if source.matteMode == .chroma, let key = source.chromaKey { chromas[source.id] = key }
         }
         relay.update(
             plan: Self.withoutOriginOnly(plan, nodeScenes: nodeScenes, nodes: rows.map(\.id)), adjusts: adjusts,
-            frameRate: rate)
+            chromas: chromas, frameRate: rate)
         let far = planFarPictures(
             environment, relay: relay, plan: plan, nodeScenes: nodeScenes,
             isReduced: rate < NodeInputBudget.fullFrameRate, name: name)

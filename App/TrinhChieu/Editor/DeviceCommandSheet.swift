@@ -66,6 +66,8 @@ struct DeviceCommandSheet: View {
     @State private var ma2Line = ""
     @State private var testResult: DeviceCommandDispatcher.Status?
     @State private var testing = false
+    /// Camera PTZ: số vị trí nhớ cần gọi; `nil` là Về giữa.
+    @State private var ptzPreset: Int?
 
     private var devices: [ExternalDevice] { environment.settings.value.externalDevices }
     private var device: ExternalDevice? { devices.first { $0.id == deviceID } ?? devices.first }
@@ -88,8 +90,7 @@ struct DeviceCommandSheet: View {
                 .grandMA2($0)
             }
         case .visca:
-            // Chọn lệnh camera PTZ làm ở TV.4 PR 3.
-            return nil
+            return .visca(ptzPreset.map { .recallPreset($0) } ?? .home)
         }
     }
 
@@ -123,7 +124,9 @@ struct DeviceCommandSheet: View {
                 midiFields
             case .grandMA2:
                 ma2Fields
-            case .visca, nil:
+            case .visca:
+                ptzFields
+            case nil:
                 EmptyView()
             }
             if let testResult {
@@ -230,6 +233,29 @@ struct DeviceCommandSheet: View {
                 }
             }
             note("Ví dụ: tắt kênh 25 (tiếng clip) khi vào mục Giảng. Tra địa chỉ trong tài liệu OSC của thiết bị.")
+        }
+    }
+
+    /// Camera PTZ (TV.4 mục 4, mẫu `design/ptz.html` mục 4): gọi một vị trí nhớ hay Về giữa.
+    private var ptzFields: some View {
+        let presets = device?.ptzPresets ?? []
+        return field("Lệnh camera") {
+            VStack(alignment: .leading, spacing: 4) {
+                Picker(selection: $ptzPreset) {
+                    ForEach(presets) { preset in
+                        Text(verbatim: preset.name).tag(Int?.some(preset.number))
+                    }
+                    Text("Về giữa").tag(Int?.none)
+                } label: {
+                    Text("Vị trí nhớ")
+                }
+                .labelsHidden()
+                .onAppear { if ptzPreset == nil { ptzPreset = presets.first?.number } }
+                if presets.isEmpty {
+                    Text("Camera chưa có vị trí nhớ. Lưu ở bảng Điều khiển camera (ngăn Nguồn vào).")
+                        .font(Typography.caption).foregroundStyle(Palette.text3)
+                }
+            }
         }
     }
 

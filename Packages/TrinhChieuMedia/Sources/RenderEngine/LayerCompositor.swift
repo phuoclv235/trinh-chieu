@@ -790,7 +790,18 @@ final class LayerCompositor {
                 encoder, texture: backdrop.blurred, matrix: matrix, rotate180: adjust.rotate180, matte: nil,
                 rect: placement.textureRect, targetSize: targetSize, mask: mask)
         }
-        if let adjust = frame.adjust, !adjust.isNone {
+        if let chroma = frame.chroma, backdrop == nil {
+            // Khoá màu (TV.7): một lượt vẽ, khoá rồi chỉnh hình. Khoá màu thắng tách người (lõi đã tắt tách người).
+            let adjust = frame.adjust ?? SourceAdjust()
+            if !pipelines.drawChroma(
+                encoder, texture: frame.texture, matrix: adjust.colorMatrix, rotate180: adjust.rotate180,
+                chroma: chroma, rect: placement.textureRect, targetSize: targetSize, mask: mask)
+            {
+                pipelines.drawSource(
+                    encoder, texture: frame.texture, adjust: adjust, matte: nil, rect: placement.textureRect,
+                    targetSize: targetSize, mask: mask)
+            }
+        } else if let adjust = frame.adjust, !adjust.isNone {
             // Chỉnh hình nguồn (N3a.2): cùng một lượt vẽ, thêm ma trận màu và xoay.
             pipelines.drawSource(
                 encoder, texture: frame.texture, adjust: adjust, matte: matte.flatMap { $0.strength > 0 ? $0 : nil },

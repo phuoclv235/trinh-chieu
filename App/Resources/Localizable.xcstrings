@@ -67969,6 +67969,897 @@
           }
         }
       }
+    },
+    "Bấm vào phông · Esc để thôi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the backdrop · Esc to cancel"
+          }
+        }
+      }
+    },
+    "Mặt nạ · trắng là giữ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matte · white is kept"
+          }
+        }
+      }
+    },
+    "Đang khoá màu · LED đổi theo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keying · LED follows"
+          }
+        }
+      }
+    },
+    "Xem mặt nạ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show matte"
+          }
+        }
+      }
+    },
+    "Trắng là phần giữ lại, đen là phần bỏ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White is kept, black is removed"
+          }
+        }
+      }
+    },
+    "đang mở": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expanded"
+          }
+        }
+      }
+    },
+    "đang gập": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collapsed"
+          }
+        }
+      }
+    },
+    "đã chỉnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "adjusted"
+          }
+        }
+      }
+    },
+    "Không tách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "Tách người": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person cutout"
+          }
+        }
+      }
+    },
+    "Khoá màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chroma key"
+          }
+        }
+      }
+    },
+    "Tách người chỉ dùng cho camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person cutout is for cameras only."
+          }
+        }
+      }
+    },
+    "Màu phông": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backdrop color"
+          }
+        }
+      }
+    },
+    "Xanh lá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
+    "Xanh dương": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        }
+      }
+    },
+    "Lấy màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick color"
+          }
+        }
+      }
+    },
+    "Bấm vào phông trong ô xem để lấy đúng màu phông của phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the backdrop in the viewer to pick the room's actual backdrop color"
+          }
+        }
+      }
+    },
+    "Độ rộng màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Similarity"
+          }
+        }
+      }
+    },
+    "Viền mềm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smoothness"
+          }
+        }
+      }
+    },
+    "Khử ám màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spill reduction"
+          }
+        }
+      }
+    },
+    "Còn sót mảng xanh thì tăng Độ rộng màu. Tóc, vai bị ăn mất thì giảm lại và tăng Viền mềm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green patches left? Raise Similarity. Hair or shoulders cut away? Lower it and raise Smoothness."
+          }
+        }
+      }
+    },
+    "Tách người tự nhận ra người, hợp khi không dựng phông. Mức tách chỉnh ở Thiết lập camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person cutout finds people on its own, good when there is no backdrop. Set its quality in Camera setup."
+          }
+        }
+      }
+    },
+    "Bấm vào phông xanh trong hình. Esc để thôi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the green backdrop in the picture. Esc to cancel."
+          }
+        }
+      }
+    },
+    "Xem mặt nạ: trắng là phần giữ lại, đen là phần bỏ. Chỉnh tới khi người trắng đều, phông đen đều.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show matte: white is kept, black is removed. Adjust until the person is solid white and the backdrop solid black."
+          }
+        }
+      }
+    },
+    "Tự nhập": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        }
+      }
+    },
+    "Chỉ nhận địa chỉ trong mạng nội bộ, ví dụ 192.168.1.60.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local network addresses only, for example 192.168.1.60."
+          }
+        }
+      }
+    },
+    "Hãng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brand"
+          }
+        }
+      }
+    },
+    "Hãng camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera brand"
+          }
+        }
+      }
+    },
+    "Kiểu nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transport"
+          }
+        }
+      }
+    },
+    "Kiểu khung tin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message framing"
+          }
+        }
+      }
+    },
+    "Có đầu 8 byte (Sony)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8-byte header (Sony)"
+          }
+        }
+      }
+    },
+    "VISCA thô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raw VISCA"
+          }
+        }
+      }
+    },
+    "Nguồn vào của camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera input source"
+          }
+        }
+      }
+    },
+    "Để Hệ thống biết hình của camera này và chụp hình thu nhỏ cho vị trí nhớ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So the System knows this camera's picture and can take thumbnails for presets."
+          }
+        }
+      }
+    },
+    "Kiểm camera đã bật, cắm mạng, và đã bật điều khiển qua mạng (VISCA over IP) trong trang cài đặt của camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the camera is on, connected to the network, and has network control (VISCA over IP) turned on in its settings page."
+          }
+        }
+      }
+    },
+    "Camera trả lời sau %@ ms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera answered after %@ ms."
+          }
+        }
+      }
+    },
+    "Camera nhích nhẹ rồi về chỗ cũ, để bạn thấy đúng camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera nudges and returns, so you can see it is the right one."
+          }
+        }
+      }
+    },
+    "Camera PTZ chỉ dùng địa chỉ mạng nội bộ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTZ cameras only use local network addresses."
+          }
+        }
+      }
+    },
+    "camera không trả lời sau 2 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera did not answer within 2 seconds"
+          }
+        }
+      }
+    },
+    "camera đóng kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera closed the connection"
+          }
+        }
+      }
+    },
+    "Về giữa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "chưa điều khiển được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not controllable yet"
+          }
+        }
+      }
+    },
+    "Điều khiển camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control"
+          }
+        }
+      }
+    },
+    "Điều khiển camera: quay tay, lưu vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control: move by hand, save presets"
+          }
+        }
+      }
+    },
+    "Chưa có vị trí nhớ. Mở Điều khiển camera, quay tới góc ưng ý rồi bấm Lưu vào vị trí.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No presets yet. Open Camera control, move to the angle you want, then click Save to preset."
+          }
+        }
+      }
+    },
+    "Thêm… %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More… %@"
+          }
+        }
+      }
+    },
+    "Hình vẫn lên bình thường. Kiểm dây mạng của camera; có lại là Hệ thống tự dùng tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The picture still shows normally. Check the camera's network cable; once it is back, the System picks up again."
+          }
+        }
+      }
+    },
+    "góc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "angle %@"
+          }
+        }
+      }
+    },
+    "PTZ sẵn sàng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTZ ready"
+          }
+        }
+      }
+    },
+    "Điều khiển camera: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control: %@"
+          }
+        }
+      }
+    },
+    "Chưa điều khiển được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not controllable yet"
+          }
+        }
+      }
+    },
+    "Đang lên màn LED: người xem thấy camera quay. Muốn đổi góc kín, chuyển sang nguồn khác trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the LED screen: viewers will see the camera move. To change angle unseen, switch to another source first."
+          }
+        }
+      }
+    },
+    "Rời cửa sổ hay nhả nút là camera dừng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leaving the window or releasing the button stops the camera."
+          }
+        }
+      }
+    },
+    "Chưa gắn Nguồn vào cho camera này (Cài đặt › Thiết bị).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No input source linked to this camera yet (Settings › Devices)."
+          }
+        }
+      }
+    },
+    "Nguồn vào của camera chưa chạy. Vẫn quay được, chỉ không thấy hình ở đây.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera's input source is not running. You can still move it, just without a picture here."
+          }
+        }
+      }
+    },
+    "Đang lên màn LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the LED screen"
+          }
+        }
+      }
+    },
+    "Hình của camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera picture"
+          }
+        }
+      }
+    },
+    "Ngẩng lên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilt up"
+          }
+        }
+      }
+    },
+    "Quay trái": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pan left"
+          }
+        }
+      }
+    },
+    "Quay phải": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pan right"
+          }
+        }
+      }
+    },
+    "Cúi xuống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tilt down"
+          }
+        }
+      }
+    },
+    "− Thu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "− Wide"
+          }
+        }
+      }
+    },
+    "Thu (giữ để chạy)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom out (hold to run)"
+          }
+        }
+      }
+    },
+    "＋ Phóng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "＋ Tele"
+          }
+        }
+      }
+    },
+    "Phóng (giữ để chạy)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom in (hold to run)"
+          }
+        }
+      }
+    },
+    "Tốc độ quay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move speed"
+          }
+        }
+      }
+    },
+    "Lưu vào vị trí…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to preset…"
+          }
+        }
+      }
+    },
+    "Xoá vị trí “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete preset “%@”"
+          }
+        }
+      }
+    },
+    "Lưu mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save new"
+          }
+        }
+      }
+    },
+    "Lưu góc hiện tại thành vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the current angle as a preset"
+          }
+        }
+      }
+    },
+    "Ban hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choir"
+          }
+        }
+      }
+    },
+    "Đã có vị trí “%@”: lưu sẽ ghi đè góc và hình cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset “%@” exists: saving replaces its angle and picture."
+          }
+        }
+      }
+    },
+    "Hình thu nhỏ chụp ngay lúc lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The thumbnail is taken when you save."
+          }
+        }
+      }
+    },
+    "Ghi đè vị trí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace preset"
+          }
+        }
+      }
+    },
+    "Lưu vị trí": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save preset"
+          }
+        }
+      }
+    },
+    "Đã lưu vị trí “%@” (số %@).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved preset “%@” (number %@)."
+          }
+        }
+      }
+    },
+    "Đã đủ 128 vị trí nhớ. Xoá bớt một vị trí rồi lưu lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All 128 presets are used. Delete one, then save again."
+          }
+        }
+      }
+    },
+    "Điều khiển camera…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera control…"
+          }
+        }
+      }
+    },
+    "Lệnh camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera command"
+          }
+        }
+      }
+    },
+    "Vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset"
+          }
+        }
+      }
+    },
+    "Camera chưa có vị trí nhớ. Lưu ở bảng Điều khiển camera (ngăn Nguồn vào).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera has no presets yet. Save them in Camera control (Input sources tab)."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

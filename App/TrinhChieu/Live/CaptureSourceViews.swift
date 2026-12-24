@@ -36,6 +36,8 @@ struct InputSourcesSection: View {
                 AddSourceCard().frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .padding(.top, 10)
+            // TV.4: hàng vị trí nhớ của camera PTZ (mẫu `design/ptz.html` phương án (a)).
+            PTZPresetRows()
             // TV.5: máy bận thì bộ tách nền hạ mức hay tạm tắt; một dòng nhẹ dưới lưới, không làm nhảy danh sách.
             ForEach(cameras.filter { sources.cutoutNotices[$0.id] != nil }) { camera in
                 if let notice = sources.cutoutNotices[camera.id] {
@@ -50,6 +52,9 @@ struct InputSourcesSection: View {
             }
         }
         .padding(.bottom, 4)
+        .sheet(item: Bindable(environment.ptz).controlling) { request in
+            PTZControlSheet(request: request)
+        }
         .onAppear { setThumbnails(true) }
         .onDisappear { setThumbnails(false) }
     }
@@ -278,6 +283,9 @@ struct CaptureSourceCard: View {
                 Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
             }
             Button("Chỉnh hình: sáng, màu, xoay…") { sources.openAdjust(source.id) }
+            if let ptz = environment.ptzCamera(for: source.id) {
+                Button("Điều khiển camera…") { environment.ptz.controlling = PTZControlRequest(deviceID: ptz.id) }
+            }
             if !source.kind.isCamera {
                 Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
             }

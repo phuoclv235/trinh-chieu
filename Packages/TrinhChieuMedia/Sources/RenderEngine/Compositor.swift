@@ -41,6 +41,27 @@ struct MatteParams {
     var pad: Float = 0
 }
 
+/// Khoá màu (TV.7). Bố cục phải khớp struct `ChromaParams` trong shader (32 byte).
+struct ChromaParams {
+    var keyCb: Float
+    var keyCr: Float
+    var lower: Float
+    var upper: Float
+    var spill: Float
+    var dominant: Int32
+    var pad = SIMD2<Float>.zero
+
+    init(_ parameters: ChromaKey.Parameters) {
+        keyCb = parameters.keyCb
+        keyCr = parameters.keyCr
+        lower = parameters.lower
+        // Viền mềm không bao giờ bằng 0 (shader chia cho `upper - lower`).
+        upper = max(parameters.upper, parameters.lower + Float(ChromaKey.minimumSoftness))
+        spill = parameters.spill
+        dominant = min(max(parameters.dominantChannel, 0), 2)
+    }
+}
+
 /// Chỉnh hình nguồn vào (N3a.2): ba hàng của ma trận màu 3x4. Bố cục phải khớp struct `SourceParams` trong shader
 /// (48 byte).
 struct SourceParams: Equatable {
@@ -164,6 +185,8 @@ public final class Compositor: @unchecked Sendable {
     let mattePipeline: any MTLRenderPipelineState
     let sourcePipeline: any MTLRenderPipelineState
     let sourceMattePipeline: any MTLRenderPipelineState
+    /// Khoá màu (TV.7). `nil` khi shader không dựng được trên máy này: nguồn vẽ nguyên khung, không sập.
+    let sourceChromaPipeline: (any MTLRenderPipelineState)?
     let warpPipeline: any MTLRenderPipelineState
 
     public init(gpu: GPUContext, pixelFormat: MTLPixelFormat = .bgra8Unorm) throws {
@@ -183,6 +206,8 @@ public final class Compositor: @unchecked Sendable {
         sourcePipeline = try Self.makePipeline(gpu: gpu, fragment: "source_fragment", pixelFormat: pixelFormat)
         sourceMattePipeline = try Self.makePipeline(
             gpu: gpu, fragment: "source_matte_fragment", pixelFormat: pixelFormat)
+        sourceChromaPipeline = try? Self.makePipeline(
+            gpu: gpu, fragment: "source_chroma_fragment", pixelFormat: pixelFormat)
         warpPipeline = try Self.makePipeline(gpu: gpu, fragment: "warp_fragment", pixelFormat: pixelFormat)
     }
 
@@ -323,6 +348,34 @@ public final class Compositor: @unchecked Sendable {
             encoder.setRenderPipelineState(sourcePipeline)
         }
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+    }
+
+    /// Vẽ khung nguồn vào có Khoá màu (TV.7): như ``drawSource(_:texture:matrix:rotate180:matte:rect:targetSize:mask:)``
+    /// không mặt nạ người, tính độ trong suốt từ màu gốc của khung ngay trong shader. Trả `false` khi máy không có
+    /// shader khoá màu (người gọi vẽ nguyên khung).
+    @discardableResult
+    func drawChroma(
+        _ encoder: any MTLRenderCommandEncoder, texture: any MTLTexture, matrix: ColorMatrix3x4, rotate180: Bool,
+        chroma: ChromaKey.Parameters, rect: CGRect, targetSize: CGSize, mask: MaskParams?
+    ) -> Bool {
+        guard let pipeline = sourceChromaPipeline else { return false }
+        var params = Self.params(
+            textureSize: CGSize(width: texture.width, height: texture.height), rect: rect, targetSize: targetSize,
+            fit: .stretch, opacity: 1, mixT: 0)
+        if rotate180 { params.uvRect = Self.rotated180(params.uvRect) }
+        let everywhere = CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6)
+        var layerMask = mask ?? MaskParams(rect: everywhere, radius: 0, opacity: 1)
+        var source = SourceParams(matrix)
+        var key = ChromaParams(chroma)
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setVertexBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&params, length: MemoryLayout<QuadParams>.stride, index: 0)
+        encoder.setFragmentBytes(&layerMask, length: MemoryLayout<MaskParams>.stride, index: 1)
+        encoder.setFragmentBytes(&source, length: MemoryLayout<SourceParams>.stride, index: 3)
+        encoder.setFragmentBytes(&key, length: MemoryLayout<ChromaParams>.stride, index: 4)
+        encoder.setFragmentTexture(texture, index: 0)
+        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        return true
     }
 
     /// Lượt kéo góc (N8.2): vẽ `texture` (cảnh đã trộn, cỡ màn) phủ cả `target` qua ma trận chiếu và mặt nạ. Xoá

@@ -100,6 +100,73 @@ struct SourceAdjustSheetTests {
         #expect(rotated?.width == image.width)
     }
 
+    @Test("Khoá màu: lưu nấc và giữ tham số khi đổi nấc; nguồn cửa sổ không có Tách người; chưa đụng thì không ghi")
+    func commitMatte() {
+        let controller = controller()
+        var key = ChromaKey(similarity: 0.5)
+        controller.commitMatte(.none, chroma: ChromaKey(), for: Self.camera.id)
+        #expect(controller.list[Self.camera.id]?.chromaKey == nil)
+        controller.commitMatte(.chroma, chroma: key, for: Self.camera.id)
+        #expect(controller.list[Self.camera.id]?.matteMode == .chroma)
+        controller.commitMatte(.person, chroma: key, for: Self.camera.id)
+        #expect(controller.list[Self.camera.id]?.matteMode == .person)
+        key.enabled = false
+        #expect(controller.list[Self.camera.id]?.chromaKey == key)
+        controller.commitMatte(.none, chroma: key, for: Self.camera.id)
+        #expect(controller.list[Self.camera.id]?.matteMode == MatteMode.none)
+        #expect(controller.list[Self.camera.id]?.allowsCutout == false)
+    }
+
+    @Test("Ô xem Khoá màu: phông xanh trong suốt, phần khác giữ; mặt nạ trắng là giữ")
+    func chromaPreview() throws {
+        let image = try #require(Self.greenAndRed())
+        let keyed = try #require(SourceAdjustImaging.chromaKeyed(image, key: ChromaKey(), mask: false))
+        let mask = try #require(SourceAdjustImaging.chromaKeyed(image, key: ChromaKey(), mask: true))
+        let keyedLeft = try #require(Self.pixel(keyed, x: 4, y: 4))
+        let keyedRight = try #require(Self.pixel(keyed, x: keyed.width - 4, y: 4))
+        #expect(keyedLeft.alpha < 10)
+        #expect(keyedRight.alpha > 245 && keyedRight.red > 200)
+        let maskLeft = try #require(Self.pixel(mask, x: 4, y: 4))
+        let maskRight = try #require(Self.pixel(mask, x: mask.width - 4, y: 4))
+        #expect(maskLeft.red < 10 && maskRight.red > 245 && maskRight.alpha == 255)
+        // Khung lớn được thu nhỏ cho nhẹ.
+        #expect(keyed.width <= 480)
+    }
+
+    /// Ảnh 64×36: nửa trái xanh phông chuẩn, nửa phải đỏ.
+    static func greenAndRed() -> CGImage? {
+        let width = 64
+        let height = 36
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.setFillColor(red: 0, green: 0xB1 / 255, blue: 0x40 / 255, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width / 2, height: height))
+        context.setFillColor(red: 0.9, green: 0.1, blue: 0.1, alpha: 1)
+        context.fill(CGRect(x: width / 2, y: 0, width: width / 2, height: height))
+        return context.makeImage()
+    }
+
+    /// Điểm ảnh (x, y) của `image` đọc ra RGBA 8 bit (alpha nhân sẵn).
+    static func pixel(_ image: CGImage, x: Int, y: Int) -> (red: UInt8, alpha: UInt8)? {
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                    space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(image, in: CGRect(x: -x, y: -(image.height - 1 - y), width: image.width, height: image.height))
+            return true
+        }
+        guard drawn else { return nil }
+        return (bytes[0], bytes[3])
+    }
+
     /// Ảnh 64×36: nửa trái màu giấy ám vàng (233, 226, 212), nửa phải đen.
     static func twoTone() -> CGImage? {
         let width = 64

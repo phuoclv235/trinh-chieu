@@ -18,7 +18,7 @@ Không.
 
 ## Test
 
-Chạy tay trên Mac: `Tools/web-probe/build.sh && Tools/web-probe/web-probe` (khoảng 6 phút). Cần quyền Ghi màn hình và Thu âm thanh hệ thống cho ứng dụng chạy lệnh. `--only a,b,alpha,audio,mem` chạy riêng từng câu; `--watch 60` để thử tay chuyển Space, khoá màn.
+Chạy tay trên Mac: `Tools/web-probe/build.sh && Tools/web-probe/web-probe` (khoảng 6 phút). Cần quyền Ghi màn hình và Thu âm thanh hệ thống cho ứng dụng chạy lệnh. `--only a,b,alpha,audio,mem,park` chạy riêng từng câu (`park` là câu 6: đỗ trang ngoài màn `--park 600` giây, không chạy mặc định); `--watch 60` để thử tay chuyển Space, khoá màn.
 
 ## Tệp
 

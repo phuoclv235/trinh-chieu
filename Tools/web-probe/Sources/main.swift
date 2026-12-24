@@ -35,6 +35,7 @@ let only: Set<String> = Set((option("--only") ?? "a,b,alpha,audio,mem").split(se
 let seconds = Double(option("--seconds") ?? "5") ?? 5
 let videoPath = option("--video")
 let watchSeconds = Double(option("--watch") ?? "0") ?? 0
+let parkSeconds = Double(option("--park") ?? "600") ?? 600
 
 func log(_ text: String) { print(text) }
 func pad(_ text: String, _ width: Int) -> String {
@@ -353,20 +354,38 @@ func startCapture(_ window: NSWindow, stats: CaptureStats, audio: Bool, wholeApp
 
 // MARK: - Cửa sổ trang
 
+/// Cửa sổ không bị macOS kéo về màn hình khi đặt ngoài vùng các màn (lượt 4: lượt 3 đặt -20000 thì macOS kéo về
+/// {-1880, -906}, vẫn chạm màn chính một góc).
+final class ParkWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+/// Điểm đỗ nằm hẳn ngoài mọi màn: bên trái hợp các màn, cách 400 điểm, ngang đáy màn thấp nhất.
+@MainActor
+func fullyOffscreenOrigin(width: CGFloat) -> NSPoint {
+    let union = NSScreen.screens.map(\.frame).reduce(NSRect.null) { $0.union($1) }
+    return NSPoint(x: union.minX - width - 400, y: union.minY)
+}
+
 @MainActor
 final class Probe: NSObject, WKNavigationDelegate, WKUIDelegate {
     let window: NSWindow
     let webView: WKWebView
     private var loaded: CheckedContinuation<Void, Never>?
 
-    init(size: NSSize, transparent: Bool = false, origin: NSPoint = NSPoint(x: 80, y: 120)) {
+    init(
+        size: NSSize, transparent: Bool = false, origin: NSPoint = NSPoint(x: 80, y: 120), unconstrained: Bool = false
+    ) {
         let configuration = WKWebViewConfiguration()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.websiteDataStore = .nonPersistent()
         webView = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: configuration)
-        window = NSWindow(
-            contentRect: NSRect(origin: origin, size: size), styleMask: [.titled, .miniaturizable, .resizable],
-            backing: .buffered, defer: false)
+        let rect = NSRect(origin: origin, size: size)
+        let style: NSWindow.StyleMask = [.titled, .miniaturizable, .resizable]
+        window =
+            unconstrained
+            ? ParkWindow(contentRect: rect, styleMask: style, backing: .buffered, defer: false)
+            : NSWindow(contentRect: rect, styleMask: style, backing: .buffered, defer: false)
         super.init()
         window.title = "web-probe"
         window.isReleasedWhenClosed = false
@@ -549,7 +568,13 @@ func questionB() async {
     for size in [NSSize(width: 1280, height: 720), NSSize(width: 1920, height: 1080)] {
         let probe = Probe(size: size, origin: NSPoint(x: 0, y: 0))
         await probe.load("canvas")
-        for scene in [Scene.visible, .covered, .miniaturized] {
+        // Lượt 3 (24/12): đo thêm khi đã tắt phát hiện che, đường lùi khi cửa sổ trang bị che lúc thao tác.
+        let cells: [(Bool, Scene)] = [
+            (true, .visible), (true, .covered), (true, .miniaturized), (false, .covered),
+            (false, .miniaturized),
+        ]
+        for (detection, scene) in cells {
+            probe.setOcclusionDetection(detection)
             await apply(scene, to: probe, cover: cover)
             let pids = [getpid()] + (probe.webProcessID.map { [$0] } ?? [])
             let starts = pids.map { sample($0) }
@@ -587,7 +612,7 @@ func questionB() async {
                     Double(now.cpuNanoseconds &- first.cpuNanoseconds) / elapsed * 100)
             }.joined(separator: ", ")
             log(
-                "  \(Int(size.width)) × \(Int(size.height)) · \(pad(scene.rawValue, 12)) · "
+                "  \(Int(size.width)) × \(Int(size.height)) · che \(detection ? "bật" : "tắt") · \(pad(scene.rawValue, 12)) · "
                     + String(
                         format: "%.1f ảnh/giây, khác nhau %.1f/giây, lỗi %d", Double(count) / (elapsed / 1e9),
                         Double(distinct) / (elapsed / 1e9), failed)
@@ -895,11 +920,159 @@ func watch() async {
     probe.close()
 }
 
+// MARK: - Đỗ ngoài màn (hướng Phuoc chọn 24/12)
+
+/// Trang đỗ ở cửa sổ ngoài vùng màn hình, phát hiện che tắt, chụp bằng ScreenCaptureKit trong `parkSeconds` giây.
+/// Ghi mỗi 10 giây: khung chụp, khung khác nhau, trang tự vẽ, CPU và bộ nhớ. Sau đó đo thời gian khung chạy lại khi
+/// kéo cửa sổ vào màn (thao tác) rồi đỗ lại.
+@MainActor
+func questionPark() async {
+    log("\n## Câu 6. Đỗ ngoài màn \(Int(parkSeconds)) giây: phát hiện che tắt, trang video")
+    let probe = Probe(size: NSSize(width: 1920, height: 1080))
+    await probe.load(videoPath != nil ? "file" : "video")
+    probe.setOcclusionDetection(false)
+    let stats = CaptureStats()
+    guard let stream = await startCapture(probe.window, stats: stats, audio: false) else {
+        probe.close()
+        return
+    }
+    let parked = NSPoint(x: -20_000, y: -20_000)
+    probe.window.setFrameOrigin(parked)
+    await pause(1.5)
+    log("  Khung cửa sổ sau khi đỗ: \(NSStringFromRect(probe.window.frame)) (macOS có kéo về màn không)")
+    var worst = Double.infinity
+    let end = Date().addingTimeInterval(parkSeconds)
+    while Date() < end {
+        let pids = [getpid()] + (probe.webProcessID.map { [$0] } ?? [])
+        let starts = pids.map { sample($0) }
+        stats.reset()
+        let pageStart = await probe.pageFrames()
+        await pause(10)
+        let result = stats.read()
+        let page = await probe.pageFrames() - pageStart
+        let load = zip(pids, starts).map { pid, first -> String in
+            guard let first, let now = sample(pid) else { return "\(processName(pid)) —" }
+            return String(
+                format: "%@ %.0f%% %@", processName(pid), Double(now.cpuNanoseconds &- first.cpuNanoseconds) / 1e8,
+                megabytes(now.footprint))
+        }.joined(separator: ", ")
+        let rate = Double(result.complete) / 10
+        worst = min(worst, rate)
+        log(
+            "  \(DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)) "
+                + String(
+                    format: "chụp %.0f/giây, khác nhau %.0f/giây, trống %d, trang %.0f/giây", rate,
+                    Double(result.distinct) / 10, result.blank, Double(page) / 10) + " · \(load)")
+    }
+    log(String(format: "  Thấp nhất trong lúc đỗ: %.0f khung/giây (ngưỡng 25)", worst))
+    // Kéo vào màn để thao tác, rồi đỗ lại: khung có chạy liền không.
+    for (label, origin) in [("kéo vào màn", NSPoint(x: 80, y: 120)), ("đỗ lại", parked)] {
+        probe.window.setFrameOrigin(origin)
+        if origin == parked { probe.window.orderFront(nil) } else { probe.window.makeKeyAndOrderFront(nil) }
+        stats.reset()
+        await pause(2)
+        log(String(format: "  %@: 2 giây đầu chụp %.0f khung/giây", label, Double(stats.read().complete) / 2))
+    }
+    if let error = stats.stopError { log("  ! Luồng chụp dừng: \(error)") }
+    try? await stream.stopCapture()
+    probe.close()
+}
+
 // MARK: - Chạy
 
 // Không để bản thử treo mãi (hộp hỏi quyền, WebKit không trả lời): 20 phút là thoát.
-DispatchQueue.main.asyncAfter(deadline: .now() + 1200) {
-    print("! Quá 20 phút, thoát")
+// MARK: - Lượt 4: khung khác nhau khi đỗ, đỗ hẳn ngoài mọi màn
+
+/// Câu 7 (lượt 4). Lượt 3 đỗ trang video được 57–61 khung chụp nhưng chỉ 22–24 khung khác nhau, và cửa sổ bị macOS
+/// kéo về chạm góc màn chính. Đo 15 giây mỗi ô: hai trang (video từ canvas, canvas vẽ thẳng) × ba chỗ (hiện rõ, đỗ
+/// kiểu lượt 3, đỗ hẳn ngoài mọi màn bằng cửa sổ không bị kéo về). Ghi cả khung cửa sổ thật và danh sách màn.
+@MainActor
+func questionPark2() async {
+    log("\n## Câu 7. Khung khác nhau khi đỗ; đỗ hẳn ngoài mọi màn")
+    for screen in NSScreen.screens {
+        log("  Màn \(screen.localizedName): \(NSStringFromRect(screen.frame))")
+    }
+    let size = NSSize(width: 1920, height: 1080)
+    for mode in ["video", "canvas"] {
+        let probe = Probe(size: size, unconstrained: true)
+        await probe.load(mode)
+        probe.setOcclusionDetection(false)
+        let stats = CaptureStats()
+        guard let stream = await startCapture(probe.window, stats: stats, audio: false) else {
+            probe.close()
+            continue
+        }
+        let places: [(String, NSPoint)] = [
+            ("hiện rõ", NSPoint(x: 80, y: 120)),
+            ("đỗ kiểu lượt 3 (-1880, -906)", NSPoint(x: -1880, y: -906)),
+            ("đỗ hẳn ngoài mọi màn", fullyOffscreenOrigin(width: size.width)),
+        ]
+        for (label, origin) in places {
+            probe.window.setFrameOrigin(origin)
+            probe.window.orderFront(nil)
+            await pause(2)
+            stats.reset()
+            let pageStart = await probe.pageFrames()
+            await pause(15)
+            let result = stats.read()
+            let page = await probe.pageFrames() - pageStart
+            log(
+                "  \(mode), \(label) \(NSStringFromRect(probe.window.frame)): "
+                    + String(
+                        format: "chụp %.1f/giây, khác nhau %.1f/giây, trống %d, trang %.1f/giây",
+                        Double(result.complete) / 15, Double(result.distinct) / 15, result.blank, Double(page) / 15))
+        }
+        if let error = stats.stopError { log("  ! Luồng chụp dừng: \(error)") }
+        try? await stream.stopCapture()
+        probe.close()
+    }
+}
+
+// MARK: - Lượt 5: góc chạm màn nhỏ nhất
+
+/// Câu 8 (lượt 5). Lượt 4: đỗ hẳn ngoài mọi màn chỉ còn ~2 khung/giây, chạm màn một góc thì đủ 60. Tìm phần chạm nhỏ
+/// nhất còn đủ hình, ở góc dưới trái màn chính (góc ít thấy nhất; Dock của Phuoc ở cạnh trái): 1, 2, 4, 8, 40 điểm
+/// mỗi chiều, mỗi mức 10 giây, trang video. Thêm một ô: chạm 2 điểm nhưng cửa sổ trong suốt hoàn toàn (`alphaValue` 0).
+@MainActor
+func questionPark3() async {
+    log("\n## Câu 8. Góc chạm màn nhỏ nhất còn đủ hình (góc dưới trái màn chính)")
+    guard let screen = NSScreen.main else { return }
+    let size = NSSize(width: 1920, height: 1080)
+    let probe = Probe(size: size, unconstrained: true)
+    await probe.load("video")
+    probe.setOcclusionDetection(false)
+    let stats = CaptureStats()
+    guard let stream = await startCapture(probe.window, stats: stats, audio: false) else {
+        probe.close()
+        return
+    }
+    let frameHeight = probe.window.frame.height
+    let cases: [(CGFloat, CGFloat)] = [(40, 1), (8, 1), (4, 1), (2, 1), (1, 1), (2, 0)]
+    for (overlap, alpha) in cases {
+        probe.window.alphaValue = alpha
+        probe.window.setFrameOrigin(
+            NSPoint(x: screen.frame.minX - size.width + overlap, y: screen.frame.minY - frameHeight + overlap))
+        probe.window.orderFront(nil)
+        await pause(2)
+        stats.reset()
+        let pageStart = await probe.pageFrames()
+        await pause(10)
+        let result = stats.read()
+        let page = await probe.pageFrames() - pageStart
+        log(
+            "  chạm \(Int(overlap)) điểm, alpha \(Int(alpha)) \(NSStringFromRect(probe.window.frame)): "
+                + String(
+                    format: "chụp %.1f/giây, khác nhau %.1f/giây, trống %d, trang %.1f/giây",
+                    Double(result.complete) / 10, Double(result.distinct) / 10, result.blank, Double(page) / 10))
+    }
+    probe.window.alphaValue = 1
+    if let error = stats.stopError { log("  ! Luồng chụp dừng: \(error)") }
+    try? await stream.stopCapture()
+    probe.close()
+}
+
+DispatchQueue.main.asyncAfter(deadline: .now() + 1200 + (only.contains("park") ? parkSeconds : 0)) {
+    print("! Quá hạn giờ, thoát")
     exit(2)
 }
 let app = NSApplication.shared
@@ -931,6 +1104,9 @@ Task { @MainActor in
         if only.contains("alpha") { await questionAlpha() }
         if only.contains("audio") { await questionAudio() }
         if only.contains("mem") { await questionMemory() }
+        if only.contains("park") { await questionPark() }
+        if only.contains("park2") { await questionPark2() }
+        if only.contains("park3") { await questionPark3() }
     }
     log("\nXong.")
     exit(0)
