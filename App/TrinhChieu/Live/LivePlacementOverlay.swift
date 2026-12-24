@@ -18,18 +18,18 @@ enum LivePlacementPreset: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .zoomRightCorner: "Góc phải"
-        case .zoomLeftCorner: "Góc trái"
-        case .zoomRightHalf: "Bên phải"
-        case .zoomTopBand: "Dải trên"
-        case .zoomLargeCenter: "Giữa lớn"
-        case .zoomFull: "Phủ kín"
-        case .captionsTop: "Mép trên"
-        case .captionsAboveText: "Trên chữ"
-        case .captionsTopSmall: "Trên, nhỏ"
-        case .captionsLeft: "Trái"
-        case .captionsRight: "Phải"
-        case .captionsLarge: "Lớn"
+        case .zoomRightCorner: String(localized: "Góc phải")
+        case .zoomLeftCorner: String(localized: "Góc trái")
+        case .zoomRightHalf: String(localized: "Bên phải")
+        case .zoomTopBand: String(localized: "Dải trên")
+        case .zoomLargeCenter: String(localized: "Giữa lớn")
+        case .zoomFull: String(localized: "Phủ kín")
+        case .captionsTop: String(localized: "Mép trên")
+        case .captionsAboveText: String(localized: "Trên chữ")
+        case .captionsTopSmall: String(localized: "Trên, nhỏ")
+        case .captionsLeft: String(localized: "Trái")
+        case .captionsRight: String(localized: "Phải")
+        case .captionsLarge: String(localized: "Lớn")
         }
     }
 
@@ -57,7 +57,7 @@ extension PlacedLayer {
     var title: String {
         switch self {
         case .zoom: "Zoom"
-        case .captions: "Phụ đề"
+        case .captions: String(localized: "Phụ đề")
         }
     }
 }
@@ -355,7 +355,7 @@ struct LivePlacementToolbar: View {
                         }
                     }
                 } label: {
-                    Text(verbatim: "Đặt sẵn")
+                    Text("Đặt sẵn")
                 }
                 .fixedSize()
                 .disabled(geometry == nil)
@@ -374,10 +374,10 @@ struct LivePlacementToolbar: View {
                                         lookID: geometry.lookID)
                                 })
                         ) {
-                            Text(verbatim: "Cho tràn")
+                            Text("Cho tràn")
                         }
                         .toggleStyle(.checkbox)
-                        .help(Text(verbatim: "Khối chạm đáy vùng xem chính thì kéo tới đáy màn, vào phần khuất"))
+                        .help(Text("Khối chạm đáy vùng xem chính thì kéo tới đáy màn, vào phần khuất"))
                     }
                 }
                 Spacer(minLength: 4)
@@ -386,7 +386,7 @@ struct LivePlacementToolbar: View {
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                 }
-                .help(Text(verbatim: "Hoàn tác (⌘Z khi khung LED đang chọn)"))
+                .help(Text("Hoàn tác (⌘Z khi khung LED đang chọn)"))
                 .disabled(!editor.canUndo)
                 Button {
                     environment.endLivePlacementEditing()
@@ -400,26 +400,30 @@ struct LivePlacementToolbar: View {
                     Button {
                         environment.setLivePlacement(nil, layer: layer, lookID: geometry.lookID)
                     } label: {
-                        Text(verbatim: "Đặt lại theo Cảnh")
+                        Text("Đặt lại theo Cảnh")
                     }
                     .disabled(!geometry.isPlaced)
                     Button {
                         confirmSave(layer)
                     } label: {
-                        Text(verbatim: "Lưu vào Cảnh…")
+                        Text("Lưu vào Cảnh…")
                     }
                     .disabled(!geometry.isPlaced || geometry.isBuiltIn)
                     .help(
                         Text(
                             verbatim: geometry.isBuiltIn
-                                ? "Cảnh dựng sẵn không sửa được: nhân bản Cảnh rồi chỉnh trên bản sao"
-                                : "Ghi vị trí này vào tệp Cảnh, dùng cho mọi buổi sau"))
+                                ? String(
+                                    localized: "Cảnh dựng sẵn không sửa được: nhân bản Cảnh rồi chỉnh trên bản sao")
+                                : String(localized: "Ghi vị trí này vào tệp Cảnh, dùng cho mọi buổi sau")))
                 }
-                Text(verbatim: warning(layer, geometry) ?? "Vị trí nhớ theo từng Cảnh, không sửa tệp Cảnh.")
-                    .font(Typography.small)
-                    .foregroundStyle(warning(layer, geometry) == nil ? Palette.text3 : Palette.late)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                Text(
+                    verbatim: warning(layer, geometry)
+                        ?? String(localized: "Vị trí nhớ theo từng Cảnh, không sửa tệp Cảnh.")
+                )
+                .font(Typography.small)
+                .foregroundStyle(warning(layer, geometry) == nil ? Palette.text3 : Palette.late)
+                .lineLimit(1)
+                .truncationMode(.tail)
             }
         }
         .font(Typography.control)
@@ -461,19 +465,19 @@ struct LivePlacementToolbar: View {
     private func warning(_ layer: PlacedLayer, _ geometry: LivePlacementGeometry?) -> String? {
         guard let geometry else {
             return layer == .zoom
-                ? "Chưa có hình Zoom trên LED (hoặc đang ở kiểu Dải Zoom): bật Zoom để chỉnh."
-                : "Cảnh này không hiện phụ đề trên LED."
+                ? String(localized: "Chưa có hình Zoom trên LED (hoặc đang ở kiểu Dải Zoom): bật Zoom để chỉnh.")
+                : String(localized: "Cảnh này không hiện phụ đề trên LED.")
         }
         let frame = geometry.frame
         if layer == .zoom, frame.width * frame.height < 0.09 {
-            return "Khối Zoom nhỏ: khuôn mặt người dự khó nhận ra trên LED."
+            return String(localized: "Khối Zoom nhỏ: khuôn mặt người dự khó nhận ra trên LED.")
         }
         if layer == .captions, frame.width < 0.4 {
             return "Khối phụ đề hẹp hơn 40% bề rộng: mỗi dòng ít chữ, đổi dòng nhanh."
         }
         let other: PlacedLayer = layer == .zoom ? .captions : .zoom
         if let second = environment.livePlacementGeometry(other), Self.overlaps(frame, second.frame) {
-            return "Khối Zoom và khối phụ đề đang chồng lên nhau."
+            return String(localized: "Khối Zoom và khối phụ đề đang chồng lên nhau.")
         }
         return nil
     }
@@ -486,9 +490,10 @@ struct LivePlacementToolbar: View {
         let alert = NSAlert()
         alert.messageText = "Lưu vị trí khối \(layer.title) vào Cảnh?"
         alert.informativeText =
-            "Cảnh đang chiếu sẽ dùng vị trí này cho mọi buổi sau. Vị trí trực tiếp được bỏ sau khi lưu."
-        alert.addButton(withTitle: "Lưu vào Cảnh")
-        alert.addButton(withTitle: "Huỷ")
+            String(
+                localized: "Cảnh đang chiếu sẽ dùng vị trí này cho mọi buổi sau. Vị trí trực tiếp được bỏ sau khi lưu.")
+        alert.addButton(withTitle: String(localized: "Lưu vào Cảnh"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         environment.saveLivePlacementToLook(layer)
     }

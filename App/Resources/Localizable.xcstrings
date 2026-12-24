@@ -42933,6 +42933,303 @@
           }
         }
       }
+    },
+    "Góc phải": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right corner"
+          }
+        }
+      }
+    },
+    "Góc trái": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left corner"
+          }
+        }
+      }
+    },
+    "Bên phải": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right side"
+          }
+        }
+      }
+    },
+    "Dải trên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top strip"
+          }
+        }
+      }
+    },
+    "Giữa lớn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large center"
+          }
+        }
+      }
+    },
+    "Mép trên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top edge"
+          }
+        }
+      }
+    },
+    "Trên chữ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above text"
+          }
+        }
+      }
+    },
+    "Trên, nhỏ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top, small"
+          }
+        }
+      }
+    },
+    "Lớn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large"
+          }
+        }
+      }
+    },
+    "Chỉnh vị trí khối Zoom và phụ đề trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust the Zoom and caption blocks on the LED"
+          }
+        }
+      }
+    },
+    "Đặt sẵn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets"
+          }
+        }
+      }
+    },
+    "Cho tràn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow overflow"
+          }
+        }
+      }
+    },
+    "Khối chạm đáy vùng xem chính thì kéo tới đáy màn, vào phần khuất": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a block touches the bottom of the main viewing area, extend it to the bottom of the screen, into the hidden zone"
+          }
+        }
+      }
+    },
+    "Hoàn tác (⌘Z khi khung LED đang chọn)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo (⌘Z while the LED frame is selected)"
+          }
+        }
+      }
+    },
+    "Đặt lại theo Cảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to Look"
+          }
+        }
+      }
+    },
+    "Lưu vào Cảnh…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to Look…"
+          }
+        }
+      }
+    },
+    "Cảnh dựng sẵn không sửa được: nhân bản Cảnh rồi chỉnh trên bản sao": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in Looks can't be edited: duplicate the Look and adjust the copy"
+          }
+        }
+      }
+    },
+    "Ghi vị trí này vào tệp Cảnh, dùng cho mọi buổi sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write this position into the Look file, for every later service"
+          }
+        }
+      }
+    },
+    "Vị trí nhớ theo từng Cảnh, không sửa tệp Cảnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Positions are remembered per Look, without changing the Look file."
+          }
+        }
+      }
+    },
+    "Chưa có hình Zoom trên LED (hoặc đang ở kiểu Dải Zoom): bật Zoom để chỉnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Zoom picture on the LED yet (or Zoom strip mode is on): turn Zoom on to adjust."
+          }
+        }
+      }
+    },
+    "Cảnh này không hiện phụ đề trên LED.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Look doesn't show captions on the LED."
+          }
+        }
+      }
+    },
+    "Khối Zoom nhỏ: khuôn mặt người dự khó nhận ra trên LED.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom block is small: attendees' faces are hard to recognize on the LED."
+          }
+        }
+      }
+    },
+    "Khối phụ đề hẹp hơn 40% bề rộng: mỗi dòng ít chữ, đổi dòng nhanh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The caption block is narrower than 40% of the width: few words per line, lines change quickly."
+          }
+        }
+      }
+    },
+    "Khối Zoom và khối phụ đề đang chồng lên nhau.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom block and the caption block overlap."
+          }
+        }
+      }
+    },
+    "Cảnh đang chiếu sẽ dùng vị trí này cho mọi buổi sau. Vị trí trực tiếp được bỏ sau khi lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The live Look will use this position for every later service. The live position is dropped after saving."
+          }
+        }
+      }
+    },
+    "Lưu vào Cảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to Look"
+          }
+        }
+      }
+    },
+    "Chỉnh vị trí khối Zoom, phụ đề": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust Zoom and caption blocks"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
