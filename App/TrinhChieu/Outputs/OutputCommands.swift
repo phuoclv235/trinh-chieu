@@ -28,6 +28,15 @@ struct OutputCommands: Commands {
             }
             .keyboardShortcut("b", modifiers: [.command, .control])
             .disabled(song == nil)
+            // TB.8: kéo, đổi cỡ khối Zoom và khối phụ đề trên khung xem trước LED.
+            Toggle(
+                isOn: Binding(
+                    get: { environment.livePlacementEditor.isEditing },
+                    set: { _ in environment.toggleLivePlacementEditing() })
+            ) {
+                Text(verbatim: "Chỉnh vị trí khối Zoom, phụ đề")
+            }
+            .keyboardShortcut("k", modifiers: [.command, .control])
             Divider()
             Menu {
                 ForEach(Self.testPatternRoles, id: \.self) { role in

@@ -459,6 +459,28 @@ import Foundation
     func activeLook(
         for target: OutputTarget, state: ShowState, provider: any ShowContentProvider, theme: Theme
     ) -> OutputLook {
+        let look = storedLook(for: target, state: state, provider: provider, theme: theme)
+        return Self.applyingLivePlacements(to: look, state: state)
+    }
+
+    /// Cảnh `look` sau khi áp Vị trí trực tiếp đã chỉnh cho nó (``ShowSettings/livePlacements``): khối Zoom theo nguồn
+    /// đang ở lớp Zoom, khối phụ đề. Chưa chỉnh thì trả nguyên Cảnh.
+    nonisolated static func applyingLivePlacements(to look: OutputLook, state: ShowState) -> OutputLook {
+        let placements = state.settings.livePlacements.placements(look: look.id)
+        guard !placements.isEmpty else {
+            return look
+        }
+        var zoomInput: InputSourceID?
+        if case .input(let ref)? = state.layers[.zoom] {
+            zoomInput = ref.id
+        }
+        return look.applying(placements, zoomInput: zoomInput)
+    }
+
+    /// Cảnh đầu ra của `target` như đã lưu, chưa áp Vị trí trực tiếp.
+    func storedLook(
+        for target: OutputTarget, state: ShowState, provider: any ShowContentProvider, theme: Theme
+    ) -> OutputLook {
         let canvas = Self.validCanvas(provider.outputCanvas(for: target)) ?? theme.canvasSize
         guard let id = state.looks[target] else {
             return .fullScreen(canvas: canvas)
@@ -893,6 +915,17 @@ import Foundation
         return (frame, look.canvasSize)
     }
 
+    /// Cảnh đang dùng ở `target` có Vị trí trực tiếp cho `layer` (lớp phụ đề kính mờ trên Mac đổi cỡ chữ theo khối).
+    public func hasLivePlacement(
+        _ layer: PlacedLayer, for target: OutputTarget, state: ShowState, provider: any ShowContentProvider
+    ) -> Bool {
+        guard target != .stage else { return false }
+        let live = LiveContext(state: state, provider: provider)
+        let theme = provider.theme(live.sequence?.themeID)
+        let look = storedLook(for: target, state: state, provider: provider, theme: theme)
+        return state.settings.livePlacements.placement(look: look.id, layer: layer) != nil
+    }
+
     /// Thêm lớp phụ đề vào cuối cảnh của `target` nếu nơi đó bật phụ đề và có dòng cho ngôn ngữ của nó.
     private func addCaptions(
         to scene: inout RenderScene, target: OutputTarget, state: ShowState, provider: any ShowContentProvider,
@@ -918,10 +951,13 @@ import Foundation
             return
         }
         let look = activeLook(for: target, state: state, provider: provider, theme: theme)
+        let followsBlock =
+            target != .stage && state.settings.livePlacements.placement(look: look.id, layer: .captions) != nil
         if style == .columns {
             var layer = Self.captionColumnsLayer(
                 vietnamese: columns.vietnamese, english: columns.english, frame: frame, canvas: scene.canvasSize,
-                theme: theme, contentID: Self.contentID(Self.captionContentID(target), in: look))
+                theme: theme, contentID: Self.contentID(Self.captionContentID(target), in: look),
+                followsBlock: followsBlock)
             if target != .stage, Self.usesLayers(look), let region = look.region(for: .captions) {
                 layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
             }
@@ -930,7 +966,7 @@ import Foundation
         }
         var layer = Self.captionLayer(
             lines, style: style, frame: frame, canvas: scene.canvasSize, theme: theme,
-            contentID: Self.contentID(Self.captionContentID(target), in: look))
+            contentID: Self.contentID(Self.captionContentID(target), in: look), followsBlock: followsBlock)
         if target != .stage, Self.usesLayers(look), let region = look.region(for: .captions) {
             layer = Self.styled(layer, region: region, frame: frame, canvas: scene.canvasSize)
         }
@@ -972,10 +1008,11 @@ import Foundation
     /// - Khối: ô than chì 85% phủ đúng `r`, chữ trong `r` trừ lề 4% mỗi cạnh, dòng mới nhất ở đáy, chữ co tới 70%.
     /// Chung: phông, độ đậm, màu, giãn dòng của ô thân trong mẫu; cỡ 4,2% chiều cao khung; căn giữa.
     static func captionLayer(
-        _ lines: [String], style: CaptionStyle, frame r: PixelRect, canvas: PixelSize, theme: Theme, contentID: UUID
+        _ lines: [String], style: CaptionStyle, frame r: PixelRect, canvas: PixelSize, theme: Theme, contentID: UUID,
+        followsBlock: Bool = false
     ) -> RenderLayer {
         let body = theme.slots.body.style
-        let size = canvas.height * captionFontRatio
+        let size = captionFontSize(ratio: captionFontRatio, frame: r, canvas: canvas, followsBlock: followsBlock)
         var text = ResolvedTextStyle(
             fontFamily: body.fontFamily, fontWeight: body.fontWeight, fontSize: size, color: body.color,
             alignment: .center, verticalAlignment: .middle, lineHeight: body.lineHeight,
@@ -1008,6 +1045,23 @@ import Foundation
         return RenderLayer(kind: .message, contentID: contentID, items: items)
     }
 
+    /// Cỡ chữ phụ đề: `ratio` của chiều cao khung vẽ. Khối phụ đề đã kéo cỡ bằng Vị trí trực tiếp (`followsBlock`)
+    /// thì cỡ theo chiều cao khối (Phuoc chọn 2026-12-24: kéo cao là chữ to, giữ số dòng): khối cao bằng dải mặc định
+    /// (``OutputLook/defaultCaptionFrame``, 18% chiều cao) ra đúng cỡ cũ; không nhỏ hơn ``captionMinimumFontRatio``.
+    nonisolated static func captionFontSize(
+        ratio: Double, frame: PixelRect, canvas: PixelSize, followsBlock: Bool
+    ) -> Double {
+        let fixed = canvas.height * ratio
+        guard followsBlock, frame.height.isFinite, frame.height > 0 else {
+            return fixed
+        }
+        let scaled = frame.height * ratio / OutputLook.defaultCaptionFrame.height
+        return max(scaled, canvas.height * captionMinimumFontRatio)
+    }
+
+    /// Cỡ chữ phụ đề nhỏ nhất khi theo khối: 1,2% chiều cao khung vẽ (giao diện chặn kéo thấp hơn mức đọc được).
+    nonisolated static let captionMinimumFontRatio = 0.012
+
     /// Hai cột: khoảng giữa hai cột so với bề ngang vùng; cỡ chữ so với chiều cao khung (nhỏ, mảnh hơn phụ đề thường);
     /// số dòng giữ mỗi cột; khối khói tối 72%.
     nonisolated static let captionColumnGap = 0.012
@@ -1020,10 +1074,11 @@ import Foundation
     /// trống. Chữ nét thường, co tới 80% khi dài.
     static func captionColumnsLayer(
         vietnamese: [String], english: [String], frame r: PixelRect, canvas: PixelSize, theme: Theme,
-        contentID: UUID
+        contentID: UUID, followsBlock: Bool = false
     ) -> RenderLayer {
         let body = theme.slots.body.style
-        let size = canvas.height * captionColumnFontRatio
+        let size = captionFontSize(
+            ratio: captionColumnFontRatio, frame: r, canvas: canvas, followsBlock: followsBlock)
         let pad = size * 0.8
         let gap = r.width * captionColumnGap
         let width = max(0, (r.width - gap) / 2)
