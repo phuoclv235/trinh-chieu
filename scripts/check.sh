@@ -55,6 +55,8 @@ step "Test tự kiểm lint-do-ben" scripts/tests/lint-do-ben-test.sh
 # Bản đồ mã (docs/ban-do-ma.md mục 5): mỗi tệp mã có dòng trong CLAUDE.md của module, đường dẫn và kiểu chính còn đúng.
 step "Bản đồ mã khớp với mã" scripts/ban-do.py --check
 step "Test tự kiểm ban-do" scripts/tests/ban-do-test.sh
+# Bảng chuỗi giao diện tiếng Anh (TQ.1): bản en không rỗng, đúng chỗ điền.
+step "Bảng chuỗi giao diện" scripts/ngon-ngu.py --check
 # TZ.16: mã Cầu nối (Extensions/ZoomBridge/Kit) đổi thì phải ghi lại phiên bản gói mà Hệ thống đòi.
 step "Phiên bản gói Cầu nối Zoom" scripts/zoom-kit-version.sh --check
 step "Build TrinhChieuCore" swift build --package-path Packages/TrinhChieuCore

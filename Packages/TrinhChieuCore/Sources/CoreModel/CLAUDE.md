@@ -98,6 +98,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Library/ContentEdits.swift` | `Presentation` (mở rộng): Tạo, nhân bản, đổi loại bộ ở kệ Nội dung (T1.26 mục 3.2). |
 | `Library/ContentShelf.swift` | `ContentShelfItem`, `ContentShelfPlan`, `ContentShelfGroupKind`, `ContentShelfEntry`, `ContentShelfGroup`, `ContentShelf`: Xếp kệ Nội dung theo tuần (T1.26 mục 3.2). |
 | `Library/LibraryShelf.swift` | `LibraryShelf`, `Presentation` (mở rộng): Kệ của thư viện (T1.26) |
+| `Localization/UIText.swift` | `UIText`: Chữ giao diện sinh ở lõi (cảnh báo, phép kiểm trước buổi nhóm, thông báo) theo ngôn ngữ giao diện đã chọn (TQ.1, `plans/giai-doan-8/TQ.1-giao-dien-anh-viet.md` mục 3.2). |
 | `Logging/LogModule.swift` | `LogModule`: Mã module trong nhật ký hệ thống và nhật ký sự cố (`docs/ban-do-ma.md` mục 3). |
 | `Logging/LogSink.swift` | `LogLevel`, `LogEntry`, `LogSink`, `NullLogSink`, `InMemoryLogSink`: Nơi ghi log của lõi. |
 | `Preflight/Preflight.swift` | `PreflightCheck`, `Preflight`, `ResumeOnce`: Kiểm tra trước buổi nhóm (TD.8): chạy các phép kiểm song song, mỗi phép có thời hạn, gộp và sắp kết quả. |

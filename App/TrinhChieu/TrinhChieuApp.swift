@@ -13,6 +13,10 @@ struct TrinhChieuApp: App {
     @State private var launch = AppLaunch()
 
     init() {
+        // TQ.1: lần mở đầu sau bản có tiếng Anh giữ Tiếng Việt (máy Mac để tiếng Anh không tự đổi giao diện); chữ sinh
+        // ở lõi tra cùng bảng chuỗi với App.
+        InterfaceLanguage.applyDefaultIfNeeded()
+        InterfaceLanguage.installCoreLookup()
         // Lời song ngữ đặt theo căn dọc của Mẫu cần chiều cao chữ thật: đo bằng Core Text như lúc dựng hình.
         BilingualLyrics.setHeightMeasure { block, width in
             Double(TextRenderer.naturalHeight(block, width: CGFloat(width)))
