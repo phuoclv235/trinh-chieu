@@ -174,7 +174,38 @@ Xung đột cần tránh: thread giao diện Anh Việt (TQ.1) đang sửa chữ
 
 ## 13. Kết quả bản thử PR 0
 
-Chưa chạy.
+Lượt 2, 24/12/2026, Mac Studio, `Tools/web-probe` ở 8250ce2, đủ quyền Ghi màn hình và Thu tiếng, máy thức, trang mẫu tự vẽ 61 khung/giây. Ghi theo dạng khung chụp / khung khác nhau / khung trang tự vẽ, mỗi giây. Khung trống 0 ở mọi ô. (Lượt 1 trước đó thiếu quyền và màn ngủ nên bỏ.)
+
+**Câu 1, cách A (ScreenCaptureKit chụp cửa sổ của Hệ thống):**
+
+| Trang, phát hiện che | Hiện rõ | Che kín | Thu nhỏ | Đẩy ra ngoài màn | Ẩn |
+| --- | --- | --- | --- | --- | --- |
+| Chữ tĩnh, bật | 16/1/0 | 43/0/0 | 0/0/0 | 14/0/0 | 0/0/0 |
+| Chữ tĩnh, tắt | 35/0/0 | 34/0/0 | 0/0/0 | 32/0/0 | 0/0/0 |
+| Canvas, bật | 59/8/61 | 0/0/0 | 0/0/0 | 61/28/63 | 0/0/0 |
+| Canvas, tắt | 61/61/64 | 0/0/64 | 0/0/0 | 60/60/63 | 0/0/0 |
+| Video, bật | 57/8/60 | 0/0/0 | 0/0/0 | 61/28/64 | 0/0/0 |
+| Video, tắt | 59/57/62 | 0/0/63 | 0/0/0 | 58/56/60 | 0/0/0 |
+
+Đọc: tắt phát hiện che (`_setWindowOcclusionDetectionEnabled:`) thì trang **vẫn tự vẽ khi bị che kín** (64 khung), nhưng ScreenCaptureKit **không trả khung nào** cho cửa sổ bị che kín hay thu nhỏ. Cửa sổ đẩy ra ngoài vùng màn hình thì chụp đủ khoảng 60 khung.
+
+**Câu 2, cách B (`takeSnapshot` theo nhịp), phát hiện che bật:**
+
+| Cỡ | Hiện rõ | Che kín | Thu nhỏ |
+| --- | --- | --- | --- |
+| 1280 × 720 | 248 ảnh, 39,4 khác nhau, trang 60; CPU bản thử 17%, WebContent 4% | 102,6 / 0,2 / 0; 16%, 2% | 102,1 / 0,2 / 0; 16%, 2% |
+| 1920 × 1080 | 111 / 52,4 / 60; 14%, 3% | 45,2 / 0,2 / 0; 12%, 1% | 45,1 / 0,2 / 0; 12%, 1% |
+
+Đọc: khi bị che, `takeSnapshot` vẫn trả ảnh nhưng trang ngừng vẽ (phát hiện che đang bật), nên ảnh đứng yên. **Chưa đo** tổ hợp "tắt phát hiện che + `takeSnapshot`" khi bị che. Lỗi 0.
+
+**Câu 3, nền trong suốt:** alpha ở góc 255 ở cả A và B. Nền trong suốt **không giữ được**: ẩn tuỳ chọn `transparentBackground` trên giao diện, đường thay là Khoá màu (TV.7).
+
+**Câu 4, tiếng:** trang phát ra thiết bị mặc định (Mac Studio Speakers), do tiến trình `com.apple.WebKit.GPU` phát (khác tiến trình WebContent). Core Audio process tap thu được đúng mức (đỉnh 0,37), trễ từ lệnh phát tới mẫu có tiếng 304 ms (đạt ngưỡng 1 giây). ScreenCaptureKit thu tiếng theo cửa sổ (103 gói) và theo ứng dụng (105 gói) đều 0 gói có tiếng: **không dùng được**. `pauseAllMediaPlayback` không dừng tiếng; `_setPageMuted:` có. Còn phải nghe tay: `mutedWhenTapped` có tắt đường ra gốc không, và thử với WING.
+
+**Câu 5, tải máy:** một trang canvas: bản thử 4%, 30 MB; WebContent 6%, 43 MB. Hai trang: WebContent 6% 43 MB và 5% 45 MB. Trang tĩnh 1080p: 0%, WebContent 20–35 MB. Đạt ngưỡng 400 MB và 8%.
+
+**Kết luận đối chiếu mục 1:** tiêu chí hàng đầu ("cửa sổ điều khiển trang bị che hoàn toàn hoặc thu nhỏ, LED vẫn chạy tối thiểu 25 khung") **không đạt** với A như đặc tả (0 khung khi che, thu nhỏ) và chưa chứng minh được với B. Đạt khi trang nằm ở cửa sổ đặt ngoài vùng màn hình (A, khoảng 60 khung). Theo mục 3 dừng code TH.1 PR 2, PR 3 tới khi Phuoc chọn hướng; các hướng nêu ở thẻ chọn ngày 24/12. Đường tiếng chốt: process tap (đường B mục 7).
+
 
 ## 14. Bản đồ mã và thuật ngữ (làm ở PR 1, PR 3)
 
