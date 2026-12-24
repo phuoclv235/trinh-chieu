@@ -150,7 +150,7 @@ struct LightingSettingsTab: View {
         }
         if case .fixed(let name) = environment.settings.value.lighting.cable {
             SettingsRow(
-                title: UIText.s("Chỉ dùng dây %@", "\(name)"),
+                title: LocalizedStringKey(UIText.s("Chỉ dùng dây %@", "\(name)")),
                 detail: String(localized: "Dây này vắng thì Hệ thống chờ, không lấy dây khác"), showsDivider: true
             ) {
                 Button("Tự nhận dây") { module.chooseCable(nil) }
