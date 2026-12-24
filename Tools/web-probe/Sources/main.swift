@@ -354,20 +354,38 @@ func startCapture(_ window: NSWindow, stats: CaptureStats, audio: Bool, wholeApp
 
 // MARK: - Cửa sổ trang
 
+/// Cửa sổ không bị macOS kéo về màn hình khi đặt ngoài vùng các màn (lượt 4: lượt 3 đặt -20000 thì macOS kéo về
+/// {-1880, -906}, vẫn chạm màn chính một góc).
+final class ParkWindow: NSWindow {
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+}
+
+/// Điểm đỗ nằm hẳn ngoài mọi màn: bên trái hợp các màn, cách 400 điểm, ngang đáy màn thấp nhất.
+@MainActor
+func fullyOffscreenOrigin(width: CGFloat) -> NSPoint {
+    let union = NSScreen.screens.map(\.frame).reduce(NSRect.null) { $0.union($1) }
+    return NSPoint(x: union.minX - width - 400, y: union.minY)
+}
+
 @MainActor
 final class Probe: NSObject, WKNavigationDelegate, WKUIDelegate {
     let window: NSWindow
     let webView: WKWebView
     private var loaded: CheckedContinuation<Void, Never>?
 
-    init(size: NSSize, transparent: Bool = false, origin: NSPoint = NSPoint(x: 80, y: 120)) {
+    init(
+        size: NSSize, transparent: Bool = false, origin: NSPoint = NSPoint(x: 80, y: 120), unconstrained: Bool = false
+    ) {
         let configuration = WKWebViewConfiguration()
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.websiteDataStore = .nonPersistent()
         webView = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: configuration)
-        window = NSWindow(
-            contentRect: NSRect(origin: origin, size: size), styleMask: [.titled, .miniaturizable, .resizable],
-            backing: .buffered, defer: false)
+        let rect = NSRect(origin: origin, size: size)
+        let style: NSWindow.StyleMask = [.titled, .miniaturizable, .resizable]
+        window =
+            unconstrained
+            ? ParkWindow(contentRect: rect, styleMask: style, backing: .buffered, defer: false)
+            : NSWindow(contentRect: rect, styleMask: style, backing: .buffered, defer: false)
         super.init()
         window.title = "web-probe"
         window.isReleasedWhenClosed = false
@@ -963,6 +981,53 @@ func questionPark() async {
 // MARK: - Chạy
 
 // Không để bản thử treo mãi (hộp hỏi quyền, WebKit không trả lời): 20 phút là thoát.
+// MARK: - Lượt 4: khung khác nhau khi đỗ, đỗ hẳn ngoài mọi màn
+
+/// Câu 7 (lượt 4). Lượt 3 đỗ trang video được 57–61 khung chụp nhưng chỉ 22–24 khung khác nhau, và cửa sổ bị macOS
+/// kéo về chạm góc màn chính. Đo 15 giây mỗi ô: hai trang (video từ canvas, canvas vẽ thẳng) × ba chỗ (hiện rõ, đỗ
+/// kiểu lượt 3, đỗ hẳn ngoài mọi màn bằng cửa sổ không bị kéo về). Ghi cả khung cửa sổ thật và danh sách màn.
+@MainActor
+func questionPark2() async {
+    log("\n## Câu 7. Khung khác nhau khi đỗ; đỗ hẳn ngoài mọi màn")
+    for screen in NSScreen.screens {
+        log("  Màn \(screen.localizedName): \(NSStringFromRect(screen.frame))")
+    }
+    let size = NSSize(width: 1920, height: 1080)
+    for mode in ["video", "canvas"] {
+        let probe = Probe(size: size, unconstrained: true)
+        await probe.load(mode)
+        probe.setOcclusionDetection(false)
+        let stats = CaptureStats()
+        guard let stream = await startCapture(probe.window, stats: stats, audio: false) else {
+            probe.close()
+            continue
+        }
+        let places: [(String, NSPoint)] = [
+            ("hiện rõ", NSPoint(x: 80, y: 120)),
+            ("đỗ kiểu lượt 3 (-1880, -906)", NSPoint(x: -1880, y: -906)),
+            ("đỗ hẳn ngoài mọi màn", fullyOffscreenOrigin(width: size.width)),
+        ]
+        for (label, origin) in places {
+            probe.window.setFrameOrigin(origin)
+            probe.window.orderFront(nil)
+            await pause(2)
+            stats.reset()
+            let pageStart = await probe.pageFrames()
+            await pause(15)
+            let result = stats.read()
+            let page = await probe.pageFrames() - pageStart
+            log(
+                "  \(mode), \(label) \(NSStringFromRect(probe.window.frame)): "
+                    + String(
+                        format: "chụp %.1f/giây, khác nhau %.1f/giây, trống %d, trang %.1f/giây",
+                        Double(result.complete) / 15, Double(result.distinct) / 15, result.blank, Double(page) / 15))
+        }
+        if let error = stats.stopError { log("  ! Luồng chụp dừng: \(error)") }
+        try? await stream.stopCapture()
+        probe.close()
+    }
+}
+
 DispatchQueue.main.asyncAfter(deadline: .now() + 1200 + (only.contains("park") ? parkSeconds : 0)) {
     print("! Quá hạn giờ, thoát")
     exit(2)
@@ -997,6 +1062,7 @@ Task { @MainActor in
         if only.contains("audio") { await questionAudio() }
         if only.contains("mem") { await questionMemory() }
         if only.contains("park") { await questionPark() }
+        if only.contains("park2") { await questionPark2() }
     }
     log("\nXong.")
     exit(0)

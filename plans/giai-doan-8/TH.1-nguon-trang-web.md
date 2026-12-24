@@ -207,6 +207,12 @@ Lượt 2, 24/12/2026, Mac Studio, `Tools/web-probe` ở 8250ce2, đủ quyền 
 **Kết luận đối chiếu mục 1:** tiêu chí hàng đầu ("cửa sổ điều khiển trang bị che hoàn toàn hoặc thu nhỏ, LED vẫn chạy tối thiểu 25 khung") **không đạt** với A như đặc tả (0 khung khi che, thu nhỏ) và chưa chứng minh được với B. Đạt khi trang nằm ở cửa sổ đặt ngoài vùng màn hình (A, khoảng 60 khung). Theo mục 3 dừng code TH.1 PR 2, PR 3 tới khi Phuoc chọn hướng; các hướng nêu ở thẻ chọn ngày 24/12. Đường tiếng chốt: process tap (đường B mục 7).
 
 
+### Lượt 3 (Mac Studio, 24/12 23:43–23:53 giờ VN, @bc72479)
+
+- Câu 2 cách B (ảnh / khác nhau / trang tự vẽ mỗi giây): 720p che bật hiện rõ 246,5/39,4/60; che kín 103,1/0,2/0; thu nhỏ 101,9/0,2/0. 720p che tắt: che kín 247,4/30,6/60 (**tắt phát hiện che thì `takeSnapshot` vẫn ra hình mới khi bị che**); thu nhỏ 101,1/0,2/0. 1080p che bật hiện rõ 113,7/52,4/60; che kín 45,7/0,2/0. 1080p che tắt: che kín 114,7/39,4/60; thu nhỏ 46,2/0,2/0. CPU bản thử 12–17%, WebContent 1–4%.
+- Câu 6 đỗ 600 giây (che tắt, trang video 1920×1080): chụp 57–61 khung/giây suốt 10 phút, trống 0, trang tự vẽ 60–64/giây; bản thử 4–5%, 29–30 MB; WebContent 7–8%, 49–62 MB, không tăng dần. Kéo vào màn: 59 khung/giây ngay 2 giây đầu; đỗ lại: 60.
+- Hai điểm chưa rõ, đo ở lượt 4 (câu 7, `--only park2`): (1) khung **khác nhau** chỉ 22–24/giây khi đỗ (lượt 2 ngoài màn 56/giây); (2) macOS kéo cửa sổ đặt ở -20000 về {-1880, -906}, vẫn chạm góc màn chính khoảng 40 điểm, nên chưa biết đỗ **hẳn** ngoài mọi màn có còn hình không. Lượt 4 dùng cửa sổ không bị kéo về (`constrainFrameRect`) và đặt bên trái hợp các màn, so hai trang (video, canvas) ở ba chỗ. Trên máy chiếu ba màn, chỗ đỗ không được rơi vào màn LED hay màn nhắc.
+
 ## 14. Bản đồ mã và thuật ngữ (làm ở PR 1, PR 3)
 
 - `docs/thuat-ngu.md`: "Nguồn trang web" (`InputSource` với `kind` `.webPage`, `WebPageRef`; tránh "Browser source", "lớp web"); "Cửa sổ điều khiển trang"; "Giữ hình".
