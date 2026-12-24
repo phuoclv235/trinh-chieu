@@ -53,7 +53,8 @@ extension AppEnvironment {
     /// Bản sao tên "<tên> (bản sao)", đặt ngay sau trong danh sách theo tên.
     @discardableResult func duplicateMacro(_ id: UUID) -> UUID? {
         guard canEditMacros, let library, let source = library.macros[id] else { return nil }
-        let name = Self.uniqueMacroName("\(source.name) (bản sao)", existing: library.macros.values.map(\.name))
+        let name = Self.uniqueMacroName(
+            UIText.s("%@ (bản sao)", "\(source.name)"), existing: library.macros.values.map(\.name))
         let copy = Macro(name: name, steps: source.steps)
         library.save(copy)
         return copy.id
@@ -65,7 +66,8 @@ extension AppEnvironment {
         do {
             macroUndo = try library.moveToTrash([id])
         } catch {
-            macroLog.error("Không xoá được Thao tác nhanh: \(String(describing: error), privacy: .public)")
+            macroLog.error(
+                "Không xoá được Thao tác nhanh: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -77,7 +79,8 @@ extension AppEnvironment {
             try library.restore(ticket)
             return true
         } catch {
-            macroLog.error("Không khôi phục được Thao tác nhanh: \(String(describing: error), privacy: .public)")
+            macroLog.error(
+                "Không khôi phục được Thao tác nhanh: \(String(describing: error), privacy: .public)")
             return false
         }
     }
@@ -100,7 +103,7 @@ extension AppEnvironment {
         sortedMacros.map { macro in
             let slot = quickSlotIndex(ofMacro: macro.id).flatMap { $0 < QuickBoardResolver.rowSize ? $0 : nil }
             return PaletteCommand(
-                id: .runMacro, title: "Chạy Thao tác nhanh: \(macro.name)",
+                id: .runMacro, title: UIText.s("Chạy Thao tác nhanh: %@", "\(macro.name)"),
                 keywords: ["thao tac nhanh", "macro \(macro.name)"],
                 shortcut: slot.flatMap { keyLabel(.quickSlot($0)) },
                 macroID: macro.id)
@@ -122,12 +125,12 @@ extension AppEnvironment {
 
     /// Dòng phụ trong danh sách: "4 bước · ⌃3 · 1 bước mất đích".
     nonisolated static func macroSubtitle(steps: Int, slot: Int?, missing: Int) -> String {
-        var parts = ["\(steps) bước"]
+        var parts = [UIText.s("%@ bước", "\(steps)")]
         if let slot, slot < QuickBoardResolver.rowSize {
             parts.append("⌃\(slot + 1)")
         }
         if missing > 0 {
-            parts.append("\(missing) bước mất đích")
+            parts.append(UIText.s("%@ bước mất đích", "\(missing)"))
         }
         return parts.joined(separator: " · ")
     }

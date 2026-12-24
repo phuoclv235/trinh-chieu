@@ -174,7 +174,8 @@ import os
 
     nonisolated static func problem(_ status: LocalWebServer.Status) -> String? {
         if case .failed(let reason) = status {
-            return "Không mở được trang phụ đề trên điện thoại: \(reason) Trình chiếu vẫn chạy bình thường."
+            return UIText.s(
+                "Không mở được trang phụ đề trên điện thoại: %@ Trình chiếu vẫn chạy bình thường.", "\(reason)")
         }
         return nil
     }

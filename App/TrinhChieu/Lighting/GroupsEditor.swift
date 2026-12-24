@@ -1,3 +1,4 @@
+import CoreModel
 import Lighting
 import LightingIO
 import SwiftUI
@@ -113,7 +114,9 @@ enum GroupsText {
         )
 
     /// "RGB · 6 đèn".
-    static func chip(_ group: FixtureGroup) -> String { "\(group.name) · \(group.members.count) đèn" }
+    static func chip(_ group: FixtureGroup) -> String {
+        UIText.s("%@ · %@ đèn", "\(group.name)", "\(group.members.count)")
+    }
 }
 
 /// Xếp thẻ thành hàng, hết chỗ thì xuống dòng.

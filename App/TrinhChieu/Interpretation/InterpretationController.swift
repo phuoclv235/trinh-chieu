@@ -174,7 +174,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             return nil
         }
         if let transcript, transcriptKey == key {
-            transcript.mark("Bật phiên dịch: \(direction.title)", entryNote: TranscriptEntry.resumeNote)
+            transcript.mark(UIText.s("Bật phiên dịch: %@", "\(direction.title)"), entryNote: TranscriptEntry.resumeNote)
             return transcript
         }
         transcript?.finish()
@@ -409,7 +409,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     } else if silentReports >= 3 {
                         let name = source.deviceName.isEmpty ? "?" : source.deviceName
                         let warning =
-                            "Micrô \"\(name)\" không có tiếng: chọn lại thiết bị và kênh trong Cài đặt › Phiên dịch"
+                            UIText.s(
+                                "Micrô \"%@\" không có tiếng: chọn lại thiết bị và kênh trong Cài đặt › Phiên dịch",
+                                "\(name)")
                         if self.status != warning { self.setStatus(warning, generation) }
                     } else if self.status.hasPrefix("Micrô \"") || self.status.hasPrefix(Self.sourceWarningPrefix) {
                         self.setStatus(self.liveStatus, generation)
@@ -563,10 +565,12 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     /// Cảnh báo khi nguồn đang nghe không đúng lựa chọn (thiết bị rút, kênh không có).
     static func sourceWarning(_ source: MicrophoneCapture.Status) -> String? {
         if source.usesFallback {
-            return sourceWarningPrefix + "thiết bị đã chọn đang không cắm, tạm nghe \"\(source.deviceName)\""
+            return sourceWarningPrefix
+                + UIText.s("thiết bị đã chọn đang không cắm, tạm nghe \"%@\"", "\(source.deviceName)")
         }
         if source.channelMissing {
-            return sourceWarningPrefix + "\"\(source.deviceName)\" không có kênh đã chọn, đang nghe kênh 1"
+            return sourceWarningPrefix
+                + UIText.s("\"%@\" không có kênh đã chọn, đang nghe kênh 1", "\(source.deviceName)")
         }
         return nil
     }
@@ -748,7 +752,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         syncEventContext(environment)
         let alert = NSAlert()
         let planTitle = environment.activePlan?.title ?? ""
-        alert.messageText = planTitle.isEmpty ? String(localized: "Bối cảnh buổi nhóm") : "Bối cảnh: \(planTitle)"
+        alert.messageText =
+            planTitle.isEmpty ? String(localized: "Bối cảnh buổi nhóm") : UIText.s("Bối cảnh: %@", "\(planTitle)")
         alert.informativeText = """
             Chủ đề, tên diễn giả, tên riêng và thuật ngữ của buổi nhóm, để Hệ thống dịch sát hơn. Lưu riêng cho \
             chương trình đang mở. Tối đa \(TranslationPrompt.eventLimit) ký tự. Không làm chậm bản dịch.
@@ -784,9 +789,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         case .connecting: text = String(localized: "Đang kết nối dịch vụ nhận dạng")
         case .live: text = listensOnly ? Self.listeningStatus : String(localized: "Đang nghe và dịch")
         case .reconnecting(let attempt, let retryIn):
-            text = "Mất kết nối, thử lại lần \(attempt) sau \(Int(retryIn.rounded(.up))) giây"
+            text = UIText.s("Mất kết nối, thử lại lần %@ sau %@ giây", "\(attempt)", "\(Int(retryIn.rounded(.up)))")
         case .missingKey: text = String(localized: "Chưa có khoá Gemini: menu Phiên dịch › Đặt khoá Gemini")
-        case .rejected(let message): text = "Gemini từ chối: \(message)"
+        case .rejected(let message): text = UIText.s("Gemini từ chối: %@", "\(message)")
         }
         setStatus(text, generation)
     }

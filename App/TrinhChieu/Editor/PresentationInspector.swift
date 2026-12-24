@@ -176,7 +176,9 @@ private struct PresentationFields: View {
         .buttonStyle(ControlButtonStyle(small: true))
         Text(
             verbatim:
-                "Sửa mẫu đổi cho cả \(usage) bài dùng mẫu này. \"Mẫu mới\" lấy kiểu chữ và nền của bài này làm mẫu."
+                UIText.s(
+                    "Sửa mẫu đổi cho cả %@ bài dùng mẫu này. \"Mẫu mới\" lấy kiểu chữ và nền của bài này làm mẫu.",
+                    "\(usage)")
         )
         .font(Typography.caption)
         .foregroundStyle(Palette.text3)

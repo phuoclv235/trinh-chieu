@@ -78,9 +78,9 @@ extension AppEnvironment {
     @discardableResult func deleteMediaPlaylist(_ id: UUID) -> Bool {
         guard let library, let playlist = library.mediaPlaylists[id] else { return false }
         let alert = NSAlert()
-        alert.messageText = "Xoá danh sách phát “\(playlist.name)”?"
+        alert.messageText = UIText.s("Xoá danh sách phát “%@”?", "\(playlist.name)")
         alert.informativeText =
-            "\(playlist.items.count) media trong danh sách vẫn còn trong thư viện. Bấm ⌘Z để hoàn tác."
+            UIText.s("%@ media trong danh sách vẫn còn trong thư viện. Bấm ⌘Z để hoàn tác.", "\(playlist.items.count)")
         alert.addButton(withTitle: String(localized: "Xoá danh sách"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         alert.buttons.first?.hasDestructiveAction = true
@@ -92,7 +92,8 @@ extension AppEnvironment {
             mediaRoleUndo = nil
             return true
         } catch {
-            playlistLog.error("Không xoá được danh sách phát: \(String(describing: error), privacy: .public)")
+            playlistLog.error(
+                "Không xoá được danh sách phát: \(String(describing: error), privacy: .public)")
             return false
         }
     }
@@ -105,7 +106,8 @@ extension AppEnvironment {
             try library.restore(ticket)
             return true
         } catch {
-            playlistLog.error("Không khôi phục được danh sách phát: \(String(describing: error), privacy: .public)")
+            playlistLog.error(
+                "Không khôi phục được danh sách phát: \(String(describing: error), privacy: .public)")
             return false
         }
     }

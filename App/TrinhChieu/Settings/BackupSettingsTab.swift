@@ -1,3 +1,4 @@
+import CoreModel
 import LibraryStore
 import SwiftUI
 
@@ -102,7 +103,7 @@ struct BackupSettingsTab: View {
                             get: { backup.settings.keep }, set: { keep in backup.update { $0.keep = keep } }),
                         in: BundleBackupSettings.keepRange
                     ) {
-                        Text(verbatim: "\(backup.settings.keep) bản").font(Typography.number)
+                        Text(verbatim: UIText.s("%@ bản", "\(backup.settings.keep)")).font(Typography.number)
                     }
                 }
             }

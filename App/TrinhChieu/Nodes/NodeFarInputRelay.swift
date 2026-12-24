@@ -279,7 +279,7 @@ final class NodeFarInputRelay: @unchecked Sendable {
 
     private func encoderFailed(_ id: InputSourceID, setup token: Int, status: OSStatus) {
         guard streams[id] != nil, streamTokens[id] == token else { return }
-        markFailed(id, reason: "lỗi \(status)", now: CACurrentMediaTime())
+        markFailed(id, reason: UIText.s("lỗi %@", "\(status)"), now: CACurrentMediaTime())
     }
 
     private func blockHEVC(_ now: CFTimeInterval) {

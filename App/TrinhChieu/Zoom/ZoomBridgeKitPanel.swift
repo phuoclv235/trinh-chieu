@@ -49,7 +49,7 @@ struct ZoomBridgeKitPanel: View {
 
     private func detail(_ kit: ZoomBridgeKitInstaller) -> String {
         if kit.justInstalled, kit.status == .current {
-            return "Đã cài bản \(kit.expectedVersion). Lần vào phòng tới dùng bản này."
+            return UIText.s("Đã cài bản %@. Lần vào phòng tới dùng bản này.", "\(kit.expectedVersion)")
         }
         switch kit.status {
         case .missing:
@@ -57,12 +57,14 @@ struct ZoomBridgeKitPanel: View {
                 localized:
                     "Lấy hình từng người lên Sân khấu và đưa tiếng Zoom qua Hệ thống. Tải một lần, khoảng 250 MB.")
         case .current:
-            return "Bản \(kit.expectedVersion), khớp bản Hệ thống này."
+            return UIText.s("Bản %@, khớp bản Hệ thống này.", "\(kit.expectedVersion)")
         case .legacy:
             return String(
                 localized: "Bản dựng tay trước đây, chưa ghi phiên bản. Vẫn chạy được; nên cập nhật để chắc khớp.")
         case .outdated(let found):
-            return "Bản \(found) không khớp bản Hệ thống này (cần \(kit.expectedVersion)). Cầu nối chưa chạy được."
+            return UIText.s(
+                "Bản %@ không khớp bản Hệ thống này (cần %@). Cầu nối chưa chạy được.", "\(found)",
+                "\(kit.expectedVersion)")
         }
     }
 
@@ -107,8 +109,8 @@ struct ZoomBridgeKitPanel: View {
         case .idle: return ""
         case .contacting: return String(localized: "Đang hỏi kho…")
         case .downloading(let received, let total) where total > 0:
-            return "Đang tải \(megabytes(received)) / \(megabytes(total)) MB"
-        case .downloading(let received, _): return "Đang tải \(megabytes(received)) MB"
+            return UIText.s("Đang tải %@ / %@ MB", "\(megabytes(received))", "\(megabytes(total))")
+        case .downloading(let received, _): return UIText.s("Đang tải %@ MB", "\(megabytes(received))")
         case .verifying: return String(localized: "Đang giải nén, kiểm chữ ký…")
         case .installing: return String(localized: "Đang đặt vào chỗ…")
         }
@@ -122,7 +124,7 @@ struct ZoomBridgeKitPanel: View {
 
     private func tokenField(_ kit: ZoomBridgeKitInstaller) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: "Mã truy cập kho \(kit.repository)")
+            Text(verbatim: UIText.s("Mã truy cập kho %@", "\(kit.repository)"))
                 .font(Typography.small).foregroundStyle(Palette.text2)
             HStack(spacing: 6) {
                 SecureField(text: $token, prompt: Text(verbatim: "github_pat_…")) { EmptyView() }
@@ -177,7 +179,7 @@ struct ZoomBridgeKitPanel: View {
         panel.allowedContentTypes = [.zip]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "Chọn tệp ZoomBridgeKit-\(kit.expectedVersion).zip (ổ USB, NAS)"
+        panel.message = UIText.s("Chọn tệp ZoomBridgeKit-%@.zip (ổ USB, NAS)", "\(kit.expectedVersion)")
         panel.prompt = String(localized: "Cài gói này")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         kit.installFromFile(url)

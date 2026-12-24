@@ -122,7 +122,7 @@ import os
         server = listener
         guard await listener.start() != nil else {
             finishSignIn(
-                failure: "Hệ thống chưa mở được cổng \(ZoomOAuth.callbackPort) để nhận trả về của Zoom "
+                failure: UIText.s("Hệ thống chưa mở được cổng %@ để nhận trả về của Zoom ", "\(ZoomOAuth.callbackPort)")
                     + String(localized: "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây."))
             return
         }
@@ -141,7 +141,8 @@ import os
         case .denied(let reason)?:
             let text =
                 reason == "access_denied"
-                ? String(localized: "Bạn đã từ chối cho phép trên Zoom.") : "Zoom báo lỗi khi đăng nhập (\(reason))."
+                ? String(localized: "Bạn đã từ chối cho phép trên Zoom.")
+                : UIText.s("Zoom báo lỗi khi đăng nhập (%@).", "\(reason)")
             finishSignIn(failure: text)
         case .wrongState?, .unrelated?, nil:
             finishSignIn(failure: String(localized: "Hết thời gian chờ đăng nhập Zoom. Bấm Đăng nhập Zoom để thử lại."))

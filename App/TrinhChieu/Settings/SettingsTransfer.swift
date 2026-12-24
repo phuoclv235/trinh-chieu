@@ -81,7 +81,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             let keys = entries.filter(\.isSecret).count
             await inform(
                 String(localized: "Đã xuất cấu hình"),
-                "\(entries.count) mục, trong đó \(keys) khoá API, ra tệp “\(url.lastPathComponent)”. Ai có cả tệp và "
+                UIText.s(
+                    "%@ mục, trong đó %@ khoá API, ra tệp “%@”. Ai có cả tệp và ", "\(entries.count)", "\(keys)",
+                    "\(url.lastPathComponent)")
                     + String(
                         localized:
                             "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì "
@@ -181,13 +183,13 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let failed = apply(entries)
         let written = entries.count - failed.count
         var text =
-            "Đã ghi \(written) mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở "
-            + "“\(backupURL.lastPathComponent)”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ."
+            UIText.s("Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở ", "\(written)")
+            + UIText.s("“%@”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ.", "\(backupURL.lastPathComponent)")
         if !failed.isEmpty {
             text += " Không ghi được: \(failed.joined(separator: ", "))."
         }
         if preview.unknownCount > 0 {
-            text += " Bỏ qua \(preview.unknownCount) mục của bản Hệ thống mới hơn."
+            text += UIText.s(" Bỏ qua %@ mục của bản Hệ thống mới hơn.", "\(preview.unknownCount)")
         }
         let reveal = await inform(
             String(localized: "Đã nhập cấu hình"), text, secondButton: String(localized: "Hiện bản sao lưu"))
@@ -284,7 +286,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             guard let value = await KeychainSecrets.value(name) else { continue }
             entries.append(
                 SettingsEntry(
-                    id: ID.secretPrefix + name, group: .apiKeys, title: Self.knownKeyTitles[name] ?? "Khoá \(name)",
+                    id: ID.secretPrefix + name, group: .apiKeys,
+                    title: Self.knownKeyTitles[name] ?? UIText.s("Khoá %@", "\(name)"),
                     value: .string(value), isSecret: true))
         }
         return entries + sharedEntries()
@@ -372,7 +375,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             entries.append(
                 SettingsEntry(
                     id: ID.countdownStyles, group: .general,
-                    title: "Kiểu đếm ngược trên LED (\(settings.countdown.styles.count))", value: .json(data)))
+                    title: UIText.s("Kiểu đếm ngược trên LED (%@)", "\(settings.countdown.styles.count)"),
+                    value: .json(data)))
         }
         // Kiểu Dải Zoom dưới LED (TB.6).
         if settings.zoomRibbon != ZoomRibbonStyle(), let data = Self.encode(settings.zoomRibbon) {
@@ -391,7 +395,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {
             entries.append(
                 SettingsEntry(
-                    id: ID.textTemplates, group: .general, title: "Mẫu chữ (\(settings.textTemplates.count))",
+                    id: ID.textTemplates, group: .general,
+                    title: UIText.s("Mẫu chữ (%@)", "\(settings.textTemplates.count)"),
                     value: .json(data)))
         }
         if let code = settings.defaultTranslation {
@@ -415,7 +420,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             entries.append(
                 SettingsEntry(
                     id: ID.keyBindings, group: .general,
-                    title: "Phím tắt (\(bindings.added.count) gán thêm, \(bindings.removed.count) gỡ)",
+                    title: UIText.s(
+                        "Phím tắt (%@ gán thêm, %@ gỡ)", "\(bindings.added.count)", "\(bindings.removed.count)"),
                     value: .json(data)))
         }
         let scale = defaults.double(forKey: AppEnvironment.stageTextScaleKey)
@@ -575,7 +581,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
                 + String(localized: "mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.")
             alert.addButton(withTitle: String(localized: "Chọn nơi lưu…"))
             alert.addButton(withTitle: String(localized: "Huỷ"))
-            let first = Self.secureField("Mật khẩu (ít nhất \(SettingsArchive.minimumPasswordLength) ký tự)")
+            let first = Self.secureField(
+                UIText.s("Mật khẩu (ít nhất %@ ký tự)", "\(SettingsArchive.minimumPasswordLength)"))
             let second = Self.secureField(String(localized: "Nhập lại mật khẩu"))
             alert.accessoryView = Self.column([(first, 0), (second, 0)], width: 320)
             alert.window.initialFirstResponder = first
@@ -606,9 +613,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let alert = NSAlert()
         let bundle = preview.bundle
         let when = bundle.createdAt.formatted(date: .abbreviated, time: .shortened)
-        alert.messageText = "Nhập cấu hình từ “\(bundle.sourceDevice)”"
+        alert.messageText = UIText.s("Nhập cấu hình từ “%@”", "\(bundle.sourceDevice)")
         alert.informativeText =
-            "Xuất lúc \(when). Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao "
+            UIText.s(
+                "Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao ",
+                "\(when)")
             + String(localized: "lưu trước khi ghi.")
             + (environment.isShowingOnProgram ? String(localized: " Đang chiếu: thay đổi có hiệu lực ngay.") : "")
         alert.addButton(withTitle: String(localized: "Ghi đè các mục đã chọn"))
@@ -618,7 +627,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         for group in preview.groups {
             let changes = preview.changes(in: group)
             let count = changes.filter { $0.kind != .unchanged }.count
-            let title = count > 0 ? "\(group.title): \(count) mục sẽ đổi" : "\(group.title): giống trên máy"
+            let title =
+                count > 0
+                ? UIText.s("%@: %@ mục sẽ đổi", "\(group.title)", "\(count)")
+                : UIText.s("%@: giống trên máy", "\(group.title)")
             let box = NSButton(checkboxWithTitle: title, target: nil, action: nil)
             box.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
             box.state = count > 0 ? .on : .off
@@ -634,7 +646,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         }
         if preview.unknownCount > 0 {
             let label = NSTextField(
-                wrappingLabelWithString: "Bỏ qua \(preview.unknownCount) mục của bản Hệ thống mới hơn.")
+                wrappingLabelWithString: UIText.s("Bỏ qua %@ mục của bản Hệ thống mới hơn.", "\(preview.unknownCount)"))
             label.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
             label.textColor = .secondaryLabelColor
             rows.append((label, 0))
@@ -716,7 +728,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
 
     private static func message(_ error: any Error) -> String {
         if let error = error as? SettingsTransferError { return error.message }
-        return "Lỗi đọc ghi tệp: \(error.localizedDescription)"
+        return UIText.s("Lỗi đọc ghi tệp: %@", "\(error.localizedDescription)")
     }
 }
 

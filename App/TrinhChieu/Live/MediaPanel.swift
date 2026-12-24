@@ -143,7 +143,7 @@ struct MediaPanel: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: Metrics.radiusLarge)
                         .strokeBorder(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                    Text(verbatim: "Thả vào ngăn \(tab.title)")
+                    Text(verbatim: UIText.s("Thả vào ngăn %@", "\(tab.title)"))
                         .font(Typography.controlStrong)
                         .foregroundStyle(Palette.text)
                         .padding(.horizontal, 14)
@@ -734,7 +734,7 @@ private struct RoleTabs: View {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: "\(value.hint) · phím \(value.key)"))
+        .help(Text(verbatim: UIText.s("%@ · phím %@", "\(value.hint)", "\(value.key)")))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .modifier(RoleDropModifier(role: value.role, environment: environment, target: $dropTarget, tab: value))
     }
@@ -1196,7 +1196,8 @@ struct MediaCard: View {
             }
         }
         .sheet(isPresented: $picksCue) {
-            CuePickerSheet(sourceID: info.id, title: "Hết “\(info.originalName)” thì phát tiếp") { target in
+            CuePickerSheet(sourceID: info.id, title: UIText.s("Hết “%@” thì phát tiếp", "\(info.originalName)")) {
+                target in
                 environment.setEndAction(info, .cue(target))
             }
         }
@@ -1246,7 +1247,7 @@ struct MediaCard: View {
                 Button {
                     onSend()
                 } label: {
-                    Text(verbatim: "Lên \(MediaRoleTab(role: role).title) ngay")
+                    Text(verbatim: UIText.s("Lên %@ ngay", "\(MediaRoleTab(role: role).title)"))
                 }
                 .disabled(isMissing)
             }
@@ -1277,7 +1278,8 @@ struct MediaCard: View {
                 } label: {
                     Text(
                         verbatim: (info.cues?.isEmpty == false)
-                            ? "Mốc của clip (\(info.cues?.count ?? 0))…" : String(localized: "Mốc của clip…"))
+                            ? UIText.s("Mốc của clip (%@)…", "\(info.cues?.count ?? 0)")
+                            : String(localized: "Mốc của clip…"))
                 }
                 .disabled(isMissing)
                 thumbnailMenu.disabled(isMissing)
@@ -1411,14 +1413,14 @@ extension MediaCard {
                 Button {
                     environment.setMediaThumbnail(info, frameAt: position)
                 } label: {
-                    Text(verbatim: "Lấy khung đang chiếu (\(MediaThumbnailMarks.clock(position)))")
+                    Text(verbatim: UIText.s("Lấy khung đang chiếu (%@)", "\(MediaThumbnailMarks.clock(position))"))
                 }
             }
             ForEach(MediaThumbnailMarks.marks(duration: info.duration), id: \.self) { mark in
                 Button {
                     environment.setMediaThumbnail(info, frameAt: mark)
                 } label: {
-                    Text(verbatim: "Lấy khung ở \(MediaThumbnailMarks.clock(mark))")
+                    Text(verbatim: UIText.s("Lấy khung ở %@", "\(MediaThumbnailMarks.clock(mark))"))
                 }
             }
             Button {

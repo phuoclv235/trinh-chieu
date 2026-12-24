@@ -153,7 +153,8 @@ struct OutputWarpEditor: View {
                             .fill(Palette.accent.opacity(0.5))
                             .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Palette.accent, lineWidth: 1))
                             .frame(width: 10, height: 10)
-                        Text(verbatim: "Ô che \(index + 1)").font(Typography.caption).foregroundStyle(Palette.text2)
+                        Text(verbatim: UIText.s("Ô che %@", "\(index + 1)")).font(Typography.caption).foregroundStyle(
+                            Palette.text2)
                         Spacer(minLength: 4)
                         Text(verbatim: "\(Self.percent(block.width)) × \(Self.percent(block.height))%")
                             .font(Typography.numberSmall)
@@ -267,7 +268,7 @@ struct OutputWarpEditor: View {
             .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
             .font(Typography.number)
-            .accessibilityLabel(Text(verbatim: "Che mép \(title.lowercased())"))
+            .accessibilityLabel(Text(verbatim: UIText.s("Che mép %@", "\(title.lowercased())")))
         }
     }
 
@@ -510,7 +511,7 @@ private struct WarpCanvas: View {
         }
         .frame(width: max(rect.width, 8), height: max(rect.height, 8))
         .offset(x: rect.minX, y: rect.minY)
-        .accessibilityLabel(Text(verbatim: "Ô che \(index + 1)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Ô che %@", "\(index + 1)")))
     }
 
     private func cornerHandle(_ corner: OutputWarp.Corner, size: CGSize) -> some View {

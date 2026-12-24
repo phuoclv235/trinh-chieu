@@ -52,7 +52,7 @@ extension AppEnvironment {
 
     static func defaultLoopTitle(now: Date) -> String {
         let day = Calendar.current.dateComponents([.day, .month], from: now)
-        return "Vòng trước giờ nhóm \(day.day ?? 1)/\(day.month ?? 1)"
+        return UIText.s("Vòng trước giờ nhóm %@/%@", "\(day.day ?? 1)", "\(day.month ?? 1)")
     }
 
     /// Một vòng mất bao lâu (giây): ảnh theo số giây riêng hoặc chung, video theo thời lượng (không rõ thì `nil`).
@@ -113,20 +113,20 @@ extension AppEnvironment {
         let clock = LiveClock.shortTime(event.startAt)
         switch event.outcome {
         case .waiting:
-            return "Đã tới giờ nhóm (\(clock)). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. "
+            return UIText.s("Đã tới giờ nhóm (%@). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. ", "\(clock)")
                 + String(localized: "Bấm mục kế khi bạn sẵn sàng.")
         case .stopped:
-            return "Đã tới giờ nhóm (\(clock)). Vòng đã dừng ở trang đang chiếu, nhạc mờ dần."
+            return UIText.s("Đã tới giờ nhóm (%@). Vòng đã dừng ở trang đang chiếu, nhạc mờ dần.", "\(clock)")
         case .deferred:
-            return "Đã tới giờ nhóm (\(clock)). Đang Đóng băng: bỏ Đóng băng thì sang mục kế."
+            return UIText.s("Đã tới giờ nhóm (%@). Đang Đóng băng: bỏ Đóng băng thì sang mục kế.", "\(clock)")
         case .expired:
-            return "Đã tới giờ nhóm (\(clock)) lúc đang Đóng băng quá lâu nên không tự sang mục kế."
+            return UIText.s("Đã tới giờ nhóm (%@) lúc đang Đóng băng quá lâu nên không tự sang mục kế.", "\(clock)")
         case .missed:
-            return "Đã qua giờ nhóm (\(clock)) khi máy ngủ. Không có gì tự đổi trên màn LED."
+            return UIText.s("Đã qua giờ nhóm (%@) khi máy ngủ. Không có gì tự đổi trên màn LED.", "\(clock)")
         case .noNextItem:
-            return "Đã tới giờ nhóm (\(clock)) nhưng chương trình không còn mục kế để chiếu."
+            return UIText.s("Đã tới giờ nhóm (%@) nhưng chương trình không còn mục kế để chiếu.", "\(clock)")
         case .wentNext:
-            return "Đã tới giờ nhóm (\(clock)): đã sang mục kế."
+            return UIText.s("Đã tới giờ nhóm (%@): đã sang mục kế.", "\(clock)")
         }
     }
 

@@ -38,7 +38,9 @@ struct ClipTransportStrip: View {
                             .help(
                                 Text(
                                     verbatim:
-                                        "Đang ở \(Self.clock(pending ?? position)) / \(Self.clock(active.playback.duration))"
+                                        UIText.s(
+                                            "Đang ở %@ / %@", "\(Self.clock(pending ?? position))",
+                                            "\(Self.clock(active.playback.duration))")
                                 ))
                     }
                 }
@@ -67,7 +69,9 @@ struct ClipTransportStrip: View {
                 Section("Tua lớp") {
                     ForEach(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, id: \.layer) { info in
                         Toggle(
-                            "\(info.layer.title) · \(info.title) · còn \(StripClock.remaining(info))",
+                            UIText.s(
+                                "%@ · %@ · còn %@", "\(info.layer.title)", "\(info.title)",
+                                "\(StripClock.remaining(info))"),
                             isOn: Binding(
                                 get: { info.layer == active.layer },
                                 set: { if $0 { environment.transportChoice = info.layer } }))
@@ -316,7 +320,7 @@ private struct ScrubBar: View {
         .frame(height: 24)
         .help(Text("Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc: huỷ)"))
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Vị trí \(info.layer.title)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Vị trí %@", "\(info.layer.title)")))
         .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(position)))
         .accessibilityAdjustableAction { direction in
             switch direction {

@@ -38,7 +38,7 @@ struct PreServiceLoopSheet: View {
                 TextField(text: $title) { Text("Tên vòng") }
                     .textFieldStyle(.roundedBorder)
             }
-            field("Thứ tự", hint: "kéo để đổi · sửa số giây riêng từng ảnh · \(rows.count) media") {
+            field("Thứ tự", hint: UIText.s("kéo để đổi · sửa số giây riêng từng ảnh · %@ media", "\(rows.count)")) {
                 list
             }
             HStack(alignment: .top, spacing: 24) {
@@ -267,7 +267,7 @@ struct PreServiceLoopSheet: View {
         guard let start = startDate else {
             return String(localized: "Đồng hồ đếm ngược (chương trình chưa có giờ bắt đầu)")
         }
-        return "Đồng hồ đếm ngược tới \(LiveClock.shortTime(start))"
+        return UIText.s("Đồng hồ đếm ngược tới %@", "\(LiveClock.shortTime(start))")
     }
 
     static func cornerName(_ corner: PreServiceLoop.Corner) -> String {
@@ -297,10 +297,12 @@ struct PreServiceLoopSheet: View {
 
     /// "6 trang · một vòng khoảng 3 phút 14 giây".
     static func summary(pages: Int, seconds: Double?) -> String {
-        guard let seconds else { return "\(pages) trang · có video chưa rõ thời lượng" }
+        guard let seconds else { return UIText.s("%@ trang · có video chưa rõ thời lượng", "\(pages)") }
         let total = Int(seconds.rounded())
-        let length = total >= 60 ? "\(total / 60) phút \(total % 60) giây" : "\(total) giây"
-        return "\(pages) trang · một vòng khoảng \(length)"
+        let length =
+            total >= 60
+            ? UIText.s("%@ phút %@ giây", "\(total / 60)", "\(total % 60)") : UIText.s("%@ giây", "\(total)")
+        return UIText.s("%@ trang · một vòng khoảng %@", "\(pages)", "\(length)")
     }
 
     private var entries: [PreServiceLoop.Entry] {

@@ -81,7 +81,8 @@ extension AppEnvironment {
                 try await library.setMediaRoles(change)
             } catch {
                 let reason = String(describing: error)
-                mediaImportLog.error("Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
+                mediaImportLog.error(
+                    "Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
             }
         }
         return (imported, failed, importedIDs)
@@ -117,7 +118,8 @@ extension AppEnvironment {
             mediaImportLog.info("Đã thêm \(created.count, privacy: .public) Nền chuyển động dựng sẵn")
         } catch {
             let reason = String(describing: error)
-            mediaImportLog.error("Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
+            mediaImportLog.error(
+                "Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
             let alert = NSAlert()
             alert.messageText = String(localized: "Hệ thống chưa thêm được Nền chuyển động dựng sẵn")
             alert.informativeText = String(localized: "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại.")
@@ -142,7 +144,8 @@ extension AppEnvironment {
         let result = await importLibraryMedia(urls, playlist: playlist, role: role)
         if !result.failed.isEmpty {
             let alert = NSAlert()
-            alert.messageText = "Hệ thống nhập được \(result.imported) tệp, \(result.failed.count) tệp lỗi"
+            alert.messageText = UIText.s(
+                "Hệ thống nhập được %@ tệp, %@ tệp lỗi", "\(result.imported)", "\(result.failed.count)")
             alert.informativeText = result.failed.prefix(10).joined(separator: "\n")
             alert.runModal()
         }

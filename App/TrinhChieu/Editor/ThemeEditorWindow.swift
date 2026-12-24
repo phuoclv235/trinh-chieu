@@ -194,7 +194,7 @@ struct ThemeEditorWindow: View {
     private func summary(_ theme: Theme) -> String {
         guard let library = environment.library else { return "" }
         let usage = library.themeUsage(theme.id)
-        var parts = ["\(usage.presentationTotal) bài dùng mẫu này"]
+        var parts = [UIText.s("%@ bài dùng mẫu này", "\(usage.presentationTotal)")]
         if library.info.defaultThemeID == theme.id { parts.append("mặc định cho Bài hát") }
         if library.info.defaultScriptureThemeID == theme.id { parts.append("mặc định cho Kinh Thánh") }
         parts.append(isDirty ? "có thay đổi chưa lưu" : "chưa có thay đổi")
@@ -392,7 +392,7 @@ struct ThemeEditorWindow: View {
         guard var theme, let library = environment.library else { return }
         let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         theme.id = UUID()
-        theme.name = name.isEmpty ? "\(theme.name) (mới)" : name
+        theme.name = name.isEmpty ? UIText.s("%@ (mới)", "\(theme.name)") : name
         library.save(theme)
         // Mẫu gốc giữ nguyên; cửa sổ chuyển sang mẫu mới.
         saved = theme
@@ -429,7 +429,7 @@ struct ThemeEditorWindow: View {
         case .save:
             guard let theme, let library = environment.library else { return "" }
             let usage = library.themeUsage(theme.id)
-            var text = "Thay đổi áp cho \(usage.presentationTotal) bài đang dùng mẫu này"
+            var text = UIText.s("Thay đổi áp cho %@ bài đang dùng mẫu này", "\(usage.presentationTotal)")
             if library.isDefaultTheme(theme.id) {
                 text += String(localized: " và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định")
             }

@@ -72,7 +72,7 @@ struct PageTimingSection: View {
                 Text("Nhịp trang").font(Typography.caption).foregroundStyle(Palette.text2)
                 Spacer(minLength: 0)
                 if let track {
-                    Text(verbatim: "\(track.cues.count) mốc")
+                    Text(verbatim: UIText.s("%@ mốc", "\(track.cues.count)"))
                         .font(Typography.caption).foregroundStyle(Palette.text3)
                 }
             }
@@ -159,9 +159,11 @@ struct PageTimingSection: View {
         case .recording:
             let total = steps.count
             return
-                "Đang ghi: bấm → hoặc Space để sang trang như khi chiếu thật · Trang \(min(total, (session?.stepIndex ?? 0) + 1)) / \(total)"
+                UIText.s(
+                    "Đang ghi: bấm → hoặc Space để sang trang như khi chiếu thật · Trang %@ / %@",
+                    "\(min(total, (session?.stepIndex ?? 0) + 1))", "\(total)")
         case .listening:
-            return "Đang nghe lại: \(pageAt(session?.position ?? 0))"
+            return UIText.s("Đang nghe lại: %@", "\(pageAt(session?.position ?? 0))")
         case nil:
             if let track, !(environment.library?.pageTimingHasMedia(track) ?? true) {
                 return String(localized: "Thiếu bản nhạc của nhịp trong thư viện: chọn bản khác rồi ghi lại.")
@@ -209,7 +211,7 @@ struct PageTimingSection: View {
         }
         .frame(height: 44)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "Dải nhịp trang, \(cues.count) mốc"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Dải nhịp trang, %@ mốc", "\(cues.count)")))
     }
 
     private func tick(number: Int, isDragging: Bool) -> some View {
@@ -224,7 +226,7 @@ struct PageTimingSection: View {
         .offset(x: -7)
         .padding(.vertical, 3)
         .contentShape(Rectangle())
-        .help(Text(verbatim: "Kéo để chỉnh mốc trang \(number)"))
+        .help(Text(verbatim: UIText.s("Kéo để chỉnh mốc trang %@", "\(number)")))
     }
 
     private func dragGesture(index: Int, width: CGFloat) -> some Gesture {

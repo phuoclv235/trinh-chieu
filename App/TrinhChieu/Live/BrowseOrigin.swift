@@ -41,7 +41,9 @@ enum BrowseOrigin: Equatable {
     func title(planPosition: (index: Int, count: Int)? = nil) -> String {
         switch self {
         case .plan:
-            if let planPosition { return "Chương trình · mục \(planPosition.index + 1)/\(planPosition.count)" }
+            if let planPosition {
+                return UIText.s("Chương trình · mục %@/%@", "\(planPosition.index + 1)", "\(planPosition.count)")
+            }
             return String(localized: "Chương trình")
         case .library: return String(localized: "Thư viện")
         case .scripture: return String(localized: "Kinh Thánh")

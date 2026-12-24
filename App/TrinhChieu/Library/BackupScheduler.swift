@@ -94,7 +94,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             problem = nil
             refreshStatus()
         } catch {
-            backupLog.error("Không lưu được dấu trang thư mục sao lưu: \(String(describing: error), privacy: .public)")
+            backupLog.error(
+                "Không lưu được dấu trang thư mục sao lưu: \(String(describing: error), privacy: .public)")
             problem = String(localized: "Không ghi nhớ được thư mục này. Bạn chọn thư mục khác.")
         }
     }
@@ -153,7 +154,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage ?? Int64.max
         guard BundleBackupPolicy.hasRoom(estimatedBytes: estimate, freeBytes: free) else {
-            problem = "Ổ sao lưu không đủ chỗ (cần khoảng \(MediaCleanupPane.bytes(estimate)))."
+            problem = UIText.s("Ổ sao lưu không đủ chỗ (cần khoảng %@).", "\(MediaCleanupPane.bytes(estimate))")
             refreshStatus()
             return
         }
@@ -228,7 +229,9 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         let day = ServiceLogFormat.dayTitle(slot)
         let reason = problem.map { " \($0)" } ?? ""
         environment.warnings.backupProblem =
-            "Chưa có bản sao lưu chương trình từ lịch \(day) \(ServiceLogFormat.clock(slot)).\(reason)"
+            UIText.s(
+                "Chưa có bản sao lưu chương trình từ lịch %@ %@.%@", "\(day)", "\(ServiceLogFormat.clock(slot))",
+                "\(reason)")
     }
 
     /// Dòng phụ cho phép kiểm trước buổi nhóm (TS.4): `nil` khi tự sao lưu tắt, không có chương trình, hay bản gần nhất
@@ -239,7 +242,9 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             return nil
         }
         guard let last else { return String(localized: "Chưa có bản nào") }
-        return "Bản gần nhất: \(ServiceLogFormat.dayTitle(last.finishedAt)) \(ServiceLogFormat.clock(last.finishedAt))"
+        return UIText.s(
+            "Bản gần nhất: %@ %@", "\(ServiceLogFormat.dayTitle(last.finishedAt))",
+            "\(ServiceLogFormat.clock(last.finishedAt))")
             + (last.planID == plan.id ? ", chương trình đã sửa sau đó" : ", của chương trình khác")
     }
 
@@ -248,8 +253,9 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         if let last {
             let day = ServiceLogFormat.dayTitle(last.finishedAt)
             let time = ServiceLogFormat.clock(last.finishedAt)
-            status = "Bản gần nhất: \(day) \(time) · \(MediaCleanupPane.bytes(last.byteCount))"
-            if !last.missingMedia.isEmpty { status += " · thiếu \(last.missingMedia.count) media" }
+            status = UIText.s(
+                "Bản gần nhất: %@ %@ · %@", "\(day)", "\(time)", "\(MediaCleanupPane.bytes(last.byteCount))")
+            if !last.missingMedia.isEmpty { status += UIText.s(" · thiếu %@ media", "\(last.missingMedia.count)") }
         } else {
             status = settings.enabled ? String(localized: "Chưa có bản sao lưu nào.") : String(localized: "Đang tắt.")
         }

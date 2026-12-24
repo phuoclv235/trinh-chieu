@@ -43,22 +43,31 @@ struct AutoRecordingStrip: View {
 
     private func message(_ notice: AutoRecordingNotice, recording: RecordingController) -> Text {
         let run = recording.autoRun
-        let item = run?.itemTitle.map { " ở mục \u{201C}\($0)\u{201D}" } ?? ""
+        let item = run?.itemTitle.map { UIText.s(" ở mục \u{201C}%@\u{201D}", "\($0)") } ?? ""
         switch notice {
         case .warn(let stopAt):
             let minutes = max(1, Int((stopAt.timeIntervalSinceNow / 60).rounded(.up)))
-            return Text(verbatim: "Tự ghi sẽ dừng lúc \(RecordingFormat.clock(stopAt)), còn \(minutes) phút.")
-                .foregroundColor(Palette.text).bold()
-                + Text(verbatim: " Trần \(run?.capMinutes ?? 0) phút của hành động\(item).")
+            return Text(
+                verbatim: UIText.s(
+                    "Tự ghi sẽ dừng lúc %@, còn %@ phút.", "\(RecordingFormat.clock(stopAt))", "\(minutes)")
+            )
+            .foregroundColor(Palette.text).bold()
+                + Text(verbatim: UIText.s(" Trần %@ phút của hành động%@.", "\(run?.capMinutes ?? 0)", "\(item)"))
         case .capped(let at, let cap, let file):
-            let name = file.map { " Tệp \u{201C}\($0)\u{201D} xem được ngay." } ?? ""
-            return Text(verbatim: "Đã tự dừng ghi lúc \(RecordingFormat.clock(at))").foregroundColor(Palette.text)
-                .bold()
-                + Text(verbatim: " vì chạm trần \(cap) phút.\(name)")
+            let name = file.map { UIText.s(" Tệp \u{201C}%@\u{201D} xem được ngay.", "\($0)") } ?? ""
+            return Text(verbatim: UIText.s("Đã tự dừng ghi lúc %@", "\(RecordingFormat.clock(at))")).foregroundColor(
+                Palette.text
+            )
+            .bold()
+                + Text(verbatim: UIText.s(" vì chạm trần %@ phút.%@", "\(cap)", "\(name)"))
         case .orphan:
-            let stop = run.map { " Tự dừng lúc \(RecordingFormat.clock($0.stopAt)) nếu không dừng trước." } ?? ""
+            let stop =
+                run.map { UIText.s(" Tự dừng lúc %@ nếu không dừng trước.", "\(RecordingFormat.clock($0.stopAt))") }
+                ?? ""
             let origin =
-                run?.itemTitle.map { " (tự bắt đầu ở mục \u{201C}\($0)\u{201D} của chương trình vừa đóng)." } ?? "."
+                run?.itemTitle.map {
+                    UIText.s(" (tự bắt đầu ở mục \u{201C}%@\u{201D} của chương trình vừa đóng).", "\($0)")
+                } ?? "."
             return Text("Vẫn đang ghi hình").foregroundColor(Palette.text).bold()
                 + Text(verbatim: origin + stop)
         }
@@ -73,7 +82,7 @@ struct AutoRecordingStrip: View {
                 recording.extendAutoRecording()
             } label: {
                 Label {
-                    Text(verbatim: "Ghi thêm \(RecordingActionGuard.extendMinutes) phút")
+                    Text(verbatim: UIText.s("Ghi thêm %@ phút", "\(RecordingActionGuard.extendMinutes)"))
                 } icon: {
                     Image(systemName: "plus")
                 }

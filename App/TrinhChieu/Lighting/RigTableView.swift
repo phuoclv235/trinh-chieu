@@ -1,3 +1,4 @@
+import CoreModel
 import Lighting
 import LightingIO
 import SwiftUI
@@ -150,7 +151,7 @@ private struct FixtureRow: View {
             Text(verbatim: profile?.name ?? String(localized: "Loại đèn không còn")).lineLimit(1).truncationMode(.tail)
                 .foregroundStyle(profile == nil ? Palette.late : Palette.text2)
                 .frame(width: RigColumns.profile, alignment: .leading)
-            Text(verbatim: mode.map { "\($0.channelCount) kênh" } ?? "—").foregroundStyle(Palette.text2)
+            Text(verbatim: mode.map { UIText.s("%@ kênh", "\($0.channelCount)") } ?? "—").foregroundStyle(Palette.text2)
                 .help(Text(verbatim: mode?.name ?? ""))
                 .frame(width: RigColumns.mode, alignment: .leading)
             TextField("Chưa gắn", text: $address)
@@ -163,7 +164,7 @@ private struct FixtureRow: View {
                 )
                 .onSubmit(commitAddress)
                 .frame(width: RigColumns.address, alignment: .leading)
-            Picker("Nhóm của \(fixture.name)", selection: groupBinding) {
+            Picker(UIText.s("Nhóm của %@", "\(fixture.name)"), selection: groupBinding) {
                 Text("Không nhóm").tag(UUID?.none)
                 ForEach(groups) { group in
                     Text(verbatim: group.name).tag(UUID?.some(group.id))
@@ -171,7 +172,7 @@ private struct FixtureRow: View {
             }
             .labelsHidden().pickerStyle(.menu).controlSize(.small)
             .frame(width: RigColumns.group, alignment: .leading)
-            Toggle("Giữ \(fixture.name) khi Tắt đèn", isOn: keepsBinding)
+            Toggle(UIText.s("Giữ %@ khi Tắt đèn", "\(fixture.name)"), isOn: keepsBinding)
                 .toggleStyle(.checkbox).labelsHidden()
                 .frame(width: RigColumns.keeps, alignment: .center)
         }
@@ -258,7 +259,7 @@ private struct AddFixturesSheet: View {
                     ForEach(profile?.modes ?? []) { mode in Text(verbatim: mode.name).tag(UUID?.some(mode.id)) }
                 }
                 Stepper(value: $count, in: 1...64) {
-                    Text(verbatim: "Số đèn: \(count)")
+                    Text(verbatim: UIText.s("Số đèn: %@", "\(count)"))
                 }
                 TextField("Từ kênh", text: $start, prompt: Text(verbatim: "1"))
             }
@@ -268,7 +269,7 @@ private struct AddFixturesSheet: View {
             HStack {
                 Spacer()
                 Button("Huỷ") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Thêm \(count) đèn") { add(profile) }
+                Button(UIText.s("Thêm %@ đèn", "\(count)")) { add(profile) }
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(ControlButtonStyle(kind: .primary))
             }
@@ -308,14 +309,16 @@ enum RigTableText {
         localized: "Thêm đèn theo loại và chế độ kênh đang đặt trên đèn. Đèn mới xếp địa chỉ liền nhau.")
     static let badAddress = String(localized: "Địa chỉ gõ như 1.019 hoặc 19 (kênh 1 đến 512); để trống là gỡ địa chỉ.")
 
-    static func title(count: Int) -> String { "Giàn đèn · \(count) đèn" }
+    static func title(count: Int) -> String { UIText.s("Giàn đèn · %@ đèn", "\(count)") }
 
     /// "Hai màu 1 và Hai màu 2 cùng dùng kênh 1.019. Hai đèn sẽ sáng y nhau."
     static func overlapText(other: String, mover: String, channel: DMXAddress) -> String {
-        "\(other) và \(mover) cùng dùng kênh \(channel). Hai đèn sẽ sáng y nhau."
+        UIText.s("%@ và %@ cùng dùng kênh %@. Hai đèn sẽ sáng y nhau.", "\(other)", "\(mover)", "\(channel)")
     }
 
-    static func moveTitle(mover: String, to address: DMXAddress) -> String { "Dời \(mover) sang \(address)" }
+    static func moveTitle(mover: String, to address: DMXAddress) -> String {
+        UIText.s("Dời %@ sang %@", "\(mover)", "\(address)")
+    }
 
     /// Đèn đang chồng địa chỉ (dòng tô đỏ).
     static func overlapping(rig: LightRig, profiles: RigValidator.ProfileLookup) -> Set<UUID> {

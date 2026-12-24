@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import LiveCaption
 import LocalWeb
 import SwiftUI
@@ -19,7 +20,7 @@ struct PhoneCaptionToggle: View {
                 Lamp(style: isOn ? .steady(bridge.port == nil ? Palette.late : Palette.ok) : .idle)
                 Text("Điện thoại").lineLimit(1)
                 if isOn, !compact || bridge.viewers > 0 {
-                    Text(verbatim: compact ? "\(bridge.viewers)" : "\(bridge.viewers) người")
+                    Text(verbatim: compact ? "\(bridge.viewers)" : UIText.s("%@ người", "\(bridge.viewers)"))
                         .font(Typography.numberSmall)
                         .foregroundStyle(Palette.text3)
                 }
@@ -29,7 +30,9 @@ struct PhoneCaptionToggle: View {
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text("Trang phụ đề cho người dự đọc trên điện thoại, trong Wi-Fi của Hội Thánh"))
         .accessibilityValue(
-            Text(verbatim: isOn ? "Đang bật, \(bridge.viewers) người xem" : String(localized: "Đang tắt")))
+            Text(
+                verbatim: isOn ? UIText.s("Đang bật, %@ người xem", "\(bridge.viewers)") : String(localized: "Đang tắt")
+            ))
     }
 }
 

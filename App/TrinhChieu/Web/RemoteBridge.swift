@@ -267,7 +267,7 @@ import os
     nonisolated static func problem(status: LocalWebServer.Status, devicesUnreadable: Bool) -> String? {
         switch status {
         case .failed(let reason):
-            return "Không mở được điều khiển từ xa: \(reason) Trình chiếu vẫn chạy bình thường."
+            return UIText.s("Không mở được điều khiển từ xa: %@ Trình chiếu vẫn chạy bình thường.", "\(reason)")
         case .listening where devicesUnreadable:
             return String(
                 localized: "Không đọc được danh sách điện thoại đã ghép; các máy cần ghép lại ở Cài đặt > Từ xa.")

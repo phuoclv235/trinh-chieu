@@ -79,9 +79,11 @@ import os
             return
         }
         let alert = NSAlert()
-        alert.messageText = "Quay về bản \(previous.version) (\(previous.build))?"
+        alert.messageText = UIText.s("Quay về bản %@ (%@)?", "\(previous.version)", "\(previous.build)")
         alert.informativeText =
-            "Hệ thống sẽ thoát, thay bản \(currentVersion) bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá "
+            UIText.s(
+                "Hệ thống sẽ thoát, thay bản %@ bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá ",
+                "\(currentVersion)")
             + String(
                 localized:
                     "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó ")

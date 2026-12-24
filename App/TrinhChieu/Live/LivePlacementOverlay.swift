@@ -200,7 +200,7 @@ struct LivePlacementOverlay: View {
         .frame(width: max(rect.width, 1), height: max(rect.height, 1))
         .offset(x: rect.minX, y: rect.minY)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "Khối \(layer.title)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Khối %@", "\(layer.title)")))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -593,7 +593,7 @@ struct LivePlacementToolbar: View {
 
     private func confirmSave(_ layer: PlacedLayer) {
         let alert = NSAlert()
-        alert.messageText = "Lưu vị trí khối \(layer.title) vào Cảnh?"
+        alert.messageText = UIText.s("Lưu vị trí khối %@ vào Cảnh?", "\(layer.title)")
         alert.informativeText =
             String(
                 localized: "Cảnh đang chiếu sẽ dùng vị trí này cho mọi buổi sau. Vị trí trực tiếp được bỏ sau khi lưu.")

@@ -40,13 +40,15 @@ struct ServiceLogReportView: View {
         let mediaFailures = report.incidents.filter { $0.kind == .mediaFailed }.count
         let freezes = report.incidents.filter { $0.kind == .freeze }.count
         var incidentParts: [String] = []
-        if mediaFailures > 0 { incidentParts.append("\(mediaFailures) media hỏng") }
-        if freezes > 0 { incidentParts.append("\(freezes) lần đóng băng") }
-        if report.blankSeconds >= 1 { incidentParts.append("màn trống \(Int(report.blankSeconds)) giây") }
+        if mediaFailures > 0 { incidentParts.append(UIText.s("%@ media hỏng", "\(mediaFailures)")) }
+        if freezes > 0 { incidentParts.append(UIText.s("%@ lần đóng băng", "\(freezes)")) }
+        if report.blankSeconds >= 1 {
+            incidentParts.append(UIText.s("màn trống %@ giây", "\(Int(report.blankSeconds))"))
+        }
         return HStack(spacing: 12) {
             fact(
                 "Thời lượng", value: ServiceLogFormat.duration(actualTotal),
-                note: plannedTotal.map { "dự kiến \(ServiceLogFormat.duration($0))" }
+                note: plannedTotal.map { UIText.s("dự kiến %@", "\(ServiceLogFormat.duration($0))") }
                     ?? String(localized: "không có giờ dự kiến"))
             fact(
                 "Lệch giờ", value: drifts.isEmpty ? "–" : ServiceLogFormat.drift(totalDrift),
@@ -157,9 +159,9 @@ struct ServiceLogReportView: View {
 
     private func rowDuration(_ segment: ServiceLogReport.Segment) -> String {
         let minutes = Int((segment.duration / 60).rounded())
-        guard let drift = segment.drift, abs(drift) >= 30 else { return "\(minutes) phút" }
+        guard let drift = segment.drift, abs(drift) >= 30 else { return UIText.s("%@ phút", "\(minutes)") }
         let delta = Int((drift / 60).rounded())
-        return delta == 0 ? "\(minutes) phút" : "\(minutes) phút \(delta > 0 ? "+" : "")\(delta)"
+        return delta == 0 ? UIText.s("%@ phút", "\(minutes)") : "\(minutes) phút \(delta > 0 ? "+" : "")\(delta)"
     }
 
     // MARK: - Bài hát
@@ -220,14 +222,14 @@ struct ServiceLogReportView: View {
             if report.captionSeconds >= 60 {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "captions.bubble").foregroundStyle(Palette.text2).accessibilityHidden(true)
-                    Text(verbatim: "Phiên dịch \(Int(report.captionSeconds / 60)) phút")
+                    Text(verbatim: UIText.s("Phiên dịch %@ phút", "\(Int(report.captionSeconds / 60))"))
                         .font(Typography.bodyStrong)
                 }
             }
             if report.blankSeconds >= 1 {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "rectangle.dashed").foregroundStyle(Palette.text2).accessibilityHidden(true)
-                    Text(verbatim: "Màn trống tổng \(Int(report.blankSeconds)) giây")
+                    Text(verbatim: UIText.s("Màn trống tổng %@ giây", "\(Int(report.blankSeconds))"))
                         .font(Typography.bodyStrong)
                 }
             }

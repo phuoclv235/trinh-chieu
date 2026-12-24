@@ -106,7 +106,7 @@ enum LiveCenterPane {
     /// Dòng trạng thái cạnh ngăn Bảng Zoom: chưa vào phòng thì không hiện gì.
     static func zoomStatus(inRoom: Bool, guests: Int, isLive: Bool) -> String? {
         guard inRoom else { return nil }
-        return "\(guests) người dự · "
+        return UIText.s("%@ người dự · ", "\(guests)")
             + (isLive ? String(localized: "Sân khấu đang trên LED") : String(localized: "Sân khấu chưa lên màn"))
     }
 }

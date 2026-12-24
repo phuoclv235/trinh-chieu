@@ -59,7 +59,8 @@ enum DeviceTransport {
             return await PJLinkRequest(host: host, port: port, password: password).send(PJLinkCodec.powerQuery)
         case .midi(let device):
             return MIDIOutput.shared.hasDestination(device)
-                ? .ok(reply: nil) : .failed("Không thấy thiết bị MIDI “\(device)” đang cắm.", .notPlugged)
+                ? .ok(reply: nil)
+                : .failed(UIText.s("Không thấy thiết bị MIDI “%@” đang cắm.", "\(device)"), .notPlugged)
         case .grandMA2(let host, let port, let user):
             // Chỉ nối và đăng nhập, không gửi lệnh nào tới MA2.
             return await GrandMA2Links.shared.link(host: host, port: port, user: user, password: password ?? "").probe()
@@ -178,7 +179,8 @@ private final class PJLinkRequest: @unchecked Sendable {
                                     case .authenticationError: finish(.failed("sai mật khẩu PJLink", .password))
                                     case .error(3):
                                         finish(.failed("máy chiếu đang bận (khởi động hay làm nguội)", .busy))
-                                    case .error(let code): finish(.failed("máy chiếu báo lỗi ERR\(code)", .rejected))
+                                    case .error(let code):
+                                        finish(.failed(UIText.s("máy chiếu báo lỗi ERR%@", "\(code)"), .rejected))
                                     case nil: finish(.failed("máy chiếu không trả lời lệnh", .noAnswer))
                                     }
                                 }
@@ -229,7 +231,7 @@ final class MIDIOutput: @unchecked Sendable {
 
     func send(_ bytes: [UInt8], to name: String) -> DeviceSendResult {
         guard bytes.count >= 2, let destination = destination(named: name) else {
-            return .failed("Không thấy thiết bị MIDI “\(name)” đang cắm.", .notPlugged)
+            return .failed(UIText.s("Không thấy thiết bị MIDI “%@” đang cắm.", "\(name)"), .notPlugged)
         }
         guard let port = openPort() else { return .failed("Không mở được cổng MIDI ra.", .other) }
         // Tin kênh MIDI 1.0 dạng UMP 32 bit: kiểu 2, nhóm 0.
@@ -242,7 +244,7 @@ final class MIDIOutput: @unchecked Sendable {
         let packet = MIDIEventListInit(list, ._1_0)
         _ = MIDIEventListAdd(list, MemoryLayout<MIDIEventList>.size, packet, 0, 1, &words)
         let status = MIDISendEventList(port, destination, list)
-        return status == noErr ? .ok(reply: nil) : .failed("Gửi MIDI lỗi (mã \(status)).", .other)
+        return status == noErr ? .ok(reply: nil) : .failed(UIText.s("Gửi MIDI lỗi (mã %@).", "\(status)"), .other)
     }
 
     private func openPort() -> MIDIPortRef? {

@@ -118,7 +118,8 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
             return
         }
         guard let built else {
-            routeLog.warning("Không dựng được thiết bị gộp cho cặp \(pair.title, privacy: .public); phát kênh 1–2")
+            routeLog.warning(
+                "Không dựng được thiết bị gộp cho cặp \(pair.title, privacy: .public); phát kênh 1–2")
             settle()
             return
         }

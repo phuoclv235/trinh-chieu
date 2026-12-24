@@ -532,8 +532,8 @@ struct RevealLiveButton: View {
             .help(
                 Text(
                     verbatim: away
-                        ? "Đang xem chỗ khác. Về bài, trang, nền, video đang chiếu\(keyNote)"
-                        : "Về đúng thứ đang chiếu; bấm lại để khung Media sang lớp media kế\(keyNote)")
+                        ? UIText.s("Đang xem chỗ khác. Về bài, trang, nền, video đang chiếu%@", "\(keyNote)")
+                        : UIText.s("Về đúng thứ đang chiếu; bấm lại để khung Media sang lớp media kế%@", "\(keyNote)"))
             )
             .accessibilityLabel(Text("Về đang chiếu"))
         }

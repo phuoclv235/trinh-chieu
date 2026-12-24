@@ -64,32 +64,46 @@ enum PreflightText {
         switch group.kind {
         case .missingDocument:
             return (
-                "\(count) mục trỏ tới bài không còn",
+                UIText.s("%@ mục trỏ tới bài không còn", "\(count)"),
                 String(localized: "Bài hát hoặc bài trình chiếu đã bị xoá khỏi thư viện")
             )
         case .missingMedia:
-            return ("\(count) mục thiếu media trong thư viện", String(localized: "Media đã bị xoá khỏi thư viện"))
+            return (
+                UIText.s("%@ mục thiếu media trong thư viện", "\(count)"),
+                String(localized: "Media đã bị xoá khỏi thư viện")
+            )
         case .missingMediaFile:
-            return ("\(count) mục thiếu tệp media", String(localized: "Ổ NAS chưa gắn hoặc tệp đã dời"))
+            return (UIText.s("%@ mục thiếu tệp media", "\(count)"), String(localized: "Ổ NAS chưa gắn hoặc tệp đã dời"))
         case .missingTranslation:
             let codes = subjects.sorted().joined(separator: ", ")
-            return ("Bản dịch \(codes) chưa nhập", "\(count) mục Kinh Thánh sẽ trống")
+            return (UIText.s("Bản dịch %@ chưa nhập", "\(codes)"), UIText.s("%@ mục Kinh Thánh sẽ trống", "\(count)"))
         case .unresolvedReference:
-            return ("\(count) địa chỉ Kinh Thánh không đọc được", String(localized: "Kiểm lại tên sách, chương, câu"))
+            return (
+                UIText.s("%@ địa chỉ Kinh Thánh không đọc được", "\(count)"),
+                String(localized: "Kiểm lại tên sách, chương, câu")
+            )
         case .emptyPresentation:
-            return ("\(count) bài không có trang nào", String(localized: "Lên màn sẽ trống"))
+            return (UIText.s("%@ bài không có trang nào", "\(count)"), String(localized: "Lên màn sẽ trống"))
         case .emptyTextBox:
-            return ("\(count) bài có trang trống chữ", String(localized: "Mọi ô chữ của trang đều rỗng"))
+            return (
+                UIText.s("%@ bài có trang trống chữ", "\(count)"), String(localized: "Mọi ô chữ của trang đều rỗng")
+            )
         case .missingTheme:
-            return ("\(count) mục dùng mẫu trình bày đã xoá", String(localized: "Sẽ dùng mẫu mặc định"))
+            return (UIText.s("%@ mục dùng mẫu trình bày đã xoá", "\(count)"), String(localized: "Sẽ dùng mẫu mặc định"))
         case .missingLook:
-            return (String(localized: "Cảnh đầu ra đã xoá vẫn đang dùng"), "\(count) đầu ra sẽ về bố cục mặc định")
+            return (
+                String(localized: "Cảnh đầu ra đã xoá vẫn đang dùng"),
+                UIText.s("%@ đầu ra sẽ về bố cục mặc định", "\(count)")
+            )
         case .missingInput:
-            return ("\(count) nguồn vào chưa có trên máy này", String(localized: "Thêm lại ở Nguồn bắt hình"))
+            return (
+                UIText.s("%@ nguồn vào chưa có trên máy này", "\(count)"),
+                String(localized: "Thêm lại ở Nguồn bắt hình")
+            )
         case .brokenItemAction:
             let items = Set(group.findings.compactMap(\.planItemID)).count
             return (
-                "\(items) mục có hành động trỏ tới thứ đã xoá",
+                UIText.s("%@ mục có hành động trỏ tới thứ đã xoá", "\(items)"),
                 String(
                     localized:
                         "Cảnh đầu ra, nguồn vào, Thao tác nhanh, thiết bị ngoài hoặc Cảnh đèn không còn (hay lệnh nhả trỏ tới Cảnh đèn nền); hành động đó sẽ bị bỏ qua"
@@ -97,11 +111,12 @@ enum PreflightText {
             )
         case .overPlannedTime:
             return (
-                "Dự kiến kết thúc lúc \(first)", String(localized: "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")
+                UIText.s("Dự kiến kết thúc lúc %@", "\(first)"),
+                String(localized: "Tổng thời lượng các mục vượt giờ kết thúc dự kiến")
             )
         case .loopWithoutPlannedStart:
             return (
-                "\(count) vòng trước giờ nhóm chưa có giờ bắt đầu",
+                UIText.s("%@ vòng trước giờ nhóm chưa có giờ bắt đầu", "\(count)"),
                 String(localized: "Đặt giờ bắt đầu cho chương trình để đếm ngược và việc khi tới giờ chạy được")
             )
         case .recordingStartWithoutStop:
@@ -110,36 +125,54 @@ enum PreflightText {
                 String(localized: "Bản ghi sẽ chỉ dừng khi chạm trần; thêm hành động Dừng ghi hình ở mục cuối cần ghi")
             )
         case .checkIncomplete:
-            return ("Chưa kiểm xong \(count) phần", String(localized: "Quá thời hạn hoặc gặp lỗi; bấm Kiểm lại"))
+            return (
+                UIText.s("Chưa kiểm xong %@ phần", "\(count)"),
+                String(localized: "Quá thời hạn hoặc gặp lỗi; bấm Kiểm lại")
+            )
         case .missingFont:
-            let title = subjects.count == 1 ? "Phông “\(first)” chưa cài" : "\(subjects.count) phông chưa cài"
-            return (title, "\(Set(group.findings.compactMap(\.planItemID)).count) mục sẽ dùng phông thay thế")
+            let title =
+                subjects.count == 1
+                ? UIText.s("Phông “%@” chưa cài", "\(first)") : UIText.s("%@ phông chưa cài", "\(subjects.count)")
+            return (
+                title,
+                UIText.s("%@ mục sẽ dùng phông thay thế", "\(Set(group.findings.compactMap(\.planItemID)).count)")
+            )
         case .undecodableMedia:
             return (
-                "\(count) tệp media không giải mã được", String(localized: "Tệp hỏng, định dạng lạ hoặc mở quá 5 giây")
+                UIText.s("%@ tệp media không giải mã được", "\(count)"),
+                String(localized: "Tệp hỏng, định dạng lạ hoặc mở quá 5 giây")
             )
         case .softwareDecode:
             return (
-                "\(count) video không giải bằng phần cứng",
+                UIText.s("%@ video không giải bằng phần cứng", "\(count)"),
                 String(localized: "Tốn CPU, dễ rớt khung; nên chuyển sang H.264, HEVC")
             )
         case .oversizedImage:
-            return ("\(count) ảnh lớn hơn 8192 px", String(localized: "Nên thu nhỏ để nạp nhanh, đỡ tốn bộ nhớ"))
+            return (
+                UIText.s("%@ ảnh lớn hơn 8192 px", "\(count)"),
+                String(localized: "Nên thu nhỏ để nạp nhanh, đỡ tốn bộ nhớ")
+            )
         case .outputUnattached:
             if count == 1 {
                 let (role, screen) = outputParts(first)
-                return ("Màn “\(screen)” chưa gắn", "\(role) không thấy màn này")
+                return (UIText.s("Màn “%@” chưa gắn", "\(screen)"), UIText.s("%@ không thấy màn này", "\(role)"))
             }
-            return ("\(count) đầu ra chưa gắn màn", String(localized: "Cắm màn hoặc chọn lại màn trong Cài đặt"))
+            return (
+                UIText.s("%@ đầu ra chưa gắn màn", "\(count)"),
+                String(localized: "Cắm màn hoặc chọn lại màn trong Cài đặt")
+            )
         case .outputUnavailable:
             return (
-                "\(count) đầu ra chưa hiện được", String(localized: "Màn đang chứa cửa sổ điều khiển, hoặc gắn lỗi")
+                UIText.s("%@ đầu ra chưa hiện được", "\(count)"),
+                String(localized: "Màn đang chứa cửa sổ điều khiển, hoặc gắn lỗi")
             )
         case .outputSharedScreen:
-            return ("Hai đầu ra cùng màn “\(first)”", String(localized: "Mỗi màn chỉ nên giữ một đầu ra"))
+            return (
+                UIText.s("Hai đầu ra cùng màn “%@”", "\(first)"), String(localized: "Mỗi màn chỉ nên giữ một đầu ra")
+            )
         case .audioDeviceMissing:
             return (
-                "Thiết bị âm thanh “\(first)” không có mặt",
+                UIText.s("Thiết bị âm thanh “%@” không có mặt", "\(first)"),
                 String(localized: "Media sẽ im lặng thay vì phát ra loa máy Mac")
             )
         case .interpretationKeyMissing:
@@ -160,7 +193,8 @@ enum PreflightText {
                 String(localized: "Nguồn Zoom, nguồn bắt hình sẽ không có hình")
             )
         case .cameraMissing:
-            let title = count == 1 ? "Camera “\(first)” chưa cắm" : "\(count) camera chưa cắm"
+            let title =
+                count == 1 ? UIText.s("Camera “%@” chưa cắm", "\(first)") : UIText.s("%@ camera chưa cắm", "\(count)")
             return (title, String(localized: "Chưa cắm hoặc chưa bật chế độ phát qua USB"))
         case .recordingFolderUnavailable:
             return (
@@ -170,14 +204,15 @@ enum PreflightText {
         case .recordingSpaceLow:
             let minutes = Int(first) ?? 0
             return (
-                "Thư mục ghi hình chỉ còn đủ \(minutes / 60) giờ \(minutes % 60) phút",
+                UIText.s("Thư mục ghi hình chỉ còn đủ %@ giờ %@ phút", "\(minutes / 60)", "\(minutes % 60)"),
                 String(localized: "Nên còn đủ 3 giờ ghi")
             )
         case .lowDiskSpace:
             let bytes = Int64(first) ?? 0
             let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
             return (
-                "Đĩa thư viện còn \(size)", String(localized: "Dưới 2 GB: ghi tệp lời phiên dịch, bản ghi có thể lỗi")
+                UIText.s("Đĩa thư viện còn %@", "\(size)"),
+                String(localized: "Dưới 2 GB: ghi tệp lời phiên dịch, bản ghi có thể lỗi")
             )
         case .thermalPressure:
             return (String(localized: "Máy đang nóng"), String(localized: "macOS có thể hạ xung, dễ rớt khung"))
@@ -186,64 +221,79 @@ enum PreflightText {
         case .sharedOutputFailed:
             return (
                 String(localized: "Không mở được chia sẻ hình"),
-                "\(first): Hệ thống đang thử lại, các đầu ra khác vẫn chạy"
+                UIText.s("%@: Hệ thống đang thử lại, các đầu ra khác vẫn chạy", "\(first)")
             )
         case .sharedOutputReceiving:
             return (
-                "Chia sẻ hình: \(first) hình có app đang nhận",
+                UIText.s("Chia sẻ hình: %@ hình có app đang nhận", "\(first)"),
                 String(localized: "OBS hay app khác đang nhận hình qua Syphon")
             )
         case .textOverflow:
             let items = Set(group.findings.compactMap(\.planItemID)).count
             return (
-                "\(count) trang chữ tràn ô", "\(items) mục: co tới cỡ nhỏ nhất vẫn không vừa, dòng cuối bị cắt bằng “…”"
+                UIText.s("%@ trang chữ tràn ô", "\(count)"),
+                UIText.s("%@ mục: co tới cỡ nhỏ nhất vẫn không vừa, dòng cuối bị cắt bằng “…”", "\(items)")
             )
         case .outputLowRefresh:
             let parts = fields(first)
             if count == 1, parts.count >= 3 {
-                return ("Màn “\(parts[1])” chạy \(parts[2]) Hz", "\(parts[0]) dưới 50 Hz: video, chuyển cảnh sẽ giật")
+                return (
+                    UIText.s("Màn “%@” chạy %@ Hz", "\(parts[1])", "\(parts[2])"),
+                    UIText.s("%@ dưới 50 Hz: video, chuyển cảnh sẽ giật", "\(parts[0])")
+                )
             }
             return (
-                "\(count) màn đầu ra chạy dưới 50 Hz",
+                UIText.s("%@ màn đầu ra chạy dưới 50 Hz", "\(count)"),
                 String(localized: "Video, chuyển cảnh sẽ giật; chọn 60 Hz trong Cài đặt hệ thống")
             )
         case .outputResolutionMismatch:
             let parts = fields(first)
             if count == 1, parts.count >= 4 {
                 return (
-                    "Màn “\(parts[1])” \(parts[2]) khác tỉ lệ khung vẽ \(parts[3])",
-                    "\(parts[0]) sẽ có viền đen; sửa khung vẽ hoặc độ phân giải của màn"
+                    UIText.s("Màn “%@” %@ khác tỉ lệ khung vẽ %@", "\(parts[1])", "\(parts[2])", "\(parts[3])"),
+                    UIText.s("%@ sẽ có viền đen; sửa khung vẽ hoặc độ phân giải của màn", "\(parts[0])")
                 )
             }
             return (
-                "\(count) màn khác tỉ lệ khung vẽ",
+                UIText.s("%@ màn khác tỉ lệ khung vẽ", "\(count)"),
                 String(localized: "Đầu ra sẽ có viền đen; sửa khung vẽ trong Cài đặt đầu ra")
             )
         case .busyCPU:
             let parts = fields(first)
             if count == 1, parts.count >= 2 {
                 return (
-                    "“\(parts[0])” đang dùng \(parts[1])% CPU",
+                    UIText.s("“%@” đang dùng %@%% CPU", "\(parts[0])", "\(parts[1])"),
                     String(localized: "Nên thoát trước buổi nhóm để đỡ rớt khung")
                 )
             }
             return (
-                "\(count) ứng dụng đang chiếm nhiều CPU", String(localized: "Nên thoát trước buổi nhóm để đỡ rớt khung")
+                UIText.s("%@ ứng dụng đang chiếm nhiều CPU", "\(count)"),
+                String(localized: "Nên thoát trước buổi nhóm để đỡ rớt khung")
             )
         case .nodeOffline:
-            let title = count == 1 ? "Máy con “\(first)” mất liên lạc" : "\(count) máy con mất liên lạc"
+            let title =
+                count == 1
+                ? UIText.s("Máy con “%@” mất liên lạc", "\(first)") : UIText.s("%@ máy con mất liên lạc", "\(count)")
             return (title, String(localized: "Màn của máy con đang giữ hình cuối; kiểm mạng và máy con"))
         case .nodeVersion:
-            let title = count == 1 ? "Máy con “\(first)” khác phiên bản" : "\(count) máy con khác phiên bản"
+            let title =
+                count == 1
+                ? UIText.s("Máy con “%@” khác phiên bản", "\(first)")
+                : UIText.s("%@ máy con khác phiên bản", "\(count)")
             return (title, String(localized: "Máy con giữ hình đang chiếu, không nhận cảnh mới tới khi cập nhật"))
         case .nodeMissingMedia:
             let (name, value) = nodeParts(first)
-            let title = count == 1 ? "Máy con “\(name)” còn thiếu \(value) media" : "\(count) máy con còn thiếu media"
+            let title =
+                count == 1
+                ? UIText.s("Máy con “%@” còn thiếu %@ media", "\(name)", "\(value)")
+                : UIText.s("%@ máy con còn thiếu media", "\(count)")
             return (title, String(localized: "Đang chép; lớp thiếu tạm giữ hình cũ trên máy con"))
         case .nodeMissingFonts:
             let (name, value) = nodeParts(first)
-            let title = count == 1 ? "Máy con “\(name)” thiếu phông" : "\(count) máy con thiếu phông"
-            return (title, count == 1 ? "\(value). Cài tay trên máy con" : "Cài tay trên từng máy con")
+            let title =
+                count == 1
+                ? UIText.s("Máy con “%@” thiếu phông", "\(name)") : UIText.s("%@ máy con thiếu phông", "\(count)")
+            return (title, count == 1 ? UIText.s("%@. Cài tay trên máy con", "\(value)") : "Cài tay trên từng máy con")
         case .farRoom:
             return farRoomLines(group.findings.map(PreflightExternalFinding.init))
         case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyNoAPIKey,
@@ -253,7 +303,7 @@ enum PreflightText {
             return (title.isEmpty ? StandbyText.badge : title, detail.isEmpty ? StandbyText.toggleDetail : detail)
         case .lightingOff:
             return (
-                "Chương trình có \(first) hành động đèn nhưng điều khiển đèn đang tắt trên máy này",
+                UIText.s("Chương trình có %@ hành động đèn nhưng điều khiển đèn đang tắt trên máy này", "\(first)"),
                 String(localized: "Đèn sẽ không đổi; bật ở Cài đặt › Đèn nếu cần")
             )
         case .lightCableMissing:
@@ -262,11 +312,14 @@ enum PreflightText {
                 String(localized: "Hành động đèn vẫn chạy nhưng đèn không nhận")
             )
         case .lightRigIssues:
-            return ("Giàn đèn có \(first) vấn đề", String(localized: "Xem ở Cài đặt › Đèn"))
+            return (UIText.s("Giàn đèn có %@ vấn đề", "\(first)"), String(localized: "Xem ở Cài đặt › Đèn"))
         case .lightBlackout:
             return (String(localized: "Tắt đèn đang bật"), String(localized: "Cảnh đèn chạy nhưng sân khấu vẫn tối"))
         case .lightMasterLow:
-            return ("Cần tổng đèn đang ở \(first)%", String(localized: "Đèn sẽ rất tối dù Cảnh đèn đang chạy"))
+            return (
+                UIText.s("Cần tổng đèn đang ở %@%%", "\(first)"),
+                String(localized: "Đèn sẽ rất tối dù Cảnh đèn đang chạy")
+            )
         case .lightPreviewing:
             return (
                 String(localized: "Đang xem thử một Cảnh đèn chưa lưu"),
@@ -287,7 +340,9 @@ enum PreflightText {
         }
         let name = first.source.isEmpty ? "" : " “\(first.source)”"
         if rows.count == 1 {
-            let title = first.title.isEmpty ? "Phòng phụ\(name)" : "Phòng phụ\(name): \(first.title)"
+            let title =
+                first.title.isEmpty
+                ? UIText.s("Phòng phụ%@", "\(name)") : UIText.s("Phòng phụ%@: %@", "\(name)", "\(first.title)")
             return (title, first.detail.isEmpty ? String(localized: "Xem ở Cài đặt › Máy con") : first.detail)
         }
         let isSingleRoom = Set(rows.map(\.source)).count == 1
@@ -337,7 +392,8 @@ enum PreflightText {
             subject = URL(fileURLWithPath: subject).lastPathComponent
         }
         guard let itemNumber else { return subject }
-        return subject.isEmpty ? "Mục \(itemNumber)" : "\(subject) · mục \(itemNumber)"
+        return subject.isEmpty
+            ? UIText.s("Mục %@", "\(itemNumber)") : UIText.s("%@ · mục %@", "\(subject)", "\(itemNumber)")
     }
 
     /// Các phần của `subject` ngăn bằng U+001F.

@@ -39,7 +39,7 @@ struct ShortcutsSettingsTab: View {
             .settingsWide()
             let groups = visibleGroups
             if groups.isEmpty {
-                Text(verbatim: "Không có việc hay phím nào khớp “\(query)”.")
+                Text(verbatim: UIText.s("Không có việc hay phím nào khớp “%@”.", "\(query)"))
                     .font(Typography.body).foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity).padding(16)
                     .settingsWide()
@@ -100,7 +100,9 @@ struct ShortcutsSettingsTab: View {
         // Nhóm "Đèn" chỉ khi bật điều khiển đèn (TL.8 mục 7.9); tên cảnh theo thứ tự ô Đèn.
         let lights =
             environment.lighting.isEnabled
-            ? environment.lighting.menuScenes.map { $0.stacking == .overlay ? "\($0.name) · chồng" : $0.name } : nil
+            ? environment.lighting.menuScenes.map {
+                $0.stacking == .overlay ? UIText.s("%@ · chồng", "\($0.name)") : $0.name
+            } : nil
         return KeyBindingCatalog.groups(macros: macros, bindings: editor.effective, lightScenes: lights)
     }
 
@@ -176,8 +178,8 @@ struct ShortcutsSettingsTab: View {
                                 .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
                 }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: "Gán thêm phím cho \(row.title)"))
-                .accessibilityLabel(Text(verbatim: "Gán thêm phím cho \(row.title)"))
+                .help(Text(verbatim: UIText.s("Gán thêm phím cho %@", "\(row.title)")))
+                .accessibilityLabel(Text(verbatim: UIText.s("Gán thêm phím cho %@", "\(row.title)")))
                 if !buttons.isEmpty || capturing != nil {
                     Rectangle().fill(Palette.line).frame(width: 1, height: 16)
                 }
@@ -211,7 +213,7 @@ struct ShortcutsSettingsTab: View {
                 }
                 .buttonStyle(.plain)
                 .help(Text("Nhấn một nút MIDI, hoặc nhập địa chỉ OSC"))
-                .accessibilityLabel(Text(verbatim: "Gán nút cho \(row.title)"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Gán nút cho %@", "\(row.title)")))
             }
             IconButton(systemImage: "arrow.uturn.backward", label: "Trả mặc định", small: true) {
                 editor.reset(row.action)
@@ -317,11 +319,14 @@ struct ShortcutsSettingsTab: View {
             let left = environment.controlLink.capture.map {
                 max(0, Int($0.deadline.timeIntervalSince(context.date).rounded(.up)))
             }
-            Text(verbatim: left.map { "Nhấn nút trên bàn MIDI… \($0) giây" } ?? String(localized: "Nhập địa chỉ OSC…"))
-                .font(Typography.caption)
-                .foregroundStyle(Palette.accent)
-                .frame(minWidth: 172, minHeight: 24)
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accent, lineWidth: 2))
+            Text(
+                verbatim: left.map { UIText.s("Nhấn nút trên bàn MIDI… %@ giây", "\($0)") }
+                    ?? String(localized: "Nhập địa chỉ OSC…")
+            )
+            .font(Typography.caption)
+            .foregroundStyle(Palette.accent)
+            .frame(minWidth: 172, minHeight: 24)
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accent, lineWidth: 2))
         }
         .onTapGesture { cancelButtonCapture() }
     }
@@ -336,7 +341,9 @@ struct ShortcutsSettingsTab: View {
                 localized: "Chưa cắm bàn MIDI nào. Cắm bàn qua USB rồi bấm Gán nút lại, hoặc nhập địa chỉ OSC bên dưới."
             )
             : listening
-                ? "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm\(deviceText). Lần nhấn này không chạy "
+                ? UIText.s(
+                    "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy ",
+                    "\(deviceText)")
                     + String(localized: "việc nào. Esc huỷ.")
                 : String(
                     localized: "Hết 10 giây chưa nhấn nút. Bấm Gán nút để chờ lại, hoặc nhập địa chỉ OSC bên dưới.")
@@ -467,11 +474,13 @@ struct ShortcutsSettingsTab: View {
         switch message.kind {
         case .move(let chord, let target, let other):
             let alone = editor.chords(for: other, context: target.context).count <= 1
-            let tail = alone ? " “\(title(other))” sẽ không còn phím." : ""
+            let tail = alone ? UIText.s(" “%@” sẽ không còn phím.", "\(title(other))") : ""
             notice(icon: "exclamationmark.triangle", tint: Palette.late) {
                 Text(
                     verbatim:
-                        "\(chord.displayText) đang là phím của “\(title(other))”. Chuyển \(chord.displayText) sang "
+                        UIText.s(
+                            "%@ đang là phím của “%@”. Chuyển %@ sang ", "\(chord.displayText)", "\(title(other))",
+                            "\(chord.displayText)")
                         + "“\(title(target.action))”?\(tail)")
             } actions: {
                 Button("Huỷ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
@@ -503,7 +512,9 @@ struct ShortcutsSettingsTab: View {
             notice(icon: "exclamationmark.triangle", tint: Palette.late) {
                 Text(
                     verbatim:
-                        "Nút \(Self.buttonText(trigger)) đang là nút của “\(title(other))”. Chuyển nút sang "
+                        UIText.s(
+                            "Nút %@ đang là nút của “%@”. Chuyển nút sang ", "\(Self.buttonText(trigger))",
+                            "\(title(other))")
                         + "“\(title(target.action))”?")
             } actions: {
                 Button("Huỷ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
@@ -514,7 +525,9 @@ struct ShortcutsSettingsTab: View {
             notice(icon: "nosign", tint: Palette.danger) {
                 Text(
                     verbatim:
-                        "\(Self.buttonText(trigger)) thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). "
+                        UIText.s(
+                            "%@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). ",
+                            "\(Self.buttonText(trigger))")
                         + String(localized: "Chọn địa chỉ khác."))
             } actions: {
                 EmptyView()
@@ -523,7 +536,9 @@ struct ShortcutsSettingsTab: View {
             notice(icon: "exclamationmark.triangle", tint: Palette.late) {
                 Text(
                     verbatim:
-                        "Gỡ \(chord.displayText) thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, "
+                        UIText.s(
+                            "Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, ",
+                            "\(chord.displayText)")
                         + String(localized: "PageDown). Vẫn gỡ?"))
             } actions: {
                 Button("Giữ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
@@ -536,19 +551,22 @@ struct ShortcutsSettingsTab: View {
     static func rejectText(_ issue: KeyBindingIssue, _ chord: KeyChord) -> String {
         switch issue {
         case .reservedMenu(let title):
-            return "\(chord.displayText) đang mở “\(title)” (phím menu, cố định). Chọn phím khác."
+            return UIText.s("%@ đang mở “%@” (phím menu, cố định). Chọn phím khác.", "\(chord.displayText)", "\(title)")
         default:
-            return "\(chord.displayText) là phím của macOS, không gán được. Chọn phím khác."
+            return UIText.s("%@ là phím của macOS, không gán được. Chọn phím khác.", "\(chord.displayText)")
         }
     }
 
     private func noteText(_ issue: KeyBindingIssue, _ chord: KeyChord) -> String {
         switch issue {
         case .shadowsStageBoard(let stage):
-            return "Đã gán \(chord.displayText). Khi Bảng Sân khấu đang mở, phím \(chord.displayText) chạy "
-                + "“\(title(stage))” thay vì việc này."
+            return UIText.s(
+                "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy ", "\(chord.displayText)", "\(chord.displayText)")
+                + UIText.s("“%@” thay vì việc này.", "\(title(stage))")
         default:
-            return "Đã gán \(chord.displayText). Phím chữ không chạy khi con trỏ đang ở ô chữ (ô tìm, ô địa chỉ câu)."
+            return UIText.s(
+                "Đã gán %@. Phím chữ không chạy khi con trỏ đang ở ô chữ (ô tìm, ô địa chỉ câu).",
+                "\(chord.displayText)")
         }
     }
 
@@ -628,12 +646,15 @@ extension ShortcutsSettingsTab {
     /// Lời báo gán xong: "Đã gán Wing: Nốt 41 (kênh 1)…".
     static func assignedText(_ trigger: ControlTrigger) -> String {
         if let midi = trigger.midi {
-            let channel = midi.channel.map { " (kênh \(Int($0) + 1))" } ?? ""
-            let device = midi.device.map { "bàn \($0)" } ?? String(localized: "bàn MIDI")
-            return "Đã gán \(buttonText(trigger))\(channel). Nút chỉ chạy khi \(device) đang cắm; rút ra cắm lại vẫn "
+            let channel = midi.channel.map { UIText.s(" (kênh %@)", "\(Int($0) + 1)") } ?? ""
+            let device = midi.device.map { UIText.s("bàn %@", "\($0)") } ?? String(localized: "bàn MIDI")
+            return UIText.s(
+                "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn ", "\(buttonText(trigger))",
+                "\(channel)", "\(device)")
                 + String(localized: "giữ.")
         }
-        return "Đã gán địa chỉ OSC \(buttonText(trigger)). Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; "
+        return UIText.s(
+            "Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; ", "\(buttonText(trigger))")
             + String(localized: "việc không an toàn cho remote sẽ bị bỏ.")
     }
 }

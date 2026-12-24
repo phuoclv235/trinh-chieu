@@ -53,7 +53,7 @@ struct LiveTextStyleMenu: View {
     }
 
     private var label: String {
-        if let chosen { return "Mẫu chữ: \(chosen.name)" }
+        if let chosen { return UIText.s("Mẫu chữ: %@", "\(chosen.name)") }
         if choice != nil { return "Mẫu chữ đã xoá · theo từng bài" }
         return String(localized: "Mẫu chữ: theo từng bài")
     }

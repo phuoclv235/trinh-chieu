@@ -154,7 +154,7 @@ struct RecordingSettingsTab: View {
                     SettingsRow(title: "Thiết bị") {
                         Picker(selection: ownDevice) {
                             if !inputs.contains(where: { $0.uniqueID == uid }) {
-                                Text(verbatim: "\(uid) (đang không cắm)").tag(uid)
+                                Text(verbatim: UIText.s("%@ (đang không cắm)", "\(uid)")).tag(uid)
                             }
                             ForEach(inputs) { device in
                                 Text(verbatim: device.name).tag(device.uniqueID)
@@ -172,10 +172,11 @@ struct RecordingSettingsTab: View {
                         Picker(selection: ownChannel) {
                             // Cài đặt ghi đếm kênh từ 1; `ChannelPair` đếm từ 0.
                             ForEach(ChannelPair.all(channelCount: channelCount(of: uid)).map(\.first), id: \.self) {
-                                Text(verbatim: "Kênh \(ChannelPair(first: $0).title)").tag($0 + 1)
+                                Text(verbatim: UIText.s("Kênh %@", "\(ChannelPair(first: $0).title)")).tag($0 + 1)
                             }
                             if !ChannelPair.all(channelCount: channelCount(of: uid)).map(\.first).contains(first - 1) {
-                                Text(verbatim: "Kênh \(ChannelPair(first: max(0, first - 1)).title)").tag(first)
+                                Text(verbatim: UIText.s("Kênh %@", "\(ChannelPair(first: max(0, first - 1)).title)"))
+                                    .tag(first)
                             }
                         } label: {
                             Text("Kênh")
@@ -234,7 +235,8 @@ struct RecordingSettingsTab: View {
 
     private var spaceText: String {
         guard let prospect, let free = prospect.freeBytes else { return String(localized: "Không đọc được") }
-        let hours = prospect.minutesLeft.map { " · khoảng \(RecordingFormat.hoursLeft(minutes: $0))" } ?? ""
+        let hours =
+            prospect.minutesLeft.map { UIText.s(" · khoảng %@", "\(RecordingFormat.hoursLeft(minutes: $0))") } ?? ""
         return RecordingFormat.bytes(free) + hours
     }
 
@@ -259,7 +261,7 @@ struct RecordingSettingsTab: View {
         let route = environment.zoomSend.audioCapture.route
         guard let uid = route.deviceUID else { return String(localized: "Giống tiếng gửi Zoom · chưa chọn") }
         let name = inputs.first { $0.uniqueID == uid }?.name ?? "đang không cắm"
-        return "Giống tiếng gửi Zoom · \(name) \(ChannelPair(first: route.firstChannel).title)"
+        return UIText.s("Giống tiếng gửi Zoom · %@ %@", "\(name)", "\(ChannelPair(first: route.firstChannel).title)")
     }
 
     private var audioKind: Binding<AudioKind> {

@@ -61,7 +61,7 @@ struct DevicesSettingsTab: View {
             footnote(
                 systemImage: "slider.horizontal.3",
                 "Bitfocus Companion (Stream Deck), kịch bản gọi /api/v1/do bằng mã này. Mã tính vào trần "
-                    + "\(PairingRegistry.Limits().maxDevices) thiết bị cùng điện thoại ở thẻ Từ xa.")
+                    + UIText.s("%@ thiết bị cùng điện thoại ở thẻ Từ xa.", "\(PairingRegistry.Limits().maxDevices)"))
             SectionHeader(
                 title: "Thiết bị ngoài", systemImage: "videoprojector",
                 detail: "Máy chiếu, bàn đèn grandMA2, thiết bị điều khiển qua mạng.")
@@ -113,7 +113,9 @@ struct DevicesSettingsTab: View {
         } message: {
             Text(
                 verbatim:
-                    "Đã đủ \(PairingRegistry.Limits().maxDevices) thiết bị. Gỡ một thiết bị ở thẻ Từ xa hay ở đây rồi thử lại."
+                    UIText.s(
+                        "Đã đủ %@ thiết bị. Gỡ một thiết bị ở thẻ Từ xa hay ở đây rồi thử lại.",
+                        "\(PairingRegistry.Limits().maxDevices)")
             )
         }
     }
@@ -169,7 +171,7 @@ struct DevicesSettingsTab: View {
     private func statusText(_ device: ControlLinkService.MIDIDevice) -> String {
         if device.connected { return String(localized: "Đang cắm") }
         guard let gone = device.goneAt else { return String(localized: "Đang rút · nút giữ nguyên") }
-        return "Đã rút lúc \(gone.formatted(date: .omitted, time: .shortened)) · nút giữ nguyên"
+        return UIText.s("Đã rút lúc %@ · nút giữ nguyên", "\(gone.formatted(date: .omitted, time: .shortened))")
     }
 
     // MARK: - OSC
@@ -223,7 +225,7 @@ struct DevicesSettingsTab: View {
         guard osc.enabled, let host = JoinInfo.bestAddress(LocalAddresses.current()) else {
             return String(localized: "UDP · chỉ nhận máy trong mạng nội bộ")
         }
-        return "UDP · gửi tới \(host):\(osc.port)"
+        return UIText.s("UDP · gửi tới %@:%@", "\(host)", "\(osc.port)")
     }
 
     @ViewBuilder private var oscStatusLabel: some View {
@@ -293,7 +295,8 @@ struct DevicesSettingsTab: View {
         HStack(spacing: 8) {
             Text(
                 verbatim: bridge.isRunning
-                    ? "\(list.count) bộ điều khiển" : String(localized: "Bật Điều khiển từ xa ở thẻ Từ xa trước")
+                    ? UIText.s("%@ bộ điều khiển", "\(list.count)")
+                    : String(localized: "Bật Điều khiển từ xa ở thẻ Từ xa trước")
             )
             .font(Typography.caption).foregroundStyle(Palette.text3)
             Spacer()
@@ -365,8 +368,11 @@ struct DevicesSettingsTab: View {
             }
         }
         HStack(spacing: 8) {
-            Text(verbatim: list.isEmpty ? "" : "\(list.count) thiết bị · mật khẩu giữ trong Keychain của máy")
-                .font(Typography.caption).foregroundStyle(Palette.text3)
+            Text(
+                verbatim: list.isEmpty
+                    ? "" : UIText.s("%@ thiết bị · mật khẩu giữ trong Keychain của máy", "\(list.count)")
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text3)
             Spacer()
             Button {
                 editingDevice = ExternalDeviceEdit(device: nil)

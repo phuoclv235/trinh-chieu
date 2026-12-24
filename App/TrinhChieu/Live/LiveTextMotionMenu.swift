@@ -55,7 +55,7 @@ struct LiveTextMotionMenu: View {
         switch choice {
         case .theme: return String(localized: "Hiệu ứng: theo mẫu")
         case .off: return String(localized: "Hiệu ứng: tắt")
-        case .fixed(let motion): return "Hiệu ứng: \(motion.kind.title)"
+        case .fixed(let motion): return UIText.s("Hiệu ứng: %@", "\(motion.kind.title)")
         }
     }
 }

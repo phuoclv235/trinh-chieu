@@ -497,7 +497,9 @@ struct OutputLookEditorWindow: View {
         } else if let source {
             let level = notice == .lowered || source.cutoutQuality == .fast ? "Nhẹ" : "Cân bằng"
             statusLine(
-                blur ? "Đang làm mờ phông · tách mức \(level)" : "Đang tách nền · mức \(level)",
+                blur
+                    ? UIText.s("Đang làm mờ phông · tách mức %@", "\(level)")
+                    : UIText.s("Đang tách nền · mức %@", "\(level)"),
                 detail: blur
                     ? String(localized: "Bản xem trước, hình gửi Zoom và bản ghi giống nhau.")
                     : String(
@@ -939,7 +941,8 @@ struct OutputLookEditorWindow: View {
             if missing {
                 VStack(alignment: .leading, spacing: 4) {
                     Label {
-                        Text(verbatim: "Thiếu ảnh của vùng “\(OutputLookQuickEditor.title(of: region))”")
+                        Text(
+                            verbatim: UIText.s("Thiếu ảnh của vùng “%@”", "\(OutputLookQuickEditor.title(of: region))"))
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
@@ -1510,7 +1513,7 @@ extension OutputLookEditorWindow {
                 .font(Typography.caption).foregroundStyle(Palette.text2)
                 .lineLimit(1)
             if hasDraft {
-                Text(verbatim: "Bản nháp · \(changeCount) thay đổi")
+                Text(verbatim: UIText.s("Bản nháp · %@ thay đổi", "\(changeCount)"))
                     .font(Typography.caption).foregroundStyle(Palette.text)
             }
             if let applyNote {

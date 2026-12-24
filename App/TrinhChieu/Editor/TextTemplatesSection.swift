@@ -68,7 +68,7 @@ struct TextTemplatesSection: View {
 
     /// Áp mẫu: ô đang chọn, hoặc mọi ô chữ của bài gắn cùng ô mẫu với ô đang chọn (ô tự do: mọi ô tự do).
     private func apply(_ template: TextTemplate, everywhere: Bool) {
-        let action = "Áp mẫu chữ \(template.name)"
+        let action = UIText.s("Áp mẫu chữ %@", "\(template.name)")
         guard everywhere else {
             let base = text.baseSlot(in: theme).style
             environment.editTextElement(action) { element in
@@ -178,7 +178,7 @@ extension AppEnvironment {
             }
         }
         if presentationEditing.editor?.document.id == presentationID {
-            editPresentation("Áp mẫu chữ \(template.name)", change)
+            editPresentation(UIText.s("Áp mẫu chữ %@", "\(template.name)"), change)
         } else {
             var updated = stored
             change(&updated)

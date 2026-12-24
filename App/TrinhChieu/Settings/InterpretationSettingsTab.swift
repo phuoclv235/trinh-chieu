@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 
 /// Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe.
@@ -24,7 +25,7 @@ struct InterpretationSettingsTab: View {
                     Picker(selection: deviceSelection) {
                         Text(verbatim: defaultTitle).tag(String?.none)
                         if let missing = missingDevice {
-                            Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
+                            Text(verbatim: UIText.s("%@ (đang không cắm)", "\(missing)")).tag(String?.some(missing))
                         }
                         ForEach(devices) { device in
                             Text(verbatim: device.name).tag(String?.some(device.uniqueID))
@@ -174,8 +175,8 @@ struct InterpretationSettingsTab: View {
             let name = capture.status.deviceName
             testNote =
                 loudest == 0
-                ? "\"\(name)\" không có tiếng ở kênh này: kiểm bàn trộn hoặc chọn kênh khác"
-                : "Có tiếng từ \"\(name)\""
+                ? UIText.s("\"%@\" không có tiếng ở kênh này: kiểm bàn trộn hoặc chọn kênh khác", "\(name)")
+                : UIText.s("Có tiếng từ \"%@\"", "\(name)")
         }
     }
 
@@ -213,7 +214,7 @@ struct InterpretationSettingsTab: View {
         guard let id = AudioDevices.defaultInputID(), let name = AudioDevices.name(of: id) else {
             return String(localized: "Theo hệ thống")
         }
-        return "Theo hệ thống (\(name))"
+        return UIText.s("Theo hệ thống (%@)", "\(name)")
     }
 
     /// Thiết bị đang rút vẫn giữ kênh đã chọn trong danh sách để không mất lựa chọn.
@@ -222,7 +223,9 @@ struct InterpretationSettingsTab: View {
     }
 
     private func channelTitle(_ index: Int) -> String {
-        guard let device = selectedDevice, index < device.channelCount else { return "Kênh \(index + 1)" }
+        guard let device = selectedDevice, index < device.channelCount else {
+            return UIText.s("Kênh %@", "\(index + 1)")
+        }
         return device.channelTitle(index)
     }
 
@@ -250,7 +253,7 @@ struct InputLevelMeter: View {
         }
         .accessibilityElement()
         .accessibilityLabel(Text("Mức âm nguồn tiếng"))
-        .accessibilityValue(Text(verbatim: "\(Int((level * 100).rounded())) phần trăm"))
+        .accessibilityValue(Text(verbatim: UIText.s("%@ phần trăm", "\(Int((level * 100).rounded()))")))
     }
 
     private func color(_ threshold: Double) -> Color {

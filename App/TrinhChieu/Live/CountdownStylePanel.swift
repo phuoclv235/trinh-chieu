@@ -50,7 +50,7 @@ struct CountdownStylePanel: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: "Kiểu đếm ngược · \(TimerNames.title(slot))")
+            Text(verbatim: UIText.s("Kiểu đếm ngược · %@", "\(TimerNames.title(slot))"))
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
             Text("Lưu theo máy và theo tệp cấu hình xuất ra. Mỗi khe Đồng hồ chọn một kiểu.")
@@ -168,7 +168,7 @@ struct CountdownStylePanel: View {
                     Text(verbatim: family).tag(family)
                 }
                 if style.fontFamily != "system", !fonts.contains(style.fontFamily) {
-                    Text(verbatim: "\(style.fontFamily) (không có trên máy này)").tag(style.fontFamily)
+                    Text(verbatim: UIText.s("%@ (không có trên máy này)", "\(style.fontFamily)")).tag(style.fontFamily)
                 }
             } label: {
                 EmptyView()

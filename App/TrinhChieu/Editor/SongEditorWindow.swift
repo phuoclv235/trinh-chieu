@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 
 /// Cửa sổ Soạn thảo riêng (Phuoc 2026-12-03): "Sửa bài hát…" ở màn Trực tiếp mở bài trong cửa sổ này, cửa sổ chính
@@ -70,7 +71,7 @@ struct EditorCloseDialog: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "Đóng cửa sổ khi còn \(changeCount) thay đổi chưa lên màn?")
+            Text(verbatim: UIText.s("Đóng cửa sổ khi còn %@ thay đổi chưa lên màn?", "\(changeCount)"))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.text)
             Text(

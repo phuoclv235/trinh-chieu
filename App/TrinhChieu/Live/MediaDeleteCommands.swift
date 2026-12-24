@@ -53,7 +53,8 @@ extension AppEnvironment {
             do {
                 try await library.restoreMedia(ticket)
             } catch {
-                mediaDeleteLog.error("Không khôi phục được media: \(String(describing: error), privacy: .public)")
+                mediaDeleteLog.error(
+                    "Không khôi phục được media: \(String(describing: error), privacy: .public)")
             }
         }
         return true
@@ -63,7 +64,7 @@ extension AppEnvironment {
 /// Lời hộp xác nhận xoá media (thuần, test được).
 enum MediaDeleteText {
     static func title(_ name: String) -> String {
-        "Xoá “\(name)” khỏi thư viện?"
+        UIText.s("Xoá “%@” khỏi thư viện?", "\(name)")
     }
 
     /// Chỗ đang dùng (tối đa 3 tên, còn lại đếm) rồi cách lấy lại.
@@ -76,7 +77,7 @@ enum MediaDeleteText {
         }
         guard !names.isEmpty else { return String(localized: "Không nơi nào đang dùng media này. ") + restore }
         let shown = names.prefix(3).joined(separator: ", ")
-        let more = names.count > 3 ? " và \(names.count - 3) chỗ khác" : ""
-        return "Đang dùng ở: \(shown)\(more). Những chỗ đó sẽ báo thiếu tệp. " + restore
+        let more = names.count > 3 ? UIText.s(" và %@ chỗ khác", "\(names.count - 3)") : ""
+        return UIText.s("Đang dùng ở: %@%@. Những chỗ đó sẽ báo thiếu tệp. ", "\(shown)", "\(more)") + restore
     }
 }

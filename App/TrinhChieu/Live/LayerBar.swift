@@ -173,14 +173,14 @@ struct LayerBar: View {
             Lamp(style: count > 0 && isLive ? .breathing(Palette.accent) : .idle)
             if !isLive {
                 // Nút LIVE tắt (T1.25): lớp vẫn chạy, chưa ra màn LED.
-                Text(verbatim: "\(count) lớp").fontWeight(.medium).foregroundStyle(Palette.text2)
+                Text(verbatim: UIText.s("%@ lớp", "\(count)")).fontWeight(.medium).foregroundStyle(Palette.text2)
                     + Text(" · chưa ra LED")
             } else if count > 0 {
                 let strong = { (text: String) in
                     Text(verbatim: text).fontWeight(.medium).foregroundStyle(Palette.text2)
                 }
                 let sound = summary.soundSource.map { Text(" · tiếng ") + strong($0) } ?? Text(verbatim: "")
-                strong("\(count) lớp") + sound
+                strong(UIText.s("%@ lớp", "\(count)")) + sound
             } else {
                 Text("Trống")
             }
@@ -492,7 +492,7 @@ struct LayerItem: Equatable {
 
     /// Tên nguồn của hàng Zoom: "Sân khấu · 4 người", "Cửa sổ Zoom"…
     nonisolated static func inputName(_ id: InputSourceID, guests: Int) -> String {
-        let people = guests > 0 ? " · \(guests) người" : ""
+        let people = guests > 0 ? UIText.s(" · %@ người", "\(guests)") : ""
         if id == .zoomFeed(.stage) { return "Sân khấu" + people }
         if id == .zoomFeed(.speaker) { return "Người đang nói" }
         if id == .zoomFeed(.share) { return "Màn đang chia sẻ" }
@@ -500,7 +500,7 @@ struct LayerItem: Equatable {
         for slot in ZoomFeed.slots where id == .zoomFeed(.slot(slot)) {
             return "Khe \(slot)"
         }
-        return "Nguồn vào \(id.rawValue)"
+        return UIText.s("Nguồn vào %@", "\(id.rawValue)")
     }
 }
 
@@ -543,7 +543,8 @@ struct LayerRow: View {
 
     /// Lớp hình mờ dần khi xoá (TD.3); lớp Âm thanh có đường mờ riêng.
     private var clearHelpText: String {
-        kind == .audio ? "\(clearHelp) (\(keys))" : "\(clearHelp) (\(keys)). Mờ dần; giữ ⇧ khi bấm: cắt ngay"
+        kind == .audio
+            ? "\(clearHelp) (\(keys))" : UIText.s("%@ (%@). Mờ dần; giữ ⇧ khi bấm: cắt ngay", "\(clearHelp)", "\(keys)")
     }
 
     private var rowHelp: String {
@@ -551,7 +552,9 @@ struct LayerRow: View {
         switch kind {
         case .slide: return String(localized: "Lớp Trang chiếu đang trống")
         case .zoom: return String(localized: "Lớp Zoom đang trống. Bấm F4 để đưa Zoom lên")
-        default: return "Lớp \(kind.title) đang trống. Bấm để mở ngăn \(kind.title), hoặc thả media vào đây"
+        default:
+            return UIText.s(
+                "Lớp %@ đang trống. Bấm để mở ngăn %@, hoặc thả media vào đây", "\(kind.title)", "\(kind.title)")
         }
     }
 
@@ -771,7 +774,10 @@ private struct EndCountdown: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .frame(maxWidth: 150, alignment: .trailing)
-                    .help(Text(verbatim: "Còn dưới 10 giây, \(EndActionText.then(end.action, cueName: end.cueName))"))
+                    .help(
+                        Text(
+                            verbatim: UIText.s(
+                                "Còn dưới 10 giây, %@", "\(EndActionText.then(end.action, cueName: end.cueName))")))
             }
         }
     }

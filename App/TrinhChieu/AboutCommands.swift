@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import SwiftUI
 
 /// Mục "Giới thiệu TrinhChieu" trong menu ứng dụng: bảng Giới thiệu chuẩn của macOS, thêm logo và dòng
@@ -6,7 +7,7 @@ import SwiftUI
 struct AboutCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("Giới thiệu \(AboutPanel.appName)") { AboutPanel.show() }
+            Button(UIText.s("Giới thiệu %@", "\(AboutPanel.appName)")) { AboutPanel.show() }
         }
     }
 }

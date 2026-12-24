@@ -273,7 +273,7 @@ struct BundleOpenSheet: View {
                     selection: Binding(
                         get: { summary.resolutions(choices, locked: locked)[row.id] ?? .keepBoth },
                         set: { choices[row.id] = $0 }),
-                    accessibilityTitle: Text(verbatim: "Cách xử lý “\(row.title)”"), small: true,
+                    accessibilityTitle: Text(verbatim: UIText.s("Cách xử lý “%@”", "\(row.title)")), small: true,
                     disabled: locked.contains(row.id) ? [.replace] : [],
                     disabledHelp: String(localized: "Đang lên màn: nhập xong rồi thay ở Soạn thảo"))
             }

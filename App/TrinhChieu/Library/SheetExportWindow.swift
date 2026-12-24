@@ -146,7 +146,9 @@ struct SheetExportWindow: View {
             if isLyrics {
                 labeled(String(localized: "Số cột")) {
                     SegmentedChoice(
-                        options: [1, 2].map { SegmentedChoice<Int>.Option(value: $0, title: "\($0) cột") },
+                        options: [1, 2].map {
+                            SegmentedChoice<Int>.Option(value: $0, title: UIText.s("%@ cột", "\($0)"))
+                        },
                         selection: $options.columns, accessibilityTitle: Text("Số cột"))
                 }
                 labeled(String(localized: "Cỡ chữ")) {
@@ -231,13 +233,15 @@ struct SheetExportWindow: View {
             SheetPDFPrinter.shared.print(html: html, paper: options.paper, to: url) { error in
                 isSaving = false
                 note =
-                    error == nil ? "Đã xuất \(url.lastPathComponent)." : "Không tạo được PDF. Bạn thử xuất HTML rồi in."
+                    error == nil
+                    ? UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
+                    : "Không tạo được PDF. Bạn thử xuất HTML rồi in."
             }
             return
         }
         do {
             try Data(text.utf8).write(to: url, options: .atomic)
-            note = "Đã xuất \(url.lastPathComponent)."
+            note = UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
         } catch {
             sheetLog.error("Không ghi được tờ: \(String(describing: error), privacy: .public)")
             note = String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")

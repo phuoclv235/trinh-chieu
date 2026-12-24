@@ -320,7 +320,7 @@ import Observation
     var costLabel: String {
         guard let cost = lastCostUSD else { return String(localized: "~500 đ") }
         let dong = Int((cost * Self.dongPerUSD / 10).rounded()) * 10
-        return "\(max(dong, 10)) đ"
+        return UIText.s("%@ đ", "\(max(dong, 10))")
     }
 
     // MARK: - Sửa một trang

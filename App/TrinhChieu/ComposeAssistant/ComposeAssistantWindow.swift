@@ -196,7 +196,7 @@ private struct SourceBox: View {
                     .foregroundStyle(Palette.text2)
                 Spacer(minLength: 8)
                 if !text.isEmpty {
-                    Text(verbatim: "\(Self.lineCount(text)) dòng")
+                    Text(verbatim: UIText.s("%@ dòng", "\(Self.lineCount(text))"))
                         .font(Typography.numberSmall)
                         .foregroundStyle(Palette.text3)
                 }
@@ -343,7 +343,7 @@ private struct ComposeDraftColumn: View {
 
     private func summary(_ groups: [LyricsDraftPageGroup]) -> String {
         let pages = groups.reduce(0) { $0 + $1.pages.count }
-        var parts = ["\(groups.count) đoạn", "\(pages) trang"]
+        var parts = [UIText.s("%@ đoạn", "\(groups.count)"), "\(pages) trang"]
         if model.draft.isBilingual { parts.append("song ngữ") }
         return parts.joined(separator: " · ")
     }
@@ -363,7 +363,7 @@ private struct ComposeDraftColumn: View {
             }
         case .done(let changed):
             Notice(kind: .ai, systemImage: "checkmark") {
-                Text(verbatim: "AI đã sắp lại \(changed) trang").bold()
+                Text(verbatim: UIText.s("AI đã sắp lại %@ trang", "\(changed)")).bold()
                     + Text(", không đổi chữ nào của lời. Bạn vẫn xem và sửa được từng trang.")
             } trailing: {
                 Button {
@@ -391,11 +391,13 @@ private struct ComposeDraftColumn: View {
             if model.separatedLanguages {
                 Notice(kind: .late, systemImage: "exclamationmark.triangle") {
                     Text("Hệ thống đã tách lời Việt và Anh").bold()
-                        + Text(verbatim: " theo dấu tiếng Việt." + (review > 0 ? " \(review) trang cần xem lại." : ""))
+                        + Text(
+                            verbatim: " theo dấu tiếng Việt."
+                                + (review > 0 ? UIText.s(" %@ trang cần xem lại.", "\(review)") : ""))
                 }
             } else if review > 0 {
                 Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                    Text(verbatim: "\(review) trang cần xem lại.").bold()
+                    Text(verbatim: UIText.s("%@ trang cần xem lại.", "\(review)")).bold()
                         + Text(
                             verbatim: " Lời tiếng Anh ngắt khác chỗ hoặc dòng quá dài. Bạn sửa tay, hoặc để AI sắp lại."
                         )
@@ -470,7 +472,7 @@ private struct IssueList: View {
         let shown = expanded ? issues : Array(issues.prefix(2))
         VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, issue in
-                Text(verbatim: (issue.line.map { "Dòng \($0): " } ?? "") + issue.message)
+                Text(verbatim: (issue.line.map { UIText.s("Dòng %@: ", "\($0)") } ?? "") + issue.message)
                     .font(Typography.caption)
                     .foregroundStyle(issue.severity == .warning ? Palette.text2 : Palette.text3)
                     .lineLimit(2)
@@ -479,7 +481,9 @@ private struct IssueList: View {
                 Button {
                     expanded.toggle()
                 } label: {
-                    Text(verbatim: expanded ? String(localized: "Thu gọn") : "Xem thêm \(issues.count - 2) điều")
+                    Text(
+                        verbatim: expanded
+                            ? String(localized: "Thu gọn") : UIText.s("Xem thêm %@ điều", "\(issues.count - 2)"))
                 }
                 .buttonStyle(.plain)
                 .font(Typography.caption)
@@ -930,7 +934,9 @@ private struct PlanDraftColumn: View {
     private var summary: String {
         let stats = model.draft.stats
         return
-            "\(stats.rows) mục · \(stats.matched) đã khớp · \(stats.uncertain) chưa chắc · \(stats.unmatched) chưa khớp"
+            UIText.s(
+                "%@ mục · %@ đã khớp · %@ chưa chắc · %@ chưa khớp", "\(stats.rows)", "\(stats.matched)",
+                "\(stats.uncertain)", "\(stats.unmatched)")
     }
 }
 
@@ -1052,11 +1058,13 @@ private struct PlanRowView: View {
             switch row.status {
             case .matched:
                 parts.append("“\(query)” → " + (match.map(Self.songDetail) ?? String(localized: "bài trong thư viện")))
-            case .uncertain: parts.append("“\(query)” khớp \(candidates.count) bài, bấm để chọn")
+            case .uncertain: parts.append(UIText.s("“%@” khớp %@ bài, bấm để chọn", "\(query)", "\(candidates.count)"))
             default: parts.append("Không thấy trong thư viện")
             }
         case .scripture(let text, _):
-            parts.append(row.status == .matched ? "“\(text)” → Kinh Thánh" : "Chưa nhận ra địa chỉ “\(text)”")
+            parts.append(
+                row.status == .matched
+                    ? UIText.s("“%@” → Kinh Thánh", "\(text)") : UIText.s("Chưa nhận ra địa chỉ “%@”", "\(text)"))
         case .note: parts.append("Ghi chú")
         }
         if let person = row.person, !person.isEmpty { parts.append(person) }
@@ -1066,7 +1074,7 @@ private struct PlanRowView: View {
     static func songDetail(_ entry: SongCatalog.Entry) -> String {
         let hymnal = entry.hymnal ?? String(localized: "Thư viện")
         guard let number = entry.number, !number.isEmpty else { return hymnal }
-        return "\(hymnal) · số \(number)"
+        return UIText.s("%@ · số %@", "\(hymnal)", "\(number)")
     }
 
     @ViewBuilder private var status: some View {

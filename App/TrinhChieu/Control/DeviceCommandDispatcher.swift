@@ -148,16 +148,22 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
         }
         let names = failing.map { "“\($0.name)”" }.joined(separator: ", ")
         warnings?.deviceProblem =
-            "Không gửi được lệnh tới \(names). Trình chiếu vẫn chạy bình thường; kiểm thiết bị đã bật, cùng mạng."
+            UIText.s(
+                "Không gửi được lệnh tới %@. Trình chiếu vẫn chạy bình thường; kiểm thiết bị đã bật, cùng mạng.",
+                "\(names)")
     }
 
     static func status(_ result: DeviceSendResult, device: ExternalDevice) -> Status {
         switch result {
         case .ok(let reply):
-            let text = reply.map { "\(device.name) trả lời “\($0)”." } ?? "Đã gửi tới \(device.name)."
+            let text =
+                reply.map { UIText.s("%@ trả lời “%@”.", "\(device.name)", "\($0)") }
+                ?? UIText.s("Đã gửi tới %@.", "\(device.name)")
             return Status(ok: true, text: text, at: Date())
         case .failed(let reason, let fault):
-            return Status(ok: false, text: "Không gửi được tới \(device.name): \(reason).", at: Date(), fault: fault)
+            return Status(
+                ok: false, text: UIText.s("Không gửi được tới %@: %@.", "\(device.name)", "\(reason)"), at: Date(),
+                fault: fault)
         }
     }
 }

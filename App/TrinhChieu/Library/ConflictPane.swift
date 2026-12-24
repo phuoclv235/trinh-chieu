@@ -60,7 +60,8 @@ struct ConflictPane: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Xung đột").font(Typography.columnTitle).foregroundStyle(Palette.text)
                 Spacer()
-                Text(verbatim: "\(files.count) tệp").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text(verbatim: UIText.s("%@ tệp", "\(files.count)")).font(Typography.caption).foregroundStyle(
+                    Palette.text3)
             }
             .padding(.horizontal, 16)
             .padding(.top, 40)
@@ -111,7 +112,8 @@ struct ConflictPane: View {
         default: kind = String(localized: "Tài liệu")
         }
         guard let date = file.detectedAt else { return kind }
-        return "\(kind) · phát hiện \(ServiceLogFormat.dayTitle(date)) \(ServiceLogFormat.clock(date))"
+        return UIText.s(
+            "%@ · phát hiện %@ %@", "\(kind)", "\(ServiceLogFormat.dayTitle(date))", "\(ServiceLogFormat.clock(date))")
     }
 
     // MARK: - Chi tiết
@@ -260,7 +262,7 @@ struct ConflictPane: View {
             }
             let same = comparison.sections.filter { $0.state == .same }.count
             if same > 0 {
-                Text(verbatim: "\(same) đoạn giống nhau ở hai bản, không cần chọn.")
+                Text(verbatim: UIText.s("%@ đoạn giống nhau ở hai bản, không cần chọn.", "\(same)"))
                     .font(Typography.caption).foregroundStyle(Palette.text3)
             }
         }
@@ -356,13 +358,15 @@ struct ConflictPane: View {
         defer { isApplying = false }
         do {
             try await library.resolveConflict(file, outcome: outcome, onAir: isOnAir(file))
-            note = "Đã xử lý xung đột của “\(file.title)”. Bản cũ nằm trong Thùng rác của thư viện."
+            note = UIText.s("Đã xử lý xung đột của “%@”. Bản cũ nằm trong Thùng rác của thư viện.", "\(file.title)")
         } catch let error as LibraryStoreError {
             note = error.message
-            conflictLog.error("Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
+            conflictLog.error(
+                "Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
         } catch {
             note = String(localized: "Hệ thống chưa xử lý được xung đột này.")
-            conflictLog.error("Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
+            conflictLog.error(
+                "Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
         }
         await refresh()
     }

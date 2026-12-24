@@ -59,7 +59,7 @@ struct StageBlocksPanel: View {
                 .controlSize(.mini)
                 Text("Báo trước khi clip hết").font(Typography.control).foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
-                Text(verbatim: "\(Int(options.effectiveClipWarning)) giây")
+                Text(verbatim: UIText.s("%@ giây", "\(Int(options.effectiveClipWarning))"))
                     .font(Typography.caption).foregroundStyle(Palette.text3)
             }
             HStack(spacing: 8) {
@@ -97,7 +97,7 @@ struct StageBlocksPanel: View {
         let scale = block == .current ? textScale : options.scale(block)
         return HStack(spacing: 8) {
             Toggle(isOn: visibleBinding(block)) {
-                Text(verbatim: "Hiện \(title)")
+                Text(verbatim: UIText.s("Hiện %@", "\(title)"))
             }
             .labelsHidden()
             .toggleStyle(.switch)
@@ -110,7 +110,7 @@ struct StageBlocksPanel: View {
             Slider(value: scaleBinding(block), in: StageDisplayOptions.scaleRange, step: 0.05)
                 .controlSize(.mini)
                 .disabled(!visible)
-                .accessibilityLabel(Text(verbatim: "Cỡ \(title)"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Cỡ %@", "\(title)")))
             Text(verbatim: "\(Int((scale * 100).rounded()))%")
                 .font(Typography.numberSmall)
                 .foregroundStyle(Palette.text2)
@@ -264,7 +264,7 @@ struct LEDOutputPanel: View {
             return "\(display.name) · \(display.pixelWidth)×\(display.pixelHeight)"
         }
         if let display = environment.outputs.heldDisplay {
-            return "\(display.name) · chưa gắn"
+            return UIText.s("%@ · chưa gắn", "\(display.name)")
         }
         return String(localized: "Chưa có màn")
     }

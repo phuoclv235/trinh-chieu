@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import Lighting
 import SwiftUI
 
@@ -65,7 +66,7 @@ struct LookControls: View {
         VStack(alignment: .leading, spacing: 8) {
             line("Độ sáng", value: LightSceneEditing.percent(look.intensity ?? 1)) {
                 Slider(value: binding(\.intensityValue), in: 0...1)
-                    .accessibilityLabel(Text(verbatim: "Độ sáng \(subject)"))
+                    .accessibilityLabel(Text(verbatim: UIText.s("Độ sáng %@", "\(subject)")))
             }
             switch kind {
             case .color:
@@ -76,7 +77,7 @@ struct LookControls: View {
                     VStack(spacing: 2) {
                         Slider(value: binding(\.whiteValue), in: 0...1)
                             .tint(Color(red: 0.75, green: 0.85, blue: 1))
-                            .accessibilityLabel(Text(verbatim: "Sắc trắng \(subject)"))
+                            .accessibilityLabel(Text(verbatim: UIText.s("Sắc trắng %@", "\(subject)")))
                         HStack {
                             Text("Ấm")
                             Spacer()
@@ -110,7 +111,10 @@ struct LookControls: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(
-                    Text(verbatim: "Màu \(Int(color.red * 255)), \(Int(color.green * 255)), \(Int(color.blue * 255))")
+                    Text(
+                        verbatim: UIText.s(
+                            "Màu %@, %@, %@", "\(Int(color.red * 255))", "\(Int(color.green * 255))",
+                            "\(Int(color.blue * 255))"))
                 )
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }

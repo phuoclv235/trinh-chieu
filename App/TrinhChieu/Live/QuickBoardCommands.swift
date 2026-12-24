@@ -147,7 +147,7 @@ extension AppEnvironment {
         quickBoardAllSlots.filter(\.isAvailable).map { slot in
             let title = QuickBoardEdit.title(for: slot, environment: self)
             return PaletteCommand(
-                id: .runQuickItem, title: "Bảng bấm nhanh: \(title)",
+                id: .runQuickItem, title: UIText.s("Bảng bấm nhanh: %@", "\(title)"),
                 keywords: ["bang bam nhanh", "quick board \(title)"],
                 shortcut: keyLabel(.quickSlot(slot.index)),
                 quickItemID: slot.item.id)
@@ -218,7 +218,7 @@ enum QuickBoardEdit {
 
     /// "Mở rộng · 18 ô" / "Thu gọn về một hàng".
     static func expandTitle(expanded: Bool, count: Int) -> String {
-        expanded ? String(localized: "Thu gọn về một hàng") : "Mở rộng · \(count) ô"
+        expanded ? String(localized: "Thu gọn về một hàng") : UIText.s("Mở rộng · %@ ô", "\(count)")
     }
 
     /// Chia các ô thành hàng chín ô.
@@ -247,15 +247,15 @@ enum QuickBoardEdit {
         case .macro(let id):
             return environment.content?.macro(id)?.name ?? String(localized: "Đích đã xoá")
         case .ledCountdown(let timerSlot):
-            return "Đếm ngược LED · Đồng hồ \(timerSlot)"
+            return UIText.s("Đếm ngược LED · Đồng hồ %@", "\(timerSlot)")
         case .zoomRibbon:
             return String(localized: "Dải Zoom dưới LED")
         case .input(let id, let layer):
             let name = environment.captureSources.list[id]?.name ?? String(localized: "Nguồn đã gỡ")
             switch layer {
-            case .zoom: return "\(name) · lớp Zoom"
-            case .background: return "\(name) · Nền"
-            case .overlay: return "\(name) · Lớp phủ"
+            case .zoom: return UIText.s("%@ · lớp Zoom", "\(name)")
+            case .background: return UIText.s("%@ · Nền", "\(name)")
+            case .overlay: return UIText.s("%@ · Lớp phủ", "\(name)")
             }
         }
     }

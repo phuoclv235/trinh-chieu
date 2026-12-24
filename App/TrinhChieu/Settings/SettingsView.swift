@@ -1,4 +1,5 @@
 import AgentLink
+import CoreModel
 import SwiftUI
 
 /// Mục của cửa sổ Cài đặt (`⌘,`). Lưu mục đang mở để "Chọn lại màn hình" mở thẳng mục Đầu ra.
@@ -208,7 +209,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     let sections = visibleSections
                     if sections.isEmpty {
-                        Text(verbatim: "Không có mục nào khớp “\(query)”.")
+                        Text(verbatim: UIText.s("Không có mục nào khớp “%@”.", "\(query)"))
                             .font(Typography.caption)
                             .foregroundStyle(Palette.text3)
                             .padding(8)
@@ -274,7 +275,7 @@ struct SettingsView: View {
                 if let problem = problem(for: item) {
                     Circle().fill(Palette.late).frame(width: 7, height: 7)
                         .help(Text(verbatim: problem))
-                        .accessibilityLabel(Text(verbatim: "Cần để ý: \(problem)"))
+                        .accessibilityLabel(Text(verbatim: UIText.s("Cần để ý: %@", "\(problem)")))
                 }
             }
             .padding(.horizontal, 8)

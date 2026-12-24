@@ -45,7 +45,7 @@ struct RecordButton: View {
         if recording.isFailed { return .failed }
         guard recording.isActive else { return .ready }
         switch recording.warning {
-        case .lowSpace(let minutes)?: return .warning("còn \(minutes) phút")
+        case .lowSpace(let minutes)?: return .warning(UIText.s("còn %@ phút", "\(minutes)"))
         case .noAudio?: return .warning("Không có tiếng")
         case .switchedToFallback?: return .warning("Đã chuyển ổ")
         case nil: return recording.frameStats.isDroppingTooMuch ? .warning("Rớt khung") : .recording
@@ -88,7 +88,7 @@ struct RecordButton: View {
             } else if let run = recording.autoRun {
                 AutoStopText(stopAt: run.stopAt, isLate: Self.autoWarning(recording))
             } else if let left = recording.minutesLeft {
-                Text(verbatim: "còn \(RecordingFormat.hoursLeft(minutes: left))")
+                Text(verbatim: UIText.s("còn %@", "\(RecordingFormat.hoursLeft(minutes: left))"))
                     .font(Typography.control)
                     .foregroundStyle(Palette.text2)
             }
@@ -115,14 +115,14 @@ struct RecordButton: View {
         switch look {
         case .ready:
             let target = recording.prospect().settings.target == .program ? "Màn LED" : "hình gửi Zoom"
-            return "Ghi \(target) · bấm để xem chi tiết rồi Bắt đầu ghi"
+            return UIText.s("Ghi %@ · bấm để xem chi tiết rồi Bắt đầu ghi", "\(target)")
         case .recording:
             if let run = recording.autoRun {
-                let item = run.itemTitle.map { " từ mục \u{201C}\($0)\u{201D}" } ?? ""
-                return "Tự ghi\(item) · tự dừng lúc \(RecordingFormat.clock(run.stopAt))"
+                let item = run.itemTitle.map { UIText.s(" từ mục \u{201C}%@\u{201D}", "\($0)") } ?? ""
+                return UIText.s("Tự ghi%@ · tự dừng lúc %@", "\(item)", "\(RecordingFormat.clock(run.stopAt))")
             }
             return String(localized: "Đang ghi hình · bấm để xem chi tiết hoặc dừng")
-        case .warning(let text): return "Vẫn đang ghi · \(text)"
+        case .warning(let text): return UIText.s("Vẫn đang ghi · %@", "\(text)")
         case .failed: return String(localized: "Đã dừng ghi vì lỗi · bấm để xem lý do")
         }
     }
@@ -155,12 +155,12 @@ struct AutoStopText: View {
                 let minutes = max(1, Int((stopAt.timeIntervalSince(context.date) / 60).rounded(.up)))
                 HStack(spacing: 4) {
                     Image(systemName: "clock").font(.system(size: 10))
-                    Text(verbatim: "dừng sau \(minutes) phút").font(Typography.control)
+                    Text(verbatim: UIText.s("dừng sau %@ phút", "\(minutes)")).font(Typography.control)
                 }
                 .foregroundStyle(Palette.late)
             }
         } else {
-            Text(verbatim: "dừng lúc \(RecordingFormat.clock(stopAt))")
+            Text(verbatim: UIText.s("dừng lúc %@", "\(RecordingFormat.clock(stopAt))"))
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
         }
@@ -211,7 +211,7 @@ enum RecordingFormat {
 
     /// "58 giờ", "14 phút".
     static func hoursLeft(minutes: Int) -> String {
-        minutes >= 120 ? "\(minutes / 60) giờ" : "\(minutes) phút"
+        minutes >= 120 ? UIText.s("%@ giờ", "\(minutes / 60)") : UIText.s("%@ phút", "\(minutes)")
     }
 
     static func bytes(_ value: Int64) -> String {

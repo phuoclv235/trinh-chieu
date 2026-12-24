@@ -386,7 +386,7 @@ struct NodePlayoutControl: View {
             )
             .controlSize(.small)
             .frame(width: 148)
-            .accessibilityLabel(Text(verbatim: "Độ trễ phát của \(name), giây"))
+            .accessibilityLabel(Text(verbatim: UIText.s("Độ trễ phát của %@, giây", "\(name)")))
             .accessibilityValue(Text(verbatim: NodeHostText.seconds(shown)))
             Text(verbatim: NodeHostText.seconds(shown))
                 .font(Typography.numberSmall.weight(.semibold))

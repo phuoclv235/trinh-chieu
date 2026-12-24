@@ -87,7 +87,7 @@ struct ZoomRibbonPanel: View {
                 field("Mỗi trang") {
                     HStack(spacing: 8) {
                         Slider(value: binding(\.pageSeconds), in: ZoomRibbonStyle.pageSecondsRange, step: 1)
-                        Text(verbatim: "\(Int(style.pageSeconds.rounded())) giây")
+                        Text(verbatim: UIText.s("%@ giây", "\(Int(style.pageSeconds.rounded()))"))
                             .font(Typography.number).foregroundStyle(Palette.text2)
                             .frame(width: 56, alignment: .trailing)
                     }
@@ -141,8 +141,8 @@ struct ZoomRibbonPanel: View {
         let count = environment.zoomMeeting.ribbonTiles.count
         guard count > 0 else { return String(localized: "Chưa có ai") }
         let reel = ZoomRibbonReel(size: environment.zoomRibbon.size, style: style)
-        if count <= reel.capacity { return "\(count) người · đủ chỗ" }
-        return "\(count) người · " + (style.motion == .drift ? "đang trôi" : "đổi trang")
+        if count <= reel.capacity { return UIText.s("%@ người · đủ chỗ", "\(count)") }
+        return UIText.s("%@ người · ", "\(count)") + (style.motion == .drift ? "đang trôi" : "đổi trang")
     }
 
     static func percent(_ value: Double) -> String {

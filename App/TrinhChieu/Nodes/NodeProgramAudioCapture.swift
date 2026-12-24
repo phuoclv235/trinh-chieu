@@ -56,7 +56,7 @@ final class NodeProgramAudioCapture: @unchecked Sendable {
             UInt32(MemoryLayout<AudioDeviceID>.size))
         // Không chọn được thì thôi: thu micrô khác là gửi tiếng lạ sang phòng phụ.
         guard status == noErr else {
-            return .failed("không chọn được thiết bị (\(status))")
+            return .failed(UIText.s("không chọn được thiết bị (%@)", "\(status)"))
         }
         // Xin khối ngắn; thiết bị không nhận thì dùng cỡ của nó.
         var frames = blockFrames

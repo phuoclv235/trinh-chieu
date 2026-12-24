@@ -43,12 +43,12 @@ enum AutoRunText {
         let then = auto.then == .next ? "Rồi sang trang kế" : "Rồi về lại trang đầu của mục"
         if auto.dueAt == nil {
             let reason = auto.isPausedByUser ? String(localized: "Đang tạm dừng") : String(localized: "Đang đóng băng")
-            return ("\(reason), còn \(seconds) giây", then)
+            return (UIText.s("%@, còn %@ giây", "\(reason)", "\(seconds)"), then)
         }
         if auto.onMediaEnd {
-            return ("Chờ video hết, chậm nhất \(seconds) giây", then)
+            return (UIText.s("Chờ video hết, chậm nhất %@ giây", "\(seconds)"), then)
         }
-        return ("Sang trang sau \(seconds) giây", then)
+        return (UIText.s("Sang trang sau %@ giây", "\(seconds)"), then)
     }
 
     /// Chữ ngắn trên nút ở thanh dưới lưới.
@@ -57,7 +57,7 @@ enum AutoRunText {
         guard let auto else { return String(localized: "Tự chạy") }
         let left = auto.dueAt.map { max(0, $0.timeIntervalSince(now)) } ?? max(0, auto.remaining)
         let seconds = Int(left.rounded(.up))
-        return auto.dueAt == nil ? "Dừng · \(seconds) giây" : "\(seconds) giây"
+        return auto.dueAt == nil ? UIText.s("Dừng · %@ giây", "\(seconds)") : UIText.s("%@ giây", "\(seconds)")
     }
 }
 

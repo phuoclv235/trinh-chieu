@@ -74,15 +74,16 @@ enum ExternalDeviceText {
         case .pjlink(.powerOn): what = String(localized: "Bật")
         case .pjlink(.powerOff): what = String(localized: "Tắt")
         case .pjlink(.shutter(let closed)): what = closed ? String(localized: "Che hình") : String(localized: "Bỏ che")
-        case .pjlink(.input(let input)): what = "Đầu vào \(input)"
+        case .pjlink(.input(let input)): what = UIText.s("Đầu vào %@", "\(input)")
         case .osc(let message):
             what = command.summary.hasPrefix("OSC ") ? String(command.summary.dropFirst(4)) : message.address
         case .midi, .grandMA2: what = command.summary
         }
         guard let deviceName else {
-            return "Gửi \(what) tới thiết bị không có trên máy này (bỏ qua khi chạy; khai lại ở Cài đặt › Thiết bị)"
+            return UIText.s(
+                "Gửi %@ tới thiết bị không có trên máy này (bỏ qua khi chạy; khai lại ở Cài đặt › Thiết bị)", "\(what)")
         }
-        return "Gửi \(what) tới \(deviceName)"
+        return UIText.s("Gửi %@ tới %@", "\(what)", "\(deviceName)")
     }
 }
 

@@ -308,7 +308,9 @@ struct SourceAdjustSheet: View {
                 .frame(width: 40, alignment: .trailing)
         }
         .contextMenu {
-            Button("Về \(SourceAdjustImaging.label(neutral, signed: signed))") { value.wrappedValue = neutral }
+            Button(UIText.s("Về %@", "\(SourceAdjustImaging.label(neutral, signed: signed))")) {
+                value.wrappedValue = neutral
+            }
         }
     }
 
@@ -333,7 +335,7 @@ struct SourceAdjustSheet: View {
                 }
                 .controlSize(.small).disabled(!isCamera)
                 .accessibilityLabel(Text("Trễ tiếng"))
-                .accessibilityValue(Text(verbatim: "\(Int(audioDelay)) mili giây"))
+                .accessibilityValue(Text(verbatim: UIText.s("%@ mili giây", "\(Int(audioDelay))")))
                 Text(verbatim: "\(Int(audioDelay)) ms").font(.system(size: 11).monospacedDigit())
                     .frame(width: 44, alignment: .trailing)
             }
@@ -468,7 +470,7 @@ private struct SourceAdjustCopySheet: View {
                 Button("Huỷ") { close() }
                     .buttonStyle(ControlButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button("Chép sang \(chosen.count) nguồn") {
+                Button(UIText.s("Chép sang %@ nguồn", "\(chosen.count)")) {
                     environment.captureSources.copyAdjust(adjust, to: Array(chosen))
                     close()
                 }

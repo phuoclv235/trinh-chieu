@@ -16,6 +16,13 @@ Gốc ứng dụng SwiftUI: cửa sổ chính, menu, hỏi trước khi thoát k
 
 Không.
 
+## Chữ giao diện hai thứ tiếng (TQ.1)
+
+- Câu cố định: `Text("…")`, `Button("…")` tự đổi tiếng; chữ kiểu `String` bọc `String(localized: "…")`.
+- Câu có chỗ điền: `UIText.s("Còn %@ phút", "\(minutes)")` (khoá là mẫu tiếng Việt, mọi chỗ điền là `%@`, bản dịch đổi thứ tự bằng `%1$@`). Không viết `"Còn \(minutes) phút"` thẳng: Xcode không rút được câu kiểu `String`.
+- Giữ tiếng Việt có chủ ý: tên tệp, thư mục, tên mặc định của dữ liệu ("Cảnh mới 2", "(bản sao)"), chữ so khớp với dữ liệu.
+- Thêm khoá: `scripts/ngon-ngu.py --import tệp.json` (`{"mẫu Việt": "English"}`).
+
 ## Test
 
 `App/TrinhChieuTests/` (chỉ Mac).

@@ -379,7 +379,7 @@ import os
         for id in state.order {
             let name = state.displayName(of: id)
             if case .share = id {
-                names[id] = name.isEmpty ? String(localized: "Màn chia sẻ") : "Màn chia sẻ · \(name)"
+                names[id] = name.isEmpty ? String(localized: "Màn chia sẻ") : UIText.s("Màn chia sẻ · %@", "\(name)")
             } else {
                 names[id] = name
             }

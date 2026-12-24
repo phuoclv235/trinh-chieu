@@ -2,6 +2,7 @@ import AppKit
 import ControlWeb
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import CoreModel
 import SwiftUI
 
 /// Cài đặt > Từ xa (giai đoạn 5, X5; mẫu `design/settings-remote.html`, Phuoc duyệt 2026-12-16): bật tắt, địa chỉ,
@@ -169,7 +170,7 @@ struct RemoteSettingsTab: View {
     private var notice: String? {
         switch bridge.status {
         case .failed(let reason):
-            return "Không mở được điều khiển từ xa: \(reason) Trình chiếu vẫn chạy bình thường."
+            return UIText.s("Không mở được điều khiển từ xa: %@ Trình chiếu vẫn chạy bình thường.", "\(reason)")
         case .listening(let port):
             if !hasNetwork {
                 return String(
@@ -214,7 +215,7 @@ struct RemoteSettingsTab: View {
                 message: "Bấm “Ghép thiết bị”, rồi quét mã QR bằng camera điện thoại."
             )
             .frame(maxWidth: .infinity)
-            deviceFooter(text: "Tối đa \(PairingRegistry.Limits().maxDevices) thiết bị")
+            deviceFooter(text: UIText.s("Tối đa %@ thiết bị", "\(PairingRegistry.Limits().maxDevices)"))
         } else {
             TimelineView(DiagnosticSwitches.periodic(by: 30)) { context in
                 VStack(spacing: 0) {
@@ -243,7 +244,7 @@ struct RemoteSettingsTab: View {
             SegmentedChoice(
                 options: RemoteRole.choices(short: true),
                 selection: Binding(get: { device.role }, set: { bridge.setRole($0, for: device.id) }),
-                accessibilityTitle: Text(verbatim: "Quyền của \(device.name)")
+                accessibilityTitle: Text(verbatim: UIText.s("Quyền của %@", "\(device.name)"))
             )
             .frame(width: 200, alignment: .leading)
             Text(verbatim: RemoteSettingsText.lastSeen(device.lastSeen, connected: online, now: now))
@@ -339,7 +340,7 @@ struct RemotePairSheet: View {
                         TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                             let remaining = pairing.expiresAt.timeIntervalSince(context.date)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: "Mã đổi sau \(RemoteSettingsText.countdown(remaining))")
+                                Text(verbatim: UIText.s("Mã đổi sau %@", "\(RemoteSettingsText.countdown(remaining))"))
                                     .font(Typography.caption).foregroundStyle(Palette.text3)
                                     .monospacedDigit()
                                 ProgressBar(
@@ -391,7 +392,7 @@ struct RemotePairSheet: View {
             return String(
                 localized: "Máy trình chiếu chưa có địa chỉ trong mạng nội bộ. Nối Wi-Fi hay mạng dây rồi thử lại.")
         }
-        return "Quét mã QR bằng camera điện thoại, hoặc mở \(address) rồi nhập mã:"
+        return UIText.s("Quét mã QR bằng camera điện thoại, hoặc mở %@ rồi nhập mã:", "\(address)")
     }
 }
 

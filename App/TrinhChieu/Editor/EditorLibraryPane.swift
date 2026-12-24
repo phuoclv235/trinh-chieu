@@ -409,10 +409,12 @@ struct EditorLibraryPane: View {
         switch shelf {
         case .songs:
             let today = todayIDs.count
-            return "\(counts.songs) bài" + (today > 0 ? " · \(today) trong chương trình hôm nay" : "")
+            return UIText.s("%@ bài", "\(counts.songs)")
+                + (today > 0 ? UIText.s(" · %@ trong chương trình hôm nay", "\(today)") : "")
         case .content:
             let older = contentGroups.first { $0.kind == .older }?.entries.count ?? 0
-            return "\(counts.content) bộ" + (older > 0 ? " · \(older) bộ cũ hơn 4 tuần" : "")
+            return UIText.s("%@ bộ", "\(counts.content)")
+                + (older > 0 ? UIText.s(" · %@ bộ cũ hơn 4 tuần", "\(older)") : "")
         }
     }
 

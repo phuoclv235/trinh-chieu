@@ -91,8 +91,11 @@ struct SlideImageExportPane: View {
                     Text(verbatim: "1920 × 1080").tag(SizeChoice.fullHD)
                     Text(verbatim: "3840 × 2160").tag(SizeChoice.uhd)
                     if let ledCanvas {
-                        Text(verbatim: "Như Màn LED (\(Int(ledCanvas.width)) × \(Int(ledCanvas.height)))")
-                            .tag(SizeChoice.led)
+                        Text(
+                            verbatim: UIText.s(
+                                "Như Màn LED (%@ × %@)", "\(Int(ledCanvas.width))", "\(Int(ledCanvas.height))")
+                        )
+                        .tag(SizeChoice.led)
                     }
                 } label: {
                     EmptyView()
@@ -153,8 +156,11 @@ struct SlideImageExportPane: View {
         if exporter.isRunning {
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: Double(exporter.done), total: Double(max(1, exporter.total)))
-                Text(verbatim: "Đang dựng trang \(min(exporter.done + 1, exporter.total)) / \(exporter.total)")
-                    .font(Typography.caption).foregroundStyle(Palette.text2)
+                Text(
+                    verbatim: UIText.s(
+                        "Đang dựng trang %@ / %@", "\(min(exporter.done + 1, exporter.total))", "\(exporter.total)")
+                )
+                .font(Typography.caption).foregroundStyle(Palette.text2)
             }
         } else if let note = exporter.note {
             Text(verbatim: note).font(Typography.caption).foregroundStyle(Palette.text2)
@@ -164,7 +170,7 @@ struct SlideImageExportPane: View {
 
     private var saveTitle: String {
         let count = plan?.pages.count ?? 0
-        return mergePDF ? "Lưu PDF \(count) trang…" : "Lưu \(count) ảnh…"
+        return mergePDF ? UIText.s("Lưu PDF %@ trang…", "\(count)") : UIText.s("Lưu %@ ảnh…", "\(count)")
     }
 
     private func labeled<Control: View>(_ label: String, @ViewBuilder control: () -> Control) -> some View {
@@ -235,7 +241,7 @@ struct SlideImageExportPane: View {
             panel.canChooseFiles = false
             panel.canCreateDirectories = true
             panel.prompt = String(localized: "Lưu vào đây")
-            panel.message = "Hệ thống tạo thư mục \"\(plan.folderName)\" trong thư mục bạn chọn."
+            panel.message = UIText.s("Hệ thống tạo thư mục \"%@\" trong thư mục bạn chọn.", "\(plan.folderName)")
             guard panel.runModal() == .OK, let url = panel.url else { return }
             destination = .folder(url)
         }
@@ -312,10 +318,10 @@ private final class ImageBox: @unchecked Sendable {
         task = nil
         switch outcome {
         case .saved(let name, let count, let failedPages):
-            var text = "Đã lưu \(count) trang vào \(name)."
+            var text = UIText.s("Đã lưu %@ trang vào %@.", "\(count)", "\(name)")
             if !failedPages.isEmpty {
                 let list = failedPages.prefix(8).map(String.init).joined(separator: ", ")
-                text += " Trang \(list) dựng lỗi nên để nền đen."
+                text += UIText.s(" Trang %@ dựng lỗi nên để nền đen.", "\(list)")
             }
             note = text
         case .cancelled:

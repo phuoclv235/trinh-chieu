@@ -122,7 +122,7 @@ struct LookStrip: View {
 
     private func delete(_ look: OutputLook) {
         let alert = NSAlert()
-        alert.messageText = "Xoá cảnh \u{201C}\(look.name)\u{201D}?"
+        alert.messageText = UIText.s("Xoá cảnh \u{201C}%@\u{201D}?", "\(look.name)")
         alert.informativeText = String(
             localized: "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn.")
         alert.addButton(withTitle: String(localized: "Xoá cảnh"))
@@ -200,7 +200,7 @@ private struct LookTile: View {
             PreviewTrialPopover().environment(environment)
         }
         .help(Text(verbatim: keyLabel.map { "\(look.name) (\($0))" } ?? look.name))
-        .accessibilityLabel(Text(verbatim: "Cảnh \(look.name)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Cảnh %@", "\(look.name)")))
         .accessibilityAddTraits(isOnAir ? .isSelected : [])
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
         .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString)

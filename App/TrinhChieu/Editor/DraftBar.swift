@@ -31,7 +31,8 @@ struct DraftBar: View {
             .overlay(alignment: .bottom) { Hairline() }
             .accessibilityElement(children: .contain)
             .confirmationDialog(
-                Text(verbatim: "Bỏ \(environment.heldChangeCount) thay đổi chưa lên màn?"), isPresented: $confirmDiscard
+                Text(verbatim: UIText.s("Bỏ %@ thay đổi chưa lên màn?", "\(environment.heldChangeCount)")),
+                isPresented: $confirmDiscard
             ) {
                 Button(role: .destructive) {
                     environment.discardHeldChanges()
@@ -120,9 +121,9 @@ struct DraftBar: View {
         case .draft:
             let base =
                 Text("Bản nháp: ").fontWeight(.semibold)
-                + Text(verbatim: "\(environment.heldChangeCount) thay đổi chưa lên màn")
+                + Text(verbatim: UIText.s("%@ thay đổi chưa lên màn", "\(environment.heldChangeCount)"))
             guard let restored = editing.restoredAt else { return base }
-            return base + Text(verbatim: " · khôi phục từ bản nháp lúc \(DraftBarModel.time(restored))")
+            return base + Text(verbatim: UIText.s(" · khôi phục từ bản nháp lúc %@", "\(DraftBarModel.time(restored))"))
         default:
             return Text("Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.")
         }

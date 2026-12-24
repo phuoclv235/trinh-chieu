@@ -44,10 +44,11 @@ struct RecordingPanel: View {
                         start: recording.startedAt, font: .system(size: 20, weight: .medium, design: .monospaced)))
             ) {
                 let start = recording.startedAt.map(RecordingFormat.clock) ?? ""
-                guard let run else { return "\(target) · bắt đầu \(start)" }
+                guard let run else { return UIText.s("%@ · bắt đầu %@", "\(target)", "\(start)") }
                 // TG.2: bản do hành động mở nói rõ mục nào bắt đầu.
                 let item =
-                    run.itemTitle.map { "Bắt đầu ở mục \u{201C}\($0)\u{201D} lúc \(start)" } ?? "Bắt đầu lúc \(start)"
+                    run.itemTitle.map { UIText.s("Bắt đầu ở mục \u{201C}%@\u{201D} lúc %@", "\($0)", "\(start)") }
+                    ?? UIText.s("Bắt đầu lúc %@", "\(start)")
                 return "\(item) · \(target.lowercased())"
             }
         case .failed:
@@ -112,7 +113,9 @@ struct RecordingPanel: View {
         var rows: [String] = []
         if case .lowSpace(let minutes)? = recording.warning {
             rows.append(
-                "Ổ sắp đầy: còn khoảng \(minutes) phút. Còn dưới 2 GB thì Hệ thống dừng ghi sạch, tệp vẫn xem được.")
+                UIText.s(
+                    "Ổ sắp đầy: còn khoảng %@ phút. Còn dưới 2 GB thì Hệ thống dừng ghi sạch, tệp vẫn xem được.",
+                    "\(minutes)"))
         }
         if recording.isOnFallback {
             rows.append("Đã chuyển sang thư mục dự phòng vì ổ đã chọn bị rút hoặc lỗi. Phần trước vẫn nằm trên ổ đó.")
@@ -122,7 +125,9 @@ struct RecordingPanel: View {
         }
         if recording.frameStats.isDroppingTooMuch {
             rows.append(
-                "Bản ghi đang rớt khung (\(recording.frameStats.dropText)). Máy đang bận: đóng bớt ứng dụng nặng. LED và hình gửi Zoom không bị ảnh hưởng."
+                UIText.s(
+                    "Bản ghi đang rớt khung (%@). Máy đang bận: đóng bớt ứng dụng nặng. LED và hình gửi Zoom không bị ảnh hưởng.",
+                    "\(recording.frameStats.dropText)")
             )
         }
         return rows
@@ -147,14 +152,14 @@ struct RecordingPanel: View {
                 let stop = RecordingFormat.clock(run.stopAt)
                 let detail =
                     RecordButton.autoWarning(recording)
-                    ? "còn \(max(1, Int((run.stopAt.timeIntervalSinceNow / 60).rounded(.up)))) phút"
-                    : "trần \(run.capMinutes) phút của hành động"
+                    ? UIText.s("còn %@ phút", "\(max(1, Int((run.stopAt.timeIntervalSinceNow / 60).rounded(.up))))")
+                    : UIText.s("trần %@ phút của hành động", "\(run.capMinutes)")
                 rows.append((String(localized: "Tự dừng"), "\(stop) · \(detail)"))
                 let stopItem = environment.recording.stopItemTitle(run.itemID)
                 rows.append(
                     (
                         String(localized: "Dừng ở"),
-                        stopItem.map { "mục \u{201C}\($0)\u{201D}" }
+                        stopItem.map { UIText.s("mục \u{201C}%@\u{201D}", "\($0)") }
                             ?? String(localized: "chưa có hành động Dừng: tới trần")
                     ))
             }
@@ -165,7 +170,7 @@ struct RecordingPanel: View {
             rows.append((String(localized: "Khung rớt"), recording.frameStats.dropText))
         case .failed:
             for (index, url) in recording.parts.enumerated() {
-                rows.append(("Phần \(index + 1)", url.lastPathComponent))
+                rows.append((UIText.s("Phần %@", "\(index + 1)"), url.lastPathComponent))
             }
         }
         return Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
@@ -190,7 +195,8 @@ struct RecordingPanel: View {
 
     private func spaceText(_ prospect: RecordingProspect) -> String {
         guard let free = prospect.freeBytes else { return String(localized: "Không đọc được") }
-        let hours = prospect.minutesLeft.map { " · khoảng \(RecordingFormat.hoursLeft(minutes: $0))" } ?? ""
+        let hours =
+            prospect.minutesLeft.map { UIText.s(" · khoảng %@", "\(RecordingFormat.hoursLeft(minutes: $0))") } ?? ""
         return RecordingFormat.bytes(free) + hours
     }
 
@@ -225,7 +231,7 @@ struct RecordingPanel: View {
                         recording.extendAutoRecording()
                     } label: {
                         Label {
-                            Text(verbatim: "Ghi thêm \(RecordingActionGuard.extendMinutes) phút")
+                            Text(verbatim: UIText.s("Ghi thêm %@ phút", "\(RecordingActionGuard.extendMinutes)"))
                         } icon: {
                             Image(systemName: "plus")
                         }

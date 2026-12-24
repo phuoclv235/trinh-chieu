@@ -493,10 +493,10 @@ struct NodeModeWindow: View {
 
     private var pairingHint: String {
         let count = controller.outputs.displays.count
-        let screens = count > 1 ? "trên cả \(count) màn" : String(localized: "trên màn")
+        let screens = count > 1 ? UIText.s("trên cả %@ màn", "\(count)") : String(localized: "trên màn")
         let left =
             controller.pairingCountdown.map { String(localized: " Còn ") + NodeHostText.countdown($0) + "." } ?? ""
-        return "Mã cũng đang hiện to \(screens). Gõ mã ở máy chủ: Cài đặt › Máy con.\(left)"
+        return UIText.s("Mã cũng đang hiện to %@. Gõ mã ở máy chủ: Cài đặt › Máy con.%@", "\(screens)", "\(left)")
     }
 
     private func screenRow(index: Int, display: DisplayDescriptor, content: NodeScreenContent, holds: Bool)

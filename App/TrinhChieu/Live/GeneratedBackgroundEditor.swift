@@ -37,7 +37,7 @@ extension AppEnvironment {
     func duplicateGeneratedBackground(_ info: MediaAssetInfo) async {
         guard let library, let spec = content?.generatedBackground(info.id) else { return }
         do {
-            try await library.addGeneratedBackground(spec, name: "\(info.originalName) (bản sao)")
+            try await library.addGeneratedBackground(spec, name: UIText.s("%@ (bản sao)", "\(info.originalName)"))
         } catch {
             Logger(.media, "GeneratedBackground").error(
                 "Không nhân bản được Nền chuyển động: \(String(describing: error), privacy: .public)")
@@ -176,7 +176,9 @@ struct GeneratedBackgroundEditor: View {
             if let builtIn {
                 message(
                     icon: "square.on.square", tint: Palette.text3, bold: nil,
-                    text: "Nền dựng sẵn không bị sửa. Lưu sẽ tạo tệp mới “\(builtIn.name) (bản sao)” trong thư viện.")
+                    text: UIText.s(
+                        "Nền dựng sẵn không bị sửa. Lưu sẽ tạo tệp mới “%@ (bản sao)” trong thư viện.",
+                        "\(builtIn.name)"))
             }
             if let failure {
                 message(icon: "exclamationmark.triangle", tint: Palette.danger, bold: nil, text: failure)
@@ -250,7 +252,7 @@ struct GeneratedBackgroundEditor: View {
                                 }),
                             supportsOpacity: false
                         ) {
-                            Text(verbatim: "Màu \(index + 1)")
+                            Text(verbatim: UIText.s("Màu %@", "\(index + 1)"))
                         }
                         .labelsHidden()
                     }
@@ -267,7 +269,9 @@ struct GeneratedBackgroundEditor: View {
                     .disabled(theme == nil)
                     .help(
                         Text(
-                            verbatim: theme.map { "Lấy tông màu từ Mẫu trình bày “\($0.name)”, đủ tối cho chữ dễ đọc" }
+                            verbatim: theme.map {
+                                UIText.s("Lấy tông màu từ Mẫu trình bày “%@”, đủ tối cho chữ dễ đọc", "\($0.name)")
+                            }
                                 ?? String(localized: "Thư viện chưa có Mẫu trình bày")))
                 }
             }
@@ -368,10 +372,10 @@ struct GeneratedBackgroundEditor: View {
             spec = stored
             original = stored
             let infoName = environment.content?.mediaInfo(media)?.originalName ?? name
-            name = builtIn != nil ? "\(infoName) (bản sao)" : infoName
+            name = builtIn != nil ? UIText.s("%@ (bản sao)", "\(infoName)") : infoName
         } else if let media = request.media, let builtIn = GeneratedBackground.builtIn(media) {
             spec = builtIn.background
-            name = "\(builtIn.name) (bản sao)"
+            name = UIText.s("%@ (bản sao)", "\(builtIn.name)")
         }
         if let engine = environment.engine {
             let preview = engine.makeGeneratedBackgroundPreview()

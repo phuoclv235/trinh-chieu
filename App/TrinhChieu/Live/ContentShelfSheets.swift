@@ -109,7 +109,7 @@ struct ContentCleanupSheet: View {
             }
             .frame(maxHeight: 300)
             HStack {
-                Text(verbatim: "Đã chọn \(chosen.count) / \(entries.count)")
+                Text(verbatim: UIText.s("Đã chọn %@ / %@", "\(chosen.count)", "\(entries.count)"))
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                 Spacer()
@@ -120,7 +120,7 @@ struct ContentCleanupSheet: View {
                     environment.trashPresentations(Array(chosen))
                     close()
                 } label: {
-                    Text(verbatim: "Xoá \(chosen.count) bộ vào thùng rác")
+                    Text(verbatim: UIText.s("Xoá %@ bộ vào thùng rác", "\(chosen.count)"))
                 }
                 .buttonStyle(ControlButtonStyle(kind: .danger))
                 .disabled(chosen.isEmpty)

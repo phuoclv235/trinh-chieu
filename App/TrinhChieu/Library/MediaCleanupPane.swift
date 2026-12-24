@@ -95,15 +95,20 @@ struct MediaCleanupPane: View {
         }
         let count = report.unused.count
         let total = Self.bytes(report.totalUnusedBytes)
-        let chosen = selection.isEmpty ? "" : " · đã chọn \(selection.count), giải phóng \(Self.bytes(selectedBytes))"
-        return "\(count) media không còn dùng, \(total)\(chosen)"
+        let chosen =
+            selection.isEmpty
+            ? "" : UIText.s(" · đã chọn %@, giải phóng %@", "\(selection.count)", "\(Self.bytes(selectedBytes))")
+        return UIText.s("%@ media không còn dùng, %@%@", "\(count)", "\(total)", "\(chosen)")
     }
 
     private func blockedBanner(_ count: Int) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late).accessibilityHidden(true)
-            Text(verbatim: "Hệ thống chưa đọc được \(count) tệp nên chưa thể dọn. Xử lý các tệp đó trước rồi quét lại.")
-                .font(Typography.control).foregroundStyle(Palette.text)
+            Text(
+                verbatim: UIText.s(
+                    "Hệ thống chưa đọc được %@ tệp nên chưa thể dọn. Xử lý các tệp đó trước rồi quét lại.", "\(count)")
+            )
+            .font(Typography.control).foregroundStyle(Palette.text)
             Spacer()
             Button {
                 FilePicker.revealInFinder(library.root)
@@ -256,7 +261,7 @@ struct MediaCleanupPane: View {
     @ViewBuilder private var banner: some View {
         if let lastTicket {
             HStack(spacing: 10) {
-                Text(verbatim: "Đã chuyển \(lastTicket.ids.count) media vào thùng rác")
+                Text(verbatim: UIText.s("Đã chuyển %@ media vào thùng rác", "\(lastTicket.ids.count)"))
                     .font(Typography.control).foregroundStyle(Palette.text)
                 Button {
                     Task { await restore(lastTicket) }
@@ -315,11 +320,12 @@ struct MediaCleanupPane: View {
         do {
             try await library.restoreMedia(ticket)
             if lastTicket?.folder == ticket.folder { lastTicket = nil }
-            note = "Đã khôi phục \(ticket.ids.count) media."
+            note = UIText.s("Đã khôi phục %@ media.", "\(ticket.ids.count)")
         } catch let error as MediaCleanupError {
             note = error.message
         } catch {
-            cleanupLog.error("Không khôi phục được media: \(String(describing: error), privacy: .public)")
+            cleanupLog.error(
+                "Không khôi phục được media: \(String(describing: error), privacy: .public)")
             note = String(localized: "Hệ thống chưa khôi phục được media.")
         }
         await refreshTrash()

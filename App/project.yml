@@ -3,6 +3,8 @@ name: TrinhChieu
 options:
   deploymentTarget:
     macOS: "15.0"
+  # TQ.1: bảng chuỗi có ngôn ngữ gốc vi; thiếu dòng này thì xcodebuild -exportLocalizations báo lệch (en với vi).
+  developmentLanguage: vi
   createIntermediateGroups: true
   generateEmptyDirectories: true
 

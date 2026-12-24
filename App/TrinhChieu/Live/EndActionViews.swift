@@ -95,7 +95,7 @@ struct EndActionMenuItems: View {
                 environment.setEndAction(info, nil)
             } label: {
                 let suggested = EndAction.suggested(kind: info.kind, duration: info.duration, hasAudio: info.hasAudio)
-                Text(verbatim: "Về tự chọn (\(EndActionText.title(suggested)))")
+                Text(verbatim: UIText.s("Về tự chọn (%@)", "\(EndActionText.title(suggested))"))
             }
         }
     }
@@ -103,7 +103,7 @@ struct EndActionMenuItems: View {
     private func label(_ choice: EndAction, current: EndAction, isAuto: Bool) -> String {
         var text = EndActionText.title(choice)
         if case .cue(let id) = choice, EndActionText.sameMode(choice, current), let name = mediaName(id) {
-            text = "Phát tiếp \(name)…"
+            text = UIText.s("Phát tiếp %@…", "\(name)")
         }
         if isAuto, EndActionText.sameMode(choice, current) {
             text += String(localized: " · tự chọn")
@@ -143,7 +143,7 @@ struct EndActionBadge: View {
         .fixedSize()
         .disabled(locked)
         .help(Text(verbatim: helpText(action, cueMissing: cueMissing, locked: locked)))
-        .accessibilityLabel(Text(verbatim: "Khi phát hết: \(EndActionText.title(action))"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Khi phát hết: %@", "\(EndActionText.title(action))")))
     }
 
     private func helpText(_ action: EndAction, cueMissing: Bool, locked: Bool) -> String {
@@ -151,9 +151,9 @@ struct EndActionBadge: View {
         if cueMissing {
             return String(localized: "Media phát tiếp không còn trong thư viện: hết clip sẽ giữ khung cuối")
         }
-        var text = "Khi phát hết: \(EndActionText.title(action))"
+        var text = UIText.s("Khi phát hết: %@", "\(EndActionText.title(action))")
         if case .cue(let id) = action, let name = environment.library?.media[id]?.originalName {
-            text = "Khi phát hết: phát tiếp \(name)"
+            text = UIText.s("Khi phát hết: phát tiếp %@", "\(name)")
         }
         if info.endAction == nil { text += " (tự chọn)" }
         return text + String(localized: ". ⌥L bật tắt Lặp")
@@ -300,7 +300,7 @@ struct LayerEndActionMenu: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help(Text(verbatim: "Khi phát hết (lần phát này): \(EndActionText.title(end.action))"))
-        .accessibilityLabel(Text(verbatim: "Khi phát hết: \(EndActionText.title(end.action))"))
+        .help(Text(verbatim: UIText.s("Khi phát hết (lần phát này): %@", "\(EndActionText.title(end.action))")))
+        .accessibilityLabel(Text(verbatim: UIText.s("Khi phát hết: %@", "\(EndActionText.title(end.action))")))
     }
 }

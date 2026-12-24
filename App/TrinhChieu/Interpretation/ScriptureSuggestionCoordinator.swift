@@ -35,23 +35,25 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
         case .paraphrase:
             return heard.isEmpty
                 ? String(localized: "AI đoán đoạn Mục sư đang diễn ý, đã so từ với nguyên văn")
-                : "AI đoán từ lời \u{201C}\(heard)\u{201D}, đã so từ với nguyên văn"
+                : UIText.s("AI đoán từ lời \u{201C}%@\u{201D}, đã so từ với nguyên văn", "\(heard)")
         case .quote:
             return suggestion.level == .likely
                 ? String(localized: "Nghe đọc nguyên văn, có thể là câu này nhưng chưa chắc")
                 : String(localized: "Nghe đọc nguyên văn câu này")
         case .followUp:
             return heard.isEmpty
-                ? String(localized: "Nói tiếp từ câu trước") : "Nói tiếp: nghe được \u{201C}\(heard)\u{201D}"
+                ? String(localized: "Nói tiếp từ câu trước")
+                : UIText.s("Nói tiếp: nghe được \u{201C}%@\u{201D}", "\(heard)")
         case .spokenReference:
-            return heard.isEmpty ? String(localized: "Nghe được địa chỉ câu") : "Nghe được \u{201C}\(heard)\u{201D}"
+            return heard.isEmpty
+                ? String(localized: "Nghe được địa chỉ câu") : UIText.s("Nghe được \u{201C}%@\u{201D}", "\(heard)")
         }
     }
 
     /// "4 giây", "1 phút".
     static func age(_ seconds: TimeInterval) -> String {
         let value = max(0, Int(seconds.rounded(.down)))
-        return value < 60 ? "\(value) giây" : "\(value / 60) phút"
+        return value < 60 ? UIText.s("%@ giây", "\(value)") : UIText.s("%@ phút", "\(value / 60)")
     }
 }
 
@@ -425,7 +427,9 @@ actor SuggestionWorker {
                 } else {
                     self.failedIndexes.insert(code)
                     warnings.scriptureQuoteProblem =
-                        "Chưa dò được câu đọc nguyên văn: bản dịch \(name) không đọc được. Địa chỉ nói rõ vẫn được gợi ý."
+                        UIText.s(
+                            "Chưa dò được câu đọc nguyên văn: bản dịch %@ không đọc được. Địa chỉ nói rõ vẫn được gợi ý.",
+                            "\(name)")
                     suggestionLog.error("Không dựng được chỉ mục dò câu \(code, privacy: .public)")
                 }
             })
