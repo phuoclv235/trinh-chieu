@@ -147,9 +147,7 @@ extension AppEnvironment {
         let result = send(.playAudio(id, loop: false))
         if result != .applied {
             Logger(.audio, "Audio").notice(
-                UIText.s(
-                    "Không phát được %@: %@", "\(id.rawValue, privacy: .public)",
-                    "\(String(describing: result), privacy: .public)"))
+                "Không phát được \(id.rawValue, privacy: .public): \(String(describing: result), privacy: .public)")
         }
         return result == .applied
     }

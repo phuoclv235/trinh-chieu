@@ -40,7 +40,7 @@ extension AppEnvironment {
             try await library.addGeneratedBackground(spec, name: UIText.s("%@ (bản sao)", "\(info.originalName)"))
         } catch {
             Logger(.media, "GeneratedBackground").error(
-                UIText.s("Không nhân bản được Nền chuyển động: %@", "\(String(describing: error), privacy: .public)"))
+                "Không nhân bản được Nền chuyển động: \(String(describing: error), privacy: .public)")
         }
     }
 }
@@ -410,7 +410,7 @@ struct GeneratedBackgroundEditor: View {
             onClose()
         } catch {
             Logger(.media, "GeneratedBackground").error(
-                UIText.s("Không lưu được Nền chuyển động: %@", "\(String(describing: error), privacy: .public)"))
+                "Không lưu được Nền chuyển động: \(String(describing: error), privacy: .public)")
             failure = String(
                 localized: "Hệ thống chưa lưu được nền này. Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại.")
         }

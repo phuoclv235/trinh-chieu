@@ -29,7 +29,7 @@ extension AppEnvironment {
                 self.playlistUndo = nil
             } catch {
                 mediaRoleLog.error(
-                    UIText.s("Không chuyển được ngăn media: %@", "\(String(describing: error), privacy: .public)"))
+                    "Không chuyển được ngăn media: \(String(describing: error), privacy: .public)")
             }
         }
     }
@@ -43,7 +43,7 @@ extension AppEnvironment {
                 try await library.setMediaRoles(previous)
             } catch {
                 mediaRoleLog.error(
-                    UIText.s("Không hoàn tác được ngăn media: %@", "\(String(describing: error), privacy: .public)"))
+                    "Không hoàn tác được ngăn media: \(String(describing: error), privacy: .public)")
             }
         }
         return true
@@ -67,7 +67,7 @@ extension AppEnvironment {
                 try await library.setMediaRoles(change)
             } catch {
                 mediaRoleLog.error(
-                    UIText.s("Không ghi được ngăn Lớp phủ: %@", "\(String(describing: error), privacy: .public)"))
+                    "Không ghi được ngăn Lớp phủ: \(String(describing: error), privacy: .public)")
             }
             self?.pendingOverlayRoles.subtract(ids)
         }

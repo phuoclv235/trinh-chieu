@@ -483,7 +483,7 @@ struct BundleOpenSheet: View {
             choices = summary.defaultResolutions
             phase = .preview(summary)
         } catch {
-            bundleLog.error(UIText.s("Không đọc được gói: %@", "\(String(describing: error), privacy: .public)"))
+            bundleLog.error("Không đọc được gói: \(String(describing: error), privacy: .public)")
             phase = .failed(Self.message(error))
         }
     }
@@ -506,7 +506,7 @@ struct BundleOpenSheet: View {
             stopped = true
             phase = .preview(summary)
         } catch {
-            bundleLog.error(UIText.s("Không nhập được gói: %@", "\(String(describing: error), privacy: .public)"))
+            bundleLog.error("Không nhập được gói: \(String(describing: error), privacy: .public)")
             phase = .failed(Self.message(error))
         }
     }

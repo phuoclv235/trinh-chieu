@@ -35,12 +35,12 @@ extension AppEnvironment {
             templateUndo = nil
             playlistUndo = nil
             mediaRoleUndo = nil
-            mediaDeleteLog.notice(UIText.s("Đã xoá media %@ vào thùng rác", "\(id.rawValue, privacy: .public)"))
+            mediaDeleteLog.notice("Đã xoá media \(id.rawValue, privacy: .public) vào thùng rác")
             return nil
         } catch let error as MediaCleanupError {
             return error.message
         } catch {
-            mediaDeleteLog.error(UIText.s("Không xoá được media: %@", "\(String(describing: error), privacy: .public)"))
+            mediaDeleteLog.error("Không xoá được media: \(String(describing: error), privacy: .public)")
             return String(localized: "Hệ thống chưa xoá được media. Bạn thử lại.")
         }
     }
@@ -54,7 +54,7 @@ extension AppEnvironment {
                 try await library.restoreMedia(ticket)
             } catch {
                 mediaDeleteLog.error(
-                    UIText.s("Không khôi phục được media: %@", "\(String(describing: error), privacy: .public)"))
+                    "Không khôi phục được media: \(String(describing: error), privacy: .public)")
             }
         }
         return true

@@ -119,14 +119,14 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         }
         guard let built else {
             routeLog.warning(
-                UIText.s("Không dựng được thiết bị gộp cho cặp %@; phát kênh 1–2", "\(pair.title, privacy: .public)"))
+                "Không dựng được thiết bị gộp cho cặp \(pair.title, privacy: .public); phát kênh 1–2")
             settle()
             return
         }
         aggregate = (built, uid, device)
         activePair = pair
         route(uid)
-        routeLog.info(UIText.s("Tiếng clip ra cặp %@", "\(pair.title, privacy: .public)"))
+        routeLog.info("Tiếng clip ra cặp \(pair.title, privacy: .public)")
         settle()
     }
 
@@ -195,7 +195,7 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         var id = AudioObjectID(0)
         let status = AudioHardwareCreateAggregateDevice(description as CFDictionary, &id)
         guard status == noErr, id != 0 else {
-            routeLog.error(UIText.s("Tạo thiết bị gộp lỗi %@", "\(status, privacy: .public)"))
+            routeLog.error("Tạo thiết bị gộp lỗi \(status, privacy: .public)")
             return nil
         }
         return id
@@ -203,7 +203,7 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
 
     nonisolated private static func destroy(_ id: AudioObjectID) {
         let status = AudioHardwareDestroyAggregateDevice(id)
-        if status != noErr { routeLog.warning(UIText.s("Huỷ thiết bị gộp lỗi %@", "\(status, privacy: .public)")) }
+        if status != noErr { routeLog.warning("Huỷ thiết bị gộp lỗi \(status, privacy: .public)") }
     }
 
     /// Đặt "kênh stereo ưa dùng" (Core Audio đánh số từ 1).
@@ -215,7 +215,7 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         var channels: [UInt32] = [UInt32(pair.first + 1), UInt32(pair.first + 2)]
         let size = UInt32(MemoryLayout<UInt32>.size * 2)
         let status = AudioObjectSetPropertyData(id, &address, 0, nil, size, &channels)
-        if status != noErr { routeLog.warning(UIText.s("Đặt cặp kênh lỗi %@", "\(status, privacy: .public)")) }
+        if status != noErr { routeLog.warning("Đặt cặp kênh lỗi \(status, privacy: .public)") }
         return status == noErr
     }
 }

@@ -243,7 +243,7 @@ struct SheetExportWindow: View {
             try Data(text.utf8).write(to: url, options: .atomic)
             note = UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
         } catch {
-            sheetLog.error(UIText.s("Không ghi được tờ: %@", "\(String(describing: error), privacy: .public)"))
+            sheetLog.error("Không ghi được tờ: \(String(describing: error), privacy: .public)")
             note = String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")
         }
     }

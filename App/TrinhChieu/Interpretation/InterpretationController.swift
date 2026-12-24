@@ -343,14 +343,14 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                         environment.captionWeb.interpretation(running: true, resting: song)
                     }
                     self?.status = song ? Self.restingStatus : (self?.liveStatus ?? "")
-                    interpretationLog.notice(UIText.s("Nghỉ dịch khi chiếu bài hát: %@", "\(song, privacy: .public)"))
+                    interpretationLog.notice("Nghỉ dịch khi chiếu bài hát: \(song, privacy: .public)")
                 }
                 if live?.slideID != lastSlide {
                     lastSlide = live?.slideID
                     revision += 1
                     let context = Self.slideContext(environment, revision: revision)
                     await engine.session.update(slideContext: context)
-                    interpretationLog.notice(UIText.s("Bối cảnh trang: %@ ký tự", "\(context?.characterCount ?? 0)"))
+                    interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
                 }
                 self?.refreshOverlayIfMoved(environment)
                 try? await Task.sleep(for: .milliseconds(300))
@@ -400,7 +400,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     lastMeter = Date()
                 }
                 if Date().timeIntervalSince(lastReport) >= 3 {
-                    interpretationLog.notice(UIText.s("Micrô: %@ mẫu, đỉnh %@", "\(count)", "\(peak)"))
+                    interpretationLog.notice("Micrô: \(count) mẫu, đỉnh \(peak)")
                     // Thiết bị vào câm hẳn (thiết bị ảo như NDI Audio, BlackHole đang là mặc định): báo rõ tên.
                     silentReports = peak == 0 ? silentReports + 1 : 0
                     let source = capture.status
@@ -797,7 +797,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     private func translationHealth(_ health: CaptionSessionHealth, _ generation: Int) {
-        interpretationLog.notice(UIText.s("Dịch: %@", "\(String(describing: health), privacy: .public)"))
+        interpretationLog.notice("Dịch: \(String(describing: health), privacy: .public)")
         switch health {
         case .ok: break
         case .slow: setStatus("Đang nghe; dịch chậm", generation)

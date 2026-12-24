@@ -63,7 +63,7 @@ extension AppEnvironment {
             playlistUndo = nil
             mediaRoleUndo = nil
         } catch {
-            templateLog.error(UIText.s("Không xoá được mẫu: %@", "\(String(describing: error), privacy: .public)"))
+            templateLog.error("Không xoá được mẫu: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -76,7 +76,7 @@ extension AppEnvironment {
             return true
         } catch {
             templateLog.error(
-                UIText.s("Không khôi phục được mẫu: %@", "\(String(describing: error), privacy: .public)"))
+                "Không khôi phục được mẫu: \(String(describing: error), privacy: .public)")
             return false
         }
     }

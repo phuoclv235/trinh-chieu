@@ -430,7 +430,7 @@ actor SuggestionWorker {
                         UIText.s(
                             "Chưa dò được câu đọc nguyên văn: bản dịch %@ không đọc được. Địa chỉ nói rõ vẫn được gợi ý.",
                             "\(name)")
-                    suggestionLog.error(UIText.s("Không dựng được chỉ mục dò câu %@", "\(code, privacy: .public)"))
+                    suggestionLog.error("Không dựng được chỉ mục dò câu \(code, privacy: .public)")
                 }
             })
     }

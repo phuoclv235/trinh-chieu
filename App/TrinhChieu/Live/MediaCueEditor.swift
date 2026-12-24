@@ -127,7 +127,7 @@ extension AppEnvironment {
                 try await library.updateMediaInfo(updated)
             } catch {
                 Logger(.media, "MediaCue").error(
-                    UIText.s("Không lưu được mốc của clip: %@", "\(String(describing: error), privacy: .public)"))
+                    "Không lưu được mốc của clip: \(String(describing: error), privacy: .public)")
             }
         }
     }

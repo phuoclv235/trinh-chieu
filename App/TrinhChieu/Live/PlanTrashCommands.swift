@@ -25,7 +25,7 @@ extension AppEnvironment {
         guard let library, library.plans[id] != nil else { return }
         if let block = planDeletionBlock(id) {
             planTrashLog.notice(
-                UIText.s("Không xoá chương trình: %@", "\(String(describing: block), privacy: .public)"))
+                "Không xoá chương trình: \(String(describing: block), privacy: .public)")
             return
         }
         let wasActive = activePlan?.id == id
@@ -37,7 +37,7 @@ extension AppEnvironment {
             mediaRoleUndo = nil
         } catch {
             planTrashLog.error(
-                UIText.s("Không xoá được chương trình: %@", "\(String(describing: error), privacy: .public)"))
+                "Không xoá được chương trình: \(String(describing: error), privacy: .public)")
             return
         }
         if wasActive {
@@ -54,7 +54,7 @@ extension AppEnvironment {
             try library.restore(undo.ticket)
         } catch {
             planTrashLog.error(
-                UIText.s("Không khôi phục được chương trình: %@", "\(String(describing: error), privacy: .public)"))
+                "Không khôi phục được chương trình: \(String(describing: error), privacy: .public)")
             return false
         }
         if let id = undo.reopenID {

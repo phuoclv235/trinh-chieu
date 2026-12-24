@@ -345,7 +345,7 @@ private final class ImageBox: @unchecked Sendable {
         do {
             try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
         } catch {
-            imageLog.error(UIText.s("Không tạo được thư mục tạm: %@", "\(String(describing: error), privacy: .public)"))
+            imageLog.error("Không tạo được thư mục tạm: \(String(describing: error), privacy: .public)")
             return .failed("Không ghi được vào thư mục đã chọn. Bạn chọn thư mục khác thử lại.")
         }
         defer { try? fileManager.removeItem(at: staging) }
@@ -366,7 +366,7 @@ private final class ImageBox: @unchecked Sendable {
             let box = ImageBox(image: output)
             let ok = await Task.detached(priority: .utility) { write(box.image, to: url, format: pageFormat) }.value
             guard ok else {
-                imageLog.error(UIText.s("Không ghi được ảnh trang %@", "\(page.index, privacy: .public)"))
+                imageLog.error("Không ghi được ảnh trang \(page.index, privacy: .public)")
                 return .failed("Không ghi được ảnh (có thể đĩa đầy). Hệ thống đã xoá phần dở.")
             }
             written.append(url)
@@ -402,7 +402,7 @@ private final class ImageBox: @unchecked Sendable {
                 return .saved(name: url.lastPathComponent, count: plan.pages.count, failedPages: failedPages)
             }
         } catch {
-            imageLog.error(UIText.s("Không đổi tên tệp xuất: %@", "\(String(describing: error), privacy: .public)"))
+            imageLog.error("Không đổi tên tệp xuất: \(String(describing: error), privacy: .public)")
             return .failed("Không lưu được vào thư mục đã chọn. Bạn chọn thư mục khác thử lại.")
         }
     }

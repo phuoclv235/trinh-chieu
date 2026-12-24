@@ -135,7 +135,7 @@ struct LightingSettingsTab: View {
         let candidates = LightingSettingsText.choiceCandidates(resolution)
         ForEach(Array(candidates.enumerated()), id: \.element.path) { index, candidate in
             SettingsRow(
-                title: UIText.s("Cổng %@", "\(candidate.name)"),
+                title: LocalizedStringKey(UIText.s("Cổng %@", "\(candidate.name)")),
                 detail: LightingSettingsText.candidateDetail(candidate),
                 showsDivider: true
             ) {

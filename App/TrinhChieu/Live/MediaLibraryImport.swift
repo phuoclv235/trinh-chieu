@@ -65,7 +65,7 @@ extension AppEnvironment {
                 imported += 1
                 importedIDs.append(info.id)
             } catch {
-                mediaImportLog.error(UIText.s("Không nhập được %@", "\(file.lastPathComponent, privacy: .public)"))
+                mediaImportLog.error("Không nhập được \(file.lastPathComponent, privacy: .public)")
                 failed.append(file.lastPathComponent)
             }
         }
@@ -82,7 +82,7 @@ extension AppEnvironment {
             } catch {
                 let reason = String(describing: error)
                 mediaImportLog.error(
-                    UIText.s("Không xếp được ngăn cho media vừa nhập: %@", "\(reason, privacy: .public)"))
+                    "Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
             }
         }
         return (imported, failed, importedIDs)
@@ -115,11 +115,11 @@ extension AppEnvironment {
         guard let library else { return }
         do {
             let created = try await library.seedBuiltInGeneratedBackgrounds()
-            mediaImportLog.info(UIText.s("Đã thêm %@ Nền chuyển động dựng sẵn", "\(created.count, privacy: .public)"))
+            mediaImportLog.info("Đã thêm \(created.count, privacy: .public) Nền chuyển động dựng sẵn")
         } catch {
             let reason = String(describing: error)
             mediaImportLog.error(
-                UIText.s("Không thêm được Nền chuyển động dựng sẵn: %@", "\(reason, privacy: .public)"))
+                "Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
             let alert = NSAlert()
             alert.messageText = String(localized: "Hệ thống chưa thêm được Nền chuyển động dựng sẵn")
             alert.informativeText = String(localized: "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại.")
@@ -175,7 +175,7 @@ extension AppEnvironment {
             updated += 1
         }
         if updated > 0 {
-            mediaImportLog.info(UIText.s("Quét bù thông tin media: cập nhật %@ tệp", "\(updated, privacy: .public)"))
+            mediaImportLog.info("Quét bù thông tin media: cập nhật \(updated, privacy: .public) tệp")
         }
     }
 

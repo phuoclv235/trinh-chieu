@@ -176,7 +176,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
                 }
             }
         } catch {
-            browserLog.error(UIText.s("Không xoá được nhật ký: %@", "\(String(describing: error), privacy: .public)"))
+            browserLog.error("Không xoá được nhật ký: \(String(describing: error), privacy: .public)")
             note = String(localized: "Không xoá được nhật ký này.")
         }
     }
@@ -191,7 +191,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             return true
         } catch {
             browserLog.error(
-                UIText.s("Không khôi phục được nhật ký: %@", "\(String(describing: error), privacy: .public)"))
+                "Không khôi phục được nhật ký: \(String(describing: error), privacy: .public)")
             note = String(localized: "Không lấy lại được: tệp đã bị dọn khỏi thùng rác.")
             return false
         }
@@ -300,7 +300,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             }.value
             guard let self else { return }
             if let failure {
-                browserLog.error(UIText.s("Không ghi được tệp xuất: %@", "\(failure, privacy: .public)"))
+                browserLog.error("Không ghi được tệp xuất: \(failure, privacy: .public)")
                 note = String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")
             } else {
                 note = UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")

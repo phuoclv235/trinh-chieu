@@ -307,7 +307,7 @@ struct MediaCleanupPane: View {
         } catch let error as MediaCleanupError {
             note = error.message
         } catch {
-            cleanupLog.error(UIText.s("Không dọn được media: %@", "\(String(describing: error), privacy: .public)"))
+            cleanupLog.error("Không dọn được media: \(String(describing: error), privacy: .public)")
             note = String(localized: "Hệ thống chưa dọn được media. Bạn quét lại rồi thử lần nữa.")
         }
         await refreshTrash()
@@ -325,7 +325,7 @@ struct MediaCleanupPane: View {
             note = error.message
         } catch {
             cleanupLog.error(
-                UIText.s("Không khôi phục được media: %@", "\(String(describing: error), privacy: .public)"))
+                "Không khôi phục được media: \(String(describing: error), privacy: .public)")
             note = String(localized: "Hệ thống chưa khôi phục được media.")
         }
         await refreshTrash()

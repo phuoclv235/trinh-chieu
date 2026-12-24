@@ -62,11 +62,11 @@ final class TranscriptLog: @unchecked Sendable {
             let context = eventContext.trimmingCharacters(in: .whitespacesAndNewlines)
             if !context.isEmpty { header += UIText.s("Bối cảnh buổi nhóm:\n%@\n", "\(context)") }
             log.write(header + "\n")
-            transcriptLog.notice(UIText.s("Ghi lời phiên dịch vào %@", "\(url.path, privacy: .public)"))
+            transcriptLog.notice("Ghi lời phiên dịch vào \(url.path, privacy: .public)")
             return log
         } catch {
             transcriptLog.error(
-                UIText.s("Không tạo được tệp lời phiên dịch: %@", "\(String(describing: error), privacy: .public)"))
+                "Không tạo được tệp lời phiên dịch: \(String(describing: error), privacy: .public)")
             return nil
         }
     }
@@ -164,7 +164,7 @@ final class TranscriptLog: @unchecked Sendable {
             try handle.write(contentsOf: Data(text.utf8))
         } catch {
             transcriptLog.error(
-                UIText.s("Không ghi được lời phiên dịch: %@", "\(String(describing: error), privacy: .public)"))
+                "Không ghi được lời phiên dịch: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -174,7 +174,7 @@ final class TranscriptLog: @unchecked Sendable {
             try entries.write(contentsOf: data)
         } catch {
             transcriptLog.error(
-                UIText.s("Không ghi được Bản chép buổi nhóm: %@", "\(String(describing: error), privacy: .public)"))
+                "Không ghi được Bản chép buổi nhóm: \(String(describing: error), privacy: .public)")
         }
     }
 

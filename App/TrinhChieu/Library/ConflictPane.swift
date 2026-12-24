@@ -362,11 +362,11 @@ struct ConflictPane: View {
         } catch let error as LibraryStoreError {
             note = error.message
             conflictLog.error(
-                UIText.s("Không xử lý được xung đột: %@", "\(String(describing: error), privacy: .public)"))
+                "Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
         } catch {
             note = String(localized: "Hệ thống chưa xử lý được xung đột này.")
             conflictLog.error(
-                UIText.s("Không xử lý được xung đột: %@", "\(String(describing: error), privacy: .public)"))
+                "Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
         }
         await refresh()
     }

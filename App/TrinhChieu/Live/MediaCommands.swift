@@ -133,7 +133,7 @@ extension AppEnvironment {
                 try await library.updateMediaInfo(updated)
             } catch {
                 Logger(.media, "Media").error(
-                    UIText.s("Không lưu được Khi phát hết: %@", "\(String(describing: error), privacy: .public)"))
+                    "Không lưu được Khi phát hết: \(String(describing: error), privacy: .public)")
             }
         }
     }

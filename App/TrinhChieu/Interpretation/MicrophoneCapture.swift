@@ -215,7 +215,7 @@ final class MicrophoneCapture: @unchecked Sendable {
             unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &value,
             UInt32(MemoryLayout<AudioDeviceID>.size))
         if status != noErr {
-            captureLog.error(UIText.s("Không chọn được thiết bị vào %@: %@", "\(device)", "\(status)"))
+            captureLog.error("Không chọn được thiết bị vào \(device): \(status)")
         }
     }
 

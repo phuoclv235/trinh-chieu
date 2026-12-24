@@ -146,7 +146,7 @@ extension AppEnvironment {
                 canUndo: true)
             return true
         } catch {
-            slideLog.error(UIText.s("Không sửa được trang: %@", "\(String(describing: error), privacy: .public)"))
+            slideLog.error("Không sửa được trang: \(String(describing: error), privacy: .public)")
             if case .draftWriteFailed = error {
                 slideAttachNotice = SlideAttachNotice(
                     text: String(localized: "Chưa ghi được bản nháp, trang chưa đổi"), canUndo: false)
@@ -169,7 +169,7 @@ extension AppEnvironment {
             return true
         } catch {
             slideLog.error(
-                UIText.s("Không hoàn tác được sửa trang: %@", "\(String(describing: error), privacy: .public)"))
+                "Không hoàn tác được sửa trang: \(String(describing: error), privacy: .public)")
             if case .changedElsewhere = error {
                 slideAttachNotice = SlideAttachNotice(
                     text: String(localized: "Bài vừa đổi ở chỗ khác nên Hệ thống không hoàn tác"), canUndo: false)

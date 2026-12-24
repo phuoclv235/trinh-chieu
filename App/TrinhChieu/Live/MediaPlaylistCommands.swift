@@ -28,7 +28,7 @@ extension AppEnvironment {
         }
         defaults.removeObject(forKey: key)
         if !fresh.isEmpty {
-            playlistLog.info(UIText.s("Đã chuyển %@ nhóm rỗng thành danh sách phát", "\(fresh.count)"))
+            playlistLog.info("Đã chuyển \(fresh.count) nhóm rỗng thành danh sách phát")
         }
     }
 
@@ -93,7 +93,7 @@ extension AppEnvironment {
             return true
         } catch {
             playlistLog.error(
-                UIText.s("Không xoá được danh sách phát: %@", "\(String(describing: error), privacy: .public)"))
+                "Không xoá được danh sách phát: \(String(describing: error), privacy: .public)")
             return false
         }
     }
@@ -107,7 +107,7 @@ extension AppEnvironment {
             return true
         } catch {
             playlistLog.error(
-                UIText.s("Không khôi phục được danh sách phát: %@", "\(String(describing: error), privacy: .public)"))
+                "Không khôi phục được danh sách phát: \(String(describing: error), privacy: .public)")
             return false
         }
     }

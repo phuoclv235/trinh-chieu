@@ -67,7 +67,7 @@ extension AppEnvironment {
             macroUndo = try library.moveToTrash([id])
         } catch {
             macroLog.error(
-                UIText.s("Không xoá được Thao tác nhanh: %@", "\(String(describing: error), privacy: .public)"))
+                "Không xoá được Thao tác nhanh: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -80,7 +80,7 @@ extension AppEnvironment {
             return true
         } catch {
             macroLog.error(
-                UIText.s("Không khôi phục được Thao tác nhanh: %@", "\(String(describing: error), privacy: .public)"))
+                "Không khôi phục được Thao tác nhanh: \(String(describing: error), privacy: .public)")
             return false
         }
     }

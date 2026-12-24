@@ -95,8 +95,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             refreshStatus()
         } catch {
             backupLog.error(
-                UIText.s(
-                    "Không lưu được dấu trang thư mục sao lưu: %@", "\(String(describing: error), privacy: .public)"))
+                "Không lưu được dấu trang thư mục sao lưu: \(String(describing: error), privacy: .public)")
             problem = String(localized: "Không ghi nhớ được thư mục này. Bạn chọn thư mục khác.")
         }
     }
@@ -180,7 +179,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
                 }
             }
         }
-        backupLog.notice(UIText.s("Sao lưu chương trình (%@)", "\(reason.rawValue, privacy: .public)"))
+        backupLog.notice("Sao lưu chương trình (\(reason.rawValue, privacy: .public))")
         job = Task(priority: .utility) { [weak self] in
             do {
                 let record = try await library.exportBackup(planID: planID, to: folder, fileName: fileName)
@@ -192,7 +191,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             } catch is CancellationError {
                 self?.finish(record: nil, problem: nil)
             } catch {
-                backupLog.error(UIText.s("Sao lưu không thành: %@", "\(String(describing: error), privacy: .public)"))
+                backupLog.error("Sao lưu không thành: \(String(describing: error), privacy: .public)")
                 self?.finish(
                     record: nil, problem: String(localized: "Lần sao lưu gần nhất không thành. Bản cũ vẫn còn."))
             }
