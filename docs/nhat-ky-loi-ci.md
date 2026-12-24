@@ -386,6 +386,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** trình xử lý hoàn tất chỉ dùng giá trị chụp trên luồng vẽ (bản sao `struct` bọc `OSAllocatedUnfairLock`), không đọc trường của lớp tạo ở luồng khác. `FinishedFrames` đổi sang `struct` (PR 487). Không thêm mẫu loại trừ cho mã TrinhChieu.
 - **Phòng:** closure gắn `addCompletedHandler`, `addScheduledHandler` chỉ chụp giá trị hoặc khoá; chạy `swift test --sanitize=thread --no-parallel --filter RenderStressTests` (đúng lệnh CI) trước khi đẩy thay đổi ở phần đó.
 
+### CI-44. Test lõi văng Signal 11 ở máy mình sau khi thêm trường vào kiểu nằm trong `ShowState`
+
+- **Dấu hiệu:** `Program crashed: Bad pointer dereference|outlined (consume|release) of ShowState`
+- **Lần gặp:** 1 (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
+- **Nguyên nhân:** bản build dở (incremental) của `.build` giữ mã cũ biên dịch theo cỡ `ShowState` cũ. Build sạch (`--build-path` mới) thì 3.810 test đạt. Không phải lỗi mã.
+- **Cách sửa:** build lại sạch: `swift build --package-path Packages/TrinhChieuCore --build-path /tmp/b2 --build-tests` rồi `swift test ... --build-path /tmp/b2 --skip-build`. Không sửa `ShowJournal`.
+- **Phòng:** đổi cỡ kiểu nằm trong `ShowState` (thêm trường vào `ShowSettings`, kiểu Dải, Cảnh…) mà test văng con trỏ hỏng thì build sạch trước khi tìm lỗi.
+
 ## 5. Mẫu thêm mục mới
 
 ```

@@ -53,6 +53,8 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
     public static let tileHeightRange: ClosedRange<Double> = 0.08...0.25
     public static let defaultTileHeight = 0.135
     public static let pageSecondsRange: ClosedRange<Double> = 4...30
+    /// Nâng dải lên khỏi chỗ mặc định (sát trên phần khuất, hay sát đáy khi tràn), theo chiều cao đầu ra (TB.8).
+    public static let liftRange: ClosedRange<Double> = 0...0.85
 
     public var motion: ZoomRibbonMotion
     public var speed: ZoomRibbonSpeed
@@ -70,11 +72,16 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
     public var pageSeconds: Double {
         didSet { pageSeconds = Self.clamp(pageSeconds, Self.pageSecondsRange, fallback: 8) }
     }
+    /// Dải nâng lên bao nhiêu so với chỗ mặc định, ``liftRange`` (Phuoc 2026-12-24: "xê lên dịch xuống của dải").
+    /// Dải không bao giờ ra khỏi mép trên màn.
+    public var lift: Double {
+        didSet { lift = Self.clamp(lift, Self.liftRange, fallback: 0) }
+    }
 
     public init(
         motion: ZoomRibbonMotion = .drift, speed: ZoomRibbonSpeed = .slow, tileHeight: Double = Self.defaultTileHeight,
         entersBlindZone: Bool = false, hidesNoVideo: Bool = false, emphasizesSpeaker: Bool = true,
-        pageSeconds: Double = 8
+        pageSeconds: Double = 8, lift: Double = 0
     ) {
         self.motion = motion
         self.speed = speed
@@ -83,6 +90,7 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
         self.hidesNoVideo = hidesNoVideo
         self.emphasizesSpeaker = emphasizesSpeaker
         self.pageSeconds = Self.clamp(pageSeconds, Self.pageSecondsRange, fallback: 8)
+        self.lift = Self.clamp(lift, Self.liftRange, fallback: 0)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -93,6 +101,7 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
         case hidesNoVideo
         case emphasizesSpeaker
         case pageSeconds
+        case lift
     }
 
     /// Khoan dung: thiếu hay hỏng trường nào thì lấy mặc định của trường đó.
@@ -108,7 +117,8 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
             hidesNoVideo: (try? container.decodeIfPresent(Bool.self, forKey: .hidesNoVideo)) ?? base.hidesNoVideo,
             emphasizesSpeaker: (try? container.decodeIfPresent(Bool.self, forKey: .emphasizesSpeaker))
                 ?? base.emphasizesSpeaker,
-            pageSeconds: (try? container.decodeIfPresent(Double.self, forKey: .pageSeconds)) ?? base.pageSeconds)
+            pageSeconds: (try? container.decodeIfPresent(Double.self, forKey: .pageSeconds)) ?? base.pageSeconds,
+            lift: (try? container.decodeIfPresent(Double.self, forKey: .lift)) ?? base.lift)
     }
 
     private static func clamp(_ value: Double, _ range: ClosedRange<Double>, fallback: Double) -> Double {
@@ -145,13 +155,40 @@ public struct ZoomRibbonPlacement: Sendable, Hashable {
         let safeBottom = area.rect(in: canvas).height
         let gap = (height * gap).rounded()
         let bandHeight = (height * style.tileHeight).rounded()
-        let bottom = style.entersBlindZone ? height - (height * bottomMargin).rounded() : safeBottom - gap
+        let bottom = defaultBottom(canvas: canvas, area: area, style: style) - (height * style.lift).rounded()
         let side = (width * sideMargin).rounded()
         let band = PixelRect(
             x: side, y: max(bottom - bandHeight, 0), width: max(width - side * 2, 1), height: bandHeight)
+        // Dải ở nửa dưới vùng xem chính: chữ lùi lên trên dải. Dải nâng lên nửa trên thì chữ giữ vùng cũ (dải nằm đè),
+        // không để chữ bị ép vào một khe hẹp trên đầu màn.
+        guard band.y + band.height / 2 >= safeBottom / 2 else {
+            return ZoomRibbonPlacement(band: band, textArea: area)
+        }
         let textBottom = min(safeBottom, band.y - gap)
         let inset = (height - textBottom) / height
         return ZoomRibbonPlacement(band: band, textArea: ViewingArea(bottomInset: max(inset, area.bottomInset)))
+    }
+
+    /// Đáy dải khi chưa nâng (điểm ảnh khung vẽ): sát trên phần khuất, hay sát đáy màn khi tràn.
+    public static func defaultBottom(canvas: PixelSize, area: ViewingArea, style: ZoomRibbonStyle) -> Double {
+        let height = max(canvas.height, 1)
+        let safeBottom = area.rect(in: canvas).height
+        return style.entersBlindZone
+            ? height - (height * bottomMargin).rounded() : safeBottom - (height * gap).rounded()
+    }
+
+    /// Kiểu dải để dải có mép trên `top` và cao `bandHeight` (điểm ảnh khung vẽ): chế độ Chỉnh vị trí kéo dải lên
+    /// xuống, kéo mép trên dưới để đổi độ cao. Ngoài khoảng cho phép thì kẹp.
+    public static func style(
+        _ style: ZoomRibbonStyle, top: Double, bandHeight: Double, canvas: PixelSize, area: ViewingArea
+    ) -> ZoomRibbonStyle {
+        let height = max(canvas.height, 1)
+        var result = style
+        result.tileHeight = bandHeight / height
+        let actualHeight = (height * result.tileHeight).rounded()
+        let bottom = defaultBottom(canvas: canvas, area: area, style: result)
+        result.lift = (bottom - (top + actualHeight)) / height
+        return result
     }
 }
 

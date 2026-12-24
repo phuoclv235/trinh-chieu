@@ -101,7 +101,18 @@ struct ZoomRibbonPanel: View {
                         .frame(width: 56, alignment: .trailing)
                 }
             }
-            Text("Chiều cao khung theo chiều cao màn LED. Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.")
+            field("Nâng lên") {
+                HStack(spacing: 8) {
+                    Slider(value: binding(\.lift), in: ZoomRibbonStyle.liftRange, step: 0.005)
+                    Text(verbatim: Self.percent(style.lift))
+                        .font(Typography.number).foregroundStyle(Palette.text2)
+                        .frame(width: 56, alignment: .trailing)
+                }
+            }
+            Text("Chiều cao khung theo chiều cao màn LED; kéo dải lên xuống ở Chỉnh vị trí ⌃⌘K.")
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
             toggle("Tràn xuống phần khuất", binding(\.entersBlindZone))
