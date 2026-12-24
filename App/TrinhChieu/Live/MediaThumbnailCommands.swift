@@ -42,7 +42,7 @@ extension AppEnvironment {
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.image]
         panel.message = "Chọn ảnh làm ảnh đại diện cho \(info.originalName)"
-        panel.prompt = "Dùng ảnh này"
+        panel.prompt = String(localized: "Dùng ảnh này")
         Task { [weak self] in
             let chosen: URL? = await withCheckedContinuation { continuation in
                 panel.begin { response in

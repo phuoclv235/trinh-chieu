@@ -18,7 +18,9 @@ extension AppEnvironment {
     }
 
     func setSongShowsTranslation(_ id: UUID, _ shows: Bool) {
-        editLibraryPresentation(id, actionName: shows ? "Bật song ngữ" : "Tắt song ngữ") { presentation in
+        editLibraryPresentation(
+            id, actionName: shows ? String(localized: "Bật song ngữ") : String(localized: "Tắt song ngữ")
+        ) { presentation in
             guard presentation.kind == .song else { return }
             presentation.translationHidden = !shows
         }

@@ -82,19 +82,22 @@ extension AppEnvironment {
     func attachToSlide(_ attachment: SlideAttachment, target: SlideAttachTarget) -> Bool {
         guard let content else { return false }
         let lights = lighting.sceneDirectory
-        return editSlide(target, actionName: "Gắn vào trang", verb: "gắn") { slide in
+        return editSlide(target, actionName: String(localized: "Gắn vào trang"), verb: String(localized: "gắn")) {
+            slide in
             SlideAttachEditing.attach(attachment, to: &slide, lights: lights, provider: content)
         }
     }
 
     /// Gỡ nền riêng của trang.
     func detachSlideBackground(_ target: SlideAttachTarget) {
-        editSlide(target, actionName: "Gỡ nền riêng", verb: "gỡ") { SlideAttachEditing.detachBackground(from: &$0) }
+        editSlide(target, actionName: String(localized: "Gỡ nền riêng"), verb: String(localized: "gỡ")) {
+            SlideAttachEditing.detachBackground(from: &$0)
+        }
     }
 
     /// Gỡ hành động thứ `index` của trang.
     func detachSlideAction(_ target: SlideAttachTarget, at index: Int) {
-        editSlide(target, actionName: "Gỡ hành động của trang", verb: "gỡ") {
+        editSlide(target, actionName: String(localized: "Gỡ hành động của trang"), verb: String(localized: "gỡ")) {
             SlideAttachEditing.detach(actionAt: index, from: &$0)
         }
     }
@@ -145,7 +148,8 @@ extension AppEnvironment {
         } catch {
             slideLog.error("Không sửa được trang: \(String(describing: error), privacy: .public)")
             if case .draftWriteFailed = error {
-                slideAttachNotice = SlideAttachNotice(text: "Chưa ghi được bản nháp, trang chưa đổi", canUndo: false)
+                slideAttachNotice = SlideAttachNotice(
+                    text: String(localized: "Chưa ghi được bản nháp, trang chưa đổi"), canUndo: false)
             }
             return false
         }
@@ -167,7 +171,7 @@ extension AppEnvironment {
             slideLog.error("Không hoàn tác được sửa trang: \(String(describing: error), privacy: .public)")
             if case .changedElsewhere = error {
                 slideAttachNotice = SlideAttachNotice(
-                    text: "Bài vừa đổi ở chỗ khác nên Hệ thống không hoàn tác", canUndo: false)
+                    text: String(localized: "Bài vừa đổi ở chỗ khác nên Hệ thống không hoàn tác"), canUndo: false)
             }
             return true
         }
@@ -186,7 +190,7 @@ extension AppEnvironment {
                     self?.detachSlideBackground(target)
                 }
             }
-            entries.append(SlideCardMenuEntry(title: "Gỡ nền riêng", action: detach))
+            entries.append(SlideCardMenuEntry(title: String(localized: "Gỡ nền riêng"), action: detach))
         }
         if !slide.actions.isEmpty {
             var children: [SlideCardMenuEntry] = []
@@ -197,21 +201,23 @@ extension AppEnvironment {
                         self?.detachSlideAction(target, at: offset)
                     }
                 }
-                children.append(SlideCardMenuEntry(title: "Gỡ: " + slideActionTitle(action), action: detach))
+                children.append(
+                    SlideCardMenuEntry(title: String(localized: "Gỡ: ") + slideActionTitle(action), action: detach))
             }
-            entries.append(SlideCardMenuEntry(title: "Hành động của trang", action: nil, children: children))
+            entries.append(
+                SlideCardMenuEntry(title: String(localized: "Hành động của trang"), action: nil, children: children))
         }
         let openEditor: @MainActor () -> Void = { [weak self] in
             self?.requestEdit(target.presentationID)
         }
-        entries.append(SlideCardMenuEntry(title: "Mở trong Soạn thảo", action: openEditor))
+        entries.append(SlideCardMenuEntry(title: String(localized: "Mở trong Soạn thảo"), action: openEditor))
         return entries
     }
 
     /// Câu một hành động của trang trong menu gỡ.
     private func slideActionTitle(_ action: SlideAction) -> String {
         func name(_ id: MediaID?) -> String {
-            id.flatMap { library?.media[$0]?.originalName } ?? "media đã xoá"
+            id.flatMap { library?.media[$0]?.originalName } ?? String(localized: "media đã xoá")
         }
         switch action {
         case .setLayerMedia(.background, let id): return "ghim nền \(name(id))"
@@ -227,13 +233,13 @@ extension AppEnvironment {
     /// Dòng gợi ý khi kéo, theo thứ sẽ gắn.
     static func slideAttachTitle(_ attachment: SlideAttachment) -> String {
         switch attachment {
-        case .ownBackground: return "Nền riêng của trang"
-        case .action(.setLayerMedia(.background, _)): return "Hành động: ghim nền"
-        case .action(.setLayerMedia(.overlay, _)): return "Hành động: lớp phủ"
-        case .action(.playAudio): return "Hành động: phát nhạc"
-        case .action(.setLook): return "Hành động: đổi Cảnh"
-        case .action(.runLightScene): return "Hành động: Cảnh đèn"
-        case .action: return "Hành động của trang"
+        case .ownBackground: return String(localized: "Nền riêng của trang")
+        case .action(.setLayerMedia(.background, _)): return String(localized: "Hành động: ghim nền")
+        case .action(.setLayerMedia(.overlay, _)): return String(localized: "Hành động: lớp phủ")
+        case .action(.playAudio): return String(localized: "Hành động: phát nhạc")
+        case .action(.setLook): return String(localized: "Hành động: đổi Cảnh")
+        case .action(.runLightScene): return String(localized: "Hành động: Cảnh đèn")
+        case .action: return String(localized: "Hành động của trang")
         }
     }
 
@@ -244,7 +250,8 @@ extension AppEnvironment {
         switch outcome.destination {
         case .draft:
             return isLive
-                ? "Trang đang trên màn: đã giữ ở bản nháp" : "Đã \(verb) vào bản nháp. Mở Soạn thảo để Áp dụng"
+                ? String(localized: "Trang đang trên màn: đã giữ ở bản nháp")
+                : "Đã \(verb) vào bản nháp. Mở Soạn thảo để Áp dụng"
         case .library:
             let base = verb == "gắn" ? "Đã gắn vào trang \(target.label)" : "Đã \(verb) ở trang \(target.label)"
             return isLive ? base + ". Chạy từ lần trang lên màn kế tiếp" : base
@@ -308,7 +315,7 @@ struct SlideAttachNoticeBar: View {
             if notice.canUndo {
                 Button("Hoàn tác") { _ = environment.undoSlideAttach() }
                     .buttonStyle(.link)
-                    .help(Text(verbatim: "Hoàn tác (⌘Z)"))
+                    .help(Text("Hoàn tác (⌘Z)"))
             }
         }
         .padding(.horizontal, 12)

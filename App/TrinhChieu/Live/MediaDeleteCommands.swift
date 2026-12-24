@@ -24,7 +24,9 @@ extension AppEnvironment {
 
     /// Chuyển media vào thùng rác. Lỗi (đang trên màn, không chuyển được tệp): trả lời báo, không làm gì.
     func deleteMedia(_ id: MediaID) async -> String? {
-        guard let library, canDeleteMedia(id) else { return "Media đang trên màn hoặc đang Khoá, chưa xoá được." }
+        guard let library, canDeleteMedia(id) else {
+            return String(localized: "Media đang trên màn hoặc đang Khoá, chưa xoá được.")
+        }
         do {
             let ticket = try await library.deleteMedia([id], liveState: show?.state)
             guard !ticket.ids.isEmpty else { return nil }
@@ -39,7 +41,7 @@ extension AppEnvironment {
             return error.message
         } catch {
             mediaDeleteLog.error("Không xoá được media: \(String(describing: error), privacy: .public)")
-            return "Hệ thống chưa xoá được media. Bạn thử lại."
+            return String(localized: "Hệ thống chưa xoá được media. Bạn thử lại.")
         }
     }
 
@@ -66,12 +68,13 @@ enum MediaDeleteText {
 
     /// Chỗ đang dùng (tối đa 3 tên, còn lại đếm) rồi cách lấy lại.
     static func message(references: [MediaReference]) -> String {
-        let restore = "Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc vào Dọn media để lấy lại."
+        let restore = String(
+            localized: "Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc vào Dọn media để lấy lại.")
         var names: [String] = []
         for reference in references where !names.contains(reference.title) {
             names.append(reference.title)
         }
-        guard !names.isEmpty else { return "Không nơi nào đang dùng media này. " + restore }
+        guard !names.isEmpty else { return String(localized: "Không nơi nào đang dùng media này. ") + restore }
         let shown = names.prefix(3).joined(separator: ", ")
         let more = names.count > 3 ? " và \(names.count - 3) chỗ khác" : ""
         return "Đang dùng ở: \(shown)\(more). Những chỗ đó sẽ báo thiếu tệp. " + restore

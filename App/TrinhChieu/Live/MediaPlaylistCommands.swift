@@ -34,7 +34,8 @@ extension AppEnvironment {
 
     /// Hỏi tên rồi tạo danh sách mới (kèm `items` nếu có). Trả mã danh sách; bấm Huỷ thì `nil`.
     @discardableResult func newMediaPlaylist(items: [MediaID] = []) -> UUID? {
-        guard let library, let name = MediaPlaylistPrompt.ask(title: "Danh sách phát mới", value: "") else {
+        guard let library, let name = MediaPlaylistPrompt.ask(title: String(localized: "Danh sách phát mới"), value: "")
+        else {
             return nil
         }
         return library.createMediaPlaylist(name: name, items: items).id
@@ -43,7 +44,7 @@ extension AppEnvironment {
     /// Hỏi tên mới rồi đổi tên.
     func renameMediaPlaylist(_ id: UUID) {
         guard let library, let playlist = library.mediaPlaylists[id],
-            let name = MediaPlaylistPrompt.ask(title: "Đổi tên danh sách phát", value: playlist.name)
+            let name = MediaPlaylistPrompt.ask(title: String(localized: "Đổi tên danh sách phát"), value: playlist.name)
         else { return }
         library.renameMediaPlaylist(id, to: name)
     }
@@ -80,8 +81,8 @@ extension AppEnvironment {
         alert.messageText = "Xoá danh sách phát “\(playlist.name)”?"
         alert.informativeText =
             "\(playlist.items.count) media trong danh sách vẫn còn trong thư viện. Bấm ⌘Z để hoàn tác."
-        alert.addButton(withTitle: "Xoá danh sách")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Xoá danh sách"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
         do {
@@ -152,10 +153,10 @@ enum MediaPlaylistPrompt {
     @MainActor static func ask(title: String, value: String) -> String? {
         let alert = NSAlert()
         alert.messageText = title
-        alert.addButton(withTitle: "Lưu")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Lưu"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(string: value)
-        field.placeholderString = "Ví dụ: Nền thờ phượng"
+        field.placeholderString = String(localized: "Ví dụ: Nền thờ phượng")
         field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field

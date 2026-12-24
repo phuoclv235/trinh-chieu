@@ -264,4 +264,22 @@ Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-d
 | Cầu nối (Zoom) | Bridge |
 | Phiên dịch | Interpretation |
 | Hội Thánh, buổi nhóm, Mục sư, thánh ca, bài giảng | Church, service, Pastor, hymn, sermon |
+| Cảnh | Look |
+| Cảnh đèn | Light cue |
+| Bảng bấm nhanh | Quick board |
+| Thao tác nhanh | Quick action |
+| Nền chuyển động | Motion background |
+| Ngăn (khung Media) | Bin |
+| Danh sách phát | Playlist |
+| Mốc (của clip) | Marker |
+| Vòng trước giờ nhóm | Pre-service loop |
+| Đồng hồ | Timers |
+| Tập dượt | Rehearsal |
+| Khoá khi đang nhóm | Lock during the service |
+| Bảng Sân khấu, Sân khấu Zoom | Stage board, Zoom Stage |
+| Dải Zoom | Zoom strip |
+| Mẫu chữ khi chiếu | Live text style |
+| Hiệu ứng chữ | Text transition |
+| Soạn thảo | Editor |
+| Thư viện | Library |
 

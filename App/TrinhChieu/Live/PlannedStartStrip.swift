@@ -24,14 +24,14 @@ struct PlannedStartStrip: View {
                             environment.dismissedPlannedStart = event.startAt
                         }
                     } label: {
-                        Text(verbatim: "Sang mục kế")
+                        Text("Sang mục kế")
                     }
                     .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 }
                 Button {
                     environment.dismissedPlannedStart = event.startAt
                 } label: {
-                    Text(verbatim: "Bỏ qua")
+                    Text("Bỏ qua")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             }
@@ -74,7 +74,7 @@ struct PlannedStartCountdown: View {
     /// Chữ đếm lùi: dưới một giờ "còn MM:SS", từ một giờ "còn H:MM:SS", qua giờ "đã tới giờ nhóm".
     static func text(start: Date, now: Date) -> (value: String, isDue: Bool) {
         let left = Int(start.timeIntervalSince(now).rounded(.up))
-        guard left > 0 else { return ("đã tới giờ nhóm", true) }
+        guard left > 0 else { return (String(localized: "đã tới giờ nhóm"), true) }
         if left >= 3_600 {
             return (String(format: "còn %d:%02d:%02d", left / 3_600, left % 3_600 / 60, left % 60), false)
         }

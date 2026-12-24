@@ -7,6 +7,12 @@ tiếng Anh có từ trước giữ nguyên (bản `en` của chúng là chính 
   scripts/ngon-ngu.py --report                 Số chuỗi đã có bản Anh, chưa có, theo thư mục
   scripts/ngon-ngu.py --export PREFIX [FILE]   Ghi JSON {câu Việt: ""} các câu chưa có bản Anh dưới PREFIX
   scripts/ngon-ngu.py --import FILE            Nhận JSON {câu Việt: "English"}, thêm khoá và bản `en` vào bảng
+  scripts/ngon-ngu.py --rewrite-verbatim PATH  Đổi `Text(verbatim: "câu Việt")` thành `Text("câu Việt")` dưới PATH để
+                                               câu đổi theo ngôn ngữ (bỏ câu có `%` hay chỗ điền)
+  scripts/ngon-ngu.py --wrap-strings PATH      Bọc `String(localized:)` quanh câu Việt chỉ để hiện ở kiểu `String`:
+                                               hộp thoại (`alert.messageText`…), bảng chọn tệp, và giá trị trả về
+                                               của thuộc tính hiện chữ (`var title/label/detail…: String`)
+  scripts/ngon-ngu-boc.py PATH...              Bọc `String(localized:)` ở tham số `String`, nhánh `?:`, `return`…
   scripts/ngon-ngu.py --check [--strict]       CI: bản `en` rỗng hay lệch chỗ điền là lỗi; --strict thêm
                                                "câu tiếng Việt trong mã chưa có bản Anh"
 
@@ -29,7 +35,7 @@ SOURCE_DIRS = [ROOT / "App/TrinhChieu", ROOT / "Packages/TrinhChieuCore/Sources"
 
 VI_MARK = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]", re.IGNORECASE)
 LITERAL = re.compile(r'(?<![#\\])"((?:[^"\\\n]|\\.)*)"')
-LOG_CALL = re.compile(r"\b(?:logger|log)\.(?:notice|info|debug|error|warning|fault|critical|trace)\(|\bLogger\(")
+LOG_CALL = re.compile(r"\b\w*(?:logger|log|Log|Logger)\.(?:notice|info|debug|error|warning|fault|critical|trace)\(|\bLogger\(")
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(?:lld|ld|d|lf|f|\.\d+f|@|u|llu)")
 
 
@@ -192,6 +198,90 @@ def fill_english_keys():
     print(f"Điền bản en cho {count} khoá tiếng Anh")
 
 
+VERBATIM = re.compile(r'Text\(verbatim: "((?:[^"\\\n]|\\.)*)"\)')
+
+
+def rewrite_verbatim(prefix: str):
+    """Câu chữ liền trong `Text(verbatim:)` chỉ để hiện: đổi sang `Text("…")` (LocalizedStringKey) là đủ để tra bảng
+    chuỗi. Bỏ câu có `%` (sẽ bị hiểu là chỗ điền) và câu có `\\(…)`."""
+    base = ROOT / prefix
+    changed = 0
+    for path in source_files():
+        if not str(path).startswith(str(base)):
+            continue
+        text = path.read_text(encoding="utf-8")
+
+        def repl(m):
+            nonlocal changed
+            raw = m.group(1)
+            if not VI_MARK.search(raw) or any(c in raw for c in "%*`[~") or "\\(" in raw:
+                return m.group(0)
+            changed += 1
+            return f'Text("{raw}")'
+
+        new = VERBATIM.sub(repl, text)
+        if new != text:
+            path.write_text(new, encoding="utf-8")
+    print(f"Đổi {changed} chỗ Text(verbatim:) dưới {prefix}")
+
+
+ASSIGN_DISPLAY = re.compile(
+    r'((?:alert|panel|savePanel|openPanel)\.(?:messageText|informativeText|prompt|message|title|nameFieldLabel)'
+    r' = |alert\.addButton\(withTitle: )"((?:[^"\\\n]|\\.)*)"')
+DISPLAY_PROP = re.compile(
+    r'^\s*(?:(?:public|private|fileprivate|internal|nonisolated|static)\s+)*var\s+'
+    r'(title|label|name|displayName|detail|summary|message|hint|help|caption|subtitle|description|shortTitle|'
+    r'menuTitle|actionName|placeholder|explanation|reason|text)\s*:\s*String\s*\{')
+RETURN_LITERAL = re.compile(r'(^\s*(?:case [^:]+:\s*)?(?:return\s+)?|\?\s*|:\s+)"((?:[^"\\\n]|\\.)*)"(?=\s*(?:$|:|\n))')
+
+
+def wrappable(raw: str) -> bool:
+    return bool(VI_MARK.search(raw)) and "%" not in raw and "\\(" not in raw
+
+
+def wrap_strings(prefix: str):
+    base = ROOT / prefix
+    changed = 0
+    for path in source_files():
+        if not str(path).startswith(str(base)):
+            continue
+        lines = path.read_text(encoding="utf-8").split("\n")
+        out = []
+        depth = None
+        for line in lines:
+            new = line
+            stripped = line.strip()
+            if not stripped.startswith("//"):
+                def repl_assign(m):
+                    nonlocal changed
+                    if not wrappable(m.group(2)):
+                        return m.group(0)
+                    changed += 1
+                    return f'{m.group(1)}String(localized: "{m.group(2)}")'
+
+                new = ASSIGN_DISPLAY.sub(repl_assign, new)
+                if depth is None and DISPLAY_PROP.match(new):
+                    depth = 0
+                if depth is not None:
+                    def repl_ret(m):
+                        nonlocal changed
+                        if not wrappable(m.group(2)):
+                            return m.group(0)
+                        changed += 1
+                        return f'{m.group(1)}String(localized: "{m.group(2)}")'
+
+                    if not LOG_CALL.search(new) and "==" not in new and "!=" not in new:
+                        new = RETURN_LITERAL.sub(repl_ret, new)
+                    depth += new.count("{") - new.count("}")
+                    if depth <= 0:
+                        depth = None
+            out.append(new)
+        text = "\n".join(out)
+        if text != "\n".join(lines):
+            path.write_text(text, encoding="utf-8")
+    print(f"Bọc {changed} câu dưới {prefix}")
+
+
 def check(strict: bool) -> int:
     data = load()
     errors = []
@@ -239,6 +329,12 @@ def main(argv):
         return 0
     if cmd == "--fill-english-keys":
         fill_english_keys()
+        return 0
+    if cmd == "--rewrite-verbatim" and len(argv) == 2:
+        rewrite_verbatim(argv[1])
+        return 0
+    if cmd == "--wrap-strings" and len(argv) == 2:
+        wrap_strings(argv[1])
         return 0
     if cmd == "--check":
         return check("--strict" in argv[1:])

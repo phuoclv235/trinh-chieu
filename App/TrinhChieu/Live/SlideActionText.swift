@@ -32,9 +32,9 @@ import Foundation
             }
             let verb =
                 switch layer {
-                case .background: "Đổi nền thành"
-                case .clip: "Đổi lớp Clip/Ảnh thành"
-                default: "Đổi lớp phủ thành"
+                case .background: String(localized: "Đổi nền thành")
+                case .clip: String(localized: "Đổi lớp Clip/Ảnh thành")
+                default: String(localized: "Đổi lớp phủ thành")
                 }
             guard let name = environment.library?.media[media]?.originalName else {
                 return Line(text: "\(verb) media đã xoá: sẽ bỏ qua", icon: "photo", isMissing: true)
@@ -42,9 +42,10 @@ import Foundation
             return Line(text: "\(verb) “\(name)”", icon: "photo")
         case .playAudio(let media, let loop):
             guard let name = environment.library?.media[media]?.originalName else {
-                return Line(text: "Phát nhạc đã xoá: sẽ bỏ qua", icon: "speaker.wave.2", isMissing: true)
+                return Line(
+                    text: String(localized: "Phát nhạc đã xoá: sẽ bỏ qua"), icon: "speaker.wave.2", isMissing: true)
             }
-            return Line(text: "Phát nhạc “\(name)”" + (loop ? " (lặp)" : ""), icon: "speaker.wave.2")
+            return Line(text: "Phát nhạc “\(name)”" + (loop ? String(localized: " (lặp)") : ""), icon: "speaker.wave.2")
         case .stopAudio(let fade):
             let tail = fade > 0 ? ", mờ dần \(Int(fade.rounded())) giây" : ""
             return Line(text: "Dừng nhạc\(tail)", icon: "speaker.slash")
@@ -58,7 +59,8 @@ import Foundation
             return Line(text: "Đặt lại \(TimerNames.title(slot))", icon: "stopwatch")
         case .runMacro(let id):
             guard let name = environment.library?.macros[id]?.name else {
-                return Line(text: "Chạy Thao tác nhanh đã xoá: sẽ bỏ qua", icon: "bolt", isMissing: true)
+                return Line(
+                    text: String(localized: "Chạy Thao tác nhanh đã xoá: sẽ bỏ qua"), icon: "bolt", isMissing: true)
             }
             return Line(text: "Chạy Thao tác nhanh “\(name)”", icon: "bolt")
         case .autoAdvance(let after, let then, let onMediaEnd):
@@ -76,11 +78,13 @@ import Foundation
                 text: "\(visible ? "Hiện" : "Ẩn") phụ đề dịch trên \(outputName(target))", icon: "captions.bubble")
         case .setStageMessage(let text):
             guard let text else {
-                return Line(text: "Xoá thông báo trên màn hình nhắc", icon: "text.bubble")
+                return Line(text: String(localized: "Xoá thông báo trên màn hình nhắc"), icon: "text.bubble")
             }
             return Line(text: "Thông báo trên màn hình nhắc: “\(text)”", icon: "text.bubble")
         case .setMediaMuted(let muted):
-            return Line(text: muted ? "Tắt tiếng media" : "Mở tiếng media", icon: muted ? "speaker.slash" : "speaker")
+            return Line(
+                text: muted ? String(localized: "Tắt tiếng media") : String(localized: "Mở tiếng media"),
+                icon: muted ? "speaker.slash" : "speaker")
         case .startItemCountdown(let slot):
             return Line(text: "Đếm ngược \(TimerNames.title(slot)) bằng thời lượng dự kiến của mục", icon: "stopwatch")
         case .sendDeviceCommand(let id, let command):
@@ -91,7 +95,7 @@ import Foundation
                 icon: "antenna.radiowaves.left.and.right", isMissing: !usable)
         case .setLedCountdown(let slot, let style):
             guard let slot else {
-                return Line(text: "Gỡ đếm ngược khỏi LED", icon: "stopwatch")
+                return Line(text: String(localized: "Gỡ đếm ngược khỏi LED"), icon: "stopwatch")
             }
             let library = environment.settings.value.countdown
             if let style, library.style(style) == nil {
@@ -112,18 +116,19 @@ import Foundation
     /// cạnh dòng (``RecordingMinutesAccessory``).
     static func recordingLine(_ action: SlideAction) -> Line {
         guard case .startRecording = action else {
-            return Line(text: "Dừng ghi hình", icon: "stop.circle")
+            return Line(text: String(localized: "Dừng ghi hình"), icon: "stop.circle")
         }
-        return Line(text: "Bắt đầu ghi hình", icon: "record.circle")
+        return Line(text: String(localized: "Bắt đầu ghi hình"), icon: "record.circle")
     }
 
     /// Dòng của hành động đèn (TL.8 mục 6.2).
     static func lightLine(_ action: SlideAction, sceneID: UUID, fade: Double?, directory: LightSceneDirectory) -> Line {
         guard directory.isAvailable else {
-            return Line(text: "Đèn: Cảnh đèn (điều khiển đèn đang tắt)", icon: "lightbulb", isDimmed: true)
+            return Line(
+                text: String(localized: "Đèn: Cảnh đèn (điều khiển đèn đang tắt)"), icon: "lightbulb", isDimmed: true)
         }
         guard let scene = directory.scene(sceneID) else {
-            return Line(text: "Đèn: Cảnh đèn đã xoá", icon: "lightbulb", isMissing: true)
+            return Line(text: String(localized: "Đèn: Cảnh đèn đã xoá"), icon: "lightbulb", isMissing: true)
         }
         var text: String
         if case .releaseLightScene = action {
@@ -150,7 +155,7 @@ import Foundation
         default: return nil
         }
         guard let scene = directory.scene(id) else {
-            return Line(text: "Cảnh đèn đã xoá: sẽ bỏ qua", icon: "lightbulb", isMissing: true)
+            return Line(text: String(localized: "Cảnh đèn đã xoá: sẽ bỏ qua"), icon: "lightbulb", isMissing: true)
         }
         let text =
             release
@@ -161,27 +166,27 @@ import Foundation
 
     /// Các dòng của một trang, để hiện khi di chuột lên dấu trên thẻ.
     static func tooltip(_ actions: [SlideAction], environment: AppEnvironment) -> String {
-        (["KHI TRANG NÀY LÊN MÀN"] + actions.map { "• " + line($0, environment: environment).text })
+        ([String(localized: "KHI TRANG NÀY LÊN MÀN")] + actions.map { "• " + line($0, environment: environment).text })
             .joined(separator: "\n")
     }
 
     static func outputName(_ target: OutputTarget) -> String {
         switch target {
-        case .program: return "Màn LED"
-        case .stage: return "màn hình nhắc"
-        case .broadcast: return "cửa sổ phát"
+        case .program: return String(localized: "Màn LED")
+        case .stage: return String(localized: "màn hình nhắc")
+        case .broadcast: return String(localized: "cửa sổ phát")
         }
     }
 
     static func layerName(_ layer: LayerKind) -> String {
         switch layer {
-        case .background: return "lớp Nền"
-        case .slide: return "chữ"
-        case .zoom: return "lớp Zoom"
-        case .clip: return "lớp Clip/Ảnh"
-        case .overlay: return "lớp phủ"
-        case .message: return "thông báo"
-        case .mask: return "mặt nạ"
+        case .background: return String(localized: "lớp Nền")
+        case .slide: return String(localized: "chữ")
+        case .zoom: return String(localized: "lớp Zoom")
+        case .clip: return String(localized: "lớp Clip/Ảnh")
+        case .overlay: return String(localized: "lớp phủ")
+        case .message: return String(localized: "thông báo")
+        case .mask: return String(localized: "mặt nạ")
         }
     }
 
@@ -189,7 +194,7 @@ import Foundation
         switch setup {
         case .countdown(let duration): return "đếm ngược \(DynamicText.duration(duration, roundingUp: true))"
         case .countdownTo(let hour, let minute): return String(format: "đếm ngược tới %02ld:%02ld", hour, minute)
-        case .countUp: return "đếm lên"
+        case .countUp: return String(localized: "đếm lên")
         }
     }
 }

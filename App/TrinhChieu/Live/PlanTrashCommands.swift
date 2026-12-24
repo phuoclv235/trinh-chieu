@@ -66,9 +66,9 @@ extension AppEnvironment {
     /// Mục menu cho chương trình đang mở: kèm lý do khi không xoá được.
     static func menuTitle(block: PlanDeletionBlock?) -> String {
         switch block {
-        case nil: "Xoá chương trình này…"
-        case .locked?: "Xoá chương trình này (đang khoá)"
-        case .onAir?: "Xoá chương trình này (đang lên màn)"
+        case nil: String(localized: "Xoá chương trình này…")
+        case .locked?: String(localized: "Xoá chương trình này (đang khoá)")
+        case .onAir?: String(localized: "Xoá chương trình này (đang lên màn)")
         }
     }
 
@@ -80,7 +80,7 @@ extension AppEnvironment {
             title += "  ·  \(LiveClock.dayText(day))"
         }
         if block != nil {
-            title += " (đang dùng)"
+            title += String(localized: " (đang dùng)")
         }
         return title
     }
@@ -90,6 +90,6 @@ extension AppEnvironment {
         let count = plan.items.count
         let head = count == 0 ? "Chương trình trống" : "\(count) mục"
         return "\(head) vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. "
-            + "Bấm ⌘Z ngay sau đó để lấy lại."
+            + String(localized: "Bấm ⌘Z ngay sau đó để lấy lại.")
     }
 }

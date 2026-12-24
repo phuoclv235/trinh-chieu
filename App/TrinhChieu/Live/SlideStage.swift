@@ -111,7 +111,8 @@ struct SlideStage: View {
             let document = sequence.slides[index].presentationID
         else { return nil }
         let pinned = environment.isQuickPinned(.slide(document: document, slideID: sequence.slides[index].slide.id))
-        return pinned ? "Gỡ trang khỏi Bảng bấm nhanh" : "Ghim trang vào Bảng bấm nhanh"
+        return pinned
+            ? String(localized: "Gỡ trang khỏi Bảng bấm nhanh") : String(localized: "Ghim trang vào Bảng bấm nhanh")
     }
 
     private func liveIndex(of source: LiveSource, in sequence: SlideSequence) -> Int? {
@@ -185,7 +186,7 @@ struct SourceHeader: View {
                 Button {
                     onEdit(presentationID)
                 } label: {
-                    Text(verbatim: "Sửa bài hát…")
+                    Text("Sửa bài hát…")
                 }
                 TextTemplateMenu(presentationID: presentationID)
                 QuickPinButton(target: .document(presentationID))
@@ -357,22 +358,22 @@ private struct GridFooter: View {
                 Button {
                     _ = environment.perform(.previous)
                 } label: {
-                    Text(verbatim: "‹ Trước").lineLimit(1)
+                    Text("‹ Trước").lineLimit(1)
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .fixedSize()
-                .help(Text(verbatim: "Trang trước (←)"))
+                .help(Text("Trang trước (←)"))
                 Button {
                     _ = environment.perform(.next)
                 } label: {
                     HStack(spacing: 6) {
-                        Text(verbatim: "Kế tiếp ›").lineLimit(1)
+                        Text("Kế tiếp ›").lineLimit(1)
                         KeyCap(keys: "Space", bare: true)
                     }
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 .fixedSize()
-                .help(Text(verbatim: "Trang kế tiếp (Space)"))
+                .help(Text("Trang kế tiếp (Space)"))
             }
             .disabled(environment.show == nil)
             // Tự chạy (TD.4): giây đếm tự sang trang, Tạm dừng (⌘.), công tắc tổng hành động theo trang.
@@ -407,8 +408,8 @@ private struct GridFooter: View {
     /// "Hình | Chỉ chữ" (`⌘T`).
     private var viewSwitch: some View {
         HStack(spacing: 0) {
-            viewSegment("Hình", selected: !textOnly) { textOnly = false }
-            viewSegment("Chỉ chữ", selected: textOnly) { textOnly = true }
+            viewSegment(String(localized: "Hình"), selected: !textOnly) { textOnly = false }
+            viewSegment(String(localized: "Chỉ chữ"), selected: textOnly) { textOnly = true }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
@@ -420,9 +421,9 @@ private struct GridFooter: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .help(Text(verbatim: "Xem thẻ dạng hình hay chỉ chữ (⌘T)"))
+        .help(Text("Xem thẻ dạng hình hay chỉ chữ (⌘T)"))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Kiểu thẻ trang"))
+        .accessibilityLabel(Text("Kiểu thẻ trang"))
     }
 
     private func viewSegment(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
@@ -511,7 +512,7 @@ struct RevealLiveButton: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
-                    Text(verbatim: "Về đang chiếu").font(Typography.controlStrong)
+                    Text("Về đang chiếu").font(Typography.controlStrong)
                     if let key {
                         KeyCap(keys: key)
                     }
@@ -534,7 +535,7 @@ struct RevealLiveButton: View {
                         ? "Đang xem chỗ khác. Về bài, trang, nền, video đang chiếu\(keyNote)"
                         : "Về đúng thứ đang chiếu; bấm lại để khung Media sang lớp media kế\(keyNote)")
             )
-            .accessibilityLabel(Text(verbatim: "Về đang chiếu"))
+            .accessibilityLabel(Text("Về đang chiếu"))
         }
     }
 }

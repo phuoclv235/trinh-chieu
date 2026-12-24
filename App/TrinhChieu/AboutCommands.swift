@@ -15,7 +15,7 @@ struct AboutCommands: Commands {
 enum AboutPanel {
     /// Tên ảnh logo trong `Assets.xcassets`. Thiếu ảnh thì bảng chỉ hiện chữ, không lỗi.
     static let logoAssetName = "OnewayLogo"
-    static let publisher = "Mục vụ truyền thông Cơ Đốc Oneway"
+    static let publisher = String(localized: "Mục vụ truyền thông Cơ Đốc Oneway")
 
     static var appName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "TrinhChieu"
@@ -35,7 +35,7 @@ enum AboutPanel {
 
         result.append(
             NSAttributedString(
-                string: "Sản phẩm của\n",
+                string: String(localized: "Sản phẩm của\n"),
                 attributes: [
                     .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
                     .foregroundColor: NSColor.secondaryLabelColor,

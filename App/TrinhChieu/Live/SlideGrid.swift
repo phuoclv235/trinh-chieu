@@ -536,7 +536,7 @@ final class SlideCardView: NSView {
             badge.fill = NSColor.black.withAlphaComponent(0.65).cgColor
             badge.isHidden = false
         case .hint:
-            badge.stringValue = "Đang hát tới đây"
+            badge.stringValue = String(localized: "Đang hát tới đây")
             badge.textColor = .white
             badge.fill = NSColor.black.withAlphaComponent(0.65).cgColor
             badge.isHidden = false

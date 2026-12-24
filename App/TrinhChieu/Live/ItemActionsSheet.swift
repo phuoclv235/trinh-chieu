@@ -57,7 +57,7 @@ struct ItemActionsSheet: View {
         let subtitle = ([info.title, info.subtitle] + (duration.map { [$0] } ?? [])).filter { !$0.isEmpty }
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Hành động của mục")
+                Text("Hành động của mục")
                     .font(Typography.blockTitle)
                     .foregroundStyle(Palette.text)
                 Text(verbatim: subtitle.joined(separator: " · "))
@@ -79,7 +79,7 @@ struct ItemActionsSheet: View {
     private var lockBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill").font(.system(size: 11))
-            Text(verbatim: "Đang khoá khi đang nhóm: không gắn hành động mới được. Bấm ⌘L để mở khoá.")
+            Text("Đang khoá khi đang nhóm: không gắn hành động mới được. Bấm ⌘L để mở khoá.")
                 .font(Typography.caption)
         }
         .foregroundStyle(Palette.text2)
@@ -92,13 +92,13 @@ struct ItemActionsSheet: View {
 
     private var missing: some View {
         VStack(spacing: 10) {
-            Text(verbatim: "Mục này không còn trong chương trình.")
+            Text("Mục này không còn trong chương trình.")
                 .font(Typography.body)
                 .foregroundStyle(Palette.text2)
             Button {
                 dismiss()
             } label: {
-                Text(verbatim: "Đóng")
+                Text("Đóng")
             }
             .keyboardShortcut(.cancelAction)
         }
@@ -117,7 +117,7 @@ struct ItemActionsSheet: View {
                 environment.testRunItem(item.id)
             } label: {
                 Label {
-                    Text(verbatim: "Chạy thử trên xem trước")
+                    Text("Chạy thử trên xem trước")
                 } icon: {
                     Image(systemName: "play.fill")
                 }
@@ -126,8 +126,11 @@ struct ItemActionsSheet: View {
             .help(
                 Text(
                     verbatim:
-                        "Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không phát. "
-                        + "Tắt Tập dượt để quay lại."))
+                        String(
+                            localized:
+                                "Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không phát. "
+                        )
+                        + String(localized: "Tắt Tập dượt để quay lại.")))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -138,10 +141,10 @@ struct ItemActionsSheet: View {
     private func entrySection(_ item: ServicePlanItem) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(verbatim: "Khi vào mục")
+                Text("Khi vào mục")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
-                Text(verbatim: "chạy cùng một khung hình")
+                Text("chạy cùng một khung hình")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text3)
             }
@@ -152,7 +155,7 @@ struct ItemActionsSheet: View {
             backgroundRow(item)
             audioRows(item)
             if environment.lighting.sceneDirectory.isAvailable {
-                quickRow("Cảnh đèn", icon: "lightbulb") { LightBasePicker(item: item) }
+                quickRow(String(localized: "Cảnh đèn"), icon: "lightbulb") { LightBasePicker(item: item) }
                 Text(
                     verbatim:
                         "Chọn “Không đổi” để đèn giữ nguyên khi vào mục. Cảnh đèn chồng thêm bằng “Thêm hành động”."
@@ -166,7 +169,8 @@ struct ItemActionsSheet: View {
             ForEach(listed, id: \.self) { index in
                 actionRow(item.entryActions[index], at: index, item: item)
             }
-            SlideActionAddMenu(title: "Thêm hành động", includeMacros: true, forItem: true) { action in
+            SlideActionAddMenu(title: String(localized: "Thêm hành động"), includeMacros: true, forItem: true) {
+                action in
                 environment.addItemAction(action, to: item.id)
             }
             .disabled(item.entryActions.count >= SlideAction.maxPerItem)
@@ -197,12 +201,12 @@ struct ItemActionsSheet: View {
 
     /// Màn LED: `lookID` của mục (giữ đúng chỗ "Cảnh khi vào mục" đã lưu trong tệp cũ).
     private func programLookRow(_ item: ServicePlanItem) -> some View {
-        quickRow("Màn LED", icon: "rectangle.3.group") {
+        quickRow(String(localized: "Màn LED"), icon: "rectangle.3.group") {
             lookPicker(
                 selection: item.lookID, looks: environment.availableLooks(for: .program),
                 extra: []
             ) { lookID in
-                environment.editPlanItem("Đổi cảnh của mục", id: item.id) { $0.lookID = lookID }
+                environment.editPlanItem(String(localized: "Đổi cảnh của mục"), id: item.id) { $0.lookID = lookID }
             }
         }
     }
@@ -215,7 +219,7 @@ struct ItemActionsSheet: View {
                 selection: ItemActionsEditing.look(target, in: item.entryActions),
                 looks: environment.availableLooks(for: target), extra: extra
             ) { lookID in
-                environment.editItemActions("Đổi cảnh của mục", id: item.id) {
+                environment.editItemActions(String(localized: "Đổi cảnh của mục"), id: item.id) {
                     ItemActionsEditing.setLook(target, lookID, in: &$0)
                 }
             }
@@ -227,7 +231,7 @@ struct ItemActionsSheet: View {
     ) -> some View {
         let known = Set(looks.map(\.id) + extra.map(\.0))
         return Picker(selection: Binding(get: { selection }, set: { onChange($0) })) {
-            Text(verbatim: "Giữ nguyên").tag(UUID?.none)
+            Text("Giữ nguyên").tag(UUID?.none)
             Divider()
             ForEach(extra, id: \.0) { entry in
                 Text(verbatim: entry.1).tag(UUID?.some(entry.0))
@@ -236,7 +240,7 @@ struct ItemActionsSheet: View {
                 Text(verbatim: look.name).tag(UUID?.some(look.id))
             }
             if let selection, !known.contains(selection) {
-                Text(verbatim: "Cảnh đã xoá (sẽ bỏ qua)").tag(UUID?.some(selection))
+                Text("Cảnh đã xoá (sẽ bỏ qua)").tag(UUID?.some(selection))
             }
         } label: {
             EmptyView()
@@ -247,11 +251,11 @@ struct ItemActionsSheet: View {
 
     private func backgroundRow(_ item: ServicePlanItem) -> some View {
         let current = ItemActionsEditing.background(in: item.entryActions)
-        return quickRow("Nền", icon: "photo") {
+        return quickRow(String(localized: "Nền"), icon: "photo") {
             mediaChooser(
-                current: current, kinds: [.image, .video], removeLabel: "Bỏ nền"
+                current: current, kinds: [.image, .video], removeLabel: String(localized: "Bỏ nền")
             ) { media in
-                environment.editItemActions("Đổi nền của mục", id: item.id) {
+                environment.editItemActions(String(localized: "Đổi nền của mục"), id: item.id) {
                     ItemActionsEditing.setBackground(media, in: &$0)
                 }
             }
@@ -260,9 +264,9 @@ struct ItemActionsSheet: View {
 
     @ViewBuilder private func audioRows(_ item: ServicePlanItem) -> some View {
         let audio = item.audio
-        quickRow("Nhạc", icon: "speaker.wave.2") {
-            mediaChooser(current: audio?.mediaID, kinds: [.audio], removeLabel: "Bỏ nhạc") { media in
-                environment.editPlanItem("Đổi nhạc của mục", id: item.id) { entry in
+        quickRow(String(localized: "Nhạc"), icon: "speaker.wave.2") {
+            mediaChooser(current: audio?.mediaID, kinds: [.audio], removeLabel: String(localized: "Bỏ nhạc")) { media in
+                environment.editPlanItem(String(localized: "Đổi nhạc của mục"), id: item.id) { entry in
                     guard let media else {
                         entry.audio = nil
                         return
@@ -276,10 +280,10 @@ struct ItemActionsSheet: View {
         if let audio {
             HStack(spacing: 20) {
                 Toggle(isOn: audioBinding(item, audio, \.autoPlay)) {
-                    Text(verbatim: "Tự phát").font(Typography.small).foregroundStyle(Palette.text2)
+                    Text("Tự phát").font(Typography.small).foregroundStyle(Palette.text2)
                 }
                 Toggle(isOn: audioBinding(item, audio, \.loop)) {
-                    Text(verbatim: "Lặp").font(Typography.small).foregroundStyle(Palette.text2)
+                    Text("Lặp").font(Typography.small).foregroundStyle(Palette.text2)
                 }
             }
             .toggleStyle(.switch)
@@ -294,7 +298,7 @@ struct ItemActionsSheet: View {
         Binding(
             get: { audio[keyPath: key] },
             set: { value in
-                environment.editPlanItem("Đổi nhạc của mục", id: item.id) { entry in
+                environment.editPlanItem(String(localized: "Đổi nhạc của mục"), id: item.id) { entry in
                     entry.audio?[keyPath: key] = value
                 }
             })
@@ -309,18 +313,18 @@ struct ItemActionsSheet: View {
         return HStack(spacing: 6) {
             Menu {
                 if items.isEmpty {
-                    Text(verbatim: "Thư viện Media chưa có tệp phù hợp")
+                    Text("Thư viện Media chưa có tệp phù hợp")
                 }
                 ForEach(items, id: \.id) { info in
                     Button(info.originalName) { onChange(info.id) }
                 }
             } label: {
                 if let current {
-                    Text(verbatim: name ?? "Media đã xoá (sẽ bỏ qua)")
+                    Text(verbatim: name ?? String(localized: "Media đã xoá (sẽ bỏ qua)"))
                         .foregroundStyle(name == nil ? Palette.late : Palette.text)
                         .help(Text(verbatim: current.rawValue))
                 } else {
-                    Text(verbatim: "Giữ nguyên").foregroundStyle(Palette.text3)
+                    Text("Giữ nguyên").foregroundStyle(Palette.text3)
                 }
             }
             .menuStyle(.button)
@@ -349,36 +353,36 @@ struct ItemActionsSheet: View {
                     .foregroundStyle(tint)
                     .fixedSize(horizontal: false, vertical: true)
                 if line.isMissing {
-                    Text(verbatim: "Đích đã bị xoá: sẽ bỏ qua, các hành động khác vẫn chạy")
+                    Text("Đích đã bị xoá: sẽ bỏ qua, các hành động khác vẫn chạy")
                         .font(Typography.small)
                         .foregroundStyle(Palette.text3)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             LightFadeAccessory(action: action) { fade in
-                environment.editItemActions("Đổi thời gian mờ đèn", id: item.id) {
+                environment.editItemActions(String(localized: "Đổi thời gian mờ đèn"), id: item.id) {
                     ItemActionsEditing.setLightFade(fade, at: index, in: &$0)
                 }
             }
             RecordingMinutesAccessory(action: action) { minutes in
-                environment.editItemActions("Đổi trần ghi hình", id: item.id) {
+                environment.editItemActions(String(localized: "Đổi trần ghi hình"), id: item.id) {
                     ItemActionsEditing.setRecordingMinutes(minutes, at: index, in: &$0)
                 }
             }
             IconButton(systemImage: "chevron.up", label: "Lên trên", small: true) {
-                environment.editItemActions("Đổi thứ tự hành động", id: item.id) {
+                environment.editItemActions(String(localized: "Đổi thứ tự hành động"), id: item.id) {
                     ItemActionsEditing.move(index, by: -1, in: &$0, lights: lights)
                 }
             }
             .disabled(position == 0)
             IconButton(systemImage: "chevron.down", label: "Xuống dưới", small: true) {
-                environment.editItemActions("Đổi thứ tự hành động", id: item.id) {
+                environment.editItemActions(String(localized: "Đổi thứ tự hành động"), id: item.id) {
                     ItemActionsEditing.move(index, by: 1, in: &$0, lights: lights)
                 }
             }
             .disabled(position >= listed.count - 1)
             IconButton(systemImage: "xmark", label: "Xoá hành động", small: true) {
-                environment.editItemActions("Xoá hành động của mục", id: item.id) { list in
+                environment.editItemActions(String(localized: "Xoá hành động của mục"), id: item.id) { list in
                     if list.indices.contains(index) { list.remove(at: index) }
                 }
             }
@@ -395,17 +399,19 @@ struct ItemActionsSheet: View {
 
     private func leaveSection(_ item: ServicePlanItem) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: "Khi rời mục")
+            Text("Khi rời mục")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text2)
             Toggle(
                 isOn: Binding(
                     get: { item.restoresOnLeave },
                     set: { value in
-                        environment.editPlanItem("Đổi trả lại khi rời mục", id: item.id) { $0.restoreOnLeave = value }
+                        environment.editPlanItem(String(localized: "Đổi trả lại khi rời mục"), id: item.id) {
+                            $0.restoreOnLeave = value
+                        }
                     })
             ) {
-                Text(verbatim: "Trả lại như trước khi vào mục")
+                Text("Trả lại như trước khi vào mục")
                     .font(Typography.body)
                     .foregroundStyle(Palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -423,7 +429,13 @@ struct ItemActionsSheet: View {
     }
 
     static let leaveHint =
-        "Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế "
-        + "tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), "
-        + "nhả cảnh chồng mà mục đã bật."
+        String(
+            localized:
+                "Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế "
+        )
+        + String(
+            localized:
+                "tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), "
+        )
+        + String(localized: "nhả cảnh chồng mà mục đã bật.")
 }
