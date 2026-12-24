@@ -88,13 +88,15 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
 | `Editing/StageBlockEditing.swift` | `LookEditing` (mở rộng): Phép soạn khối màn nhắc của một Cảnh (TB.7, ``OutputLook/stageBlocks``): thêm, xoá, dời, đổi cỡ, ẩn hiện, bộ khối mặc định. |
 | `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
+| `Input/BlackFrameWatch.swift` | `BlackFrameWatch`: Canh khung đen của Nguồn bắt hình (TH.1 mục 9): đen liền 3 giây thì báo một lần, gợi ý dùng Nguồn trang web. |
 | `Input/CameraFormatPicker.swift` | `CameraFormat`, `CameraFormatPicker`: Chọn định dạng xin camera (TV.1): mặc định 1080p 30, không tự lấy định dạng dưới 24 khung (FX30 qua USB khai cả 4K 15). |
 | `Input/CameraMatcher.swift` | `CameraIdentity`, `CameraCandidate`, `CameraMatcher`: Nhận lại đúng camera của một nguồn sau khi rút cắm, đổi cổng hay khởi động lại (TV.1): khớp mã, rồi kiểu máy + tên; `assign` cho cả danh sách, `missing` cho phép kiểm trước buổi nhóm. |
 | `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
 | `Input/CutoutGovernor.swift` | `CutoutLevel`, `CutoutSample`, `CutoutNotice`, `CutoutTuning`, `CutoutGovernor`: Bộ điều tiết tách nền của một camera. |
-| `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
+| `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1), trang web (TH.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
 | `Input/SourceAdjust.swift` | `SourceAdjust`, `ColorMatrix3x4`: Chỉnh hình một Nguồn vào (N3a = TV.3, ĐC11): sáng, tương phản, bão hoà, cân trắng, xoay 180, Lấy trắng; gộp thành một ma trận màu cho bộ trộn. |
-| `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1). |
+| `Input/WebPagePolicy.swift` | `WebPageRef`, `WebPagePolicy`: Nguồn trang web (TH.1): cài đặt trang (cỡ khung, thu phóng, CSS riêng, tắt tiếng, Luôn chạy sẵn) và luật địa chỉ (https, http chỉ mạng nội bộ, cấm file/javascript/mật khẩu trong địa chỉ, nhận trang Zoom). |
+| `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1), ngân sách trang web riêng (TH.1). |
 | `Library/ContentClassifier.swift` | `ContentClassification`, `ContentClassifier`: Đoán loại cho bộ cũ chưa có trường `category` (T1.26 mục 3.2). |
 | `Library/ContentEdits.swift` | `Presentation` (mở rộng): Tạo, nhân bản, đổi loại bộ ở kệ Nội dung (T1.26 mục 3.2). |
 | `Library/ContentShelf.swift` | `ContentShelfItem`, `ContentShelfPlan`, `ContentShelfGroupKind`, `ContentShelfEntry`, `ContentShelfGroup`, `ContentShelf`: Xếp kệ Nội dung theo tuần (T1.26 mục 3.2). |

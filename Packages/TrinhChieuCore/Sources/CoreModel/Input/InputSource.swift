@@ -19,14 +19,24 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         /// Camera máy con (TM.12): camera cắm ở một máy con, máy con nén và gửi hình về máy chủ. Mã nguồn
         /// `camera-node-<8 ký tự đầu mã máy con>-<key>` (dựng ở `NodeSync`), nên vẫn là camera.
         case nodeCamera(NodeCameraRef)
+        /// Một trang web chạy ngay trong Hệ thống (TH.1); mã nguồn bắt đầu bằng `web-` (``InputSource/newWebPageID()``).
+        case webPage(WebPageRef)
 
         /// Nguồn camera (cắm ở máy này hay ở máy con): đi theo ngân sách riêng (``InputDemand/defaultCameraLimit``),
         /// không qua ScreenCaptureKit.
         public var isCamera: Bool {
             switch self {
             case .camera, .nodeCamera: true
-            case .window, .application, .display, .zoomFeed: false
+            case .window, .application, .display, .zoomFeed, .webPage: false
             }
+        }
+
+        /// Nguồn trang web (TH.1): đi theo ngân sách riêng (``InputDemand/defaultWebPageLimit``).
+        public var isWebPage: Bool {
+            if case .webPage = self {
+                return true
+            }
+            return false
         }
 
         /// Camera máy con (TM.12): không mở bằng `CameraCaptureSupervisor` của máy này.
@@ -46,6 +56,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case feed
             case camera
             case nodeCamera
+            case web
         }
 
         private enum Tag: String, Codable {
@@ -55,6 +66,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case zoomFeed
             case camera
             case nodeCamera
+            case webPage
         }
 
         public init(from decoder: any Decoder) throws {
@@ -75,6 +87,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
                 self = .camera(try container.decode(CameraIdentity.self, forKey: .camera))
             case .nodeCamera:
                 self = .nodeCamera(try container.decode(NodeCameraRef.self, forKey: .nodeCamera))
+            case .webPage:
+                self = .webPage(try container.decode(WebPageRef.self, forKey: .web))
             }
         }
 
@@ -101,6 +115,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             case .nodeCamera(let ref):
                 try container.encode(Tag.nodeCamera, forKey: .type)
                 try container.encode(ref, forKey: .nodeCamera)
+            case .webPage(let page):
+                try container.encode(Tag.webPage, forKey: .type)
+                try container.encode(page, forKey: .web)
             }
         }
     }
@@ -184,6 +201,11 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         InputSourceID("camera-" + UUID().uuidString.lowercased())
     }
 
+    /// Mã cho Nguồn trang web mới: `web-<uuid>` (tiền tố để ``InputSourceID/isWebPage`` nhận ra).
+    public static func newWebPageID() -> InputSourceID {
+        InputSourceID("web-" + UUID().uuidString.lowercased())
+    }
+
     /// Tham chiếu đưa vào cảnh (`LayerState.input`, vùng của Cảnh đầu ra).
     public var ref: InputRef {
         InputRef(id: id, crop: crop)
@@ -196,6 +218,9 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         switch kind {
         case .window(let bundleID, _, _), .application(let bundleID):
             MeetingLoad.meetingBundleIDs.contains(bundleID)
+        case .webPage(let page):
+            // Trang Zoom trên web (zoom.us) mang hình họp như app Zoom.
+            WebPagePolicy.isMeeting(page.url)
         case .display, .zoomFeed, .camera, .nodeCamera:
             false
         }
@@ -370,6 +395,14 @@ public struct InputSourceList: Sendable, Hashable, Codable {
         ordered.remove(at: index)
         ordered.insert(main, at: 0)
         return ordered
+    }
+
+    /// Mã các Nguồn trang web "Luôn chạy sẵn" (TH.1), theo thứ tự danh sách.
+    public var keepAliveWebPages: [InputSourceID] {
+        sources.compactMap { source in
+            if case .webPage(let page) = source.kind, page.keepAlive { return source.id }
+            return nil
+        }
     }
 
     /// Mã thật của nguồn `id`. ``InputSourceID/mainCamera``: camera chính nếu còn, không thì camera đầu tiên, không có

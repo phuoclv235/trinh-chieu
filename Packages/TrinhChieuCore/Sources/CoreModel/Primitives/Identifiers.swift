@@ -88,6 +88,9 @@ public struct InputSourceID: RawRepresentable, Sendable, Hashable, Codable, Comp
     /// Mã của một camera hoặc bí danh ``mainCamera`` (tiền tố `camera-`).
     public var isCamera: Bool { rawValue.hasPrefix("camera-") }
 
+    /// Mã một Nguồn trang web (tiền tố `web-`, TH.1): đi ngân sách trang web riêng.
+    public var isWebPage: Bool { rawValue.hasPrefix("web-") }
+
     public var description: String { rawValue }
 
     public static func < (lhs: InputSourceID, rhs: InputSourceID) -> Bool {

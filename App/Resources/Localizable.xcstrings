@@ -67892,6 +67892,83 @@
           }
         }
       }
+    },
+    "Nhập địa chỉ trang, ví dụ kahoot.it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter the page address, for example kahoot.it."
+          }
+        }
+      }
+    },
+    "Địa chỉ này dài quá, Hệ thống không mở được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This address is too long for the System to open."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa đọc được địa chỉ này. Xem lại có gõ thừa khoảng trắng hay ký tự lạ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The System couldn't read this address. Check for extra spaces or unusual characters."
+          }
+        }
+      }
+    },
+    "Hệ thống chỉ mở trang https, không mở được địa chỉ “%@:”.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The System opens only https pages and can't open “%@:” addresses."
+          }
+        }
+      }
+    },
+    "Trang ngoài mạng nội bộ cần địa chỉ https. Thử đổi http thành https.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages outside the local network need an https address. Try changing http to https."
+          }
+        }
+      }
+    },
+    "Địa chỉ có kèm tên đăng nhập, mật khẩu. Bỏ phần đó đi rồi đăng nhập ngay trong trang.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address includes a username and password. Remove them and sign in on the page instead."
+          }
+        }
+      }
+    },
+    "Trang web %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
