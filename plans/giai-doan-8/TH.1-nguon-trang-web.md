@@ -22,6 +22,7 @@ Tiêu chí (đo trên Mac mini M4, cùng tải Zoom như TR.7):
 | Trang không tải được, mất mạng, hết hạn 15 giây | LED giữ khung cuối (hoặc trống nếu chưa có khung), một cảnh báo nhẹ, phần còn lại chạy bình thường |
 | Tiến trình WebKit của trang bị sập hoặc bị buộc thoát | Hệ thống không sập, LED giữ khung cuối, trang tự tải lại trong 10 giây |
 | Không dùng Nguồn trang web nào | CPU, GPU, bộ nhớ thêm bằng 0 (không tạo `WKWebView`) |
+| Trang có tiếng đang lên màn | Người dự Zoom nghe được trong 1 giây, không vang đôi; hội trường nghe qua cùng fader với tiếng clip |
 | Một trang 1080p đang lên | Bộ nhớ thêm dưới 400 MB, CPU thêm dưới 8% một lõi với trang tĩnh (ước lượng, chốt ở PR 0) |
 
 ## 2. Khảo sát: tự làm hay dùng mã có sẵn
@@ -52,7 +53,7 @@ PR 0 (bản thử, chỉ chạy trên Mac Studio, không vào app) phải trả 
 1. Cách A: cửa sổ bị che, thu nhỏ, ở Space khác, màn điều khiển khoá thì khung có chạy tiếp không, bao nhiêu khung mỗi giây, với ba trang mẫu (chữ tĩnh, canvas động, video HTML5).
 2. Cách B: số khung mỗi giây và CPU ở 1280 × 720 và 1920 × 1080.
 3. Nền trong suốt (`drawsBackground` tắt) có giữ được alpha qua đường chụp không.
-4. Tiếng của trang đi ra thiết bị nào (mặc định của macOS hay chọn được), có tắt tiếng được bằng lệnh công khai không, và với WING là thiết bị mặc định thì tiếng có về kênh 25 RETURN rồi lên Zoom không.
+4. Tiếng của trang đi ra thiết bị nào (mặc định của macOS hay chọn được), có tắt tiếng được bằng lệnh công khai không, và với WING là thiết bị mặc định thì tiếng có về kênh 25 RETURN rồi lên Zoom không. **Đường B:** thu được tiếng của riêng trang (tiến trình WebKit) bằng process tap hoặc ScreenCaptureKit không, tắt được đường ra gốc không, độ trễ bao nhiêu, phát lại qua đường tiếng clip có vang đôi không.
 5. Bộ nhớ, CPU của tiến trình WebKit với một và hai trang.
 
 Kết quả ghi vào mục 13 của tệp này. Nếu cả A lẫn B không đạt tiêu chí hàng đầu của mục 1 thì dừng, báo Phuoc, không code tiếp.
@@ -105,14 +106,19 @@ Trang web là mã lạ chạy trong máy trình chiếu, nên khoá chặt:
 
 **Hình lên Zoom:** có, theo mục 4 (`InputGate`): Nguồn trang web lên hình gửi Zoom khi nút "Nguồn vào LED" (Gửi cả nguồn vào lên Zoom, TZ.19) bật, hoặc khi nằm trong vùng camera của Cảnh gửi Zoom. Không cần làm gì thêm.
 
-**Tiếng lên Zoom:** Hệ thống không tự gửi tiếng của trang vào Zoom; tiếng tới người dự Zoom **qua Wing**, và chỉ khi hai điều sau đúng (Cần xác nhận ở PR 0 câu 4 và trên máy buổi nhóm):
+**Tiếng lên Zoom: bắt buộc** (Phuoc 24/12 20:12 giờ VN: "Cho zoom nghe luôn"). Người dự Zoom phải nghe được tiếng của trang mà người điều khiển không phải chỉnh gì thêm. Tiếng gửi Zoom của Hệ thống đi qua Wing: mọi thứ vào kênh 25 "RETURN" đều vào bus B2 "ZOOM DI" (`docs/huong-dan-lap-dat.md`), và tiếng clip tới kênh 25 theo ô "Âm thanh media › Thiết bị ra" và cặp kênh đã chọn. Vậy yêu cầu quy về: **tiếng trang phải đi cùng đường với tiếng clip.**
 
-1. Tiếng của `WKWebView` đi ra **thiết bị âm thanh mặc định của macOS**, không theo ô "Âm thanh media › Thiết bị ra" của Hệ thống (tiếng clip thì theo ô đó). Chưa thấy lệnh công khai nào để chọn thiết bị ra cho `WKWebView`.
-2. Thiết bị mặc định của macOS trên máy chiếu là WING. Khi đó tiếng trang ra USB 1/2, vào kênh 25 "RETURN", kênh này đã gửi vào bus B2 "ZOOM DI" nên lên Zoom và ra hội trường như tiếng clip (`docs/huong-dan-lap-dat.md`).
+| Cách | Ưu | Khuyết |
+| --- | --- | --- |
+| **B. Hệ thống tự thu tiếng của trang rồi phát lại qua đường tiếng clip** (khuyến nghị, đường chính) | Luôn đúng thiết bị và cặp kênh của tiếng clip, kể cả khi dùng kênh 3–4; hội trường, Zoom, bản ghi hình đều có; có thanh âm lượng và đồng hồ mức riêng; theo được Trễ tiếng | Phải thu tiếng của tiến trình WebKit (Core Audio process tap của macOS 14.2 trở lên, hoặc thu tiếng theo ứng dụng của ScreenCaptureKit) và tắt đường ra gốc để khỏi vang đôi; chưa chắc làm được, phải đo ở PR 0 |
+| A. Để tiếng trang ra thiết bị mặc định của macOS, yêu cầu máy chiếu đặt WING làm mặc định | Không thêm mã âm thanh | `WKWebView` không có lệnh công khai chọn thiết bị ra; sai khi loa mặc định không phải WING, hoặc khi tiếng clip đã chuyển sang kênh 3–4 (kênh 25 đổi nguồn USB 3/4, tiếng trang ở USB 1/2 không còn kênh nhận); không vào bản ghi |
 
-Hai trường hợp tiếng trang **không** tới Zoom: loa mặc định của macOS không phải WING (ví dụ loa màn hình, BlackHole); hoặc tiếng clip đã chuyển sang kênh 3–4 và kênh 25 RETURN đổi nguồn sang USB 3/4, lúc đó tiếng trang ở USB 1/2 không còn kênh nào nhận (phải mở thêm một kênh Wing nguồn USB 1/2 gửi vào B2).
+Chọn **B là đường chính, A là đường lùi** nếu PR 0 cho thấy B không làm được. Dù đường nào:
 
-Việc phải làm ở PR 3: Kiểm tra trước buổi nhóm báo khi có Nguồn trang web bật tiếng mà thiết bị mặc định của macOS khác thiết bị ra của Âm thanh media; hộp Trang web ghi rõ "Tiếng ra loa mặc định của máy". Hệ thống không trộn, không đo mức tiếng này. Có nút tắt tiếng theo từng nguồn. Tiếng của trang **không** đi vào bản ghi hình và không qua Trễ tiếng. Nếu Phuoc cần tiếng trang vào bản ghi hoặc đi cùng cặp kênh với tiếng clip thì là việc riêng (thu tiếng theo ứng dụng bằng ScreenCaptureKit; ghi vào `docs/de-xuat.md`).
+- Tiêu chí nghiệm thu thêm: mở một trang có tiếng, người dự Zoom ở máy khác nghe được trong 1 giây, không vang đôi, không vọng lại (tiếng Zoom về không quay vào trang).
+- Kiểm tra trước buổi nhóm: có Nguồn trang web bật tiếng mà tiếng trang không tới được đường tiếng clip (đường B hỏng, hoặc đường A mà thiết bị mặc định của macOS khác thiết bị ra của Âm thanh media) thì báo rõ "Người dự Zoom sẽ không nghe tiếng trang web".
+- Nút tắt tiếng theo từng nguồn; gỡ trang khỏi mọi đầu ra thì tiếng mờ tắt trong 0,3 giây (trừ khi "Luôn chạy sẵn" và người dùng bật "Giữ tiếng khi rời màn", mặc định tắt).
+- Độ bền: bộ thu tiếng hỏng thì chỉ mất tiếng trang kèm một cảnh báo nhẹ; hình trang, tiếng clip, tiếng Zoom không bị đụng. Wing rút ra cắm lại thì tiếng trang tự chạy tiếp như tiếng clip.
 
 ## 8. Giao diện (cần mẫu `design/web-source.html`, Phuoc duyệt trước khi code)
 
@@ -143,6 +149,7 @@ Chữ giao diện có cả bản tiếng Anh theo TQ.1 (`scripts/ngon-ngu.py`).
 | PR 1 | Lõi: `WebPageRef`, `WebPagePolicy`, loại `webPage`, đọc khoan dung, ngân sách, `InputGate`, đo khung đen; thuật ngữ; test | Linux | 1 ngày |
 | PR 2 | Mẫu `design/web-source.html` và artifact cho Phuoc duyệt | Linux | 0,5 ngày |
 | PR 3 | `WebPageSourceController`, `WebPageSource` (đường A, lùi B), cửa sổ điều khiển trang, thẻ và hộp theo mẫu, độ bền mục 5, bảo mật mục 6 | Mac | 3 ngày |
+| PR 3b | Tiếng của trang đi cùng đường tiếng clip (mục 7 đường B, hoặc đường lùi A kèm phép kiểm), thử với người dự Zoom thật | Mac | 1,5 ngày |
 | PR 4 | Mục 9: cảnh báo khung đen, kiểm tra trước buổi nhóm, ⌘K; bài Hướng dẫn | Mac | 1 ngày |
 
 PR 0, PR 1, PR 2 chạy song song được. PR 3 chờ PR 0 đạt, PR 1 merge và mẫu được duyệt. Ước lượng là phỏng đoán theo các task cùng cỡ (TZ.4 PR 2b, TX.1), không phải số đo.
@@ -163,7 +170,7 @@ Xung đột cần tránh: thread giao diện Anh Việt (TQ.1) đang sửa chữ
 1. Gói A: Phuoc đã chọn 24/12 20:03 giờ VN.
 2. Duyệt đặc tả này, nhất là việc dùng một lệnh nội bộ của WebKit ở đường A (mục 3) có đường lùi B.
 3. Duyệt mẫu `design/web-source.html` (artifact https://claude.ai/artifact/KW1bJfvdCZyts6TKzQzizN, dựng 24/12, đã kiểm ở 1280, 1512, 1920 không tràn) và chọn A cửa sổ rời hay B khung gắn (mục 8).
-4. Tiếng trang web có cần vào bản ghi hình không (mục 7; mặc định: không).
+4. Tiếng trang web lên Zoom: Phuoc đã chốt 24/12 "Cho zoom nghe luôn" (mục 7, đường B). Với đường B tiếng trang cũng vào bản ghi hình.
 
 ## 13. Kết quả bản thử PR 0
 
