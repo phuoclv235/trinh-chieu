@@ -60,24 +60,26 @@ public enum SceneValidator {
         var result: [SceneIssue] = []
         let name = scene.name.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty {
-            result.append(issue(.emptyName, .blocking, message: "Cảnh đèn chưa có tên."))
+            result.append(issue(.emptyName, .blocking, message: LightingUIText.t("Cảnh đèn chưa có tên.")))
         }
         let groupIDs = Set(rig.groups.map(\.id))
         for row in scene.groups where !groupIDs.contains(row.groupID) {
             result.append(
                 issue(
                     .missingGroup, .warning, groups: [row.groupID],
-                    message: "Cảnh trỏ tới một nhóm đèn không còn trong Giàn đèn; hàng này bị bỏ qua."))
+                    message: LightingUIText.t("Cảnh trỏ tới một nhóm đèn không còn trong Giàn đèn; hàng này bị bỏ qua.")
+                ))
         }
         for row in scene.fixtures where rig.fixture(row.target.fixtureID) == nil {
             result.append(
                 issue(
                     .missingFixture, .warning, fixtures: [row.target.fixtureID],
-                    message: "Cảnh sửa riêng một đèn không còn trong Giàn đèn; dòng này bị bỏ qua."))
+                    message: LightingUIText.t("Cảnh sửa riêng một đèn không còn trong Giàn đèn; dòng này bị bỏ qua.")))
         }
         let setsAnything = scene.groups.contains { !$0.look.isEmpty } || scene.fixtures.contains { !$0.look.isEmpty }
         if !setsAnything {
-            result.append(issue(.emptyScene, .warning, message: "Cảnh chưa đặt độ sáng hay màu cho nhóm nào."))
+            result.append(
+                issue(.emptyScene, .warning, message: LightingUIText.t("Cảnh chưa đặt độ sáng hay màu cho nhóm nào.")))
         }
         if !name.isEmpty {
             let folded = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
@@ -87,7 +89,10 @@ public enum SceneValidator {
                         .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) == folded
             }
             if clash {
-                result.append(issue(.duplicateName, .blocking, message: "Đã có cảnh tên “\(name)”. Đổi tên để lưu."))
+                result.append(
+                    issue(
+                        .duplicateName, .blocking,
+                        message: LightingUIText.s("Đã có cảnh tên “%@”. Đổi tên để lưu.", "\(name)")))
             }
         }
         if scene.stacking == .base {
@@ -128,8 +133,9 @@ public enum SceneValidator {
                 result.append(
                     issue(
                         .intensityWithoutColor, .warning, groups: [group.id],
-                        message: "Nhóm \(group.name) chưa chọn màu: đèn có thể không sáng nếu trước đó chưa có cảnh "
-                            + "nào đặt màu."))
+                        message: LightingUIText.s(
+                            "Nhóm %@ chưa chọn màu: đèn có thể không sáng nếu trước đó chưa có cảnh ", "\(group.name)")
+                            + LightingUIText.t("nào đặt màu.")))
             }
         }
         // Tối sân khấu: mọi đèn có độ sáng sau cảnh này đều 0.
@@ -147,8 +153,9 @@ public enum SceneValidator {
             result.append(
                 issue(
                     .darkStage, .warning,
-                    message: "Mọi đèn sân khấu đều tắt. Muốn tắt hết thì dùng Tắt đèn; cảnh tối hẳn dễ bấm nhầm khi "
-                        + "đang giảng."))
+                    message: LightingUIText.t(
+                        "Mọi đèn sân khấu đều tắt. Muốn tắt hết thì dùng Tắt đèn; cảnh tối hẳn dễ bấm nhầm khi ")
+                        + LightingUIText.t("đang giảng.")))
         }
         return result
     }

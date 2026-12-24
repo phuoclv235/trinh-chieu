@@ -4,20 +4,22 @@ import Foundation
 public enum AgentLinkText {
     public static func groupTitle(_ group: AgentToolGroup) -> String {
         switch group {
-        case .read: "Đọc thư viện và chương trình"
-        case .compose: "Soạn chương trình và bài hát"
-        case .preview: "Đưa lên Xem trước"
-        case .live: "Lên Màn LED"
+        case .read: AgentLinkUIText.t("Đọc thư viện và chương trình")
+        case .compose: AgentLinkUIText.t("Soạn chương trình và bài hát")
+        case .preview: AgentLinkUIText.t("Đưa lên Xem trước")
+        case .live: AgentLinkUIText.t("Lên Màn LED")
         }
     }
 
     public static func groupDetail(_ group: AgentToolGroup) -> String {
         switch group {
-        case .read: "Tìm bài, đọc lời, Kinh Thánh, chương trình và tình trạng đang chiếu."
+        case .read: AgentLinkUIText.t("Tìm bài, đọc lời, Kinh Thánh, chương trình và tình trạng đang chiếu.")
         case .compose:
-            "Tạo chương trình mới, thêm và dời mục, tạo bài hát mới. Không xoá, không sửa bài đã có. Có Hoàn tác."
-        case .preview: "Đổi Xem trước. Màn LED không đổi."
-        case .live: "Claude sẽ đổi được thứ hội chúng thấy: lên màn, sang trang, lùi trang. Khoá vẫn chặn."
+            AgentLinkUIText.t(
+                "Tạo chương trình mới, thêm và dời mục, tạo bài hát mới. Không xoá, không sửa bài đã có. Có Hoàn tác.")
+        case .preview: AgentLinkUIText.t("Đổi Xem trước. Màn LED không đổi.")
+        case .live:
+            AgentLinkUIText.t("Claude sẽ đổi được thứ hội chúng thấy: lên màn, sang trang, lùi trang. Khoá vẫn chặn.")
         }
     }
 
@@ -33,27 +35,29 @@ public enum AgentLinkText {
     /// Nhãn kết quả một dòng ở "Hoạt động gần đây".
     public static func resultLabel(_ result: AgentActivityEntry.Result) -> String {
         switch result {
-        case .done: "Đã làm"
-        case .ignored: "Không làm"
-        case .failed: "Lỗi"
-        case .refused: "Chưa có quyền"
+        case .done: AgentLinkUIText.t("Đã làm")
+        case .ignored: AgentLinkUIText.t("Không làm")
+        case .failed: AgentLinkUIText.t("Lỗi")
+        case .refused: AgentLinkUIText.t("Chưa có quyền")
         }
     }
 
     public static func groupOff(_ group: AgentToolGroup) -> String {
-        "Bạn chưa bật quyền \"\(groupTitle(group))\" ở Cài đặt › Claude."
+        AgentLinkUIText.s("Bạn chưa bật quyền \"%@\" ở Cài đặt › Claude.", "\(groupTitle(group))")
     }
 
-    public static let locked = "Đang Khoá trình chiếu nên Hệ thống không nhận thay đổi. Bạn mở Khoá trên máy nếu muốn."
-    public static let rateLimited = "Lệnh tới dồn quá nhanh. Bạn chờ vài giây rồi thử lại."
-    public static let pendingApproval = "Đang chờ bạn bấm Cho phép trên máy trình chiếu."
-    public static let denied = "Người trực đã từ chối kết nối này."
-    public static let notAddedHere = "Chỉ gỡ được mục chính bạn vừa thêm trong lần kết nối này."
-    public static let unavailable = "Hệ thống chưa mở hoặc chưa bật Kết nối Claude ở Cài đặt › Claude."
-    public static let unknownTool = "Không có công cụ này."
+    public static let locked = AgentLinkUIText.t(
+        "Đang Khoá trình chiếu nên Hệ thống không nhận thay đổi. Bạn mở Khoá trên máy nếu muốn.")
+    public static let rateLimited = AgentLinkUIText.t("Lệnh tới dồn quá nhanh. Bạn chờ vài giây rồi thử lại.")
+    public static let pendingApproval = AgentLinkUIText.t("Đang chờ bạn bấm Cho phép trên máy trình chiếu.")
+    public static let denied = AgentLinkUIText.t("Người trực đã từ chối kết nối này.")
+    public static let notAddedHere = AgentLinkUIText.t("Chỉ gỡ được mục chính bạn vừa thêm trong lần kết nối này.")
+    public static let unavailable = AgentLinkUIText.t(
+        "Hệ thống chưa mở hoặc chưa bật Kết nối Claude ở Cài đặt › Claude.")
+    public static let unknownTool = AgentLinkUIText.t("Không có công cụ này.")
 
     public static func badArguments(_ error: AgentArgumentError) -> String {
-        "Đối số sai ở \(error.message)."
+        AgentLinkUIText.s("Đối số sai ở %@.", "\(error.message)")
     }
 
     /// Hướng dẫn gửi kèm `initialize` và `server/discover` để Claude hiểu bối cảnh.

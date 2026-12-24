@@ -34,6 +34,7 @@ Máy chủ MCP không qua mạng (TY.1, `plans/giai-doan-5/TY.1-ket-noi-claude-m
 | `AgentJSON.swift` | `AgentJSON`: Giá trị JSON tuỳ ý của Kết nối Claude (TY.1): thân JSON-RPC, đối số công cụ, lược đồ. |
 | `AgentLimits.swift` | `AgentRateLimiter`, `AgentLimits`, `AgentActivityEntry`, `AgentActivityLog`: Hạn mức theo cửa sổ trượt (20 lệnh/10 giây, Soạn 30/phút, Lên Màn LED 2/giây), hằng số trần, Hoạt động gần đây. |
 | `AgentLinkText.swift` | `AgentLinkText`: Chữ của Kết nối Claude: lời báo cho Claude đọc lại cho bạn, chữ ở Cài đặt › Claude (PR 3). |
+| `AgentLinkUIText.swift` | `AgentLinkUIText`: Chữ giao diện sinh ở `AgentLink` theo ngôn ngữ giao diện (TQ.1). |
 | `AgentProtocol.swift` | `AgentProtocolVersion`, `AgentMetaKey`, `AgentRPCCode`, `AgentRPC`, `AgentClientInfo`, `AgentServerInfo`: Phiên bản giao thức MCP mà Kết nối Claude phục vụ (TY.1 mục 5). |
 | `AgentSchema.swift` | `AgentFieldKind`, `AgentField`, `AgentShape`, `AgentArgumentError`, `AgentDates`: Lược đồ đối số: một nguồn cho `inputSchema` gửi khách và bộ kiểm (khoá lạ bị từ chối, chuỗi có trần, UUID, ngày, giờ). |
 | `AgentSession.swift` | `AgentSession`: Một kết nối MCP (TY.1 mục 5): đọc từng dòng JSON-RPC, trả các dòng trả lời. |
