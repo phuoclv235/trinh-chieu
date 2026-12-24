@@ -128,6 +128,11 @@ final class LayerCompositor {
     var transparentClear = false
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
+    /// Tài nguyên khung mà GPU đã dựng xong, chờ luồng vẽ nhả ở lần `encode` sau (lần văng 24/12, `ban-do-ma.md`): không
+    /// để lần nhả cuối và lần huỷ đối tượng chạy trên hàng đợi hoàn tất của Metal, nơi app đã văng.
+    private let finishedFrames = FinishedFrames()
+    /// Các loại tài nguyên khung của lần `encode` trước, để chỉ ghi nhật ký khi bộ loại đổi (dấu vết cho lần văng sau).
+    private var retainedKinds: Set<ObjectIdentifier> = []
 
     private var slots: [SlotKey: LayerSlot<LayerTarget, ResolvedLayer>] = [:]
     /// Loại lớp của từng khe, để xếp khe đang biến mất vào đúng tầng.
@@ -234,6 +239,7 @@ final class LayerCompositor {
         )
 
         blurIndex = 0
+        finishedFrames.release()
         prepareBackdrops(scene, commandBuffer: commandBuffer)
         let canvasBounds = CGRect(origin: layout.offset, size: canvasPixels)
         enum Step {
@@ -328,13 +334,28 @@ final class LayerCompositor {
             }
         }
         encoder.endEncoding()
+        noteRetainedKinds()
         if !retainedFrames.isEmpty {
             let frames = UncheckedSendableBox(retainedFrames)
             retainedFrames.removeAll()
-            commandBuffer.addCompletedHandler { _ in
-                withExtendedLifetime(frames) {}
+            // GPU xong thì chỉ chuyển danh sách sang hộp chờ (giữ thêm một tham chiếu); luồng vẽ nhả ở lần `encode` sau.
+            commandBuffer.addCompletedHandler { [finishedFrames] _ in
+                finishedFrames.add(frames)
             }
         }
+    }
+
+    /// Ghi nhật ký (mức notice, chỉ khi đổi) các loại tài nguyên khung đang giữ cho GPU: lần văng sau đọc được nguồn nào
+    /// (IOSurface Zoom, CVMetalTexture video, camera) đang có mặt ngay trước lúc văng.
+    private func noteRetainedKinds() {
+        let kinds = Set(retainedFrames.map { ObjectIdentifier(type(of: $0)) })
+        guard kinds != retainedKinds else { return }
+        retainedKinds = kinds
+        let names = retainedFrames.reduce(into: [String: Int]()) {
+            $0[String(describing: type(of: $1)), default: 0] += 1
+        }
+        .sorted { $0.key < $1.key }.map { "\($0.key)×\($0.value)" }.joined(separator: ", ")
+        logger.notice("Tài nguyên khung giữ cho GPU đổi: \(names.isEmpty ? "không có" : names, privacy: .public)")
     }
 
     // MARK: - Dựng lớp
@@ -980,4 +1001,36 @@ final class LayerCompositor {
             height: Int(clipped.height)
         )
     }
+}
+
+/// Hộp chờ tài nguyên khung đã dựng xong (lần văng 24/12): hàng đợi hoàn tất của Metal chỉ thêm vào, luồng vẽ lấy ra và
+/// nhả ngoài khoá. Quá ``limit`` danh sách (luồng vẽ ngừng gọi `encode`) thì bỏ danh sách cũ nhất ngay trong lúc thêm,
+/// để không giữ khung video, IOSurface lâu.
+///
+/// Là `struct` bọc khoá: trình xử lý hoàn tất nhận bản sao chụp trên luồng vẽ, không đọc trường của một đối tượng tạo ở
+/// luồng khác (TSan không thấy thứ tự qua hàng đợi của Metal và báo tranh luồng nhầm, CI macOS 24/12).
+struct FinishedFrames: Sendable {
+    typealias Frames = UncheckedSendableBox<[AnyObject]>
+    static let limit = 16
+    private let state = OSAllocatedUnfairLock<[Frames]>(initialState: [])
+
+    func add(_ frames: Frames) {
+        let dropped: Frames? = state.withLock { pending in
+            pending.append(frames)
+            return pending.count > Self.limit ? pending.removeFirst() : nil
+        }
+        withExtendedLifetime(dropped) {}
+    }
+
+    /// Nhả mọi danh sách đang chờ trên luồng gọi, ngoài khoá.
+    func release() {
+        let taken: [Frames] = state.withLock { pending in
+            let taken = pending
+            pending = []
+            return taken
+        }
+        withExtendedLifetime(taken) {}
+    }
+
+    var count: Int { state.withLock { $0.count } }
 }
