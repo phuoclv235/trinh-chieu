@@ -34,7 +34,7 @@ struct OutputCommands: Commands {
                     get: { environment.livePlacementEditor.isEditing },
                     set: { _ in environment.toggleLivePlacementEditing() })
             ) {
-                Text(verbatim: "Chỉnh vị trí khối Zoom, phụ đề")
+                Text("Chỉnh vị trí khối Zoom, phụ đề")
             }
             .keyboardShortcut("k", modifiers: [.command, .control])
             Divider()

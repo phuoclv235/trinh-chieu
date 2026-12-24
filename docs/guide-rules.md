@@ -31,3 +31,10 @@
 - Mọi tên nút, phím tắt, hành vi đã đối chiếu trong mã hoặc thử trên bản thật.
 - Đổi giao diện thì sửa bài liên quan trong cùng PR.
 - Không đưa tên người thật, khoá hay thông tin bí mật vào bài.
+
+## Bản tiếng Anh (TQ.1)
+
+- Mỗi bài có bản `<mã bài>.en.md` cạnh bản Việt, cùng mục, cùng bước. Giao diện tiếng Anh đọc bản này; thiếu thì hiện bản Việt.
+- Tên nút, mục Cài đặt viết đúng chữ tiếng Anh trên giao diện (bảng chuỗi `App/Resources/Localizable.xcstrings`), thuật ngữ theo bảng "Tên tiếng Anh trên giao diện" ở `docs/thuat-ngu.md`.
+- Dòng cuối là `See also:`, trỏ bằng tiêu đề tiếng Anh của bài.
+- Sửa bài Việt thì sửa luôn bản Anh trong cùng PR.
