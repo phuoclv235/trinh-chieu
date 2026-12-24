@@ -37,10 +37,10 @@ public struct GeneratedBackground: Sendable, Hashable, Codable {
         /// Tên trên giao diện.
         public var displayName: String {
             switch self {
-            case .drift: "Chuyển màu chậm"
-            case .glow: "Vầng sáng"
-            case .silk: "Vân lụa"
-            case .dust: "Bụi sáng"
+            case .drift: UIText.t("Chuyển màu chậm")
+            case .glow: UIText.t("Vầng sáng")
+            case .silk: UIText.t("Vân lụa")
+            case .dust: UIText.t("Bụi sáng")
             }
         }
 
@@ -275,31 +275,31 @@ extension GeneratedBackground {
     /// 6 nền dựng sẵn (đặc tả N7 mục 2.2). Mã `7cb9000000xx` (12 ký tự hex, hợp lệ như mã media chép).
     public static let builtIns: [BuiltIn] = [
         BuiltIn(
-            id: MediaID("7cb900000001"), name: "Bình minh",
+            id: MediaID("7cb900000001"), name: UIText.t("Bình minh"),
             background: GeneratedBackground(
                 style: .glow, palette: [hex("#2B1B2E"), hex("#8A4B4F"), hex("#A86448")], speed: 0.4, depth: 0.55,
                 dim: 0.35, seed: 1)),
         BuiltIn(
-            id: MediaID("7cb900000002"), name: "Biển đêm",
+            id: MediaID("7cb900000002"), name: UIText.t("Biển đêm"),
             background: GeneratedBackground(
                 style: .drift, palette: defaultPalette, speed: 0.5, depth: 0.5, dim: 0.2, seed: 2)),
         BuiltIn(
-            id: MediaID("7cb900000003"), name: "Rừng thông",
+            id: MediaID("7cb900000003"), name: UIText.t("Rừng thông"),
             background: GeneratedBackground(
                 style: .silk, palette: [hex("#0E1F17"), hex("#1E4532"), hex("#4F7A55")], speed: 0.35, depth: 0.45,
                 dim: 0.25, seed: 3)),
         BuiltIn(
-            id: MediaID("7cb900000004"), name: "Hoàng hôn",
+            id: MediaID("7cb900000004"), name: UIText.t("Hoàng hôn"),
             background: GeneratedBackground(
                 style: .drift, palette: [hex("#1E0F1F"), hex("#6B2A3A"), hex("#C2603F"), hex("#B5733F")],
                 speed: 0.4, depth: 0.5, dim: 0.35, seed: 4)),
         BuiltIn(
-            id: MediaID("7cb900000005"), name: "Đá xám",
+            id: MediaID("7cb900000005"), name: UIText.t("Đá xám"),
             background: GeneratedBackground(
                 style: .silk, palette: [hex("#141518"), hex("#2C2F35"), hex("#555A62")], speed: 0.3, depth: 0.4,
                 dim: 0.2, seed: 5)),
         BuiltIn(
-            id: MediaID("7cb900000006"), name: "Tím nhung",
+            id: MediaID("7cb900000006"), name: UIText.t("Tím nhung"),
             background: GeneratedBackground(
                 style: .dust, palette: [hex("#160F24"), hex("#3B2160"), hex("#7A4FA8")], speed: 0.45, depth: 0.5,
                 dim: 0.25, grain: 0.35, seed: 6)),

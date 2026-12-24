@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Kết quả phân tích chuỗi người dùng gõ.
@@ -354,31 +355,31 @@ enum NumberParser {
 // MARK: - Thông điệp
 
 enum Messages {
-    static let missingBook = "Hãy gõ tên sách trước, ví dụ “Giăng 3:16”."
-    static let zeroNumber = "Số chương và số câu bắt đầu từ 1."
+    static let missingBook = UIText.t("Hãy gõ tên sách trước, ví dụ “Giăng 3:16”.")
+    static let zeroNumber = UIText.t("Số chương và số câu bắt đầu từ 1.")
 
     static func unreadable(_ text: String) -> String {
-        "Hệ thống chưa hiểu “\(text)”. Hãy gõ theo dạng “Giăng 3:16-18”."
+        UIText.s("Hệ thống chưa hiểu “%@”. Hãy gõ theo dạng “Giăng 3:16-18”.", "\(text)")
     }
 
     static func unknownBook(_ text: String) -> String {
-        "Hệ thống không tìm thấy sách “\(text)”."
+        UIText.s("Hệ thống không tìm thấy sách “%@”.", "\(text)")
     }
 
     static func ambiguous(_ text: String, candidates: [Book]) -> String {
         let names = candidates.prefix(5).map(\.nameVi).joined(separator: ", ")
-        return "“\(text)” có thể là nhiều sách: \(names). Hãy gõ rõ hơn."
+        return UIText.s("“%@” có thể là nhiều sách: %@. Hãy gõ rõ hơn.", "\(text)", "\(names)")
     }
 
     static func missingChapter(_ bookName: String) -> String {
-        "Thiếu số chương sau “\(bookName)”."
+        UIText.s("Thiếu số chương sau “%@”.", "\(bookName)")
     }
 
     static func endChapterBeforeStart(end: Int, start: Int) -> String {
-        "Chương cuối (\(end)) nhỏ hơn chương đầu (\(start))."
+        UIText.s("Chương cuối (%@) nhỏ hơn chương đầu (%@).", "\(end)", "\(start)")
     }
 
     static func endVerseBeforeStart(end: Int, start: Int) -> String {
-        "Câu cuối (\(end)) nhỏ hơn câu đầu (\(start))."
+        UIText.s("Câu cuối (%@) nhỏ hơn câu đầu (%@).", "\(end)", "\(start)")
     }
 }

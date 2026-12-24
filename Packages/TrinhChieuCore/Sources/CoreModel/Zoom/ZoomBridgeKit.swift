@@ -177,7 +177,8 @@ public enum ZoomBridgeKitFailure: Error, Sendable, Hashable {
         case .notAKit:
             return UIText.t("Tệp này không phải gói Cầu nối Zoom (cần tệp .zip chứa ZoomBridgeHost.app).")
         case .versionMismatch(let found, let expected):
-            return "Gói là bản \(found ?? "cũ, không ghi phiên bản"), bản Hệ thống này cần \(expected)."
+            return UIText.s(
+                "Gói là bản %@, bản Hệ thống này cần %@.", found ?? UIText.t("cũ, không ghi phiên bản"), "\(expected)")
         case .signatureInvalid(let detail):
             return UIText.s("Gói không có chữ ký hợp lệ của cùng nhà phát triển (%@). Hệ thống không cài.", "\(detail)")
         case .meetingActive:

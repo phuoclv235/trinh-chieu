@@ -1,4 +1,5 @@
 import Foundation
+import Lighting
 
 #if canImport(Glibc)
     import Glibc
@@ -58,27 +59,30 @@ public struct DMXIOError: Error, Sendable, Hashable, LocalizedError {
     }
 
     public var errorDescription: String? {
-        let detail = "\(operation): mã lỗi \(code)"
+        let detail = LightingUIText.s("%@: mã lỗi %@", "\(operation)", "\(code)")
         switch kind {
         case .localNetworkDenied:
-            return "Hệ thống chưa được gửi vào mạng cục bộ (\(detail)). Bật quyền Mạng cục bộ trong Cài đặt hệ thống › "
-                + "Quyền riêng tư và bảo mật."
+            return LightingUIText.s(
+                "Hệ thống chưa được gửi vào mạng cục bộ (%@). Bật quyền Mạng cục bộ trong Cài đặt hệ thống › ",
+                "\(detail)")
+                + LightingUIText.t("Quyền riêng tư và bảo mật.")
         case .networkDown:
-            return "Mất mạng: kiểm dây mạng hoặc Wi-Fi (\(detail))."
+            return LightingUIText.s("Mất mạng: kiểm dây mạng hoặc Wi-Fi (%@).", "\(detail)")
         case .badAddress:
-            return "Địa chỉ không hợp lệ (\(detail))."
+            return LightingUIText.s("Địa chỉ không hợp lệ (%@).", "\(detail)")
         case .deviceMissing:
-            return "Không thấy thiết bị (\(detail)). Kiểm dây USB."
+            return LightingUIText.s("Không thấy thiết bị (%@). Kiểm dây USB.", "\(detail)")
         case .notSerialPort:
-            return "Đường dẫn không phải cổng nối tiếp (\(detail))."
+            return LightingUIText.s("Đường dẫn không phải cổng nối tiếp (%@).", "\(detail)")
         case .deviceLost:
-            return "Thiết bị bị rút hoặc mất kết nối (\(detail)). Cắm lại là Hệ thống tự nhận."
+            return LightingUIText.s("Thiết bị bị rút hoặc mất kết nối (%@). Cắm lại là Hệ thống tự nhận.", "\(detail)")
         case .deviceBusy:
-            return "Thiết bị đang bị phần mềm khác dùng (\(detail)). Thoát phần mềm đó rồi Hệ thống tự nhận."
+            return LightingUIText.s(
+                "Thiết bị đang bị phần mềm khác dùng (%@). Thoát phần mềm đó rồi Hệ thống tự nhận.", "\(detail)")
         case .wouldBlock:
-            return "Bộ đệm gửi đầy, bỏ một khung (\(detail))."
+            return LightingUIText.s("Bộ đệm gửi đầy, bỏ một khung (%@).", "\(detail)")
         case .other:
-            return "Lỗi vào ra (\(detail))."
+            return LightingUIText.s("Lỗi vào ra (%@).", "\(detail)")
         }
     }
 }
@@ -126,12 +130,13 @@ public final class UDPSender: @unchecked Sendable {
         if let interface {
             // Lỗi sau khi đã có ổ cắm: deinit tự đóng.
             guard var address = ipv4(interface) else {
-                throw DMXIOError(kind: .badAddress, code: EINVAL, operation: "giao diện \(interface)")
+                throw DMXIOError(
+                    kind: .badAddress, code: EINVAL, operation: LightingUIText.s("giao diện %@", "\(interface)"))
             }
             let result = setsockopt(
                 descriptor, Int32(IPPROTO_IP), IP_MULTICAST_IF, &address, socklen_t(MemoryLayout<in_addr>.size))
             if result != 0 {
-                throw DMXIOError.fromErrno(errno, operation: "chọn giao diện \(interface)")
+                throw DMXIOError.fromErrno(errno, operation: LightingUIText.s("chọn giao diện %@", "\(interface)"))
             }
         }
     }
@@ -144,12 +149,14 @@ public final class UDPSender: @unchecked Sendable {
     @discardableResult
     public func send(_ bytes: [UInt8], to host: String, port: UInt16) -> DMXIOError? {
         guard let address = ipv4(host) else {
-            return DMXIOError(kind: .badAddress, code: EINVAL, operation: "địa chỉ \(host)")
+            return DMXIOError(kind: .badAddress, code: EINVAL, operation: LightingUIText.s("địa chỉ %@", "\(host)"))
         }
         var target = socketAddress(address, port: port)
         lock.lock()
         defer { lock.unlock() }
-        guard descriptor >= 0 else { return DMXIOError(kind: .deviceLost, code: EBADF, operation: "gửi") }
+        guard descriptor >= 0 else {
+            return DMXIOError(kind: .deviceLost, code: EBADF, operation: LightingUIText.t("gửi"))
+        }
         let sent = bytes.withUnsafeBytes { buffer in
             withUnsafePointer(to: &target) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
@@ -158,7 +165,7 @@ public final class UDPSender: @unchecked Sendable {
                 }
             }
         }
-        return sent < 0 ? DMXIOError.fromErrno(errno, operation: "gửi tới \(host)") : nil
+        return sent < 0 ? DMXIOError.fromErrno(errno, operation: LightingUIText.s("gửi tới %@", "\(host)")) : nil
     }
 
     public func close() {
@@ -199,7 +206,8 @@ public final class UDPReceiver: @unchecked Sendable {
         #endif
         guard let host = ipv4(bindAddress) else {
             UDPReceiver.closeDescriptor(descriptor)
-            throw DMXIOError(kind: .badAddress, code: EINVAL, operation: "địa chỉ \(bindAddress)")
+            throw DMXIOError(
+                kind: .badAddress, code: EINVAL, operation: LightingUIText.s("địa chỉ %@", "\(bindAddress)"))
         }
         var address = socketAddress(host, port: port)
         let bound = withUnsafePointer(to: &address) {
@@ -210,7 +218,7 @@ public final class UDPReceiver: @unchecked Sendable {
         guard bound == 0 else {
             let code = errno
             UDPReceiver.closeDescriptor(descriptor)
-            throw DMXIOError.fromErrno(code, operation: "gắn cổng \(port)")
+            throw DMXIOError.fromErrno(code, operation: LightingUIText.s("gắn cổng %@", "\(port)"))
         }
         var actual = sockaddr_in()
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)

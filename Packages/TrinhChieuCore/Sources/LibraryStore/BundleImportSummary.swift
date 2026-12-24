@@ -204,7 +204,8 @@ public struct BundleImportSummary: Sendable, Hashable {
         let linked = all.count - copied.count
         let toCopy = copied.filter { !inspection.existingMediaIDs.contains($0.id) }
         let existing = all.filter { inspection.existingMediaIDs.contains($0.id) }.count
-        let lead = "Media: \(all.count) tệp\(bytes(copied) > 0 ? ", \(Self.size(bytes(copied)))" : "")."
+        let lead = UIText.s(
+            "Media: %@ tệp%@.", "\(all.count)", bytes(copied) > 0 ? ", \(Self.size(bytes(copied)))" : "")
         var rest: [String] = []
         if toCopy.isEmpty {
             rest.append(UIText.t("Mọi tệp đã có trong thư viện (cùng nội dung) nên không chép lại."))

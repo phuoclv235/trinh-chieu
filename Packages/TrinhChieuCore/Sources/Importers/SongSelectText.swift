@@ -29,19 +29,22 @@ public struct SongSelectTextImporter: DocumentImporter {
         guard !data.isEmpty else { throw ImportError.empty(filename: filename) }
         guard !TextDecoding.looksBinary(data) else { throw ImportError.unsupportedFormat(filename: filename) }
         guard data.count <= PlainLyricsImporter.maxBytes else {
-            throw ImportError.invalidContent(filename: filename, reason: "Tệp quá lớn để là lời bài hát (trên 1 MB).")
+            throw ImportError.invalidContent(
+                filename: filename, reason: UIText.t("Tệp quá lớn để là lời bài hát (trên 1 MB)."))
         }
         let (text, encoding) = TextDecoding.decode(data)
         let (lyrics, info) = SongSelectParser.parse(text)
         guard !lyrics.sections.isEmpty else { throw ImportError.empty(filename: filename) }
         var warnings: [ImportWarning] = []
         if encoding == .windows1258 {
-            let message = "Tệp không phải UTF-8 hay UTF-16; Hệ thống đọc theo bảng mã Windows-1258."
+            let message = UIText.t("Tệp không phải UTF-8 hay UTF-16; Hệ thống đọc theo bảng mã Windows-1258.")
             warnings.append(ImportWarning(filename: filename, message: message))
         }
         for issue in lyrics.issues {
             warnings.append(
-                ImportWarning(filename: filename, location: issue.line.map { "dòng \($0)" }, message: issue.message))
+                ImportWarning(
+                    filename: filename, location: issue.line.map { UIText.s("dòng %@", "\($0)") },
+                    message: issue.message))
         }
         let presentation = ChordProParser.presentation(
             lyrics, info: info, fallbackTitle: filename.deletingFileExtension, now: now())

@@ -151,9 +151,9 @@ public struct ImageBatch: Sendable, Hashable {
             return imageNames[0].deletingFileExtension
         }
         if let folderName, !folderName.isEmpty {
-            return "\(folderName) (\(imageNames.count) ảnh)"
+            return UIText.s("%@ (%@ ảnh)", "\(folderName)", "\(imageNames.count)")
         }
-        return "Ảnh (\(imageNames.count))"
+        return UIText.s("Ảnh (%@)", "\(imageNames.count)")
     }
 
     /// Tên trang của một ảnh: tên tệp bỏ đuôi.

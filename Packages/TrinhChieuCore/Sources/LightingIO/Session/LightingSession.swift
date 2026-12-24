@@ -217,7 +217,7 @@ public final class LightingSession {
         }
         guard !outside.isEmpty else { return [] }
         let numbers = outside.map(\.number).sorted().map(String.init).joined(separator: ", ")
-        return ["Bản này chỉ gửi Đường DMX 1; đèn \(numbers) đặt ở đường khác sẽ không sáng."]
+        return [LightingUIText.s("Bản này chỉ gửi Đường DMX 1; đèn %@ đặt ở đường khác sẽ không sáng.", "\(numbers)")]
     }
 }
 

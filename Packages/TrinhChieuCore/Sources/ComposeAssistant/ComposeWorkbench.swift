@@ -66,23 +66,23 @@ extension LyricsDraft {
         let hasTranslation = !unit.translation.isEmpty
         let limit = hasTranslation ? max(1, options.maxLinesPerSlide / 2) : options.maxLinesPerSlide
         if bilingual, !unit.main.isEmpty, !hasTranslation {
-            return "Thiếu lời tiếng Anh"
+            return UIText.t("Thiếu lời tiếng Anh")
         }
         if hasTranslation, !unit.main.isEmpty, unit.main.count != unit.translation.count {
-            return "Tiếng Anh ngắt khác chỗ"
+            return UIText.t("Tiếng Anh ngắt khác chỗ")
         }
         if unit.main.count > limit || unit.translation.count > limit {
-            return "Quá \(limit) dòng mỗi thứ tiếng"
+            return UIText.s("Quá %@ dòng mỗi thứ tiếng", "\(limit)")
         }
         let longestMain = unit.main.map(\.count).max() ?? 0
         let longestTranslation = unit.translation.map(\.count).max() ?? 0
         let mainWidth = options.characterLimit(translation: false)
         let translationWidth = options.characterLimit(translation: true)
         if mainWidth > 0, longestMain > mainWidth {
-            return "Dòng quá dài, \(longestMain) ký tự"
+            return UIText.s("Dòng quá dài, %@ ký tự", "\(longestMain)")
         }
         if translationWidth > 0, longestTranslation > translationWidth {
-            return "Dòng quá dài, \(longestTranslation) ký tự"
+            return UIText.s("Dòng quá dài, %@ ký tự", "\(longestTranslation)")
         }
         return nil
     }

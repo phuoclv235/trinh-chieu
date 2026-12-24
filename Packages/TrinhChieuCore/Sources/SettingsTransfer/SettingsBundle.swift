@@ -11,11 +11,11 @@ public enum SettingsGroup: String, Codable, Sendable, CaseIterable, Comparable {
 
     public var title: String {
         switch self {
-        case .apiKeys: return "Khoá API"
-        case .interpretation: return "Phiên dịch"
-        case .zoom: return "Zoom và Cửa sổ phát"
-        case .lighting: return "Đèn"
-        case .general: return "Cài đặt chung"
+        case .apiKeys: return SettingsTransferUIText.t("Khoá API")
+        case .interpretation: return SettingsTransferUIText.t("Phiên dịch")
+        case .zoom: return SettingsTransferUIText.t("Zoom và Cửa sổ phát")
+        case .lighting: return SettingsTransferUIText.t("Đèn")
+        case .general: return SettingsTransferUIText.t("Cài đặt chung")
         }
     }
 

@@ -53,7 +53,7 @@ public enum SharedOutputPlanner {
         }
         if name.isEmpty {
             let defaults = SharedOutputSettings.defaultNames
-            return index < defaults.count ? defaults[index] : "Hình chia sẻ \(index + 1)"
+            return index < defaults.count ? defaults[index] : UIText.s("Hình chia sẻ %@", "\(index + 1)")
         }
         return name
     }

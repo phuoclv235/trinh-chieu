@@ -86,6 +86,6 @@ public struct RecordingChapterLog: Sendable, Hashable {
             String.UnicodeScalarView(
                 title.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : $0 }))
         let words = flat.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return words.isEmpty ? "Mục \(max(index, 0) + 1)" : words
+        return words.isEmpty ? UIText.s("Mục %@", "\(max(index, 0) + 1)") : words
     }
 }

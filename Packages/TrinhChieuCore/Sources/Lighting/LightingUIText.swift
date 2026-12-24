@@ -16,10 +16,10 @@ public enum LightingUIText {
     }
 
     /// Câu không có chỗ điền.
-    static func t(_ key: String) -> String { s(key) }
+    public static func t(_ key: String) -> String { s(key) }
 
     /// Câu có chỗ điền `%@` là chữ đã dựng ở nơi gọi.
-    static func s(_ key: String, _ arguments: String...) -> String {
+    public static func s(_ key: String, _ arguments: String...) -> String {
         if let lookup = lookup.withLock({ $0 }) { return lookup(key, arguments) }
         return fill(key, arguments)
     }

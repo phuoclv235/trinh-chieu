@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Scripture
 
@@ -31,7 +32,7 @@ public struct OSISImporter: BibleImporter {
         guard handler.isComplete else { throw XMLText.truncatedError(parser, filename: filename) }
         handler.flushVerse()
         guard handler.sawOSISRoot else {
-            throw ImportError.invalidContent(filename: filename, reason: "phần tử gốc không phải <osis>.")
+            throw ImportError.invalidContent(filename: filename, reason: UIText.t("phần tử gốc không phải <osis>."))
         }
         return try handler.collector.finish()
     }

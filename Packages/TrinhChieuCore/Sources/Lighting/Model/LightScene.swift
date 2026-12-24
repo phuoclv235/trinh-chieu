@@ -213,7 +213,7 @@ public struct LightScene: Sendable, Hashable, Codable, Identifiable {
             stacking = .base
             decoder.lightingNote(
                 .defaultedField, path: decoder.codingPath + [AnyKey("stacking")],
-                "loại cảnh \"\(rawStacking)\" không biết, coi là cảnh nền")
+                LightingUIText.s("loại cảnh \"%@\" không biết, coi là cảnh nền", "\(rawStacking)"))
         }
         groups = c.array(.groups)
         fixtures = c.array(.fixtures)

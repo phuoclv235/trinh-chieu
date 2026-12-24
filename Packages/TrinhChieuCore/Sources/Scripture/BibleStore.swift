@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import GRDB
 
@@ -93,19 +94,22 @@ public enum ScriptureError: Error, Sendable, Equatable, LocalizedError, CustomSt
     public var message: String {
         switch self {
         case .translationNotFound(let code):
-            return "Hệ thống không tìm thấy bản dịch “\(code)”."
+            return UIText.s("Hệ thống không tìm thấy bản dịch “%@”.", "\(code)")
         case .invalidTranslationCode(let code):
-            return "Mã bản dịch “\(code)” không hợp lệ: chỉ dùng chữ thường không dấu, số, gạch nối và gạch dưới."
+            return UIText.s(
+                "Mã bản dịch “%@” không hợp lệ: chỉ dùng chữ thường không dấu, số, gạch nối và gạch dưới.", "\(code)")
         case .unsupportedSchema(let code, let found, let supported):
-            return "Tệp bản dịch “\(code)” dùng định dạng \(found); Hệ thống mới đọc tới \(supported). Hãy cập nhật."
+            return UIText.s(
+                "Tệp bản dịch “%@” dùng định dạng %@; Hệ thống mới đọc tới %@. Hãy cập nhật.", "\(code)", "\(found)",
+                "\(supported)")
         case .bookNotInTranslation(let book, let translation):
-            return "Bản dịch \(translation) không có sách \(book)."
+            return UIText.s("Bản dịch %@ không có sách %@.", "\(translation)", "\(book)")
         case .chapterOutOfRange(let book, _, let chapterCount):
-            return "\(book) chỉ có \(chapterCount) chương."
+            return UIText.s("%@ chỉ có %@ chương.", "\(book)", "\(chapterCount)")
         case .verseOutOfRange(let book, let chapter, _, let verseCount):
-            return "\(book) \(chapter) chỉ có \(verseCount) câu."
+            return UIText.s("%@ %@ chỉ có %@ câu.", "\(book)", "\(chapter)", "\(verseCount)")
         case .invalidData(let detail):
-            return "Dữ liệu bản dịch không hợp lệ: \(detail)"
+            return UIText.s("Dữ liệu bản dịch không hợp lệ: %@", "\(detail)")
         case .invalidReference(let reason):
             return reason
         }
@@ -166,7 +170,8 @@ public actor BibleStore {
         let bookCodes = Set(books.map(\.osis))
         if let stray = verses.first(where: { !bookCodes.contains($0.book) }) {
             let place = "\(stray.book) \(stray.chapter):\(stray.verse)"
-            throw ScriptureError.invalidData("câu \(place) thuộc sách không khai báo trong danh sách sách.")
+            throw ScriptureError.invalidData(
+                UIText.s("câu %@ thuộc sách không khai báo trong danh sách sách.", "\(place)"))
         }
 
         let fileManager = FileManager.default

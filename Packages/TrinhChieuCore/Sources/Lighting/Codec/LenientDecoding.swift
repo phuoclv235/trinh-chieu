@@ -100,7 +100,9 @@ struct LenientContainer<Key: CodingKey> {
         do {
             return try container.decode(T.self, forKey: key)
         } catch {
-            note(.defaultedField, key, "trường \"\(key.stringValue)\" sai kiểu, dùng giá trị mặc định")
+            note(
+                .defaultedField, key,
+                LightingUIText.s("trường \"%@\" sai kiểu, dùng giá trị mặc định", "\(key.stringValue)"))
             return fallback
         }
     }
@@ -110,7 +112,7 @@ struct LenientContainer<Key: CodingKey> {
         do {
             return try container.decode(T.self, forKey: key)
         } catch {
-            note(.defaultedField, key, "trường \"\(key.stringValue)\" sai kiểu, bỏ qua")
+            note(.defaultedField, key, LightingUIText.s("trường \"%@\" sai kiểu, bỏ qua", "\(key.stringValue)"))
             return nil
         }
     }
@@ -127,7 +129,7 @@ struct LenientContainer<Key: CodingKey> {
     func double(_ key: Key, default fallback: Double, in range: ClosedRange<Double>) -> Double {
         let raw: Double = value(key, default: fallback)
         guard raw.isFinite else {
-            note(.clampedValue, key, "số không hữu hạn, dùng giá trị mặc định")
+            note(.clampedValue, key, LightingUIText.t("số không hữu hạn, dùng giá trị mặc định"))
             return fallback
         }
         return clamp(raw, key, range)
@@ -137,7 +139,7 @@ struct LenientContainer<Key: CodingKey> {
         let raw: Double? = optional(key)
         guard let raw else { return nil }
         guard raw.isFinite else {
-            note(.clampedValue, key, "số không hữu hạn, bỏ qua")
+            note(.clampedValue, key, LightingUIText.t("số không hữu hạn, bỏ qua"))
             return nil
         }
         return clamp(raw, key, range)
@@ -146,7 +148,11 @@ struct LenientContainer<Key: CodingKey> {
     private func clamp<T: Comparable>(_ raw: T, _ key: Key, _ range: ClosedRange<T>) -> T {
         let clamped = min(max(raw, range.lowerBound), range.upperBound)
         if clamped != raw {
-            note(.clampedValue, key, "\(raw) ngoài khoảng \(range.lowerBound)...\(range.upperBound), kẹp về \(clamped)")
+            note(
+                .clampedValue, key,
+                LightingUIText.s(
+                    "%@ ngoài khoảng %@...%@, kẹp về %@", "\(raw)", "\(range.lowerBound)", "\(range.upperBound)",
+                    "\(clamped)"))
         }
         return clamped
     }
@@ -158,7 +164,9 @@ struct LenientContainer<Key: CodingKey> {
         do {
             nested = try container.nestedUnkeyedContainer(forKey: key)
         } catch {
-            note(.defaultedField, key, "trường \"\(key.stringValue)\" không phải danh sách, coi là rỗng")
+            note(
+                .defaultedField, key,
+                LightingUIText.s("trường \"%@\" không phải danh sách, coi là rỗng", "\(key.stringValue)"))
             return []
         }
         var result: [T] = []
@@ -169,7 +177,9 @@ struct LenientContainer<Key: CodingKey> {
             } catch {
                 decoder.lightingNote(
                     .droppedElement, path: container.codingPath + [key, IndexKey(index)],
-                    "bỏ phần tử thứ \(index + 1) của \"\(key.stringValue)\": \(Self.reason(error))")
+                    LightingUIText.s(
+                        "bỏ phần tử thứ %@ của \"%@\": %@", "\(index + 1)", "\(key.stringValue)",
+                        "\(Self.reason(error))"))
                 _ = try? nested.decode(SkipAnything.self)
                 // Không tiến được thì dừng, tránh lặp vô hạn trên bộ giải mã lạ.
                 if nested.currentIndex == index { break }
@@ -181,13 +191,13 @@ struct LenientContainer<Key: CodingKey> {
     static func reason(_ error: any Error) -> String {
         switch error {
         case DecodingError.keyNotFound(let key, _):
-            return "thiếu trường \"\(key.stringValue)\""
+            return LightingUIText.s("thiếu trường \"%@\"", "\(key.stringValue)")
         case DecodingError.typeMismatch(_, let context), DecodingError.valueNotFound(_, let context):
-            return "sai kiểu ở \"\(lightingPath(context.codingPath))\""
+            return LightingUIText.s("sai kiểu ở \"%@\"", "\(lightingPath(context.codingPath))")
         case DecodingError.dataCorrupted(let context):
-            return "dữ liệu hỏng ở \"\(lightingPath(context.codingPath))\""
+            return LightingUIText.s("dữ liệu hỏng ở \"%@\"", "\(lightingPath(context.codingPath))")
         default:
-            return "dữ liệu hỏng"
+            return LightingUIText.t("dữ liệu hỏng")
         }
     }
 }

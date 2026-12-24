@@ -204,11 +204,12 @@ public enum OutputDestination: Sendable, Hashable, Codable {
     public var summary: String {
         switch self {
         case .sacn(let universe, let host, _):
-            return host.map { "sACN đường \(universe) tới \($0)" } ?? "sACN đường \(universe)"
+            return host.map { LightingUIText.s("sACN đường %@ tới %@", "\(universe)", "\($0)") }
+                ?? LightingUIText.s("sACN đường %@", "\(universe)")
         case .artNet(let host, let portAddress):
-            return "Art-Net \(host) cổng \(portAddress)"
+            return LightingUIText.s("Art-Net %@ cổng %@", "\(host)", "\(portAddress)")
         case .enttecPro(let serial, let port):
-            return port == 1 ? "ENTTEC \(serial)" : "ENTTEC \(serial) cổng \(port)"
+            return port == 1 ? "ENTTEC \(serial)" : LightingUIText.s("ENTTEC %@ cổng %@", "\(serial)", "\(port)")
         }
     }
 

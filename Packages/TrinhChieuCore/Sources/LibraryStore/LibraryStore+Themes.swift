@@ -71,7 +71,7 @@ extension LibraryStore {
     @discardableResult
     public func duplicateTheme(_ id: UUID, name: String? = nil) -> Theme? {
         guard var theme = themes[id] else { return nil }
-        let base = Self.normalizedThemeName(name) ?? "\(theme.name) (bản sao)"
+        let base = Self.normalizedThemeName(name) ?? UIText.s("%@ (bản sao)", "\(theme.name)")
         theme.id = UUID()
         theme.name = uniqueThemeName(base)
         save(theme)

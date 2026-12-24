@@ -14,21 +14,24 @@ public enum SettingsTransferError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .notSettingsFile:
-            return "Tệp này không phải tệp cấu hình của Hệ thống."
+            return SettingsTransferUIText.t("Tệp này không phải tệp cấu hình của Hệ thống.")
         case .newerFormat(let version):
-            return "Tệp cấu hình được tạo bởi bản mới hơn (định dạng \(version)). Bạn cập nhật Hệ thống rồi nhập lại."
+            return SettingsTransferUIText.s(
+                "Tệp cấu hình được tạo bởi bản mới hơn (định dạng %@). Bạn cập nhật Hệ thống rồi nhập lại.",
+                "\(version)")
         case .damaged:
-            return "Tệp cấu hình bị hỏng hoặc không đọc được."
+            return SettingsTransferUIText.t("Tệp cấu hình bị hỏng hoặc không đọc được.")
         case .wrongPassword:
-            return "Mật khẩu không đúng, hoặc tệp đã bị sửa sau khi xuất."
+            return SettingsTransferUIText.t("Mật khẩu không đúng, hoặc tệp đã bị sửa sau khi xuất.")
         case .tooLarge:
-            return "Tệp quá lớn để là tệp cấu hình."
+            return SettingsTransferUIText.t("Tệp quá lớn để là tệp cấu hình.")
         case .passwordTooShort:
-            return "Mật khẩu cần ít nhất \(SettingsArchive.minimumPasswordLength) ký tự."
+            return SettingsTransferUIText.s(
+                "Mật khẩu cần ít nhất %@ ký tự.", "\(SettingsArchive.minimumPasswordLength)")
         case .passwordMismatch:
-            return "Hai lần nhập mật khẩu không khớp."
+            return SettingsTransferUIText.t("Hai lần nhập mật khẩu không khớp.")
         case .cryptoUnavailable:
-            return "Máy này không có bộ mã hoá cần thiết."
+            return SettingsTransferUIText.t("Máy này không có bộ mã hoá cần thiết.")
         }
     }
 }

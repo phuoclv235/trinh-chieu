@@ -176,7 +176,9 @@ public enum NodeHostText {
         case .missingMedia(_, let count):
             return UIText.s("Máy con %@ còn thiếu %@ media; lớp thiếu tạm giữ hình cũ.", "\(name)", "\(count)")
         case .missingFonts(_, let fonts):
-            return "Máy con \(name) thiếu phông \(fonts.prefix(3).joined(separator: ", ")); chữ dùng phông thay thế."
+            return UIText.s(
+                "Máy con %@ thiếu phông %@; chữ dùng phông thay thế.", "\(name)",
+                fonts.prefix(3).joined(separator: ", "))
         case .noInputs:
             return UIText.s("Máy con %@ chưa hiện được Zoom, camera; ô đó để trống, chữ và nền vẫn đúng.", "\(name)")
         case .noProgramAudio:
@@ -323,7 +325,7 @@ public enum NodeHostText {
         guard missing else {
             return lookLabel(look: look, name: name, missing: false)
         }
-        return "Cảnh “\(name ?? "riêng")” đã bị xoá; màn này đang chiếu theo máy chủ"
+        return UIText.s("Cảnh “%@” đã bị xoá; màn này đang chiếu theo máy chủ", name ?? UIText.t("riêng"))
     }
 
     /// "Theo máy chủ".
@@ -591,7 +593,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         }
         let incompatible = status?.incompatible ?? false
         let nodeVersion = report?.app.version
-        versionText = "bản \(nodeVersion ?? "—")"
+        versionText = UIText.s("bản %@", nodeVersion ?? "—")
         versionLate = incompatible || (nodeVersion != nil && nodeVersion != masterVersion)
 
         if lost {
@@ -620,7 +622,8 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
             if incompatible {
                 alert = .version(
                     lead: UIText.t("Khác phiên bản:"),
-                    text: "máy con \(nodeVersion ?? "—"), máy chủ \(masterVersion). Máy con giữ hình đang chiếu, "
+                    text: UIText.s(
+                        "máy con %@, máy chủ %@. Máy con giữ hình đang chiếu, ", nodeVersion ?? "—", "\(masterVersion)")
                         + UIText.t("không nhận cảnh mới tới khi cập nhật."))
             } else {
                 alert = nil

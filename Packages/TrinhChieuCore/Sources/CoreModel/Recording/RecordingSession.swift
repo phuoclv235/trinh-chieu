@@ -70,9 +70,9 @@ public struct RecordingStats: Sendable, Hashable {
         let dropped = max(0, framesDropped)
         let percent = Self.percent(dropRatio)
         let threshold = Self.percent(Self.dropWarnRatio)
-        guard dropped > 0 else { return "0% · không rớt khung nào" }
-        let side = isDroppingTooMuch ? "trên" : "dưới"
-        return "\(percent) · \(dropped) khung, \(side) ngưỡng \(threshold)"
+        guard dropped > 0 else { return UIText.t("0% · không rớt khung nào") }
+        let side = isDroppingTooMuch ? UIText.t("trên") : UIText.t("dưới")
+        return UIText.s("%@ · %@ khung, %@ ngưỡng %@", "\(percent)", "\(dropped)", "\(side)", "\(threshold)")
     }
 
     /// Phần trăm kiểu Việt, tối đa hai chữ số lẻ, bỏ số 0 thừa: 0,0001 → "0,01%", 0,001 → "0,1%".

@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Importers
 import VietText
@@ -66,13 +67,16 @@ enum TextCleaner {
             text = String(text.prefix(ComposeLimits.maxCharacters))
             let total = ComposeFormat.number(characterCount)
             let kept = ComposeFormat.number(ComposeLimits.maxCharacters)
-            let message = "Văn bản có \(total) ký tự; Hệ thống chỉ xét \(kept) ký tự đầu. Bạn dán phần còn lại riêng."
+            let message = UIText.s(
+                "Văn bản có %@ ký tự; Hệ thống chỉ xét %@ ký tự đầu. Bạn dán phần còn lại riêng.", "\(total)", "\(kept)"
+            )
             issues.append(.warning(.truncated, line: nil, message))
         }
         var rawLines = VietText.normalize(text).split(separator: "\n", omittingEmptySubsequences: false)
         if rawLines.count > ComposeLimits.maxLines {
             let total = ComposeFormat.number(rawLines.count)
-            let message = "Văn bản có \(total) dòng; Hệ thống chỉ xét \(ComposeLimits.maxLines) dòng đầu."
+            let message = UIText.s(
+                "Văn bản có %@ dòng; Hệ thống chỉ xét %@ dòng đầu.", "\(total)", "\(ComposeLimits.maxLines)")
             issues.append(.warning(.truncated, line: nil, message))
             rawLines = Array(rawLines.prefix(ComposeLimits.maxLines))
         }
@@ -98,21 +102,23 @@ enum TextCleaner {
                     line = String(line.prefix(ComposeLimits.maxLineCharacters))
                         .trimmingSpaces()
                     let limit = ComposeLimits.maxLineCharacters
-                    let message = "Dòng \(sourceLine) dài \(length) ký tự; Hệ thống chỉ giữ \(limit) ký tự đầu."
+                    let message = UIText.s(
+                        "Dòng %@ dài %@ ký tự; Hệ thống chỉ giữ %@ ký tự đầu.", "\(sourceLine)", "\(length)", "\(limit)"
+                    )
                     issues.append(.warning(.lineCut, line: sourceLine, message))
                 }
                 lines.append(CleanedText.Line(text: line, sourceLine: sourceLine))
             }
         }
         if let first = junkLines.first {
-            let message = "Hệ thống bỏ \(junkLines.count) dòng chỉ có đường dẫn hoặc biểu tượng."
+            let message = UIText.s("Hệ thống bỏ %@ dòng chỉ có đường dẫn hoặc biểu tượng.", "\(junkLines.count)")
             issues.append(.info(.junkRemoved, line: first, message))
         }
 
         lines = collapsingBlankLines(lines)
         if !lines.contains(where: { line in line.text.contains { $0.isLetter || $0.isNumber } }) {
             lines = []
-            let message = "Văn bản trống. Bạn dán lời bài hát hoặc chương trình vào ô bên trái."
+            let message = UIText.t("Văn bản trống. Bạn dán lời bài hát hoặc chương trình vào ô bên trái.")
             issues.append(.warning(.empty, line: nil, message))
         }
         var result = CleanedText(lines: lines, issues: ComposeIssue.sorted(issues))

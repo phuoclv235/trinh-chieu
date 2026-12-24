@@ -69,16 +69,16 @@ public enum ImportError: Error, Sendable, Hashable, LocalizedError, CustomString
     public var message: String {
         switch self {
         case .unreadable(let filename, let reason):
-            return "Hệ thống không đọc được tệp \(filename): \(reason)"
+            return UIText.s("Hệ thống không đọc được tệp %@: %@", "\(filename)", "\(reason)")
         case .unsupportedFormat(let filename):
-            return "Hệ thống chưa nhận dạng được định dạng của tệp \(filename)."
+            return UIText.s("Hệ thống chưa nhận dạng được định dạng của tệp %@.", "\(filename)")
         case .empty(let filename):
-            return "Tệp \(filename) không có nội dung để nhập."
+            return UIText.s("Tệp %@ không có nội dung để nhập.", "\(filename)")
         case .invalidXML(let filename, let line, let reason):
-            if let line { return "Tệp \(filename) bị hỏng ở dòng \(line): \(reason)" }
-            return "Tệp \(filename) bị hỏng: \(reason)"
+            if let line { return UIText.s("Tệp %@ bị hỏng ở dòng %@: %@", "\(filename)", "\(line)", "\(reason)") }
+            return UIText.s("Tệp %@ bị hỏng: %@", "\(filename)", "\(reason)")
         case .invalidContent(let filename, let reason):
-            return "Tệp \(filename) không đúng quy cách: \(reason)"
+            return UIText.s("Tệp %@ không đúng quy cách: %@", "\(filename)", "\(reason)")
         }
     }
 
@@ -216,9 +216,9 @@ public struct ImportReport: Sendable {
 
     /// Tóm tắt một dòng: "Đã nhập 8/10 tệp, 3 cảnh báo, 2 tệp lỗi."
     public var summary: String {
-        var text = "Đã nhập \(successCount)/\(files.count) tệp"
-        text += warnings.isEmpty ? ", không có cảnh báo" : ", \(warnings.count) cảnh báo"
-        text += failures.isEmpty ? "." : ", \(failures.count) tệp lỗi."
+        var text = UIText.s("Đã nhập %@/%@ tệp", "\(successCount)", "\(files.count)")
+        text += warnings.isEmpty ? UIText.t(", không có cảnh báo") : UIText.s(", %@ cảnh báo", "\(warnings.count)")
+        text += failures.isEmpty ? "." : UIText.s(", %@ tệp lỗi.", "\(failures.count)")
         return text
     }
 }

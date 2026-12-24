@@ -128,7 +128,9 @@ struct LyricsDraftBuilder {
         stats.chordLinesRemoved = removedLines
         if let first {
             let message =
-                "Hệ thống bỏ hợp âm: \(removedLines) dòng chỉ có hợp âm, \(changedLines) dòng có hợp âm trong ngoặc vuông."
+                UIText.s(
+                    "Hệ thống bỏ hợp âm: %@ dòng chỉ có hợp âm, %@ dòng có hợp âm trong ngoặc vuông.",
+                    "\(removedLines)", "\(changedLines)")
             issues.append(.info(.chordsRemoved, line: first, message))
         }
         return result
@@ -158,7 +160,8 @@ struct LyricsDraftBuilder {
             result.append(Line(text: mark.rest, source: line.source))
         }
         if let first {
-            issues.append(.info(.repeatMarkRemoved, line: first, "Hệ thống bỏ \(removed) dấu lặp như “(x2)”."))
+            issues.append(
+                .info(.repeatMarkRemoved, line: first, UIText.s("Hệ thống bỏ %@ dấu lặp như “(x2)”.", "\(removed)")))
         }
         return result
     }
@@ -193,7 +196,9 @@ struct LyricsDraftBuilder {
             result.sections[0].label = GroupLabel(kind: .verse)
             needsReview = true
             let message =
-                "Hệ thống chưa nhận ra Câu và Điệp khúc. Bạn thêm một dòng trống giữa các đoạn, hoặc dòng nhãn như [Điệp khúc]."
+                UIText.t(
+                    "Hệ thống chưa nhận ra Câu và Điệp khúc. Bạn thêm một dòng trống giữa các đoạn, hoặc dòng nhãn như [Điệp khúc]."
+                )
             issues.append(.warning(.noSections, line: sourceLine, message))
             return result
         }
@@ -265,7 +270,9 @@ struct LyricsDraftBuilder {
         guard mainCount == translationCount else {
             needsReview = true
             let message =
-                "Lời chính có \(mainCount) đoạn, lời dịch có \(translationCount) đoạn; Hệ thống chưa ghép được lời dịch, chỉ giữ lời chính."
+                UIText.s(
+                    "Lời chính có %@ đoạn, lời dịch có %@ đoạn; Hệ thống chưa ghép được lời dịch, chỉ giữ lời chính.",
+                    "\(mainCount)", "\(translationCount)")
             issues.append(.warning(.translationMismatch, line: lines[separator].source, message))
             return (main, main.sections.map { sectionUnits($0) })
         }
@@ -330,16 +337,20 @@ struct LyricsDraftBuilder {
         if counter.longLinesBroken > 0 {
             stats.longLinesBroken += counter.longLinesBroken
             let limit = options.maxCharactersPerLine
-            let message = "\(name): Hệ thống ngắt \(counter.longLinesBroken) dòng dài hơn \(limit) ký tự."
+            let message = UIText.s(
+                "%@: Hệ thống ngắt %@ dòng dài hơn %@ ký tự.", "\(name)", "\(counter.longLinesBroken)", "\(limit)")
             issues.append(.info(.longLineBroken, line: section.line, message))
         }
         if counter.pagesOverBudget > 0 {
             let message =
-                "\(name): \(counter.pagesOverBudget) trang vẫn vượt khung (dòng không ngắt được hoặc lời dịch dài). Bạn xem lại."
+                UIText.s(
+                    "%@: %@ trang vẫn vượt khung (dòng không ngắt được hoặc lời dịch dài). Bạn xem lại.", "\(name)",
+                    "\(counter.pagesOverBudget)")
             issues.append(.warning(.pageOverBudget, line: section.line, message))
         }
         if counter.translationMismatch {
-            let message = "\(name): lời dịch khác số dòng với lời chính; Hệ thống chia đều lời dịch theo trang."
+            let message = UIText.s(
+                "%@: lời dịch khác số dòng với lời chính; Hệ thống chia đều lời dịch theo trang.", "\(name)")
             issues.append(.info(.translationMismatch, line: section.line, message))
         }
     }

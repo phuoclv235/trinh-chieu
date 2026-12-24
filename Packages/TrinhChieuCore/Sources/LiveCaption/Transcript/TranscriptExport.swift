@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một phụ đề đã định giờ (giây tính từ mốc gốc của bản ghi hình).
@@ -124,12 +125,12 @@ public enum TranscriptExport {
 
     /// Markdown: bảng ba cột Giờ | Gốc | Dịch; mỗi người nói mới một tiêu đề khi có `speaker`.
     public static func markdown(_ document: TranscriptDocument, timeZone: TimeZone) -> String {
-        var lines = ["# Bản chép buổi nhóm", ""]
+        var lines = [UIText.t("# Bản chép buổi nhóm"), ""]
         var speaker: String?
         var tableOpen = false
         func openTable() {
             guard !tableOpen else { return }
-            lines.append("| Giờ | Gốc | Dịch |")
+            lines.append(UIText.t("| Giờ | Gốc | Dịch |"))
             lines.append("| --- | --- | --- |")
             tableOpen = true
         }

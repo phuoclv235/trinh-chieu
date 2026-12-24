@@ -47,7 +47,8 @@ extension Presentation {
 
     /// Thứ tự hát mặc định: thứ tự tên "Mặc định", không có thì thứ tự đầu tiên.
     public var defaultArrangementIndex: Int? {
-        arrangements.firstIndex { $0.name == Arrangement.defaultName } ?? (arrangements.isEmpty ? nil : 0)
+        arrangements.firstIndex { $0.name == Arrangement.defaultName || $0.name == Arrangement.storedDefaultName }
+            ?? (arrangements.isEmpty ? nil : 0)
     }
 
     // MARK: - Trang
@@ -266,6 +267,8 @@ extension Presentation {
 }
 
 extension Arrangement {
-    /// Tên thứ tự hát tạo sẵn cho mỗi bài hát.
-    public static let defaultName = "Mặc định"
+    /// Tên thứ tự hát tạo sẵn cho mỗi bài hát, theo ngôn ngữ giao diện (TQ.1).
+    public static var defaultName: String { UIText.t(storedDefaultName) }
+    /// Tên tiếng Việt mà các bài cũ đã lưu; vẫn nhận là thứ tự mặc định khi giao diện tiếng Anh.
+    public static let storedDefaultName = "Mặc định"
 }

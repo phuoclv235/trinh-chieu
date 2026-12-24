@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một vạch nhịp tim ở cửa sổ máy dự phòng.
@@ -66,7 +67,7 @@ public struct StandbyBeatStrip: Sendable, Hashable {
 /// Thư mục chứa thư viện bản sao.
 public enum StandbyFolder {
     /// Tên thư mục mặc định trong Application Support.
-    public static let defaultName = "Thư viện dự phòng"
+    public static let defaultName = UIText.t("Thư viện dự phòng")
     /// Thư mục con tạo ra khi người trực chọn một thư mục đang chứa thứ khác.
     public static let subfolderName = "TrinhChieu-DuPhong"
 

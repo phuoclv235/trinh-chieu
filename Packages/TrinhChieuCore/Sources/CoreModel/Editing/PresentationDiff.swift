@@ -75,9 +75,11 @@ public enum PresentationDiff {
     ]
 
     private static let fieldNames: [String: String] = [
-        "title": "Tên", "kind": "Loại", "number": "Số bài", "hymnal": "Sách thánh ca", "authors": "Tác giả",
-        "copyright": "Bản quyền", "ccli": "Số CCLI", "key": "Khoá nhạc", "tempo": "Nhịp độ", "theme": "Mẫu trình bày",
-        "tags": "Thẻ", "order": "Thứ tự đoạn và thứ tự hát",
+        "title": UIText.t("Tên"), "kind": UIText.t("Loại"), "number": UIText.t("Số bài"),
+        "hymnal": UIText.t("Sách thánh ca"), "authors": UIText.t("Tác giả"),
+        "copyright": UIText.t("Bản quyền"), "ccli": UIText.t("Số CCLI"), "key": UIText.t("Khoá nhạc"),
+        "tempo": UIText.t("Nhịp độ"), "theme": UIText.t("Mẫu trình bày"),
+        "tags": UIText.t("Thẻ"), "order": UIText.t("Thứ tự đoạn và thứ tự hát"),
     ]
 
     /// Cặp nhóm đã ghép: chỉ số ở mine và theirs.
@@ -404,7 +406,7 @@ public enum PresentationDiff {
             "ccli": song?.ccli ?? "",
             "key": song?.key ?? "",
             "tempo": song?.tempo.map(String.init) ?? "",
-            "theme": presentation.themeID?.uuidString ?? "Mặc định",
+            "theme": presentation.themeID?.uuidString ?? UIText.t("Mặc định"),
             "tags": presentation.tags.joined(separator: ", "),
             "order": ([groupOrder] + arrangements + [activeName]).joined(separator: " | "),
         ]

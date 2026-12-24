@@ -1,4 +1,5 @@
 import Foundation
+import Lighting
 
 #if canImport(Glibc)
     import Glibc
@@ -19,16 +20,16 @@ public final class SerialPort: @unchecked Sendable {
         let opened = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
         guard opened >= 0 else {
             descriptor = -1
-            throw DMXIOError.fromErrno(errno, operation: "mở \(path)")
+            throw DMXIOError.fromErrno(errno, operation: LightingUIText.s("mở %@", "\(path)"))
         }
         descriptor = opened
         // Lỗi từ đây: deinit đóng.
         guard isatty(opened) == 1 else {
-            throw DMXIOError(kind: .notSerialPort, code: ENOTTY, operation: "mở \(path)")
+            throw DMXIOError(kind: .notSerialPort, code: ENOTTY, operation: LightingUIText.s("mở %@", "\(path)"))
         }
         var options = termios()
         guard tcgetattr(opened, &options) == 0 else {
-            throw DMXIOError.fromErrno(errno, operation: "đọc cấu hình cổng")
+            throw DMXIOError.fromErrno(errno, operation: LightingUIText.t("đọc cấu hình cổng"))
         }
         cfmakeraw(&options)
         // ENTTEC Pro không quan tâm tốc độ baud; đặt 57600 cho đúng mẫu của hãng.
@@ -37,7 +38,7 @@ public final class SerialPort: @unchecked Sendable {
         options.c_cflag |= tcflag_t(CS8 | CLOCAL | CREAD)
         options.c_cflag &= ~tcflag_t(PARENB | CSTOPB)
         guard tcsetattr(opened, TCSANOW, &options) == 0 else {
-            throw DMXIOError.fromErrno(errno, operation: "đặt cấu hình cổng")
+            throw DMXIOError.fromErrno(errno, operation: LightingUIText.t("đặt cấu hình cổng"))
         }
     }
 

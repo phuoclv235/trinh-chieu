@@ -268,7 +268,7 @@ extension LibraryStore {
             _ = try moveToTrash(replaced)
         }
 
-        let copySuffix = " (bản sao)"
+        let copySuffix = UIText.t(" (bản sao)")
         var imported: Set<UUID> = []
         for var theme in contents.themes where !skipped.contains(theme.id) {
             if let newID = remap[theme.id] {

@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Khung trên trang, tỉ lệ 0 đến 1 so với khổ trang (gốc ở góc trên trái).
@@ -128,9 +129,9 @@ public struct PPTXSlide: Sendable, Hashable {
     public var unsupportedParts: [String] {
         var parts: [String] = []
         if hasVideo { parts.append("video") }
-        if hasAudio { parts.append("âm thanh") }
-        if hasChart { parts.append("biểu đồ") }
-        if hasTable { parts.append("bảng") }
+        if hasAudio { parts.append(UIText.t("âm thanh")) }
+        if hasChart { parts.append(UIText.t("biểu đồ")) }
+        if hasTable { parts.append(UIText.t("bảng")) }
         if hasSmartArt { parts.append("SmartArt") }
         return parts
     }

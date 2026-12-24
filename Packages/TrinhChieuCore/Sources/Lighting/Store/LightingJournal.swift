@@ -202,7 +202,7 @@ public final class LightingJournal: LightingJournaling, @unchecked Sendable {
             lock.unlock()
         } catch {
             lock.lock()
-            issues.append("Không ghi được sổ đèn: \(error.localizedDescription)")
+            issues.append(LightingUIText.s("Không ghi được sổ đèn: %@", "\(error.localizedDescription)"))
             if issues.count > 10 { issues.removeFirst(issues.count - 10) }
             lock.unlock()
         }
@@ -237,7 +237,7 @@ public enum LightingRecovery {
         guard let entry, !entry.isEmpty else { return .nothing }
         let age = now.timeIntervalSince(entry.savedAt)
         guard policy == .automatic, age < maxAge, age > -futureTolerance else {
-            return .offer(name: entry.base?.name ?? entry.overlays.first?.name ?? "Tắt đèn")
+            return .offer(name: entry.base?.name ?? entry.overlays.first?.name ?? LightingUIText.t("Tắt đèn"))
         }
         return .restore(playback(entry, at: clock, fade: 0))
     }

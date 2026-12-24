@@ -33,14 +33,15 @@ public enum LightingCodecError: Error, Sendable, Hashable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .notAnObject:
-            return "Tệp đèn hỏng: không phải dữ liệu JSON đọc được."
+            return LightingUIText.t("Tệp đèn hỏng: không phải dữ liệu JSON đọc được.")
         case .invalidSchemaVersion:
-            return "Tệp đèn hỏng: số phiên bản định dạng không hợp lệ."
+            return LightingUIText.t("Tệp đèn hỏng: số phiên bản định dạng không hợp lệ.")
         case .newerSchema(let found, let supported):
-            return "Tệp đèn do bản Hệ thống mới hơn tạo (định dạng \(found), bản này hiểu tới \(supported)). "
-                + "Hãy cập nhật Hệ thống; tệp được giữ nguyên."
+            return LightingUIText.s(
+                "Tệp đèn do bản Hệ thống mới hơn tạo (định dạng %@, bản này hiểu tới %@). ", "\(found)", "\(supported)")
+                + LightingUIText.t("Hãy cập nhật Hệ thống; tệp được giữ nguyên.")
         case .unreadable(let reason):
-            return "Tệp đèn hỏng: \(reason)."
+            return LightingUIText.s("Tệp đèn hỏng: %@.", "\(reason)")
         }
     }
 }
@@ -177,7 +178,7 @@ public enum LightingCodec {
             collector.add(
                 LightingDecodeNote(
                     kind: .missingSchemaVersion, path: "schemaVersion",
-                    message: "tệp không ghi phiên bản định dạng, coi là phiên bản 1"))
+                    message: LightingUIText.t("tệp không ghi phiên bản định dạng, coi là phiên bản 1")))
         }
         let decoder = JSONDecoder()
         decoder.userInfo[.lightingNotes] = collector
@@ -189,7 +190,7 @@ public enum LightingCodec {
         } catch let error as DecodingError {
             throw LightingCodecError.unreadable(LenientContainer<AnyKey>.reason(error))
         } catch {
-            throw LightingCodecError.unreadable("không đọc được")
+            throw LightingCodecError.unreadable(LightingUIText.t("không đọc được"))
         }
         return LightingDecoded(value: value, notes: collector.notes, migratedFrom: migratedFrom)
     }
