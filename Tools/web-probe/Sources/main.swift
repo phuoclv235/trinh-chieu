@@ -525,6 +525,7 @@ func questionB() async {
             let starts = pids.map { sample($0) }
             let startTime = DispatchTime.now().uptimeNanoseconds
             let deadline = startTime + UInt64(seconds * 1_000_000_000)
+            let pageStart = await probe.pageFrames()
             var count = 0, distinct = 0, failed = 0
             var last: UInt64 = 0
             let configuration = WKSnapshotConfiguration()
@@ -538,6 +539,7 @@ func questionB() async {
                 if hash != last { distinct += 1; last = hash }
             }
             let elapsed = Double(DispatchTime.now().uptimeNanoseconds - startTime)
+            let pageRate = Double(await probe.pageFrames() - pageStart) / (elapsed / 1e9)
             let cpu = zip(pids, starts).map { pid, first -> String in
                 guard let first, let now = sample(pid) else { return "\(processName(pid)) —" }
                 return String(format: "%@ %.0f%%", processName(pid), Double(now.cpuNanoseconds &- first.cpuNanoseconds) / elapsed * 100)
@@ -545,7 +547,7 @@ func questionB() async {
             log(
                 "  \(Int(size.width)) × \(Int(size.height)) · \(pad(scene.rawValue, 12)) · "
                     + String(format: "%.1f ảnh/giây, khác nhau %.1f/giây, lỗi %d", Double(count) / (elapsed / 1e9),
-                        Double(distinct) / (elapsed / 1e9), failed) + " · CPU \(cpu)")
+                        Double(distinct) / (elapsed / 1e9), failed) + String(format: " · trang tự vẽ %.0f/giây", pageRate) + " · CPU \(cpu)")
             await apply(.visible, to: probe, cover: cover)
         }
         probe.close()
@@ -772,8 +774,10 @@ func questionMemory() async {
     await pause(2)
     func report(_ label: String) async {
         let mine = webKitProcesses().filter { !baseline.contains($0) }
+        let start = await first.pageFrames()
         let rows = await measure([getpid()] + mine, over: seconds)
-        log("  \(label):")
+        let rate = Double(await first.pageFrames() - start) / seconds
+        log("  \(label) (trang đầu tự vẽ \(String(format: "%.0f", rate))/giây):")
         for (pid, cpu, footprint) in rows {
             log("    \(pad(processName(pid), 34)) CPU \(String(format: "%.0f%%", cpu)) một lõi · bộ nhớ \(megabytes(footprint))")
         }
@@ -827,6 +831,18 @@ app.setActivationPolicy(.regular)
 Task { @MainActor in
     app.activate(ignoringOtherApps: true)
     log("# web-probe TH.1 PR 0 · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
+    let locked = (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    log("Màn hình chính \(CGDisplayIsAsleep(CGMainDisplayID()) != 0 ? "ĐANG NGỦ" : "đang thức") · phiên \(locked ? "ĐANG KHOÁ" : "không khoá")")
+    let check = Probe(size: NSSize(width: 640, height: 360))
+    await check.load("canvas")
+    let before = await check.pageFrames()
+    await pause(2)
+    let rate = Double(await check.pageFrames() - before) / 2
+    check.close()
+    log(String(format: "Kiểm trước: trang canvas tự vẽ %.0f khung/giây", rate))
+    if rate < 20 {
+        log("! Trang thử không chuyển động (màn hình tắt, khoá, hay app không được vẽ): số đo câu 1, 2, 5 không dùng được. Đánh thức màn hình (caffeinate -u) rồi chạy lại.")
+    }
     if watchSeconds > 0 {
         await watch()
     } else {
