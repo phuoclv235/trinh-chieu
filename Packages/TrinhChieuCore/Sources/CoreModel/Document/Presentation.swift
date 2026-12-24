@@ -202,7 +202,7 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
     public static func newSong(title: String, now: Date = Date()) -> Presentation {
         let text = TextElement(slot: .body, text: "")
         let group = SlideGroup(label: GroupLabel(kind: .verse, number: 1), slides: [Slide(elements: [.text(text)])])
-        let arrangement = Arrangement(name: "Mặc định", groupIDs: [group.id])
+        let arrangement = Arrangement(name: UIText.t("Mặc định"), groupIDs: [group.id])
         return Presentation(
             kind: .song, title: title, createdAt: now, modifiedAt: now, song: SongInfo(), groups: [group],
             arrangements: [arrangement], activeArrangementID: arrangement.id

@@ -69,7 +69,7 @@ public struct SharedOutputSettings: Sendable, Hashable, Codable {
 
     public static let maxOutputs = 2
     /// Tên mặc định của hình đầu tiên và hình thứ hai.
-    public static let defaultNames = ["Lời trong suốt", "Màn LED"]
+    public static let defaultNames = [UIText.t("Lời trong suốt"), UIText.t("Màn LED")]
 
     /// Hình thêm mới thứ `index` (0 là hình đầu): hình đầu là lời trong suốt, hình sau là màn LED đủ nền.
     public static func suggestedOutput(index: Int) -> Output {

@@ -29,7 +29,7 @@ public struct OpenLyricsImporter: DocumentImporter {
     public func importDocuments(from data: Data, filename: String) throws -> ImportOutcome {
         let root = try XMLTreeNode.parse(data, filename: filename)
         guard root.name == "song" else {
-            let reason = "phần tử gốc không phải <song> của OpenLyrics."
+            let reason = UIText.t("phần tử gốc không phải <song> của OpenLyrics.")
             throw ImportError.invalidContent(filename: filename, reason: reason)
         }
         var warnings: [ImportWarning] = []
@@ -53,7 +53,9 @@ public struct OpenLyricsImporter: DocumentImporter {
                 if verse.attributes["lang"] != nil {
                     skippedLanguages = true
                 } else {
-                    warn("Đoạn “\(name)” xuất hiện hai lần; Hệ thống giữ lần đầu.", at: "đoạn \(name)")
+                    warn(
+                        UIText.s("Đoạn “%@” xuất hiện hai lần; Hệ thống giữ lần đầu.", "\(name)"),
+                        at: UIText.s("đoạn %@", "\(name)"))
                 }
                 continue
             }
@@ -71,10 +73,10 @@ public struct OpenLyricsImporter: DocumentImporter {
         }
         guard !groups.isEmpty else { throw ImportError.empty(filename: filename) }
         if sawChords {
-            warn("Tệp có hợp âm; Hệ thống bỏ qua hợp âm khi nhập.")
+            warn(UIText.t("Tệp có hợp âm; Hệ thống bỏ qua hợp âm khi nhập."))
         }
         if skippedLanguages {
-            warn("Tệp có lời nhiều ngôn ngữ; Hệ thống chỉ nhập lời của ngôn ngữ xuất hiện đầu tiên.")
+            warn(UIText.t("Tệp có lời nhiều ngôn ngữ; Hệ thống chỉ nhập lời của ngôn ngữ xuất hiện đầu tiên."))
         }
 
         // Thứ tự hát.
@@ -84,12 +86,13 @@ public struct OpenLyricsImporter: DocumentImporter {
             if let id = groupByName[name.lowercased()] {
                 order.append(id)
             } else {
-                let message = "Thứ tự hát nhắc tới đoạn “\(name)” không có trong bài; Hệ thống bỏ qua tên này."
+                let message = UIText.s(
+                    "Thứ tự hát nhắc tới đoạn “%@” không có trong bài; Hệ thống bỏ qua tên này.", "\(name)")
                 warn(message, at: "verseOrder")
             }
         }
         if order.isEmpty { order = groups.map(\.id) }
-        let arrangement = Arrangement(name: "Mặc định", groupIDs: order)
+        let arrangement = Arrangement(name: UIText.t("Mặc định"), groupIDs: order)
 
         let date = now()
         let presentation = Presentation(

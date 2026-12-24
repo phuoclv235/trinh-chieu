@@ -116,11 +116,15 @@ public enum SceneValidator {
         for group in rig.groups {
             guard let look = scene.look(group: group.id), !look.isEmpty else {
                 guard !group.members.isEmpty else { continue }
-                let rest = touched.isEmpty ? "" : ": cảnh này chỉ đổi đèn \(touched.joined(separator: ", "))"
+                let rest =
+                    touched.isEmpty
+                    ? "" : LightingUIText.s(": cảnh này chỉ đổi đèn %@", touched.joined(separator: ", "))
                 result.append(
                     issue(
                         .groupUntouched, .hint, groups: [group.id],
-                        message: "Nhóm \(group.name) giữ nguyên\(rest.isEmpty ? " theo cảnh trước" : rest)."))
+                        message: LightingUIText.s(
+                            "Nhóm %@ giữ nguyên%@.", group.name,
+                            rest.isEmpty ? LightingUIText.t(" theo cảnh trước") : rest)))
                 continue
             }
             let colorMembers = group.members.contains { member in

@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một dòng của Bản chép buổi nhóm (TA.3). Mỗi dòng một đối tượng JSON trong tệp `.jsonl` cạnh tệp lời `.txt`.
@@ -46,10 +47,10 @@ public struct TranscriptEntry: Sendable, Hashable, Codable {
     /// Mốc dùng để sắp: `start` nếu có, không thì `at`.
     public var time: Date { start ?? at }
 
-    public static let pauseNote = "Tạm dừng"
-    public static let resumeNote = "Tiếp tục"
-    public static let newSpeakerNote = "Người nói mới"
-    public static let directionNote = "Đổi chiều"
+    public static let pauseNote = UIText.t("Tạm dừng")
+    public static let resumeNote = UIText.t("Tiếp tục")
+    public static let newSpeakerNote = UIText.t("Người nói mới")
+    public static let directionNote = UIText.t("Đổi chiều")
 }
 
 /// Bản chép đã đọc từ tệp `.jsonl`.

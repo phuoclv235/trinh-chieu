@@ -35,7 +35,7 @@ public enum SceneEditing {
     public static func duplicate(_ scene: LightScene, id: UUID = UUID()) -> LightScene {
         var copy = scene
         copy.id = id
-        copy.name = scene.name + " (bản sao)"
+        copy.name = scene.name + LightingUIText.t(" (bản sao)")
         copy.position = scene.position + 1
         return copy
     }

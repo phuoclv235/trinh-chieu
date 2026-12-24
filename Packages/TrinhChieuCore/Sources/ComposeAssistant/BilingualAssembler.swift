@@ -173,15 +173,18 @@ public enum BilingualAssembler {
         issues.append(
             .info(
                 .aiArranged, line: nil,
-                "AI đã sắp lại \(changed.count) trang, không đổi chữ nào của lời (chỉ viết hoa đầu dòng và bỏ dấu phẩy "
-                    + "cuối dòng)."))
+                UIText.s(
+                    "AI đã sắp lại %@ trang, không đổi chữ nào của lời (chỉ viết hoa đầu dòng và bỏ dấu phẩy ",
+                    "\(changed.count)")
+                    + UIText.t("cuối dòng).")))
         if wide > 0 {
             issues.append(
                 .info(
                     .pageOverBudget, line: nil,
-                    "Có \(wide) trang có dòng dài hơn \(options.maxCharactersPerLine) ký tự (lời Anh "
+                    UIText.s(
+                        "Có %@ trang có dòng dài hơn %@ ký tự (lời Anh ", "\(wide)", "\(options.maxCharactersPerLine)")
                         + "\(options.characterLimit(translation: true))). "
-                        + "Bạn xem lại trên hình thu nhỏ."
+                        + UIText.t("Bạn xem lại trên hình thu nhỏ.")
                 ))
         }
         var stats = rules.stats

@@ -83,7 +83,8 @@ public actor LightingStore: LightingStoring {
                 if case .newerSchema = error { rigLocked = true } else { keepBackup(rigFile) }
                 library.notes.append(note(rigFile, error))
             } catch {
-                library.notes.append(LightingStoreNote(file: relative(rigFile), message: "không đọc được"))
+                library.notes.append(
+                    LightingStoreNote(file: relative(rigFile), message: LightingUIText.t("không đọc được")))
             }
         }
         for url in jsonFiles(in: profilesDirectory) {
@@ -94,7 +95,8 @@ public actor LightingStore: LightingStoring {
             } catch let error as LightingCodecError {
                 library.notes.append(note(url, error))
             } catch {
-                library.notes.append(LightingStoreNote(file: relative(url), message: "không đọc được"))
+                library.notes.append(
+                    LightingStoreNote(file: relative(url), message: LightingUIText.t("không đọc được")))
             }
         }
         for url in jsonFiles(in: scenesDirectory) {
@@ -111,7 +113,8 @@ public actor LightingStore: LightingStoring {
                 }
                 library.notes.append(note(url, error))
             } catch {
-                library.notes.append(LightingStoreNote(file: relative(url), message: "không đọc được"))
+                library.notes.append(
+                    LightingStoreNote(file: relative(url), message: LightingUIText.t("không đọc được")))
             }
         }
         library.scenes = SceneEditing.sortedForDisplay(library.scenes)
@@ -122,13 +125,15 @@ public actor LightingStore: LightingStoring {
         let url = sceneFile(scene.id)
         guard !lockedScenes.contains(scene.id) else {
             return LightingStoreNote(
-                file: relative(url), message: "tệp do bản Hệ thống mới hơn tạo, không ghi đè. Hãy cập nhật Hệ thống.")
+                file: relative(url),
+                message: LightingUIText.t("tệp do bản Hệ thống mới hơn tạo, không ghi đè. Hãy cập nhật Hệ thống."))
         }
         do {
             try write(LightingCodec.encode(scene), to: url)
             return nil
         } catch {
-            return LightingStoreNote(file: relative(url), message: "không lưu được: \(error.localizedDescription)")
+            return LightingStoreNote(
+                file: relative(url), message: LightingUIText.s("không lưu được: %@", "\(error.localizedDescription)"))
         }
     }
 
@@ -136,13 +141,15 @@ public actor LightingStore: LightingStoring {
         guard !rigLocked else {
             return LightingStoreNote(
                 file: relative(rigFile),
-                message: "tệp do bản Hệ thống mới hơn tạo, không ghi đè. Hãy cập nhật Hệ thống.")
+                message: LightingUIText.t("tệp do bản Hệ thống mới hơn tạo, không ghi đè. Hãy cập nhật Hệ thống."))
         }
         do {
             try write(LightingCodec.encode(rig), to: rigFile)
             return nil
         } catch {
-            return LightingStoreNote(file: relative(rigFile), message: "không lưu được: \(error.localizedDescription)")
+            return LightingStoreNote(
+                file: relative(rigFile),
+                message: LightingUIText.s("không lưu được: %@", "\(error.localizedDescription)"))
         }
     }
 
@@ -157,7 +164,8 @@ public actor LightingStore: LightingStoring {
             pruneTrash()
             return nil
         } catch {
-            return LightingStoreNote(file: relative(url), message: "không xoá được: \(error.localizedDescription)")
+            return LightingStoreNote(
+                file: relative(url), message: LightingUIText.s("không xoá được: %@", "\(error.localizedDescription)"))
         }
     }
 
@@ -173,7 +181,7 @@ public actor LightingStore: LightingStoring {
     }
 
     private func note(_ url: URL, _ error: LightingCodecError) -> LightingStoreNote {
-        LightingStoreNote(file: relative(url), message: error.errorDescription ?? "không đọc được")
+        LightingStoreNote(file: relative(url), message: error.errorDescription ?? LightingUIText.t("không đọc được"))
     }
 
     /// Tệp hỏng: chép sang `<tên>.bak` (không đè bản `.bak` cũ hơn nếu đã có).

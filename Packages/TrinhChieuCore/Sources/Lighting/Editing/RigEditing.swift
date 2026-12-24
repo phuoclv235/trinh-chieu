@@ -16,15 +16,15 @@ public enum RigEditError: Error, Sendable, Hashable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unknownMode:
-            return "Loại đèn không có chế độ kênh này."
+            return LightingUIText.t("Loại đèn không có chế độ kênh này.")
         case .noRoom(let universe, let needed):
-            return "Đường DMX \(universe) không còn \(needed) kênh trống liền nhau."
+            return LightingUIText.s("Đường DMX %@ không còn %@ kênh trống liền nhau.", "\(universe)", "\(needed)")
         case .unknownFixture:
-            return "Không tìm thấy đèn này trong giàn."
+            return LightingUIText.t("Không tìm thấy đèn này trong giàn.")
         case .numberTaken(let number):
-            return "Số \(number) đã có đèn khác dùng."
+            return LightingUIText.s("Số %@ đã có đèn khác dùng.", "\(number)")
         case .invalidNumber:
-            return "Số đèn phải từ 1 trở lên."
+            return LightingUIText.t("Số đèn phải từ 1 trở lên.")
         }
     }
 }

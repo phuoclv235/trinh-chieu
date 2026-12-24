@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Scripture
 import VietText
@@ -17,9 +18,9 @@ public protocol BibleImporter: Sendable {
 /// Ghi chú giấy phép ghi vào khoá `license` của bảng `meta`.
 public enum BibleLicense {
     /// Bản dịch còn bản quyền mà Hội Thánh tự nhập (Bản Hiệu Đính 2010): không đóng gói, không phân phối.
-    public static let internalUseOnly = "Chỉ dùng nội bộ, chưa có giấy phép phân phối"
+    public static let internalUseOnly = UIText.t("Chỉ dùng nội bộ, chưa có giấy phép phân phối")
     /// Bản dịch thuộc phạm vi công cộng đã xác minh nguồn.
-    public static let publicDomain = "Phạm vi công cộng"
+    public static let publicDomain = UIText.t("Phạm vi công cộng")
 }
 
 /// Dữ liệu một bản dịch đọc từ tệp, chưa ghi vào thư viện.
@@ -241,17 +242,25 @@ struct BibleCollector {
             outcomeWarnings.append(ImportWarning(filename: filename, message: message))
         }
         if !unknownBooks.isEmpty {
-            warn("Bỏ qua sách ngoài 66 sách của quy điển Tin Lành: \(unknownBooks.joined(separator: ", ")).")
+            warn(UIText.s("Bỏ qua sách ngoài 66 sách của quy điển Tin Lành: %@.", unknownBooks.joined(separator: ", ")))
         }
         if !emptyVerses.isEmpty {
-            warn("\(emptyVerses.count) câu không có chữ, Hệ thống bỏ qua: \(Self.sample(emptyVerses)).")
+            warn(
+                UIText.s(
+                    "%@ câu không có chữ, Hệ thống bỏ qua: %@.", "\(emptyVerses.count)", "\(Self.sample(emptyVerses))"))
         }
         if !duplicateVerses.isEmpty {
-            warn("\(duplicateVerses.count) câu bị lặp, Hệ thống giữ lần đầu: \(Self.sample(duplicateVerses)).")
+            warn(
+                UIText.s(
+                    "%@ câu bị lặp, Hệ thống giữ lần đầu: %@.", "\(duplicateVerses.count)",
+                    "\(Self.sample(duplicateVerses))"))
         }
         if !bridgedVerses.isEmpty {
             let places = Self.sample(bridgedVerses)
-            warn("\(bridgedVerses.count) chỗ gộp nhiều câu làm một, chữ được gán cho câu đầu: \(places).")
+            warn(
+                UIText.s(
+                    "%@ chỗ gộp nhiều câu làm một, chữ được gán cho câu đầu: %@.", "\(bridgedVerses.count)", "\(places)"
+                ))
         }
 
         var chapters: [String: Int] = [:]
@@ -283,7 +292,7 @@ struct BibleCollector {
         }
         if !missing.isEmpty {
             let names = Self.sample(missing, limit: 10)
-            warn("Bản dịch thiếu \(missing.count) sách: \(names). Hệ thống vẫn nhập các sách có.")
+            warn(UIText.s("Bản dịch thiếu %@ sách: %@. Hệ thống vẫn nhập các sách có.", "\(missing.count)", "\(names)"))
         }
 
         let ordinals = Dictionary(uniqueKeysWithValues: catalog.books.map { ($0.osis, $0.ordinal) })
@@ -305,7 +314,7 @@ struct BibleCollector {
         collector.name = outcomes.compactMap(\.name).first
         collector.language = outcomes.compactMap(\.language).first
         for outcome in outcomes {
-            collector.warnings += outcome.warnings.filter { !$0.message.hasPrefix("Bản dịch thiếu") }
+            collector.warnings += outcome.warnings.filter { !$0.message.hasPrefix(UIText.t("Bản dịch thiếu")) }
             for (osis, name) in outcome.fileBookNames {
                 collector.setBookName(name, for: osis)
             }

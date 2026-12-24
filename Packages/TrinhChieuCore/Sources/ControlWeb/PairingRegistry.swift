@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Ghép thiết bị và xác thực mã thiết bị (giai đoạn 5, mục 2.3). Thuần: đồng hồ và nguồn ngẫu nhiên truyền vào để test.
@@ -137,7 +138,8 @@ public actor PairingRegistry {
         }
         let current = now()
         let device = RemoteDevice(
-            id: hex(randomBytes(8)), token: hex(randomBytes(32)), name: RemoteDevice.cleanName(name ?? "Bộ điều khiển"),
+            id: hex(randomBytes(8)), token: hex(randomBytes(32)),
+            name: RemoteDevice.cleanName(name ?? UIText.t("Bộ điều khiển")),
             role: .operator, pairedAt: current, lastSeen: current, kind: .controller)
         list.append(device)
         return device

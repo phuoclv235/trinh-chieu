@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import ZIPFoundation
 
@@ -29,7 +30,8 @@ public struct PPTXReader: Sendable {
         do {
             archive = try Archive(url: url, accessMode: .read)
         } catch {
-            throw ImportError.invalidContent(filename: filename, reason: "không đọc được gói ZIP của tệp PowerPoint.")
+            throw ImportError.invalidContent(
+                filename: filename, reason: UIText.t("không đọc được gói ZIP của tệp PowerPoint."))
         }
         var session = Session(archive: archive, filename: filename)
         return try session.readDeck()
@@ -42,7 +44,8 @@ public struct PPTXReader: Sendable {
         do {
             archive = try Archive(url: url, accessMode: .read)
         } catch {
-            throw ImportError.invalidContent(filename: filename, reason: "không đọc được gói ZIP của tệp PowerPoint.")
+            throw ImportError.invalidContent(
+                filename: filename, reason: UIText.t("không đọc được gói ZIP của tệp PowerPoint."))
         }
         var session = Session(archive: archive, filename: filename)
         return try session.entryData(path, limit: maxMediaBytes)
@@ -61,12 +64,13 @@ public struct PPTXReader: Sendable {
         guard !head.isEmpty else { throw ImportError.empty(filename: filename) }
         if head.starts(with: [0xD0, 0xCF, 0x11, 0xE0]) {
             let reason =
-                "đây là tệp PowerPoint đời cũ (.ppt) hoặc tệp có mật khẩu. Bạn mở bằng PowerPoint hoặc Keynote, "
-                + "lưu lại dạng .pptx không mật khẩu rồi nhập lại."
+                UIText.t(
+                    "đây là tệp PowerPoint đời cũ (.ppt) hoặc tệp có mật khẩu. Bạn mở bằng PowerPoint hoặc Keynote, ")
+                + UIText.t("lưu lại dạng .pptx không mật khẩu rồi nhập lại.")
             throw ImportError.invalidContent(filename: filename, reason: reason)
         }
         guard head.starts(with: [0x50, 0x4B]) else {
-            throw ImportError.invalidContent(filename: filename, reason: "không phải tệp PowerPoint .pptx.")
+            throw ImportError.invalidContent(filename: filename, reason: UIText.t("không phải tệp PowerPoint .pptx."))
         }
     }
 }
@@ -102,7 +106,7 @@ extension PPTXReader {
         mutating func readDeck() throws -> PPTXDeck {
             let presentationPath = "ppt/presentation.xml"
             guard archive[presentationPath] != nil else {
-                throw fail("thiếu phần ppt/presentation.xml, không phải bài trình chiếu PowerPoint.")
+                throw fail(UIText.t("thiếu phần ppt/presentation.xml, không phải bài trình chiếu PowerPoint."))
             }
             let root = try xml(presentationPath)
             let relationships = try relationships(of: presentationPath)
@@ -117,7 +121,7 @@ extension PPTXReader {
             let ids = root.first("sldIdLst")?.elements("sldId") ?? []
             guard !ids.isEmpty else { throw ImportError.empty(filename: filename) }
             guard ids.count <= PPTXReader.maxSlides else {
-                throw fail("có hơn \(PPTXReader.maxSlides) trang, Hệ thống không nhận.")
+                throw fail(UIText.s("có hơn %@ trang, Hệ thống không nhận.", "\(PPTXReader.maxSlides)"))
             }
             var slides: [PPTXSlide] = []
             for (offset, node) in ids.enumerated() {
@@ -185,14 +189,16 @@ extension PPTXReader {
             } catch let error as ImportError {
                 throw error
             } catch {
-                throw fail("phần \(path) bị hỏng.")
+                throw fail(UIText.s("phần %@ bị hỏng.", "\(path)"))
             }
         }
 
         /// Đọc một phần trong gói, dừng khi vượt `limit` hoặc tổng trần, không tin cỡ ghi trong đầu ZIP.
         mutating func entryData(_ path: String, limit: UInt64) throws -> Data {
-            guard let entry = archive[path], entry.type == .file else { throw fail("thiếu phần \(path).") }
-            guard entry.uncompressedSize <= limit else { throw fail("phần \(path) quá lớn.") }
+            guard let entry = archive[path], entry.type == .file else {
+                throw fail(UIText.s("thiếu phần %@.", "\(path)"))
+            }
+            guard entry.uncompressedSize <= limit else { throw fail(UIText.s("phần %@ quá lớn.", "\(path)")) }
             var data = Data()
             let budget = PPTXReader.maxTotalBytes &- totalBytes
             do {
@@ -203,9 +209,9 @@ extension PPTXReader {
                     }
                 }
             } catch PPTXReadAbort.tooLarge {
-                throw fail("phần \(path) quá lớn.")
+                throw fail(UIText.s("phần %@ quá lớn.", "\(path)"))
             } catch {
-                throw fail("phần \(path) bị hỏng.")
+                throw fail(UIText.s("phần %@ bị hỏng.", "\(path)"))
             }
             totalBytes &+= UInt64(data.count)
             return data

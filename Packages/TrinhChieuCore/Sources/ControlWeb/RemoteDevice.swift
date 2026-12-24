@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một thiết bị đã ghép (giai đoạn 5, mục 2.3). Ứng dụng lưu danh sách trong Keychain (`remote.devices`), không vào
@@ -52,7 +53,7 @@ public struct RemoteDevice: Sendable, Hashable, Codable, Identifiable {
     /// Tên dài nhất giữ lại.
     public static let maximumNameLength = 40
     /// Tên khi thiết bị không gửi tên.
-    public static let defaultName = "Thiết bị"
+    public static let defaultName = UIText.t("Thiết bị")
 
     /// Làm sạch tên do trang gửi: bỏ ký tự điều khiển, gộp khoảng trắng, cắt 40 ký tự; rỗng thì tên mặc định.
     public static func cleanName(_ raw: String?) -> String {

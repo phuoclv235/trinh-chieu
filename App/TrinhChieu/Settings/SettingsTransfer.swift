@@ -389,7 +389,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if !settings.livePlacements.isEmpty, let data = Self.encode(settings.livePlacements) {
             entries.append(
                 SettingsEntry(
-                    id: ID.livePlacements, group: .general, title: "Vị trí khối Zoom và phụ đề trên LED",
+                    id: ID.livePlacements, group: .general,
+                    title: String(localized: "Vị trí khối Zoom và phụ đề trên LED"),
                     value: .json(data)))
         }
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {

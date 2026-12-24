@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LiveCaption
 
@@ -132,20 +133,22 @@ public enum BilingualArrangerError: Error, Sendable, Hashable {
     /// Câu hiện cạnh nút, xưng "Hệ thống" và "bạn".
     public var message: String {
         switch self {
-        case .empty: "Chưa có lời để AI sắp. Bạn dán lời tiếng Việt trước."
-        case .tooLong: "Lời quá dài để gửi AI một lần. Bạn sắp từng phần."
-        case .busy: "AI đang sắp lần trước. Bạn chờ xong hoặc bấm Dừng."
+        case .empty: UIText.t("Chưa có lời để AI sắp. Bạn dán lời tiếng Việt trước.")
+        case .tooLong: UIText.t("Lời quá dài để gửi AI một lần. Bạn sắp từng phần.")
+        case .busy: UIText.t("AI đang sắp lần trước. Bạn chờ xong hoặc bấm Dừng.")
         case .hourlyLimit(let wait):
-            "Bạn đã dùng AI 30 lần trong một giờ. Bạn thử lại sau khoảng \(max(1, Int((wait / 60).rounded(.up)))) phút."
-        case .missingKey: "Chưa có khoá AI. Bạn thêm khoá Anthropic trong Cài đặt."
-        case .invalidKey: "Khoá AI không hợp lệ. Bạn kiểm lại khoá Anthropic trong Cài đặt."
-        case .offline: "Chưa gọi được AI (mất mạng). Bản theo luật vẫn dùng được; không tốn tiền cho lần này."
-        case .timedOut: "AI trả lời quá 30 giây nên Hệ thống dừng. Bản theo luật vẫn dùng được."
+            UIText.s(
+                "Bạn đã dùng AI 30 lần trong một giờ. Bạn thử lại sau khoảng %@ phút.",
+                "\(max(1, Int((wait / 60).rounded(.up))))")
+        case .missingKey: UIText.t("Chưa có khoá AI. Bạn thêm khoá Anthropic trong Cài đặt.")
+        case .invalidKey: UIText.t("Khoá AI không hợp lệ. Bạn kiểm lại khoá Anthropic trong Cài đặt.")
+        case .offline: UIText.t("Chưa gọi được AI (mất mạng). Bản theo luật vẫn dùng được; không tốn tiền cho lần này.")
+        case .timedOut: UIText.t("AI trả lời quá 30 giây nên Hệ thống dừng. Bản theo luật vẫn dùng được.")
         case .rateLimited, .unavailable:
-            "Dịch vụ AI đang bận. Bản theo luật vẫn dùng được; bạn thử lại sau ít phút."
-        case .rejected: "Dịch vụ AI không nhận yêu cầu này. Bản theo luật vẫn dùng được."
+            UIText.t("Dịch vụ AI đang bận. Bản theo luật vẫn dùng được; bạn thử lại sau ít phút.")
+        case .rejected: UIText.t("Dịch vụ AI không nhận yêu cầu này. Bản theo luật vẫn dùng được.")
         case .refused, .truncated, .malformed, .unusable:
-            "AI chưa giúp được với văn bản này. Bản theo luật vẫn giữ nguyên."
+            UIText.t("AI chưa giúp được với văn bản này. Bản theo luật vẫn giữ nguyên.")
         }
     }
 

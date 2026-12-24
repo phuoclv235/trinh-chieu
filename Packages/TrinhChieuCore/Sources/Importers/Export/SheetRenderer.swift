@@ -1,8 +1,9 @@
+import CoreModel
 import Foundation
 
 /// Kết xuất tờ lời và tờ chương trình ra văn bản, Markdown, HTML in được (TN.4). Tất định, không ném.
 public enum SheetRenderer {
-    static let emptyMessage = "Không có lời để xuất"
+    static let emptyMessage = UIText.t("Không có lời để xuất")
 
     // MARK: - Tờ lời
 
@@ -101,7 +102,8 @@ public enum SheetRenderer {
         for note in sheet.notes {
             body.append("<p class=\"note\">\(escapeHTML(note))</p>")
         }
-        return document(title: sheet.title ?? sheet.songs.first?.title ?? "Tờ lời", options: options, body: body)
+        return document(
+            title: sheet.title ?? sheet.songs.first?.title ?? UIText.t("Tờ lời"), options: options, body: body)
     }
 
     // MARK: - Tờ chương trình

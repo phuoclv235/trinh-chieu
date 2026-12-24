@@ -65,7 +65,7 @@ struct PlanDraftBuilder {
                 let found = PlanLineReader.readHeader(body)
             {
                 if let invalid = found.invalidDate {
-                    let message = "Ngày “\(invalid)” không có thật; Hệ thống bỏ qua ngày này."
+                    let message = UIText.s("Ngày “%@” không có thật; Hệ thống bỏ qua ngày này.", "\(invalid)")
                     issues.append(.warning(.timeUnreadable, line: line.sourceLine, message))
                 }
                 if header.title == nil { header.title = found.title }
@@ -78,7 +78,7 @@ struct PlanDraftBuilder {
             }
             let reading = reader.read(body)
             if let invalid = reading.invalidTime {
-                let message = "Giờ “\(invalid)” không có thật; Hệ thống coi như chữ thường."
+                let message = UIText.s("Giờ “%@” không có thật; Hệ thống coi như chữ thường.", "\(invalid)")
                 issues.append(.info(.timeUnreadable, line: line.sourceLine, message))
             }
             lines.append(ReadLine(source: line, reading: reading))
@@ -170,7 +170,7 @@ struct PlanDraftBuilder {
             } else {
                 contents.append((.note(text: name), .plain))
                 if !hasOther {
-                    let message = "Hệ thống chưa hiểu dòng này; dòng được giữ thành ghi chú để bạn xem lại."
+                    let message = UIText.t("Hệ thống chưa hiểu dòng này; dòng được giữ thành ghi chú để bạn xem lại.")
                     issues.append(.info(.unknownLine, line: sourceLine, message))
                 }
             }
@@ -181,7 +181,7 @@ struct PlanDraftBuilder {
             contents.insert((.header(title: ""), .plain), at: 0)
         }
         if let topic = reading.topic {
-            contents.append((.note(text: "Đề tài: \(topic)"), .plain))
+            contents.append((.note(text: UIText.s("Đề tài: %@", "\(topic)")), .plain))
         }
         for song in reading.songs {
             contents.append(resolve(song, line: sourceLine))
@@ -191,7 +191,8 @@ struct PlanDraftBuilder {
         }
         if reading.scriptureKeywordOnly {
             let message =
-                "Hệ thống chưa đọc được địa chỉ câu Kinh Thánh trong dòng này; bạn thêm địa chỉ như “Giăng 3:16”."
+                UIText.t(
+                    "Hệ thống chưa đọc được địa chỉ câu Kinh Thánh trong dòng này; bạn thêm địa chỉ như “Giăng 3:16”.")
             issues.append(.warning(.scriptureUnmatched, line: sourceLine, message))
         }
         return contents.enumerated().map { offset, item in
@@ -215,10 +216,14 @@ struct PlanDraftBuilder {
             if numbered.isEmpty {
                 let byTitle = song.title.map { catalog.matches(title: $0, limit: limit) } ?? []
                 if byTitle.isEmpty {
-                    report(.songUnmatched, line: line, "Hệ thống không tìm thấy bài “\(song.query)” trong thư viện.")
+                    report(
+                        .songUnmatched, line: line,
+                        UIText.s("Hệ thống không tìm thấy bài “%@” trong thư viện.", "\(song.query)"))
                     return (content(nil, []), .unmatched)
                 }
-                report(.songUncertain, line: line, "Thư viện không có bài số \(number); bạn chọn bài đúng theo tên.")
+                report(
+                    .songUncertain, line: line,
+                    UIText.s("Thư viện không có bài số %@; bạn chọn bài đúng theo tên.", "\(number)"))
                 return (content(nil, byTitle), .uncertain)
             }
             if let title = song.title {
@@ -229,7 +234,8 @@ struct PlanDraftBuilder {
                     return (content(match.entry, [match]), .matched)
                 }
                 if !scored.contains(where: { $0.1 >= SongCatalog.minimumWordScore }) {
-                    let message = "Số và tên của “\(song.query)” không khớp cùng một bài; bạn chọn bài đúng."
+                    let message = UIText.s(
+                        "Số và tên của “%@” không khớp cùng một bài; bạn chọn bài đúng.", "\(song.query)")
                     report(.songUncertain, line: line, message)
                     let candidates = numbered + catalog.matches(title: title, limit: limit)
                     return (content(nil, Self.unique(candidates)), .uncertain)
@@ -244,7 +250,8 @@ struct PlanDraftBuilder {
                     return (content(pick.entry, numbered), .matched)
                 }
             }
-            let message = "Có \(numbered.count) bài số \(number) (ở nhiều tập thánh ca); bạn chọn bài đúng."
+            let message = UIText.s(
+                "Có %@ bài số %@ (ở nhiều tập thánh ca); bạn chọn bài đúng.", "\(numbered.count)", "\(number)")
             report(.songUncertain, line: line, message)
             return (content(nil, numbered), .uncertain)
         }
@@ -255,12 +262,12 @@ struct PlanDraftBuilder {
             return (content(pick.entry, matches), .matched)
         }
         if matches.isEmpty {
-            report(.songUnmatched, line: line, "Hệ thống không tìm thấy bài “\(title)” trong thư viện.")
+            report(.songUnmatched, line: line, UIText.s("Hệ thống không tìm thấy bài “%@” trong thư viện.", "\(title)"))
             return (content(nil, []), .unmatched)
         }
         report(
             .songUncertain, line: line,
-            "Bài “\(title)” chưa chắc; bạn chọn bài đúng trong \(matches.count) bài gần giống.")
+            UIText.s("Bài “%@” chưa chắc; bạn chọn bài đúng trong %@ bài gần giống.", "\(title)", "\(matches.count)"))
         return (content(nil, matches), .uncertain)
     }
 
@@ -281,15 +288,20 @@ struct PlanDraftBuilder {
             if let checked = bounds.validated(reference) {
                 return (.scripture(text: scripture.text, reference: checked), .matched)
             }
-            report(.scriptureUnmatched, line: line, "Địa chỉ “\(scripture.text)” không có trong bản dịch; bạn xem lại.")
+            report(
+                .scriptureUnmatched, line: line,
+                UIText.s("Địa chỉ “%@” không có trong bản dịch; bạn xem lại.", "\(scripture.text)"))
             return (.scripture(text: scripture.text, reference: nil), .unmatched)
         case .ambiguous(let books):
             let names = books.prefix(5).map(\.nameVi).joined(separator: ", ")
             report(
-                .scriptureAmbiguous, line: line, "“\(scripture.text)” có thể là nhiều sách: \(names). Bạn chọn sách.")
+                .scriptureAmbiguous, line: line,
+                UIText.s("“%@” có thể là nhiều sách: %@. Bạn chọn sách.", "\(scripture.text)", "\(names)"))
             return (.scripture(text: scripture.text, reference: nil), .uncertain)
         case .unreadable:
-            report(.scriptureUnmatched, line: line, "Hệ thống chưa đọc được địa chỉ “\(scripture.text)”; bạn xem lại.")
+            report(
+                .scriptureUnmatched, line: line,
+                UIText.s("Hệ thống chưa đọc được địa chỉ “%@”; bạn xem lại.", "\(scripture.text)"))
             return (.scripture(text: scripture.text, reference: nil), .unmatched)
         }
     }

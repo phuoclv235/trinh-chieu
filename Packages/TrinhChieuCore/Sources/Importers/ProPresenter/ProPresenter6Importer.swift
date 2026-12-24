@@ -31,11 +31,11 @@ public struct ProPresenter6Importer: DocumentImporter {
 
     public func importDocuments(from data: Data, filename: String) throws -> ImportOutcome {
         guard data.count <= Self.maxBytes else {
-            throw ImportError.unreadable(filename: filename, reason: "tệp lớn hơn 64 MB.")
+            throw ImportError.unreadable(filename: filename, reason: UIText.t("tệp lớn hơn 64 MB."))
         }
         let root = try XMLTreeNode.parse(data, filename: filename)
         guard root.name == "RVPresentationDocument" else {
-            let reason = "phần tử gốc không phải RVPresentationDocument của ProPresenter 6."
+            let reason = UIText.t("phần tử gốc không phải RVPresentationDocument của ProPresenter 6.")
             throw ImportError.invalidContent(filename: filename, reason: reason)
         }
         var warnings: [ImportWarning] = []
@@ -70,7 +70,8 @@ public struct ProPresenter6Importer: DocumentImporter {
         guard !groups.isEmpty else { throw ImportError.empty(filename: filename) }
         if skippedSlides > 0 {
             warnings.append(
-                ImportWarning(filename: filename, message: "Đã bỏ \(skippedSlides) trang không có chữ."))
+                ImportWarning(filename: filename, message: UIText.s("Đã bỏ %@ trang không có chữ.", "\(skippedSlides)"))
+            )
         }
 
         var arrangements: [Arrangement] = []
@@ -78,10 +79,11 @@ public struct ProPresenter6Importer: DocumentImporter {
             let ids = Self.descendantTexts(of: node).compactMap { groupByUUID[$0.uppercased()] }
             guard !ids.isEmpty else { continue }
             let rawName = XMLText.collapseWhitespace(node.attributes["name"] ?? "")
-            arrangements.append(Arrangement(name: rawName.isEmpty ? "Thứ tự \(index + 1)" : rawName, groupIDs: ids))
+            arrangements.append(
+                Arrangement(name: rawName.isEmpty ? UIText.s("Thứ tự %@", "\(index + 1)") : rawName, groupIDs: ids))
         }
         if arrangements.isEmpty {
-            arrangements = [Arrangement(name: "Mặc định", groupIDs: groups.map(\.id))]
+            arrangements = [Arrangement(name: UIText.t("Mặc định"), groupIDs: groups.map(\.id))]
         }
 
         let title = XMLText.collapseWhitespace(root.attributes["CCLISongTitle"] ?? "")

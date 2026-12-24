@@ -18,10 +18,10 @@ public enum TestPattern: String, Sendable, Hashable, Codable, CaseIterable {
     /// Tên trên giao diện.
     public var title: String {
         switch self {
-        case .grid: "Lưới"
-        case .colorBars: "Dải màu"
-        case .border: "Viền khung"
-        case .white: "Toàn trắng"
+        case .grid: UIText.t("Lưới")
+        case .colorBars: UIText.t("Dải màu")
+        case .border: UIText.t("Viền khung")
+        case .white: UIText.t("Toàn trắng")
         }
     }
 
@@ -173,7 +173,8 @@ public enum TestPattern: String, Sendable, Hashable, Codable, CaseIterable {
             .color(RGBA(red: 255, green: 40, blue: 40, alpha: 90), frame: band),
             .color(RGBA(red: 255, green: 60, blue: 60), frame: edge),
             .text(
-                TextBlock(string: "Vùng dễ bị khuất", style: ResolvedTextStyle(style), autoFit: .none, maxLines: 1),
+                TextBlock(
+                    string: UIText.t("Vùng dễ bị khuất"), style: ResolvedTextStyle(style), autoFit: .none, maxLines: 1),
                 frame: band),
         ]
     }

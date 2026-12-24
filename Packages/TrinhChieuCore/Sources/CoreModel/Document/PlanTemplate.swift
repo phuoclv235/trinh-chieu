@@ -134,10 +134,11 @@ extension PlanTemplate {
         let items = sections.enumerated().map { index, section in
             ServicePlanItem.header(
                 PlanHeaderItem(
-                    id: UUID(hashing: "plan-template:builtin:\(name):\(index)"), title: section.0,
+                    id: UUID(hashing: "plan-template:builtin:\(name):\(index)"), title: UIText.t(section.0),
                     plannedDuration: section.1 * 60))
         }
-        return PlanTemplate(id: id, name: name, items: items)
+        // Mã băm từ tên tiếng Việt (giữ mã cũ); tên hiện theo ngôn ngữ giao diện (TQ.1).
+        return PlanTemplate(id: id, name: UIText.t(name), items: items)
     }
 }
 

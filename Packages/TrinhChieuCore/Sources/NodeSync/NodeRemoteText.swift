@@ -100,7 +100,7 @@ extension NodeHostText {
         case (.fonts, "ok"):
             return finding.values.first.map { UIText.s("Đủ %@ phông", "\($0)") } ?? UIText.t("Đủ phông")
         case (.fonts, "missing"):
-            return "Thiếu phông \(finding.values.joined(separator: ", ")). Cài phông trên máy con."
+            return UIText.s("Thiếu phông %@. Cài phông trên máy con.", finding.values.joined(separator: ", "))
         case (.programAudio, "ok"): return UIText.t("Phòng phụ đang nhận tiếng chương trình")
         case (.programAudio, "switchOffSelected"):
             return UIText.t("Máy con đặt Tiếng chương trình nhưng công tắc Gửi tiếng chương trình đang tắt")

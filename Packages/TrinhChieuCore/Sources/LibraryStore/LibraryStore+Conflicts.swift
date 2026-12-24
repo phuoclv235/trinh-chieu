@@ -61,15 +61,16 @@ extension LibraryStore {
                     guard let parsed = Self.parseConflictName(name) else { continue }
                     var file = ConflictFile(
                         id: "\(kind.directoryName)/\(name)", documentID: parsed.id, kind: kind,
-                        detectedAt: parsed.detectedAt, title: titles[parsed.id] ?? "(đã xoá)", readable: false)
+                        detectedAt: parsed.detectedAt, title: titles[parsed.id] ?? UIText.t("(đã xoá)"), readable: false
+                    )
                     switch reader.readNow(directory.appendingPathComponent(name)) {
                     case .success(let data):
                         file.problem = Self.decodeProblem(data, kind: kind, id: parsed.id, migrate: migrate)
                         file.readable = file.problem == nil
                     case .failure(.tooLarge):
-                        file.problem = "Tệp quá lớn"
+                        file.problem = UIText.t("Tệp quá lớn")
                     case .failure:
-                        file.problem = "Không đọc được tệp"
+                        file.problem = UIText.t("Không đọc được tệp")
                     }
                     files.append(file)
                 }
@@ -135,7 +136,7 @@ extension LibraryStore {
             try applyTheirs(data, kind: file.kind, migrate: migrate)
         case .merged(let presentation):
             guard file.kind == .presentation, presentation.id == file.documentID else {
-                throw LibraryStoreError.conflictUnreadable("Bản gộp không khớp tài liệu")
+                throw LibraryStoreError.conflictUnreadable(UIText.t("Bản gộp không khớp tài liệu"))
             }
             if onAir { throw LibraryStoreError.documentOnAir(file.documentID) }
             try backupCurrent(key)
@@ -215,12 +216,12 @@ extension LibraryStore {
         func check<T: VersionedDocument & Identifiable>(_ type: T.Type) -> String? where T.ID == UUID {
             do {
                 let value = try DocumentDecoding.decode(type, from: data, kind: documentKind, migrate: migrate).value
-                return value.id == id ? nil : "Mã trong tệp không khớp tên tệp"
+                return value.id == id ? nil : UIText.t("Mã trong tệp không khớp tên tệp")
             } catch let error as DocumentError {
-                if case .newerSchema = error { return "Tệp tạo bởi bản mới hơn" }
-                return "Tệp hỏng hoặc không đúng định dạng"
+                if case .newerSchema = error { return UIText.t("Tệp tạo bởi bản mới hơn") }
+                return UIText.t("Tệp hỏng hoặc không đúng định dạng")
             } catch {
-                return "Tệp hỏng hoặc không đúng định dạng"
+                return UIText.t("Tệp hỏng hoặc không đúng định dạng")
             }
         }
         switch kind {

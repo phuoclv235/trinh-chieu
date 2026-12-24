@@ -76,7 +76,10 @@ import os
         warnings = environment.warnings
         let registry = PairingRegistry()
         let hub = RemoteHub()
-        let router = ControlWebRouter(registry: registry, hub: hub) { [weak environment] action, device in
+        // Trang điều khiển từ xa theo ngôn ngữ giao diện (TQ.1).
+        let assets = RemoteAssets.bundled.localized(InterfaceLanguage.current.rawValue)
+        let router = ControlWebRouter(registry: registry, hub: hub, assets: assets) {
+            [weak environment] action, device in
             await MainActor.run {
                 guard let environment else { return RemoteActionResult.ignored("unavailable") }
                 return Self.result(environment.perform(action, origin: .remote(deviceID: device.id)))

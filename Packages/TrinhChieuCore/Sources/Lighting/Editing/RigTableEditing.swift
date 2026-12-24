@@ -99,7 +99,8 @@ extension RigEditing {
     public static func addGroup(_ rig: LightRig, name: String) -> (rig: LightRig, added: UUID) {
         var result = rig
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let group = FixtureGroup(name: trimmed.isEmpty ? "Nhóm \(rig.groups.count + 1)" : trimmed, members: [])
+        let group = FixtureGroup(
+            name: trimmed.isEmpty ? LightingUIText.s("Nhóm %@", "\(rig.groups.count + 1)") : trimmed, members: [])
         result.groups.append(group)
         return (result, group.id)
     }

@@ -43,7 +43,7 @@ extension StandbyText {
 
     /// "Bộ chuyển HDMI: Đổi chương trình 2"; `nil` là máy này không còn thiết bị đó.
     public static func stepTitle(_ command: DeviceCommand, device: String?) -> String {
-        "\(device ?? "Thiết bị đã gỡ"): \(stepCommand(command))"
+        "\(device ?? UIText.t("Thiết bị đã gỡ")): \(stepCommand(command))"
     }
 
     public static func stepKind(_ link: ExternalDevice.Link) -> String {

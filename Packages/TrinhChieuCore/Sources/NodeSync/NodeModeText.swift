@@ -466,7 +466,7 @@ public enum NodeModeText {
     // MARK: - Hộp hỏi
 
     public static func leaveTitle(master: String?) -> String {
-        "Rời máy chủ “\(master ?? "máy chủ")”?"
+        UIText.s("Rời máy chủ “%@”?", master ?? UIText.t("máy chủ"))
     }
 
     public static func leaveBody(displayCount: Int) -> String {
@@ -522,7 +522,7 @@ extension NodeModeText {
         case .output(let target): role = NodeHostText.roleName(target)
         default: role = UIText.t("Chưa gán vai")
         }
-        var footer = "Từ máy chủ \(masterName ?? "đã ghép")"
+        var footer = UIText.s("Từ máy chủ %@", masterName ?? UIText.t("đã ghép"))
         if let seconds {
             footer += UIText.s(" · tự tắt sau %@ giây", "\(max(seconds, 0))")
         }

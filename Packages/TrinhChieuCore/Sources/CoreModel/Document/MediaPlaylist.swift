@@ -53,7 +53,7 @@ public struct MediaPlaylist: Sendable, Hashable, Codable, Identifiable {
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
-        self.name = Self.normalizedName(name) ?? "Danh sách phát"
+        self.name = Self.normalizedName(name) ?? UIText.t("Danh sách phát")
         self.defaultLayer = defaultLayer
         self.endBehavior = endBehavior ?? PlaylistEndBehavior.suggested(for: defaultLayer)
         self.items = Self.normalized(items).items

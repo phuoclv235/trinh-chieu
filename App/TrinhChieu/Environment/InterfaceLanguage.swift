@@ -2,6 +2,7 @@ import AgentLink
 import CoreModel
 import Foundation
 import Lighting
+import SettingsTransfer
 
 /// Ngôn ngữ giao diện của máy này (TQ.1, `plans/giai-doan-8/TQ.1-giao-dien-anh-viet.md` mục 2, 3.1): Tiếng Việt,
 /// English hay theo máy Mac. Lưu ở khoá `AppleLanguages` của riêng ứng dụng nên macOS áp từ lần mở sau; không vào
@@ -66,6 +67,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable, Sendable {
         // Lighting, AgentLink không phụ thuộc CoreModel nên có bộ tra riêng; dùng chung cách điền của UIText.
         LightingUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }
         AgentLinkUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }
+        SettingsTransferUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }
     }
 
     /// Miền cài đặt riêng của ứng dụng (khác miền chung của macOS, nơi cũng có `AppleLanguages`).

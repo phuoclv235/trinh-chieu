@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import LocalWeb
 
@@ -13,9 +14,9 @@ public enum RemoteRangeError: Error, Sendable, Hashable {
     /// Câu hiện dưới ô "Dải địa chỉ VPN".
     public var message: String {
         switch self {
-        case .invalid: "Dải không hợp lệ. Ví dụ 10.8.0.0/24"
-        case .tooWide: "Dải quá rộng. Hãy nhập đúng dải của VPN"
-        case .tooMany: "Tối đa \(RemoteAccess.maxRanges) dải"
+        case .invalid: UIText.t("Dải không hợp lệ. Ví dụ 10.8.0.0/24")
+        case .tooWide: UIText.t("Dải quá rộng. Hãy nhập đúng dải của VPN")
+        case .tooMany: UIText.s("Tối đa %@ dải", "\(RemoteAccess.maxRanges)")
         }
     }
 }

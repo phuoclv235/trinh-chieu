@@ -11,12 +11,12 @@ public struct ChannelTest: Sendable, Hashable {
         /// Chữ trên bảng: "RGB 1 · đỏ".
         public var label: String {
             switch self {
-            case .red: return "đỏ"
-            case .green: return "lục"
+            case .red: return LightingUIText.t("đỏ")
+            case .green: return LightingUIText.t("lục")
             case .blue: return "lam"
-            case .warm: return "trắng ấm"
-            case .cool: return "trắng lạnh"
-            case .intensity: return "độ sáng"
+            case .warm: return LightingUIText.t("trắng ấm")
+            case .cool: return LightingUIText.t("trắng lạnh")
+            case .intensity: return LightingUIText.t("độ sáng")
             }
         }
     }
@@ -93,7 +93,7 @@ public struct ChannelTest: Sendable, Hashable {
     /// Cảnh tạm cho `preview`: một dòng sửa riêng cho đèn đang thử, mờ 0 giây.
     public var scene: LightScene {
         LightScene(
-            id: Self.sceneID, name: "Thử kênh", stacking: .overlay,
+            id: Self.sceneID, name: LightingUIText.t("Thử kênh"), stacking: .overlay,
             fixtures: [FixtureLook(target: HeadRef(fixtureID: fixtureID), look: look)], fadeIn: 0, fadeOut: 0)
     }
 

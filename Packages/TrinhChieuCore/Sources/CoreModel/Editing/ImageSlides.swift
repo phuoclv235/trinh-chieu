@@ -24,7 +24,8 @@ extension Slide {
 extension Presentation {
     /// Bộ trình chiếu `generic` loại Trình bày từ một loạt ảnh: một đoạn tên `groupName`, mỗi ảnh một trang.
     public static func fromImages(
-        _ sources: [ImageSlideSource], title: String, groupName: String = "Ảnh", canvasSize: PixelSize = .fullHD,
+        _ sources: [ImageSlideSource], title: String, groupName: String = UIText.t("Ảnh"),
+        canvasSize: PixelSize = .fullHD,
         now: Date = Date()
     ) -> Presentation {
         let slides = sources.map { Slide.image($0, canvasSize: canvasSize) }

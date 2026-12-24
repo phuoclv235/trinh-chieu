@@ -5,7 +5,7 @@ import Foundation
 public enum RecordingFileNamer {
     public static let fileExtension = "mov"
     public static let maxTitleLength = 60
-    public static let fallbackTitle = "Buổi nhóm"
+    public static let fallbackTitle = UIText.t("Buổi nhóm")
     /// Ký tự không cho vào tên tệp (Finder, ổ mạng SMB, ổ FAT).
     static let forbidden: Set<Character> = ["/", ":", "\\", "?", "*", "\"", "<", ">", "|"]
 
@@ -15,7 +15,7 @@ public enum RecordingFileNamer {
     ) -> String {
         var stem = "\(stamp(start, timeZone: timeZone)) \(title(planTitle))"
         if part > 1 {
-            stem += " (phần \(part))"
+            stem += UIText.s(" (phần %@)", "\(part)")
         }
         let taken = Set(existing.map { $0.lowercased() })
         var candidate = "\(stem).\(fileExtension)"

@@ -21,15 +21,20 @@ public enum LightingLinkStatus: Sendable, Hashable {
     /// Lời tiếng Việt cho ô Đèn và Cài đặt.
     public var message: String {
         switch self {
-        case .noCable: return "Chưa thấy dây USB-DMX. Cắm dây vào Mac là Hệ thống tự nhận."
+        case .noCable: return LightingUIText.t("Chưa thấy dây USB-DMX. Cắm dây vào Mac là Hệ thống tự nhận.")
         case .unconfirmed(let names):
-            return "Thấy cổng \(names.joined(separator: ", ")) nhưng chưa chắc là dây USB-DMX."
-        case .choose: return "Thấy nhiều dây USB-DMX. Chọn dây dùng cho đèn trong Cài đặt › Đèn."
-        case .ready(let name): return "Dây \(name) sẵn sàng. Bấm một cảnh là Hệ thống bắt đầu gửi."
-        case .sending(let name): return "Đang gửi qua dây \(name)."
+            return LightingUIText.s("Thấy cổng %@ nhưng chưa chắc là dây USB-DMX.", names.joined(separator: ", "))
+        case .choose: return LightingUIText.t("Thấy nhiều dây USB-DMX. Chọn dây dùng cho đèn trong Cài đặt › Đèn.")
+        case .ready(let name):
+            return LightingUIText.s("Dây %@ sẵn sàng. Bấm một cảnh là Hệ thống bắt đầu gửi.", "\(name)")
+        case .sending(let name): return LightingUIText.s("Đang gửi qua dây %@.", "\(name)")
         case .dropped(_, let since):
-            return "Rớt dây USB-DMX lúc \(Self.timeText(since)). Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp."
-        case .busy(let name): return "Dây \(name) đang bị phần mềm khác dùng. Thoát phần mềm đó rồi Hệ thống tự nhận."
+            return LightingUIText.s(
+                "Rớt dây USB-DMX lúc %@. Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp.", "\(Self.timeText(since))"
+            )
+        case .busy(let name):
+            return LightingUIText.s(
+                "Dây %@ đang bị phần mềm khác dùng. Thoát phần mềm đó rồi Hệ thống tự nhận.", "\(name)")
         }
     }
 

@@ -94,7 +94,7 @@ public struct SlideImagePlan: Sendable, Hashable {
             taken.insert(name)
             pages.append(Page(slideID: entry.slideID, index: offset + 1, fileName: name))
         }
-        let folder = ExportFileNamer.clean(presentation.title, fallback: "Trang chiếu")
+        let folder = ExportFileNamer.clean(presentation.title, fallback: UIText.t("Trang chiếu"))
         return SlideImagePlan(folderName: folder, pages: pages)
     }
 

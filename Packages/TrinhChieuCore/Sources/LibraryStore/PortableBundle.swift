@@ -82,10 +82,10 @@ enum PortableBundleArchive {
         do {
             archive = try Archive(url: url, accessMode: .read)
         } catch {
-            throw LibraryStoreError.invalidBundle("không mở được tệp ZIP.")
+            throw LibraryStoreError.invalidBundle(UIText.t("không mở được tệp ZIP."))
         }
         guard let manifestEntry = archive[manifestPath] else {
-            throw LibraryStoreError.invalidBundle("thiếu manifest.json.")
+            throw LibraryStoreError.invalidBundle(UIText.t("thiếu manifest.json."))
         }
         let manifestData = try readEntry(manifestEntry, in: archive, limit: maxManifestSize)
         let manifest: PortableBundleManifest
@@ -97,7 +97,7 @@ enum PortableBundleArchive {
         } catch DocumentError.newerSchema(let found, let supported) {
             throw LibraryStoreError.newerBundle(found: found, supported: supported)
         } catch {
-            throw LibraryStoreError.invalidBundle("manifest.json không đọc được.")
+            throw LibraryStoreError.invalidBundle(UIText.t("manifest.json không đọc được."))
         }
         var contents = Contents(manifest: manifest)
         for path in Set(manifest.files).sorted() {
@@ -111,24 +111,34 @@ enum PortableBundleArchive {
                     switch kind {
                     case .presentation:
                         let value = try decode(Presentation.self, data, kind, migrate)
-                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        guard value.id == id else {
+                            throw LibraryStoreError.invalidBundle(UIText.s("%@ sai mã.", "\(path)"))
+                        }
                         contents.presentations.append(value)
                     case .theme:
                         let value = try decode(Theme.self, data, kind, migrate)
-                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        guard value.id == id else {
+                            throw LibraryStoreError.invalidBundle(UIText.s("%@ sai mã.", "\(path)"))
+                        }
                         contents.themes.append(value)
                     case .plan:
                         let value = try decode(ServicePlan.self, data, kind, migrate)
-                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        guard value.id == id else {
+                            throw LibraryStoreError.invalidBundle(UIText.s("%@ sai mã.", "\(path)"))
+                        }
                         contents.plans.append(value)
                     case .look:
                         let value = try decode(OutputLook.self, data, kind, migrate)
-                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        guard value.id == id else {
+                            throw LibraryStoreError.invalidBundle(UIText.s("%@ sai mã.", "\(path)"))
+                        }
                         guard OutputLook.BuiltIn.allCases.allSatisfy({ $0.id != id }) else { continue }
                         contents.looks.append(LibraryStore.libraryLook(value).look)
                     case .pageTiming:
                         let value = try decode(PageTimingTrack.self, data, kind, migrate)
-                        guard value.id == id else { throw LibraryStoreError.invalidBundle("\(path) sai mã.") }
+                        guard value.id == id else {
+                            throw LibraryStoreError.invalidBundle(UIText.s("%@ sai mã.", "\(path)"))
+                        }
                         contents.pageTimings.append(value)
                     case .planTemplate, .macro, .mediaPlaylist:
                         // Mẫu, Thao tác nhanh và danh sách phát là của thư viện, không đi theo gói; gói lạ có thì bỏ qua.
@@ -152,7 +162,7 @@ enum PortableBundleArchive {
                         throw LibraryStoreError.invalidBundle("\(path): \(error)")
                     }
                     guard info.id == id, LibraryLayout.isValidFileExtension(info.fileExtension) else {
-                        throw LibraryStoreError.invalidBundle("\(path) sai mã hoặc phần mở rộng.")
+                        throw LibraryStoreError.invalidBundle(UIText.s("%@ sai mã hoặc phần mở rộng.", "\(path)"))
                     }
                     contents.media.append(info)
                 } else {
@@ -166,7 +176,7 @@ enum PortableBundleArchive {
         for info in contents.media where info.origin.kind == .copied {
             let expected = LibraryLayout.mediaFilePath(info.id, fileExtension: info.fileExtension)
             guard contents.mediaEntries[info.id] == expected, archive[expected] != nil else {
-                throw LibraryStoreError.invalidBundle("thiếu tệp media \(expected).")
+                throw LibraryStoreError.invalidBundle(UIText.s("thiếu tệp media %@.", "\(expected)"))
             }
         }
         contents.plans.sort { $0.id.uuidString < $1.id.uuidString }
@@ -186,27 +196,27 @@ enum PortableBundleArchive {
 
     private static func readListedEntry(_ path: String, in archive: Archive) throws -> Data {
         guard let entry = archive[path] else {
-            throw LibraryStoreError.invalidBundle("thiếu tệp \(path).")
+            throw LibraryStoreError.invalidBundle(UIText.s("thiếu tệp %@.", "\(path)"))
         }
         return try readEntry(entry, in: archive)
     }
 
     private static func readEntry(_ entry: Entry, in archive: Archive, limit: UInt64 = maxDocumentSize) throws -> Data {
         guard entry.type == .file, entry.uncompressedSize <= limit else {
-            throw LibraryStoreError.invalidBundle("tệp \(entry.path) quá lớn hoặc không phải tệp.")
+            throw LibraryStoreError.invalidBundle(UIText.s("tệp %@ quá lớn hoặc không phải tệp.", "\(entry.path)"))
         }
         var data = Data()
         do {
             _ = try archive.extract(entry) { chunk in
                 data.append(chunk)
                 if UInt64(data.count) > limit {
-                    throw LibraryStoreError.invalidBundle("tệp \(entry.path) quá lớn.")
+                    throw LibraryStoreError.invalidBundle(UIText.s("tệp %@ quá lớn.", "\(entry.path)"))
                 }
             }
         } catch let error as LibraryStoreError {
             throw error
         } catch {
-            throw LibraryStoreError.invalidBundle("tệp \(entry.path) bị hỏng.")
+            throw LibraryStoreError.invalidBundle(UIText.s("tệp %@ bị hỏng.", "\(entry.path)"))
         }
         return data
     }
@@ -217,10 +227,10 @@ enum PortableBundleArchive {
         do {
             archive = try Archive(url: url, accessMode: .read)
         } catch {
-            throw LibraryStoreError.invalidBundle("không mở được tệp ZIP.")
+            throw LibraryStoreError.invalidBundle(UIText.t("không mở được tệp ZIP."))
         }
         guard let entry = archive[path], entry.type == .file else {
-            throw LibraryStoreError.invalidBundle("thiếu tệp media \(path).")
+            throw LibraryStoreError.invalidBundle(UIText.s("thiếu tệp media %@.", "\(path)"))
         }
         try? FileManager.default.removeItem(at: destination)
         do {
@@ -234,7 +244,7 @@ enum PortableBundleArchive {
             if let error = error as? LibraryStoreError {
                 throw error
             }
-            throw LibraryStoreError.invalidBundle("tệp media \(path) bị hỏng.")
+            throw LibraryStoreError.invalidBundle(UIText.s("tệp media %@ bị hỏng.", "\(path)"))
         }
     }
 }

@@ -36,7 +36,7 @@ public struct StagePreset: Sendable, Hashable, Codable, Identifiable {
         rowsNoVideo: Bool = true
     ) {
         self.id = id
-        self.name = Self.normalizedName(name) ?? "Bố cục sân khấu"
+        self.name = Self.normalizedName(name) ?? UIText.t("Bố cục sân khấu")
         self.layout = layout
         self.stripEdge = stripEdge
         self.order = Self.cleaned(order, limit: Self.maxNames)

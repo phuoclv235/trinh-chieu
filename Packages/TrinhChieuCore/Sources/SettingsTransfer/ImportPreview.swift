@@ -22,18 +22,21 @@ public struct ImportChange: Sendable, Equatable, Identifiable {
         let incoming = Self.describe(entry.value, secret: entry.isSecret)
         switch kind {
         case .added:
-            return "\(entry.title): thêm mới (\(incoming))"
+            return SettingsTransferUIText.s("%@: thêm mới (%@)", "\(entry.title)", "\(incoming)")
         case .unchanged:
-            return "\(entry.title): giống trên máy, giữ nguyên"
+            return SettingsTransferUIText.s("%@: giống trên máy, giữ nguyên", "\(entry.title)")
         case .replaced:
             if case .stringMap(let new) = entry.value, case .stringMap(let old)? = current {
                 let changed = new.filter { old[$0.key] != nil && old[$0.key] != $0.value }.count
                 let added = new.keys.filter { old[$0] == nil }.count
                 let kept = old.keys.filter { new[$0] == nil }.count
-                return "\(entry.title): thêm \(added), ghi đè \(changed), giữ \(kept) mục chỉ có trên máy"
+                return SettingsTransferUIText.s(
+                    "%@: thêm %@, ghi đè %@, giữ %@ mục chỉ có trên máy", "\(entry.title)", "\(added)", "\(changed)",
+                    "\(kept)")
             }
-            let existing = current.map { Self.describe($0, secret: entry.isSecret) } ?? "trống"
-            return "\(entry.title): ghi đè \(existing) bằng \(incoming)"
+            let existing =
+                current.map { Self.describe($0, secret: entry.isSecret) } ?? SettingsTransferUIText.t("trống")
+            return SettingsTransferUIText.s("%@: ghi đè %@ bằng %@", "\(entry.title)", "\(existing)", "\(incoming)")
         }
     }
 
@@ -45,17 +48,17 @@ public struct ImportChange: Sendable, Equatable, Identifiable {
                 return text.count >= 12 ? "••••" + String(text.suffix(4)) : "••••"
             }
             let flat = text.replacingOccurrences(of: "\n", with: " ")
-            if flat.isEmpty { return "trống" }
+            if flat.isEmpty { return SettingsTransferUIText.t("trống") }
             return flat.count > 40 ? "“" + String(flat.prefix(40)) + "…”" : "“" + flat + "”"
         case .bool(let flag):
-            return flag ? "bật" : "tắt"
+            return flag ? SettingsTransferUIText.t("bật") : SettingsTransferUIText.t("tắt")
         case .number(let number):
             if number.rounded() == number, abs(number) < 1e15 { return String(Int(number)) }
             return String(format: "%.2f", number)
         case .stringMap(let map):
-            return "\(map.count) mục"
+            return SettingsTransferUIText.s("%@ mục", "\(map.count)")
         case .json:
-            return "thiết lập đã lưu"
+            return SettingsTransferUIText.t("thiết lập đã lưu")
         }
     }
 }

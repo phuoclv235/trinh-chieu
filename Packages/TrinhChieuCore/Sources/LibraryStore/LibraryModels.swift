@@ -232,36 +232,36 @@ public enum LibraryStoreError: Error, Sendable, Equatable, CustomStringConvertib
     public var message: String {
         switch self {
         case .documentNotFound(let id):
-            return "Không tìm thấy tài liệu \(id.uuidString) trong thư viện."
+            return UIText.s("Không tìm thấy tài liệu %@ trong thư viện.", "\(id.uuidString)")
         case .unsupportedMediaType(let fileExtension):
-            return "Hệ thống chưa nhận loại tệp \".\(fileExtension)\" làm media."
+            return UIText.s("Hệ thống chưa nhận loại tệp \".%@\" làm media.", "\(fileExtension)")
         case .mediaFileMissing(let id):
-            return "Tệp media \(id.rawValue) không còn trên đĩa."
+            return UIText.s("Tệp media %@ không còn trên đĩa.", "\(id.rawValue)")
         case .mediaNotFound(let id):
-            return "Không tìm thấy media \(id.rawValue) trong thư viện."
+            return UIText.s("Không tìm thấy media %@ trong thư viện.", "\(id.rawValue)")
         case .restoreConflict(let id):
-            return "Không khôi phục được: thư viện đã có tài liệu cùng mã \(id.uuidString)."
+            return UIText.s("Không khôi phục được: thư viện đã có tài liệu cùng mã %@.", "\(id.uuidString)")
         case .trashItemMissing(let id):
-            return "Không khôi phục được: tài liệu \(id.uuidString) không còn trong thùng rác."
+            return UIText.s("Không khôi phục được: tài liệu %@ không còn trong thùng rác.", "\(id.uuidString)")
         case .invalidBundle(let detail):
-            return "Gói mang đi không hợp lệ: \(detail)"
+            return UIText.s("Gói mang đi không hợp lệ: %@", "\(detail)")
         case .newerBundle(let found, let supported):
-            let detail = "định dạng \(found), Hệ thống hiện đọc tới \(supported)"
-            return "Gói được tạo bởi phiên bản Hệ thống mới hơn (\(detail))."
+            let detail = UIText.s("định dạng %@, Hệ thống hiện đọc tới %@", "\(found)", "\(supported)")
+            return UIText.s("Gói được tạo bởi phiên bản Hệ thống mới hơn (%@).", "\(detail)")
         case .unresolvedConflicts(let ids):
-            return "Còn \(ids.count) tài liệu trùng mã chưa chọn cách xử lý."
+            return UIText.s("Còn %@ tài liệu trùng mã chưa chọn cách xử lý.", "\(ids.count)")
         case .mediaChecksumMismatch(let id):
-            return "Media \(id.rawValue) trong gói bị hỏng (mã băm không khớp)."
+            return UIText.s("Media %@ trong gói bị hỏng (mã băm không khớp).", "\(id.rawValue)")
         case .writeFailed(let path, let reason):
-            return "Hệ thống chưa ghi được tệp \(path): \(reason)"
+            return UIText.s("Hệ thống chưa ghi được tệp %@: %@", "\(path)", "\(reason)")
         case .documentOnAir:
-            return "Tài liệu đang lên màn nên Hệ thống chưa đổi nội dung; bản gộp được đưa vào bản nháp."
+            return UIText.t("Tài liệu đang lên màn nên Hệ thống chưa đổi nội dung; bản gộp được đưa vào bản nháp.")
         case .conflictUnreadable(let reason):
-            return "Không dùng được bản từ máy khác: \(reason)."
+            return UIText.s("Không dùng được bản từ máy khác: %@.", "\(reason)")
         case .themeIsDefault:
-            return "Mẫu này đang là mặc định. Hãy đặt mẫu khác làm mặc định trước khi xoá."
+            return UIText.t("Mẫu này đang là mặc định. Hãy đặt mẫu khác làm mặc định trước khi xoá.")
         case .lastTheme:
-            return "Thư viện cần giữ ít nhất một mẫu trình bày."
+            return UIText.t("Thư viện cần giữ ít nhất một mẫu trình bày.")
         }
     }
 

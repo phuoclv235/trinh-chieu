@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Lỗi của phụ đề gốc Zoom. Không mang địa chỉ hay mã API: mô tả lỗi an toàn để hiện và ghi nhật ký.
@@ -16,15 +17,15 @@ public enum ZoomCaptionError: Error, Sendable, Hashable, CustomStringConvertible
     public var description: String {
         switch self {
         case .notAZoomAddress:
-            "Địa chỉ này không phải mã API phụ đề của Zoom (cần https://….zoom.us/…)."
+            UIText.t("Địa chỉ này không phải mã API phụ đề của Zoom (cần https://….zoom.us/…).")
         case .malformed:
-            "Mã API phụ đề không đúng dạng. Bạn sao chép lại mã trong mục Phụ đề của Zoom."
+            UIText.t("Mã API phụ đề không đúng dạng. Bạn sao chép lại mã trong mục Phụ đề của Zoom.")
         case .rejected(let status):
-            "Zoom từ chối mã API phụ đề (mã \(status)). Bạn sao chép mã mới trong mục Phụ đề của Zoom."
+            UIText.s("Zoom từ chối mã API phụ đề (mã %@). Bạn sao chép mã mới trong mục Phụ đề của Zoom.", "\(status)")
         case .meetingEnded:
-            "Cuộc họp Zoom đã kết thúc hoặc mã đã hết hạn."
+            UIText.t("Cuộc họp Zoom đã kết thúc hoặc mã đã hết hạn.")
         case .network:
-            "Không kết nối được tới Zoom."
+            UIText.t("Không kết nối được tới Zoom.")
         }
     }
 }

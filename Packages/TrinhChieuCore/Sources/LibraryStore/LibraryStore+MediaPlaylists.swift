@@ -43,7 +43,7 @@ extension LibraryStore {
     public func createMediaPlaylist(
         name: String, defaultLayer: PlaylistLayer? = nil, items: [MediaID] = []
     ) -> MediaPlaylist {
-        let base = MediaPlaylist.normalizedName(name) ?? "Danh sách mới"
+        let base = MediaPlaylist.normalizedName(name) ?? UIText.t("Danh sách mới")
         let playlist = MediaPlaylist(name: uniquePlaylistName(base), defaultLayer: defaultLayer, items: items)
         save(playlist)
         return playlist
@@ -63,7 +63,7 @@ extension LibraryStore {
     @discardableResult
     public func duplicateMediaPlaylist(_ id: UUID) -> MediaPlaylist? {
         guard let source = mediaPlaylists[id] else { return nil }
-        let base = String(source.name.prefix(MediaPlaylist.maxNameLength - 10)) + " (bản sao)"
+        let base = String(source.name.prefix(MediaPlaylist.maxNameLength - 10)) + UIText.t(" (bản sao)")
         let copy = MediaPlaylist(
             name: uniquePlaylistName(base), defaultLayer: source.defaultLayer, endBehavior: source.endBehavior,
             items: source.items)

@@ -153,8 +153,8 @@ enum LibraryLoader {
 
     static func conflictProblem(relativePath: String, now: Date) -> LoadProblem {
         let message =
-            "Tệp \(relativePath) là bản trên đĩa bị đổi ngoài Hệ thống khi bạn còn thay đổi chưa ghi. "
-            + "Hệ thống giữ bản của bạn; mở tệp này nếu cần lấy lại nội dung."
+            UIText.s("Tệp %@ là bản trên đĩa bị đổi ngoài Hệ thống khi bạn còn thay đổi chưa ghi. ", "\(relativePath)")
+            + UIText.t("Hệ thống giữ bản của bạn; mở tệp này nếu cần lấy lại nội dung.")
         return LoadProblem(kind: .syncConflict, relativePath: relativePath, message: message, occurredAt: now)
     }
 
@@ -253,7 +253,7 @@ enum LibraryLoader {
     }
 
     private static func idMismatch(_ path: String, now: Date) -> Outcome {
-        let message = "Tệp \(path) có mã bên trong không khớp tên tệp nên Hệ thống bỏ qua."
+        let message = UIText.s("Tệp %@ có mã bên trong không khớp tên tệp nên Hệ thống bỏ qua.", "\(path)")
         return .problem(LoadProblem(kind: .idMismatch, relativePath: path, message: message, occurredAt: now))
     }
 
@@ -402,16 +402,19 @@ enum LibraryLoader {
             let dropped = stored - loaded.value.pinned.count
             if dropped > 0 {
                 let limit = QuickBoard.maxPinned
-                let message = "Bảng bấm nhanh: bỏ \(dropped) ô không đọc được, trùng hoặc quá \(limit) ô."
+                let message = UIText.s(
+                    "Bảng bấm nhanh: bỏ %@ ô không đọc được, trùng hoặc quá %@ ô.", "\(dropped)", "\(limit)")
                 configuration.log.log(.warning, message, category: "LibraryStore", module: .lib)
             }
             return .success(loaded.value, loaded.fingerprint)
         } catch {
             var problem = DocumentDecoding.problem(for: error, relativePath: path, at: now)
-            let reason = problem.kind == .newerSchema ? "do phiên bản Hệ thống mới hơn tạo" : "không đọc được"
-            problem.message = "Bảng bấm nhanh (\(path)) \(reason) nên Hệ thống dùng bảng trống."
+            let reason =
+                problem.kind == .newerSchema
+                ? UIText.t("do phiên bản Hệ thống mới hơn tạo") : UIText.t("không đọc được")
+            problem.message = UIText.s("Bảng bấm nhanh (%@) %@ nên Hệ thống dùng bảng trống.", "\(path)", "\(reason)")
             if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
-                problem.message += " Bản trên đĩa được giữ ở \(name)."
+                problem.message += UIText.s(" Bản trên đĩa được giữ ở %@.", "\(name)")
             }
             configuration.log.log(.warning, problem.message, category: "LibraryStore", module: .lib)
             return .failure(problem)
@@ -452,10 +455,13 @@ enum LibraryLoader {
             return .success(loaded.value, loaded.fingerprint)
         } catch {
             var problem = DocumentDecoding.problem(for: error, relativePath: path, at: now)
-            let reason = problem.kind == .newerSchema ? "do phiên bản Hệ thống mới hơn tạo" : "không đọc được"
-            problem.message = "Bố cục sân khấu đã lưu (\(path)) \(reason) nên Hệ thống dùng danh sách trống."
+            let reason =
+                problem.kind == .newerSchema
+                ? UIText.t("do phiên bản Hệ thống mới hơn tạo") : UIText.t("không đọc được")
+            problem.message = UIText.s(
+                "Bố cục sân khấu đã lưu (%@) %@ nên Hệ thống dùng danh sách trống.", "\(path)", "\(reason)")
             if let data = try? Data(contentsOf: url), let name = try? writeBackup(of: data, for: url, now: now) {
-                problem.message += " Bản trên đĩa được giữ ở \(name)."
+                problem.message += UIText.s(" Bản trên đĩa được giữ ở %@.", "\(name)")
             }
             configuration.log.log(.warning, problem.message, category: "LibraryStore", module: .lib)
             return .failure(problem)

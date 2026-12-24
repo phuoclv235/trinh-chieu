@@ -160,8 +160,8 @@ extension BoundedFileReader {
 
         var description: String {
             switch self {
-            case .missing: return "Không tìm thấy tệp"
-            case .directory: return "Đường dẫn là thư mục"
+            case .missing: return UIText.t("Không tìm thấy tệp")
+            case .directory: return UIText.t("Đường dẫn là thư mục")
             }
         }
     }

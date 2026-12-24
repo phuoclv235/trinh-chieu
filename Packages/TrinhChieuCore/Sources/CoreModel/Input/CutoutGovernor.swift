@@ -73,11 +73,12 @@ public enum CutoutNotice: String, Sendable, Hashable, Codable {
     public var text: String {
         switch self {
         case .lowered:
-            return "Tách nền đang chạy mức nhẹ vì máy bận."
+            return UIText.t("Tách nền đang chạy mức nhẹ vì máy bận.")
         case .bypassed:
-            return "Tách nền tạm tắt vì máy bận, camera hiện nguyên khung."
+            return UIText.t("Tách nền tạm tắt vì máy bận, camera hiện nguyên khung.")
         case .suspended:
-            return "Tách nền đã tắt cho buổi này vì máy bận nhiều lần. Đổi Mức sang Nhẹ ở Thiết lập camera để bật lại."
+            return UIText.t(
+                "Tách nền đã tắt cho buổi này vì máy bận nhiều lần. Đổi Mức sang Nhẹ ở Thiết lập camera để bật lại.")
         }
     }
 }

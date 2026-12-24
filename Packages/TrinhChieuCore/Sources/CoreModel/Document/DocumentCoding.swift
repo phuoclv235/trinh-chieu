@@ -21,7 +21,7 @@ public enum DocumentCoding {
             let container = try decoder.singleValueContainer()
             let string = try container.decode(String.self)
             guard let date = DocumentCoding.date(from: string) else {
-                let message = "Ngày giờ không đúng định dạng ISO 8601: \(string)"
+                let message = UIText.s("Ngày giờ không đúng định dạng ISO 8601: %@", "\(string)")
                 throw DecodingError.dataCorruptedError(in: container, debugDescription: message)
             }
             return date
@@ -71,14 +71,14 @@ public enum DocumentError: Error, Sendable, Equatable, CustomStringConvertible {
     public var message: String {
         switch self {
         case .invalidColor(let value):
-            return "Màu \"\(value)\" không hợp lệ: cần dạng #RRGGBB hoặc #RRGGBBAA."
+            return UIText.s("Màu \"%@\" không hợp lệ: cần dạng #RRGGBB hoặc #RRGGBBAA.", "\(value)")
         case .newerSchema(let found, let supported):
-            let detail = "định dạng \(found), Hệ thống hiện đọc tới \(supported)"
-            return "Tệp được tạo bởi phiên bản Hệ thống mới hơn (\(detail))."
+            let detail = UIText.s("định dạng %@, Hệ thống hiện đọc tới %@", "\(found)", "\(supported)")
+            return UIText.s("Tệp được tạo bởi phiên bản Hệ thống mới hơn (%@).", "\(detail)")
         case .invalidSchemaVersion:
-            return "Tệp có số phiên bản định dạng không hợp lệ."
+            return UIText.t("Tệp có số phiên bản định dạng không hợp lệ.")
         case .notAnObject:
-            return "Tệp không phải tài liệu JSON hợp lệ của Hệ thống."
+            return UIText.t("Tệp không phải tài liệu JSON hợp lệ của Hệ thống.")
         }
     }
 

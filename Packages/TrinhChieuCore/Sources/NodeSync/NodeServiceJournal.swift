@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một sự kiện của phòng phụ trong buổi nhóm (TM.18, mục 3.4). Không có trường nào chứa địa chỉ mạng.
@@ -334,9 +335,11 @@ public struct NodeServiceJournal: Sendable, Hashable, Codable {
         calendar.timeZone = timeZone
         let day = calendar.dateComponents([.day, .month, .year], from: startedAt)
         var result = [
-            "Nhật ký phòng phụ, buổi nhóm ngày \(day.day ?? 0)/\(day.month ?? 0)/\(day.year ?? 0), từ "
+            UIText.s(
+                "Nhật ký phòng phụ, buổi nhóm ngày %@/%@/%@, từ ", "\(day.day ?? 0)", "\(day.month ?? 0)",
+                "\(day.year ?? 0)")
                 + NodeHostText.clockTime(startedAt, timeZone: timeZone)
-                + (endedAt.map { " đến " + NodeHostText.clockTime($0, timeZone: timeZone) } ?? "")
+                + (endedAt.map { UIText.t(" đến ") + NodeHostText.clockTime($0, timeZone: timeZone) } ?? "")
         ]
         for line in lines(names: names, timeZone: timeZone) {
             result.append([line.time, line.text].filter { !$0.isEmpty }.joined(separator: " "))
@@ -354,7 +357,7 @@ public struct NodeServiceJournal: Sendable, Hashable, Codable {
             return numeric || colons >= 2 ? "…" : text
         }
         let cleaned = words.joined(separator: " ")
-        return cleaned.isEmpty ? "Máy con" : cleaned
+        return cleaned.isEmpty ? UIText.t("Máy con") : cleaned
     }
 }
 

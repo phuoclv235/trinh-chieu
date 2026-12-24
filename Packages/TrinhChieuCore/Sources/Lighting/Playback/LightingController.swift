@@ -114,7 +114,7 @@ public final class LightingController {
     public func load(now: Date, recovery: LightingRecovery.Policy = .automatic) async {
         if let store {
             let library = await store.load()
-            context.rig = library.rig ?? LightRig(name: "Giàn đèn")
+            context.rig = library.rig ?? LightRig(name: LightingUIText.t("Giàn đèn"))
             context.profiles = library.allProfiles
             context.scenes = Dictionary(library.scenes.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
             appendNotes(library.notes.map { .storage($0) })

@@ -20,7 +20,9 @@ Không.
 
 - Câu cố định: `Text("…")`, `Button("…")` tự đổi tiếng; chữ kiểu `String` bọc `String(localized: "…")`.
 - Câu có chỗ điền: `UIText.s("Còn %@ phút", "\(minutes)")` (khoá là mẫu tiếng Việt, mọi chỗ điền là `%@`, bản dịch đổi thứ tự bằng `%1$@`). Không viết `"Còn \(minutes) phút"` thẳng: Xcode không rút được câu kiểu `String`.
-- Giữ tiếng Việt có chủ ý: tên tệp, thư mục, tên mặc định của dữ liệu ("Cảnh mới 2", "(bản sao)"), chữ so khớp với dữ liệu.
+- Giữ tiếng Việt có chủ ý (Phuoc chọn 2026-12-24): chữ lên LED, màn nhắc và trang hội chúng (`CoreModel/Show`, tên đoạn `GroupLabel`, nhãn đếm ngược, Trang chờ phòng phụ), thư mục, chữ so khớp với dữ liệu, mã băm từ tên (mẫu chương trình dựng sẵn băm từ tên Việt). Tên mặc định của dữ liệu mới thì theo ngôn ngữ giao diện.
+- Target không phụ thuộc `CoreModel` có bộ tra riêng (`LightingUIText`, `AgentLinkUIText`, `SettingsTransferUIText`), App gắn ở `InterfaceLanguage.installCoreLookup`.
+- Trang điều khiển từ xa: `RemoteAssets.localized` đặt `<html lang="en">`, `app.js` tra bảng `EN` của nó (`t("câu Việt")`).
 - Thêm khoá: `scripts/ngon-ngu.py --import tệp.json` (`{"mẫu Việt": "English"}`).
 
 ## Test

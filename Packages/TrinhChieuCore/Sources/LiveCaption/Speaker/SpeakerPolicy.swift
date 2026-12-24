@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 /// Một lượt nói: hồ sơ của kênh (nếu có), kênh, lúc bắt đầu.
@@ -56,11 +57,12 @@ public enum SpeakerPolicy {
         if let manualResetAt, next.at - manualResetAt >= 0, next.at - manualResetAt <= manualGrace {
             reset = false
         }
-        let name = next.profile.map(\.name).flatMap { $0.isEmpty ? nil : $0 } ?? "Kênh \(next.channel + 1)"
+        let name =
+            next.profile.map(\.name).flatMap { $0.isEmpty ? nil : $0 } ?? UIText.s("Kênh %@", "\(next.channel + 1)")
         let note = next.profile?.contextNote.trimmingCharacters(in: .whitespacesAndNewlines)
         return SpeakerActions(
             resetContext: reset, forcedLanguage: next.profile?.language,
-            contextNote: note.flatMap { $0.isEmpty ? nil : $0 }, transcriptMark: "Người nói: \(name)")
+            contextNote: note.flatMap { $0.isEmpty ? nil : $0 }, transcriptMark: UIText.s("Người nói: %@", "\(name)"))
     }
 
     static func sameSpeaker(_ a: SpeakerTurn, _ b: SpeakerTurn) -> Bool {

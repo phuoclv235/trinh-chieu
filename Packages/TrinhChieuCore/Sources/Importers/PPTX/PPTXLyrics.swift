@@ -13,7 +13,7 @@ public enum PPTXLyrics {
         let hidden = slides.filter(\.isHidden).count
         slides.removeAll(where: \.isHidden)
         if hidden > 0 {
-            warnings.append(ImportWarning(filename: filename, message: "Bỏ \(hidden) trang ẩn."))
+            warnings.append(ImportWarning(filename: filename, message: UIText.s("Bỏ %@ trang ẩn.", "\(hidden)")))
         }
         // Trang đầu chỉ có tiêu đề (hoặc tiêu đề kèm phụ đề) là trang tên bài.
         var title: String?
@@ -41,11 +41,13 @@ public enum PPTXLyrics {
             blocks.append(lines.joined(separator: "\n"))
         }
         if empty > 0 {
-            warnings.append(ImportWarning(filename: filename, message: "Bỏ \(empty) trang không có chữ."))
+            warnings.append(
+                ImportWarning(filename: filename, message: UIText.s("Bỏ %@ trang không có chữ.", "\(empty)")))
         }
         guard !blocks.isEmpty else {
             throw ImportError.invalidContent(
-                filename: filename, reason: "không có chữ nào để thành lời bài hát. Bạn thử cách \"Giữ nguyên hình\".")
+                filename: filename,
+                reason: UIText.t("không có chữ nào để thành lời bài hát. Bạn thử cách \"Giữ nguyên hình\"."))
         }
         var parsed = LyricsText.parse(blocks.joined(separator: "\n\n"))
         guard !parsed.sections.isEmpty else { throw ImportError.empty(filename: filename) }
@@ -103,7 +105,9 @@ public enum PPTXPageMatch {
         switch match(pdfPageCount: pageCount, deck: deck) {
         case .mismatch(let pages, let slides):
             let message =
-                "Bản xuất có \(pages) trang mà tệp có \(slides) trang; Hệ thống không ghép được tên trang và ghi chú."
+                UIText.s(
+                    "Bản xuất có %@ trang mà tệp có %@ trang; Hệ thống không ghép được tên trang và ghi chú.",
+                    "\(pages)", "\(slides)")
             warnings.append(ImportWarning(filename: deck.filename, message: message))
         case .matched(let sources):
             var index = 0
@@ -121,9 +125,9 @@ public enum PPTXPageMatch {
         }
         for slide in deck.slides where !slide.unsupportedParts.isEmpty && !slide.isHidden {
             let parts = slide.unsupportedParts
-            var message = "Có \(parts.joined(separator: ", ")); trang lên màn thành ảnh tĩnh"
+            var message = UIText.s("Có %@; trang lên màn thành ảnh tĩnh", parts.joined(separator: ", "))
             if slide.hasVideo || slide.hasAudio {
-                message += ", bạn thêm video hoặc âm thanh từ khung Media"
+                message += UIText.t(", bạn thêm video hoặc âm thanh từ khung Media")
             }
             let location = "trang \(slide.number)"
             warnings.append(ImportWarning(filename: deck.filename, location: location, message: message + "."))

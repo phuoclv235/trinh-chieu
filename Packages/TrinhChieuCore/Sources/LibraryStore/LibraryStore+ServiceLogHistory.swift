@@ -94,7 +94,7 @@ extension LibraryStore {
     /// Chuyển tệp nhật ký vào `.trash/` (dọn hẳn sau thời gian giữ như tài liệu khác). Nhật ký đang ghi thì không xoá.
     public func trashServiceLog(_ summary: ServiceLogSummary) throws -> ServiceLogTrashTicket {
         guard serviceLog?.relativePath != summary.relativePath else {
-            throw LibraryStoreError.writeFailed(path: summary.relativePath, reason: "Nhật ký đang ghi")
+            throw LibraryStoreError.writeFailed(path: summary.relativePath, reason: UIText.t("Nhật ký đang ghi"))
         }
         let source = layout.url(summary.relativePath)
         let trashDirectory = layout.url(LibraryLayout.trashDirectory)
@@ -117,7 +117,8 @@ extension LibraryStore {
     public func restoreServiceLog(_ ticket: ServiceLogTrashTicket) throws {
         let trashed = layout.url(LibraryLayout.trashDirectory).appendingPathComponent(ticket.trashFileName)
         guard FileManager.default.fileExists(atPath: trashed.path) else {
-            throw LibraryStoreError.writeFailed(path: ticket.relativePath, reason: "Tệp đã bị dọn khỏi thùng rác")
+            throw LibraryStoreError.writeFailed(
+                path: ticket.relativePath, reason: UIText.t("Tệp đã bị dọn khỏi thùng rác"))
         }
         let target = layout.url(ticket.relativePath)
         try FileManager.default.createDirectory(
@@ -151,15 +152,15 @@ extension LibraryStore {
                     summary.planID = log.planID
                     summary.eventCount = log.events.count
                 } else if wellNamed {
-                    summary.problem = "Không đọc được tệp nhật ký"
+                    summary.problem = UIText.t("Không đọc được tệp nhật ký")
                 } else {
                     continue
                 }
             case .failure(.tooLarge):
-                summary.problem = "Tệp nhật ký quá lớn"
+                summary.problem = UIText.t("Tệp nhật ký quá lớn")
             case .failure:
                 guard wellNamed else { continue }
-                summary.problem = "Không đọc được tệp nhật ký"
+                summary.problem = UIText.t("Không đọc được tệp nhật ký")
             }
             result.append(summary)
         }
