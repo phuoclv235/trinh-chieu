@@ -35,17 +35,17 @@ struct InterpretationBlock: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
                 Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
-                Text(verbatim: "Phiên dịch").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Text("Phiên dịch").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 Text(verbatim: controller.status).font(Typography.caption).foregroundStyle(statusColor)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Button {
                     controller.toggle(environment)
                 } label: {
-                    Text(verbatim: controller.isRunning ? "Tắt" : "Bật")
+                    Text(verbatim: controller.isRunning ? String(localized: "Tắt") : String(localized: "Bật"))
                 }
                 .buttonStyle(ControlButtonStyle(kind: controller.isRunning ? .standard : .primary, small: true))
-                .help(Text(verbatim: "Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
+                .help(Text("Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
             }
             ListenForSuggestionsToggle()
             Picker(selection: direction) {
@@ -53,47 +53,49 @@ struct InterpretationBlock: View {
                     Text(verbatim: direction.title).tag(direction)
                 }
             } label: {
-                Text(verbatim: "Chiều dịch")
+                Text("Chiều dịch")
             }
             // Menu chứ không phải nút chia đoạn: ba chiều dịch dài hơn cột phải hẹp, nút chia đoạn không co lại được
             // và đẩy cả cột tràn ra ngoài cửa sổ (Phuoc 2026-12-03).
             .pickerStyle(.menu)
             .labelsHidden()
-            .help(Text(verbatim: "Đổi chiều khi đang dịch thì Hệ thống nối lại ngay"))
+            .help(Text("Đổi chiều khi đang dịch thì Hệ thống nối lại ngay"))
             HStack(spacing: 8) {
                 Button {
                     controller.newSpeaker()
                 } label: {
-                    Text(verbatim: "Người nói mới")
+                    Text("Người nói mới")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(!controller.isRunning && !controller.listensOnly)
-                .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
+                .help(Text("Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
                 Button {
                     controller.askEventContext(environment)
                 } label: {
-                    Text(verbatim: controller.eventContext.isEmpty ? "Bối cảnh…" : "Bối cảnh (đã có)…")
+                    Text(
+                        verbatim: controller.eventContext.isEmpty
+                            ? String(localized: "Bối cảnh…") : String(localized: "Bối cảnh (đã có)…"))
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Chủ đề, tên riêng, thuật ngữ của buổi nhóm để dịch sát hơn"))
+                .help(Text("Chủ đề, tên riêng, thuật ngữ của buổi nhóm để dịch sát hơn"))
             }
             if !controller.isRunning, controller.hasTranscript {
                 Button {
                     exportTranscript()
                 } label: {
                     Label {
-                        Text(verbatim: "Xuất lời buổi này…")
+                        Text("Xuất lời buổi này…")
                     } icon: {
                         Image(systemName: "square.and.arrow.up")
                     }
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Phụ đề .srt, .vtt cho bản ghi hình, hay văn bản song ngữ"))
+                .help(Text("Phụ đề .srt, .vtt cho bản ghi hình, hay văn bản song ngữ"))
             }
             HStack(spacing: 8) {
                 captionToggle(.program, title: "LED")
                 captionToggle(.broadcast, title: "Zoom")
-                captionToggle(.stage, title: "Màn nhắc")
+                captionToggle(.stage, title: String(localized: "Màn nhắc"))
             }
             HStack(spacing: 8) {
                 PhoneCaptionToggle(compact: false)
@@ -122,7 +124,7 @@ struct InterpretationBlock: View {
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text(verbatim: InterpretationCommands.name(target)))
-        .accessibilityValue(Text(verbatim: isOn ? "Đang hiện" : "Đang ẩn"))
+        .accessibilityValue(Text(verbatim: isOn ? String(localized: "Đang hiện") : String(localized: "Đang ẩn")))
     }
 }
 
@@ -139,7 +141,7 @@ struct InterpretationCompactBlock: View {
             HStack(spacing: 6) {
                 BandFoldButton()
                 Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
-                Text(verbatim: "Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)
                 Button {
                     showsFull.toggle()
@@ -147,8 +149,8 @@ struct InterpretationCompactBlock: View {
                     Image(systemName: "slider.horizontal.3").font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                .help(Text(verbatim: "Mở bảng phiên dịch đầy đủ: bối cảnh, người nói mới, phụ đề"))
-                .accessibilityLabel(Text(verbatim: "Mở bảng phiên dịch đầy đủ"))
+                .help(Text("Mở bảng phiên dịch đầy đủ: bối cảnh, người nói mới, phụ đề"))
+                .accessibilityLabel(Text("Mở bảng phiên dịch đầy đủ"))
                 .popover(isPresented: $showsFull, arrowEdge: .bottom) {
                     VStack(alignment: .trailing, spacing: 0) {
                         Button {
@@ -164,7 +166,7 @@ struct InterpretationCompactBlock: View {
                             .font(Typography.caption)
                         }
                         .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                        .help(Text(verbatim: "Ghim bảng thành cửa sổ nổi, giữ mở khi bấm ra ngoài"))
+                        .help(Text("Ghim bảng thành cửa sổ nổi, giữ mở khi bấm ra ngoài"))
                         .padding([.top, .trailing], 8)
                         InterpretationBlock()
                     }
@@ -183,17 +185,18 @@ struct InterpretationCompactBlock: View {
             Button {
                 controller.toggle(environment)
             } label: {
-                Text(verbatim: controller.isRunning ? "Tắt dịch" : "Bật dịch").frame(maxWidth: .infinity)
+                Text(verbatim: controller.isRunning ? String(localized: "Tắt dịch") : String(localized: "Bật dịch"))
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(ControlButtonStyle(kind: controller.isRunning ? .standard : .primary, small: true))
-            .help(Text(verbatim: "Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
+            .help(Text("Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
             ListenForSuggestionsToggle()
             Picker(selection: Binding(get: { controller.direction }, set: { controller.direction = $0 })) {
                 ForEach(InterpretationDirection.allCases) { direction in
                     Text(verbatim: direction.title).tag(direction)
                 }
             } label: {
-                Text(verbatim: "Chiều dịch")
+                Text("Chiều dịch")
             }
             .pickerStyle(.menu)
             .labelsHidden()
@@ -201,7 +204,7 @@ struct InterpretationCompactBlock: View {
             HStack(spacing: 4) {
                 captionToggle(.program, title: "LED")
                 captionToggle(.broadcast, title: "Zoom")
-                captionToggle(.stage, title: "Nhắc")
+                captionToggle(.stage, title: String(localized: "Nhắc"))
             }
             HStack(spacing: 4) {
                 PhoneCaptionToggle(compact: true)
@@ -210,11 +213,11 @@ struct InterpretationCompactBlock: View {
             Button {
                 controller.newSpeaker()
             } label: {
-                Text(verbatim: "Người nói mới").frame(maxWidth: .infinity)
+                Text("Người nói mới").frame(maxWidth: .infinity)
             }
             .buttonStyle(ControlButtonStyle(small: true))
             .disabled(!controller.isRunning && !controller.listensOnly)
-            .help(Text(verbatim: "Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
+            .help(Text("Trao mic: bộ dịch quên ngữ cảnh và phong cách của người trước (⌃⌥⌘N)"))
             latestTranslation
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -233,7 +236,7 @@ struct InterpretationCompactBlock: View {
                 .truncationMode(.head)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 2)
-                .accessibilityLabel(Text(verbatim: "Câu dịch mới nhất"))
+                .accessibilityLabel(Text("Câu dịch mới nhất"))
         }
     }
 
@@ -272,7 +275,7 @@ struct InterpretationCompactBlock: View {
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text(verbatim: InterpretationCommands.name(target)))
-        .accessibilityValue(Text(verbatim: isOn ? "Đang hiện" : "Đang ẩn"))
+        .accessibilityValue(Text(verbatim: isOn ? String(localized: "Đang hiện") : String(localized: "Đang ẩn")))
     }
 }
 
@@ -290,14 +293,14 @@ struct ListenForSuggestionsToggle: View {
                         get: { controller.listensWhenOff },
                         set: { controller.setListensWhenOff($0, environment: environment) })
                 ) {
-                    Text(verbatim: "Chỉ nghe để gợi ý câu")
+                    Text("Chỉ nghe để gợi ý câu")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                .help(Text(verbatim: "Chỉ nghe để gợi ý câu Kinh Thánh khi phiên dịch tắt"))
+                .help(Text("Chỉ nghe để gợi ý câu Kinh Thánh khi phiên dịch tắt"))
                 if controller.listensOnly {
                     Text(
                         verbatim:

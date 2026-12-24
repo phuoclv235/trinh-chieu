@@ -402,7 +402,7 @@ final class NodeProgramAudioSender: NodeProgramAudioServing, @unchecked Sendable
             return true
         }
         guard changed else { return }
-        let text = NodeHostText.programAudioStatus(next) ?? "Đã tắt gửi"
+        let text = NodeHostText.programAudioStatus(next) ?? String(localized: "Đã tắt gửi")
         logger.notice("Tiếng chương trình: \(text, privacy: .public)")
     }
 

@@ -173,7 +173,7 @@ import os
     /// Tên máy (Cài đặt hệ thống › Chung › Giới thiệu).
     nonisolated static var computerName: String {
         let name = SCDynamicStoreCopyComputerName(nil, nil) as String? ?? ""
-        return name.isEmpty ? "Máy chủ" : name
+        return name.isEmpty ? String(localized: "Máy chủ") : name
     }
 
     // MARK: - Bật tắt
@@ -645,7 +645,7 @@ import os
         }
         reportedRangesField = field
         guard environment.webHost.setRemoteAccess(access) else { return }
-        let state = access.enabled ? "bật" : "tắt"
+        let state = access.enabled ? String(localized: "bật") : String(localized: "tắt")
         logger.notice(
             "Cho nối từ xa qua VPN: \(state, privacy: .public), \(access.ranges.count, privacy: .public) dải")
     }
@@ -1588,7 +1588,7 @@ import os
         }
         for (id, limit) in after.limits {
             guard let old = before.limits[id], limit < old else { continue }
-            let sign = farPlanner.lastCongestion(id)?.rawValue ?? "cài đặt"
+            let sign = farPlanner.lastCongestion(id)?.rawValue ?? String(localized: "cài đặt")
             logger.notice(
                 "Trần hình gửi \(id.description, privacy: .public) hạ còn \(Int(limit / 1000), privacy: .public) kb/s (\(sign, privacy: .public))"
             )

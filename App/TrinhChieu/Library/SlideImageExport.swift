@@ -83,10 +83,10 @@ struct SlideImageExportPane: View {
                 .font(Typography.columnTitle).foregroundStyle(Palette.text).lineLimit(2)
                 .padding(.top, 40)
             if presentation == nil {
-                Text(verbatim: "Không tìm thấy bài cần xuất. Bạn mở lại từ menu Tệp › Xuất.")
+                Text("Không tìm thấy bài cần xuất. Bạn mở lại từ menu Tệp › Xuất.")
                     .font(Typography.control).foregroundStyle(Palette.late)
             }
-            labeled("Cỡ ảnh") {
+            labeled(String(localized: "Cỡ ảnh")) {
                 Picker(selection: $size) {
                     Text(verbatim: "1920 × 1080").tag(SizeChoice.fullHD)
                     Text(verbatim: "3840 × 2160").tag(SizeChoice.uhd)
@@ -98,18 +98,18 @@ struct SlideImageExportPane: View {
                     EmptyView()
                 }
                 .labelsHidden()
-                .accessibilityLabel(Text(verbatim: "Cỡ ảnh"))
+                .accessibilityLabel(Text("Cỡ ảnh"))
             }
-            labeled("Định dạng") {
+            labeled(String(localized: "Định dạng")) {
                 SegmentedChoice(
                     options: SlideImageExporter.Format.allCases.map {
                         SegmentedChoice<SlideImageExporter.Format>.Option(value: $0, title: $0.title)
                     },
-                    selection: $format, accessibilityTitle: Text(verbatim: "Định dạng ảnh")
+                    selection: $format, accessibilityTitle: Text("Định dạng ảnh")
                 )
                 .disabled(mergePDF)
             }
-            Toggle(isOn: $mergePDF) { Text(verbatim: "Gộp thành một PDF") }
+            Toggle(isOn: $mergePDF) { Text("Gộp thành một PDF") }
             Text(
                 verbatim:
                     "Dựng đúng như trên màn, kể cả nền và mẫu. Đang Trực tiếp thì Hệ thống dựng chậm lại để không giật màn LED."
@@ -117,7 +117,7 @@ struct SlideImageExportPane: View {
             .font(Typography.caption).foregroundStyle(Palette.text3)
             .fixedSize(horizontal: false, vertical: true)
             if isLocked {
-                Text(verbatim: "Đang Khoá khi đang nhóm. Bạn mở khoá rồi xuất ảnh.")
+                Text("Đang Khoá khi đang nhóm. Bạn mở khoá rồi xuất ảnh.")
                     .font(Typography.caption).foregroundStyle(Palette.late)
             }
             Spacer()
@@ -128,7 +128,7 @@ struct SlideImageExportPane: View {
                     Button {
                         exporter.cancel()
                     } label: {
-                        Text(verbatim: "Dừng")
+                        Text("Dừng")
                     }
                     .buttonStyle(ControlButtonStyle(kind: .standard))
                 } else {
@@ -234,7 +234,7 @@ struct SlideImageExportPane: View {
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
             panel.canCreateDirectories = true
-            panel.prompt = "Lưu vào đây"
+            panel.prompt = String(localized: "Lưu vào đây")
             panel.message = "Hệ thống tạo thư mục \"\(plan.folderName)\" trong thư mục bạn chọn."
             guard panel.runModal() == .OK, let url = panel.url else { return }
             destination = .folder(url)
@@ -319,7 +319,7 @@ private final class ImageBox: @unchecked Sendable {
             }
             note = text
         case .cancelled:
-            note = "Đã dừng. Không giữ lại tệp nào."
+            note = String(localized: "Đã dừng. Không giữ lại tệp nào.")
         case .failed(let message):
             note = message
         }

@@ -13,7 +13,7 @@ struct ServiceLogReportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             facts
-            section("Dòng thời gian", note: "bấm một mục để mở bộ trình chiếu") { timeline }
+            section("Dòng thời gian", note: String(localized: "bấm một mục để mở bộ trình chiếu")) { timeline }
             HStack(alignment: .top, spacing: 24) {
                 section("Bài hát đã dùng", note: nil) { songs }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -46,15 +46,16 @@ struct ServiceLogReportView: View {
         return HStack(spacing: 12) {
             fact(
                 "Thời lượng", value: ServiceLogFormat.duration(actualTotal),
-                note: plannedTotal.map { "dự kiến \(ServiceLogFormat.duration($0))" } ?? "không có giờ dự kiến")
+                note: plannedTotal.map { "dự kiến \(ServiceLogFormat.duration($0))" }
+                    ?? String(localized: "không có giờ dự kiến"))
             fact(
                 "Lệch giờ", value: drifts.isEmpty ? "–" : ServiceLogFormat.drift(totalDrift),
-                note: lateNote.isEmpty ? "không mục nào lố quá 2 phút" : lateNote,
+                note: lateNote.isEmpty ? String(localized: "không mục nào lố quá 2 phút") : lateNote,
                 isLate: totalDrift > Self.lateThreshold)
-            fact("Bài hát", value: "\(report.songs.count)", note: "đếm bài lên màn từ 20 giây")
+            fact("Bài hát", value: "\(report.songs.count)", note: String(localized: "đếm bài lên màn từ 20 giây"))
             fact(
                 "Sự cố", value: "\(report.incidents.count)",
-                note: incidentParts.isEmpty ? "không có" : incidentParts.joined(separator: ", "))
+                note: incidentParts.isEmpty ? String(localized: "không có") : incidentParts.joined(separator: ", "))
         }
     }
 
@@ -143,7 +144,7 @@ struct ServiceLogReportView: View {
                 Hairline()
             }
             if report.segments.isEmpty {
-                Text(verbatim: "Buổi này chưa có mục nào lên màn.")
+                Text("Buổi này chưa có mục nào lên màn.")
                     .font(Typography.control).foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -166,10 +167,10 @@ struct ServiceLogReportView: View {
     private var songs: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(verbatim: "Bài hát").frame(maxWidth: .infinity, alignment: .leading)
-                Text(verbatim: "Số").frame(width: 52, alignment: .trailing)
-                Text(verbatim: "Lần").frame(width: 40, alignment: .trailing)
-                Text(verbatim: "Lúc").frame(width: 56, alignment: .trailing)
+                Text("Bài hát").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Số").frame(width: 52, alignment: .trailing)
+                Text("Lần").frame(width: 40, alignment: .trailing)
+                Text("Lúc").frame(width: 56, alignment: .trailing)
             }
             .font(Typography.caption).foregroundStyle(Palette.text3)
             .padding(.vertical, 6)
@@ -191,7 +192,7 @@ struct ServiceLogReportView: View {
                 .buttonStyle(.plain)
                 Hairline()
             }
-            Text(verbatim: "Chỉ đếm bài lên màn từ 20 giây trở lên. Xuất CSV để nộp báo cáo CCLI.")
+            Text("Chỉ đếm bài lên màn từ 20 giây trở lên. Xuất CSV để nộp báo cáo CCLI.")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .padding(.top, 8)
         }
@@ -231,7 +232,7 @@ struct ServiceLogReportView: View {
                 }
             }
             if report.incidents.isEmpty, report.captionSeconds < 60, report.blankSeconds < 1 {
-                Text(verbatim: "Không có sự cố nào.").font(Typography.control).foregroundStyle(Palette.text3)
+                Text("Không có sự cố nào.").font(Typography.control).foregroundStyle(Palette.text3)
             }
         }
     }
@@ -268,7 +269,7 @@ struct ServiceLogExportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Xuất nhật ký buổi nhóm").font(Typography.blockTitle)
+            Text("Xuất nhật ký buổi nhóm").font(Typography.blockTitle)
             ForEach(kinds) { option in
                 Button {
                     kind = option
@@ -304,7 +305,7 @@ struct ServiceLogExportSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(verbatim: "Huỷ")
+                    Text("Huỷ")
                 }
                 .buttonStyle(ControlButtonStyle())
                 .keyboardShortcut(.cancelAction)
@@ -327,30 +328,30 @@ struct ServiceLogExportSheet: View {
     private var transcriptForm: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
             GridRow {
-                Text(verbatim: "Định dạng").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Định dạng").font(Typography.caption).foregroundStyle(Palette.text3)
                 SegmentedChoice(
                     options: ServiceLogBrowser.TranscriptFormat.allCases.map {
                         SegmentedChoice<ServiceLogBrowser.TranscriptFormat>.Option(value: $0, title: ".\($0.rawValue)")
                     },
-                    selection: $transcript.format, accessibilityTitle: Text(verbatim: "Định dạng"))
+                    selection: $transcript.format, accessibilityTitle: Text("Định dạng"))
             }
             if transcript.format == .srt || transcript.format == .vtt {
                 GridRow {
-                    Text(verbatim: "Ngôn ngữ").font(Typography.caption).foregroundStyle(Palette.text3)
+                    Text("Ngôn ngữ").font(Typography.caption).foregroundStyle(Palette.text3)
                     SegmentedChoice(
                         options: [
                             SegmentedChoice<CaptionLanguage>.Option(
-                                value: CaptionLanguage(rawValue: "vi"), title: "Tiếng Việt"),
+                                value: CaptionLanguage(rawValue: "vi"), title: String(localized: "Tiếng Việt")),
                             SegmentedChoice<CaptionLanguage>.Option(
-                                value: CaptionLanguage(rawValue: "en"), title: "Tiếng Anh"),
+                                value: CaptionLanguage(rawValue: "en"), title: String(localized: "Tiếng Anh")),
                         ],
-                        selection: $transcript.language, accessibilityTitle: Text(verbatim: "Ngôn ngữ"))
+                        selection: $transcript.language, accessibilityTitle: Text("Ngôn ngữ"))
                 }
                 GridRow {
-                    Text(verbatim: "Tính giờ từ").font(Typography.caption).foregroundStyle(Palette.text3)
+                    Text("Tính giờ từ").font(Typography.caption).foregroundStyle(Palette.text3)
                     SegmentedChoice(
                         options: originOptions, selection: $transcript.origin,
-                        accessibilityTitle: Text(verbatim: "Mốc gốc"))
+                        accessibilityTitle: Text("Mốc gốc"))
                 }
             }
         }
@@ -369,10 +370,10 @@ struct ServiceLogExportSheet: View {
 
     private func name(_ kind: ServiceLogBrowser.ExportKind) -> String {
         switch kind {
-        case .summary: "Tóm tắt"
-        case .songs: "Bài hát đã dùng"
-        case .chapters: "Mốc chương"
-        case .transcript: "Bản chép buổi nhóm"
+        case .summary: String(localized: "Tóm tắt")
+        case .songs: String(localized: "Bài hát đã dùng")
+        case .chapters: String(localized: "Mốc chương")
+        case .transcript: String(localized: "Bản chép buổi nhóm")
         }
     }
 
@@ -380,17 +381,20 @@ struct ServiceLogExportSheet: View {
         switch kind {
         case .summary: ".txt"
         case .songs: ".csv"
-        case .chapters: "bộ nhớ tạm"
-        case .transcript: "phụ đề, văn bản"
+        case .chapters: String(localized: "bộ nhớ tạm")
+        case .transcript: String(localized: "phụ đề, văn bản")
         }
     }
 
     private func detail(_ kind: ServiceLogBrowser.ExportKind) -> String {
         switch kind {
-        case .summary: "Giờ từng mục, lệch giờ, bài hát, sự cố; gửi cho Mục sư hay ban điều hành."
-        case .songs: "Ngày, tên, số, tập, tác giả, CCLI, số lần; mở bằng Numbers hay Excel để nộp báo cáo CCLI."
-        case .chapters: "Dòng \"0:00 Tên mục\" để dán vào phần mô tả video YouTube."
-        case .transcript: "Lời gốc và bản dịch có mốc giờ: phụ đề cho bản ghi hình, hay văn bản song ngữ."
+        case .summary: String(localized: "Giờ từng mục, lệch giờ, bài hát, sự cố; gửi cho Mục sư hay ban điều hành.")
+        case .songs:
+            String(
+                localized: "Ngày, tên, số, tập, tác giả, CCLI, số lần; mở bằng Numbers hay Excel để nộp báo cáo CCLI.")
+        case .chapters: String(localized: "Dòng \"0:00 Tên mục\" để dán vào phần mô tả video YouTube.")
+        case .transcript:
+            String(localized: "Lời gốc và bản dịch có mốc giờ: phụ đề cho bản ghi hình, hay văn bản song ngữ.")
         }
     }
 }

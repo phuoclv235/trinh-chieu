@@ -13,9 +13,9 @@ extension AppEnvironment {
 
     private static func showCameraNotice(_ text: String) {
         let alert = NSAlert()
-        alert.messageText = "Chưa thêm được camera"
+        alert.messageText = String(localized: "Chưa thêm được camera")
         alert.informativeText = text
-        alert.addButton(withTitle: "Đóng")
+        alert.addButton(withTitle: String(localized: "Đóng"))
         if let window = NSApp.keyWindow ?? NSApp.mainWindow, window.attachedSheet == nil {
             alert.beginSheetModal(for: window)
         } else {

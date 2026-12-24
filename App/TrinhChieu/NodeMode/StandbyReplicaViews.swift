@@ -419,7 +419,7 @@ struct StandbyAlertPanel: View {
                     .foregroundStyle(tone)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                Text(verbatim: "giây")
+                Text("giây")
                     .font(Typography.blockTitle)
                     .foregroundStyle(tone)
             }

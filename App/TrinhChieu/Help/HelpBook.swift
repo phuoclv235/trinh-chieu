@@ -147,11 +147,11 @@ struct HelpBook: Sendable {
     /// Thứ tự trên thanh bên theo mẫu `design/help-window.html` (A). Bốn bài Zoom và Màn chắn viết từ trước T1.11b
     /// được thêm vào nhóm "Zoom" và "Khi cần".
     static let groups: [Group] = [
-        Group(title: "Làm quen", ids: ["bat-dau", "chuan-bi-buoi-nhom", "soan-bai-hat"]),
-        Group(title: "Trong buổi nhóm", ids: ["trinh-chieu", "kinh-thanh", "bang-phim-tat"]),
+        Group(title: String(localized: "Làm quen"), ids: ["bat-dau", "chuan-bi-buoi-nhom", "soan-bai-hat"]),
+        Group(title: String(localized: "Trong buổi nhóm"), ids: ["trinh-chieu", "kinh-thanh", "bang-phim-tat"]),
         Group(title: "Zoom", ids: ["phat-len-zoom", "camera-va-loi-len-zoom", "cai-zoom-de-trinh-chieu-muot"]),
         Group(
-            title: "Khi cần",
+            title: String(localized: "Khi cần"),
             ids: ["nhap-tep", "sao-luu-va-mang-sang-may-khac", "khi-co-su-co", "khi-he-thong-dung-dot-ngot"]),
     ]
 

@@ -12,20 +12,24 @@ enum StageBlockText {
     /// Màu viền riêng của khối màn nhắc (xanh nhạt `--stage` của mẫu), khác màu vùng mà hội chúng thấy.
     static let tint = Palette.freeze
 
-    static let messageNote = "Lời nhắn gửi màn nhắc và hình Zoom (⌃⌘Z) luôn hiện ở chỗ mặc định, dù Cảnh có khối gì."
-    static let clipMissing = "Cảnh này chưa có ô Clip còn lại: khi phát clip, màn nhắc không báo thời gian."
-    static let countdownMissing = "Cảnh này chưa có ô Đếm ngược: đếm ngược ở menu Đồng hồ không hiện trên màn nhắc."
-    static let onlyStage = "Khối chỉ hiện trên màn nhắc. Cùng Cảnh đưa lên LED thì hội chúng không thấy."
+    static let messageNote = String(
+        localized: "Lời nhắn gửi màn nhắc và hình Zoom (⌃⌘Z) luôn hiện ở chỗ mặc định, dù Cảnh có khối gì.")
+    static let clipMissing = String(
+        localized: "Cảnh này chưa có ô Clip còn lại: khi phát clip, màn nhắc không báo thời gian.")
+    static let countdownMissing = String(
+        localized: "Cảnh này chưa có ô Đếm ngược: đếm ngược ở menu Đồng hồ không hiện trên màn nhắc.")
+    static let onlyStage = String(
+        localized: "Khối chỉ hiện trên màn nhắc. Cùng Cảnh đưa lên LED thì hội chúng không thấy.")
 
     static func name(_ block: StageDisplayOptions.Block) -> String {
         switch block {
-        case .title: return "Tiêu đề"
-        case .clock: return "Giờ"
-        case .countdown: return "Đếm ngược"
-        case .clip: return "Clip còn lại"
-        case .current: return "Chữ trang"
-        case .next: return "Trang kế"
-        case .notes: return "Ghi chú"
+        case .title: return String(localized: "Tiêu đề")
+        case .clock: return String(localized: "Giờ")
+        case .countdown: return String(localized: "Đếm ngược")
+        case .clip: return String(localized: "Clip còn lại")
+        case .current: return String(localized: "Chữ trang")
+        case .next: return String(localized: "Trang kế")
+        case .notes: return String(localized: "Ghi chú")
         }
     }
 
@@ -34,11 +38,11 @@ enum StageBlockText {
         sequence: SlideSequence?, index: Int?, now: Date, timeZone: TimeZone = .current
     ) -> [StageDisplayOptions.Block: String] {
         var samples: [StageDisplayOptions.Block: String] = [
-            .title: "Tên bài · Đoạn 1",
-            .next: "Chữ của trang kế tiếp",
-            .notes: "Ghi chú của trang cho người hướng dẫn",
+            .title: String(localized: "Tên bài · Đoạn 1"),
+            .next: String(localized: "Chữ của trang kế tiếp"),
+            .notes: String(localized: "Ghi chú của trang cho người hướng dẫn"),
             .countdown: "12:30",
-            .clip: "Clip còn lại 0:42",
+            .clip: String(localized: "Clip còn lại 0:42"),
             .clock: clock(now, timeZone: timeZone),
         ]
         if let sequence, let index, sequence.slides.indices.contains(index) {
@@ -49,12 +53,12 @@ enum StageBlockText {
             let next = index + 1
             if sequence.slides.indices.contains(next) {
                 let text = sequence.slides[next].slide.plainText
-                samples[.next] = text.isEmpty ? "Trang kế không có chữ" : text
+                samples[.next] = text.isEmpty ? String(localized: "Trang kế không có chữ") : text
             } else {
-                samples[.next] = "Hết bài"
+                samples[.next] = String(localized: "Hết bài")
             }
             let notes = entry.slide.notes.trimmingCharacters(in: .whitespacesAndNewlines)
-            samples[.notes] = notes.isEmpty ? "Trang này chưa có ghi chú" : notes
+            samples[.notes] = notes.isEmpty ? String(localized: "Trang này chưa có ghi chú") : notes
         }
         return samples
     }
@@ -194,7 +198,7 @@ struct StageBlockCanvasLayer: View {
                     }
                     .onEnded { _ in finish() }
             )
-            .help(Text(verbatim: "Kéo để đổi cỡ khối"))
+            .help(Text("Kéo để đổi cỡ khối"))
     }
 
     private func finish() {
@@ -214,7 +218,7 @@ struct StageBlockInspector: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(verbatim: "Khối màn nhắc").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Khối màn nhắc").font(Typography.caption).foregroundStyle(Palette.text3)
                 Spacer()
                 if !look.builtIn, !LookEditing.missingStageBlocks(in: look).isEmpty || look.stageBlocks.isEmpty {
                     Button {
@@ -222,7 +226,7 @@ struct StageBlockInspector: View {
                         LookEditing.addDefaultStageBlocks(to: &updated)
                         commit(updated)
                     } label: {
-                        Text(verbatim: "Thêm bộ khối mặc định")
+                        Text("Thêm bộ khối mặc định")
                     }
                     .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 }
@@ -249,7 +253,7 @@ struct StageBlockInspector: View {
 
     private func row(_ block: StageBlockRegion) -> some View {
         HStack(spacing: 8) {
-            Toggle(isOn: visibleBinding(block)) { Text(verbatim: "Hiện") }
+            Toggle(isOn: visibleBinding(block)) { Text("Hiện") }
                 .labelsHidden()
                 .toggleStyle(.checkbox)
                 .disabled(look.builtIn)
@@ -278,7 +282,7 @@ struct StageBlockInspector: View {
                 Button {
                     remove(block)
                 } label: {
-                    Text(verbatim: "Xoá khối")
+                    Text("Xoá khối")
                 }
             }
         }
@@ -296,7 +300,7 @@ struct StageBlockInspector: View {
                 Image(systemName: "plus").font(.system(size: 10)).frame(width: 18)
                 Text(verbatim: StageBlockText.name(kind)).font(Typography.body)
                 Spacer(minLength: 0)
-                Text(verbatim: "chưa thêm").font(Typography.caption)
+                Text("chưa thêm").font(Typography.caption)
             }
             .foregroundStyle(Palette.text3)
             .padding(.horizontal, 6)
@@ -314,7 +318,7 @@ struct StageBlockInspector: View {
         let editable = !look.builtIn
         let fields: [(String, Double, (inout PixelRect, Double) -> Void)] = [
             ("X", frame.x, { $0.x = $1 }), ("Y", frame.y, { $0.y = $1 }),
-            ("Rộng", frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
+            (String(localized: "Rộng"), frame.width, { $0.width = $1 }), ("Cao", frame.height, { $0.height = $1 }),
         ]
         return VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: StageBlockText.name(block.block)).font(Typography.columnTitle).foregroundStyle(Palette.text)
@@ -334,7 +338,7 @@ struct StageBlockInspector: View {
                 }
             }
             HStack(spacing: 8) {
-                Text(verbatim: "Cỡ chữ").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Cỡ chữ").font(Typography.caption).foregroundStyle(Palette.text2)
                 Spacer()
                 Stepper(value: scaleBinding(block), in: StageBlockRegion.scaleRange, step: 0.1) {
                     Text(verbatim: "\(Int((block.effectiveScale * 100).rounded()))%")
@@ -343,7 +347,7 @@ struct StageBlockInspector: View {
                 .disabled(!editable)
             }
             Toggle(isOn: visibleBinding(block)) {
-                Text(verbatim: "Luôn hiện").font(Typography.control)
+                Text("Luôn hiện").font(Typography.control)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -354,7 +358,7 @@ struct StageBlockInspector: View {
                 Button(role: .destructive) {
                     remove(block)
                 } label: {
-                    Text(verbatim: "Xoá khối")
+                    Text("Xoá khối")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }

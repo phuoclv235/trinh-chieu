@@ -60,7 +60,8 @@ struct LightingSettingsTab: View {
                         EmptyView()
                     }
                     SettingsRow(
-                        title: "Khi thoát", detail: "Dây USB-DMX giữ khung cuối sau khi thoát", showsDivider: false
+                        title: "Khi thoát", detail: String(localized: "Dây USB-DMX giữ khung cuối sau khi thoát"),
+                        showsDivider: false
                     ) {
                         SegmentedChoice(
                             options: exitOptions, selection: exitBinding, accessibilityTitle: Text("Khi thoát"))
@@ -148,7 +149,7 @@ struct LightingSettingsTab: View {
         if case .fixed(let name) = environment.settings.value.lighting.cable {
             SettingsRow(
                 title: "Chỉ dùng dây \(name)",
-                detail: "Dây này vắng thì Hệ thống chờ, không lấy dây khác", showsDivider: true
+                detail: String(localized: "Dây này vắng thì Hệ thống chờ, không lấy dây khác"), showsDivider: true
             ) {
                 Button("Tự nhận dây") { module.chooseCable(nil) }
             }
@@ -159,7 +160,7 @@ struct LightingSettingsTab: View {
     private var testRow: some View {
         let canTest = runningSession.map { session in session.controller.rig.fixtures.contains { $0.address != nil } }
         return SettingsRow(
-            title: "Kiểm đèn", detail: "Đẩy từng kênh lên để biết đèn nào ở địa chỉ nào",
+            title: "Kiểm đèn", detail: String(localized: "Đẩy từng kênh lên để biết đèn nào ở địa chỉ nào"),
             showsDivider: module.channelTest != nil
         ) {
             Button("Thử kênh…") {
@@ -173,7 +174,9 @@ struct LightingSettingsTab: View {
     // MARK: - Khi thoát
 
     private var exitOptions: [SegmentedChoice<LightingSettings.ExitMode>.Option] {
-        var options = [SegmentedChoice<LightingSettings.ExitMode>.Option(value: .hold, title: "Giữ nguyên đèn")]
+        var options = [
+            SegmentedChoice<LightingSettings.ExitMode>.Option(value: .hold, title: String(localized: "Giữ nguyên đèn"))
+        ]
         if let rest = LightingSettingsText.restScene(
             scenes: module.session?.controller.scenes ?? [:], exitMode: environment.settings.value.lighting.exitMode)
         {
@@ -193,11 +196,16 @@ struct LightingSettingsTab: View {
 enum LightingSettingsText {
     enum LampKind: Equatable { case ok, late }
 
-    static let reopenDetail = "Dưới 12 giờ: đèn tự về đúng cảnh lúc đóng, không tắt rồi bật. Lâu hơn: chỉ mời chạy lại."
+    static let reopenDetail = String(
+        localized: "Dưới 12 giờ: đèn tự về đúng cảnh lúc đóng, không tắt rồi bật. Lâu hơn: chỉ mời chạy lại.")
     static let droppedNote =
-        "Đèn giữ cảnh cuối khi rớt dây. Cắm lại là Hệ thống tự mở lại và gửi tiếp cảnh đang chạy, không cần bấm gì."
+        String(
+            localized:
+                "Đèn giữ cảnh cuối khi rớt dây. Cắm lại là Hệ thống tự mở lại và gửi tiếp cảnh đang chạy, không cần bấm gì."
+        )
 
-    static let noLibraryNote = "Mở một thư viện để sửa Giàn đèn và Nhóm đèn (lưu trong thư mục lighting/ của thư viện)."
+    static let noLibraryNote = String(
+        localized: "Mở một thư viện để sửa Giàn đèn và Nhóm đèn (lưu trong thư mục lighting/ của thư viện).")
 
     /// Lỗi đọc ghi tệp `lighting/` (ví dụ `rig.json` hỏng, đã giữ bản `.bak`), ba lời mới nhất.
     static func storageNotes(_ notes: [LightingNote]) -> [String] {
@@ -211,39 +219,47 @@ enum LightingSettingsText {
 
     static func switchDetail(enabled: Bool) -> String {
         enabled
-            ? "Đang bật: ô Đèn hiện ở màn Trực tiếp, Hệ thống gửi đèn qua dây USB-DMX. Tắt là đèn giữ nguyên cảnh cuối."
-            : "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. "
-                + "Bàn đèn cũ chạy như thường."
+            ? String(
+                localized:
+                    "Đang bật: ô Đèn hiện ở màn Trực tiếp, Hệ thống gửi đèn qua dây USB-DMX. Tắt là đèn giữ nguyên cảnh cuối."
+            )
+            : String(
+                localized:
+                    "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. ")
+                + String(localized: "Bàn đèn cũ chạy như thường.")
     }
 
     /// Dòng mô tả của hàng "Dây USB-DMX".
     static func cableDetail(_ resolution: CableResolution) -> String {
         switch resolution {
         case .use(let candidate):
-            let serial = candidate.serial.map { $0.isEmpty ? " · chưa ghi số máy" : " · số máy \($0)" } ?? ""
+            let serial =
+                candidate.serial.map { $0.isEmpty ? String(localized: " · chưa ghi số máy") : " · số máy \($0)" } ?? ""
             return "Dây \(candidate.name)\(serial) · đường DMX 1"
         case .missing(let name):
             return "Dây \(name) · chờ cắm lại"
         case .needsConfirmation:
-            return "Thấy cổng nối tiếp nhưng chưa chắc là dây USB-DMX. Hệ thống không ghi gì vào cổng lạ."
+            return String(
+                localized: "Thấy cổng nối tiếp nhưng chưa chắc là dây USB-DMX. Hệ thống không ghi gì vào cổng lạ.")
         case .ambiguous:
-            return "Thấy nhiều dây USB-DMX. Chọn dây dùng cho đèn."
+            return String(localized: "Thấy nhiều dây USB-DMX. Chọn dây dùng cho đèn.")
         case .none:
-            return "Cắm dây USB-DMX (loại có chip, kiểu ENTTEC DMX USB Pro) vào Mac. Cắm vào là tự nhận."
+            return String(
+                localized: "Cắm dây USB-DMX (loại có chip, kiểu ENTTEC DMX USB Pro) vào Mac. Cắm vào là tự nhận.")
         }
     }
 
     /// Nhãn trạng thái bên phải: có đèn (đang gửi, rớt) hoặc nhãn xám.
     static func status(_ link: LightingLinkStatus?, loading: Bool) -> (text: String, lamp: LampKind?) {
-        guard let link, !loading else { return ("Đang mở…", nil) }
+        guard let link, !loading else { return (String(localized: "Đang mở…"), nil) }
         switch link {
-        case .noCable: return ("Chưa thấy dây", nil)
-        case .unconfirmed: return ("Chờ xác nhận", nil)
-        case .choose: return ("Chọn dây", nil)
-        case .ready: return ("Sẵn sàng", nil)
-        case .sending: return ("Đang gửi · 40 khung/giây", .ok)
+        case .noCable: return (String(localized: "Chưa thấy dây"), nil)
+        case .unconfirmed: return (String(localized: "Chờ xác nhận"), nil)
+        case .choose: return (String(localized: "Chọn dây"), nil)
+        case .ready: return (String(localized: "Sẵn sàng"), nil)
+        case .sending: return (String(localized: "Đang gửi · 40 khung/giây"), .ok)
         case .dropped(_, let since): return ("Rớt lúc \(LightingLinkStatus.timeText(since)) · chờ cắm lại", .late)
-        case .busy: return ("Phần mềm khác đang giữ dây", .late)
+        case .busy: return (String(localized: "Phần mềm khác đang giữ dây"), .late)
         }
     }
 

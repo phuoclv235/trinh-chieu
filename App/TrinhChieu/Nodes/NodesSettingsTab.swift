@@ -45,10 +45,13 @@ struct NodesSettingsTab: View {
                 SettingsRow(
                     title: "Cho máy con nối vào",
                     detail:
-                        "Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy này và "
-                        + "tự dựng hình ra màn của nó"
+                        String(
+                            localized:
+                                "Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy này và "
+                        )
+                        + String(localized: "tự dựng hình ra màn của nó")
                 ) {
-                    Toggle(isOn: enabledBinding) { Text(verbatim: "Cho máy con nối vào") }
+                    Toggle(isOn: enabledBinding) { Text("Cho máy con nối vào") }
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
@@ -73,7 +76,7 @@ struct NodesSettingsTab: View {
             }
             if enabled, !bridge.pending.isEmpty {
                 SectionHeader(title: "Máy muốn ghép", systemImage: "plus.circle") {
-                    Text(verbatim: "yêu cầu tự huỷ sau 5 phút")
+                    Text("yêu cầu tự huỷ sau 5 phút")
                 }
                 ForEach(bridge.pending) { request in
                     NodePairRequestView(request: request)
@@ -97,10 +100,13 @@ struct NodesSettingsTab: View {
                 SettingsRow(
                     title: "Chép cả thư viện media sang máy con",
                     detail:
-                        "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE "
-                        + "bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm"
+                        String(
+                            localized:
+                                "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE "
+                        )
+                        + String(localized: "bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm")
                 ) {
-                    Toggle(isOn: wholeLibraryBinding) { Text(verbatim: "Chép cả thư viện media sang máy con") }
+                    Toggle(isOn: wholeLibraryBinding) { Text("Chép cả thư viện media sang máy con") }
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
@@ -109,14 +115,14 @@ struct NodesSettingsTab: View {
                 // TM.7: gửi cho máy con qua sự kiện `config`.
                 SettingsRow(
                     title: "Khi máy chủ thoát",
-                    detail: "Máy chủ sập hay rớt mạng thì máy con luôn giữ hình cuối"
+                    detail: String(localized: "Máy chủ sập hay rớt mạng thì máy con luôn giữ hình cuối")
                 ) {
                     SegmentedChoice<Bool>(
                         options: [.init(value: false, title: "Giữ hình"), .init(value: true, title: "Về đen")],
                         selection: Binding(
                             get: { environment.settings.value.nodeHost.blackOnExit },
                             set: { bridge.setBlackOnExit($0, environment: environment) }),
-                        accessibilityTitle: Text(verbatim: "Khi máy chủ thoát")
+                        accessibilityTitle: Text("Khi máy chủ thoát")
                     )
                     .frame(height: 24)
                 }
@@ -181,13 +187,13 @@ struct NodesSettingsTab: View {
                 // TM.6: đổi máy này thành máy con (mở lại ứng dụng).
                 SettingsRow(
                     title: "Chế độ của máy này",
-                    detail: "Đang dùng đầy đủ. Máy con không soạn, không điều khiển buổi nhóm",
+                    detail: String(localized: "Đang dùng đầy đủ. Máy con không soạn, không điều khiển buổi nhóm"),
                     showsDivider: false
                 ) {
                     Button {
                         confirmNodeMode = true
                     } label: {
-                        Text(verbatim: "Chuyển sang Chế độ máy con…")
+                        Text("Chuyển sang Chế độ máy con…")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }
@@ -196,34 +202,34 @@ struct NodesSettingsTab: View {
         .alert(Text(verbatim: NodeModeText.toNodeTitle), isPresented: $confirmNodeMode) {
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             Button {
                 environment.settings.value.appMode = .node
                 environment.settings.value.appModeChosen = true
                 AppRelaunch.relaunch()
             } label: {
-                Text(verbatim: "Thoát và mở lại")
+                Text("Thoát và mở lại")
             }
         } message: {
             Text(verbatim: NodeModeText.toNodeBody)
         }
         .alert(
-            Text(verbatim: "Đổi tên máy con"),
+            Text("Đổi tên máy con"),
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
             presenting: renaming
         ) { row in
-            TextField(text: $newName) { Text(verbatim: "Tên máy con") }
+            TextField(text: $newName) { Text("Tên máy con") }
             Button(role: .cancel) {
                 renaming = nil
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             Button {
                 bridge.rename(row.id, to: newName)
                 renaming = nil
             } label: {
-                Text(verbatim: "Đổi tên")
+                Text("Đổi tên")
             }
         } message: { row in
             Text(verbatim: "Tên mới chỉ đổi ở máy chủ này, thay cho “\(row.name)”.")
@@ -323,17 +329,17 @@ struct NodesSettingsTab: View {
     }
 
     private var statusLook: (style: Lamp.Style, text: String, tint: Color) {
-        guard enabled else { return (.off, "Đang tắt", Palette.text2) }
+        guard enabled else { return (.off, String(localized: "Đang tắt"), Palette.text2) }
         switch hostStatus {
         case .listening:
             if bridge.isRunning {
-                return (.steady(Palette.ok), "Đang mở", Palette.text2)
+                return (.steady(Palette.ok), String(localized: "Đang mở"), Palette.text2)
             }
-            return (.idle, "Đang mở…", Palette.text2)
+            return (.idle, String(localized: "Đang mở…"), Palette.text2)
         case .failed:
-            return (.steady(Palette.late), "Không mở được", Palette.late)
+            return (.steady(Palette.late), String(localized: "Không mở được"), Palette.late)
         case .stopped:
-            return (.idle, "Đang mở…", Palette.text2)
+            return (.idle, String(localized: "Đang mở…"), Palette.text2)
         }
     }
 
@@ -342,7 +348,7 @@ struct NodesSettingsTab: View {
             return "Không mở được cổng cho máy con: \(reason) Trình chiếu trên máy này vẫn chạy bình thường."
         }
         if bridge.archiveUnreadable {
-            return "Không đọc được danh sách máy con đã ghép; các máy cần ghép lại."
+            return String(localized: "Không đọc được danh sách máy con đã ghép; các máy cần ghép lại.")
         }
         return nil
     }
@@ -401,8 +407,11 @@ struct NodesSettingsTab: View {
                     Image(systemName: "display.2").font(.system(size: 11)).foregroundStyle(Palette.text3)
                     Text(
                         verbatim:
-                            "Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép hiện ở đầu "
-                            + "trang này."
+                            String(
+                                localized:
+                                    "Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép hiện ở đầu "
+                            )
+                            + String(localized: "trang này.")
                     )
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                     Spacer(minLength: 0)
@@ -414,11 +423,16 @@ struct NodesSettingsTab: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Chưa có máy con nào").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Chưa có máy con nào").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Text(
                 verbatim:
-                    "Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc Màn hình "
-                    + "nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường."
+                    String(
+                        localized:
+                            "Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc Màn hình "
+                    )
+                    + String(
+                        localized: "nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường."
+                    )
             )
             .font(Typography.body).foregroundStyle(Palette.text2)
             .fixedSize(horizontal: false, vertical: true)
@@ -428,8 +442,8 @@ struct NodesSettingsTab: View {
                     "Cùng bản \(NodeBridge.appVersion), cùng mạng nội bộ với máy này")
                 step(
                     2, "Chọn Chế độ máy con",
-                    "Ở màn chào, hoặc Cài đặt › Máy con trên máy đó. Mã 6 số hiện lên màn của nó")
-                step(3, "Gõ mã ở đây", "Yêu cầu ghép hiện ngay ở đầu trang này")
+                    String(localized: "Ở màn chào, hoặc Cài đặt › Máy con trên máy đó. Mã 6 số hiện lên màn của nó"))
+                step(3, "Gõ mã ở đây", String(localized: "Yêu cầu ghép hiện ngay ở đầu trang này"))
             }
         }
         .padding(16)
@@ -448,7 +462,9 @@ struct NodesSettingsTab: View {
 
     private func removeMessage(_ row: NodeRow) -> String {
         (row.lamp == .lost ? "" : "Máy con này đang nối. ")
-            + "Gỡ thì nó thôi nhận cảnh ngay, màn của nó giữ hình cuối; muốn dùng lại phải ghép lại bằng mã mới."
+            + String(
+                localized:
+                    "Gỡ thì nó thôi nhận cảnh ngay, màn của nó giữ hình cuối; muốn dùng lại phải ghép lại bằng mã mới.")
     }
 }
 
@@ -546,7 +562,7 @@ private struct NodeBlock: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .help(Text(verbatim: "Đổi tên"))
+                        .help(Text("Đổi tên"))
                         .accessibilityLabel(Text(verbatim: "Đổi tên \(row.name)"))
                     }
                 }
@@ -558,10 +574,10 @@ private struct NodeBlock: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: row.clockText)
                 .font(Typography.caption).foregroundStyle(row.clockLate ? Palette.late : Palette.text2)
-                .help(Text(verbatim: "Độ lệch đồng hồ so với máy chủ"))
+                .help(Text("Độ lệch đồng hồ so với máy chủ"))
             Text(verbatim: row.versionText)
                 .font(Typography.caption).foregroundStyle(row.versionLate ? Palette.late : Palette.text2)
-                .help(Text(verbatim: "Phiên bản Hệ thống trên máy con"))
+                .help(Text("Phiên bản Hệ thống trên máy con"))
             Text(verbatim: row.seenText)
                 .font(Typography.caption).foregroundStyle(color(row.seenTone))
                 .lineLimit(1)
@@ -634,12 +650,13 @@ private struct NodeBlock: View {
                         Button {
                             toggleTestPattern(display.id)
                         } label: {
-                            Text(verbatim: "Ảnh thử")
+                            Text("Ảnh thử")
                         }
                         .buttonStyle(ControlButtonStyle(small: true))
                         .disabled(!interactive || display.gone || row.lamp == .lost || off)
-                        .help(Text(verbatim: "Hiện ảnh thử trên màn này, bấm lần nữa để tắt"))
-                        .accessibilityValue(Text(verbatim: patternOn ? "Đang hiện" : "Đang tắt"))
+                        .help(Text("Hiện ảnh thử trên màn này, bấm lần nữa để tắt"))
+                        .accessibilityValue(
+                            Text(verbatim: patternOn ? String(localized: "Đang hiện") : String(localized: "Đang tắt")))
                     }
                     HStack(spacing: 8) {
                         Text(verbatim: NodeHostText.lookField).font(Typography.caption).foregroundStyle(Palette.text3)
@@ -648,11 +665,11 @@ private struct NodeBlock: View {
                         Button {
                             looks.edit(display.look)
                         } label: {
-                            Text(verbatim: "Sửa Cảnh…")
+                            Text("Sửa Cảnh…")
                         }
                         .buttonStyle(ControlButtonStyle(small: true))
                         .disabled(!interactive || off || display.look == nil || display.lookMissing)
-                        .help(Text(verbatim: "Mở trình soạn Cảnh đầu ra"))
+                        .help(Text("Mở trình soạn Cảnh đầu ra"))
                     }
                 }
             }
@@ -667,7 +684,7 @@ private struct NodeBlock: View {
                     Menu {
                         lookMenu(display, target: target)
                     } label: {
-                        Text(verbatim: "Chọn Cảnh khác")
+                        Text("Chọn Cảnh khác")
                             .font(Typography.control)
                             .foregroundStyle(Palette.text)
                             .padding(.horizontal, 10)
@@ -701,7 +718,7 @@ private struct NodeBlock: View {
                 Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit)
                     .background(Color.black)
             } else if display.target == nil {
-                Text(verbatim: "Không dùng").font(Typography.small).foregroundStyle(Palette.text3)
+                Text("Không dùng").font(Typography.small).foregroundStyle(Palette.text3)
             } else {
                 Image(systemName: "display").font(.system(size: 16)).foregroundStyle(Palette.text3)
             }
@@ -780,7 +797,7 @@ private struct NodeBlock: View {
         Button {
             looks.edit(nil)
         } label: {
-            Text(verbatim: "Tạo Cảnh mới…")
+            Text("Tạo Cảnh mới…")
         }
         Divider()
         Text(verbatim: looks.usage)
@@ -962,8 +979,8 @@ private struct NodePairRequestView: View {
                 }
                 HStack(alignment: .bottom, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(verbatim: "Mã 6 số").font(Typography.caption).foregroundStyle(Palette.text3)
-                        TextField(text: codeBinding) { Text(verbatim: "Mã 6 số") }
+                        Text("Mã 6 số").font(Typography.caption).foregroundStyle(Palette.text3)
+                        TextField(text: codeBinding) { Text("Mã 6 số") }
                             .labelsHidden()
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 22, weight: .semibold, design: .monospaced))
@@ -982,7 +999,7 @@ private struct NodePairRequestView: View {
                             .font(Typography.caption).foregroundStyle(Palette.danger)
                             .fixedSize(horizontal: false, vertical: true)
                         } else {
-                            Text(verbatim: "Gõ mã đang hiện trên màn của máy con. Gõ đủ 6 số là ghép luôn.")
+                            Text("Gõ mã đang hiện trên màn của máy con. Gõ đủ 6 số là ghép luôn.")
                                 .font(Typography.caption).foregroundStyle(Palette.text3)
                         }
                     }

@@ -25,7 +25,7 @@ struct AudienceMessagesBlock: View {
                 }
             }
             .confirmationDialog(
-                Text(verbatim: "Chặn người gửi này tới hết buổi?"),
+                Text("Chặn người gửi này tới hết buổi?"),
                 isPresented: Binding(get: { confirmMute != nil }, set: { if !$0 { confirmMute = nil } })
             ) {
                 Button(role: .destructive) {
@@ -33,12 +33,12 @@ struct AudienceMessagesBlock: View {
                     confirmMute = nil
                     selection = nil
                 } label: {
-                    Text(verbatim: "Chặn người gửi")
+                    Text("Chặn người gửi")
                 }
                 Button(role: .cancel) {
                     confirmMute = nil
                 } label: {
-                    Text(verbatim: "Giữ lại")
+                    Text("Giữ lại")
                 }
             } message: {
                 Text(
@@ -46,19 +46,19 @@ struct AudienceMessagesBlock: View {
                         "Hệ thống bỏ các lời nhắn đang chờ của người này và không nhận thêm từ điện thoại đó cho tới khi đóng nhận. Người gửi chỉ thấy như đã gửi."
                 )
             }
-            .confirmationDialog(Text(verbatim: "Xoá hết lời nhắn?"), isPresented: $confirmClear) {
+            .confirmationDialog(Text("Xoá hết lời nhắn?"), isPresented: $confirmClear) {
                 Button(role: .destructive) {
                     bridge.clearMessages()
                     selection = nil
                 } label: {
-                    Text(verbatim: "Xoá hết")
+                    Text("Xoá hết")
                 }
                 Button(role: .cancel) {
                 } label: {
-                    Text(verbatim: "Giữ lại")
+                    Text("Giữ lại")
                 }
             } message: {
-                Text(verbatim: "Lời nhắn chỉ có ở bộ nhớ: xoá rồi không lấy lại được.")
+                Text("Lời nhắn chỉ có ở bộ nhớ: xoá rồi không lấy lại được.")
             }
         }
     }
@@ -75,9 +75,9 @@ struct AudienceMessagesBlock: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(Text(verbatim: folded ? "Mở rộng" : "Thu gọn"))
+            .help(Text(verbatim: folded ? String(localized: "Mở rộng") : String(localized: "Thu gọn")))
             Lamp(style: bridge.receivingMessages ? .steady(Palette.ok) : .off)
-            Text(verbatim: "Lời nhắn hội chúng").font(.system(size: 12, weight: .semibold))
+            Text("Lời nhắn hội chúng").font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text2)
                 .lineLimit(1)
             Spacer(minLength: 4)
@@ -92,12 +92,12 @@ struct AudienceMessagesBlock: View {
                     get: { bridge.receivingMessages },
                     set: { bridge.setReceivingMessages($0, environment: environment) })
             ) {
-                Text(verbatim: "Nhận lời nhắn")
+                Text("Nhận lời nhắn")
             }
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.mini)
-            .help(Text(verbatim: "Nhận lời nhắn: mỗi lần mở là một mã buổi mới trong mã QR"))
+            .help(Text("Nhận lời nhắn: mỗi lần mở là một mã buổi mới trong mã QR"))
         }
     }
 
@@ -105,15 +105,16 @@ struct AudienceMessagesBlock: View {
     private func content(_ bridge: AudienceBridge) -> some View {
         Text(
             verbatim: bridge.receivingMessages
-                ? "Đang nhận · \(bridge.viewers) người đang xem" : "Đã đóng nhận · trang theo dõi vẫn chạy"
+                ? "Đang nhận · \(bridge.viewers) người đang xem"
+                : String(localized: "Đã đóng nhận · trang theo dõi vẫn chạy")
         )
         .font(Typography.caption)
         .foregroundStyle(Palette.text3)
         let all = bridge.messages
         if all.isEmpty {
             VStack(spacing: 4) {
-                Text(verbatim: "Chưa có lời nhắn").font(Typography.bodyStrong).foregroundStyle(Palette.text2)
-                Text(verbatim: "Người dự gửi từ trang theo dõi trên điện thoại. Không lời nhắn nào tự lên màn LED.")
+                Text("Chưa có lời nhắn").font(Typography.bodyStrong).foregroundStyle(Palette.text2)
+                Text("Người dự gửi từ trang theo dõi trên điện thoại. Không lời nhắn nào tự lên màn LED.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .multilineTextAlignment(.center)
@@ -129,7 +130,7 @@ struct AudienceMessagesBlock: View {
                 }
             }
             HStack(spacing: 8) {
-                Text(verbatim: "Mới nhất ở trên · mất khi đóng app")
+                Text("Mới nhất ở trên · mất khi đóng app")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .lineLimit(1)
@@ -137,7 +138,7 @@ struct AudienceMessagesBlock: View {
                 Button {
                     confirmClear = true
                 } label: {
-                    Text(verbatim: "Xoá hết…")
+                    Text("Xoá hết…")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
@@ -181,8 +182,10 @@ struct AudienceMessagesBlock: View {
             HStack(spacing: 8) {
                 Text(verbatim: Self.title(message.kind)).font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.text2)
-                Text(verbatim: message.name ?? "Ẩn danh").font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1)
+                Text(verbatim: message.name ?? String(localized: "Ẩn danh")).font(Typography.caption).foregroundStyle(
+                    Palette.text3
+                )
+                .lineLimit(1)
                 Spacer(minLength: 4)
                 Text(message.receivedAt, format: .dateTime.hour().minute())
                     .font(Typography.number)
@@ -199,13 +202,13 @@ struct AudienceMessagesBlock: View {
                     Button {
                         bridge.copyMessage(message.id)
                     } label: {
-                        Text(verbatim: "Chép")
+                        Text("Chép")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     Button {
                         bridge.setMessageStatus(.read, id: message.id)
                     } label: {
-                        Text(verbatim: "Đã đọc")
+                        Text("Đã đọc")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(!waiting)
@@ -213,14 +216,14 @@ struct AudienceMessagesBlock: View {
                         bridge.setMessageStatus(.hidden, id: message.id)
                         selection = nil
                     } label: {
-                        Text(verbatim: "Ẩn")
+                        Text("Ẩn")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     Spacer(minLength: 4)
                     IconButton(systemImage: "nosign", label: "Chặn người gửi này", small: true) {
                         confirmMute = message.id
                     }
-                    .help(Text(verbatim: "Chặn người gửi này tới hết buổi"))
+                    .help(Text("Chặn người gửi này tới hết buổi"))
                 }
                 .padding(.top, 4)
             }
@@ -248,9 +251,9 @@ struct AudienceMessagesBlock: View {
 
     static func title(_ kind: AudienceMessage.Kind) -> String {
         switch kind {
-        case .question: "Câu hỏi"
-        case .thanks: "Cảm tạ"
-        case .prayer: "Cầu nguyện"
+        case .question: String(localized: "Câu hỏi")
+        case .thanks: String(localized: "Cảm tạ")
+        case .prayer: String(localized: "Cầu nguyện")
         }
     }
 }

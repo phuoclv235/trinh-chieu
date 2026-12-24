@@ -229,7 +229,8 @@ enum QRCardImage {
     static let size = CGSize(width: 3840, height: 2160)
 
     nonisolated static func write(
-        url: String, title: String = "Phụ đề trên điện thoại", subtitle: String = "Captions on your phone",
+        url: String, title: String = String(localized: "Phụ đề trên điện thoại"),
+        subtitle: String = "Captions on your phone",
         fileName: String = "Ma QR phu de"
     ) -> URL? {
         guard let qr = QRCodeRenderer.image(for: url) else { return nil }

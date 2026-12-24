@@ -17,7 +17,7 @@ struct SlideActionsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(verbatim: "Hành động")
+                Text("Hành động")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
                 Spacer()
@@ -27,7 +27,7 @@ struct SlideActionsSection: View {
                     .foregroundStyle(Palette.text3)
             }
             if listed.isEmpty {
-                Text(verbatim: "Chưa có hành động. Khi trang lên màn, chỉ đổi chữ.")
+                Text("Chưa có hành động. Khi trang lên màn, chỉ đổi chữ.")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text3)
             }
@@ -98,7 +98,7 @@ struct SlideActionsSection: View {
                     }
                 })
         ) {
-            Text(verbatim: "Tự sang trang")
+            Text("Tự sang trang")
                 .font(Typography.body)
                 .foregroundStyle(Palette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -108,7 +108,7 @@ struct SlideActionsSection: View {
         .padding(.top, 4)
         if let parts {
             HStack(spacing: 6) {
-                Text(verbatim: parts.onMediaEnd ? "Chậm nhất sau" : "Sau")
+                Text(verbatim: parts.onMediaEnd ? String(localized: "Chậm nhất sau") : "Sau")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text2)
                 TextField(
@@ -123,13 +123,13 @@ struct SlideActionsSection: View {
                     in: 1...3_600
                 )
                 .labelsHidden()
-                Text(verbatim: "giây").font(Typography.small).foregroundStyle(Palette.text2)
+                Text("giây").font(Typography.small).foregroundStyle(Palette.text2)
             }
             Picker(
                 selection: Binding(get: { parts.then }, set: { setAuto(then: $0) })
             ) {
-                Text(verbatim: "Rồi sang trang kế").tag(AdvanceTarget.next)
-                Text(verbatim: "Rồi về trang đầu của mục (vòng lặp)").tag(AdvanceTarget.firstSlideOfItem)
+                Text("Rồi sang trang kế").tag(AdvanceTarget.next)
+                Text("Rồi về trang đầu của mục (vòng lặp)").tag(AdvanceTarget.firstSlideOfItem)
             } label: {
                 EmptyView()
             }
@@ -138,7 +138,7 @@ struct SlideActionsSection: View {
             Toggle(
                 isOn: Binding(get: { parts.onMediaEnd }, set: { setAuto(onMediaEnd: $0) })
             ) {
-                Text(verbatim: "Chờ video của trang phát hết")
+                Text("Chờ video của trang phát hết")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text2)
             }
@@ -166,7 +166,7 @@ struct SlideActionsSection: View {
     // MARK: - Thêm hành động
 
     private var addMenu: some View {
-        SlideActionAddMenu(title: "Thêm hành động", includeMacros: true, onAdd: add)
+        SlideActionAddMenu(title: String(localized: "Thêm hành động"), includeMacros: true, onAdd: add)
             .disabled(actions.count >= SlideAction.maxPerSlide)
     }
 
@@ -211,13 +211,13 @@ struct RecordingMinutesAccessory: View {
                     .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .frame(width: 52)
-                    .accessibilityLabel(Text(verbatim: "Tối đa bao nhiêu phút"))
+                    .accessibilityLabel(Text("Tối đa bao nhiêu phút"))
                     .help(
                         Text(
                             verbatim:
                                 "Tới trần thì Hệ thống tự dừng sạch. \(SlideAction.recordingMinutesRange.lowerBound) đến \(SlideAction.recordingMinutesRange.upperBound) phút"
                         ))
-                Text(verbatim: "phút tối đa").font(Typography.small).foregroundStyle(Palette.text3)
+                Text("phút tối đa").font(Typography.small).foregroundStyle(Palette.text3)
             }
             .fixedSize()
         }
@@ -239,7 +239,7 @@ struct SlideActionAddMenu: View {
 
     var body: some View {
         Menu {
-            submenu("Đổi Cảnh đầu ra") {
+            submenu(String(localized: "Đổi Cảnh đầu ra")) {
                 ForEach(AppEnvironment.lookTargets, id: \.self) { target in
                     Section(SlideActionText.outputName(target)) {
                         ForEach(environment.availableLooks(for: target)) { look in
@@ -251,15 +251,15 @@ struct SlideActionAddMenu: View {
             mediaMenu("Đổi nền", layer: .background, kinds: [.image, .video])
             mediaMenu("Đổi lớp Clip/Ảnh", layer: .clip, kinds: [.video, .image])
             mediaMenu("Đổi lớp phủ", layer: .overlay, kinds: [.image, .video])
-            submenu("Xoá một lớp") {
+            submenu(String(localized: "Xoá một lớp")) {
                 ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in
                     item("Xoá \(SlideActionText.layerName(layer))") { onAdd(.clearLayer(layer)) }
                 }
             }
-            submenu("Âm thanh") {
+            submenu(String(localized: "Âm thanh")) {
                 let audio = environment.libraryMedia(.audio)
                 if audio.isEmpty {
-                    Text(verbatim: "Thư viện chưa có tệp âm thanh")
+                    Text("Thư viện chưa có tệp âm thanh")
                 }
                 ForEach(audio, id: \.id) { info in
                     Menu(info.originalName) {
@@ -271,7 +271,7 @@ struct SlideActionAddMenu: View {
                 item("Dừng nhạc ngay") { onAdd(.stopAudio(fade: 0)) }
                 item("Dừng nhạc, mờ dần 3 giây") { onAdd(.stopAudio(fade: 3)) }
             }
-            submenu("Đồng hồ") {
+            submenu(String(localized: "Đồng hồ")) {
                 ForEach(Array(TimerState.slots), id: \.self) { slot in
                     Menu(TimerNames.title(slot)) {
                         item("Chạy") { onAdd(.startTimer(slot)) }
@@ -301,7 +301,7 @@ struct SlideActionAddMenu: View {
                 item("Bật Zoom lên đầu ra") { onAdd(.setInputLive(.zoomWindow, true)) }
                 item("Tắt Zoom khỏi đầu ra") { onAdd(.setInputLive(.zoomWindow, false)) }
             }
-            submenu("Phụ đề dịch") {
+            submenu(String(localized: "Phụ đề dịch")) {
                 ForEach(OutputTarget.allCases, id: \.self) { target in
                     Section(SlideActionText.outputName(target)) {
                         item("Hiện phụ đề") { onAdd(.setCaptionsVisible(target, true)) }
@@ -309,14 +309,14 @@ struct SlideActionAddMenu: View {
                     }
                 }
             }
-            submenu("Thông báo màn hình nhắc") {
+            submenu(String(localized: "Thông báo màn hình nhắc")) {
                 item("Hiện thông báo…") {
                     stageMessageDraft = ""
                     askingStageMessage = true
                 }
                 item("Xoá thông báo") { onAdd(.setStageMessage(nil)) }
             }
-            submenu("Tiếng media") {
+            submenu(String(localized: "Tiếng media")) {
                 item("Tắt tiếng media") { onAdd(.setMediaMuted(true)) }
                 item("Bật tiếng media") { onAdd(.setMediaMuted(false)) }
             }
@@ -328,14 +328,14 @@ struct SlideActionAddMenu: View {
                 }
                 item("Dừng ghi hình (chỉ bản Tự ghi)") { onAdd(.stopRecording) }
             } header: {
-                Text(verbatim: "Ghi hình")
+                Text("Ghi hình")
             }
             // N11.5: chỉ hiện khi máy đã khai ít nhất một thiết bị ngoài (Cài đặt › Thiết bị).
             if !environment.settings.value.externalDevices.isEmpty {
                 item("Gửi lệnh ra thiết bị…") { askingDeviceCommand = true }
             }
             if forItem {
-                submenu("Đếm ngược theo mục") {
+                submenu(String(localized: "Đếm ngược theo mục")) {
                     ForEach(Array(TimerState.slots), id: \.self) { slot in
                         item(TimerNames.title(slot)) { onAdd(.startItemCountdown(slot)) }
                     }
@@ -343,7 +343,7 @@ struct SlideActionAddMenu: View {
             }
             let macros = includeMacros ? ((environment.library?.macros.values).map(Array.init) ?? []) : []
             if !macros.isEmpty {
-                submenu("Thao tác nhanh") {
+                submenu(String(localized: "Thao tác nhanh")) {
                     ForEach(macros.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { macro in
                         Button(macro.name) { onAdd(.runMacro(macro.id)) }
                     }
@@ -370,7 +370,7 @@ struct SlideActionAddMenu: View {
             }
             Button("Huỷ", role: .cancel) {}
         } message: {
-            Text(verbatim: "Tối đa 200 ký tự. Người đứng trên bục thấy dòng này khi hành động chạy.")
+            Text("Tối đa 200 ký tự. Người đứng trên bục thấy dòng này khi hành động chạy.")
         }
     }
 
@@ -378,7 +378,7 @@ struct SlideActionAddMenu: View {
         let items = kinds.flatMap { environment.libraryMedia($0) }
         return Menu(title) {
             if items.isEmpty {
-                Text(verbatim: "Thư viện Media trống")
+                Text("Thư viện Media trống")
             }
             ForEach(items, id: \.id) { info in
                 Button(info.originalName) { onAdd(.setLayerMedia(layer, info.id)) }

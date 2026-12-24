@@ -58,7 +58,7 @@ extension AppEnvironment {
     /// Nhân bản một cảnh vào thư viện, không đổi màn đang chiếu. Trả bản sao, `nil` khi chưa mở thư viện.
     @discardableResult func duplicateLook(_ source: OutputLook) -> OutputLook? {
         guard let library else { return nil }
-        var copy = source.duplicated(name: source.name + " (bản sao)")
+        var copy = source.duplicated(name: source.name + String(localized: " (bản sao)"))
         copy.setCanvasSize(outputCanvas(for: .program) ?? source.canvasSize)
         library.save(copy)
         return copy

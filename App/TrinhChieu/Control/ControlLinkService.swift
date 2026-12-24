@@ -230,7 +230,7 @@ enum ControlLinkText {
     static func oscFailure(_ reason: String, port: UInt16?) -> String {
         let portText = port.map { " \($0)" } ?? ""
         return "Cổng OSC\(portText) không mở được (\(reason)). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng "
-            + "khác ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường."
+            + String(localized: "khác ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường.")
     }
 
     /// Ô cổng: 1024...65535.

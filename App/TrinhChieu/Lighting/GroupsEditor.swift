@@ -108,7 +108,9 @@ struct GroupsEditor: View {
 /// Chữ của Nhóm đèn, hàm thuần để test.
 enum GroupsText {
     static let explanation =
-        "Cảnh đèn đặt màu theo nhóm. Gom tự động xếp đèn đổi màu vào RGB, đèn trắng ấm lạnh vào Hai màu."
+        String(
+            localized: "Cảnh đèn đặt màu theo nhóm. Gom tự động xếp đèn đổi màu vào RGB, đèn trắng ấm lạnh vào Hai màu."
+        )
 
     /// "RGB · 6 đèn".
     static func chip(_ group: FixtureGroup) -> String { "\(group.name) · \(group.members.count) đèn" }

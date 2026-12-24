@@ -24,9 +24,9 @@ enum ZoomAudioMode: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .withVideo: "Theo hình"
-        case .on: "Bật"
-        case .off: "Tắt"
+        case .withVideo: String(localized: "Theo hình")
+        case .on: String(localized: "Bật")
+        case .off: String(localized: "Tắt")
         }
     }
 }

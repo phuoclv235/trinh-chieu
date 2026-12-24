@@ -136,7 +136,7 @@ import Observation
     }
 
     var costLabel: String {
-        guard let cost = lastCostUSD else { return "~300 đ" }
+        guard let cost = lastCostUSD else { return String(localized: "~300 đ") }
         let dong = Int((cost * ComposeAssistantModel.dongPerUSD / 10).rounded()) * 10
         return "\(max(dong, 10)) đ"
     }
@@ -193,7 +193,7 @@ extension AppEnvironment {
         openEditor(id)
         guard editingPresentation?.id == id else { return false }
         let text = model.draft.text
-        editPresentation("Áp dụng từ Trợ lý soạn") { presentation in
+        editPresentation(String(localized: "Áp dụng từ Trợ lý soạn")) { presentation in
             presentation = ContentText.merge(text, into: presentation)
         }
         model.clear()

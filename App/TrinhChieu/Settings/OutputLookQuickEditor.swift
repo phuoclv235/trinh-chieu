@@ -21,11 +21,11 @@ struct OutputLookQuickEditor: View {
                 header(draft)
                 Divider()
                 HStack(spacing: 8) {
-                    Text(verbatim: "Vùng (trên cùng ở đầu)").frame(width: 180, alignment: .leading)
-                    ForEach(["X", "Y", "Rộng", "Cao"], id: \.self) { title in
+                    Text("Vùng (trên cùng ở đầu)").frame(width: 180, alignment: .leading)
+                    ForEach(["X", "Y", String(localized: "Rộng"), "Cao"], id: \.self) { title in
                         Text(verbatim: title).frame(width: 64, alignment: .trailing)
                     }
-                    Text(verbatim: "Hiện")
+                    Text("Hiện")
                 }
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
@@ -46,7 +46,7 @@ struct OutputLookQuickEditor: View {
         HStack(spacing: 8) {
             if look.builtIn {
                 Text(verbatim: look.name).font(Typography.bodyStrong).foregroundStyle(Palette.text)
-                Text(verbatim: "Bố cục dựng sẵn chỉ xem. Nhân bản để chỉnh.")
+                Text("Bố cục dựng sẵn chỉ xem. Nhân bản để chỉnh.")
                     .font(Typography.caption).foregroundStyle(Palette.text2)
             } else {
                 TextField(
@@ -57,7 +57,7 @@ struct OutputLookQuickEditor: View {
                             dirty = true
                         })
                 ) {
-                    Text(verbatim: "Tên bố cục")
+                    Text("Tên bố cục")
                 }
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 240)
@@ -68,7 +68,7 @@ struct OutputLookQuickEditor: View {
             Button {
                 duplicate(look)
             } label: {
-                Text(verbatim: "Nhân bản")
+                Text("Nhân bản")
             }
             .buttonStyle(ControlButtonStyle(small: true))
             .disabled(environment.library == nil || dirty)
@@ -76,14 +76,14 @@ struct OutputLookQuickEditor: View {
                 Button {
                     load(look.id)
                 } label: {
-                    Text(verbatim: "Bỏ thay đổi")
+                    Text("Bỏ thay đổi")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(!dirty)
                 Button {
                     saveAndApply()
                 } label: {
-                    Text(verbatim: "Lưu và áp dụng")
+                    Text("Lưu và áp dụng")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 .keyboardShortcut(.return, modifiers: .command)
@@ -122,7 +122,7 @@ struct OutputLookQuickEditor: View {
                         dirty = true
                     })
             ) {
-                Text(verbatim: "Hiện")
+                Text("Hiện")
             }
             .labelsHidden()
             .disabled(look.builtIn)
@@ -155,7 +155,7 @@ struct OutputLookQuickEditor: View {
 
     private func duplicate(_ look: OutputLook) {
         guard let library = environment.library else { return }
-        var copy = look.duplicated(name: look.name + " (bản sao)")
+        var copy = look.duplicated(name: look.name + String(localized: " (bản sao)"))
         copy.setCanvasSize(environment.outputCanvas(for: .program) ?? Self.ledCanvas)
         library.save(copy)
         // Áp bản sao lên màn: cùng bố cục nên hình không đổi, và trình sửa chuyển sang bản sao.
@@ -174,31 +174,34 @@ struct OutputLookQuickEditor: View {
     static func title(of region: LookRegion) -> String {
         if let name = region.name, !name.isEmpty { return name }
         switch region.component {
-        case .background: return "Nền"
-        case .slide: return "Trang chiếu"
-        case .captions: return "Phụ đề"
-        case .foreground: return "Lớp phủ"
-        case .clip: return "Clip/Ảnh"
+        case .background: return String(localized: "Nền")
+        case .slide: return String(localized: "Trang chiếu")
+        case .captions: return String(localized: "Phụ đề")
+        case .foreground: return String(localized: "Lớp phủ")
+        case .clip: return String(localized: "Clip/Ảnh")
         case .input(let source):
             if source == .zoomWindow { return "Nguồn Zoom" }
             if source == .mainCamera { return "Camera chính" }
             return source.isCamera ? "Camera" : "Nguồn vào \(source.rawValue)"
-        case .image: return "Ảnh"
-        case .color: return "Mảng màu"
+        case .image: return String(localized: "Ảnh")
+        case .color: return String(localized: "Mảng màu")
         }
     }
 
     static func message(for kind: LookIssue.Kind) -> String {
         switch kind {
-        case .captionsOverSlide: return "Phụ đề đang đè lên chữ bài."
-        case .noSlide: return "Bố cục không có vùng trang chiếu."
-        case .coveredRegion: return "Có vùng bị vùng khác che gần hết."
-        case .tooManyBlurs: return "Quá nhiều vùng làm mờ."
-        case .missingMedia: return "Ảnh của một lớp không còn trong thư viện."
+        case .captionsOverSlide: return String(localized: "Phụ đề đang đè lên chữ bài.")
+        case .noSlide: return String(localized: "Bố cục không có vùng trang chiếu.")
+        case .coveredRegion: return String(localized: "Có vùng bị vùng khác che gần hết.")
+        case .tooManyBlurs: return String(localized: "Quá nhiều vùng làm mờ.")
+        case .missingMedia: return String(localized: "Ảnh của một lớp không còn trong thư viện.")
         case .personOverSlide:
             return
-                "Người có thể che chữ của trang. Hợp với trang có chữ dồn trái, ảnh, video; bài hát, câu Kinh Thánh dài nên dùng “Người cạnh chữ”."
-        case .outsideSafeArea, .hiddenSlide, .invisibleLayer: return "Bố cục cần xem lại."
+                String(
+                    localized:
+                        "Người có thể che chữ của trang. Hợp với trang có chữ dồn trái, ảnh, video; bài hát, câu Kinh Thánh dài nên dùng “Người cạnh chữ”."
+                )
+        case .outsideSafeArea, .hiddenSlide, .invisibleLayer: return String(localized: "Bố cục cần xem lại.")
         }
     }
 }

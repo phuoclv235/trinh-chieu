@@ -17,10 +17,13 @@ struct AudienceSettingsTab: View {
                 SettingsRow(
                     title: "Cho người dự theo dõi trên điện thoại",
                     detail:
-                        "Người dự quét mã QR trong Wi-Fi của Hội Thánh để đọc lời bài hát, câu Kinh Thánh đang chiếu. Trang chỉ đọc; Tập dượt thì trang trống.",
+                        String(
+                            localized:
+                                "Người dự quét mã QR trong Wi-Fi của Hội Thánh để đọc lời bài hát, câu Kinh Thánh đang chiếu. Trang chỉ đọc; Tập dượt thì trang trống."
+                        ),
                     showsDivider: bridge.settings.enabled
                 ) {
-                    Toggle(isOn: binding(\.enabled)) { Text(verbatim: "Bật trang hội chúng") }
+                    Toggle(isOn: binding(\.enabled)) { Text("Bật trang hội chúng") }
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
@@ -28,7 +31,7 @@ struct AudienceSettingsTab: View {
                     SettingsRow(title: "Địa chỉ", detail: statusText(bridge), showsDivider: false) {
                         HStack(alignment: .top, spacing: 12) {
                             VStack(alignment: .trailing, spacing: 8) {
-                                Text(verbatim: bridge.url?.absoluteString ?? "Đang mở…")
+                                Text(verbatim: bridge.url?.absoluteString ?? String(localized: "Đang mở…"))
                                     .font(Typography.body.monospacedDigit())
                                     .foregroundStyle(Palette.text)
                                     .textSelection(.enabled)
@@ -37,7 +40,7 @@ struct AudienceSettingsTab: View {
                                         get: { bridge.isCardShowing(environment) },
                                         set: { bridge.setCardVisible($0, environment: environment) })
                                 ) {
-                                    Text(verbatim: "Chiếu mã QR lên Màn LED")
+                                    Text("Chiếu mã QR lên Màn LED")
                                 }
                                 .toggleStyle(.switch)
                                 .controlSize(.small)
@@ -59,7 +62,8 @@ struct AudienceSettingsTab: View {
                     \.showOtherSlides)
                 row("Thứ tự chương trình", detail: "Tên các mục, không có ghi chú của người trực.", \.showProgram)
                 SettingsRow(
-                    title: "Số người xem tối đa", detail: "Thêm người khi đã đủ thì trang báo bận.", showsDivider: false
+                    title: "Số người xem tối đa", detail: String(localized: "Thêm người khi đã đủ thì trang báo bận."),
+                    showsDivider: false
                 ) {
                     Stepper(
                         value: Binding(
@@ -79,19 +83,23 @@ struct AudienceSettingsTab: View {
                 SettingsRow(
                     title: "Nhận lời nhắn",
                     detail:
-                        "Lời nhắn vào khối Lời nhắn hội chúng ở màn Trực tiếp (dưới Phiên dịch); người trực mở, đóng nhận ở đó. Không lời nhắn nào tự lên LED.",
+                        String(
+                            localized:
+                                "Lời nhắn vào khối Lời nhắn hội chúng ở màn Trực tiếp (dưới Phiên dịch); người trực mở, đóng nhận ở đó. Không lời nhắn nào tự lên LED."
+                        ),
                     showsDivider: true
                 ) {
-                    Toggle(isOn: binding(\.messagesEnabled)) { Text(verbatim: "Nhận lời nhắn") }
+                    Toggle(isOn: binding(\.messagesEnabled)) { Text("Nhận lời nhắn") }
                         .labelsHidden()
                         .toggleStyle(.switch)
                 }
                 SettingsRow(
                     title: "Giới hạn mỗi người",
-                    detail: "Chống gửi dồn: cách nhau ít nhất 10 giây, tối đa 3 lời nhắn mỗi 5 phút.",
+                    detail: String(
+                        localized: "Chống gửi dồn: cách nhau ít nhất 10 giây, tối đa 3 lời nhắn mỗi 5 phút."),
                     showsDivider: false
                 ) {
-                    Text(verbatim: "15 mỗi buổi").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("15 mỗi buổi").font(Typography.caption).foregroundStyle(Palette.text2)
                 }
             }
             .disabled(!bridge.settings.enabled)
@@ -119,7 +127,8 @@ struct AudienceSettingsTab: View {
         SettingsGroup {
             SettingsRow(
                 title: "Tên Hội Thánh",
-                detail: "Hiện ở đầu trang phụ đề và trang hội chúng. Để trống thì chỉ hiện tên buổi nhóm.",
+                detail: String(
+                    localized: "Hiện ở đầu trang phụ đề và trang hội chúng. Để trống thì chỉ hiện tên buổi nhóm."),
                 showsDivider: true
             ) {
                 HStack(spacing: 8) {
@@ -132,11 +141,11 @@ struct AudienceSettingsTab: View {
                                     environment: environment)
                             })
                     ) {
-                        Text(verbatim: "Ví dụ: Hội Thánh Tin Lành Đồi Xanh")
+                        Text("Ví dụ: Hội Thánh Tin Lành Đồi Xanh")
                     }
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 280)
-                    .accessibilityLabel(Text(verbatim: "Tên Hội Thánh"))
+                    .accessibilityLabel(Text("Tên Hội Thánh"))
                     Text(verbatim: "\(count)/\(AudienceSettings.churchNameSuggested)")
                         .font(Typography.number)
                         .foregroundStyle(over ? Palette.late : Palette.text3)
@@ -145,17 +154,22 @@ struct AudienceSettingsTab: View {
             }
             SettingsRow(title: "Trên điện thoại", detail: nil, showsDivider: false) {
                 HStack(spacing: 8) {
-                    phoneHead("Trang hội chúng", name: bridge.settings.displayChurchName, sub: "Mục đang chiếu")
                     phoneHead(
-                        "Phụ đề", name: bridge.settings.displayChurchName,
-                        sub: environment.activePlan?.title ?? "Tên chương trình")
+                        String(localized: "Trang hội chúng"), name: bridge.settings.displayChurchName,
+                        sub: String(localized: "Mục đang chiếu"))
+                    phoneHead(
+                        String(localized: "Phụ đề"), name: bridge.settings.displayChurchName,
+                        sub: environment.activePlan?.title ?? String(localized: "Tên chương trình"))
                 }
             }
         }
         Text(
             verbatim: over
-                ? "Tên dài hơn 48 ký tự sẽ bị cắt bớt trên điện thoại nhỏ. Bạn có thể bỏ bớt phần tên chung của hệ phái."
-                : "Chỉ lưu trên máy này, không gửi đi đâu ngoài mạng Wi-Fi của Hội Thánh."
+                ? String(
+                    localized:
+                        "Tên dài hơn 48 ký tự sẽ bị cắt bớt trên điện thoại nhỏ. Bạn có thể bỏ bớt phần tên chung của hệ phái."
+                )
+                : String(localized: "Chỉ lưu trên máy này, không gửi đi đâu ngoài mạng Wi-Fi của Hội Thánh.")
         )
         .font(Typography.caption)
         .foregroundStyle(over ? Palette.late : Palette.text3)
@@ -184,7 +198,7 @@ struct AudienceSettingsTab: View {
         switch bridge.status {
         case .failed(let reason): return "Không mở được trang: \(reason)"
         case .listening: return bridge.viewers == 1 ? "1 người đang xem" : "\(bridge.viewers) người đang xem"
-        default: return "Đang mở máy chủ…"
+        default: return String(localized: "Đang mở máy chủ…")
         }
     }
 

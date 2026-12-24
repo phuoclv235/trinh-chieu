@@ -19,10 +19,10 @@ struct ThemeListSection: View {
                 Button {
                     newTheme(library)
                 } label: {
-                    Text(verbatim: "Mẫu mới")
+                    Text("Mẫu mới")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Nhân bản mẫu mặc định của bài hát rồi mở cửa sổ Sửa mẫu"))
+                .help(Text("Nhân bản mẫu mặc định của bài hát rồi mở cửa sổ Sửa mẫu"))
             }
             SettingsGroup {
                 let themes = library.sortedThemes
@@ -37,7 +37,7 @@ struct ThemeListSection: View {
                     Button {
                         undo(library)
                     } label: {
-                        Text(verbatim: "Hoàn tác")
+                        Text("Hoàn tác")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }
@@ -59,60 +59,67 @@ struct ThemeListSection: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if library.info.defaultThemeID == theme.id {
-                Pill(text: "Mặc định bài hát", foreground: Palette.text2, background: Palette.bgRaised)
+                Pill(
+                    text: String(localized: "Mặc định bài hát"), foreground: Palette.text2, background: Palette.bgRaised
+                )
             }
             if library.info.defaultScriptureThemeID == theme.id {
-                Pill(text: "Mặc định Kinh Thánh", foreground: Palette.text2, background: Palette.bgRaised)
+                Pill(
+                    text: String(localized: "Mặc định Kinh Thánh"), foreground: Palette.text2,
+                    background: Palette.bgRaised)
             }
             if library.isBuiltInTheme(theme.id) {
-                Pill(text: "Dựng sẵn", foreground: Palette.text2, background: Palette.bgRaised)
+                Pill(text: String(localized: "Dựng sẵn"), foreground: Palette.text2, background: Palette.bgRaised)
             }
             Button {
                 ThemeEditorWindow.open(theme.id, openWindow: openWindow)
             } label: {
-                Text(verbatim: "Sửa")
+                Text("Sửa")
             }
             .buttonStyle(ControlButtonStyle(small: true))
             Menu {
                 Button {
                     ThemeEditorWindow.open(theme.id, openWindow: openWindow)
                 } label: {
-                    Text(verbatim: "Sửa mẫu…")
+                    Text("Sửa mẫu…")
                 }
                 Button {
                     duplicate(theme, library)
                 } label: {
-                    Text(verbatim: "Nhân bản")
+                    Text("Nhân bản")
                 }
                 Button {
                     rename(theme, library)
                 } label: {
-                    Text(verbatim: "Đổi tên…")
+                    Text("Đổi tên…")
                 }
                 Divider()
                 Button {
                     setDefault(library, presentation: theme.id, scripture: library.info.defaultScriptureThemeID)
                 } label: {
-                    Text(verbatim: "Đặt làm mặc định cho Bài hát")
+                    Text("Đặt làm mặc định cho Bài hát")
                 }
                 Button {
                     setDefault(library, presentation: library.info.defaultThemeID, scripture: theme.id)
                 } label: {
-                    Text(verbatim: "Đặt làm mặc định cho Kinh Thánh")
+                    Text("Đặt làm mặc định cho Kinh Thánh")
                 }
                 if library.isBuiltInTheme(theme.id) {
                     Divider()
                     Button {
                         resetBuiltIn(theme, library)
                     } label: {
-                        Text(verbatim: "Trả về bản dựng sẵn…")
+                        Text("Trả về bản dựng sẵn…")
                     }
                 }
                 Divider()
                 Button(role: .destructive) {
                     trash(theme, library: library, usage: usage)
                 } label: {
-                    Text(verbatim: isDefault ? "Xoá (đặt mẫu khác làm mặc định trước)" : "Xoá vào thùng rác…")
+                    Text(
+                        verbatim: isDefault
+                            ? String(localized: "Xoá (đặt mẫu khác làm mặc định trước)")
+                            : String(localized: "Xoá vào thùng rác…"))
                 }
                 .disabled(isDefault || library.themes.count < 2)
             } label: {
@@ -153,10 +160,10 @@ struct ThemeListSection: View {
 
     private func rename(_ theme: Theme, _ library: LibraryStore) {
         let alert = NSAlert()
-        alert.messageText = "Đổi tên mẫu"
-        alert.informativeText = "Trùng tên mẫu khác thì Hệ thống thêm số."
-        alert.addButton(withTitle: "Đổi tên")
-        alert.addButton(withTitle: "Huỷ")
+        alert.messageText = String(localized: "Đổi tên mẫu")
+        alert.informativeText = String(localized: "Trùng tên mẫu khác thì Hệ thống thêm số.")
+        alert.addButton(withTitle: String(localized: "Đổi tên"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
         field.stringValue = theme.name
         alert.accessoryView = field
@@ -171,8 +178,8 @@ struct ThemeListSection: View {
         alert.messageText = "Trả mẫu \"\(theme.name)\" về bản dựng sẵn?"
         alert.informativeText =
             "Kiểu chữ, vị trí ô, nền và cách chia trang về như lúc cài. Tên giữ nguyên. \(usage) bài dùng mẫu này đổi theo."
-        alert.addButton(withTitle: "Trả về bản dựng sẵn")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Trả về bản dựng sẵn"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         library.resetBuiltInTheme(theme.id)
     }
@@ -197,9 +204,11 @@ struct ThemeListSection: View {
         let used = usage.presentations + usage.planItems
         alert.informativeText =
             used == 0
-            ? "Chưa bài nào chọn mẫu này. Mẫu vào thùng rác thư viện, bấm Hoàn tác ngay sau đó để lấy lại."
+            ? String(
+                localized: "Chưa bài nào chọn mẫu này. Mẫu vào thùng rác thư viện, bấm Hoàn tác ngay sau đó để lấy lại."
+            )
             : "\(used) bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. "
-                + "Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài."
+                + String(localized: "Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài.")
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26), pullsDown: false)
         for other in others {
             let isDefault = other.id == library.info.defaultThemeID
@@ -212,7 +221,7 @@ struct ThemeListSection: View {
             alert.accessoryView = popup
         }
         alert.addButton(withTitle: used == 0 ? "Xoá mẫu" : "Xoá và đổi \(used) chỗ")
-        alert.addButton(withTitle: "Giữ lại")
+        alert.addButton(withTitle: String(localized: "Giữ lại"))
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let replacement = others[max(0, popup.indexOfSelectedItem)].id

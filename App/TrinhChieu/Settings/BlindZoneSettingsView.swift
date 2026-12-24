@@ -76,7 +76,7 @@ struct BlindZoneSettingsView: View {
         var text = "\(hidden) điểm ảnh ở " + Self.sizeText(canvas)
         let zone = environment.blindZone(for: target)
         if zone.hiddenHeight > zone.screenHeight * ViewingArea.maximumBottomInset {
-            text += " (tối đa nửa màn)"
+            text += String(localized: " (tối đa nửa màn)")
         }
         return text
     }

@@ -157,7 +157,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
         if let planID = summary.planID, let plan = library?.plans[planID], !plan.title.isEmpty {
             return plan.title
         }
-        return "Buổi nhóm"
+        return String(localized: "Buổi nhóm")
     }
 
     // MARK: - Xoá
@@ -177,7 +177,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             }
         } catch {
             browserLog.error("Không xoá được nhật ký: \(String(describing: error), privacy: .public)")
-            note = "Không xoá được nhật ký này."
+            note = String(localized: "Không xoá được nhật ký này.")
         }
     }
 
@@ -191,7 +191,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             return true
         } catch {
             browserLog.error("Không khôi phục được nhật ký: \(String(describing: error), privacy: .public)")
-            note = "Không lấy lại được: tệp đã bị dọn khỏi thùng rác."
+            note = String(localized: "Không lấy lại được: tệp đã bị dọn khỏi thùng rác.")
             return false
         }
     }
@@ -213,7 +213,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             let text = ServiceLogExport.chapters(report, origin: report.startedAt)
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            note = "Đã chép mốc chương vào bộ nhớ tạm."
+            note = String(localized: "Đã chép mốc chương vào bộ nhớ tạm.")
         case .summary:
             save(
                 ServiceLogExport.text(report, timeZone: .current),
@@ -231,7 +231,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
     private func exportTranscript(_ choice: TranscriptChoice, report: ServiceLogReport, title: String) {
         let files = transcriptFiles
         guard !files.isEmpty else {
-            note = "Không có Bản chép buổi nhóm cho ngày này."
+            note = String(localized: "Không có Bản chép buổi nhóm cho ngày này.")
             return
         }
         let panel = NSSavePanel()
@@ -250,7 +250,9 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
                     if data.last != 0x0A { data.append(0x0A) }
                 }
                 let document = TranscriptCoding.decode(data)
-                guard !document.entries.isEmpty else { return "Bản chép buổi nhóm không có dòng nào đọc được." }
+                guard !document.entries.isEmpty else {
+                    return String(localized: "Bản chép buổi nhóm không có dòng nào đọc được.")
+                }
                 let origin: Date
                 switch choice.origin {
                 case .serviceStart: origin = serviceStart
@@ -272,7 +274,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
                     try Data(text.utf8).write(to: url, options: .atomic)
                     return nil
                 } catch {
-                    return "Không ghi được tệp. Bạn chọn thư mục khác thử lại."
+                    return String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")
                 }
             }.value
             guard let self else { return }
@@ -298,7 +300,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             guard let self else { return }
             if let failure {
                 browserLog.error("Không ghi được tệp xuất: \(failure, privacy: .public)")
-                note = "Không ghi được tệp. Bạn chọn thư mục khác thử lại."
+                note = String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")
             } else {
                 note = "Đã xuất \(url.lastPathComponent)."
             }
@@ -308,11 +310,15 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
 
 /// Định dạng giờ, ngày, thời lượng cho màn Nhật ký buổi nhóm (giờ máy, kiểu Việt).
 enum ServiceLogFormat {
-    private static let weekdays = ["Chúa Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"]
+    private static let weekdays = [
+        String(localized: "Chúa Nhật"), String(localized: "Thứ Hai"), String(localized: "Thứ Ba"),
+        String(localized: "Thứ Tư"), String(localized: "Thứ Năm"), String(localized: "Thứ Sáu"),
+        String(localized: "Thứ Bảy"),
+    ]
 
     /// "Chúa Nhật 21/12".
     static func dayTitle(_ date: Date?) -> String {
-        guard let date else { return "Không rõ ngày" }
+        guard let date else { return String(localized: "Không rõ ngày") }
         let calendar = Calendar.current
         let weekday = calendar.component(.weekday, from: date)
         let parts = calendar.dateComponents([.day, .month], from: date)
@@ -322,7 +328,7 @@ enum ServiceLogFormat {
 
     /// "Tháng 12 · 2026".
     static func monthTitle(_ date: Date?) -> String {
-        guard let date else { return "Không rõ ngày" }
+        guard let date else { return String(localized: "Không rõ ngày") }
         let parts = Calendar.current.dateComponents([.month, .year], from: date)
         return "Tháng \(parts.month ?? 0) · \(parts.year ?? 0)"
     }

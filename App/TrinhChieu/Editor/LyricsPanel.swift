@@ -46,7 +46,8 @@ struct LyricsPanel: View {
             focusRequest: environment.presentationEditing.lyricsFocusRequest,
             labelColors: labelColors,
             fontSize: isWide ? 15 : 13,
-            accessibilityLabel: isContent ? "Soạn nhanh dạng văn bản" : String(localized: "Lyrics as text"),
+            accessibilityLabel: isContent
+                ? String(localized: "Soạn nhanh dạng văn bản") : String(localized: "Lyrics as text"),
             onChange: { environment.lyricsDidChange($0) },
             onEndEditing: { environment.flushLyrics() }
         )
@@ -59,7 +60,7 @@ struct LyricsPanel: View {
                 .foregroundStyle(Palette.text2)
                 .accessibilityHidden(true)
             if isContent {
-                Text(verbatim: "Soạn nhanh").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                Text("Soạn nhanh").font(Typography.controlStrong).foregroundStyle(Palette.text)
             } else {
                 Text("Lyrics").font(Typography.controlStrong).foregroundStyle(Palette.text)
             }
@@ -72,23 +73,23 @@ struct LyricsPanel: View {
             if isContent {
                 ComposeContentOpenButton(presentationID: presentation.id) {
                     Label {
-                        Text(verbatim: "Trình bày bằng AI…")
+                        Text("Trình bày bằng AI…")
                     } icon: {
                         Image(systemName: "text.badge.star")
                     }
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Dán chữ thô, AI chia trang, đặt tiêu đề"))
+                .help(Text("Dán chữ thô, AI chia trang, đặt tiêu đề"))
             } else {
                 ComposeAssistantOpenButton(presentationID: presentation.id) {
                     Label {
-                        Text(verbatim: "Dán lời…")
+                        Text("Dán lời…")
                     } icon: {
                         Image(systemName: "doc.on.clipboard")
                     }
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Dán lời, AI sắp song ngữ"))
+                .help(Text("Dán lời, AI sắp song ngữ"))
             }
             IconButton(
                 systemImage: "rectangle.split.2x1",
@@ -124,9 +125,9 @@ struct LyricsPanel: View {
         let lines: [Text] =
             isContent
             ? [
-                Text(verbatim: "Một dòng trống tách hai trang. Dòng bắt đầu bằng # là tiêu đề trang."),
+                Text("Một dòng trống tách hai trang. Dòng bắt đầu bằng # là tiêu đề trang."),
                 Text(verbatim: "[Tên đoạn] mở một đoạn mới (không bắt buộc)."),
-                Text(verbatim: "Dừng gõ 0,4 giây là trang cập nhật; trang ảnh, video giữ nguyên; ⌘Z hoàn tác."),
+                Text("Dừng gõ 0,4 giây là trang cập nhật; trang ảnh, video giữ nguyên; ⌘Z hoàn tác."),
             ]
             : [
                 Text("[Verse 1], [Chorus], [Bridge], [Ending] start a new section."),

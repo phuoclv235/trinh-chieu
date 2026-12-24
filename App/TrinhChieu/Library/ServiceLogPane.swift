@@ -50,10 +50,10 @@ struct ServiceLogPane: View {
             Button(role: .destructive) {
                 browser.trash(summary, library: library)
             } label: {
-                Text(verbatim: "Chuyển vào Thùng rác")
+                Text("Chuyển vào Thùng rác")
             }
         } message: { _ in
-            Text(verbatim: "Tệp vào Thùng rác của thư viện, tự dọn sau 30 ngày. Bấm Hoàn tác (⌘Z) để lấy lại ngay.")
+            Text("Tệp vào Thùng rác của thư viện, tự dọn sau 30 ngày. Bấm Hoàn tác (⌘Z) để lấy lại ngay.")
         }
         .sheet(isPresented: $exporting) {
             if case .loaded(let summary, let report) = browser.detail {
@@ -99,7 +99,7 @@ struct ServiceLogPane: View {
     private var sessions: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Nhật ký").font(Typography.columnTitle).foregroundStyle(Palette.text)
+                Text("Nhật ký").font(Typography.columnTitle).foregroundStyle(Palette.text)
                 Spacer()
                 if browser.isScanning {
                     ProgressView().controlSize(.small)
@@ -172,7 +172,9 @@ struct ServiceLogPane: View {
                     } else {
                         Text(verbatim: title(summary)).lineLimit(1)
                         if summary.isCurrent {
-                            Pill(text: "Đang ghi", foreground: Palette.text, background: Palette.bgHover)
+                            Pill(
+                                text: String(localized: "Đang ghi"), foreground: Palette.text,
+                                background: Palette.bgHover)
                         }
                     }
                 }
@@ -191,7 +193,7 @@ struct ServiceLogPane: View {
                 Button {
                     confirmTrash = summary
                 } label: {
-                    Text(verbatim: "Xoá…")
+                    Text("Xoá…")
                 }
             }
         }
@@ -229,9 +231,13 @@ struct ServiceLogPane: View {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late).accessibilityHidden(
                         true)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "Không đọc được nhật ký này.").font(Typography.bodyStrong)
-                        Text(verbatim: reason + " Thường do máy tắt đột ngột; buổi chiếu khi đó không bị ảnh hưởng.")
-                            .font(Typography.control).foregroundStyle(Palette.text2)
+                        Text("Không đọc được nhật ký này.").font(Typography.bodyStrong)
+                        Text(
+                            verbatim: reason
+                                + String(
+                                    localized: " Thường do máy tắt đột ngột; buổi chiếu khi đó không bị ảnh hưởng.")
+                        )
+                        .font(Typography.control).foregroundStyle(Palette.text2)
                     }
                 }
                 .padding(20)
@@ -256,7 +262,7 @@ struct ServiceLogPane: View {
                         .font(Typography.sourceTitle)
                         .foregroundStyle(Palette.text)
                     if report?.rehearsal == true {
-                        Pill(text: "Tập dượt", foreground: Palette.text, background: Palette.bgHover)
+                        Pill(text: String(localized: "Tập dượt"), foreground: Palette.text, background: Palette.bgHover)
                     }
                 }
                 Text(verbatim: subtitle(summary, report: report))
@@ -269,7 +275,7 @@ struct ServiceLogPane: View {
                     confirmTrash = summary
                 } label: {
                     Label {
-                        Text(verbatim: "Xoá…")
+                        Text("Xoá…")
                     } icon: {
                         Image(systemName: "trash")
                     }
@@ -282,7 +288,7 @@ struct ServiceLogPane: View {
                     exporting = true
                 } label: {
                     Label {
-                        Text(verbatim: "Xuất…")
+                        Text("Xuất…")
                     } icon: {
                         Image(systemName: "square.and.arrow.up")
                     }
@@ -315,7 +321,7 @@ struct ServiceLogPane: View {
                 Button {
                     browser.undoTrash(library: library)
                 } label: {
-                    Text(verbatim: "Hoàn tác")
+                    Text("Hoàn tác")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .keyboardShortcut("z", modifiers: .command)

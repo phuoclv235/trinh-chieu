@@ -36,15 +36,15 @@ struct DraftBar: View {
                 Button(role: .destructive) {
                     environment.discardHeldChanges()
                 } label: {
-                    Text(verbatim: "Bỏ nháp")
+                    Text("Bỏ nháp")
                 }
                 Button(role: .cancel) {
                     confirmDiscard = false
                 } label: {
-                    Text(verbatim: "Giữ lại")
+                    Text("Giữ lại")
                 }
             } message: {
-                Text(verbatim: "Bài trở về đúng như đang chiếu trên màn.")
+                Text("Bài trở về đúng như đang chiếu trên màn.")
             }
         }
     }
@@ -56,21 +56,21 @@ struct DraftBar: View {
             EmptyView()
         case .conflict:
             Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late)
-            (Text(verbatim: "Bài này vừa được sửa ở nơi khác. ").fontWeight(.semibold)
-                + Text(verbatim: "Bản nháp của bạn vẫn còn, chưa lên màn."))
+            (Text("Bài này vừa được sửa ở nơi khác. ").fontWeight(.semibold)
+                + Text("Bản nháp của bạn vẫn còn, chưa lên màn."))
                 .foregroundStyle(Palette.text2)
                 .lineLimit(1)
             Spacer(minLength: 8)
             Button {
                 environment.takeExternalVersion()
             } label: {
-                Text(verbatim: "Lấy bản mới")
+                Text("Lấy bản mới")
             }
             .buttonStyle(ControlButtonStyle(small: true))
             Button {
                 environment.keepHeldDraft()
             } label: {
-                Text(verbatim: "Giữ bản nháp của tôi")
+                Text("Giữ bản nháp của tôi")
             }
             .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
         case .onAirClean, .live, .draft:
@@ -86,20 +86,20 @@ struct DraftBar: View {
                 Button {
                     confirmDiscard = true
                 } label: {
-                    Text(verbatim: "Bỏ nháp")
+                    Text("Bỏ nháp")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 Button {
                     environment.applyHeldChanges()
                 } label: {
                     HStack(spacing: 6) {
-                        Text(verbatim: "Áp dụng")
+                        Text("Áp dụng")
                         KeyCap(keys: "⌘↩", bare: true)
                     }
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 .keyboardShortcut(.return, modifiers: .command)
-                .help(Text(verbatim: "Đưa bản nháp lên màn, chữ hoà tan, giữ trang đang chiếu"))
+                .help(Text("Đưa bản nháp lên màn, chữ hoà tan, giữ trang đang chiếu"))
             }
         }
     }
@@ -107,7 +107,7 @@ struct DraftBar: View {
     private var onAirLabel: some View {
         HStack(spacing: 6) {
             Lamp(style: .breathing(Palette.accent))
-            Text(verbatim: "Đang lên màn").fontWeight(.semibold).foregroundStyle(Palette.text)
+            Text("Đang lên màn").fontWeight(.semibold).foregroundStyle(Palette.text)
         }
         .fixedSize()
     }
@@ -115,16 +115,16 @@ struct DraftBar: View {
     private func message(_ state: DraftBarModel.State, editing: PresentationEditing) -> Text {
         switch state {
         case .live:
-            return Text(verbatim: "Live bật: ").fontWeight(.semibold)
-                + Text(verbatim: "mỗi thay đổi lên màn ngay, hội chúng thấy chữ đang gõ.")
+            return Text("Live bật: ").fontWeight(.semibold)
+                + Text("mỗi thay đổi lên màn ngay, hội chúng thấy chữ đang gõ.")
         case .draft:
             let base =
-                Text(verbatim: "Bản nháp: ").fontWeight(.semibold)
+                Text("Bản nháp: ").fontWeight(.semibold)
                 + Text(verbatim: "\(environment.heldChangeCount) thay đổi chưa lên màn")
             guard let restored = editing.restoredAt else { return base }
             return base + Text(verbatim: " · khôi phục từ bản nháp lúc \(DraftBarModel.time(restored))")
         default:
-            return Text(verbatim: "Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.")
+            return Text("Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.")
         }
     }
 }
@@ -158,12 +158,12 @@ private struct LiveSwitch: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(isOn ? Palette.text : Palette.text2)
-        .accessibilityValue(Text(verbatim: isOn ? "Bật" : "Tắt"))
+        .accessibilityValue(Text(verbatim: isOn ? String(localized: "Bật") : String(localized: "Tắt")))
         .help(
             Text(
                 verbatim: isOn
-                    ? "Live bật: mỗi thay đổi lên màn ngay. Tắt để sửa vào bản nháp"
-                    : "Live tắt (mặc định): sửa vào bản nháp. Bật để mỗi thay đổi lên màn ngay"))
+                    ? String(localized: "Live bật: mỗi thay đổi lên màn ngay. Tắt để sửa vào bản nháp")
+                    : String(localized: "Live tắt (mặc định): sửa vào bản nháp. Bật để mỗi thay đổi lên màn ngay")))
     }
 }
 

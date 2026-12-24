@@ -8,23 +8,23 @@
         let environment: AppEnvironment
 
         var body: some Commands {
-            CommandMenu(Text(verbatim: "Gỡ lỗi")) {
+            CommandMenu(Text("Gỡ lỗi")) {
                 Button {
                     DebugCaptionFeeder.shared.pushNext(environment)
                 } label: {
-                    Text(verbatim: "Phụ đề thử (thêm một dòng)")
+                    Text("Phụ đề thử (thêm một dòng)")
                 }
                 .keyboardShortcut("j", modifiers: [.command, .option, .control])
                 Button {
                     environment.send(.clearCaptions)
                 } label: {
-                    Text(verbatim: "Xoá chữ phụ đề")
+                    Text("Xoá chữ phụ đề")
                 }
                 Button {
                     environment.send(.setCaptionsRunning(false))
                     DebugCaptionFeeder.shared.reset()
                 } label: {
-                    Text(verbatim: "Tắt phiên dịch")
+                    Text("Tắt phiên dịch")
                 }
                 Divider()
                 ForEach(OutputTarget.allCases, id: \.self) { target in
@@ -54,11 +54,11 @@
         static let shared = DebugCaptionFeeder()
 
         private static let vietnamese = [
-            "Hôm nay chúng ta cùng mở Giăng đoạn 3 câu 16.",
-            "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài,",
-            "hầu cho hễ ai tin Con ấy không bị hư mất mà được sự sống đời đời.",
-            "Ân điển ấy được ban cho mỗi người chúng ta, không phân biệt ai.",
-            "Xin Hội Thánh cùng đứng dậy hát thánh ca số 12.",
+            String(localized: "Hôm nay chúng ta cùng mở Giăng đoạn 3 câu 16."),
+            String(localized: "Vì Đức Chúa Trời yêu thương thế gian, đến nỗi đã ban Con một của Ngài,"),
+            String(localized: "hầu cho hễ ai tin Con ấy không bị hư mất mà được sự sống đời đời."),
+            String(localized: "Ân điển ấy được ban cho mỗi người chúng ta, không phân biệt ai."),
+            String(localized: "Xin Hội Thánh cùng đứng dậy hát thánh ca số 12."),
         ]
         private static let english = [
             "Today let us open John chapter 3 verse 16.",

@@ -7,7 +7,7 @@ struct ComposeAssistantCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             ComposeAssistantOpenButton(presentationID: nil) {
-                Text(verbatim: "Bài hát mới từ văn bản…")
+                Text("Bài hát mới từ văn bản…")
             }
             .environment(environment)
             .keyboardShortcut("n", modifiers: [.command, .option])

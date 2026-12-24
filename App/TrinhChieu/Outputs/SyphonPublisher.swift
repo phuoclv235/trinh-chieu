@@ -36,16 +36,17 @@ final class SyphonPublisher: @unchecked Sendable {
     @MainActor
     static func make(name: String) -> Result<SyphonPublisher, SyphonPublisherError> {
         guard let device = MTLCreateSystemDefaultDevice(), let commands = device.makeCommandQueue() else {
-            return .failure(SyphonPublisherError(message: "Không có GPU Metal"))
+            return .failure(SyphonPublisherError(message: String(localized: "Không có GPU Metal")))
         }
         commands.label = "TrinhChieu.Syphon"
         var cache: CVMetalTextureCache?
         guard CVMetalTextureCacheCreate(nil, nil, device, nil, &cache) == kCVReturnSuccess, let cache else {
-            return .failure(SyphonPublisherError(message: "Không tạo được bộ đệm texture"))
+            return .failure(SyphonPublisherError(message: String(localized: "Không tạo được bộ đệm texture")))
         }
         var message: NSString?
         guard let shim = TCSyphonPublisherShim.publisher(withName: name, device: device, errorMessage: &message) else {
-            return .failure(SyphonPublisherError(message: (message as String?) ?? "Syphon không mở máy chủ"))
+            return .failure(
+                SyphonPublisherError(message: (message as String?) ?? String(localized: "Syphon không mở máy chủ")))
         }
         return .success(SyphonPublisher(name: name, shim: shim, commands: commands, cache: cache))
     }

@@ -67,8 +67,11 @@ struct ShortcutsSettingsTab: View {
                 Image(systemName: "keyboard").foregroundStyle(Palette.text3)
                 Text(
                     verbatim:
-                        "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu "
-                        + "như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái."
+                        String(
+                            localized:
+                                "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu "
+                        )
+                        + String(localized: "như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.")
                 )
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -197,7 +200,7 @@ struct ShortcutsSettingsTab: View {
                 Button {
                     beginButtonCapture(row, replacing: nil)
                 } label: {
-                    Text(verbatim: "Gán nút")
+                    Text("Gán nút")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                         .padding(.horizontal, 8)
@@ -207,7 +210,7 @@ struct ShortcutsSettingsTab: View {
                                 .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
                 }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: "Nhấn một nút MIDI, hoặc nhập địa chỉ OSC"))
+                .help(Text("Nhấn một nút MIDI, hoặc nhập địa chỉ OSC"))
                 .accessibilityLabel(Text(verbatim: "Gán nút cho \(row.title)"))
             }
             IconButton(systemImage: "arrow.uturn.backward", label: "Trả mặc định", small: true) {
@@ -240,11 +243,11 @@ struct ShortcutsSettingsTab: View {
                         .strokeBorder(custom ? Palette.accentLine : Palette.lineStrong, lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: "Bấm để đổi phím"))
+        .help(Text("Bấm để đổi phím"))
     }
 
     private var recordingChip: some View {
-        Text(verbatim: "Bấm tổ hợp phím…")
+        Text("Bấm tổ hợp phím…")
             .font(Typography.caption)
             .foregroundStyle(Palette.accent)
             .frame(minWidth: 140, minHeight: 24)
@@ -254,7 +257,7 @@ struct ShortcutsSettingsTab: View {
 
     private var recordingHint: some View {
         notice(icon: "keyboard", tint: Palette.text2) {
-            Text(verbatim: "Bấm tổ hợp phím mới. Esc huỷ, ⌫ gỡ phím. Lúc đang ghi, phím Trực tiếp tạm ngưng.")
+            Text("Bấm tổ hợp phím mới. Esc huỷ, ⌫ gỡ phím. Lúc đang ghi, phím Trực tiếp tạm ngưng.")
         } actions: {
             Button("Huỷ") { recorder.cancel() }.buttonStyle(ControlButtonStyle(small: true))
         }
@@ -288,7 +291,12 @@ struct ShortcutsSettingsTab: View {
                         faded ? Palette.line : Palette.accentLine, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: away ? "Bàn MIDI đang rút. Nút vẫn giữ, cắm lại là chạy tiếp." : "Bấm để đổi nút"))
+        .help(
+            Text(
+                verbatim: away
+                    ? String(localized: "Bàn MIDI đang rút. Nút vẫn giữ, cắm lại là chạy tiếp.")
+                    : String(localized: "Bấm để đổi nút"))
+        )
         .contextMenu {
             Button("Gỡ nút", action: remove)
         }
@@ -309,7 +317,7 @@ struct ShortcutsSettingsTab: View {
             let left = environment.controlLink.capture.map {
                 max(0, Int($0.deadline.timeIntervalSince(context.date).rounded(.up)))
             }
-            Text(verbatim: left.map { "Nhấn nút trên bàn MIDI… \($0) giây" } ?? "Nhập địa chỉ OSC…")
+            Text(verbatim: left.map { "Nhấn nút trên bàn MIDI… \($0) giây" } ?? String(localized: "Nhập địa chỉ OSC…"))
                 .font(Typography.caption)
                 .foregroundStyle(Palette.accent)
                 .frame(minWidth: 172, minHeight: 24)
@@ -324,11 +332,14 @@ struct ShortcutsSettingsTab: View {
         let listening = environment.controlLink.capture != nil
         let text: String =
             devices.isEmpty
-            ? "Chưa cắm bàn MIDI nào. Cắm bàn qua USB rồi bấm Gán nút lại, hoặc nhập địa chỉ OSC bên dưới."
+            ? String(
+                localized: "Chưa cắm bàn MIDI nào. Cắm bàn qua USB rồi bấm Gán nút lại, hoặc nhập địa chỉ OSC bên dưới."
+            )
             : listening
                 ? "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm\(deviceText). Lần nhấn này không chạy "
-                    + "việc nào. Esc huỷ."
-                : "Hết 10 giây chưa nhấn nút. Bấm Gán nút để chờ lại, hoặc nhập địa chỉ OSC bên dưới."
+                    + String(localized: "việc nào. Esc huỷ.")
+                : String(
+                    localized: "Hết 10 giây chưa nhấn nút. Bấm Gán nút để chờ lại, hoặc nhập địa chỉ OSC bên dưới.")
         return VStack(alignment: .leading, spacing: 0) {
             notice(icon: "pianokeys", tint: Palette.text2) {
                 Text(verbatim: text)
@@ -337,7 +348,7 @@ struct ShortcutsSettingsTab: View {
                     .keyboardShortcut(.cancelAction)
             }
             HStack(spacing: 8) {
-                Text(verbatim: "Thiết bị chỉ gửi OSC? Địa chỉ").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Thiết bị chỉ gửi OSC? Địa chỉ").font(Typography.caption).foregroundStyle(Palette.text3)
                 TextField("", text: $oscText, prompt: Text(verbatim: "/qlab/go"))
                     .textFieldStyle(.roundedBorder)
                     .font(Typography.numberSmall)
@@ -348,7 +359,7 @@ struct ShortcutsSettingsTab: View {
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(oscText.trimmingCharacters(in: .whitespaces).isEmpty)
                 if oscInvalid {
-                    Text(verbatim: "Địa chỉ phải bắt đầu bằng “/”, không khoảng trắng")
+                    Text("Địa chỉ phải bắt đầu bằng “/”, không khoảng trắng")
                         .font(Typography.caption).foregroundStyle(Palette.danger)
                 }
                 Spacer(minLength: 0)
@@ -504,7 +515,7 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         "\(Self.buttonText(trigger)) thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). "
-                        + "Chọn địa chỉ khác.")
+                        + String(localized: "Chọn địa chỉ khác."))
             } actions: {
                 EmptyView()
             }
@@ -513,7 +524,7 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         "Gỡ \(chord.displayText) thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, "
-                        + "PageDown). Vẫn gỡ?")
+                        + String(localized: "PageDown). Vẫn gỡ?"))
             } actions: {
                 Button("Giữ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
                 Button("Gỡ phím") { remove(chord, target: target, confirmed: true) }
@@ -571,7 +582,7 @@ struct ShortcutsSettingsTab: View {
 
     private func undoToast(_ previous: KeyBindingSet) -> some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Đã trả mặc định cả bảng phím").font(Typography.body).foregroundStyle(Palette.text)
+            Text("Đã trả mặc định cả bảng phím").font(Typography.body).foregroundStyle(Palette.text)
             Button("Hoàn tác") {
                 editor.restore(previous)
                 save()
@@ -618,11 +629,11 @@ extension ShortcutsSettingsTab {
     static func assignedText(_ trigger: ControlTrigger) -> String {
         if let midi = trigger.midi {
             let channel = midi.channel.map { " (kênh \(Int($0) + 1))" } ?? ""
-            let device = midi.device.map { "bàn \($0)" } ?? "bàn MIDI"
+            let device = midi.device.map { "bàn \($0)" } ?? String(localized: "bàn MIDI")
             return "Đã gán \(buttonText(trigger))\(channel). Nút chỉ chạy khi \(device) đang cắm; rút ra cắm lại vẫn "
-                + "giữ."
+                + String(localized: "giữ.")
         }
         return "Đã gán địa chỉ OSC \(buttonText(trigger)). Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; "
-            + "việc không an toàn cho remote sẽ bị bỏ."
+            + String(localized: "việc không an toàn cho remote sẽ bị bỏ.")
     }
 }

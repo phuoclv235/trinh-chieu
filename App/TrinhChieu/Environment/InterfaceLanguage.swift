@@ -14,7 +14,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable, Sendable {
     /// Tên trên ô chọn: mỗi tiếng viết bằng chính tiếng đó để ai cũng tìm được đường về.
     var title: String {
         switch self {
-        case .vietnamese: "Tiếng Việt"
+        case .vietnamese: String(localized: "Tiếng Việt")
         case .english: "English"
         case .system: String(localized: "Theo máy Mac")
         }

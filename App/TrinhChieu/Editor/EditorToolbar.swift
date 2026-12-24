@@ -18,13 +18,13 @@ struct EditorToolbarItems: View {
                 mode = .live
             } label: {
                 Label {
-                    Text(verbatim: "Điều khiển")
+                    Text("Điều khiển")
                 } icon: {
                     Image(systemName: "chevron.left")
                 }
             }
             .buttonStyle(ControlButtonStyle())
-            .help(Text(verbatim: "Về màn Điều khiển trình chiếu (bản đang soạn đã tự lưu)"))
+            .help(Text("Về màn Điều khiển trình chiếu (bản đang soạn đã tự lưu)"))
             IconButton(
                 systemImage: "sidebar.left", label: "Đóng, mở khung Thư viện", shortcutHint: "⌃⌘S",
                 isOn: libraryOpen
@@ -67,7 +67,7 @@ struct EditorToolbarItems: View {
                 }
                 Divider()
                 ComposeAssistantOpenButton(presentationID: nil) {
-                    Text(verbatim: "Bài hát mới từ văn bản…")
+                    Text("Bài hát mới từ văn bản…")
                 }
             } label: {
                 Label("New", systemImage: "plus")
@@ -195,7 +195,9 @@ private struct SaveMeter: View {
         if isOpen && isHeld {
             HStack(spacing: 8) {
                 Lamp(style: .idle)
-                Text(verbatim: heldAt.map { "Bản nháp lúc " + Self.time($0) } ?? "Bản nháp")
+                Text(
+                    verbatim: heldAt.map { String(localized: "Bản nháp lúc ") + Self.time($0) }
+                        ?? String(localized: "Bản nháp"))
             }
             .font(Typography.numberSmall)
             .foregroundStyle(Palette.text2)

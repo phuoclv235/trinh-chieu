@@ -22,7 +22,9 @@ struct AssignShortcutMenuItem: View {
             settingsTab = SettingsTab.shortcuts.rawValue
             openSettings()
         } label: {
-            Text(verbatim: environment.keyLabel(action).map { "Đổi phím tắt (\($0))…" } ?? "Gán phím tắt…")
+            Text(
+                verbatim: environment.keyLabel(action).map { "Đổi phím tắt (\($0))…" }
+                    ?? String(localized: "Gán phím tắt…"))
         }
     }
 }

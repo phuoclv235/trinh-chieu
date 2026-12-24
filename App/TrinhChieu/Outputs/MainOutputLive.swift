@@ -54,10 +54,10 @@ struct LiveOffReminder: View {
         VStack(spacing: 0) {
             if wasOffAtLaunch == true, !dismissed, !environment.isMainOutputLive {
                 HStack(spacing: 12) {
-                    Text(verbatim: "LIVE TẮT")
+                    Text("LIVE TẮT")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Palette.text2)
-                    Text(verbatim: "Màn LED chưa gắn: hình chỉ hiện ở khung xem trước, chưa ra LED.")
+                    Text("Màn LED chưa gắn: hình chỉ hiện ở khung xem trước, chưa ra LED.")
                         .font(Typography.control)
                         .foregroundStyle(Palette.text)
                         .lineLimit(1)
@@ -65,7 +65,7 @@ struct LiveOffReminder: View {
                     Button {
                         environment.setMainOutputLive(true)
                     } label: {
-                        Text(verbatim: "Gắn màn LED")
+                        Text("Gắn màn LED")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
@@ -157,12 +157,12 @@ extension AppEnvironment {
     static func confirm(pattern: TestPattern) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Màn LED đang chiếu chương trình"
+        alert.messageText = String(localized: "Màn LED đang chiếu chương trình")
         alert.informativeText =
             "Ảnh thử \(pattern.title) sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. "
-            + "Trình chiếu vẫn chạy bên dưới."
-        let cancel = alert.addButton(withTitle: "Huỷ")
-        let show = alert.addButton(withTitle: "Hiện ảnh thử trên LED")
+            + String(localized: "Trình chiếu vẫn chạy bên dưới.")
+        let cancel = alert.addButton(withTitle: String(localized: "Huỷ"))
+        let show = alert.addButton(withTitle: String(localized: "Hiện ảnh thử trên LED"))
         show.hasDestructiveAction = true
         cancel.keyEquivalent = "\r"
         show.keyEquivalent = ""

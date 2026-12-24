@@ -72,23 +72,25 @@ extension AppEnvironment {
 @MainActor enum RecordingPrompts {
     static func confirmStop(_ recording: RecordingController) -> Bool {
         ask(
-            title: "Dừng ghi hình?",
-            detail: "Bản ghi đóng lại và xem được ngay. Bấm Ghi lần nữa sẽ thành tệp mới.\n\n"
+            title: String(localized: "Dừng ghi hình?"),
+            detail: String(localized: "Bản ghi đóng lại và xem được ngay. Bấm Ghi lần nữa sẽ thành tệp mới.\n\n")
                 + fileLines(recording)
-                + "\nMốc chương: tệp .chapters.txt cạnh bản ghi, theo mục chương trình.",
-            confirm: "Dừng ghi", cancel: "Ghi tiếp")
+                + String(localized: "\nMốc chương: tệp .chapters.txt cạnh bản ghi, theo mục chương trình."),
+            confirm: String(localized: "Dừng ghi"), cancel: String(localized: "Ghi tiếp"))
     }
 
     static func confirmQuitWhileRecording(_ recording: RecordingController) -> Bool {
         ask(
-            title: "Đang ghi hình. Thoát Hệ thống?",
-            detail: "Hệ thống đóng bản ghi trước khi thoát (tối đa 10 giây). Màn LED và hình gửi Zoom sẽ tắt.\n\n"
+            title: String(localized: "Đang ghi hình. Thoát Hệ thống?"),
+            detail: String(
+                localized:
+                    "Hệ thống đóng bản ghi trước khi thoát (tối đa 10 giây). Màn LED và hình gửi Zoom sẽ tắt.\n\n")
                 + fileLines(recording),
-            confirm: "Dừng ghi và thoát", cancel: "Ở lại")
+            confirm: String(localized: "Dừng ghi và thoát"), cancel: String(localized: "Ở lại"))
     }
 
     private static func fileLines(_ recording: RecordingController) -> String {
-        let name = recording.currentURL?.lastPathComponent ?? "đang mở tệp"
+        let name = recording.currentURL?.lastPathComponent ?? String(localized: "đang mở tệp")
         let elapsed = recording.startedAt.map { RecordingFormat.elapsed(Date().timeIntervalSince($0)) } ?? "0:00:00"
         return "Tệp: \(name)\nĐã ghi: \(elapsed)"
     }

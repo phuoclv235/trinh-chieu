@@ -18,20 +18,25 @@ struct RecordingSettingsTab: View {
                 SettingsRow(
                     title: "Hình",
                     detail:
-                        "Hình gửi Zoom: camera kèm lời ở dải dưới, đúng như người dự Zoom thấy. Màn LED: đúng hình chiếu trong hội trường."
+                        String(
+                            localized:
+                                "Hình gửi Zoom: camera kèm lời ở dải dưới, đúng như người dự Zoom thấy. Màn LED: đúng hình chiếu trong hội trường."
+                        )
                 ) {
                     Picker(selection: binding(\.target)) {
-                        Text(verbatim: "Hình gửi Zoom").tag(OutputTarget.broadcast)
-                        Text(verbatim: "Màn LED").tag(OutputTarget.program)
+                        Text("Hình gửi Zoom").tag(OutputTarget.broadcast)
+                        Text("Màn LED").tag(OutputTarget.program)
                     } label: {
-                        Text(verbatim: "Hình")
+                        Text("Hình")
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .frame(width: 240)
                 }
-                SettingsRow(title: "Cỡ hình", detail: "Luôn 1920 × 1080, kể cả khi màn LED là 4K.", showsDivider: false)
-                {
+                SettingsRow(
+                    title: "Cỡ hình", detail: String(localized: "Luôn 1920 × 1080, kể cả khi màn LED là 4K."),
+                    showsDivider: false
+                ) {
                     Text(verbatim: "1920 × 1080").font(Typography.number).foregroundStyle(Palette.text2)
                 }
             }
@@ -46,7 +51,7 @@ struct RecordingSettingsTab: View {
                             environment.recording.revealInFinder([])
                         } label: {
                             Label {
-                                Text(verbatim: "Mở thư mục ghi")
+                                Text("Mở thư mục ghi")
                             } icon: {
                                 Image(systemName: "folder")
                             }
@@ -66,7 +71,8 @@ struct RecordingSettingsTab: View {
                         .foregroundStyle(Palette.text)
                 }
                 SettingsRow(
-                    title: "Tên tệp", detail: "Theo ngày, giờ và tên chương trình. Không bao giờ ghi đè.",
+                    title: "Tên tệp",
+                    detail: String(localized: "Theo ngày, giờ và tên chương trình. Không bao giờ ghi đè."),
                     showsDivider: false
                 ) {
                     Text(verbatim: prospect?.fileName ?? "")
@@ -93,27 +99,31 @@ struct RecordingSettingsTab: View {
                 SettingsRow(
                     title: "Mã hoá",
                     detail:
-                        "H.264 mở và dựng được ở mọi máy, khoảng 5,5 GB mỗi giờ. HEVC khoảng 3,7 GB mỗi giờ, máy cũ có thể không mở được."
+                        String(
+                            localized:
+                                "H.264 mở và dựng được ở mọi máy, khoảng 5,5 GB mỗi giờ. HEVC khoảng 3,7 GB mỗi giờ, máy cũ có thể không mở được."
+                        )
                 ) {
                     Picker(selection: binding(\.codec)) {
                         Text(verbatim: "H.264").tag(RecordingSettings.Codec.h264)
                         Text(verbatim: "HEVC").tag(RecordingSettings.Codec.hevc)
                     } label: {
-                        Text(verbatim: "Mã hoá")
+                        Text("Mã hoá")
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .frame(width: 160)
                 }
                 SettingsRow(
-                    title: "Tần số", detail: "Chọn 25 khi camera để hệ 25 hoặc 50 khung, để hình không giật.",
+                    title: "Tần số",
+                    detail: String(localized: "Chọn 25 khi camera để hệ 25 hoặc 50 khung, để hình không giật."),
                     showsDivider: false
                 ) {
                     Picker(selection: binding(\.frameRate)) {
                         Text(verbatim: "30 k/g").tag(30)
                         Text(verbatim: "25 k/g").tag(25)
                     } label: {
-                        Text(verbatim: "Tần số")
+                        Text("Tần số")
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -125,15 +135,17 @@ struct RecordingSettingsTab: View {
                 SettingsRow(
                     title: "Nguồn tiếng",
                     detail: ownAudio
-                        ? "Lấy riêng một cặp kênh khác tiếng gửi Zoom."
-                        : "Lấy chung bộ thu \u{201C}Tiếng gửi lên Zoom\u{201D}: không phải cấu hình hai lần."
+                        ? String(localized: "Lấy riêng một cặp kênh khác tiếng gửi Zoom.")
+                        : String(
+                            localized:
+                                "Lấy chung bộ thu \u{201C}Tiếng gửi lên Zoom\u{201D}: không phải cấu hình hai lần.")
                 ) {
                     Picker(selection: audioKind) {
                         Text(verbatim: sameAsZoomTitle).tag(AudioKind.sameAsZoom)
-                        Text(verbatim: "Thiết bị và cặp kênh riêng").tag(AudioKind.own)
-                        Text(verbatim: "Không ghi tiếng").tag(AudioKind.none)
+                        Text("Thiết bị và cặp kênh riêng").tag(AudioKind.own)
+                        Text("Không ghi tiếng").tag(AudioKind.none)
                     } label: {
-                        Text(verbatim: "Nguồn tiếng")
+                        Text("Nguồn tiếng")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -148,12 +160,15 @@ struct RecordingSettingsTab: View {
                                 Text(verbatim: device.name).tag(device.uniqueID)
                             }
                         } label: {
-                            Text(verbatim: "Thiết bị")
+                            Text("Thiết bị")
                         }
                         .labelsHidden()
                         .frame(width: SettingsMetrics.controlWidth)
                     }
-                    SettingsRow(title: "Kênh", detail: "Bus riêng cho bản ghi, ví dụ có thêm micrô hội chúng.") {
+                    SettingsRow(
+                        title: "Kênh",
+                        detail: String(localized: "Bus riêng cho bản ghi, ví dụ có thêm micrô hội chúng.")
+                    ) {
                         Picker(selection: ownChannel) {
                             // Cài đặt ghi đếm kênh từ 1; `ChannelPair` đếm từ 0.
                             ForEach(ChannelPair.all(channelCount: channelCount(of: uid)).map(\.first), id: \.self) {
@@ -163,7 +178,7 @@ struct RecordingSettingsTab: View {
                                 Text(verbatim: "Kênh \(ChannelPair(first: max(0, first - 1)).title)").tag(first)
                             }
                         } label: {
-                            Text(verbatim: "Kênh")
+                            Text("Kênh")
                         }
                         .labelsHidden()
                         .frame(width: SettingsMetrics.controlWidth)
@@ -171,12 +186,14 @@ struct RecordingSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Bù trễ tiếng",
-                    detail: "Tiếng nghe sớm hơn môi người nói thì tăng. Camera qua card thu thường cần 40 đến 120 ms.",
+                    detail: String(
+                        localized:
+                            "Tiếng nghe sớm hơn môi người nói thì tăng. Camera qua card thu thường cần 40 đến 120 ms."),
                     showsDivider: false
                 ) {
                     HStack(spacing: 6) {
                         TextField(value: binding(\.audioOffsetMilliseconds), format: .number) {
-                            Text(verbatim: "Bù trễ tiếng")
+                            Text("Bù trễ tiếng")
                         }
                         .labelsHidden()
                         .multilineTextAlignment(.trailing)
@@ -216,7 +233,7 @@ struct RecordingSettingsTab: View {
     }
 
     private var spaceText: String {
-        guard let prospect, let free = prospect.freeBytes else { return "Không đọc được" }
+        guard let prospect, let free = prospect.freeBytes else { return String(localized: "Không đọc được") }
         let hours = prospect.minutesLeft.map { " · khoảng \(RecordingFormat.hoursLeft(minutes: $0))" } ?? ""
         return RecordingFormat.bytes(free) + hours
     }
@@ -240,7 +257,7 @@ struct RecordingSettingsTab: View {
 
     private var sameAsZoomTitle: String {
         let route = environment.zoomSend.audioCapture.route
-        guard let uid = route.deviceUID else { return "Giống tiếng gửi Zoom · chưa chọn" }
+        guard let uid = route.deviceUID else { return String(localized: "Giống tiếng gửi Zoom · chưa chọn") }
         let name = inputs.first { $0.uniqueID == uid }?.name ?? "đang không cắm"
         return "Giống tiếng gửi Zoom · \(name) \(ChannelPair(first: route.firstChannel).title)"
     }
@@ -307,8 +324,8 @@ struct RecordingSettingsTab: View {
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Chọn"
-        panel.message = "Chọn thư mục lưu bản ghi hình"
+        panel.prompt = String(localized: "Chọn")
+        panel.message = String(localized: "Chọn thư mục lưu bản ghi hình")
         panel.directoryURL = prospect?.folder
         guard panel.runModal() == .OK, let url = panel.url else { return }
         update { $0.folderPath = url.path }

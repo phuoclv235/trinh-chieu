@@ -36,12 +36,12 @@ enum LayerTagKind: String, CaseIterable, Sendable {
     /// Tên lớp trên giao diện.
     var title: String {
         switch self {
-        case .audio: "Âm thanh"
-        case .overlay: "Lớp phủ"
-        case .clip: "Clip/Ảnh"
+        case .audio: String(localized: "Âm thanh")
+        case .overlay: String(localized: "Lớp phủ")
+        case .clip: String(localized: "Clip/Ảnh")
         case .zoom: "Zoom"
-        case .slide: "Trang chiếu"
-        case .background: "Nền"
+        case .slide: String(localized: "Trang chiếu")
+        case .background: String(localized: "Nền")
         }
     }
 

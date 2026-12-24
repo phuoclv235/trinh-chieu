@@ -568,7 +568,7 @@ import os
     var audioMeter: NodeAudioLevelMeter { programAudio.meter }
 
     var audioStatus: (text: String, pill: String, isPlaying: Bool) {
-        if case .reconnecting = phase { return (NodeModeText.audioLostText, "Đang chờ", false) }
+        if case .reconnecting = phase { return (NodeModeText.audioLostText, String(localized: "Đang chờ"), false) }
         return NodeModeText.audioStatus(programAudioReport, misses: programAudio.misses)
     }
 
@@ -884,7 +884,7 @@ import os
         manualChecking = false
         guard NodeManualAddress.isMaster(status: status) else {
             manualProblem = .unreachable
-            let code = status.map { String($0) } ?? "không trả lời"
+            let code = status.map { String($0) } ?? String(localized: "không trả lời")
             logger.notice("Địa chỉ nhập tay không phải máy chủ (\(code, privacy: .public))")
             return
         }
@@ -1429,8 +1429,8 @@ import os
         let alert = NSAlert()
         alert.messageText = NodeModeText.toFullTitle
         alert.informativeText = NodeModeText.toFullBody
-        alert.addButton(withTitle: "Thoát và mở lại")
-        let cancel = alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Thoát và mở lại"))
+        let cancel = alert.addButton(withTitle: String(localized: "Huỷ"))
         cancel.keyEquivalent = "\u{1b}"
         alert.beginSheetModal(for: window) { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
@@ -1531,8 +1531,10 @@ import os
             logger.warning("Đổi Tự mở khi đăng nhập lỗi: \(String(describing: error), privacy: .public)")
             launchAtLoginProblem =
                 enabled
-                ? "Hệ thống chưa bật được tự mở. Bạn mở Cài đặt hệ thống › Chung › Mục đăng nhập để cho phép."
-                : "Hệ thống chưa tắt được tự mở. Bạn tắt ở Cài đặt hệ thống › Chung › Mục đăng nhập."
+                ? String(
+                    localized:
+                        "Hệ thống chưa bật được tự mở. Bạn mở Cài đặt hệ thống › Chung › Mục đăng nhập để cho phép.")
+                : String(localized: "Hệ thống chưa tắt được tự mở. Bạn tắt ở Cài đặt hệ thống › Chung › Mục đăng nhập.")
         }
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

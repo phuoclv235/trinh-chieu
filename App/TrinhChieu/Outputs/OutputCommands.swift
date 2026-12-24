@@ -10,13 +10,13 @@ struct OutputCommands: Commands {
     static let testPatternRoles: [OutputRole] = [.program, .stage]
 
     var body: some Commands {
-        CommandMenu(Text(verbatim: "Đầu ra")) {
+        CommandMenu(Text("Đầu ra")) {
             Toggle(
                 isOn: Binding(
                     get: { environment.isMainOutputLive },
                     set: { environment.setMainOutputLive($0) })
             ) {
-                Text(verbatim: "Đầu ra chính: Live")
+                Text("Đầu ra chính: Live")
             }
             let song = environment.liveBilingualSongID
             Toggle(
@@ -24,7 +24,7 @@ struct OutputCommands: Commands {
                     get: { song.map { environment.songShowsTranslation($0) } ?? false },
                     set: { on in if let song { environment.setSongShowsTranslation(song, on) } })
             ) {
-                Text(verbatim: "Song ngữ cho bài đang chiếu")
+                Text("Song ngữ cho bài đang chiếu")
             }
             .keyboardShortcut("b", modifiers: [.command, .control])
             .disabled(song == nil)
@@ -56,7 +56,7 @@ struct OutputCommands: Commands {
                                 get: { environment.outputs.testPatterns[role] == nil },
                                 set: { _ in environment.requestTestPattern(nil, for: role) })
                         ) {
-                            Text(verbatim: "Tắt")
+                            Text("Tắt")
                         }
                     } label: {
                         Text(verbatim: Self.menuTitle(role))
@@ -66,11 +66,11 @@ struct OutputCommands: Commands {
                 Button {
                     environment.clearTestPatterns()
                 } label: {
-                    Text(verbatim: "Tắt mọi ảnh thử")
+                    Text("Tắt mọi ảnh thử")
                 }
                 .disabled(environment.outputs.testPatterns.isEmpty)
             } label: {
-                Text(verbatim: "Ảnh thử")
+                Text("Ảnh thử")
             }
         }
     }

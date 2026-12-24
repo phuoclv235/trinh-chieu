@@ -116,7 +116,7 @@ final class NodeFarInputRelay: @unchecked Sendable {
             targets = plan.far.filter { !$0.value.paused && plan.streaming.contains($0.key) }
             offer()
             for id in Array(streams.keys) where targets[id] == nil {
-                close(id, reason: "thôi gửi")
+                close(id, reason: String(localized: "thôi gửi"))
             }
             for id in Array(setups.keys) where targets[id] == nil {
                 setups[id] = nil
@@ -177,12 +177,12 @@ final class NodeFarInputRelay: @unchecked Sendable {
         if let setup = setups[id], now - setup.startedAt > Self.setupDeadline {
             setups[id] = nil
             if setup.far.codec == .hevc { blockHEVC(now) }
-            markFailed(id, reason: "dựng bộ nén quá hạn", now: now)
+            markFailed(id, reason: String(localized: "dựng bộ nén quá hạn"), now: now)
             return
         }
         guard fanout.subscriberCount(id, profile: .far) > 0 else {
             if let stream = streams[id], now - stream.lastHeardAt >= Self.closeDelay {
-                close(id, reason: "không còn máy con nhận")
+                close(id, reason: String(localized: "không còn máy con nhận"))
             }
             return
         }
@@ -265,7 +265,7 @@ final class NodeFarInputRelay: @unchecked Sendable {
             if far.codec == .hevc {
                 blockHEVC(now)
             } else {
-                markFailed(id, reason: "không có bộ nén phần cứng", now: now)
+                markFailed(id, reason: String(localized: "không có bộ nén phần cứng"), now: now)
             }
             return
         }
@@ -290,7 +290,7 @@ final class NodeFarInputRelay: @unchecked Sendable {
     }
 
     private func markFailed(_ id: InputSourceID, reason: String, now: CFTimeInterval) {
-        close(id, reason: "bộ nén lỗi")
+        close(id, reason: String(localized: "bộ nén lỗi"))
         setups[id] = nil
         failedUntil[id] = now + NodeFarInputPlanner.failureCooldown
         lock.withLock { _ = failures.insert(id) }

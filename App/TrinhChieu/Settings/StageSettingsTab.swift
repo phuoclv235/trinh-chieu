@@ -12,13 +12,13 @@ struct StageSettingsTab: View {
 
     /// Bảy khối thông tin, dùng chung với bảng ⚙ ở ô Màn hình nhắc (``StageBlocksPanel``).
     static let blocks: [(block: StageDisplayOptions.Block, title: String, detail: String)] = [
-        (.title, "Tiêu đề", "Tên mục và nhãn đoạn"),
-        (.clock, "Giờ thật", "HH:mm:ss"),
-        (.countdown, "Đếm ngược", "Menu Đồng hồ"),
-        (.clip, "Clip còn lại", "Tên clip và số giây còn lại"),
-        (.current, "Chữ trang", "Trang đang chiếu"),
-        (.next, "Trang kế", "Chữ trang sau"),
-        (.notes, "Ghi chú", "Ghi chú của trang"),
+        (.title, String(localized: "Tiêu đề"), String(localized: "Tên mục và nhãn đoạn")),
+        (.clock, String(localized: "Giờ thật"), "HH:mm:ss"),
+        (.countdown, String(localized: "Đếm ngược"), String(localized: "Menu Đồng hồ")),
+        (.clip, String(localized: "Clip còn lại"), String(localized: "Tên clip và số giây còn lại")),
+        (.current, String(localized: "Chữ trang"), String(localized: "Trang đang chiếu")),
+        (.next, String(localized: "Trang kế"), String(localized: "Chữ trang sau")),
+        (.notes, String(localized: "Ghi chú"), String(localized: "Ghi chú của trang")),
     ]
 
     var body: some View {
@@ -34,7 +34,7 @@ struct StageSettingsTab: View {
                         environment.setStageDisplay(options)
                         environment.setStageTextScale(1)
                     } label: {
-                        Text(verbatim: "Về mặc định")
+                        Text("Về mặc định")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }
@@ -66,12 +66,12 @@ struct StageSettingsTab: View {
                     get: { current },
                     set: { environment.setOutputLook(.stage, lookID: $0) })
             ) {
-                Text(verbatim: "Màn nhắc mặc định").tag(StageLayout.promptLookID)
+                Text("Màn nhắc mặc định").tag(StageLayout.promptLookID)
                 ForEach(looks, id: \.id) { look in
                     Text(verbatim: look.name).tag(look.id)
                 }
             } label: {
-                Text(verbatim: "Bố cục")
+                Text("Bố cục")
             }
             .labelsHidden()
             .frame(maxWidth: .infinity)
@@ -130,17 +130,17 @@ struct StageSettingsTab: View {
 
     private var moreSection: some View {
         SettingsGroup {
-            SettingsRow(title: "Hàng ô lớn", detail: "Đếm ngược và clip còn lại") {
+            SettingsRow(title: "Hàng ô lớn", detail: String(localized: "Đếm ngược và clip còn lại")) {
                 SegmentedChoice(
                     options: [.init(value: false, title: "Trên"), .init(value: true, title: "Dưới")],
                     selection: Binding(
                         get: { options.widgetsAtBottom },
                         set: { value in update { $0.widgetsAtBottom = value } }),
-                    accessibilityTitle: Text(verbatim: "Vị trí hàng ô lớn")
+                    accessibilityTitle: Text("Vị trí hàng ô lớn")
                 )
                 .fixedSize()
             }
-            SettingsRow(title: "Clip sắp hết", detail: "Số giây còn lại chuyển vàng") {
+            SettingsRow(title: "Clip sắp hết", detail: String(localized: "Số giây còn lại chuyển vàng")) {
                 HStack(spacing: 6) {
                     TextField(
                         "",
@@ -152,25 +152,28 @@ struct StageSettingsTab: View {
                     .multilineTextAlignment(.trailing)
                     .font(Typography.number)
                     .frame(width: 56)
-                    .accessibilityLabel(Text(verbatim: "Giây cảnh báo clip"))
-                    Text(verbatim: "giây").font(Typography.caption).foregroundStyle(Palette.text3)
+                    .accessibilityLabel(Text("Giây cảnh báo clip"))
+                    Text("giây").font(Typography.caption).foregroundStyle(Palette.text3)
                 }
             }
             // T1.19 PR 3b (Phuoc duyệt 2026-12-17, phương án B): mặc định tắt.
             SettingsRow(
-                title: "Báo trước khi clip hết", detail: "Trong những giây cảnh báo: “rồi giữ khung cuối”, “rồi → tên”"
+                title: "Báo trước khi clip hết",
+                detail: String(localized: "Trong những giây cảnh báo: “rồi giữ khung cuối”, “rồi → tên”")
             ) {
                 Toggle(
                     isOn: Binding(
                         get: { options.clipEndNotice },
                         set: { value in update { $0.clipEndNotice = value } })
                 ) {
-                    Text(verbatim: "Báo trước khi clip hết")
+                    Text("Báo trước khi clip hết")
                 }
                 .labelsHidden()
                 .toggleStyle(.switch)
             }
-            SettingsRow(title: "Phím tắt", detail: "Chữ trang to nhỏ khi đang chiếu", showsDivider: false) {
+            SettingsRow(
+                title: "Phím tắt", detail: String(localized: "Chữ trang to nhỏ khi đang chiếu"), showsDivider: false
+            ) {
                 HStack(spacing: 4) {
                     KeyCap(keys: "⌃⌘+")
                     KeyCap(keys: "⌃⌘−")
@@ -183,8 +186,8 @@ struct StageSettingsTab: View {
     private var preview: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Xem trước").font(Typography.bodyStrong).foregroundStyle(Palette.text)
-                Text(verbatim: "· giống hệt màn hình nhắc").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Xem trước").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("· giống hệt màn hình nhắc").font(Typography.caption).foregroundStyle(Palette.text2)
                 Spacer()
             }
             if environment.engine != nil {
@@ -197,8 +200,11 @@ struct StageSettingsTab: View {
             }
             Text(
                 verbatim:
-                    "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp "
-                    + "tạm trống vì bản xem trước chỉ hiện ở một chỗ."
+                    String(
+                        localized:
+                            "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp "
+                    )
+                    + String(localized: "tạm trống vì bản xem trước chỉ hiện ở một chỗ.")
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)

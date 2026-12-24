@@ -35,7 +35,7 @@ private struct TextFields: View {
             TextTemplatesSection(text: text, theme: theme)
             // Chữ động (TD.5 PR 2): giờ, đếm ngược, đồng hồ, video còn lại…
             InsertDynamicValueButton { token in
-                environment.editTextElement("Chèn giá trị") { element in
+                environment.editTextElement(String(localized: "Chèn giá trị")) { element in
                     element.text += token
                 }
             }

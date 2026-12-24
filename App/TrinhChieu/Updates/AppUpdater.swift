@@ -51,14 +51,15 @@ import os
     /// Bấm "Kiểm tra cập nhật…". Đang trình chiếu thì báo lý do, không mở hộp thoại Sparkle.
     func checkForUpdates() {
         if case .disabled(let reason) = availability {
-            Self.inform("Không kiểm tra cập nhật được", reason)
+            Self.inform(String(localized: "Không kiểm tra cập nhật được"), reason)
             return
         }
         if case .blocked(let reasons) = UpdateGate.verdict(activity()) {
             Self.inform(
-                "Đang trình chiếu",
-                "Hệ thống chỉ kiểm và cài bản mới khi không có gì đang phát.\n\n" + reasons.joined(separator: "\n")
-                    + "\n\nHãy thử lại sau buổi nhóm.")
+                String(localized: "Đang trình chiếu"),
+                String(localized: "Hệ thống chỉ kiểm và cài bản mới khi không có gì đang phát.\n\n")
+                    + reasons.joined(separator: "\n")
+                    + String(localized: "\n\nHãy thử lại sau buổi nhóm."))
             return
         }
         controller?.checkForUpdates(nil)
@@ -67,29 +68,38 @@ import os
     /// Bấm "Quay về bản …". Hỏi lại trước khi thoát.
     func restorePrevious() {
         guard let previous = PreviousVersion.saved() else {
-            Self.inform("Chưa có bản trước", "Bản trước được lưu tự động lần đầu Hệ thống cài bản mới.")
+            Self.inform(
+                String(localized: "Chưa có bản trước"),
+                String(localized: "Bản trước được lưu tự động lần đầu Hệ thống cài bản mới."))
             return
         }
         if case .blocked(let reasons) = UpdateGate.verdict(activity()) {
-            let text = "Hãy quay về bản trước sau buổi nhóm.\n\n" + reasons.joined(separator: "\n")
-            Self.inform("Đang trình chiếu", text)
+            let text = String(localized: "Hãy quay về bản trước sau buổi nhóm.\n\n") + reasons.joined(separator: "\n")
+            Self.inform(String(localized: "Đang trình chiếu"), text)
             return
         }
         let alert = NSAlert()
         alert.messageText = "Quay về bản \(previous.version) (\(previous.build))?"
         alert.informativeText =
             "Hệ thống sẽ thoát, thay bản \(currentVersion) bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá "
-            + "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó "
-            + "với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại "
-            + "bản trước."
-        alert.addButton(withTitle: "Quay về bản trước")
-        alert.addButton(withTitle: "Huỷ")
+            + String(
+                localized:
+                    "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó ")
+            + String(
+                localized:
+                    "với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại "
+            )
+            + String(localized: "bản trước.")
+        alert.addButton(withTitle: String(localized: "Quay về bản trước"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             try PreviousVersion.restore(previous)
         } catch {
             logger.error("Không quay về bản trước: \(error.localizedDescription, privacy: .public)")
-            Self.inform("Không quay về bản trước được", "Hãy tải bản cũ ở trang Mọi bản phát hành.")
+            Self.inform(
+                String(localized: "Không quay về bản trước được"),
+                String(localized: "Hãy tải bản cũ ở trang Mọi bản phát hành."))
         }
     }
 
@@ -102,7 +112,7 @@ import os
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = text
-        alert.addButton(withTitle: "Đóng")
+        alert.addButton(withTitle: String(localized: "Đóng"))
         alert.runModal()
     }
 
@@ -113,7 +123,9 @@ import os
         if case .blocked(let reasons) = UpdateGate.verdict(activity()) {
             throw NSError(
                 domain: "TrinhChieu.Update", code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Đang trình chiếu. " + reasons.joined(separator: " ")])
+                userInfo: [
+                    NSLocalizedDescriptionKey: String(localized: "Đang trình chiếu. ") + reasons.joined(separator: " ")
+                ])
         }
     }
 

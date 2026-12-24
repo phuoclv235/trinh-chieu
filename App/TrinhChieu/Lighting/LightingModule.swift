@@ -20,7 +20,8 @@ import os
     /// Dựng phiên quá ngần này thì báo "Chưa mở được mảng Đèn" (vẫn chờ tiếp ở nền).
     nonisolated static let startTimeout = 5.0
     /// Lời báo khi dựng phiên quá hạn.
-    nonisolated static let startProblemText = "Chưa mở được mảng Đèn. Hệ thống vẫn đang thử; bấm Thử lại nếu cần."
+    nonisolated static let startProblemText = String(
+        localized: "Chưa mở được mảng Đèn. Hệ thống vẫn đang thử; bấm Thử lại nếu cần.")
 
     /// Phiên đang chạy; `nil` khi công tắc tắt, chưa mở thư viện, hoặc đang dừng.
     private(set) var session: LightingSession?
@@ -319,7 +320,8 @@ import os
             session.editRig(rig)
             refreshChannelTest()
         } catch {
-            rigEditProblem = (error as? LocalizedError)?.errorDescription ?? "Không sửa được Giàn đèn."
+            rigEditProblem =
+                (error as? LocalizedError)?.errorDescription ?? String(localized: "Không sửa được Giàn đèn.")
         }
     }
 

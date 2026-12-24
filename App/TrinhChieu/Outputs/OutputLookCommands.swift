@@ -15,7 +15,7 @@ struct OutputLookCommands: Commands {
             Button {
                 openWindow(id: OutputLookEditorWindow.windowID)
             } label: {
-                Text(verbatim: "Cảnh đầu ra…")
+                Text("Cảnh đầu ra…")
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
         }

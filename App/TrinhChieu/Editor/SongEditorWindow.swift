@@ -75,23 +75,26 @@ struct EditorCloseDialog: View {
                 .foregroundStyle(Palette.text)
             Text(
                 verbatim:
-                    "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy "
-                    + "bản đang chiếu."
+                    String(
+                        localized:
+                            "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy "
+                    )
+                    + String(localized: "bản đang chiếu.")
             )
             .font(Typography.body)
             .foregroundStyle(Palette.text2)
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Button(action: discard) { Text(verbatim: "Bỏ nháp") }
+                Button(action: discard) { Text("Bỏ nháp") }
                     .buttonStyle(ControlButtonStyle(kind: .quiet))
                 Spacer(minLength: 8)
                 Button("Ở lại sửa") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                     .hidden()
                     .frame(width: 0)
-                Button(action: apply) { Text(verbatim: "Áp dụng") }
+                Button(action: apply) { Text("Áp dụng") }
                     .buttonStyle(ControlButtonStyle())
-                Button(action: keep) { Text(verbatim: "Giữ bản nháp") }
+                Button(action: keep) { Text("Giữ bản nháp") }
                     .buttonStyle(ControlButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
             }

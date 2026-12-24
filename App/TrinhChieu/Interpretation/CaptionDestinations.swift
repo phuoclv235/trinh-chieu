@@ -17,7 +17,7 @@ struct PhoneCaptionToggle: View {
         } label: {
             HStack(spacing: compact ? 4 : 6) {
                 Lamp(style: isOn ? .steady(bridge.port == nil ? Palette.late : Palette.ok) : .idle)
-                Text(verbatim: "Điện thoại").lineLimit(1)
+                Text("Điện thoại").lineLimit(1)
                 if isOn, !compact || bridge.viewers > 0 {
                     Text(verbatim: compact ? "\(bridge.viewers)" : "\(bridge.viewers) người")
                         .font(Typography.numberSmall)
@@ -27,8 +27,9 @@ struct PhoneCaptionToggle: View {
             .frame(maxWidth: compact ? .infinity : nil)
         }
         .buttonStyle(ControlButtonStyle(small: true))
-        .help(Text(verbatim: "Trang phụ đề cho người dự đọc trên điện thoại, trong Wi-Fi của Hội Thánh"))
-        .accessibilityValue(Text(verbatim: isOn ? "Đang bật, \(bridge.viewers) người xem" : "Đang tắt"))
+        .help(Text("Trang phụ đề cho người dự đọc trên điện thoại, trong Wi-Fi của Hội Thánh"))
+        .accessibilityValue(
+            Text(verbatim: isOn ? "Đang bật, \(bridge.viewers) người xem" : String(localized: "Đang tắt")))
     }
 }
 
@@ -48,7 +49,7 @@ struct PhoneCaptionDetails: View {
                         .foregroundStyle(bridge.url == nil ? Palette.text3 : Palette.text)
                         .textSelection(.enabled)
                         .lineLimit(2)
-                    Text(verbatim: "Người dự quét mã, chọn Tiếng Việt, English hoặc Lời gốc.")
+                    Text("Người dự quét mã, chọn Tiếng Việt, English hoặc Lời gốc.")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -58,7 +59,7 @@ struct PhoneCaptionDetails: View {
                             set: { bridge.setCardVisible($0, environment: environment) })
                     ) {
                         Label {
-                            Text(verbatim: "Thẻ mã QR trên đầu ra")
+                            Text("Thẻ mã QR trên đầu ra")
                         } icon: {
                             Image(systemName: "qrcode")
                         }
@@ -69,7 +70,7 @@ struct PhoneCaptionDetails: View {
                     .toggleStyle(.switch)
                     .controlSize(.mini)
                     .disabled(bridge.url == nil)
-                    .help(Text(verbatim: "Đưa thẻ mã QR lên Lớp phủ của đầu ra chính, góc trên phải"))
+                    .help(Text("Đưa thẻ mã QR lên Lớp phủ của đầu ra chính, góc trên phải"))
                 }
             }
         }
@@ -77,9 +78,9 @@ struct PhoneCaptionDetails: View {
 
     static func waitingText(_ status: LocalWebServer.Status) -> String {
         switch status {
-        case .failed: "Không mở được cổng. Trình chiếu vẫn chạy bình thường."
-        case .listening: "Chưa có mạng Wi-Fi."
-        case .stopped: "Đang mở trang…"
+        case .failed: String(localized: "Không mở được cổng. Trình chiếu vẫn chạy bình thường.")
+        case .listening: String(localized: "Chưa có mạng Wi-Fi.")
+        case .stopped: String(localized: "Đang mở trang…")
         }
     }
 }
@@ -106,7 +107,12 @@ struct ZoomCCToggle: View {
             .frame(maxWidth: compact ? .infinity : nil)
         }
         .buttonStyle(ControlButtonStyle(small: true))
-        .help(Text(verbatim: bridge.isOn ? "Tắt phụ đề trong nút CC của Zoom" : "Dán mã API phụ đề của cuộc họp Zoom"))
+        .help(
+            Text(
+                verbatim: bridge.isOn
+                    ? String(localized: "Tắt phụ đề trong nút CC của Zoom")
+                    : String(localized: "Dán mã API phụ đề của cuộc họp Zoom"))
+        )
         .accessibilityValue(Text(verbatim: bridge.statusText))
     }
 

@@ -231,10 +231,10 @@ struct SettingsView: View {
             }
             Rectangle().fill(Palette.line).frame(height: 1)
             VStack(spacing: 6) {
-                footerButton("Nhập cấu hình…", systemImage: "square.and.arrow.down") {
+                footerButton(String(localized: "Nhập cấu hình…"), systemImage: "square.and.arrow.down") {
                     SettingsTransferController(environment: environment, interpretation: interpretation).import()
                 }
-                footerButton("Xuất cấu hình…", systemImage: "square.and.arrow.up") {
+                footerButton(String(localized: "Xuất cấu hình…"), systemImage: "square.and.arrow.up") {
                     SettingsTransferController(environment: environment, interpretation: interpretation).export()
                 }
             }
@@ -356,49 +356,71 @@ struct SettingsView: View {
         switch item {
         case .outputs:
             let router = environment.outputs
-            chips.append(.init(tone: .ok, label: "Màn đang cắm", value: "\(router.displays.count)"))
+            chips.append(.init(tone: .ok, label: String(localized: "Màn đang cắm"), value: "\(router.displays.count)"))
             if let led = router.attached[.program] {
-                chips.append(.init(tone: .ok, label: "Màn LED", value: "\(led.pixelWidth) × \(led.pixelHeight)"))
+                chips.append(
+                    .init(
+                        tone: .ok, label: String(localized: "Màn LED"), value: "\(led.pixelWidth) × \(led.pixelHeight)")
+                )
             } else {
-                chips.append(.init(tone: .off, label: "Màn LED", value: "chưa gắn"))
+                chips.append(
+                    .init(tone: .off, label: String(localized: "Màn LED"), value: String(localized: "chưa gắn")))
             }
             if let stage = router.attached[.stage] {
-                chips.append(.init(tone: .ok, label: "Màn hình nhắc", value: stage.name))
+                chips.append(.init(tone: .ok, label: String(localized: "Màn hình nhắc"), value: stage.name))
             }
         case .zoom:
             let window = settings.broadcastWindow
             chips.append(
                 .init(
-                    tone: window.enabled ? .ok : .off, label: "Cửa sổ phát",
+                    tone: window.enabled ? .ok : .off, label: String(localized: "Cửa sổ phát"),
                     value: window.enabled ? "bật · \(window.pixelHeight == 720 ? "1280 × 720" : "1920 × 1080")" : "tắt")
             )
         case .lighting:
             let on = settings.lighting.isEnabled
-            chips.append(.init(tone: on ? .ok : .off, label: "Điều khiển đèn", value: on ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: on ? .ok : .off, label: String(localized: "Điều khiển đèn"),
+                    value: on ? String(localized: "bật") : String(localized: "tắt")))
         case .nodes:
             let on = settings.nodeHost.enabled
-            chips.append(.init(tone: on ? .ok : .off, label: "Cho máy con nối vào", value: on ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: on ? .ok : .off, label: String(localized: "Cho máy con nối vào"),
+                    value: on ? String(localized: "bật") : String(localized: "tắt")))
         case .agent:
             let link = settings.agentLink
-            chips.append(.init(tone: link.enabled ? .ok : .off, label: "Kết nối", value: link.enabled ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: link.enabled ? .ok : .off, label: String(localized: "Kết nối"),
+                    value: link.enabled ? String(localized: "bật") : String(localized: "tắt")))
             if link.enabled {
                 let guest = environment.agentLink.knownGuests.first { $0.lastSeen != .distantPast }
                 chips.append(
                     .init(
                         tone: guest == nil ? .off : .ok, label: guest == nil ? "Khách" : "Đã nối",
-                        value: guest.map { AgentLinkText.clientTitle($0.name) } ?? "chưa có"))
+                        value: guest.map { AgentLinkText.clientTitle($0.name) } ?? String(localized: "chưa có")))
                 let live = link.groups.contains(.live)
-                chips.append(.init(tone: live ? .hot : .off, label: "Lên Màn LED", value: live ? "đang bật" : "tắt"))
+                chips.append(
+                    .init(
+                        tone: live ? .hot : .off, label: String(localized: "Lên Màn LED"),
+                        value: live ? String(localized: "đang bật") : String(localized: "tắt")))
             }
-            chips.append(.init(tone: .ok, label: "Phạm vi", value: "chỉ máy này, không cổng mạng"))
+            chips.append(
+                .init(
+                    tone: .ok, label: String(localized: "Phạm vi"),
+                    value: String(localized: "chỉ máy này, không cổng mạng")))
         case .audience:
             let on = environment.audienceWeb.settings.enabled
-            chips.append(.init(tone: on ? .ok : .off, label: "Trang hội chúng", value: on ? "bật" : "tắt"))
+            chips.append(
+                .init(
+                    tone: on ? .ok : .off, label: String(localized: "Trang hội chúng"),
+                    value: on ? String(localized: "bật") : String(localized: "tắt")))
         default:
             break
         }
         if let problem = problem(for: item) {
-            chips.append(.init(tone: .warn, label: "Cần để ý", value: problem))
+            chips.append(.init(tone: .warn, label: String(localized: "Cần để ý"), value: problem))
         }
         return chips
     }
@@ -655,7 +677,7 @@ struct SettingsDisclosure<Content: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(isExpanded ? Text(verbatim: "Đang mở") : Text(verbatim: "Đang gập"))
+            .accessibilityValue(isExpanded ? Text("Đang mở") : Text("Đang gập"))
             if isExpanded {
                 Hairline()
                 content

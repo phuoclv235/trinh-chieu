@@ -35,7 +35,7 @@ struct AgentApprovalCard: View {
             }
             .padding(.leading, 4)
             Toggle(isOn: $always) {
-                Text(verbatim: "Luôn cho phép khách này trên máy này")
+                Text("Luôn cho phép khách này trên máy này")
                     .font(Typography.caption).foregroundStyle(Palette.text2)
             }
             .toggleStyle(.checkbox)
@@ -53,13 +53,13 @@ struct AgentApprovalCard: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.lineStrong))
         .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Claude muốn kết nối"))
+        .accessibilityLabel(Text("Claude muốn kết nối"))
     }
 
     private var origin: String {
         var text = "Khách tự khai tên “\(client.name)”"
         if let version = client.version { text += ", bản \(version)" }
-        return text + ". Chạy trên chính máy này."
+        return text + String(localized: ". Chạy trên chính máy này.")
     }
 
     private func line(_ group: AgentToolGroup) -> some View {

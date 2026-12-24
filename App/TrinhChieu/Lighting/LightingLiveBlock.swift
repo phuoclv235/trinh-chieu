@@ -44,7 +44,7 @@ private struct LightingLiveHeader: View {
             BandFoldButton()
             Image(systemName: "lightbulb").font(.system(size: 12)).foregroundStyle(Palette.text2)
                 .accessibilityHidden(true)
-            Text(verbatim: "Đèn").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Đèn").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Spacer(minLength: 6)
             if module.session != nil {
                 HStack(spacing: 5) {
@@ -55,7 +55,7 @@ private struct LightingLiveHeader: View {
                 IconButton(systemImage: "pencil", label: "Soạn Cảnh đèn", small: true) {
                     openWindow(id: LightSceneEditorWindow.windowID)
                 }
-                .help(Text(verbatim: "Soạn Cảnh đèn"))
+                .help(Text("Soạn Cảnh đèn"))
             }
         }
     }
@@ -79,7 +79,7 @@ private struct LightingLiveFull: View {
         VStack(alignment: .leading, spacing: 8) {
             if state.isPreviewing {
                 LiveMessage(systemImage: "eye", isAccent: true) {
-                    Text(verbatim: "Đang xem thử trên đèn")
+                    Text("Đang xem thử trên đèn")
                     Button("Thôi xem thử") { module.stopPreview() }.buttonStyle(ControlButtonStyle(small: true))
                 }
             }
@@ -99,7 +99,7 @@ private struct LightingLiveFull: View {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
                     }
                     .buttonStyle(.plain).foregroundStyle(Palette.text3)
-                    .accessibilityLabel(Text(verbatim: "Ẩn lời báo"))
+                    .accessibilityLabel(Text("Ẩn lời báo"))
                 }
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
@@ -160,22 +160,22 @@ private struct LightingLiveFull: View {
                         let elapsed = session.now() - base.startedAt
                         VStack(alignment: .leading, spacing: 4) {
                             NowRow(
-                                label: "Nền",
+                                label: String(localized: "Nền"),
                                 name: LightingLiveText.baseName(previous: module.previousBaseName, current: base.name),
                                 trailing: LightingLiveText.fadeText(elapsed: elapsed, total: base.fadeIn))
                             FadeProgressBar(progress: elapsed / max(base.fadeIn, 0.01))
                         }
                     }
                 } else if let item = itemName(setting: base.sceneID) {
-                    NowRow(label: "Nền", name: base.name, trailing: "", byItem: item)
+                    NowRow(label: String(localized: "Nền"), name: base.name, trailing: "", byItem: item)
                 } else {
-                    NowRow(label: "Nền", name: base.name, trailing: "đủ sáng")
+                    NowRow(label: String(localized: "Nền"), name: base.name, trailing: String(localized: "đủ sáng"))
                 }
             }
             let overlays = state.overlays.filter { $0.releasingSince == nil }
             if let first = overlays.first {
                 NowRow(
-                    label: "Chồng", name: overlays.map(\.name).joined(separator: ", "),
+                    label: String(localized: "Chồng"), name: overlays.map(\.name).joined(separator: ", "),
                     trailing: "\(overlays.count) cảnh"
                 )
                 .help(Text(verbatim: first.name))
@@ -312,7 +312,7 @@ private struct GrandMasterRow: View {
     var body: some View {
         let shown = dragging ?? value
         HStack(spacing: 8) {
-            Text(verbatim: "Cần tổng").font(Typography.caption).foregroundStyle(Palette.text2)
+            Text("Cần tổng").font(Typography.caption).foregroundStyle(Palette.text2)
             Slider(
                 value: Binding(
                     get: { shown },
@@ -332,7 +332,7 @@ private struct GrandMasterRow: View {
                 }
             }
             .controlSize(.small)
-            .accessibilityLabel(Text(verbatim: "Cần tổng"))
+            .accessibilityLabel(Text("Cần tổng"))
             Text(verbatim: LightingLiveText.percent(shown)).font(Typography.number).foregroundStyle(Palette.text)
                 .frame(width: 40, alignment: .trailing)
         }
@@ -379,7 +379,7 @@ struct BlackoutButton: View {
             .popover(isPresented: $showsHint, arrowEdge: .top) {
                 Text(verbatim: LightingLiveText.blackoutHint).font(Typography.caption).padding(10)
             }
-            .accessibilityAction(named: Text(verbatim: "Tắt đèn ngay")) { module.setBlackout(true) }
+            .accessibilityAction(named: Text("Tắt đèn ngay")) { module.setBlackout(true) }
         }
     }
 }
@@ -415,22 +415,24 @@ private struct LightingLiveCompact: View {
 enum LightingLiveText {
     enum RouteKind: Equatable { case ok, late, idle }
 
-    static let noLibrary = "Mở một thư viện để dùng Cảnh đèn."
-    static let noScenes = "Chưa có Cảnh đèn. Thêm đèn ở Cài đặt › Đèn: Hệ thống tự gom nhóm và tạo năm cảnh khởi đầu."
+    static let noLibrary = String(localized: "Mở một thư viện để dùng Cảnh đèn.")
+    static let noScenes = String(
+        localized: "Chưa có Cảnh đèn. Thêm đèn ở Cài đặt › Đèn: Hệ thống tự gom nhóm và tạo năm cảnh khởi đầu.")
     static let noRoute =
-        "Chưa chọn đường xuất nên đèn chưa nhận gì. Bấm cảnh vẫn được, Hệ thống nhớ để gửi khi cắm dây."
-    static let blackoutLine = "Đèn sân khấu đang tắt · đèn hội trường giữ nguyên"
-    static let blackoutHint = "Giữ nút 0,5 giây (hoặc ⇧ bấm) để tắt đèn sân khấu"
+        String(
+            localized: "Chưa chọn đường xuất nên đèn chưa nhận gì. Bấm cảnh vẫn được, Hệ thống nhớ để gửi khi cắm dây.")
+    static let blackoutLine = String(localized: "Đèn sân khấu đang tắt · đèn hội trường giữ nguyên")
+    static let blackoutHint = String(localized: "Giữ nút 0,5 giây (hoặc ⇧ bấm) để tắt đèn sân khấu")
     /// Màu khúc "giữ nguyên" của dải màu cảnh.
     static let keepColor = Color(red: 0x1B / 255, green: 0x1C / 255, blue: 0x22 / 255)
 
     /// Nhãn đường xuất ở đầu ô.
     static func route(_ link: LightingLinkStatus?) -> (text: String, lamp: Lamp.Style) {
         switch link {
-        case .dropped: return ("Rớt dây USB-DMX", .steady(Palette.late))
-        case .busy: return ("Dây đang bận", .steady(Palette.late))
-        case .sending, .ready: return ("Dây USB-DMX", .steady(Palette.ok))
-        case .noCable, .unconfirmed, .choose, nil: return ("Chưa có đường xuất", .idle)
+        case .dropped: return (String(localized: "Rớt dây USB-DMX"), .steady(Palette.late))
+        case .busy: return (String(localized: "Dây đang bận"), .steady(Palette.late))
+        case .sending, .ready: return (String(localized: "Dây USB-DMX"), .steady(Palette.ok))
+        case .noCable, .unconfirmed, .choose, nil: return (String(localized: "Chưa có đường xuất"), .idle)
         }
     }
 
@@ -454,7 +456,7 @@ enum LightingLiveText {
     static func droppedText(since: Date) -> (lead: String, rest: String) {
         (
             "Rớt dây USB-DMX lúc \(LightingLinkStatus.timeText(since)).",
-            " Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp, không cần làm gì."
+            String(localized: " Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp, không cần làm gì.")
         )
     }
 
@@ -468,7 +470,7 @@ enum LightingLiveText {
 
     /// "Đóng lúc 21:40 hôm qua, quá 12 giờ nên đèn chưa tự bật." Dưới 12 giờ là lần bạn tự bật lại công tắc.
     static func offerDetail(savedAt: Date?, now: Date, calendar: Calendar = .current) -> String {
-        guard let savedAt else { return "Đèn chưa tự bật lại; bấm Chạy lại nếu cần." }
+        guard let savedAt else { return String(localized: "Đèn chưa tự bật lại; bấm Chạy lại nếu cần.") }
         let time = LightingLinkStatus.timeText(savedAt)
         let day: String
         if calendar.isDate(savedAt, inSameDayAs: now) {
@@ -476,7 +478,7 @@ enum LightingLiveText {
         } else if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
             calendar.isDate(savedAt, inSameDayAs: yesterday)
         {
-            day = " hôm qua"
+            day = String(localized: " hôm qua")
         } else {
             let parts = calendar.dateComponents([.day, .month], from: savedAt)
             day = " ngày \(parts.day ?? 0)/\(parts.month ?? 0)"
@@ -505,7 +507,9 @@ enum LightingLiveText {
 
     static func tileHelp(stacking: LightScene.Stacking, isOn: Bool, fade: Double) -> String {
         switch stacking {
-        case .overlay: return isOn ? "Bấm để nhả" : "Cảnh đèn chồng: bấm để bật, bấm lại để nhả"
+        case .overlay:
+            return isOn
+                ? String(localized: "Bấm để nhả") : String(localized: "Cảnh đèn chồng: bấm để bật, bấm lại để nhả")
         case .base: return "Cảnh đèn nền: mờ chéo \(seconds(fade)) giây"
         }
     }
