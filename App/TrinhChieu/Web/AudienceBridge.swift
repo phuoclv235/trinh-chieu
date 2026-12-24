@@ -292,7 +292,8 @@ import os
             let text = url.absoluteString
             let file = await Task.detached(priority: .userInitiated) {
                 QRCardImage.write(
-                    url: text, title: "Theo dõi lời trên điện thoại", subtitle: "Follow along on your phone",
+                    url: text, title: String(localized: "Theo dõi lời trên điện thoại"),
+                    subtitle: "Follow along on your phone",
                     fileName: "Ma QR hoi chung")
             }.value
             guard let self, let file else {

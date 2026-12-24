@@ -58,7 +58,7 @@ struct ConflictPane: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Xung đột").font(Typography.columnTitle).foregroundStyle(Palette.text)
+                Text("Xung đột").font(Typography.columnTitle).foregroundStyle(Palette.text)
                 Spacer()
                 Text(verbatim: "\(files.count) tệp").font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -73,7 +73,7 @@ struct ConflictPane: View {
                             Task { await select(file) }
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: file.title.isEmpty ? "Không có tên" : file.title)
+                                Text(verbatim: file.title.isEmpty ? String(localized: "Không có tên") : file.title)
                                     .font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
                                     .foregroundStyle(Palette.text)
                                 Text(verbatim: subtitle(file))
@@ -102,13 +102,13 @@ struct ConflictPane: View {
         if let problem = file.problem { return problem }
         let kind: String
         switch file.kind {
-        case .presentation: kind = "Bộ trình chiếu"
-        case .plan: kind = "Chương trình"
-        case .theme: kind = "Mẫu"
-        case .look: kind = "Cảnh"
-        case .planTemplate: kind = "Mẫu chương trình"
-        case .macro: kind = "Thao tác nhanh"
-        default: kind = "Tài liệu"
+        case .presentation: kind = String(localized: "Bộ trình chiếu")
+        case .plan: kind = String(localized: "Chương trình")
+        case .theme: kind = String(localized: "Mẫu")
+        case .look: kind = String(localized: "Cảnh")
+        case .planTemplate: kind = String(localized: "Mẫu chương trình")
+        case .macro: kind = String(localized: "Thao tác nhanh")
+        default: kind = String(localized: "Tài liệu")
         }
         guard let date = file.detectedAt else { return kind }
         return "\(kind) · phát hiện \(ServiceLogFormat.dayTitle(date)) \(ServiceLogFormat.clock(date))"
@@ -147,7 +147,7 @@ struct ConflictPane: View {
     private func detailHead(_ file: ConflictFile) -> some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: file.title.isEmpty ? "Không có tên" : file.title)
+                Text(verbatim: file.title.isEmpty ? String(localized: "Không có tên") : file.title)
                     .font(Typography.sourceTitle).foregroundStyle(Palette.text).lineLimit(1)
                 Text(verbatim: subtitle(file)).font(.system(size: 12.5)).foregroundStyle(Palette.text2)
                 if isOnAir(file) {
@@ -163,20 +163,20 @@ struct ConflictPane: View {
                 Button {
                     if let comparison { choices = ConflictChoices.all(.mine, for: comparison) }
                 } label: {
-                    Text(verbatim: "Giữ hết của bạn")
+                    Text("Giữ hết của bạn")
                 }
                 .buttonStyle(ControlButtonStyle())
                 Button {
                     if let comparison { choices = ConflictChoices.all(.theirs, for: comparison) }
                 } label: {
-                    Text(verbatim: "Lấy hết của máy khác")
+                    Text("Lấy hết của máy khác")
                 }
                 .buttonStyle(ControlButtonStyle())
                 .disabled(isOnAir(file))
                 Button {
                     Task { await applyMerge(file) }
                 } label: {
-                    Text(verbatim: "Áp dụng")
+                    Text("Áp dụng")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .disabled(isApplying)
@@ -190,12 +190,12 @@ struct ConflictPane: View {
 
     private func unreadable(_ file: ConflictFile) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: file.problem ?? "Hệ thống không đọc được tệp xung đột này.")
+            Text(verbatim: file.problem ?? String(localized: "Hệ thống không đọc được tệp xung đột này."))
                 .font(Typography.control).foregroundStyle(Palette.text2)
             Button {
                 Task { await resolve(file, .keepMine) }
             } label: {
-                Text(verbatim: "Bỏ tệp này, giữ bản của bạn")
+                Text("Bỏ tệp này, giữ bản của bạn")
             }
             .buttonStyle(ControlButtonStyle())
             .disabled(isApplying)
@@ -206,19 +206,19 @@ struct ConflictPane: View {
 
     private func wholeDocument(_ file: ConflictFile) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "Loại tài liệu này chọn cả bản: giữ bản trên máy này, hoặc lấy bản từ máy khác.")
+            Text("Loại tài liệu này chọn cả bản: giữ bản trên máy này, hoặc lấy bản từ máy khác.")
                 .font(Typography.control).foregroundStyle(Palette.text2)
             HStack(spacing: 10) {
                 Button {
                     Task { await resolve(file, .keepMine) }
                 } label: {
-                    Text(verbatim: "Giữ bản của bạn")
+                    Text("Giữ bản của bạn")
                 }
                 .buttonStyle(ControlButtonStyle())
                 Button {
                     Task { await resolve(file, .keepTheirs) }
                 } label: {
-                    Text(verbatim: "Lấy bản từ máy khác")
+                    Text("Lấy bản từ máy khác")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .disabled(isOnAir(file))
@@ -243,7 +243,7 @@ struct ConflictPane: View {
                 }
             }
             Toggle(isOn: $choices.keepBothForChanged) {
-                Text(verbatim: "Đoạn khác nhau: giữ cả hai (bản của máy khác thành nhóm mới ngay sau)")
+                Text("Đoạn khác nhau: giữ cả hai (bản của máy khác thành nhóm mới ngay sau)")
             }
             .toggleStyle(.checkbox)
             .font(Typography.control)
@@ -290,7 +290,7 @@ struct ConflictPane: View {
                         .accessibilityHidden(true)
                     Text(verbatim: label).font(Typography.caption).foregroundStyle(Palette.text3)
                 }
-                Text(verbatim: text.isEmpty ? "(trống)" : text)
+                Text(verbatim: text.isEmpty ? String(localized: "(trống)") : text)
                     .font(Typography.control).foregroundStyle(Palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .multilineTextAlignment(.leading)
@@ -361,7 +361,7 @@ struct ConflictPane: View {
             note = error.message
             conflictLog.error("Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
         } catch {
-            note = "Hệ thống chưa xử lý được xung đột này."
+            note = String(localized: "Hệ thống chưa xử lý được xung đột này.")
             conflictLog.error("Không xử lý được xung đột: \(String(describing: error), privacy: .public)")
         }
         await refresh()

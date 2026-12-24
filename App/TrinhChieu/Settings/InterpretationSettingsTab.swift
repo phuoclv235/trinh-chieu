@@ -18,7 +18,8 @@ struct InterpretationSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Thiết bị",
-                    detail: "Nên lấy lời nói khô từ bàn trộn; rút ra thì tạm nghe mặc định, cắm lại tự nghe lại"
+                    detail: String(
+                        localized: "Nên lấy lời nói khô từ bàn trộn; rút ra thì tạm nghe mặc định, cắm lại tự nghe lại")
                 ) {
                     Picker(selection: deviceSelection) {
                         Text(verbatim: defaultTitle).tag(String?.none)
@@ -29,21 +30,21 @@ struct InterpretationSettingsTab: View {
                             Text(verbatim: device.name).tag(String?.some(device.uniqueID))
                         }
                     } label: {
-                        Text(verbatim: "Thiết bị")
+                        Text("Thiết bị")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
                 }
                 SettingsRow(
                     title: "Kênh",
-                    detail: "Thiết bị nhiều kênh: chọn kênh mang bus \"Lời nói\" (ví dụ Wing USB 3)."
+                    detail: String(localized: "Thiết bị nhiều kênh: chọn kênh mang bus \"Lời nói\" (ví dụ Wing USB 3).")
                 ) {
                     Picker(selection: channelSelection) {
                         ForEach(0..<channelCount, id: \.self) { index in
                             Text(verbatim: channelTitle(index)).tag(index)
                         }
                     } label: {
-                        Text(verbatim: "Kênh")
+                        Text("Kênh")
                     }
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
@@ -67,7 +68,7 @@ struct InterpretationSettingsTab: View {
                 SettingsRow(
                     title: "Gợi ý cả khi Mục sư diễn ý (dùng AI)", detail: paraphraseDetail, showsDivider: false
                 ) {
-                    Toggle(isOn: paraphraseBinding) { Text(verbatim: "Gợi ý khi diễn ý") }
+                    Toggle(isOn: paraphraseBinding) { Text("Gợi ý khi diễn ý") }
                         .labelsHidden()
                         .toggleStyle(.switch)
                         .disabled(hasAnthropicKey == false && !controller.suggestParaphrase)
@@ -79,7 +80,10 @@ struct InterpretationSettingsTab: View {
                 SettingsRow(
                     title: "Lưu lời buổi nhóm",
                     detail:
-                        "Ghi lời gốc và bản dịch có mốc giờ vào Tài liệu › TrinhChieu › Phiên dịch, để xuất phụ đề .srt, .vtt hay văn bản song ngữ",
+                        String(
+                            localized:
+                                "Ghi lời gốc và bản dịch có mốc giờ vào Tài liệu › TrinhChieu › Phiên dịch, để xuất phụ đề .srt, .vtt hay văn bản song ngữ"
+                        ),
                     showsDivider: false
                 ) {
                     HStack(spacing: 10) {
@@ -89,10 +93,10 @@ struct InterpretationSettingsTab: View {
                                 FilePicker.revealInFinder(folder)
                             }
                         } label: {
-                            Text(verbatim: "Mở thư mục")
+                            Text("Mở thư mục")
                         }
                         .buttonStyle(ControlButtonStyle(small: true))
-                        Toggle(isOn: saveTranscriptBinding) { Text(verbatim: "Lưu lời buổi nhóm") }
+                        Toggle(isOn: saveTranscriptBinding) { Text("Lưu lời buổi nhóm") }
                             .labelsHidden()
                             .toggleStyle(.switch)
                     }
@@ -115,8 +119,12 @@ struct InterpretationSettingsTab: View {
 
     private var paraphraseDetail: String {
         if hasAnthropicKey == false { return "Cần khoá Anthropic (menu Phiên dịch › Đặt khoá Anthropic…)." }
-        return "Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, "
-            + "dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp."
+        return String(
+            localized:
+                "Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, ")
+            + String(
+                localized:
+                    "dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp.")
     }
 
     private var saveTranscriptBinding: Binding<Bool> {
@@ -125,8 +133,8 @@ struct InterpretationSettingsTab: View {
 
     private var levelDetail: String {
         if let testNote { return testNote }
-        if isListening { return "Đang nghe: nói vào micro bục giảng, vạch phải lên tới giữa" }
-        return "Bấm Thử rồi nói vào micro bục giảng. Chỉ đo mức âm, không gửi tiếng đi đâu"
+        if isListening { return String(localized: "Đang nghe: nói vào micro bục giảng, vạch phải lên tới giữa") }
+        return String(localized: "Bấm Thử rồi nói vào micro bục giảng. Chỉ đo mức âm, không gửi tiếng đi đâu")
     }
 
     private func toggleTest() {
@@ -143,11 +151,11 @@ struct InterpretationSettingsTab: View {
                 tester = nil
             }
             guard await MicrophoneCapture.requestAccess() else {
-                testNote = "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)"
+                testNote = String(localized: "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)")
                 return
             }
             guard await capture.start() else {
-                testNote = "Không mở được thiết bị này"
+                testNote = String(localized: "Không mở được thiết bị này")
                 return
             }
             // Hết 5 giây thì dừng thu, dòng mẫu kết thúc kể cả khi thiết bị không gửi gì.
@@ -203,7 +211,7 @@ struct InterpretationSettingsTab: View {
 
     private var defaultTitle: String {
         guard let id = AudioDevices.defaultInputID(), let name = AudioDevices.name(of: id) else {
-            return "Theo hệ thống"
+            return String(localized: "Theo hệ thống")
         }
         return "Theo hệ thống (\(name))"
     }
@@ -241,7 +249,7 @@ struct InputLevelMeter: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Mức âm nguồn tiếng"))
+        .accessibilityLabel(Text("Mức âm nguồn tiếng"))
         .accessibilityValue(Text(verbatim: "\(Int((level * 100).rounded())) phần trăm"))
     }
 

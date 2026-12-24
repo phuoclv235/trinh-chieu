@@ -145,7 +145,7 @@ private struct LightSceneEditor: View {
     /// Lời hộp hỏi xoá: số nơi đang gắn cảnh trong chương trình đang mở, các bộ trình chiếu của nó và Thao tác nhanh
     /// (TL.8 mục 7.10). Chỉ đếm dữ liệu đã nạp, không quét cả thư viện.
     private var deleteMessage: String {
-        let base = "Tệp cảnh chuyển vào thùng rác của thư viện, khôi phục được."
+        let base = String(localized: "Tệp cảnh chuyển vào thùng rác của thư viện, khôi phục được.")
         guard let id = draft?.scene.id else { return base }
         let plan = environment.activePlan
         let presentations = (plan?.items ?? []).compactMap { item -> Presentation? in
@@ -162,7 +162,7 @@ private struct LightSceneEditor: View {
 
     private var toolbar: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Cảnh đèn").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Cảnh đèn").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Spacer()
             Button {
                 request(.newScene)
@@ -182,7 +182,7 @@ private struct LightSceneEditor: View {
                 }
             }
             .disabled(draft == nil)
-            .help(Text(verbatim: "Xoá cảnh (chuyển vào thùng rác, khôi phục được)"))
+            .help(Text("Xoá cảnh (chuyển vào thùng rác, khôi phục được)"))
         }
         .padding(.horizontal, 16).frame(height: 46)
         .background(Palette.bgWindow)
@@ -199,7 +199,7 @@ private struct LightSceneEditor: View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .bottom, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: "Tên cảnh").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("Tên cảnh").font(Typography.caption).foregroundStyle(Palette.text2)
                     TextField(
                         "", text: Binding(get: { scene.name }, set: { name in edit { $0.name = name } })
                     )
@@ -208,31 +208,32 @@ private struct LightSceneEditor: View {
                         RoundedRectangle(cornerRadius: 5).strokeBorder(
                             duplicate ? Palette.danger : .clear, lineWidth: 1)
                     )
-                    .accessibilityLabel(Text(verbatim: "Tên cảnh"))
+                    .accessibilityLabel(Text("Tên cảnh"))
                 }
                 .frame(maxWidth: 320)
                 Picker(
                     selection: Binding(get: { scene.stacking }, set: { stacking in edit { $0.stacking = stacking } })
                 ) {
-                    Text(verbatim: "Cảnh đèn nền").tag(LightScene.Stacking.base)
-                    Text(verbatim: "Cảnh đèn chồng").tag(LightScene.Stacking.overlay)
+                    Text("Cảnh đèn nền").tag(LightScene.Stacking.base)
+                    Text("Cảnh đèn chồng").tag(LightScene.Stacking.overlay)
                 } label: {
-                    Text(verbatim: "Loại cảnh")
+                    Text("Loại cảnh")
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             HStack(spacing: 10) {
-                Text(verbatim: "Mờ vào").font(Typography.caption).foregroundStyle(Palette.text2)
-                SecondsField(value: scene.fadeIn, allowsEmpty: false, label: "Mờ vào") { value in
+                Text("Mờ vào").font(Typography.caption).foregroundStyle(Palette.text2)
+                SecondsField(value: scene.fadeIn, allowsEmpty: false, label: String(localized: "Mờ vào")) { value in
                     edit { $0.fadeIn = value ?? LightScene.defaultFadeIn }
                 }
                 if scene.stacking == .overlay {
-                    Text(verbatim: "Mờ khi nhả").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("Mờ khi nhả").font(Typography.caption).foregroundStyle(Palette.text2)
                         .padding(.leading, 12)
-                    SecondsField(value: scene.fadeOut, allowsEmpty: true, label: "Mờ khi nhả") { value in
+                    SecondsField(value: scene.fadeOut, allowsEmpty: true, label: String(localized: "Mờ khi nhả")) {
+                        value in
                         edit { $0.fadeOut = value }
                     }
-                    .help(Text(verbatim: "Để trống là bằng thời gian mờ vào"))
+                    .help(Text("Để trống là bằng thời gian mờ vào"))
                 }
             }
             section("Nhóm đèn") {
@@ -289,7 +290,7 @@ private struct LightSceneEditor: View {
                     selectedFixture = isOpen ? nil : id
                 } label: {
                     HStack(spacing: 10) {
-                        Text(verbatim: fixture?.name ?? "Đèn không còn trong giàn")
+                        Text(verbatim: fixture?.name ?? String(localized: "Đèn không còn trong giàn"))
                             .font(Typography.control.weight(.semibold)).foregroundStyle(Palette.text)
                             .frame(width: 120, alignment: .leading)
                         Text(verbatim: LightSceneEditing.overrideSummary(item.look))
@@ -303,7 +304,7 @@ private struct LightSceneEditor: View {
                     if selectedFixture == id { selectedFixture = nil }
                     edit { $0 = SceneEditing.clearOverride(fixture: id, in: $0) }
                 }
-                .help(Text(verbatim: "Bỏ sửa riêng"))
+                .help(Text("Bỏ sửa riêng"))
                 .accessibilityLabel(Text(verbatim: "Bỏ sửa riêng \(fixture?.name ?? "")"))
             }
             if isOpen {
@@ -333,9 +334,9 @@ private struct LightSceneEditor: View {
         let blocks = LightSceneEditing.blocksSave(issues(draft))
         return VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Xem trước").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Xem trước").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer()
-                Text(verbatim: "vẽ đúng thứ sẽ ra đèn").font(Typography.small).foregroundStyle(Palette.text3)
+                Text("vẽ đúng thứ sẽ ra đèn").font(Typography.small).foregroundStyle(Palette.text3)
             }
             .padding(.horizontal, 14).frame(height: 38)
             Hairline()
@@ -348,7 +349,7 @@ private struct LightSceneEditor: View {
                         swatches: ScenePreview.swatches(scene: draft.scene, rig: rig, profiles: profiles), rig: rig)
                     VStack(alignment: .leading, spacing: 6) {
                         Toggle(isOn: Binding(get: { previewOn }, set: { setPreview($0) })) {
-                            Text(verbatim: "Xem thử trên đèn").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                            Text("Xem thử trên đèn").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                         }
                         .toggleStyle(.switch).controlSize(.small)
                         if previewOn {
@@ -558,7 +559,7 @@ private struct SecondsField: View {
                 .focused($focused)
                 .accessibilityLabel(Text(verbatim: label))
                 .onSubmit(commit)
-            Text(verbatim: "giây").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("giây").font(Typography.caption).foregroundStyle(Palette.text3)
         }
         .onAppear { text = value.map(LightSceneEditing.secondsText) ?? "" }
         .onChange(of: value) { _, newValue in

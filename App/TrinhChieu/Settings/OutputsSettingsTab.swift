@@ -56,24 +56,31 @@ struct OutputsSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Khi Live tắt: để màn LED đen",
-                    detail: "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
-                        + "Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên.",
+                    detail: String(
+                        localized: "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
+                    )
+                        + String(localized: "Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên."),
                     showsDivider: true
                 ) {
                     Toggle(isOn: blackBinding) {
-                        Text(verbatim: "Khi Live tắt: để màn LED đen")
+                        Text("Khi Live tắt: để màn LED đen")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
                 }
                 SettingsRow(
                     title: "Giữ hình và tự mở lại khi Hệ thống dừng đột ngột",
-                    detail: "Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. "
-                        + "Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước.",
+                    detail: String(
+                        localized:
+                            "Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. "
+                    )
+                        + String(
+                            localized:
+                                "Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước."),
                     showsDivider: false
                 ) {
                     Toggle(isOn: curtainBinding) {
-                        Text(verbatim: "Giữ hình và tự mở lại khi Hệ thống dừng đột ngột")
+                        Text("Giữ hình và tự mở lại khi Hệ thống dừng đột ngột")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
@@ -158,7 +165,7 @@ private struct ScreenRow: View {
                     Button {
                         editingWarp = true
                     } label: {
-                        Text(verbatim: "Kéo góc…")
+                        Text("Kéo góc…")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .overlay(alignment: .topTrailing) {
@@ -166,7 +173,7 @@ private struct ScreenRow: View {
                             Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(3)
                         }
                     }
-                    .help(Text(verbatim: "Kéo góc và mặt nạ: bù hình máy chiếu chiếu xiên, che mép, che chỗ vướng"))
+                    .help(Text("Kéo góc và mặt nạ: bù hình máy chiếu chiếu xiên, che mép, che chỗ vướng"))
                     .sheet(isPresented: $editingWarp) {
                         OutputWarpEditor(display: display, role: assigned) { editingWarp = false }
                             .environment(environment)

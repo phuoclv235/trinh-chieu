@@ -16,7 +16,7 @@ enum ExternalDeviceText {
 
         var title: String {
             switch self {
-            case .pjlink: return "Máy chiếu (PJLink)"
+            case .pjlink: return String(localized: "Máy chiếu (PJLink)")
             case .osc: return "OSC"
             case .midi: return "MIDI"
             case .grandMA2: return "grandMA2"
@@ -71,9 +71,9 @@ enum ExternalDeviceText {
     static func actionLine(_ command: DeviceCommand, deviceName: String?) -> String {
         let what: String
         switch command {
-        case .pjlink(.powerOn): what = "Bật"
-        case .pjlink(.powerOff): what = "Tắt"
-        case .pjlink(.shutter(let closed)): what = closed ? "Che hình" : "Bỏ che"
+        case .pjlink(.powerOn): what = String(localized: "Bật")
+        case .pjlink(.powerOff): what = String(localized: "Tắt")
+        case .pjlink(.shutter(let closed)): what = closed ? String(localized: "Che hình") : String(localized: "Bỏ che")
         case .pjlink(.input(let input)): what = "Đầu vào \(input)"
         case .osc(let message):
             what = command.summary.hasPrefix("OSC ") ? String(command.summary.dropFirst(4)) : message.address
@@ -121,7 +121,7 @@ struct ExternalDeviceEditor: View {
             Text(verbatim: edit.device == nil ? "Thêm thiết bị ngoài" : "Sửa thiết bị ngoài")
                 .font(Typography.blockTitle).foregroundStyle(Palette.text)
             field("Tên") {
-                TextField("", text: $name, prompt: Text(verbatim: "Máy chiếu sảnh"))
+                TextField("", text: $name, prompt: Text("Máy chiếu sảnh"))
                     .textFieldStyle(.roundedBorder)
             }
             field("Loại") {
@@ -130,7 +130,7 @@ struct ExternalDeviceEditor: View {
                         Text(verbatim: kind.title).tag(kind)
                     }
                 } label: {
-                    Text(verbatim: "Loại thiết bị")
+                    Text("Loại thiết bị")
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -209,7 +209,7 @@ struct ExternalDeviceEditor: View {
                 Spacer()
                 Button("Huỷ", action: onClose).buttonStyle(ControlButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button(testing ? "Đang gửi…" : "Gửi thử") {
+                Button(testing ? String(localized: "Đang gửi…") : String(localized: "Gửi thử")) {
                     guard let draft else { return }
                     testing = true
                     Task {
@@ -242,8 +242,9 @@ struct ExternalDeviceEditor: View {
     private func testText(_ status: DeviceCommandDispatcher.Status) -> String {
         guard status.ok else {
             return status.text
-                + " Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy "
-                + "này."
+                + String(
+                    localized: " Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy ")
+                + String(localized: "này.")
         }
         if kind == .pjlink { return status.text + " (lệnh thử: hỏi trạng thái nguồn, không bật tắt gì)." }
         if kind == .osc { return status.text + " (gửi /trinhchieu/ping; UDP không báo bên kia có nhận hay không)." }

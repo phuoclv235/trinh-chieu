@@ -69,12 +69,13 @@ enum LightSceneEditing {
 
     /// "Ấm", "Trung tính", "Lạnh".
     static func whiteLabel(_ balance: Double) -> String {
-        balance < 0.4 ? "Ấm" : (balance > 0.6 ? "Lạnh" : "Trung tính")
+        balance < 0.4
+            ? String(localized: "Ấm") : (balance > 0.6 ? String(localized: "Lạnh") : String(localized: "Trung tính"))
     }
 
     /// Mô tả gọn của một dòng sửa riêng: "Tắt", "100%, Sắc trắng trung tính", "60%, màu".
     static func overrideSummary(_ look: LightLook) -> String {
-        if let intensity = look.intensity, intensity <= 0 { return "Tắt" }
+        if let intensity = look.intensity, intensity <= 0 { return String(localized: "Tắt") }
         var parts: [String] = []
         if let intensity = look.intensity { parts.append(percent(intensity)) }
         switch look.tone {
@@ -82,7 +83,7 @@ enum LightSceneEditing {
         case .color: parts.append("màu riêng")
         case nil: break
         }
-        return parts.isEmpty ? "Không đổi" : parts.joined(separator: ", ")
+        return parts.isEmpty ? String(localized: "Không đổi") : parts.joined(separator: ", ")
     }
 
     static func percent(_ value: Double) -> String { "\(Int((min(max(value, 0), 1) * 100).rounded()))%" }
@@ -218,25 +219,30 @@ enum LightSceneEditing {
 
     // MARK: - Chữ của cửa sổ
 
-    static let moduleOffText = "Mảng Đèn đang tắt. Bật “Dùng điều khiển đèn” ở Cài đặt › Đèn để soạn Cảnh đèn."
-    static let noSceneText = "Chưa có Cảnh đèn nào. Bấm “Cảnh mới” để soạn cảnh đầu tiên."
-    static let noGroupsText = "Giàn đèn chưa có nhóm. Vào Cài đặt › Đèn, bấm “Gom nhóm tự động”."
-    static let noOverrideText = "Chưa sửa riêng đèn nào. Bấm một chấm trên sơ đồ bên phải để sửa riêng đèn đó."
+    static let moduleOffText = String(
+        localized: "Mảng Đèn đang tắt. Bật “Dùng điều khiển đèn” ở Cài đặt › Đèn để soạn Cảnh đèn.")
+    static let noSceneText = String(localized: "Chưa có Cảnh đèn nào. Bấm “Cảnh mới” để soạn cảnh đầu tiên.")
+    static let noGroupsText = String(localized: "Giàn đèn chưa có nhóm. Vào Cài đặt › Đèn, bấm “Gom nhóm tự động”.")
+    static let noOverrideText = String(
+        localized: "Chưa sửa riêng đèn nào. Bấm một chấm trên sơ đồ bên phải để sửa riêng đèn đó.")
     static let previewOnText =
-        "Đèn thật đang theo cảnh đang soạn (chưa lưu). Tắt là đèn về cảnh đang chạy trong 0,3 giây."
-    static let previewOffText = "Bật để đèn thật đổi theo từng lần kéo. Không bật khi đang nhóm, trừ khi cần."
+        String(localized: "Đèn thật đang theo cảnh đang soạn (chưa lưu). Tắt là đèn về cảnh đang chạy trong 0,3 giây.")
+    static let previewOffText = String(
+        localized: "Bật để đèn thật đổi theo từng lần kéo. Không bật khi đang nhóm, trừ khi cần.")
 
     static func runHelp(isDirty: Bool, isNew: Bool) -> String {
-        if isNew { return "Lưu cảnh trước khi chạy" }
-        return isDirty ? "Chạy bản đã lưu; bấm Lưu để chạy bản đang soạn" : "Chạy cảnh này ra đèn"
+        if isNew { return String(localized: "Lưu cảnh trước khi chạy") }
+        return isDirty
+            ? String(localized: "Chạy bản đã lưu; bấm Lưu để chạy bản đang soạn")
+            : String(localized: "Chạy cảnh này ra đèn")
     }
 
     /// Biểu tượng và nhãn trợ năng của từng mức vấn đề.
     static func issueStyle(_ severity: SceneIssue.Severity) -> (systemImage: String, label: String) {
         switch severity {
-        case .blocking: return ("nosign", "Chặn lưu")
-        case .warning: return ("exclamationmark.triangle", "Nên sửa")
-        case .hint: return ("info.circle", "Gợi ý")
+        case .blocking: return ("nosign", String(localized: "Chặn lưu"))
+        case .warning: return ("exclamationmark.triangle", String(localized: "Nên sửa"))
+        case .hint: return ("info.circle", String(localized: "Gợi ý"))
         }
     }
 

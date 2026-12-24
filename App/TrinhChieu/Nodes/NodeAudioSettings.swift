@@ -202,7 +202,7 @@ struct NodeProgramAudioSection: View {
 
     private var zoomTitle: String {
         let route = zoomRoute
-        guard let uid = route.deviceUID else { return "Như “Tiếng gửi lên Zoom”" }
+        guard let uid = route.deviceUID else { return String(localized: "Như “Tiếng gửi lên Zoom”") }
         let title = NodeHostText.programAudioSourceOption(
             device: name(of: uid), pair: ChannelPair(first: route.firstChannel), likeZoom: true)
         return title
@@ -210,7 +210,7 @@ struct NodeProgramAudioSection: View {
 
     private func missingTitle(uid: String, pair: ChannelPair) -> String {
         let title = NodeHostText.programAudioSourceOption(device: name(of: uid), pair: pair, likeZoom: false)
-        return isPlugged(uid) ? title : title + " (đang không cắm)"
+        return isPlugged(uid) ? title : title + String(localized: " (đang không cắm)")
     }
 
     private func name(of uid: String) -> String {
@@ -289,7 +289,7 @@ struct NodeRemoteAccessRow: View {
                 pending = nil
                 text = nil
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             Button(role: .destructive) {
                 pending = nil
@@ -321,7 +321,7 @@ struct NodeRemoteAccessRow: View {
             RoundedRectangle(cornerRadius: 5)
                 .strokeBorder(problem == nil ? Color.clear : Palette.danger, lineWidth: 1)
         )
-        .help(Text(verbatim: "Nhiều dải thì cách nhau dấu phẩy"))
+        .help(Text("Nhiều dải thì cách nhau dấu phẩy"))
         .accessibilityLabel(Text(verbatim: NodeHostText.remoteAccessLabel))
     }
 

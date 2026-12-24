@@ -68,7 +68,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let entries = await currentEntries()
         guard let password = await askNewPassword() else { return }
         let panel = NSSavePanel()
-        panel.title = "Xuất cấu hình"
+        panel.title = String(localized: "Xuất cấu hình")
         panel.allowedContentTypes = [Self.fileType]
         panel.nameFieldStringValue = "Cấu hình TrinhChieu \(Self.dayStamp()).\(SettingsArchive.fileExtension)"
         guard let url = await Self.run(panel) else { return }
@@ -80,12 +80,15 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         case .success:
             let keys = entries.filter(\.isSecret).count
             await inform(
-                "Đã xuất cấu hình",
+                String(localized: "Đã xuất cấu hình"),
                 "\(entries.count) mục, trong đó \(keys) khoá API, ra tệp “\(url.lastPathComponent)”. Ai có cả tệp và "
-                    + "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì "
-                    + "không mở lại được tệp.")
+                    + String(
+                        localized:
+                            "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì "
+                    )
+                    + String(localized: "không mở lại được tệp."))
         case .failure(let error):
-            await inform("Không xuất được cấu hình", Self.message(error))
+            await inform(String(localized: "Không xuất được cấu hình"), Self.message(error))
         }
     }
 
@@ -119,14 +122,16 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
 
     private func runImport(only group: SettingsTransfer.SettingsGroup? = nil) async {
         let panel = NSOpenPanel()
-        panel.title = "Nhập cấu hình"
+        panel.title = String(localized: "Nhập cấu hình")
         panel.allowedContentTypes = [Self.fileType]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         guard let url = await Self.run(panel) else { return }
         let read = await Task.detached(priority: .userInitiated) { Result { try Self.read(url) } }.value
         guard case .success(let data) = read else {
-            if case .failure(let error) = read { await inform("Không mở được tệp cấu hình", Self.message(error)) }
+            if case .failure(let error) = read {
+                await inform(String(localized: "Không mở được tệp cấu hình"), Self.message(error))
+            }
             return
         }
         var note: String?
@@ -144,7 +149,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             case .failure(let error as SettingsTransferError) where error == .wrongPassword:
                 note = error.message
             case .failure(let error):
-                await inform("Không mở được tệp cấu hình", Self.message(error))
+                await inform(String(localized: "Không mở được tệp cấu hình"), Self.message(error))
                 return
             }
         }
@@ -152,7 +157,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let current = await currentEntries()
         let preview = ImportPreview(bundle: opened.bundle, current: current, known: knownIDs(opened.bundle))
         guard preview.groups.contains(where: preview.hasEffect(in:)) else {
-            await inform("Không có gì để nhập", "Cấu hình trong tệp giống hệt máy này.")
+            await inform(
+                String(localized: "Không có gì để nhập"), String(localized: "Cấu hình trong tệp giống hệt máy này."))
             return
         }
         guard let groups = await askGroups(preview), !groups.isEmpty else { return }
@@ -165,8 +171,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         guard case .success(let backupURL) = saved else {
             if case .failure(let error) = saved {
                 await inform(
-                    "Chưa nhập gì",
-                    "Không sao lưu được cấu hình hiện tại nên Hệ thống dừng lại, chưa ghi đè mục nào. "
+                    String(localized: "Chưa nhập gì"),
+                    String(
+                        localized: "Không sao lưu được cấu hình hiện tại nên Hệ thống dừng lại, chưa ghi đè mục nào. ")
                         + Self.message(error))
             }
             return
@@ -182,7 +189,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if preview.unknownCount > 0 {
             text += " Bỏ qua \(preview.unknownCount) mục của bản Hệ thống mới hơn."
         }
-        let reveal = await inform("Đã nhập cấu hình", text, secondButton: "Hiện bản sao lưu")
+        let reveal = await inform(
+            String(localized: "Đã nhập cấu hình"), text, secondButton: String(localized: "Hiện bản sao lưu"))
         if reveal { NSWorkspace.shared.activateFileViewerSelecting([backupURL]) }
     }
 
@@ -242,8 +250,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
     }
 
     private static let knownKeyTitles = [
-        "gemini": "Khoá Gemini (nhận dạng giọng nói)", "anthropic": "Khoá Anthropic (dịch bằng Claude)",
-        ZoomJWT.clientIDKey: "Client ID của Zoom", ZoomJWT.clientSecretKey: "Client Secret của Zoom",
+        "gemini": String(localized: "Khoá Gemini (nhận dạng giọng nói)"),
+        "anthropic": String(localized: "Khoá Anthropic (dịch bằng Claude)"),
+        ZoomJWT.clientIDKey: String(localized: "Client ID của Zoom"),
+        ZoomJWT.clientSecretKey: String(localized: "Client Secret của Zoom"),
     ]
 
     /// Mọi mã bản này biết ghi: các mục cố định và mọi khoá API có tên hợp lệ (ví dụ khoá Zoom sau này).
@@ -292,7 +302,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             if let data = Self.encode(payload) {
                 entries.append(
                     SettingsEntry(
-                        id: Self.standbyStepsID, group: .general, title: "Lệnh thiết bị khi nhận quyền",
+                        id: Self.standbyStepsID, group: .general,
+                        title: String(localized: "Lệnh thiết bị khi nhận quyền"),
                         value: .json(data)))
             }
         }
@@ -311,42 +322,48 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if !contexts.isEmpty {
             entries.append(
                 SettingsEntry(
-                    id: ID.eventContexts, group: .interpretation, title: "Bối cảnh buổi nhóm theo chương trình",
+                    id: ID.eventContexts, group: .interpretation,
+                    title: String(localized: "Bối cảnh buổi nhóm theo chương trình"),
                     value: .stringMap(contexts)))
         }
         if let legacy = defaults.string(forKey: InterpretationController.legacyEventContextKey), !legacy.isEmpty {
             entries.append(
                 SettingsEntry(
-                    id: ID.legacyEventContext, group: .interpretation, title: "Bối cảnh buổi nhóm chung (bản cũ)",
+                    id: ID.legacyEventContext, group: .interpretation,
+                    title: String(localized: "Bối cảnh buổi nhóm chung (bản cũ)"),
                     value: .string(legacy)))
         }
         entries.append(
             SettingsEntry(
-                id: ID.restDuringSongs, group: .interpretation, title: "Nghỉ dịch khi chiếu bài hát",
+                id: ID.restDuringSongs, group: .interpretation, title: String(localized: "Nghỉ dịch khi chiếu bài hát"),
                 value: .bool(interpretation.restsDuringSongs)))
         entries.append(
             SettingsEntry(
-                id: ID.overlay, group: .interpretation, title: "Hiệu ứng phụ đề trên LED",
+                id: ID.overlay, group: .interpretation, title: String(localized: "Hiệu ứng phụ đề trên LED"),
                 value: .bool(interpretation.usesOverlay)))
         entries.append(
             SettingsEntry(
-                id: ID.paragraph, group: .interpretation, title: "Phụ đề dạng đoạn văn",
+                id: ID.paragraph, group: .interpretation, title: String(localized: "Phụ đề dạng đoạn văn"),
                 value: .bool(interpretation.paragraphCaptions)))
 
         let settings = environment.settings.value
         if let data = Self.encode(settings.zoomSource) {
-            entries.append(SettingsEntry(id: ID.zoomSource, group: .zoom, title: "Nguồn Zoom", value: .json(data)))
+            entries.append(
+                SettingsEntry(
+                    id: ID.zoomSource, group: .zoom, title: String(localized: "Nguồn Zoom"), value: .json(data)))
         }
         var broadcast = settings.broadcastWindow
         broadcast.frame = nil
         if let data = Self.encode(broadcast) {
             entries.append(
-                SettingsEntry(id: ID.broadcastWindow, group: .zoom, title: "Cửa sổ phát", value: .json(data)))
+                SettingsEntry(
+                    id: ID.broadcastWindow, group: .zoom, title: String(localized: "Cửa sổ phát"), value: .json(data)))
         }
         // Mảng Đèn (TL.5): công tắc, dây, cách thoát; không gồm `handedOff` (gắn với lần tắt trên máy này).
         if let data = Self.encode(settings.lighting.forExport) {
             entries.append(
-                SettingsEntry(id: ID.lighting, group: .lighting, title: "Điều khiển đèn", value: .json(data)))
+                SettingsEntry(
+                    id: ID.lighting, group: .lighting, title: String(localized: "Điều khiển đèn"), value: .json(data)))
         }
 
         // Kiểu đếm ngược trên LED (TB.5): mọi kiểu và kiểu của từng khe Đồng hồ.
@@ -360,7 +377,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if settings.zoomRibbon != ZoomRibbonStyle(), let data = Self.encode(settings.zoomRibbon) {
             entries.append(
                 SettingsEntry(
-                    id: ID.zoomRibbonStyle, group: .general, title: "Kiểu Dải Zoom dưới LED", value: .json(data)))
+                    id: ID.zoomRibbonStyle, group: .general, title: String(localized: "Kiểu Dải Zoom dưới LED"),
+                    value: .json(data)))
         }
         if !settings.textTemplates.isEmpty, let data = Self.encode(settings.textTemplates) {
             entries.append(
@@ -371,18 +389,18 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if let code = settings.defaultTranslation {
             entries.append(
                 SettingsEntry(
-                    id: ID.defaultTranslation, group: .general, title: "Bản Kinh Thánh mặc định",
+                    id: ID.defaultTranslation, group: .general, title: String(localized: "Bản Kinh Thánh mặc định"),
                     value: .string(code)))
         }
         if let code = settings.bilingualTranslation {
             entries.append(
                 SettingsEntry(
-                    id: ID.bilingualTranslation, group: .general, title: "Bản Kinh Thánh song ngữ",
+                    id: ID.bilingualTranslation, group: .general, title: String(localized: "Bản Kinh Thánh song ngữ"),
                     value: .string(code)))
         }
         entries.append(
             SettingsEntry(
-                id: ID.advanceToNextItem, group: .general, title: "Hết trang thì sang mục kế",
+                id: ID.advanceToNextItem, group: .general, title: String(localized: "Hết trang thì sang mục kế"),
                 value: .bool(settings.advanceToNextItem)))
         // Bảng phím tắt (K3): chỉ phần khác mặc định; chưa đổi gì thì không ghi.
         if let bindings = settings.keyBindings, !bindings.isEmpty, let data = Self.encode(bindings) {
@@ -396,18 +414,20 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         if scale > 0 {
             entries.append(
                 SettingsEntry(
-                    id: ID.stageTextScale, group: .general, title: "Cỡ chữ màn hình nhắc", value: .number(scale)))
+                    id: ID.stageTextScale, group: .general, title: String(localized: "Cỡ chữ màn hình nhắc"),
+                    value: .number(scale)))
         }
         if let data = defaults.data(forKey: AppEnvironment.stageDisplayKey) {
             entries.append(
                 SettingsEntry(
-                    id: ID.stageDisplay, group: .general, title: "Tuỳ chỉnh khối màn hình nhắc", value: .json(data)))
+                    id: ID.stageDisplay, group: .general, title: String(localized: "Tuỳ chỉnh khối màn hình nhắc"),
+                    value: .json(data)))
         }
         let countdown = defaults.double(forKey: AppEnvironment.lastCountdownKey)
         if countdown > 0 {
             entries.append(
                 SettingsEntry(
-                    id: ID.lastCountdown, group: .general, title: "Đếm ngược lần cuối (giây)",
+                    id: ID.lastCountdown, group: .general, title: String(localized: "Đếm ngược lần cuối (giây)"),
                     value: .number(countdown)))
         }
         return entries
@@ -535,15 +555,18 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         var note: String?
         while true {
             let alert = NSAlert()
-            alert.messageText = "Xuất cấu hình"
+            alert.messageText = String(localized: "Xuất cấu hình")
             alert.informativeText =
                 (note.map { $0 + "\n\n" } ?? "")
-                + "Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. Tệp được "
-                + "mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập."
-            alert.addButton(withTitle: "Chọn nơi lưu…")
-            alert.addButton(withTitle: "Huỷ")
+                + String(
+                    localized:
+                        "Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. Tệp được "
+                )
+                + String(localized: "mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.")
+            alert.addButton(withTitle: String(localized: "Chọn nơi lưu…"))
+            alert.addButton(withTitle: String(localized: "Huỷ"))
             let first = Self.secureField("Mật khẩu (ít nhất \(SettingsArchive.minimumPasswordLength) ký tự)")
-            let second = Self.secureField("Nhập lại mật khẩu")
+            let second = Self.secureField(String(localized: "Nhập lại mật khẩu"))
             alert.accessoryView = Self.column([(first, 0), (second, 0)], width: 320)
             alert.window.initialFirstResponder = first
             guard await present(alert) == .alertFirstButtonReturn else { return nil }
@@ -557,11 +580,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
 
     private func askPassword(note: String?) async -> String? {
         let alert = NSAlert()
-        alert.messageText = "Mật khẩu của tệp cấu hình"
-        alert.informativeText = note ?? "Gõ mật khẩu đã đặt khi xuất tệp này."
-        alert.addButton(withTitle: "Mở tệp")
-        alert.addButton(withTitle: "Huỷ")
-        let field = Self.secureField("Mật khẩu")
+        alert.messageText = String(localized: "Mật khẩu của tệp cấu hình")
+        alert.informativeText = note ?? String(localized: "Gõ mật khẩu đã đặt khi xuất tệp này.")
+        alert.addButton(withTitle: String(localized: "Mở tệp"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
+        let field = Self.secureField(String(localized: "Mật khẩu"))
         alert.accessoryView = Self.column([(field, 0)], width: 320)
         alert.window.initialFirstResponder = field
         guard await present(alert) == .alertFirstButtonReturn else { return nil }
@@ -576,10 +599,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         alert.messageText = "Nhập cấu hình từ “\(bundle.sourceDevice)”"
         alert.informativeText =
             "Xuất lúc \(when). Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao "
-            + "lưu trước khi ghi."
-            + (environment.isShowingOnProgram ? " Đang chiếu: thay đổi có hiệu lực ngay." : "")
-        alert.addButton(withTitle: "Ghi đè các mục đã chọn")
-        alert.addButton(withTitle: "Huỷ")
+            + String(localized: "lưu trước khi ghi.")
+            + (environment.isShowingOnProgram ? String(localized: " Đang chiếu: thay đổi có hiệu lực ngay.") : "")
+        alert.addButton(withTitle: String(localized: "Ghi đè các mục đã chọn"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         var boxes: [(SettingsTransfer.SettingsGroup, NSButton)] = []
         var rows: [(NSView, CGFloat)] = []
         for group in preview.groups {

@@ -14,22 +14,22 @@ struct DiagnosticsCommands: Commands {
             Button {
                 environment.diagnostics.openFolder()
             } label: {
-                Text(verbatim: "Mở thư mục chẩn đoán")
+                Text("Mở thư mục chẩn đoán")
             }
-            .help(Text(verbatim: "Nhật ký sự cố của Hệ thống. Dữ liệu này chỉ nằm trên máy của bạn."))
+            .help(Text("Nhật ký sự cố của Hệ thống. Dữ liệu này chỉ nằm trên máy của bạn."))
             Button {
                 environment.diagnostics.exportBundle()
             } label: {
-                Text(verbatim: "Xuất gói chẩn đoán…")
+                Text("Xuất gói chẩn đoán…")
             }
-            .help(Text(verbatim: "Gom nhật ký sự cố thành một tệp ZIP. Dữ liệu này chỉ nằm trên máy của bạn."))
+            .help(Text("Gom nhật ký sự cố thành một tệp ZIP. Dữ liệu này chỉ nằm trên máy của bạn."))
             #if DEBUG
                 if ProcessInfo.processInfo.environment["TRINHCHIEU_DIAGNOSTICS_TEST"] == "1" {
                     Divider()
                     Button {
                         Thread.sleep(forTimeInterval: 3)
                     } label: {
-                        Text(verbatim: "Thử: chặn luồng chính 3 giây")
+                        Text("Thử: chặn luồng chính 3 giây")
                     }
                     Button {
                         for index in 0..<5 {
@@ -38,7 +38,7 @@ struct DiagnosticsCommands: Commands {
                             }
                         }
                     } label: {
-                        Text(verbatim: "Thử: chặn luồng chính 300 ms, năm lần")
+                        Text("Thử: chặn luồng chính 300 ms, năm lần")
                     }
                 }
             #endif

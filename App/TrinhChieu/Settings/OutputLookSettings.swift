@@ -38,7 +38,7 @@ struct OutputLookSettings: View {
                     Button {
                         openWindow(id: OutputLookEditorWindow.windowID)
                     } label: {
-                        Text(verbatim: "Mở trình soạn cảnh…")
+                        Text("Mở trình soạn cảnh…")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(environment.show == nil)

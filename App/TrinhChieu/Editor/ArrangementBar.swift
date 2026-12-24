@@ -37,7 +37,7 @@ struct DocumentHeader: View {
                 Image(systemName: ContentKindStyle.symbol(category)).accessibilityHidden(true)
                 Text(verbatim: ContentKindStyle.name(category))
                 if presentation.pinned {
-                    Image(systemName: "pin").accessibilityLabel(Text(verbatim: "Giữ lâu dài"))
+                    Image(systemName: "pin").accessibilityLabel(Text("Giữ lâu dài"))
                 }
             }
         }

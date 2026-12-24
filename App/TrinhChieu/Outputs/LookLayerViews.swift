@@ -9,24 +9,25 @@ enum LookLayerText {
     /// một"…
     static func kind(_ component: LookComponent, mediaName: String?, inputName: String?) -> String {
         switch component {
-        case .image: return "Ảnh · " + (mediaName ?? "thiếu tệp")
-        case .color: return "Mảng màu"
-        case .input: return "Nguồn vào · " + (inputName ?? "chưa có trong danh sách nguồn")
-        case .background: return "Nền theo trang · chỉ có một"
-        case .slide: return "Trang chiếu · chỉ có một"
-        case .captions: return "Phụ đề · chỉ có một"
-        case .foreground: return "Lớp phủ · chỉ có một"
-        case .clip: return "Clip/Ảnh · chỉ có một"
+        case .image: return String(localized: "Ảnh · ") + (mediaName ?? String(localized: "thiếu tệp"))
+        case .color: return String(localized: "Mảng màu")
+        case .input:
+            return String(localized: "Nguồn vào · ") + (inputName ?? String(localized: "chưa có trong danh sách nguồn"))
+        case .background: return String(localized: "Nền theo trang · chỉ có một")
+        case .slide: return String(localized: "Trang chiếu · chỉ có một")
+        case .captions: return String(localized: "Phụ đề · chỉ có một")
+        case .foreground: return String(localized: "Lớp phủ · chỉ có một")
+        case .clip: return String(localized: "Clip/Ảnh · chỉ có một")
         }
     }
 
     /// Vai chỉ có một vùng, theo thứ tự trong menu Thêm vùng.
     static let singleRoles: [(component: LookComponent, title: String, detail: String)] = [
-        (.slide, "Trang chiếu", "chữ của trang"),
-        (.captions, "Phụ đề", "phụ đề phiên dịch"),
-        (.background, "Nền theo trang", "nền của trang đang chiếu"),
-        (.clip, "Clip/Ảnh", "chỗ của Clip/Ảnh khi chiếu"),
-        (.foreground, "Lớp phủ", "chỗ của Lớp phủ khi chiếu"),
+        (.slide, String(localized: "Trang chiếu"), String(localized: "chữ của trang")),
+        (.captions, String(localized: "Phụ đề"), String(localized: "phụ đề phiên dịch")),
+        (.background, String(localized: "Nền theo trang"), String(localized: "nền của trang đang chiếu")),
+        (.clip, String(localized: "Clip/Ảnh"), String(localized: "chỗ của Clip/Ảnh khi chiếu")),
+        (.foreground, String(localized: "Lớp phủ"), String(localized: "chỗ của Lớp phủ khi chiếu")),
     ]
 
     /// Dòng cuối menu Thêm vùng.
@@ -36,17 +37,22 @@ enum LookLayerText {
 
     static let full =
         "Đã đủ \(LookEditing.maximumRegions) vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K "
-        + "chạy đều khi Zoom đang mở."
+        + String(localized: "chạy đều khi Zoom đang mở.")
 
     /// Ghi chú khi đã đủ vùng làm mờ, nêu tên các vùng đang mờ.
     static func blurFull(_ names: [String]) -> String {
         "Đã có \(LookEditing.maximumBlurredRegions) vùng đang làm mờ: " + names.joined(separator: " và ")
-            + ". Tắt làm mờ ở một vùng để dùng cho vùng này. Giới hạn giữ cho màn LED 4K không rớt khung."
+            + String(
+                localized: ". Tắt làm mờ ở một vùng để dùng cho vùng này. Giới hạn giữ cho màn LED 4K không rớt khung.")
     }
 
     static let textOnlyNote =
-        "Làm mờ và Lật ngang không áp cho Trang chiếu và Phụ đề, để chữ lên màn không bao giờ nhoè hay ngược vì lỡ tay."
-    static let previewNote = "Kéo là thấy ngay trên khung vẽ. Hội chúng chỉ thấy khi bạn bấm “Áp dụng lên màn”."
+        String(
+            localized:
+                "Làm mờ và Lật ngang không áp cho Trang chiếu và Phụ đề, để chữ lên màn không bao giờ nhoè hay ngược vì lỡ tay."
+        )
+    static let previewNote = String(
+        localized: "Kéo là thấy ngay trên khung vẽ. Hội chúng chỉ thấy khi bạn bấm “Áp dụng lên màn”.")
 
     /// Mã màu `#RRGGBB` của mảng màu.
     static func hex(_ color: RGBA) -> String {
@@ -70,7 +76,7 @@ struct LookImagePickerSheet: View {
     let title: String
     /// Ngăn mở sẵn và câu ở chân tấm (Trang chờ của phòng phụ, TM.18, mở ở ngăn Nền).
     var initialTab: MediaRoleTab = .overlay
-    var note = "Ảnh giữ tỉ lệ; nền trong suốt được giữ nguyên."
+    var note = String(localized: "Ảnh giữ tỉ lệ; nền trong suốt được giữ nguyên.")
     let onPick: (MediaAssetInfo) -> Void
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
@@ -85,8 +91,8 @@ struct LookImagePickerSheet: View {
             Text(verbatim: title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.text)
-            TextField(text: $query, prompt: Text(verbatim: "Tìm ảnh, gõ không dấu")) {
-                Text(verbatim: "Tìm ảnh trong thư viện")
+            TextField(text: $query, prompt: Text("Tìm ảnh, gõ không dấu")) {
+                Text("Tìm ảnh trong thư viện")
             }
             .textFieldStyle(.roundedBorder)
             .onSubmit {
@@ -97,7 +103,7 @@ struct LookImagePickerSheet: View {
                     Text(verbatim: Self.tabName(tab)).tag(tab)
                 }
             } label: {
-                Text(verbatim: "Ngăn")
+                Text("Ngăn")
             }
             .labelsHidden()
             .pickerStyle(.segmented)
@@ -129,8 +135,11 @@ struct LookImagePickerSheet: View {
             }
             .frame(minHeight: 240)
             if results.isEmpty {
-                Text(verbatim: query.isEmpty ? "Ngăn này chưa có ảnh." : "Không có ảnh khớp chữ tìm.")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                Text(
+                    verbatim: query.isEmpty
+                        ? String(localized: "Ngăn này chưa có ảnh.") : String(localized: "Không có ảnh khớp chữ tìm.")
+                )
+                .font(Typography.caption).foregroundStyle(Palette.text3)
             }
             HStack {
                 Text(verbatim: note)
@@ -142,7 +151,7 @@ struct LookImagePickerSheet: View {
                         if let info = await environment.chooseAndImportImage(role: tab.role) { choose(info) }
                     }
                 } label: {
-                    Text(verbatim: "Nhập ảnh mới…")
+                    Text("Nhập ảnh mới…")
                 }
                 .help(Text(verbatim: "Chọn một ảnh trên máy, nhập vào ngăn \(Self.tabName(tab)) và dùng ngay"))
                 Button("Huỷ") { dismiss() }
@@ -156,10 +165,10 @@ struct LookImagePickerSheet: View {
 
     static func tabName(_ tab: MediaRoleTab) -> String {
         switch tab {
-        case .overlay: return "Lớp phủ"
-        case .background: return "Nền"
-        case .clip: return "Clip/Ảnh"
-        case .audio: return "Âm thanh"
+        case .overlay: return String(localized: "Lớp phủ")
+        case .background: return String(localized: "Nền")
+        case .clip: return String(localized: "Clip/Ảnh")
+        case .audio: return String(localized: "Âm thanh")
         }
     }
 
@@ -186,7 +195,7 @@ struct LookHexField: View {
 
     var body: some View {
         TextField(text: $text) {
-            Text(verbatim: "Mã màu")
+            Text("Mã màu")
         }
         .labelsHidden()
         .textFieldStyle(.roundedBorder)

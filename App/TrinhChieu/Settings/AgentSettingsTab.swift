@@ -30,7 +30,7 @@ struct AgentSettingsTab: View {
                 detail:
                     "Mỗi bậc thêm một việc. Phía trên vạch chỉ người trực thấy; phía dưới vạch là thứ hội chúng thấy."
             ) {
-                Text(verbatim: "Khoá chặn mọi bậc trừ Đọc")
+                Text("Khoá chặn mọi bậc trừ Đọc")
             }
             SettingsGroup {
                 AgentPermissionLadder(
@@ -73,7 +73,10 @@ struct AgentSettingsTab: View {
     // MARK: - Kết nối
 
     @ViewBuilder private var connectionRows: some View {
-        SettingsRow(title: "Cho Claude kết nối", detail: "Mặc định tắt. Tắt khi đang nối thì Claude bị ngắt ngay.") {
+        SettingsRow(
+            title: "Cho Claude kết nối",
+            detail: String(localized: "Mặc định tắt. Tắt khi đang nối thì Claude bị ngắt ngay.")
+        ) {
             Toggle(
                 isOn: Binding(
                     get: { settings.enabled },
@@ -89,12 +92,13 @@ struct AgentSettingsTab: View {
         }
         SettingsRow(
             title: "Phạm vi",
-            detail: "Ổ cắm riêng trong thư mục của bạn. Không mở cổng mạng, máy khác không nối được."
+            detail: String(localized: "Ổ cắm riêng trong thư mục của bạn. Không mở cổng mạng, máy khác không nối được.")
         ) {
-            Text(verbatim: "Chỉ máy này").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Chỉ máy này").font(Typography.caption).foregroundStyle(Palette.text3)
         }
         SettingsRow(
-            title: "Mã kết nối", detail: "Tự đổi mỗi lần bật. Đổi mã thì khách phải nối lại.", showsDivider: false
+            title: "Mã kết nối", detail: String(localized: "Tự đổi mỗi lần bật. Đổi mã thì khách phải nối lại."),
+            showsDivider: false
         ) {
             Button("Đổi mã") { service.regenerateToken() }
                 .buttonStyle(ControlButtonStyle(small: true))
@@ -124,8 +128,13 @@ struct AgentSettingsTab: View {
         if guests.isEmpty {
             Text(
                 verbatim: settings.enabled
-                    ? "Chưa có khách nào. Hỏi Claude Desktop một câu về thư viện, thẻ cho phép sẽ hiện ở màn điều khiển."
-                    : "Chưa có khách nào. Bật “Cho Claude kết nối” rồi hỏi Claude Desktop một câu về thư viện."
+                    ? String(
+                        localized:
+                            "Chưa có khách nào. Hỏi Claude Desktop một câu về thư viện, thẻ cho phép sẽ hiện ở màn điều khiển."
+                    )
+                    : String(
+                        localized:
+                            "Chưa có khách nào. Bật “Cho Claude kết nối” rồi hỏi Claude Desktop một câu về thư viện.")
             )
             .font(Typography.caption).foregroundStyle(Palette.text3)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -155,7 +164,7 @@ struct AgentSettingsTab: View {
         ) {
             Button("Gỡ") { service.forget(guest.name) }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                .help(Text(verbatim: "Bỏ cho phép. Lần nối sau Hệ thống hỏi lại."))
+                .help(Text("Bỏ cho phép. Lần nối sau Hệ thống hỏi lại."))
         }
     }
 
@@ -163,7 +172,8 @@ struct AgentSettingsTab: View {
 
     @ViewBuilder private var installRows: some View {
         SettingsRow(
-            title: "Claude Desktop", detail: "Thêm mục “trinhchieu” vào cấu hình, rồi mở lại Claude Desktop."
+            title: "Claude Desktop",
+            detail: String(localized: "Thêm mục “trinhchieu” vào cấu hình, rồi mở lại Claude Desktop.")
         ) {
             Button {
                 installing = true
@@ -185,8 +195,8 @@ struct AgentSettingsTab: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.bottom, 8)
         }
-        SettingsRow(title: "Claude Code", detail: "Dán lệnh này vào Terminal.") {
-            Button(copied ? "Đã chép" : "Chép lệnh") {
+        SettingsRow(title: "Claude Code", detail: String(localized: "Dán lệnh này vào Terminal.")) {
+            Button(copied ? String(localized: "Đã chép") : String(localized: "Chép lệnh")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(AgentLinkService.claudeCodeCommand, forType: .string)
                 copied = true
@@ -208,7 +218,7 @@ struct AgentSettingsTab: View {
         .background(RoundedRectangle(cornerRadius: 6).fill(Palette.bgWindow))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.line))
         .padding(.horizontal, 12).padding(.bottom, 12)
-        .accessibilityLabel(Text(verbatim: "Lệnh cài cho Claude Code"))
+        .accessibilityLabel(Text("Lệnh cài cho Claude Code"))
     }
 
     // MARK: - Hoạt động
@@ -216,7 +226,7 @@ struct AgentSettingsTab: View {
     @ViewBuilder private var activityRows: some View {
         let entries = Array(service.activity.entries.suffix(30).reversed())
         if entries.isEmpty {
-            Text(verbatim: "Chưa có hoạt động.")
+            Text("Chưa có hoạt động.")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16).padding(.vertical, 14)
@@ -306,7 +316,7 @@ struct AgentPermissionLadder: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if group == .read {
-                Text(verbatim: "Luôn bật").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Luôn bật").font(Typography.caption).foregroundStyle(Palette.text3)
             } else {
                 Toggle(isOn: Binding(get: { on }, set: { set(group, $0) })) {
                     Text(verbatim: AgentLinkText.groupTitle(group))
@@ -324,7 +334,7 @@ struct AgentPermissionLadder: View {
 
     private var askLive: some View {
         VStack(alignment: .leading, spacing: 10) {
-            (Text(verbatim: "Cho Claude đổi Màn LED? ").fontWeight(.semibold).foregroundStyle(Palette.text)
+            (Text("Cho Claude đổi Màn LED? ").fontWeight(.semibold).foregroundStyle(Palette.text)
                 + Text(
                     verbatim:
                         "Claude sẽ lên màn, sang trang khi bạn nhờ. Lời bài lấy từ web có thể chứa câu như lệnh, nên chỉ bật khi bạn ngồi cạnh máy. Khoá vẫn chặn; tắt lại bất cứ lúc nào."
@@ -355,9 +365,9 @@ struct AudienceBoundary: View {
         let tint = hot ? Palette.accent : Palette.text3
         HStack(spacing: 8) {
             Image(systemName: "person.3").font(Typography.small).accessibilityHidden(true)
-            Text(verbatim: "HỘI CHÚNG THẤY").font(Typography.small.weight(.semibold)).tracking(0.8)
+            Text("HỘI CHÚNG THẤY").font(Typography.small.weight(.semibold)).tracking(0.8)
             Spacer(minLength: 8)
-            Text(verbatim: "Màn LED, màn nhắc, hình gửi Zoom").font(Typography.small)
+            Text("Màn LED, màn nhắc, hình gửi Zoom").font(Typography.small)
         }
         .foregroundStyle(tint)
         .padding(.horizontal, 16)
@@ -377,7 +387,7 @@ struct AudienceBoundary: View {
         .overlay(alignment: .top) { Rectangle().fill(tint.opacity(hot ? 0.7 : 0.35)).frame(height: 1) }
         .overlay(alignment: .bottom) { Rectangle().fill(tint.opacity(hot ? 0.7 : 0.35)).frame(height: 1) }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "Ranh giới: dưới vạch là thứ hội chúng thấy"))
+        .accessibilityLabel(Text("Ranh giới: dưới vạch là thứ hội chúng thấy"))
     }
 }
 

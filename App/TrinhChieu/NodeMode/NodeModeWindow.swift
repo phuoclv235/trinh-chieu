@@ -48,12 +48,12 @@ struct NodeModeWindow: View {
         .alert(Text(verbatim: NodeModeText.leaveTitle(master: controller.masterName)), isPresented: $confirmLeave) {
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             Button(role: .destructive) {
                 controller.leaveMaster()
             } label: {
-                Text(verbatim: "Rời máy chủ")
+                Text("Rời máy chủ")
             }
         } message: {
             Text(verbatim: NodeModeText.leaveBody(displayCount: max(controller.outputs.displays.count, 1)))
@@ -221,7 +221,7 @@ struct NodeModeWindow: View {
 
     private func screens(_ text: NodeWindowText) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Màn của máy này")
+            Text("Màn của máy này")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             if let notice = text.notice {
@@ -239,7 +239,7 @@ struct NodeModeWindow: View {
             }
             let rows = controller.screenRows
             if rows.isEmpty {
-                Text(verbatim: "Chưa cắm màn nào. Cắm màn rồi máy chủ sẽ thấy màn đó.")
+                Text("Chưa cắm màn nào. Cắm màn rồi máy chủ sẽ thấy màn đó.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
             }
@@ -423,7 +423,7 @@ struct NodeModeWindow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(Text(verbatim: open ? "Đang mở" : "Đang đóng"))
+            .accessibilityValue(Text(verbatim: open ? String(localized: "Đang mở") : String(localized: "Đang đóng")))
             if open {
                 Text(verbatim: NodeManualAddress.hint)
                     .font(Typography.caption)
@@ -493,8 +493,9 @@ struct NodeModeWindow: View {
 
     private var pairingHint: String {
         let count = controller.outputs.displays.count
-        let screens = count > 1 ? "trên cả \(count) màn" : "trên màn"
-        let left = controller.pairingCountdown.map { " Còn " + NodeHostText.countdown($0) + "." } ?? ""
+        let screens = count > 1 ? "trên cả \(count) màn" : String(localized: "trên màn")
+        let left =
+            controller.pairingCountdown.map { String(localized: " Còn ") + NodeHostText.countdown($0) + "." } ?? ""
         return "Mã cũng đang hiện to \(screens). Gõ mã ở máy chủ: Cài đặt › Máy con.\(left)"
     }
 
@@ -559,13 +560,16 @@ struct NodeModeWindow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(alignment: .bottomLeading) {
                     if holds {
-                        Text(verbatim: controller.isHolding ? NodeModeText.holdingTag : "Giữ hình cuối")
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(Palette.text)
-                            .padding(.horizontal, 4)
-                            .padding(.vertical, 1)
-                            .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.7)))
-                            .padding(4)
+                        Text(
+                            verbatim: controller.isHolding
+                                ? NodeModeText.holdingTag : String(localized: "Giữ hình cuối")
+                        )
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Palette.text)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.7)))
+                        .padding(4)
                     }
                 }
         } else {
@@ -579,7 +583,7 @@ struct NodeModeWindow: View {
 
     private func failure(_ reason: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Hệ thống không mở được phần vẽ hình trên máy này")
+            Text("Hệ thống không mở được phần vẽ hình trên máy này")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
             Text(
@@ -602,7 +606,7 @@ struct NodeModeWindow: View {
                     isOn: Binding(
                         get: { controller.launchAtLogin }, set: { controller.setLaunchAtLogin($0) })
                 ) {
-                    Text(verbatim: "Tự mở khi đăng nhập máy")
+                    Text("Tự mở khi đăng nhập máy")
                         .font(Typography.control)
                         .foregroundStyle(Palette.text2)
                 }
@@ -634,7 +638,7 @@ struct NodeModeWindow: View {
             // Cùng đường hỏi với mục menu (⇧⌘M): hộp hỏi nổi cùng mức với cửa sổ, không bị màn ghép che.
             controller.requestFullMode()
         } label: {
-            Text(verbatim: "Về chế độ đầy đủ…")
+            Text("Về chế độ đầy đủ…")
         }
         .buttonStyle(ControlButtonStyle(small: true))
     }
@@ -643,7 +647,7 @@ struct NodeModeWindow: View {
         Button {
             confirmLeave = true
         } label: {
-            Text(verbatim: "Rời máy chủ này…")
+            Text("Rời máy chủ này…")
         }
         .buttonStyle(ControlButtonStyle(small: true))
     }
@@ -687,38 +691,42 @@ struct AppModeChooser: View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(height: 38).background(WindowDragArea())
             VStack(alignment: .leading, spacing: 10) {
-                Text(verbatim: "Máy này dùng để làm gì?")
+                Text("Máy này dùng để làm gì?")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Palette.text)
-                Text(verbatim: "Chọn một lần, Hệ thống nhớ cho các lần mở sau. Đổi lại được trong Cài đặt.")
+                Text("Chọn một lần, Hệ thống nhớ cho các lần mở sau. Đổi lại được trong Cài đặt.")
                     .font(Typography.body)
                     .foregroundStyle(Palette.text2)
                 HStack(spacing: 12) {
                     choice(
-                        .full, icon: "play.rectangle", title: "Dùng đầy đủ",
-                        detail: "Soạn bài, điều khiển buổi nhóm và chiếu ra các màn cắm vào máy này.")
+                        .full, icon: "play.rectangle", title: String(localized: "Dùng đầy đủ"),
+                        detail: String(localized: "Soạn bài, điều khiển buổi nhóm và chiếu ra các màn cắm vào máy này.")
+                    )
                     choice(
-                        .node, icon: "display.2", title: "Làm máy con",
+                        .node, icon: "display.2", title: String(localized: "Làm máy con"),
                         detail:
-                            "Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, "
-                            + "không soạn.")
+                            String(
+                                localized:
+                                    "Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, "
+                            )
+                            + String(localized: "không soạn."))
                 }
                 .padding(.top, 10)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text(verbatim: "Chế độ của máy này"))
+                .accessibilityLabel(Text("Chế độ của máy này"))
             }
             .padding(.horizontal, 32)
             .padding(.bottom, 24)
             Hairline()
             HStack {
-                Text(verbatim: "Làm máy con cần cùng bản Hệ thống với máy chủ và cùng mạng nội bộ")
+                Text("Làm máy con cần cùng bản Hệ thống với máy chủ và cùng mạng nội bộ")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                 Spacer(minLength: 12)
                 Button {
                     onChoose(selection)
                 } label: {
-                    Text(verbatim: "Tiếp tục")
+                    Text("Tiếp tục")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
@@ -772,7 +780,9 @@ struct NodeModeSettingsView: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Chế độ của máy này",
-                    detail: "Đang là máy con: chỉ chiếu lại hình từ máy chủ. Đổi chế độ, rời máy chủ ở cửa sổ máy con.",
+                    detail: String(
+                        localized:
+                            "Đang là máy con: chỉ chiếu lại hình từ máy chủ. Đổi chế độ, rời máy chủ ở cửa sổ máy con."),
                     showsDivider: false
                 ) {
                     EmptyView()

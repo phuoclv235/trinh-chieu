@@ -421,7 +421,7 @@ import os
         alert.informativeText =
             environment.recording.isActive ? line.detail + "\n\n" + StandbyText.handoverRecording : line.detail
         alert.addButton(withTitle: StandbyText.confirmHandoverButton)
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         // "Huỷ" là nút mặc định: lỡ bấm ⏎ không làm đổi máy điều khiển.
         alert.buttons.first?.keyEquivalent = ""
         alert.buttons.last?.keyEquivalent = "\r"

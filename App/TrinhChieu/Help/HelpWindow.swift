@@ -73,7 +73,7 @@ struct HelpWindow: View {
         .frame(minWidth: 820, idealWidth: 1100, minHeight: 520, idealHeight: 760)
         .background(Palette.bgPanel)
         .tint(Palette.accent)
-        .navigationTitle(Text(verbatim: "Hướng dẫn sử dụng"))
+        .navigationTitle(Text("Hướng dẫn sử dụng"))
         .onAppear { center.load() }
     }
 
@@ -101,7 +101,7 @@ struct HelpWindow: View {
                 .padding(.bottom, 8)
             }
             Rectangle().fill(Palette.line).frame(height: 1)
-            Text(verbatim: "Hướng dẫn đi kèm app, đọc được khi không có mạng.")
+            Text("Hướng dẫn đi kèm app, đọc được khi không có mạng.")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,10 +223,10 @@ struct HelpWindow: View {
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .disabled(center.history.isEmpty)
-                .help(Text(verbatim: "Về bài vừa đọc"))
-                .accessibilityLabel(Text(verbatim: "Lùi"))
+                .help(Text("Về bài vừa đọc"))
+                .accessibilityLabel(Text("Lùi"))
                 Spacer()
-                Text(verbatim: "Đi kèm bản app đang dùng")
+                Text("Đi kèm bản app đang dùng")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
             }
@@ -239,7 +239,7 @@ struct HelpWindow: View {
                 ) { id in center.open(id) }
                 .id(article.id)
             } else if center.book != nil {
-                Text(verbatim: "Không đọc được bài này. Bạn chọn bài khác ở thanh bên.")
+                Text("Không đọc được bài này. Bạn chọn bài khác ở thanh bên.")
                     .font(Typography.body)
                     .foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -370,7 +370,7 @@ private struct HelpArticleView: View {
 
     private var seeAlso: some View {
         HStack(spacing: 6) {
-            Text(verbatim: "Xem thêm:")
+            Text("Xem thêm:")
                 .foregroundStyle(Palette.text3)
             ForEach(Array(article.seeAlso.enumerated()), id: \.offset) { index, title in
                 if index > 0 { Text(verbatim: "·").foregroundStyle(Palette.text3) }
@@ -480,7 +480,7 @@ struct HelpCommands: Commands {
                 HelpCenter.shared.load()
                 openWindow(id: HelpWindow.windowID)
             } label: {
-                Text(verbatim: "Hướng dẫn sử dụng")
+                Text("Hướng dẫn sử dụng")
             }
             .keyboardShortcut("?", modifiers: .command)
         }

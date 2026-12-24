@@ -307,7 +307,7 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         guard let texture = device.makeTexture(descriptor: descriptor, iosurface: surface, plane: 0) else {
             return nil
         }
-        texture.label = "Dải Zoom"
+        texture.label = String(localized: "Dải Zoom")
         return Slot(surface: surface, texture: texture)
     }
 }

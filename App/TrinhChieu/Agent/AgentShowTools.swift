@@ -22,18 +22,20 @@ enum AgentShowTools {
         case .goLive(let slideIndex):
             return goLive(slideIndex, environment: environment)
         case .nextSlide:
-            return action(.next, done: "Đã sang trang kế.", environment: environment)
+            return action(.next, done: String(localized: "Đã sang trang kế."), environment: environment)
         case .previousSlide:
-            return action(.previous, done: "Đã lùi một trang.", environment: environment)
+            return action(.previous, done: String(localized: "Đã lùi một trang."), environment: environment)
         default:
-            return .ignored("unavailable", "Việc này thuộc thư viện.")
+            return .ignored("unavailable", String(localized: "Việc này thuộc thư viện."))
         }
     }
 
     // MARK: - Tình trạng
 
     private static func status(_ environment: AppEnvironment) -> AgentToolOutcome {
-        guard let state = environment.show?.state else { return .ignored("unavailable", "Thư viện chưa mở.") }
+        guard let state = environment.show?.state else {
+            return .ignored("unavailable", String(localized: "Thư viện chưa mở."))
+        }
         var object: [String: AgentJSON] = [
             "locked": .bool(state.isLocked), "rehearsal": .bool(state.isRehearsal),
             "showingOnLED": .bool(environment.isShowingOnProgram),
@@ -49,7 +51,8 @@ enum AgentShowTools {
         if let selected = state.selected {
             object["preview"] = describe(selected, slideIndex: nil, environment: environment)
         }
-        var text = state.isLocked ? "Đang Khoá trình chiếu." : "Trình chiếu đang mở."
+        var text =
+            state.isLocked ? String(localized: "Đang Khoá trình chiếu.") : String(localized: "Trình chiếu đang mở.")
         if let title = object["live"]?["title"]?.stringValue { text += " Trên Màn LED: \(title)." }
         if let title = object["preview"]?["title"]?.stringValue { text += " Đang xem trước: \(title)." }
         return .done(text, .object(object))
@@ -81,12 +84,14 @@ enum AgentShowTools {
 
     private static func preview(_ target: AgentPreviewTarget, environment: AppEnvironment) -> AgentToolOutcome {
         if case .planItem(let planID, _) = target, environment.activePlan?.id != planID {
-            return .ignored("not-found", "Chương trình này chưa mở trên máy. Bạn mở chương trình trước.")
+            return .ignored(
+                "not-found", String(localized: "Chương trình này chưa mở trên máy. Bạn mở chương trình trước."))
         }
         guard let source = source(for: target, environment: environment),
             let sequence = environment.sequence(for: source), !sequence.slides.isEmpty
         else {
-            return .ignored("not-found", "Không tìm thấy nội dung này, hoặc nó chưa có trang chiếu được.")
+            return .ignored(
+                "not-found", String(localized: "Không tìm thấy nội dung này, hoặc nó chưa có trang chiếu được."))
         }
         guard environment.send(.selectItem(source)) == .applied else { return refused(environment) }
         return .done(
@@ -98,7 +103,8 @@ enum AgentShowTools {
         guard let source = environment.show?.state.selected,
             let sequence = environment.sequence(for: source)
         else {
-            return .ignored("unavailable", "Chưa có gì trên Xem trước. Bạn đưa nội dung lên Xem trước trước.")
+            return .ignored(
+                "unavailable", String(localized: "Chưa có gì trên Xem trước. Bạn đưa nội dung lên Xem trước trước."))
         }
         guard sequence.slides.indices.contains(slideIndex), sequence.slides[slideIndex].slide.enabled else {
             return .ignored("bad-arguments", "Trang \(slideIndex + 1) không có hoặc đang tắt.")
@@ -114,13 +120,14 @@ enum AgentShowTools {
         case .applied: return .done(done)
         case .ignored(let reason):
             return reason == "locked"
-                ? .ignored("locked", AgentLinkText.locked) : .ignored(reason, "Không làm được lúc này.")
+                ? .ignored("locked", AgentLinkText.locked)
+                : .ignored(reason, String(localized: "Không làm được lúc này."))
         }
     }
 
     private static func refused(_ environment: AppEnvironment) -> AgentToolOutcome {
         environment.show?.state.isLocked == true
             ? .ignored("locked", AgentLinkText.locked)
-            : .ignored("unavailable", "Hệ thống không nhận lệnh này lúc này.")
+            : .ignored("unavailable", String(localized: "Hệ thống không nhận lệnh này lúc này."))
     }
 }

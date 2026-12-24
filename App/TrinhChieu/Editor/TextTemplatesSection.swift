@@ -14,7 +14,7 @@ struct TextTemplatesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Mẫu chữ").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Mẫu chữ").font(Typography.caption).foregroundStyle(Palette.text3)
             HStack(spacing: 6) {
                 Menu {
                     ForEach(templates) { template in
@@ -34,7 +34,7 @@ struct TextTemplatesSection: View {
                             }
                         }
                     } label: {
-                        Text(verbatim: "Áp cho mọi ô cùng vị trí trong bài")
+                        Text("Áp cho mọi ô cùng vị trí trong bài")
                     }
                     Menu {
                         ForEach(templates) { template in
@@ -45,17 +45,19 @@ struct TextTemplatesSection: View {
                             }
                         }
                     } label: {
-                        Text(verbatim: "Xoá mẫu")
+                        Text("Xoá mẫu")
                     }
                 } label: {
-                    Text(verbatim: templates.isEmpty ? "Chưa có mẫu" : "Áp mẫu chữ")
+                    Text(
+                        verbatim: templates.isEmpty ? String(localized: "Chưa có mẫu") : String(localized: "Áp mẫu chữ")
+                    )
                 }
                 .disabled(templates.isEmpty)
                 .fixedSize()
                 Button {
                     saveCurrent()
                 } label: {
-                    Text(verbatim: "Lưu thành mẫu…")
+                    Text("Lưu thành mẫu…")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
@@ -96,12 +98,12 @@ struct TextTemplatesSection: View {
     /// Hỏi tên rồi lưu kiểu chữ đang thấy. Trùng tên (không phân biệt hoa thường) thì cập nhật mẫu cũ.
     private func saveCurrent() {
         let alert = NSAlert()
-        alert.messageText = "Lưu kiểu chữ thành mẫu"
-        alert.informativeText = "Đặt tên trùng một mẫu đã có để cập nhật mẫu đó."
-        alert.addButton(withTitle: "Lưu")
-        alert.addButton(withTitle: "Huỷ")
+        alert.messageText = String(localized: "Lưu kiểu chữ thành mẫu")
+        alert.informativeText = String(localized: "Đặt tên trùng một mẫu đã có để cập nhật mẫu đó.")
+        alert.addButton(withTitle: String(localized: "Lưu"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 300, height: 24))
-        field.placeholderString = "Ví dụ: Lời bài hát LED"
+        field.placeholderString = String(localized: "Ví dụ: Lời bài hát LED")
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -134,7 +136,7 @@ struct TextTemplateMenu: View {
         let templates = environment.settings.value.textTemplates
         Menu {
             if templates.isEmpty {
-                Text(verbatim: "Chưa có mẫu: chọn một ô chữ trong trình soạn, bấm Lưu mẫu")
+                Text("Chưa có mẫu: chọn một ô chữ trong trình soạn, bấm Lưu mẫu")
             }
             ForEach(templates) { template in
                 Button {
@@ -145,12 +147,12 @@ struct TextTemplateMenu: View {
             }
         } label: {
             Label {
-                Text(verbatim: "Mẫu chữ")
+                Text("Mẫu chữ")
             } icon: {
                 Image(systemName: "textformat")
             }
         }
-        .help(Text(verbatim: "Áp mẫu chữ cho lời của cả bài"))
+        .help(Text("Áp mẫu chữ cho lời của cả bài"))
     }
 }
 

@@ -28,9 +28,10 @@ import os
     /// Dòng ngắn cho khối Phiên dịch.
     var statusText: String {
         switch status {
-        case .idle: return isOn ? "Đang chờ dòng phụ đề" : "Chưa dán mã API của Zoom"
+        case .idle:
+            return isOn ? String(localized: "Đang chờ dòng phụ đề") : String(localized: "Chưa dán mã API của Zoom")
         case .sending(let sent): return sent == 0 ? "Đang chờ dòng phụ đề" : "Đã gửi \(sent) dòng"
-        case .retrying: return "Zoom chưa nhận, đang thử lại"
+        case .retrying: return String(localized: "Zoom chưa nhận, đang thử lại")
         case .stopped(let error): return error.description
         }
     }
@@ -102,14 +103,14 @@ import os
     @discardableResult
     func askEndpoint(environment: AppEnvironment) -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Phụ đề trong nút CC của Zoom"
+        alert.messageText = String(localized: "Phụ đề trong nút CC của Zoom")
         alert.informativeText = """
             Trong Zoom, chủ phòng mở Phụ đề (Captions) > Thiết lập phụ đề thủ công > Sao chép mã API, rồi dán vào đây. \
             Mã chỉ dùng cho cuộc họp này, Hệ thống chỉ giữ trong bộ nhớ. Zoom chỉ nhận một ngôn ngữ: ngôn ngữ đang \
             hiện trên Zoom theo chiều dịch.
             """
-        alert.addButton(withTitle: "Bật")
-        alert.addButton(withTitle: "Huỷ")
+        alert.addButton(withTitle: String(localized: "Bật"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 420, height: 24))
         field.placeholderString = "https://wmcc.zoom.us/closedcaption?id=…"
         alert.accessoryView = field
@@ -118,7 +119,7 @@ import os
         if let problem = setEndpoint(pasted: field.stringValue, environment: environment) {
             let failure = NSAlert()
             failure.alertStyle = .warning
-            failure.messageText = "Hệ thống chưa nhận mã này"
+            failure.messageText = String(localized: "Hệ thống chưa nhận mã này")
             failure.informativeText = problem
             failure.runModal()
             return false

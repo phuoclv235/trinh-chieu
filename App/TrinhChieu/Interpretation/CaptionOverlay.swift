@@ -157,7 +157,8 @@ import RenderEngine
         host.root.contentsScale = scale
         if host.columns.isEmpty {
             host.columns = [
-                makeColumn(title: "Tiếng Việt", in: host.root), makeColumn(title: "English", in: host.root),
+                makeColumn(title: String(localized: "Tiếng Việt"), in: host.root),
+                makeColumn(title: "English", in: host.root),
             ]
         }
         // Một chiều: cột của ngôn ngữ đích rộng hết vùng, cột kia ẩn.

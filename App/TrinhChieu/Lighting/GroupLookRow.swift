@@ -27,7 +27,7 @@ struct GroupLookRow: View {
                         get: { isOn },
                         set: { onChange($0 ? restoreLook : LightLook()) })
                 ) {
-                    Text(verbatim: "Đổi nhóm này").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("Đổi nhóm này").font(Typography.caption).foregroundStyle(Palette.text2)
                 }
                 .toggleStyle(.switch).controlSize(.mini)
                 .padding(.top, 4)
@@ -78,11 +78,11 @@ struct LookControls: View {
                             .tint(Color(red: 0.75, green: 0.85, blue: 1))
                             .accessibilityLabel(Text(verbatim: "Sắc trắng \(subject)"))
                         HStack {
-                            Text(verbatim: "Ấm")
+                            Text("Ấm")
                             Spacer()
-                            Text(verbatim: "Trung tính")
+                            Text("Trung tính")
                             Spacer()
-                            Text(verbatim: "Lạnh")
+                            Text("Lạnh")
                         }
                         .font(Typography.small).foregroundStyle(Palette.text3)
                     }
@@ -116,8 +116,8 @@ struct LookControls: View {
             }
             ColorPicker(selection: colorBinding, supportsOpacity: false) { EmptyView() }
                 .labelsHidden()
-                .help(Text(verbatim: "Chọn màu khác"))
-                .accessibilityLabel(Text(verbatim: "Chọn màu khác"))
+                .help(Text("Chọn màu khác"))
+                .accessibilityLabel(Text("Chọn màu khác"))
         }
     }
 

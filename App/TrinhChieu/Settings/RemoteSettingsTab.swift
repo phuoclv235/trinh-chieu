@@ -28,8 +28,11 @@ struct RemoteSettingsTab: View {
                 SettingsRow(
                     title: "Cho điện thoại điều khiển",
                     detail:
-                        "Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, không cần "
-                        + "cài ứng dụng"
+                        String(
+                            localized:
+                                "Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, không cần "
+                        )
+                        + String(localized: "cài ứng dụng")
                 ) {
                     Toggle(isOn: enabledBinding) { Text("Cho điện thoại điều khiển") }
                         .labelsHidden()
@@ -63,7 +66,7 @@ struct RemoteSettingsTab: View {
             SettingsGroup {
                 SettingsRow(
                     title: "Quyền mặc định của thiết bị mới",
-                    detail: "“Chỉ sang trang” hợp cho Mục sư, người dẫn chương trình"
+                    detail: String(localized: "“Chỉ sang trang” hợp cho Mục sư, người dẫn chương trình")
                 ) {
                     SegmentedChoice(
                         options: RemoteRole.choices(),
@@ -72,10 +75,11 @@ struct RemoteSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Khi Hệ thống đang Khoá",
-                    detail: "Như bấm tay: chỉ sang trang, mọi việc khác bị chặn và điện thoại báo “Đang khoá”",
+                    detail: String(
+                        localized: "Như bấm tay: chỉ sang trang, mọi việc khác bị chặn và điện thoại báo “Đang khoá”"),
                     showsDivider: false
                 ) {
-                    Pill(text: "Theo Khoá", foreground: Palette.text2, background: Palette.bgPressed)
+                    Pill(text: String(localized: "Theo Khoá"), foreground: Palette.text2, background: Palette.bgPressed)
                 }
             }
             .disabled(!enabled)
@@ -128,29 +132,30 @@ struct RemoteSettingsTab: View {
     private var hasNetwork: Bool { JoinInfoProbe.hasAddress(bridge.addresses) }
 
     private var addressText: String {
-        guard enabled else { return "Đang tắt" }
+        guard enabled else { return String(localized: "Đang tắt") }
         guard let port = bridge.port, let text = RemoteSettingsText.address(addresses: bridge.addresses, port: port)
         else {
-            return "Chưa có địa chỉ"
+            return String(localized: "Chưa có địa chỉ")
         }
         return text
     }
 
     private var networkText: String {
         if enabled, bridge.isRunning, !hasNetwork {
-            return "Máy chưa nối Wi-Fi hay mạng dây nào"
+            return String(localized: "Máy chưa nối Wi-Fi hay mạng dây nào")
         }
-        return "Chỉ nhận máy trong cùng mạng nội bộ với máy trình chiếu"
+        return String(localized: "Chỉ nhận máy trong cùng mạng nội bộ với máy trình chiếu")
     }
 
     @ViewBuilder private var statusLabel: some View {
         let (style, text, tint): (Lamp.Style, String, Color) = {
-            guard enabled else { return (.off, "Đang tắt", Palette.text2) }
+            guard enabled else { return (.off, String(localized: "Đang tắt"), Palette.text2) }
             switch bridge.status {
-            case .listening where !hasNetwork: return (.steady(Palette.late), "Không có mạng", Palette.late)
-            case .listening: return (.steady(Palette.ok), "Đang nghe", Palette.text2)
-            case .failed: return (.steady(Palette.late), "Không mở được", Palette.late)
-            case .stopped: return (.idle, "Đang mở…", Palette.text2)
+            case .listening where !hasNetwork:
+                return (.steady(Palette.late), String(localized: "Không có mạng"), Palette.late)
+            case .listening: return (.steady(Palette.ok), String(localized: "Đang nghe"), Palette.text2)
+            case .failed: return (.steady(Palette.late), String(localized: "Không mở được"), Palette.late)
+            case .stopped: return (.idle, String(localized: "Đang mở…"), Palette.text2)
             }
         }()
         HStack(spacing: 6) {
@@ -167,8 +172,11 @@ struct RemoteSettingsTab: View {
             return "Không mở được điều khiển từ xa: \(reason) Trình chiếu vẫn chạy bình thường."
         case .listening(let port):
             if !hasNetwork {
-                return "Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi "
-                    + "có mạng."
+                return String(
+                    localized:
+                        "Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi "
+                )
+                    + String(localized: "có mạng.")
             }
             return RemoteSettingsText.portMoved(port: port, preferred: RemoteBridge.preferredPort)
         case .stopped:
@@ -267,8 +275,8 @@ struct RemoteSettingsTab: View {
 
     private func removeMessage(_ device: RemoteDevice) -> String {
         let online = bridge.connected.contains(device.id)
-        return (online ? "Thiết bị này đang nối. " : "")
-            + "Gỡ thì nó mất quyền điều khiển ngay và phải ghép lại bằng mã mới."
+        return (online ? String(localized: "Thiết bị này đang nối. ") : "")
+            + String(localized: "Gỡ thì nó mất quyền điều khiển ngay và phải ghép lại bằng mã mới.")
     }
 
     // MARK: - Lời báo
@@ -380,7 +388,8 @@ struct RemotePairSheet: View {
 
     private var instruction: String {
         guard let address else {
-            return "Máy trình chiếu chưa có địa chỉ trong mạng nội bộ. Nối Wi-Fi hay mạng dây rồi thử lại."
+            return String(
+                localized: "Máy trình chiếu chưa có địa chỉ trong mạng nội bộ. Nối Wi-Fi hay mạng dây rồi thử lại.")
         }
         return "Quét mã QR bằng camera điện thoại, hoặc mở \(address) rồi nhập mã:"
     }

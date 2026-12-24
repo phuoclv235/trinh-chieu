@@ -21,10 +21,10 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
         if suggestion.kind == .paraphrase { return "Diễn ý" }
         if suggestion.level == .likely { return "Chưa chắc" }
         switch suggestion.kind {
-        case .spokenReference: return "Nghe địa chỉ"
-        case .followUp: return "Nói tiếp"
-        case .quote: return "Đọc nguyên văn"
-        case .paraphrase: return "Diễn ý"
+        case .spokenReference: return String(localized: "Nghe địa chỉ")
+        case .followUp: return String(localized: "Nói tiếp")
+        case .quote: return String(localized: "Đọc nguyên văn")
+        case .paraphrase: return String(localized: "Diễn ý")
         }
     }
 
@@ -34,15 +34,17 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
         switch suggestion.kind {
         case .paraphrase:
             return heard.isEmpty
-                ? "AI đoán đoạn Mục sư đang diễn ý, đã so từ với nguyên văn"
+                ? String(localized: "AI đoán đoạn Mục sư đang diễn ý, đã so từ với nguyên văn")
                 : "AI đoán từ lời \u{201C}\(heard)\u{201D}, đã so từ với nguyên văn"
         case .quote:
             return suggestion.level == .likely
-                ? "Nghe đọc nguyên văn, có thể là câu này nhưng chưa chắc" : "Nghe đọc nguyên văn câu này"
+                ? String(localized: "Nghe đọc nguyên văn, có thể là câu này nhưng chưa chắc")
+                : String(localized: "Nghe đọc nguyên văn câu này")
         case .followUp:
-            return heard.isEmpty ? "Nói tiếp từ câu trước" : "Nói tiếp: nghe được \u{201C}\(heard)\u{201D}"
+            return heard.isEmpty
+                ? String(localized: "Nói tiếp từ câu trước") : "Nói tiếp: nghe được \u{201C}\(heard)\u{201D}"
         case .spokenReference:
-            return heard.isEmpty ? "Nghe được địa chỉ câu" : "Nghe được \u{201C}\(heard)\u{201D}"
+            return heard.isEmpty ? String(localized: "Nghe được địa chỉ câu") : "Nghe được \u{201C}\(heard)\u{201D}"
         }
     }
 

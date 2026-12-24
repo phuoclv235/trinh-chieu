@@ -147,7 +147,7 @@ private struct FixtureRow: View {
                 .textFieldStyle(.plain).focused($focus, equals: .name)
                 .onSubmit(commitName)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: profile?.name ?? "Loại đèn không còn").lineLimit(1).truncationMode(.tail)
+            Text(verbatim: profile?.name ?? String(localized: "Loại đèn không còn")).lineLimit(1).truncationMode(.tail)
                 .foregroundStyle(profile == nil ? Palette.late : Palette.text2)
                 .frame(width: RigColumns.profile, alignment: .leading)
             Text(verbatim: mode.map { "\($0.channelCount) kênh" } ?? "—").foregroundStyle(Palette.text2)
@@ -156,7 +156,11 @@ private struct FixtureRow: View {
             TextField("Chưa gắn", text: $address)
                 .textFieldStyle(.plain).font(Typography.number).focused($focus, equals: .address)
                 .foregroundStyle(isBad ? Palette.danger : Palette.text)
-                .help(isBad ? "Chồng địa chỉ với đèn khác" : "Gõ như 1.019 hoặc 19; để trống là gỡ địa chỉ")
+                .help(
+                    isBad
+                        ? String(localized: "Chồng địa chỉ với đèn khác")
+                        : String(localized: "Gõ như 1.019 hoặc 19; để trống là gỡ địa chỉ")
+                )
                 .onSubmit(commitAddress)
                 .frame(width: RigColumns.address, alignment: .leading)
             Picker("Nhóm của \(fixture.name)", selection: groupBinding) {
@@ -293,15 +297,16 @@ private struct AddFixturesSheet: View {
             module.editRig { _ in result.rig }
             dismiss()
         } catch {
-            problem = (error as? LocalizedError)?.errorDescription ?? "Không thêm được đèn."
+            problem = (error as? LocalizedError)?.errorDescription ?? String(localized: "Không thêm được đèn.")
         }
     }
 }
 
 /// Chữ và phép phụ của bảng Giàn đèn, hàm thuần để test.
 enum RigTableText {
-    static let emptyDetail = "Thêm đèn theo loại và chế độ kênh đang đặt trên đèn. Đèn mới xếp địa chỉ liền nhau."
-    static let badAddress = "Địa chỉ gõ như 1.019 hoặc 19 (kênh 1 đến 512); để trống là gỡ địa chỉ."
+    static let emptyDetail = String(
+        localized: "Thêm đèn theo loại và chế độ kênh đang đặt trên đèn. Đèn mới xếp địa chỉ liền nhau.")
+    static let badAddress = String(localized: "Địa chỉ gõ như 1.019 hoặc 19 (kênh 1 đến 512); để trống là gỡ địa chỉ.")
 
     static func title(count: Int) -> String { "Giàn đèn · \(count) đèn" }
 

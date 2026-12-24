@@ -332,7 +332,7 @@ final class ZoomAudioCapture: @unchecked Sendable {
     /// Dòng nhật ký mức tiếng mỗi phút. Dưới −60 dBFS coi như im lặng.
     private func logLevel(_ peak: Float) {
         let db = peak > 0 ? 20 * log10(peak) : -120
-        let text = db < -60 ? "im lặng" : "có tiếng"
+        let text = db < -60 ? String(localized: "im lặng") : String(localized: "có tiếng")
         let line = "\(Int(db.rounded())) dBFS (\(text))"
         logger.notice("Tiếng gửi lên Zoom: mức đỉnh \(line, privacy: .public)")
     }

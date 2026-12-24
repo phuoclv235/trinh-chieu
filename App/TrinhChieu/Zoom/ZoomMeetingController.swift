@@ -30,9 +30,9 @@ import os
 
         var title: String {
             switch self {
-            case .grid: return "Lưới"
-            case .spotlight: return "Tiêu điểm"
-            case .speaker: return "Người nói"
+            case .grid: return String(localized: "Lưới")
+            case .spotlight: return String(localized: "Tiêu điểm")
+            case .speaker: return String(localized: "Người nói")
             }
         }
     }
@@ -379,7 +379,7 @@ import os
         for id in state.order {
             let name = state.displayName(of: id)
             if case .share = id {
-                names[id] = name.isEmpty ? "Màn chia sẻ" : "Màn chia sẻ · \(name)"
+                names[id] = name.isEmpty ? String(localized: "Màn chia sẻ") : "Màn chia sẻ · \(name)"
             } else {
                 names[id] = name
             }

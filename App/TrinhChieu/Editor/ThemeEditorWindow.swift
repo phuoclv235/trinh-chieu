@@ -83,7 +83,7 @@ struct ThemeEditorWindow: View {
                     .frame(width: 300)
                 }
             } else {
-                Text(verbatim: "Mẫu này không còn trong thư viện.")
+                Text("Mẫu này không còn trong thư viện.")
                     .font(Typography.body)
                     .foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -119,7 +119,7 @@ struct ThemeEditorWindow: View {
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .keyboardShortcut("z", modifiers: .command)
                 .disabled(!(editor?.canUndo ?? false))
-                .help(Text(verbatim: "Hoàn tác ⌘Z"))
+                .help(Text("Hoàn tác ⌘Z"))
                 Button {
                     editor?.redo()
                 } label: {
@@ -128,7 +128,7 @@ struct ThemeEditorWindow: View {
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!(editor?.canRedo ?? false))
-                .help(Text(verbatim: "Làm lại ⇧⌘Z"))
+                .help(Text("Làm lại ⇧⌘Z"))
             }
             Spacer()
             if let errorText {
@@ -137,27 +137,27 @@ struct ThemeEditorWindow: View {
             Button {
                 cancel()
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             .buttonStyle(ControlButtonStyle())
-            .help(Text(verbatim: "Bỏ thay đổi và đóng (Esc)"))
+            .help(Text("Bỏ thay đổi và đóng (Esc)"))
             Button {
                 newName = "\(theme?.name ?? "Mẫu") (mới)"
                 pending = .saveAsNew
             } label: {
-                Text(verbatim: "Lưu thành mẫu mới…")
+                Text("Lưu thành mẫu mới…")
             }
             .buttonStyle(ControlButtonStyle())
             .disabled(theme == nil)
             Button {
                 pending = .save
             } label: {
-                Text(verbatim: "Lưu mẫu")
+                Text("Lưu mẫu")
             }
             .buttonStyle(ControlButtonStyle(kind: .primary))
             .keyboardShortcut("s", modifiers: .command)
             .disabled(!isDirty)
-            .help(Text(verbatim: "Lưu mẫu ⌘S"))
+            .help(Text("Lưu mẫu ⌘S"))
         }
         .padding(.trailing, 12)
         .frame(height: Metrics.toolbarHeight)
@@ -168,7 +168,7 @@ struct ThemeEditorWindow: View {
     /// Dải "Đang sửa mẫu": số bài dùng mẫu, mặc định, thay đổi chưa lưu; LED không đổi khi đang sửa.
     private func modeBar(_ theme: Theme) -> some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Đang sửa mẫu")
+            Text("Đang sửa mẫu")
                 .font(Typography.controlStrong)
                 .foregroundStyle(Palette.text)
                 .padding(.horizontal, 8)
@@ -181,7 +181,7 @@ struct ThemeEditorWindow: View {
                 .foregroundStyle(Palette.text2)
                 .lineLimit(1)
             Spacer()
-            Text(verbatim: "Màn LED không đổi khi đang sửa")
+            Text("Màn LED không đổi khi đang sửa")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
         }
@@ -206,7 +206,7 @@ struct ThemeEditorWindow: View {
     private func sampleList(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(verbatim: "Trang thử").font(Typography.controlStrong).foregroundStyle(Palette.text2)
+                Text("Trang thử").font(Typography.controlStrong).foregroundStyle(Palette.text2)
                 Spacer()
                 Text(verbatim: "\(ThemeSample.allCases.count)").font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -220,7 +220,7 @@ struct ThemeEditorWindow: View {
                     }
                 }
             }
-            Text(verbatim: "Trang thử chỉ để xem mẫu. Không bài nào bị sửa ở đây.")
+            Text("Trang thử chỉ để xem mẫu. Không bài nào bị sửa ở đây.")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -273,7 +273,7 @@ struct ThemeEditorWindow: View {
         }
         .padding(EdgeInsets(top: 24, leading: 32, bottom: 20, trailing: 32))
         .overlay(alignment: .bottom) {
-            Text(verbatim: "Kéo ô để dời, kéo góc để đổi cỡ · giữ ⇧ để giữ tỉ lệ")
+            Text("Kéo ô để dời, kéo góc để đổi cỡ · giữ ⇧ để giữ tỉ lệ")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .padding(.bottom, 2)
@@ -417,9 +417,9 @@ struct ThemeEditorWindow: View {
     private var alertTitle: Text {
         switch pending {
         case .save: return Text(verbatim: "Lưu mẫu \"\(theme?.name ?? "")\"?")
-        case .saveAsNew: return Text(verbatim: "Lưu thành mẫu mới")
-        case .discard: return Text(verbatim: "Bỏ các thay đổi chưa lưu?")
-        case .switchTo: return Text(verbatim: "Mở mẫu khác khi còn thay đổi chưa lưu?")
+        case .saveAsNew: return Text("Lưu thành mẫu mới")
+        case .discard: return Text("Bỏ các thay đổi chưa lưu?")
+        case .switchTo: return Text("Mở mẫu khác khi còn thay đổi chưa lưu?")
         case nil: return Text(verbatim: "")
         }
     }
@@ -430,12 +430,14 @@ struct ThemeEditorWindow: View {
             guard let theme, let library = environment.library else { return "" }
             let usage = library.themeUsage(theme.id)
             var text = "Thay đổi áp cho \(usage.presentationTotal) bài đang dùng mẫu này"
-            if library.isDefaultTheme(theme.id) { text += " và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định" }
-            return text + ". Trang đang lên màn đổi theo ngay."
+            if library.isDefaultTheme(theme.id) {
+                text += String(localized: " và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định")
+            }
+            return text + String(localized: ". Trang đang lên màn đổi theo ngay.")
         case .saveAsNew:
             return "Mẫu \"\(saved?.name ?? "")\" giữ nguyên. Đặt tên cho mẫu mới:"
         case .discard:
-            return "Mẫu giữ như lần lưu gần nhất."
+            return String(localized: "Mẫu giữ như lần lưu gần nhất.")
         case .switchTo:
             return "Thay đổi của mẫu \"\(theme?.name ?? "")\" sẽ bị bỏ."
         }
@@ -447,47 +449,47 @@ struct ThemeEditorWindow: View {
             Button {
                 save()
             } label: {
-                Text(verbatim: "Lưu mẫu")
+                Text("Lưu mẫu")
             }
             .keyboardShortcut(.defaultAction)
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
         case .saveAsNew:
-            TextField(text: $newName) { Text(verbatim: "Tên mẫu") }
+            TextField(text: $newName) { Text("Tên mẫu") }
             Button {
                 saveAsNew()
             } label: {
-                Text(verbatim: "Lưu mẫu mới")
+                Text("Lưu mẫu mới")
             }
             .keyboardShortcut(.defaultAction)
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
         case .discard:
             Button(role: .destructive) {
                 if let saved { editor?.reset(to: saved) }
                 dismissWindow(id: Self.windowID)
             } label: {
-                Text(verbatim: "Bỏ thay đổi")
+                Text("Bỏ thay đổi")
             }
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Sửa tiếp")
+                Text("Sửa tiếp")
             }
         case .switchTo(let id):
             Button(role: .destructive) {
                 open(id)
             } label: {
-                Text(verbatim: "Bỏ thay đổi và mở")
+                Text("Bỏ thay đổi và mở")
             }
             Button(role: .cancel) {
                 // Giữ mẫu đang sửa: trả khoá về mẫu hiện tại để lần yêu cầu sau vẫn nhận ra.
                 if let theme { requestedID = theme.id.uuidString }
             } label: {
-                Text(verbatim: "Sửa tiếp")
+                Text("Sửa tiếp")
             }
         }
     }

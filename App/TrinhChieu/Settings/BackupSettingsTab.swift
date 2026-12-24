@@ -10,7 +10,11 @@ struct BackupSettingsTab: View {
     private static let weekdays = [7, 1, 2, 3, 4, 5, 6]
 
     private static func weekdayName(_ day: Int) -> String {
-        ["Chúa Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"][max(1, min(7, day)) - 1]
+        [
+            String(localized: "Chúa Nhật"), String(localized: "Thứ Hai"), String(localized: "Thứ Ba"),
+            String(localized: "Thứ Tư"), String(localized: "Thứ Năm"), String(localized: "Thứ Sáu"),
+            String(localized: "Thứ Bảy"),
+        ][max(1, min(7, day)) - 1]
     }
     private static let times = (5...23).flatMap { hour in [0, 30].map { String(format: "%02d:%02d", hour, $0) } }
 
@@ -24,19 +28,24 @@ struct BackupSettingsTab: View {
                 SettingsRow(
                     title: "Tự sao lưu",
                     detail:
-                        "Mỗi tuần xuất chương trình sắp tới thành gói mang đi (.tcbundle): bài hát, media, mẫu, đủ để chiếu ở máy khác"
+                        String(
+                            localized:
+                                "Mỗi tuần xuất chương trình sắp tới thành gói mang đi (.tcbundle): bài hát, media, mẫu, đủ để chiếu ở máy khác"
+                        )
                 ) {
                     Toggle(
                         isOn: Binding(
                             get: { backup.settings.enabled }, set: { on in backup.update { $0.enabled = on } })
                     ) {
-                        Text(verbatim: "Tự sao lưu")
+                        Text("Tự sao lưu")
                     }
                     .labelsHidden()
                     .toggleStyle(.switch)
                 }
-                SettingsRow(title: "Lịch", detail: "Mở app sau giờ này mà chưa có bản thì Hệ thống sao lưu ngay khi mở")
-                {
+                SettingsRow(
+                    title: "Lịch",
+                    detail: String(localized: "Mở app sau giờ này mà chưa có bản thì Hệ thống sao lưu ngay khi mở")
+                ) {
                     HStack(spacing: 8) {
                         Picker(
                             selection: Binding(
@@ -44,7 +53,7 @@ struct BackupSettingsTab: View {
                         ) {
                             ForEach(Self.weekdays, id: \.self) { day in Text(verbatim: Self.weekdayName(day)).tag(day) }
                         } label: {
-                            Text(verbatim: "Ngày")
+                            Text("Ngày")
                         }
                         .labelsHidden()
                         .frame(width: 130)
@@ -59,19 +68,19 @@ struct BackupSettingsTab: View {
                                 Text(verbatim: $0).tag($0)
                             }
                         } label: {
-                            Text(verbatim: "Giờ")
+                            Text("Giờ")
                         }
                         .labelsHidden()
                         .frame(width: 100)
                     }
                 }
-                SettingsRow(title: "Thư mục", detail: backup.folder?.path ?? "Chưa chọn") {
+                SettingsRow(title: "Thư mục", detail: backup.folder?.path ?? String(localized: "Chưa chọn")) {
                     HStack(spacing: 8) {
                         if let folder = backup.folder {
                             Button {
                                 FilePicker.revealInFinder(folder)
                             } label: {
-                                Text(verbatim: "Mở")
+                                Text("Mở")
                             }
                             .buttonStyle(ControlButtonStyle(small: true))
                         }
@@ -84,7 +93,8 @@ struct BackupSettingsTab: View {
                     }
                 }
                 SettingsRow(
-                    title: "Giữ lại", detail: "Bản cũ hơn tự xoá. Chỉ xoá tệp do Hệ thống đặt tên “(sao lưu)”",
+                    title: "Giữ lại",
+                    detail: String(localized: "Bản cũ hơn tự xoá. Chỉ xoá tệp do Hệ thống đặt tên “(sao lưu)”"),
                     showsDivider: false
                 ) {
                     Stepper(
@@ -102,7 +112,9 @@ struct BackupSettingsTab: View {
                     Button {
                         backup.backupNow()
                     } label: {
-                        Text(verbatim: backup.isRunning ? "Đang sao lưu…" : "Sao lưu ngay")
+                        Text(
+                            verbatim: backup.isRunning
+                                ? String(localized: "Đang sao lưu…") : String(localized: "Sao lưu ngay"))
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .disabled(backup.isRunning || backup.folder == nil)

@@ -44,10 +44,10 @@ enum ZoomSendState: Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .off: "Không gửi"
-        case .waiting: "Chờ Zoom cho gửi"
+        case .off: String(localized: "Không gửi")
+        case .waiting: String(localized: "Chờ Zoom cho gửi")
         case .sending(let width, let height): "Đang gửi \(width)×\(height)"
-        case .failed: "Gửi hình lỗi"
+        case .failed: String(localized: "Gửi hình lỗi")
         }
     }
 }

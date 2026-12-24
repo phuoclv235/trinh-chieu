@@ -269,7 +269,8 @@ import os
         case .failed(let reason):
             return "Không mở được điều khiển từ xa: \(reason) Trình chiếu vẫn chạy bình thường."
         case .listening where devicesUnreadable:
-            return "Không đọc được danh sách điện thoại đã ghép; các máy cần ghép lại ở Cài đặt > Từ xa."
+            return String(
+                localized: "Không đọc được danh sách điện thoại đã ghép; các máy cần ghép lại ở Cài đặt > Từ xa.")
         case .listening, .stopped:
             return nil
         }
@@ -349,8 +350,10 @@ import os
             case .slide: layers[kind] = sequence?.title ?? "Trang"
             case .media(let id, _): layers[kind] = environment.library?.media[id]?.originalName ?? "Media"
             case .background(let background, _):
-                layers[kind] = background.mediaID.flatMap { environment.library?.media[$0]?.originalName } ?? "Nền"
-            case .input: layers[kind] = "Nguồn vào"
+                layers[kind] =
+                    background.mediaID.flatMap { environment.library?.media[$0]?.originalName }
+                    ?? String(localized: "Nền")
+            case .input: layers[kind] = String(localized: "Nguồn vào")
             }
         }
         let audio = state.audio.flatMap { environment.library?.media[$0.mediaID]?.originalName }
@@ -385,7 +388,8 @@ import os
         switch item {
         case .header(let header): return header.title
         case .note(let note): return note.text
-        case .presentation(let value): return environment.library?.presentations[value.presentationID]?.title ?? "Bài"
+        case .presentation(let value):
+            return environment.library?.presentations[value.presentationID]?.title ?? String(localized: "Bài")
         case .scripture(let value): return value.reference
         case .media(let value): return environment.library?.media[value.mediaID]?.originalName ?? "Media"
         }

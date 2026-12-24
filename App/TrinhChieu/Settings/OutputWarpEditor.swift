@@ -51,10 +51,10 @@ struct OutputWarpEditor: View {
                     if repairedNotice {
                         HStack(alignment: .top, spacing: 6) {
                             Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late)
-                            (Text(verbatim: "Bốn góc vừa nhập làm hình bị lộn. ").foregroundStyle(Palette.text)
+                            (Text("Bốn góc vừa nhập làm hình bị lộn. ").foregroundStyle(Palette.text)
                                 + Text(
                                     verbatim: "Hệ thống đã đưa về khung đầy để màn không mất hình. "
-                                        + "Kéo lại từng góc, mỗi lần một ít."))
+                                        + String(localized: "Kéo lại từng góc, mỗi lần một ít.")))
                                 .font(Typography.caption)
                                 .foregroundStyle(Palette.text2)
                         }
@@ -84,7 +84,7 @@ struct OutputWarpEditor: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Kéo góc và mặt nạ").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Kéo góc và mặt nạ").font(Typography.blockTitle).foregroundStyle(Palette.text)
             Text(verbatim: "\(display.name) · \(display.pixelWidth) × \(display.pixelHeight)")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
@@ -98,7 +98,7 @@ struct OutputWarpEditor: View {
                         commit()
                     })
             ) {
-                Text(verbatim: "Bật kéo góc").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Bật kéo góc").font(Typography.caption).foregroundStyle(Palette.text2)
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -118,12 +118,15 @@ struct OutputWarpEditor: View {
                 let dy = Int(((point.y - start.y) * canvas.height).rounded())
                 Text(
                     verbatim: "\(Self.cornerName(corner)) · \(x), \(y) (\(Self.signed(dx)), \(Self.signed(dy))). "
-                        + "Thả chuột là xong. Màn thật đổi theo khi đang kéo.")
+                        + String(localized: "Thả chuột là xong. Màn thật đổi theo khi đang kéo."))
             } else {
                 Text(
                     verbatim:
-                        "Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng ← → ↑ ↓ dịch 1 điểm ảnh, "
-                        + "giữ ⇧ dịch 10.")
+                        String(
+                            localized:
+                                "Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng ← → ↑ ↓ dịch 1 điểm ảnh, "
+                        )
+                        + String(localized: "giữ ⇧ dịch 10."))
             }
         }
         .font(Typography.caption)
@@ -134,12 +137,12 @@ struct OutputWarpEditor: View {
     private var side: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                label("Che mép", note: "phần trăm khung")
+                label("Che mép", note: String(localized: "phần trăm khung"))
                 HStack(spacing: 6) {
-                    edgeField("Trên", \.top)
-                    edgeField("Dưới", \.bottom)
-                    edgeField("Trái", \.left)
-                    edgeField("Phải", \.right)
+                    edgeField(String(localized: "Trên"), \.top)
+                    edgeField(String(localized: "Dưới"), \.bottom)
+                    edgeField(String(localized: "Trái"), \.left)
+                    edgeField(String(localized: "Phải"), \.right)
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -163,7 +166,7 @@ struct OutputWarpEditor: View {
                         }
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.text3)
-                        .help(Text(verbatim: "Bỏ ô che"))
+                        .help(Text("Bỏ ô che"))
                     }
                     .padding(.leading, 8)
                     .padding(.trailing, 6)
@@ -175,7 +178,7 @@ struct OutputWarpEditor: View {
                     commit()
                 } label: {
                     Label {
-                        Text(verbatim: "Thêm ô che")
+                        Text("Thêm ô che")
                     } icon: {
                         Image(systemName: "plus")
                     }
@@ -193,12 +196,12 @@ struct OutputWarpEditor: View {
                 .controlSize(.small)
             }
             HStack(alignment: .top, spacing: 12) {
-                Text(verbatim: "Hiện Ảnh thử Lưới trên màn này khi đang chỉnh")
+                Text("Hiện Ảnh thử Lưới trên màn này khi đang chỉnh")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Toggle(isOn: Binding(get: { showsGrid }, set: { setGrid($0) })) {
-                    Text(verbatim: "Hiện Ảnh thử Lưới")
+                    Text("Hiện Ảnh thử Lưới")
                 }
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -223,7 +226,7 @@ struct OutputWarpEditor: View {
                 repairedNotice = false
                 commit()
             } label: {
-                Text(verbatim: "Về mặc định")
+                Text("Về mặc định")
             }
             .buttonStyle(ControlButtonStyle())
             Button {
@@ -377,10 +380,10 @@ struct OutputWarpEditor: View {
 
     static func cornerName(_ corner: OutputWarp.Corner) -> String {
         switch corner {
-        case .topLeft: "Góc trên trái"
-        case .topRight: "Góc trên phải"
-        case .bottomRight: "Góc dưới phải"
-        case .bottomLeft: "Góc dưới trái"
+        case .topLeft: String(localized: "Góc trên trái")
+        case .topRight: String(localized: "Góc trên phải")
+        case .bottomRight: String(localized: "Góc dưới phải")
+        case .bottomLeft: String(localized: "Góc dưới trái")
         }
     }
 
@@ -398,12 +401,15 @@ struct OutputWarpEditor: View {
 @MainActor enum WarpGridPrompt {
     static func confirm() -> Bool {
         let alert = NSAlert()
-        alert.messageText = "Màn LED đang chiếu chương trình"
+        alert.messageText = String(localized: "Màn LED đang chiếu chương trình")
         alert.informativeText =
-            "Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện ảnh thử, "
-            + "nhưng khó khớp mép hơn."
-        alert.addButton(withTitle: "Hiện ảnh thử")
-        alert.addButton(withTitle: "Chỉnh trên hình đang chiếu")
+            String(
+                localized:
+                    "Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện ảnh thử, "
+            )
+            + String(localized: "nhưng khó khớp mép hơn.")
+        alert.addButton(withTitle: String(localized: "Hiện ảnh thử"))
+        alert.addButton(withTitle: String(localized: "Chỉnh trên hình đang chiếu"))
         return alert.runModal() == .alertFirstButtonReturn
     }
 }
@@ -439,7 +445,7 @@ private struct WarpCanvas: View {
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Color(white: 0.02)))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Khung kéo góc"))
+        .accessibilityLabel(Text("Khung kéo góc"))
     }
 
     private func point(_ p: OutputWarp.Point, _ size: CGSize) -> CGPoint {
@@ -500,7 +506,7 @@ private struct WarpCanvas: View {
                         .onChanged { onBlockDrag(index, $0.translation, true, size) }
                         .onEnded { _ in onBlockEnd() }
                 )
-                .help(Text(verbatim: "Kéo để đổi cỡ ô che"))
+                .help(Text("Kéo để đổi cỡ ô che"))
         }
         .frame(width: max(rect.width, 8), height: max(rect.height, 8))
         .offset(x: rect.minX, y: rect.minY)

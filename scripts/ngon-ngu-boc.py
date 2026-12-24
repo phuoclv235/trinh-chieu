@@ -20,7 +20,7 @@ TARGETS = [a for a in sys.argv[1:] if a != "--dry-run"]
 APP = ROOT / "App/TrinhChieu"
 VI = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]", re.I)
 LOG_CALL = re.compile(r"\b\w*(?:logger|log|Log|Logger)\.(?:notice|info|debug|error|warning|fault|critical|trace)\(|\bLogger\(")
-BAD_LINE = re.compile(r'==|!=|replacingOccurrences|hasPrefix|hasSuffix|\.contains\(|case "|Set<|forKey|UserDefaults|print\(|fatalError|assert|#Preview|Notification\.Name|identifier:|\.starts\(|firstRange|range\(of|components\(|split\(|NSPredicate|\bid:\s*"|Set\(\[|: Set')
+BAD_LINE = re.compile(r'^\s*(?:(?:indirect|public)\s+)?case\s+\w+\s*=|==|!=|replacingOccurrences|hasPrefix|hasSuffix|\.contains\(|case "|Set<|forKey|UserDefaults|print\(|fatalError|assert|#Preview|Notification\.Name|identifier:|\.starts\(|firstRange|range\(of|components\(|split\(|NSPredicate|\bid:\s*"|Set\(\[|: Set')
 BUILTIN = {"Text","Button","Label","Toggle","Picker","Section","Menu","help","navigationTitle","accessibilityLabel",
  "accessibilityHint","accessibilityValue","TextField","SecureField","LabeledContent","ContentUnavailableView","confirmationDialog",
  "alert","Tab","Stepper","DisclosureGroup","GroupBox","ProgressView","Link","CommandMenu","CommandGroup","Window","WindowGroup",
@@ -130,6 +130,16 @@ def build_index():
             if props: idx[name].append(props)
     return idx
 
+def _flat(seg):
+    """Bỏ phần trong ngoặc lồng để chỉ còn nhãn cấp ngoài."""
+    out = []; d = 0
+    for ch in seg:
+        if ch in "([{": d += 1
+        elif ch in ")]}": d -= 1
+        elif d == 0: out.append(ch)
+    return "".join(out)
+
+
 def norm(t): return t.replace(" ", "").replace("?", "").replace("!", "")
 
 def kind_of(types):
@@ -175,12 +185,24 @@ def main():
                     e = k + 1
                     while k >= 0 and (m_text[k].isalnum() or m_text[k] == "_"): k -= 1
                     callee = m_text[k+1:e]
-                    seg_start = opener[1] + 1; dd = 0; commas = 0; last = seg_start
+                    seg_start = opener[1] + 1; dd = 0; commas = 0; last = seg_start; unlabeled = 0
                     for q in range(seg_start, a):
                         ch = m_text[q]
                         if ch in "([{": dd += 1
                         elif ch in ")]}": dd -= 1
-                        elif ch == "," and dd == 0: commas += 1; last = q + 1
+                        elif ch == "," and dd == 0:
+                            if not re.match(r"\s*\w+\s*:(?!:)", m_text[last:q]): unlabeled += 1
+                            commas += 1; last = q + 1
+                    # mọi nhãn của lời gọi (để đoán kiểu của `.init(…)`)
+                    close = a; dd = 0
+                    while close < len(m_text):
+                        ch = m_text[close]
+                        if ch in "([{": dd += 1
+                        elif ch in ")]}":
+                            if dd == 0: break
+                            dd -= 1
+                        close += 1
+                    call_labels = set(re.findall(r"(?:^|,)\s*(\w+)\s*:(?!:)", _flat(m_text[seg_start:close])))
                     seg = m_text[last:a]
                     lm = re.match(r"\s*(\w+)\s*:", seg)
                     label = lm.group(1) if lm else None
@@ -197,13 +219,16 @@ def main():
                         decision = "wrap" if re.search(r"[?:]|\?\?", rest) and False else None
                     if decision is None:
                         sigs = idx.get(callee, [])
+                        if callee == "init" and m_text[k:k+1] == "." and call_labels:
+                            sigs = [sig for sigs_ in idx.values() for sig in sigs_
+                                    if call_labels <= {l for (l, _) in sig if l}]
                         types = []
                         for sig in sigs:
                             if label:
                                 types += [t for (l, t) in sig if l == label]
                             else:
                                 pos = [t for (l, t) in sig if l is None]
-                                if commas < len(pos): types.append(pos[commas])
+                                if unlabeled < len(pos): types.append(pos[unlabeled])
                         ks = kind_of(types)
                         if not types:
                             # tham số không rõ: chỉ bọc khi câu nằm trong nhánh ?: / ?? (luôn là String khi kết quả không phải literal)

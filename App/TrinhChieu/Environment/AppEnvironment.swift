@@ -1019,7 +1019,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 alert.messageText = String(format: String(localized: "Added translation \"%@\"."), info.name)
             } catch {
                 alert.alertStyle = .warning
-                alert.messageText = "Hệ thống chưa nhập được bản dịch này"
+                alert.messageText = String(localized: "Hệ thống chưa nhập được bản dịch này")
                 alert.informativeText = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
             alert.runModal()
@@ -1093,7 +1093,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Tên một nguồn vào ở ô Lớp (T1.27): tên Nguồn bắt hình, không phải thì tên nguồn Zoom.
     func inputDisplayName(_ id: InputSourceID) -> String {
         if let source = captureSources.list[id] {
-            return source.name.isEmpty ? "Nguồn không tên" : source.name
+            return source.name.isEmpty ? String(localized: "Nguồn không tên") : source.name
         }
         return LayerBarSummary.inputName(id, guests: zoomMeeting.guests.count)
     }
