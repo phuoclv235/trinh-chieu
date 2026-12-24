@@ -1159,7 +1159,7 @@ private struct BlurCameraButton: View {
 
     var body: some View {
         let on = environment.broadcastBlurCamera
-        let canCut = environment.captureSources.list.cameras.contains(where: \.allowsCutout)
+        let canCut = environment.captureSources.list.cameras.contains { $0.matteMode == .person }
         Button {
             environment.toggleBroadcastBlurCamera()
         } label: {

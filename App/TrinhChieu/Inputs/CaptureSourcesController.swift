@@ -186,7 +186,7 @@ import os
         // TV.5: tách người chỉ cho camera đang chạy và được xin tách ở ít nhất một cảnh (cảnh đã giải bí danh).
         let running = Set(cameraResult.active)
         let cutouts = InputDemand.cutouts(in: [program, broadcast, preview].compactMap { $0 })
-            .filter { running.contains($0) && list[$0]?.allowsCutout == true }
+            .filter { running.contains($0) && list[$0]?.matteMode == .person }
         var ceilings: [InputSourceID: CutoutQuality] = [:]
         for id in cutouts {
             ceilings[id] = list[id]?.cutoutQuality
@@ -395,6 +395,31 @@ import os
             return
         }
         source.adjust = stored
+        var next = list
+        guard next.upsert(source) else { return }
+        apply(next)
+    }
+
+    /// Đẩy Khoá màu lên bộ trộn ngay (TV.7, kéo thanh là LED đổi theo), chưa lưu. `nil` hay tắt: không khoá.
+    func previewChroma(_ key: ChromaKey?, for id: InputSourceID) {
+        hub?.setChroma(key, for: id)
+    }
+
+    /// Lưu cách tách nền của nguồn `id` (TV.7 mục 6): Không tách, Tách người (chỉ camera), Khoá màu. Tham số khoá màu
+    /// luôn được giữ, kể cả khi chọn nấc khác, để chọn lại là có ngay.
+    func commitMatte(_ choice: MatteMode, chroma: ChromaKey, for id: InputSourceID) {
+        guard var source = list[id] else { return }
+        var key = chroma
+        key.enabled = choice == .chroma
+        // Chưa từng khoá màu và tham số vẫn mặc định: không ghi gì ra tệp.
+        var untouched = ChromaKey()
+        untouched.enabled = false
+        source.chromaKey = source.chromaKey == nil && key == untouched ? nil : key
+        if source.kind.isCamera { source.allowsCutout = choice == .person }
+        guard source != list[id] else {
+            hub?.setChroma(source.chromaKey, for: id)
+            return
+        }
         var next = list
         guard next.upsert(source) else { return }
         apply(next)

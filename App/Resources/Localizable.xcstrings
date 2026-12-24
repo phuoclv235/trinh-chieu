@@ -67969,6 +67969,270 @@
           }
         }
       }
+    },
+    "Bấm vào phông · Esc để thôi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the backdrop · Esc to cancel"
+          }
+        }
+      }
+    },
+    "Mặt nạ · trắng là giữ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matte · white is kept"
+          }
+        }
+      }
+    },
+    "Đang khoá màu · LED đổi theo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keying · LED follows"
+          }
+        }
+      }
+    },
+    "Xem mặt nạ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show matte"
+          }
+        }
+      }
+    },
+    "Trắng là phần giữ lại, đen là phần bỏ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White is kept, black is removed"
+          }
+        }
+      }
+    },
+    "đang mở": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expanded"
+          }
+        }
+      }
+    },
+    "đang gập": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collapsed"
+          }
+        }
+      }
+    },
+    "đã chỉnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "adjusted"
+          }
+        }
+      }
+    },
+    "Không tách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "Tách người": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person cutout"
+          }
+        }
+      }
+    },
+    "Khoá màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chroma key"
+          }
+        }
+      }
+    },
+    "Tách người chỉ dùng cho camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person cutout is for cameras only."
+          }
+        }
+      }
+    },
+    "Màu phông": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backdrop color"
+          }
+        }
+      }
+    },
+    "Xanh lá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
+    "Xanh dương": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        }
+      }
+    },
+    "Lấy màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick color"
+          }
+        }
+      }
+    },
+    "Bấm vào phông trong ô xem để lấy đúng màu phông của phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the backdrop in the viewer to pick the room's actual backdrop color"
+          }
+        }
+      }
+    },
+    "Độ rộng màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Similarity"
+          }
+        }
+      }
+    },
+    "Viền mềm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smoothness"
+          }
+        }
+      }
+    },
+    "Khử ám màu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spill reduction"
+          }
+        }
+      }
+    },
+    "Còn sót mảng xanh thì tăng Độ rộng màu. Tóc, vai bị ăn mất thì giảm lại và tăng Viền mềm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green patches left? Raise Similarity. Hair or shoulders cut away? Lower it and raise Smoothness."
+          }
+        }
+      }
+    },
+    "Tách người tự nhận ra người, hợp khi không dựng phông. Mức tách chỉnh ở Thiết lập camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person cutout finds people on its own, good when there is no backdrop. Set its quality in Camera setup."
+          }
+        }
+      }
+    },
+    "Bấm vào phông xanh trong hình. Esc để thôi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click the green backdrop in the picture. Esc to cancel."
+          }
+        }
+      }
+    },
+    "Xem mặt nạ: trắng là phần giữ lại, đen là phần bỏ. Chỉnh tới khi người trắng đều, phông đen đều.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show matte: white is kept, black is removed. Adjust until the person is solid white and the backdrop solid black."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
