@@ -92,7 +92,7 @@ PR 1 chạy song song với TH.1 PR 1 được, nhưng cùng sửa `InputSource.
 
 ## 9. Cần Phuoc chốt
 
-1. Duyệt mẫu `design/chroma-key.html` (dựng xong 24/12, artifact https://claude.ai/artifact/Uqu7C4o9mhvDiejpn3Sqtm; kiểm ở 1280, 1512, 1920 không tràn, không cắt chữ). Chưa duyệt thì chưa code giao diện.
+1. Duyệt mẫu `design/chroma-key.html` (dựng xong 24/12, artifact https://claude.ai/artifact/Uqu7C4o9mhvDiejpn3Sqtm; kiểm ở 1280, 1512, 1920 không tràn, không cắt chữ). **Phuoc duyệt 24/12 23:40 giờ VN.**
 2. Hội Thánh có phông xanh chưa. Chưa có thì tính năng vẫn dùng được cho đồ hoạ nền xanh và Nguồn trang web, nhưng phần người đứng trước phông chưa thử thật được.
 
 ## 10. Bản đồ mã và thuật ngữ (làm ở PR 1, PR 2)
