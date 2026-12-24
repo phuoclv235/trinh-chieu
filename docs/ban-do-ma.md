@@ -338,6 +338,7 @@ Mỗi module có `CLAUDE.md` riêng: việc, kiểu chính, tệp nguy hiểm, t
 | `Extensions/ZoomBridge/` | Cầu nối Zoom (XPC và Kit) | riêng |
 | `Tools/channel-probe/` | Bản thử cặp kênh tiếng clip (TK.1 PR 0) | |
 | `Tools/zoom-probe/` | Công cụ đo luồng Zoom | |
+| `Tools/web-probe/` | Bản thử Nguồn trang web (TH.1 PR 0) | |
 | `Packages/Vendor/Syphon/` | Máy chủ Metal của Syphon (mã chép BSD-3, không sửa tay) và lớp bọc `TCSyphonPublisherShim` | `output` |
 
 Phụ thuộc giữa target và thư mục con của `App/TrinhChieu`: `docs/kien-truc.md` mục 3.
