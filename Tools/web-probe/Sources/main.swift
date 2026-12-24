@@ -1028,6 +1028,49 @@ func questionPark2() async {
     }
 }
 
+// MARK: - Lượt 5: góc chạm màn nhỏ nhất
+
+/// Câu 8 (lượt 5). Lượt 4: đỗ hẳn ngoài mọi màn chỉ còn ~2 khung/giây, chạm màn một góc thì đủ 60. Tìm phần chạm nhỏ
+/// nhất còn đủ hình, ở góc dưới trái màn chính (góc ít thấy nhất; Dock của Phuoc ở cạnh trái): 1, 2, 4, 8, 40 điểm
+/// mỗi chiều, mỗi mức 10 giây, trang video. Thêm một ô: chạm 2 điểm nhưng cửa sổ trong suốt hoàn toàn (`alphaValue` 0).
+@MainActor
+func questionPark3() async {
+    log("\n## Câu 8. Góc chạm màn nhỏ nhất còn đủ hình (góc dưới trái màn chính)")
+    guard let screen = NSScreen.main else { return }
+    let size = NSSize(width: 1920, height: 1080)
+    let probe = Probe(size: size, unconstrained: true)
+    await probe.load("video")
+    probe.setOcclusionDetection(false)
+    let stats = CaptureStats()
+    guard let stream = await startCapture(probe.window, stats: stats, audio: false) else {
+        probe.close()
+        return
+    }
+    let frameHeight = probe.window.frame.height
+    let cases: [(CGFloat, CGFloat)] = [(40, 1), (8, 1), (4, 1), (2, 1), (1, 1), (2, 0)]
+    for (overlap, alpha) in cases {
+        probe.window.alphaValue = alpha
+        probe.window.setFrameOrigin(
+            NSPoint(x: screen.frame.minX - size.width + overlap, y: screen.frame.minY - frameHeight + overlap))
+        probe.window.orderFront(nil)
+        await pause(2)
+        stats.reset()
+        let pageStart = await probe.pageFrames()
+        await pause(10)
+        let result = stats.read()
+        let page = await probe.pageFrames() - pageStart
+        log(
+            "  chạm \(Int(overlap)) điểm, alpha \(Int(alpha)) \(NSStringFromRect(probe.window.frame)): "
+                + String(
+                    format: "chụp %.1f/giây, khác nhau %.1f/giây, trống %d, trang %.1f/giây",
+                    Double(result.complete) / 10, Double(result.distinct) / 10, result.blank, Double(page) / 10))
+    }
+    probe.window.alphaValue = 1
+    if let error = stats.stopError { log("  ! Luồng chụp dừng: \(error)") }
+    try? await stream.stopCapture()
+    probe.close()
+}
+
 DispatchQueue.main.asyncAfter(deadline: .now() + 1200 + (only.contains("park") ? parkSeconds : 0)) {
     print("! Quá hạn giờ, thoát")
     exit(2)
@@ -1063,6 +1106,7 @@ Task { @MainActor in
         if only.contains("mem") { await questionMemory() }
         if only.contains("park") { await questionPark() }
         if only.contains("park2") { await questionPark2() }
+        if only.contains("park3") { await questionPark3() }
     }
     log("\nXong.")
     exit(0)

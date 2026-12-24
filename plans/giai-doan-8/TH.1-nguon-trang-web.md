@@ -213,6 +213,20 @@ Lượt 2, 24/12/2026, Mac Studio, `Tools/web-probe` ở 8250ce2, đủ quyền 
 - Câu 6 đỗ 600 giây (che tắt, trang video 1920×1080): chụp 57–61 khung/giây suốt 10 phút, trống 0, trang tự vẽ 60–64/giây; bản thử 4–5%, 29–30 MB; WebContent 7–8%, 49–62 MB, không tăng dần. Kéo vào màn: 59 khung/giây ngay 2 giây đầu; đỗ lại: 60.
 - Hai điểm chưa rõ, đo ở lượt 4 (câu 7, `--only park2`): (1) khung **khác nhau** chỉ 22–24/giây khi đỗ (lượt 2 ngoài màn 56/giây); (2) macOS kéo cửa sổ đặt ở -20000 về {-1880, -906}, vẫn chạm góc màn chính khoảng 40 điểm, nên chưa biết đỗ **hẳn** ngoài mọi màn có còn hình không. Lượt 4 dùng cửa sổ không bị kéo về (`constrainFrameRect`) và đặt bên trái hợp các màn, so hai trang (video, canvas) ở ba chỗ. Trên máy chiếu ba màn, chỗ đỗ không được rơi vào màn LED hay màn nhắc.
 
+### Lượt 4 (Mac Studio, 24/12, @818bfdc, một màn 1920×1080)
+
+| Trang | Chỗ | Chụp | Khác nhau | Trang tự vẽ |
+| --- | --- | --- | --- | --- |
+| video | hiện rõ | 60,8 | 21,8 | 63,4 |
+| video | đỗ chạm góc màn (-1880, -906) | 60,3 | 20,8 | 62,9 |
+| video | đỗ hẳn ngoài mọi màn (-2320, 0) | 1,7 | 1,7 | 63,2 |
+| canvas | hiện rõ | 60,7 | 21,7 | 63,1 |
+| canvas | đỗ chạm góc màn | 61,1 | 21,9 | 63,7 |
+| canvas | đỗ hẳn ngoài mọi màn | 1,8 | 1,8 | 63,8 |
+
+- **Đỗ hẳn ngoài mọi màn không dùng được** (WindowServer gần như ngừng gửi khung). Phải để một góc nhỏ chạm **màn điều khiển** (không bao giờ LED, màn nhắc hay màn của hình gửi Zoom), và đặt lại chỗ đỗ khi đổi hay rút màn. Lượt 5 (câu 8, `--only park3`) tìm phần chạm nhỏ nhất ở góc dưới trái.
+- "Khác nhau" 21–22/giây cả lúc hiện rõ: do cách đếm (băm một lưới điểm thưa, hộp đỏ và chữ nhỏ không phải lúc nào cũng trúng điểm lấy mẫu), không phải chụp lặp khung; lượt 2 cửa sổ 1280 nên lưới trúng nhiều hơn. Chỉ số dùng được là "chụp" và "trống".
+
 ## 14. Bản đồ mã và thuật ngữ (làm ở PR 1, PR 3)
 
 - `docs/thuat-ngu.md`: "Nguồn trang web" (`InputSource` với `kind` `.webPage`, `WebPageRef`; tránh "Browser source", "lớp web"); "Cửa sổ điều khiển trang"; "Giữ hình".
