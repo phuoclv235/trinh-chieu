@@ -394,6 +394,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** build lại sạch: `swift build --package-path Packages/TrinhChieuCore --build-path /tmp/b2 --build-tests` rồi `swift test ... --build-path /tmp/b2 --skip-build`. Không sửa `ShowJournal`.
 - **Phòng:** đổi cỡ kiểu nằm trong `ShowState` (thêm trường vào `ShowSettings`, kiểu Dải, Cảnh…) mà test văng con trỏ hỏng thì build sạch trước khi tìm lỗi.
 
+### CI-45. "Đồng hồ hệ thống" không đếm được nhịp nào trong 1,5 giây
+
+- **Dấu hiệu:** `ShowControllerTests.swift:541.*counter.count >= 1|Đếm nhịp mỗi giây và dừng được.*failed`
+- **Lần gặp:** 1 (24/12, TQ.1 PR 4d, `check.sh --full` lượt đầu trên Mac Studio; lượt hai đạt 25/25, chạy riêng `SystemShowClockTests` 3 lần đều đạt). PR không đụng `ShowClock`.
+- **Nguyên nhân (suy đoán, Cần xác nhận):** suite chạy trên `@MainActor`, nhịp đầu của `SystemShowClock` tới sau 1 giây; khi máy bận và nhiều test cùng giữ luồng chính, nhịp trễ quá cửa sổ chờ 1,5 giây.
+- **Cách sửa:** chưa sửa mã. Chạy lại `check.sh --full` một lần; đạt thì merge và ghi cả hai lượt vào PR. Đỏ lần hai thì xem `SystemShowClock` có bị chặn nhịp thật không.
+- **Phòng:** gặp lại thì nới cửa sổ chờ (chờ tới khi có nhịp, hạn 5 giây) thay vì ngủ cố định 1,5 giây; ghi vào `docs/so-cach-ly-test.md` nếu lặp.
+
 ## 5. Mẫu thêm mục mới
 
 ```
