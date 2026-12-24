@@ -1,6 +1,6 @@
 # TV.7 Khoá màu cho Nguồn vào (phông xanh)
 
-Fable 5.2 lập, 24/12/2026, thread "Làm tiếp các tính năng nâng cao". Mục thứ hai của gói A (`plans/CHECKLIST.md` mục 4.11; Phuoc chọn gói A 24/12 20:03 giờ VN). **Chưa được code:** chờ Phuoc duyệt đặc tả này và mẫu (mục 9).
+Fable 5.2 lập, 24/12/2026, thread "Làm tiếp các tính năng nâng cao". Mục thứ hai của gói A (`plans/CHECKLIST.md` mục 4.11; Phuoc chọn gói A 24/12 20:03 giờ VN). **Phuoc "Triển khai" 24/12 20:13 giờ VN: lõi (PR 1) được code;** shader và giao diện (PR 2, PR 3) chờ Phuoc duyệt mẫu (mục 9).
 
 Kết luận: khoá màu là một cách thứ hai để tạo **mặt nạ** cho đường Tách nền đã có (TV.5). Thay vì dùng Vision của macOS để nhận người, bộ trộn tính độ trong suốt ngay trong shader theo độ lệch màu so với màu phông đã chọn. Vì đi chung đường mặt nạ, hai bố cục "Người cạnh chữ", "Người trước trang chiếu" và mọi chỗ đặt Nguồn vào (Nền, Lớp phủ, lớp Zoom, vùng của Cảnh) dùng được ngay. Không đụng tệp nguy hiểm, không thêm thư viện.
 

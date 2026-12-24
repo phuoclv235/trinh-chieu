@@ -1,6 +1,6 @@
 # TH.1 Nguồn trang web (lớp web của giai đoạn 8)
 
-Fable 5.2 lập, 24/12/2026, thread "Làm tiếp các tính năng nâng cao". Đây là mục đầu của gói A ở `plans/CHECKLIST.md` mục 4.11. Phuoc chọn gói A 24/12 20:03 giờ VN. **Chưa được code:** chờ Phuoc duyệt đặc tả này và mẫu giao diện (mục 12).
+Fable 5.2 lập, 24/12/2026, thread "Làm tiếp các tính năng nâng cao". Đây là mục đầu của gói A ở `plans/CHECKLIST.md` mục 4.11. Phuoc chọn gói A 24/12 20:03 giờ VN. **Phuoc "Triển khai" 24/12 20:13 giờ VN: duyệt, mẫu A cửa sổ rời (cách hiểu của coordinator khi hai thẻ duyệt đang mở).** Code theo mục 10.
 
 Kết luận: thêm một loại Nguồn vào mới, **Nguồn trang web**, là một trang web chạy ngay trong Hệ thống (`WKWebView` của macOS, không thêm thư viện ngoài). Trang đi cùng đường với camera và Nguồn bắt hình (`InputFrameHub`), nên lên được Nền, Lớp phủ, lớp Zoom, vùng của Cảnh đầu ra, hình gửi Zoom, bản ghi hình và máy con mà không phải viết lại phần dựng hình. Người điều khiển bấm vào trang ở một cửa sổ riêng trên màn điều khiển; LED hiện đúng trang đó, không có con trỏ.
 

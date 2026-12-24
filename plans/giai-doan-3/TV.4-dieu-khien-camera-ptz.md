@@ -1,6 +1,6 @@
 # TV.4 Điều khiển camera PTZ từ Hệ thống
 
-Fable 5.2 lập, 24/12/2026, thread "Làm tiếp các tính năng nâng cao". Mục thứ ba của gói A (`plans/CHECKLIST.md` mục 4.11; Phuoc chọn gói A 24/12 20:03 giờ VN). **Chưa được code:** chờ Phuoc duyệt đặc tả này và mẫu (mục 10). Phuoc chưa mua camera PTZ (lời 16/12), nên đợt này làm lõi, bộ giả lập và giao diện; thử trên camera thật khi có máy.
+Fable 5.2 lập, 24/12/2026, thread "Làm tiếp các tính năng nâng cao". Mục thứ ba của gói A (`plans/CHECKLIST.md` mục 4.11; Phuoc chọn gói A 24/12 20:03 giờ VN). **Phuoc "Triển khai" 24/12 20:13 giờ VN: lõi và bộ giả lập (PR 1) được code;** phần Mac (PR 3) chờ Phuoc duyệt mẫu (mục 10). Phuoc chưa mua camera PTZ (lời 16/12), nên đợt này làm lõi, bộ giả lập và giao diện; thử trên camera thật khi có máy.
 
 Kết luận: camera PTZ là một loại **thiết bị ngoài** mới (`ExternalDevice.Link.visca`) trong đường "Gửi lệnh ra thiết bị" sẵn có (N11.5, cùng chỗ với máy chiếu PJLink và grandMA2). Lệnh chính là **gọi vị trí nhớ** bằng nút, bằng Hành động của mục và của trang, bằng Stream Deck. Giao thức VISCA qua mạng tự viết ở lõi (`ControlLink/VISCACodec`), không thêm thư viện.
 
