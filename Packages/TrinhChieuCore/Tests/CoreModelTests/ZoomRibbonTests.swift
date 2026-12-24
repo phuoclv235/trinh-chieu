@@ -293,3 +293,34 @@ struct ZoomRibbonQuickTileTests {
         #expect(slot?.isActive == false)
     }
 }
+
+@Suite("Dải Zoom: nâng lên, kéo trong chế độ Chỉnh vị trí (TB.8)")
+struct ZoomRibbonLiftTests {
+    let canvas = PixelSize(width: 3840, height: 2160)
+
+    @Test("Nâng dải: dải lên cao, chữ lùi lên trên dải; nâng quá nửa trên thì chữ giữ vùng cũ")
+    func lift() {
+        let base = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle())
+        let raised = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(lift: 0.1))
+        #expect(abs(base.band.y - raised.band.y - 216) < 1)
+        #expect(raised.textArea.bottomInset > base.textArea.bottomInset)
+        let top = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(lift: 0.85))
+        #expect(top.band.y >= 0)
+        #expect(top.textArea == .hallLED)
+        #expect(ZoomRibbonStyle(lift: 2).lift == ZoomRibbonStyle.liftRange.upperBound)
+        #expect(ZoomRibbonStyle(lift: -1).lift == 0)
+    }
+
+    @Test("Kéo dải tới mép trên và độ cao bất kỳ thì ra đúng kiểu; tệp cũ không có lift đọc ra 0")
+    func styleForBand() throws {
+        let style = ZoomRibbonPlacement.style(
+            ZoomRibbonStyle(), top: 400, bandHeight: 300, canvas: canvas, area: .hallLED)
+        let placement = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: style)
+        #expect(abs(placement.band.y - 400) <= 1)
+        #expect(placement.band.height == 300)
+        let old = try JSONDecoder().decode(ZoomRibbonStyle.self, from: Data(#"{"tileHeight":0.2}"#.utf8))
+        #expect(old.lift == 0)
+        let round = try JSONDecoder().decode(ZoomRibbonStyle.self, from: JSONEncoder().encode(style))
+        #expect(round == style)
+    }
+}

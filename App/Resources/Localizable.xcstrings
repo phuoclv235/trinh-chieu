@@ -43230,6 +43230,83 @@
           }
         }
       }
+    },
+    "Dải đang ở nửa trên màn: chữ không lùi lên nữa, dải nằm đè lên chữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The strip is in the top half: text no longer moves up, the strip covers the text."
+          }
+        }
+      }
+    },
+    "Sát dưới (chỗ mặc định)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At the bottom (default)"
+          }
+        }
+      }
+    },
+    "Giữa màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle of the screen"
+          }
+        }
+      }
+    },
+    "Nâng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raise"
+          }
+        }
+      }
+    },
+    "Nâng lên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raise"
+          }
+        }
+      }
+    },
+    "Chiều cao khung theo chiều cao màn LED; kéo dải lên xuống ở Chỉnh vị trí ⌃⌘K.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tile height as a share of the LED screen height; drag the strip up or down in Adjust position ⌃⌘K."
+          }
+        }
+      }
+    },
+    "Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If everyone fits, the strip stays still in the middle, even when Drift is selected."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

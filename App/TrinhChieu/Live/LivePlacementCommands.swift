@@ -70,7 +70,10 @@ extension AppEnvironment {
             return
         }
         let other: PlacedLayer = editor.layer == .zoom ? .captions : .zoom
-        if livePlacementGeometry(editor.layer) == nil, livePlacementGeometry(other) != nil {
+        let ribbon = isZoomRibbonLive
+        if livePlacementGeometry(editor.layer) == nil, !(editor.layer == .zoom && ribbon),
+            livePlacementGeometry(other) != nil || (other == .zoom && ribbon)
+        {
             editor.layer = other
         }
         editor.isEditing = true
