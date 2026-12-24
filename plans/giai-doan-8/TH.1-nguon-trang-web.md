@@ -52,7 +52,7 @@ PR 0 (bản thử, chỉ chạy trên Mac Studio, không vào app) phải trả 
 1. Cách A: cửa sổ bị che, thu nhỏ, ở Space khác, màn điều khiển khoá thì khung có chạy tiếp không, bao nhiêu khung mỗi giây, với ba trang mẫu (chữ tĩnh, canvas động, video HTML5).
 2. Cách B: số khung mỗi giây và CPU ở 1280 × 720 và 1920 × 1080.
 3. Nền trong suốt (`drawsBackground` tắt) có giữ được alpha qua đường chụp không.
-4. Tiếng của trang đi ra thiết bị nào, có tắt tiếng được bằng lệnh công khai không.
+4. Tiếng của trang đi ra thiết bị nào (mặc định của macOS hay chọn được), có tắt tiếng được bằng lệnh công khai không, và với WING là thiết bị mặc định thì tiếng có về kênh 25 RETURN rồi lên Zoom không.
 5. Bộ nhớ, CPU của tiến trình WebKit với một và hai trang.
 
 Kết quả ghi vào mục 13 của tệp này. Nếu cả A lẫn B không đạt tiêu chí hàng đầu của mục 1 thì dừng, báo Phuoc, không code tiếp.
@@ -101,9 +101,18 @@ Trang web là mã lạ chạy trong máy trình chiếu, nên khoá chặt:
 - Repo công khai: test chỉ dùng HTML viết sẵn trong test, không địa chỉ thật của Hội Thánh.
 - **Lộ mật khẩu lên LED:** người điều khiển gõ mật khẩu trong cửa sổ điều khiển trang thì LED thấy theo. Cách chặn: nút **Giữ hình** (`⌘.` trong cửa sổ đó) đóng băng khung đang lên màn trong lúc thao tác; và mặc định, trang chưa lên màn thì không ai thấy. Thẻ nguồn và cửa sổ hiện rõ viền đỏ "Đang lên màn LED" khi trang đang lên.
 
-## 7. Tiếng của trang
+## 7. Tiếng của trang, và đường lên Zoom
 
-Giả định cho tới khi PR 0 trả lời câu 4: tiếng của trang đi ra thiết bị âm thanh mặc định của macOS, tức cùng đường với tiếng clip nếu Wing đang là loa mặc định. Hệ thống không trộn, không đo mức tiếng này. Có nút tắt tiếng theo từng nguồn. Tiếng của trang **không** đi vào bản ghi hình và không qua Trễ tiếng. Nếu Phuoc cần tiếng Kahoot vào bản ghi thì là việc riêng (ghi vào `docs/de-xuat.md`).
+**Hình lên Zoom:** có, theo mục 4 (`InputGate`): Nguồn trang web lên hình gửi Zoom khi nút "Nguồn vào LED" (Gửi cả nguồn vào lên Zoom, TZ.19) bật, hoặc khi nằm trong vùng camera của Cảnh gửi Zoom. Không cần làm gì thêm.
+
+**Tiếng lên Zoom:** Hệ thống không tự gửi tiếng của trang vào Zoom; tiếng tới người dự Zoom **qua Wing**, và chỉ khi hai điều sau đúng (Cần xác nhận ở PR 0 câu 4 và trên máy buổi nhóm):
+
+1. Tiếng của `WKWebView` đi ra **thiết bị âm thanh mặc định của macOS**, không theo ô "Âm thanh media › Thiết bị ra" của Hệ thống (tiếng clip thì theo ô đó). Chưa thấy lệnh công khai nào để chọn thiết bị ra cho `WKWebView`.
+2. Thiết bị mặc định của macOS trên máy chiếu là WING. Khi đó tiếng trang ra USB 1/2, vào kênh 25 "RETURN", kênh này đã gửi vào bus B2 "ZOOM DI" nên lên Zoom và ra hội trường như tiếng clip (`docs/huong-dan-lap-dat.md`).
+
+Hai trường hợp tiếng trang **không** tới Zoom: loa mặc định của macOS không phải WING (ví dụ loa màn hình, BlackHole); hoặc tiếng clip đã chuyển sang kênh 3–4 và kênh 25 RETURN đổi nguồn sang USB 3/4, lúc đó tiếng trang ở USB 1/2 không còn kênh nào nhận (phải mở thêm một kênh Wing nguồn USB 1/2 gửi vào B2).
+
+Việc phải làm ở PR 3: Kiểm tra trước buổi nhóm báo khi có Nguồn trang web bật tiếng mà thiết bị mặc định của macOS khác thiết bị ra của Âm thanh media; hộp Trang web ghi rõ "Tiếng ra loa mặc định của máy". Hệ thống không trộn, không đo mức tiếng này. Có nút tắt tiếng theo từng nguồn. Tiếng của trang **không** đi vào bản ghi hình và không qua Trễ tiếng. Nếu Phuoc cần tiếng trang vào bản ghi hoặc đi cùng cặp kênh với tiếng clip thì là việc riêng (thu tiếng theo ứng dụng bằng ScreenCaptureKit; ghi vào `docs/de-xuat.md`).
 
 ## 8. Giao diện (cần mẫu `design/web-source.html`, Phuoc duyệt trước khi code)
 
