@@ -38,6 +38,7 @@ extension StandbyText {
             case .programChange: return UIText.s("Đổi chương trình %@", "\(Int(message.number) + 1)")
             }
         case .grandMA2(let command): return command.text ?? UIText.t("Lệnh grandMA2")
+        case .visca(let command): return command.summary
         }
     }
 
@@ -52,6 +53,7 @@ extension StandbyText {
         case .pjlink: "PJLink"
         case .midi: "MIDI"
         case .grandMA2: "grandMA2"
+        case .visca: "VISCA"
         }
     }
 
@@ -61,6 +63,7 @@ extension StandbyText {
         case .pjlink: "PJLink"
         case .midi: "MIDI"
         case .grandMA2: "grandMA2"
+        case .visca: "VISCA"
         }
     }
 
@@ -77,7 +80,8 @@ extension StandbyText {
             }
         }
         switch link {
-        case .osc(let host, let port)?, .pjlink(let host, let port)?, .grandMA2(let host, let port, _)?:
+        case .osc(let host, let port)?, .pjlink(let host, let port)?, .grandMA2(let host, let port, _)?,
+            .visca(let host, let port, _, _)?:
             return "\(host):\(port)"
         case .midi?, nil: return UIText.s("Khai lại ở %@", "\(devicesPlace)")
         }
@@ -118,7 +122,7 @@ extension StandbyText {
         var port = UIText.t("điều khiển")
         switch link {
         case .osc(let address, let number)?, .pjlink(let address, let number)?,
-            .grandMA2(let address, let number, _)?:
+            .grandMA2(let address, let number, _)?, .visca(let address, let number, _, _)?:
             host = address
             port = String(number)
         case .midi(let name)?: port = name

@@ -63041,6 +63041,94 @@
           }
         }
       }
+    },
+    "gọi vị trí nhớ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recall preset %@"
+          }
+        }
+      }
+    },
+    "lưu vị trí nhớ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "save preset %@"
+          }
+        }
+      }
+    },
+    "về giữa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "home"
+          }
+        }
+      }
+    },
+    "quay %@, ngẩng %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pan %@, tilt %@"
+          }
+        }
+      }
+    },
+    "dừng phóng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stop zoom"
+          }
+        }
+      }
+    },
+    "phóng tốc độ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zoom in at speed %@"
+          }
+        }
+      }
+    },
+    "thu tốc độ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zoom out at speed %@"
+          }
+        }
+      }
+    },
+    "Bản Hệ thống này chưa gửi được lệnh camera PTZ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of the System can't send PTZ camera commands yet."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

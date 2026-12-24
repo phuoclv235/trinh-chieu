@@ -145,6 +145,8 @@
 | Nút trên bàn MIDI (hay bàn trộn gửi MIDI) gán cho một hành động | Nút MIDI | `MIDITrigger`, `ControlTrigger.midi` | MIDI mapping, phím MIDI |
 | Lệnh điều khiển gửi qua mạng theo bảng địa chỉ `/trinhchieu/…` | Lệnh OSC | `OSCMessage`, `OSCAddressMap` | Open Sound Control (chỉ dùng chữ OSC) |
 | Thiết bị nhận lệnh từ Hệ thống (máy chiếu, bàn trộn, bàn đèn) | Thiết bị ngoài | `ExternalDevice` | External device, thiết bị phụ |
+| Camera quay, ngẩng, phóng điều khiển được qua mạng (VISCA) | Camera PTZ | `ExternalDevice` với `link` `.visca`, `VISCACommand` | Camera robot, camera xoay |
+| Một góc máy đã lưu của camera PTZ, gọi lại một chạm | Vị trí nhớ | `PTZPreset` | Preset (trên giao diện tiếng Việt), điểm nhớ |
 | Một lệnh gửi tới thiết bị ngoài | Lệnh ra thiết bị | `DeviceCommand`, `SlideAction.sendDeviceCommand` | Device command, lệnh thiết bị |
 | Tin Hệ thống phát ra khi trang, mục, lớp đổi | Sự kiện phát ra | `ShowEvent`, `ShowEventDeriver` | Event, webhook |
 | Kéo bốn góc hình của một màn đầu ra để bù máy chiếu đặt lệch | Kéo góc | `OutputWarp.corners`, `OutputWarp.homography` | Keystone, warp, corner pin |

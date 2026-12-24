@@ -87,6 +87,9 @@ struct DeviceCommandSheet: View {
             return Self.ma2Command(ma2Kind, executor: ma2Executor, value: ma2Value, line: ma2Line).map {
                 .grandMA2($0)
             }
+        case .visca:
+            // Chọn lệnh camera PTZ làm ở TV.4 PR 3.
+            return nil
         }
     }
 
@@ -120,7 +123,7 @@ struct DeviceCommandSheet: View {
                 midiFields
             case .grandMA2:
                 ma2Fields
-            case nil:
+            case .visca, nil:
                 EmptyView()
             }
             if let testResult {

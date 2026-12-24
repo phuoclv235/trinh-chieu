@@ -37,6 +37,7 @@ let package = Package(
         .library(name: "Lighting", targets: ["Lighting"]),
         .library(name: "LightingIO", targets: ["LightingIO"]),
         .executable(name: "dmx-probe", targets: ["DMXProbe"]),
+        .executable(name: "visca-sim", targets: ["ViscaSim"]),
         .library(name: "AgentLink", targets: ["AgentLink"]),
         .library(name: "AgentLibrary", targets: ["AgentLibrary"]),
         .executable(name: "trinhchieu-mcp", targets: ["AgentRelay"]),
@@ -70,6 +71,8 @@ let package = Package(
         ),
         // Thử tay đường xuất từ dòng lệnh (TL.0): `swift run --package-path Packages/TrinhChieuCore dmx-probe`.
         .executableTarget(name: "DMXProbe", dependencies: ["LightingIO", "Lighting"], swiftSettings: commonSettings),
+        // Camera PTZ giả (TV.4): nghe VISCA qua UDP hay TCP, trả lời theo kiểu hãng; thử tay khi chưa có camera.
+        .executableTarget(name: "ViscaSim", dependencies: ["ControlLink", "CoreModel"], swiftSettings: commonSettings),
         // Xuất, nhập cấu hình mã hoá bằng mật khẩu (TC.1): chỉ dùng Foundation; mã hoá thật dùng CryptoKit và
         // CommonCrypto của macOS, Linux chỉ chạy phần định dạng và xem trước.
         .target(name: "SettingsTransfer", swiftSettings: commonSettings),

@@ -212,11 +212,12 @@ public struct PTZPreset: Sendable, Hashable, Codable, Identifiable {
 
     /// Đọc danh sách khoan dung: mục hỏng bị bỏ riêng.
     static func decodeList<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, forKey key: Key) -> [PTZPreset] {
-        struct Lossy: Decodable {
-            var value: PTZPreset?
-            init(from decoder: any Decoder) throws { value = try? PTZPreset(from: decoder) }
-        }
-        let raw = ((try? container.decodeIfPresent([Lossy].self, forKey: key)) ?? nil) ?? []
+        let raw = ((try? container.decodeIfPresent([LossyPTZPreset].self, forKey: key)) ?? nil) ?? []
         return raw.compactMap(\.value)
     }
+}
+
+private struct LossyPTZPreset: Decodable {
+    var value: PTZPreset?
+    init(from decoder: any Decoder) throws { value = try? PTZPreset(from: decoder) }
 }

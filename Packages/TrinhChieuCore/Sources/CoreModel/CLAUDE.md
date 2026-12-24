@@ -42,6 +42,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Control/OSCMessage.swift` | `OSCArgument`, `OSCMessage`: thông điệp OSC (địa chỉ, tham số `i f s T F N`), dùng chung cho lệnh vào, ra. |
 | `Control/ShowEvent.swift` | `ShowEvent`, `ShowEventDeriver`: Sự kiện phát ra (N11, ĐC14): so hai trạng thái liền nhau thành tin đổi trang, mục, lớp, Cảnh, đóng băng, khoá, đồng hồ; không mang chữ trang. |
 | `Control/SlideNumberEntry.swift` | `SlideNumberEntry`: Ô gõ số trang ở màn Trực tiếp (Phuoc 2026-12-23 "Cho bấm số rồi enter mới nhảy"): gõ số chỉ hiện ô "Tới trang", `↩` mới đưa trang lên màn, `Esc` bỏ, `⌫` xoá số cuối. |
+| `Control/VISCACommand.swift` | `VISCATransport`, `VISCAFraming`, `VISCAProfile`, `VISCACommand`, `PTZPreset`, `LossyPTZPreset`: Lệnh camera PTZ (TV.4 mục 4). |
 | `Diagnostics/ActivityMarker.swift` | `ActivityMarker`, `CommandObserving`, `CommandBreadcrumbs`: Dấu việc đang chạy trên luồng chính (TR.4 mục 1.2): việc nặng tự đặt một nhãn ("mở thư viện", "lưu bài hát") |
 | `Diagnostics/DeviceIncidentTracker.swift` | `DeviceIncidentTracker`: Theo dõi thiết bị rớt và cắm lại để ghi nhật ký sự cố (TR.6, phần ghi vào nhật ký của TR.4). |
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
