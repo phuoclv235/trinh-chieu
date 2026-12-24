@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điều khiển camera PTZ</title>
+<meta name="claude:search" content="Mẫu TV.4 Điều khiển camera PTZ của ứng dụng trình chiếu tối màu: hàng vị trí nhớ dưới thẻ camera (a) so với chỉ trong bảng điều khiển (b), bảng Điều khiển camera, thêm Camera PTZ ở Cài đặt Thiết bị, hành động gọi vị trí nhớ, trạng thái camera không trả lời.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --accent-soft:rgb(240 129 74/.12); --accent-line:rgb(240 129 74/.55); --on-accent:#1e0d03;
+    --ok:#6fcf86; --late:#e8cf55; --freeze:#8fd4f4; --danger:#f47272;
+    --slide-bg: radial-gradient(130% 110% at 0% 100%, #3a2116 0%, #1a1414 45%, #0e1014 80%);
+    --r:6px; --h:24px;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 72px; }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  h2 { font-size:16px; font-weight:600; margin:44px 0 4px; }
+  .lead, .sub { color:var(--text-2); margin:0 0 8px; max-width:76ch; }
+  .sub { margin-bottom:16px; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; min-width:0; max-width:100%; }
+  figcaption { margin-top:10px; max-width:52ch; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:2px; }
+  svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .btn { height:var(--h); padding:0 9px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+         color:var(--text); font-size:12px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; }
+  .btn.sq { width:var(--h); padding:0; color:var(--text-2); }
+  .btn.pri { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+  .btn.on { background:var(--bg-pressed); box-shadow:inset 0 0 0 1px var(--text-2); }
+  .btn.quiet { background:none; border-color:transparent; color:var(--text-2); }
+  .btn.dis { color:var(--text-disabled); }
+  .lamp { width:7px; height:7px; border-radius:50%; background:var(--text-disabled); flex:none; display:inline-block; }
+  .lamp.ok { background:var(--ok); } .lamp.late { background:var(--late); } .lamp.air { background:var(--accent); box-shadow:0 0 6px rgb(240 129 74/.6); }
+  .seg { height:var(--h); display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); overflow:hidden; max-width:100%; }
+  .seg span { display:flex; align-items:center; padding:0 9px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; }
+  .seg span.dis { color:var(--text-disabled); }
+  .in { height:26px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-window); padding:0 8px; display:flex; align-items:center; gap:6px; font-size:12.5px; min-width:0; }
+  .in.focus { box-shadow:inset 0 0 0 2px var(--accent); border-color:var(--accent); }
+  .in.bad { border-color:var(--late); }
+  .in .m { font-family:var(--mono); font-size:11.5px; }
+  .sheet { background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:10px; padding:18px 20px 16px; box-shadow:0 18px 48px rgb(0 0 0/.5); max-width:100%; }
+  .sheet h3 { margin:0 0 2px; font-size:15px; font-weight:600; }
+  .sheet .ssub { color:var(--text-2); font-size:12px; margin:0 0 14px; }
+  .foot { display:flex; gap:8px; justify-content:flex-end; align-items:center; margin-top:14px; }
+  .foot .auto { margin-right:auto; font-size:11px; color:var(--text-3); }
+  .gh { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:600; margin:0 0 8px; }
+  .sl { display:grid; grid-template-columns:96px 1fr 40px; gap:10px; align-items:center; font-size:12px; color:var(--text-2); height:24px; }
+  .sl .tr { height:4px; border-radius:2px; background:var(--bg-pressed); position:relative; }
+  .sl .tr::before { content:""; position:absolute; left:0; top:0; bottom:0; width:var(--v); border-radius:2px; background:var(--text-2); }
+  .sl .tr::after { content:""; position:absolute; left:calc(var(--v) - 6px); top:-4px; width:12px; height:12px; border-radius:50%; background:var(--text); }
+  .sl .n { font-family:var(--mono); font-size:11.5px; text-align:right; color:var(--text); font-variant-numeric:tabular-nums; }
+  .hint { font-size:11.5px; color:var(--text-3); margin:6px 0 0; }
+  .hint.warn { color:var(--late); }
+  .warnrow { width:100%; max-width:660px; display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-panel); margin-bottom:8px; }
+  .warnrow .t { flex:1; min-width:0; } .warnrow .t small { display:block; color:var(--text-2); font-size:12px; }
+  .warnrow .tri { color:var(--late); }
+  .menu { width:230px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:8px; padding:5px; box-shadow:0 12px 32px rgb(0 0 0/.5); font-size:12.5px; }
+  .menu div { padding:5px 9px; border-radius:5px; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .menu div.hi { background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line); }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  .menu .dim { color:var(--text-3); }
+  table { border-collapse:collapse; margin-top:18px; width:100%; max-width:1100px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; } td:first-child { font-weight:600; }
+  .note { margin-top:16px; color:var(--text-2); max-width:84ch; }
+  .note b { color:var(--text); }
+  /* Hình mẫu khung camera: sân khấu vẽ bằng khối, mỗi vị trí nhớ một góc */
+  .cam { position:relative; aspect-ratio:16/9; overflow:hidden; border-radius:5px; background:linear-gradient(#1d2230 0 58%, #3b2c22 58% 100%); border:1px solid var(--line-strong); }
+  .cam > i { position:absolute; display:block; }
+  .cam .pul { background:#6a4a33; border-radius:2px 2px 0 0; bottom:14%; }
+  .cam .man { background:#34495f; border-radius:40% 40% 0 0/30% 30% 0 0; }
+  .cam .hd { background:#c99a7c; border-radius:50%; aspect-ratio:1; }
+  .cam .scr { background:#2c3b57; border-radius:2px; }
+  .cam.c1 .pul { left:38%; width:24%; height:30%; } .cam.c1 .man { left:41%; width:18%; height:34%; bottom:40%; } .cam.c1 .hd { left:45.5%; width:9%; bottom:72%; }
+  .cam.c2 .scr { left:30%; width:40%; top:10%; height:34%; } .cam.c2 .pul { left:46%; width:8%; height:12%; bottom:30%; } .cam.c2 .man { left:47%; width:6%; height:12%; bottom:41%; } .cam.c2 .hd { left:48.4%; width:3.2%; bottom:53%; }
+  .cam.c3 .man { width:9%; height:26%; bottom:22%; } .cam.c3 .hd { width:5%; bottom:49%; }
+  .cam.c4 .pul { left:20%; width:46%; height:26%; background:#17181c; border-radius:4px; } .cam.c4 .man { left:62%; width:14%; height:30%; bottom:22%; } .cam.c4 .hd { left:65.5%; width:7%; bottom:53%; }
+  .cam.dim { filter:saturate(.25) brightness(.55); }
+  .cam .cap { position:absolute; left:6px; top:6px; font-size:11px; padding:2px 7px; border-radius:4px; background:rgb(8 9 11/.72); display:flex; gap:6px; align-items:center; }
+  .cam .onled { position:absolute; left:5px; bottom:5px; font-size:10px; font-weight:600; padding:0 5px; border-radius:3px; background:var(--accent); color:var(--on-accent); }
+
+  /* 1. Thẻ camera trong ngăn Nguồn vào */
+  .drawer { width:400px; max-width:100%; background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px 14px; }
+  .drawer .bar { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:var(--text-3); }
+  .drawer .bar b { font-size:13px; font-weight:600; color:var(--text); }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .card.air .cam { border:2px solid var(--accent); }
+  .nm { font-size:12px; margin-top:5px; display:flex; gap:6px; align-items:center; }
+  .nm .btn { margin-left:auto; height:20px; padding:0 6px; font-size:11px; }
+  .st { font-size:11px; color:var(--text-3); display:flex; gap:5px; align-items:center; }
+  .st.warn { color:var(--late); }
+  .pre { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:8px; }
+  .pre span { font-size:11px; color:var(--text-2); display:block; text-align:center; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pre .on .cam { border:2px solid var(--accent); } .pre .on span { color:var(--text); font-weight:600; }
+  .pre .more { display:flex; align-items:center; justify-content:center; aspect-ratio:16/9; border:1px dashed var(--line-strong); border-radius:5px; font-size:11px; color:var(--text-2); }
+  .pre.off { opacity:.45; }
+
+  /* 2. Bảng Điều khiển camera */
+  .win { width:760px; max-width:100%; background:var(--bg-window); border:1px solid var(--line-strong); border-radius:10px; overflow:hidden; box-shadow:0 18px 48px rgb(0 0 0/.5); }
+  .tbar { height:30px; display:flex; align-items:center; gap:8px; padding:0 10px; background:var(--bg-panel); border-bottom:1px solid var(--line); font-size:12px; }
+  .dots { display:flex; gap:6px; } .dots i { width:10px; height:10px; border-radius:50%; background:var(--bg-pressed); }
+  .tbar b { font-weight:600; } .tbar .r { margin-left:auto; color:var(--text-2); display:flex; gap:6px; align-items:center; }
+  .body { display:grid; grid-template-columns:minmax(0,1fr) 216px; }
+  @media (max-width:640px) { .body { grid-template-columns:1fr; } }
+  .body .l { padding:12px; } .body .l .cam { border-radius:6px; }
+  .body .rr { border-left:1px solid var(--line); background:var(--bg-panel); padding:12px; display:flex; flex-direction:column; gap:12px; }
+  .pad { display:grid; grid-template-columns:repeat(3,40px); grid-template-rows:repeat(3,40px); gap:4px; justify-content:center; }
+  .pad .btn { width:40px; height:40px; padding:0; } .pad .btn svg { width:16px; height:16px; }
+  .pad .btn.held { background:var(--accent-soft); border-color:var(--accent-line); color:var(--accent); }
+  .zm { display:flex; gap:6px; justify-content:center; } .zm .btn { flex:1; height:32px; }
+  .slv { display:grid; grid-template-columns:auto 1fr auto; gap:8px; align-items:center; font-size:12px; color:var(--text-2); }
+  .slv .tr { height:4px; border-radius:2px; background:var(--bg-pressed); position:relative; }
+  .slv .tr::before { content:""; position:absolute; left:0; top:0; bottom:0; width:45%; border-radius:2px; background:var(--text-2); }
+  .slv .tr::after { content:""; position:absolute; left:calc(45% - 6px); top:-4px; width:12px; height:12px; border-radius:50%; background:var(--text); }
+  .pgrid { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:10px; }
+  .pgrid span { font-size:11px; color:var(--text-2); display:block; text-align:center; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pgrid .on .cam { border:2px solid var(--accent); } .pgrid .on span { color:var(--text); font-weight:600; }
+  .pgrid .new { aspect-ratio:16/9; border:1px dashed var(--accent-line); background:var(--accent-soft); border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:11px; }
+  .pop { width:260px; max-width:100%; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:8px; padding:12px; box-shadow:0 12px 32px rgb(0 0 0/.5); }
+  .pop b { display:block; font-size:12.5px; margin-bottom:8px; }
+  .pop .cam { width:96px; margin-bottom:8px; }
+
+  /* 3. Cài đặt › Thiết bị */
+  .form { width:600px; }
+  .f { display:grid; grid-template-columns:120px minmax(0,1fr); gap:10px 12px; align-items:center; }
+  .f label { color:var(--text-2); font-size:12px; }
+  .f .two { display:grid; grid-template-columns:minmax(0,1fr) 84px; gap:8px; }
+  .f .hint { grid-column:2; margin-top:-6px; }
+  .test { display:flex; gap:10px; align-items:center; font-size:12px; color:var(--text-2); }
+  .test .okt { color:var(--ok); display:flex; gap:6px; align-items:center; }
+  .cols { display:flex; gap:6px; align-items:flex-start; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Điều khiển camera PTZ</h1>
+  <p class="lead">Đổi góc camera quay quét (PTZ) ngay từ màn điều khiển, không cần người cầm remote. Việc chính: bấm một vị trí nhớ là camera quay tới đó.</p>
+  <p class="lead">Mẫu dùng tên mẫu "Camera hội trường". Lệnh điều khiển đi qua mạng nội bộ theo chuẩn VISCA, phần lớn camera PTZ cho Hội Thánh đều có.</p>
+
+  <h2>1. Vị trí nhớ đặt ở đâu: bạn chọn (a) hay (b)</h2>
+  <p class="sub">Đây là chỗ duy nhất cần bạn chọn. Cả hai đều có bảng Điều khiển camera ở mục 2.</p>
+  <div class="row">
+    <figure>
+      <div class="drawer">
+        <div class="bar"><b>Nguồn vào</b>2 camera</div>
+        <div class="cards">
+          <div class="card air"><div class="cam c1"><i class="pul"></i><i class="man"></i><i class="hd"></i><span class="onled">LED</span></div>
+            <div class="nm">Camera hội trường<span class="btn"><svg viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11M7 1.5L5.4 3.1M7 1.5l1.6 1.6M7 12.5l-1.6-1.6M7 12.5l1.6-1.6M1.5 7l1.6-1.6M1.5 7l1.6 1.6M12.5 7l-1.6-1.6M12.5 7l-1.6 1.6"/></svg></span></div>
+            <div class="st"><i class="lamp ok"></i>30 k/g · PTZ sẵn sàng</div></div>
+          <div class="card"><div class="cam c4"><i class="pul"></i><i class="man"></i><i class="hd"></i></div>
+            <div class="nm">Camera dương cầm</div><div class="st"><i class="lamp ok"></i>30 k/g</div></div>
+        </div>
+        <div class="pre">
+          <div class="on"><div class="cam c1"><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Bục giảng</span></div>
+          <div><div class="cam c2"><i class="scr"></i><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Toàn cảnh</span></div>
+          <div><div class="cam c3"><i class="man" style="left:20%"></i><i class="hd" style="left:22%"></i><i class="man" style="left:45%"></i><i class="hd" style="left:47%"></i><i class="man" style="left:70%"></i><i class="hd" style="left:72%"></i></div><span>Ban hát</span></div>
+          <div><div class="cam c4"><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Dương cầm</span></div>
+          <div><div class="cam c2"><i class="scr" style="left:8%;width:84%;top:30%;height:50%;background:#25324a"></i></div><span>Hội chúng</span></div>
+          <div><div class="more">Thêm… 2</div><span>&nbsp;</span></div>
+        </div>
+      </div>
+      <figcaption><b>(a) Hàng vị trí nhớ ngay dưới thẻ camera <span class="tag">Đề xuất</span></b>Một lần bấm là camera quay. Thấy sẵn hình từng góc. Tốn thêm khoảng 130 px chiều cao ngăn Nguồn vào; gập ngăn thì hàng này gập theo.</figcaption>
+    </figure>
+    <figure>
+      <div class="drawer">
+        <div class="bar"><b>Nguồn vào</b>2 camera</div>
+        <div class="cards">
+          <div class="card air"><div class="cam c1"><i class="pul"></i><i class="man"></i><i class="hd"></i><span class="onled">LED</span></div>
+            <div class="nm">Camera hội trường<span class="btn"><svg viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11M7 1.5L5.4 3.1M7 1.5l1.6 1.6M7 12.5l-1.6-1.6M7 12.5l1.6-1.6M1.5 7l1.6-1.6M1.5 7l1.6 1.6M12.5 7l-1.6-1.6M12.5 7l-1.6 1.6"/></svg></span></div>
+            <div class="st"><i class="lamp ok"></i>30 k/g · góc Bục giảng</div></div>
+          <div class="card"><div class="cam c4"><i class="pul"></i><i class="man"></i><i class="hd"></i></div>
+            <div class="nm">Camera dương cầm</div><div class="st"><i class="lamp ok"></i>30 k/g</div></div>
+        </div>
+      </div>
+      <figcaption><b>(b) Chỉ có nút trên thẻ, vị trí nhớ nằm trong bảng Điều khiển camera</b>Ngăn Nguồn vào gọn như hiện nay. Đổi góc mất hai lần bấm (mở bảng, bấm vị trí), trừ khi bạn gán vị trí vào Bảng bấm nhanh.</figcaption>
+    </figure>
+  </div>
+
+  <h2>2. Bảng Điều khiển camera</h2>
+  <p class="sub">Mở từ nút mũi tên bốn hướng trên thẻ camera. Dùng để quay tay và để lưu vị trí nhớ. Giữ nút để camera chạy, nhả ra là dừng.</p>
+  <div class="row">
+    <figure>
+      <div class="win">
+        <div class="tbar"><span class="dots"><i></i><i></i><i></i></span><b>Điều khiển camera: Camera hội trường</b><span class="r"><i class="lamp ok"></i>Sẵn sàng</span></div>
+        <div class="body">
+          <div class="l">
+            <div class="cam c1" style="font-size:13px"><i class="pul"></i><i class="man"></i><i class="hd"></i><span class="cap"><i class="lamp air"></i>Đang lên màn LED</span></div>
+            <div class="pgrid">
+              <div class="on"><div class="cam c1"><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Bục giảng</span></div>
+              <div><div class="cam c2"><i class="scr"></i><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Toàn cảnh</span></div>
+              <div><div class="cam c3"><i class="man" style="left:20%"></i><i class="hd" style="left:22%"></i><i class="man" style="left:45%"></i><i class="hd" style="left:47%"></i><i class="man" style="left:70%"></i><i class="hd" style="left:72%"></i></div><span>Ban hát</span></div>
+              <div><div class="cam c4"><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Dương cầm</span></div>
+              <div><div class="cam c2"><i class="scr" style="left:8%;width:84%;top:30%;height:50%;background:#25324a"></i></div><span>Hội chúng</span></div>
+              <div><div class="new">＋</div><span>Lưu mới</span></div>
+            </div>
+          </div>
+          <div class="rr">
+            <div class="pad">
+              <span></span><span class="btn held"><svg viewBox="0 0 14 14"><path d="M3 9l4-4 4 4"/></svg></span><span></span>
+              <span class="btn"><svg viewBox="0 0 14 14"><path d="M9 3L5 7l4 4"/></svg></span><span class="btn" title="Về giữa"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="2"/><path d="M7 1.5v2M7 10.5v2M1.5 7h2M10.5 7h2"/></svg></span><span class="btn"><svg viewBox="0 0 14 14"><path d="M5 3l4 4-4 4"/></svg></span>
+              <span></span><span class="btn"><svg viewBox="0 0 14 14"><path d="M3 5l4 4 4-4"/></svg></span><span></span>
+            </div>
+            <div class="zm"><span class="btn">− Thu</span><span class="btn">＋ Phóng</span></div>
+            <div class="slv"><span>Chậm</span><span class="tr"></span><span>Nhanh</span></div>
+            <span class="btn">Lưu vào vị trí…</span>
+            <p class="hint" style="margin:0">Đang lên màn LED: người xem thấy camera quay. Muốn đổi góc kín, chuyển sang nguồn khác trước.</p>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Ô xem lớn, phím quay bên phải, vị trí nhớ bên dưới</b>Nút giữa là Về giữa. Mũi tên trên bàn phím cũng quay được khi cửa sổ này đang mở. Rời cửa sổ hay nhả nút là camera dừng, không bao giờ quay mãi.</figcaption>
+    </figure>
+    <figure>
+      <div class="pop">
+        <b>Lưu góc hiện tại thành vị trí nhớ</b>
+        <div class="cam c3"><i class="man" style="left:20%"></i><i class="hd" style="left:22%"></i><i class="man" style="left:45%"></i><i class="hd" style="left:47%"></i><i class="man" style="left:70%"></i><i class="hd" style="left:72%"></i></div>
+        <div class="in focus">Ban hát</div>
+        <p class="hint">Hình thu nhỏ chụp ngay lúc lưu. Trùng tên thì Hệ thống hỏi có ghi đè không.</p>
+        <div class="foot" style="margin-top:10px"><span class="btn">Huỷ</span><span class="btn pri">Lưu vị trí</span></div>
+      </div>
+      <figcaption><b>Lưu vào vị trí…</b>Hai bước: quay tới góc ưng ý, đặt tên. Chỉ làm được ở máy điều khiển, không làm được từ remote web.</figcaption>
+    </figure>
+  </div>
+
+  <h2>3. Thêm camera ở Cài đặt › Thiết bị</h2>
+  <p class="sub">Làm một lần. Chọn hãng là Hệ thống tự điền cổng và kiểu kết nối; chỉ cần gõ địa chỉ của camera.</p>
+  <div class="row">
+    <figure>
+      <div class="sheet form">
+        <h3>Thêm thiết bị ngoài</h3>
+        <p class="ssub">Loại: Camera PTZ</p>
+        <div class="f">
+          <label>Tên</label><div class="in">Camera hội trường</div>
+          <label>Hãng</label><div class="seg"><span class="on">Sony, OBSBOT</span><span>PTZOptics TCP</span><span>PTZOptics UDP</span><span>Tự nhập</span></div>
+          <label>Địa chỉ, cổng</label><div class="two"><div class="in"><span class="m">192.168.1.60</span></div><div class="in"><span class="m">52381</span></div></div>
+          <label>Nguồn vào</label><div class="in">Camera hội trường (card thu HDMI)<svg style="margin-left:auto" viewBox="0 0 14 14"><path d="M4 5.5l3 3 3-3"/></svg></div>
+          <p class="hint">Để Hệ thống biết hình của camera này và chụp hình thu nhỏ cho vị trí nhớ.</p>
+          <label>Kiểm tra</label><div class="test"><span class="btn">Thử kết nối</span><span class="okt"><i class="lamp ok"></i>Camera trả lời sau 38 ms</span></div>
+        </div>
+        <div class="foot"><span class="btn">Huỷ</span><span class="btn pri">Thêm camera</span></div>
+      </div>
+      <figcaption><b>Mẫu điền đúng</b>Bấm Thử kết nối thì camera nhích nhẹ rồi về chỗ cũ, để bạn thấy đúng camera.</figcaption>
+    </figure>
+    <figure style="width:420px">
+      <div class="sheet" style="padding:14px 16px">
+        <div class="f">
+          <label>Địa chỉ, cổng</label><div class="two"><div class="in bad"><span class="m">203.0.113.9</span></div><div class="in"><span class="m">52381</span></div></div>
+          <p class="hint warn">Chỉ nhận địa chỉ trong mạng nội bộ, ví dụ 192.168.1.60.</p>
+          <label>Kiểm tra</label><div class="test"><span class="btn">Thử kết nối</span><span style="color:var(--late)">Không thấy trả lời trong 2 giây</span></div>
+          <p class="hint">Kiểm camera đã bật, cắm mạng, và đã bật điều khiển qua mạng (VISCA over IP) trong trang cài đặt của camera.</p>
+        </div>
+      </div>
+      <figcaption><b>Khi điền sai hoặc camera chưa trả lời</b>Lệnh điều khiển camera không có mật khẩu, nên Hệ thống không gửi ra ngoài mạng nội bộ.</figcaption>
+    </figure>
+  </div>
+
+  <h2>4. Tự đổi góc theo chương trình</h2>
+  <p class="sub">Dùng lại hành động "Gửi lệnh ra thiết bị" sẵn có của mục, của trang và Thao tác nhanh. Thêm một nhánh Camera.</p>
+  <div class="row">
+    <figure>
+      <div class="cols">
+        <div class="menu"><div class="dim">Gửi lệnh ra thiết bị</div><hr><div>Máy chiếu phòng phụ<span>›</span></div><div>Bàn trộn<span>›</span></div><div class="hi">Camera<span>›</span></div></div>
+        <div class="menu" style="width:190px"><div class="hi">Camera hội trường<span>›</span></div></div>
+        <div class="menu" style="width:170px"><div>Bục giảng</div><div>Toàn cảnh</div><div class="hi">Ban hát</div><div>Dương cầm</div><div>Hội chúng</div><hr><div>Về giữa</div></div>
+      </div>
+      <figcaption><b>Ví dụ: mục "Tôn vinh" tự gọi vị trí Ban hát</b>Tới mục đó trong chương trình là camera tự quay, người điều khiển không phải nhớ.</figcaption>
+    </figure>
+  </div>
+
+  <h2>5. Khi camera không trả lời</h2>
+  <p class="sub">Hình của camera đi đường riêng (card thu) nên vẫn lên bình thường; chỉ phần điều khiển tạm nghỉ. Cắm lại mạng là dùng tiếp, không phải khởi động lại.</p>
+  <div class="row">
+    <figure>
+      <div class="drawer" style="width:300px">
+        <div class="cards" style="grid-template-columns:1fr">
+          <div class="card air"><div class="cam c1"><i class="pul"></i><i class="man"></i><i class="hd"></i><span class="onled">LED</span></div>
+            <div class="nm">Camera hội trường</div>
+            <div class="st warn"><i class="lamp late"></i>30 k/g · chưa điều khiển được</div></div>
+        </div>
+        <div class="pre off">
+          <div><div class="cam c1"><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Bục giảng</span></div>
+          <div><div class="cam c2"><i class="scr"></i><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Toàn cảnh</span></div>
+          <div><div class="cam c4"><i class="pul"></i><i class="man"></i><i class="hd"></i></div><span>Dương cầm</span></div>
+        </div>
+      </div>
+      <figcaption><b>Thẻ camera</b>Hình vẫn chạy, hàng vị trí nhớ mờ đi kèm dòng chữ vàng.</figcaption>
+    </figure>
+    <figure style="flex:1; min-width:300px">
+      <div class="warnrow"><svg class="tri" viewBox="0 0 14 14"><path d="M7 2l5.5 10h-11z"/><path d="M7 6v3M7 10.6v.2"/></svg>
+        <div class="t">Camera hội trường chưa điều khiển được<small>Hình vẫn lên bình thường. Kiểm dây mạng của camera; có lại là Hệ thống tự dùng tiếp.</small></div>
+        <span class="btn">Thử lại</span></div>
+      <div class="warnrow"><svg class="tri" viewBox="0 0 14 14"><path d="M7 2l5.5 10h-11z"/><path d="M7 6v3M7 10.6v.2"/></svg>
+        <div class="t">Kiểm tra trước buổi nhóm: camera không trả lời<small>Mục "Tôn vinh" có hành động gọi vị trí Ban hát. Camera hội trường không trả lời trong 2 giây.</small></div>
+        <span class="btn">Mở Thiết bị</span></div>
+      <figcaption><b>Cảnh báo ở màn điều khiển và ở Kiểm tra trước buổi nhóm</b>Báo trước giờ nhóm, để bạn kịp cắm lại dây thay vì phát hiện lúc đang chiếu.</figcaption>
+    </figure>
+  </div>
+
+  <h2>6. Số bước và việc cần bạn chốt</h2>
+  <table>
+    <tr><th>Việc</th><th>(a) Hàng dưới thẻ</th><th>(b) Chỉ trong bảng</th></tr>
+    <tr><td>Đổi góc camera</td><td>1 bước: bấm vị trí nhớ</td><td>2 bước: mở bảng Điều khiển camera, bấm vị trí nhớ</td></tr>
+    <tr><td>Lưu vị trí nhớ mới</td><td colspan="2">3 bước: mở bảng, quay tới góc, Lưu vào vị trí và đặt tên</td></tr>
+    <tr><td>Tự đổi góc theo mục</td><td colspan="2">Không bước nào lúc chiếu; gán một lần khi soạn chương trình</td></tr>
+    <tr><td>Chỗ trên màn hình</td><td>Thêm khoảng 130 px ở ngăn Nguồn vào khi có camera PTZ</td><td>Không thêm</td></tr>
+  </table>
+  <p class="note"><b>Điểm nhấn:</b> mỗi vị trí nhớ là một tấm hình thật của góc đó, vị trí đang dùng viền cam đất như mọi thứ đang lên màn. <b>Khác mẫu thông thường ở:</b> không có lưới số 1 đến 9 vô danh như remote camera; mọi góc có tên và hình.</p>
+  <p class="note"><b>Cần bạn chốt:</b> chọn (a) hay (b). Mình đề xuất (a), vì đổi góc là việc làm nhiều lần trong một buổi nhóm và phải nhanh. Khi bạn chọn mua camera, báo mình model để đối chiếu bảng lệnh trước khi thử trên máy thật.</p>
+</main>
+</body>
+</html>
