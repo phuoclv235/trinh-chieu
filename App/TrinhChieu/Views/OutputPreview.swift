@@ -286,7 +286,7 @@ struct OutputPreviewCard: View {
             guard let display = environment.outputs.heldDisplay else {
                 return String(localized: "Live tắt · chưa gắn màn LED")
             }
-            return "\(display.name) đang cắm · chưa gắn"
+            return UIText.s("%@ đang cắm · chưa gắn", "\(display.name)")
         }
         if let display = environment.outputs.attached[role] {
             return "\(display.name) · \(display.pixelWidth)×\(display.pixelHeight)"
@@ -308,7 +308,7 @@ struct TestPatternTag: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(verbatim: "Ảnh thử · \(pattern.title)")
+            Text(verbatim: UIText.s("Ảnh thử · %@", "\(pattern.title)"))
                 .font(.system(size: 12, weight: .semibold))
             Button(action: turnOff) {
                 Text("Tắt")

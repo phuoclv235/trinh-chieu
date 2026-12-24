@@ -95,7 +95,7 @@ struct StageBoard: View {
             Text("Sân khấu Zoom").font(Typography.blockTitle).foregroundStyle(Palette.text)
             if let room = meeting.currentRoom {
                 let title = room.name.isEmpty ? room.formattedNumber : room.name
-                Text(verbatim: "\(title) · \(meeting.guests.count) người dự")
+                Text(verbatim: UIText.s("%@ · %@ người dự", "\(title)", "\(meeting.guests.count)"))
                     .font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
             }
             Spacer(minLength: 8)
@@ -180,13 +180,15 @@ struct StageBoard: View {
         if case .reconnecting(let attempt) = meeting.status {
             noticeBar(
                 systemImage: "exclamationmark.triangle.fill", tint: Palette.late,
-                text: "Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần \(attempt). "
+                text: UIText.s("Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. ", "\(attempt)")
                     + String(localized: "Phần còn lại vẫn chạy."))
         } else if meeting.board.state.isLocked, waiting > 0 {
             HStack(spacing: 8) {
                 noticeBar(
                     systemImage: "lock.fill", tint: Palette.freeze,
-                    text: "Sân khấu đang khoá. \(waiting) người mới vào chưa lên LED; ai rời phòng vẫn giữ chỗ trống.")
+                    text: UIText.s(
+                        "Sân khấu đang khoá. %@ người mới vào chưa lên LED; ai rời phòng vẫn giữ chỗ trống.",
+                        "\(waiting)"))
                 Button {
                     meeting.performStage(.unlock)
                 } label: {
@@ -440,7 +442,7 @@ private struct StageTileMenu: View {
                 meeting.performStage(.toggleSpotlight(id))
                 meeting.performStage(.setLayout(.sideBySide))
             } label: {
-                Text(verbatim: "Cạnh nhau với \(state.displayName(of: first))")
+                Text(verbatim: UIText.s("Cạnh nhau với %@", "\(state.displayName(of: first))"))
             }
         }
         Divider()

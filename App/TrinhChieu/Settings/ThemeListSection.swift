@@ -32,7 +32,7 @@ struct ThemeListSection: View {
             }
             if let lastRemoval {
                 HStack(spacing: 8) {
-                    Text(verbatim: "Đã xoá mẫu \"\(lastRemoval.name)\" vào thùng rác.")
+                    Text(verbatim: UIText.s("Đã xoá mẫu \"%@\" vào thùng rác.", "\(lastRemoval.name)"))
                         .font(Typography.caption).foregroundStyle(Palette.text2)
                     Button {
                         undo(library)
@@ -127,7 +127,7 @@ struct ThemeListSection: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .accessibilityLabel(Text(verbatim: "Thao tác với mẫu \(theme.name)"))
+            .accessibilityLabel(Text(verbatim: UIText.s("Thao tác với mẫu %@", "\(theme.name)")))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -140,8 +140,9 @@ struct ThemeListSection: View {
 
     private func usageText(_ usage: ThemeUsage, scriptureDefault: Bool) -> String {
         var parts: [String] = []
-        parts.append(usage.presentationTotal == 0 ? "Chưa bài nào dùng" : "\(usage.presentationTotal) bài")
-        if usage.planItems > 0 { parts.append("\(usage.planItems) mục chương trình") }
+        parts.append(
+            usage.presentationTotal == 0 ? "Chưa bài nào dùng" : UIText.s("%@ bài", "\(usage.presentationTotal)"))
+        if usage.planItems > 0 { parts.append(UIText.s("%@ mục chương trình", "\(usage.planItems)")) }
         if scriptureDefault { parts.append("mọi đoạn Kinh Thánh") }
         return parts.joined(separator: " · ")
     }
@@ -175,9 +176,11 @@ struct ThemeListSection: View {
     private func resetBuiltIn(_ theme: Theme, _ library: LibraryStore) {
         let usage = library.themeUsage(theme.id).presentationTotal
         let alert = NSAlert()
-        alert.messageText = "Trả mẫu \"\(theme.name)\" về bản dựng sẵn?"
+        alert.messageText = UIText.s("Trả mẫu \"%@\" về bản dựng sẵn?", "\(theme.name)")
         alert.informativeText =
-            "Kiểu chữ, vị trí ô, nền và cách chia trang về như lúc cài. Tên giữ nguyên. \(usage) bài dùng mẫu này đổi theo."
+            UIText.s(
+                "Kiểu chữ, vị trí ô, nền và cách chia trang về như lúc cài. Tên giữ nguyên. %@ bài dùng mẫu này đổi theo.",
+                "\(usage)")
         alert.addButton(withTitle: String(localized: "Trả về bản dựng sẵn"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -200,19 +203,19 @@ struct ThemeListSection: View {
         let others = library.sortedThemes.filter { $0.id != theme.id }
         guard !others.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "Xoá mẫu \"\(theme.name)\"?"
+        alert.messageText = UIText.s("Xoá mẫu \"%@\"?", "\(theme.name)")
         let used = usage.presentations + usage.planItems
         alert.informativeText =
             used == 0
             ? String(
                 localized: "Chưa bài nào chọn mẫu này. Mẫu vào thùng rác thư viện, bấm Hoàn tác ngay sau đó để lấy lại."
             )
-            : "\(used) bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. "
+            : UIText.s("%@ bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. ", "\(used)")
                 + String(localized: "Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài.")
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26), pullsDown: false)
         for other in others {
             let isDefault = other.id == library.info.defaultThemeID
-            popup.addItem(withTitle: isDefault ? "\(other.name) (mặc định bài hát)" : other.name)
+            popup.addItem(withTitle: isDefault ? UIText.s("%@ (mặc định bài hát)", "\(other.name)") : other.name)
         }
         if let index = others.firstIndex(where: { $0.id == library.info.defaultThemeID }) {
             popup.selectItem(at: index)
@@ -220,7 +223,7 @@ struct ThemeListSection: View {
         if used > 0 {
             alert.accessoryView = popup
         }
-        alert.addButton(withTitle: used == 0 ? "Xoá mẫu" : "Xoá và đổi \(used) chỗ")
+        alert.addButton(withTitle: used == 0 ? "Xoá mẫu" : UIText.s("Xoá và đổi %@ chỗ", "\(used)"))
         alert.addButton(withTitle: String(localized: "Giữ lại"))
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }

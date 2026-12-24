@@ -155,7 +155,7 @@ private struct LightSceneEditor: View {
         let macros = (environment.library?.macros.values).map(Array.init) ?? []
         let count = LightSceneUsage.count(of: id, plan: plan, macros: macros, presentations: presentations)
         guard count > 0 else { return base }
-        return "Cảnh đang gắn ở ít nhất \(count) nơi; các hành động đó sẽ bị bỏ qua. " + base
+        return UIText.s("Cảnh đang gắn ở ít nhất %@ nơi; các hành động đó sẽ bị bỏ qua. ", "\(count)") + base
     }
 
     // MARK: - Thanh công cụ
@@ -256,7 +256,9 @@ private struct LightSceneEditor: View {
                 }
             }
             let overrides = scene.fixtures.filter { !$0.look.isEmpty }
-            section(overrides.isEmpty ? "Sửa riêng từng đèn" : "Sửa riêng từng đèn · \(overrides.count) đèn") {
+            section(
+                overrides.isEmpty ? "Sửa riêng từng đèn" : UIText.s("Sửa riêng từng đèn · %@ đèn", "\(overrides.count)")
+            ) {
                 if overrides.isEmpty {
                     Text(verbatim: LightSceneEditing.noOverrideText).font(Typography.caption)
                         .foregroundStyle(Palette.text3).frame(maxWidth: .infinity, alignment: .leading)

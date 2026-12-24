@@ -1,4 +1,5 @@
 import AudienceWeb
+import CoreModel
 import SwiftUI
 
 /// Khối "Lời nhắn hội chúng" ngay dưới khối Phiên dịch ở dải màn hình màn Trực tiếp (TI.1 PR 4, mẫu M3
@@ -82,7 +83,7 @@ struct AudienceMessagesBlock: View {
                 .lineLimit(1)
             Spacer(minLength: 4)
             if bridge.waitingMessages > 0 {
-                Text(verbatim: "\(bridge.waitingMessages) đang chờ")
+                Text(verbatim: UIText.s("%@ đang chờ", "\(bridge.waitingMessages)"))
                     .font(Typography.number)
                     .foregroundStyle(Palette.text2)
                     .lineLimit(1)
@@ -105,7 +106,7 @@ struct AudienceMessagesBlock: View {
     private func content(_ bridge: AudienceBridge) -> some View {
         Text(
             verbatim: bridge.receivingMessages
-                ? "Đang nhận · \(bridge.viewers) người đang xem"
+                ? UIText.s("Đang nhận · %@ người đang xem", "\(bridge.viewers)")
                 : String(localized: "Đã đóng nhận · trang theo dõi vẫn chạy")
         )
         .font(Typography.caption)
@@ -147,7 +148,7 @@ struct AudienceMessagesBlock: View {
 
     private func filters(_ all: [AudienceMessage]) -> some View {
         HStack(spacing: 4) {
-            chip(title: "Tất cả \(all.count)", kind: nil)
+            chip(title: UIText.s("Tất cả %@", "\(all.count)"), kind: nil)
             ForEach(AudienceMessage.Kind.allCases, id: \.self) { kind in
                 let count = all.filter { $0.kind == kind }.count
                 if count > 0 {

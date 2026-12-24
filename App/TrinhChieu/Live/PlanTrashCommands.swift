@@ -24,7 +24,8 @@ extension AppEnvironment {
     func trashPlan(_ id: UUID, today: Date = Date()) {
         guard let library, library.plans[id] != nil else { return }
         if let block = planDeletionBlock(id) {
-            planTrashLog.notice("Không xoá chương trình: \(String(describing: block), privacy: .public)")
+            planTrashLog.notice(
+                UIText.s("Không xoá chương trình: %@", "\(String(describing: block), privacy: .public)"))
             return
         }
         let wasActive = activePlan?.id == id
@@ -35,7 +36,8 @@ extension AppEnvironment {
             playlistUndo = nil
             mediaRoleUndo = nil
         } catch {
-            planTrashLog.error("Không xoá được chương trình: \(String(describing: error), privacy: .public)")
+            planTrashLog.error(
+                UIText.s("Không xoá được chương trình: %@", "\(String(describing: error), privacy: .public)"))
             return
         }
         if wasActive {
@@ -51,7 +53,8 @@ extension AppEnvironment {
         do {
             try library.restore(undo.ticket)
         } catch {
-            planTrashLog.error("Không khôi phục được chương trình: \(String(describing: error), privacy: .public)")
+            planTrashLog.error(
+                UIText.s("Không khôi phục được chương trình: %@", "\(String(describing: error), privacy: .public)"))
             return false
         }
         if let id = undo.reopenID {
@@ -88,8 +91,8 @@ extension AppEnvironment {
     /// "9 mục vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. Bấm ⌘Z ngay sau đó để lấy lại."
     static func confirmMessage(_ plan: ServicePlan) -> String {
         let count = plan.items.count
-        let head = count == 0 ? "Chương trình trống" : "\(count) mục"
-        return "\(head) vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. "
+        let head = count == 0 ? "Chương trình trống" : UIText.s("%@ mục", "\(count)")
+        return UIText.s("%@ vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. ", "\(head)")
             + String(localized: "Bấm ⌘Z ngay sau đó để lấy lại.")
     }
 }

@@ -46,7 +46,7 @@ enum ZoomSendState: Equatable, Sendable {
         switch self {
         case .off: String(localized: "Không gửi")
         case .waiting: String(localized: "Chờ Zoom cho gửi")
-        case .sending(let width, let height): "Đang gửi \(width)×\(height)"
+        case .sending(let width, let height): UIText.s("Đang gửi %@×%@", "\(width)", "\(height)")
         case .failed: String(localized: "Gửi hình lỗi")
         }
     }

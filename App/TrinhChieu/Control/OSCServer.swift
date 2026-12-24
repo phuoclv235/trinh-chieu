@@ -80,7 +80,7 @@ final class OSCServer: @unchecked Sendable {
         guard running else { return }
         let rawPort = policy.settings.port
         guard let port = NWEndpoint.Port(rawValue: rawPort) else {
-            onStatus(.failed("Cổng OSC \(rawPort) không hợp lệ."))
+            onStatus(.failed(UIText.s("Cổng OSC %@ không hợp lệ.", "\(rawPort)")))
             return
         }
         let parameters = NWParameters.udp
@@ -91,7 +91,7 @@ final class OSCServer: @unchecked Sendable {
             created = try NWListener(using: parameters, on: port)
         } catch {
             logger.warning("Không mở được cổng OSC \(rawPort, privacy: .public): thử lại sau")
-            onStatus(.failed("Cổng OSC \(rawPort) đang bận."))
+            onStatus(.failed(UIText.s("Cổng OSC %@ đang bận.", "\(rawPort)")))
             scheduleRestart()
             return
         }
@@ -110,7 +110,7 @@ final class OSCServer: @unchecked Sendable {
                 created.cancel()
                 self.listener = nil
                 self.logger.error("Máy nhận OSC lỗi: \(String(describing: error), privacy: .public)")
-                self.onStatus(.failed("Cổng OSC \(rawPort) đang bận hoặc lỗi."))
+                self.onStatus(.failed(UIText.s("Cổng OSC %@ đang bận hoặc lỗi.", "\(rawPort)")))
                 self.scheduleRestart()
             default:
                 break

@@ -104,8 +104,9 @@ struct ServiceLogPane: View {
                 if browser.isScanning {
                     ProgressView().controlSize(.small)
                 } else {
-                    Text(verbatim: "\(browser.summaries.count) buổi").font(Typography.caption).foregroundStyle(
-                        Palette.text3)
+                    Text(verbatim: UIText.s("%@ buổi", "\(browser.summaries.count)")).font(Typography.caption)
+                        .foregroundStyle(
+                            Palette.text3)
                 }
             }
             .padding(.horizontal, 16)
@@ -218,7 +219,7 @@ struct ServiceLogPane: View {
                 head(summary, report: nil)
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(verbatim: "Đang đọc nhật ký (\(summary.eventCount) sự kiện)…")
+                    Text(verbatim: UIText.s("Đang đọc nhật ký (%@ sự kiện)…", "\(summary.eventCount)"))
                         .font(Typography.caption).foregroundStyle(Palette.text3)
                 }
                 .padding(20)
@@ -306,7 +307,10 @@ struct ServiceLogPane: View {
     private func subtitle(_ summary: ServiceLogSummary, report: ServiceLogReport?) -> String {
         var parts = [title(summary)]
         if let report {
-            parts.append("\(ServiceLogFormat.clock(report.startedAt)) đến \(ServiceLogFormat.clock(report.endedAt))")
+            parts.append(
+                UIText.s(
+                    "%@ đến %@", "\(ServiceLogFormat.clock(report.startedAt))",
+                    "\(ServiceLogFormat.clock(report.endedAt))"))
         } else {
             parts.append(ServiceLogFormat.clock(summary.startedAt))
         }
@@ -317,7 +321,7 @@ struct ServiceLogPane: View {
 
     @ViewBuilder private var banner: some View {
         if let undo = browser.undo {
-            bannerRow(text: "Đã chuyển nhật ký “\(undo.title)” vào Thùng rác") {
+            bannerRow(text: UIText.s("Đã chuyển nhật ký “%@” vào Thùng rác", "\(undo.title)")) {
                 Button {
                     browser.undoTrash(library: library)
                 } label: {

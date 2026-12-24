@@ -112,7 +112,7 @@ struct ScripturePanel: View {
         ) {
             Text("Một bản").tag("")
             ForEach(others, id: \.code) { info in
-                Text(verbatim: "Song ngữ: \(info.displayAbbreviation)").tag(info.code)
+                Text(verbatim: UIText.s("Song ngữ: %@", "\(info.displayAbbreviation)")).tag(info.code)
             }
         } label: {
             Text("Song ngữ")

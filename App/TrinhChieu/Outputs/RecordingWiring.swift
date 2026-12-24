@@ -92,7 +92,7 @@ extension AppEnvironment {
     private static func fileLines(_ recording: RecordingController) -> String {
         let name = recording.currentURL?.lastPathComponent ?? String(localized: "đang mở tệp")
         let elapsed = recording.startedAt.map { RecordingFormat.elapsed(Date().timeIntervalSince($0)) } ?? "0:00:00"
-        return "Tệp: \(name)\nĐã ghi: \(elapsed)"
+        return UIText.s("Tệp: %@\nĐã ghi: %@", "\(name)", "\(elapsed)")
     }
 
     private static func ask(title: String, detail: String, confirm: String, cancel: String) -> Bool {

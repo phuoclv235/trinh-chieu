@@ -108,7 +108,7 @@ struct EverythingResults: View {
                 .foregroundStyle(Palette.text2)
                 .fixedSize()
             if searchesMeaning.wrappedValue {
-                Text(verbatim: "\(related.songs.count + related.verses.count) · theo chủ đề")
+                Text(verbatim: UIText.s("%@ · theo chủ đề", "\(related.songs.count + related.verses.count)"))
                     .font(.system(size: 10.5).monospacedDigit())
                     .foregroundStyle(Palette.text3)
                     .fixedSize()
@@ -132,7 +132,9 @@ struct EverythingResults: View {
     @ViewBuilder private var emptyScripture: some View {
         EverythingHeader(group: .scripture, title: EverythingGroup.scripture.title, count: 0)
         hint(
-            "Không có câu nào chứa “\(result.query.trimmingCharacters(in: .whitespaces))”. Thử gõ địa chỉ, ví dụ “Lu-ca 2”."
+            UIText.s(
+                "Không có câu nào chứa “%@”. Thử gõ địa chỉ, ví dụ “Lu-ca 2”.",
+                "\(result.query.trimmingCharacters(in: .whitespaces))")
         )
         Spacer().frame(height: 6)
     }

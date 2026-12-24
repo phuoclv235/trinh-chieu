@@ -98,7 +98,7 @@ struct StageSettingsTab: View {
         let scale = block == .current ? textScale : options.scale(block)
         return HStack(spacing: 12) {
             Toggle(isOn: visibleBinding(block)) {
-                Text(verbatim: "Hiện \(title)")
+                Text(verbatim: UIText.s("Hiện %@", "\(title)"))
             }
             .labelsHidden()
             .toggleStyle(.switch)
@@ -112,7 +112,7 @@ struct StageSettingsTab: View {
             Slider(value: scaleBinding(block), in: StageDisplayOptions.scaleRange, step: 0.05)
                 .frame(width: 132)
                 .disabled(!visible)
-                .accessibilityLabel(Text(verbatim: "Cỡ \(title)"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Cỡ %@", "\(title)")))
             Text(verbatim: "\(Int((scale * 100).rounded()))%")
                 .font(Typography.number)
                 .foregroundStyle(Palette.text2)

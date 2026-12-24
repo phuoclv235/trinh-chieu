@@ -126,7 +126,7 @@ struct AttachToItemMenuItem: View {
             Button {
                 environment.attachToItem(attachment, itemID: item.id)
             } label: {
-                Text(verbatim: "Gắn vào mục đang chọn: \(title)")
+                Text(verbatim: UIText.s("Gắn vào mục đang chọn: %@", "\(title)"))
             }
             .disabled(!environment.canEditItemActions)
             Divider()

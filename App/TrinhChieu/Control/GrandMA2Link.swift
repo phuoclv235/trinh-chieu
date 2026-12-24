@@ -101,7 +101,7 @@ final class GrandMA2Link: @unchecked Sendable {
         }
         guard let command else {
             if session.phase == .ready {
-                once.resume(.ok(reply: "Đã vào · \(user)"))
+                once.resume(.ok(reply: UIText.s("Đã vào · %@", "\(user)")))
             } else {
                 waiters.append(once)
                 connect()

@@ -80,7 +80,7 @@ struct LookEffectsPanel: View {
                 Text("Bộ lọc").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
                 Spacer()
                 let count = filters.activeCount
-                Text(verbatim: count > 0 ? "\(count) đang bật" : String(localized: "chưa bật"))
+                Text(verbatim: count > 0 ? UIText.s("%@ đang bật", "\(count)") : String(localized: "chưa bật"))
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                 Button {
                     change(.none, true)

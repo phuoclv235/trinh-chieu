@@ -108,7 +108,7 @@ struct ItemActionsSheet: View {
 
     private func footer(_ item: ServicePlanItem) -> some View {
         HStack {
-            Text(verbatim: "\(item.entryActions.count) / \(SlideAction.maxPerItem) hành động")
+            Text(verbatim: UIText.s("%@ / %@ hành động", "\(item.entryActions.count)", "\(SlideAction.maxPerItem)"))
                 .font(Typography.small)
                 .monospacedDigit()
                 .foregroundStyle(Palette.text3)

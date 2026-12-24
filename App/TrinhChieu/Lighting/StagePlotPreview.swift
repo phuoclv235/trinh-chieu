@@ -1,3 +1,4 @@
+import CoreModel
 import Lighting
 import SwiftUI
 
@@ -60,7 +61,7 @@ struct StagePlotPreview: View {
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: name))
-        .accessibilityLabel(Text(verbatim: "Sửa riêng \(name)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Sửa riêng %@", "\(name)")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -78,7 +79,9 @@ struct StagePlotLegend: View {
                         width: 10, height: 10)
                     Text(
                         verbatim:
-                            "\(swatch.name) · \(rig.groups.first { $0.id == swatch.groupID }?.members.count ?? 0) đèn")
+                            UIText.s(
+                                "%@ · %@ đèn", "\(swatch.name)",
+                                "\(rig.groups.first { $0.id == swatch.groupID }?.members.count ?? 0)"))
                 }
             }
             Text("Bấm một chấm để sửa riêng đèn đó").foregroundStyle(Palette.text3)

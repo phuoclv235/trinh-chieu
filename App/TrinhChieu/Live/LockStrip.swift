@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 
 /// Dải dưới thanh công cụ của Khoá khi đang nhóm (TD.2 PR 2, mẫu `design/service-flow.html` phần "Khoá"):
@@ -66,7 +67,8 @@ private struct LockReminderLine: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Palette.text2)
                 .accessibilityHidden(true)
-            (Text(verbatim: "Đã tới giờ nhóm \(start). ").font(Typography.controlStrong).foregroundStyle(Palette.text)
+            (Text(verbatim: UIText.s("Đã tới giờ nhóm %@. ", "\(start)")).font(Typography.controlStrong)
+                .foregroundStyle(Palette.text)
                 + Text("Khoá chương trình để không lỡ tay xoá, kéo mục?").font(Typography.control)
                 .foregroundStyle(Palette.text3))
                 .lineLimit(1)

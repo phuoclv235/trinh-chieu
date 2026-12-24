@@ -53,8 +53,8 @@ enum AgentShowTools {
         }
         var text =
             state.isLocked ? String(localized: "Đang Khoá trình chiếu.") : String(localized: "Trình chiếu đang mở.")
-        if let title = object["live"]?["title"]?.stringValue { text += " Trên Màn LED: \(title)." }
-        if let title = object["preview"]?["title"]?.stringValue { text += " Đang xem trước: \(title)." }
+        if let title = object["live"]?["title"]?.stringValue { text += UIText.s(" Trên Màn LED: %@.", "\(title)") }
+        if let title = object["preview"]?["title"]?.stringValue { text += UIText.s(" Đang xem trước: %@.", "\(title)") }
         return .done(text, .object(object))
     }
 
@@ -95,7 +95,9 @@ enum AgentShowTools {
         }
         guard environment.send(.selectItem(source)) == .applied else { return refused(environment) }
         return .done(
-            "Đã đưa \"\(sequence.title)\" lên Xem trước (\(sequence.slides.count) trang). Màn LED không đổi.",
+            UIText.s(
+                "Đã đưa \"%@\" lên Xem trước (%@ trang). Màn LED không đổi.", "\(sequence.title)",
+                "\(sequence.slides.count)"),
             ["title": .string(sequence.title), "slides": .integer(Int64(sequence.slides.count))])
     }
 
@@ -107,10 +109,10 @@ enum AgentShowTools {
                 "unavailable", String(localized: "Chưa có gì trên Xem trước. Bạn đưa nội dung lên Xem trước trước."))
         }
         guard sequence.slides.indices.contains(slideIndex), sequence.slides[slideIndex].slide.enabled else {
-            return .ignored("bad-arguments", "Trang \(slideIndex + 1) không có hoặc đang tắt.")
+            return .ignored("bad-arguments", UIText.s("Trang %@ không có hoặc đang tắt.", "\(slideIndex + 1)"))
         }
         guard environment.send(.goLive(source, slideIndex: slideIndex)) == .applied else { return refused(environment) }
-        return .done("Đã lên Màn LED trang \(slideIndex + 1) của \"\(sequence.title)\".")
+        return .done(UIText.s("Đã lên Màn LED trang %@ của \"%@\".", "\(slideIndex + 1)", "\(sequence.title)"))
     }
 
     private static func action(_ action: ControlAction, done: String, environment: AppEnvironment)

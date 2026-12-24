@@ -13,7 +13,7 @@ enum TimerNames {
     /// "Đồng hồ 1 · Giảng", hoặc "Đồng hồ 1" khi chưa đặt tên.
     static func title(_ slot: Int) -> String {
         let name = name(slot)
-        return name.isEmpty ? "Đồng hồ \(slot)" : "Đồng hồ \(slot) · \(name)"
+        return name.isEmpty ? UIText.s("Đồng hồ %@", "\(slot)") : UIText.s("Đồng hồ %@ · %@", "\(slot)", "\(name)")
     }
 }
 
@@ -206,7 +206,7 @@ struct TimersPanel: View {
             Text(
                 verbatim: isOn
                     ? String(localized: "Đang trên LED; bấm để gỡ (⌃⌘D)")
-                    : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED (⌃⌘D)")
+                    : UIText.s("Đưa đếm ngược của %@ lên LED (⌃⌘D)", "\(TimerNames.title(slot))"))
         )
         .accessibilityLabel(
             Text(verbatim: isOn ? String(localized: "Gỡ đếm ngược khỏi LED") : String(localized: "Lên LED"))
@@ -278,7 +278,7 @@ struct TimersPanel: View {
         .padding(.top, 4)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Đặt nhanh Đồng hồ \(selected)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Đặt nhanh Đồng hồ %@", "\(selected)")))
     }
 
     private var quickSlotLabel: some View {
@@ -286,7 +286,7 @@ struct TimersPanel: View {
             .font(Typography.numberSmall)
             .foregroundStyle(Palette.text3)
             .frame(minWidth: 10)
-            .help(Text(verbatim: "Đặt nhanh Đồng hồ \(selected)"))
+            .help(Text(verbatim: UIText.s("Đặt nhanh Đồng hồ %@", "\(selected)")))
     }
 
     @ViewBuilder private var minuteChips: some View {
@@ -364,7 +364,7 @@ struct TimersPanel: View {
         var detail: String
         switch timer.setup {
         case .countdown(let duration):
-            detail = "đếm ngược \(DynamicText.duration(duration, roundingUp: true))"
+            detail = UIText.s("đếm ngược %@", "\(DynamicText.duration(duration, roundingUp: true))")
         case .countdownTo(let hour, let minute):
             detail = String(format: "tới %02ld:%02ld", hour, minute)
         case .countUp:

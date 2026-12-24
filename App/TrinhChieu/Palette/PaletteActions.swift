@@ -210,7 +210,7 @@ extension AppEnvironment {
         ]
         return slots.enumerated().map { index, id in
             PaletteCommand(
-                id: id, title: "Đếm ngược lên LED: Đồng hồ \(index + 1)",
+                id: id, title: UIText.s("Đếm ngược lên LED: Đồng hồ %@", "\(index + 1)"),
                 keywords: ["countdown led", "dem nguoc len led", "dong ho \(index + 1)"], shortcut: nil)
         }
             + [

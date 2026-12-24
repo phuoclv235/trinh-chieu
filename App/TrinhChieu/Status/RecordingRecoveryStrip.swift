@@ -1,3 +1,4 @@
+import CoreModel
 import SwiftUI
 
 /// Dải báo sau khi sập lúc đang ghi (TG.1 PR 3, mẫu `design/recording.html` trạng thái "crash"): tệp ghi dở vẫn xem
@@ -44,10 +45,12 @@ struct RecordingRecoveryStrip: View {
 
     private func message(last: URL, count: Int) -> String {
         let modified = (try? last.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-        let until = modified.map { " tới \(RecordingFormat.clock($0))" } ?? ""
-        let more = count > 1 ? " và \(count - 1) phần trước" : ""
+        let until = modified.map { UIText.s(" tới %@", "\(RecordingFormat.clock($0))") } ?? ""
+        let more = count > 1 ? UIText.s(" và %@ phần trước", "\(count - 1)") : ""
         return
-            "Lần ghi trước chưa kết thúc đúng cách. Tệp vẫn xem được\(until) (\u{201C}\(last.lastPathComponent)\u{201D}\(more))."
+            UIText.s(
+                "Lần ghi trước chưa kết thúc đúng cách. Tệp vẫn xem được%@ (\u{201C}%@\u{201D}%@).", "\(until)",
+                "\(last.lastPathComponent)", "\(more)")
     }
 }
 

@@ -215,7 +215,10 @@ struct RecordingMinutesAccessory: View {
                     .help(
                         Text(
                             verbatim:
-                                "Tới trần thì Hệ thống tự dừng sạch. \(SlideAction.recordingMinutesRange.lowerBound) đến \(SlideAction.recordingMinutesRange.upperBound) phút"
+                                UIText.s(
+                                    "Tới trần thì Hệ thống tự dừng sạch. %@ đến %@ phút",
+                                    "\(SlideAction.recordingMinutesRange.lowerBound)",
+                                    "\(SlideAction.recordingMinutesRange.upperBound)")
                         ))
                 Text("phút tối đa").font(Typography.small).foregroundStyle(Palette.text3)
             }
@@ -253,7 +256,7 @@ struct SlideActionAddMenu: View {
             mediaMenu("Đổi lớp phủ", layer: .overlay, kinds: [.image, .video])
             submenu(String(localized: "Xoá một lớp")) {
                 ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in
-                    item("Xoá \(SlideActionText.layerName(layer))") { onAdd(.clearLayer(layer)) }
+                    item(UIText.s("Xoá %@", "\(SlideActionText.layerName(layer))")) { onAdd(.clearLayer(layer)) }
                 }
             }
             submenu(String(localized: "Âm thanh")) {
@@ -279,7 +282,7 @@ struct SlideActionAddMenu: View {
                         item("Đặt lại") { onAdd(.resetTimer(slot)) }
                         Divider()
                         ForEach(TimersPanel.quickMinutes, id: \.self) { minutes in
-                            item("Đếm ngược \(minutes) phút") {
+                            item(UIText.s("Đếm ngược %@ phút", "\(minutes)")) {
                                 onAdd(.setTimer(slot, .countdown(duration: Double(minutes * 60))))
                             }
                         }
@@ -323,7 +326,7 @@ struct SlideActionAddMenu: View {
             LightAddMenu(onAdd: onAdd)
             // TG.2 (mẫu "actions"): hai dòng Ghi hình; Dừng chỉ dừng bản Tự ghi.
             Section {
-                item("Bắt đầu ghi hình, trần \(SlideAction.defaultRecordingMinutes) phút") {
+                item(UIText.s("Bắt đầu ghi hình, trần %@ phút", "\(SlideAction.defaultRecordingMinutes)")) {
                     onAdd(.startRecording(maxMinutes: SlideAction.defaultRecordingMinutes))
                 }
                 item("Dừng ghi hình (chỉ bản Tự ghi)") { onAdd(.stopRecording) }

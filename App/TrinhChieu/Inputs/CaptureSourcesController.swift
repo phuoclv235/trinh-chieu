@@ -294,7 +294,7 @@ import os
     func saveCamera(_ source: InputSource, isMain: Bool) {
         var next = list
         guard next.upsert(source) else {
-            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            notice = UIText.s("Đã đủ %@ nguồn. Xoá bớt một nguồn để thêm nguồn mới.", "\(InputSourceList.maxSources)")
             return
         }
         if isMain {
@@ -352,7 +352,7 @@ import os
             kind: .camera(candidate.identity))
         var next = list
         guard next.upsert(source) else {
-            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            notice = UIText.s("Đã đủ %@ nguồn. Xoá bớt một nguồn để thêm nguồn mới.", "\(InputSourceList.maxSources)")
             return nil
         }
         apply(next)
@@ -447,7 +447,7 @@ import os
     func commitEditing(_ source: InputSource) {
         var next = list
         guard next.upsert(source) else {
-            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            notice = UIText.s("Đã đủ %@ nguồn. Xoá bớt một nguồn để thêm nguồn mới.", "\(InputSourceList.maxSources)")
             return
         }
         editing = nil
@@ -504,7 +504,7 @@ import os
     func pick(_ kind: PickKind, replacing: InputSource? = nil) {
         notice = nil
         if replacing == nil, list.sources.count >= InputSourceList.maxSources {
-            notice = "Đã đủ \(InputSourceList.maxSources) nguồn. Xoá bớt một nguồn để thêm nguồn mới."
+            notice = UIText.s("Đã đủ %@ nguồn. Xoá bớt một nguồn để thêm nguồn mới.", "\(InputSourceList.maxSources)")
             return
         }
         guard #available(macOS 15.2, *) else {

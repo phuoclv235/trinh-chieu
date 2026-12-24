@@ -29,12 +29,15 @@ import IOSurface
             var last = ""
             while !Task.isCancelled {
                 let frames = [ZoomFeed.speaker, .share].map { feed -> String in
-                    guard let frame = feeds.latestFrame(for: .zoomFeed(feed)) else { return "\(feed): chưa có hình" }
+                    guard let frame = feeds.latestFrame(for: .zoomFeed(feed)) else {
+                        return UIText.s("%@: chưa có hình", "\(feed)")
+                    }
                     return "\(feed): \(frame.texture.width)x\(frame.texture.height)"
                 }
                 let line =
-                    "trạng thái \(bridge.status) · \(bridge.roster.participants.count) người dự · "
-                    + "tiêu điểm \(bridge.spotlight) · " + frames.joined(separator: ", ")
+                    UIText.s(
+                        "trạng thái %@ · %@ người dự · ", "\(bridge.status)", "\(bridge.roster.participants.count)")
+                    + UIText.s("tiêu điểm %@ · ", "\(bridge.spotlight)") + frames.joined(separator: ", ")
                 pickStreams(bridge, feeds: feeds)
                 snapshotIfAsked(feeds)
                 if line != last {

@@ -1,5 +1,6 @@
 import AgentLink
 import AppKit
+import CoreModel
 import SwiftUI
 
 /// Cài đặt › Claude (TY.1 PR 3; mẫu `design/settings-claude.html` phương án A "Thang quyền", Phuoc duyệt 2026-12-23):
@@ -61,7 +62,9 @@ struct AgentSettingsTab: View {
                     title: "Hoạt động gần đây", systemImage: "clock",
                     detail: "Việc Claude vừa làm. Thay đổi trong thư viện hoàn tác bằng ⌘Z ở màn chính."
                 ) {
-                    Text(verbatim: "\(AgentLimits.activityCapacity) dòng cuối, không lưu lời bài hay câu tìm")
+                    Text(
+                        verbatim: UIText.s(
+                            "%@ dòng cuối, không lưu lời bài hay câu tìm", "\(AgentLimits.activityCapacity)"))
                 }
                 SettingsGroup { activityRows }
                     .opacity(settings.enabled ? 1 : 0.5)
@@ -155,7 +158,8 @@ struct AgentSettingsTab: View {
         if guest.lastSeen != .distantPast {
             parts.append(
                 now.timeIntervalSince(guest.lastSeen) < 60
-                    ? "vừa dùng" : "lần cuối \(guest.lastSeen.formatted(date: .omitted, time: .shortened))")
+                    ? "vừa dùng"
+                    : UIText.s("lần cuối %@", "\(guest.lastSeen.formatted(date: .omitted, time: .shortened))"))
         }
         parts.append(service.standing(of: guest.name))
         return SettingsRow(

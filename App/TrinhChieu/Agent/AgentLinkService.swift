@@ -234,10 +234,16 @@ final class AgentLinkService {
                 }
                 try merged.write(to: url, options: .atomic)
             } catch {
-                return (false, "Không ghi được tệp cấu hình của Claude Desktop (\(error.localizedDescription)).")
+                return (
+                    false,
+                    UIText.s("Không ghi được tệp cấu hình của Claude Desktop (%@).", "\(error.localizedDescription)")
+                )
             }
             return (
-                true, "Đã thêm \"\(AgentPaths.serverKey)\" vào Claude Desktop. Bạn thoát hẳn Claude Desktop rồi mở lại."
+                true,
+                UIText.s(
+                    "Đã thêm \"%@\" vào Claude Desktop. Bạn thoát hẳn Claude Desktop rồi mở lại.",
+                    "\(AgentPaths.serverKey)")
             )
         }.value
     }

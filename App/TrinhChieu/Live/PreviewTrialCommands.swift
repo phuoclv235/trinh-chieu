@@ -32,7 +32,7 @@ struct PreviewTrial: Equatable {
         var parts: [String] = []
         if !hasLive { parts.append("Chưa có trang trên màn") }
         if isVideo { parts.append("Khung đại diện của video") }
-        if let lookName { parts.append("trong Cảnh “\(lookName)”") }
+        if let lookName { parts.append(UIText.s("trong Cảnh “%@”", "\(lookName)")) }
         let text = parts.joined(separator: ", ")
         return text.prefix(1).uppercased() + text.dropFirst()
     }

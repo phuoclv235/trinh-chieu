@@ -57,7 +57,7 @@ struct NodesSettingsTab: View {
                 }
                 SettingsRow(
                     title: "Máy này là Máy chủ",
-                    detail: "\(bridge.masterName) · chỉ nhận máy trong cùng mạng nội bộ"
+                    detail: UIText.s("%@ · chỉ nhận máy trong cùng mạng nội bộ", "\(bridge.masterName)")
                 ) {
                     HStack(spacing: 12) {
                         statusLabel
@@ -232,7 +232,7 @@ struct NodesSettingsTab: View {
                 Text("Đổi tên")
             }
         } message: { row in
-            Text(verbatim: "Tên mới chỉ đổi ở máy chủ này, thay cho “\(row.name)”.")
+            Text(verbatim: UIText.s("Tên mới chỉ đổi ở máy chủ này, thay cho “%@”.", "\(row.name)"))
         }
         .alert(
             Text(verbatim: "Gỡ “\(removing?.name ?? "")”?"),
@@ -345,7 +345,8 @@ struct NodesSettingsTab: View {
 
     private var notice: String? {
         if case .failed(let reason) = hostStatus {
-            return "Không mở được cổng cho máy con: \(reason) Trình chiếu trên máy này vẫn chạy bình thường."
+            return UIText.s(
+                "Không mở được cổng cho máy con: %@ Trình chiếu trên máy này vẫn chạy bình thường.", "\(reason)")
         }
         if bridge.archiveUnreadable {
             return String(localized: "Không đọc được danh sách máy con đã ghép; các máy cần ghép lại.")
@@ -367,7 +368,8 @@ struct NodesSettingsTab: View {
     // MARK: - Máy con đã ghép
 
     private var listMeta: String {
-        bridge.rows.isEmpty ? "tối đa \(NodeHub.maxNodes) máy" : NodeHostText.listMeta(rows: bridge.rows)
+        bridge.rows.isEmpty
+            ? UIText.s("tối đa %@ máy", "\(NodeHub.maxNodes)") : NodeHostText.listMeta(rows: bridge.rows)
     }
 
     @ViewBuilder private var nodeList: some View {
@@ -439,7 +441,7 @@ struct NodesSettingsTab: View {
             VStack(alignment: .leading, spacing: 8) {
                 step(
                     1, "Mở Hệ thống trên máy Mac kia",
-                    "Cùng bản \(NodeBridge.appVersion), cùng mạng nội bộ với máy này")
+                    UIText.s("Cùng bản %@, cùng mạng nội bộ với máy này", "\(NodeBridge.appVersion)"))
                 step(
                     2, "Chọn Chế độ máy con",
                     String(localized: "Ở màn chào, hoặc Cài đặt › Máy con trên máy đó. Mã 6 số hiện lên màn của nó"))
@@ -563,7 +565,7 @@ private struct NodeBlock: View {
                         }
                         .buttonStyle(.plain)
                         .help(Text("Đổi tên"))
-                        .accessibilityLabel(Text(verbatim: "Đổi tên \(row.name)"))
+                        .accessibilityLabel(Text(verbatim: UIText.s("Đổi tên %@", "\(row.name)")))
                     }
                 }
                 Text(verbatim: row.rolesText)
@@ -641,7 +643,8 @@ private struct NodeBlock: View {
                                 .init(value: $0, title: NodeHostText.roleName($0))
                             },
                             selection: Binding(get: { display.target }, set: { setRole(display.id, $0) }),
-                            accessibilityTitle: Text(verbatim: "\(row.name) · \(display.name) chiếu gì")
+                            accessibilityTitle: Text(
+                                verbatim: UIText.s("%@ · %@ chiếu gì", "\(row.name)", "\(display.name)"))
                         )
                         .frame(height: 24)
                         .disabled(!interactive)
@@ -764,7 +767,7 @@ private struct NodeBlock: View {
         .fixedSize()
         .disabled(!interactive || display.target == nil)
         .help(Text(verbatim: tip))
-        .accessibilityLabel(Text(verbatim: "Cảnh đầu ra của \(display.name): \(label)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Cảnh đầu ra của %@: %@", "\(display.name)", "\(label)")))
     }
 
     /// Các mục của danh sách Cảnh: Theo máy chủ (kèm Cảnh máy chủ đang dùng), Cảnh đã lưu (kèm tỉ lệ khung; Cảnh mới
@@ -888,7 +891,7 @@ private struct NodeBlock: View {
                     SegmentedChoice<NodeAudioSource>.Option(value: $0, title: NodeHostText.audioSourceShort($0))
                 },
                 selection: Binding(get: { row.audio.source }, set: { setAudio($0) }),
-                accessibilityTitle: Text(verbatim: "Tiếng của \(row.name)"),
+                accessibilityTitle: Text(verbatim: UIText.s("Tiếng của %@", "\(row.name)")),
                 small: true
             )
             .disabled(!interactive)
@@ -967,7 +970,7 @@ private struct NodePairRequestView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 4) {
-                        Text(verbatim: "còn \(NodeHostText.countdown(request.secondsLeft))")
+                        Text(verbatim: UIText.s("còn %@", "\(NodeHostText.countdown(request.secondsLeft))"))
                             .font(Typography.caption).foregroundStyle(Palette.text2)
                         ProgressView(
                             value: Double(max(request.secondsLeft, 0)),

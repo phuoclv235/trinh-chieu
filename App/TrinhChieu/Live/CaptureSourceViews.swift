@@ -91,7 +91,7 @@ struct InputSourcesSection: View {
                 action: (String(localized: "Mở Cài đặt hệ thống"), Self.openCameraSettings))
         } else if let busy = sources.list.cameras.first(where: { sources.statuses[$0.id] == .waiting(.inUse) }) {
             NoteRow(
-                title: "“\(busy.name)” đang bị ứng dụng khác dùng.",
+                title: UIText.s("“%@” đang bị ứng dụng khác dùng.", "\(busy.name)"),
                 detail:
                     String(
                         localized:
@@ -115,7 +115,8 @@ struct InputSourcesSection: View {
         } else if let first = sources.denied.first, let source = sources.list[first] {
             NoteRow(
                 title: String(localized: "Đang dùng hết 2 nguồn bắt hình."),
-                detail: "“\(source.name)” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.", action: nil)
+                detail: UIText.s("“%@” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.", "\(source.name)"),
+                action: nil)
         }
     }
 
@@ -282,7 +283,7 @@ struct CaptureSourceCard: View {
             }
             Divider()
             Button(
-                source.kind.isCamera ? "Xoá camera “\(source.name)”" : String(localized: "Xoá nguồn"),
+                source.kind.isCamera ? UIText.s("Xoá camera “%@”", "\(source.name)") : String(localized: "Xoá nguồn"),
                 role: .destructive
             ) {
                 environment.removeCaptureSource(source.id)
@@ -379,26 +380,29 @@ struct CaptureSourceCard: View {
         }
         switch status {
         case .connecting:
-            return CardState(text: "Đang nối · \(what)", lamp: .steady(Palette.late), isWaiting: false)
+            return CardState(text: UIText.s("Đang nối · %@", "\(what)"), lamp: .steady(Palette.late), isWaiting: false)
         case .running:
-            let base = liveLayer.map { "\(onLayerText($0)) · \(what)" } ?? "Đang bắt · \(what)"
+            let base = liveLayer.map { "\(onLayerText($0)) · \(what)" } ?? UIText.s("Đang bắt · %@", "\(what)")
             return CardState(
-                text: hint == nil ? base : "\(base) · lệch hệ khung", lamp: .breathing(Palette.accent),
+                text: hint == nil ? base : UIText.s("%@ · lệch hệ khung", "\(base)"), lamp: .breathing(Palette.accent),
                 isWaiting: false, hint: hint)
         case .waiting(let reason):
             let text: String
             switch reason {
             case .noTarget:
-                text = isCamera ? String(localized: "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được") : "Chờ \(what)"
+                text =
+                    isCamera
+                    ? String(localized: "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được")
+                    : UIText.s("Chờ %@", "\(what)")
             case .lost: text = String(localized: "Mất hình · giữ khung cuối 5 giây rồi trống")
             case .notPermitted:
                 text = isCamera ? String(localized: "Chưa được phép dùng camera") : String(localized: "Chưa được phép")
             case .inUse: text = String(localized: "Ứng dụng khác đang dùng camera · thử lại sau 5 giây")
-            case .failed, .timedOut: text = "Đang thử lại · \(what)"
+            case .failed, .timedOut: text = UIText.s("Đang thử lại · %@", "\(what)")
             }
             return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true)
         case nil:
-            return CardState(text: "Sẵn sàng · \(what)", lamp: .steady(Palette.ok), isWaiting: false)
+            return CardState(text: UIText.s("Sẵn sàng · %@", "\(what)"), lamp: .steady(Palette.ok), isWaiting: false)
         }
     }
 
@@ -414,8 +418,8 @@ struct CaptureSourceCard: View {
     private static func detail(_ kind: InputSource.Kind) -> String {
         switch kind {
         case .window(let bundleID, let title, _):
-            return title.isEmpty ? appName(bundleID) : "cửa sổ \(appName(bundleID))"
-        case .application(let bundleID): return "mọi cửa sổ \(appName(bundleID))"
+            return title.isEmpty ? appName(bundleID) : UIText.s("cửa sổ %@", "\(appName(bundleID))")
+        case .application(let bundleID): return UIText.s("mọi cửa sổ %@", "\(appName(bundleID))")
         case .display: return String(localized: "cả màn hình")
         case .zoomFeed: return "Zoom"
         case .camera(let identity): return identity.name.isEmpty ? "camera" : identity.name
@@ -498,9 +502,9 @@ private struct Badge: View {
 enum InputSourcesText {
     /// "tối đa 2 camera · 2 nguồn bắt hình cùng lúc · 0 camera · 1 nguồn".
     static func budget(cameras: Int, viaNode: Int = 0, captures: Int) -> String {
-        let node = viaNode > 0 ? " · \(viaNode) qua máy con" : ""
-        return "tối đa \(NodeUplinkBudget.maxCameras) camera · 2 nguồn bắt hình cùng lúc · "
-            + "\(cameras) camera\(node) · \(captures) nguồn"
+        let node = viaNode > 0 ? UIText.s(" · %@ qua máy con", "\(viaNode)") : ""
+        return UIText.s("tối đa %@ camera · 2 nguồn bắt hình cùng lúc · ", "\(NodeUplinkBudget.maxCameras)")
+            + UIText.s("%@ camera%@ · %@ nguồn", "\(cameras)", "\(node)", "\(captures)")
     }
 
     static let budgetHelp =
@@ -659,7 +663,9 @@ struct CaptureSourceSheet: View {
                         if let image {
                             fact(
                                 "Cỡ hình ra",
-                                "\(Int(Double(image.width) * crop.width)) × \(Int(Double(image.height) * crop.height)) (ảnh thử)"
+                                UIText.s(
+                                    "%@ × %@ (ảnh thử)", "\(Int(Double(image.width) * crop.width))",
+                                    "\(Int(Double(image.height) * crop.height))")
                             )
                         }
                         fact("Mất hình", String(localized: "giữ khung cuối 5 giây rồi trống"))
@@ -701,24 +707,31 @@ struct CaptureSourceSheet: View {
         switch initial.kind {
         case .window(let bundleID, let title, _):
             return
-                "\(CaptureSourceCard.appName(bundleID)) · “\(title)”. Đóng mở lại cửa sổ, Hệ thống tự nhận lại theo tiêu đề."
+                UIText.s(
+                    "%@ · “%@”. Đóng mở lại cửa sổ, Hệ thống tự nhận lại theo tiêu đề.",
+                    "\(CaptureSourceCard.appName(bundleID))", "\(title)")
         case .application(let bundleID):
-            return "Mọi cửa sổ của \(CaptureSourceCard.appName(bundleID)). Cửa sổ của Hệ thống được loại khỏi hình."
+            return UIText.s(
+                "Mọi cửa sổ của %@. Cửa sổ của Hệ thống được loại khỏi hình.", "\(CaptureSourceCard.appName(bundleID))")
         case .display:
             return String(localized: "Cả màn hình. Cửa sổ của Hệ thống được loại khỏi hình.")
         case .zoomFeed:
             return ""
         case .camera(let identity):
-            return "Camera “\(identity.name)”. Rút cắm hay đổi cổng, Hệ thống tự nhận lại."
+            return UIText.s("Camera “%@”. Rút cắm hay đổi cổng, Hệ thống tự nhận lại.", "\(identity.name)")
         case .nodeCamera:
-            return "Camera cắm ở máy con, gửi hình về máy này qua mạng nội bộ (\(NodeHostText.nodeCameraDelayLabel))."
+            return UIText.s(
+                "Camera cắm ở máy con, gửi hình về máy này qua mạng nội bộ (%@).",
+                "\(NodeHostText.nodeCameraDelayLabel)")
         }
     }
 
     private var cropLabel: String {
         if crop == .full { return "Toàn hình" }
         return
-            "Cắt: trên \(Int((crop.y * 100).rounded()))% · dưới \(Int(((1 - crop.y - crop.height) * 100).rounded()))%"
+            UIText.s(
+                "Cắt: trên %@%% · dưới %@%%", "\(Int((crop.y * 100).rounded()))",
+                "\(Int(((1 - crop.y - crop.height) * 100).rounded()))")
     }
 
     private func fact(_ label: String, _ value: String) -> some View {

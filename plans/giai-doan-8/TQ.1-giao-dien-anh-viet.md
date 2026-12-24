@@ -27,6 +27,7 @@ Không đổi: lời bài hát (kể cả song ngữ `//`), Kinh Thánh, phụ �
 - Một bảng `App/Resources/Localizable.xcstrings`, ngôn ngữ gốc `vi`, thêm `en`. `project.yml` thêm `en` vào `knownRegions`, `Info.plist` thêm `en` vào `CFBundleLocalizations`.
 - Khoá là câu tiếng Việt như đang viết trong mã (Xcode tự rút từ `Text`, `Button`, `Label`, `Toggle`, `.help`…). 616 khoá tiếng Anh có sẵn (kiểu `"%@ (not connected)"`) giữ nguyên, bản `en` của chúng là chính khoá.
 - Chữ đang ở kiểu `String` (khoảng 3.500 dòng ở App, ví dụ `SettingsTab.title`) đổi sang `String(localized:)` hoặc `LocalizedStringResource`. Chữ ghép bằng `+` đổi thành một câu có chỗ điền (nhật ký lỗi CI mục CI-33).
+- Lệch đặc tả (PR 4c, 2026-12-24): `xcodebuild -exportLocalizations` không rút được câu có chỗ điền vì phần lớn là kiểu `String`. Câu có chỗ điền ở App đổi sang `UIText.s("mẫu %@", "\(x)")` (668 mẫu, 653 khoá mới); `App/project.yml` thêm `developmentLanguage: vi` để lệnh export chạy được.
 - Chữ sinh ở lõi Linux (khoảng 3.200 dòng, nhiều ở `CoreModel/Show`, `NodeSync/Standby`, `CoreModel/Zoom`): thêm `CoreModel/Localization/UIText.swift` với `UIText.t(_:)` và `UIText.f(_:_:)` (mẫu `String(format:)`), mặc định trả nguyên câu tiếng Việt; App gắn bộ tra `Bundle.main.localizedString(forKey:value:table:)` lúc mở (cùng kiểu `BilingualLyrics.setHeightMeasure`). Lõi không phụ thuộc Bundle hay xcstrings nên vẫn build, test trên Linux.
 
 ### 3.3 Kịch bản và CI

@@ -20,15 +20,17 @@ import Foundation
             let name = environment.availableLooks(for: target).first { $0.id == lookID }?.name
             guard let name else {
                 return Line(
-                    text: "Đổi Cảnh đầu ra của \(outputName(target)): cảnh không còn, sẽ bỏ qua",
+                    text: UIText.s("Đổi Cảnh đầu ra của %@: cảnh không còn, sẽ bỏ qua", "\(outputName(target))"),
                     icon: "rectangle.3.group", isMissing: true)
             }
-            return Line(text: "Đổi Cảnh đầu ra của \(outputName(target)) thành “\(name)”", icon: "rectangle.3.group")
+            return Line(
+                text: UIText.s("Đổi Cảnh đầu ra của %@ thành “%@”", "\(outputName(target))", "\(name)"),
+                icon: "rectangle.3.group")
         case .clearLayer(let layer):
-            return Line(text: "Xoá \(layerName(layer))", icon: "eraser")
+            return Line(text: UIText.s("Xoá %@", "\(layerName(layer))"), icon: "eraser")
         case .setLayerMedia(let layer, let media):
             guard let media else {
-                return Line(text: "Bỏ ghim \(layerName(layer))", icon: "pin.slash")
+                return Line(text: UIText.s("Bỏ ghim %@", "\(layerName(layer))"), icon: "pin.slash")
             }
             let verb =
                 switch layer {
@@ -37,7 +39,7 @@ import Foundation
                 default: String(localized: "Đổi lớp phủ thành")
                 }
             guard let name = environment.library?.media[media]?.originalName else {
-                return Line(text: "\(verb) media đã xoá: sẽ bỏ qua", icon: "photo", isMissing: true)
+                return Line(text: UIText.s("%@ media đã xoá: sẽ bỏ qua", "\(verb)"), icon: "photo", isMissing: true)
             }
             return Line(text: "\(verb) “\(name)”", icon: "photo")
         case .playAudio(let media, let loop):
@@ -45,34 +47,41 @@ import Foundation
                 return Line(
                     text: String(localized: "Phát nhạc đã xoá: sẽ bỏ qua"), icon: "speaker.wave.2", isMissing: true)
             }
-            return Line(text: "Phát nhạc “\(name)”" + (loop ? String(localized: " (lặp)") : ""), icon: "speaker.wave.2")
+            return Line(
+                text: UIText.s("Phát nhạc “%@”", "\(name)") + (loop ? String(localized: " (lặp)") : ""),
+                icon: "speaker.wave.2")
         case .stopAudio(let fade):
-            let tail = fade > 0 ? ", mờ dần \(Int(fade.rounded())) giây" : ""
-            return Line(text: "Dừng nhạc\(tail)", icon: "speaker.slash")
+            let tail = fade > 0 ? UIText.s(", mờ dần %@ giây", "\(Int(fade.rounded()))") : ""
+            return Line(text: UIText.s("Dừng nhạc%@", "\(tail)"), icon: "speaker.slash")
         case .setTimer(let slot, let setup):
-            return Line(text: "Đặt \(TimerNames.title(slot)): \(setupText(setup))", icon: "stopwatch")
+            return Line(
+                text: UIText.s("Đặt %@: %@", "\(TimerNames.title(slot))", "\(setupText(setup))"), icon: "stopwatch")
         case .startTimer(let slot):
-            return Line(text: "Chạy \(TimerNames.title(slot))", icon: "stopwatch")
+            return Line(text: UIText.s("Chạy %@", "\(TimerNames.title(slot))"), icon: "stopwatch")
         case .pauseTimer(let slot):
-            return Line(text: "Dừng \(TimerNames.title(slot))", icon: "stopwatch")
+            return Line(text: UIText.s("Dừng %@", "\(TimerNames.title(slot))"), icon: "stopwatch")
         case .resetTimer(let slot):
-            return Line(text: "Đặt lại \(TimerNames.title(slot))", icon: "stopwatch")
+            return Line(text: UIText.s("Đặt lại %@", "\(TimerNames.title(slot))"), icon: "stopwatch")
         case .runMacro(let id):
             guard let name = environment.library?.macros[id]?.name else {
                 return Line(
                     text: String(localized: "Chạy Thao tác nhanh đã xoá: sẽ bỏ qua"), icon: "bolt", isMissing: true)
             }
-            return Line(text: "Chạy Thao tác nhanh “\(name)”", icon: "bolt")
+            return Line(text: UIText.s("Chạy Thao tác nhanh “%@”", "\(name)"), icon: "bolt")
         case .autoAdvance(let after, let then, let onMediaEnd):
             let target = then == .next ? "" : ", về trang đầu của mục"
             let seconds = Int(after.rounded())
             if onMediaEnd {
-                return Line(text: "Tự sang trang khi video hết (chậm nhất \(seconds) giây)\(target)", icon: "timer")
+                return Line(
+                    text: UIText.s("Tự sang trang khi video hết (chậm nhất %@ giây)%@", "\(seconds)", "\(target)"),
+                    icon: "timer")
             }
-            return Line(text: "Tự sang trang sau \(seconds) giây\(target)", icon: "timer")
+            return Line(text: UIText.s("Tự sang trang sau %@ giây%@", "\(seconds)", "\(target)"), icon: "timer")
         case .setInputLive(let id, let enabled):
-            let name = id == .zoomWindow ? "Zoom" : "nguồn “\(id.rawValue)”"
-            return Line(text: enabled ? "Đưa \(name) lên Màn LED" : "Hạ \(name) khỏi Màn LED", icon: "video")
+            let name = id == .zoomWindow ? "Zoom" : UIText.s("nguồn “%@”", "\(id.rawValue)")
+            return Line(
+                text: enabled ? UIText.s("Đưa %@ lên Màn LED", "\(name)") : UIText.s("Hạ %@ khỏi Màn LED", "\(name)"),
+                icon: "video")
         case .setCaptionsVisible(let target, let visible):
             return Line(
                 text: "\(visible ? "Hiện" : "Ẩn") phụ đề dịch trên \(outputName(target))", icon: "captions.bubble")
@@ -80,13 +89,15 @@ import Foundation
             guard let text else {
                 return Line(text: String(localized: "Xoá thông báo trên màn hình nhắc"), icon: "text.bubble")
             }
-            return Line(text: "Thông báo trên màn hình nhắc: “\(text)”", icon: "text.bubble")
+            return Line(text: UIText.s("Thông báo trên màn hình nhắc: “%@”", "\(text)"), icon: "text.bubble")
         case .setMediaMuted(let muted):
             return Line(
                 text: muted ? String(localized: "Tắt tiếng media") : String(localized: "Mở tiếng media"),
                 icon: muted ? "speaker.slash" : "speaker")
         case .startItemCountdown(let slot):
-            return Line(text: "Đếm ngược \(TimerNames.title(slot)) bằng thời lượng dự kiến của mục", icon: "stopwatch")
+            return Line(
+                text: UIText.s("Đếm ngược %@ bằng thời lượng dự kiến của mục", "\(TimerNames.title(slot))"),
+                icon: "stopwatch")
         case .sendDeviceCommand(let id, let command):
             let device = environment.settings.value.externalDevices.first { $0.id == id }
             let usable = device?.link.accepts(command) == true
@@ -100,11 +111,14 @@ import Foundation
             let library = environment.settings.value.countdown
             if let style, library.style(style) == nil {
                 return Line(
-                    text: "Đếm ngược \(TimerNames.title(slot)) lên LED: kiểu không còn trên máy này, sẽ bỏ qua",
+                    text: UIText.s(
+                        "Đếm ngược %@ lên LED: kiểu không còn trên máy này, sẽ bỏ qua", "\(TimerNames.title(slot))"),
                     icon: "stopwatch", isMissing: true)
             }
             let name = style.flatMap(library.style)?.name ?? library.style(forSlot: slot).name
-            return Line(text: "Đếm ngược \(TimerNames.title(slot)) lên LED, kiểu “\(name)”", icon: "stopwatch")
+            return Line(
+                text: UIText.s("Đếm ngược %@ lên LED, kiểu “%@”", "\(TimerNames.title(slot))", "\(name)"),
+                icon: "stopwatch")
         case .runLightScene(let id, let fade), .releaseLightScene(let id, let fade):
             return lightLine(action, sceneID: id, fade: fade, directory: environment.lighting.sceneDirectory)
         case .startRecording, .stopRecording:
@@ -132,13 +146,13 @@ import Foundation
         }
         var text: String
         if case .releaseLightScene = action {
-            text = "Đèn: nhả Cảnh “\(scene.name)”"
+            text = UIText.s("Đèn: nhả Cảnh “%@”", "\(scene.name)")
         } else {
-            text = "Đèn: chạy Cảnh “\(scene.name)”"
+            text = UIText.s("Đèn: chạy Cảnh “%@”", "\(scene.name)")
         }
         if let fade, fade.isFinite {
             let seconds = fade.rounded() == fade ? String(Int(fade)) : String(format: "%.1f", fade)
-            text += " · mờ \(seconds) giây"
+            text += UIText.s(" · mờ %@ giây", "\(seconds)")
         }
         return Line(text: text, icon: "lightbulb")
     }
@@ -159,8 +173,9 @@ import Foundation
         }
         let text =
             release
-            ? "Nhả đèn chồng \(scene.name)"
-            : scene.isOverlay ? "Bật đèn chồng \(scene.name)" : "Đèn sang Cảnh \(scene.name)"
+            ? UIText.s("Nhả đèn chồng %@", "\(scene.name)")
+            : scene.isOverlay
+                ? UIText.s("Bật đèn chồng %@", "\(scene.name)") : UIText.s("Đèn sang Cảnh %@", "\(scene.name)")
         return Line(text: text, icon: "lightbulb")
     }
 
@@ -192,7 +207,8 @@ import Foundation
 
     static func setupText(_ setup: TimerSetup) -> String {
         switch setup {
-        case .countdown(let duration): return "đếm ngược \(DynamicText.duration(duration, roundingUp: true))"
+        case .countdown(let duration):
+            return UIText.s("đếm ngược %@", "\(DynamicText.duration(duration, roundingUp: true))")
         case .countdownTo(let hour, let minute): return String(format: "đếm ngược tới %02ld:%02ld", hour, minute)
         case .countUp: return String(localized: "đếm lên")
         }

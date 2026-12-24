@@ -148,7 +148,7 @@ final class ControlLinkService {
         var problems: [String] = []
         let assigned = Set(environment.settings.value.effectiveKeyBindings.compactMap { $0.trigger.midi?.device })
         for name in goneMIDI.keys.sorted() where assigned.contains(name) {
-            problems.append("Mất bàn MIDI “\(name)”. Nút của bàn này ngừng cho tới khi cắm lại.")
+            problems.append(UIText.s("Mất bàn MIDI “%@”. Nút của bàn này ngừng cho tới khi cắm lại.", "\(name)"))
         }
         if case .failed(let reason) = oscStatus {
             problems.append(ControlLinkText.oscFailure(reason, port: oscSettings?.port))
@@ -229,7 +229,9 @@ final class ControlLinkService {
 enum ControlLinkText {
     static func oscFailure(_ reason: String, port: UInt16?) -> String {
         let portText = port.map { " \($0)" } ?? ""
-        return "Cổng OSC\(portText) không mở được (\(reason)). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng "
+        return UIText.s(
+            "Cổng OSC%@ không mở được (%@). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng ", "\(portText)",
+            "\(reason)")
             + String(localized: "khác ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường.")
     }
 
@@ -252,6 +254,6 @@ enum ControlLinkText {
     /// Chữ dưới tên bàn MIDI: "USB · 6 nút đã gán".
     static func midiDetail(_ device: String, bindings: [ControlBinding]) -> String {
         let count = bindings.filter { $0.trigger.midi?.device?.caseInsensitiveCompare(device) == .orderedSame }.count
-        return count == 0 ? "Chưa gán nút" : "\(count) nút đã gán"
+        return count == 0 ? "Chưa gán nút" : UIText.s("%@ nút đã gán", "\(count)")
     }
 }

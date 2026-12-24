@@ -139,7 +139,8 @@ private struct LightingLiveFull: View {
     @ViewBuilder private func nowSection(_ state: LightingState, fading: Bool) -> some View {
         if let offer = state.recoveryOffer {
             LiveMessage(systemImage: "clock") {
-                Text(verbatim: "Cảnh đèn lần trước: \(offer)").fontWeight(.medium).foregroundStyle(Palette.text)
+                Text(verbatim: UIText.s("Cảnh đèn lần trước: %@", "\(offer)")).fontWeight(.medium).foregroundStyle(
+                    Palette.text)
                 Text(verbatim: LightingLiveText.offerDetail(savedAt: state.recoverySavedAt, now: Date()))
                 Button("Chạy lại") { module.restoreLastSession() }.buttonStyle(ControlButtonStyle(small: true))
             }
@@ -176,7 +177,7 @@ private struct LightingLiveFull: View {
             if let first = overlays.first {
                 NowRow(
                     label: String(localized: "Chồng"), name: overlays.map(\.name).joined(separator: ", "),
-                    trailing: "\(overlays.count) cảnh"
+                    trailing: UIText.s("%@ cảnh", "\(overlays.count)")
                 )
                 .help(Text(verbatim: first.name))
             }
@@ -226,7 +227,9 @@ private struct LightingLiveFull: View {
             Button {
                 environment.attachToItem(.lightScene(scene), itemID: item.id)
             } label: {
-                Text(verbatim: "Gắn vào mục đang chọn: \(PlanItemInfo(item: item, environment: environment).title)")
+                Text(
+                    verbatim: UIText.s(
+                        "Gắn vào mục đang chọn: %@", "\(PlanItemInfo(item: item, environment: environment).title)"))
             }
             .disabled(!environment.canEditItemActions)
         }
@@ -249,8 +252,10 @@ private struct NowRow: View {
             Text(verbatim: label).foregroundStyle(Palette.text2)
             Text(verbatim: name).fontWeight(.medium).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
             if let byItem {
-                Text(verbatim: "theo mục \(byItem)").font(Typography.small).foregroundStyle(Palette.text3)
-                    .lineLimit(1).truncationMode(.tail)
+                Text(verbatim: UIText.s("theo mục %@", "\(byItem)")).font(Typography.small).foregroundStyle(
+                    Palette.text3
+                )
+                .lineLimit(1).truncationMode(.tail)
             }
             Spacer(minLength: 4)
             Text(verbatim: trailing).font(Typography.numberSmall).foregroundStyle(Palette.text3).fixedSize()
@@ -455,7 +460,7 @@ enum LightingLiveText {
     /// "Rớt dây USB-DMX lúc 9:14. Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp, không cần làm gì."
     static func droppedText(since: Date) -> (lead: String, rest: String) {
         (
-            "Rớt dây USB-DMX lúc \(LightingLinkStatus.timeText(since)).",
+            UIText.s("Rớt dây USB-DMX lúc %@.", "\(LightingLinkStatus.timeText(since))"),
             String(localized: " Đèn giữ cảnh cuối. Cắm lại là Hệ thống tự gửi tiếp, không cần làm gì.")
         )
     }
@@ -481,12 +486,12 @@ enum LightingLiveText {
             day = String(localized: " hôm qua")
         } else {
             let parts = calendar.dateComponents([.day, .month], from: savedAt)
-            day = " ngày \(parts.day ?? 0)/\(parts.month ?? 0)"
+            day = UIText.s(" ngày %@/%@", "\(parts.day ?? 0)", "\(parts.month ?? 0)")
         }
         if now.timeIntervalSince(savedAt) > LightingRecovery.maxAge {
-            return "Đóng lúc \(time)\(day), quá 12 giờ nên đèn chưa tự bật."
+            return UIText.s("Đóng lúc %@%@, quá 12 giờ nên đèn chưa tự bật.", "\(time)", "\(day)")
         }
-        return "Đóng lúc \(time)\(day). Mảng Đèn vừa bật lại nên đèn chưa tự đổi."
+        return UIText.s("Đóng lúc %@%@. Mảng Đèn vừa bật lại nên đèn chưa tự đổi.", "\(time)", "\(day)")
     }
 
     /// "Giảng luận → Thờ phượng" khi đang chuyển từ một cảnh nền khác.
@@ -497,7 +502,7 @@ enum LightingLiveText {
 
     /// "1,2 / 2 giây".
     static func fadeText(elapsed: Double, total: Double) -> String {
-        "\(seconds(min(max(elapsed, 0), total))) / \(seconds(total)) giây"
+        UIText.s("%@ / %@ giây", "\(seconds(min(max(elapsed, 0), total)))", "\(seconds(total))")
     }
 
     /// Nhãn góc phải của cảnh chồng.
@@ -510,7 +515,7 @@ enum LightingLiveText {
         case .overlay:
             return isOn
                 ? String(localized: "Bấm để nhả") : String(localized: "Cảnh đèn chồng: bấm để bật, bấm lại để nhả")
-        case .base: return "Cảnh đèn nền: mờ chéo \(seconds(fade)) giây"
+        case .base: return UIText.s("Cảnh đèn nền: mờ chéo %@ giây", "\(seconds(fade))")
         }
     }
 

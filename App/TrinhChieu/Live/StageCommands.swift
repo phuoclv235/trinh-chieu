@@ -23,7 +23,7 @@ struct StageCommands: Commands {
             Button("Xoá thông báo") { environment.send(.setStageMessage(nil)) }
                 .disabled(environment.show?.state.stageMessage == nil)
             if let message = environment.show?.state.stageMessage {
-                Text(verbatim: "Đang hiện: \(message)")
+                Text(verbatim: UIText.s("Đang hiện: %@", "\(message)"))
             }
             Divider()
             Button("Chữ màn hình nhắc to hơn") { environment.adjustStageText(by: 0.1) }
@@ -32,7 +32,7 @@ struct StageCommands: Commands {
                 .keyboardShortcut("-", modifiers: [.command, .control])
             Button("Cỡ chữ màn hình nhắc mặc định") { environment.adjustStageText(by: nil) }
                 .keyboardShortcut("0", modifiers: [.command, .control])
-            Text(verbatim: "Cỡ chữ: \(Int((AppEnvironment.storedStageTextScale * 100).rounded()))%")
+            Text(verbatim: UIText.s("Cỡ chữ: %@%%", "\(Int((AppEnvironment.storedStageTextScale * 100).rounded()))"))
             Divider()
             Button(StageInputTitles.toggle(environment.show?.state.stageInput ?? .off)) {
                 Task { await environment.cycleStageZoom() }

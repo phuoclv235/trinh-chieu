@@ -500,7 +500,7 @@ struct CameraSetupSheet: View {
         guard let auto = environment.captureSources.autoCameraFormat(formats) else {
             return String(localized: "Tự chọn")
         }
-        return "Tự chọn · \(auto.width) × \(auto.height) · \(auto.frameRate)"
+        return UIText.s("Tự chọn · %@ × %@ · %@", "\(auto.width)", "\(auto.height)", "\(auto.frameRate)")
     }
 
     private var cadenceHint: String? {

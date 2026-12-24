@@ -68,9 +68,9 @@ struct LiveClockBlock: View {
         let hours = (minutes % 1440) / 60
         let rest = minutes % 60
         if days > 0 {
-            return hours > 0 ? "\(days) ngày \(hours) giờ" : "\(days) ngày"
+            return hours > 0 ? UIText.s("%@ ngày %@ giờ", "\(days)", "\(hours)") : UIText.s("%@ ngày", "\(days)")
         }
-        return rest > 0 ? "\(hours) giờ \(rest) phút" : "\(hours) giờ"
+        return rest > 0 ? UIText.s("%@ giờ %@ phút", "\(hours)", "\(rest)") : UIText.s("%@ giờ", "\(hours)")
     }
 }
 

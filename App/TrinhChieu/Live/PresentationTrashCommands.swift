@@ -33,7 +33,7 @@ extension AppEnvironment {
             playlistUndo = nil
             mediaRoleUndo = nil
         } catch {
-            trashLog.error("Không xoá được bài: \(String(describing: error), privacy: .public)")
+            trashLog.error(UIText.s("Không xoá được bài: %@", "\(String(describing: error), privacy: .public)"))
         }
     }
 
@@ -45,7 +45,7 @@ extension AppEnvironment {
             try library.restore(ticket)
             return true
         } catch {
-            trashLog.error("Không khôi phục được bài: \(String(describing: error), privacy: .public)")
+            trashLog.error(UIText.s("Không khôi phục được bài: %@", "\(String(describing: error), privacy: .public)"))
             return false
         }
     }

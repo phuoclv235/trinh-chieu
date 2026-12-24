@@ -206,7 +206,7 @@ private struct QuickBoardAddMenu: View {
             Button {
                 environment.showHiddenQuickMedia()
             } label: {
-                Text(verbatim: "Hiện lại ô đã ẩn (\(environment.quickHiddenCount))")
+                Text(verbatim: UIText.s("Hiện lại ô đã ẩn (%@)", "\(environment.quickHiddenCount)"))
             }
             .disabled(!environment.canEditQuickBoard)
         }

@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import CoreModel
 import Foundation
 import NodeSync
 import Synchronization
@@ -261,7 +262,7 @@ final class NodeProgramAudioSpeaker: @unchecked Sendable {
             unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &value,
             UInt32(MemoryLayout<AudioDeviceID>.size))
         guard status == noErr else {
-            return .failed("không chọn được thiết bị (\(status))")
+            return .failed(UIText.s("không chọn được thiết bị (%@)", "\(status)"))
         }
         let source = node(format)
         engine.attach(source)

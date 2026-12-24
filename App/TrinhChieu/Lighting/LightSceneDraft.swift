@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import Lighting
 import SwiftUI
@@ -61,9 +62,9 @@ enum LightSceneEditing {
     /// "6 đèn · đổi màu".
     static func groupSubtitle(count: Int, kind: GroupKind) -> String {
         switch kind {
-        case .color: return "\(count) đèn · đổi màu"
-        case .white: return "\(count) đèn · trắng ấm, trắng lạnh"
-        case .dimmer: return "\(count) đèn · chỉ độ sáng"
+        case .color: return UIText.s("%@ đèn · đổi màu", "\(count)")
+        case .white: return UIText.s("%@ đèn · trắng ấm, trắng lạnh", "\(count)")
+        case .dimmer: return UIText.s("%@ đèn · chỉ độ sáng", "\(count)")
         }
     }
 
@@ -79,7 +80,7 @@ enum LightSceneEditing {
         var parts: [String] = []
         if let intensity = look.intensity { parts.append(percent(intensity)) }
         switch look.tone {
-        case .white(let balance): parts.append("Sắc trắng \(whiteLabel(balance).lowercased())")
+        case .white(let balance): parts.append(UIText.s("Sắc trắng %@", "\(whiteLabel(balance).lowercased())"))
         case .color: parts.append("màu riêng")
         case nil: break
         }
@@ -162,7 +163,7 @@ enum LightSceneEditing {
             result.append(
                 SceneIssue(
                     kind: .groupUntouched, severity: .hint, groupIDs: untouched.map(\.id), fixtureIDs: [],
-                    message: "Cảnh đèn chồng: bật lên trên cảnh nền, nhả ra là về như cũ.\(tail)"))
+                    message: UIText.s("Cảnh đèn chồng: bật lên trên cảnh nền, nhả ra là về như cũ.%@", "\(tail)")))
         }
         return result
     }
@@ -208,13 +209,13 @@ enum LightSceneEditing {
     }
 
     /// Chữ hỏi khi rời cảnh còn thay đổi chưa lưu.
-    static func leaveQuestion(name: String) -> String { "Cảnh “\(name)” còn thay đổi chưa lưu." }
+    static func leaveQuestion(name: String) -> String { UIText.s("Cảnh “%@” còn thay đổi chưa lưu.", "\(name)") }
 
     /// Dòng giữ nguyên của một nhóm đang tắt "Đổi nhóm này".
     static func keepLine(group: String, stacking: LightScene.Stacking) -> String {
         stacking == .overlay
-            ? "Giữ nguyên: đèn \(group) giữ theo cảnh nền."
-            : "Giữ nguyên: đèn \(group) giữ như cảnh đang chạy trước đó."
+            ? UIText.s("Giữ nguyên: đèn %@ giữ theo cảnh nền.", "\(group)")
+            : UIText.s("Giữ nguyên: đèn %@ giữ như cảnh đang chạy trước đó.", "\(group)")
     }
 
     // MARK: - Chữ của cửa sổ

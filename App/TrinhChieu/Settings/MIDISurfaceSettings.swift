@@ -23,9 +23,9 @@ enum MIDISurfaceText {
 
     /// Nhãn dưới thước: mức, và vị trí cần khi chưa bắt kịp.
     static func gauge(level: Double?, hand: Double?, caught: Bool) -> (String, String) {
-        let levelText = level.map { "Mức \(percent($0))%" } ?? String(localized: "Mức —")
+        let levelText = level.map { UIText.s("Mức %@%%", "\(percent($0))") } ?? String(localized: "Mức —")
         guard let hand, !caught, let level else { return (levelText, String(localized: "Cần đang giữ")) }
-        return (levelText, "Cần \(percent(hand))% · kéo qua \(percent(level))%")
+        return (levelText, UIText.s("Cần %@%% · kéo qua %@%%", "\(percent(hand))", "\(percent(level))"))
     }
 
     static func percent(_ value: Double) -> Int { Int((min(max(value, 0), 1) * 100).rounded()) }
@@ -104,8 +104,8 @@ struct MIDIFaderList: View {
 
     private var footerText: String {
         let devices = environment.controlLink.connectedMIDI
-        let board = devices.first.map { "Bàn: \($0) · " } ?? ""
-        return "\(board)tối đa \(MIDIFaderBinding.maxFaders) cần"
+        let board = devices.first.map { UIText.s("Bàn: %@ · ", "\($0)") } ?? ""
+        return UIText.s("%@tối đa %@ cần", "\(board)", "\(MIDIFaderBinding.maxFaders)")
     }
 
     private func faderRow(_ binding: MIDIFaderBinding) -> some View {
@@ -272,7 +272,7 @@ struct PadFeedbackRows: View {
             let scenes = environment.lighting.menuScenes
             if state == .active, scenes.indices.contains(index) {
                 let name = scenes[index].name
-                runningNames.append("Cảnh đèn \(index + 1) · \(name)")
+                runningNames.append(UIText.s("Cảnh đèn %@ · %@", "\(index + 1)", "\(name)"))
             }
         }
         return HStack(alignment: .top, spacing: 16) {

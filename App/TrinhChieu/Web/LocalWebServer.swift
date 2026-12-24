@@ -1,4 +1,5 @@
 import ControlWeb
+import CoreModel
 import Foundation
 import LocalWeb
 import Network
@@ -139,7 +140,9 @@ final class LocalWebServer: @unchecked Sendable {
         guard running else { return }
         guard portIndex < ports.count, let port = NWEndpoint.Port(rawValue: UInt16(ports[portIndex])) else {
             logger.error("Không mở được máy chủ web: mọi cổng đều bận")
-            onStatus(.failed("Cổng \(policy.ports.lowerBound) tới \(policy.ports.upperBound) đều bận."))
+            onStatus(
+                .failed(UIText.s("Cổng %@ tới %@ đều bận.", "\(policy.ports.lowerBound)", "\(policy.ports.upperBound)"))
+            )
             return
         }
         let parameters = NWParameters.tcp

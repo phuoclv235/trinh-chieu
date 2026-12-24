@@ -36,7 +36,7 @@ struct AudioSettingsTab: View {
                 SettingsRow(title: "Kênh", detail: clipChannelDetail, showsDivider: false) {
                     Picker(selection: clipChannel) {
                         ForEach(ChannelPair.all(channelCount: clipChannelCount).map(\.first), id: \.self) { first in
-                            Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
+                            Text(verbatim: UIText.s("Kênh %@", "\(ChannelPair(first: first).title)")).tag(first)
                         }
                     } label: {
                         Text("Kênh")
@@ -59,7 +59,7 @@ struct AudioSettingsTab: View {
                     Picker(selection: zoomDevice) {
                         Text("Theo thiết bị media").tag(String?.none)
                         if let missing = missingZoomDevice {
-                            Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
+                            Text(verbatim: UIText.s("%@ (đang không cắm)", "\(missing)")).tag(String?.some(missing))
                         }
                         ForEach(devices) { device in
                             Text(verbatim: device.name).tag(String?.some(device.uniqueID))
@@ -77,7 +77,7 @@ struct AudioSettingsTab: View {
                 ) {
                     Picker(selection: zoomChannel) {
                         ForEach(ChannelPair.all(channelCount: zoomChannelCount).map(\.first), id: \.self) { first in
-                            Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
+                            Text(verbatim: UIText.s("Kênh %@", "\(ChannelPair(first: first).title)")).tag(first)
                         }
                     } label: {
                         Text("Kênh")
@@ -100,7 +100,7 @@ struct AudioSettingsTab: View {
                     Picker(selection: sendDevice) {
                         Text("Không gửi tiếng").tag(String?.none)
                         if let missing = missingSendDevice {
-                            Text(verbatim: "\(missing) (đang không cắm)").tag(String?.some(missing))
+                            Text(verbatim: UIText.s("%@ (đang không cắm)", "\(missing)")).tag(String?.some(missing))
                         }
                         ForEach(inputs) { device in
                             Text(verbatim: device.name).tag(String?.some(device.uniqueID))
@@ -118,7 +118,7 @@ struct AudioSettingsTab: View {
                 ) {
                     Picker(selection: sendChannel) {
                         ForEach(ChannelPair.all(channelCount: sendChannelCount).map(\.first), id: \.self) { first in
-                            Text(verbatim: "Kênh \(ChannelPair(first: first).title)").tag(first)
+                            Text(verbatim: UIText.s("Kênh %@", "\(ChannelPair(first: first).title)")).tag(first)
                         }
                     } label: {
                         Text("Kênh")
@@ -268,8 +268,8 @@ struct AudioSettingsTab: View {
     private var clipChannelDetail: String {
         let saved = environment.settings.value.clipAudioPair ?? ChannelPair(first: 0)
         if saved.first > 0, let count = clipDeviceChannels, !saved.isAvailable(channelCount: count) {
-            return "Đã lưu Kênh \(saved.title), loa này chỉ có \(count) kênh: đang phát ra 1–2. "
-                + "Cắm lại bàn trộn là tự về \(saved.title)."
+            return UIText.s("Đã lưu Kênh %@, loa này chỉ có %@ kênh: đang phát ra 1–2. ", "\(saved.title)", "\(count)")
+                + UIText.s("Cắm lại bàn trộn là tự về %@.", "\(saved.title)")
         }
         return String(
             localized:

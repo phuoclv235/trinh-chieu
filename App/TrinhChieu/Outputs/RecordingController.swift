@@ -414,7 +414,7 @@ import os
         let name =
             AudioDevices.deviceID(forUniqueID: route.uid).flatMap(AudioDevices.name(of:))
             ?? String(localized: "Thiết bị đang không cắm")
-        return "\(name) · kênh \(ChannelPair(first: route.firstChannel).title)"
+        return UIText.s("%@ · kênh %@", "\(name)", "\(ChannelPair(first: route.firstChannel).title)")
     }
 
     /// Hiện các tệp của lần ghi gần nhất (hoặc thư mục ghi) trong Finder.

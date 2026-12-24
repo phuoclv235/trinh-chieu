@@ -1,3 +1,4 @@
+import CoreModel
 import Lighting
 import SwiftUI
 
@@ -65,7 +66,7 @@ struct SceneListColumn: View {
                 Text(verbatim: name).font(Typography.control.weight(.semibold)).foregroundStyle(Palette.text)
                     .lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 6)
-                Text(verbatim: "\(LightingLiveText.seconds(fade)) giây").font(Typography.small)
+                Text(verbatim: UIText.s("%@ giây", "\(LightingLiveText.seconds(fade))")).font(Typography.small)
                     .foregroundStyle(Palette.text3).fixedSize()
             }
             SceneSwatchBar(swatches: swatches)

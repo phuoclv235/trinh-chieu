@@ -273,7 +273,7 @@ struct BundleOpenSheet: View {
                     selection: Binding(
                         get: { summary.resolutions(choices, locked: locked)[row.id] ?? .keepBoth },
                         set: { choices[row.id] = $0 }),
-                    accessibilityTitle: Text(verbatim: "Cách xử lý “\(row.title)”"), small: true,
+                    accessibilityTitle: Text(verbatim: UIText.s("Cách xử lý “%@”", "\(row.title)")), small: true,
                     disabled: locked.contains(row.id) ? [.replace] : [],
                     disabledHelp: String(localized: "Đang lên màn: nhập xong rồi thay ở Soạn thảo"))
             }
@@ -483,7 +483,7 @@ struct BundleOpenSheet: View {
             choices = summary.defaultResolutions
             phase = .preview(summary)
         } catch {
-            bundleLog.error("Không đọc được gói: \(String(describing: error), privacy: .public)")
+            bundleLog.error(UIText.s("Không đọc được gói: %@", "\(String(describing: error), privacy: .public)"))
             phase = .failed(Self.message(error))
         }
     }
@@ -506,7 +506,7 @@ struct BundleOpenSheet: View {
             stopped = true
             phase = .preview(summary)
         } catch {
-            bundleLog.error("Không nhập được gói: \(String(describing: error), privacy: .public)")
+            bundleLog.error(UIText.s("Không nhập được gói: %@", "\(String(describing: error), privacy: .public)"))
             phase = .failed(Self.message(error))
         }
     }

@@ -65,7 +65,7 @@ extension AppEnvironment {
                 imported += 1
                 importedIDs.append(info.id)
             } catch {
-                mediaImportLog.error("Không nhập được \(file.lastPathComponent, privacy: .public)")
+                mediaImportLog.error(UIText.s("Không nhập được %@", "\(file.lastPathComponent, privacy: .public)"))
                 failed.append(file.lastPathComponent)
             }
         }
@@ -81,7 +81,8 @@ extension AppEnvironment {
                 try await library.setMediaRoles(change)
             } catch {
                 let reason = String(describing: error)
-                mediaImportLog.error("Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
+                mediaImportLog.error(
+                    UIText.s("Không xếp được ngăn cho media vừa nhập: %@", "\(reason, privacy: .public)"))
             }
         }
         return (imported, failed, importedIDs)
@@ -114,10 +115,11 @@ extension AppEnvironment {
         guard let library else { return }
         do {
             let created = try await library.seedBuiltInGeneratedBackgrounds()
-            mediaImportLog.info("Đã thêm \(created.count, privacy: .public) Nền chuyển động dựng sẵn")
+            mediaImportLog.info(UIText.s("Đã thêm %@ Nền chuyển động dựng sẵn", "\(created.count, privacy: .public)"))
         } catch {
             let reason = String(describing: error)
-            mediaImportLog.error("Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
+            mediaImportLog.error(
+                UIText.s("Không thêm được Nền chuyển động dựng sẵn: %@", "\(reason, privacy: .public)"))
             let alert = NSAlert()
             alert.messageText = String(localized: "Hệ thống chưa thêm được Nền chuyển động dựng sẵn")
             alert.informativeText = String(localized: "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại.")
@@ -142,7 +144,8 @@ extension AppEnvironment {
         let result = await importLibraryMedia(urls, playlist: playlist, role: role)
         if !result.failed.isEmpty {
             let alert = NSAlert()
-            alert.messageText = "Hệ thống nhập được \(result.imported) tệp, \(result.failed.count) tệp lỗi"
+            alert.messageText = UIText.s(
+                "Hệ thống nhập được %@ tệp, %@ tệp lỗi", "\(result.imported)", "\(result.failed.count)")
             alert.informativeText = result.failed.prefix(10).joined(separator: "\n")
             alert.runModal()
         }
@@ -172,7 +175,7 @@ extension AppEnvironment {
             updated += 1
         }
         if updated > 0 {
-            mediaImportLog.info("Quét bù thông tin media: cập nhật \(updated, privacy: .public) tệp")
+            mediaImportLog.info(UIText.s("Quét bù thông tin media: cập nhật %@ tệp", "\(updated, privacy: .public)"))
         }
     }
 

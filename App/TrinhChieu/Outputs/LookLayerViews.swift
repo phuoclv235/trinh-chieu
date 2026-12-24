@@ -32,16 +32,21 @@ enum LookLayerText {
 
     /// Dòng cuối menu Thêm vùng.
     static func capacity(_ count: Int) -> String {
-        "Đang có \(count) / \(LookEditing.maximumRegions) vùng. Vùng mới nằm trên cùng, trong vùng xem chính."
+        UIText.s(
+            "Đang có %@ / %@ vùng. Vùng mới nằm trên cùng, trong vùng xem chính.", "\(count)",
+            "\(LookEditing.maximumRegions)")
     }
 
     static let full =
-        "Đã đủ \(LookEditing.maximumRegions) vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K "
+        UIText.s(
+            "Đã đủ %@ vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K ",
+            "\(LookEditing.maximumRegions)")
         + String(localized: "chạy đều khi Zoom đang mở.")
 
     /// Ghi chú khi đã đủ vùng làm mờ, nêu tên các vùng đang mờ.
     static func blurFull(_ names: [String]) -> String {
-        "Đã có \(LookEditing.maximumBlurredRegions) vùng đang làm mờ: " + names.joined(separator: " và ")
+        UIText.s("Đã có %@ vùng đang làm mờ: ", "\(LookEditing.maximumBlurredRegions)")
+            + names.joined(separator: " và ")
             + String(
                 localized: ". Tắt làm mờ ở một vùng để dùng cho vùng này. Giới hạn giữ cho màn LED 4K không rớt khung.")
     }
@@ -153,7 +158,10 @@ struct LookImagePickerSheet: View {
                 } label: {
                     Text("Nhập ảnh mới…")
                 }
-                .help(Text(verbatim: "Chọn một ảnh trên máy, nhập vào ngăn \(Self.tabName(tab)) và dùng ngay"))
+                .help(
+                    Text(
+                        verbatim: UIText.s(
+                            "Chọn một ảnh trên máy, nhập vào ngăn %@ và dùng ngay", "\(Self.tabName(tab))")))
                 Button("Huỷ") { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }

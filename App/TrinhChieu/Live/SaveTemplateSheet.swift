@@ -91,7 +91,9 @@ struct SaveTemplateSheet: View {
             }
             if !rest.isEmpty {
                 let seconds = rest.compactMap(\.plannedDuration).filter { $0.isFinite && $0 > 0 }.reduce(0, +)
-                row(title: "… \(rest.count) phần nữa", duration: seconds > 0 ? seconds : nil, isHold: false)
+                row(
+                    title: UIText.s("… %@ phần nữa", "\(rest.count)"), duration: seconds > 0 ? seconds : nil,
+                    isHold: false)
             }
         }
         .padding(.vertical, 4)
@@ -133,7 +135,7 @@ struct SaveTemplateSheet: View {
     private func title(_ item: ServicePlanItem) -> String {
         switch item {
         case .header(let header): return header.title
-        case .note(let note): return isHold(item) ? "\(note.text) · chỗ trống" : note.text
+        case .note(let note): return isHold(item) ? UIText.s("%@ · chỗ trống", "\(note.text)") : note.text
         case .presentation(let value):
             return environment.library?.presentations[value.presentationID]?.title ?? String(localized: "Bài hát")
         case .scripture(let value): return value.reference

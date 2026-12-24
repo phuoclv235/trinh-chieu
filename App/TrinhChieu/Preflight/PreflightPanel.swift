@@ -139,11 +139,11 @@ struct PreflightPanel: View {
     private func meta(_ preflight: PreflightController) -> String {
         switch preflight.phase {
         case .running(let done, let total, _):
-            return total > 0 ? "\(min(done, total))/\(total) tệp" : String(localized: "đang kiểm")
+            return total > 0 ? UIText.s("%@/%@ tệp", "\(min(done, total))", "\(total)") : String(localized: "đang kiểm")
         case .idle, .finished:
             guard let report = preflight.report else { return "" }
             let time = report.checkedAt.formatted(date: .omitted, time: .shortened)
-            return "kiểm lúc \(time) · \(max(1, Int(preflight.elapsed.rounded()))) giây"
+            return UIText.s("kiểm lúc %@ · %@ giây", "\(time)", "\(max(1, Int(preflight.elapsed.rounded())))")
         }
     }
 
@@ -159,7 +159,7 @@ struct PreflightPanel: View {
             HStack(spacing: 8) {
                 Text(
                     verbatim: file.isEmpty
-                        ? String(localized: "Đang kiểm nội dung và máy…") : "Đang giải mã thử “\(file)”"
+                        ? String(localized: "Đang kiểm nội dung và máy…") : UIText.s("Đang giải mã thử “%@”", "\(file)")
                 )
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
@@ -188,9 +188,12 @@ struct PreflightPanel: View {
                 Text("Sẵn sàng cho buổi nhóm")
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
-                Text(verbatim: "\(report.itemCount) mục, đầu ra, âm thanh, phiên dịch: không có gì cần xem.")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
+                Text(
+                    verbatim: UIText.s(
+                        "%@ mục, đầu ra, âm thanh, phiên dịch: không có gì cần xem.", "\(report.itemCount)")
+                )
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text3)
             }
         }
         .padding(14)

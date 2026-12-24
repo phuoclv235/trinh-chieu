@@ -295,8 +295,8 @@ private struct FoldedBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: "Mở ô \(title)"))
-        .accessibilityLabel(Text(verbatim: "Mở ô \(title)"))
+        .help(Text(verbatim: UIText.s("Mở ô %@", "\(title)")))
+        .accessibilityLabel(Text(verbatim: UIText.s("Mở ô %@", "\(title)")))
     }
 }
 
@@ -694,8 +694,8 @@ private struct ZoomRoomStatusLine: View {
     }
 
     static func text(people: Int, cameras: Int, speaker: String?) -> String {
-        var parts = ["\(people) người", "\(cameras) bật camera"]
-        if let speaker, !speaker.isEmpty { parts.append("Đang nói: \(speaker)") }
+        var parts = [UIText.s("%@ người", "\(people)"), UIText.s("%@ bật camera", "\(cameras)")]
+        if let speaker, !speaker.isEmpty { parts.append(UIText.s("Đang nói: %@", "\(speaker)")) }
         return parts.joined(separator: " · ")
     }
 }
@@ -959,7 +959,7 @@ private struct ZoomMeetingFrame: View {
                 VStack {
                     Spacer()
                     HStack {
-                        Text(verbatim: "\(meeting.guests.count) người · \(name)")
+                        Text(verbatim: UIText.s("%@ người · %@", "\(meeting.guests.count)", "\(name)"))
                             .font(Typography.small).foregroundStyle(.white).lineLimit(1)
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.66)))

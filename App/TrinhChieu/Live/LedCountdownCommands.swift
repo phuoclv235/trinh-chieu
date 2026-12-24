@@ -70,7 +70,9 @@ extension AppEnvironment {
     @discardableResult
     func duplicateCountdownStyle(_ id: UUID, forSlot slot: Int) -> CountdownStyle? {
         let count = settings.value.countdown.styles.count
-        guard let copy = settings.value.countdown.duplicate(id, name: "Kiểu \(count + 1)") else { return nil }
+        guard let copy = settings.value.countdown.duplicate(id, name: UIText.s("Kiểu %@", "\(count + 1)")) else {
+            return nil
+        }
         setCountdownStyle(copy.id, forSlot: slot)
         return copy
     }
@@ -95,7 +97,7 @@ extension AppEnvironment {
             if settings.value.countdown.style(styleID) == nil {
                 var style = settings.value.countdown.style(CountdownStyle.corner.id) ?? .corner
                 style.id = styleID
-                style.name = "Góc vòng (\(Self.cornerName(corner)))"
+                style.name = UIText.s("Góc vòng (%@)", "\(Self.cornerName(corner))")
                 style.anchor = anchor
                 if !settings.value.countdown.update(style) { styleID = CountdownStyle.corner.id }
                 countdownSettingsDidChange()

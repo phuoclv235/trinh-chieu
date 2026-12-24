@@ -124,12 +124,14 @@ final class MIDISurfaceService {
         let buttons = binding.conflicts(with: environment.settings.value.effectiveKeyBindings)
         guard buttons.isEmpty else {
             captureNote =
-                "CC \(change.controller) đang gán cho một nút ở thẻ Phím tắt. Gỡ nút đó trước, hay kéo cần khác."
+                UIText.s(
+                    "CC %@ đang gán cho một nút ở thẻ Phím tắt. Gỡ nút đó trước, hay kéo cần khác.",
+                    "\(change.controller)")
             return
         }
         var list = environment.settings.value.midiFaders.filter { !$0.trigger.overlaps(trigger) }
         guard list.count < MIDIFaderBinding.maxFaders else {
-            captureNote = "Đã đủ \(MIDIFaderBinding.maxFaders) cần. Gỡ bớt một cần rồi gán lại."
+            captureNote = UIText.s("Đã đủ %@ cần. Gỡ bớt một cần rồi gán lại.", "\(MIDIFaderBinding.maxFaders)")
             return
         }
         list.append(binding)

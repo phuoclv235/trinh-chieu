@@ -39,7 +39,7 @@ struct NodeHoldingControl: View {
         }
         .sheet(isPresented: $picking) {
             LookImagePickerSheet(
-                title: "Chọn ảnh Trang chờ cho \(name)", initialTab: .background,
+                title: UIText.s("Chọn ảnh Trang chờ cho %@", "\(name)"), initialTab: .background,
                 note: "Máy con chép sẵn ảnh này. Ảnh thiếu hay hỏng thì hiện ảnh cấp sẵn."
             ) { info in
                 // Đang "Không bao giờ" mà chọn ảnh là muốn hiện: về 30 giây.
@@ -86,7 +86,7 @@ struct NodeHoldingControl: View {
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .disabled(!interactive)
-        .accessibilityLabel(Text(verbatim: "Chọn ảnh Trang chờ cho \(name)"))
+        .accessibilityLabel(Text(verbatim: UIText.s("Chọn ảnh Trang chờ cho %@", "\(name)")))
     }
 }
 

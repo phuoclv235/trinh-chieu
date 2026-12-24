@@ -213,10 +213,13 @@ struct MacroManagerSheet: View {
                 HStack {
                     Text("Các bước").font(Typography.caption).foregroundStyle(Palette.text2)
                     Spacer()
-                    Text(verbatim: "\(macro.steps.count) / \(Macro.maxSteps) · chạy lần lượt từ trên xuống")
-                        .font(Typography.small)
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.text3)
+                    Text(
+                        verbatim: UIText.s(
+                            "%@ / %@ · chạy lần lượt từ trên xuống", "\(macro.steps.count)", "\(Macro.maxSteps)")
+                    )
+                    .font(Typography.small)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.text3)
                 }
                 if macro.steps.isEmpty {
                     Text("Chưa có bước nào. Bấm Thêm bước để bắt đầu.")
@@ -320,7 +323,7 @@ struct MacroManagerSheet: View {
             } label: {
                 Label {
                     Text(
-                        verbatim: slot.map { "Đã ghim vào Bảng bấm nhanh · ô \($0 + 1)" }
+                        verbatim: slot.map { UIText.s("Đã ghim vào Bảng bấm nhanh · ô %@", "\($0 + 1)") }
                             ?? String(localized: "Ghim vào Bảng bấm nhanh"))
                 } icon: {
                     Image(systemName: slot == nil ? "pin" : "pin.fill")

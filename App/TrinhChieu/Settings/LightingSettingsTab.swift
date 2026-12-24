@@ -1,3 +1,4 @@
+import CoreModel
 import Lighting
 import LightingIO
 import SwiftUI
@@ -134,7 +135,8 @@ struct LightingSettingsTab: View {
         let candidates = LightingSettingsText.choiceCandidates(resolution)
         ForEach(Array(candidates.enumerated()), id: \.element.path) { index, candidate in
             SettingsRow(
-                title: "Cổng \(candidate.name)", detail: LightingSettingsText.candidateDetail(candidate),
+                title: UIText.s("Cổng %@", "\(candidate.name)"),
+                detail: LightingSettingsText.candidateDetail(candidate),
                 showsDivider: true
             ) {
                 Button("Dùng dây này") {
@@ -148,7 +150,7 @@ struct LightingSettingsTab: View {
         }
         if case .fixed(let name) = environment.settings.value.lighting.cable {
             SettingsRow(
-                title: "Chỉ dùng dây \(name)",
+                title: UIText.s("Chỉ dùng dây %@", "\(name)"),
                 detail: String(localized: "Dây này vắng thì Hệ thống chờ, không lấy dây khác"), showsDivider: true
             ) {
                 Button("Tự nhận dây") { module.chooseCable(nil) }
@@ -180,7 +182,7 @@ struct LightingSettingsTab: View {
         if let rest = LightingSettingsText.restScene(
             scenes: module.session?.controller.scenes ?? [:], exitMode: environment.settings.value.lighting.exitMode)
         {
-            options.append(.init(value: .restScene(rest.id), title: "Chạy cảnh “\(rest.name)”"))
+            options.append(.init(value: .restScene(rest.id), title: UIText.s("Chạy cảnh “%@”", "\(rest.name)")))
         }
         return options
     }
@@ -234,10 +236,12 @@ enum LightingSettingsText {
         switch resolution {
         case .use(let candidate):
             let serial =
-                candidate.serial.map { $0.isEmpty ? String(localized: " · chưa ghi số máy") : " · số máy \($0)" } ?? ""
-            return "Dây \(candidate.name)\(serial) · đường DMX 1"
+                candidate.serial.map {
+                    $0.isEmpty ? String(localized: " · chưa ghi số máy") : UIText.s(" · số máy %@", "\($0)")
+                } ?? ""
+            return UIText.s("Dây %@%@ · đường DMX 1", "\(candidate.name)", "\(serial)")
         case .missing(let name):
-            return "Dây \(name) · chờ cắm lại"
+            return UIText.s("Dây %@ · chờ cắm lại", "\(name)")
         case .needsConfirmation:
             return String(
                 localized: "Thấy cổng nối tiếp nhưng chưa chắc là dây USB-DMX. Hệ thống không ghi gì vào cổng lạ.")
@@ -258,7 +262,8 @@ enum LightingSettingsText {
         case .choose: return (String(localized: "Chọn dây"), nil)
         case .ready: return (String(localized: "Sẵn sàng"), nil)
         case .sending: return (String(localized: "Đang gửi · 40 khung/giây"), .ok)
-        case .dropped(_, let since): return ("Rớt lúc \(LightingLinkStatus.timeText(since)) · chờ cắm lại", .late)
+        case .dropped(_, let since):
+            return (UIText.s("Rớt lúc %@ · chờ cắm lại", "\(LightingLinkStatus.timeText(since))"), .late)
         case .busy: return (String(localized: "Phần mềm khác đang giữ dây"), .late)
         }
     }
@@ -272,9 +277,12 @@ enum LightingSettingsText {
     }
 
     static func candidateDetail(_ candidate: DMXCableCandidate) -> String {
-        guard let serial = candidate.serial else { return "\(candidate.path) · không trả lời phép hỏi số máy" }
+        guard let serial = candidate.serial else {
+            return UIText.s("%@ · không trả lời phép hỏi số máy", "\(candidate.path)")
+        }
         return serial.isEmpty
-            ? "\(candidate.path) · dây ENTTEC chưa ghi số máy" : "\(candidate.path) · số máy \(serial)"
+            ? UIText.s("%@ · dây ENTTEC chưa ghi số máy", "\(candidate.path)")
+            : UIText.s("%@ · số máy %@", "\(candidate.path)", "\(serial)")
     }
 
     /// Cảnh cho lựa chọn "Chạy cảnh … khi thoát": cảnh đang chọn nếu còn, không thì cảnh tên "Nghỉ".

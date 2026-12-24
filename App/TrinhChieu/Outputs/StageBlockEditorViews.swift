@@ -309,7 +309,7 @@ struct StageBlockInspector: View {
         }
         .buttonStyle(.plain)
         .disabled(look.builtIn)
-        .help(Text(verbatim: "Thêm khối \(StageBlockText.name(kind))"))
+        .help(Text(verbatim: UIText.s("Thêm khối %@", "\(StageBlockText.name(kind))")))
     }
 
     private func detail(_ block: StageBlockRegion) -> some View {

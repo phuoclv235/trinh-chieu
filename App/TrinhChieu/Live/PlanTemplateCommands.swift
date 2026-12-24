@@ -63,7 +63,7 @@ extension AppEnvironment {
             playlistUndo = nil
             mediaRoleUndo = nil
         } catch {
-            templateLog.error("Không xoá được mẫu: \(String(describing: error), privacy: .public)")
+            templateLog.error(UIText.s("Không xoá được mẫu: %@", "\(String(describing: error), privacy: .public)"))
         }
     }
 
@@ -75,7 +75,8 @@ extension AppEnvironment {
             try library.restore(ticket)
             return true
         } catch {
-            templateLog.error("Không khôi phục được mẫu: \(String(describing: error), privacy: .public)")
+            templateLog.error(
+                UIText.s("Không khôi phục được mẫu: %@", "\(String(describing: error), privacy: .public)"))
             return false
         }
     }
@@ -85,7 +86,7 @@ extension AppEnvironment {
         let choices = planTemplateChoices
         return (choices.builtIn + choices.mine).map { template in
             PaletteCommand(
-                id: .newPlanFromTemplate, title: "Chương trình mới từ mẫu \(template.name)",
+                id: .newPlanFromTemplate, title: UIText.s("Chương trình mới từ mẫu %@", "\(template.name)"),
                 keywords: ["new plan template \(template.name)", "chuong trinh mau"], templateID: template.id)
         }
     }
@@ -97,6 +98,7 @@ extension PlanTemplate {
         let seconds = items.compactMap(\.plannedDuration).filter { $0.isFinite && $0 > 0 }.reduce(0, +)
         let minutes = Int((seconds / 60).rounded())
         let duration = String(format: "%ld:%02ld", minutes / 60, minutes % 60)
-        return seconds > 0 ? "\(items.count) phần · \(duration)" : "\(items.count) phần"
+        return seconds > 0
+            ? UIText.s("%@ phần · %@", "\(items.count)", "\(duration)") : UIText.s("%@ phần", "\(items.count)")
     }
 }

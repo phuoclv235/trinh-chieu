@@ -224,7 +224,8 @@ extension AppEnvironment {
             do {
                 try store.save(draft)
             } catch {
-                OSLogSink().log(.warning, "Chưa ghi được bản nháp: \(error)", category: "drafts", module: .lib)
+                OSLogSink().log(
+                    .warning, UIText.s("Chưa ghi được bản nháp: %@", "\(error)"), category: "drafts", module: .lib)
             }
         }
         if waitUntilWritten {
@@ -274,7 +275,9 @@ extension AppEnvironment {
         case .conflicting(let draft):
             OSLogSink().log(
                 .warning,
-                "Bài \(presentationID) có bản nháp lúc \(draft.savedAt) nhưng thư viện đã đổi từ ngoài: giữ tệp nháp.",
+                UIText.s(
+                    "Bài %@ có bản nháp lúc %@ nhưng thư viện đã đổi từ ngoài: giữ tệp nháp.", "\(presentationID)",
+                    "\(draft.savedAt)"),
                 category: "drafts", module: .lib)
         case .restorable(let draft):
             // Bạn đã sửa trước khi đọc xong thì không đè.
@@ -392,7 +395,8 @@ extension AppEnvironment {
                 presentationEditing.lastSaved = stored
                 presentationEditing.externalChange = true
                 OSLogSink().log(
-                    .warning, "Bài \(stored.id) đổi từ ngoài trong lúc giữ bản sửa chưa lên màn: giữ bản sửa.",
+                    .warning,
+                    UIText.s("Bài %@ đổi từ ngoài trong lúc giữ bản sửa chưa lên màn: giữ bản sửa.", "\(stored.id)"),
                     category: "drafts", module: .lib)
                 return
             }

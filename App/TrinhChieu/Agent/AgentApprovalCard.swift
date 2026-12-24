@@ -1,4 +1,5 @@
 import AgentLink
+import CoreModel
 import SwiftUI
 
 /// Thẻ "… muốn kết nối" ở góc trên bên phải màn điều khiển (TY.1 PR 3, mẫu `design/settings-claude.html` tình huống
@@ -21,7 +22,7 @@ struct AgentApprovalCard: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Palette.accentSoft))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "\(AgentLinkText.clientTitle(client.name)) muốn kết nối")
+                    Text(verbatim: UIText.s("%@ muốn kết nối", "\(AgentLinkText.clientTitle(client.name))"))
                         .font(Typography.bodyStrong).foregroundStyle(Palette.text)
                     Text(verbatim: origin)
                         .font(Typography.caption).foregroundStyle(Palette.text3)
@@ -57,8 +58,8 @@ struct AgentApprovalCard: View {
     }
 
     private var origin: String {
-        var text = "Khách tự khai tên “\(client.name)”"
-        if let version = client.version { text += ", bản \(version)" }
+        var text = UIText.s("Khách tự khai tên “%@”", "\(client.name)")
+        if let version = client.version { text += UIText.s(", bản %@", "\(version)") }
         return text + String(localized: ". Chạy trên chính máy này.")
     }
 
@@ -67,7 +68,7 @@ struct AgentApprovalCard: View {
         let title: String =
             on
             ? (group == .compose ? AgentLinkText.groupTitle(group) + " (có ⌘Z)" : AgentLinkText.groupTitle(group))
-            : "Không \(AgentLinkText.groupTitle(group).lowercased()) (chưa bật quyền)"
+            : UIText.s("Không %@ (chưa bật quyền)", "\(AgentLinkText.groupTitle(group).lowercased())")
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: on ? "checkmark" : "minus")
                 .font(Typography.small)

@@ -23,7 +23,7 @@ struct AssignShortcutMenuItem: View {
             openSettings()
         } label: {
             Text(
-                verbatim: environment.keyLabel(action).map { "Đổi phím tắt (\($0))…" }
+                verbatim: environment.keyLabel(action).map { UIText.s("Đổi phím tắt (%@)…", "\($0)") }
                     ?? String(localized: "Gán phím tắt…"))
         }
     }

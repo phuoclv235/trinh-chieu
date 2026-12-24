@@ -50,7 +50,9 @@ struct SharedOutputSettingsView: View {
                 if let removed {
                     SharedOutputBanner(
                         systemImage: "arrow.uturn.backward",
-                        text: "Đã gỡ “\(SharedOutputPlanner.cleanName(removed.output.name, index: removed.index))”.",
+                        text: UIText.s(
+                            "Đã gỡ “%@”.", "\(SharedOutputPlanner.cleanName(removed.output.name, index: removed.index))"
+                        ),
                         action: (String(localized: "Hoàn tác"), { undoRemove() }))
                 }
                 HStack(spacing: 12) {

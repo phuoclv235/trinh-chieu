@@ -176,7 +176,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
                 }
             }
         } catch {
-            browserLog.error("Không xoá được nhật ký: \(String(describing: error), privacy: .public)")
+            browserLog.error(UIText.s("Không xoá được nhật ký: %@", "\(String(describing: error), privacy: .public)"))
             note = String(localized: "Không xoá được nhật ký này.")
         }
     }
@@ -190,7 +190,8 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             refresh(library: library)
             return true
         } catch {
-            browserLog.error("Không khôi phục được nhật ký: \(String(describing: error), privacy: .public)")
+            browserLog.error(
+                UIText.s("Không khôi phục được nhật ký: %@", "\(String(describing: error), privacy: .public)"))
             note = String(localized: "Không lấy lại được: tệp đã bị dọn khỏi thùng rác.")
             return false
         }
@@ -278,7 +279,7 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
                 }
             }.value
             guard let self else { return }
-            note = failure ?? "Đã xuất \(url.lastPathComponent)."
+            note = failure ?? UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
         }
     }
 
@@ -299,10 +300,10 @@ private let browserLog = Logger(.lib, "ServiceLogBrowser")
             }.value
             guard let self else { return }
             if let failure {
-                browserLog.error("Không ghi được tệp xuất: \(failure, privacy: .public)")
+                browserLog.error(UIText.s("Không ghi được tệp xuất: %@", "\(failure, privacy: .public)"))
                 note = String(localized: "Không ghi được tệp. Bạn chọn thư mục khác thử lại.")
             } else {
-                note = "Đã xuất \(url.lastPathComponent)."
+                note = UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
             }
         }
     }
@@ -330,7 +331,7 @@ enum ServiceLogFormat {
     static func monthTitle(_ date: Date?) -> String {
         guard let date else { return String(localized: "Không rõ ngày") }
         let parts = Calendar.current.dateComponents([.month, .year], from: date)
-        return "Tháng \(parts.month ?? 0) · \(parts.year ?? 0)"
+        return UIText.s("Tháng %@ · %@", "\(parts.month ?? 0)", "\(parts.year ?? 0)")
     }
 
     /// "08:30".
@@ -350,7 +351,7 @@ enum ServiceLogFormat {
     static func drift(_ seconds: Double) -> String {
         let minutes = Int((seconds / 60).rounded())
         if minutes == 0 { return "đúng giờ" }
-        return minutes > 0 ? "+\(minutes) phút" : "\(minutes) phút"
+        return minutes > 0 ? UIText.s("+%@ phút", "\(minutes)") : UIText.s("%@ phút", "\(minutes)")
     }
 
     /// Tên tệp gợi ý: "Nhat-ky-2026-12-21.txt"; bỏ dấu và ký tự lạ để mọi ổ đĩa nhận.

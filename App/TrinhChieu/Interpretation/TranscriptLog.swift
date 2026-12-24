@@ -58,14 +58,15 @@ final class TranscriptLog: @unchecked Sendable {
             }
             let log = TranscriptLog(
                 handle: try FileHandle(forWritingTo: url), entries: entries, recorder: recorder)
-            var header = "Phiên dịch \(direction), bắt đầu \(formatter.string(from: Date()))\n"
+            var header = UIText.s("Phiên dịch %@, bắt đầu %@\n", "\(direction)", "\(formatter.string(from: Date()))")
             let context = eventContext.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !context.isEmpty { header += "Bối cảnh buổi nhóm:\n\(context)\n" }
+            if !context.isEmpty { header += UIText.s("Bối cảnh buổi nhóm:\n%@\n", "\(context)") }
             log.write(header + "\n")
-            transcriptLog.notice("Ghi lời phiên dịch vào \(url.path, privacy: .public)")
+            transcriptLog.notice(UIText.s("Ghi lời phiên dịch vào %@", "\(url.path, privacy: .public)"))
             return log
         } catch {
-            transcriptLog.error("Không tạo được tệp lời phiên dịch: \(String(describing: error), privacy: .public)")
+            transcriptLog.error(
+                UIText.s("Không tạo được tệp lời phiên dịch: %@", "\(String(describing: error), privacy: .public)"))
             return nil
         }
     }
@@ -75,7 +76,7 @@ final class TranscriptLog: @unchecked Sendable {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let stamp = Self.stamp()
-        queue.async { self.write("[\(stamp)] Gốc (\(language)): \(text)\n") }
+        queue.async { self.write(UIText.s("[%@] Gốc (%@): %@\n", "\(stamp)", "\(language)", "\(text)")) }
     }
 
     /// Câu gốc cho Bản chép buổi nhóm, có mốc giờ thật (`sessionStart` cộng giây của phiên).
@@ -155,14 +156,15 @@ final class TranscriptLog: @unchecked Sendable {
     }
 
     private func writeTranslation(_ text: String, language: String, stamp: String) {
-        write("[\(stamp)] Dịch (\(language)): \(text)\n")
+        write(UIText.s("[%@] Dịch (%@): %@\n", "\(stamp)", "\(language)", "\(text)"))
     }
 
     private func write(_ text: String) {
         do {
             try handle.write(contentsOf: Data(text.utf8))
         } catch {
-            transcriptLog.error("Không ghi được lời phiên dịch: \(String(describing: error), privacy: .public)")
+            transcriptLog.error(
+                UIText.s("Không ghi được lời phiên dịch: %@", "\(String(describing: error), privacy: .public)"))
         }
     }
 
@@ -171,7 +173,8 @@ final class TranscriptLog: @unchecked Sendable {
         do {
             try entries.write(contentsOf: data)
         } catch {
-            transcriptLog.error("Không ghi được Bản chép buổi nhóm: \(String(describing: error), privacy: .public)")
+            transcriptLog.error(
+                UIText.s("Không ghi được Bản chép buổi nhóm: %@", "\(String(describing: error), privacy: .public)"))
         }
     }
 

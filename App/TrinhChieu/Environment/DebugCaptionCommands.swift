@@ -32,7 +32,7 @@
                         let shown = environment.show?.state.captions.visible.contains(target) ?? false
                         environment.send(.setCaptionsVisible(target, !shown))
                     } label: {
-                        Text(verbatim: "Bật hoặc tắt phụ đề: \(target.rawValue)")
+                        Text(verbatim: UIText.s("Bật hoặc tắt phụ đề: %@", "\(target.rawValue)"))
                     }
                 }
                 Divider()
@@ -42,7 +42,7 @@
                             environment.send(.setCaptionStyle(target, style))
                         }
                     } label: {
-                        Text(verbatim: "Kiểu phụ đề: \(style.rawValue)")
+                        Text(verbatim: UIText.s("Kiểu phụ đề: %@", "\(style.rawValue)"))
                     }
                 }
             }

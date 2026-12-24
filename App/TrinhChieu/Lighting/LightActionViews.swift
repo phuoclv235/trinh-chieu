@@ -69,7 +69,9 @@ struct LightSceneMenuLabel: View {
 
     var body: some View {
         Label {
-            Text(verbatim: showsTag && scene.stacking == .overlay ? "\(scene.name)  ·  Chồng" : scene.name)
+            Text(
+                verbatim: showsTag && scene.stacking == .overlay
+                    ? UIText.s("%@  ·  Chồng", "\(scene.name)") : scene.name)
         } icon: {
             Image(nsImage: SceneSwatchImage.image(scene.swatches))
         }
@@ -134,7 +136,7 @@ struct LightFadePicker: View {
     static func title(_ value: Double?) -> String {
         guard let value else { return String(localized: "Theo cảnh") }
         if value == 0 { return "Cắt ngay" }
-        return "\(LightingLiveText.seconds(value)) giây"
+        return UIText.s("%@ giây", "\(LightingLiveText.seconds(value))")
     }
 }
 
@@ -207,7 +209,7 @@ extension AppEnvironment {
         guard lighting.sceneDirectory.isAvailable else { return [] }
         var commands = scenes.enumerated().map { index, scene in
             PaletteCommand(
-                id: .runLightScene, title: "Cảnh đèn: \(scene.name)",
+                id: .runLightScene, title: UIText.s("Cảnh đèn: %@", "\(scene.name)"),
                 keywords: ["den", "canh den", "light \(scene.name)"],
                 shortcut: index < KeyBindingCatalog.lightSceneSlots ? keyLabel(.lightScene(index)) : nil,
                 lightSceneID: scene.id)

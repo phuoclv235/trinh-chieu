@@ -188,9 +188,9 @@ struct ZoomRoomsPopover: View {
     }
 
     private func readout(_ invite: ZoomInvite) -> String {
-        var text = "Đã đọc: số phòng \(ZoomRoom.formatted(invite.meetingNumber))"
+        var text = UIText.s("Đã đọc: số phòng %@", "\(ZoomRoom.formatted(invite.meetingNumber))")
         if let code = invite.passcode {
-            text += ", mật khẩu \(code.count) ký tự"
+            text += UIText.s(", mật khẩu %@ ký tự", "\(code.count)")
         } else if invite.passcodeOnlyInLink {
             text += String(localized: ". Đường dẫn có mật khẩu mã hoá, hãy gõ mật khẩu")
         }
@@ -319,9 +319,9 @@ struct ZoomAccountRow: View {
             return String(localized: "Chưa đăng nhập: Oneway Studio vào như khách, có thể phải chờ chủ phòng cho vào.")
         case .signedIn:
             let who = account.profile?.label ?? String(localized: "Đã đăng nhập")
-            if meeting.accountRejected { return "\(who) · Zoom từ chối, lần này vào như khách" }
-            if meeting.joinedAsAccount { return "\(who) · đã vào bằng tài khoản" }
-            return "\(who) · tự vào thẳng phòng"
+            if meeting.accountRejected { return UIText.s("%@ · Zoom từ chối, lần này vào như khách", "\(who)") }
+            if meeting.joinedAsAccount { return UIText.s("%@ · đã vào bằng tài khoản", "\(who)") }
+            return UIText.s("%@ · tự vào thẳng phòng", "\(who)")
         }
     }
 
@@ -355,7 +355,7 @@ enum ZoomStatusText {
         case .needsRecordingPermission: return String(localized: "Chờ quyền nhận hình")
         case .receiving: return String(localized: "Đang nhận hình")
         case .permissionRevoked: return String(localized: "Bị thu quyền nhận hình")
-        case .reconnecting(let attempt): return "Đang nối lại (lần \(attempt))"
+        case .reconnecting(let attempt): return UIText.s("Đang nối lại (lần %@)", "\(attempt)")
         case .meetingEnded: return String(localized: "Phòng đã kết thúc")
         case .sdkOutdated: return String(localized: "Zoom SDK cần cập nhật")
         case .failed(.bridgeMissing): return String(localized: "Chưa cài Cầu nối")

@@ -30,7 +30,7 @@ import os
         switch status {
         case .idle:
             return isOn ? String(localized: "Đang chờ dòng phụ đề") : String(localized: "Chưa dán mã API của Zoom")
-        case .sending(let sent): return sent == 0 ? "Đang chờ dòng phụ đề" : "Đã gửi \(sent) dòng"
+        case .sending(let sent): return sent == 0 ? "Đang chờ dòng phụ đề" : UIText.s("Đã gửi %@ dòng", "\(sent)")
         case .retrying: return String(localized: "Zoom chưa nhận, đang thử lại")
         case .stopped(let error): return error.description
         }
@@ -91,7 +91,8 @@ import os
                 guard let self else { return }
                 self.status = status
                 if case .stopped(let error) = status {
-                    self.warnings?.zoomCaptionProblem = "Phụ đề CC của Zoom đã dừng: \(error.description)"
+                    self.warnings?.zoomCaptionProblem = UIText.s(
+                        "Phụ đề CC của Zoom đã dừng: %@", "\(error.description)")
                 } else {
                     self.warnings?.zoomCaptionProblem = nil
                 }

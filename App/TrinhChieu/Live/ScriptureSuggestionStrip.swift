@@ -1,3 +1,4 @@
+import CoreModel
 import LiveCaption
 import SwiftUI
 
@@ -139,7 +140,7 @@ struct SuggestionCardView: View {
                 }
                 .buttonStyle(.plain)
                 .help(Text("Bỏ, không gợi ý lại câu này trong 10 phút"))
-                .accessibilityLabel(Text(verbatim: "Bỏ gợi ý \(card.suggestion.reference.canonical)"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Bỏ gợi ý %@", "\(card.suggestion.reference.canonical)")))
             }
             if !card.text.isEmpty {
                 Text(verbatim: card.text)
@@ -168,7 +169,7 @@ struct SuggestionCardView: View {
         // Một lần: xem trước ngay. Lần thứ hai của bấm đúp: lên màn.
         .onTapGesture(perform: onPreview)
         .simultaneousGesture(TapGesture(count: 2).onEnded(onLive))
-        .help(Text(verbatim: "\(card.reason). Bấm để xem trước, bấm đúp để lên màn"))
+        .help(Text(verbatim: UIText.s("%@. Bấm để xem trước, bấm đúp để lên màn", "\(card.reason)")))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isPicked ? [.isSelected, .isButton] : .isButton)
         .accessibilityAction(named: Text("Lên màn"), onLive)

@@ -108,7 +108,7 @@ struct StandbySection: View {
                     }
                 }
                 Toggle(isOn: standbyBinding) {
-                    Text(verbatim: "Dùng \(name) làm máy dự phòng")
+                    Text(verbatim: UIText.s("Dùng %@ làm máy dự phòng", "\(name)"))
                 }
                 .labelsHidden()
                 .toggleStyle(.switch)

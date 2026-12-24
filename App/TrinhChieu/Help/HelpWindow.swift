@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import SwiftUI
 
 /// Trạng thái của cửa sổ Hướng dẫn (T1.11b, Phuoc chọn A 2026-12-22, mẫu `design/help-window.html`): bộ bài, bài
@@ -137,7 +138,7 @@ struct HelpWindow: View {
     @ViewBuilder private func hitList(_ book: HelpBook) -> some View {
         let hits = book.search(center.query)
         if hits.isEmpty {
-            Text(verbatim: "Không có bài nào khớp “\(center.query)”.")
+            Text(verbatim: UIText.s("Không có bài nào khớp “%@”.", "\(center.query)"))
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .padding(8)
@@ -267,7 +268,7 @@ private struct HelpArticleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let position = book.position(of: article.id) {
-                        Text(verbatim: "\(position.group) · Bài \(position.number)")
+                        Text(verbatim: UIText.s("%@ · Bài %@", "\(position.group)", "\(position.number)"))
                             .font(Typography.caption.weight(.semibold))
                             .foregroundStyle(Palette.accent)
                     }

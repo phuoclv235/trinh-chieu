@@ -1,4 +1,5 @@
 import AudienceWeb
+import CoreModel
 import SwiftUI
 
 /// Cài đặt › Tương tác (TI.1 PR 3, mẫu `design/audience-control.html`): bật trang hội chúng, chọn người dự thấy gì, mã
@@ -196,8 +197,9 @@ struct AudienceSettingsTab: View {
 
     private func statusText(_ bridge: AudienceBridge) -> String {
         switch bridge.status {
-        case .failed(let reason): return "Không mở được trang: \(reason)"
-        case .listening: return bridge.viewers == 1 ? "1 người đang xem" : "\(bridge.viewers) người đang xem"
+        case .failed(let reason): return UIText.s("Không mở được trang: %@", "\(reason)")
+        case .listening:
+            return bridge.viewers == 1 ? "1 người đang xem" : UIText.s("%@ người đang xem", "\(bridge.viewers)")
         default: return String(localized: "Đang mở máy chủ…")
         }
     }

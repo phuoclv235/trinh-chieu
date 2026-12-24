@@ -265,7 +265,7 @@ struct PlanOverview: Equatable {
         guard let drift else { return nil }
         let minutes = Int((abs(drift) / 60).rounded())
         if minutes == 0 { return "Đúng giờ" }
-        return drift > 0 ? "Trễ \(minutes)′" : "Sớm \(minutes)′"
+        return drift > 0 ? UIText.s("Trễ %@′", "\(minutes)") : UIText.s("Sớm %@′", "\(minutes)")
     }
 
     /// Trễ quá ngưỡng của ``Punctuality`` thì hiện màu cảnh báo.

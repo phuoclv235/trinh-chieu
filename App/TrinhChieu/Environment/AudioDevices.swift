@@ -1,4 +1,5 @@
 import CoreAudio
+import CoreModel
 import Foundation
 
 /// Một thiết bị Core Audio có đầu ra (loa, giao diện âm thanh, HDMI).
@@ -26,7 +27,7 @@ struct AudioInputDevice: Identifiable, Hashable, Sendable {
     /// Nhãn kênh `index` (từ 0) cho danh sách chọn: "Kênh 3" hoặc "Kênh 3 · Lời nói".
     func channelTitle(_ index: Int) -> String {
         let name = index < channelNames.count ? channelNames[index] : ""
-        return name.isEmpty ? "Kênh \(index + 1)" : "Kênh \(index + 1) · \(name)"
+        return name.isEmpty ? UIText.s("Kênh %@", "\(index + 1)") : UIText.s("Kênh %@ · %@", "\(index + 1)", "\(name)")
     }
 }
 

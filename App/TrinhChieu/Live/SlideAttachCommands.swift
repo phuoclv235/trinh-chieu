@@ -118,7 +118,7 @@ extension AppEnvironment {
             var probe = editor.document
             guard edit(&probe), probe != editor.document else { return false }
             editor.apply({ _ = edit(&$0) }, actionName: actionName)
-            slideAttachNotice = SlideAttachNotice(text: "Đã \(verb) trong Soạn thảo", canUndo: false)
+            slideAttachNotice = SlideAttachNotice(text: UIText.s("Đã %@ trong Soạn thảo", "\(verb)"), canUndo: false)
             return true
         }
         guard let current = library.presentations[target.presentationID], let content else { return false }
@@ -146,7 +146,7 @@ extension AppEnvironment {
                 canUndo: true)
             return true
         } catch {
-            slideLog.error("Không sửa được trang: \(String(describing: error), privacy: .public)")
+            slideLog.error(UIText.s("Không sửa được trang: %@", "\(String(describing: error), privacy: .public)"))
             if case .draftWriteFailed = error {
                 slideAttachNotice = SlideAttachNotice(
                     text: String(localized: "Chưa ghi được bản nháp, trang chưa đổi"), canUndo: false)
@@ -168,7 +168,8 @@ extension AppEnvironment {
             try library.undoSlideEdit(outcome, drafts: DraftStore(libraryURL: library.root, log: OSLogSink()))
             return true
         } catch {
-            slideLog.error("Không hoàn tác được sửa trang: \(String(describing: error), privacy: .public)")
+            slideLog.error(
+                UIText.s("Không hoàn tác được sửa trang: %@", "\(String(describing: error), privacy: .public)"))
             if case .changedElsewhere = error {
                 slideAttachNotice = SlideAttachNotice(
                     text: String(localized: "Bài vừa đổi ở chỗ khác nên Hệ thống không hoàn tác"), canUndo: false)
@@ -220,10 +221,10 @@ extension AppEnvironment {
             id.flatMap { library?.media[$0]?.originalName } ?? String(localized: "media đã xoá")
         }
         switch action {
-        case .setLayerMedia(.background, let id): return "ghim nền \(name(id))"
-        case .setLayerMedia(.overlay, let id): return "lớp phủ \(name(id))"
-        case .setLayerMedia(_, let id): return "lớp \(name(id))"
-        case .playAudio(let id, _): return "phát nhạc \(name(id))"
+        case .setLayerMedia(.background, let id): return UIText.s("ghim nền %@", "\(name(id))")
+        case .setLayerMedia(.overlay, let id): return UIText.s("lớp phủ %@", "\(name(id))")
+        case .setLayerMedia(_, let id): return UIText.s("lớp %@", "\(name(id))")
+        case .playAudio(let id, _): return UIText.s("phát nhạc %@", "\(name(id))")
         case .setLook(_, let lookID): return "Cảnh \(content?.look(lookID)?.name ?? "đã xoá")"
         case .runLightScene(let id, _): return "Cảnh đèn \(lighting.sceneDirectory.scene(id)?.name ?? "đã xoá")"
         default: return String(describing: action)
@@ -251,9 +252,12 @@ extension AppEnvironment {
         case .draft:
             return isLive
                 ? String(localized: "Trang đang trên màn: đã giữ ở bản nháp")
-                : "Đã \(verb) vào bản nháp. Mở Soạn thảo để Áp dụng"
+                : UIText.s("Đã %@ vào bản nháp. Mở Soạn thảo để Áp dụng", "\(verb)")
         case .library:
-            let base = verb == "gắn" ? "Đã gắn vào trang \(target.label)" : "Đã \(verb) ở trang \(target.label)"
+            let base =
+                verb == "gắn"
+                ? UIText.s("Đã gắn vào trang %@", "\(target.label)")
+                : UIText.s("Đã %@ ở trang %@", "\(verb)", "\(target.label)")
             return isLive ? base + ". Chạy từ lần trang lên màn kế tiếp" : base
         }
     }
@@ -270,10 +274,10 @@ struct AttachToSlideMenuItems: View {
         let targets = environment.liveSlideTargets
         if let attachment, targets.current != nil || targets.next != nil {
             if let current = targets.current {
-                entry("Gắn vào trang đang chiếu: \(current.label)", attachment, current)
+                entry(UIText.s("Gắn vào trang đang chiếu: %@", "\(current.label)"), attachment, current)
             }
             if let next = targets.next {
-                entry("Gắn vào trang kế: \(next.label)", attachment, next)
+                entry(UIText.s("Gắn vào trang kế: %@", "\(next.label)"), attachment, next)
             }
             Divider()
         }

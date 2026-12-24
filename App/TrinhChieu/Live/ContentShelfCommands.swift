@@ -76,7 +76,7 @@ extension AppEnvironment {
             mediaRoleUndo = nil
             return removable.count
         } catch {
-            shelfLog.error("Không dọn được nội dung cũ: \(String(describing: error), privacy: .public)")
+            shelfLog.error(UIText.s("Không dọn được nội dung cũ: %@", "\(String(describing: error), privacy: .public)"))
             return 0
         }
     }

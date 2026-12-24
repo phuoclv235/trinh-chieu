@@ -39,10 +39,10 @@ enum MediaCueText {
     static func effect(_ effect: MediaCue.Effect, macroName: String?) -> String {
         switch effect {
         case .stageMessage(_, let hold):
-            return "Lời nhắn lên màn hình nhắc · \(Int(hold.rounded())) giây"
+            return UIText.s("Lời nhắn lên màn hình nhắc · %@ giây", "\(Int(hold.rounded()))")
         case .runMacro:
             guard let macroName else { return String(localized: "Thao tác nhanh đã bị xoá · bỏ qua") }
-            return "Thao tác nhanh “\(macroName)”"
+            return UIText.s("Thao tác nhanh “%@”", "\(macroName)")
         case .nextSlide:
             return String(localized: "Sang trang kế")
         case .nextItem:
@@ -127,7 +127,7 @@ extension AppEnvironment {
                 try await library.updateMediaInfo(updated)
             } catch {
                 Logger(.media, "MediaCue").error(
-                    "Không lưu được mốc của clip: \(String(describing: error), privacy: .public)")
+                    UIText.s("Không lưu được mốc của clip: %@", "\(String(describing: error), privacy: .public)"))
             }
         }
     }
@@ -278,7 +278,7 @@ struct MediaCueEditor: View {
 
     private func addButton(kind: ControlButtonStyle.Kind) -> some View {
         let at = playingPosition ?? 0
-        let title = playingPosition != nil ? "Thêm mốc tại \(ClipTransportStrip.clock(at))" : "Thêm mốc"
+        let title = playingPosition != nil ? UIText.s("Thêm mốc tại %@", "\(ClipTransportStrip.clock(at))") : "Thêm mốc"
         return Button {
             add(at: at)
         } label: {
@@ -286,7 +286,10 @@ struct MediaCueEditor: View {
         }
         .buttonStyle(ControlButtonStyle(kind: kind, small: true))
         .disabled(!editable || cues.count >= MediaCue.maxCues)
-        .help(Text(verbatim: cues.count >= MediaCue.maxCues ? "Mỗi clip tối đa \(MediaCue.maxCues) mốc" : title))
+        .help(
+            Text(
+                verbatim: cues.count >= MediaCue.maxCues
+                    ? UIText.s("Mỗi clip tối đa %@ mốc", "\(MediaCue.maxCues)") : title))
     }
 
     private func macroName(_ effect: MediaCue.Effect) -> String? {
@@ -477,7 +480,7 @@ private struct MediaCueDetail: View {
                         }),
                     in: MediaCue.holdRange, step: 1
                 ) {
-                    Text(verbatim: "\(Int(hold.rounded())) giây").font(Typography.numberSmall)
+                    Text(verbatim: UIText.s("%@ giây", "\(Int(hold.rounded()))")).font(Typography.numberSmall)
                         .foregroundStyle(Palette.text2)
                 }
                 .help(Text("Lời nhắn tự xoá sau chừng này giây, nếu màn hình nhắc vẫn đang hiện nó"))
@@ -572,7 +575,7 @@ private struct MediaCueDetail: View {
     }
 
     private var timeHint: String {
-        if let duration { return "Nhập m:ss trong 0:00 đến \(ClipTransportStrip.clock(duration))" }
+        if let duration { return UIText.s("Nhập m:ss trong 0:00 đến %@", "\(ClipTransportStrip.clock(duration))") }
         return String(localized: "Nhập m:ss, ví dụ 1:30")
     }
 

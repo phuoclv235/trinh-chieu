@@ -64,10 +64,10 @@ extension AppEnvironment {
             switch slideNumberEntry.commit(slideCount: count, at: now) {
             case .go(let index):
                 if !goToBrowsedSlide(index) {
-                    showSlideNumberNotice("Không lên được trang \(index + 1)")
+                    showSlideNumberNotice(UIText.s("Không lên được trang %@", "\(index + 1)"))
                 }
             case .outOfRange(let number):
-                showSlideNumberNotice("Không có trang \(number) · bài có \(count) trang")
+                showSlideNumberNotice(UIText.s("Không có trang %@ · bài có %@ trang", "\(number)", "\(count)"))
             case .empty:
                 return false
             }
@@ -88,7 +88,7 @@ extension AppEnvironment {
         let live = show?.state.live
         let current = live?.source == source ? live?.slideIndex : nil
         guard let target = sequence.groupJumpTarget(kind, from: current) else {
-            showSlideNumberNotice("Bài này không có \(Self.groupName(kind))")
+            showSlideNumberNotice(UIText.s("Bài này không có %@", "\(Self.groupName(kind))"))
             return false
         }
         slideNumberEntry.clear()
@@ -162,7 +162,7 @@ struct SlideNumberBadge: View {
                         KeyCap(keys: "esc")
                     }
                     if missing {
-                        Text(verbatim: "Không có trang \(number)").font(Typography.caption)
+                        Text(verbatim: UIText.s("Không có trang %@", "\(number)")).font(Typography.caption)
                             .foregroundStyle(Palette.danger)
                     }
                 }
@@ -172,7 +172,7 @@ struct SlideNumberBadge: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.lineStrong, lineWidth: 1) }
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(Text(verbatim: "Tới trang \(number), bấm Return để lên màn"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Tới trang %@, bấm Return để lên màn", "\(number)")))
             } else if let notice = environment.slideNumberNotice {
                 Text(verbatim: notice)
                     .font(Typography.body)

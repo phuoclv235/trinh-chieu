@@ -159,7 +159,7 @@ private struct PlanOverviewBar: View {
                     plan: plan, starts: schedule.projected(plan: plan, liveItemID: live, liveStartedAt: liveStart),
                     liveItemID: live, liveStartedAt: liveStart, now: context.date)
                 if overview.unsetCount > 0 {
-                    Text(verbatim: "\(overview.unsetCount) mục chưa đặt giờ")
+                    Text(verbatim: UIText.s("%@ mục chưa đặt giờ", "\(overview.unsetCount)"))
                         .font(Typography.small)
                         .foregroundStyle(Palette.text3)
                 }
@@ -765,11 +765,14 @@ private struct UpcomingBox: View {
         let lines = ItemActionText.upcomingLines(next: item, environment: environment)
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: "Sắp đổi khi bấm “\(PlanItemInfo(item: item, environment: environment).title)”")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Palette.text2)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                Text(
+                    verbatim: UIText.s(
+                        "Sắp đổi khi bấm “%@”", "\(PlanItemInfo(item: item, environment: environment).title)")
+                )
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+                .truncationMode(.tail)
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     HStack(spacing: 6) {
                         Image(systemName: line.icon)
@@ -1031,7 +1034,7 @@ private struct PlanRow: View {
     }
 
     static func layerHelp(_ layer: LayerTagKind) -> String {
-        layer == .audio ? "Phát ở hàng Âm thanh" : "Lên lớp \(layer.title)"
+        layer == .audio ? "Phát ở hàng Âm thanh" : UIText.s("Lên lớp %@", "\(layer.title)")
     }
 
     /// Biểu tượng đồng hồ nhỏ cho bài có nhịp trang đã ghi (TA.6 PR 3, mẫu `design/live-follow.html`).
@@ -1256,12 +1259,12 @@ private struct LiveItemProgress: View {
     /// Chú thích khi rê chuột lên tên: tên tệp nếu mục media đã đổi tên.
     var fileHelp: String {
         guard let fileName, fileName != title else { return "" }
-        return "Tệp: \(fileName)"
+        return UIText.s("Tệp: %@", "\(fileName)")
     }
 
     /// "Lặp 6 trang · tới 8:50 thì chờ bấm".
     static func loopSubtitle(slides: Int, start: Date?, behavior: PlannedStartBehavior?) -> String {
-        var text = "Lặp \(slides) trang"
+        var text = UIText.s("Lặp %@ trang", "\(slides)")
         if let start, let behavior {
             let verb =
                 switch behavior {
@@ -1269,7 +1272,7 @@ private struct LiveItemProgress: View {
                 case .stop: String(localized: "dừng")
                 case .goNext: String(localized: "sang mục kế")
                 }
-            text += " · tới \(LiveClock.shortTime(start)) thì \(verb)"
+            text += UIText.s(" · tới %@ thì %@", "\(LiveClock.shortTime(start))", "\(verb)")
         }
         return text
     }

@@ -65,7 +65,8 @@ struct PlannedStartCountdown: View {
                     .monospacedDigit()
                     .foregroundStyle(text.isDue ? Palette.late : Palette.accent)
                     .lineLimit(1)
-                    .help(Text(verbatim: "Thời gian còn lại tới giờ nhóm \(LiveClock.shortTime(start))"))
+                    .help(
+                        Text(verbatim: UIText.s("Thời gian còn lại tới giờ nhóm %@", "\(LiveClock.shortTime(start))")))
             }
             .fixedSize()
         }
