@@ -52,7 +52,7 @@ public enum WindowMatcher {
                 return nil
             }
             return largest(candidates.enumerated().filter { $0.element.bundleID == bundleID && $0.element.isOnScreen })
-        case .display, .zoomFeed, .camera, .nodeCamera:
+        case .display, .zoomFeed, .camera, .nodeCamera, .webPage:
             return nil
         }
     }
@@ -99,6 +99,8 @@ public enum InputDemand {
     public static let defaultLimit = 2
     /// Số camera chạy cùng lúc mặc định: mỗi camera 1080p là một luồng giải nén và một lần chép lên GPU.
     public static let defaultCameraLimit = 2
+    /// Số Nguồn trang web chạy cùng lúc mặc định (TH.1 giả định 1): mỗi trang là một tiến trình WebKit.
+    public static let defaultWebPageLimit = 2
 
     /// Thứ tự ưu tiên: cảnh đầu ra chính, rồi Cửa sổ phát, rồi cảnh của bản ghi, rồi xem trước; trong một cảnh theo
     /// thứ tự lớp và mục. `active` là các nguồn được chạy, `denied` là nguồn cần mà vượt giới hạn của ngân sách nó
@@ -106,7 +108,7 @@ public enum InputDemand {
     /// `inputRef(for:)` đổi ra mã thật khi dựng cảnh.
     public static func required(
         program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?, recording: RenderScene? = nil,
-        limit: Int = defaultLimit, cameraLimit: Int = defaultCameraLimit
+        limit: Int = defaultLimit, cameraLimit: Int = defaultCameraLimit, webPageLimit: Int = defaultWebPageLimit
     ) -> (active: [InputSourceID], denied: [InputSourceID]) {
         var ordered: [InputSourceID] = []
         var seen: Set<InputSourceID> = []
@@ -119,8 +121,16 @@ public enum InputDemand {
         var denied: [InputSourceID] = []
         var captures = 0
         var cameras = 0
+        var webPages = 0
         for id in ordered {
-            if id.isCamera {
+            if id.isWebPage {
+                if webPages < max(0, webPageLimit) {
+                    webPages += 1
+                    active.append(id)
+                } else {
+                    denied.append(id)
+                }
+            } else if id.isCamera {
                 if cameras < max(0, cameraLimit) {
                     cameras += 1
                     active.append(id)
@@ -158,6 +168,14 @@ public enum InputDemand {
             active.append(id)
         }
         return (active, denied)
+    }
+
+    /// Nguồn trang web được chạy (TH.1 mục 5): trang trong cảnh trước, rồi trang "Luôn chạy sẵn" lấp chỗ trống của
+    /// ngân sách. Cùng luật với ``cameras(inScenes:keepWarm:limit:)``.
+    public static func webPages(
+        inScenes: [InputSourceID], keepAlive: [InputSourceID], limit: Int = defaultWebPageLimit
+    ) -> (active: [InputSourceID], denied: [InputSourceID]) {
+        cameras(inScenes: inScenes, keepWarm: keepAlive, limit: limit)
     }
 
     /// Mã thật các camera đang được xin tách nền (TV.5) ở ít nhất một cảnh: bộ tách người chỉ chạy cho các mã này;

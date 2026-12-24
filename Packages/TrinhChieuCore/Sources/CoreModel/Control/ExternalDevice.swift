@@ -9,6 +9,10 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
     /// Cổng lệnh Telnet của grandMA2 (30001 chỉ đọc). TL.13.
     public static let defaultGrandMA2Port: UInt16 = 30000
     public static let defaultGrandMA2User = "administrator"
+    /// Cổng VISCA qua mạng kiểu Sony (UDP, khung có đầu 8 byte). TV.4.
+    public static let defaultVISCAPort: UInt16 = 52381
+    /// Số camera PTZ tối đa (TV.4 giả định 1).
+    public static let maxPTZCameras = 4
 
     public enum Link: Sendable, Hashable, Codable {
         case osc(host: String, port: UInt16)
@@ -16,13 +20,15 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
         case midi(device: String)
         /// grandMA2 (console hay onPC) nhận dòng lệnh qua Telnet (TL.13). Mật khẩu ở Keychain như PJLink.
         case grandMA2(host: String, port: UInt16, user: String)
+        /// Camera PTZ điều khiển bằng VISCA qua mạng (TV.4). Không mật khẩu; chỉ địa chỉ mạng nội bộ.
+        case visca(host: String, port: UInt16, transport: VISCATransport, framing: VISCAFraming)
 
         private enum CodingKeys: String, CodingKey {
-            case type, host, port, device, user
+            case type, host, port, device, user, transport, framing
         }
 
         private enum Kind: String, Codable {
-            case osc, pjlink, midi, grandMA2
+            case osc, pjlink, midi, grandMA2, visca
         }
 
         public init(from decoder: any Decoder) throws {
@@ -48,6 +54,16 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
                     port: (try container.decodeIfPresent(UInt16.self, forKey: .port))
                         ?? ExternalDevice.defaultGrandMA2Port,
                     user: (user?.isEmpty ?? true) ? ExternalDevice.defaultGrandMA2User : user ?? "")
+            case .visca:
+                // Thiếu hay lạ kiểu nối, kiểu khung thì lấy cấu hình Sony (đọc khoan dung).
+                self = .visca(
+                    host: try container.decode(String.self, forKey: .host),
+                    port: (try? container.decodeIfPresent(UInt16.self, forKey: .port)) ?? nil
+                        ?? ExternalDevice.defaultVISCAPort,
+                    transport: (try? container.decodeIfPresent(VISCATransport.self, forKey: .transport)) ?? nil
+                        ?? .udp,
+                    framing: (try? container.decodeIfPresent(VISCAFraming.self, forKey: .framing)) ?? nil
+                        ?? .sonyHeader)
             }
         }
 
@@ -70,13 +86,19 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
                 try container.encode(host, forKey: .host)
                 try container.encode(port, forKey: .port)
                 try container.encode(user, forKey: .user)
+            case .visca(let host, let port, let transport, let framing):
+                try container.encode(Kind.visca, forKey: .type)
+                try container.encode(host, forKey: .host)
+                try container.encode(port, forKey: .port)
+                try container.encode(transport, forKey: .transport)
+                try container.encode(framing, forKey: .framing)
             }
         }
 
         /// Lệnh `command` có hợp với đường nối này không (lệnh OSC chỉ gửi tới thiết bị OSC...).
         public func accepts(_ command: DeviceCommand) -> Bool {
             switch (self, command) {
-            case (.osc, .osc), (.pjlink, .pjlink), (.midi, .midi), (.grandMA2, .grandMA2): return true
+            case (.osc, .osc), (.pjlink, .pjlink), (.midi, .midi), (.grandMA2, .grandMA2), (.visca, .visca): return true
             default: return false
             }
         }
@@ -87,8 +109,16 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
     public var link: Link
     /// Nhận Sự kiện phát ra qua OSC (`/trinhchieu/event/…`). Chỉ có nghĩa với thiết bị OSC.
     public var receivesEvents: Bool
+    /// Nguồn vào (`InputSource.id`) cho hình của camera PTZ này, để hiện hàng Vị trí nhớ dưới đúng thẻ camera và
+    /// chụp hình thu nhỏ. Chỉ có nghĩa với camera PTZ (TV.4).
+    public var inputSourceID: InputSourceID?
+    /// Vị trí nhớ đã đặt tên của camera PTZ, xếp theo số, không trùng số. Rỗng với loại thiết bị khác.
+    public var ptzPresets: [PTZPreset]
 
-    public init(id: UUID = UUID(), name: String, link: Link, receivesEvents: Bool = false) {
+    public init(
+        id: UUID = UUID(), name: String, link: Link, receivesEvents: Bool = false, inputSourceID: InputSourceID? = nil,
+        ptzPresets: [PTZPreset] = []
+    ) {
         self.id = id
         self.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxNameLength))
         self.link = link
@@ -97,10 +127,23 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
         } else {
             self.receivesEvents = false
         }
+        if case .visca = link {
+            self.inputSourceID = inputSourceID
+            self.ptzPresets = PTZPreset.normalized(ptzPresets)
+        } else {
+            self.inputSourceID = nil
+            self.ptzPresets = []
+        }
+    }
+
+    /// Là camera PTZ (đường nối VISCA).
+    public var isPTZCamera: Bool {
+        if case .visca = link { return true }
+        return false
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, link, receivesEvents
+        case id, name, link, receivesEvents, inputSourceID, ptzPresets
     }
 
     public init(from decoder: any Decoder) throws {
@@ -109,11 +152,23 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
             id: try container.decode(UUID.self, forKey: .id),
             name: (try? container.decodeIfPresent(String.self, forKey: .name)) ?? "",
             link: try container.decode(Link.self, forKey: .link),
-            receivesEvents: (try? container.decodeIfPresent(Bool.self, forKey: .receivesEvents)) ?? false)
+            receivesEvents: (try? container.decodeIfPresent(Bool.self, forKey: .receivesEvents)) ?? false,
+            inputSourceID: (try? container.decodeIfPresent(InputSourceID.self, forKey: .inputSourceID)) ?? nil,
+            ptzPresets: PTZPreset.decodeList(container, forKey: .ptzPresets))
     }
 
-    /// Đọc danh sách thiết bị khoan dung: mục hỏng hay loại lạ bị bỏ riêng, trùng mã giữ mục đầu, cắt còn
-    /// ``maxDevices``.
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(name, forKey: .name)
+        try container.encode(link, forKey: .link)
+        try container.encode(receivesEvents, forKey: .receivesEvents)
+        try container.encodeIfPresent(inputSourceID, forKey: .inputSourceID)
+        if !ptzPresets.isEmpty { try container.encode(ptzPresets, forKey: .ptzPresets) }
+    }
+
+    /// Đọc danh sách thiết bị khoan dung: mục hỏng hay loại lạ bị bỏ riêng, trùng mã giữ mục đầu, camera PTZ quá
+    /// ``maxPTZCameras`` bị bỏ, cắt còn ``maxDevices``.
     public static func decodeList(_ data: Data) -> [ExternalDevice] {
         struct Lossy: Decodable {
             var value: ExternalDevice?
@@ -121,7 +176,14 @@ public struct ExternalDevice: Sendable, Hashable, Codable, Identifiable {
         }
         let raw = (try? JSONDecoder().decode([Lossy].self, from: data)) ?? []
         var seen = Set<UUID>()
-        return Array(raw.compactMap(\.value).filter { seen.insert($0.id).inserted }.prefix(maxDevices))
+        var cameras = 0
+        return Array(
+            raw.compactMap(\.value).filter { device in
+                guard seen.insert(device.id).inserted else { return false }
+                guard device.isPTZCamera else { return true }
+                cameras += 1
+                return cameras <= maxPTZCameras
+            }.prefix(maxDevices))
     }
 }
 
@@ -213,16 +275,18 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
     case midi(MIDIOutMessage)
     /// Dòng lệnh grandMA2 qua Telnet (TL.13).
     case grandMA2(GrandMA2Command)
+    /// Lệnh camera PTZ qua VISCA (TV.4).
+    case visca(VISCACommand)
 
     public static let maxOSCArguments = 8
     public static let maxOSCString = 200
 
     private enum CodingKeys: String, CodingKey {
-        case type, message, pjlink, midi, grandMA2
+        case type, message, pjlink, midi, grandMA2, visca
     }
 
     private enum Kind: String, Codable {
-        case osc, pjlink, midi, grandMA2
+        case osc, pjlink, midi, grandMA2, visca
     }
 
     public init(from decoder: any Decoder) throws {
@@ -232,6 +296,7 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
         case .pjlink: self = .pjlink(try container.decode(PJLinkCommand.self, forKey: .pjlink))
         case .midi: self = .midi(try container.decode(MIDIOutMessage.self, forKey: .midi))
         case .grandMA2: self = .grandMA2(try container.decode(GrandMA2Command.self, forKey: .grandMA2))
+        case .visca: self = .visca(try container.decode(VISCACommand.self, forKey: .visca))
         }
     }
 
@@ -250,6 +315,9 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
         case .grandMA2(let command):
             try container.encode(Kind.grandMA2, forKey: .type)
             try container.encode(command, forKey: .grandMA2)
+        case .visca(let command):
+            try container.encode(Kind.visca, forKey: .type)
+            try container.encode(command, forKey: .visca)
         }
     }
 
@@ -289,6 +357,8 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
             }
         case .grandMA2(let command):
             return "grandMA2: \(command.text ?? UIText.t("lệnh không hợp lệ"))"
+        case .visca(let command):
+            return UIText.t("Camera: ") + command.summary
         }
     }
 
@@ -314,6 +384,8 @@ public enum DeviceCommand: Sendable, Hashable, Codable {
             return (11...99).contains(input) ? self : nil
         case .grandMA2(let command):
             return command.validated.map { .grandMA2($0) }
+        case .visca(let command):
+            return .visca(command.validated)
         default:
             return self
         }

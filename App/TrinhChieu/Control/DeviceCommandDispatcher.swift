@@ -305,7 +305,7 @@ extension ExternalDevice.Link {
     var usesPassword: Bool {
         switch self {
         case .pjlink, .grandMA2: true
-        case .osc, .midi: false
+        case .osc, .midi, .visca: false
         }
     }
 }

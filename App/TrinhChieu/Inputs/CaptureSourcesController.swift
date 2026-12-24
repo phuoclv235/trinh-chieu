@@ -157,7 +157,8 @@ import os
             for raw in InputDemand.inputs(in: scene) {
                 guard let id = list.resolved(raw), seen.insert(id).inserted, let source = list[id] else { continue }
                 switch source.kind {
-                case .zoomFeed: continue
+                // TH.1: nguồn trang web có ngân sách riêng (`InputDemand.webPages`), nối ở PR 2.
+                case .zoomFeed, .webPage: continue
                 // TM.12: camera máy con đang lên hình (đầu ra chính, Cửa sổ phát, xem trước).
                 case .nodeCamera(let ref): nodeDemand.append(NodeUplinkDemand(id: id, camera: ref, rank: .onAir))
                 case .camera: orderedCameras.append(id)

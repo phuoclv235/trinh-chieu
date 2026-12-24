@@ -79,6 +79,9 @@
 | Ghi hình gửi Zoom (hoặc Màn LED) kèm tiếng ra tệp trên máy này | Ghi hình | `RecordingSettings`, `RecordingMachine`, `RecordingSession`, `toggleRecording` | Record, thu hình |
 | Một tệp của bản ghi; bản ghi sang phần mới khi đổi ổ dự phòng | Phần (của bản ghi) | `RecordingSession.part`, `RecordingFileNamer` | Segment |
 | Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |
+| Một trang web chạy ngay trong Hệ thống, đưa lên màn như một Nguồn vào (Kahoot, Slido, bảng điểm) | Nguồn trang web | `InputSource` với `kind` `.webPage(WebPageRef)`, luật địa chỉ `WebPagePolicy` | Nguồn web, trình duyệt nhúng, browser source |
+| Cửa sổ rời để thao tác trực tiếp trên trang của một Nguồn trang web (đăng nhập, bấm Bắt đầu) | Cửa sổ điều khiển trang | (Mac, TH.1 PR 2) | Cửa sổ trình duyệt |
+| Nguồn lỗi hay mất hình thì đầu ra giữ khung cuối thay vì hiện đen | Giữ hình | `BlackFrameWatch` (canh khung đen) | Đóng băng |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
 | Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |
@@ -145,6 +148,8 @@
 | Nút trên bàn MIDI (hay bàn trộn gửi MIDI) gán cho một hành động | Nút MIDI | `MIDITrigger`, `ControlTrigger.midi` | MIDI mapping, phím MIDI |
 | Lệnh điều khiển gửi qua mạng theo bảng địa chỉ `/trinhchieu/…` | Lệnh OSC | `OSCMessage`, `OSCAddressMap` | Open Sound Control (chỉ dùng chữ OSC) |
 | Thiết bị nhận lệnh từ Hệ thống (máy chiếu, bàn trộn, bàn đèn) | Thiết bị ngoài | `ExternalDevice` | External device, thiết bị phụ |
+| Camera quay, ngẩng, phóng điều khiển được qua mạng (VISCA) | Camera PTZ | `ExternalDevice` với `link` `.visca`, `VISCACommand` | Camera robot, camera xoay |
+| Một góc máy đã lưu của camera PTZ, gọi lại một chạm | Vị trí nhớ | `PTZPreset` | Preset (trên giao diện tiếng Việt), điểm nhớ |
 | Một lệnh gửi tới thiết bị ngoài | Lệnh ra thiết bị | `DeviceCommand`, `SlideAction.sendDeviceCommand` | Device command, lệnh thiết bị |
 | Tin Hệ thống phát ra khi trang, mục, lớp đổi | Sự kiện phát ra | `ShowEvent`, `ShowEventDeriver` | Event, webhook |
 | Kéo bốn góc hình của một màn đầu ra để bù máy chiếu đặt lệch | Kéo góc | `OutputWarp.corners`, `OutputWarp.homography` | Keystone, warp, corner pin |

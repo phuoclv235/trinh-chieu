@@ -64,6 +64,9 @@ enum DeviceTransport {
         case .grandMA2(let host, let port, let user):
             // Chỉ nối và đăng nhập, không gửi lệnh nào tới MA2.
             return await GrandMA2Links.shared.link(host: host, port: port, user: user, password: password ?? "").probe()
+        case .visca:
+            // Bộ gửi VISCA làm ở TV.4 PR 3.
+            return .failed(String(localized: "Bản Hệ thống này chưa gửi được lệnh camera PTZ."), .unknownDevice)
         }
     }
 

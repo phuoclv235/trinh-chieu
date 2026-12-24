@@ -119,7 +119,8 @@ struct DeviceCommandTests {
                 id: Self.wing, name: "Wing", link: .osc(host: "192.168.1.40", port: 2223), receivesEvents: true),
         ]
         var list = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(devices)) as? [Any] ?? []
-        list.append(["id": UUID().uuidString, "name": "?", "link": ["type": "visca", "host": "x"]])
+        // Loại lạ (bản mới hơn thêm vào) bị bỏ qua; `visca` nay là loại hợp lệ (TV.4).
+        list.append(["id": UUID().uuidString, "name": "?", "link": ["type": "dmx-nghe-thuat", "host": "x"]])
         list.append(["rác"])
         list.append(try JSONSerialization.jsonObject(with: try JSONEncoder().encode(devices[0])))
         let decoded = ExternalDevice.decodeList(try JSONSerialization.data(withJSONObject: list))

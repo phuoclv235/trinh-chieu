@@ -30,12 +30,14 @@ enum ExternalDeviceText {
         case .pjlink: return "PJLink"
         case .midi: return "MIDI"
         case .grandMA2: return "grandMA2"
+        case .visca: return "VISCA"
         }
     }
 
     static func address(_ link: ExternalDevice.Link) -> String {
         switch link {
-        case .osc(let host, let port), .pjlink(let host, let port), .grandMA2(let host, let port, _):
+        case .osc(let host, let port), .pjlink(let host, let port), .grandMA2(let host, let port, _),
+            .visca(let host, let port, _, _):
             return "\(host):\(port)"
         case .midi(let device): return device
         }
@@ -77,7 +79,7 @@ enum ExternalDeviceText {
         case .pjlink(.input(let input)): what = UIText.s("Đầu vào %@", "\(input)")
         case .osc(let message):
             what = command.summary.hasPrefix("OSC ") ? String(command.summary.dropFirst(4)) : message.address
-        case .midi, .grandMA2: what = command.summary
+        case .midi, .grandMA2, .visca: what = command.summary
         }
         guard let deviceName else {
             return UIText.s(
@@ -283,6 +285,9 @@ struct ExternalDeviceEditor: View {
                 password = await PJLinkPasswordStore.load(device.id) ?? ""
                 passwordChanged = false
             }
+        case .visca:
+            // Camera PTZ sửa ở hộp riêng (TV.4 PR 3); hộp này không đổi được nó.
+            break
         }
     }
 

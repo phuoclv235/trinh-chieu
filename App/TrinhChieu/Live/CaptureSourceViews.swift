@@ -424,6 +424,7 @@ struct CaptureSourceCard: View {
         case .zoomFeed: return "Zoom"
         case .camera(let identity): return identity.name.isEmpty ? "camera" : identity.name
         case .nodeCamera: return String(localized: "qua máy con")
+        case .webPage(let page): return page.host
         }
     }
 
@@ -440,6 +441,7 @@ struct CaptureSourceCard: View {
         case .display: return "display"
         case .zoomFeed: return "person.3"
         case .camera, .nodeCamera: return "video"
+        case .webPage: return "globe"
         }
     }
 
@@ -447,7 +449,7 @@ struct CaptureSourceCard: View {
         switch kind {
         case .application: return .application
         case .display: return .display
-        case .window, .zoomFeed, .camera, .nodeCamera: return .window
+        case .window, .zoomFeed, .camera, .nodeCamera, .webPage: return .window
         }
     }
 
@@ -455,7 +457,7 @@ struct CaptureSourceCard: View {
         switch kind {
         case .display: return String(localized: "Đổi màn hình…")
         case .application: return String(localized: "Đổi ứng dụng…")
-        case .window, .zoomFeed, .camera, .nodeCamera: return String(localized: "Đổi cửa sổ…")
+        case .window, .zoomFeed, .camera, .nodeCamera, .webPage: return String(localized: "Đổi cửa sổ…")
         }
     }
 }
@@ -723,6 +725,8 @@ struct CaptureSourceSheet: View {
             return UIText.s(
                 "Camera cắm ở máy con, gửi hình về máy này qua mạng nội bộ (%@).",
                 "\(NodeHostText.nodeCameraDelayLabel)")
+        case .webPage(let page):
+            return UIText.s("Trang web %@.", "\(page.host)")
         }
     }
 

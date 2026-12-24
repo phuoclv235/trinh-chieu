@@ -1,0 +1,2 @@
+minor
+Lõi Nguồn trang web (TH.1 PR 1): kiểu nguồn mới `webPage` lưu địa chỉ, cỡ khung, thu phóng, CSS riêng, tắt tiếng, "Luôn chạy sẵn"; luật địa chỉ an toàn (chỉ https, http cho mạng nội bộ, cấm file/javascript và mật khẩu trong địa chỉ); ngân sách 2 trang chạy cùng lúc, riêng với bắt hình và camera; trang Zoom web không lên hình gửi Zoom; canh khung đen 3 giây cho Nguồn bắt hình. Chưa có giao diện (PR 2).
