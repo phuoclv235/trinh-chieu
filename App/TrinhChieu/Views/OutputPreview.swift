@@ -148,6 +148,9 @@ struct OutputPreviewCard: View {
         VStack(alignment: .leading, spacing: 8) {
             if showsHeader {
                 header
+                if role == .program && environment.livePlacementEditor.isEditing {
+                    LivePlacementToolbar()
+                }
             }
             if let engine = environment.engine {
                 OutputPreview(layer: engine.previewLayer(for: role))
@@ -155,6 +158,12 @@ struct OutputPreviewCard: View {
                     .overlay {
                         if role == .program {
                             BlindZoneGuide()
+                        }
+                    }
+                    .overlay {
+                        // Chế độ Chỉnh vị trí (TB.8): hộp kéo thả chỉ vẽ trên màn điều khiển, không ra LED.
+                        if role == .program && showsHeader && environment.livePlacementEditor.isEditing {
+                            LivePlacementOverlay()
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
@@ -224,6 +233,7 @@ struct OutputPreviewCard: View {
                 .truncationMode(.middle)
                 .help(Text(verbatim: screenDescription))
             if role == .program {
+                LivePlacementButton()
                 // Bảng "Màn LED" (Phuoc 2026-12-20 "Thêm nút setting màn LED").
                 LEDOutputSettingsButton()
             }

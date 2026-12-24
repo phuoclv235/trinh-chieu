@@ -57,6 +57,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Ghi hình (TG.1): ghi "hình gửi Zoom" hoặc Màn LED ra tệp .mov kèm tiếng.
     let recording = RecordingController()
+    /// Chế độ Chỉnh vị trí khối Zoom và phụ đề trên xem trước LED (TB.8).
+    let livePlacementEditor = LivePlacementEditor()
     /// Nguồn bắt hình của máy: cửa sổ, ứng dụng, màn hình (TZ.4).
     let captureSources = CaptureSourcesController()
     /// Camera ảo cho Zoom, Meet, Teams (TZ.2).
@@ -737,6 +739,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         value.followPageTiming = Self.storedFollowPageTiming
         settings.value.countdown.apply(to: &value)
         value.zoomRibbonStyle = settings.value.zoomRibbon
+        value.livePlacements = livePlacementEditor.applyingDraft(to: settings.value.livePlacements)
         return value
     }
 
