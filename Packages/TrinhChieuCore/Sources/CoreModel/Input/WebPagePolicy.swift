@@ -63,10 +63,13 @@ public struct WebPageRef: Sendable, Hashable, Codable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        func flag(_ key: CodingKeys) -> Bool { ((try? container.decodeIfPresent(Bool.self, forKey: key)) ?? nil) ?? false }
+        func flag(_ key: CodingKeys) -> Bool {
+            ((try? container.decodeIfPresent(Bool.self, forKey: key)) ?? nil) ?? false
+        }
         self.init(
             url: try container.decode(String.self, forKey: .url),
-            viewport: ((try? container.decodeIfPresent(PixelSize.self, forKey: .viewport)) ?? nil) ?? Self.defaultViewport,
+            viewport: ((try? container.decodeIfPresent(PixelSize.self, forKey: .viewport)) ?? nil)
+                ?? Self.defaultViewport,
             pageZoom: ((try? container.decodeIfPresent(Double.self, forKey: .pageZoom)) ?? nil) ?? 1,
             transparentBackground: flag(.transparentBackground),
             customCSS: ((try? container.decodeIfPresent(String.self, forKey: .customCSS)) ?? nil) ?? "",
@@ -111,7 +114,8 @@ public enum WebPagePolicy {
             switch self {
             case .empty: UIText.t("Nhập địa chỉ trang, ví dụ kahoot.it.")
             case .tooLong: UIText.t("Địa chỉ này dài quá, Hệ thống không mở được.")
-            case .malformed: UIText.t("Hệ thống chưa đọc được địa chỉ này. Xem lại có gõ thừa khoảng trắng hay ký tự lạ.")
+            case .malformed:
+                UIText.t("Hệ thống chưa đọc được địa chỉ này. Xem lại có gõ thừa khoảng trắng hay ký tự lạ.")
             case .scheme(let scheme):
                 UIText.s("Hệ thống chỉ mở trang https, không mở được địa chỉ “%@:”.", "\(scheme)")
             case .insecureRemote:
@@ -127,16 +131,21 @@ public enum WebPagePolicy {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .failure(.empty) }
         guard trimmed.count <= WebPageRef.maxURLLength else { return .failure(.tooLong) }
-        guard !trimmed.contains(where: { $0.isWhitespace || $0.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7F } })
+        guard
+            !trimmed.contains(where: {
+                $0.isWhitespace || $0.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7F }
+            })
         else { return .failure(.malformed) }
         var candidate = trimmed
         if let colon = candidate.firstIndex(of: ":") {
             let scheme = String(candidate[..<colon]).lowercased()
-            let looksLikeScheme = scheme.first?.isLetter == true
+            let looksLikeScheme =
+                scheme.first?.isLetter == true
                 && scheme.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "+-.".contains($0)) }
             // "máy:8080/đường" không phải lược đồ: phần sau dấu `:` là số cổng.
             let afterColon = candidate[candidate.index(after: colon)...]
-            let isPort = afterColon.prefix { $0 != "/" }.allSatisfy(\.isNumber) && !afterColon.isEmpty
+            let isPort =
+                afterColon.prefix { $0 != "/" }.allSatisfy(\.isNumber) && !afterColon.isEmpty
                 && !afterColon.hasPrefix("/")
             if looksLikeScheme && !isPort {
                 guard scheme == "https" || scheme == "http" else { return .failure(.scheme(scheme)) }
@@ -176,7 +185,9 @@ public enum WebPagePolicy {
         if host == "::1" { return true }
         if host.contains(":") {
             // IPv6: fc00::/7 (nội bộ), fe80::/10 (liên kết cục bộ).
-            guard let first = host.split(separator: ":").first, let value = UInt16(first, radix: 16) else { return false }
+            guard let first = host.split(separator: ":").first, let value = UInt16(first, radix: 16) else {
+                return false
+            }
             return value & 0xFE00 == 0xFC00 || value & 0xFFC0 == 0xFE80
         }
         let parts = host.split(separator: ".", omittingEmptySubsequences: false).map { UInt8($0) }

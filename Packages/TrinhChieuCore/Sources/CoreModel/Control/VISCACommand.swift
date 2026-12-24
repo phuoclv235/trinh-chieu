@@ -166,7 +166,7 @@ public enum VISCACommand: Sendable, Hashable, Codable {
 /// ứng dụng; hình thu nhỏ là tên tệp ảnh trong thư mục dữ liệu của app (chụp lúc lưu, không tự cập nhật).
 public struct PTZPreset: Sendable, Hashable, Codable, Identifiable {
     public static let maxNameLength = 40
-    public static let maxPresets = 128
+    public static let maxCount = 128
 
     public var number: Int
     public var name: String
@@ -203,11 +203,11 @@ public struct PTZPreset: Sendable, Hashable, Codable, Identifiable {
             thumbnail: (try? container.decodeIfPresent(String.self, forKey: .thumbnail)) ?? nil)
     }
 
-    /// Xếp theo số, trùng số giữ mục sau cùng (lưu đè), cắt còn ``maxPresets``.
+    /// Xếp theo số, trùng số giữ mục sau cùng (lưu đè), cắt còn ``maxCount``.
     public static func normalized(_ presets: [PTZPreset]) -> [PTZPreset] {
         var byNumber: [Int: PTZPreset] = [:]
         for preset in presets { byNumber[preset.number] = preset }
-        return Array(byNumber.values.sorted { $0.number < $1.number }.prefix(maxPresets))
+        return Array(byNumber.values.sorted { $0.number < $1.number }.prefix(maxCount))
     }
 
     /// Đọc danh sách khoan dung: mục hỏng bị bỏ riêng.

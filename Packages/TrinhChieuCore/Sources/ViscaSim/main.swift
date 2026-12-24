@@ -11,15 +11,14 @@ import CoreModel
 import Foundation
 
 #if canImport(Glibc)
-import Glibc
-let datagram = Int32(SOCK_DGRAM.rawValue)
-let streamKind = Int32(SOCK_STREAM.rawValue)
+    import Glibc
+    let datagram = Int32(SOCK_DGRAM.rawValue)
+    let streamKind = Int32(SOCK_STREAM.rawValue)
 #else
-import Darwin
-let datagram = SOCK_DGRAM
-let streamKind = SOCK_STREAM
+    import Darwin
+    let datagram = SOCK_DGRAM
+    let streamKind = SOCK_STREAM
 #endif
-
 
 let arguments = CommandLine.arguments
 func say(_ text: String) {
@@ -44,7 +43,8 @@ final class State: @unchecked Sendable {
     var simulator: VISCASimulator
     init(_ simulator: VISCASimulator) { self.simulator = simulator }
     func receive(_ bytes: [UInt8]) -> [VISCASimulator.Reply] {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         let before = simulator.received.count
         let replies = simulator.receive(bytes)
         let hex = bytes.map { String(format: "%02X", $0) }.joined(separator: " ")
@@ -139,7 +139,9 @@ if useTCP {
                 _ = withUnsafePointer(to: &target) { pointer in
                     pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { address in
                         reply.bytes.withUnsafeBytes {
-                            sendto(fd, $0.baseAddress, reply.bytes.count, 0, address, socklen_t(MemoryLayout<sockaddr_in>.size))
+                            sendto(
+                                fd, $0.baseAddress, reply.bytes.count, 0, address,
+                                socklen_t(MemoryLayout<sockaddr_in>.size))
                         }
                     }
                 }

@@ -46,49 +46,50 @@ func pad(_ text: String, _ width: Int) -> String {
 func pageHTML(_ mode: String) -> String {
     let videoTag: String
     if let videoPath {
-        videoTag = "<video src=\"\(URL(fileURLWithPath: videoPath).lastPathComponent)\" muted autoplay loop playsinline></video>"
+        videoTag =
+            "<video src=\"\(URL(fileURLWithPath: videoPath).lastPathComponent)\" muted autoplay loop playsinline></video>"
     } else {
         videoTag = ""
     }
     return """
-    <!doctype html><html><head><meta charset="utf-8"><style>
-    html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,sans-serif;color:#f2efe9;
-      background:linear-gradient(135deg,#14161a,#3a2a24)}
-    body.transparent{background:transparent}
-    .box{position:absolute;width:200px;height:200px;background:#c8553d;left:50%;top:50%;margin:-100px}
-    canvas,video{position:absolute;left:0;top:0;width:100%;height:100%}
-    h1{font-size:64px;margin:80px}
-    </style></head><body>\(mode == "file" ? videoTag : "")<script>
-    const mode='\(mode)';
-    document.body.className=mode;
-    window.f=0;
-    function wavURL(){const sr=48000,n=sr*2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
-      const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
-      w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);
-      v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);
-      v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-      for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(2*Math.PI*440*i/sr)*12000,true);
-      return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));}
-    if(mode==='static'){document.body.innerHTML+='<h1>Trang tĩnh: Chúa Nhật 27/12</h1>';}
-    if(mode==='transparent'){document.body.innerHTML='<div class="box"></div>';}
-    if(mode==='canvas'||mode==='video'){
-      const c=document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d');
-      function draw(){window.f++;g.fillStyle='#14161a';g.fillRect(0,0,1280,720);g.fillStyle='#c8553d';
-        g.fillRect((window.f*8)%1280,300,120,120);g.fillStyle='#f2efe9';g.font='48px sans-serif';
-        g.fillText('khung '+window.f,40,80);requestAnimationFrame(draw);}
-      draw();
-      if(mode==='canvas'){document.body.appendChild(c);}
-      else{const vd=document.createElement('video');vd.muted=true;vd.autoplay=true;vd.playsInline=true;
-        vd.srcObject=c.captureStream(60);document.body.appendChild(vd);vd.play();}
-    }
-    if(mode==='file'){const vd=document.querySelector('video');
-      function tick(){window.f=Math.round((vd.currentTime||0)*30);requestAnimationFrame(tick);}tick();}
-    if(mode==='audio'){document.body.innerHTML+='<h1>Trang có tiếng</h1>';window.tone=new Audio(wavURL());
-      window.tone.loop=true;}
-    window.startTone=()=>{window.tone.currentTime=0;return window.tone.play().then(()=>'ok').catch(e=>'lỗi '+e)};
-    window.stopTone=()=>{window.tone.pause();return 'ok'};
-    </script></body></html>
-    """
+        <!doctype html><html><head><meta charset="utf-8"><style>
+        html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,sans-serif;color:#f2efe9;
+          background:linear-gradient(135deg,#14161a,#3a2a24)}
+        body.transparent{background:transparent}
+        .box{position:absolute;width:200px;height:200px;background:#c8553d;left:50%;top:50%;margin:-100px}
+        canvas,video{position:absolute;left:0;top:0;width:100%;height:100%}
+        h1{font-size:64px;margin:80px}
+        </style></head><body>\(mode == "file" ? videoTag : "")<script>
+        const mode='\(mode)';
+        document.body.className=mode;
+        window.f=0;
+        function wavURL(){const sr=48000,n=sr*2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+          const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+          w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);
+          v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);
+          v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+          for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(2*Math.PI*440*i/sr)*12000,true);
+          return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));}
+        if(mode==='static'){document.body.innerHTML+='<h1>Trang tĩnh: Chúa Nhật 27/12</h1>';}
+        if(mode==='transparent'){document.body.innerHTML='<div class="box"></div>';}
+        if(mode==='canvas'||mode==='video'){
+          const c=document.createElement('canvas');c.width=1280;c.height=720;const g=c.getContext('2d');
+          function draw(){window.f++;g.fillStyle='#14161a';g.fillRect(0,0,1280,720);g.fillStyle='#c8553d';
+            g.fillRect((window.f*8)%1280,300,120,120);g.fillStyle='#f2efe9';g.font='48px sans-serif';
+            g.fillText('khung '+window.f,40,80);requestAnimationFrame(draw);}
+          draw();
+          if(mode==='canvas'){document.body.appendChild(c);}
+          else{const vd=document.createElement('video');vd.muted=true;vd.autoplay=true;vd.playsInline=true;
+            vd.srcObject=c.captureStream(60);document.body.appendChild(vd);vd.play();}
+        }
+        if(mode==='file'){const vd=document.querySelector('video');
+          function tick(){window.f=Math.round((vd.currentTime||0)*30);requestAnimationFrame(tick);}tick();}
+        if(mode==='audio'){document.body.innerHTML+='<h1>Trang có tiếng</h1>';window.tone=new Audio(wavURL());
+          window.tone.loop=true;}
+        window.startTone=()=>{window.tone.currentTime=0;return window.tone.play().then(()=>'ok').catch(e=>'lỗi '+e)};
+        window.stopTone=()=>{window.tone.pause();return 'ok'};
+        </script></body></html>
+        """
 }
 
 // MARK: - Tiện ích chờ
@@ -97,7 +98,8 @@ final class Once: @unchecked Sendable {
     private let lock = NSLock()
     private var done = false
     func claim() -> Bool {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         if done { return false }
         done = true
         return true
@@ -198,7 +200,8 @@ func signature(_ buffer: CVPixelBuffer) -> (hash: UInt64, blank: Bool, alphaCorn
             let x = (gx * 2 + 1) * width / 64
             let y = (gy * 2 + 1) * height / 36
             let offset = y * stride + x * 4
-            let value = UInt32(pixels[offset]) | UInt32(pixels[offset + 1]) << 8 | UInt32(pixels[offset + 2]) << 16
+            let value =
+                UInt32(pixels[offset]) | UInt32(pixels[offset + 1]) << 8 | UInt32(pixels[offset + 2]) << 16
                 | UInt32(pixels[offset + 3]) << 24
             hash = (hash ^ UInt64(value)) &* 1_099_511_628_211
             if let first { if first != value { same = false } } else { first = value }
@@ -233,12 +236,19 @@ final class CaptureStats: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
     private var lastHash: UInt64 = 0
 
     func reset() {
-        lock.lock(); defer { lock.unlock() }
-        complete = 0; blank = 0; distinct = 0; audioBuffers = 0; loudBuffers = 0
+        lock.lock()
+        defer { lock.unlock() }
+        complete = 0
+        blank = 0
+        distinct = 0
+        audioBuffers = 0
+        loudBuffers = 0
     }
 
-    func read() -> (complete: Int, blank: Int, distinct: Int, alphaCorner: Int, alphaCenter: Int, audio: Int, loud: Int) {
-        lock.lock(); defer { lock.unlock() }
+    func read() -> (complete: Int, blank: Int, distinct: Int, alphaCorner: Int, alphaCenter: Int, audio: Int, loud: Int)
+    {
+        lock.lock()
+        defer { lock.unlock() }
         return (complete, blank, distinct, alphaCorner, alphaCenter, audioBuffers, loudBuffers)
     }
 
@@ -246,7 +256,10 @@ final class CaptureStats: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
         if type == .audio {
             var level: Float = 0
             try? sampleBuffer.withAudioBufferList { list, _ in level = peak(list) }
-            lock.lock(); audioBuffers += 1; if level > 0.05 { loudBuffers += 1 }; lock.unlock()
+            lock.lock()
+            audioBuffers += 1
+            if level > 0.05 { loudBuffers += 1 }
+            lock.unlock()
             return
         }
         guard type == .screen,
@@ -259,14 +272,19 @@ final class CaptureStats: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked
         lock.lock()
         complete += 1
         if result.blank { blank += 1 }
-        if result.hash != lastHash { distinct += 1; lastHash = result.hash }
+        if result.hash != lastHash {
+            distinct += 1
+            lastHash = result.hash
+        }
         alphaCorner = result.alphaCorner
         alphaCenter = result.alphaCenter
         lock.unlock()
     }
 
     func stream(_ stream: SCStream, didStopWithError error: any Error) {
-        lock.lock(); stopError = "\(error)"; lock.unlock()
+        lock.lock()
+        stopError = "\(error)"
+        lock.unlock()
     }
 }
 
@@ -312,11 +330,18 @@ func startCapture(_ window: NSWindow, stats: CaptureStats, audio: Bool, wholeApp
         try stream.addStreamOutput(stats, type: .screen, sampleHandlerQueue: captureQueue)
         if audio { try stream.addStreamOutput(stats, type: .audio, sampleHandlerQueue: captureQueue) }
         let started = await withTimeout(10) { () -> String? in
-            do { try await stream.startCapture(); return nil } catch { return "\(error)" }
+            do {
+                try await stream.startCapture()
+                return nil
+            } catch { return "\(error)" }
         }
         switch started {
-        case .none: log("  ! Bắt đầu chụp quá 10 giây"); return nil
-        case .some(.some(let error)): log("  ! Không chụp được: \(error)"); return nil
+        case .none:
+            log("  ! Bắt đầu chụp quá 10 giây")
+            return nil
+        case .some(.some(let error)):
+            log("  ! Không chụp được: \(error)")
+            return nil
         case .some(.none): break
         }
     } catch {
@@ -478,10 +503,13 @@ func questionA() async {
                 await pause(seconds)
                 let pageEnd = await probe.pageFrames()
                 let result = stats.read()
-                let pageRate = pageStart >= 0 && pageEnd >= 0 ? String(format: "%.0f", Double(pageEnd - pageStart) / seconds) : "—"
+                let pageRate =
+                    pageStart >= 0 && pageEnd >= 0 ? String(format: "%.0f", Double(pageEnd - pageStart) / seconds) : "—"
                 log(
                     "  \(pad(mode, 7)) phát hiện che \(detection ? "bật" : "tắt") · \(pad(scene.rawValue, 17)) · "
-                        + String(format: "chụp %.0f khung/giây, khác nhau %.0f/giây, trống %d", Double(result.complete) / seconds,
+                        + String(
+                            format: "chụp %.0f khung/giây, khác nhau %.0f/giây, trống %d",
+                            Double(result.complete) / seconds,
                             Double(result.distinct) / seconds, result.blank) + " · trang tự vẽ \(pageRate)/giây")
                 await apply(.visible, to: probe, cover: cover)
             }
@@ -497,11 +525,13 @@ func questionA() async {
 
 func thumbHash(_ image: NSImage) -> (UInt64, Int) {
     guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return (0, -1) }
-    let width = 32, height = 18
+    let width = 32
+    let height = 18
     var data = [UInt8](repeating: 0, count: width * height * 4)
-    guard let context = CGContext(
-        data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    guard
+        let context = CGContext(
+            data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     else { return (0, -1) }
     context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
     var hash: UInt64 = 1_469_598_103_934_665_603
@@ -526,28 +556,42 @@ func questionB() async {
             let startTime = DispatchTime.now().uptimeNanoseconds
             let deadline = startTime + UInt64(seconds * 1_000_000_000)
             let pageStart = await probe.pageFrames()
-            var count = 0, distinct = 0, failed = 0
+            var count = 0
+            var distinct = 0
+            var failed = 0
             var last: UInt64 = 0
             let configuration = WKSnapshotConfiguration()
             configuration.rect = probe.webView.bounds
             configuration.snapshotWidth = NSNumber(value: Double(size.width))
             while DispatchTime.now().uptimeNanoseconds < deadline {
-                let image = await withTimeout(2) { [probe] in try? await probe.webView.takeSnapshot(configuration: configuration) }
-                guard let image = image ?? nil else { failed += 1; continue }
+                let image = await withTimeout(2) { [probe] in
+                    try? await probe.webView.takeSnapshot(configuration: configuration)
+                }
+                guard let image = image ?? nil else {
+                    failed += 1
+                    continue
+                }
                 count += 1
                 let (hash, _) = thumbHash(image)
-                if hash != last { distinct += 1; last = hash }
+                if hash != last {
+                    distinct += 1
+                    last = hash
+                }
             }
             let elapsed = Double(DispatchTime.now().uptimeNanoseconds - startTime)
             let pageRate = Double(await probe.pageFrames() - pageStart) / (elapsed / 1e9)
             let cpu = zip(pids, starts).map { pid, first -> String in
                 guard let first, let now = sample(pid) else { return "\(processName(pid)) —" }
-                return String(format: "%@ %.0f%%", processName(pid), Double(now.cpuNanoseconds &- first.cpuNanoseconds) / elapsed * 100)
+                return String(
+                    format: "%@ %.0f%%", processName(pid),
+                    Double(now.cpuNanoseconds &- first.cpuNanoseconds) / elapsed * 100)
             }.joined(separator: ", ")
             log(
                 "  \(Int(size.width)) × \(Int(size.height)) · \(pad(scene.rawValue, 12)) · "
-                    + String(format: "%.1f ảnh/giây, khác nhau %.1f/giây, lỗi %d", Double(count) / (elapsed / 1e9),
-                        Double(distinct) / (elapsed / 1e9), failed) + String(format: " · trang tự vẽ %.0f/giây", pageRate) + " · CPU \(cpu)")
+                    + String(
+                        format: "%.1f ảnh/giây, khác nhau %.1f/giây, lỗi %d", Double(count) / (elapsed / 1e9),
+                        Double(distinct) / (elapsed / 1e9), failed)
+                    + String(format: " · trang tự vẽ %.0f/giây", pageRate) + " · CPU \(cpu)")
             await apply(.visible, to: probe, cover: cover)
         }
         probe.close()
@@ -565,10 +609,14 @@ func questionAlpha() async {
     let stats = CaptureStats()
     if let stream = await startCapture(probe.window, stats: stats, audio: false) {
         // Trang tĩnh: ép một khung mới bằng cách đổi nội dung.
-        _ = await withTimeout(2) { try? await probe.webView.evaluateJavaScript("document.querySelector('.box').style.marginLeft='-90px'") }
+        _ = await withTimeout(2) {
+            try? await probe.webView.evaluateJavaScript("document.querySelector('.box').style.marginLeft='-90px'")
+        }
         await pause(1.5)
         let result = stats.read()
-        log("  Cách A: alpha ở góc \(result.alphaCorner) (0 là trong suốt), ở giữa \(result.alphaCenter) (255 là đặc), \(result.complete) khung")
+        log(
+            "  Cách A: alpha ở góc \(result.alphaCorner) (0 là trong suốt), ở giữa \(result.alphaCenter) (255 là đặc), \(result.complete) khung"
+        )
         try? await stream.stopCapture()
     }
     let configuration = WKSnapshotConfiguration()
@@ -584,20 +632,26 @@ func questionAlpha() async {
 
 // MARK: - Câu 4: tiếng
 
-func audioProperty<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T,
-    scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> T?
-{
-    var address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+func audioProperty<T>(
+    _ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T,
+    scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+) -> T? {
+    var address = AudioObjectPropertyAddress(
+        mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     var value = initial
     var size = UInt32(MemoryLayout<T>.size)
-    let status = withUnsafeMutablePointer(to: &value) { AudioObjectGetPropertyData(object, &address, 0, nil, &size, $0) }
+    let status = withUnsafeMutablePointer(to: &value) {
+        AudioObjectGetPropertyData(object, &address, 0, nil, &size, $0)
+    }
     return status == noErr ? value : nil
 }
 
-func audioObjects(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
-    scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> [AudioObjectID]
-{
-    var address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+func audioObjects(
+    _ object: AudioObjectID, _ selector: AudioObjectPropertySelector,
+    scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+) -> [AudioObjectID] {
+    var address = AudioObjectPropertyAddress(
+        mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     var size: UInt32 = 0
     guard AudioObjectGetPropertyDataSize(object, &address, 0, nil, &size) == noErr, size > 0 else { return [] }
     var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
@@ -641,14 +695,22 @@ final class TapMeter: @unchecked Sendable {
     private var armedAt: UInt64 = 0
     private(set) var firstLoudAt: UInt64 = 0
     private(set) var maxPeak: Float = 0
-    func arm() { lock.lock(); armedAt = DispatchTime.now().uptimeNanoseconds; firstLoudAt = 0; maxPeak = 0; lock.unlock() }
+    func arm() {
+        lock.lock()
+        armedAt = DispatchTime.now().uptimeNanoseconds
+        firstLoudAt = 0
+        maxPeak = 0
+        lock.unlock()
+    }
     func feed(_ level: Float) {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         maxPeak = max(maxPeak, level)
         if level > 0.05, firstLoudAt == 0, armedAt != 0 { firstLoudAt = DispatchTime.now().uptimeNanoseconds }
     }
     var latencyMilliseconds: Double? {
-        lock.lock(); defer { lock.unlock() }
+        lock.lock()
+        defer { lock.unlock() }
         return firstLoudAt == 0 ? nil : Double(firstLoudAt - armedAt) / 1e6
     }
 }
@@ -676,7 +738,9 @@ func questionAudio() async {
     log("  Tiến trình WebKit của trang: \(probe.webProcessID.map(String.init) ?? "không đọc được")")
     if ours.isEmpty { log("  ! Không thấy tiến trình nào mới phát tiếng (Core Audio)") }
     for process in ours {
-        log("  Đang phát: pid \(process.pid) \(processName(process.pid)) [\(process.bundle)] → \(process.devices.joined(separator: ", "))")
+        log(
+            "  Đang phát: pid \(process.pid) \(processName(process.pid)) [\(process.bundle)] → \(process.devices.joined(separator: ", "))"
+        )
     }
 
     // 4a. Tắt tiếng bằng lệnh công khai.
@@ -691,7 +755,9 @@ func questionAudio() async {
     }
     log("  Bật lại: \(await callTone(probe, "startTone"))")
     await pause(1)
-    log("  Lệnh nội bộ _setPageMuted: \(probe.webView.responds(to: NSSelectorFromString("_setPageMuted:")) ? "có" : "không có")")
+    log(
+        "  Lệnh nội bộ _setPageMuted: \(probe.webView.responds(to: NSSelectorFromString("_setPageMuted:")) ? "có" : "không có")"
+    )
 
     // 4b. Process tap: thu tiếng riêng của tiến trình đang phát, tắt đường ra gốc.
     if let target = ours.first {
@@ -733,9 +799,13 @@ func questionAudio() async {
                 meter.arm()
                 _ = await callTone(probe, "startTone")
                 await pause(2)
-                log("  Process tap: trễ từ lệnh phát tới mẫu có tiếng \(meter.latencyMilliseconds.map { String(format: "%.0f ms", $0) } ?? "không có tiếng")")
+                log(
+                    "  Process tap: trễ từ lệnh phát tới mẫu có tiếng \(meter.latencyMilliseconds.map { String(format: "%.0f ms", $0) } ?? "không có tiếng")"
+                )
                 let stillRunning = audioProcesses().first { $0.pid == target.pid }?.running ?? false
-                log("  Đường ra gốc khi đang thu (mutedWhenTapped): tiến trình \(stillRunning ? "vẫn báo đang phát, macOS tắt tiếng phần ra loa" : "không còn phát") · cần nghe tay để xác nhận loa im")
+                log(
+                    "  Đường ra gốc khi đang thu (mutedWhenTapped): tiến trình \(stillRunning ? "vẫn báo đang phát, macOS tắt tiếng phần ra loa" : "không còn phát") · cần nghe tay để xác nhận loa im"
+                )
                 AudioDeviceStop(device, procID)
                 if let procID { AudioDeviceDestroyIOProcID(device, procID) }
                 AudioHardwareDestroyAggregateDevice(device)
@@ -754,7 +824,9 @@ func questionAudio() async {
             stats.reset()
             await pause(2)
             let result = stats.read()
-            log("  ScreenCaptureKit (\(wholeApp ? "lọc theo app" : "lọc theo cửa sổ")): \(result.audio) gói tiếng, \(result.loud) gói có tiếng")
+            log(
+                "  ScreenCaptureKit (\(wholeApp ? "lọc theo app" : "lọc theo cửa sổ")): \(result.audio) gói tiếng, \(result.loud) gói có tiếng"
+            )
             try? await stream.stopCapture()
         }
     }
@@ -779,7 +851,9 @@ func questionMemory() async {
         let rate = Double(await first.pageFrames() - start) / seconds
         log("  \(label) (trang đầu tự vẽ \(String(format: "%.0f", rate))/giây):")
         for (pid, cpu, footprint) in rows {
-            log("    \(pad(processName(pid), 34)) CPU \(String(format: "%.0f%%", cpu)) một lõi · bộ nhớ \(megabytes(footprint))")
+            log(
+                "    \(pad(processName(pid), 34)) CPU \(String(format: "%.0f%%", cpu)) một lõi · bộ nhớ \(megabytes(footprint))"
+            )
         }
     }
     await report("Một trang")
@@ -813,7 +887,9 @@ func watch() async {
         let start = await probe.pageFrames()
         await pause(1)
         let result = stats.read()
-        log("  \(DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)) chụp \(result.complete)/giây, trống \(result.blank), trang tự vẽ \(await probe.pageFrames() - start)/giây")
+        log(
+            "  \(DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)) chụp \(result.complete)/giây, trống \(result.blank), trang tự vẽ \(await probe.pageFrames() - start)/giây"
+        )
     }
     try? await stream.stopCapture()
     probe.close()
@@ -832,7 +908,9 @@ Task { @MainActor in
     app.activate(ignoringOtherApps: true)
     log("# web-probe TH.1 PR 0 · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
     let locked = (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
-    log("Màn hình chính \(CGDisplayIsAsleep(CGMainDisplayID()) != 0 ? "ĐANG NGỦ" : "đang thức") · phiên \(locked ? "ĐANG KHOÁ" : "không khoá")")
+    log(
+        "Màn hình chính \(CGDisplayIsAsleep(CGMainDisplayID()) != 0 ? "ĐANG NGỦ" : "đang thức") · phiên \(locked ? "ĐANG KHOÁ" : "không khoá")"
+    )
     let check = Probe(size: NSSize(width: 640, height: 360))
     await check.load("canvas")
     let before = await check.pageFrames()
@@ -841,7 +919,9 @@ Task { @MainActor in
     check.close()
     log(String(format: "Kiểm trước: trang canvas tự vẽ %.0f khung/giây", rate))
     if rate < 20 {
-        log("! Trang thử không chuyển động (màn hình tắt, khoá, hay app không được vẽ): số đo câu 1, 2, 5 không dùng được. Đánh thức màn hình (caffeinate -u) rồi chạy lại.")
+        log(
+            "! Trang thử không chuyển động (màn hình tắt, khoá, hay app không được vẽ): số đo câu 1, 2, 5 không dùng được. Đánh thức màn hình (caffeinate -u) rồi chạy lại."
+        )
     }
     if watchSeconds > 0 {
         await watch()

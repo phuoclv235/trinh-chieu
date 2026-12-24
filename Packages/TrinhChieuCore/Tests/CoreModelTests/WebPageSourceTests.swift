@@ -32,7 +32,9 @@ struct WebPagePolicyTests {
         ] {
             #expect(accepted(local) != nil, "\(local)")
         }
-        for remote in ["http://kahoot.it", "http://172.32.0.1", "http://8.8.8.8", "http://[2001:db8::1]", "http://192.169.0.1"] {
+        for remote in [
+            "http://kahoot.it", "http://172.32.0.1", "http://8.8.8.8", "http://[2001:db8::1]", "http://192.169.0.1",
+        ] {
             #expect(rejection(remote) == .insecureRemote, "\(remote)")
         }
     }
@@ -48,7 +50,9 @@ struct WebPagePolicyTests {
         #expect(rejection("https://a.b/" + String(repeating: "x", count: 3_000)) == .tooLong)
         #expect(rejection("kahoot .it") == .malformed)
         #expect(rejection("https://") == .malformed)
-        for reason in [WebPagePolicy.Rejection.empty, .tooLong, .malformed, .scheme("file"), .insecureRemote, .credentials] {
+        for reason in [
+            WebPagePolicy.Rejection.empty, .tooLong, .malformed, .scheme("file"), .insecureRemote, .credentials,
+        ] {
             #expect(!reason.message.isEmpty)
         }
     }
@@ -108,7 +112,9 @@ struct WebPageSourceTests {
         let json = #"{"url":"https://kahoot.it","viewport":"to","pageZoom":"x","muted":1,"keepAlive":true}"#
         let page = try JSONDecoder().decode(WebPageRef.self, from: Data(json.utf8))
         #expect(page.viewport == WebPageRef.defaultViewport && page.pageZoom == 1 && !page.muted && page.keepAlive)
-        #expect(throws: (any Error).self) { try JSONDecoder().decode(WebPageRef.self, from: Data(#"{"muted":true}"#.utf8)) }
+        #expect(throws: (any Error).self) {
+            try JSONDecoder().decode(WebPageRef.self, from: Data(#"{"muted":true}"#.utf8))
+        }
     }
 
     @Test("Trang Zoom trên web mang hình họp; trang khác không")
@@ -140,9 +146,11 @@ struct WebPageSourceTests {
     @Test("Trang Luôn chạy sẵn lấp chỗ trống sau trang trong cảnh")
     func keepAlive() {
         let list = InputSourceList(sources: [
-            InputSource(id: InputSourceID("web-a"), name: "A", kind: .webPage(WebPageRef(url: "https://a.b", keepAlive: true))),
+            InputSource(
+                id: InputSourceID("web-a"), name: "A", kind: .webPage(WebPageRef(url: "https://a.b", keepAlive: true))),
             InputSource(id: InputSourceID("web-b"), name: "B", kind: .webPage(WebPageRef(url: "https://b.c"))),
-            InputSource(id: InputSourceID("web-c"), name: "C", kind: .webPage(WebPageRef(url: "https://c.d", keepAlive: true))),
+            InputSource(
+                id: InputSourceID("web-c"), name: "C", kind: .webPage(WebPageRef(url: "https://c.d", keepAlive: true))),
         ])
         #expect(list.keepAliveWebPages == [InputSourceID("web-a"), InputSourceID("web-c")])
         let result = InputDemand.webPages(inScenes: [InputSourceID("web-b")], keepAlive: list.keepAliveWebPages)

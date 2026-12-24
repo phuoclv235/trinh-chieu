@@ -13,7 +13,9 @@ struct PTZCameraTests {
         let device = ExternalDevice(
             id: Self.cameraID, name: "Camera bục giảng", link: VISCAProfile.ptzOpticsTCP.link(host: "192.168.1.60"),
             inputSourceID: InputSourceID("camera-a"),
-            ptzPresets: [PTZPreset(number: 2, name: "Toàn cảnh"), PTZPreset(number: 1, name: "Bục giảng", thumbnail: "p1.jpg")])
+            ptzPresets: [
+                PTZPreset(number: 2, name: "Toàn cảnh"), PTZPreset(number: 1, name: "Bục giảng", thumbnail: "p1.jpg"),
+            ])
         let data = try JSONEncoder().encode(device)
         let decoded = try JSONDecoder().decode(ExternalDevice.self, from: data)
         #expect(decoded == device)
@@ -24,7 +26,8 @@ struct PTZCameraTests {
 
     @Test("Thiếu cổng, kiểu nối, kiểu khung, hay giá trị lạ: lấy cấu hình Sony")
     func lenientLink() throws {
-        let json = #"{"id":"00000000-0000-0000-0000-00000000C001","name":"A","link":{"type":"visca","host":"10.0.0.5","transport":"quic","framing":7}}"#
+        let json =
+            #"{"id":"00000000-0000-0000-0000-00000000C001","name":"A","link":{"type":"visca","host":"10.0.0.5","transport":"quic","framing":7}}"#
         let device = try JSONDecoder().decode(ExternalDevice.self, from: Data(json.utf8))
         #expect(device.link == .visca(host: "10.0.0.5", port: 52381, transport: .udp, framing: .sonyHeader))
     }
@@ -94,7 +97,9 @@ struct PTZCameraTests {
         #expect(VISCACommand.move(pan: -99, tilt: 50).validated == .move(pan: -24, tilt: 20))
         #expect(VISCACommand.zoom(speed: 12).validated == .zoom(speed: 8))
         #expect(VISCACommand.recallPreset(999).validated == .recallPreset(127))
-        let all: [VISCACommand] = [.recallPreset(3), .savePreset(4), .home, .move(pan: 5, tilt: -2), .zoom(speed: -3), .stop]
+        let all: [VISCACommand] = [
+            .recallPreset(3), .savePreset(4), .home, .move(pan: 5, tilt: -2), .zoom(speed: -3), .stop,
+        ]
         let data = try JSONEncoder().encode(all.map { DeviceCommand.visca($0) })
         #expect(try JSONDecoder().decode([DeviceCommand].self, from: data) == all.map { .visca($0) })
         #expect(DeviceCommand.visca(.recallPreset(3)).summary == "Camera: gọi vị trí nhớ 3")
@@ -115,7 +120,9 @@ struct PTZCameraTests {
     @Test("Cấu hình chọn sẵn theo hãng và nhận lại từ cổng, kiểu nối, kiểu khung")
     func profiles() {
         for profile in VISCAProfile.allCases {
-            #expect(VISCAProfile.matching(port: profile.port, transport: profile.transport, framing: profile.framing) == profile)
+            #expect(
+                VISCAProfile.matching(port: profile.port, transport: profile.transport, framing: profile.framing)
+                    == profile)
         }
         #expect(VISCAProfile.matching(port: 9000, transport: .udp, framing: .raw) == nil)
     }

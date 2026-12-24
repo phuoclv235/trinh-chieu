@@ -84,7 +84,9 @@ public struct VISCASimulator: Sendable {
         switch framing {
         case .raw: return Reply(delay: delay, bytes: body)
         case .sonyHeader:
-            return Reply(delay: delay, bytes: VISCACodec.header(type: (0x01, 0x11), length: body.count, sequence: sequence) + body)
+            return Reply(
+                delay: delay,
+                bytes: VISCACodec.header(type: (0x01, 0x11), length: body.count, sequence: sequence) + body)
         }
     }
 
