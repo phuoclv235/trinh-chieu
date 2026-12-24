@@ -47,7 +47,7 @@ struct ClipTransportStrip: View {
                 }
             } else {
                 Label {
-                    Text(verbatim: "Không có clip đang chạy")
+                    Text("Không có clip đang chạy")
                 } icon: {
                     Image(systemName: "film")
                 }
@@ -75,15 +75,15 @@ struct ClipTransportStrip: View {
                 }
             }
         }
-        .help(Text(verbatim: infos.count > 1 ? "Chuột phải để chọn lớp khác" : ""))
+        .help(Text(verbatim: infos.count > 1 ? String(localized: "Chuột phải để chọn lớp khác") : ""))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Dải tua clip"))
+        .accessibilityLabel(Text("Dải tua clip"))
     }
 
     /// Cụm nút liền (Phuoc 2026-12-20 "Các nút nằm gọn lại", "Thêm nút replay").
     @ViewBuilder private func buttons(_ info: TransportInfo) -> some View {
         HStack(spacing: 0) {
-            StripButton(systemImage: "backward.end.fill", help: "Phát lại từ đầu") {
+            StripButton(systemImage: "backward.end.fill", help: String(localized: "Phát lại từ đầu")) {
                 if let target = info.layer.mediaTarget {
                     environment.restartMedia(on: target)
                 } else {
@@ -91,18 +91,19 @@ struct ClipTransportStrip: View {
                 }
             }
             divider
-            StripButton(systemImage: "gobackward.10", help: "Lùi 10 giây (J; ⇧J: 30 giây)") {
+            StripButton(systemImage: "gobackward.10", help: String(localized: "Lùi 10 giây (J; ⇧J: 30 giây)")) {
                 environment.nudgeTransport(by: -AppEnvironment.transportStep)
             }
             divider
             StripButton(
                 systemImage: info.isPaused ? "play.fill" : "pause.fill",
-                help: info.isPaused ? "Phát tiếp (K)" : "Tạm dừng (K)", tint: info.isPaused ? Palette.late : nil
+                help: info.isPaused ? String(localized: "Phát tiếp (K)") : String(localized: "Tạm dừng (K)"),
+                tint: info.isPaused ? Palette.late : nil
             ) {
                 environment.toggleTransportPause()
             }
             divider
-            StripButton(systemImage: "goforward.10", help: "Tới 10 giây (L; ⇧L: 30 giây)") {
+            StripButton(systemImage: "goforward.10", help: String(localized: "Tới 10 giây (L; ⇧L: 30 giây)")) {
                 environment.nudgeTransport(by: AppEnvironment.transportStep)
             }
         }
@@ -141,8 +142,8 @@ private struct AddCueButton: View {
         .buttonStyle(.plain)
         .fixedSize()
         .disabled(!environment.canEditMediaCues)
-        .help(Text(verbatim: "Thêm mốc ở vị trí đang chạy, rồi đặt tên và việc làm (⌘K: “Thêm mốc”)"))
-        .accessibilityLabel(Text(verbatim: "Thêm mốc ở vị trí đang chạy"))
+        .help(Text("Thêm mốc ở vị trí đang chạy, rồi đặt tên và việc làm (⌘K: “Thêm mốc”)"))
+        .accessibilityLabel(Text("Thêm mốc ở vị trí đang chạy"))
     }
 }
 
@@ -313,7 +314,7 @@ private struct ScrubBar: View {
             }
         }
         .frame(height: 24)
-        .help(Text(verbatim: "Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc: huỷ)"))
+        .help(Text("Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc: huỷ)"))
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: "Vị trí \(info.layer.title)"))
         .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(position)))

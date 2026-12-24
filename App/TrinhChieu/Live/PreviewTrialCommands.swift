@@ -40,7 +40,7 @@ struct PreviewTrial: Equatable {
     /// Nút lên màn ở chân ô, theo thứ tự hiện (nút mặc định `↩` cuối cùng).
     static func actionTitles(subject: PreviewTrialSubject, target: MediaTarget?) -> [String] {
         switch subject {
-        case .look: return ["Lên LED"]
+        case .look: return [String(localized: "Lên LED")]
         case .media: return target == .clip ? ["Phát Clip"] : ["Lên Lớp phủ", "Lên Nền"]
         }
     }
@@ -180,7 +180,7 @@ struct PreviewTrialPopover: View {
                 if trial?.phase == .rendering, trial?.image == nil {
                     ProgressView().controlSize(.small)
                 } else if trial?.phase == .failed, trial?.image == nil {
-                    Text(verbatim: "Chưa dựng được bản thử").font(Typography.control).foregroundStyle(Palette.text2)
+                    Text("Chưa dựng được bản thử").font(Typography.control).foregroundStyle(Palette.text2)
                 }
             }
             .frame(width: 420, height: 236)
@@ -207,10 +207,10 @@ struct PreviewTrialPopover: View {
 
     private func header(_ trial: PreviewTrial?) -> some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Xem thử").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
+            Text("Xem thử").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
             Text(verbatim: title(trial)).font(.system(size: 12)).foregroundStyle(Palette.text2).lineLimit(1)
             Spacer(minLength: 8)
-            Pill(text: "LED chưa đổi", foreground: Palette.bgWindow, background: Palette.late)
+            Pill(text: String(localized: "LED chưa đổi"), foreground: Palette.bgWindow, background: Palette.late)
         }
     }
 
@@ -260,7 +260,8 @@ struct PreviewTrialPopover: View {
             }
             return info.originalName
         case .look(let id)?:
-            return environment.content?.look(id)?.name ?? OutputLook.builtIn(id: id, canvas: .fullHD)?.name ?? "Cảnh"
+            return environment.content?.look(id)?.name ?? OutputLook.builtIn(id: id, canvas: .fullHD)?.name
+                ?? String(localized: "Cảnh")
         case nil:
             return ""
         }

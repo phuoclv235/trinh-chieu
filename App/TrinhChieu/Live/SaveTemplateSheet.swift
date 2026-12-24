@@ -13,7 +13,7 @@ struct SaveTemplateSheet: View {
     /// Số dòng tóm tắt hiện ra; phần còn lại gộp một dòng "… N phần nữa".
     private static let previewRows = 5
     private static let keepHint =
-        "Tắt: bài hát, Kinh Thánh, media thành chỗ trống cùng thời lượng để mỗi tuần điền mới."
+        String(localized: "Tắt: bài hát, Kinh Thánh, media thành chỗ trống cùng thời lượng để mỗi tuần điền mới.")
 
     var body: some View {
         let plan = environment.activePlan
@@ -23,17 +23,17 @@ struct SaveTemplateSheet: View {
                 .foregroundStyle(Palette.text)
                 .lineLimit(2)
             VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: "Tên mẫu")
+                Text("Tên mẫu")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
-                TextField(text: $name) { Text(verbatim: "Tên mẫu") }
+                TextField(text: $name) { Text("Tên mẫu") }
                     .textFieldStyle(.roundedBorder)
                     .focused($nameFocused)
                     .onSubmit(save)
             }
             Toggle(isOn: $keepContent) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Giữ cả bài hát và Kinh Thánh")
+                    Text("Giữ cả bài hát và Kinh Thánh")
                         .font(Typography.controlStrong)
                         .foregroundStyle(Palette.text)
                     Text(verbatim: Self.keepHint)
@@ -51,12 +51,12 @@ struct SaveTemplateSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text(verbatim: "Huỷ")
+                    Text("Huỷ")
                 }
                 .buttonStyle(ControlButtonStyle())
                 .keyboardShortcut(.cancelAction)
                 Button(action: save) {
-                    Text(verbatim: "Lưu mẫu")
+                    Text("Lưu mẫu")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)
@@ -135,7 +135,7 @@ struct SaveTemplateSheet: View {
         case .header(let header): return header.title
         case .note(let note): return isHold(item) ? "\(note.text) · chỗ trống" : note.text
         case .presentation(let value):
-            return environment.library?.presentations[value.presentationID]?.title ?? "Bài hát"
+            return environment.library?.presentations[value.presentationID]?.title ?? String(localized: "Bài hát")
         case .scripture(let value): return value.reference
         case .media(let value): return environment.library?.media[value.mediaID]?.originalName ?? "Media"
         }

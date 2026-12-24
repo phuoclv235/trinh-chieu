@@ -114,7 +114,7 @@ extension AppEnvironment {
         switch event.outcome {
         case .waiting:
             return "Đã tới giờ nhóm (\(clock)). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. "
-                + "Bấm mục kế khi bạn sẵn sàng."
+                + String(localized: "Bấm mục kế khi bạn sẵn sàng.")
         case .stopped:
             return "Đã tới giờ nhóm (\(clock)). Vòng đã dừng ở trang đang chiếu, nhạc mờ dần."
         case .deferred:

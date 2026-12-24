@@ -23,7 +23,7 @@ struct RecordingRecoveryStrip: View {
                     environment.recording.revealInFinder(files)
                 } label: {
                     Label {
-                        Text(verbatim: "Hiện trong Finder")
+                        Text("Hiện trong Finder")
                     } icon: {
                         Image(systemName: "folder")
                     }

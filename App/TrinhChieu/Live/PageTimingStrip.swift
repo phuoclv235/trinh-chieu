@@ -66,7 +66,7 @@ struct PageTimingStrip: View {
                     environment.send(.setPageTiming(trackID: trackID))
                 } label: {
                     Label {
-                        Text(verbatim: "Theo nhịp")
+                        Text("Theo nhịp")
                     } icon: {
                         Image(systemName: "metronome")
                     }
@@ -76,14 +76,14 @@ struct PageTimingStrip: View {
                 .help(
                     Text(
                         verbatim: missingMedia
-                            ? "Thiếu bản nhạc của nhịp trong thư viện"
+                            ? String(localized: "Thiếu bản nhạc của nhịp trong thư viện")
                             : ready
-                                ? "Tự chuyển trang theo nhịp đã ghi. Bấm tay bất kỳ là dừng."
-                                : "Phát bản nhạc của nhịp ở lớp Âm thanh trước"))
+                                ? String(localized: "Tự chuyển trang theo nhịp đã ghi. Bấm tay bất kỳ là dừng.")
+                                : String(localized: "Phát bản nhạc của nhịp ở lớp Âm thanh trước")))
             case .following:
                 HStack(spacing: 6) {
                     Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.accent)
-                    Text(verbatim: "Tự chuyển theo nhịp")
+                    Text("Tự chuyển theo nhịp")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text2)
                         .fixedSize()
@@ -92,26 +92,26 @@ struct PageTimingStrip: View {
                         environment.send(.setPageTiming(trackID: nil))
                     }
                 }
-                .help(Text(verbatim: "Bấm phím bất kỳ để dừng nhịp"))
+                .help(Text("Bấm phím bất kỳ để dừng nhịp"))
                 .accessibilityElement(children: .contain)
             case .paused:
                 HStack(spacing: 6) {
                     Image(systemName: "pause.circle").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                    Text(verbatim: "Đã dừng nhịp vì bạn bấm tay")
+                    Text("Đã dừng nhịp vì bạn bấm tay")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                         .fixedSize()
                     Button {
                         environment.send(.resumePageTiming)
                     } label: {
-                        Text(verbatim: "Theo lại nhịp")
+                        Text("Theo lại nhịp")
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                     .keyboardShortcut("n", modifiers: .option)
-                    .help(Text(verbatim: "Theo lại nhịp đã ghi từ vị trí bản nhạc (⌥N)"))
+                    .help(Text("Theo lại nhịp đã ghi từ vị trí bản nhạc (⌥N)"))
                 }
             case .stale:
-                Text(verbatim: "Nhịp cũ: nhiều trang đã đổi, cần ghi lại")
+                Text("Nhịp cũ: nhiều trang đã đổi, cần ghi lại")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .fixedSize()
@@ -187,7 +187,7 @@ struct UpcomingPageBar: View {
     static func label(_ next: PageTimingPlayer.Upcoming, number: Int?) -> String? {
         guard next.secondsLeft < 100 else { return nil }
         let seconds = String(format: "%.1f", next.secondsLeft).replacingOccurrences(of: ".", with: ",")
-        let page = number.map { String(format: "trang %02d", $0) } ?? "trang kế"
+        let page = number.map { String(format: "trang %02d", $0) } ?? String(localized: "trang kế")
         return "\(page) sau \(seconds) s"
     }
 }

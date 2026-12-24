@@ -30,9 +30,9 @@ struct CameraSetupSheet: View {
         let sources = environment.captureSources
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: isNew ? "Thêm camera" : "Thiết lập camera")
+                Text(verbatim: isNew ? String(localized: "Thêm camera") : String(localized: "Thiết lập camera"))
                     .font(Typography.blockTitle).foregroundStyle(Palette.text)
-                Text(verbatim: "Chọn thiết bị bên trái. Hình xem trước chỉ chạy khi hộp này đang mở.")
+                Text("Chọn thiết bị bên trái. Hình xem trước chỉ chạy khi hộp này đang mở.")
                     .font(Typography.caption).foregroundStyle(Palette.text2)
             }
             HStack(alignment: .top, spacing: 16) {
@@ -49,7 +49,7 @@ struct CameraSetupSheet: View {
                 Button("Huỷ") { sources.closeCameraSetup() }
                     .buttonStyle(ControlButtonStyle())
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Thêm camera" : "Lưu camera") { save(sources) }
+                Button(isNew ? String(localized: "Thêm camera") : String(localized: "Lưu camera")) { save(sources) }
                     .buttonStyle(ControlButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
                     .disabled(selectedCandidate == nil && selectedNode == nil && isNew)
@@ -80,7 +80,7 @@ struct CameraSetupSheet: View {
                 groupHeader(NodeHostText.hostCameraGroup)
             }
             if devices.isEmpty {
-                Text(verbatim: "Chưa thấy thiết bị. Cắm camera hoặc card thu hình, rồi mở lại hộp này.")
+                Text("Chưa thấy thiết bị. Cắm camera hoặc card thu hình, rồi mở lại hộp này.")
                     .font(Typography.caption).foregroundStyle(Palette.late)
             }
             ForEach(devices, id: \.uniqueID) { device in
@@ -95,8 +95,10 @@ struct CameraSetupSheet: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(verbatim: device.name).font(Typography.control).foregroundStyle(Palette.text)
                                 .lineLimit(1)
-                            Text(verbatim: added ? "Đã thêm" : "Đang cắm").font(.system(size: 11))
-                                .foregroundStyle(Palette.text3)
+                            Text(verbatim: added ? String(localized: "Đã thêm") : String(localized: "Đang cắm")).font(
+                                .system(size: 11)
+                            )
+                            .foregroundStyle(Palette.text3)
                         }
                         Spacer(minLength: 0)
                     }
@@ -117,7 +119,7 @@ struct CameraSetupSheet: View {
                 .disabled((added && isNew) || editingNode)
                 .accessibilityAddTraits(selected == device.uniqueID ? .isSelected : [])
             }
-            Text(verbatim: "Camera ảo của Hệ thống không có trong danh sách để tránh hình lặp vòng.")
+            Text("Camera ảo của Hệ thống không có trong danh sách để tránh hình lặp vòng.")
                 .font(.system(size: 11)).foregroundStyle(Palette.text3).padding(.top, 4)
             if hasNodeGroup {
                 nodeGroup(sources)
@@ -148,8 +150,10 @@ struct CameraSetupSheet: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: choice.name).font(Typography.control).foregroundStyle(Palette.text)
                             .lineLimit(1)
-                        Text(verbatim: added ? "Đã thêm" : "Qua máy con").font(.system(size: 11))
-                            .foregroundStyle(Palette.text3)
+                        Text(verbatim: added ? String(localized: "Đã thêm") : String(localized: "Qua máy con")).font(
+                            .system(size: 11)
+                        )
+                        .foregroundStyle(Palette.text3)
                         HStack(spacing: 5) {
                             Image(systemName: "display.2").font(.system(size: 10)).foregroundStyle(Palette.text3)
                                 .accessibilityHidden(true)
@@ -267,9 +271,9 @@ struct CameraSetupSheet: View {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "Tên").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Tên").font(Typography.caption).foregroundStyle(Palette.text2)
                 TextField("", text: $name).textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(Text(verbatim: "Tên"))
+                    .accessibilityLabel(Text("Tên"))
             }
             if selectedNode != nil {
                 nodeSettings
@@ -283,7 +287,7 @@ struct CameraSetupSheet: View {
     private var nodeSettings: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "Định dạng").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Định dạng").font(Typography.caption).foregroundStyle(Palette.text2)
                 Picker(selection: .constant(0)) {
                     Text(
                         verbatim:
@@ -294,7 +298,7 @@ struct CameraSetupSheet: View {
                 }
                 .labelsHidden()
                 .disabled(true)
-                .accessibilityLabel(Text(verbatim: "Định dạng"))
+                .accessibilityLabel(Text("Định dạng"))
                 Text(verbatim: NodeHostText.nodeCameraFormatHint).font(.system(size: 11))
                     .foregroundStyle(Palette.text3)
             }
@@ -313,7 +317,7 @@ struct CameraSetupSheet: View {
     private var hostSettings: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: "Định dạng").font(Typography.caption).foregroundStyle(Palette.text2)
+                Text("Định dạng").font(Typography.caption).foregroundStyle(Palette.text2)
                 Picker(selection: $format) {
                     Text(verbatim: autoTitle).tag(CameraFormat?.none)
                     ForEach(formats, id: \.self) { item in
@@ -324,26 +328,31 @@ struct CameraSetupSheet: View {
                     EmptyView()
                 }
                 .labelsHidden()
-                .accessibilityLabel(Text(verbatim: "Định dạng"))
-                Text(verbatim: "Chỉ hiện định dạng từ 24 khung trở lên.").font(.system(size: 11))
+                .accessibilityLabel(Text("Định dạng"))
+                Text("Chỉ hiện định dạng từ 24 khung trở lên.").font(.system(size: 11))
                     .foregroundStyle(Palette.text3)
             }
             toggle("Lật gương", $mirrored, hint: nil)
             toggle(
                 "Luôn sẵn sàng", $keepWarm,
                 hint:
-                    "Giữ camera mở cả khi chưa có trong cảnh, để bấm là lên hình ngay. Tắt để camera chỉ chạy khi cần.")
+                    String(
+                        localized:
+                            "Giữ camera mở cả khi chưa có trong cảnh, để bấm là lên hình ngay. Tắt để camera chỉ chạy khi cần."
+                    ))
             cutoutControls
             toggle(
                 "Camera chính", $isMain,
-                hint: "Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo.")
+                hint: String(
+                    localized: "Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo."
+                ))
             VStack(alignment: .leading, spacing: 3) {
                 if let hint = cadenceHint {
                     Text(verbatim: hint).font(.system(size: 11)).foregroundStyle(Palette.late)
                 }
-                Text(verbatim: "Rút cáp: giữ khung cuối 5 giây, cắm lại tự chạy").font(.system(size: 11))
+                Text("Rút cáp: giữ khung cuối 5 giây, cắm lại tự chạy").font(.system(size: 11))
                     .foregroundStyle(Palette.text3)
-                Text(verbatim: "Không thu tiếng của camera").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                Text("Không thu tiếng của camera").font(.system(size: 11)).foregroundStyle(Palette.text3)
             }
         }
     }
@@ -353,32 +362,38 @@ struct CameraSetupSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Toggle(isOn: $allowsCutout) {
                 HStack(spacing: 6) {
-                    Text(verbatim: "Tách nền").font(Typography.control)
-                    Pill(text: "Thử nghiệm", foreground: Palette.text2, background: Palette.bgHover)
+                    Text("Tách nền").font(Typography.control)
+                    Pill(text: String(localized: "Thử nghiệm"), foreground: Palette.text2, background: Palette.bgHover)
                 }
             }
             .toggleStyle(.switch)
-            .accessibilityLabel(Text(verbatim: "Tách nền"))
+            .accessibilityLabel(Text("Tách nền"))
             if allowsCutout {
                 HStack {
-                    Text(verbatim: "Mức").font(Typography.control)
+                    Text("Mức").font(Typography.control)
                     Spacer()
                     Picker(selection: $cutoutQuality) {
-                        Text(verbatim: "Cân bằng").tag(CutoutQuality.balanced)
-                        Text(verbatim: "Nhẹ").tag(CutoutQuality.fast)
+                        Text("Cân bằng").tag(CutoutQuality.balanced)
+                        Text("Nhẹ").tag(CutoutQuality.fast)
                     } label: {
                         EmptyView()
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
-                    .accessibilityLabel(Text(verbatim: "Mức tách nền"))
+                    .accessibilityLabel(Text("Mức tách nền"))
                 }
             }
             Text(
                 verbatim: allowsCutout
-                    ? "Cho phép các bố cục có vùng “Tách nền người” bỏ phông sau người. Cân bằng: viền đẹp hơn. Nhẹ: cho máy yếu. Máy bận thì Hệ thống tự hạ mức, rồi tự về nguyên khung để LED không giật."
-                    : "Bật để bố cục có vùng “Tách nền người” bỏ được phông sau người. Tắt thì mọi bố cục hiện nguyên khung camera này."
+                    ? String(
+                        localized:
+                            "Cho phép các bố cục có vùng “Tách nền người” bỏ phông sau người. Cân bằng: viền đẹp hơn. Nhẹ: cho máy yếu. Máy bận thì Hệ thống tự hạ mức, rồi tự về nguyên khung để LED không giật."
+                    )
+                    : String(
+                        localized:
+                            "Bật để bố cục có vùng “Tách nền người” bỏ được phông sau người. Tắt thì mọi bố cục hiện nguyên khung camera này."
+                    )
             )
             .font(.system(size: 11)).foregroundStyle(Palette.text3)
             .fixedSize(horizontal: false, vertical: true)
@@ -462,7 +477,7 @@ struct CameraSetupSheet: View {
         if selectedNode != nil {
             return ready ? NodeHostText.nodeCameraPreviewLabel : NodeHostText.nodeCameraWaitingLabel
         }
-        return ready ? "Xem trước" : "Đang mở camera"
+        return ready ? String(localized: "Xem trước") : String(localized: "Đang mở camera")
     }
 
     private func chooseNode(_ choice: NodeBridge.NodeCameraChoice) {
@@ -482,7 +497,9 @@ struct CameraSetupSheet: View {
     }
 
     private var autoTitle: String {
-        guard let auto = environment.captureSources.autoCameraFormat(formats) else { return "Tự chọn" }
+        guard let auto = environment.captureSources.autoCameraFormat(formats) else {
+            return String(localized: "Tự chọn")
+        }
         return "Tự chọn · \(auto.width) × \(auto.height) · \(auto.frameRate)"
     }
 

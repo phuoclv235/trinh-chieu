@@ -107,10 +107,10 @@ extension AppEnvironment {
 
     private static func cornerName(_ corner: PreServiceLoop.Corner) -> String {
         switch corner {
-        case .topLeading: "trái trên"
-        case .topTrailing: "phải trên"
-        case .bottomLeading: "trái dưới"
-        case .bottomTrailing: "phải dưới"
+        case .topLeading: String(localized: "trái trên")
+        case .topTrailing: String(localized: "phải trên")
+        case .bottomLeading: String(localized: "trái dưới")
+        case .bottomTrailing: String(localized: "phải dưới")
         }
     }
 

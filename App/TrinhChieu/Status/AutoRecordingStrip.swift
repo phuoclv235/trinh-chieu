@@ -59,7 +59,7 @@ struct AutoRecordingStrip: View {
             let stop = run.map { " Tự dừng lúc \(RecordingFormat.clock($0.stopAt)) nếu không dừng trước." } ?? ""
             let origin =
                 run?.itemTitle.map { " (tự bắt đầu ở mục \u{201C}\($0)\u{201D} của chương trình vừa đóng)." } ?? "."
-            return Text(verbatim: "Vẫn đang ghi hình").foregroundColor(Palette.text).bold()
+            return Text("Vẫn đang ghi hình").foregroundColor(Palette.text).bold()
                 + Text(verbatim: origin + stop)
         }
     }
@@ -84,7 +84,7 @@ struct AutoRecordingStrip: View {
                 recording.revealInFinder()
             } label: {
                 Label {
-                    Text(verbatim: "Hiện trong Finder")
+                    Text("Hiện trong Finder")
                 } icon: {
                     Image(systemName: "folder")
                 }

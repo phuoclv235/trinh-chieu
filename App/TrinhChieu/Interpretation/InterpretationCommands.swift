@@ -8,7 +8,7 @@ struct InterpretationCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Phiên dịch") {
-            Button(controller.isRunning ? "Tắt phiên dịch" : "Bật phiên dịch") {
+            Button(controller.isRunning ? String(localized: "Tắt phiên dịch") : String(localized: "Bật phiên dịch")) {
                 controller.toggle(environment)
             }
             .keyboardShortcut("i", modifiers: [.command, .option, .control])
@@ -47,24 +47,27 @@ struct InterpretationCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command, .option, .control])
             .disabled(!controller.isRunning)
-            Button(controller.eventContext.isEmpty ? "Bối cảnh buổi nhóm…" : "Bối cảnh buổi nhóm (đã có)…") {
+            Button(
+                controller.eventContext.isEmpty
+                    ? String(localized: "Bối cảnh buổi nhóm…") : String(localized: "Bối cảnh buổi nhóm (đã có)…")
+            ) {
                 controller.askEventContext(environment)
             }
             Divider()
             Button("Đặt khoá Gemini…") {
-                controller.askKey(name: "gemini", title: "Khoá Gemini (nhận dạng giọng nói)")
+                controller.askKey(name: "gemini", title: String(localized: "Khoá Gemini (nhận dạng giọng nói)"))
             }
             Button("Đặt khoá Anthropic…") {
-                controller.askKey(name: "anthropic", title: "Khoá Anthropic (dịch bằng Claude)")
+                controller.askKey(name: "anthropic", title: String(localized: "Khoá Anthropic (dịch bằng Claude)"))
             }
         }
     }
 
     static func name(_ target: OutputTarget) -> String {
         switch target {
-        case .program: "Phụ đề trên đầu ra chính (LED)"
-        case .broadcast: "Phụ đề trên cửa sổ phát (Zoom)"
-        case .stage: "Phụ đề trên màn hình nhắc"
+        case .program: String(localized: "Phụ đề trên đầu ra chính (LED)")
+        case .broadcast: String(localized: "Phụ đề trên cửa sổ phát (Zoom)")
+        case .stage: String(localized: "Phụ đề trên màn hình nhắc")
         }
     }
 }

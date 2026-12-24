@@ -171,7 +171,7 @@ struct OutputPreviewCard: View {
                             .padding(8)
                         } else if isHeld {
                             // Nút LIVE tắt (T1.25): hình vẫn chạy ở đây nhưng không ra màn LED.
-                            Text(verbatim: "Chưa gắn màn LED · chỉ là xem trước")
+                            Text("Chưa gắn màn LED · chỉ là xem trước")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 8)
@@ -184,7 +184,7 @@ struct OutputPreviewCard: View {
                     .contextMenu {
                         if role == .program {
                             Toggle(isOn: $showsBlindZoneGuide) {
-                                Text(verbatim: "Hiện vạch phần khuất")
+                                Text("Hiện vạch phần khuất")
                             }
                         }
                     }
@@ -198,7 +198,9 @@ struct OutputPreviewCard: View {
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: role.localizedName))
                     .accessibilityValue(
-                        Text(verbatim: isHeld ? "Chưa gắn màn LED, chỉ là xem trước" : (badge?.text ?? "")))
+                        Text(
+                            verbatim: isHeld
+                                ? String(localized: "Chưa gắn màn LED, chỉ là xem trước") : (badge?.text ?? "")))
             }
         }
         .padding(inset)
@@ -271,7 +273,9 @@ struct OutputPreviewCard: View {
 
     private var screenDescription: String {
         if isHeld {
-            guard let display = environment.outputs.heldDisplay else { return "Live tắt · chưa gắn màn LED" }
+            guard let display = environment.outputs.heldDisplay else {
+                return String(localized: "Live tắt · chưa gắn màn LED")
+            }
             return "\(display.name) đang cắm · chưa gắn"
         }
         if let display = environment.outputs.attached[role] {
@@ -297,14 +301,14 @@ struct TestPatternTag: View {
             Text(verbatim: "Ảnh thử · \(pattern.title)")
                 .font(.system(size: 12, weight: .semibold))
             Button(action: turnOff) {
-                Text(verbatim: "Tắt")
+                Text("Tắt")
                     .font(.system(size: 11, weight: .medium))
                     .padding(.horizontal, 6)
                     .frame(height: 18)
                     .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.25)))
             }
             .buttonStyle(.plain)
-            .help(Text(verbatim: "Tắt ảnh thử, trở lại hình đang chiếu"))
+            .help(Text("Tắt ảnh thử, trở lại hình đang chiếu"))
         }
         .foregroundStyle(.white)
         .padding(.leading, 9)
@@ -424,7 +428,7 @@ struct FloatingOutputPreview: View {
                             drag = .zero
                         }
                 )
-                .help(Text(verbatim: "Kéo để đổi góc"))
+                .help(Text("Kéo để đổi góc"))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
         }
     }

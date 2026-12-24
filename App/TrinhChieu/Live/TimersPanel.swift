@@ -50,14 +50,19 @@ struct TimersButton: View {
                 Lamp(style: .steady(Palette.accent))
                     .offset(x: -3, y: 3)
                     .allowsHitTesting(false)
-                    .help(Text(verbatim: "Đếm ngược đang trên LED"))
+                    .help(Text("Đếm ngược đang trên LED"))
             } else if running {
                 Lamp(style: .steady(Palette.ok))
                     .offset(x: -3, y: 3)
                     .allowsHitTesting(false)
             }
         }
-        .help(Text(verbatim: window.isOpen ? "Đóng cửa sổ Đồng hồ" : "Mở cửa sổ Đồng hồ (nổi trên cùng, kéo để dời)"))
+        .help(
+            Text(
+                verbatim: window.isOpen
+                    ? String(localized: "Đóng cửa sổ Đồng hồ")
+                    : String(localized: "Mở cửa sổ Đồng hồ (nổi trên cùng, kéo để dời)"))
+        )
         .disabled(environment.show == nil)
     }
 }
@@ -82,7 +87,7 @@ struct TimersPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: "Bấm tên để đổi tên")
+            Text("Bấm tên để đổi tên")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
@@ -200,9 +205,12 @@ struct TimersPanel: View {
         .help(
             Text(
                 verbatim: isOn
-                    ? "Đang trên LED; bấm để gỡ (⌃⌘D)" : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED (⌃⌘D)")
+                    ? String(localized: "Đang trên LED; bấm để gỡ (⌃⌘D)")
+                    : "Đưa đếm ngược của \(TimerNames.title(slot)) lên LED (⌃⌘D)")
         )
-        .accessibilityLabel(Text(verbatim: isOn ? "Gỡ đếm ngược khỏi LED" : "Lên LED"))
+        .accessibilityLabel(
+            Text(verbatim: isOn ? String(localized: "Gỡ đếm ngược khỏi LED") : String(localized: "Lên LED"))
+        )
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .contextMenu {
             // TB.5 PR 3: ô "Đếm ngược LED" trên Bảng bấm nhanh (bấm là lên, bấm lại là gỡ).
@@ -210,7 +218,9 @@ struct TimersPanel: View {
             Button {
                 environment.toggleQuickPin(target)
             } label: {
-                Text(verbatim: environment.isQuickPinned(target) ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
+                Text(
+                    verbatim: environment.isQuickPinned(target)
+                        ? String(localized: "Gỡ khỏi Bảng bấm nhanh") : String(localized: "Ghim vào Bảng bấm nhanh"))
             }
             .disabled(!environment.canEditQuickBoard)
         }
@@ -218,7 +228,7 @@ struct TimersPanel: View {
 
     @ViewBuilder private func nameView(_ slot: Int) -> some View {
         if renaming == slot {
-            TextField(text: $draftName) { Text(verbatim: "Tên đồng hồ") }
+            TextField(text: $draftName) { Text("Tên đồng hồ") }
                 .textFieldStyle(.roundedBorder)
                 .font(Typography.controlStrong)
                 .frame(maxWidth: 160)
@@ -236,7 +246,7 @@ struct TimersPanel: View {
                     draftName = name
                     renaming = slot
                 }
-                .help(Text(verbatim: "Bấm để đổi tên"))
+                .help(Text("Bấm để đổi tên"))
         }
     }
 
@@ -312,10 +322,11 @@ struct TimersPanel: View {
     private func askTargetTime() {
         let slot = selected
         let alert = NSAlert()
-        alert.messageText = "Đếm ngược tới giờ"
-        alert.informativeText = "Gõ giờ và phút trong ngày, ví dụ 10:30. Giờ đã qua thì đếm âm (quá giờ)."
-        alert.addButton(withTitle: "Đặt")
-        alert.addButton(withTitle: "Huỷ")
+        alert.messageText = String(localized: "Đếm ngược tới giờ")
+        alert.informativeText = String(
+            localized: "Gõ giờ và phút trong ngày, ví dụ 10:30. Giờ đã qua thì đếm âm (quá giờ).")
+        alert.addButton(withTitle: String(localized: "Đặt"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(string: "")
         field.placeholderString = "10:30"
         field.frame = NSRect(x: 0, y: 0, width: 160, height: 24)
@@ -346,7 +357,7 @@ struct TimersPanel: View {
 
     static func status(_ timer: TimerState?, now: Date) -> Status {
         guard let timer else {
-            return Status(value: "--:--", detail: "chưa đặt", lamp: .idle, valueColor: Palette.text3)
+            return Status(value: "--:--", detail: String(localized: "chưa đặt"), lamp: .idle, valueColor: Palette.text3)
         }
         let value = timer.value(at: now)
         let text = DynamicText.duration(value, roundingUp: timer.countsDown)
@@ -357,20 +368,24 @@ struct TimersPanel: View {
         case .countdownTo(let hour, let minute):
             detail = String(format: "tới %02ld:%02ld", hour, minute)
         case .countUp:
-            detail = "đếm lên"
+            detail = String(localized: "đếm lên")
         }
         if !timer.isRunning {
-            detail += " · đang dừng"
+            detail += String(localized: " · đang dừng")
         }
         let lamp: Lamp.Style = timer.isRunning ? .steady(Palette.ok) : .off
         guard timer.countsDown else {
             return Status(value: text, detail: detail, lamp: lamp, valueColor: Palette.text)
         }
         if value < 0 {
-            return Status(value: text, detail: "quá giờ", lamp: .steady(Palette.danger), valueColor: Palette.danger)
+            return Status(
+                value: text, detail: String(localized: "quá giờ"), lamp: .steady(Palette.danger),
+                valueColor: Palette.danger)
         }
         if value < warnBelow {
-            return Status(value: text, detail: "còn dưới 2 phút", lamp: .steady(Palette.late), valueColor: Palette.late)
+            return Status(
+                value: text, detail: String(localized: "còn dưới 2 phút"), lamp: .steady(Palette.late),
+                valueColor: Palette.late)
         }
         return Status(value: text, detail: detail, lamp: lamp, valueColor: Palette.text)
     }

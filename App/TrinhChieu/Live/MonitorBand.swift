@@ -44,13 +44,13 @@ struct LiveMonitorBand: View {
 
         var title: String {
             switch self {
-            case .layers: "Lớp"
-            case .looks: "Cảnh"
-            case .stage: "Màn hình nhắc"
+            case .layers: String(localized: "Lớp")
+            case .looks: String(localized: "Cảnh")
+            case .stage: String(localized: "Màn hình nhắc")
             case .zoom: "Zoom"
-            case .interpretation: "Phiên dịch"
-            case .lighting: "Đèn"
-            case .tools: "Công cụ"
+            case .interpretation: String(localized: "Phiên dịch")
+            case .lighting: String(localized: "Đèn")
+            case .tools: String(localized: "Công cụ")
             }
         }
     }
@@ -96,7 +96,12 @@ struct LiveMonitorBand: View {
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { isLEDExpanded.toggle() }
                 .returnsToSlidesOnTap()
-                .help(Text(verbatim: isLEDExpanded ? "Bấm đúp hoặc Esc để thu lại" : "Bấm đúp để phóng to"))
+                .help(
+                    Text(
+                        verbatim: isLEDExpanded
+                            ? String(localized: "Bấm đúp hoặc Esc để thu lại")
+                            : String(localized: "Bấm đúp để phóng to"))
+                )
                 .frame(
                     minWidth: isLEDExpanded ? nil : min(240, ledWidth),
                     maxWidth: isLEDExpanded ? .infinity : ledWidth
@@ -257,8 +262,8 @@ struct BandFoldButton: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(Text(verbatim: "Gập ô này"))
-            .accessibilityLabel(Text(verbatim: "Gập ô"))
+            .help(Text("Gập ô này"))
+            .accessibilityLabel(Text("Gập ô"))
         }
     }
 }
@@ -354,7 +359,7 @@ struct StageCell: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(Text(verbatim: "Đặt thời gian đếm ngược"))
+            .help(Text("Đặt thời gian đếm ngược"))
             Spacer(minLength: 0)
             Button {
                 environment.toggleCountdown()
@@ -368,7 +373,7 @@ struct StageCell: View {
                 }
             }
             .buttonStyle(ControlButtonStyle(small: true))
-            .help(Text(verbatim: "Bắt đầu hoặc tạm dừng đếm ngược trên màn hình nhắc (⌃⌘T)"))
+            .help(Text("Bắt đầu hoặc tạm dừng đếm ngược trên màn hình nhắc (⌃⌘T)"))
             Button {
                 environment.send(.resetTimer(StageLayout.countdownSlot))
             } label: {
@@ -376,8 +381,8 @@ struct StageCell: View {
             }
             .buttonStyle(ControlButtonStyle(small: true))
             .disabled(timer == nil)
-            .help(Text(verbatim: "Đặt lại đếm ngược"))
-            .accessibilityLabel(Text(verbatim: "Đặt lại đếm ngược"))
+            .help(Text("Đặt lại đếm ngược"))
+            .accessibilityLabel(Text("Đặt lại đếm ngược"))
         }
     }
 
@@ -385,7 +390,7 @@ struct StageCell: View {
         let showing = environment.show?.state.stageMessage
         return HStack(spacing: 6) {
             TextField(text: $message) {
-                Text(verbatim: showing ?? "Thông báo cho người đứng trên bục")
+                Text(verbatim: showing ?? String(localized: "Thông báo cho người đứng trên bục"))
             }
             .textFieldStyle(.roundedBorder)
             .controlSize(.small)
@@ -395,17 +400,17 @@ struct StageCell: View {
                 Button {
                     environment.send(.setStageMessage(nil))
                 } label: {
-                    Text(verbatim: "Xoá")
+                    Text("Xoá")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Xoá thông báo đang hiện trên màn hình nhắc"))
+                .help(Text("Xoá thông báo đang hiện trên màn hình nhắc"))
             } else {
                 Button(action: sendMessage) {
-                    Text(verbatim: "Gửi")
+                    Text("Gửi")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty)
-                .help(Text(verbatim: "Hiện một dòng trên màn hình nhắc (⌃⌘M)"))
+                .help(Text("Hiện một dòng trên màn hình nhắc (⌃⌘M)"))
             }
         }
     }
@@ -470,7 +475,7 @@ struct ZoomCell: View {
                 ZoomRoomButton()
                 Spacer(minLength: 0)
                 SegmentPair(
-                    left: "Nhận về", right: "Gửi đi", isRight: $showsSending)
+                    left: String(localized: "Nhận về"), right: String(localized: "Gửi đi"), isRight: $showsSending)
             }
             .frame(height: 24)
             if compact {
@@ -502,11 +507,11 @@ struct ZoomCell: View {
                 }
                 .disabled(!inMeeting)
                 .opacity(inMeeting ? 1 : 0.4)
-                .help(inMeeting ? Text(verbatim: "") : Text(verbatim: "Dùng được khi vào phòng"))
+                .help(inMeeting ? Text(verbatim: "") : Text("Dùng được khi vào phòng"))
                 boardButton
                     .disabled(!inMeeting)
                     .opacity(inMeeting ? 1 : 0.4)
-                    .help(inMeeting ? Text(verbatim: "") : Text(verbatim: "Dùng được khi vào phòng"))
+                    .help(inMeeting ? Text(verbatim: "") : Text("Dùng được khi vào phòng"))
             }
             .frame(width: Self.columnWidth)
             .disabled(environment.show == nil)
@@ -581,7 +586,7 @@ struct ZoomCell: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(ControlButtonStyle(kind: environment.isZoomSourceLive ? .primary : .standard, small: true))
-        .help(Text(verbatim: "Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
+        .help(Text("Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
     }
 
     private var stageButton: some View {
@@ -605,10 +610,10 @@ struct ZoomCell: View {
             VStack(spacing: 1) {
                 HStack(spacing: 4) {
                     Image(systemName: "rectangle.leadinghalf.inset.filled").font(.system(size: 11, weight: .medium))
-                    Text(verbatim: "Bảng")
+                    Text("Bảng")
                 }
                 .font(Typography.controlStrong)
-                Text(verbatim: "Sân khấu · ⌥S")
+                Text("Sân khấu · ⌥S")
                     .font(Typography.caption)
                     .foregroundStyle(showsStageBoard ? Palette.accent : Palette.text3)
             }
@@ -621,8 +626,8 @@ struct ZoomCell: View {
                     .allowsHitTesting(false)
             }
         }
-        .help(Text(verbatim: "Bảng Sân khấu: chọn người lên khung, đổi bố cục (⌥S)"))
-        .accessibilityLabel(Text(verbatim: "Bảng Sân khấu"))
+        .help(Text("Bảng Sân khấu: chọn người lên khung, đổi bố cục (⌥S)"))
+        .accessibilityLabel(Text("Bảng Sân khấu"))
     }
 
     @ViewBuilder private var captions: some View {
@@ -657,10 +662,10 @@ struct ZoomCell: View {
 
     private var stageTitle: String {
         switch environment.show?.state.stageInput ?? .off {
-        case .off: return "Màn nhắc"
-        case .corner: return "Nhắc: góc"
-        case .side: return "Nhắc: cạnh"
-        case .full: return "Nhắc: kín"
+        case .off: return String(localized: "Màn nhắc")
+        case .corner: return String(localized: "Nhắc: góc")
+        case .side: return String(localized: "Nhắc: cạnh")
+        case .full: return String(localized: "Nhắc: kín")
         }
     }
 }
@@ -724,13 +729,13 @@ private struct ZoomAudioRow: View {
             SegmentedChoice(
                 options: ZoomAudioMode.allCases.map { .init(value: $0, title: $0.title) },
                 selection: $environment.zoomAudioMode,
-                accessibilityTitle: Text(verbatim: "Tiếng Zoom ra hội trường"),
+                accessibilityTitle: Text("Tiếng Zoom ra hội trường"),
                 small: true, fills: compact
             )
             .fixedSize(horizontal: !compact, vertical: false)
         }
         .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
-        .help(Text(verbatim: "Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
+        .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
     }
 }
 
@@ -747,7 +752,7 @@ private struct StageModeRow: View {
             SegmentedChoice(
                 options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
                 selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
-                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu"),
+                accessibilityTitle: Text("Bố cục Sân khấu"),
                 small: true, fills: compact
             )
             .fixedSize(horizontal: !compact, vertical: false)
@@ -781,7 +786,7 @@ private struct StageLookMenu: View {
                 if current == StageLayout.promptLookID {
                     Label("Màn nhắc mặc định", systemImage: "checkmark")
                 } else {
-                    Text(verbatim: "Màn nhắc mặc định")
+                    Text("Màn nhắc mặc định")
                 }
             }
             Divider()
@@ -802,7 +807,7 @@ private struct StageLookMenu: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
-        .help(Text(verbatim: "Bố cục của màn hình nhắc"))
+        .help(Text("Bố cục của màn hình nhắc"))
     }
 }
 
@@ -818,7 +823,7 @@ private struct SendBridgeRow: View {
             SendInputsButton()
             Spacer(minLength: 4)
             Lamp(style: lamp(state))
-            Text(verbatim: send.isEnabled ? state.title : "Cầu nối: tắt")
+            Text(verbatim: send.isEnabled ? state.title : String(localized: "Cầu nối: tắt"))
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text2)
                 .lineLimit(1)
@@ -826,18 +831,18 @@ private struct SendBridgeRow: View {
             Toggle(
                 isOn: Binding(get: { send.isEnabled }, set: { send.setEnabled($0) })
             ) {
-                Text(verbatim: "Gửi lên phòng")
+                Text("Gửi lên phòng")
             }
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.mini)
-            .help(Text(verbatim: "Gửi hình này lên phòng Zoom như camera của Oneway Studio (không cần ứng dụng Zoom)"))
+            .help(Text("Gửi hình này lên phòng Zoom như camera của Oneway Studio (không cần ứng dụng Zoom)"))
         }
         .frame(maxWidth: ZoomCell.width).frame(height: 20)
         if environment.settings.value.broadcastSendInputs && environment.zoomLayerInputBlockedOnBroadcast {
             // TZ.19 (mẫu `design/send-inputs.html`, trạng thái 3): hình Zoom không quay vòng lại Zoom.
             Label {
-                Text(verbatim: "Không gửi lại hình Zoom, Zoom thấy trang chiếu").lineLimit(1)
+                Text("Không gửi lại hình Zoom, Zoom thấy trang chiếu").lineLimit(1)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
@@ -889,7 +894,7 @@ private struct SendLookRow: View {
                 selection: Binding(
                     get: { current },
                     set: { environment.setOutputLook(.broadcast, lookID: $0) }),
-                accessibilityTitle: Text(verbatim: "Hình gửi lên Zoom"),
+                accessibilityTitle: Text("Hình gửi lên Zoom"),
                 small: true, fills: true
             )
             Menu {
@@ -907,22 +912,22 @@ private struct SendLookRow: View {
                     .disabled(!hasCamera && Self.usesCamera(look))
                 }
                 if !hasCamera {
-                    Text(verbatim: "Chưa có camera. Thêm ở khung Media › Nguồn vào")
+                    Text("Chưa có camera. Thêm ở khung Media › Nguồn vào")
                 }
             } label: {
-                Text(verbatim: otherName ?? "Khác").lineLimit(1)
+                Text(verbatim: otherName ?? String(localized: "Khác")).lineLimit(1)
             }
             .menuStyle(.button)
             .buttonStyle(ControlButtonStyle(kind: otherName == nil ? .standard : .primary, small: true))
             .fixedSize()
-            .help(Text(verbatim: "Chọn bố cục khác cho hình gửi lên Zoom"))
+            .help(Text("Chọn bố cục khác cho hình gửi lên Zoom"))
             // "Phông camera: Mờ" (TV.6, mẫu `design/text-motion.html`): chỉ khi bố cục gửi đi có camera.
             if let look = looks.first(where: { $0.id == current }), Self.usesCamera(look) {
                 BlurCameraButton()
             }
         }
         .frame(maxWidth: ZoomCell.width).frame(height: Metrics.controlHeightSmall)
-        .help(Text(verbatim: "Hình gửi lên Zoom riêng với LED, không bao giờ có hình Zoom"))
+        .help(Text("Hình gửi lên Zoom riêng với LED, không bao giờ có hình Zoom"))
     }
 }
 
@@ -940,7 +945,7 @@ private struct ZoomMeetingFrame: View {
             ZoomLiveView { stage.latestSurface() }
                 .contentShape(Rectangle())
                 .onTapGesture { LiveCenterPane.set(boardOpen: true) }
-                .help(Text(verbatim: "Bấm để mở Bảng Zoom (⌥S)"))
+                .help(Text("Bấm để mở Bảng Zoom (⌥S)"))
             if meeting.status != .receiving || meeting.speakerID == nil {
                 Text(verbatim: ZoomStatusText.detail(meeting.status))
                     .font(Typography.caption)
@@ -996,7 +1001,9 @@ private struct ZoomReceiveFrame: View {
                         Button {
                             zoom.isPresentingSetup = true
                         } label: {
-                            Text(verbatim: needsPermission ? "Cấp quyền…" : "Chọn cửa sổ Zoom…")
+                            Text(
+                                verbatim: needsPermission
+                                    ? String(localized: "Cấp quyền…") : String(localized: "Chọn cửa sổ Zoom…"))
                         }
                         .buttonStyle(ControlButtonStyle(small: true))
                     }
@@ -1063,9 +1070,9 @@ private struct BandTabs: View {
 
         var title: String {
             switch self {
-            case .interpretation: "Phiên dịch"
-            case .lighting: "Đèn"
-            case .stage: "Màn nhắc"
+            case .interpretation: String(localized: "Phiên dịch")
+            case .lighting: String(localized: "Đèn")
+            case .stage: String(localized: "Màn nhắc")
             case .zoom: "Zoom"
             }
         }
@@ -1156,7 +1163,7 @@ private struct BlurCameraButton: View {
         Button {
             environment.toggleBroadcastBlurCamera()
         } label: {
-            Text(verbatim: "Mờ phông").lineLimit(1)
+            Text("Mờ phông").lineLimit(1)
         }
         .buttonStyle(ControlButtonStyle(kind: on ? .primary : .standard, small: true))
         .fixedSize()
@@ -1165,8 +1172,9 @@ private struct BlurCameraButton: View {
         .help(
             Text(
                 verbatim: canCut
-                    ? "Làm mờ phông camera trên hình gửi Zoom (LED giữ nguyên). ⌘K \"Mờ phông camera\""
-                    : "Cho phép tách nền ở khung Media › Nguồn vào › chuột phải camera › Thiết lập"))
+                    ? String(
+                        localized: "Làm mờ phông camera trên hình gửi Zoom (LED giữ nguyên). ⌘K \"Mờ phông camera\"")
+                    : String(localized: "Cho phép tách nền ở khung Media › Nguồn vào › chuột phải camera › Thiết lập")))
     }
 }
 
@@ -1182,9 +1190,9 @@ private struct SendInputsButton: View {
         } label: {
             HStack(spacing: 5) {
                 Circle().fill(on ? Palette.accent : Palette.textDisabled).frame(width: 6, height: 6)
-                Text(verbatim: "Nguồn vào LED").lineLimit(1)
+                Text("Nguồn vào LED").lineLimit(1)
                 if on {
-                    Text(verbatim: "Bật").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("Bật").font(Typography.caption).foregroundStyle(Palette.text2)
                 }
             }
         }
@@ -1197,7 +1205,7 @@ private struct SendInputsButton: View {
         }
         .fixedSize()
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityLabel(Text(verbatim: "Gửi cả nguồn vào lên Zoom"))
+        .accessibilityLabel(Text("Gửi cả nguồn vào lên Zoom"))
         .help(
             Text(
                 verbatim:

@@ -48,145 +48,156 @@ extension AppEnvironment {
             command(.identifyScreens, "Show numbers on screens", "identify screens", nil),
             command(.toggleZoomSource, "Turn Zoom source on or off", "zoom source", nil),
             PaletteCommand(
-                id: .setCountdown, title: "Đặt đếm ngược màn hình nhắc", keywords: ["countdown timer", "dong ho"],
+                id: .setCountdown, title: String(localized: "Đặt đếm ngược màn hình nhắc"),
+                keywords: ["countdown timer", "dong ho"],
                 shortcut: nil),
             PaletteCommand(
-                id: .toggleCountdown, title: "Bắt đầu hoặc tạm dừng đếm ngược", keywords: ["start pause countdown"],
+                id: .toggleCountdown, title: String(localized: "Bắt đầu hoặc tạm dừng đếm ngược"),
+                keywords: ["start pause countdown"],
                 shortcut: "⌃⌘T"),
             PaletteCommand(
-                id: .resetCountdown, title: "Đặt lại đếm ngược", keywords: ["reset countdown"], shortcut: nil),
+                id: .resetCountdown, title: String(localized: "Đặt lại đếm ngược"), keywords: ["reset countdown"],
+                shortcut: nil),
             PaletteCommand(
-                id: .sendStageMessage, title: "Gửi thông báo lên màn hình nhắc",
+                id: .sendStageMessage, title: String(localized: "Gửi thông báo lên màn hình nhắc"),
                 keywords: ["stage message", "nhan tin"], shortcut: "⌃⌘M"),
             PaletteCommand(
-                id: .stageTextLarger, title: "Chữ màn hình nhắc to hơn", keywords: ["stage text larger"],
+                id: .stageTextLarger, title: String(localized: "Chữ màn hình nhắc to hơn"),
+                keywords: ["stage text larger"],
                 shortcut: "⌃⌘+"),
             PaletteCommand(
-                id: .stageTextSmaller, title: "Chữ màn hình nhắc nhỏ hơn", keywords: ["stage text smaller"],
+                id: .stageTextSmaller, title: String(localized: "Chữ màn hình nhắc nhỏ hơn"),
+                keywords: ["stage text smaller"],
                 shortcut: "⌃⌘−"),
             PaletteCommand(
-                id: .cycleStageZoom, title: "Hình Zoom trên màn hình nhắc", keywords: ["stage zoom", "zoom man nhac"],
+                id: .cycleStageZoom, title: String(localized: "Hình Zoom trên màn hình nhắc"),
+                keywords: ["stage zoom", "zoom man nhac"],
                 shortcut: "⌃⌘Z"),
             PaletteCommand(
-                id: .clearStageMessage, title: "Xoá thông báo màn hình nhắc", keywords: ["clear stage message"],
+                id: .clearStageMessage, title: String(localized: "Xoá thông báo màn hình nhắc"),
+                keywords: ["clear stage message"],
                 shortcut: nil),
             PaletteCommand(
-                id: .toggleBackgroundVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Nền",
+                id: .toggleBackgroundVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp Nền"),
                 keywords: ["pause resume background video", "tam dung nen"], shortcut: nil),
             PaletteCommand(
-                id: .toggleClipVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp Clip/Ảnh",
+                id: .toggleClipVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp Clip/Ảnh"),
                 keywords: ["pause resume clip video", "tam dung clip"], shortcut: nil),
             PaletteCommand(
-                id: .toggleOverlayVideoPause, title: "Tạm dừng hoặc phát tiếp video lớp phủ",
+                id: .toggleOverlayVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp phủ"),
                 keywords: ["pause resume overlay video", "tam dung lop phu"], shortcut: nil),
             PaletteCommand(
-                id: .toggleLock, title: "Khoá hoặc mở khoá khi đang nhóm",
+                id: .toggleLock, title: String(localized: "Khoá hoặc mở khoá khi đang nhóm"),
                 keywords: ["lock show", "khoa chuong trinh"], shortcut: "⌘L"),
             PaletteCommand(
-                id: .runPreflight, title: "Kiểm tra trước buổi nhóm",
+                id: .runPreflight, title: String(localized: "Kiểm tra trước buổi nhóm"),
                 keywords: ["preflight check", "kiem tra"], shortcut: "⌥⌘P"),
             PaletteCommand(
-                id: .toggleAutoAdvancePause, title: "Tạm dừng hoặc chạy tiếp tự sang trang",
+                id: .toggleAutoAdvancePause, title: String(localized: "Tạm dừng hoặc chạy tiếp tự sang trang"),
                 keywords: ["pause auto advance", "tu chay", "tam dung tu chay"], shortcut: "⌘."),
             PaletteCommand(
-                id: .toggleSlideActions, title: "Bật hoặc tắt hành động theo trang",
+                id: .toggleSlideActions, title: String(localized: "Bật hoặc tắt hành động theo trang"),
                 keywords: ["slide actions", "hanh dong theo trang", "chieu tran"], shortcut: nil),
             PaletteCommand(
-                id: .newPreServiceLoop, title: "Tạo Vòng trước giờ nhóm",
+                id: .newPreServiceLoop, title: String(localized: "Tạo Vòng trước giờ nhóm"),
                 keywords: ["pre-service loop", "vong truoc gio nhom", "thong bao lap"], shortcut: nil),
             PaletteCommand(
-                id: .manageMacros, title: "Quản lý Thao tác nhanh…",
+                id: .manageMacros, title: String(localized: "Quản lý Thao tác nhanh…"),
                 keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌃⌥⌘M"),
             PaletteCommand(
-                id: .attachMainOutput, title: "Gắn màn LED", keywords: ["live on", "attach led", "bat live"],
+                id: .attachMainOutput, title: String(localized: "Gắn màn LED"),
+                keywords: ["live on", "attach led", "bat live"],
                 shortcut: nil),
             PaletteCommand(
-                id: .detachMainOutput, title: "Gỡ màn LED", keywords: ["live off", "detach led", "tat live"],
+                id: .detachMainOutput, title: String(localized: "Gỡ màn LED"),
+                keywords: ["live off", "detach led", "tat live"],
                 shortcut: nil),
             PaletteCommand(
-                id: .addCamera, title: "Thêm camera…", keywords: ["add camera", "them camera", "webcam", "fx30"],
+                id: .addCamera, title: String(localized: "Thêm camera…"),
+                keywords: ["add camera", "them camera", "webcam", "fx30"],
                 shortcut: nil),
             PaletteCommand(
-                id: .startRecording, title: "Bắt đầu ghi hình",
+                id: .startRecording, title: String(localized: "Bắt đầu ghi hình"),
                 keywords: ["start recording", "record", "bat dau ghi hinh", "ghi hinh"], shortcut: nil),
             PaletteCommand(
-                id: .stopRecording, title: "Dừng ghi hình…",
+                id: .stopRecording, title: String(localized: "Dừng ghi hình…"),
                 keywords: ["stop recording", "dung ghi hinh", "ghi hinh"], shortcut: nil),
             PaletteCommand(
-                id: .toggleSharedOutputs, title: "Bật hoặc tắt chia sẻ hình (Syphon)",
+                id: .toggleSharedOutputs, title: String(localized: "Bật hoặc tắt chia sẻ hình (Syphon)"),
                 keywords: ["syphon", "obs", "chia se hinh", "nen trong suot", "share output"], shortcut: nil),
             PaletteCommand(
-                id: .addBuiltInGeneratedBackgrounds, title: "Thêm bộ Nền chuyển động dựng sẵn",
+                id: .addBuiltInGeneratedBackgrounds, title: String(localized: "Thêm bộ Nền chuyển động dựng sẵn"),
                 keywords: ["motion background", "nen chuyen dong", "nen dong", "shader"], shortcut: nil),
             PaletteCommand(
-                id: .disableAllOutputWarps, title: "Tắt kéo góc mọi đầu ra",
+                id: .disableAllOutputWarps, title: String(localized: "Tắt kéo góc mọi đầu ra"),
                 keywords: ["keystone", "warp", "keo goc", "mat na", "che mep"], shortcut: nil),
             PaletteCommand(
-                id: .testPatternGrid, title: "Ảnh thử LED: Lưới",
+                id: .testPatternGrid, title: String(localized: "Ảnh thử LED: Lưới"),
                 keywords: ["test pattern", "grid", "anh thu", "luoi"], shortcut: nil),
             PaletteCommand(
-                id: .testPatternColorBars, title: "Ảnh thử LED: Dải màu",
+                id: .testPatternColorBars, title: String(localized: "Ảnh thử LED: Dải màu"),
                 keywords: ["test pattern", "color bars", "anh thu", "dai mau", "thang xam"], shortcut: nil),
             PaletteCommand(
-                id: .testPatternBorder, title: "Ảnh thử LED: Viền khung",
+                id: .testPatternBorder, title: String(localized: "Ảnh thử LED: Viền khung"),
                 keywords: ["test pattern", "border", "anh thu", "vien khung", "cat mep"], shortcut: nil),
             PaletteCommand(
-                id: .testPatternWhite, title: "Ảnh thử LED: Toàn trắng",
+                id: .testPatternWhite, title: String(localized: "Ảnh thử LED: Toàn trắng"),
                 keywords: ["test pattern", "white", "anh thu", "toan trang", "diem chet"], shortcut: nil),
             PaletteCommand(
-                id: .clearTestPatterns, title: "Tắt ảnh thử",
+                id: .clearTestPatterns, title: String(localized: "Tắt ảnh thử"),
                 keywords: ["test pattern off", "tat anh thu", "anh thu"], shortcut: nil),
             PaletteCommand(
-                id: .addMediaCue, title: "Thêm mốc tại vị trí đang chạy của clip",
+                id: .addMediaCue, title: String(localized: "Thêm mốc tại vị trí đang chạy của clip"),
                 keywords: ["add cue", "marker", "them moc", "moc clip"], shortcut: nil),
             PaletteCommand(
-                id: .editMediaCues, title: "Mốc của clip đang chạy…",
+                id: .editMediaCues, title: String(localized: "Mốc của clip đang chạy…"),
                 keywords: ["cues", "markers", "moc cua clip", "moc"], shortcut: nil),
         ]
             + ledCountdownCommands
             + [
                 PaletteCommand(
-                    id: .toggleSongTranslation, title: "Bật hoặc tắt song ngữ của bài đang chiếu",
+                    id: .toggleSongTranslation, title: String(localized: "Bật hoặc tắt song ngữ của bài đang chiếu"),
                     keywords: ["bilingual", "translation", "song ngu", "loi dich"], shortcut: "⌃⌘B"),
                 PaletteCommand(
-                    id: .showZoomRibbon, title: "Dải Zoom lên LED",
+                    id: .showZoomRibbon, title: String(localized: "Dải Zoom lên LED"),
                     keywords: ["zoom ribbon", "zoom strip", "dai zoom", "zoom duoi led"], shortcut: "⌃⌘U"),
                 PaletteCommand(
-                    id: .clearZoomRibbon, title: "Gỡ Dải Zoom khỏi LED",
+                    id: .clearZoomRibbon, title: String(localized: "Gỡ Dải Zoom khỏi LED"),
                     keywords: ["remove zoom ribbon", "go dai zoom", "tat dai zoom"], shortcut: nil),
                 PaletteCommand(
-                    id: .editTheme, title: "Sửa mẫu trình bày…",
+                    id: .editTheme, title: String(localized: "Sửa mẫu trình bày…"),
                     keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
                 PaletteCommand(
-                    id: .toggleProgramAudio, title: "Gửi tiếng chương trình: bật / tắt",
+                    id: .toggleProgramAudio, title: String(localized: "Gửi tiếng chương trình: bật / tắt"),
                     keywords: ["program audio", "send audio", "tieng chuong trinh", "tieng wing", "may con"],
                     shortcut: nil),
                 PaletteCommand(
                     id: .handOverToStandby, title: StandbyText.handoverButton,
                     keywords: StandbyText.handoverKeywords, shortcut: nil),
                 PaletteCommand(
-                    id: .textMotionTheme, title: "Hiệu ứng chữ: theo mẫu",
+                    id: .textMotionTheme, title: String(localized: "Hiệu ứng chữ: theo mẫu"),
                     keywords: ["text motion theme", "hieu ung chu theo mau"], shortcut: nil),
                 PaletteCommand(
-                    id: .textMotionOff, title: "Hiệu ứng chữ: tắt (Mờ chéo cả buổi)",
+                    id: .textMotionOff, title: String(localized: "Hiệu ứng chữ: tắt (Mờ chéo cả buổi)"),
                     keywords: ["text motion off", "tat hieu ung chu", "mo cheo"], shortcut: nil),
                 PaletteCommand(
-                    id: .textMotionRise, title: "Hiệu ứng chữ: Nổi từng dòng",
+                    id: .textMotionRise, title: String(localized: "Hiệu ứng chữ: Nổi từng dòng"),
                     keywords: ["text rise lines", "hieu ung chu noi tung dong"], shortcut: nil),
                 PaletteCommand(
-                    id: .textMotionFocus, title: "Hiệu ứng chữ: Nhoè rõ",
+                    id: .textMotionFocus, title: String(localized: "Hiệu ứng chữ: Nhoè rõ"),
                     keywords: ["text focus blur", "hieu ung chu nhoe ro"], shortcut: nil),
                 PaletteCommand(
-                    id: .textMotionSweep, title: "Hiệu ứng chữ: Quét sáng",
+                    id: .textMotionSweep, title: String(localized: "Hiệu ứng chữ: Quét sáng"),
                     keywords: ["text sweep", "hieu ung chu quet sang"], shortcut: nil),
                 PaletteCommand(
-                    id: .toggleBroadcastBlurCamera, title: "Mờ phông camera trên hình gửi Zoom: bật / tắt",
+                    id: .toggleBroadcastBlurCamera,
+                    title: String(localized: "Mờ phông camera trên hình gửi Zoom: bật / tắt"),
                     keywords: ["blur camera background", "mo phong camera", "zoom"], shortcut: nil),
                 PaletteCommand(
-                    id: .toggleBroadcastSendInputs, title: "Gửi cả nguồn vào lên Zoom: bật / tắt",
+                    id: .toggleBroadcastSendInputs, title: String(localized: "Gửi cả nguồn vào lên Zoom: bật / tắt"),
                     keywords: ["send inputs zoom", "gui nguon vao", "chup cua so", "kahoot", "zoom"], shortcut: nil),
                 PaletteCommand(
-                    id: .adjustInputSource, title: "Chỉnh hình nguồn vào: sáng, màu, xoay…",
+                    id: .adjustInputSource, title: String(localized: "Chỉnh hình nguồn vào: sáng, màu, xoay…"),
                     keywords: ["adjust input", "camera color", "chinh hinh", "can trang", "lay trang", "xoay camera"],
                     shortcut: nil),
             ]
@@ -204,7 +215,7 @@ extension AppEnvironment {
         }
             + [
                 PaletteCommand(
-                    id: .clearLedCountdown, title: "Gỡ đếm ngược khỏi LED",
+                    id: .clearLedCountdown, title: String(localized: "Gỡ đếm ngược khỏi LED"),
                     keywords: ["remove countdown led", "go dem nguoc", "tat dem nguoc led"], shortcut: nil)
             ]
     }

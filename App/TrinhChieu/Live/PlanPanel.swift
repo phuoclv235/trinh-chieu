@@ -72,12 +72,12 @@ struct ServicePlanPanel: View {
                 environment.trashPlan(plan.id)
                 deleting = nil
             } label: {
-                Text(verbatim: "Xoá chương trình")
+                Text("Xoá chương trình")
             }
             Button(role: .cancel) {
                 deleting = nil
             } label: {
-                Text(verbatim: "Giữ lại")
+                Text("Giữ lại")
             }
         } message: { plan in
             Text(verbatim: PlanTrashText.confirmMessage(plan))
@@ -144,13 +144,16 @@ private struct PlanOverviewBar: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .top, spacing: 0) {
                     stat(
-                        "\(overview.position.map(String.init) ?? "–")/\(overview.count)", label: "Mục")
-                    stat(PlanOverview.minutesText(overview.elapsed), label: "Đã chạy")
-                    stat(PlanOverview.minutesText(overview.remaining), label: "Còn lại")
+                        "\(overview.position.map(String.init) ?? "–")/\(overview.count)",
+                        label: String(localized: "Mục"))
+                    stat(PlanOverview.minutesText(overview.elapsed), label: String(localized: "Đã chạy"))
+                    stat(PlanOverview.minutesText(overview.remaining), label: String(localized: "Còn lại"))
                     stat(
-                        overview.driftText ?? "–", label: "So kế hoạch",
+                        overview.driftText ?? "–", label: String(localized: "So kế hoạch"),
                         color: overview.isLate ? Palette.late : Palette.text)
-                    stat(overview.finish.map { LiveClock.shortTime($0) } ?? "–", label: "Xong dự kiến")
+                    stat(
+                        overview.finish.map { LiveClock.shortTime($0) } ?? "–", label: String(localized: "Xong dự kiến")
+                    )
                 }
                 PlanTimelineStrip(
                     plan: plan, starts: schedule.projected(plan: plan, liveItemID: live, liveStartedAt: liveStart),
@@ -213,7 +216,7 @@ private struct PlanTimelineStrip: View {
         }
         .frame(height: 10)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "Dòng thời gian chương trình"))
+        .accessibilityLabel(Text("Dòng thời gian chương trình"))
     }
 
     @ViewBuilder private func segment(_ item: ServicePlanItem, index: Int, liveIndex: Int?) -> some View {
@@ -332,7 +335,7 @@ private struct PlanHeader: View {
                 Button {
                     environment.beginPreServiceLoop()
                 } label: {
-                    Text(verbatim: "Tạo Vòng trước giờ nhóm…")
+                    Text("Tạo Vòng trước giờ nhóm…")
                 }
             } label: {
                 Image(systemName: "plus")
@@ -390,7 +393,7 @@ private struct PlanHeader: View {
             templateButtons
         }
         ComposePlanOpenButton {
-            Text(verbatim: "Dựng từ văn bản…")
+            Text("Dựng từ văn bản…")
         }
         if let current {
             Button("Rename…") {
@@ -401,7 +404,7 @@ private struct PlanHeader: View {
             Button {
                 onSaveTemplate()
             } label: {
-                Text(verbatim: "Lưu thành mẫu…")
+                Text("Lưu thành mẫu…")
             }
             Button("Change start time…") {
                 onPrompt(
@@ -441,7 +444,7 @@ private struct PlanHeader: View {
                     .disabled(block != nil)
                 }
             } label: {
-                Text(verbatim: "Xoá chương trình khác")
+                Text("Xoá chương trình khác")
             }
         }
     }
@@ -450,7 +453,7 @@ private struct PlanHeader: View {
     /// để đổi tên, xoá (SwiftUI không có chuột phải trên mục menu).
     @ViewBuilder private var templateButtons: some View {
         let choices = environment.planTemplateChoices
-        Text(verbatim: "Mẫu dựng sẵn")
+        Text("Mẫu dựng sẵn")
         ForEach(choices.builtIn) { template in
             Button {
                 create(from: template)
@@ -459,7 +462,7 @@ private struct PlanHeader: View {
             }
         }
         if !choices.mine.isEmpty {
-            Text(verbatim: "Mẫu của bạn")
+            Text("Mẫu của bạn")
             ForEach(choices.mine) { template in
                 Button {
                     create(from: template)
@@ -476,19 +479,19 @@ private struct PlanHeader: View {
                                     kind: .renameTemplate(template.id), title: "Đổi tên mẫu", confirm: "Rename",
                                     initial: template.name))
                         } label: {
-                            Text(verbatim: "Đổi tên…")
+                            Text("Đổi tên…")
                         }
                         Button(role: .destructive) {
                             environment.trashPlanTemplate(template.id)
                         } label: {
-                            Text(verbatim: "Xoá vào thùng rác")
+                            Text("Xoá vào thùng rác")
                         }
                     } label: {
                         Text(verbatim: template.name)
                     }
                 }
             } label: {
-                Text(verbatim: "Quản lý mẫu của bạn")
+                Text("Quản lý mẫu của bạn")
             }
         }
     }
@@ -519,14 +522,14 @@ private struct LockTag: View {
         HStack(spacing: 4) {
             Image(systemName: "lock.fill")
                 .font(.system(size: 10, weight: .medium))
-            Text(verbatim: "Khoá")
+            Text("Khoá")
                 .font(Typography.small)
         }
         .foregroundStyle(Palette.text2)
         .fixedSize()
-        .help(Text(verbatim: "Đang khoá khi đang nhóm"))
+        .help(Text("Đang khoá khi đang nhóm"))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "Đang khoá khi đang nhóm"))
+        .accessibilityLabel(Text("Đang khoá khi đang nhóm"))
     }
 }
 
@@ -737,8 +740,9 @@ private struct DropTip: View {
                 .accessibilityHidden(true)
             Text(
                 verbatim: locked
-                    ? "Đang khoá khi đang nhóm: không gắn hành động mới được. Bấm ⌘L để mở khoá."
-                    : "Thả để gắn vào mục: thẻ chạy khi vào mục. Giữ ⌥ khi thả để thêm thành mục mới."
+                    ? String(localized: "Đang khoá khi đang nhóm: không gắn hành động mới được. Bấm ⌘L để mở khoá.")
+                    : String(
+                        localized: "Thả để gắn vào mục: thẻ chạy khi vào mục. Giữ ⌥ khi thả để thêm thành mục mới.")
             )
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
@@ -780,7 +784,7 @@ private struct UpcomingBox: View {
                     .font(Typography.small)
                     .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
                 }
-                Text(verbatim: "Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
+                Text("Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
                     .font(.system(size: 10.5))
                     .foregroundStyle(Palette.text3)
                     .padding(.top, 2)
@@ -907,8 +911,11 @@ private struct PlanRow: View {
                                 .truncationMode(.tail)
                                 .help(Text(verbatim: info.fileHelp))
                             HStack(spacing: 6) {
-                                Pill(text: "Đang chiếu", foreground: Palette.onAccent, background: Palette.accent)
-                                    .scaleEffect(0.9, anchor: .leading)
+                                Pill(
+                                    text: String(localized: "Đang chiếu"), foreground: Palette.onAccent,
+                                    background: Palette.accent
+                                )
+                                .scaleEffect(0.9, anchor: .leading)
                                 subtitleText(info)
                             }
                         }
@@ -923,7 +930,7 @@ private struct PlanRow: View {
                                 .layoutPriority(1)
                                 .help(Text(verbatim: info.fileHelp))
                             if stage == .next {
-                                Text(verbatim: "Kế tiếp")
+                                Text("Kế tiếp")
                                     .font(.system(size: 10.5, weight: .semibold))
                                     .foregroundStyle(Palette.accent)
                                     .padding(.horizontal, 5)
@@ -942,8 +949,10 @@ private struct PlanRow: View {
                         actionMarks(isSelected: isSelected)
                         pageTimingMark(isSelected: isSelected)
                         if info.isLoop {
-                            Pill(text: "Vòng", foreground: Palette.text2, background: Palette.bgRaised)
-                                .help(Text(verbatim: "Vòng tự lặp, bấm mục khác là rời vòng"))
+                            Pill(
+                                text: String(localized: "Vòng"), foreground: Palette.text2, background: Palette.bgRaised
+                            )
+                            .help(Text("Vòng tự lặp, bấm mục khác là rời vòng"))
                         } else if isLive {
                             LiveItemClock(
                                 duration: item.plannedDuration, startedAt: environment.actualStart(of: item.id))
@@ -1033,8 +1042,8 @@ private struct PlanRow: View {
             Image(systemName: "clock")
                 .font(.system(size: 10))
                 .foregroundStyle(isSelected ? Palette.text2 : Palette.text3)
-                .help(Text(verbatim: "Có nhịp trang đã ghi"))
-                .accessibilityLabel(Text(verbatim: "Có nhịp trang đã ghi"))
+                .help(Text("Có nhịp trang đã ghi"))
+                .accessibilityLabel(Text("Có nhịp trang đã ghi"))
         }
     }
 
@@ -1056,7 +1065,7 @@ private struct PlanRow: View {
             }
             .buttonStyle(.plain)
             .help(Text(verbatim: ItemActionText.tooltip(item, environment: environment)))
-            .accessibilityLabel(Text(verbatim: "Hành động của mục"))
+            .accessibilityLabel(Text("Hành động của mục"))
         }
     }
 
@@ -1080,7 +1089,7 @@ private struct PlanRow: View {
             Button {
                 environment.requestEdit(presentation.presentationID)
             } label: {
-                Text(verbatim: "Sửa bài hát…")
+                Text("Sửa bài hát…")
             }
             .disabled(environment.library?.presentations[presentation.presentationID] == nil)
             // TD.6: việc làm khi tới giờ bắt đầu của chương trình mà mục này đang chiếu.
@@ -1089,13 +1098,13 @@ private struct PlanRow: View {
                     get: { presentation.atPlannedStart },
                     set: { environment.setAtPlannedStart($0, for: item.id) })
             ) {
-                Text(verbatim: "Không làm gì").tag(PlannedStartBehavior?.none)
+                Text("Không làm gì").tag(PlannedStartBehavior?.none)
                 Divider()
-                Text(verbatim: "Chờ bấm (báo trên màn điều khiển)").tag(PlannedStartBehavior?.some(.wait))
-                Text(verbatim: "Dừng ở trang đang chiếu").tag(PlannedStartBehavior?.some(.stop))
-                Text(verbatim: "Sang mục kế").tag(PlannedStartBehavior?.some(.goNext))
+                Text("Chờ bấm (báo trên màn điều khiển)").tag(PlannedStartBehavior?.some(.wait))
+                Text("Dừng ở trang đang chiếu").tag(PlannedStartBehavior?.some(.stop))
+                Text("Sang mục kế").tag(PlannedStartBehavior?.some(.goNext))
             } label: {
-                Text(verbatim: "Khi tới giờ bắt đầu")
+                Text("Khi tới giờ bắt đầu")
             }
             .disabled(locked)
             Divider()
@@ -1106,7 +1115,7 @@ private struct PlanRow: View {
                         kind: .rename(item.id), title: "Đổi tên mục (để trống là tên tệp)", confirm: "Rename",
                         initial: media.title ?? ""))
             } label: {
-                Text(verbatim: "Đổi tên…")
+                Text("Đổi tên…")
             }
             .disabled(locked)
             Picker(
@@ -1114,13 +1123,13 @@ private struct PlanRow: View {
                     get: { media.layer },
                     set: { environment.setPlanItemLayer($0, for: item.id) })
             ) {
-                Text(verbatim: "Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
-                Text(verbatim: "Lớp Nền").tag(LayerKind?.some(.background))
-                Text(verbatim: "Lớp phủ").tag(LayerKind?.some(.overlay))
+                Text("Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
+                Text("Lớp Nền").tag(LayerKind?.some(.background))
+                Text("Lớp phủ").tag(LayerKind?.some(.overlay))
                 Divider()
-                Text(verbatim: "Thay trang (toàn màn)").tag(LayerKind?.none)
+                Text("Thay trang (toàn màn)").tag(LayerKind?.none)
             } label: {
-                Text(verbatim: "Chiếu ở lớp")
+                Text("Chiếu ở lớp")
             }
             .disabled(locked)
             // T1.19 PR 3b: chỉ mục video chiếu thay trang; mục có lớp chiếu riêng không thay trang nên không tự sang.
@@ -1130,10 +1139,10 @@ private struct PlanRow: View {
                         get: { media.advanceOnEnd == true },
                         set: { environment.setPlanItemAdvanceOnEnd($0, for: item.id) })
                 ) {
-                    Text(verbatim: "Dừng ở khung cuối").tag(false)
-                    Text(verbatim: "Sang mục kế").tag(true)
+                    Text("Dừng ở khung cuối").tag(false)
+                    Text("Sang mục kế").tag(true)
                 } label: {
-                    Text(verbatim: "Khi phát hết")
+                    Text("Khi phát hết")
                 }
                 .disabled(locked)
             }
@@ -1145,7 +1154,7 @@ private struct PlanRow: View {
             Button {
                 environment.openItemActions(for: item.id)
             } label: {
-                Text(verbatim: "Hành động của mục…")
+                Text("Hành động của mục…")
             }
         }
         Menu("Planned duration") {
@@ -1175,7 +1184,7 @@ private struct PlanRow: View {
         .disabled(locked)
         if locked {
             Divider()
-            Text(verbatim: "Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá.")
+            Text("Đang khoá khi đang nhóm. Bấm ⌘L để mở khoá.")
         }
     }
 }
@@ -1199,11 +1208,11 @@ struct LiveItemClock: View {
 
     static func text(duration: Double?, elapsed: Double) -> (text: String, isOver: Bool) {
         let elapsed = max(0, elapsed)
-        guard let duration, duration > 0 else { return ("đã " + LayerRow.clock(elapsed), false) }
+        guard let duration, duration > 0 else { return (String(localized: "đã ") + LayerRow.clock(elapsed), false) }
         if elapsed > duration {
-            return ("quá " + LayerRow.clock(elapsed - duration), true)
+            return (String(localized: "quá ") + LayerRow.clock(elapsed - duration), true)
         }
-        return ("còn " + LayerRow.clock(duration - elapsed), false)
+        return (String(localized: "còn ") + LayerRow.clock(duration - elapsed), false)
     }
 }
 
@@ -1256,9 +1265,9 @@ private struct LiveItemProgress: View {
         if let start, let behavior {
             let verb =
                 switch behavior {
-                case .wait: "chờ bấm"
-                case .stop: "dừng"
-                case .goNext: "sang mục kế"
+                case .wait: String(localized: "chờ bấm")
+                case .stop: String(localized: "dừng")
+                case .goNext: String(localized: "sang mục kế")
                 }
             text += " · tới \(LiveClock.shortTime(start)) thì \(verb)"
         }
@@ -1332,7 +1341,7 @@ private struct LiveItemProgress: View {
             subtitle = notFound
         } else if let lookID = item.lookID {
             let name = environment.availableLooks(for: .program).first { $0.id == lookID }?.name
-            subtitle += " · Cảnh: " + (name ?? "đã xoá")
+            subtitle += String(localized: " · Cảnh: ") + (name ?? String(localized: "đã xoá"))
         }
     }
 }

@@ -82,10 +82,10 @@ enum CountdownInput {
 enum StageInputTitles {
     static func toggle(_ mode: StageInputMode) -> String {
         switch mode {
-        case .off: "Hình Zoom trên màn hình nhắc: Tắt (bấm: khung góc)"
-        case .corner: "Hình Zoom trên màn hình nhắc: Khung góc (bấm: cạnh chữ)"
-        case .side: "Hình Zoom trên màn hình nhắc: Cạnh chữ (bấm: toàn màn)"
-        case .full: "Hình Zoom trên màn hình nhắc: Toàn màn (bấm: tắt)"
+        case .off: String(localized: "Hình Zoom trên màn hình nhắc: Tắt (bấm: khung góc)")
+        case .corner: String(localized: "Hình Zoom trên màn hình nhắc: Khung góc (bấm: cạnh chữ)")
+        case .side: String(localized: "Hình Zoom trên màn hình nhắc: Cạnh chữ (bấm: toàn màn)")
+        case .full: String(localized: "Hình Zoom trên màn hình nhắc: Toàn màn (bấm: tắt)")
         }
     }
 }
@@ -165,12 +165,15 @@ extension AppEnvironment {
     func askCountdown() {
         let stored = UserDefaults.standard.double(forKey: Self.lastCountdownKey)
         let alert = NSAlert()
-        alert.messageText = "Đếm ngược trên màn hình nhắc"
+        alert.messageText = String(localized: "Đếm ngược trên màn hình nhắc")
         alert.informativeText =
-            "Gõ phút hoặc phút:giây, ví dụ 5 hay 4:30. Dưới 2 phút chữ chuyển vàng, hết giờ chuyển đỏ và đếm âm."
-        alert.addButton(withTitle: "Bắt đầu")
-        alert.addButton(withTitle: "Chỉ đặt")
-        alert.addButton(withTitle: "Huỷ")
+            String(
+                localized:
+                    "Gõ phút hoặc phút:giây, ví dụ 5 hay 4:30. Dưới 2 phút chữ chuyển vàng, hết giờ chuyển đỏ và đếm âm."
+            )
+        alert.addButton(withTitle: String(localized: "Bắt đầu"))
+        alert.addButton(withTitle: String(localized: "Chỉ đặt"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(string: CountdownInput.text(stored > 0 ? stored : 300))
         field.frame = NSRect(x: 0, y: 0, width: 200, height: 24)
         alert.accessoryView = field
@@ -202,13 +205,13 @@ extension AppEnvironment {
     /// Ô gõ một dòng, nút Gửi và Xoá.
     func askStageMessage() {
         let alert = NSAlert()
-        alert.messageText = "Thông báo lên màn hình nhắc"
-        alert.informativeText = "Chỉ hiện trên màn hình nhắc, không lên LED hay Zoom."
-        alert.addButton(withTitle: "Gửi")
-        alert.addButton(withTitle: "Xoá")
-        alert.addButton(withTitle: "Huỷ")
+        alert.messageText = String(localized: "Thông báo lên màn hình nhắc")
+        alert.informativeText = String(localized: "Chỉ hiện trên màn hình nhắc, không lên LED hay Zoom.")
+        alert.addButton(withTitle: String(localized: "Gửi"))
+        alert.addButton(withTitle: String(localized: "Xoá"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(string: show?.state.stageMessage ?? "")
-        field.placeholderString = "Ví dụ: Còn 5 phút"
+        field.placeholderString = String(localized: "Ví dụ: Còn 5 phút")
         field.frame = NSRect(x: 0, y: 0, width: 420, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field

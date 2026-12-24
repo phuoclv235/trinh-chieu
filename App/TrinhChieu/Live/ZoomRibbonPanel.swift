@@ -13,7 +13,7 @@ struct ZoomRibbonButton: View {
             environment.toggleZoomRibbon()
         } label: {
             HStack(spacing: 4) {
-                Text(verbatim: "Dải").lineLimit(1)
+                Text("Dải").lineLimit(1)
                 KeyCap(keys: "⌃⌘U", bare: true)
             }
             .frame(maxWidth: .infinity)
@@ -22,8 +22,9 @@ struct ZoomRibbonButton: View {
         .disabled(environment.show == nil || !environment.canShowZoomRibbon)
         .help(
             Text(
-                verbatim: (isLive ? "Gỡ Dải Zoom khỏi LED" : "Đưa Dải Zoom lên LED")
-                    + ": hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)")
+                verbatim: (isLive
+                    ? String(localized: "Gỡ Dải Zoom khỏi LED") : String(localized: "Đưa Dải Zoom lên LED"))
+                    + String(localized: ": hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"))
         )
         .contextMenu {
             // Ô "Dải Zoom" trên Bảng bấm nhanh: bấm là lên, bấm lại là gỡ.
@@ -32,7 +33,7 @@ struct ZoomRibbonButton: View {
             } label: {
                 Text(
                     verbatim: environment.isQuickPinned(.zoomRibbon)
-                        ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh")
+                        ? String(localized: "Gỡ khỏi Bảng bấm nhanh") : String(localized: "Ghim vào Bảng bấm nhanh"))
             }
             .disabled(!environment.canEditQuickBoard)
         }
@@ -67,7 +68,7 @@ struct ZoomRibbonPanel: View {
         let style = environment.zoomRibbonStyle
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(verbatim: "Dải Zoom dưới LED").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Dải Zoom dưới LED").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 8)
                 Text(verbatim: summary(style)).font(Typography.caption).foregroundStyle(Palette.text2)
             }
@@ -100,20 +101,20 @@ struct ZoomRibbonPanel: View {
                         .frame(width: 56, alignment: .trailing)
                 }
             }
-            Text(verbatim: "Chiều cao khung theo chiều cao màn LED. Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.")
+            Text("Chiều cao khung theo chiều cao màn LED. Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
             toggle("Tràn xuống phần khuất", binding(\.entersBlindZone))
             toggle("Ẩn người tắt camera", binding(\.hidesNoVideo))
             toggle("Viền cam cho người đang nói", binding(\.emphasizesSpeaker))
             HStack {
-                Text(verbatim: "Hình gửi lên Zoom không có dải.")
+                Text("Hình gửi lên Zoom không có dải.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                 Spacer(minLength: 8)
                 Button {
                     environment.updateZoomRibbonStyle(ZoomRibbonStyle())
                 } label: {
-                    Text(verbatim: "Về mặc định")
+                    Text("Về mặc định")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .disabled(style == ZoomRibbonStyle())
@@ -127,7 +128,7 @@ struct ZoomRibbonPanel: View {
     /// "6 người · đủ chỗ" hoặc "12 người · đang trôi".
     private func summary(_ style: ZoomRibbonStyle) -> String {
         let count = environment.zoomMeeting.ribbonTiles.count
-        guard count > 0 else { return "Chưa có ai" }
+        guard count > 0 else { return String(localized: "Chưa có ai") }
         let reel = ZoomRibbonReel(size: environment.zoomRibbon.size, style: style)
         if count <= reel.capacity { return "\(count) người · đủ chỗ" }
         return "\(count) người · " + (style.motion == .drift ? "đang trôi" : "đổi trang")

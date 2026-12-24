@@ -62,7 +62,7 @@ struct InputSourcesSection: View {
     private func header(cameras: [InputSource], captures: [InputSource]) -> some View {
         HStack(spacing: 8) {
             LayerTag(kind: .zoom, size: 14)
-            Text(verbatim: "Nguồn vào").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+            Text("Nguồn vào").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 .fixedSize()
             Text(
                 verbatim: InputSourcesText.budget(
@@ -80,19 +80,23 @@ struct InputSourcesSection: View {
     @ViewBuilder private func note(_ sources: CaptureSourcesController) -> some View {
         if !sources.hasPermission && sources.list.sources.contains(where: { !$0.kind.isCamera }) {
             NoteRow(
-                title: "Chưa có quyền Ghi màn hình.",
-                detail: "Nguồn Zoom vẫn chạy; các nguồn khác chờ tới khi bạn cho phép.",
-                action: ("Mở Cài đặt hệ thống", Self.openPrivacySettings))
+                title: String(localized: "Chưa có quyền Ghi màn hình."),
+                detail: String(localized: "Nguồn Zoom vẫn chạy; các nguồn khác chờ tới khi bạn cho phép."),
+                action: (String(localized: "Mở Cài đặt hệ thống"), Self.openPrivacySettings))
         } else if sources.hasCameraPermissionProblem {
             NoteRow(
-                title: "Chưa có quyền Camera.",
-                detail: "Vùng camera trong các bố cục đang trống, nền trang lộ ra. Lời vẫn chiếu bình thường.",
-                action: ("Mở Cài đặt hệ thống", Self.openCameraSettings))
+                title: String(localized: "Chưa có quyền Camera."),
+                detail: String(
+                    localized: "Vùng camera trong các bố cục đang trống, nền trang lộ ra. Lời vẫn chiếu bình thường."),
+                action: (String(localized: "Mở Cài đặt hệ thống"), Self.openCameraSettings))
         } else if let busy = sources.list.cameras.first(where: { sources.statuses[$0.id] == .waiting(.inUse) }) {
             NoteRow(
                 title: "“\(busy.name)” đang bị ứng dụng khác dùng.",
                 detail:
-                    "Giữ khung cuối 5 giây rồi để trống. Trong ứng dụng đó chọn camera khác, Hệ thống tự lấy lại hình.",
+                    String(
+                        localized:
+                            "Giữ khung cuối 5 giây rồi để trống. Trong ứng dụng đó chọn camera khác, Hệ thống tự lấy lại hình."
+                    ),
                 action: nil)
         } else if let lost = sources.list.cameras.first(where: { environment.nodes.uplinkHeld[$0.id] == .nodeOffline }),
             case .nodeCamera(let ref) = lost.kind
@@ -110,7 +114,7 @@ struct InputSourcesSection: View {
             }
         } else if let first = sources.denied.first, let source = sources.list[first] {
             NoteRow(
-                title: "Đang dùng hết 2 nguồn bắt hình.",
+                title: String(localized: "Đang dùng hết 2 nguồn bắt hình."),
                 detail: "“\(source.name)” chưa lên được; gỡ một nguồn khỏi cảnh để dùng nguồn này.", action: nil)
         }
     }
@@ -201,8 +205,8 @@ struct CaptureSourceCard: View {
             }
             .overlay(alignment: .topLeading) {
                 if source.kind.isCamera, sources.isMainCamera(source.id) {
-                    Badge(text: "Chính", color: Palette.accent).padding(6)
-                        .help(Text(verbatim: "Camera chính: mọi bố cục có vùng Camera chính dùng camera này"))
+                    Badge(text: String(localized: "Chính"), color: Palette.accent).padding(6)
+                        .help(Text("Camera chính: mọi bố cục có vùng Camera chính dùng camera này"))
                 } else if source.kind.isCamera, isHovered {
                     // TM.12m `camera-switch`: đổi Camera chính một lần bấm, đúng chỗ dấu "Chính" sẽ hiện.
                     SetMainButton { sources.setMainCamera(source.id) }.padding(4)
@@ -210,15 +214,17 @@ struct CaptureSourceCard: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if source.exposesWholeDisplay {
-                    Badge(text: "Cả màn", color: Palette.late, systemImage: "exclamationmark.triangle")
-                        .padding(6)
-                        .help(Text(verbatim: "Mọi thứ trên màn này sẽ lên màn chiếu, kể cả thông báo"))
+                    Badge(
+                        text: String(localized: "Cả màn"), color: Palette.late, systemImage: "exclamationmark.triangle"
+                    )
+                    .padding(6)
+                    .help(Text("Mọi thứ trên màn này sẽ lên màn chiếu, kể cả thông báo"))
                 }
             }
             HStack(spacing: 6) {
                 Image(systemName: Self.icon(source.kind)).font(.system(size: 11))
                     .foregroundStyle(isLive ? Palette.accent : Palette.text3).accessibilityHidden(true)
-                Text(verbatim: source.name.isEmpty ? "Nguồn không tên" : source.name)
+                Text(verbatim: source.name.isEmpty ? String(localized: "Nguồn không tên") : source.name)
                     .font(Typography.control).foregroundStyle(isLive ? Palette.accent : Palette.text)
                     .lineLimit(1)
             }
@@ -275,7 +281,10 @@ struct CaptureSourceCard: View {
                 Button(Self.changeTitle(source.kind)) { sources.pick(Self.pickKind(source.kind), replacing: source) }
             }
             Divider()
-            Button(source.kind.isCamera ? "Xoá camera “\(source.name)”" : "Xoá nguồn", role: .destructive) {
+            Button(
+                source.kind.isCamera ? "Xoá camera “\(source.name)”" : String(localized: "Xoá nguồn"),
+                role: .destructive
+            ) {
                 environment.removeCaptureSource(source.id)
             }
         }
@@ -292,34 +301,34 @@ struct CaptureSourceCard: View {
 
     static func putTitle(_ layer: LayerKind) -> String {
         switch layer {
-        case .background: return "Lên Nền"
-        case .overlay: return "Lên Lớp phủ"
-        default: return "Lên lớp Zoom"
+        case .background: return String(localized: "Lên Nền")
+        case .overlay: return String(localized: "Lên Lớp phủ")
+        default: return String(localized: "Lên lớp Zoom")
         }
     }
 
     static func removeTitle(_ layer: LayerKind) -> String {
         switch layer {
-        case .background: return "Gỡ khỏi Nền"
-        case .overlay: return "Gỡ khỏi Lớp phủ"
-        default: return "Gỡ khỏi lớp Zoom"
+        case .background: return String(localized: "Gỡ khỏi Nền")
+        case .overlay: return String(localized: "Gỡ khỏi Lớp phủ")
+        default: return String(localized: "Gỡ khỏi lớp Zoom")
         }
     }
 
     /// Nhãn trên thẻ khi nguồn đang lên lớp.
     static func onLayerText(_ layer: LayerKind) -> String {
         switch layer {
-        case .background: return "Trên nền"
-        case .overlay: return "Trên lớp phủ"
-        default: return "Trên lớp Zoom"
+        case .background: return String(localized: "Trên nền")
+        case .overlay: return String(localized: "Trên lớp phủ")
+        default: return String(localized: "Trên lớp Zoom")
         }
     }
 
     static func quickTitle(_ layer: QuickInputLayer) -> String {
         switch layer {
-        case .zoom: return "Lớp Zoom"
-        case .background: return "Nền"
-        case .overlay: return "Lớp phủ"
+        case .zoom: return String(localized: "Lớp Zoom")
+        case .background: return String(localized: "Nền")
+        case .overlay: return String(localized: "Lớp phủ")
         }
     }
 
@@ -360,11 +369,12 @@ struct CaptureSourceCard: View {
         let what = detail(source.kind)
         let isCamera = source.kind.isCamera
         if !permitted && !isCamera {
-            return CardState(text: "Chưa được phép", lamp: .steady(Palette.late), isWaiting: true)
+            return CardState(text: String(localized: "Chưa được phép"), lamp: .steady(Palette.late), isWaiting: true)
         }
         if denied {
             return CardState(
-                text: isCamera ? "Đang dùng hết 2 camera" : "Đang dùng hết 2 nguồn bắt hình",
+                text: isCamera
+                    ? String(localized: "Đang dùng hết 2 camera") : String(localized: "Đang dùng hết 2 nguồn bắt hình"),
                 lamp: .steady(Palette.late), isWaiting: true)
         }
         switch status {
@@ -378,10 +388,12 @@ struct CaptureSourceCard: View {
         case .waiting(let reason):
             let text: String
             switch reason {
-            case .noTarget: text = isCamera ? "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được" : "Chờ \(what)"
-            case .lost: text = "Mất hình · giữ khung cuối 5 giây rồi trống"
-            case .notPermitted: text = isCamera ? "Chưa được phép dùng camera" : "Chưa được phép"
-            case .inUse: text = "Ứng dụng khác đang dùng camera · thử lại sau 5 giây"
+            case .noTarget:
+                text = isCamera ? String(localized: "Chưa cắm · cắm lại là tự chạy, cổng nào cũng được") : "Chờ \(what)"
+            case .lost: text = String(localized: "Mất hình · giữ khung cuối 5 giây rồi trống")
+            case .notPermitted:
+                text = isCamera ? String(localized: "Chưa được phép dùng camera") : String(localized: "Chưa được phép")
+            case .inUse: text = String(localized: "Ứng dụng khác đang dùng camera · thử lại sau 5 giây")
             case .failed, .timedOut: text = "Đang thử lại · \(what)"
             }
             return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true)
@@ -396,7 +408,7 @@ struct CaptureSourceCard: View {
         if let format = running ?? source.cameraFormat {
             return "\(format.height)p \(format.frameRate)"
         }
-        return "Tự chọn"
+        return String(localized: "Tự chọn")
     }
 
     private static func detail(_ kind: InputSource.Kind) -> String {
@@ -404,10 +416,10 @@ struct CaptureSourceCard: View {
         case .window(let bundleID, let title, _):
             return title.isEmpty ? appName(bundleID) : "cửa sổ \(appName(bundleID))"
         case .application(let bundleID): return "mọi cửa sổ \(appName(bundleID))"
-        case .display: return "cả màn hình"
+        case .display: return String(localized: "cả màn hình")
         case .zoomFeed: return "Zoom"
         case .camera(let identity): return identity.name.isEmpty ? "camera" : identity.name
-        case .nodeCamera: return "qua máy con"
+        case .nodeCamera: return String(localized: "qua máy con")
         }
     }
 
@@ -437,9 +449,9 @@ struct CaptureSourceCard: View {
 
     private static func changeTitle(_ kind: InputSource.Kind) -> String {
         switch kind {
-        case .display: return "Đổi màn hình…"
-        case .application: return "Đổi ứng dụng…"
-        case .window, .zoomFeed, .camera, .nodeCamera: return "Đổi cửa sổ…"
+        case .display: return String(localized: "Đổi màn hình…")
+        case .application: return String(localized: "Đổi ứng dụng…")
+        case .window, .zoomFeed, .camera, .nodeCamera: return String(localized: "Đổi cửa sổ…")
         }
     }
 }
@@ -492,8 +504,12 @@ enum InputSourcesText {
     }
 
     static let budgetHelp =
-        "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có trong cảnh "
-        + "đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình"
+        String(
+            localized:
+                "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có trong cảnh "
+        )
+        + String(
+            localized: "đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình")
 }
 
 /// Ô vẽ nét đứt của hai thẻ Thêm: đúng khung 16:9 của thẻ nguồn, phủ hết bề ngang ô lưới, để mọi thẻ thẳng hàng.
@@ -532,12 +548,12 @@ private struct AddCameraCard: View {
         Button {
             Task { await environment.chooseCamera() }
         } label: {
-            AddTileBox(symbol: "video.badge.plus", title: "Thêm camera", isHovered: isHovered)
+            AddTileBox(symbol: "video.badge.plus", title: String(localized: "Thêm camera"), isHovered: isHovered)
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(Text(verbatim: "Camera cắm USB, card thu HDMI, camera của máy hoặc iPhone qua Camera Liền mạch"))
-        .accessibilityLabel(Text(verbatim: "Thêm camera"))
+        .help(Text("Camera cắm USB, card thu HDMI, camera của máy hoặc iPhone qua Camera Liền mạch"))
+        .accessibilityLabel(Text("Thêm camera"))
     }
 }
 
@@ -549,12 +565,12 @@ private struct AddSourceCard: View {
     var body: some View {
         let sources = environment.captureSources
         Menu {
-            Text(verbatim: "macOS mở bảng chọn để bạn chọn đúng thứ cần bắt")
+            Text("macOS mở bảng chọn để bạn chọn đúng thứ cần bắt")
             Button("Một cửa sổ…", systemImage: "macwindow") { sources.pick(.window) }
             Button("Mọi cửa sổ của một ứng dụng…", systemImage: "square.stack") { sources.pick(.application) }
             Button("Cả màn hình…", systemImage: "display") { sources.pick(.display) }
         } label: {
-            AddTileBox(symbol: "plus", title: "Thêm nguồn", isHovered: isHovered)
+            AddTileBox(symbol: "plus", title: String(localized: "Thêm nguồn"), isHovered: isHovered)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -567,7 +583,7 @@ private struct AddSourceCard: View {
                     "Đưa cửa sổ hay màn hình khác lên màn chiếu: trình duyệt, Keynote, PowerPoint, ứng dụng nhận màn của máy khác"
             )
         )
-        .accessibilityLabel(Text(verbatim: "Thêm nguồn"))
+        .accessibilityLabel(Text("Thêm nguồn"))
     }
 }
 
@@ -586,15 +602,19 @@ struct CaptureSourceSheet: View {
         let isDisplay = initial.exposesWholeDisplay
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: isDisplay ? "Thiết lập nguồn: cả màn hình" : "Thiết lập nguồn: cửa sổ")
-                    .font(Typography.blockTitle).foregroundStyle(Palette.text)
+                Text(
+                    verbatim: isDisplay
+                        ? String(localized: "Thiết lập nguồn: cả màn hình")
+                        : String(localized: "Thiết lập nguồn: cửa sổ")
+                )
+                .font(Typography.blockTitle).foregroundStyle(Palette.text)
                 Text(verbatim: subtitle).font(Typography.caption).foregroundStyle(Palette.text2)
             }
             if isDisplay {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late)
                         .accessibilityHidden(true)
-                    (Text(verbatim: "Mọi thứ trên màn này sẽ lên màn chiếu").bold().foregroundColor(Palette.text)
+                    (Text("Mọi thứ trên màn này sẽ lên màn chiếu").bold().foregroundColor(Palette.text)
                         + Text(
                             verbatim: ", kể cả thông báo, tin nhắn và cửa sổ bạn mở sau. Nên chọn một cửa sổ nếu được."))
                         .font(Typography.caption).foregroundStyle(Palette.text2)
@@ -619,20 +639,20 @@ struct CaptureSourceSheet: View {
                 .frame(minWidth: 320)
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "Tên").font(Typography.caption).foregroundStyle(Palette.text2)
+                        Text("Tên").font(Typography.caption).foregroundStyle(Palette.text2)
                         TextField("", text: $name).textFieldStyle(.roundedBorder)
-                            .accessibilityLabel(Text(verbatim: "Tên"))
+                            .accessibilityLabel(Text("Tên"))
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "Tần số").font(Typography.caption).foregroundStyle(Palette.text2)
+                        Text("Tần số").font(Typography.caption).foregroundStyle(Palette.text2)
                         SegmentedChoice(
                             options: [15, 30, 60].map { .init(value: $0, title: "\($0)") }, selection: $frameRate,
-                            accessibilityTitle: Text(verbatim: "Tần số"))
-                        Text(verbatim: "Trang chiếu: 15 là đủ. Video trong trình duyệt: 30.")
+                            accessibilityTitle: Text("Tần số"))
+                        Text("Trang chiếu: 15 là đủ. Video trong trình duyệt: 30.")
                             .font(.system(size: 11)).foregroundStyle(Palette.text3)
                     }
                     Toggle(isOn: $showsCursor) {
-                        Text(verbatim: "Hiện con trỏ chuột").font(Typography.control)
+                        Text("Hiện con trỏ chuột").font(Typography.control)
                     }
                     .toggleStyle(.switch)
                     VStack(alignment: .leading, spacing: 4) {
@@ -642,8 +662,8 @@ struct CaptureSourceSheet: View {
                                 "\(Int(Double(image.width) * crop.width)) × \(Int(Double(image.height) * crop.height)) (ảnh thử)"
                             )
                         }
-                        fact("Mất hình", "giữ khung cuối 5 giây rồi trống")
-                        Text(verbatim: "Không lấy tiếng của ứng dụng").font(.system(size: 11))
+                        fact("Mất hình", String(localized: "giữ khung cuối 5 giây rồi trống"))
+                        Text("Không lấy tiếng của ứng dụng").font(.system(size: 11))
                             .foregroundStyle(Palette.text3)
                     }
                 }
@@ -685,7 +705,7 @@ struct CaptureSourceSheet: View {
         case .application(let bundleID):
             return "Mọi cửa sổ của \(CaptureSourceCard.appName(bundleID)). Cửa sổ của Hệ thống được loại khỏi hình."
         case .display:
-            return "Cả màn hình. Cửa sổ của Hệ thống được loại khỏi hình."
+            return String(localized: "Cả màn hình. Cửa sổ của Hệ thống được loại khỏi hình.")
         case .zoomFeed:
             return ""
         case .camera(let identity):

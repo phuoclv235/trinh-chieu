@@ -63,10 +63,10 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .background: return "Nền"
-        case .clip: return "Clip/Ảnh"
-        case .overlay: return "Lớp phủ"
-        case .audio: return "Âm thanh"
+        case .background: return String(localized: "Nền")
+        case .clip: return String(localized: "Clip/Ảnh")
+        case .overlay: return String(localized: "Lớp phủ")
+        case .audio: return String(localized: "Âm thanh")
         }
     }
 
@@ -83,10 +83,10 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
     /// Tác dụng của bấm thẻ, ghi ở tiêu đề lưới.
     var hint: String {
         switch self {
-        case .background: return "Bấm là lên Nền, dưới chữ, ghim qua các trang"
-        case .clip: return "Bấm là lên Clip/Ảnh, phủ kín trên chữ, dưới Lớp phủ"
-        case .overlay: return "Bấm là lên Lớp phủ, trên cùng; bấm lại để gỡ"
-        case .audio: return "Bấm là phát ở lớp Âm thanh; ⌥ bấm để xếp hàng"
+        case .background: return String(localized: "Bấm là lên Nền, dưới chữ, ghim qua các trang")
+        case .clip: return String(localized: "Bấm là lên Clip/Ảnh, phủ kín trên chữ, dưới Lớp phủ")
+        case .overlay: return String(localized: "Bấm là lên Lớp phủ, trên cùng; bấm lại để gỡ")
+        case .audio: return String(localized: "Bấm là phát ở lớp Âm thanh; ⌥ bấm để xếp hàng")
         }
     }
 
@@ -343,10 +343,10 @@ enum MediaPlaylistRules {
     /// Nhãn lớp mặc định ngắn ở dòng danh sách.
     static func layerLabel(_ layer: PlaylistLayer?) -> String? {
         switch layer {
-        case .background: return "Nền"
-        case .clip: return "Clip/Ảnh"
-        case .overlay: return "Lớp phủ"
-        case .audio: return "Âm thanh"
+        case .background: return String(localized: "Nền")
+        case .clip: return String(localized: "Clip/Ảnh")
+        case .overlay: return String(localized: "Lớp phủ")
+        case .audio: return String(localized: "Âm thanh")
         case nil: return nil
         }
     }

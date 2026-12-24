@@ -243,8 +243,9 @@ struct AppWarning: Identifiable, Equatable {
             result.append(
                 AppWarning(
                     id: .keychainWaiting,
-                    message: "macOS đang hỏi quyền đọc khoá trong Keychain. Zoom, phiên dịch tạm chờ; "
-                        + "bấm Luôn cho phép trong hộp hỏi để chạy tiếp.",
+                    message: String(
+                        localized: "macOS đang hỏi quyền đọc khoá trong Keychain. Zoom, phiên dịch tạm chờ; ")
+                        + String(localized: "bấm Luôn cho phép trong hộp hỏi để chạy tiếp."),
                     remedy: nil))
         }
         if let problem = remoteProblem {

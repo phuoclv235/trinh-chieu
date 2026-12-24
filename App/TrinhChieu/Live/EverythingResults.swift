@@ -103,7 +103,7 @@ struct EverythingResults: View {
                 .foregroundStyle(Palette.text3)
                 .frame(width: 14)
                 .accessibilityHidden(true)
-            Text(verbatim: "Gần nghĩa")
+            Text("Gần nghĩa")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text2)
                 .fixedSize()
@@ -115,12 +115,12 @@ struct EverythingResults: View {
             }
             Rectangle().fill(Palette.line).frame(height: 1)
                 .padding(.leading, 4)
-            Toggle(isOn: searchesMeaning) { Text(verbatim: "Theo nghĩa") }
+            Toggle(isOn: searchesMeaning) { Text("Theo nghĩa") }
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .font(.system(size: 11))
                 .fixedSize()
-                .help(Text(verbatim: "Tìm theo nghĩa: thêm bài và câu cùng ý dù không trùng chữ. Chạy trên máy này."))
+                .help(Text("Tìm theo nghĩa: thêm bài và câu cùng ý dù không trùng chữ. Chạy trên máy này."))
         }
         .frame(height: 30)
     }
@@ -163,14 +163,14 @@ extension EverythingGroup {
     /// Nhãn nhóm trên giao diện.
     var title: String {
         switch self {
-        case .overlay: "Lớp phủ"
-        case .clip: "Clip/Ảnh"
-        case .background: "Nền"
-        case .audio: "Âm thanh"
-        case .songs: "Bài hát"
-        case .presentations: "Bộ trình chiếu"
-        case .scripture: "Kinh Thánh"
-        case .themes: "Mẫu trình bày"
+        case .overlay: String(localized: "Lớp phủ")
+        case .clip: String(localized: "Clip/Ảnh")
+        case .background: String(localized: "Nền")
+        case .audio: String(localized: "Âm thanh")
+        case .songs: String(localized: "Bài hát")
+        case .presentations: String(localized: "Bộ trình chiếu")
+        case .scripture: String(localized: "Kinh Thánh")
+        case .themes: String(localized: "Mẫu trình bày")
         }
     }
 
@@ -347,7 +347,7 @@ private struct EverythingContentRow: View {
                 .truncationMode(.tail)
                 .layoutPriority(1)
             if isNear {
-                Text(verbatim: "gần nghĩa")
+                Text("gần nghĩa")
                     .font(.system(size: 10))
                     .foregroundStyle(Palette.text3)
                     .padding(.horizontal, 5)
@@ -383,8 +383,8 @@ private struct EverythingContentRow: View {
 
     private var metaLabel: String? {
         switch row.target {
-        case .bookCompletion: "Gõ tiếp chương"
-        case .theme: "Mẫu"
+        case .bookCompletion: String(localized: "Gõ tiếp chương")
+        case .theme: String(localized: "Mẫu")
         case .presentation: row.subtitle
         case .media, .scripture: nil
         }
@@ -392,9 +392,10 @@ private struct EverythingContentRow: View {
 
     private var help: String {
         switch row.target {
-        case .bookCompletion: "Enter: điền tên sách để gõ tiếp chương, câu"
-        case .theme: "Mẫu trình bày: chọn ở trình soạn hoặc Cài đặt"
-        case .presentation, .scripture: "Bấm: xem lưới trang · Bấm đúp hoặc ⌘Enter: lên màn trang đầu"
+        case .bookCompletion: String(localized: "Enter: điền tên sách để gõ tiếp chương, câu")
+        case .theme: String(localized: "Mẫu trình bày: chọn ở trình soạn hoặc Cài đặt")
+        case .presentation, .scripture:
+            String(localized: "Bấm: xem lưới trang · Bấm đúp hoặc ⌘Enter: lên màn trang đầu")
         case .media: row.title
         }
     }

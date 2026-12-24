@@ -45,8 +45,8 @@ struct ScripturePanel: View {
                         Image(systemName: "plus")
                     }
                     .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                    .help(Text(verbatim: "Thêm bản dịch… (tệp XML OSIS, USFX, Zefania hoặc văn bản)"))
-                    .accessibilityLabel(Text(verbatim: "Thêm bản dịch"))
+                    .help(Text("Thêm bản dịch… (tệp XML OSIS, USFX, Zefania hoặc văn bản)"))
+                    .accessibilityLabel(Text("Thêm bản dịch"))
                 }
             }
             .padding(.horizontal, 12)
@@ -110,16 +110,16 @@ struct ScripturePanel: View {
                 get: { selected ?? "" },
                 set: { environment.setBilingualTranslation($0.isEmpty ? nil : $0) })
         ) {
-            Text(verbatim: "Một bản").tag("")
+            Text("Một bản").tag("")
             ForEach(others, id: \.code) { info in
                 Text(verbatim: "Song ngữ: \(info.displayAbbreviation)").tag(info.code)
             }
         } label: {
-            Text(verbatim: "Song ngữ")
+            Text("Song ngữ")
         }
         .labelsHidden()
         .controlSize(.small)
-        .accessibilityLabel(Text(verbatim: "Song ngữ"))
+        .accessibilityLabel(Text("Song ngữ"))
     }
 
     // MARK: - Nội dung
@@ -290,7 +290,8 @@ struct VerseList: View {
         let action: PickAction
     }
 
-    private static let rowHelp = "Bấm để xem trước từ câu này, bấm đúp để lên màn, ⇧ bấm để chọn đoạn câu"
+    private static let rowHelp = String(
+        localized: "Bấm để xem trước từ câu này, bấm đúp để lên màn, ⇧ bấm để chọn đoạn câu")
 
     let reference: ScriptureReference
     let translation: BibleTranslation?
@@ -345,7 +346,7 @@ struct VerseList: View {
                             .help(Text(verbatim: Self.rowHelp))
                             .accessibilityElement(children: .combine)
                             .accessibilityAddTraits(line.isSelected ? [.isSelected, .isButton] : .isButton)
-                            .accessibilityAction(named: Text(verbatim: "Lên màn")) {
+                            .accessibilityAction(named: Text("Lên màn")) {
                                 onPick(Pick(line: line, lastVerse: last, action: .live))
                             }
                             .id(line.verse)
