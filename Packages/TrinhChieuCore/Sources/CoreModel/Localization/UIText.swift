@@ -32,6 +32,57 @@ public enum UIText {
         return String(format: chosen, locale: Locale.current, arguments: arguments)
     }
 
+    /// Câu có chỗ điền là chữ đã dựng sẵn (`%@`, hay `%1$@`, `%2$@` khi bản dịch đổi thứ tự): tra mẫu rồi thay từng chỗ
+    /// điền bằng `arguments` theo thứ tự. Không qua `String(format:)` nên chạy như nhau trên Linux và Mac, nhận mọi kiểu
+    /// đã đổi sang chữ ở nơi gọi (`"\(count)"`). Bản dịch lệch số chỗ điền thì dùng mẫu tiếng Việt.
+    public static func s(_ key: String, _ arguments: String...) -> String {
+        let template = t(key)
+        let chosen = placeholderCount(template) == placeholderCount(key) ? template : key
+        return fill(chosen, arguments)
+    }
+
+    /// Thay `%@` (lần lượt) và `%N$@` (theo số) bằng chữ; `%%` thành `%`. Chỗ điền thiếu đối số thì để trống.
+    static func fill(_ template: String, _ arguments: [String]) -> String {
+        var result = ""
+        var next = 0
+        var index = template.startIndex
+        while index < template.endIndex {
+            let c = template[index]
+            index = template.index(after: index)
+            guard c == "%", index < template.endIndex else {
+                result.append(c)
+                continue
+            }
+            if template[index] == "%" {
+                result.append("%")
+                index = template.index(after: index)
+                continue
+            }
+            if template[index] == "@" {
+                result += next < arguments.count ? arguments[next] : ""
+                next += 1
+                index = template.index(after: index)
+                continue
+            }
+            var digits = ""
+            var probe = index
+            while probe < template.endIndex, template[probe].isASCII, template[probe].isNumber {
+                digits.append(template[probe])
+                probe = template.index(after: probe)
+            }
+            let dollar = probe < template.endIndex ? template.index(after: probe) : probe
+            if !digits.isEmpty, probe < template.endIndex, template[probe] == "$", dollar < template.endIndex,
+                template[dollar] == "@", let number = Int(digits)
+            {
+                result += number >= 1 && number <= arguments.count ? arguments[number - 1] : ""
+                index = template.index(after: dollar)
+                continue
+            }
+            result.append(c)
+        }
+        return result
+    }
+
     /// Số chỗ điền trong mẫu (bỏ `%%`).
     static func placeholderCount(_ template: String) -> Int {
         var count = 0

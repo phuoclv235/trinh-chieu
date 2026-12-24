@@ -25,11 +25,11 @@ struct PreflightLamp: View {
     }
 
     private func help(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> String {
-        guard state.checked else { return "Chưa kiểm tra" }
+        guard state.checked else { return String(localized: "Chưa kiểm tra") }
         switch state.worst {
-        case nil, .info: return "Kiểm tra: sẵn sàng"
-        case .shouldFix: return "Kiểm tra: có điểm nên sửa"
-        case .blocking: return "Kiểm tra: có điểm sẽ hỏng trên màn"
+        case nil, .info: return String(localized: "Kiểm tra: sẵn sàng")
+        case .shouldFix: return String(localized: "Kiểm tra: có điểm nên sửa")
+        case .blocking: return String(localized: "Kiểm tra: có điểm sẽ hỏng trên màn")
         }
     }
 }
@@ -44,7 +44,7 @@ struct PreflightButton: View {
             environment.preflight.runFull(environment)
         } label: {
             Label {
-                Text(verbatim: "Kiểm tra")
+                Text("Kiểm tra")
             } icon: {
                 Image(systemName: "checkmark.circle")
             }
@@ -52,7 +52,7 @@ struct PreflightButton: View {
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
         .disabled(environment.activePlan == nil)
-        .help(Text(verbatim: "Kiểm tra trước buổi nhóm (⌥⌘P)"))
+        .help(Text("Kiểm tra trước buổi nhóm (⌥⌘P)"))
         .popover(isPresented: $preflight.isPanelShown, arrowEdge: .bottom) {
             PreflightPanel()
                 .environment(environment)
@@ -119,7 +119,7 @@ struct PreflightPanel: View {
 
     private func header(_ preflight: PreflightController) -> some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Kiểm tra trước buổi nhóm")
+            Text("Kiểm tra trước buổi nhóm")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 8)
@@ -139,7 +139,7 @@ struct PreflightPanel: View {
     private func meta(_ preflight: PreflightController) -> String {
         switch preflight.phase {
         case .running(let done, let total, _):
-            return total > 0 ? "\(min(done, total))/\(total) tệp" : "đang kiểm"
+            return total > 0 ? "\(min(done, total))/\(total) tệp" : String(localized: "đang kiểm")
         case .idle, .finished:
             guard let report = preflight.report else { return "" }
             let time = report.checkedAt.formatted(date: .omitted, time: .shortened)
@@ -157,16 +157,19 @@ struct PreflightPanel: View {
             .frame(height: 2)
             .background(Palette.line)
             HStack(spacing: 8) {
-                Text(verbatim: file.isEmpty ? "Đang kiểm nội dung và máy…" : "Đang giải mã thử “\(file)”")
-                    .font(Typography.control)
-                    .foregroundStyle(Palette.text2)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                Text(
+                    verbatim: file.isEmpty
+                        ? String(localized: "Đang kiểm nội dung và máy…") : "Đang giải mã thử “\(file)”"
+                )
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+                .truncationMode(.middle)
                 Spacer(minLength: 8)
                 Button {
                     environment.preflight.stop()
                 } label: {
-                    Text(verbatim: "Dừng")
+                    Text("Dừng")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
             }
@@ -182,7 +185,7 @@ struct PreflightPanel: View {
                 .foregroundStyle(Palette.ok)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Sẵn sàng cho buổi nhóm")
+                Text("Sẵn sàng cho buổi nhóm")
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
                 Text(verbatim: "\(report.itemCount) mục, đầu ra, âm thanh, phiên dịch: không có gì cần xem.")
@@ -336,7 +339,7 @@ private struct PreflightGroupRow: View {
             Image(systemName: isOpen ? "chevron.up" : "chevron.down")
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(Palette.text3)
-                .accessibilityLabel(Text(verbatim: isOpen ? "Thu gọn" : "Mở ra"))
+                .accessibilityLabel(Text(verbatim: isOpen ? String(localized: "Thu gọn") : String(localized: "Mở ra")))
         } else if let action = PreflightText.groupAction(group.kind) {
             Button {
                 perform(action, finding: group.findings.first)
@@ -419,7 +422,7 @@ struct PreflightCommands: Commands {
             Button {
                 environment.preflight.runFull(environment)
             } label: {
-                Text(verbatim: "Kiểm tra trước buổi nhóm")
+                Text("Kiểm tra trước buổi nhóm")
             }
             .keyboardShortcut("p", modifiers: [.command, .option])
             .disabled(environment.activePlan == nil)

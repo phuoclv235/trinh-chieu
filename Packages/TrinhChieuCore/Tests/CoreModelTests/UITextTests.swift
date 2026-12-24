@@ -39,4 +39,17 @@ struct UITextTests {
         #expect(UIText.placeholderCount("%1$@ và %2$lld") == 2)
         #expect(UIText.placeholderCount("%.1f giây") == 1)
     }
+
+    @Test("Chỗ điền là chữ: %@ lần lượt, %N$@ theo số, %% giữ dấu phần trăm")
+    func fillsStrings() {
+        UIText.setLookup { key in
+            ["%@ máy con mất liên lạc": "%@ nodes offline", "Máy %@ còn %@ tệp": "%2$@ files left on %1$@"][key] ?? key
+        }
+        defer { UIText.setLookup(nil) }
+        #expect(UIText.s("%@ máy con mất liên lạc", "3") == "3 nodes offline")
+        #expect(UIText.s("Máy %@ còn %@ tệp", "Bục", "12") == "12 files left on Bục")
+        #expect(UIText.s("Chưa dịch %@", "x") == "Chưa dịch x")
+        #expect(UIText.s("%@%% CPU", "40") == "40% CPU")
+        #expect(UIText.s("Thiếu %@ và %@", "a") == "Thiếu a và ")
+    }
 }
