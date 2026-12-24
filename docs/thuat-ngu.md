@@ -80,6 +80,7 @@
 | Một tệp của bản ghi; bản ghi sang phần mới khi đổi ổ dự phòng | Phần (của bản ghi) | `RecordingSession.part`, `RecordingFileNamer` | Segment |
 | Cửa sổ, ứng dụng hay màn hình của máy này đưa lên màn như một Nguồn vào | Nguồn bắt hình | `InputSource` với `kind` `.window`, `.application`, `.display`; `InputSourceList` | Screen capture source, window capture |
 | Một trang web chạy ngay trong Hệ thống, đưa lên màn như một Nguồn vào (Kahoot, Slido, bảng điểm) | Nguồn trang web | `InputSource` với `kind` `.webPage(WebPageRef)`, luật địa chỉ `WebPagePolicy` | Nguồn web, trình duyệt nhúng, browser source |
+| Bỏ phông một màu (xanh lá, xanh dương) của một Nguồn vào để người, đồ hoạ đứng trên nền của Hệ thống; cách thứ hai của Tách nền | Khoá màu | `ChromaKey`, `InputSource.chromaKey`, `MatteMode.chroma` | Chroma key, phông xanh (trên nhãn chính) |
 | Cửa sổ rời để thao tác trực tiếp trên trang của một Nguồn trang web (đăng nhập, bấm Bắt đầu) | Cửa sổ điều khiển trang | (Mac, TH.1 PR 2) | Cửa sổ trình duyệt |
 | Nguồn lỗi hay mất hình thì đầu ra giữ khung cuối thay vì hiện đen | Giữ hình | `BlackFrameWatch` (canh khung đen) | Đóng băng |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |

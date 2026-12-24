@@ -92,6 +92,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Input/CameraFormatPicker.swift` | `CameraFormat`, `CameraFormatPicker`: Chọn định dạng xin camera (TV.1): mặc định 1080p 30, không tự lấy định dạng dưới 24 khung (FX30 qua USB khai cả 4K 15). |
 | `Input/CameraMatcher.swift` | `CameraIdentity`, `CameraCandidate`, `CameraMatcher`: Nhận lại đúng camera của một nguồn sau khi rút cắm, đổi cổng hay khởi động lại (TV.1): khớp mã, rồi kiểu máy + tên; `assign` cho cả danh sách, `missing` cho phép kiểm trước buổi nhóm. |
 | `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
+| `Input/ChromaKey.swift` | `ChromaKey`, `MatteMode`: Khoá màu (TV.7): tham số phông (màu, độ giống, viền mềm, khử ám), bộ số cho shader theo BT.709 và bản tham chiếu CPU; `MatteMode` chọn khoá màu hay tách người. |
 | `Input/CutoutGovernor.swift` | `CutoutLevel`, `CutoutSample`, `CutoutNotice`, `CutoutTuning`, `CutoutGovernor`: Bộ điều tiết tách nền của một camera. |
 | `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1), trang web (TH.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
 | `Input/SourceAdjust.swift` | `SourceAdjust`, `ColorMatrix3x4`: Chỉnh hình một Nguồn vào (N3a = TV.3, ĐC11): sáng, tương phản, bão hoà, cân trắng, xoay 180, Lấy trắng; gộp thành một ma trận màu cho bộ trộn. |

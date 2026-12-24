@@ -156,6 +156,14 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
     /// trộn, nên tiếng gửi Zoom lùi lại chừng này khi camera đang chạy (``sendAudioDelay(of:running:)``). Mặc định 0,
     /// chỉ ghi ra tệp khi khác 0. Nguồn khác luôn 0.
     public var audioDelayMilliseconds: Int
+    /// Khoá màu (TV.7, mọi loại nguồn). `nil` là không khoá, không ghi ra tệp.
+    public var chromaKey: ChromaKey?
+
+    /// Cách tách nền đang dùng: Khoá màu bật thì `.chroma`, không thì Tách người (camera cho phép) thì `.person`.
+    public var matteMode: MatteMode {
+        if chromaKey?.enabled == true { return .chroma }
+        return allowsCutout ? .person : .none
+    }
 
     /// Biên của ``audioDelayMilliseconds`` (khớp ``AudioDelayLine/maxDelayLimit``).
     public static let audioDelayRange = 0...400
@@ -164,7 +172,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         id: InputSourceID = InputSource.newID(), name: String, kind: Kind, crop: UnitRect = .full,
         frameRate: Int = InputSource.defaultFrameRate, showsCursor: Bool = false, cameraFormat: CameraFormat? = nil,
         mirrored: Bool = false, keepWarm: Bool = true, allowsCutout: Bool = false,
-        cutoutQuality: CutoutQuality = .balanced, adjust: SourceAdjust? = nil, audioDelayMilliseconds: Int = 0
+        cutoutQuality: CutoutQuality = .balanced, adjust: SourceAdjust? = nil, audioDelayMilliseconds: Int = 0,
+        chromaKey: ChromaKey? = nil
     ) {
         self.id = id
         self.name = Self.cleanName(name)
@@ -183,6 +192,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         self.audioDelayMilliseconds =
             isCamera
             ? min(max(audioDelayMilliseconds, Self.audioDelayRange.lowerBound), Self.audioDelayRange.upperBound) : 0
+        self.chromaKey = chromaKey
     }
 
     /// Trễ tiếng gửi Zoom (mili giây): lớn nhất trong các camera đang chạy. Lấy theo camera đang chạy chứ không theo
@@ -256,6 +266,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         case allowsCutout
         case cutoutQuality
         case audioDelayMilliseconds
+        case chromaKey
     }
 
     /// Giải mã khoan dung: chỉ `id` và `kind` bắt buộc; tần số lạ về 30, vùng cắt hỏng về toàn hình, định dạng camera
@@ -275,7 +286,8 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
             allowsCutout: (try? container.decodeIfPresent(Bool.self, forKey: .allowsCutout)) ?? false,
             cutoutQuality: (try? container.decodeIfPresent(CutoutQuality.self, forKey: .cutoutQuality)) ?? .balanced,
             adjust: (try? container.decodeIfPresent(SourceAdjust.self, forKey: .adjust)) ?? nil,
-            audioDelayMilliseconds: (try? container.decodeIfPresent(Int.self, forKey: .audioDelayMilliseconds)) ?? 0)
+            audioDelayMilliseconds: (try? container.decodeIfPresent(Int.self, forKey: .audioDelayMilliseconds)) ?? 0,
+            chromaKey: (try? container.decodeIfPresent(ChromaKey.self, forKey: .chromaKey)) ?? nil)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -304,6 +316,7 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         if let adjust, !adjust.isNone {
             try container.encode(adjust, forKey: .adjust)
         }
+        try container.encodeIfPresent(chromaKey, forKey: .chromaKey)
     }
 }
 
@@ -422,7 +435,7 @@ public struct InputSourceList: Sendable, Hashable, Codable {
     /// tìm được hình). `nil`: máy này không có nguồn đó.
     /// Camera `id` (mã thật hay bí danh) được phép tách nền trên máy này (TV.5).
     public func allowsCutout(_ id: InputSourceID) -> Bool {
-        resolved(id).flatMap { self[$0] }.map { $0.kind.isCamera && $0.allowsCutout } ?? false
+        resolved(id).flatMap { self[$0] }.map { $0.kind.isCamera && $0.matteMode == .person } ?? false
     }
 
     public func inputRef(for id: InputSourceID) -> InputRef? {
