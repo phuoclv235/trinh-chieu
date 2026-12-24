@@ -644,7 +644,7 @@ Không đưa vào đêm nay: nhiều cửa sổ soạn (T1.14 PR 3, PR 5, TB.2 P
 Phuoc 2026-12-24 19:59 giờ VN: "Làm tiếp các tính năng nâng cao". Thread "Làm tiếp các tính năng nâng cao" (Fable 5.2 lập kế hoạch; code bằng Opus 5.5 sau khi Phuoc duyệt). Phần chưa có dòng mã nào và không chờ thiết bị, tệp mẫu hay thread khác, gom thành bốn gói; **Phuoc chọn A (20:03 giờ VN)**.
 
 - [ ] **Gói A (đang làm): Nguồn trang web, khoá màu, lõi PTZ.** Không thêm thư viện ngoài, không chờ thiết bị.
-  - [ ] **TH.1 Nguồn trang web** (lớp web của giai đoạn 8; sửa tận gốc lỗi Kahoot màn đen 23/12). [Đặc tả](giai-doan-8/TH.1-nguon-trang-web.md) viết xong 2026-12-24, **chờ Phuoc duyệt đặc tả và mẫu `design/web-source.html`** (chưa dựng). PR 0 bản thử trên Mac Studio, PR 1 lõi Linux, PR 2 mẫu, PR 3 và PR 4 Mac.
+  - [ ] **TH.1 Nguồn trang web** (lớp web của giai đoạn 8; sửa tận gốc lỗi Kahoot màn đen 23/12). [Đặc tả](giai-doan-8/TH.1-nguon-trang-web.md) viết xong 2026-12-24, **chờ Phuoc duyệt đặc tả và mẫu `design/web-source.html`** (dựng xong 2026-12-24, artifact https://claude.ai/artifact/KW1bJfvdCZyts6TKzQzizN; chọn A cửa sổ rời hay B khung gắn). PR 0 bản thử trên Mac Studio, PR 1 lõi Linux, PR 2 mẫu, PR 3 và PR 4 Mac.
   - [ ] **Khoá màu** (phông xanh cho camera và nguồn vào; cũng là đường lùi khi trang web không giữ được nền trong suốt). Chưa có đặc tả.
   - [ ] **TV.4 Điều khiển camera PTZ** (VISCA qua mạng, lõi và bộ giả lập trước khi có camera). Chưa có đặc tả code.
 - Gói B (chưa chọn): phát trực tiếp YouTube, Facebook (ĐC18). Cần Phuoc xác nhận Hội Thánh có phát trực tiếp.

@@ -153,7 +153,7 @@ Xung đột cần tránh: thread giao diện Anh Việt (TQ.1) đang sửa chữ
 
 1. Gói A: Phuoc đã chọn 24/12 20:03 giờ VN.
 2. Duyệt đặc tả này, nhất là việc dùng một lệnh nội bộ của WebKit ở đường A (mục 3) có đường lùi B.
-3. Duyệt mẫu `design/web-source.html` và chọn (a) cửa sổ rời hay (b) khung gắn (mục 8).
+3. Duyệt mẫu `design/web-source.html` (artifact https://claude.ai/artifact/KW1bJfvdCZyts6TKzQzizN, dựng 24/12, đã kiểm ở 1280, 1512, 1920 không tràn) và chọn A cửa sổ rời hay B khung gắn (mục 8).
 4. Tiếng trang web có cần vào bản ghi hình không (mục 7; mặc định: không).
 
 ## 13. Kết quả bản thử PR 0

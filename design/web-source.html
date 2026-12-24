@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nguồn trang web</title>
+<meta name="claude:search" content="Mẫu TH.1 Nguồn trang web của ứng dụng trình chiếu tối màu: thẻ trang web trong ngăn Nguồn vào, hộp Trang web, cửa sổ điều khiển trang (A cửa sổ rời, B khung gắn ở ngăn kéo), nút Giữ hình, các trạng thái lỗi, menu chuột phải.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --accent-soft:rgb(240 129 74/.12); --accent-line:rgb(240 129 74/.55); --on-accent:#1e0d03;
+    --ok:#6fcf86; --late:#e8cf55; --freeze:#8fd4f4; --danger:#e07070;
+    --r:6px; --h:24px; --gap:6px;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 72px; }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  h2 { font-size:16px; font-weight:600; margin:44px 0 4px; }
+  .lead { color:var(--text-2); margin:0 0 8px; max-width:76ch; }
+  .sub { color:var(--text-2); margin:0 0 16px; max-width:76ch; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; min-width:0; }
+  figcaption { margin-top:10px; max-width:52ch; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:2px; font-size:13px; }
+  svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  .btn { height:var(--h); padding:0 9px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+         color:var(--text); font-size:12px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; }
+  .btn.sq { width:var(--h); padding:0; color:var(--text-2); }
+  .btn.pri { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+  .btn.ice { color:var(--freeze); border-color:rgb(143 212 244/.5); }
+  .btn.ice.on { background:rgb(143 212 244/.16); }
+  .btn.dis { color:var(--text-disabled); }
+  .kbd { font-family:var(--mono); font-size:10.5px; color:var(--text-3); }
+  .lamp { width:7px; height:7px; border-radius:50%; background:var(--text-disabled); flex:none; }
+  .lamp.ok { background:var(--ok); } .lamp.late { background:var(--late); } .lamp.air { background:var(--accent); box-shadow:0 0 6px rgb(240 129 74/.6); }
+  .lamp.ring { background:none; border:1.5px solid var(--text-3); border-top-color:transparent; }
+  .sw { width:26px; height:15px; border-radius:8px; background:var(--bg-pressed); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:11px; height:11px; border-radius:50%; background:var(--text-2); }
+  .sw.on { background:var(--accent); } .sw.on::after { left:13px; background:#fff; }
+
+  /* 1. Ngăn Nguồn vào */
+  .drawer { width:100%; max-width:1272px; background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px 14px; }
+  .drawer .bar { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .drawer .bar b { font-size:13px; font-weight:600; } .drawer .bar span { color:var(--text-3); font-size:12px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .card { min-width:0; }
+  .th { aspect-ratio:16/9; background:var(--bg-stage); border:1px solid var(--line-strong); border-radius:6px; position:relative; overflow:hidden;
+        display:flex; align-items:center; justify-content:center; color:var(--text-3); font-size:11px; text-align:center; padding:6px; }
+  .card.air .th { border:2px solid var(--accent); }
+  .card.add .th { border-style:dashed; background:none; flex-direction:column; gap:4px; color:var(--text-2); }
+  .card.add.new .th { border-color:var(--accent-line); color:var(--text); background:var(--accent-soft); }
+  .nm { font-size:12px; margin-top:5px; display:flex; gap:6px; align-items:center; white-space:nowrap; overflow:hidden; }
+  .nm span:first-of-type { overflow:hidden; text-overflow:ellipsis; }
+  .st { font-size:11px; color:var(--text-3); display:flex; gap:5px; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st.warn { color:var(--late); } .st.air { color:var(--accent); }
+  .badge { position:absolute; left:5px; bottom:5px; font-size:10px; font-weight:600; padding:0 5px; border-radius:3px; background:var(--accent); color:var(--on-accent); }
+  .glb { position:absolute; right:5px; bottom:5px; color:rgb(255 255 255/.75); display:flex; }
+
+  /* Trang mẫu bên trong khung web (không dùng nhận diện của dịch vụ nào) */
+  .page { position:absolute; inset:0; background:#16324a; color:#fff; display:flex; flex-direction:column; text-align:left; }
+  .page .q { padding:7% 6% 0; font-weight:600; font-size:1em; line-height:1.25; }
+  .page .n { padding:3% 6% 0; font-size:.62em; opacity:.7; }
+  .page .ans { margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:3%; padding:5% 6% 6%; }
+  .page .ans i { font-style:normal; font-size:.7em; padding:6% 7%; border-radius:4px; background:rgb(255 255 255/.14); }
+  .page .ans i.c { background:#e9eef2; color:#16324a; font-weight:600; }
+  .page.clock { background:#101216; align-items:center; justify-content:center; font-family:var(--mono); font-size:1.6em; }
+  .page.dim { filter:saturate(.3) brightness(.55); }
+
+  /* 2. Hộp Trang web */
+  .sheet { width:520px; max-width:100%; background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:10px; padding:18px 20px 16px;
+           box-shadow:0 18px 48px rgb(0 0 0/.5); }
+  .sheet h3 { margin:0 0 14px; font-size:15px; font-weight:600; }
+  .f { display:grid; grid-template-columns:112px 1fr; gap:10px 12px; align-items:center; }
+  .f label { color:var(--text-2); font-size:12px; }
+  .in { height:26px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-window); padding:0 8px; display:flex; align-items:center; gap:6px;
+        font-size:12.5px; min-width:0; }
+  .in.focus { box-shadow:inset 0 0 0 2px var(--accent); border-color:var(--accent); }
+  .in.bad { border-color:var(--late); }
+  .in .url { font-family:var(--mono); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hint { grid-column:2; margin-top:-6px; font-size:11.5px; color:var(--text-3); }
+  .hint.warn { color:var(--late); }
+  .seg { height:var(--h); display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); overflow:hidden; }
+  .seg span { display:flex; align-items:center; padding:0 9px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; }
+  .opt { grid-column:1/-1; display:flex; align-items:flex-start; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+  .opt .t { flex:1; } .opt .t div { font-weight:500; } .opt .t p { margin:1px 0 0; color:var(--text-2); font-size:12px; }
+  .more { grid-column:1/-1; border-top:1px solid var(--line); padding-top:9px; color:var(--text-2); font-size:12px; display:flex; gap:6px; align-items:center; }
+  .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+
+  /* 3. Cửa sổ điều khiển trang */
+  .win { background:var(--bg-window); border:1px solid var(--line-strong); border-radius:10px; overflow:hidden; box-shadow:0 18px 48px rgb(0 0 0/.5); }
+  .win.air { border:2px solid var(--accent); }
+  .tbar { height:30px; display:flex; align-items:center; gap:8px; padding:0 10px; background:var(--bg-panel); border-bottom:1px solid var(--line); font-size:12px; }
+  .dots { display:flex; gap:6px; } .dots i { width:10px; height:10px; border-radius:50%; background:var(--bg-pressed); }
+  .tbar .ttl { font-weight:600; } .tbar .onair { margin-left:auto; color:var(--accent); font-weight:600; display:flex; gap:6px; align-items:center; }
+  .tbar .held { margin-left:auto; color:var(--freeze); font-weight:600; }
+  .nav { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--bg-panel); border-bottom:1px solid var(--line); }
+  .nav .in { flex:1; height:var(--h); }
+  .view { position:relative; aspect-ratio:16/9; background:var(--bg-stage); font-size:19px; }
+  .view.sm { font-size:11px; }
+  .veil { position:absolute; inset:0; background:rgb(8 9 11/.55); display:flex; align-items:flex-end; padding:10px; font-size:12px; color:var(--freeze); }
+  .line { padding:6px 10px; font-size:12px; color:var(--text-2); border-top:1px solid var(--line); background:var(--bg-panel); display:flex; gap:8px; align-items:center; }
+
+  /* B: khung gắn trong vùng giữa màn Trực tiếp */
+  .live { width:560px; max-width:100%; background:var(--bg-window); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:8px; }
+  .grid i { aspect-ratio:16/9; border-radius:4px; background:var(--bg-raised); border:1px solid var(--line); }
+  .grid i.on { border:2px solid var(--accent); }
+  .tabs { display:flex; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--bg-panel); font-size:12px; }
+  .tabs span { padding:6px 10px; color:var(--text-2); } .tabs span.on { color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+  .dock { display:grid; grid-template-columns:1fr 150px; }
+  .dock .side { border-left:1px solid var(--line); padding:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-panel); }
+
+  /* 4, 5 */
+  .menu { width:268px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:8px; padding:5px; box-shadow:0 12px 32px rgb(0 0 0/.5); font-size:12.5px; }
+  .menu div { padding:5px 9px; border-radius:5px; display:flex; justify-content:space-between; gap:12px; }
+  .menu div.hi { background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line); }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  .menu .del { color:var(--danger); }
+  .warnrow { width:100%; max-width:620px; display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-panel); margin-bottom:8px; }
+  .warnrow .t { flex:1; min-width:0; } .warnrow .t small { display:block; color:var(--text-2); font-size:12px; }
+  .warnrow .tri { color:var(--late); }
+
+  table { border-collapse:collapse; margin-top:18px; width:100%; max-width:1100px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; } td:first-child { font-weight:600; white-space:nowrap; }
+  .num { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .note { margin-top:16px; color:var(--text-2); max-width:84ch; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nguồn trang web</h1>
+  <p class="lead">Một trang web (trò chơi đố vui, bảng điểm, đồng hồ, trang thông báo) chạy ngay trong Hệ thống và lên màn như camera hay Nguồn bắt hình. Cửa sổ nào đè lên cũng không làm đen hình, vì Hệ thống tự giữ trang luôn vẽ.</p>
+  <p class="sub">Việc chính của màn này: đưa một trang web lên LED trong ba bước và bấm được vào trang khi đang chiếu. Cần bạn chọn ở mục 3: A cửa sổ rời hay B khung gắn.</p>
+
+  <h2>1. Ngăn Nguồn vào của khung Media</h2>
+  <p class="sub">Thêm một thẻ "Thêm trang web" cạnh "Thêm camera". Thẻ trang web có hình thu nhỏ thật của trang, tên, tên máy chủ và đèn trạng thái.</p>
+  <div class="drawer">
+    <div class="bar"><b>Nguồn vào</b><span>Camera, Zoom, cửa sổ, trang web</span></div>
+    <div class="cards">
+      <div class="card"><div class="th">Camera FX30</div><div class="nm"><span>Camera chính</span></div><div class="st"><span class="lamp ok"></span>Đang chạy</div></div>
+      <div class="card"><div class="th">Cửa sổ Chrome</div><div class="nm"><span>Trình duyệt</span></div><div class="st"><span class="lamp"></span>Chưa lên màn</div></div>
+      <div class="card air"><div class="th" style="font-size:9px"><div class="page"><div class="q">Sách nào mở đầu Tân Ước?</div><div class="ans" style="padding-left:28%"><i class="c">Ma-thi-ơ</i><i>Mác</i><i>Lu-ca</i><i>Giăng</i></div></div><span class="badge">LED</span><span class="glb"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><path d="M1.5 7h11M7 1.5c2 2 2 9 0 11M7 1.5c-2 2-2 9 0 11"/></svg></span></div>
+        <div class="nm"><span>Đố vui Kinh Thánh</span></div><div class="st air"><span class="lamp air"></span>Trên lớp Zoom · kahoot.it</div></div>
+      <div class="card"><div class="th" style="font-size:9px"><div class="page clock">04:32</div><span class="glb"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><path d="M1.5 7h11M7 1.5c2 2 2 9 0 11M7 1.5c-2 2-2 9 0 11"/></svg></span></div>
+        <div class="nm"><span>Đồng hồ đếm ngược</span></div><div class="st"><span class="lamp ok"></span>Chạy sẵn · 192.168.1.20</div></div>
+      <div class="card"><div class="th" style="font-size:9px"><div class="page dim"><div class="q">Thông báo tuần này</div><div class="n">Ảnh lần mở trước</div></div></div>
+        <div class="nm"><span>Trang thông báo</span></div><div class="st"><span class="lamp"></span>Đang nghỉ · bấm để mở</div></div>
+      <div class="card add"><div class="th"><svg viewBox="0 0 14 14"><path d="M7 3v8M3 7h8"/></svg>Thêm camera</div></div>
+      <div class="card add new"><div class="th"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5"/><path d="M1.5 7h11M7 1.5c2 2 2 9 0 11M7 1.5c-2 2-2 9 0 11"/></svg>Thêm trang web</div></div>
+    </div>
+  </div>
+
+  <h2>2. Hộp "Trang web"</h2>
+  <p class="sub">Dán địa chỉ, bấm Thêm. Mọi thứ khác đã có giá trị sẵn; phần ít dùng nằm trong "Tuỳ chọn thêm".</p>
+  <div class="row">
+    <figure><div class="sheet">
+      <h3>Thêm trang web</h3>
+      <div class="f">
+        <label>Địa chỉ</label><div class="in focus"><span class="url">https://kahoot.it</span></div>
+        <label>Tên</label><div class="in">Đố vui Kinh Thánh</div>
+        <label>Cỡ khung</label><div><span class="seg"><span>1280 × 720</span><span class="on">1920 × 1080</span><span>Dọc</span><span>Khác…</span></span></div>
+        <label>Cỡ chữ trang</label><div style="display:flex;gap:6px;align-items:center"><span class="btn sq">−</span><span class="num" style="width:44px;text-align:center">125%</span><span class="btn sq">+</span><span style="color:var(--text-3);font-size:12px">Chữ to hơn cho màn LED</span></div>
+        <div class="opt"><div class="t"><div>Luôn chạy sẵn</div><p>Trang mở ngay khi Hệ thống mở, lên màn là có hình liền. Tốn thêm bộ nhớ.</p></div><span class="sw"></span></div>
+        <div class="opt"><div class="t"><div>Tải lại mỗi lần lên màn</div><p>Dùng cho bảng điểm, trang cần số mới nhất.</p></div><span class="sw"></span></div>
+        <div class="opt"><div class="t"><div>Phát tiếng của trang</div><p>Tiếng ra loa mặc định của máy, không vào bản ghi hình.</p></div><span class="sw on"></span></div>
+        <div class="more"><svg viewBox="0 0 14 14"><path d="M5 3l4 4-4 4"/></svg>Tuỳ chọn thêm: nền trong suốt, CSS riêng để ẩn bớt phần của trang</div>
+      </div>
+      <div class="foot"><span class="btn">Huỷ</span><span class="btn pri">Thêm trang web <span class="kbd" style="color:rgb(30 13 3/.7)">↩</span></span></div>
+    </div><figcaption><b>Bình thường</b>Ô địa chỉ được chọn sẵn; gõ thiếu "https://" thì Hệ thống tự thêm. Tên tự lấy theo tiêu đề trang nếu bạn để trống.</figcaption></figure>
+    <figure><div class="sheet" style="width:420px">
+      <h3>Thêm trang web</h3>
+      <div class="f">
+        <label>Địa chỉ</label><div class="in bad"><span class="url">http://bangdiem.vn/tran-1</span></div>
+        <div class="hint warn">Trang này chưa dùng kết nối an toàn (https). Thử "https://bangdiem.vn/tran-1", hoặc dùng địa chỉ trong mạng hội trường.</div>
+        <label>Tên</label><div class="in" style="color:var(--text-3)">Bảng điểm</div>
+      </div>
+      <div class="foot"><span class="btn">Huỷ</span><span class="btn dis">Thêm trang web</span></div>
+    </div><figcaption><b>Địa chỉ chưa dùng được</b>Lời báo nói cách sửa, không trách người gõ. Chỉ nhận https; http chỉ cho máy này và mạng nội bộ.</figcaption></figure>
+  </div>
+
+  <h2>3. Cửa sổ điều khiển trang: chọn A hay B</h2>
+  <p class="sub">Đây là chỗ bạn bấm vào trang (qua câu kế, nhập mã phòng). LED hiện đúng trang này, không có con trỏ chuột.</p>
+  <div class="row">
+    <figure style="flex:1 1 560px;max-width:640px">
+      <div style="font-weight:600;margin-bottom:8px">A. Cửa sổ rời <span class="tag">Đề xuất</span></div>
+      <div class="win air">
+        <div class="tbar"><span class="dots"><i></i><i></i><i></i></span><span class="ttl">Đố vui Kinh Thánh</span><span class="onair"><span class="lamp air"></span>Đang lên màn LED</span></div>
+        <div class="nav"><span class="btn sq" title="Lùi"><svg viewBox="0 0 14 14"><path d="M9 3L5 7l4 4"/></svg></span><span class="btn sq" title="Tới"><svg viewBox="0 0 14 14"><path d="M5 3l4 4-4 4"/></svg></span><span class="btn sq" title="Tải lại ⌘R"><svg viewBox="0 0 14 14"><path d="M11.5 7a4.5 4.5 0 1 1-1.4-3.3M11.5 2v2.5H9"/></svg></span>
+          <div class="in"><svg viewBox="0 0 14 14"><rect x="3.5" y="6.5" width="7" height="5" rx="1"/><path d="M5 6.5V5a2 2 0 0 1 4 0v1.5"/></svg><span class="url">kahoot.it/host/3-10</span></div>
+          <span class="btn sq" title="Tắt tiếng trang"><svg viewBox="0 0 14 14"><path d="M2.5 5.5h2l3-2.5v8l-3-2.5h-2zM10 5.2c.8 1 .8 2.6 0 3.6"/></svg></span>
+          <span class="btn ice" title="Giữ khung đang lên màn trong lúc bạn thao tác">Giữ hình <span class="kbd">⌘.</span></span></div>
+        <div class="view"><div class="page"><div class="q">Câu 3/10: Sách nào mở đầu Tân Ước?</div><div class="n">24 người đã trả lời</div><div class="ans"><i class="c">Ma-thi-ơ</i><i>Mác</i><i>Lu-ca</i><i>Giăng</i></div></div></div>
+      </div>
+      <figcaption><b>Viền cam đất quanh cả cửa sổ khi trang đang lên LED</b>Nhìn là biết mọi thứ mình bấm ở đây hội chúng đang thấy. Kéo sang màn nào cũng được, đóng cửa sổ thì trang vẫn chạy trên LED.</figcaption>
+    </figure>
+    <figure style="flex:1 1 480px;max-width:560px">
+      <div style="font-weight:600;margin-bottom:8px">B. Khung gắn ở ngăn kéo đáy vùng giữa</div>
+      <div class="live">
+        <div class="grid"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="tabs"><span>Trang chiếu &amp; Media</span><span>Bảng Zoom</span><span class="on">Trang web</span></div>
+        <div class="dock">
+          <div class="view sm"><div class="page"><div class="q">Câu 3/10: Sách nào mở đầu Tân Ước?</div><div class="ans"><i class="c">Ma-thi-ơ</i><i>Mác</i><i>Lu-ca</i><i>Giăng</i></div></div></div>
+          <div class="side"><div class="st air"><span class="lamp air"></span>Đang lên LED</div><span class="btn">Tải lại</span><span class="btn ice">Giữ hình</span><span class="btn">Mở cửa sổ rời</span></div>
+        </div>
+      </div>
+      <figcaption><b>Luôn trong tầm mắt, nhưng nhỏ</b>Trang 1920 × 1080 thu còn khoảng 400 điểm bề ngang, nút của trang khó bấm trúng; ngăn kéo mở thì lưới trang chiếu còn một hàng.</figcaption>
+    </figure>
+  </div>
+  <table>
+    <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr><td>A. Cửa sổ rời <span class="tag">Đề xuất</span></td><td>Trang đủ lớn để bấm chính xác; không lấy chỗ của lưới trang chiếu; kéo sang màn phụ hoặc để chồng dưới cửa sổ chính đều chạy; giống cách bạn đang dùng trình duyệt nên không phải học.</td><td>Thêm một cửa sổ để quản lý; có thể bị cửa sổ chính che (hình trên LED vẫn chạy, chỉ là bạn phải bấm thẻ để gọi lên).</td></tr>
+    <tr><td>B. Khung gắn</td><td>Không rời màn Trực tiếp; không lo lạc cửa sổ.</td><td>Trang bị thu nhỏ, bấm khó; che lưới trang chiếu đúng lúc đang chạy chương trình; vẫn phải có nút "Mở cửa sổ rời" cho trang cần gõ nhiều.</td></tr>
+  </table>
+
+  <h2>Giữ hình: thao tác riêng mà LED không thấy</h2>
+  <p class="sub">Dùng khi phải đăng nhập hay sửa gì đó trong trang lúc đang chiếu. Màu xanh băng là màu "Đóng băng" sẵn có của Hệ thống.</p>
+  <div class="row">
+    <figure style="flex:1 1 420px;max-width:520px">
+      <div class="win">
+        <div class="tbar"><span class="dots"><i></i><i></i><i></i></span><span class="ttl">Đố vui Kinh Thánh</span><span class="held">Đang giữ hình · LED đứng ở khung trước</span></div>
+        <div class="nav"><div class="in"><span class="url">kahoot.it/login</span></div><span class="btn ice on">Thả hình <span class="kbd">⌘.</span></span></div>
+        <div class="view" style="font-size:15px;aspect-ratio:16/7"><div class="page" style="background:#1b2027"><div class="q">Đăng nhập</div><div class="n">Mật khẩu ••••••••</div></div><div class="veil">LED vẫn hiện: Câu 3/10</div></div>
+      </div>
+      <figcaption><b>Bấm "Thả hình" thì LED mới đổi</b>Quá 2 phút chưa thả, thẻ nguồn nhắc nhẹ bằng đèn xanh băng; không tự thả.</figcaption>
+    </figure>
+  </div>
+
+  <h2>4. Khi có trục trặc</h2>
+  <p class="sub">LED giữ khung cuối trong mọi trường hợp dưới đây. Chỉ có một dòng báo nhẹ ở màn điều khiển, không hộp thoại chặn.</p>
+  <div class="warnrow"><span class="tri">▲</span><div class="t">Chưa tải được trang "Bảng điểm"<small>Máy không nối được tới bangdiem.vn. LED đang giữ hình cũ.</small></div><span class="btn">Tải lại</span></div>
+  <div class="warnrow"><span class="lamp ring"></span><div class="t">Trang "Đố vui Kinh Thánh" vừa dừng, đang mở lại<small>Lần 2, thử lại sau 2 giây. LED đang giữ hình cũ.</small></div></div>
+  <div class="warnrow"><span class="tri">▲</span><div class="t">Trang web đang chạy ở chế độ chậm<small>Trang có chuyển động sẽ kém mượt. Trang tĩnh không ảnh hưởng.</small></div></div>
+  <div class="warnrow"><span class="tri">▲</span><div class="t">Đã có 2 trang web đang chạy<small>Gỡ một trang khỏi màn hoặc tắt "Luôn chạy sẵn" để mở trang này.</small></div><span class="btn">Xem 2 trang</span></div>
+  <div class="warnrow"><span class="tri">▲</span><div class="t">Cửa sổ "Trình duyệt" đang cho hình đen<small>Trình duyệt ngừng vẽ khi bị che. Thêm trang này làm Nguồn trang web để hình luôn chạy.</small></div><span class="btn">Thêm trang web</span></div>
+
+  <h2>5. Chuột phải vào thẻ trang web</h2>
+  <div class="row">
+    <div class="menu">
+      <div class="hi"><span>Mở cửa sổ điều khiển trang</span><span class="kbd">↩</span></div>
+      <div><span>Tải lại</span><span class="kbd">⌘R</span></div>
+      <hr>
+      <div><span>Lên lớp Zoom</span></div><div><span>Lên Nền</span></div><div><span>Lên Lớp phủ</span></div>
+      <div><span>Ghim vào Bảng bấm nhanh</span><span class="kbd">▸</span></div>
+      <hr>
+      <div><span>Sửa trang web…</span></div><div><span>Chỉnh hình nguồn…</span></div>
+      <hr>
+      <div class="del"><span>Xoá "Đố vui Kinh Thánh"…</span></div>
+    </div>
+    <div style="flex:1 1 420px;max-width:560px">
+      <table style="margin-top:0">
+        <tr><th>Đưa một trang web lên LED</th><th>Số bước</th></tr>
+        <tr><td>Hệ thống (mẫu này)</td><td><span class="num">3</span>: Thêm trang web, dán địa chỉ rồi ↩, bấm thẻ</td></tr>
+        <tr><td>OBS</td><td><span class="num">5</span>: dấu +, Browser, đặt tên, dán URL và cỡ khung, OK</td></tr>
+        <tr><td>Chụp cửa sổ trình duyệt</td><td><span class="num">4</span>: mở trang ở trình duyệt, Thêm nguồn, chọn cửa sổ, bấm thẻ; hình đen khi cửa sổ bị che</td></tr>
+      </table>
+      <p class="note">Điểm nhấn: viền cam đất bao cả cửa sổ trang khi đang lên LED, và nút Giữ hình màu xanh băng. Khác mẫu thông thường ở chỗ không làm một trình duyệt thu nhỏ có tab và dấu trang; chỉ một trang, một thanh, đúng việc trình chiếu.</p>
+    </div>
+  </div>
+  <p class="note">Tính năng nâng cao nằm ở: "Tuỳ chọn thêm" của hộp Trang web (nền trong suốt, CSS riêng), "Chỉnh hình nguồn…" (màu, cắt) dùng lại hộp sẵn có, lệnh ⌘K "Tải lại trang web". Nội dung trang trong mẫu là hình minh hoạ, không phải giao diện thật của dịch vụ nào.</p>
+</main>
+</body>
+</html>
