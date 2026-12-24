@@ -16,13 +16,13 @@ enum MediaCueText {
     static func time(_ cue: MediaCue) -> String {
         switch cue.anchor {
         case .fromStart(let seconds): return ClipTransportStrip.clock(seconds)
-        case .fromEnd(let seconds): return "còn " + ClipTransportStrip.clock(seconds)
+        case .fromEnd(let seconds): return String(localized: "còn ") + ClipTransportStrip.clock(seconds)
         }
     }
 
     static func anchor(_ cue: MediaCue) -> String {
-        if case .fromEnd = cue.anchor { return "tính lùi" }
-        return "từ đầu"
+        if case .fromEnd = cue.anchor { return String(localized: "tính lùi") }
+        return String(localized: "từ đầu")
     }
 
     static func systemImage(_ effect: MediaCue.Effect, broken: Bool) -> String {
@@ -41,12 +41,12 @@ enum MediaCueText {
         case .stageMessage(_, let hold):
             return "Lời nhắn lên màn hình nhắc · \(Int(hold.rounded())) giây"
         case .runMacro:
-            guard let macroName else { return "Thao tác nhanh đã bị xoá · bỏ qua" }
+            guard let macroName else { return String(localized: "Thao tác nhanh đã bị xoá · bỏ qua") }
             return "Thao tác nhanh “\(macroName)”"
         case .nextSlide:
-            return "Sang trang kế"
+            return String(localized: "Sang trang kế")
         case .nextItem:
-            return "Sang mục kế trong chương trình"
+            return String(localized: "Sang mục kế trong chương trình")
         }
     }
 
@@ -55,7 +55,7 @@ enum MediaCueText {
         let trimmed = cue.label.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty { return trimmed }
         if case .stageMessage(let text, _) = cue.effect, !text.isEmpty { return text }
-        return "Mốc " + time(cue)
+        return String(localized: "Mốc ") + time(cue)
     }
 
     /// "m:ss", "mm:ss" hay số giây; `nil` khi không đọc được.
@@ -181,11 +181,13 @@ struct MediaCueEditor: View {
 
     private var head: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: "Mốc của clip").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Mốc của clip").font(Typography.blockTitle).foregroundStyle(Palette.text)
             Text(verbatim: headDetail).font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1)
             Spacer(minLength: 8)
             if !editable {
-                Pill(text: "Đang Khoá: chỉ xem", foreground: Palette.text2, background: Palette.bgRaised)
+                Pill(
+                    text: String(localized: "Đang Khoá: chỉ xem"), foreground: Palette.text2,
+                    background: Palette.bgRaised)
             }
         }
         .padding(.horizontal, 16)
@@ -194,14 +196,14 @@ struct MediaCueEditor: View {
     }
 
     private var headDetail: String {
-        guard let info else { return "Clip không còn trong thư viện" }
+        guard let info else { return String(localized: "Clip không còn trong thư viện") }
         let duration = info.duration.map { " · " + ClipTransportStrip.clock($0) } ?? ""
         return info.originalName + duration
     }
 
     private var empty: some View {
         VStack(spacing: 6) {
-            Text(verbatim: "Clip này chưa có mốc").font(.system(size: 13, weight: .semibold))
+            Text("Clip này chưa có mốc").font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.text)
             Text(
                 verbatim:
@@ -214,7 +216,7 @@ struct MediaCueEditor: View {
                 Button {
                     onClose()
                 } label: {
-                    Text(verbatim: "Đóng")
+                    Text("Đóng")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .keyboardShortcut(.cancelAction)
@@ -246,7 +248,7 @@ struct MediaCueEditor: View {
 
     private var foot: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Tua nhảy qua mốc thì mốc không chạy · tạm dừng thì chờ")
+            Text("Tua nhảy qua mốc thì mốc không chạy · tạm dừng thì chờ")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
@@ -254,7 +256,7 @@ struct MediaCueEditor: View {
             Button {
                 onClose()
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             .buttonStyle(ControlButtonStyle(small: true))
             .keyboardShortcut(.cancelAction)
@@ -348,7 +350,7 @@ private struct MediaCueRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .layoutPriority(1)
             Toggle(isOn: $cue.enabled) {
-                Text(verbatim: "Bật mốc")
+                Text("Bật mốc")
             }
             .toggleStyle(.switch)
             .controlSize(.mini)
@@ -389,7 +391,7 @@ private struct MediaCueDetail: View {
             HStack(spacing: 10) {
                 field("Thời điểm") {
                     TextField(text: $timeText, prompt: Text(verbatim: "m:ss")) {
-                        Text(verbatim: "Thời điểm")
+                        Text("Thời điểm")
                     }
                     .textFieldStyle(.roundedBorder)
                     .font(Typography.numberSmall)
@@ -398,10 +400,10 @@ private struct MediaCueDetail: View {
                     .onChange(of: timeText) { _, _ in applyTime() }
                 }
                 Picker(selection: fromEnd) {
-                    Text(verbatim: "Từ đầu").tag(false)
-                    Text(verbatim: "Tính lùi từ cuối").tag(true)
+                    Text("Từ đầu").tag(false)
+                    Text("Tính lùi từ cuối").tag(true)
                 } label: {
-                    Text(verbatim: "Tính")
+                    Text("Tính")
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -412,20 +414,20 @@ private struct MediaCueDetail: View {
                 Spacer(minLength: 0)
             }
             field("Nhãn") {
-                TextField(text: label, prompt: Text(verbatim: "Hiện trên dải tua, ví dụ “Nhắc ban hát lên bục”")) {
-                    Text(verbatim: "Nhãn")
+                TextField(text: label, prompt: Text("Hiện trên dải tua, ví dụ “Nhắc ban hát lên bục”")) {
+                    Text("Nhãn")
                 }
                 .textFieldStyle(.roundedBorder)
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 field("Việc làm") {
                     Picker(selection: effectKind) {
-                        Text(verbatim: "Lời nhắn lên màn hình nhắc").tag(EffectKind.message)
-                        Text(verbatim: "Chạy Thao tác nhanh").tag(EffectKind.macro)
-                        Text(verbatim: "Sang trang kế").tag(EffectKind.nextSlide)
-                        Text(verbatim: "Sang mục kế trong chương trình").tag(EffectKind.nextItem)
+                        Text("Lời nhắn lên màn hình nhắc").tag(EffectKind.message)
+                        Text("Chạy Thao tác nhanh").tag(EffectKind.macro)
+                        Text("Sang trang kế").tag(EffectKind.nextSlide)
+                        Text("Sang mục kế trong chương trình").tag(EffectKind.nextItem)
                     } label: {
-                        Text(verbatim: "Việc làm")
+                        Text("Việc làm")
                     }
                     .labelsHidden()
                     .frame(width: 250)
@@ -434,7 +436,7 @@ private struct MediaCueDetail: View {
             }
             HStack(spacing: 10) {
                 Toggle(isOn: $cue.everyLoop) {
-                    Text(verbatim: "Clip lặp: chạy ở mọi vòng").font(Typography.small)
+                    Text("Clip lặp: chạy ở mọi vòng").font(Typography.small)
                 }
                 .toggleStyle(.checkbox)
                 Spacer(minLength: 0)
@@ -461,9 +463,9 @@ private struct MediaCueDetail: View {
                     text: Binding(
                         get: { text },
                         set: { cue.effect = .stageMessage(String($0.prefix(MediaCue.maxMessageLength)), hold: hold) }),
-                    prompt: Text(verbatim: "Lời nhắn, ví dụ “Còn 30 giây, ban hát chuẩn bị”")
+                    prompt: Text("Lời nhắn, ví dụ “Còn 30 giây, ban hát chuẩn bị”")
                 ) {
-                    Text(verbatim: "Lời nhắn")
+                    Text("Lời nhắn")
                 }
                 .textFieldStyle(.roundedBorder)
                 Stepper(
@@ -478,7 +480,7 @@ private struct MediaCueDetail: View {
                     Text(verbatim: "\(Int(hold.rounded())) giây").font(Typography.numberSmall)
                         .foregroundStyle(Palette.text2)
                 }
-                .help(Text(verbatim: "Lời nhắn tự xoá sau chừng này giây, nếu màn hình nhắc vẫn đang hiện nó"))
+                .help(Text("Lời nhắn tự xoá sau chừng này giây, nếu màn hình nhắc vẫn đang hiện nó"))
                 .fixedSize()
             }
         case .runMacro(let id):
@@ -488,13 +490,13 @@ private struct MediaCueDetail: View {
                 selection: Binding(get: { Optional(id) }, set: { if let new = $0 { cue.effect = .runMacro(new) } })
             ) {
                 if !macros.contains(where: { $0.id == id }) {
-                    Text(verbatim: "Thao tác nhanh đã bị xoá").tag(Optional(id))
+                    Text("Thao tác nhanh đã bị xoá").tag(Optional(id))
                 }
                 ForEach(macros, id: \.id) { macro in
                     Text(verbatim: macro.name).tag(Optional(macro.id))
                 }
             } label: {
-                Text(verbatim: "Thao tác nhanh")
+                Text("Thao tác nhanh")
             }
             .labelsHidden()
         case .nextSlide:
@@ -571,7 +573,7 @@ private struct MediaCueDetail: View {
 
     private var timeHint: String {
         if let duration { return "Nhập m:ss trong 0:00 đến \(ClipTransportStrip.clock(duration))" }
-        return "Nhập m:ss, ví dụ 1:30"
+        return String(localized: "Nhập m:ss, ví dụ 1:30")
     }
 
     private func syncTime() {

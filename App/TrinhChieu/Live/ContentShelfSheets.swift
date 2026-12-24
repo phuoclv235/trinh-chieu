@@ -17,11 +17,11 @@ struct LibraryRenameSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Đổi tên")
+            Text("Đổi tên")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
             TextField(text: $draft) {
-                Text(verbatim: "Tên mới")
+                Text("Tên mới")
             }
             .textFieldStyle(.roundedBorder)
             .focused($focused)
@@ -65,10 +65,10 @@ struct ContentCleanupSheet: View {
     var body: some View {
         let entries = ids.compactMap { id in environment.library?.presentations[id] }
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Dọn nội dung cũ hơn 4 tuần")
+            Text("Dọn nội dung cũ hơn 4 tuần")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text(verbatim: "Các bộ được chọn vào thùng rác. Bấm ⌘Z ngay sau đó để lấy lại.")
+            Text("Các bộ được chọn vào thùng rác. Bấm ⌘Z ngay sau đó để lấy lại.")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text2)
             ScrollView {
@@ -94,7 +94,8 @@ struct ContentCleanupSheet: View {
                                 Spacer(minLength: 8)
                                 Text(
                                     verbatim: onAir
-                                        ? "Đang lên màn" : ContentKindStyle.dayMonth(presentation.modifiedAt)
+                                        ? String(localized: "Đang lên màn")
+                                        : ContentKindStyle.dayMonth(presentation.modifiedAt)
                                 )
                                 .font(Typography.small)
                                 .foregroundStyle(Palette.text3)
@@ -152,14 +153,14 @@ struct LibraryPresentationMenu: View {
             Button {
                 environment.requestEdit(id)
             } label: {
-                Text(verbatim: isContent ? "Sửa…" : "Sửa bài hát…")
+                Text(verbatim: isContent ? String(localized: "Sửa…") : String(localized: "Sửa bài hát…"))
             }
         }
         if let presentation {
             Button {
                 renaming = LibraryRenaming(id: id, title: presentation.title)
             } label: {
-                Text(verbatim: "Đổi tên…")
+                Text("Đổi tên…")
             }
         }
         QuickPinButton(target: .document(id))
@@ -169,7 +170,7 @@ struct LibraryPresentationMenu: View {
                     get: { environment.songShowsTranslation(id) },
                     set: { environment.setSongShowsTranslation(id, $0) })
             ) {
-                Text(verbatim: "Song ngữ")
+                Text("Song ngữ")
             }
         }
         if let presentation, isContent {
@@ -184,23 +185,23 @@ struct LibraryPresentationMenu: View {
                     }
                 }
                 Toggle(isOn: Binding(get: { current == nil }, set: { _ in environment.setContentCategory(id, nil) })) {
-                    Text(verbatim: "Khác")
+                    Text("Khác")
                 }
             } label: {
-                Text(verbatim: "Loại nội dung")
+                Text("Loại nội dung")
             }
             Button {
                 environment.convertContentToSong(id)
             } label: {
-                Text(verbatim: "Chuyển thành Bài hát")
+                Text("Chuyển thành Bài hát")
             }
             Toggle(isOn: Binding(get: { presentation.pinned }, set: { environment.setContentPinned(id, $0) })) {
-                Text(verbatim: "Giữ lâu dài")
+                Text("Giữ lâu dài")
             }
             Button {
                 environment.duplicateContentForThisWeek(id)
             } label: {
-                Text(verbatim: "Nhân bản cho tuần này")
+                Text("Nhân bản cho tuần này")
             }
         }
         Divider()
@@ -208,7 +209,9 @@ struct LibraryPresentationMenu: View {
         Button(role: .destructive) {
             if let presentation { trashing = LibraryRenaming(id: id, title: presentation.title) }
         } label: {
-            Text(verbatim: canTrash ? "Xoá vào thùng rác…" : "Xoá vào thùng rác (đang lên màn)")
+            Text(
+                verbatim: canTrash
+                    ? String(localized: "Xoá vào thùng rác…") : String(localized: "Xoá vào thùng rác (đang lên màn)"))
         }
         .disabled(!canTrash)
     }
@@ -244,15 +247,15 @@ private struct LibraryRowActions: ViewModifier {
                     environment.trashPresentation(item.id)
                     trashing = nil
                 } label: {
-                    Text(verbatim: "Xoá")
+                    Text("Xoá")
                 }
                 Button(role: .cancel) {
                     trashing = nil
                 } label: {
-                    Text(verbatim: "Giữ lại")
+                    Text("Giữ lại")
                 }
             } message: { _ in
-                Text(verbatim: "Bấm ⌘Z ngay sau đó để lấy lại.")
+                Text("Bấm ⌘Z ngay sau đó để lấy lại.")
             }
     }
 }

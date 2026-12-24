@@ -3,7 +3,18 @@ import CoreModel
 import RenderEngine
 import SwiftUI
 
+/// Điểm vào: ghi ngôn ngữ mặc định (TQ.1) trước khi bất kỳ chữ nào được tra bảng chuỗi. Gọi ở `TrinhChieuApp.init`
+/// thì đã muộn: các thuộc tính `@State` (như `AppEnvironment()`) dựng trước thân `init` và có thể tra chữ, khiến gói
+/// ứng dụng chốt ngôn ngữ theo máy Mac. Ghi `AppleLanguages` trước lần tra đầu tiên thì lần mở đầu trên máy để tiếng
+/// Anh vẫn hiện Tiếng Việt.
 @main
+enum TrinhChieuMain {
+    static func main() {
+        InterfaceLanguage.applyDefaultIfNeeded()
+        TrinhChieuApp.main()
+    }
+}
+
 struct TrinhChieuApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var environment = AppEnvironment()
@@ -13,6 +24,8 @@ struct TrinhChieuApp: App {
     @State private var launch = AppLaunch()
 
     init() {
+        // TQ.1: ngôn ngữ mặc định đã ghi ở `TrinhChieuMain`; chữ sinh ở lõi tra cùng bảng chuỗi với App.
+        InterfaceLanguage.installCoreLookup()
         // Lời song ngữ đặt theo căn dọc của Mẫu cần chiều cao chữ thật: đo bằng Core Text như lúc dựng hình.
         BilingualLyrics.setHeightMeasure { block, width in
             Double(TextRenderer.naturalHeight(block, width: CGFloat(width)))
@@ -68,7 +81,7 @@ struct TrinhChieuApp: App {
             }
         }
 
-        Window(Text(verbatim: "Soạn thảo"), id: SongEditorWindow.windowID) {
+        Window(Text("Soạn thảo"), id: SongEditorWindow.windowID) {
             SongEditorWindow()
                 .environment(environment)
                 .environment(interpretation)
@@ -77,7 +90,7 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
-        Window(Text(verbatim: "Sửa mẫu"), id: ThemeEditorWindow.windowID) {
+        Window(Text("Sửa mẫu"), id: ThemeEditorWindow.windowID) {
             ThemeEditorWindow()
                 .environment(environment)
         }
@@ -85,7 +98,7 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
-        Window(Text(verbatim: "Trợ lý soạn"), id: ComposeAssistantWindow.windowID) {
+        Window(Text("Trợ lý soạn"), id: ComposeAssistantWindow.windowID) {
             ComposeAssistantWindow()
                 .environment(environment)
         }
@@ -93,7 +106,7 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
-        Window(Text(verbatim: "Cảnh đầu ra"), id: OutputLookEditorWindow.windowID) {
+        Window(Text("Cảnh đầu ra"), id: OutputLookEditorWindow.windowID) {
             OutputLookEditorWindow()
                 .environment(environment)
         }
@@ -101,7 +114,7 @@ struct TrinhChieuApp: App {
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)
 
-        Window(Text(verbatim: "Thư viện"), id: LibraryWindow.windowID) {
+        Window(Text("Thư viện"), id: LibraryWindow.windowID) {
             LibraryWindow()
                 .environment(environment)
         }
@@ -111,7 +124,7 @@ struct TrinhChieuApp: App {
         .restorationBehavior(.disabled)
         .commandsRemoved()
 
-        Window(Text(verbatim: "Xuất tờ"), id: SheetExportWindow.windowID) {
+        Window(Text("Xuất tờ"), id: SheetExportWindow.windowID) {
             SheetExportWindow()
                 .environment(environment)
         }
@@ -122,7 +135,7 @@ struct TrinhChieuApp: App {
 
         // Đồng hồ (Phuoc chọn B 2026-12-20, mẫu `design/timers-dock.html`): cửa sổ nhỏ nổi trên cùng thay tấm thả
         // từ thanh công cụ vốn che dải màn hình. macOS nhớ vị trí theo mã cửa sổ; lần đầu đặt góc dưới phải.
-        Window(Text(verbatim: "Đồng hồ"), id: TimersPanel.windowID) {
+        Window(Text("Đồng hồ"), id: TimersPanel.windowID) {
             TimersPanel()
                 .environment(environment)
         }
@@ -134,14 +147,14 @@ struct TrinhChieuApp: App {
 
         // Hướng dẫn sử dụng (T1.11b, Phuoc chọn A 2026-12-22, mẫu `design/help-window.html`): đọc song song màn Trực
         // tiếp; mở bằng ⌘? hay ô Tìm của menu Trợ giúp.
-        Window(Text(verbatim: "Hướng dẫn sử dụng"), id: HelpWindow.windowID) {
+        Window(Text("Hướng dẫn sử dụng"), id: HelpWindow.windowID) {
             HelpWindow()
         }
         .defaultSize(width: 1100, height: 760)
         .restorationBehavior(.disabled)
         .commandsRemoved()
 
-        Window(Text(verbatim: "Cảnh đèn"), id: LightSceneEditorWindow.windowID) {
+        Window(Text("Cảnh đèn"), id: LightSceneEditorWindow.windowID) {
             LightSceneEditorWindow()
                 .environment(environment)
         }
@@ -297,7 +310,7 @@ private struct NodeModeCommands: Commands {
             Button {
                 controller.requestFullMode()
             } label: {
-                Text(verbatim: "Về chế độ đầy đủ…")
+                Text("Về chế độ đầy đủ…")
             }
             .keyboardShortcut("m", modifiers: [.command, .shift])
         }

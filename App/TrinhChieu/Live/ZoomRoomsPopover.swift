@@ -20,7 +20,7 @@ struct ZoomRoomButton: View {
             .frame(maxWidth: 150, alignment: .leading)
         }
         .buttonStyle(ControlButtonStyle(small: true))
-        .help(Text(verbatim: "Chọn phòng, vào hoặc rời phòng Zoom"))
+        .help(Text("Chọn phòng, vào hoặc rời phòng Zoom"))
         .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             ZoomRoomsPopover(close: { isOpen = false })
                 .environment(environment)
@@ -29,7 +29,7 @@ struct ZoomRoomButton: View {
 
     private func title(_ meeting: ZoomMeetingController) -> String {
         if let room = meeting.currentRoom { return room.name }
-        return meeting.hasCredentials ? "Chọn phòng" : "Thiết lập"
+        return meeting.hasCredentials ? String(localized: "Chọn phòng") : String(localized: "Thiết lập")
     }
 }
 
@@ -49,8 +49,8 @@ struct ZoomRoomsPopover: View {
     @State private var confirmsLeave = false
 
     private static let credentialsHint =
-        "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. "
-        + "Hệ thống cất vào Keychain của máy này, không ghi ra tệp."
+        String(localized: "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. ")
+        + String(localized: "Hệ thống cất vào Keychain của máy này, không ghi ra tệp.")
 
     var body: some View {
         let meeting = environment.zoomMeeting
@@ -73,9 +73,9 @@ struct ZoomRoomsPopover: View {
 
     @ViewBuilder private func savedRooms(_ meeting: ZoomMeetingController) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: "Phòng đã lưu").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
+            Text("Phòng đã lưu").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
             if meeting.book.rooms.isEmpty {
-                Text(verbatim: "Chưa lưu phòng nào. Dán lời mời ở Phòng tạm và đánh dấu Lưu.")
+                Text("Chưa lưu phòng nào. Dán lời mời ở Phòng tạm và đánh dấu Lưu.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
             }
             ForEach(meeting.book.recent) { room in
@@ -114,7 +114,7 @@ struct ZoomRoomsPopover: View {
                 HStack(spacing: 8) {
                     Text(verbatim: room.formattedNumber).font(Typography.numberSmall).foregroundStyle(Palette.text2)
                     if room.hasPasscode {
-                        Text(verbatim: "mật khẩu đã cất").font(Typography.small).foregroundStyle(Palette.text3)
+                        Text("mật khẩu đã cất").font(Typography.small).foregroundStyle(Palette.text3)
                     }
                 }
             }
@@ -152,17 +152,17 @@ struct ZoomRoomsPopover: View {
     @ViewBuilder private func temporaryRoom(_ meeting: ZoomMeetingController) -> some View {
         let invite = ZoomInvite.parse(inviteText)
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: "Phòng tạm").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
+            Text("Phòng tạm").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
             if let invite, !inviteText.isEmpty, inviteText.count > 14 {
                 Text(verbatim: readout(invite))
                     .font(Typography.caption).foregroundStyle(Palette.text2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(alignment: .bottom, spacing: 6) {
-                labeled("Số phòng hoặc lời mời") {
-                    TextField(text: $inviteText, prompt: Text(verbatim: "Dán cả lời mời Zoom")) { EmptyView() }
+                labeled(String(localized: "Số phòng hoặc lời mời")) {
+                    TextField(text: $inviteText, prompt: Text("Dán cả lời mời Zoom")) { EmptyView() }
                 }
-                labeled("Mật khẩu") {
+                labeled(String(localized: "Mật khẩu")) {
                     SecureField(text: $passcode, prompt: Text(verbatim: invite?.passcode != nil ? "đã có" : "")) {
                         EmptyView()
                     }
@@ -174,9 +174,9 @@ struct ZoomRoomsPopover: View {
                     .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 6) {
-                Toggle(isOn: $savesRoom) { Text(verbatim: "Lưu vào danh sách với tên") }
+                Toggle(isOn: $savesRoom) { Text("Lưu vào danh sách với tên") }
                     .toggleStyle(.checkbox).font(Typography.caption)
-                TextField(text: $saveName, prompt: Text(verbatim: "Tên gợi nhớ")) { EmptyView() }
+                TextField(text: $saveName, prompt: Text("Tên gợi nhớ")) { EmptyView() }
                     .disabled(!savesRoom)
             }
             if let note {
@@ -192,7 +192,7 @@ struct ZoomRoomsPopover: View {
         if let code = invite.passcode {
             text += ", mật khẩu \(code.count) ký tự"
         } else if invite.passcodeOnlyInLink {
-            text += ". Đường dẫn có mật khẩu mã hoá, hãy gõ mật khẩu"
+            text += String(localized: ". Đường dẫn có mật khẩu mã hoá, hãy gõ mật khẩu")
         }
         return text + "."
     }
@@ -200,7 +200,7 @@ struct ZoomRoomsPopover: View {
     private func joinTemporary(_ meeting: ZoomMeetingController) {
         let name = savesRoom ? saveName : nil
         if meeting.joinTemporary(text: inviteText, passcode: passcode, saveAs: name) == nil {
-            note = "Hệ thống chưa đọc được số phòng. Số phòng Zoom có 9 đến 11 chữ số."
+            note = String(localized: "Hệ thống chưa đọc được số phòng. Số phòng Zoom có 9 đến 11 chữ số.")
             return
         }
         inviteText = ""
@@ -216,7 +216,7 @@ struct ZoomRoomsPopover: View {
     @ViewBuilder private func bridges(_ meeting: ZoomMeetingController) -> some View {
         HStack(spacing: 8) {
             Lamp(style: lamp(meeting.status))
-            Text(verbatim: "Chính · Oneway Studio").font(Typography.caption).foregroundStyle(Palette.text)
+            Text("Chính · Oneway Studio").font(Typography.caption).foregroundStyle(Palette.text)
             Spacer()
             Text(verbatim: ZoomStatusText.short(meeting.status)).font(Typography.small).foregroundStyle(Palette.text3)
                 .lineLimit(1)
@@ -250,7 +250,7 @@ struct ZoomRoomsPopover: View {
 
     @ViewBuilder private func credentials(_ meeting: ZoomMeetingController) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Thiết lập Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Thiết lập Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Text(verbatim: Self.credentialsHint)
                 .font(Typography.caption).foregroundStyle(Palette.text2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -267,7 +267,7 @@ struct ZoomRoomsPopover: View {
                         clientSecret = ""
                         note = nil
                     } else {
-                        note = "Keychain chưa cho lưu. Thử lại."
+                        note = String(localized: "Keychain chưa cho lưu. Thử lại.")
                     }
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
@@ -297,7 +297,7 @@ struct ZoomAccountRow: View {
             HStack(spacing: 8) {
                 Lamp(style: account.phase == .signedIn ? .steady(Palette.ok) : .idle)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Tài khoản Zoom").font(Typography.caption).foregroundStyle(Palette.text)
+                    Text("Tài khoản Zoom").font(Typography.caption).foregroundStyle(Palette.text)
                     Text(verbatim: summary).font(Typography.small).foregroundStyle(Palette.text3)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
@@ -314,11 +314,11 @@ struct ZoomAccountRow: View {
     private var summary: String {
         switch account.phase {
         case .signingIn:
-            return "Đang chờ bạn đăng nhập trong trình duyệt…"
+            return String(localized: "Đang chờ bạn đăng nhập trong trình duyệt…")
         case .signedOut:
-            return "Chưa đăng nhập: Oneway Studio vào như khách, có thể phải chờ chủ phòng cho vào."
+            return String(localized: "Chưa đăng nhập: Oneway Studio vào như khách, có thể phải chờ chủ phòng cho vào.")
         case .signedIn:
-            let who = account.profile?.label ?? "Đã đăng nhập"
+            let who = account.profile?.label ?? String(localized: "Đã đăng nhập")
             if meeting.accountRejected { return "\(who) · Zoom từ chối, lần này vào như khách" }
             if meeting.joinedAsAccount { return "\(who) · đã vào bằng tài khoản" }
             return "\(who) · tự vào thẳng phòng"
@@ -335,11 +335,11 @@ struct ZoomAccountRow: View {
         case .signedOut:
             Button("Đăng nhập Zoom") { account.signIn() }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
-                .help(Text(verbatim: "Mở trang đăng nhập Zoom trong trình duyệt. Chỉ cần làm một lần trên máy này."))
+                .help(Text("Mở trang đăng nhập Zoom trong trình duyệt. Chỉ cần làm một lần trên máy này."))
         case .signedIn:
             Button("Đăng xuất") { account.signOut() }
                 .buttonStyle(ControlButtonStyle(small: true))
-                .help(Text(verbatim: "Quên tài khoản Zoom trên máy này. Lần sau Oneway Studio vào như khách."))
+                .help(Text("Quên tài khoản Zoom trên máy này. Lần sau Oneway Studio vào như khách."))
         }
     }
 }
@@ -348,19 +348,19 @@ struct ZoomAccountRow: View {
 enum ZoomStatusText {
     static func short(_ status: ZoomSessionStatus) -> String {
         switch status {
-        case .notConfigured: return "Chưa thiết lập"
-        case .idle: return "Chưa vào phòng"
-        case .joining: return "Đang vào phòng"
-        case .waitingRoom: return "Đang ở phòng chờ"
-        case .needsRecordingPermission: return "Chờ quyền nhận hình"
-        case .receiving: return "Đang nhận hình"
-        case .permissionRevoked: return "Bị thu quyền nhận hình"
+        case .notConfigured: return String(localized: "Chưa thiết lập")
+        case .idle: return String(localized: "Chưa vào phòng")
+        case .joining: return String(localized: "Đang vào phòng")
+        case .waitingRoom: return String(localized: "Đang ở phòng chờ")
+        case .needsRecordingPermission: return String(localized: "Chờ quyền nhận hình")
+        case .receiving: return String(localized: "Đang nhận hình")
+        case .permissionRevoked: return String(localized: "Bị thu quyền nhận hình")
         case .reconnecting(let attempt): return "Đang nối lại (lần \(attempt))"
-        case .meetingEnded: return "Phòng đã kết thúc"
-        case .sdkOutdated: return "Zoom SDK cần cập nhật"
-        case .failed(.bridgeMissing): return "Chưa cài Cầu nối"
-        case .failed(.bridgeOutdated): return "Cầu nối cần cập nhật"
-        case .failed: return "Lỗi, xem ô Zoom"
+        case .meetingEnded: return String(localized: "Phòng đã kết thúc")
+        case .sdkOutdated: return String(localized: "Zoom SDK cần cập nhật")
+        case .failed(.bridgeMissing): return String(localized: "Chưa cài Cầu nối")
+        case .failed(.bridgeOutdated): return String(localized: "Cầu nối cần cập nhật")
+        case .failed: return String(localized: "Lỗi, xem ô Zoom")
         }
     }
 

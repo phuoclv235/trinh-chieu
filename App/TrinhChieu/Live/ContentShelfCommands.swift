@@ -24,24 +24,26 @@ extension AppEnvironment {
     }
 
     func setContentCategory(_ id: UUID, _ category: PresentationCategory?) {
-        editLibraryPresentation(id, actionName: "Đổi loại nội dung") { $0.setCategory(category) }
+        editLibraryPresentation(id, actionName: String(localized: "Đổi loại nội dung")) { $0.setCategory(category) }
     }
 
     func setContentPinned(_ id: UUID, _ pinned: Bool) {
-        editLibraryPresentation(id, actionName: pinned ? "Giữ lâu dài" : "Thôi giữ lâu dài") { presentation in
+        editLibraryPresentation(
+            id, actionName: pinned ? String(localized: "Giữ lâu dài") : String(localized: "Thôi giữ lâu dài")
+        ) { presentation in
             guard presentation.kind == .generic else { return }
             presentation.pinned = pinned
         }
     }
 
     func convertContentToSong(_ id: UUID) {
-        editLibraryPresentation(id, actionName: "Chuyển thành Bài hát") { $0.convertToSong() }
+        editLibraryPresentation(id, actionName: String(localized: "Chuyển thành Bài hát")) { $0.convertToSong() }
     }
 
     func renameLibraryPresentation(_ id: UUID, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        editLibraryPresentation(id, actionName: "Đổi tên") { $0.title = trimmed }
+        editLibraryPresentation(id, actionName: String(localized: "Đổi tên")) { $0.title = trimmed }
     }
 
     /// "Nhân bản cho tuần này": bản sao tên mang ngày Chúa Nhật sắp tới. Trả mã bộ mới.

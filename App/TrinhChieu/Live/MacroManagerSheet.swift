@@ -79,10 +79,10 @@ struct MacroManagerSheet: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Thao tác nhanh")
+            Text("Thao tác nhanh")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text(verbatim: "Chuỗi việc có tên, bấm một lần làm hết.")
+            Text("Chuỗi việc có tên, bấm một lần làm hết.")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,7 +98,7 @@ struct MacroManagerSheet: View {
     private var lockBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill").font(.system(size: 11))
-            Text(verbatim: "Đang Khoá khi đang nhóm: xem và Chạy thử được, sửa bị tắt. Mở khoá bằng ⌘L.")
+            Text("Đang Khoá khi đang nhóm: xem và Chạy thử được, sửa bị tắt. Mở khoá bằng ⌘L.")
                 .font(Typography.caption)
         }
         .foregroundStyle(Palette.text2)
@@ -112,7 +112,7 @@ struct MacroManagerSheet: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: "bolt").font(.system(size: 22, weight: .light)).foregroundStyle(Palette.text3)
-            Text(verbatim: "Chưa có Thao tác nhanh nào")
+            Text("Chưa có Thao tác nhanh nào")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             Text(verbatim: Self.emptyText)
@@ -124,7 +124,7 @@ struct MacroManagerSheet: View {
                 create()
             } label: {
                 Label {
-                    Text(verbatim: "Thao tác nhanh mới")
+                    Text("Thao tác nhanh mới")
                 } icon: {
                     Image(systemName: "plus")
                 }
@@ -152,7 +152,7 @@ struct MacroManagerSheet: View {
                     create()
                 } label: {
                     Label {
-                        Text(verbatim: "Thao tác nhanh mới")
+                        Text("Thao tác nhanh mới")
                     } icon: {
                         Image(systemName: "plus")
                     }
@@ -163,7 +163,7 @@ struct MacroManagerSheet: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
                 .disabled(!environment.canEditMacros)
-                .help(Text(verbatim: "Thao tác nhanh mới (⌘N)"))
+                .help(Text("Thao tác nhanh mới (⌘N)"))
             }
             .padding(.vertical, 8)
         }
@@ -174,7 +174,7 @@ struct MacroManagerSheet: View {
         Button {
             environment.runMacroNow(macro.id)
         } label: {
-            Text(verbatim: "Chạy")
+            Text("Chạy")
         }
         QuickPinButton(target: .macro(macro.id))
         AssignShortcutMenuItem(action: .runMacro(macro.id))
@@ -184,14 +184,14 @@ struct MacroManagerSheet: View {
                 selection = copy
             }
         } label: {
-            Text(verbatim: "Nhân bản")
+            Text("Nhân bản")
         }
         .disabled(!editable)
         Divider()
         Button(role: .destructive) {
             delete(macro.id)
         } label: {
-            Text(verbatim: "Xoá vào thùng rác")
+            Text("Xoá vào thùng rác")
         }
         .disabled(!editable)
     }
@@ -203,15 +203,15 @@ struct MacroManagerSheet: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: "Tên").font(Typography.caption).foregroundStyle(Palette.text2)
-                    TextField(text: $draftName) { Text(verbatim: "Tên Thao tác nhanh") }
+                    Text("Tên").font(Typography.caption).foregroundStyle(Palette.text2)
+                    TextField(text: $draftName) { Text("Tên Thao tác nhanh") }
                         .textFieldStyle(.roundedBorder)
                         .disabled(!editable)
                         .onSubmit { commitName(macro) }
                         .onChange(of: draftName) { _, _ in commitName(macro) }
                 }
                 HStack {
-                    Text(verbatim: "Các bước").font(Typography.caption).foregroundStyle(Palette.text2)
+                    Text("Các bước").font(Typography.caption).foregroundStyle(Palette.text2)
                     Spacer()
                     Text(verbatim: "\(macro.steps.count) / \(Macro.maxSteps) · chạy lần lượt từ trên xuống")
                         .font(Typography.small)
@@ -219,7 +219,7 @@ struct MacroManagerSheet: View {
                         .foregroundStyle(Palette.text3)
                 }
                 if macro.steps.isEmpty {
-                    Text(verbatim: "Chưa có bước nào. Bấm Thêm bước để bắt đầu.")
+                    Text("Chưa có bước nào. Bấm Thêm bước để bắt đầu.")
                         .font(Typography.small)
                         .foregroundStyle(Palette.text3)
                 }
@@ -228,11 +228,14 @@ struct MacroManagerSheet: View {
                         stepRow(step, at: index, in: macro, editable: editable)
                     }
                 }
-                SlideActionAddMenu(title: "Thêm bước", includeMacros: false) { action in
+                SlideActionAddMenu(title: String(localized: "Thêm bước"), includeMacros: false) { action in
                     change(macro) { $0.append(action) }
                 }
                 .disabled(!editable || macro.steps.count >= Macro.maxSteps)
-                .help(Text(verbatim: macro.steps.count >= Macro.maxSteps ? "Đã đủ 32 bước" : "Thêm bước"))
+                .help(
+                    Text(
+                        verbatim: macro.steps.count >= Macro.maxSteps
+                            ? String(localized: "Đã đủ 32 bước") : String(localized: "Thêm bước")))
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -262,7 +265,7 @@ struct MacroManagerSheet: View {
                     )
                     .fixedSize(horizontal: false, vertical: true)
                 if line.isMissing {
-                    Text(verbatim: "Bước này sẽ bỏ qua, các bước khác vẫn chạy")
+                    Text("Bước này sẽ bỏ qua, các bước khác vẫn chạy")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.late)
                 }
@@ -306,17 +309,19 @@ struct MacroManagerSheet: View {
                 environment.runMacroNow(macro.id)
             } label: {
                 Label {
-                    Text(verbatim: "Chạy thử")
+                    Text("Chạy thử")
                 } icon: {
                     Image(systemName: "play.fill")
                 }
             }
-            .help(Text(verbatim: "Chạy như bấm thật: đang Tập dượt thì chỉ lên xem trước"))
+            .help(Text("Chạy như bấm thật: đang Tập dượt thì chỉ lên xem trước"))
             Button {
                 environment.toggleQuickPin(.macro(macro.id))
             } label: {
                 Label {
-                    Text(verbatim: slot.map { "Đã ghim vào Bảng bấm nhanh · ô \($0 + 1)" } ?? "Ghim vào Bảng bấm nhanh")
+                    Text(
+                        verbatim: slot.map { "Đã ghim vào Bảng bấm nhanh · ô \($0 + 1)" }
+                            ?? String(localized: "Ghim vào Bảng bấm nhanh"))
                 } icon: {
                     Image(systemName: slot == nil ? "pin" : "pin.fill")
                 }
@@ -329,7 +334,7 @@ struct MacroManagerSheet: View {
                 delete(macro.id)
             } label: {
                 Label {
-                    Text(verbatim: "Xoá vào thùng rác")
+                    Text("Xoá vào thùng rác")
                 } icon: {
                     Image(systemName: "trash")
                 }
@@ -403,7 +408,8 @@ struct MacroManagerSheet: View {
     }
 
     static let emptyText =
-        "Gom vài việc hay làm cùng lúc (đổi cảnh, đổi nền, dừng nhạc, chạy đồng hồ) thành một nút bấm."
+        String(
+            localized: "Gom vài việc hay làm cùng lúc (đổi cảnh, đổi nền, dừng nhạc, chạy đồng hồ) thành một nút bấm.")
 }
 
 /// Một dòng của danh sách Thao tác nhanh: tên, số bước, phím trên Bảng bấm nhanh, số bước mất đích, dấu ghim.
@@ -418,7 +424,7 @@ private struct MacroListRow: View {
         HStack(spacing: 8) {
             Image(systemName: "bolt").font(.system(size: 12)).foregroundStyle(Palette.text3).frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: macro.name.isEmpty ? "Chưa đặt tên" : macro.name)
+                Text(verbatim: macro.name.isEmpty ? String(localized: "Chưa đặt tên") : macro.name)
                     .font(Typography.body)
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
@@ -432,7 +438,7 @@ private struct MacroListRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if slot != nil {
                 Image(systemName: "pin.fill").font(.system(size: 9)).foregroundStyle(Palette.text3)
-                    .help(Text(verbatim: "Đã ghim vào Bảng bấm nhanh"))
+                    .help(Text("Đã ghim vào Bảng bấm nhanh"))
             }
         }
         .padding(.horizontal, 12)

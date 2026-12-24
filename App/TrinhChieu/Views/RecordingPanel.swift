@@ -32,8 +32,8 @@ struct RecordingPanel: View {
         let target = prospect.settings.target == .program ? "Màn LED" : "Hình gửi Zoom"
         switch look {
         case .ready:
-            headRow(dot: RecordDot(isOn: false), title: "Chưa ghi", big: nil) {
-                "Bấm Bắt đầu ghi. Đầu ra chính không bị ảnh hưởng."
+            headRow(dot: RecordDot(isOn: false), title: String(localized: "Chưa ghi"), big: nil) {
+                String(localized: "Bấm Bắt đầu ghi. Đầu ra chính không bị ảnh hưởng.")
             }
         case .recording, .warning:
             let run = recording.autoRun
@@ -62,7 +62,7 @@ struct RecordingPanel: View {
                             .font(.system(size: 20, weight: .medium, design: .monospaced))
                             .foregroundStyle(Palette.text2)
                     }
-                    Text(verbatim: "Buổi chiếu không bị ảnh hưởng. Bấm Bắt đầu ghi để ghi tiếp vào tệp mới.")
+                    Text("Buổi chiếu không bị ảnh hưởng. Bấm Bắt đầu ghi để ghi tiếp vào tệp mới.")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                 }
@@ -138,10 +138,10 @@ struct RecordingPanel: View {
         switch look {
         case .ready:
             rows.append(("Ghi", "\(target) · 1920 × 1080 · \(prospect.settings.frameRate) k/g"))
-            rows.append(("Lưu vào", folderText(prospect)))
-            rows.append(("Còn trống", spaceText(prospect)))
-            rows.append(("Tiếng", prospect.audioDescription))
-            rows.append(("Tên tệp", prospect.fileName))
+            rows.append((String(localized: "Lưu vào"), folderText(prospect)))
+            rows.append((String(localized: "Còn trống"), spaceText(prospect)))
+            rows.append((String(localized: "Tiếng"), prospect.audioDescription))
+            rows.append((String(localized: "Tên tệp"), prospect.fileName))
         case .recording, .warning:
             if let run = recording.autoRun {
                 let stop = RecordingFormat.clock(run.stopAt)
@@ -149,16 +149,20 @@ struct RecordingPanel: View {
                     RecordButton.autoWarning(recording)
                     ? "còn \(max(1, Int((run.stopAt.timeIntervalSinceNow / 60).rounded(.up)))) phút"
                     : "trần \(run.capMinutes) phút của hành động"
-                rows.append(("Tự dừng", "\(stop) · \(detail)"))
+                rows.append((String(localized: "Tự dừng"), "\(stop) · \(detail)"))
                 let stopItem = environment.recording.stopItemTitle(run.itemID)
                 rows.append(
-                    ("Dừng ở", stopItem.map { "mục \u{201C}\($0)\u{201D}" } ?? "chưa có hành động Dừng: tới trần"))
+                    (
+                        String(localized: "Dừng ở"),
+                        stopItem.map { "mục \u{201C}\($0)\u{201D}" }
+                            ?? String(localized: "chưa có hành động Dừng: tới trần")
+                    ))
             }
-            rows.append(("Tệp", prospect.fileName))
-            rows.append(("Lưu vào", folderText(prospect)))
-            rows.append(("Còn trống", spaceText(prospect)))
-            rows.append(("Tiếng", prospect.audioDescription))
-            rows.append(("Khung rớt", recording.frameStats.dropText))
+            rows.append((String(localized: "Tệp"), prospect.fileName))
+            rows.append((String(localized: "Lưu vào"), folderText(prospect)))
+            rows.append((String(localized: "Còn trống"), spaceText(prospect)))
+            rows.append((String(localized: "Tiếng"), prospect.audioDescription))
+            rows.append((String(localized: "Khung rớt"), recording.frameStats.dropText))
         case .failed:
             for (index, url) in recording.parts.enumerated() {
                 rows.append(("Phần \(index + 1)", url.lastPathComponent))
@@ -185,7 +189,7 @@ struct RecordingPanel: View {
     }
 
     private func spaceText(_ prospect: RecordingProspect) -> String {
-        guard let free = prospect.freeBytes else { return "Không đọc được" }
+        guard let free = prospect.freeBytes else { return String(localized: "Không đọc được") }
         let hours = prospect.minutesLeft.map { " · khoảng \(RecordingFormat.hoursLeft(minutes: $0))" } ?? ""
         return RecordingFormat.bytes(free) + hours
     }
@@ -204,7 +208,7 @@ struct RecordingPanel: View {
                     recording.startRecording()
                 } label: {
                     Label {
-                        Text(verbatim: "Bắt đầu ghi")
+                        Text("Bắt đầu ghi")
                     } icon: {
                         Image(systemName: "record.circle")
                     }
@@ -237,7 +241,7 @@ struct RecordingPanel: View {
                         recording.revealInFinder()
                     } label: {
                         Label {
-                            Text(verbatim: "Hiện trong Finder")
+                            Text("Hiện trong Finder")
                         } icon: {
                             Image(systemName: "folder")
                         }
@@ -255,7 +259,7 @@ struct RecordingPanel: View {
                     recording.revealInFinder()
                 } label: {
                     Label {
-                        Text(verbatim: "Hiện trong Finder")
+                        Text("Hiện trong Finder")
                     } icon: {
                         Image(systemName: "folder")
                     }

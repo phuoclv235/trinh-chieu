@@ -94,14 +94,15 @@ extension AppEnvironment {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [.image]
-        panel.message = "Chọn một ảnh để nhập vào thư viện"
-        panel.prompt = "Nhập"
+        panel.message = String(localized: "Chọn một ảnh để nhập vào thư viện")
+        panel.prompt = String(localized: "Nhập")
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         let result = await importLibraryMedia([url], playlist: nil, role: role)
         guard let id = result.ids.first, let info = library?.media[id], info.kind == .image else {
             let alert = NSAlert()
-            alert.messageText = "Hệ thống chưa nhập được ảnh này"
-            alert.informativeText = "Bạn thử ảnh PNG, JPEG hay HEIC khác, hoặc kiểm tra ổ chứa thư viện còn chỗ trống."
+            alert.messageText = String(localized: "Hệ thống chưa nhập được ảnh này")
+            alert.informativeText = String(
+                localized: "Bạn thử ảnh PNG, JPEG hay HEIC khác, hoặc kiểm tra ổ chứa thư viện còn chỗ trống.")
             alert.runModal()
             return nil
         }
@@ -118,8 +119,8 @@ extension AppEnvironment {
             let reason = String(describing: error)
             mediaImportLog.error("Không thêm được Nền chuyển động dựng sẵn: \(reason, privacy: .public)")
             let alert = NSAlert()
-            alert.messageText = "Hệ thống chưa thêm được Nền chuyển động dựng sẵn"
-            alert.informativeText = "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại."
+            alert.messageText = String(localized: "Hệ thống chưa thêm được Nền chuyển động dựng sẵn")
+            alert.informativeText = String(localized: "Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại.")
             alert.runModal()
         }
     }
@@ -130,8 +131,8 @@ extension AppEnvironment {
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.allowedContentTypes = [.image, .movie, .audio, .folder]
-        panel.message = "Chọn ảnh, video, âm thanh hoặc cả thư mục"
-        panel.prompt = "Nhập"
+        panel.message = String(localized: "Chọn ảnh, video, âm thanh hoặc cả thư mục")
+        panel.prompt = String(localized: "Nhập")
         guard panel.runModal() == .OK else { return }
         let urls = panel.urls
         Task { [weak self] in await self?.reportImport(urls, playlist: playlist, role: role) }

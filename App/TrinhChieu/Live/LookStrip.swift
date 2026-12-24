@@ -26,16 +26,16 @@ struct LookStrip: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BandFoldButton()
-                Text(verbatim: "Cảnh").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Text("Cảnh").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 Spacer(minLength: 8)
                 visibilityMenu(all)
                 Button {
                     openWindow(id: OutputLookEditorWindow.windowID)
                 } label: {
-                    Text(verbatim: "Soạn cảnh…")
+                    Text("Soạn cảnh…")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                .help(Text(verbatim: "Mở trình soạn cảnh (⌥⌘L)"))
+                .help(Text("Mở trình soạn cảnh (⌥⌘L)"))
             }
             ScrollView {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 4) {
@@ -87,13 +87,13 @@ struct LookStrip: View {
                 Button {
                     environment.settings.value.hiddenStripLooks = []
                 } label: {
-                    Text(verbatim: "Hiện tất cả")
+                    Text("Hiện tất cả")
                 }
             }
         } label: {
             // Biểu tượng tick cho dễ thấy: cột phải hẹp, chữ trơn dễ bị bỏ qua (Phuoc 2026-12-03).
             Label {
-                Text(verbatim: "Chọn cảnh")
+                Text("Chọn cảnh")
             } icon: {
                 Image(systemName: "checklist")
             }
@@ -104,14 +104,14 @@ struct LookStrip: View {
         .fixedSize()
         .font(Typography.control)
         .foregroundStyle(Palette.text2)
-        .help(Text(verbatim: "Tick các cảnh hiện trên dải này"))
+        .help(Text("Tick các cảnh hiện trên dải này"))
     }
 
     private func rename(_ look: OutputLook) {
         let alert = NSAlert()
-        alert.messageText = "Đổi tên cảnh"
-        alert.addButton(withTitle: "Đổi tên")
-        alert.addButton(withTitle: "Huỷ")
+        alert.messageText = String(localized: "Đổi tên cảnh")
+        alert.addButton(withTitle: String(localized: "Đổi tên"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         field.stringValue = look.name
         alert.accessoryView = field
@@ -123,15 +123,16 @@ struct LookStrip: View {
     private func delete(_ look: OutputLook) {
         let alert = NSAlert()
         alert.messageText = "Xoá cảnh \u{201C}\(look.name)\u{201D}?"
-        alert.informativeText = "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn."
-        alert.addButton(withTitle: "Xoá cảnh")
-        alert.addButton(withTitle: "Huỷ")
+        alert.informativeText = String(
+            localized: "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn.")
+        alert.addButton(withTitle: String(localized: "Xoá cảnh"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
         alert.buttons.first?.hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         if !environment.deleteLook(look) {
             let failed = NSAlert()
-            failed.messageText = "Hệ thống chưa xoá được cảnh này"
-            failed.informativeText = "Cảnh vẫn giữ nguyên trên màn."
+            failed.messageText = String(localized: "Hệ thống chưa xoá được cảnh này")
+            failed.informativeText = String(localized: "Cảnh vẫn giữ nguyên trên màn.")
             failed.runModal()
         }
     }
@@ -207,16 +208,16 @@ private struct LookTile: View {
             AttachToItemMenuItem(attachment: .look(look.id))
             AttachToSlideMenuItems(attachment: .look(look.id))
             ZoomLookMenuItem(lookID: look.id)
-            Button(action: edit) { Text(verbatim: "Sửa trong trình soạn cảnh") }
-            Button(action: duplicate) { Text(verbatim: "Nhân bản") }
-            Button(action: hide) { Text(verbatim: "Ẩn khỏi ô Cảnh") }
+            Button(action: edit) { Text("Sửa trong trình soạn cảnh") }
+            Button(action: duplicate) { Text("Nhân bản") }
+            Button(action: hide) { Text("Ẩn khỏi ô Cảnh") }
             if let number {
                 AssignShortcutMenuItem(action: .look(number - 1))
             }
             if !look.builtIn {
-                Button(action: rename) { Text(verbatim: "Đổi tên…") }
+                Button(action: rename) { Text("Đổi tên…") }
                 Divider()
-                Button(role: .destructive, action: delete) { Text(verbatim: "Xoá cảnh…") }
+                Button(role: .destructive, action: delete) { Text("Xoá cảnh…") }
             }
         }
     }
@@ -301,7 +302,7 @@ private struct ZoomLookMenuItem: View {
                 get: { isOn },
                 set: { environment.setZoomLook($0 ? lookID : nil) })
         ) {
-            Text(verbatim: "Dùng khi bật Zoom")
+            Text("Dùng khi bật Zoom")
         }
         Divider()
     }

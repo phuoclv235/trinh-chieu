@@ -213,7 +213,7 @@ extension AppEnvironment {
     /// Lớp chiếu của mục media: `nil` là chiếu thay trang (toàn màn).
     func setPlanItemLayer(_ layer: LayerKind?, for id: UUID) {
         guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
-        editPlan("Đổi lớp chiếu của mục") { plan in
+        editPlan(String(localized: "Đổi lớp chiếu của mục")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }),
                 case .media(var item) = plan.items[index]
             else { return }
@@ -225,7 +225,7 @@ extension AppEnvironment {
     /// Khi phát hết của mục media chiếu thay trang (T1.19 PR 3b): `true` là sang mục kế khi video chạy tới cuối.
     func setPlanItemAdvanceOnEnd(_ advance: Bool, for id: UUID) {
         guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
-        editPlan("Đổi việc khi phát hết của mục") { plan in
+        editPlan(String(localized: "Đổi việc khi phát hết của mục")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }),
                 case .media(var item) = plan.items[index]
             else { return }
@@ -236,7 +236,7 @@ extension AppEnvironment {
 
     func setPlanItemLook(_ lookID: UUID?, for id: UUID) {
         guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
-        editPlan("Đổi cảnh của mục") { plan in
+        editPlan(String(localized: "Đổi cảnh của mục")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }) else { return }
             plan.items[index].lookID = lookID
         }
@@ -245,7 +245,7 @@ extension AppEnvironment {
     /// "Khi tới giờ" của một mục bộ trình chiếu; `nil` là không làm gì.
     func setAtPlannedStart(_ behavior: PlannedStartBehavior?, for id: UUID) {
         guard allowsPlanEdit(GuardedEdit.editPlanItem) else { return }
-        editPlan("Đổi việc khi tới giờ") { plan in
+        editPlan(String(localized: "Đổi việc khi tới giờ")) { plan in
             guard let index = plan.items.firstIndex(where: { $0.id == id }),
                 case .presentation(var entry) = plan.items[index]
             else { return }

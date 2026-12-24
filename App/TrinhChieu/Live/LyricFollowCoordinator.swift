@@ -202,16 +202,19 @@ struct LyricFollowBadge: View {
             let listening = environment.lyricFollow.isListening
             HStack(spacing: 6) {
                 Circle().fill(listening ? Palette.ok : Palette.text3).frame(width: 6, height: 6)
-                Text(verbatim: listening ? "Dò theo lời hát · gợi ý" : "Dò theo lời hát · đang chờ")
-                    .font(Typography.caption)
-                    .foregroundStyle(listening ? Palette.text2 : Palette.text3)
-                    .lineLimit(1)
+                Text(
+                    verbatim: listening
+                        ? String(localized: "Dò theo lời hát · gợi ý") : String(localized: "Dò theo lời hát · đang chờ")
+                )
+                .font(Typography.caption)
+                .foregroundStyle(listening ? Palette.text2 : Palette.text3)
+                .lineLimit(1)
                 if !listening {
                     Button {
                         interpretation.setListensWhenOff(true, environment: environment)
                     } label: {
                         Label {
-                            Text(verbatim: "Chỉ nghe")
+                            Text("Chỉ nghe")
                         } icon: {
                             Image(systemName: "headphones")
                         }

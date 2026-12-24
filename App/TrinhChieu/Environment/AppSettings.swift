@@ -120,6 +120,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var countdown: CountdownStyleLibrary
     /// Kiểu Dải Zoom dưới LED (TB.6): Trôi/Tĩnh, tốc độ, cỡ khung, tràn xuống phần khuất. Lưu theo máy, đi theo `.tccfg`.
     var zoomRibbon: ZoomRibbonStyle
+    /// Vị trí trực tiếp của khối Zoom và phụ đề trên Màn LED, theo từng Cảnh (TB.8). Lưu theo máy, đi theo `.tccfg`.
+    var livePlacements: LivePlacements
     /// Cần gạt MIDI gán cho một mức (TL.13 mục 5): cần tổng Đèn, fader executor grandMA2. Tối đa 16, một CC một việc.
     var midiFaders: [MIDIFaderBinding]
     /// Đèn trên nút bàn MIDI theo Cảnh đèn (TL.13 mục 6), mặc định tắt.
@@ -183,6 +185,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.externalDevices = []
         self.countdown = CountdownStyleLibrary()
         self.zoomRibbon = ZoomRibbonStyle()
+        self.livePlacements = LivePlacements()
         self.midiFaders = []
         self.midiPadFeedback = MIDIPadFeedbackSettings()
         self.sharedOutputs = SharedOutputSettings()
@@ -237,6 +240,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         oscInbound = field(.oscInbound, defaults.oscInbound)
         countdown = field(.countdown, defaults.countdown)
         zoomRibbon = field(.zoomRibbon, defaults.zoomRibbon)
+        livePlacements = field(.livePlacements, defaults.livePlacements)
         sharedOutputs = field(.sharedOutputs, defaults.sharedOutputs)
         agentLink = field(.agentLink, defaults.agentLink)
         clipAudioPair = field(.clipAudioPair, defaults.clipAudioPair)

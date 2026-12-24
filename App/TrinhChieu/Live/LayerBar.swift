@@ -43,10 +43,12 @@ struct LayerBar: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
                 BandFoldButton()
-                Text(verbatim: isNarrow ? "Lớp" : "Lớp đang lên màn").font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.text2)
-                    .lineLimit(1)
-                    .fixedSize()
+                Text(verbatim: isNarrow ? String(localized: "Lớp") : String(localized: "Lớp đang lên màn")).font(
+                    .system(size: 12, weight: .semibold)
+                )
+                .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+                .fixedSize()
                 headline(summary)
                     .layoutPriority(-1)
                 Spacer(minLength: 4)
@@ -58,23 +60,29 @@ struct LayerBar: View {
             ScrollView {
                 VStack(spacing: 3) {
                     LayerRow(
-                        kind: .audio, item: summary.audio, keys: "F7", clearHelp: "Tắt tiếng media đang phát",
+                        kind: .audio, item: summary.audio, keys: "F7",
+                        clearHelp: String(localized: "Tắt tiếng media đang phát"),
                         compact: compact, narrow: isNarrow, tight: isTight, onOpenEmpty: openAction(.audio),
                         onPause: summary.audioIsOwnTrack ? { _ = environment.toggleAudioPause() } : nil,
                         onRestart: summary.audioIsOwnTrack ? { _ = environment.send(.seekAudio(to: 0)) } : nil,
                         onClear: { environment.clearAudio() },
                         isTransportActive: showsTransport && environment.activeTransport?.layer == .audio)
                     Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 1)
-                    mediaRow(.overlay, summary.overlay, target: .overlay, keys: "F6", clearHelp: "Xoá lớp phủ")
-                    mediaRow(.clip, summary.clip, target: .clip, keys: "F5", clearHelp: "Xoá lớp Clip/Ảnh")
-                    row(.zoom, summary.zoom, keys: "F4", clearHelp: "Gỡ Zoom khỏi màn") {
+                    mediaRow(
+                        .overlay, summary.overlay, target: .overlay, keys: "F6",
+                        clearHelp: String(localized: "Xoá lớp phủ"))
+                    mediaRow(
+                        .clip, summary.clip, target: .clip, keys: "F5", clearHelp: String(localized: "Xoá lớp Clip/Ảnh")
+                    )
+                    row(.zoom, summary.zoom, keys: "F4", clearHelp: String(localized: "Gỡ Zoom khỏi màn")) {
                         clearZoom()
                     }
-                    row(.slide, summary.slide, keys: "F3", clearHelp: "Xoá lớp chữ") {
+                    row(.slide, summary.slide, keys: "F3", clearHelp: String(localized: "Xoá lớp chữ")) {
                         environment.clearLayerFromButton(.slide)
                     }
                     mediaRow(
-                        .background, summary.background, target: .background, keys: "F2", clearHelp: "Xoá lớp nền",
+                        .background, summary.background, target: .background, keys: "F2",
+                        clearHelp: String(localized: "Xoá lớp nền"),
                         isPinned: summary.backgroundPinned)
                 }
             }
@@ -100,7 +108,7 @@ struct LayerBar: View {
                 if isNarrow {
                     Image(systemName: "xmark").font(.system(size: 8, weight: .semibold))
                 } else {
-                    Text(verbatim: "Xoá tất cả")
+                    Text("Xoá tất cả")
                 }
                 KeyCap(keys: "F1", bare: true)
             }
@@ -115,14 +123,14 @@ struct LayerBar: View {
         }
         .buttonStyle(.plain)
         .disabled(!summary.hasAnything)
-        .help(Text(verbatim: "Xoá mọi lớp khỏi đầu ra chính (F1)"))
-        .accessibilityLabel(Text(verbatim: "Xoá tất cả"))
+        .help(Text("Xoá mọi lớp khỏi đầu ra chính (F1)"))
+        .accessibilityLabel(Text("Xoá tất cả"))
     }
 
     /// Thông báo nhẹ một lần: phím lớp đổi theo thứ tự hàng, kèm nút xem bảng.
     private var keysNotice: some View {
         HStack(spacing: 6) {
-            Text(verbatim: "Phím lớp đã đổi theo thứ tự hàng")
+            Text("Phím lớp đã đổi theo thứ tự hàng")
                 .font(.system(size: 11))
                 .foregroundStyle(Palette.text2)
                 .lineLimit(1)
@@ -131,7 +139,7 @@ struct LayerBar: View {
             Button {
                 showsKeyTable = true
             } label: {
-                Text(verbatim: "Xem bảng").font(.system(size: 11, weight: .medium))
+                Text("Xem bảng").font(.system(size: 11, weight: .medium))
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.accent)
@@ -147,8 +155,8 @@ struct LayerBar: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Palette.text3)
-            .help(Text(verbatim: "Đã hiểu, ẩn thông báo"))
-            .accessibilityLabel(Text(verbatim: "Ẩn thông báo"))
+            .help(Text("Đã hiểu, ẩn thông báo"))
+            .accessibilityLabel(Text("Ẩn thông báo"))
         }
         .padding(.horizontal, 8)
         .frame(height: 26)
@@ -166,15 +174,15 @@ struct LayerBar: View {
             if !isLive {
                 // Nút LIVE tắt (T1.25): lớp vẫn chạy, chưa ra màn LED.
                 Text(verbatim: "\(count) lớp").fontWeight(.medium).foregroundStyle(Palette.text2)
-                    + Text(verbatim: " · chưa ra LED")
+                    + Text(" · chưa ra LED")
             } else if count > 0 {
                 let strong = { (text: String) in
                     Text(verbatim: text).fontWeight(.medium).foregroundStyle(Palette.text2)
                 }
-                let sound = summary.soundSource.map { Text(verbatim: " · tiếng ") + strong($0) } ?? Text(verbatim: "")
+                let sound = summary.soundSource.map { Text(" · tiếng ") + strong($0) } ?? Text(verbatim: "")
                 strong("\(count) lớp") + sound
             } else {
-                Text(verbatim: "Trống")
+                Text("Trống")
             }
         }
         .font(.system(size: 11))
@@ -245,18 +253,18 @@ struct LayerBar: View {
 /// Bảng phím lớp (T1.25): đi từ lớp dưới lên, đúng thứ tự hàng của ô Lớp.
 struct LayerKeyTable: View {
     static let rows: [(keys: String, kind: LayerTagKind?, text: String)] = [
-        ("F1", nil, "Xoá tất cả"),
-        ("F2", .background, "Nền · ⇧F2 bỏ ghim nền"),
-        ("F3", .slide, "Trang chiếu"),
-        ("F4", .zoom, "Zoom (bật, tắt)"),
-        ("F5", .clip, "Clip/Ảnh"),
-        ("F6", .overlay, "Lớp phủ"),
-        ("F7", .audio, "Âm thanh"),
+        ("F1", nil, String(localized: "Xoá tất cả")),
+        ("F2", .background, String(localized: "Nền · ⇧F2 bỏ ghim nền")),
+        ("F3", .slide, String(localized: "Trang chiếu")),
+        ("F4", .zoom, String(localized: "Zoom (bật, tắt)")),
+        ("F5", .clip, String(localized: "Clip/Ảnh")),
+        ("F6", .overlay, String(localized: "Lớp phủ")),
+        ("F7", .audio, String(localized: "Âm thanh")),
     ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: "Phím lớp, từ lớp dưới lên").font(.system(size: 12, weight: .semibold))
+            Text("Phím lớp, từ lớp dưới lên").font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text)
             ForEach(Self.rows, id: \.keys) { row in
                 HStack(spacing: 8) {
@@ -271,7 +279,7 @@ struct LayerKeyTable: View {
                     Text(verbatim: row.text).font(.system(size: 12)).foregroundStyle(Palette.text)
                 }
             }
-            Text(verbatim: "Giữ ⇧: cắt ngay, không mờ dần")
+            Text("Giữ ⇧: cắt ngay, không mờ dần")
                 .font(.system(size: 11)).foregroundStyle(Palette.text3)
                 .padding(.top, 2)
         }
@@ -427,7 +435,9 @@ struct LayerItem: Equatable {
         case .background(let value, _)?:
             switch value.kind {
             case .none: break
-            case .color: background = LayerItem(text: "Màu nền", thumb: value.color.map { .color($0) } ?? .none)
+            case .color:
+                background = LayerItem(
+                    text: String(localized: "Màu nền"), thumb: value.color.map { .color($0) } ?? .none)
             case .media:
                 let name = value.mediaID.flatMap { library?.media[$0]?.originalName } ?? "Media"
                 background = LayerItem(text: name, thumb: value.mediaID.map { .media($0) } ?? .none)
@@ -445,9 +455,9 @@ struct LayerItem: Equatable {
         }
         if let playing = state.audio {
             let info = library?.media[playing.mediaID]
-            let name = info?.originalName ?? "Âm thanh"
+            let name = info?.originalName ?? String(localized: "Âm thanh")
             let queued = state.audioQueue.isEmpty ? "" : " · +\(state.audioQueue.count)"
-            let paused = playing.isPaused ? "Tạm dừng · " : ""
+            let paused = playing.isPaused ? String(localized: "Tạm dừng · ") : ""
             var item = LayerItem(text: paused + name + queued, thumb: .media(playing.mediaID))
             if let duration = info?.duration, duration > 0, duration.isFinite {
                 item.playback = LayerItem.Playback(
@@ -462,13 +472,13 @@ struct LayerItem: Equatable {
             audio = library?.media[id].map { LayerItem(text: $0.originalName, thumb: .media(id)) }
         }
         if audioIsOwnTrack {
-            soundSource = "Âm thanh"
+            soundSource = String(localized: "Âm thanh")
         } else if let clipID = state.clipMedia, clip?.playback != nil, state.mediaMuted != true,
             library?.media[clipID]?.hasAudio != false
         {
-            soundSource = "Clip/Ảnh"
+            soundSource = String(localized: "Clip/Ảnh")
         } else if audio != nil {
-            soundSource = "Nền"
+            soundSource = String(localized: "Nền")
         }
     }
 
@@ -539,8 +549,8 @@ struct LayerRow: View {
     private var rowHelp: String {
         if let item { return "\(kind.title): \(item.text)" }
         switch kind {
-        case .slide: return "Lớp Trang chiếu đang trống"
-        case .zoom: return "Lớp Zoom đang trống. Bấm F4 để đưa Zoom lên"
+        case .slide: return String(localized: "Lớp Trang chiếu đang trống")
+        case .zoom: return String(localized: "Lớp Zoom đang trống. Bấm F4 để đưa Zoom lên")
         default: return "Lớp \(kind.title) đang trống. Bấm để mở ngăn \(kind.title), hoặc thả media vào đây"
         }
     }
@@ -649,18 +659,24 @@ struct LayerRow: View {
                     if let end = item?.end, let onEndAction {
                         LayerEndActionMenu(end: end, onChange: onEndAction) { picksCue = true }
                             .sheet(isPresented: $picksCue) {
-                                CuePickerSheet(sourceID: nil, title: "Hết lần phát này thì phát tiếp") { target in
+                                CuePickerSheet(
+                                    sourceID: nil, title: String(localized: "Hết lần phát này thì phát tiếp")
+                                ) { target in
                                     onEndAction(.cue(target))
                                 }
                             }
                     }
                     if let end = item?.end, end.ended {
-                        Text(verbatim: end.cueMissing ? "Mất đích · giữ khung cuối" : "Đã hết · giữ khung cuối")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(end.cueMissing ? Palette.late : Palette.text2)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .padding(.trailing, 2)
+                        Text(
+                            verbatim: end.cueMissing
+                                ? String(localized: "Mất đích · giữ khung cuối")
+                                : String(localized: "Đã hết · giữ khung cuối")
+                        )
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(end.cueMissing ? Palette.late : Palette.text2)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.trailing, 2)
                     } else {
                         if let end = item?.end, !narrow {
                             EndCountdown(playback: playback, end: end)
@@ -670,11 +686,14 @@ struct LayerRow: View {
                     }
                     if let onPause {
                         iconButton(
-                            systemImage: paused ? "play.fill" : "pause.fill", help: paused ? "Phát tiếp" : "Tạm dừng",
+                            systemImage: paused ? "play.fill" : "pause.fill",
+                            help: paused ? String(localized: "Phát tiếp") : String(localized: "Tạm dừng"),
                             action: onPause)
                     }
                     if let onRestart, !narrow {
-                        iconButton(systemImage: "arrow.counterclockwise", help: "Phát lại từ đầu", action: onRestart)
+                        iconButton(
+                            systemImage: "arrow.counterclockwise", help: String(localized: "Phát lại từ đầu"),
+                            action: onRestart)
                     }
                 }
                 if let onUnpin, isPinned {
@@ -688,8 +707,8 @@ struct LayerRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(Text(verbatim: "Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
-                    .accessibilityLabel(Text(verbatim: "Cho nền trở về theo trang"))
+                    .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
+                    .accessibilityLabel(Text("Cho nền trở về theo trang"))
                 }
                 Button(action: onClear) {
                     // Nút xoá to 46 × 22 thay chỗ phím (Phuoc 2026-12-20 "đừng nhỏ quá để thuận lợi bấm").
@@ -771,9 +790,10 @@ private struct RemainingClock: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-        .help(Text(verbatim: paused ? "Tạm dừng, còn lại" : "Còn lại"))
+        .help(Text(verbatim: paused ? String(localized: "Tạm dừng, còn lại") : String(localized: "Còn lại")))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: paused ? "Tạm dừng, còn lại" : "Còn lại"))
+        .accessibilityLabel(
+            Text(verbatim: paused ? String(localized: "Tạm dừng, còn lại") : String(localized: "Còn lại")))
     }
 }
 

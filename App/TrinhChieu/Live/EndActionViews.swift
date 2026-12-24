@@ -17,29 +17,29 @@ enum EndActionText {
 
     static func title(_ action: EndAction) -> String {
         switch action {
-        case .loop: return "Lặp"
-        case .hold: return "Dừng ở khung cuối"
-        case .clear: return "Trả lớp"
-        case .cue: return "Phát tiếp…"
+        case .loop: return String(localized: "Lặp")
+        case .hold: return String(localized: "Dừng ở khung cuối")
+        case .clear: return String(localized: "Trả lớp")
+        case .cue: return String(localized: "Phát tiếp…")
         }
     }
 
     /// Chú thích một dòng dưới tên chế độ trong trình đơn.
     static func detail(_ action: EndAction) -> String {
         switch action {
-        case .loop: return "Nền chuyển động. Tự chọn cho video không tiếng, tới 90 giây."
-        case .hold: return "Clip nội dung. Tự chọn cho video có tiếng hoặc dài hơn 90 giây."
-        case .clear: return "Hết thì lớp mờ dần: nền về theo trang, lớp phủ trống."
-        case .cue: return "Hết thì media bạn chỉ định lên cùng lớp."
+        case .loop: return String(localized: "Nền chuyển động. Tự chọn cho video không tiếng, tới 90 giây.")
+        case .hold: return String(localized: "Clip nội dung. Tự chọn cho video có tiếng hoặc dài hơn 90 giây.")
+        case .clear: return String(localized: "Hết thì lớp mờ dần: nền về theo trang, lớp phủ trống.")
+        case .cue: return String(localized: "Hết thì media bạn chỉ định lên cùng lớp.")
         }
     }
 
     /// Dòng báo trước ở mười giây cuối: "rồi giữ khung cuối", "rồi → Nền chào mừng".
     static func then(_ action: EndAction, cueName: String?) -> String {
         switch action {
-        case .loop: return "rồi lặp lại"
-        case .hold: return "rồi giữ khung cuối"
-        case .clear: return "rồi trả lớp"
+        case .loop: return String(localized: "rồi lặp lại")
+        case .hold: return String(localized: "rồi giữ khung cuối")
+        case .clear: return String(localized: "rồi trả lớp")
         case .cue: return "rồi → \(cueName ?? "media đã mất")"
         }
     }
@@ -106,7 +106,7 @@ struct EndActionMenuItems: View {
             text = "Phát tiếp \(name)…"
         }
         if isAuto, EndActionText.sameMode(choice, current) {
-            text += " · tự chọn"
+            text += String(localized: " · tự chọn")
         }
         return text
     }
@@ -147,14 +147,16 @@ struct EndActionBadge: View {
     }
 
     private func helpText(_ action: EndAction, cueMissing: Bool, locked: Bool) -> String {
-        if locked { return "Đang khoá khi đang nhóm: bấm ⌘L để mở khoá rồi đổi" }
-        if cueMissing { return "Media phát tiếp không còn trong thư viện: hết clip sẽ giữ khung cuối" }
+        if locked { return String(localized: "Đang khoá khi đang nhóm: bấm ⌘L để mở khoá rồi đổi") }
+        if cueMissing {
+            return String(localized: "Media phát tiếp không còn trong thư viện: hết clip sẽ giữ khung cuối")
+        }
         var text = "Khi phát hết: \(EndActionText.title(action))"
         if case .cue(let id) = action, let name = environment.library?.media[id]?.originalName {
             text = "Khi phát hết: phát tiếp \(name)"
         }
         if info.endAction == nil { text += " (tự chọn)" }
-        return text + ". ⌥L bật tắt Lặp"
+        return text + String(localized: ". ⌥L bật tắt Lặp")
     }
 }
 
@@ -174,8 +176,8 @@ struct CuePickerSheet: View {
             Text(verbatim: title)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Palette.text)
-            TextField(text: $query, prompt: Text(verbatim: "Tìm media")) {
-                Text(verbatim: "Tìm media")
+            TextField(text: $query, prompt: Text("Tìm media")) {
+                Text("Tìm media")
             }
             .textFieldStyle(.roundedBorder)
             .onSubmit {
@@ -206,7 +208,7 @@ struct CuePickerSheet: View {
             }
             .frame(minHeight: 260)
             HStack {
-                Text(verbatim: "↩ chọn dòng đầu")
+                Text("↩ chọn dòng đầu")
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.text3)
                 Spacer()
@@ -257,31 +259,34 @@ struct LayerEndActionMenu: View {
                     isOn: Binding(get: { EndActionText.sameMode(end.action, .hold) }, set: { _ in onChange(.hold) })
                 ) {
                     Label(
-                        end.loopsNow ? "Dừng sau vòng này" : "Dừng ở khung cuối", systemImage: EndActionText.icon(.hold)
+                        end.loopsNow ? String(localized: "Dừng sau vòng này") : String(localized: "Dừng ở khung cuối"),
+                        systemImage: EndActionText.icon(.hold)
                     )
                 }
                 Toggle(
                     isOn: Binding(get: { EndActionText.sameMode(end.action, .clear) }, set: { _ in onChange(.clear) })
                 ) {
-                    Label(end.loopsNow ? "Trả lớp sau vòng này" : "Trả lớp", systemImage: EndActionText.icon(.clear))
+                    Label(
+                        end.loopsNow ? String(localized: "Trả lớp sau vòng này") : String(localized: "Trả lớp"),
+                        systemImage: EndActionText.icon(.clear))
                 }
                 Toggle(
                     isOn: Binding(
                         get: { EndActionText.sameMode(end.action, .cue(MediaID(""))) }, set: { _ in onPickCue() })
                 ) {
                     Label(
-                        end.loopsNow ? "Phát tiếp sau vòng này…" : "Phát tiếp…",
+                        end.loopsNow ? String(localized: "Phát tiếp sau vòng này…") : String(localized: "Phát tiếp…"),
                         systemImage: EndActionText.icon(.cue(MediaID(""))))
                 }
             } header: {
-                Text(verbatim: "Lần phát này")
+                Text("Lần phát này")
             }
             if end.isOverride {
                 Divider()
                 Button {
                     onChange(nil)
                 } label: {
-                    Text(verbatim: "Theo thiết lập của media")
+                    Text("Theo thiết lập của media")
                 }
             }
         } label: {

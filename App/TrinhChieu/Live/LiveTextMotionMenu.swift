@@ -19,7 +19,7 @@ struct LiveTextMotionMenu: View {
             }
             if case .fixed(let motion) = choice {
                 Divider()
-                Text(verbatim: "Nhịp")
+                Text("Nhịp")
                 ForEach(TextMotion.Pace.allCases, id: \.self) { pace in
                     item(pace.title, .fixed(TextMotion(kind: motion.kind, pace: pace)))
                 }
@@ -32,8 +32,8 @@ struct LiveTextMotionMenu: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .foregroundStyle(choice == .theme ? Palette.text3 : Palette.text)
-        .help(Text(verbatim: "Hiệu ứng chữ khi đổi trang cho cả buổi; “Theo mẫu” là theo Mẫu trình bày của từng bài"))
-        .accessibilityLabel(Text(verbatim: "Hiệu ứng chữ"))
+        .help(Text("Hiệu ứng chữ khi đổi trang cho cả buổi; “Theo mẫu” là theo Mẫu trình bày của từng bài"))
+        .accessibilityLabel(Text("Hiệu ứng chữ"))
         .accessibilityValue(Text(verbatim: label))
     }
 
@@ -53,8 +53,8 @@ struct LiveTextMotionMenu: View {
 
     private var label: String {
         switch choice {
-        case .theme: return "Hiệu ứng: theo mẫu"
-        case .off: return "Hiệu ứng: tắt"
+        case .theme: return String(localized: "Hiệu ứng: theo mẫu")
+        case .off: return String(localized: "Hiệu ứng: tắt")
         case .fixed(let motion): return "Hiệu ứng: \(motion.kind.title)"
         }
     }
@@ -64,9 +64,9 @@ extension TextMotion.Kind {
     /// Tên trên giao diện (mẫu `design/text-motion.html`).
     var title: String {
         switch self {
-        case .rise: return "Nổi từng dòng"
-        case .focus: return "Nhoè rõ"
-        case .sweep: return "Quét sáng"
+        case .rise: return String(localized: "Nổi từng dòng")
+        case .focus: return String(localized: "Nhoè rõ")
+        case .sweep: return String(localized: "Quét sáng")
         }
     }
 }
@@ -75,8 +75,8 @@ extension TextMotion.Pace {
     var title: String {
         switch self {
         case .quick: return "Nhanh"
-        case .normal: return "Vừa"
-        case .slow: return "Chậm"
+        case .normal: return String(localized: "Vừa")
+        case .slow: return String(localized: "Chậm")
         }
     }
 }

@@ -34,11 +34,11 @@ private struct LockHintLine: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Palette.text)
                 .accessibilityHidden(true)
-            Text(verbatim: "Đang khoá khi đang nhóm. Bấm")
+            Text("Đang khoá khi đang nhóm. Bấm")
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
             KeyCap(keys: "⌘L")
-            Text(verbatim: "để mở khoá.")
+            Text("để mở khoá.")
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
             Spacer(minLength: 0)
@@ -48,7 +48,7 @@ private struct LockHintLine: View {
         .background(Palette.bgRaised)
         .overlay(alignment: .bottom) { Hairline() }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "Đang khoá khi đang nhóm. Bấm Command L để mở khoá."))
+        .accessibilityLabel(Text("Đang khoá khi đang nhóm. Bấm Command L để mở khoá."))
     }
 }
 
@@ -67,7 +67,7 @@ private struct LockReminderLine: View {
                 .foregroundStyle(Palette.text2)
                 .accessibilityHidden(true)
             (Text(verbatim: "Đã tới giờ nhóm \(start). ").font(Typography.controlStrong).foregroundStyle(Palette.text)
-                + Text(verbatim: "Khoá chương trình để không lỡ tay xoá, kéo mục?").font(Typography.control)
+                + Text("Khoá chương trình để không lỡ tay xoá, kéo mục?").font(Typography.control)
                 .foregroundStyle(Palette.text3))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,7 +75,7 @@ private struct LockReminderLine: View {
                 environment.toggleShowLock()
             } label: {
                 Label {
-                    Text(verbatim: "Khoá")
+                    Text("Khoá")
                 } icon: {
                     Image(systemName: "lock.fill")
                 }
@@ -84,7 +84,7 @@ private struct LockReminderLine: View {
             Button {
                 environment.lockFeedback.dismissReminder(for: planID)
             } label: {
-                Text(verbatim: "Bỏ qua")
+                Text("Bỏ qua")
             }
             .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
         }
@@ -102,7 +102,7 @@ private struct LockReminderLine: View {
             .frame(height: 2)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Nhắc khoá chương trình"))
+        .accessibilityLabel(Text("Nhắc khoá chương trình"))
         .task(id: planID) {
             remaining = 1
             if !reduceMotion {

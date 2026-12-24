@@ -433,7 +433,7 @@ struct MediaPanel: View {
                 .help(Text(verbatim: tab.hint))
             Spacer(minLength: 0)
             if currentPlaylist != nil, rows.count > 1 {
-                Text(verbatim: "Kéo thẻ để đổi thứ tự").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Kéo thẻ để đổi thứ tự").font(Typography.caption).foregroundStyle(Palette.text3)
                     .lineLimit(1)
                     .fixedSize()
             }
@@ -454,25 +454,25 @@ struct MediaPanel: View {
                 Image(systemName: "photo").font(.system(size: 9))
             }
             .buttonStyle(.plain)
-            .help(Text(verbatim: "Thẻ nhỏ hơn"))
+            .help(Text("Thẻ nhỏ hơn"))
             Slider(
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
             )
             .controlSize(.mini)
             .tint(Palette.accent)
             .frame(width: 80)
-            .accessibilityLabel(Text(verbatim: "Cỡ thẻ media"))
+            .accessibilityLabel(Text("Cỡ thẻ media"))
             Button {
                 setCardWidth(cardWidth + 24)
             } label: {
                 Image(systemName: "photo").font(.system(size: 13))
             }
             .buttonStyle(.plain)
-            .help(Text(verbatim: "Thẻ lớn hơn"))
+            .help(Text("Thẻ lớn hơn"))
         }
         .foregroundStyle(Palette.text3)
         .fixedSize()
-        .help(Text(verbatim: "Phóng to, thu nhỏ thẻ; nhớ riêng từng ngăn"))
+        .help(Text("Phóng to, thu nhỏ thẻ; nhớ riêng từng ngăn"))
     }
 
     // MARK: - Lưới
@@ -692,7 +692,7 @@ private struct RoleTabs: View {
         }
         .layoutPriority(1)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Ngăn media"))
+        .accessibilityLabel(Text("Ngăn media"))
     }
 
     private func isLive(_ value: MediaRoleTab) -> Bool {
@@ -712,7 +712,7 @@ private struct RoleTabs: View {
             inputsOpen = true
         } label: {
             label(
-                tag: .zoom, title: "Nguồn vào", selected: inputsOpen, targeted: false,
+                tag: .zoom, title: String(localized: "Nguồn vào"), selected: inputsOpen, targeted: false,
                 live: [LayerKind.zoom, .background, .overlay].contains {
                     if case .input? = environment.show?.state.layers[$0] { return true }
                     return false
@@ -720,7 +720,7 @@ private struct RoleTabs: View {
             )
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: "Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
+        .help(Text("Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
         .accessibilityAddTraits(inputsOpen ? .isSelected : [])
     }
 
@@ -769,7 +769,7 @@ private struct RoleTabs: View {
         .overlay(alignment: .topTrailing) {
             if live {
                 Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(2)
-                    .accessibilityLabel(Text(verbatim: "Đang có trên màn"))
+                    .accessibilityLabel(Text("Đang có trên màn"))
             }
         }
         .contentShape(Rectangle())
@@ -825,7 +825,7 @@ private struct PlaylistColumn: View {
                 Button {
                     folded.toggle()
                 } label: {
-                    Text(verbatim: folded ? "›" : "‹ Thu gọn")
+                    Text(verbatim: folded ? "›" : String(localized: "‹ Thu gọn"))
                         .font(folded ? .system(size: 14) : Typography.small)
                         .foregroundStyle(Palette.text3)
                         .frame(maxWidth: .infinity, alignment: folded ? .center : .trailing)
@@ -834,7 +834,11 @@ private struct PlaylistColumn: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
+                .help(
+                    Text(
+                        verbatim: folded
+                            ? String(localized: "Mở cột danh sách phát")
+                            : String(localized: "Thu gọn cột danh sách phát")))
                 if !folded {
                     rows
                 }
@@ -847,7 +851,7 @@ private struct PlaylistColumn: View {
         .background(Palette.bgPanel)
         .overlay(alignment: .trailing) { Rectangle().fill(Palette.line).frame(width: 1) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Danh sách phát"))
+        .accessibilityLabel(Text("Danh sách phát"))
     }
 
     @ViewBuilder private var rows: some View {
@@ -856,7 +860,7 @@ private struct PlaylistColumn: View {
         ) {
             selectionRaw = MediaListSelection.all.raw
         }
-        Text(verbatim: "Danh sách phát")
+        Text("Danh sách phát")
             .font(Typography.small)
             .foregroundStyle(Palette.text3)
             .padding(.horizontal, 14)
@@ -873,7 +877,7 @@ private struct PlaylistColumn: View {
             .contextMenu { menu(for: playlist) }
         }
         PlaylistRowView(
-            title: "+ Danh sách mới", meta: nil, count: nil, isSelected: false, isSecondary: true,
+            title: String(localized: "+ Danh sách mới"), meta: nil, count: nil, isSelected: false, isSecondary: true,
             onDrop: { media in
                 if let id = environment.newMediaPlaylist(items: media) {
                     selectionRaw = id.uuidString
@@ -884,7 +888,7 @@ private struct PlaylistColumn: View {
                 selectionRaw = id.uuidString
             }
         }
-        .help(Text(verbatim: "Tạo danh sách phát mới. Kéo media thả vào đây để tạo danh sách có sẵn media đó."))
+        .help(Text("Tạo danh sách phát mới. Kéo media thả vào đây để tạo danh sách có sẵn media đó."))
         .padding(.top, 6)
     }
 
@@ -893,40 +897,40 @@ private struct PlaylistColumn: View {
         Button {
             environment.renameMediaPlaylist(playlist.id)
         } label: {
-            Text(verbatim: "Đổi tên…")
+            Text("Đổi tên…")
         }
         Button {
             if let copy = environment.library?.duplicateMediaPlaylist(playlist.id) {
                 selectionRaw = copy.id.uuidString
             }
         } label: {
-            Text(verbatim: "Nhân bản")
+            Text("Nhân bản")
         }
         Picker(
             selection: Binding(
                 get: { playlist.endBehavior },
                 set: { environment.library?.setEndBehavior($0, ofPlaylist: playlist.id) })
         ) {
-            Text(verbatim: "Theo từng media").tag(PlaylistEndBehavior.perMedia)
-            Text(verbatim: "Phát tiếp mục kế").tag(PlaylistEndBehavior.playNext)
-            Text(verbatim: "Lặp cả danh sách").tag(PlaylistEndBehavior.loopAll)
+            Text("Theo từng media").tag(PlaylistEndBehavior.perMedia)
+            Text("Phát tiếp mục kế").tag(PlaylistEndBehavior.playNext)
+            Text("Lặp cả danh sách").tag(PlaylistEndBehavior.loopAll)
         } label: {
             // Âm thanh qua hàng chờ (T1.18); video bấm từ danh sách thì lớp theo danh sách (T1.21, ``PlaylistFollow``).
-            Text(verbatim: "Khi phát hết")
+            Text("Khi phát hết")
         }
         .pickerStyle(.menu)
         Divider()
         Button {
             environment.appendPlaylistToPlan(playlist.id)
         } label: {
-            Text(verbatim: "Thêm cả danh sách vào Chương trình")
+            Text("Thêm cả danh sách vào Chương trình")
         }
         .disabled(playlist.items.isEmpty)
         // TD.6: mỗi ảnh, video của danh sách thành một trang của vòng.
         Button {
             environment.beginPreServiceLoop(media: playlist.items)
         } label: {
-            Text(verbatim: "Tạo Vòng trước giờ nhóm từ danh sách…")
+            Text("Tạo Vòng trước giờ nhóm từ danh sách…")
         }
         .disabled(playlist.items.isEmpty)
         Divider()
@@ -935,7 +939,7 @@ private struct PlaylistColumn: View {
                 selectionRaw = MediaListSelection.all.raw
             }
         } label: {
-            Text(verbatim: "Xoá danh sách…")
+            Text("Xoá danh sách…")
         }
     }
 }
@@ -1036,7 +1040,7 @@ private struct RemovedMediaCard: View {
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-            Text(verbatim: "Đã xoá khỏi thư viện")
+            Text("Đã xoá khỏi thư viện")
                 .font(Typography.control)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
@@ -1046,11 +1050,11 @@ private struct RemovedMediaCard: View {
             Button {
                 environment.setMedia([mediaID], inPlaylist: playlistID, false)
             } label: {
-                Text(verbatim: "Bỏ khỏi danh sách này")
+                Text("Bỏ khỏi danh sách này")
             }
         }
         .draggable(mediaID.rawValue)
-        .help(Text(verbatim: "Media này đã bị xoá khỏi thư viện. Khôi phục từ thùng rác thì hiện lại."))
+        .help(Text("Media này đã bị xoá khỏi thư viện. Khôi phục từ thùng rác thì hiện lại."))
     }
 }
 
@@ -1102,8 +1106,10 @@ struct MediaCard: View {
                         )
                         .padding(6)
                     } else if isPaused {
-                        Pill(text: "Tạm dừng", foreground: Palette.bgWindow, background: Palette.late)
-                            .padding(6)
+                        Pill(
+                            text: String(localized: "Tạm dừng"), foreground: Palette.bgWindow, background: Palette.late
+                        )
+                        .padding(6)
                     } else if onBackground {
                         Pill(
                             text: String(localized: "On background"), foreground: Palette.onAccent,
@@ -1117,8 +1123,11 @@ struct MediaCard: View {
                         )
                         .padding(6)
                     } else if onClip {
-                        Pill(text: "Trên lớp Clip/Ảnh", foreground: Palette.onAccent, background: Palette.accent)
-                            .padding(6)
+                        Pill(
+                            text: String(localized: "Trên lớp Clip/Ảnh"), foreground: Palette.onAccent,
+                            background: Palette.accent
+                        )
+                        .padding(6)
                     }
                 }
                 .overlay(alignment: .bottomLeading) {
@@ -1130,8 +1139,11 @@ struct MediaCard: View {
                 .overlay(alignment: .bottomTrailing) {
                     // Nền chuyển động (N7.3, mẫu `generated-backgrounds.html` trạng thái `panel`).
                     if info.isGeneratedBackground && !isMissing {
-                        Pill(text: "∿ Chuyển động", foreground: Palette.text, background: Palette.bgStage.opacity(0.85))
-                            .padding(6)
+                        Pill(
+                            text: String(localized: "∿ Chuyển động"), foreground: Palette.text,
+                            background: Palette.bgStage.opacity(0.85)
+                        )
+                        .padding(6)
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -1159,11 +1171,11 @@ struct MediaCard: View {
                 Spacer(minLength: 0)
                 if info.isGeneratedBackground {
                     if GeneratedBackground.builtIn(info.id) != nil {
-                        Text(verbatim: "Dựng sẵn")
+                        Text("Dựng sẵn")
                             .font(Typography.caption)
                             .foregroundStyle(Palette.text3)
                     }
-                    Text(verbatim: "lặp")
+                    Text("lặp")
                         .font(Typography.numberSmall)
                         .foregroundStyle(Palette.text3)
                 } else if let duration = info.duration, info.kind == .video {
@@ -1203,12 +1215,12 @@ struct MediaCard: View {
                 Button {
                     environment.editGeneratedBackground(info.id)
                 } label: {
-                    Text(verbatim: "Sửa Nền chuyển động…")
+                    Text("Sửa Nền chuyển động…")
                 }
                 Button {
                     Task { await environment.duplicateGeneratedBackground(info) }
                 } label: {
-                    Text(verbatim: "Nhân bản")
+                    Text("Nhân bản")
                 }
                 Divider()
             }
@@ -1220,13 +1232,13 @@ struct MediaCard: View {
                     Button {
                         environment.toggleMediaPause(on: target)
                     } label: {
-                        Text(verbatim: isPaused ? "Phát tiếp" : "Tạm dừng")
+                        Text(verbatim: isPaused ? String(localized: "Phát tiếp") : String(localized: "Tạm dừng"))
                     }
                 }
                 Button {
                     environment.restartMedia(on: target)
                 } label: {
-                    Text(verbatim: "Phát lại từ đầu")
+                    Text("Phát lại từ đầu")
                 }
                 Divider()
             }
@@ -1249,7 +1261,7 @@ struct MediaCard: View {
                         .disabled(choice == role)
                     }
                 } label: {
-                    Text(verbatim: "Chuyển sang")
+                    Text("Chuyển sang")
                 }
                 Divider()
             }
@@ -1257,7 +1269,7 @@ struct MediaCard: View {
                 Menu {
                     EndActionMenuItems(info: info) { picksCue = true }
                 } label: {
-                    Text(verbatim: "Khi phát hết")
+                    Text("Khi phát hết")
                 }
                 .disabled(isMissing || environment.show?.state.isLocked == true)
                 Button {
@@ -1265,7 +1277,7 @@ struct MediaCard: View {
                 } label: {
                     Text(
                         verbatim: (info.cues?.isEmpty == false)
-                            ? "Mốc của clip (\(info.cues?.count ?? 0))…" : "Mốc của clip…")
+                            ? "Mốc của clip (\(info.cues?.count ?? 0))…" : String(localized: "Mốc của clip…"))
                 }
                 .disabled(isMissing)
                 thumbnailMenu.disabled(isMissing)
@@ -1274,7 +1286,7 @@ struct MediaCard: View {
                 Button {
                     environment.beginPreServiceLoop(media: [info.id])
                 } label: {
-                    Text(verbatim: "Tạo Vòng trước giờ nhóm…")
+                    Text("Tạo Vòng trước giờ nhóm…")
                 }
             }
             Menu {
@@ -1293,16 +1305,16 @@ struct MediaCard: View {
                 Button {
                     environment.newMediaPlaylist(items: [info.id])
                 } label: {
-                    Text(verbatim: "Danh sách mới…")
+                    Text("Danh sách mới…")
                 }
             } label: {
-                Text(verbatim: "Danh sách phát")
+                Text("Danh sách phát")
             }
             if let inPlaylist {
                 Button {
                     environment.setMedia([info.id], inPlaylist: inPlaylist, false)
                 } label: {
-                    Text(verbatim: "Bỏ khỏi danh sách này")
+                    Text("Bỏ khỏi danh sách này")
                 }
             }
             Divider()
@@ -1311,14 +1323,14 @@ struct MediaCard: View {
                     environment.appendToPlan(item)
                 }
             } label: {
-                Text(verbatim: "Thêm vào chương trình")
+                Text("Thêm vào chương trình")
             }
             .disabled(isMissing || environment.activePlan == nil)
             if environment.isQuickPinned(info.id) {
                 Button {
                     environment.toggleQuickPin(info.id, layer: .background)
                 } label: {
-                    Text(verbatim: "Gỡ khỏi Bảng bấm nhanh")
+                    Text("Gỡ khỏi Bảng bấm nhanh")
                 }
                 .disabled(!environment.canEditQuickBoard)
             } else {
@@ -1327,15 +1339,15 @@ struct MediaCard: View {
                     Button {
                         environment.toggleQuickPin(info.id, layer: .background)
                     } label: {
-                        Text(verbatim: "Lên Nền")
+                        Text("Lên Nền")
                     }
                     Button {
                         environment.toggleQuickPin(info.id, layer: .overlay)
                     } label: {
-                        Text(verbatim: "Lên Lớp phủ")
+                        Text("Lên Lớp phủ")
                     }
                 } label: {
-                    Text(verbatim: "Ghim vào Bảng bấm nhanh")
+                    Text("Ghim vào Bảng bấm nhanh")
                 } primaryAction: {
                     environment.toggleQuickPin(info.id, layer: role == .overlay ? .overlay : .background)
                 }
@@ -1348,7 +1360,10 @@ struct MediaCard: View {
                     confirmsDelete = true
                 }
             } label: {
-                Text(verbatim: isLive ? "Xoá khỏi thư viện… (gỡ khỏi màn trước)" : "Xoá khỏi thư viện…")
+                Text(
+                    verbatim: isLive
+                        ? String(localized: "Xoá khỏi thư viện… (gỡ khỏi màn trước)")
+                        : String(localized: "Xoá khỏi thư viện…"))
             }
             .disabled(!environment.canDeleteMedia(info.id))
         }
@@ -1358,22 +1373,22 @@ struct MediaCard: View {
             Button(role: .destructive) {
                 Task { deleteNote = await environment.deleteMedia(info.id) }
             } label: {
-                Text(verbatim: "Xoá")
+                Text("Xoá")
             }
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Giữ lại")
+                Text("Giữ lại")
             }
         } message: {
             Text(verbatim: MediaDeleteText.message(references: deleteReferences))
         }
         .alert(
-            Text(verbatim: "Chưa xoá được media"),
+            Text("Chưa xoá được media"),
             isPresented: Binding(get: { deleteNote != nil }, set: { if !$0 { deleteNote = nil } })
         ) {
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: "Đóng")
+                Text("Đóng")
             }
         } message: {
             Text(verbatim: deleteNote ?? "")
@@ -1409,17 +1424,17 @@ extension MediaCard {
             Button {
                 environment.chooseMediaThumbnailImage(info)
             } label: {
-                Text(verbatim: "Chọn ảnh từ tệp…")
+                Text("Chọn ảnh từ tệp…")
             }
             Divider()
             Button {
                 environment.resetMediaThumbnail(info)
             } label: {
-                Text(verbatim: "Dùng lại ảnh mặc định (giây thứ 3)")
+                Text("Dùng lại ảnh mặc định (giây thứ 3)")
             }
             .disabled(!environment.mediaThumbnails.isCustom(info.id))
         } label: {
-            Text(verbatim: "Ảnh đại diện")
+            Text("Ảnh đại diện")
         }
     }
 }
@@ -1459,8 +1474,11 @@ struct MediaThumbnailView: View {
         }
         .overlay(alignment: .bottomLeading) {
             if thumbs.customFailed.contains(info.id) {
-                Pill(text: "Không lấy được ảnh", foreground: Palette.text2, background: Palette.bgRaised)
-                    .padding(6)
+                Pill(
+                    text: String(localized: "Không lấy được ảnh"), foreground: Palette.text2,
+                    background: Palette.bgRaised
+                )
+                .padding(6)
             }
         }
         .aspectRatio(16 / 9, contentMode: .fit)
@@ -1698,7 +1716,8 @@ private struct AudioRow: View {
             } label: {
                 Text(
                     verbatim: environment.isQuickPinned(info.id)
-                        ? "Gỡ khỏi Bảng bấm nhanh" : "Ghim vào Bảng bấm nhanh (bấm là phát, bấm lại là tắt)")
+                        ? String(localized: "Gỡ khỏi Bảng bấm nhanh")
+                        : String(localized: "Ghim vào Bảng bấm nhanh (bấm là phát, bấm lại là tắt)"))
             }
             .disabled(!environment.canEditQuickBoard)
             if let playlistID {
@@ -1706,7 +1725,7 @@ private struct AudioRow: View {
                 Button {
                     environment.setMedia([info.id], inPlaylist: playlistID, false)
                 } label: {
-                    Text(verbatim: "Bỏ khỏi danh sách này")
+                    Text("Bỏ khỏi danh sách này")
                 }
             }
         }

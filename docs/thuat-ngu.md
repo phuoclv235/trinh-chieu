@@ -70,6 +70,7 @@
 | Khối đếm ngược riêng trên LED, theo một khe Đồng hồ, có kiểu chữ và chuyển động (TB.5) | Đếm ngược trên LED | `LedCountdown`, `CountdownStyle`, `LedCountdownLayout` | Countdown overlay, đồng hồ LED |
 | Kiểu của khối đếm ngược: phông, cỡ, màu, vị trí, nền, chuyển động, khi hết giờ | Kiểu đếm ngược | `CountdownStyle` | Giao diện đồng hồ |
 | Lớp Zoom ở kiểu một hàng khung người dự nhỏ trôi hay đứng yên ngay trên phần khuất của Màn LED, chữ co lên trên (TB.6) | Dải Zoom | `ZoomRibbonStyle`, `ZoomRibbonPlacement`, `ZoomRibbonReel`, `ShowState.zoomRibbon` | Filmstrip, ribbon, dải người dự |
+| Cỡ và chỗ của khối Zoom hay khối phụ đề, kéo ngay trên khung xem trước LED, nhớ theo từng Cảnh đầu ra mà không sửa tệp Cảnh (TB.8); chế độ kéo là "Chỉnh vị trí" | Vị trí trực tiếp | `LivePlacement`, `LivePlacements`, `PlacedLayer`, `ShowSettings.livePlacements` | Override, ghi đè vị trí, khung tự do |
 | Chuyển động riêng của một lớp có khe khi hiện, ẩn, đổi nội dung | Chuyển động của lớp | `LayerMotion` | Animation lớp |
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
 | Vùng trang chiếu chỉ lấy chữ của trang, dàn lại cho vừa vùng (dải chữ dưới hình camera gửi lên Zoom) | Chữ dàn theo vùng | `SlideTextLayout.band`, `LookRegion.textLayout` | Lower third (trên giao diện) |
@@ -221,3 +222,64 @@
 | Thánh ca, Thi thiên | Thánh vịnh |
 | Kinh Thánh | Thánh Kinh (trừ khi trích tên riêng) |
 | Lời cầu nguyện | Kinh nguyện |
+
+## Tên tiếng Anh trên giao diện (TQ.1)
+
+Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-dien-anh-viet.md`) dùng đúng một tên cho mỗi khái niệm, theo cách gọi quen của phần mềm trình chiếu nhà thờ. Từ Tin Lành: Church, service, Pastor, hymn, sermon, Scripture; không dùng Mass, Priest, homily, liturgy. Viết hoa kiểu câu như macOS ("Service plan", không "Service Plan").
+
+| Tên trên giao diện (Việt) | Tên tiếng Anh |
+| --- | --- |
+| Bộ trình chiếu | Presentation |
+| Trang chiếu | Slide |
+| Đoạn | Group |
+| Thứ tự hát | Arrangement |
+| Kệ Bài hát, Kệ Nội dung | Songs shelf, Content shelf |
+| Chương trình buổi nhóm | Service plan |
+| Mục | Item |
+| Mẫu trình bày | Theme |
+| Ô mẫu | Theme slot |
+| Đầu ra | Output |
+| Khung vẽ | Canvas |
+| Cảnh đầu ra | Output look |
+| Vùng | Region |
+| Vùng xem chính, Phần khuất | Main viewing area, Hidden zone |
+| Thành phần | Component |
+| Mảng màu | Color fill |
+| Bộ lọc | Filters |
+| Cửa sổ phát | Broadcast window |
+| Camera ảo | Virtual camera |
+| Hình chia sẻ | Shared output |
+| Màn hình nhắc | Stage display |
+| Màn LED | LED wall |
+| Nguồn vào | Input |
+| Nguồn Zoom | Zoom source |
+| Lớp | Layer |
+| Lớp phủ | Overlay |
+| Nền | Background |
+| Xem trước | Preview |
+| Lên màn | Go live |
+| Màn đen | Black |
+| Xoá chữ | Clear text |
+| Máy con | Node |
+| Cầu nối (Zoom) | Bridge |
+| Phiên dịch | Interpretation |
+| Hội Thánh, buổi nhóm, Mục sư, thánh ca, bài giảng | Church, service, Pastor, hymn, sermon |
+| Cảnh | Look |
+| Cảnh đèn | Light cue |
+| Bảng bấm nhanh | Quick board |
+| Thao tác nhanh | Quick action |
+| Nền chuyển động | Motion background |
+| Ngăn (khung Media) | Bin |
+| Danh sách phát | Playlist |
+| Mốc (của clip) | Marker |
+| Vòng trước giờ nhóm | Pre-service loop |
+| Đồng hồ | Timers |
+| Tập dượt | Rehearsal |
+| Khoá khi đang nhóm | Lock during the service |
+| Bảng Sân khấu, Sân khấu Zoom | Stage board, Zoom Stage |
+| Dải Zoom | Zoom strip |
+| Mẫu chữ khi chiếu | Live text style |
+| Hiệu ứng chữ | Text transition |
+| Soạn thảo | Editor |
+| Thư viện | Library |
+

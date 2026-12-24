@@ -97,14 +97,14 @@ extension AppEnvironment {
 
     static func groupName(_ kind: GroupLabelKind) -> String {
         switch kind {
-        case .verse: return "câu"
-        case .chorus: return "Điệp khúc"
-        case .prechorus: return "Tiền điệp khúc"
-        case .bridge: return "Cầu nối"
-        case .tag: return "đoạn lặp"
-        case .intro: return "Dạo đầu"
-        case .ending: return "Kết"
-        case .custom: return "đoạn này"
+        case .verse: return String(localized: "câu")
+        case .chorus: return String(localized: "Điệp khúc")
+        case .prechorus: return String(localized: "Tiền điệp khúc")
+        case .bridge: return String(localized: "Cầu nối")
+        case .tag: return String(localized: "đoạn lặp")
+        case .intro: return String(localized: "Dạo đầu")
+        case .ending: return String(localized: "Kết")
+        case .custom: return String(localized: "đoạn này")
         }
     }
 
@@ -152,13 +152,13 @@ struct SlideNumberBadge: View {
                 let missing = number > count
                 VStack(spacing: 6) {
                     HStack(spacing: 12) {
-                        Text(verbatim: "Tới trang").font(Typography.body).foregroundStyle(Palette.text2)
+                        Text("Tới trang").font(Typography.body).foregroundStyle(Palette.text2)
                         Text(verbatim: entry.digits)
                             .font(.system(size: 24, weight: .semibold).monospacedDigit())
                             .foregroundStyle(missing ? Palette.danger : Palette.text)
                         Text(verbatim: "/ \(count)").font(Typography.number).foregroundStyle(Palette.text3)
                         KeyCap(keys: "↩")
-                        Text(verbatim: "lên màn").font(Typography.caption).foregroundStyle(Palette.text3)
+                        Text("lên màn").font(Typography.caption).foregroundStyle(Palette.text3)
                         KeyCap(keys: "esc")
                     }
                     if missing {

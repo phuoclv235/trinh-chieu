@@ -42,7 +42,7 @@ enum AutoRunText {
         let seconds = Int(left.rounded(.up))
         let then = auto.then == .next ? "Rồi sang trang kế" : "Rồi về lại trang đầu của mục"
         if auto.dueAt == nil {
-            let reason = auto.isPausedByUser ? "Đang tạm dừng" : "Đang đóng băng"
+            let reason = auto.isPausedByUser ? String(localized: "Đang tạm dừng") : String(localized: "Đang đóng băng")
             return ("\(reason), còn \(seconds) giây", then)
         }
         if auto.onMediaEnd {
@@ -53,8 +53,8 @@ enum AutoRunText {
 
     /// Chữ ngắn trên nút ở thanh dưới lưới.
     static func short(_ auto: AutoAdvanceState?, runsActions: Bool, now: Date) -> String {
-        guard runsActions else { return "Hành động: tắt" }
-        guard let auto else { return "Tự chạy" }
+        guard runsActions else { return String(localized: "Hành động: tắt") }
+        guard let auto else { return String(localized: "Tự chạy") }
         let left = auto.dueAt.map { max(0, $0.timeIntervalSince(now)) } ?? max(0, auto.remaining)
         let seconds = Int(left.rounded(.up))
         return auto.dueAt == nil ? "Dừng · \(seconds) giây" : "\(seconds) giây"
@@ -85,7 +85,7 @@ struct AutoRunButton: View {
         }
         .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
         .fixedSize()
-        .help(Text(verbatim: "Tự chạy: tạm dừng tự sang trang (⌘.), bật tắt hành động theo trang"))
+        .help(Text("Tự chạy: tạm dừng tự sang trang (⌘.), bật tắt hành động theo trang"))
         .disabled(environment.show == nil)
         .popover(isPresented: $isShown, arrowEdge: .top) {
             AutoRunPanel()
@@ -102,7 +102,7 @@ struct AutoRunPanel: View {
         let auto = environment.show?.state.autoAdvance
         let runs = environment.runsSlideActions
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Tự chạy")
+            Text("Tự chạy")
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
             if runs {
@@ -124,7 +124,7 @@ struct AutoRunPanel: View {
                 .disabled(auto == nil)
             }
             Toggle(isOn: Binding(get: { runs }, set: { environment.setRunSlideActions($0) })) {
-                Text(verbatim: "Chạy hành động theo trang")
+                Text("Chạy hành động theo trang")
                     .font(Typography.body)
                     .foregroundStyle(Palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,8 +141,9 @@ struct AutoRunPanel: View {
         .background(Palette.bgOverlay)
     }
 
-    static let onHint = "Giữ ⌥ khi bấm thẻ để chiếu trần. Bấm tay sang trang hoặc F1 là huỷ tự sang trang."
-    static let offHint = "Đang tắt: bấm trang chỉ lên chữ. Dấu trên thẻ mờ đi."
+    static let onHint = String(
+        localized: "Giữ ⌥ khi bấm thẻ để chiếu trần. Bấm tay sang trang hoặc F1 là huỷ tự sang trang.")
+    static let offHint = String(localized: "Đang tắt: bấm trang chỉ lên chữ. Dấu trên thẻ mờ đi.")
 
     @ViewBuilder
     private func statusView(_ auto: AutoAdvanceState?, now: Date) -> some View {
@@ -162,7 +163,7 @@ struct AutoRunPanel: View {
                 }
             }
         } else {
-            Text(verbatim: "Trang đang lên màn không tự sang trang.")
+            Text("Trang đang lên màn không tự sang trang.")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
         }
@@ -174,7 +175,8 @@ struct AutoRunCommands: Commands {
     let environment: AppEnvironment
 
     private var pauseTitle: String {
-        environment.hasAutoAdvance && environment.isAutoAdvancePaused ? "Chạy tiếp tự chạy" : "Tạm dừng tự chạy"
+        environment.hasAutoAdvance && environment.isAutoAdvancePaused
+            ? String(localized: "Chạy tiếp tự chạy") : String(localized: "Tạm dừng tự chạy")
     }
 
     var body: some Commands {
@@ -189,14 +191,16 @@ struct AutoRunCommands: Commands {
             Button {
                 environment.setRunSlideActions(!environment.runsSlideActions)
             } label: {
-                Text(verbatim: environment.runsSlideActions ? "Tắt hành động theo trang" : "Bật hành động theo trang")
+                Text(
+                    verbatim: environment.runsSlideActions
+                        ? String(localized: "Tắt hành động theo trang") : String(localized: "Bật hành động theo trang"))
             }
             .disabled(environment.show == nil)
             // Thao tác nhanh (TD.4 PR 2b) đi kèm ở đây: khối `.commands` của ứng dụng đã đủ mười mục.
             Button {
                 environment.openMacroManager()
             } label: {
-                Text(verbatim: "Thao tác nhanh…")
+                Text("Thao tác nhanh…")
             }
             // ⌃⌥⌘M: ⌥⌘M đã là hiện, ẩn khung Media (LiveKeyMap), hai việc không chung một phím (G2, 22/12).
             .keyboardShortcut("m", modifiers: [.command, .option, .control])

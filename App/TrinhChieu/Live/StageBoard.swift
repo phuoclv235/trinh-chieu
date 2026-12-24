@@ -18,8 +18,9 @@ struct StageBoard: View {
 
     /// Bốn bố cục của Bảng theo phím `1` đến `4`.
     static let layouts: [(kind: StageLayoutKind, title: String)] = [
-        (.grid, "Lưới"), (.spotlightStrip, "Tiêu điểm"), (.sideBySide, "Cạnh nhau"),
-        (.shareWithSpeaker, "Chia sẻ kèm người nói"),
+        (.grid, String(localized: "Lưới")), (.spotlightStrip, String(localized: "Tiêu điểm")),
+        (.sideBySide, String(localized: "Cạnh nhau")),
+        (.shareWithSpeaker, String(localized: "Chia sẻ kèm người nói")),
     ]
 
     var body: some View {
@@ -47,20 +48,20 @@ struct StageBoard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.bgPanel)
         .alert(
-            Text(verbatim: "Đổi tên hiện"),
+            Text("Đổi tên hiện"),
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
         ) {
-            TextField(text: $renameText) { Text(verbatim: "Tên hiện trên LED") }
+            TextField(text: $renameText) { Text("Tên hiện trên LED") }
             Button {
                 if let id = renaming { meeting.performStage(.rename(id, renameText)) }
                 renaming = nil
             } label: {
-                Text(verbatim: "Đổi tên")
+                Text("Đổi tên")
             }
             Button(role: .cancel) {
                 renaming = nil
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
         } message: {
             Text(verbatim: Self.renameHint)
@@ -68,11 +69,17 @@ struct StageBoard: View {
     }
 
     static let renameHint =
-        "Để trống là dùng lại tên trong Zoom. Tên được nhớ cho lần vào phòng sau và lưu cùng bố cục."
+        String(localized: "Để trống là dùng lại tên trong Zoom. Tên được nhớ cho lần vào phòng sau và lưu cùng bố cục.")
     static let saveHint =
-        "Lưu bố cục, thứ tự, người ẩn, tiêu điểm và tên hiện theo tên người dự. Gọi lại một chạm bằng ⌥1 đến ⌥9."
+        String(
+            localized:
+                "Lưu bố cục, thứ tự, người ẩn, tiêu điểm và tên hiện theo tên người dự. Gọi lại một chạm bằng ⌥1 đến ⌥9."
+        )
     static let emptyHint =
-        "Vào phòng ở ô Zoom phía trên. Bố cục đã lưu được gọi lại theo tên người dự, kể cả người vào phòng sau."
+        String(
+            localized:
+                "Vào phòng ở ô Zoom phía trên. Bố cục đã lưu được gọi lại theo tên người dự, kể cả người vào phòng sau."
+        )
 
     private func beginRename(_ id: StageTileID) {
         renameText = environment.zoomMeeting.board.state.displayName(of: id)
@@ -85,7 +92,7 @@ struct StageBoard: View {
         let isLive = environment.show?.state.pinnedInput?.id == .zoomFeed(.stage)
         let locked = meeting.board.state.isLocked
         return HStack(spacing: 10) {
-            Text(verbatim: "Sân khấu Zoom").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Sân khấu Zoom").font(Typography.blockTitle).foregroundStyle(Palette.text)
             if let room = meeting.currentRoom {
                 let title = room.name.isEmpty ? room.formattedNumber : room.name
                 Text(verbatim: "\(title) · \(meeting.guests.count) người dự")
@@ -93,21 +100,21 @@ struct StageBoard: View {
             }
             Spacer(minLength: 8)
             if isLive {
-                Pill(text: "Đang trên LED", foreground: Palette.onAccent, background: Palette.accent)
+                Pill(text: String(localized: "Đang trên LED"), foreground: Palette.onAccent, background: Palette.accent)
             } else {
-                Pill(text: "Chưa lên màn", foreground: Palette.text2, background: Palette.bgRaised)
+                Pill(text: String(localized: "Chưa lên màn"), foreground: Palette.text2, background: Palette.bgRaised)
             }
             Button {
                 meeting.performStage(locked ? .unlock : .lock)
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: locked ? "lock.fill" : "lock.open")
-                    Text(verbatim: locked ? "Đang khoá" : "Khoá")
+                    Text(verbatim: locked ? String(localized: "Đang khoá") : String(localized: "Khoá"))
                     KeyCap(keys: "⌥L", bare: true)
                 }
             }
             .buttonStyle(ControlButtonStyle(kind: locked ? .primary : .standard, small: true))
-            .help(Text(verbatim: "Khoá: người vào, ra phòng không làm xô bố cục đang lên LED (⌥L)"))
+            .help(Text("Khoá: người vào, ra phòng không làm xô bố cục đang lên LED (⌥L)"))
             .disabled(meeting.currentRoom == nil)
             IconButton(
                 systemImage: "xmark", label: "Đóng Bảng Sân khấu", shortcutHint: "⌥S", small: true, action: onClose)
@@ -122,17 +129,17 @@ struct StageBoard: View {
             SegmentedChoice(
                 options: Self.layouts.map { .init(value: $0.kind, title: $0.title) },
                 selection: Binding(get: { state.layout }, set: { meeting.performStage(.setLayout($0)) }),
-                accessibilityTitle: Text(verbatim: "Bố cục Sân khấu")
+                accessibilityTitle: Text("Bố cục Sân khấu")
             )
             .frame(height: 26)
-            .help(Text(verbatim: "Phím 1 đến 4"))
+            .help(Text("Phím 1 đến 4"))
             Toggle(
                 isOn: Binding(get: { state.followsSpeaker }, set: { meeting.performStage(.setFollowsSpeaker($0)) })
             ) {
-                Text(verbatim: "Tự theo người nói").font(Typography.control)
+                Text("Tự theo người nói").font(Typography.control)
             }
             .toggleStyle(.switch).controlSize(.mini)
-            Text(verbatim: "Người tắt camera").font(Typography.control).foregroundStyle(Palette.text2)
+            Text("Người tắt camera").font(Typography.control).foregroundStyle(Palette.text2)
             SegmentedChoice(
                 options: NoVideoPlacement.allCases.map { .init(value: $0, title: $0.title) },
                 selection: Binding(
@@ -143,22 +150,22 @@ struct StageBoard: View {
                             meeting.performStage(.setRowsNoVideo(placement == .row))
                         }
                     }),
-                accessibilityTitle: Text(verbatim: "Người tắt camera")
+                accessibilityTitle: Text("Người tắt camera")
             )
             .frame(height: 26)
-            .help(Text(verbatim: "Hàng dưới: lưới chỉ còn người có hình, người tắt camera thành thẻ tên ở mép dưới"))
+            .help(Text("Hàng dưới: lưới chỉ còn người có hình, người tắt camera thành thẻ tên ở mép dưới"))
             Spacer(minLength: 0)
             Button {
                 showsMotion.toggle()
             } label: {
                 Label {
-                    Text(verbatim: "Chuyển động")
+                    Text("Chuyển động")
                 } icon: {
                     Image(systemName: "wind")
                 }
             }
             .buttonStyle(ControlButtonStyle(small: true))
-            .help(Text(verbatim: "Tốc độ, kiểu chuyển, khe giữa ô và bo góc của Sân khấu"))
+            .help(Text("Tốc độ, kiểu chuyển, khe giữa ô và bo góc của Sân khấu"))
             .popover(isPresented: $showsMotion, arrowEdge: .bottom) {
                 StageMotionPanel(meeting: meeting)
             }
@@ -174,7 +181,7 @@ struct StageBoard: View {
             noticeBar(
                 systemImage: "exclamationmark.triangle.fill", tint: Palette.late,
                 text: "Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần \(attempt). "
-                    + "Phần còn lại vẫn chạy.")
+                    + String(localized: "Phần còn lại vẫn chạy."))
         } else if meeting.board.state.isLocked, waiting > 0 {
             HStack(spacing: 8) {
                 noticeBar(
@@ -183,7 +190,7 @@ struct StageBoard: View {
                 Button {
                     meeting.performStage(.unlock)
                 } label: {
-                    Text(verbatim: "Mở khoá")
+                    Text("Mở khoá")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .padding(.trailing, 14)
@@ -226,7 +233,7 @@ struct StageBoard: View {
                         .disabled(pageInfo.index >= pageInfo.count - 1)
                     }
                 }
-                Text(verbatim: "Bấm khung: tiêu điểm · bấm lại: về Lưới · chuột phải: ẩn, đổi tên · kéo: đổi chỗ")
+                Text("Bấm khung: tiêu điểm · bấm lại: về Lưới · chuột phải: ẩn, đổi tên · kéo: đổi chỗ")
                     .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
                 Spacer(minLength: 0)
             }
@@ -241,7 +248,7 @@ struct StageBoard: View {
         let presets = Array((environment.library?.stagePresets.presets ?? []).prefix(9))
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                Text(verbatim: "Bố cục đã lưu").font(Typography.caption).foregroundStyle(Palette.text3)
+                Text("Bố cục đã lưu").font(Typography.caption).foregroundStyle(Palette.text3)
                 ForEach(Array(presets.enumerated()), id: \.element.id) { index, preset in
                     Button {
                         meeting.performStage(.apply(preset))
@@ -256,7 +263,7 @@ struct StageBoard: View {
                         Button(role: .destructive) {
                             environment.library?.removeStagePreset(preset.id)
                         } label: {
-                            Text(verbatim: "Xoá bố cục này")
+                            Text("Xoá bố cục này")
                         }
                     }
                 }
@@ -266,7 +273,7 @@ struct StageBoard: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "plus")
-                        Text(verbatim: "Lưu bố cục")
+                        Text("Lưu bố cục")
                     }
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
@@ -282,11 +289,11 @@ struct StageBoard: View {
 
     private func saveForm(_ meeting: ZoomMeetingController) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Lưu bố cục sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Lưu bố cục sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             Text(verbatim: Self.saveHint)
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
-            TextField(text: $saveName) { Text(verbatim: "Tên bố cục, ví dụ Mục sư An tiêu điểm") }
+            TextField(text: $saveName) { Text("Tên bố cục, ví dụ Mục sư An tiêu điểm") }
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { save(meeting) }
             HStack {
@@ -294,13 +301,13 @@ struct StageBoard: View {
                 Button {
                     isSaving = false
                 } label: {
-                    Text(verbatim: "Huỷ")
+                    Text("Huỷ")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 Button {
                     save(meeting)
                 } label: {
-                    Text(verbatim: "Lưu")
+                    Text("Lưu")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
                 .keyboardShortcut(.defaultAction)
@@ -358,7 +365,7 @@ private struct StageBoardCanvas: View {
         let top = ZoomStageSource.area.height * scale
         return ZStack {
             Rectangle().fill(Palette.bgWindow.opacity(0.55))
-            Text(verbatim: "Phần khuất của LED, chỉ có nền").font(Typography.small).foregroundStyle(Palette.text3)
+            Text("Phần khuất của LED, chỉ có nền").font(Typography.small).foregroundStyle(Palette.text3)
         }
         .frame(width: size.width, height: max(0, size.height - top))
         .offset(y: top)
@@ -421,7 +428,7 @@ private struct StageTileMenu: View {
         Button {
             meeting.performStage(.tap(id))
         } label: {
-            Text(verbatim: "Tiêu điểm")
+            Text("Tiêu điểm")
         }
         Button {
             meeting.performStage(.toggleSpotlight(id))
@@ -440,26 +447,28 @@ private struct StageTileMenu: View {
         Button {
             meeting.performStage(.setHidden(id, !isHidden))
         } label: {
-            Text(verbatim: isHidden ? "Hiện lại trên sân khấu" : "Ẩn khỏi sân khấu")
+            Text(
+                verbatim: isHidden ? String(localized: "Hiện lại trên sân khấu") : String(localized: "Ẩn khỏi sân khấu")
+            )
         }
         if case .participant = id {
             Button {
                 onRename(id)
             } label: {
-                Text(verbatim: "Đổi tên hiện…")
+                Text("Đổi tên hiện…")
             }
             if let name = state.members[id]?.name, state.displayNames[name] != nil {
                 Button {
                     meeting.performStage(.rename(id, nil))
                 } label: {
-                    Text(verbatim: "Dùng lại tên trong Zoom")
+                    Text("Dùng lại tên trong Zoom")
                 }
             }
         }
         Divider()
         Button {
         } label: {
-            Text(verbatim: "Tắt tiếng người này (đợt 3)")
+            Text("Tắt tiếng người này (đợt 3)")
         }
         .disabled(true)
     }
@@ -477,19 +486,19 @@ private struct StageBoardRail: View {
         let board = environment.zoomMeeting.board
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(verbatim: "Người dự").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Người dự").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Text(verbatim: "\(board.state.order.count)").font(Typography.number).foregroundStyle(Palette.text3)
                 Spacer()
             }
-            .help(Text(verbatim: "Không tính các người dự Oneway Studio của Hệ thống"))
-            TextField(text: $query) { Text(verbatim: "Tìm tên") }
+            .help(Text("Không tính các người dự Oneway Studio của Hệ thống"))
+            TextField(text: $query) { Text("Tìm tên") }
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.small)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    group("Trên sân khấu", ids: board.onStage)
-                    group("Đang ẩn", ids: board.hidden)
-                    group("Mới vào, chờ mở khoá", ids: board.waiting)
+                    group(String(localized: "Trên sân khấu"), ids: board.onStage)
+                    group(String(localized: "Đang ẩn"), ids: board.hidden)
+                    group(String(localized: "Mới vào, chờ mở khoá"), ids: board.waiting)
                 }
             }
         }
@@ -546,7 +555,8 @@ private struct StageBoardRow: View {
             }
             IconButton(
                 systemImage: isHidden ? "eye.slash" : "eye",
-                label: LocalizedStringKey(isHidden ? "Hiện lại" : "Ẩn khỏi sân khấu"),
+                label: LocalizedStringKey(
+                    isHidden ? String(localized: "Hiện lại") : String(localized: "Ẩn khỏi sân khấu")),
                 small: true
             ) {
                 meeting.performStage(.setHidden(id, !isHidden))
@@ -562,7 +572,7 @@ private struct StageBoardRow: View {
 
     private func subtitle(state: StageState, member: StageMember?, name: String) -> String {
         if state.speaker == id { return "đang nói" }
-        if case .share = id { return "màn chia sẻ" }
+        if case .share = id { return String(localized: "màn chia sẻ") }
         if member?.hasLeft == true { return "đã rời phòng, giữ chỗ" }
         if member?.hasVideo == false { return "tắt camera" }
         if let original = member?.name, original != name { return "trong Zoom: \(original)" }
@@ -587,7 +597,7 @@ struct StageMotionPanel: View {
     var body: some View {
         let motion = meeting.stageMotion
         VStack(alignment: .leading, spacing: 12) {
-            Text(verbatim: "Chuyển động Sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            Text("Chuyển động Sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             row("Kiểu", Self.options(StageMotionStyle.allCases, \.title), \.style, motion)
             row("Tốc độ", Self.options(StageMotion.paces, \.title), \.pace, motion)
                 .disabled(motion.style == .cut)
@@ -595,13 +605,13 @@ struct StageMotionPanel: View {
             row("Khe giữa ô", Self.options(StageGap.allCases, \.title), \.gap, motion)
             row("Bo góc", Self.options(StageCorner.allCases, \.title), \.corner, motion)
             HStack {
-                Text(verbatim: "Lưu bố cục thì giữ cả chuyển động này.")
+                Text("Lưu bố cục thì giữ cả chuyển động này.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                 Spacer(minLength: 8)
                 Button {
                     meeting.setStageMotion(.standard)
                 } label: {
-                    Text(verbatim: "Về mặc định")
+                    Text("Về mặc định")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .disabled(motion == .standard)
@@ -657,9 +667,9 @@ private enum NoVideoPlacement: CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .row: "Hàng dưới"
-        case .grid: "Trong lưới"
-        case .hidden: "Ẩn"
+        case .row: String(localized: "Hàng dưới")
+        case .grid: String(localized: "Trong lưới")
+        case .hidden: String(localized: "Ẩn")
         }
     }
 }

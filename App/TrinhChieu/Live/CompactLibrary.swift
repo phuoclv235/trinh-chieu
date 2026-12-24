@@ -44,11 +44,11 @@ enum LibraryFilter: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .all: return "Tất cả"
-        case .today: return "Hôm nay"
-        case .recent: return "Gần đây"
-        case .hymns: return "Thánh ca"
-        case .worship: return "Tôn vinh"
+        case .all: return String(localized: "Tất cả")
+        case .today: return String(localized: "Hôm nay")
+        case .recent: return String(localized: "Gần đây")
+        case .hymns: return String(localized: "Thánh ca")
+        case .worship: return String(localized: "Tôn vinh")
         }
     }
 
@@ -97,8 +97,8 @@ enum SongCategory: String, Sendable {
 
     var label: String {
         switch self {
-        case .hymn: return "Thánh ca"
-        case .worship: return "Tôn vinh"
+        case .hymn: return String(localized: "Thánh ca")
+        case .worship: return String(localized: "Tôn vinh")
         }
     }
 }
@@ -326,12 +326,12 @@ struct CompactLibrary: View {
                 Button {
                     cleaning = ContentShelf.cleanupCandidates([group])
                 } label: {
-                    Text(verbatim: "Dọn…").underline()
+                    Text("Dọn…").underline()
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Palette.text2)
-                .help(Text(verbatim: "Xoá nội dung cũ vào thùng rác"))
+                .help(Text("Xoá nội dung cũ vào thùng rác"))
             }
         }
         .padding(.leading, 12)
@@ -596,8 +596,8 @@ struct LibraryRowView: View {
                     Image(systemName: "pencil")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(Palette.text2)
-                        .help(Text(verbatim: "Có bản nháp chưa áp dụng"))
-                        .accessibilityLabel(Text(verbatim: "Có bản nháp chưa áp dụng"))
+                        .help(Text("Có bản nháp chưa áp dụng"))
+                        .accessibilityLabel(Text("Có bản nháp chưa áp dụng"))
                 }
                 statusDot
                 let kind = row.kindLabel.isEmpty ? row.subtitle : row.kindLabel
@@ -674,10 +674,10 @@ struct LibraryRowView: View {
             EmptyView()
         case .today:
             Circle().fill(Palette.text3).frame(width: 6, height: 6)
-                .accessibilityLabel(Text(verbatim: "Có trong chương trình hôm nay"))
+                .accessibilityLabel(Text("Có trong chương trình hôm nay"))
         case .live:
             Circle().fill(Palette.accent).frame(width: 6, height: 6)
-                .accessibilityLabel(Text(verbatim: "Đang lên màn"))
+                .accessibilityLabel(Text("Đang lên màn"))
         }
     }
 }
@@ -715,7 +715,7 @@ struct LibraryFilterBar: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: "Lọc bài hát"))
+        .accessibilityLabel(Text("Lọc bài hát"))
     }
 }
 
@@ -751,7 +751,7 @@ struct LibraryTabs: View {
                         }
                         if dotted.contains(tab) {
                             Circle().fill(Palette.accent).frame(width: 6, height: 6)
-                                .accessibilityLabel(Text(verbatim: "Có gợi ý câu mới"))
+                                .accessibilityLabel(Text("Có gợi ý câu mới"))
                         }
                     }
                     .frame(maxWidth: selected || tabs.count <= 4 ? .infinity : 38, maxHeight: .infinity)
@@ -791,8 +791,8 @@ private struct LibraryFoldButton: View {
         .onHover { isHovered = $0 }
         .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
         .overlay(alignment: .bottom) { Hairline() }
-        .help(Text(verbatim: "Gập Thư viện để Chương trình cao trọn cột (⌥⌘B)"))
-        .accessibilityLabel(Text(verbatim: "Gập Thư viện"))
+        .help(Text("Gập Thư viện để Chương trình cao trọn cột (⌥⌘B)"))
+        .accessibilityLabel(Text("Gập Thư viện"))
     }
 }
 
@@ -814,7 +814,7 @@ struct LibraryFoldBar: View {
                     .offset(y: isHovered && !reduceMotion ? -3 : 0)
                     .animation(.easeOut(duration: 0.18), value: isHovered)
                     .accessibilityHidden(true)
-                Text(verbatim: "Thư viện").font(.system(size: 19, weight: .bold)).tracking(-0.2)
+                Text("Thư viện").font(.system(size: 19, weight: .bold)).tracking(-0.2)
                     .foregroundStyle(Palette.text)
                 Spacer(minLength: 4)
                 KeyCap(keys: "⌥⌘B", bare: true)
@@ -828,8 +828,8 @@ struct LibraryFoldBar: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .overlay(alignment: .top) { Hairline() }
-        .help(Text(verbatim: "Mở lại Thư viện: bài hát, nội dung, Kinh Thánh (⌥⌘B)"))
-        .accessibilityLabel(Text(verbatim: "Mở Thư viện"))
+        .help(Text("Mở lại Thư viện: bài hát, nội dung, Kinh Thánh (⌥⌘B)"))
+        .accessibilityLabel(Text("Mở Thư viện"))
     }
 }
 
@@ -863,8 +863,8 @@ struct MediaFoldRail: View {
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
         .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
-        .help(Text(verbatim: "Hiện khung Media (⌥⌘M)"))
-        .accessibilityLabel(Text(verbatim: "Hiện khung Media"))
+        .help(Text("Hiện khung Media (⌥⌘M)"))
+        .accessibilityLabel(Text("Hiện khung Media"))
     }
 }
 

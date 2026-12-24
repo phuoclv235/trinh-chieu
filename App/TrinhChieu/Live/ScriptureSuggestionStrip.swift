@@ -18,7 +18,7 @@ struct ScriptureSuggestionStrip: View {
             VStack(alignment: .leading, spacing: 4) {
                 header
                 if coordinator.cards.isEmpty {
-                    Text(verbatim: "Chưa nghe được câu nào. Gợi ý không tự lên màn.")
+                    Text("Chưa nghe được câu nào. Gợi ý không tự lên màn.")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                         .padding(.top, 2)
@@ -31,21 +31,23 @@ struct ScriptureSuggestionStrip: View {
             .padding(.vertical, 8)
             .overlay(alignment: .bottom) { Hairline() }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text(verbatim: "Gợi ý câu"))
+            .accessibilityLabel(Text("Gợi ý câu"))
         }
     }
 
     private var header: some View {
-        let source = coordinator.listensOnly ? "Chỉ nghe, không dịch" : "Nghe từ Phiên dịch"
+        let source =
+            coordinator.listensOnly
+            ? String(localized: "Chỉ nghe, không dịch") : String(localized: "Nghe từ Phiên dịch")
         return HStack(spacing: 6) {
-            Text(verbatim: "Gợi ý câu").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
+            Text("Gợi ý câu").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text)
             Text(verbatim: source)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             KeyCap(keys: "⌥G")
-                .help(Text(verbatim: "Mở gợi ý mới nhất, bấm lần nữa để lên màn"))
+                .help(Text("Mở gợi ý mới nhất, bấm lần nữa để lên màn"))
         }
         .frame(height: 22)
     }
@@ -81,20 +83,20 @@ struct ScriptureSuggestionStrip: View {
         .scrollIndicators(.automatic)
         .frame(maxHeight: 196)
         .fixedSize(horizontal: false, vertical: true)
-        .accessibilityLabel(Text(verbatim: "Các câu vừa nghe được"))
+        .accessibilityLabel(Text("Các câu vừa nghe được"))
     }
 
     private var hint: some View {
         HStack(spacing: 6) {
-            Text(verbatim: "Xem trước, LED chưa đổi")
+            Text("Xem trước, LED chưa đổi")
             Spacer(minLength: 6)
             KeyCap(keys: "↩")
-            Text(verbatim: "Lên màn")
+            Text("Lên màn")
         }
         .font(Typography.caption)
         .foregroundStyle(Palette.text2)
         .padding(.top, 2)
-        .help(Text(verbatim: "Bấm thẻ chỉ xem trước, màn LED chưa đổi. ↩ hoặc bấm đúp để lên màn"))
+        .help(Text("Bấm thẻ chỉ xem trước, màn LED chưa đổi. ↩ hoặc bấm đúp để lên màn"))
     }
 }
 
@@ -136,7 +138,7 @@ struct SuggestionCardView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: "Bỏ, không gợi ý lại câu này trong 10 phút"))
+                .help(Text("Bỏ, không gợi ý lại câu này trong 10 phút"))
                 .accessibilityLabel(Text(verbatim: "Bỏ gợi ý \(card.suggestion.reference.canonical)"))
             }
             if !card.text.isEmpty {
@@ -169,8 +171,8 @@ struct SuggestionCardView: View {
         .help(Text(verbatim: "\(card.reason). Bấm để xem trước, bấm đúp để lên màn"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isPicked ? [.isSelected, .isButton] : .isButton)
-        .accessibilityAction(named: Text(verbatim: "Lên màn"), onLive)
-        .accessibilityAction(named: Text(verbatim: "Bỏ gợi ý"), onDismiss)
+        .accessibilityAction(named: Text("Lên màn"), onLive)
+        .accessibilityAction(named: Text("Bỏ gợi ý"), onDismiss)
     }
 
     /// Viền trái 2 điểm: đứt nét khi chưa chắc.

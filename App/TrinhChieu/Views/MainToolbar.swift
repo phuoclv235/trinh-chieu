@@ -181,8 +181,8 @@ struct ToolbarClock: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: "Giờ thật; bấm để xem giờ của mục đang chiếu"))
-        .accessibilityLabel(Text(verbatim: "Giờ thật"))
+        .help(Text("Giờ thật; bấm để xem giờ của mục đang chiếu"))
+        .accessibilityLabel(Text("Giờ thật"))
         .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
             LiveClockBlock()
                 .frame(width: 300)
@@ -275,7 +275,7 @@ struct LiveOutputToggle: View {
             environment.toggleMainOutput()
         } label: {
             HStack(spacing: 8) {
-                Text(verbatim: isOn ? "LIVE" : "LIVE TẮT")
+                Text(verbatim: isOn ? "LIVE" : String(localized: "LIVE TẮT"))
                     .font(.system(size: 13, weight: .bold))
                     .tracking(0.5)
                 ZStack(alignment: isOn ? .trailing : .leading) {
@@ -301,11 +301,14 @@ struct LiveOutputToggle: View {
         .help(
             Text(
                 verbatim: isOn
-                    ? "Live đang bật: hình đang ra màn LED. Bấm để gỡ màn LED"
-                    : "Live đang tắt: Hệ thống không chiếm màn LED, hình chỉ hiện ở khung xem trước. Bấm để gắn màn LED"
+                    ? String(localized: "Live đang bật: hình đang ra màn LED. Bấm để gỡ màn LED")
+                    : String(
+                        localized:
+                            "Live đang tắt: Hệ thống không chiếm màn LED, hình chỉ hiện ở khung xem trước. Bấm để gắn màn LED"
+                    )
             )
         )
-        .accessibilityLabel(Text(verbatim: "Live, gắn màn LED"))
+        .accessibilityLabel(Text("Live, gắn màn LED"))
         .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
     }
 }
@@ -375,7 +378,8 @@ struct LockToggle: View {
                 Image(systemName: isOn ? "lock.fill" : "lock.open")
                     .font(.system(size: 11, weight: .semibold))
                     .accessibilityHidden(true)
-                Text(verbatim: isOn ? "Đang khoá" : "Khoá").font(Typography.controlStrong)
+                Text(verbatim: isOn ? String(localized: "Đang khoá") : String(localized: "Khoá")).font(
+                    Typography.controlStrong)
                 KeyCap(keys: "⌘L", bare: true)
             }
             .foregroundStyle(isOn ? Palette.text : Palette.text2)
@@ -401,8 +405,13 @@ struct LockToggle: View {
         .modifier(ShakeEffect(amount: shake))
         .keyboardShortcut("l", modifiers: .command)
         .disabled(environment.show == nil)
-        .help(Text(verbatim: isOn ? "Đang khoá khi đang nhóm. Bấm để mở khoá (⌘L)" : "Khoá khi đang nhóm (⌘L)"))
-        .accessibilityLabel(Text(verbatim: "Khoá khi đang nhóm"))
+        .help(
+            Text(
+                verbatim: isOn
+                    ? String(localized: "Đang khoá khi đang nhóm. Bấm để mở khoá (⌘L)")
+                    : String(localized: "Khoá khi đang nhóm (⌘L)"))
+        )
+        .accessibilityLabel(Text("Khoá khi đang nhóm"))
         .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
         .onChange(of: environment.lockFeedback.blockCount) { _, _ in
             guard !reduceMotion else { return }
@@ -467,7 +476,10 @@ struct FrameMeter: View {
 
     /// Các nhãn có thể hiện; ô rộng bằng nhãn dài nhất.
     private static var widthSamples: [String] {
-        [String(localized: "No output"), "Đứng yên", String(format: String(localized: "%lld fps"), 120)]
+        [
+            String(localized: "No output"), String(localized: "Đứng yên"),
+            String(format: String(localized: "%lld fps"), 120),
+        ]
     }
 
     private func lampStyle(_ level: FrameHealth.Level) -> Lamp.Style {
@@ -482,7 +494,7 @@ struct FrameMeter: View {
     private func headline(_ health: FrameHealth) -> String {
         guard let fps = health.headlineFramesPerSecond else { return String(localized: "No output") }
         if health.isStill {
-            return "Đứng yên"
+            return String(localized: "Đứng yên")
         }
         return String(format: String(localized: "%lld fps"), fps)
     }

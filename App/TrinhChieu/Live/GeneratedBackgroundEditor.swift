@@ -14,12 +14,12 @@ struct GeneratedBackgroundEditRequest: Identifiable, Equatable {
 /// Bộ màu dựng sẵn của hộp sửa (mẫu `design/generated-backgrounds.html`): tông trầm để chữ trắng dễ đọc.
 enum GeneratedBackgroundPalettes {
     static let all: [(name: String, colors: [RGBA])] = [
-        ("Biển đêm", ["0b1f3a", "12466b", "1d6f8c"].compactMap(color)),
-        ("Hoàng hôn", ["2a1030", "6b2140", "a14a2f"].compactMap(color)),
-        ("Rừng sớm", ["0d2219", "1f4d36", "4d6b2f"].compactMap(color)),
-        ("Than ấm", ["17120f", "3a2418", "6b4a2a"].compactMap(color)),
-        ("Tím lặng", ["160f2e", "33215e", "5b3a7a"].compactMap(color)),
-        ("Bạc", ["121417", "2a3038", "4a5361"].compactMap(color)),
+        (String(localized: "Biển đêm"), ["0b1f3a", "12466b", "1d6f8c"].compactMap(color)),
+        (String(localized: "Hoàng hôn"), ["2a1030", "6b2140", "a14a2f"].compactMap(color)),
+        (String(localized: "Rừng sớm"), ["0d2219", "1f4d36", "4d6b2f"].compactMap(color)),
+        (String(localized: "Than ấm"), ["17120f", "3a2418", "6b4a2a"].compactMap(color)),
+        (String(localized: "Tím lặng"), ["160f2e", "33215e", "5b3a7a"].compactMap(color)),
+        (String(localized: "Bạc"), ["121417", "2a3038", "4a5361"].compactMap(color)),
     ]
 
     private static func color(_ hex: String) -> RGBA? {
@@ -56,7 +56,7 @@ struct GeneratedBackgroundEditor: View {
 
     @State private var spec = GeneratedBackground(palette: GeneratedBackgroundPalettes.all[0].colors)
     @State private var original: GeneratedBackground?
-    @State private var name = "Nền chuyển động mới"
+    @State private var name = String(localized: "Nền chuyển động mới")
     @State private var showsText = true
     @State private var preview: GeneratedBackgroundPreview?
     @State private var saving = false
@@ -103,15 +103,17 @@ struct GeneratedBackgroundEditor: View {
 
     private var head: some View {
         HStack(spacing: 12) {
-            Text(verbatim: "Nền chuyển động").font(Typography.blockTitle).foregroundStyle(Palette.text)
+            Text("Nền chuyển động").font(Typography.blockTitle).foregroundStyle(Palette.text)
             TextField("", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: 320)
-                .accessibilityLabel(Text(verbatim: "Tên"))
+                .accessibilityLabel(Text("Tên"))
             if isLive {
-                Pill(text: "Đang lên LED", foreground: Palette.onAccent, background: Palette.accent)
+                Pill(text: String(localized: "Đang lên LED"), foreground: Palette.onAccent, background: Palette.accent)
             } else if builtIn != nil {
-                Pill(text: "Bản sao của nền dựng sẵn", foreground: Palette.text2, background: Palette.bgRaised)
+                Pill(
+                    text: String(localized: "Bản sao của nền dựng sẵn"), foreground: Palette.text2,
+                    background: Palette.bgRaised)
             }
             Spacer(minLength: 0)
         }
@@ -129,9 +131,9 @@ struct GeneratedBackgroundEditor: View {
                 }
                 if showsText {
                     VStack(spacing: 8) {
-                        Text(verbatim: "Hãy hát cho Đức Giê-hô-va một bài ca mới")
+                        Text("Hãy hát cho Đức Giê-hô-va một bài ca mới")
                             .font(.system(size: 26, weight: .semibold))
-                        Text(verbatim: "Thi Thiên 96:1").font(.system(size: 14))
+                        Text("Thi Thiên 96:1").font(.system(size: 14))
                     }
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white)
@@ -144,14 +146,14 @@ struct GeneratedBackgroundEditor: View {
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
             HStack(spacing: 8) {
                 Image(systemName: "eye").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                Text(verbatim: "Chữ mẫu trắng như trên trang chiếu").font(Typography.caption).foregroundStyle(
+                Text("Chữ mẫu trắng như trên trang chiếu").font(Typography.caption).foregroundStyle(
                     Palette.text3)
                 Spacer(minLength: 8)
                 Picker(selection: $showsText) {
-                    Text(verbatim: "Có chữ").tag(true)
-                    Text(verbatim: "Chỉ nền").tag(false)
+                    Text("Có chữ").tag(true)
+                    Text("Chỉ nền").tag(false)
                 } label: {
-                    Text(verbatim: "Chữ mẫu")
+                    Text("Chữ mẫu")
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
@@ -160,15 +162,16 @@ struct GeneratedBackgroundEditor: View {
             }
             if spec.isHardToRead(text: .white) {
                 message(
-                    icon: "exclamationmark.triangle", tint: Palette.late, bold: "Chữ khó đọc trên nền này.",
-                    text: "Chỗ sáng nhất của nền chỉ đạt tương phản "
+                    icon: "exclamationmark.triangle", tint: Palette.late,
+                    bold: String(localized: "Chữ khó đọc trên nền này."),
+                    text: String(localized: "Chỗ sáng nhất của nền chỉ đạt tương phản ")
                         + String(format: "%.1f", spec.contrast(with: .white)).replacingOccurrences(of: ".", with: ",")
-                        + ":1 với chữ trắng (cần 4,5:1). Tăng Độ tối hay chọn màu trầm hơn.")
+                        + String(localized: ":1 với chữ trắng (cần 4,5:1). Tăng Độ tối hay chọn màu trầm hơn."))
             }
             if isLive {
                 message(
                     icon: "dot.radiowaves.left.and.right", tint: Palette.accent, bold: nil,
-                    text: "Nền này đang lên LED. Mỗi lần chỉnh, LED đổi theo ngay.")
+                    text: String(localized: "Nền này đang lên LED. Mỗi lần chỉnh, LED đổi theo ngay."))
             }
             if let builtIn {
                 message(
@@ -265,23 +268,23 @@ struct GeneratedBackgroundEditor: View {
                     .help(
                         Text(
                             verbatim: theme.map { "Lấy tông màu từ Mẫu trình bày “\($0.name)”, đủ tối cho chữ dễ đọc" }
-                                ?? "Thư viện chưa có Mẫu trình bày"))
+                                ?? String(localized: "Thư viện chưa có Mẫu trình bày")))
                 }
             }
             VStack(spacing: 10) {
                 sliderRow(
-                    "Tốc độ", value: $spec.speed, range: GeneratedBackground.speedRange,
+                    String(localized: "Tốc độ"), value: $spec.speed, range: GeneratedBackground.speedRange,
                     text: String(format: "%.1f×", spec.speed).replacingOccurrences(of: ".", with: ","))
                 sliderRow(
-                    "Độ tối", value: $spec.dim, range: GeneratedBackground.dimRange,
+                    String(localized: "Độ tối"), value: $spec.dim, range: GeneratedBackground.dimRange,
                     text: "\(Int((spec.dim * 100).rounded()))%")
                 sliderRow(
-                    "Hạt mịn", value: $spec.grain, range: GeneratedBackground.grainRange,
+                    String(localized: "Hạt mịn"), value: $spec.grain, range: GeneratedBackground.grainRange,
                     text: "\(Int((spec.grain * 100).rounded()))%")
             }
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Đứng yên trên hình gửi Zoom").font(Typography.bodyStrong).foregroundStyle(
+                    Text("Đứng yên trên hình gửi Zoom").font(Typography.bodyStrong).foregroundStyle(
                         Palette.text)
                     Text(
                         verbatim:
@@ -292,7 +295,7 @@ struct GeneratedBackgroundEditor: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Toggle(isOn: $spec.stillOnBroadcast) { Text(verbatim: "Đứng yên trên hình gửi Zoom") }
+                Toggle(isOn: $spec.stillOnBroadcast) { Text("Đứng yên trên hình gửi Zoom") }
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
@@ -302,14 +305,14 @@ struct GeneratedBackgroundEditor: View {
 
     private var foot: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Lặp mỗi 2 phút, không thấy mối nối · chạy trên GPU")
+            Text("Lặp mỗi 2 phút, không thấy mối nối · chạy trên GPU")
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
             Spacer(minLength: 8)
             Button {
                 cancel()
             } label: {
-                Text(verbatim: "Huỷ")
+                Text("Huỷ")
             }
             .buttonStyle(ControlButtonStyle())
             .keyboardShortcut(.cancelAction)
@@ -404,7 +407,8 @@ struct GeneratedBackgroundEditor: View {
         } catch {
             Logger(.media, "GeneratedBackground").error(
                 "Không lưu được Nền chuyển động: \(String(describing: error), privacy: .public)")
-            failure = "Hệ thống chưa lưu được nền này. Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại."
+            failure = String(
+                localized: "Hệ thống chưa lưu được nền này. Bạn kiểm tra ổ chứa thư viện còn chỗ trống rồi thử lại.")
         }
     }
 
@@ -463,7 +467,7 @@ struct NewGeneratedBackgroundTile: View {
                     VStack(spacing: 4) {
                         Image(systemName: "plus")
                             .font(.system(size: 16, weight: .light))
-                        Text(verbatim: "Nền chuyển động mới")
+                        Text("Nền chuyển động mới")
                             .font(Typography.caption)
                     }
                     .foregroundStyle(isHovered ? Palette.text : Palette.text3)
@@ -477,6 +481,6 @@ struct NewGeneratedBackgroundTile: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .help(Text(verbatim: "Tạo nền chuyển động nhẹ máy, vẽ thẳng trên GPU"))
+        .help(Text("Tạo nền chuyển động nhẹ máy, vẽ thẳng trên GPU"))
     }
 }
