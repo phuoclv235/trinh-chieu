@@ -45,21 +45,46 @@ public struct MissingContentCheck: PreflightCheck {
 /// dừng khi bị huỷ.
 public struct MediaFileCheck: PreflightCheck {
     public let name = "media-files"
+    /// Hỏi kích thước tệp ở luồng riêng, mỗi lần tối đa 3 giây. Ổ NAS treo không làm phép kiểm treo theo: lần hỏi đầu
+    /// quá hạn, các tệp còn lại trên ổ đó báo thiếu ngay (dò lỗi 25/12, R4).
+    private let probe: BoundedFileReader
 
-    public init() {}
+    public init() {
+        self.init(timeout: 3, size: Self.fileSize)
+    }
+
+    /// `size` thay được trong test (ổ treo).
+    init(timeout: Double, size: @escaping @Sendable (URL) -> Int64) {
+        probe = BoundedFileReader(timeout: timeout, maxBytes: 1) { url in
+            size(url) > 0 ? Data([1]) : Data()
+        }
+    }
+
+    /// Có tệp khác rỗng ở `url` không, trả về trong thời hạn.
+    func hasContent(_ url: URL) async -> Bool {
+        if case .success(let data) = await probe.read(url) {
+            return !data.isEmpty
+        }
+        return false
+    }
 
     public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
         var findings: [PreflightFinding] = []
-        var sizes: [URL: Int64] = [:]
+        var present: [URL: Bool] = [:]
         for entry in content.items {
             for use in entry.media {
                 try Task.checkCancellation()
                 guard let url = use.url else {
                     continue
                 }
-                let size = sizes[url] ?? Self.fileSize(url)
-                sizes[url] = size
-                if size <= 0 {
+                let found: Bool
+                if let known = present[url] {
+                    found = known
+                } else {
+                    found = await hasContent(url)
+                }
+                present[url] = found
+                if !found {
                     findings.append(
                         PreflightFinding(
                             kind: .missingMediaFile, severity: .blocking, planItemID: entry.id,

@@ -25,11 +25,11 @@ struct BoundedFileReaderTests {
     func volumes() {
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Volumes/NAS/media/a.mp4")) == "/Volumes/NAS")
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Volumes/NAS")) == "/Volumes/NAS")
-        #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Users/phuoc/a.mp4")) == "/")
+        #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Users/ban/a.mp4")) == "/")
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Volumes")) == "/")
-        let icloud = "/Users/phuoc/Library/Mobile Documents/com~apple~CloudDocs"
+        let icloud = "/Users/ban/Library/Mobile Documents/com~apple~CloudDocs"
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: icloud + "/Nen/a.jpg")) == icloud)
-        let drive = "/Users/phuoc/Library/CloudStorage/GoogleDrive-x"
+        let drive = "/Users/ban/Library/CloudStorage/GoogleDrive-x"
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: drive + "/b.png")) == drive)
     }
 

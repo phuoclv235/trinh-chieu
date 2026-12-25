@@ -229,6 +229,43 @@ struct PreflightTests {
         #expect(report.grouped().count == 1)
     }
 
+    @Test("Dò lỗi R4: ổ NAS không trả lời thì phép kiểm tệp vẫn xong trong thời hạn, mọi tệp trên ổ đó báo thiếu")
+    func hangingVolumeFinishes() async throws {
+        let fixture = try PreflightFixture()
+        let hung = (0..<5).map { URL(fileURLWithPath: "/Volumes/NAS-treo/clip-\($0).mp4") }
+        var items: [ServicePlanItem] = []
+        for (index, url) in hung.enumerated() {
+            let id = MediaID("55555555555\(index)")
+            fixture.provider.mediaURLs[id] = url
+            items.append(.media(PlanMediaItem(id: fixedID(320 + index), mediaID: id)))
+        }
+        let check = MediaFileCheck(timeout: 0.2) { url in
+            if url.path.hasPrefix("/Volumes/NAS-treo") {
+                Thread.sleep(forTimeInterval: 120)
+            }
+            return MediaFileCheck.fileSize(url)
+        }
+        let started = Date()
+        let report = await fixture.report(items, preflight: Preflight(checks: [check]))
+        // Hạn rộng: dưới tải song song của bộ test luồng async chậm; điều cần kiểm là không chờ ổ treo (120 giây).
+        #expect(Date().timeIntervalSince(started) < 40)
+        #expect(report.findings.filter { $0.kind == .missingMediaFile }.map(\.subject) == hung.map(\.path))
+    }
+
+    @Test("Dò lỗi R6: nền ảnh, video của mẫu trình bày được đưa vào kiểm tệp")
+    func themeBackgroundChecked() async throws {
+        let fixture = try PreflightFixture()
+        var theme = fixture.provider.defaultTheme
+        theme.id = fixedID(889)
+        theme.background = .media("444444444444")
+        fixture.provider.themes[theme.id] = theme
+        fixture.provider.mediaURLs["444444444444"] = fixture.directory.appendingPathComponent("nen-mat.mp4")
+        let item = ServicePlanItem.presentation(
+            PlanPresentationItem(id: fixedID(330), presentationID: fixture.library.song.id, themeID: theme.id))
+        let report = await fixture.report([item])
+        #expect(kinds(report) == [.missingMediaFile])
+    }
+
     @Test("Hai tệp thiếu cùng tên ở hai thư mục trong một mục: hai điểm cần xem")
     func missingFilesWithSameName() async throws {
         let fixture = try PreflightFixture()
