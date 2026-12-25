@@ -94,6 +94,34 @@ struct SSEFanoutTests {
         #expect(messages.last?.data == "50")
     }
 
+    @Test("D21: luồng cho tầng mạng chỉ kéo khi được đọc, nên mạng chậm vẫn chạm trần hàng đợi")
+    func streamPullsOnDemand() async {
+        let fanout = SSEFanout(limits: .init(maxQueue: 4))
+        let id = await subscribe(fanout)
+        var iterator = fanout.messages(id).makeAsyncIterator()
+        #expect(await iterator.next()?.event == SSEMessage.resyncEvent)
+        for index in 1...20 {
+            await fanout.publish(event: "state", data: "\(index)")
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await fanout.queuedCount(id) <= 4)
+        #expect(await iterator.next()?.event == SSEMessage.resyncEvent)
+        await fanout.unsubscribe(id)
+        #expect(await iterator.next() == nil)
+    }
+
+    @Test("D26: số khởi đầu theo lần mở; trang giữ số của lần mở trước nhận resync")
+    func firstSequenceAfterRelaunch() async {
+        let fanout = SSEFanout(limits: .init(firstSequence: 1_000))
+        #expect(await fanout.publish(event: "state", data: "1") == 1_001)
+        let id = await subscribe(fanout, lastEventID: 5)
+        #expect(await fanout.takePending(id).first?.event == SSEMessage.resyncEvent)
+        let earlier = SSEFanout.launchSequenceBase(now: Date(timeIntervalSince1970: 1_790_000_000))
+        let later = SSEFanout.launchSequenceBase(now: Date(timeIntervalSince1970: 1_790_000_001))
+        #expect(later - earlier == 1_000)
+        #expect(SSEFanout.launchSequenceBase(now: Date(timeIntervalSince1970: 0)) == 0)
+    }
+
     @Test("C6: bỏ hàng thì resync rồi các sự kiện kèm đúng thứ tự, cùng số; tin sau xếp sau; kèm hết hạn thì bỏ")
     func companionsAfterOverflow() async {
         let clock = FakeClock()

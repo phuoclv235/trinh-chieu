@@ -3,7 +3,7 @@
 #   scripts/lint-do-ben.sh            quét Packages/*/Sources và App/ (bỏ thư mục test)
 #   scripts/lint-do-ben.sh THƯ_MỤC... quét các thư mục chỉ định (dùng cho test tự kiểm)
 # Báo lỗi khi gặp: try!, fatalError(, preconditionFailure(, precondition(, ép mở `!` ngay sau lời gọi hàm hoặc chỉ số
-# (`)!`, `]!`), as!, unowned. `assert` không tính (chỉ chạy ở bản debug).
+# (`)!`, `]!`) hay sau tên biến khi dùng tiếp (`best!.x`, L23), as!, unowned. `assert` không tính (chỉ chạy ở bản debug).
 # Ngoại lệ có kiểm soát: dòng mang chú thích `// do-ben: cho phép, <lý do>` ở cuối dòng hoặc ngay dòng trên.
 # Tự cho phép: `UUID(uuidString: "<chuỗi hằng>")!` và `URL(string: "<chuỗi hằng>")!` (hằng sai thì test nào nạp
 # kiểu đó cũng sập ngay, không lọt tới buổi nhóm).
@@ -106,7 +106,7 @@ FNR == 1 { prev = ""; pendingCatch = 0 }
     rule = "preconditionFailure"; hint = "ném lỗi hoặc rơi về giá trị an toàn (danh mục rỗng, bỏ qua lệnh)"
   } else if (line ~ /(^|[^A-Za-z0-9_.])precondition\(/) {
     rule = "precondition"; hint = "dùng guard ... else { return/throw } hoặc assert (chỉ bản debug)"
-  } else if (line ~ /[])]![^=]/ || line ~ /[])]!$/) {
+  } else if (line ~ /[])]![^=]/ || line ~ /[])]!$/ || line ~ /[A-Za-z0-9_]![.\]]/) {
     rule = "ép mở !"; hint = "dùng guard let/if let hoặc ?? với giá trị mặc định"
   } else if (line ~ /as!/) {
     rule = "as!"; hint = "dùng as? và xử lý trường hợp sai kiểu"

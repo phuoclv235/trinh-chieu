@@ -73,6 +73,16 @@ struct ZoomBridgeKitTests {
         #expect(asset.size == 0)
     }
 
+    @Test("L24: đường dẫn tệp gói không phải https của api.github.com thì không nhận")
+    func assetURLMustBeGitHub() {
+        for url in ["http://api.github.com/repos/o/r/releases/assets/2", "https://evil.example/kit.zip"] {
+            let data = release(#"{"url":"\#(url)","name":"ZoomBridgeKit-012bcebeedfb.zip"}"#)
+            #expect(throws: ZoomBridgeKitFailure.badResponse) {
+                try ZoomBridgeKitAsset.find(inRelease: data, version: version)
+            }
+        }
+    }
+
     @Test("Thiếu tệp gói, JSON hỏng: báo lỗi rõ, không sập")
     func brokenRelease() {
         #expect(throws: ZoomBridgeKitFailure.notPublished("kit-012bcebeedfb")) {

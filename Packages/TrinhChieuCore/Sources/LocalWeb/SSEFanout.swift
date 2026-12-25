@@ -81,11 +81,16 @@ public actor SSEFanout {
         public var keepAlive: TimeInterval
         /// Tên sự kiện cho dòng giữ kết nối; `nil` là dòng chú thích (xem `SSEMessage.keepAliveEvent`).
         public var keepAliveEvent: String?
+        /// Số thứ tự trước sự kiện đầu (D26). Ứng dụng đặt ``SSEFanout/launchSequenceBase(now:)`` để số của lần mở này
+        /// luôn lớn hơn mọi số trang còn giữ từ lần mở trước, nên trang cũ nối lại nhận `resync` chứ không nhận nhầm
+        /// phần nối tiếp. Test để 0.
+        public var firstSequence: Int
 
         public init(
             maxSubscribers: Int = 16, maxQueue: Int = 32, replay: Int = 64, keepAlive: TimeInterval = 15,
-            keepAliveEvent: String? = nil
+            keepAliveEvent: String? = nil, firstSequence: Int = 0
         ) {
+            self.firstSequence = max(0, firstSequence)
             self.maxSubscribers = max(maxSubscribers, 1)
             self.maxQueue = max(maxQueue, 1)
             self.replay = max(replay, 1)
@@ -128,6 +133,7 @@ public actor SSEFanout {
     public init(limits: Limits = Limits(), now: @escaping @Sendable () -> Date = { Date() }) {
         self.limits = limits
         self.now = now
+        sequence = limits.firstSequence
     }
 
     // MARK: - Phát
@@ -261,20 +267,14 @@ public actor SSEFanout {
         return listener.queue
     }
 
-    /// Luồng sự kiện cho tầng mạng. Huỷ tác vụ đọc hoặc ngừng lặp thì huỷ đăng ký.
+    /// Luồng sự kiện cho tầng mạng. Huỷ tác vụ đọc thì huỷ đăng ký; ngừng lặp thì bên gọi tự `unsubscribe`.
+    ///
+    /// D21: luồng kéo theo nhịp người đọc (chỉ lấy sự kiện kế khi tầng mạng gửi xong sự kiện trước), nên trần hàng đợi
+    /// của người nghe có tác dụng: mạng chậm thì hàng đợi đầy và người nghe nhận `resync`, không ứ trong bộ đệm luồng.
     public nonisolated func messages(_ id: Int) -> AsyncStream<SSEMessage> {
-        AsyncStream { continuation in
-            let task = Task {
-                while let message = await self.next(id) {
-                    continuation.yield(message)
-                }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in
-                task.cancel()
-                Task { await self.unsubscribe(id) }
-            }
-        }
+        AsyncStream(
+            unfolding: { await self.next(id) },
+            onCancel: { Task { await self.unsubscribe(id) } })
     }
 
     /// Gửi dòng giữ kết nối cho người nghe không nhận gì trong `limits.keepAlive` giây.
@@ -288,6 +288,13 @@ public actor SSEFanout {
     }
 
     public var subscriberCount: Int { listeners.count }
+
+    /// Số thứ tự khởi đầu cho một lần mở ứng dụng: mili giây kể từ 2026 (luôn tăng giữa các lần mở; 2^53 còn xa).
+    public static func launchSequenceBase(now: Date = Date()) -> Int {
+        let since = now.timeIntervalSince(Date(timeIntervalSince1970: 1_767_225_600))
+        guard since.isFinite, since > 0 else { return 0 }
+        return Int(min(since, 1e12) * 1_000)
+    }
 
     /// Số thứ tự mới nhất.
     public var latestSequence: Int { sequence }

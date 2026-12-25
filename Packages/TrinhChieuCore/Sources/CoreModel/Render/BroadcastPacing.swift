@@ -68,10 +68,12 @@ public struct BroadcastPacing: Sendable, Equatable {
         let fps = min(hz, max(1, framesPerSecond))
         // Làm tròn lên số nhịp, rồi lên tiếp tới ước của tần số màn: 50 Hz xin 30 thì vẽ mỗi 2 nhịp (25 khung),
         // 144 Hz xin 30 thì mỗi 6 nhịp (24 khung).
-        var step = (hz + fps - 1) / fps
-        while hz % step != 0, step < hz {
-            step += 1
+        // L20: màn 59, 119, 165 Hz không có ước gần (59 là số nguyên tố, tìm tới cùng ra 1 khung mỗi giây). Chỉ tìm
+        // ước trong khoảng gấp rưỡi số nhịp; không có thì giữ số nhịp làm tròn lên (nhịp không đều, vẫn không vượt).
+        let base = (hz + fps - 1) / fps
+        for step in base...max(base, base + base / 2) where hz % step == 0 {
+            return step
         }
-        return step
+        return base
     }
 }

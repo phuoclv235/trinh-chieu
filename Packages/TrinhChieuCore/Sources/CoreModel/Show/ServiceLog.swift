@@ -109,6 +109,27 @@ public struct ServiceLog: Sendable, Hashable, Codable {
         self.startedAt = startedAt
         self.events = events
     }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, planID, startedAt, events
+    }
+
+    /// Một sự kiện đọc ra lỗi (kiểu lạ của bản mới hơn, trường hỏng) chỉ bỏ sự kiện đó; cả buổi không mất khỏi lịch
+    /// sử (L16).
+    private struct Lossy: Decodable {
+        var event: ServiceLogEvent?
+        init(from decoder: any Decoder) throws {
+            event = try? ServiceLogEvent(from: decoder)
+        }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        planID = try container.decodeIfPresent(UUID.self, forKey: .planID)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        events = (try container.decodeIfPresent([Lossy].self, forKey: .events) ?? []).compactMap(\.event)
+    }
 }
 
 /// Nơi nhận sự kiện nhật ký. Bản ghi đĩa làm ở T1.3.

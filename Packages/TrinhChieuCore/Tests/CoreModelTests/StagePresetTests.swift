@@ -144,6 +144,18 @@ struct StageAudioTests {
                 == [3])
     }
 
+    @Test("L22: chỉ màn chia sẻ trên Sân khấu (người chia sẻ ẩn khung): vẫn nghe người chia sẻ")
+    func shareOwnerIsAudible() {
+        var stage = StageState()
+        stage.update(roster: roster(), speaker: nil)
+        stage.setHidden(.participant(2), true)
+        let grid = StageLayoutSolver.solve(stage, in: area)
+        #expect(grid.targets.contains { $0.id == .share(50) })
+        #expect(
+            StageAudioPolicy(mode: .onStage).audibleParticipants(roster: roster(), frame: grid, speaker: nil).contains(
+                2))
+    }
+
     @Test("Hình rõ dần 0,2 giây khi khung đầu tới; hoà sang luồng nét 0,15 giây; đồng hồ lùi không sập")
     func videoFade() {
         let start = Duration.seconds(100)

@@ -95,6 +95,17 @@ struct GrandMA2TelnetTests {
         #expect(session.send(.off(Self.exec)).lines == ["Off Executor 1.5\r\n"])
     }
 
+    @Test("D30: IAC một byte (NOP, GA), IAC IAC và SB…SE không ăn mất chữ của dòng đăng nhập")
+    func telnetCommandsKeepText() {
+        var session = GrandMA2Session(user: "telnet", password: "pw")
+        _ = session.connected()
+        let bytes: [UInt8] =
+            [0xFF, 0xF1] + Self.bytes("Lo") + [0xFF, 0xFA, 0x18, 0x01, 0xFF, 0xF0]
+            + Self.bytes("gged in as User telnet")
+            + [0xFF, 0xF9] + Self.bytes("\r\n")
+        #expect(session.receive(bytes).events == [.loggedIn])
+    }
+
     @Test("Đăng nhập sai: phiên hỏng mức mật khẩu, bỏ hàng chờ, không gửi gì nữa")
     func loginFailure() {
         var session = GrandMA2Session(user: "telnet", password: "sai")

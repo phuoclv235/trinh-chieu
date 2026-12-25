@@ -194,11 +194,7 @@ import os
         guard let saved = book.save(room) else { return nil }
         if let passcode {
             KeychainSecrets.write(saved.passcodeKey, value: passcode)
-            if passcode.isEmpty, let index = book.rooms.firstIndex(where: { $0.id == saved.id }) {
-                var cleared = book.rooms[index]
-                cleared.hasPasscode = false
-                book.save(cleared)
-            }
+            if passcode.isEmpty { book.setHasPasscode(false, for: saved.id) }
         }
         persist()
         return book[saved.id] ?? saved

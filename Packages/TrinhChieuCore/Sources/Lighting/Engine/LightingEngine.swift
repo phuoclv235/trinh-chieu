@@ -500,7 +500,13 @@ public final class LightingEngine {
                             value = resolved[channel.key]
                         }
                         if head.highlighted, let highlight = channel.highlightValue { value = highlight }
-                        if head.virtualDimmerKey != nil { value *= virtual }
+                        if head.virtualDimmerKey != nil {
+                            // D27: kính lọc CMY trừ màu: tối là lọc hết cỡ, không phải mở hết (trắng).
+                            switch attribute {
+                            case .cyan, .magenta, .yellow: value = 1 - (1 - value) * virtual
+                            default: value *= virtual
+                            }
+                        }
                     case .pan, .tilt:
                         value = resolved[channel.swapKey ?? channel.key]
                         if head.highlighted, let highlight = channel.highlightValue { value = highlight }
