@@ -15,21 +15,43 @@ import os
 ///
 /// Độ bền: thu tiếng hỏng chỉ mất tiếng trang kèm một dòng báo (``problem``); hình trang, tiếng clip, tiếng Zoom không bị
 /// đụng. Thiết bị vắng thì tắt tiếng mọi trang (không lọt ra loa máy), có lại thì dựng lại.
+///
+/// Mọi lời gọi Core Audio (dò tiến trình, tạo tap, thiết bị gộp, IOProc, dừng, huỷ) chạy trên hàng đợi tuần tự riêng
+/// ``WebAudioBackend``, không bao giờ trên luồng chính: tạo IOProc phải chờ `coreaudiod`, và khi quyền thu âm thanh
+/// hệ thống chưa được quyết thì chờ tới vài giây (thử tay 25/12: luồng chính đứng 4,25 giây). Kết quả về muộn sau khi
+/// đã đổi ý (nguồn gỡ, thiết bị đổi) thì bị huỷ ngay trên hàng đợi đó.
 @MainActor
 @Observable
 final class WebPageAudio {
     /// Câu báo khi có trang cần tiếng mà tiếng trang chưa tới được đường tiếng clip; `nil` khi ổn.
     private(set) var problem: String?
 
+    /// Đang dựng bộ thu ở nền: mọi trang tạm tắt tiếng để tiếng không lọt ra loa máy.
+    private(set) var building = false
+
+    /// Dựng bộ thu quá hạn này thì báo (không huỷ: Core Audio không nhận huỷ, kết quả về muộn vẫn được dùng nếu còn
+    /// cần).
+    static let buildWarning: Duration = .seconds(5)
+
+    @ObservationIgnored private let backend: WebAudioBackend
     @ObservationIgnored private var device: String?
     @ObservationIgnored private var pair = ChannelPair.firstTwo
     @ObservationIgnored private var lost = false
     @ObservationIgnored private var hosts: [WebPageHost] = []
     @ObservationIgnored private var audible: Set<InputSourceID> = []
-    @ObservationIgnored private var session: TapSession?
+    @ObservationIgnored private var session: (any WebAudioSession)?
     @ObservationIgnored private var processes: [AudioObjectID] = []
     @ObservationIgnored private var scan: Task<Void, Never>?
+    /// Mỗi lần đổi ý tăng một; kết quả dựng mang số cũ thì bỏ.
+    @ObservationIgnored private var generation = 0
     @ObservationIgnored private let logger = Logger(.audio, "WebPageAudio")
+
+    init(backend: WebAudioBackend = .live) {
+        self.backend = backend
+    }
+
+    /// Đang có bộ thu chạy (cho test).
+    var hasSession: Bool { session != nil }
 
     /// Thiết bị và cặp kênh của tiếng clip (gọi cùng chỗ với `ClipAudioRoute.apply`).
     func apply(device: String?, pair: ChannelPair?) {
@@ -37,13 +59,13 @@ final class WebPageAudio {
         self.pair = pair ?? .firstTwo
         lost = false
         rebuild()
-        // Thiết bị có lại: dựng bộ thu trước rồi mới mở tiếng các trang, để tiếng không lọt ra loa máy.
-        applyPageMutes()
     }
 
     /// Thiết bị đã chọn vắng: tắt tiếng mọi trang và bỏ bộ thu (không để tiếng trang rơi ra loa máy).
     func deviceLost() {
         lost = true
+        generation += 1
+        building = false
         stopSession()
         applyPageMutes()
     }
@@ -60,6 +82,9 @@ final class WebPageAudio {
         } else {
             scan?.cancel()
             scan = nil
+            generation += 1
+            building = false
+            processes = []
             stopSession()
             problem = nil
         }
@@ -68,6 +93,9 @@ final class WebPageAudio {
     func stop() {
         scan?.cancel()
         scan = nil
+        generation += 1
+        building = false
+        processes = []
         stopSession()
     }
 
@@ -75,8 +103,9 @@ final class WebPageAudio {
 
     private func applyPageMutes() {
         for host in hosts {
-            // Chưa có bộ thu thì vẫn tắt tiếng trang không được phát: tiếng không bao giờ ra nhầm loa máy.
-            host.setAudioMuted(lost || !audible.contains(host.id) || host.page.muted)
+            // Chưa có bộ thu thì vẫn tắt tiếng trang không được phát: tiếng không bao giờ ra nhầm loa máy. Đang dựng bộ
+            // thu thì tắt hết, mở lại khi bộ thu đã chạy.
+            host.setAudioMuted(lost || building || !audible.contains(host.id) || host.page.muted)
         }
     }
 
@@ -84,52 +113,134 @@ final class WebPageAudio {
 
     /// Tìm lại tiến trình WebKit mỗi 2 giây: tiến trình nội dung có thể sập và mở lại, tiến trình GPU mở khi trang phát.
     private func startScanning() {
-        scan = Task { [weak self] in
+        scan = Task { [weak self, backend] in
             while !Task.isCancelled {
-                self?.refreshProcesses()
+                guard let pids = self?.contentPIDs else { return }
+                let found = await backend.findProcesses(pids)
+                guard !Task.isCancelled else { return }
+                self?.processesFound(found)
                 try? await Task.sleep(for: .seconds(2))
             }
         }
     }
 
-    private func refreshProcesses() {
-        let pids = Set(hosts.compactMap(\.webProcessID))
-        let found = WebKitAudioProcesses.objects(contentPIDs: pids)
-        guard found != processes || (session == nil && !found.isEmpty) else { return }
+    private var contentPIDs: Set<pid_t> {
+        Set(hosts.compactMap(\.webProcessID))
+    }
+
+    private func processesFound(_ found: [AudioObjectID]) {
+        guard found != processes || (session == nil && !building && !found.isEmpty) else { return }
         processes = found
         rebuild()
     }
 
     private func rebuild() {
-        // Tắt tiếng trong trang trong lúc đổi bộ thu: bỏ bộ thu cũ là tiếng trang về đường ra gốc (có thể là loa máy).
-        if session != nil {
-            for host in hosts { host.setAudioMuted(true) }
-        }
-        defer { applyPageMutes() }
+        generation += 1
+        let ticket = generation
+        // Bỏ bộ thu cũ là tiếng trang về đường ra gốc (có thể là loa máy): tắt tiếng mọi trang tới khi dựng xong.
         stopSession()
-        guard !lost, !processes.isEmpty else { return }
-        let outputUID = device ?? AudioDevices.defaultOutputID().flatMap(AudioDevices.uniqueID(of:))
-        guard let outputUID, let outputID = AudioDevices.deviceID(forUniqueID: outputUID) else {
-            problem = String(localized: "Người dự Zoom chưa nghe được tiếng trang web: chưa thấy thiết bị ra tiếng.")
+        guard !lost, !processes.isEmpty else {
+            building = false
+            applyPageMutes()
             return
         }
-        let channels = AudioDevices.outputChannelCount(outputID)
-        let resolved = pair.resolved(channelCount: channels)
-        switch TapSession.make(processes: processes, outputUID: outputUID, pair: resolved) {
+        building = true
+        applyPageMutes()
+        let request = WebAudioBackend.Request(
+            processes: processes, device: device, pair: pair, gain: audible.isEmpty ? 0 : 1)
+        Task { [weak self, backend, logger] in
+            let warn = Task { [weak self] in
+                try? await Task.sleep(for: Self.buildWarning)
+                guard !Task.isCancelled, let self, generation == ticket, building else { return }
+                problem = String(
+                    localized:
+                        "Người dự Zoom chưa nghe được tiếng trang web: đang chờ macOS mở đường thu âm thanh hệ thống.")
+                logger.warning("Dựng bộ thu tiếng trang web quá 5 giây")
+            }
+            let result = await backend.build(request)
+            warn.cancel()
+            guard let self, generation == ticket else {
+                // Đã đổi ý trong lúc dựng: huỷ bộ thu về muộn trên hàng đợi Core Audio.
+                if case .success(let late) = result { backend.close(late) }
+                return
+            }
+            finishBuild(result)
+        }
+    }
+
+    private func finishBuild(_ result: Result<any WebAudioSession, WebAudioFailure>) {
+        building = false
+        switch result {
         case .success(let made):
             session = made
             made.setTarget(audible.isEmpty ? 0 : 1)
             problem = nil
-            logger.info("Thu tiếng trang web: \(self.processes.count) tiến trình, cặp kênh \(resolved.first + 1)")
+            logger.info("Thu tiếng trang web: \(self.processes.count) tiến trình")
         case .failure(let failure):
             problem = failure.message
             logger.error("Không thu được tiếng trang web: \(failure.log, privacy: .public)")
         }
+        applyPageMutes()
     }
 
     private func stopSession() {
-        session?.close()
+        if let session { backend.close(session) }
         session = nil
+    }
+}
+
+/// Bộ thu đang chạy: chỉnh âm lượng đích (không chặn), đóng (chỉ gọi trên hàng đợi của ``WebAudioBackend``).
+protocol WebAudioSession: AnyObject, Sendable {
+    func setTarget(_ gain: Float)
+    func close()
+}
+
+/// Nơi chạy mọi lời gọi Core Audio của tiếng trang web: một hàng đợi tuần tự riêng (đóng bộ cũ luôn xong trước khi
+/// dựng bộ mới). Test thay `findProcesses`, `make` bằng bản giả chậm.
+struct WebAudioBackend: Sendable {
+    struct Request: Sendable {
+        let processes: [AudioObjectID]
+        let device: String?
+        let pair: ChannelPair
+        let gain: Float
+    }
+
+    let queue: DispatchQueue
+    let scan: @Sendable (Set<pid_t>) -> [AudioObjectID]
+    let make: @Sendable (Request) -> Result<any WebAudioSession, WebAudioFailure>
+
+    static let live = WebAudioBackend(
+        queue: DispatchQueue(label: "app.trinhchieu.web-audio.control", qos: .userInitiated),
+        scan: { WebKitAudioProcesses.objects(contentPIDs: $0) },
+        make: { request in
+            let outputUID = request.device ?? AudioDevices.defaultOutputID().flatMap(AudioDevices.uniqueID(of:))
+            guard let outputUID, let outputID = AudioDevices.deviceID(forUniqueID: outputUID) else {
+                return .failure(
+                    WebAudioFailure(
+                        message: String(
+                            localized: "Người dự Zoom chưa nghe được tiếng trang web: chưa thấy thiết bị ra tiếng."),
+                        log: "no output device"))
+            }
+            let resolved = request.pair.resolved(channelCount: AudioDevices.outputChannelCount(outputID))
+            return TapSession.make(processes: request.processes, outputUID: outputUID, pair: resolved)
+                .map { $0 as any WebAudioSession }
+        })
+
+    func findProcesses(_ pids: Set<pid_t>) async -> [AudioObjectID] {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: scan(pids)) }
+        }
+    }
+
+    func build(_ request: Request) async -> Result<any WebAudioSession, WebAudioFailure> {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: make(request)) }
+        }
+    }
+
+    func close(_ session: any WebAudioSession) {
+        session.setTarget(0)
+        queue.async { session.close() }
     }
 }
 
@@ -140,7 +251,7 @@ struct WebAudioFailure: Error {
 }
 
 /// Process tap + thiết bị gộp riêng tư (thiết bị ra của tiếng clip và tap), IOProc chép tiếng tap vào cặp kênh.
-final class TapSession: @unchecked Sendable {
+final class TapSession: WebAudioSession, @unchecked Sendable {
     private let tap: AudioObjectID
     private let device: AudioObjectID
     private let procID: AudioDeviceIOProcID

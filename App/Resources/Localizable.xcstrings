@@ -69564,6 +69564,17 @@
           }
         }
       }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: đang chờ macOS mở đường thu âm thanh hệ thống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: waiting for macOS to open system audio capture."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -177,3 +177,74 @@ struct WebPageWarningTests {
         host.close()
     }
 }
+
+/// Bộ thu giả: đếm số lần đóng.
+private final class FakeWebAudioSession: WebAudioSession, @unchecked Sendable {
+    private let lock = NSLock()
+    private var closedCount = 0
+    var closed: Int { lock.withLock { closedCount } }
+    func setTarget(_ gain: Float) {}
+    func close() { lock.withLock { closedCount += 1 } }
+}
+
+/// Bản giả Core Audio: dò tiến trình luôn thấy một tiến trình, dựng bộ thu mất `delay` giây (như khi `coreaudiod` chờ
+/// hộp quyền thu âm thanh hệ thống).
+private final class SlowAudioBackendProbe: @unchecked Sendable {
+    let lock = NSLock()
+    var made: [FakeWebAudioSession] = []
+
+    func backend(delay: Double) -> WebAudioBackend {
+        WebAudioBackend(
+            queue: DispatchQueue(label: "test.web-audio"), scan: { _ in [42] },
+            make: { [self] _ in
+                Thread.sleep(forTimeInterval: delay)
+                let session = FakeWebAudioSession()
+                lock.withLock { made.append(session) }
+                return .success(session)
+            })
+    }
+}
+
+@MainActor
+@Suite("Tiếng trang web: dựng bộ thu không chặn luồng chính (thử tay 25/12, đứng 4,25 giây)")
+struct WebPageAudioBackendTests {
+    private func waitUntil(_ seconds: Double, _ condition: () -> Bool) async {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    @Test("Dựng chậm 1,5 giây: update trả về ngay, trang tắt tiếng trong lúc dựng, xong thì có bộ thu")
+    func slowBuildDoesNotBlock() async {
+        let probe = SlowAudioBackendProbe()
+        let audio = WebPageAudio(backend: probe.backend(delay: 1.5))
+        let host = WebPageHost(id: InputSourceID("audio"), page: WebPageRef(url: "about:blank"), scale: 2)
+        defer {
+            audio.stop()
+            host.close()
+        }
+        audio.apply(device: nil, pair: nil)
+        let start = Date()
+        audio.update(hosts: [host], audible: [host.id])
+        #expect(Date().timeIntervalSince(start) < 0.2)
+        await waitUntil(1) { audio.building }
+        #expect(audio.building)
+        #expect(!audio.hasSession)
+        await waitUntil(4) { audio.hasSession }
+        #expect(audio.hasSession)
+        #expect(!audio.building)
+    }
+
+    @Test("Gỡ nguồn trong lúc dựng: bộ thu về muộn bị đóng, không giữ lại")
+    func lateResultIsClosed() async {
+        let probe = SlowAudioBackendProbe()
+        let audio = WebPageAudio(backend: probe.backend(delay: 0.8))
+        let host = WebPageHost(id: InputSourceID("late"), page: WebPageRef(url: "about:blank"), scale: 2)
+        defer { host.close() }
+        audio.update(hosts: [host], audible: [host.id])
+        await waitUntil(1) { audio.building }
+        audio.stop()
+        await waitUntil(3) { probe.lock.withLock { probe.made.first?.closed == 1 } }
+        #expect(probe.lock.withLock { probe.made.first?.closed } == 1)
+        #expect(!audio.hasSession)
+    }
+}
