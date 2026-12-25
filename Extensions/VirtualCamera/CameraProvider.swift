@@ -219,9 +219,15 @@ final class CameraDeviceSource: NSObject, CMIOExtensionDeviceSource, @unchecked 
     }
 
     /// Khung đúng cỡ luồng phát. Cỡ khác (ví dụ ứng dụng gửi 1080, phần mềm họp chọn 720) thì thu nhỏ bằng GPU.
+    /// Z23: khung app chưa đổi thì dùng lại bản đã thu nhỏ, không thu nhỏ lại cùng một khung mỗi nhịp.
+    private var lastFit: (source: CVPixelBuffer, height: Int32, scaled: CVPixelBuffer)?
+
     private func fit(_ buffer: CVPixelBuffer, to size: (width: Int32, height: Int32)) -> CVPixelBuffer? {
         if CVPixelBufferGetWidth(buffer) == Int(size.width), CVPixelBufferGetHeight(buffer) == Int(size.height) {
             return buffer
+        }
+        if let lastFit, lastFit.source === buffer, lastFit.height == size.height {
+            return lastFit.scaled
         }
         if transfer == nil {
             var session: VTPixelTransferSession?
@@ -236,6 +242,7 @@ final class CameraDeviceSource: NSObject, CMIOExtensionDeviceSource, @unchecked 
             CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &scaled) == kCVReturnSuccess,
             let scaled, VTPixelTransferSessionTransferImage(transfer, from: buffer, to: scaled) == noErr
         else { return nil }
+        lastFit = (buffer, size.height, scaled)
         return scaled
     }
 
@@ -367,11 +374,25 @@ final class CameraStreamSource: NSObject, CMIOExtensionStreamSource, @unchecked 
         }
     }
 
+    /// Z22: chỉ chính Hệ thống (cùng mã ký với gói chứa camera) được đẩy hình vào luồng nhận; app khác trên máy bị từ
+    /// chối. Luồng phát (phần mềm họp đọc hình) vẫn mở cho mọi app.
     func authorizedToStartStream(for client: CMIOExtensionClient) -> Bool {
         if direction == .sink {
+            guard Self.isHostApp(client) else { return false }
             device?.authorizeSink(client)
         }
         return true
+    }
+
+    /// Mã ký của app chứa: mã gói của phần mở rộng (`<app>.Camera`) bỏ phần cuối.
+    static let hostSigningID: String? = {
+        guard let id = Bundle.main.bundleIdentifier, let dot = id.lastIndex(of: ".") else { return nil }
+        return String(id[..<dot])
+    }()
+
+    static func isHostApp(_ client: CMIOExtensionClient) -> Bool {
+        guard let expected = hostSigningID, let signing = client.signingID else { return false }
+        return signing == expected
     }
 
     func startStream() throws {

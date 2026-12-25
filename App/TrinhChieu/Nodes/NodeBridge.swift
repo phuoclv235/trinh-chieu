@@ -1363,6 +1363,11 @@ import os
         for node in nodes {
             await router.hub.register(nodeID: node.id, assignment: node.assignment)
         }
+        // C10: máy con bị gỡ giữa lúc đọc và lúc ghi ở trên thì vừa được ghi lại vào bảng phân vai; gỡ lại.
+        let remaining = Set(await router.registry.nodes.map(\.id))
+        for node in nodes where !remaining.contains(node.id) {
+            await router.hub.revoke(node.id)
+        }
         let list = await router.hub.statuses(now: now)
         let requests = await router.registry.pendingRequests(now: now)
         let privateChannels = await router.hub.privateChannels

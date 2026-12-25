@@ -133,7 +133,7 @@ private struct LightSceneEditor: View {
             Button("Ở lại", role: .cancel) {}
         }
         .alert(
-            Text(verbatim: "Xoá cảnh “\(draft?.scene.name ?? "")”?"), isPresented: $confirmDelete
+            Text(verbatim: UIText.s("Xoá cảnh “%@”?", draft?.scene.name ?? "")), isPresented: $confirmDelete
         ) {
             Button("Xoá", role: .destructive) { deleteCurrent() }
             Button("Thôi", role: .cancel) {}
@@ -307,7 +307,7 @@ private struct LightSceneEditor: View {
                     edit { $0 = SceneEditing.clearOverride(fixture: id, in: $0) }
                 }
                 .help(Text("Bỏ sửa riêng"))
-                .accessibilityLabel(Text(verbatim: "Bỏ sửa riêng \(fixture?.name ?? "")"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Bỏ sửa riêng %@", fixture?.name ?? "")))
             }
             if isOpen {
                 LookControls(kind: kind, look: item.look, subject: fixture?.name ?? "") { look in

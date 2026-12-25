@@ -118,7 +118,7 @@ public actor SSEFanout {
         }
     }
 
-    public let limits: Limits
+    public private(set) var limits: Limits
     private let now: @Sendable () -> Date
     private var listeners: [Int: Listener] = [:]
     private var nextID = 0
@@ -129,6 +129,11 @@ public actor SSEFanout {
     private var companions: [SSECompanion] = []
     /// Trần số sự kiện kèm.
     public static let maxCompanions = 8
+
+    /// D22: đổi trần số người nghe khi đang chạy. Người đang nghe vượt trần mới vẫn giữ; chỉ người mới bị chặn.
+    public func setMaxSubscribers(_ value: Int) {
+        limits.maxSubscribers = max(value, 1)
+    }
 
     public init(limits: Limits = Limits(), now: @escaping @Sendable () -> Date = { Date() }) {
         self.limits = limits

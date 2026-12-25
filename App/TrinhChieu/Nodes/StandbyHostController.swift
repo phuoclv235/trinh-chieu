@@ -167,8 +167,11 @@ import os
     private func activate(_ node: NodeID, environment: AppEnvironment, hub: NodeHub) async -> Bool {
         clearRole()
         guard await hub.setStandby(node) else { return false }
+        // C11: máy chủ của máy con dựng lại trong lúc chờ thì không gắn nhịp tim vào bộ cũ.
+        guard router?.hub === hub else { return false }
         active = node
         await stateFeed.activate(hub: hub, state: environment.show?.state)
+        guard router?.hub === hub, active == node else { return false }
         startBeats(environment, hub: hub)
         logger.notice("Bắt đầu gửi bản sao cho máy dự phòng, nhiệm kỳ \(hub.term, privacy: .public)")
         return true
@@ -682,9 +685,13 @@ import os
     /// Gắn vào cửa sổ để không chặn luồng chính; chờ một nhịp cho Bảng lệnh hay bảng nhỏ đóng xong.
     private static func present(_ alert: NSAlert) async -> NSApplication.ModalResponse {
         try? await Task.sleep(for: .milliseconds(150))
-        let windows = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 }
-        guard let window = windows.first(where: { $0.canBecomeMain && $0.attachedSheet == nil }) else {
-            return alert.runModal()
+        let windows = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 } + NSApp.orderedWindows
+        guard
+            let window = windows.first(where: { $0.isVisible && $0.canBecomeMain && $0.attachedSheet == nil })
+        else {
+            // C15: không có cửa sổ để gắn thì không mở hộp chặn cả app (`runModal`); coi như Huỷ, an toàn hơn.
+            Logger(.node, "StandbyHost").notice("Không có cửa sổ để hỏi chuyển quyền, coi như Huỷ")
+            return .abort
         }
         return await withCheckedContinuation { continuation in
             alert.beginSheetModal(for: window) { continuation.resume(returning: $0) }

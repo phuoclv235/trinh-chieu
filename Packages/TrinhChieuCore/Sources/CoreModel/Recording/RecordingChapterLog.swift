@@ -11,10 +11,13 @@ public struct RecordingChapterLog: Sendable, Hashable {
         /// Giây kể từ đầu phần.
         public var offset: Double
         public var title: String
+        /// Vị trí mục trong chương trình (Z17: hai mục liền nhau trùng tên vẫn là hai chương).
+        public var index: Int?
 
-        public init(offset: Double, title: String) {
+        public init(offset: Double, title: String, index: Int? = nil) {
             self.offset = offset
             self.title = title
+            self.index = index
         }
     }
 
@@ -26,6 +29,7 @@ public struct RecordingChapterLog: Sendable, Hashable {
     private var partStart: Double = 0
     private var lastTime: Double = 0
     private var current: String?
+    private var currentIndex: Int?
 
     public init() {}
 
@@ -36,7 +40,7 @@ public struct RecordingChapterLog: Sendable, Hashable {
         lastTime = time
         parts.append([])
         if let current {
-            parts[parts.count - 1].append(Mark(offset: 0, title: current))
+            parts[parts.count - 1].append(Mark(offset: 0, title: current, index: currentIndex))
         }
     }
 
@@ -45,6 +49,7 @@ public struct RecordingChapterLog: Sendable, Hashable {
     public mutating func itemChanged(title: String, index: Int, at time: Double) {
         let name = Self.clean(title, index: index)
         current = name
+        currentIndex = index
         guard !parts.isEmpty else { return }
         let time = time.isFinite ? max(time, lastTime) : lastTime
         lastTime = time
@@ -53,11 +58,11 @@ public struct RecordingChapterLog: Sendable, Hashable {
         if let last = marks.last, offset - last.offset < Self.minimumGap {
             marks.removeLast()
         }
-        if marks.last?.title == name {
+        if let last = marks.last, last.title == name, last.index == index {
             parts[parts.count - 1] = marks
             return
         }
-        marks.append(Mark(offset: offset, title: name))
+        marks.append(Mark(offset: offset, title: name, index: index))
         parts[parts.count - 1] = marks
     }
 

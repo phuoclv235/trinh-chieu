@@ -224,7 +224,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
                 source = capture
                 hub.register(capture)
             }
-            let scale = NSScreen.screens.first { $0.frame.intersects(window.frame) }?.backingScaleFactor ?? 2
+            let scale = Self.backingScale(forWindowFrame: window.frame)
             // SCWindow chỉ đọc; ScreenCaptureKit dùng nó trên luồng của mình để dựng bộ lọc.
             nonisolated(unsafe) let captured = window
             try await capture.start(window: captured, scale: scale)
@@ -239,6 +239,20 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
             phase = CGPreflightScreenCaptureAccess() ? .lost(title: title) : .denied
             scheduleReconnect(title: title)
         }
+    }
+
+    /// Z30: `SCWindow.frame` theo toạ độ Core Graphics (gốc trên trái màn chính, trục y đi xuống), `NSScreen.frame` theo
+    /// toạ độ Cocoa (gốc dưới trái, y đi lên): đổi trước khi so, chọn màn chứa phần lớn cửa sổ.
+    static func backingScale(forWindowFrame frame: CGRect) -> CGFloat {
+        let screens = NSScreen.screens
+        guard let main = screens.first else { return 2 }
+        let cocoa = CGRect(
+            x: frame.minX, y: main.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
+        let best = screens.max { a, b in
+            a.frame.intersection(cocoa).area < b.frame.intersection(cocoa).area
+        }
+        guard let best, !best.frame.intersection(cocoa).isNull else { return main.backingScaleFactor }
+        return best.backingScaleFactor
     }
 
     private func captureStateChanged(_ state: WindowCaptureSource.State) {
@@ -348,4 +362,9 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
     private struct ImageBox: @unchecked Sendable {
         let image: CGImage?
     }
+}
+
+extension CGRect {
+    /// Diện tích; hình rỗng hay `null` là 0.
+    fileprivate var area: CGFloat { isNull ? 0 : width * height }
 }

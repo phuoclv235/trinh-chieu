@@ -70092,6 +70092,72 @@
           }
         }
       }
+    },
+    "Bỏ sửa riêng %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove override for %@"
+          }
+        }
+      }
+    },
+    "Nhóm %@ không nhắc tới nên giữ theo cảnh nền.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groups %@ are not mentioned, so they keep the base scene."
+          }
+        }
+      }
+    },
+    "Cảnh \"%@\" còn %@ thay đổi chưa lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look \"%@\" has %@ changes not yet on screen"
+          }
+        }
+      }
+    },
+    "Xoá cảnh \"%@\"?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete look \"%@\"?"
+          }
+        }
+      }
+    },
+    "%@ chưa bật Tách nền": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has not turned on Background removal"
+          }
+        }
+      }
+    },
+    "Không tốn tiền cho lần này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No charge this time."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

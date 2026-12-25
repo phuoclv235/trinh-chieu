@@ -73,6 +73,8 @@ enum VirtualCameraState: Equatable, Sendable {
     @ObservationIgnored private var awaitingApproval = false
     /// Hệ thống báo cài xong trong lần chạy này (sau khi bạn duyệt).
     @ObservationIgnored private var installedThisRun = false
+    /// Z27: yêu cầu đang chạy là gỡ (xong thì không báo "cần mở lại").
+    @ObservationIgnored private var removing = false
     @ObservationIgnored private var delegate: RequestDelegate?
     @ObservationIgnored private let pollQueue = DispatchQueue(label: "app.trinhchieu.virtualcamera.poll", qos: .utility)
     @ObservationIgnored private let logger = Logger(.output, "VirtualCamera")
@@ -99,7 +101,8 @@ enum VirtualCameraState: Equatable, Sendable {
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.pollOnce()
-                try? await Task.sleep(for: .seconds(1))
+                // Z23: chưa cài camera (và không đang chờ cài, duyệt) thì dò thưa, 10 giây một lần.
+                try? await Task.sleep(for: .seconds(self?.pollInterval ?? 1))
             }
         }
     }
@@ -116,6 +119,7 @@ enum VirtualCameraState: Equatable, Sendable {
     // MARK: - Cài, gỡ
 
     func install() {
+        removing = false
         submit(
             OSSystemExtensionRequest.activationRequest(
                 forExtensionWithIdentifier: Self.extensionID, queue: .main))
@@ -123,6 +127,7 @@ enum VirtualCameraState: Equatable, Sendable {
 
     func uninstall() {
         installedThisRun = false
+        removing = true
         detachSurface()
         submit(
             OSSystemExtensionRequest.deactivationRequest(
@@ -145,7 +150,13 @@ enum VirtualCameraState: Equatable, Sendable {
     func relaunch() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundleURL.path]
+        // Z27: chờ đúng tiến trình này thoát hẳn (ghi thư viện có thể lâu hơn 1 giây; tối đa 60 giây) rồi mới mở lại,
+        // không thì `open` gặp app còn chạy và không làm gì.
+        process.arguments = [
+            "-c",
+            "i=0; while kill -0 \"$1\" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.2; i=$((i+1)); done; /usr/bin/open \"$0\"",
+            Bundle.main.bundleURL.path, String(ProcessInfo.processInfo.processIdentifier),
+        ]
         do {
             try process.run()
         } catch {
@@ -178,11 +189,13 @@ enum VirtualCameraState: Equatable, Sendable {
             state = .needsApproval
         case .completed:
             awaitingApproval = false
-            installedThisRun = true
+            installedThisRun = !removing
+            removing = false
             isBusy = false
             Task { await pollOnce() }
         case .failed(let message):
             awaitingApproval = false
+            removing = false
             isBusy = false
             state = .failed(message)
             logger.error("Camera ảo lỗi: \(message, privacy: .public)")
@@ -190,6 +203,12 @@ enum VirtualCameraState: Equatable, Sendable {
     }
 
     // MARK: - Dò và nối
+
+    private var pollInterval: Double {
+        lastProbePresent || isBusy || awaitingApproval || installedThisRun ? 1 : 10
+    }
+
+    @ObservationIgnored private var lastProbePresent = false
 
     private func pollOnce() async {
         let sink = sink
@@ -200,6 +219,7 @@ enum VirtualCameraState: Equatable, Sendable {
     }
 
     private func apply(_ probe: VirtualCameraSink.Probe) {
+        lastProbePresent = probe.devicePresent
         if probe.devicePresent {
             awaitingApproval = false
             attachSurfaceIfNeeded()

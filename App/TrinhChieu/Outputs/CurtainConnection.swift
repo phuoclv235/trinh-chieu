@@ -105,7 +105,8 @@ final class CurtainConnection: @unchecked Sendable {
                 guard version == CurtainProtocol.version else {
                     // Màn chắn của bản trước còn chạy sau khi cập nhật: mời nó thoát; lần nối sau mở bản mới.
                     logger.notice("Màn chắn khác phiên bản (\(build, privacy: .public)): thay bản mới")
-                    send(.bye)
+                    // Z9: ghi ngay trên hàng đợi này; `send` xếp hàng nên chạy sau `close` và gói bye không bao giờ đi.
+                    if let line = CurtainMessage.bye.encodedLine() { _ = CurtainSocket.write(line, to: fd) }
                     close(notify: true)
                     return
                 }

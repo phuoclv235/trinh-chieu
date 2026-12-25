@@ -110,6 +110,7 @@ final class RecordingAudioCapture: @unchecked Sendable {
 
     /// Chạy trên `engineQueue`. Đang có bộ máy thì không dựng thêm.
     private func attach() {
+        lastAttach = ProcessInfo.processInfo.systemUptime
         lock.lock()
         let busy = engine != nil
         lock.unlock()
@@ -162,13 +163,30 @@ final class RecordingAudioCapture: @unchecked Sendable {
     }
 
     /// Đổi cấu hình (ngủ dậy, đổi tần số): gắn lại sau 1 giây, trên `engineQueue`.
+    /// Z12: chính lần gắn lại cũng làm máy tiếng báo đổi cấu hình, nên trước đây gắn lại mỗi giây mãi. Bỏ báo tới trong
+    /// 2 giây sau một lần gắn, gộp các báo chờ thành một, và giãn dần khi gắn lại liên tục (1, 2, 4… tới 30 giây).
     private func configurationChanged() {
-        engineQueue.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self, lock.withLock({ route != nil }) else { return }
-            detach()
-            attach()
+        engineQueue.async { [weak self] in
+            guard let self else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            guard !reattachPending, now - lastAttach >= 2 else { return }
+            reattachPending = true
+            reattachStreak = now - lastAttach < 15 ? reattachStreak + 1 : 0
+            let delay = min(pow(2, Double(reattachStreak)), 30)
+            engineQueue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self else { return }
+                reattachPending = false
+                guard lock.withLock({ route != nil }) else { return }
+                detach()
+                attach()
+            }
         }
     }
+
+    /// Chỉ dùng trên `engineQueue`.
+    private var lastAttach: TimeInterval = -.infinity
+    private var reattachPending = false
+    private var reattachStreak = 0
 
     /// Luồng thu: lấy hai kênh, đổi tần số nếu cần, xen kẽ và giao gói.
     private func handle(

@@ -175,6 +175,20 @@ struct PlanComposerTests {
         #expect(draft.stats.matched == 1)
     }
 
+    @Test("K11: dựng lại bản nháp giữ bài đã chọn cho dòng Chưa chắc")
+    func keepChoices() throws {
+        var first = plan("8:00 TC 34")
+        let row = try #require(first.rows.first)
+        first.choose(songID(3), forRow: row.id)
+        var again = plan("8:00 TC 34")
+        #expect(again.rows.first?.status == .uncertain)
+        again.keepChoices(from: first)
+        #expect(again.rows.first?.status == .matched)
+        var other = plan("8:00 TC 34")
+        other.keepChoices(from: plan("8:00 TC 34"))
+        #expect(other.rows.first?.status == .uncertain)
+    }
+
     @Test("Mã dòng tất định: dán lại cùng văn bản ra cùng bản nháp")
     func deterministic() {
         let text = "Chương trình 21/12\n8:00 Chào mừng\n8:10 TC 12, TC 34\n8:30 Giăng 3:16"

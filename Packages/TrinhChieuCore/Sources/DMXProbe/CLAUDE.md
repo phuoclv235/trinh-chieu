@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Thử tay đường xuất DMX từ dòng lệnh (TL.0): `swift run --package-path Packages/TrinhChieuCore dmx-probe scan|ports|set|ramp|chase|listen|jitter`. Dừng bằng Ctrl-C, không gửi khung 0 khi dừng. Kết quả thử trên Mac ghi vào `docs/ket-qua-ban-thu-dmx.md`.
+Thử tay đường xuất DMX từ dòng lệnh (TL.0): `swift run --package-path Packages/TrinhChieuCore dmx-probe scan|ports|set|ramp|chase|listen|jitter|fade`. `fade` dựng giàn một đèn theo loại dựng sẵn (`--fixture-profile`) rồi chạy một nguồn mờ vào qua `LightingRunner` thật. Dừng bằng Ctrl-C, không gửi khung 0 khi dừng. Kết quả thử trên Mac ghi vào `docs/ket-qua-ban-thu-dmx.md`.
 
 ## Kiểu chính
 
-`Options`, `Output`
+`Options`, `Output`, `runFade`
 
 ## Tệp nguy hiểm
 
@@ -26,6 +26,6 @@ Chưa có test tự động (phần mã hoá và gửi đã có ở `LightingIOT
 
 | Tệp | Nội dung |
 | --- | --- |
-| `main.swift` | `Options`, `Output`: các lệnh của `dmx-probe`, đọc tuỳ chọn, mở đường gửi theo `--via`, nhịp 40 khung/giây theo mốc tuyệt đối. |
+| `main.swift` | `Options`, `Output`, `runFade`: các lệnh của `dmx-probe`, đọc tuỳ chọn, mở đường gửi theo `--via`, nhịp 40 khung/giây theo mốc tuyệt đối. |
 
 <!-- /ban-do:tep -->
