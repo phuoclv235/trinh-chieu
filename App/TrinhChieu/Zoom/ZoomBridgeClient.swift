@@ -59,6 +59,8 @@ import os
     private(set) var actual: [ZoomStreamTarget: ZoomResolution] = [:]
     /// Luồng Hệ thống xin mà Cầu nối không tạo được bộ nhận (Zoom từ chối), theo tin `streams` cuối.
     private(set) var failed: Set<ZoomStreamTarget> = []
+    /// Luồng bị từ chối vì lý do khác hết ngân sách (người đã rời, chưa có hình…): không hạ ngân sách đã học (L1).
+    private(set) var notBudget: Set<ZoomStreamTarget> = []
     /// Số tin `streams` đã nhận; tăng mỗi lần Cầu nối áp xong một lệnh `subscribe` (kể cả khi kết quả không đổi).
     private(set) var streamReports = 0
     /// Lần vào phòng gần nhất có dùng ZAK (vào như người trong tài khoản), TZ.17.
@@ -83,6 +85,8 @@ import os
     @ObservationIgnored private var connection: NSXPCConnection?
     /// Mỗi kết nối một số; tin từ kết nối cũ bị bỏ.
     @ObservationIgnored private var generation = 0
+    /// Kết nối hiện tại đã mở thành phần Cầu nối thành công (dùng lại được khi vào phòng lần nữa, Z4).
+    @ObservationIgnored private var isOpen = false
     @ObservationIgnored private var meeting: (number: String, passcode: String)?
     @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
     @ObservationIgnored private var watchdog: Task<Void, Never>?
@@ -200,10 +204,18 @@ import os
         for target in subscriptions.keys {
             feedHub?.forget(ZoomStreamKey(bridge: role, target: target))
         }
+        // Hết hạn giữ khung cuối thì trả bộ nhớ hình của phòng vừa rời (Z6): không còn khung tới để Hub tự dọn.
+        if let feedHub {
+            Task {
+                try? await Task.sleep(for: ZoomStreamWatch.holdLastFrame + .seconds(1))
+                feedHub.pruneExpired()
+            }
+        }
         subscriptions = [:]
         subscriptionOrder = []
         actual = [:]
         failed = []
+        notBudget = []
         send(.leave)
         roster = .empty
         spotlight = []
@@ -222,6 +234,14 @@ import os
 
     private func connectAndJoin() async {
         guard let meeting else { return }
+        // Vào phòng lần nữa sau khi Rời (Z4): Cầu nối vẫn mở và đang trả lời ping thì dùng lại. Cắt kết nối cũ làm
+        // tiến trình Cầu nối tự thoát, kết nối mới chạm tiến trình đang thoát nên bị ngắt, mỗi lần tốn thêm khoảng 3
+        // giây và lượt sập cho phép của ``ZoomBridgeRestartPolicy``.
+        // Chỉ dùng lại sau khi rời êm (về nghỉ, phòng kết thúc); lỗi SDK hay quá hạn thì mở Cầu nối mới cho sạch.
+        if isOpen, connection != nil, policy.attempts == 0, status == .idle || status == .meetingEnded {
+            await joinOnOpenConnection(meeting)
+            return
+        }
         tearDown()
         status = policy.attempts > 0 ? .reconnecting(attempt: policy.attempts) : .joining
         guard let jwt = await token() else {
@@ -239,6 +259,25 @@ import os
         startWatchdog(generation: generation)
         handle(opened)
         if case .failed = status { return }
+        isOpen = true
+        sendJoin(meeting, jwt: jwt, zakToken: zakToken)
+    }
+
+    /// Vào phòng trên kết nối đang mở (sau Rời phòng): không mở lại Cầu nối.
+    private func joinOnOpenConnection(_ meeting: (number: String, passcode: String)) async {
+        let current = generation
+        status = .joining
+        guard let jwt = await token() else {
+            status = .notConfigured
+            return
+        }
+        let zakToken = await zak()
+        // Trong lúc chờ khoá: đã Rời, hoặc Cầu nối mất kết nối (lost() đã lo việc mở lại).
+        guard let latest = self.meeting, latest == meeting, generation == current, isOpen else { return }
+        sendJoin(meeting, jwt: jwt, zakToken: zakToken)
+    }
+
+    private func sendJoin(_ meeting: (number: String, passcode: String), jwt: String, zakToken: String?) {
         send(.configure(jwt: jwt, name: role.participantName(base: baseName)))
         if sendsVideo || sendsAudio {
             send(.sending(video: sendsVideo, audio: sendsAudio, echo: sendsEchoCancellation))
@@ -320,6 +359,7 @@ import os
     }
 
     private func tearDown() {
+        isOpen = false
         generation += 1
         watchdog?.cancel()
         joinDeadline?.cancel()
@@ -331,6 +371,7 @@ import os
         // Cầu nối mới chưa có bộ nhận nào; tin `streams` sau lệnh `subscribe` gửi lại sẽ báo lại.
         actual = [:]
         failed = []
+        notBudget = []
         old?.invalidate()
     }
 
@@ -474,8 +515,10 @@ import os
     private func applyStreams(_ reports: [ZoomBridgeWire.StreamReport]) {
         var running: [ZoomStreamTarget: ZoomResolution] = [:]
         var rejected: Set<ZoomStreamTarget> = []
+        var otherReasons: Set<ZoomStreamTarget> = []
         for report in reports {
             guard let target = ZoomFeedHub.target(fromKey: report.key), subscriptions[target] != nil else { continue }
+            if report.budget == false { otherReasons.insert(target) }
             switch report.state {
             case "ok":
                 guard let resolution = ZoomResolution(rawValue: report.res) else { continue }
@@ -488,6 +531,7 @@ import os
         }
         if running != actual { actual = running }
         if rejected != failed { failed = rejected }
+        if otherReasons != notBudget { notBudget = otherReasons }
         streamReports += 1
     }
 

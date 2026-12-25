@@ -15,6 +15,17 @@ extension ScriptureTextProviding {
     public func translationCode(for language: CaptionLanguage) -> String { language.rawValue }
 }
 
+/// Một lần nêu địa chỉ Kinh Thánh: cùng địa chỉ nêu lại sau đó là lần khác, được hiện lại.
+struct ScriptureShownKey: Hashable, Sendable {
+    var reference: String
+    var spokenAt: TimeInterval
+
+    init(_ candidate: ScriptureCandidate) {
+        reference = candidate.reference.canonical
+        spokenAt = candidate.spokenAt
+    }
+}
+
 /// Đồng hồ của phiên phụ đề: test và công cụ phát lại dùng đồng hồ giả.
 public protocol CaptionClock: Sendable {
     var now: Date { get }
@@ -124,6 +135,8 @@ public struct CaptionSessionStats: Sendable, Hashable, Codable {
     public var units = 0
     public var translated = 0
     public var scripture = 0
+    /// Cụm lời đọc Kinh Thánh khớp một đoạn đã hiện nguyên văn: không hiện lại (K1).
+    public var scriptureCovered = 0
     public var passthrough = 0
     public var failed = 0
     public var timedOut = 0
@@ -226,6 +239,9 @@ public actor CaptionSession {
     /// Câu đang xử lý (có thể đang chờ nguồn Kinh Thánh): sự kiện sửa cho nó chờ tới khi xong.
     private var processingUnitID: UUID?
     private var candidates: [ScriptureCandidate] = []
+    /// Đoạn Kinh Thánh đã hiện nguyên văn, theo ngôn ngữ đích (K1): lời đọc bị cắt thành nhiều cụm thì cụm đầu khớp
+    /// hiện trọn đoạn, các cụm sau chỉ đánh dấu đã phủ, không hiện lại cả đoạn.
+    private var shownScripture: [CaptionLanguage: Set<ScriptureShownKey>] = [:]
     private var history: [CaptionLanguage: [SourceUnit]] = [:]
     private var resting = false
     /// Bối cảnh trang đang chiếu (TP.8) và bộ nhận lúc nói tự do.
@@ -723,6 +739,7 @@ public actor CaptionSession {
         recentOrder = []
         history = [:]
         candidates = []
+        shownScripture = [:]
         consecutiveFailures = 0
         consecutiveSuccesses = 0
         recentTranslationLatencies = []
@@ -795,6 +812,10 @@ public actor CaptionSession {
         }
         candidates.removeAll { unit.startTime - $0.spokenAt > CaptionRouting.readingWindow }
         candidates = Array(candidates.suffix(Self.maxCandidates))
+        let liveKeys = Set(candidates.map(ScriptureShownKey.init))
+        for target in Array(shownScripture.keys) {
+            shownScripture[target]?.formIntersection(liveKeys)
+        }
 
         let context = (history[unit.language] ?? [])
             .filter { unit.startTime - $0.endTime <= Self.contextWindow }
@@ -837,14 +858,24 @@ public actor CaptionSession {
                 stats.passthrough += 1
                 append(Job(units: [unit], state: .done(line(unit, text: unit.text, origin: .passthrough))), to: target)
             case .scripture(let reference):
-                // 4. Nguyên văn bằng ngôn ngữ đích; thiếu bản dịch đích thì dịch máy.
+                // 4. Nguyên văn bằng ngôn ngữ đích; thiếu bản dịch đích thì dịch máy. Đoạn đã hiện cho đích này thì
+                // cụm đọc tiếp theo chỉ được phủ, không hiện lại (K1).
+                let key = candidates.last { $0.reference == reference }.map(ScriptureShownKey.init)
+                if let key, shownScripture[target]?.contains(key) == true {
+                    stats.scriptureCovered += 1
+                    append(Job(units: [unit], state: .done(nil)), to: target)
+                    continue
+                }
                 let text = await scripture.text(for: reference, language: target)
                 guard generation == self.generation else { return }
-                if let text, !text.isEmpty, configuration.targets.contains(target) {
+                if let text, !text.isEmpty, text.count <= CaptionRouting.maxScriptureCharacters,
+                    configuration.targets.contains(target)
+                {
                     stats.scripture += 1
                     let origin = CaptionOrigin.scripture(
                         translation: scripture.translationCode(for: target), reference: reference.canonical)
                     append(Job(units: [unit], state: .done(line(unit, text: text, origin: origin))), to: target)
+                    if let key { shownScripture[target, default: []].insert(key) }
                 } else {
                     append(Job(units: [unit], state: .waiting(request)), to: target)
                 }

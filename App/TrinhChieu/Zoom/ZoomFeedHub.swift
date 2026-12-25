@@ -22,12 +22,25 @@ final class ZoomFeedHub: @unchecked Sendable {
         var textures: [any MTLTexture] = []
         var latest: Int?
         var timestamp: CFTimeInterval = 0
+        /// Cầu nối đã thôi luồng này (``forget(_:)``): chỉ còn khung cuối, hết 5 giây thì bỏ hẳn (Z6).
+        var forgotten = false
     }
 
     private struct State: Sendable {
         var streams: [ZoomStreamKey: Stream] = [:]
         var assignments: [InputSourceID: ZoomStreamKey] = [:]
+        var lastPrune: CFTimeInterval = 0
+
+        /// Bỏ luồng đã thôi mà khung cuối quá hạn giữ: trước đây chúng nằm lại tới hết phiên, mỗi người từng nhận hình
+        /// giữ 3,7 đến 8 MB bể IOSurface, bộ nhớ tăng dần trong cuộc họp dài và không trả sau khi Rời phòng (Z6).
+        mutating func prune(at time: CFTimeInterval, hold: CFTimeInterval) {
+            lastPrune = time
+            streams = streams.filter { _, stream in !stream.forgotten || time - stream.timestamp <= hold }
+        }
     }
+
+    /// Khoảng tối thiểu giữa hai lần dọn luồng đã thôi.
+    static let pruneInterval: CFTimeInterval = 1
 
     private let device: (any MTLDevice)?
     private let now: @Sendable () -> CFTimeInterval
@@ -80,6 +93,9 @@ final class ZoomFeedHub: @unchecked Sendable {
         }
         let time = now()
         state.withLock { state in
+            if time - state.lastPrune >= Self.pruneInterval {
+                state.prune(at: time, hold: ZoomStreamWatch.holdLastFrame.seconds)
+            }
             var stream = state.streams[streamKey] ?? Stream()
             if let fresh {
                 stream = fresh
@@ -93,17 +109,31 @@ final class ZoomFeedHub: @unchecked Sendable {
 
     /// Cầu nối huỷ luồng hoặc thôi cần: không tới khung mới nữa; khung cuối vẫn giữ theo luật 5 giây.
     func forget(_ key: ZoomStreamKey) {
+        let time = now()
         state.withLock { state in
+            defer { state.prune(at: time, hold: ZoomStreamWatch.holdLastFrame.seconds) }
             guard var stream = state.streams[key] else { return }
-            if now() - stream.timestamp > ZoomStreamWatch.holdLastFrame.seconds {
+            if time - stream.timestamp > ZoomStreamWatch.holdLastFrame.seconds {
                 state.streams[key] = nil
             } else {
                 stream.surfaces = stream.latest.map { [stream.surfaces[$0]] } ?? []
                 stream.textures = stream.latest.map { [stream.textures[$0]] } ?? []
                 stream.latest = stream.latest == nil ? nil : 0
+                stream.forgotten = true
                 state.streams[key] = stream
             }
         }
+    }
+
+    /// Dọn luồng đã thôi mà quá hạn giữ khung cuối (gọi định kỳ, ví dụ khi Rời phòng xong hay khi không còn khung tới).
+    func pruneExpired() {
+        let time = now()
+        state.withLock { $0.prune(at: time, hold: ZoomStreamWatch.holdLastFrame.seconds) }
+    }
+
+    /// Số luồng đang giữ (cho test và đo bộ nhớ).
+    var streamCount: Int {
+        state.withLock { $0.streams.count }
     }
 
     /// Khung mới nhất của Nguồn vào `feed`; quá 5 giây không có khung mới thì `nil`.

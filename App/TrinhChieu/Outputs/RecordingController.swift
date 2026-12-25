@@ -103,32 +103,58 @@ import os
 
     /// Bắt đầu ghi do người điều khiển bấm (đang ghi thì không làm gì). Hành động Dừng ghi hình không dừng bản này.
     func startRecording() {
-        beginRecording()
-        if machine.isActive { actionGuard.manualStarted() }
+        beginRecording { [weak self] started in
+            if started { self?.actionGuard.manualStarted() }
+        }
     }
 
-    /// Mở bản ghi (đang ghi thì không làm gì). Kiểm thư mục và chỗ trống trước khi mở.
-    private func beginRecording() {
-        guard !machine.isActive else { return }
+    /// Đang kiểm thư mục và chỗ trống trước khi mở bản ghi (chạy ngoài luồng chính).
+    @ObservationIgnored private var isPreparing = false
+
+    /// Mở bản ghi (đang ghi thì không làm gì). Kiểm thư mục và chỗ trống trước khi mở, ngoài luồng chính và có thời
+    /// hạn (Z3): ổ ngoài đang ngủ hay ổ mạng treo không được làm màn điều khiển đứng theo. `done(true)` khi đã mở.
+    private func beginRecording(done: @escaping (Bool) -> Void = { _ in }) {
+        guard !machine.isActive, !isPreparing else {
+            done(false)
+            return
+        }
+        isPreparing = true
         lastError = nil
         failedAt = nil
         closedStats = RecordingStats()
         frameStats = RecordingStats()
         let settings = settings()
-        guard
-            let folder = Self.prepareFolder(Self.folder(for: settings, fallback: false))
-                ?? Self.prepareFolder(Self.defaultFolder)
-        else {
-            lastError = String(localized: "Không ghi được vào thư mục ghi hình nào. Kiểm lại Cài đặt › Ghi hình.")
-            perform(machine.handle(.noFolder, now: Self.now()))
-            return
+        let chosen = Self.folder(for: settings, fallback: false)
+        Task { [self] in
+            let checked = await Self.offMain { () -> (folder: URL, free: Int64?)? in
+                guard let folder = Self.prepareFolder(chosen) ?? Self.prepareFolder(Self.defaultFolder) else {
+                    return nil
+                }
+                return (folder, Self.freeBytes(at: folder))
+            }
+            isPreparing = false
+            guard !machine.isActive else {
+                done(false)
+                return
+            }
+            guard let checked = checked ?? nil else {
+                lastError = String(localized: "Không ghi được vào thư mục ghi hình nào. Kiểm lại Cài đặt › Ghi hình.")
+                perform(machine.handle(.noFolder, now: Self.now()))
+                done(false)
+                return
+            }
+            if let free = checked.free, case .full = RecordingSpaceGuard.level(freeBytes: free, settings: settings) {
+                lastError = String(
+                    localized: "Ổ ghi còn dưới 2 GB. Chọn thư mục ở ổ khác hoặc dọn bớt rồi bấm Ghi lại.")
+                done(false)
+                return
+            }
+            startSession()
+            done(machine.isActive)
         }
-        if let free = Self.freeBytes(at: folder),
-            case .full = RecordingSpaceGuard.level(freeBytes: free, settings: settings)
-        {
-            lastError = String(localized: "Ổ ghi còn dưới 2 GB. Chọn thư mục ở ổ khác hoặc dọn bớt rồi bấm Ghi lại.")
-            return
-        }
+    }
+
+    private func startSession() {
         parts = []
         chapters = RecordingChapterLog()
         lastItemTitle = nil
@@ -188,15 +214,39 @@ import os
         if !machine.isActive { autoEnded() }
     }
 
+    /// Tăng mỗi lần mở phần ghi: kết quả kiểm thư mục của lần mở cũ bị bỏ.
+    @ObservationIgnored private var openGeneration = 0
+
     private func openPart(_ part: Int, fallback: Bool) {
         let settings = settings()
-        guard let engine,
-            let folder = Self.prepareFolder(Self.folder(for: settings, fallback: fallback))
-        else {
+        guard let engine else {
             perform(machine.handle(.writerFailed, now: Self.now()))
             return
         }
-        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        openGeneration += 1
+        let token = openGeneration
+        let target = Self.folder(for: settings, fallback: fallback)
+        // Tạo thư mục và liệt kê tệp có sẵn ngoài luồng chính, có thời hạn (Z3).
+        Task { [self] in
+            let prepared = await Self.offMain { () -> (folder: URL, existing: Set<String>)? in
+                guard let folder = Self.prepareFolder(target) else { return nil }
+                return (folder, Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []))
+            }
+            guard token == openGeneration, machine.isActive else { return }
+            guard let prepared = prepared ?? nil else {
+                perform(machine.handle(.writerFailed, now: Self.now()))
+                return
+            }
+            continueOpen(
+                part, fallback: fallback, engine: engine, settings: settings, folder: prepared.folder,
+                existing: prepared.existing)
+        }
+    }
+
+    private func continueOpen(
+        _ part: Int, fallback: Bool, engine: RenderEngine, settings: RecordingSettings, folder: URL,
+        existing: Set<String>
+    ) {
         let name = RecordingFileNamer.name(
             start: startedAt ?? Date(), timeZone: .current, planTitle: planTitle(), part: part, existing: existing)
         let url = folder.appendingPathComponent(name)
@@ -282,7 +332,8 @@ import os
             logger.info(
                 "Đóng phần ghi: \(ok ? "sạch" : "quá hạn hoặc lỗi", privacy: .public), \(stats.framesWritten) khung, bỏ \(stats.framesDropped)"
             )
-            Self.writeChapters(text, next: url, logger: logger)
+            let logger = logger
+            Task.detached(priority: .utility) { Self.writeChapters(text, next: url, logger: logger) }
             if let partStart {
                 let logger = logger
                 let end = Date()
@@ -362,11 +413,43 @@ import os
         if next != frameStats { frameStats = next }
     }
 
+    @ObservationIgnored private var spaceCheckRunning = false
+
+    /// Đọc chỗ trống ngoài luồng chính (Z3); lần đọc trước chưa xong (ổ treo) thì bỏ lượt này.
     private func checkSpace() {
-        guard let url = currentURL, let free = Self.freeBytes(at: url.deletingLastPathComponent()) else { return }
-        let settings = settings()
-        minutesLeft = RecordingSpaceGuard.minutesLeft(freeBytes: free, settings: settings)
-        perform(machine.handle(.space(RecordingSpaceGuard.level(freeBytes: free, settings: settings)), now: Self.now()))
+        guard let url = currentURL, !spaceCheckRunning else { return }
+        spaceCheckRunning = true
+        let folder = url.deletingLastPathComponent()
+        Task { [self] in
+            let free = await Self.offMain { Self.freeBytes(at: folder) } ?? nil
+            spaceCheckRunning = false
+            guard let free, machine.isActive, currentURL == url else { return }
+            let settings = settings()
+            minutesLeft = RecordingSpaceGuard.minutesLeft(freeBytes: free, settings: settings)
+            perform(
+                machine.handle(.space(RecordingSpaceGuard.level(freeBytes: free, settings: settings)), now: Self.now()))
+        }
+    }
+
+    /// Thời hạn cho một lần đụng ổ ghi (tạo thư mục, liệt kê, đọc chỗ trống).
+    static let diskTimeout: Duration = .seconds(4)
+
+    /// Chạy `work` trên luồng nền; quá ``diskTimeout`` thì trả `nil` và bỏ kết quả (việc treo vẫn ở luồng nền, không
+    /// giữ luồng chính).
+    nonisolated static func offMain<T: Sendable>(
+        timeout: Duration = diskTimeout, _ work: @escaping @Sendable () -> T
+    ) async -> T? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let once = RecordingOnce()
+            Task.detached(priority: .utility) {
+                let value = work()
+                if once.claim() { continuation.resume(returning: value) }
+            }
+            Task.detached {
+                try? await Task.sleep(for: timeout)
+                if once.claim() { continuation.resume(returning: nil) }
+            }
+        }
     }
 
     private func checkAudio() {
@@ -389,22 +472,41 @@ import os
     /// Đang ghi vào thư mục dự phòng (ổ chọn bị rút hay lỗi).
     private(set) var isOnFallback = false
 
+    /// Lần đọc ổ gần nhất cho ``prospect()`` (đọc ngoài luồng chính, Z3).
+    private var prospectDisk: ProspectDisk?
+    @ObservationIgnored private var prospectReadAt = Date.distantPast
+    @ObservationIgnored private var prospectReading = false
+
     /// Thư mục, ổ, chỗ trống, tên tệp sẽ ghi: bảng chi tiết lúc chưa ghi và Cài đặt › Ghi hình.
+    ///
+    /// Gọi ngay trong lúc vẽ giao diện, nên không đụng ổ: dùng lần đọc gần nhất, cũ hơn 3 giây hay khác thư mục thì
+    /// đọc lại ở nền (Z3, G15). Ổ ngoài đang ngủ hay ổ mạng rớt chỉ làm dòng chỗ trống hiện "Không đọc được".
     func prospect() -> RecordingProspect {
         let settings = settings()
         let folder = currentURL?.deletingLastPathComponent() ?? Self.folder(for: settings, fallback: false)
-        let probe = FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()
-        let free = Self.freeBytes(at: probe)
-        let volume = (try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName
-        let existing = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+        let disk = prospectDisk?.folder == folder ? prospectDisk : nil
+        if disk == nil || Date().timeIntervalSince(prospectReadAt) > 3 { readProspectDisk(folder) }
+        let free = disk?.freeBytes
         let name =
             currentURL?.lastPathComponent
             ?? RecordingFileNamer.name(
-                start: Date(), timeZone: .current, planTitle: planTitle(), part: 1, existing: existing)
+                start: Date(), timeZone: .current, planTitle: planTitle(), part: 1, existing: disk?.existing ?? [])
         return RecordingProspect(
-            folder: folder, volume: volume, freeBytes: free,
+            folder: folder, volume: disk?.volume, freeBytes: free,
             minutesLeft: free.map { RecordingSpaceGuard.minutesLeft(freeBytes: $0, settings: settings) },
             fileName: name, settings: settings, audioDescription: audioDescription())
+    }
+
+    private func readProspectDisk(_ folder: URL) {
+        guard !prospectReading else { return }
+        prospectReading = true
+        prospectReadAt = Date()
+        Task { [self] in
+            let disk = await Self.offMain { ProspectDisk.read(folder) }
+            prospectReading = false
+            prospectReadAt = Date()
+            if let disk, disk != prospectDisk { prospectDisk = disk }
+        }
     }
 
     /// "Wing · kênh 25–26", "Không ghi tiếng", "Chưa chọn thiết bị tiếng".
@@ -433,7 +535,7 @@ import os
         CMClockGetTime(CMClockGetHostTimeClock()).seconds
     }
 
-    static var defaultFolder: URL {
+    nonisolated static var defaultFolder: URL {
         let movies =
             FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Movies")
@@ -446,7 +548,7 @@ import os
     }
 
     /// Tạo thư mục nếu chưa có; `nil` khi không tạo hay không ghi được.
-    static func prepareFolder(_ url: URL) -> URL? {
+    nonisolated static func prepareFolder(_ url: URL) -> URL? {
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         } catch {
@@ -455,7 +557,7 @@ import os
         return FileManager.default.isWritableFile(atPath: url.path) ? url : nil
     }
 
-    static func freeBytes(at url: URL) -> Int64? {
+    nonisolated static func freeBytes(at url: URL) -> Int64? {
         let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
         return values?.volumeAvailableCapacityForImportantUsage
     }
@@ -536,6 +638,23 @@ extension RecordingSettings {
     }
 }
 
+/// Những gì ``RecordingController/prospect()`` cần đọc từ ổ ghi.
+struct ProspectDisk: Equatable, Sendable {
+    var folder: URL
+    var volume: String?
+    var freeBytes: Int64?
+    var existing: Set<String>
+
+    static func read(_ folder: URL) -> ProspectDisk {
+        let probe = FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()
+        return ProspectDisk(
+            folder: folder,
+            volume: (try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName,
+            freeBytes: RecordingController.freeBytes(at: probe),
+            existing: Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []))
+    }
+}
+
 /// Ảnh chụp những gì bản ghi kế tiếp (hay đang ghi) sẽ dùng.
 struct RecordingProspect {
     var folder: URL
@@ -579,15 +698,17 @@ extension RecordingController: RecordingActionSink {
             logger.info("Hành động Bắt đầu ghi hình bỏ qua: đang ghi")
             return
         }
-        beginRecording()
-        guard machine.isActive else {
-            actionGuard.recordingEnded()
-            logger.notice("Hành động Bắt đầu ghi hình không mở được bộ ghi")
-            return
+        beginRecording { [weak self] started in
+            guard let self else { return }
+            guard started else {
+                actionGuard.recordingEnded()
+                logger.notice("Hành động Bắt đầu ghi hình không mở được bộ ghi")
+                return
+            }
+            autoNotice = nil
+            syncAutoRun(planID: activePlanID())
+            logger.notice("Tự ghi bắt đầu, trần \(maxMinutes) phút")
         }
-        autoNotice = nil
-        syncAutoRun(planID: activePlanID())
-        logger.notice("Tự ghi bắt đầu, trần \(maxMinutes) phút")
     }
 
     /// Hành động Dừng ghi hình: chỉ dừng bản tự ghi, không hỏi lại.
@@ -662,5 +783,18 @@ extension RecordingController: RecordingActionSink {
             itemID: run.itemID, itemTitle: run.itemID.flatMap(itemTitle), planID: planID,
             startedAt: wall.addingTimeInterval(run.startedAt - now), stopAt: wall.addingTimeInterval(run.stopAt - now),
             capMinutes: Int(((run.stopAt - run.startedAt) / 60).rounded()))
+    }
+}
+
+/// Cờ dùng một lần cho ``RecordingController/offMain(timeout:_:)``.
+private final class RecordingOnce: @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: false)
+
+    func claim() -> Bool {
+        lock.withLock { done in
+            if done { return false }
+            done = true
+            return true
+        }
     }
 }

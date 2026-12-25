@@ -420,7 +420,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     peak = 0
                     lastReport = Date()
                 }
-                await engine.append(samples)
+                // Khối rỗng: bộ thu báo đang câm (Z2), chỉ để cập nhật dòng tình trạng.
+                if !samples.isEmpty { await engine.append(samples) }
             }
         }
     }
@@ -564,6 +565,11 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     /// Cảnh báo khi nguồn đang nghe không đúng lựa chọn (thiết bị rút, kênh không có).
     static func sourceWarning(_ source: MicrophoneCapture.Status) -> String? {
+        if source.stalled {
+            let name = source.deviceName.isEmpty ? "?" : source.deviceName
+            return sourceWarningPrefix
+                + UIText.s("không nhận được tiếng từ \"%@\", đang thử nối lại", "\(name)")
+        }
         if source.usesFallback {
             return sourceWarningPrefix
                 + UIText.s("thiết bị đã chọn đang không cắm, tạm nghe \"%@\"", "\(source.deviceName)")
