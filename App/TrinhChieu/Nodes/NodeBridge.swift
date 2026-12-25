@@ -2039,7 +2039,8 @@ import os
             serve: { request, peer, transport in
                 let isFar = peer.origin == .remote
                 let nodePeer = NodePeer(
-                    address: peer.address, isLocal: peer.origin != .outside, link: isFar ? .far : .lan)
+                    address: peer.address, isLocal: peer.origin != .outside, link: isFar ? .far : .lan,
+                    localAddress: transport.localAddress)
                 var identify: NodeConnection.Identify?
                 if isFar {
                     identify = { nodeID in await transport.identify(device: nodeID.description) }

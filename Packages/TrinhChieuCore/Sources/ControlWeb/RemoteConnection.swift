@@ -12,10 +12,13 @@ public protocol WebTransport: Sendable {
     /// Yêu cầu trên kết nối này đã xác thực là của thiết bị `device` (TM.14): tầng mạng chuyển kết nối ở dải VPN sang
     /// trần theo thiết bị. `false` khi thiết bị đã đủ kết nối.
     func identify(device: String) async -> Bool
+    /// Địa chỉ phía máy này của kết nối (TM.19: máy chủ ký địa chỉ này trong câu chứng minh); `nil` khi không biết.
+    var localAddress: String? { get }
 }
 
 extension WebTransport {
     public func identify(device: String) async -> Bool { true }
+    public var localAddress: String? { nil }
 }
 
 /// Phục vụ một kết nối của máy chủ web nội bộ (giai đoạn 5, X3), phần không đụng mạng: đọc một yêu cầu có trần và

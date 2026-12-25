@@ -26,13 +26,24 @@ public struct NodeMasterEndpoint: Sendable, Hashable {
     /// Nhiệm kỳ quảng bá trong TXT Bonjour (TM.11, ``NodeBonjour/parse(_:)``); `nil` khi không biết (địa chỉ nhập tay):
     /// đợi `hello`.
     public var term: Int?
+    /// Địa chỉ từ đâu (TM.19 mục 4.2): tìm qua Bonjour thì `addr` của câu chứng minh phải bằng địa chỉ đã gọi; người
+    /// trực gõ tay thì không so (đường VPN có thể đổi địa chỉ giữa đường).
+    public var source: Source
 
-    public init(masterID: UUID?, name: String? = nil, host: String, port: Int, term: Int? = nil) {
+    public enum Source: String, Sendable, Hashable {
+        case bonjour
+        case manual
+    }
+
+    public init(
+        masterID: UUID?, name: String? = nil, host: String, port: Int, term: Int? = nil, source: Source = .bonjour
+    ) {
         self.masterID = masterID
         self.name = name
         self.host = host
         self.port = port
         self.term = term
+        self.source = source
     }
 
     /// Cùng địa chỉ (không kể tên, nhiệm kỳ).
@@ -128,7 +139,7 @@ public enum NodeClientPhase: Sendable, Hashable {
 public enum NodeClientEvent: Sendable {
     /// Mở ứng dụng ở chế độ máy con, với mã thiết bị và máy chủ đã lưu (Keychain), nếu có.
     /// `savedTerm`: nhiệm kỳ cao nhất từng thấy của máy chủ đó (``NodeClientEffect/termRaised(_:)``, TM.11).
-    case start(savedToken: String?, savedMasterID: UUID?, savedTerm: Int = 0)
+    case start(savedToken: String?, savedMasterID: UUID?, savedTerm: Int = 0, secured: Bool = false)
     case masterFound(NodeMasterEndpoint)
     case masterLost
     /// Các màn đang cắm vào máy con.
@@ -235,6 +246,10 @@ public enum NodeClientEffect: Sendable, Equatable {
     /// Máy chủ vừa nối có nhiệm kỳ thấp hơn số từng thấy (máy chính cũ quay lại): đã đóng luồng, không áp gì của nó, đang
     /// tìm máy khác và nối lại (TM.11).
     case staleMaster(term: Int)
+    /// TM.19: máy chủ đã ghép vừa chứng minh được lần đầu; ứng dụng lưu `secured` cùng mã thiết bị.
+    case masterSecured
+    /// TM.19: máy tự nhận là máy chủ không chứng minh được (hay máy chủ bản cũ); dòng tình trạng ở cửa sổ máy con.
+    case masterUnverified(NodeMasterUnverified)
     /// Việc của máy dự phòng (TM.11), cho ``TakeoverPolicy`` và bản sao. Máy con thường không bao giờ nhận việc này.
     case standby(StandbyClientEffect)
 }
@@ -251,4 +266,14 @@ public enum StandbyClientEffect: Sendable, Equatable {
     /// Số phiên bản các phần phải kéo.
     case notice(StandbyNotice)
     case handover(StandbyHandover)
+}
+
+/// Lý do máy chủ chưa xác minh được (TM.19 mục 4.3 điều 7).
+public enum NodeMasterUnverified: String, Sendable, Hashable {
+    /// Máy chủ không nhận ra máy này (`unknown-node`).
+    case refused
+    /// Có câu trả lời nhưng không chứng minh được (sai `proof`, sai `addr`, sai `masterID`).
+    case mismatch
+    /// Máy chủ bản cũ chưa có `prove` (sau khi đã từng xác minh, hay chế độ cũ).
+    case outdated
 }

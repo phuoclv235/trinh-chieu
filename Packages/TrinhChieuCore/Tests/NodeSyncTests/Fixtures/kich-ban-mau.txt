@@ -11,26 +11,26 @@
    2.010 A lưu mã thiết bị
    2.010 A ẩn mã ghép
    2.010 A pha: đang nối
-   2.014 A pha: đã nối
-   2.018 A nhận Danh sách cần có v1 (4 mục)
+   2.018 A pha: đã nối
+   2.022 A nhận Danh sách cần có v1 (4 mục)
    2.099 B lưu mã thiết bị
    2.099 B ẩn mã ghép
    2.099 B pha: đang nối
-   2.141 B pha: đã nối
-   2.178 B nhận Danh sách cần có v1 (4 mục)
+   2.181 B pha: đã nối
+   2.222 B nhận Danh sách cần có v1 (4 mục)
    3.000 máy chủ gán A·D1 → program
    3.000 máy chủ gán B·D2 → stage
    3.000 máy chủ cảnh báo A: thiếu 4 media
    3.000 máy chủ cảnh báo B: thiếu 4 media
    3.002 A gán vai: D1→program
-   3.018 B gán vai: D2→stage
+   3.022 B gán vai: D2→stage
    3.500 A có tệp nen-1
    3.500 B có tệp nen-1
    4.000 máy chủ phát program r1
    4.000 máy chủ cảnh báo A: thiếu 3 media
    4.000 máy chủ cảnh báo B: thiếu 3 media
    4.002 A vẽ program e1 r1 đủ
-   4.023 B vẽ stage e1 r0 đủ
+   4.022 B vẽ stage e1 r0 đủ
    4.200 máy chủ phát program r2
    4.202 A vẽ program e1 r2 đủ
    4.400 máy chủ phát program r3
@@ -42,7 +42,7 @@
    5.000 máy chủ phát program r6
    5.000 máy chủ phát stage r1
    5.002 A vẽ program e1 r6 đủ
-   5.016 B vẽ stage e1 r1 thiếu nen-2
+   5.023 B vẽ stage e1 r1 thiếu nen-2
    5.200 máy chủ phát program r7
    5.202 A vẽ program e1 r7 đủ
    5.400 máy chủ phát program r8
@@ -147,8 +147,8 @@
   13.800 máy chủ phát program r51
   13.802 A vẽ program e1 r51 đủ
   14.000 B nối lại mạng
-  14.059 B pha: đã nối
-  14.059 B vẽ stage e1 r3 thiếu nen-3
+  14.062 B pha: đã nối
+  14.062 B vẽ stage e1 r3 thiếu nen-3
   15.000 máy chủ cảnh báo B: thiếu 2 media
   15.500 B có tệp nen-3
   15.500 B vẽ stage e1 r3 đủ
@@ -157,32 +157,36 @@
   17.000 trạng thái A: online, đang nối, cảnh báo: khác phiên bản; thiếu 2 media
   17.000 trạng thái B: online, đang nối, cảnh báo: thiếu 1 media
   17.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
-  17.000 đồng hồ B: lệch ước lượng -701.1 ms, thật -700.0 ms, sai +1.1 ms, khứ hồi 32.8 ms
+  17.000 đồng hồ B: lệch ước lượng -701.3 ms, thật -700.0 ms, sai +1.3 ms, khứ hồi 31.5 ms
   17.000 máy chủ cảnh báo A: khác phiên bản; thiếu 2 media
   18.000 máy chủ mở lại
   18.000 máy chủ cảnh báo A: mất liên lạc
   18.000 máy chủ cảnh báo B: mất liên lạc
   18.002 A pha: nối lại lần 1
   18.006 A pha: đã nối
-  18.006 A vẽ program e2 r1 đủ
-  18.010 A nhận Danh sách cần có v1 (4 mục)
-  18.020 B pha: nối lại lần 1
-  18.551 B pha: đã nối
-  18.551 B vẽ stage e2 r1 đủ
-  18.594 B nhận Danh sách cần có v1 (4 mục)
+  18.010 A pha: đang nối
+  18.014 A pha: đã nối
+  18.014 A vẽ program e2 r1 đủ
+  18.015 B pha: nối lại lần 1
+  18.018 A nhận Danh sách cần có v1 (4 mục)
+  18.049 B pha: đã nối
+  18.086 B pha: đang nối
+  18.129 B pha: đã nối
+  18.129 B vẽ stage e2 r1 đủ
+  18.169 B nhận Danh sách cần có v1 (4 mục)
   19.000 máy chủ cảnh báo A: thiếu 2 media
   19.000 máy chủ cảnh báo B: thiếu 1 media
   22.000 trạng thái A: online, đang nối, cảnh báo: thiếu 2 media
   22.000 trạng thái B: online, đang nối, cảnh báo: thiếu 1 media
   22.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
-  22.000 đồng hồ B: lệch ước lượng -700.1 ms, thật -700.0 ms, sai +0.1 ms, khứ hồi 33.7 ms
+  22.000 đồng hồ B: lệch ước lượng -701.0 ms, thật -700.0 ms, sai +1.0 ms, khứ hồi 37.2 ms
   22.500 máy chủ phát program r2
   22.502 A vẽ program e2 r2 đủ
   24.000 máy chủ gỡ B
   24.016 B xoá mã thiết bị
   24.016 B pha: bị gỡ
-  24.016 B hiện mã ghép 001344
+  24.016 B hiện mã ghép 055535
   24.016 B pha: đang ghép
   27.000 trạng thái A: online, đang nối, cảnh báo: thiếu 2 media
   27.000 đồng hồ A: lệch ước lượng +3200.0 ms, thật +3200.0 ms, sai +0.0 ms, khứ hồi 4.0 ms
-  27.000 đồng hồ B: lệch ước lượng -699.6 ms, thật -700.0 ms, sai -0.4 ms, khứ hồi 33.7 ms
+  27.000 đồng hồ B: lệch ước lượng -700.9 ms, thật -700.0 ms, sai +0.9 ms, khứ hồi 37.2 ms

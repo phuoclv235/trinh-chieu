@@ -45,6 +45,9 @@ public struct NodeClient: Sendable {
         case report
         case manifest
         case scene
+        /// TM.19: hỏi máy chủ chứng minh (`POST /node/prove`), không mang mã. `candidate`: địa chỉ khác đang được thử
+        /// trong lúc luồng tới địa chỉ cũ vẫn chạy (luật 1).
+        case prove(nonce: String, endpoint: NodeMasterEndpoint, candidate: Bool)
 
         var droppable: Bool {
             switch self {
@@ -128,6 +131,35 @@ public struct NodeClient: Sendable {
     private var freshResyncPending = false
     private var lastFreshResync: TimeInterval?
     public static let freshResyncInterval: TimeInterval = 60
+    // MARK: TM.19 (C1): máy chủ chứng minh trước khi máy con gửi mã
+
+    /// Lần chứng minh đang dùng (luật 10): địa chỉ và các số máy chủ đã ký.
+    struct Proven: Sendable, Hashable {
+        var host: String
+        var port: Int
+        var masterID: UUID
+        var term: Int
+        var epoch: UUID
+    }
+
+    /// Máy chủ đã ghép từng chứng minh được ít nhất một lần; lưu cùng mã thiết bị.
+    public private(set) var secured = false
+    private var proven: Proven?
+    /// Chế độ cũ (luật 8): địa chỉ máy chủ bản cũ được nối như trước khi có TM.19, khi chưa `secured`.
+    private var legacyAddress: (host: String, port: Int)?
+    /// Địa chỉ vừa chứng minh hỏng, mỗi mục giữ ``distrustTime`` giây, tối đa ``maxDistrusted``.
+    private var distrusted: [(host: String, port: Int, until: TimeInterval)] = []
+    /// Lúc các lần chứng minh hỏng, để báo cáo đếm trong ``unverifiedWindow``.
+    private var unverifiedAt: [TimeInterval] = []
+    /// Số lần chứng minh hỏng liên tiếp ở địa chỉ đang dùng (nhịp thử lại 5, 10, 30 giây).
+    private var unverifiedAttempt = 0
+    /// `hello` lệch lần chứng minh liên tiếp (lần đầu hỏi lại ngay, lần sau theo nhịp nối lại).
+    private var helloMismatches = 0
+    public static let maxDistrusted = 8
+    public static let distrustTime: TimeInterval = 30
+    public static let unverifiedWindow: TimeInterval = 600
+    static let unverifiedRetry: [TimeInterval] = [5, 10, 30]
+
     private var nextRequest: UInt64 = 0
     private var inFlight: [NodeRequestID: InFlight] = [:]
     private var armed: Set<NodeTimer> = []
@@ -246,7 +278,7 @@ public struct NodeClient: Sendable {
     /// Lời báo rời máy chủ (`POST /node/leave`, TM.7) cho "Rời máy chủ này…": `nil` khi chưa có mã thiết bị hay chưa
     /// biết máy chủ. Tầng ứng dụng gửi một lần, có thời hạn ngắn, rồi xoá mã; máy chủ bản cũ trả `404` cũng không sao.
     public func leaveRequest() -> NodeRequest? {
-        guard let token, let endpoint else {
+        guard let token = authorizedToken, let endpoint else {
             return nil
         }
         return NodeRequest(
@@ -257,7 +289,7 @@ public struct NodeClient: Sendable {
     /// Phần đầu yêu cầu `POST /node/uplink/<id>` gửi camera về máy chủ (TM.12; tầng ứng dụng viết thẳng ra một kết nối
     /// TCP rồi chờ `101`). `nil` khi chưa có mã thiết bị hay chưa biết máy chủ.
     public func uplinkRequestHead(_ id: InputSourceID) -> Data? {
-        guard let token, let endpoint else {
+        guard let token = authorizedToken, let endpoint else {
             return nil
         }
         return NodeUplinkCommands.requestHead(id: id, token: token, host: endpoint.host, port: endpoint.port)
@@ -266,7 +298,7 @@ public struct NodeClient: Sendable {
     /// Yêu cầu mở luồng tiếng chương trình (`GET /node/program-audio`, TM.15) khi ``NodeProgramAudioSubscription`` ra
     /// `connect`. `nil` khi chưa có mã thiết bị hay chưa biết máy chủ. `id` không dùng: tầng ứng dụng tự giữ kết nối này.
     public func programAudioRequest() -> NodeRequest? {
-        guard let token, let endpoint else {
+        guard let token = authorizedToken, let endpoint else {
             return nil
         }
         return NodeRequest(
@@ -278,7 +310,7 @@ public struct NodeClient: Sendable {
     /// `lan`. `nil` khi chưa có mã thiết bị, chưa biết máy chủ hay mã nguồn hỏng. `id` không dùng, như
     /// ``programAudioRequest()``.
     public func inputRequest(_ source: InputSourceID, profile: NodeInputProfile = .lan) -> NodeRequest? {
-        guard let token, let endpoint, let path = NodeInputItem.path(source, profile: profile) else {
+        guard let token = authorizedToken, let endpoint, let path = NodeInputItem.path(source, profile: profile) else {
             return nil
         }
         return NodeRequest(
@@ -293,8 +325,8 @@ public struct NodeClient: Sendable {
         let t = now.uptime
         advancePlayout(now: t)
         switch event {
-        case .start(let savedToken, let savedMasterID, let savedTerm):
-            start(token: savedToken, masterID: savedMasterID, term: savedTerm)
+        case .start(let savedToken, let savedMasterID, let savedTerm, let savedSecured):
+            start(token: savedToken, masterID: savedMasterID, term: savedTerm, secured: savedSecured)
         case .masterFound(let found):
             masterFound(found, now: t)
         case .masterLost:
@@ -313,9 +345,14 @@ public struct NodeClient: Sendable {
                 }
                 break
             }
-            lastHeardUptime = t
-            if highestTerm == 0 || stream?.trusted == true {
-                followedHeardAt = t
+            // TM.19: câu trả lời `prove` chưa chắc của máy chủ đã ghép; chỉ tính khi nó chứng minh xong.
+            let isProve: Bool
+            if case .prove = request.purpose { isProve = true } else { isProve = false }
+            if !isProve {
+                lastHeardUptime = t
+                if highestTerm == 0 || stream?.trusted == true {
+                    followedHeardAt = t
+                }
             }
             if body.utf8.count > Self.maxBodyBytes {
                 failed(request.purpose, now: t)
@@ -399,7 +436,7 @@ public struct NodeClient: Sendable {
 
     // MARK: - Tìm, ghép
 
-    private mutating func start(token saved: String?, masterID: UUID?, term: Int) {
+    private mutating func start(token saved: String?, masterID: UUID?, term: Int, secured savedSecured: Bool) {
         closeStream()
         for timer in NodeTimer.allCases {
             disarm(timer)
@@ -419,6 +456,10 @@ public struct NodeClient: Sendable {
         token = saved.flatMap { NodeRegistry.isWellFormedToken($0) ? $0 : nil }
         savedMasterID = token == nil ? nil : masterID
         highestTerm = token != nil && StandbyTerm.isValid(term) ? term : 0
+        secured = token != nil && savedSecured
+        forgetProof()
+        distrusted = []
+        unverifiedAt = []
         standbyStateSeen = nil
         pairingCode = nil
         pairRequestID = nil
@@ -435,17 +476,15 @@ public struct NodeClient: Sendable {
             // Máy chủ khác máy đã ghép: bỏ qua, tiếp tục tìm.
             return
         }
-        // TM.11: máy chính cũ quay lại (hay máy có nhiệm kỳ thấp hơn máy đang nối tới): bỏ qua.
-        if token != nil, let term = found.term, term < max(highestTerm, endpoint?.term ?? 0) {
+        // TM.19: `term` của Bonjour không còn được tin (ai cũng quảng bá được); địa chỉ vừa chứng minh hỏng thì thôi.
+        if token != nil, isDistrusted(found, now: now) {
             return
         }
-        // TM.11: máy dự phòng vừa nhận quyền: bỏ máy cũ, sang ngay, không chờ đường cũ đứt.
-        if stream != nil, savedMasterID != nil, found.masterID == savedMasterID, let term = found.term,
-            term > max(highestTerm, endpoint?.term ?? 0), let endpoint, !endpoint.isSameAddress(as: found)
-        {
-            self.endpoint = found
-            cancelRequests()
-            connect(now: now)
+        // TM.19 luật 1: đang có luồng tới địa chỉ khác thì chỉ hỏi `prove`, luồng đang chạy không bị đụng tới.
+        if token != nil, stream != nil, let endpoint, !endpoint.isSameAddress(as: found) {
+            if !hasInFlight(where: { if case .prove = $0 { true } else { false } }) {
+                sendProve(to: found, candidate: true, now: now)
+            }
             return
         }
         switch phase {
@@ -457,6 +496,12 @@ public struct NodeClient: Sendable {
                 beginPairing(newCode: true, now: now)
             }
         case .reconnecting:
+            if token != nil, let endpoint, !endpoint.isSameAddress(as: found),
+                hasInFlight(where: { if case .prove = $0 { true } else { false } })
+            {
+                // Đang hỏi `prove` địa chỉ khác: hỏi xong rồi mới tới địa chỉ này.
+                return
+            }
             endpoint = found
             if armed.contains(.reconnect) {
                 // Máy chủ vừa hiện lại (có thể ở địa chỉ mới): thử ngay.
@@ -555,6 +600,9 @@ public struct NodeClient: Sendable {
             }
             token = approved.token
             savedMasterID = approved.masterID
+            // TM.19: ghép mới chưa xác minh; lần nối đầu hỏi `prove` và đặt `secured`.
+            secured = false
+            forgetProof()
             pairingCode = nil
             pairRequestID = nil
             out.append(.saveCredentials(token: approved.token, masterID: approved.masterID))
@@ -586,13 +634,25 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func connect(now: TimeInterval, quiet: Bool = false) {
-        guard let token, let endpoint else {
+        guard token != nil, let endpoint else {
             setPhase(.searching)
             out.append(.browse)
             return
         }
         closeStream()
         disarm(.reconnect)
+        // TM.19: mã thiết bị chỉ đi tới địa chỉ đã chứng minh (hay máy chủ bản cũ ở chế độ cũ).
+        guard let token = authorizedToken else {
+            if !isReconnecting, !quiet {
+                setPhase(.connecting)
+            }
+            if !hasInFlight(where: {
+                if case .prove(_, let target, false) = $0 { target.isSameAddress(as: endpoint) } else { false }
+            }) {
+                sendProve(to: endpoint, candidate: false, now: now)
+            }
+            return
+        }
         var headers = ["Authorization": "Bearer " + token]
         if acceptsLooks {
             headers[NodeChannel.header] = NodeChannel.headerValue
@@ -649,7 +709,7 @@ public struct NodeClient: Sendable {
         }
         switch status {
         case 401:
-            credentialsRejected(now: now)
+            rejectedByMaster(now: now)
         case 503:
             scheduleReconnect(after: Self.retryAfter(Self.lowercased(headers), default: 5), now: now)
         default:
@@ -913,8 +973,30 @@ public struct NodeClient: Sendable {
             arm(.reconnect, after: Self.incompatibleRetry)
             return
         }
-        // Nhiệm kỳ chỉ so được trong cùng một cặp máy chủ (cùng `masterID`).
-        if savedMasterID == nil || savedMasterID == hello.masterID {
+        if let proven {
+            // TM.19 luật 5: lời chào phải khớp lần chứng minh; lệch (máy chủ vừa mở lại, vừa đổi nhiệm kỳ, hay luồng
+            // không tới từ máy đã chứng minh) thì không áp gì, hỏi lại.
+            guard hello.masterID == proven.masterID, hello.term == proven.term, hello.epoch == proven.epoch else {
+                if hello.masterID == proven.masterID, hello.term < highestTerm {
+                    // Máy chính cũ trả lời ở địa chỉ này: không theo, như trước TM.19. Không đổi nhiệm kỳ nên an toàn
+                    // dù lời chào chưa được ký.
+                    self.proven = nil
+                    staleMaster(hello.term, now: now)
+                    return
+                }
+                helloMismatches += 1
+                closeStream()
+                self.proven = nil
+                if helloMismatches == 1 {
+                    connect(now: now, quiet: true)
+                } else {
+                    scheduleReconnect(after: nil, now: now)
+                }
+                return
+            }
+            helloMismatches = 0
+        } else if savedMasterID == nil || savedMasterID == hello.masterID {
+            // Chế độ cũ: nhiệm kỳ đọc từ `hello`, chỉ so được trong cùng một cặp máy chủ (cùng `masterID`).
             guard StandbyTerm.follows(hello.term, highest: highestTerm) else {
                 staleMaster(hello.term, now: now)
                 return
@@ -1033,7 +1115,7 @@ public struct NodeClient: Sendable {
     /// Yêu cầu của máy dự phòng tới máy chính đang theo (``StandbyPath``, `GET /node/term`); tầng ứng dụng tự gửi, có thời
     /// hạn. `id` không dùng. `nil` khi chưa có mã thiết bị hay chưa biết máy chủ.
     public func standbyRequest(path: String, headers extra: [String: String] = [:]) -> NodeRequest? {
-        guard let token, let endpoint else {
+        guard let token = authorizedToken, let endpoint else {
             return nil
         }
         var headers = extra
@@ -1424,6 +1506,8 @@ public struct NodeClient: Sendable {
         savedMasterID = nil
         helloMasterID = nil
         lastEventID = nil
+        secured = false
+        forgetProof()
         forgetStandby()
         closeStream()
         goOffline()
@@ -1439,6 +1523,8 @@ public struct NodeClient: Sendable {
         clearAudio()
         clearProgramAudio()
         out.append(.clearCredentials)
+        secured = false
+        forgetProof()
         token = nil
         savedMasterID = nil
         helloMasterID = nil
@@ -1448,6 +1534,205 @@ public struct NodeClient: Sendable {
         goOffline()
         resetPlayout()
         beginPairing(newCode: true, now: now)
+    }
+
+    // MARK: - Chứng minh máy chủ (TM.19)
+
+    /// Mã thiết bị khi địa chỉ đang dùng đã chứng minh (luật 10) hay đang ở chế độ cũ (luật 8); còn lại `nil`.
+    var authorizedToken: String? {
+        guard let token, let endpoint else {
+            return nil
+        }
+        if let proven, proven.host == endpoint.host, proven.port == endpoint.port {
+            return token
+        }
+        if let legacyAddress, legacyAddress.host == endpoint.host, legacyAddress.port == endpoint.port {
+            return token
+        }
+        return nil
+    }
+
+    private mutating func forgetProof() {
+        proven = nil
+        legacyAddress = nil
+        unverifiedAttempt = 0
+        helloMismatches = 0
+    }
+
+    private func isDistrusted(_ found: NodeMasterEndpoint, now: TimeInterval) -> Bool {
+        distrusted.contains { $0.host == found.host && $0.port == found.port && $0.until > now }
+    }
+
+    /// Số lần chứng minh hỏng trong 10 phút gần nhất (báo cáo `unverifiedMasters`).
+    private func unverifiedCount(now: TimeInterval) -> Int {
+        unverifiedAt.filter { now - $0 < Self.unverifiedWindow }.count
+    }
+
+    /// `nonce`: 32 byte từ bộ sinh ngẫu nhiên đã truyền vào, base64url không đệm (43 ký tự).
+    private mutating func makeNonce() -> String {
+        var bytes: [UInt8] = []
+        while bytes.count < NodeProof.nonceBytes {
+            var value = random()
+            for _ in 0..<8 {
+                bytes.append(UInt8(truncatingIfNeeded: value))
+                value >>= 8
+            }
+        }
+        return NodeRegistry.base64URL(Array(bytes.prefix(NodeProof.nonceBytes)))
+    }
+
+    private mutating func sendProve(to target: NodeMasterEndpoint, candidate: Bool, now: TimeInterval) {
+        let nonce = makeNonce()
+        guard let body = NodeCoding.encodeLine(NodeProveRequest(nodeID: nodeID, nonce: nonce)) else {
+            return
+        }
+        if inFlight.count >= Self.maxInFlight,
+            let victim = inFlight.keys.sorted().first(where: { inFlight[$0]?.purpose.droppable == true })
+        {
+            inFlight[victim] = nil
+            out.append(.cancelRequest(victim))
+        }
+        let id = makeID()
+        inFlight[id] = InFlight(purpose: .prove(nonce: nonce, endpoint: target, candidate: candidate), sentAt: now)
+        out.append(
+            .request(
+                NodeRequest(
+                    id: id, endpoint: target, method: "POST", path: NodeProof.path,
+                    headers: ["Content-Type": "application/json"], body: body)))
+    }
+
+    /// Luật 2 đến 8 của mục 4.3.
+    private mutating func proveResponded(
+        nonce: String, endpoint target: NodeMasterEndpoint, candidate: Bool, status: Int, headers: [String: String],
+        body: String, now: TimeInterval
+    ) {
+        guard let token else {
+            return
+        }
+        switch status {
+        case 200:
+            guard let reply = NodeProveReply.decode(body),
+                NodeProof.verify(reply, nodeID: nodeID, nonce: nonce, token: token),
+                savedMasterID.map({ $0 == reply.masterID }) ?? true,
+                addressMatches(reply.addr, target)
+            else {
+                unverified(target, reason: .mismatch, candidate: candidate, now: now)
+                return
+            }
+            if reply.status == .revoked {
+                // Luật 4: lời gỡ có chữ ký của máy chủ đã ghép, có hiệu lực như sự kiện `revoked`.
+                revoked(now: now)
+                return
+            }
+            proved(reply, at: target, candidate: candidate, now: now)
+        case 404:
+            let code = NodeCoding.decode(NodeErrorBody.self, from: body)?.error
+            if code == "unknown-node" {
+                unverified(target, reason: .refused, candidate: candidate, now: now)
+            } else if secured {
+                // Không hạ cấp: đã từng xác minh thì máy chủ bản cũ (hay máy giả bản cũ) không được mã.
+                unverified(target, reason: .outdated, candidate: candidate, now: now)
+            } else if !candidate {
+                // Luật 8: chế độ cũ, nối như trước TM.19.
+                legacyAddress = (target.host, target.port)
+                out.append(.masterUnverified(.outdated))
+                endpoint = target
+                connect(now: now, quiet: true)
+            }
+        default:
+            // Luật 9: `429`, lỗi máy chủ: nối không được.
+            guard !candidate, stream == nil else {
+                return
+            }
+            let wait = status == 429 ? Self.retryAfter(headers, default: 60) : nil
+            scheduleReconnect(after: wait, now: now)
+        }
+    }
+
+    /// Địa chỉ tìm qua Bonjour phải bằng `addr` máy chủ ký (luật 4.2); địa chỉ gõ tay không so.
+    private func addressMatches(_ addr: String, _ target: NodeMasterEndpoint) -> Bool {
+        guard target.source == .bonjour else {
+            return true
+        }
+        guard let called = NodeProof.normalizedAddress(target.host), let signed = NodeProof.normalizedAddress(addr)
+        else {
+            return false
+        }
+        return called == signed
+    }
+
+    /// Luật 3: câu chứng minh hợp lệ, `status` là `paired`.
+    private mutating func proved(
+        _ reply: NodeProveReply, at target: NodeMasterEndpoint, candidate: Bool, now: TimeInterval
+    ) {
+        if reply.term < highestTerm {
+            // Máy chính cũ: không theo.
+            if !candidate {
+                staleMaster(reply.term, now: now)
+            }
+            return
+        }
+        if candidate {
+            // Đang có luồng tới địa chỉ khác: chỉ sang khi nhiệm kỳ cao hơn (máy dự phòng vừa nhận quyền).
+            let current = proven?.term ?? highestTerm
+            guard reply.term > current || stream == nil else {
+                return
+            }
+            cancelRequests()
+        }
+        if savedMasterID == nil {
+            savedMasterID = reply.masterID
+        }
+        endpoint = target
+        proven = Proven(
+            host: target.host, port: target.port, masterID: reply.masterID, term: reply.term, epoch: reply.epoch)
+        legacyAddress = nil
+        unverifiedAttempt = 0
+        if !secured {
+            secured = true
+            out.append(.masterSecured)
+        }
+        raiseTerm(to: reply.term)
+        connect(now: now, quiet: isReconnecting)
+    }
+
+    /// Luật 7: không chứng minh được. Giữ mã, giữ hình, tìm tiếp.
+    private mutating func unverified(
+        _ target: NodeMasterEndpoint, reason: NodeMasterUnverified, candidate: Bool, now: TimeInterval
+    ) {
+        distrusted.removeAll { $0.until <= now || ($0.host == target.host && $0.port == target.port) }
+        distrusted.append((target.host, target.port, now + Self.distrustTime))
+        if distrusted.count > Self.maxDistrusted {
+            distrusted.removeFirst(distrusted.count - Self.maxDistrusted)
+        }
+        unverifiedAt = unverifiedAt.filter { now - $0 < Self.unverifiedWindow } + [now]
+        if unverifiedAt.count > 99 {
+            unverifiedAt.removeFirst(unverifiedAt.count - 99)
+        }
+        reportSoon(now: now)
+        guard !candidate else {
+            return
+        }
+        if let proven, proven.host == target.host, proven.port == target.port {
+            self.proven = nil
+        }
+        out.append(.masterUnverified(reason))
+        let delay = Self.unverifiedRetry[min(unverifiedAttempt, Self.unverifiedRetry.count - 1)]
+        unverifiedAttempt += 1
+        out.append(.browse)
+        scheduleReconnect(after: delay, now: now)
+    }
+
+    /// Luật 6: `401` hay luồng bị từ chối. Ở chế độ cũ xoá mã như trước; có xác minh thì chỉ bỏ lần chứng minh và hỏi
+    /// lại (máy lạ trả `401` không xoá được mã của máy con).
+    private mutating func rejectedByMaster(now: TimeInterval) {
+        if legacyAddress != nil, proven == nil {
+            credentialsRejected(now: now)
+            return
+        }
+        proven = nil
+        closeStream()
+        scheduleReconnect(after: nil, now: now)
     }
 
     private mutating func scheduleReconnect(after: TimeInterval?, now: TimeInterval) {
@@ -1669,6 +1954,7 @@ public struct NodeClient: Sendable {
             report.cameraShare = cameraShare
             report.setCameras(cameraShare == .on ? cameras : nil)
             report.programAudio = programAudioReport
+            report.setUnverifiedMasters(unverifiedCount(now: now))
             // TM.14: máy nội bộ không gửi, báo cáo giữ như cũ.
             report.link = link == .far ? linkMeter.stats(now: now) : nil
             if link == .far {
@@ -1820,7 +2106,11 @@ public struct NodeClient: Sendable {
             }
         }
         var headers: [String: String] = [:]
-        if let token, purpose != .pair, purpose != .pairPoll {
+        if purpose != .pair, purpose != .pairPoll {
+            // TM.19: không có yêu cầu mang mã nào tới địa chỉ chưa chứng minh.
+            guard let token = authorizedToken else {
+                return
+            }
             headers["Authorization"] = "Bearer " + token
         }
         if !body.isEmpty {
@@ -1843,9 +2133,15 @@ public struct NodeClient: Sendable {
         body: String,
         now: TimeInterval
     ) {
+        if case .prove(let nonce, let target, let candidate) = request.purpose {
+            proveResponded(
+                nonce: nonce, endpoint: target, candidate: candidate, status: status, headers: headers, body: body,
+                now: now)
+            return
+        }
         if status == 401, request.purpose != .pair, request.purpose != .pairPoll {
             if token != nil {
-                credentialsRejected(now: now)
+                rejectedByMaster(now: now)
             }
             return
         }
@@ -1882,6 +2178,8 @@ public struct NodeClient: Sendable {
                 sceneSnapshot(body, now: now)
             }
             reopenAfterOldResync(now: now)
+        case .prove:
+            break
         }
     }
 
@@ -1906,6 +2204,11 @@ public struct NodeClient: Sendable {
         case .scene:
             // Cảnh: `resync` sau sẽ hỏi lại; lời chào đầy đủ cũng có cảnh.
             reopenAfterOldResync(now: now)
+        case .prove(_, _, let candidate):
+            // Luật 9: lỗi mạng, hết hạn là nối không được, theo nhịp nối lại.
+            if !candidate, token != nil, stream == nil {
+                scheduleReconnect(after: nil, now: now)
+            }
         }
     }
 

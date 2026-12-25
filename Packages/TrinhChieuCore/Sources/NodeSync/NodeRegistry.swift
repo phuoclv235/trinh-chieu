@@ -214,6 +214,8 @@ public actor NodeRegistry {
     private var entries: [Entry] = []
     /// Dấu đã gỡ (TM.19): mã đã chết của máy con bị gỡ, chỉ để ký `status: revoked`, không qua được `authenticate`.
     private var revokedMarks: [NodeRegistryArchive.Revoked] = []
+    /// Máy con đã hỏi `prove` từ lúc mở (TM.19): máy con bản cũ không hỏi, thẻ của nó nhắc cập nhật.
+    private var provers: Set<NodeID> = []
 
     public init(
         masterID: UUID,
@@ -437,6 +439,7 @@ public actor NodeRegistry {
         if let entry = entries.first(where: { $0.node.id == nodeID }) {
             status = .paired
             token = entry.token
+            provers.insert(nodeID)
         } else if let mark = revokedMarks.last(where: { $0.nodeID == nodeID }) {
             status = .revoked
             token = mark.token
@@ -448,6 +451,12 @@ public actor NodeRegistry {
         return NodeProveReply(
             addr: addr, epoch: epoch, masterID: masterID, proof: NodeProof.sign(token: token, message: message),
             status: status, term: term)
+    }
+
+    /// Máy con này đã từng hỏi `prove` từ lúc mở; `false` thì là bản cũ (hay chưa nối lần nào), thẻ của nó nhắc cập
+    /// nhật (``NodeHostText/updateNodeHint``).
+    public func hasProved(_ nodeID: NodeID) -> Bool {
+        provers.contains(nodeID)
     }
 
     /// Dấu đã gỡ còn giữ (để test và Cài đặt).

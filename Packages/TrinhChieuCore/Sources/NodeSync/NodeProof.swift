@@ -103,7 +103,8 @@ public enum NodeProof {
             guard !part.isEmpty else { return [] }
             var result: [Int] = []
             for group in part.split(separator: ":", omittingEmptySubsequences: false) {
-                guard (1...4).contains(group.count), group.allSatisfy({ $0.isHexDigit }), let value = Int(group, radix: 16)
+                guard (1...4).contains(group.count), group.allSatisfy({ $0.isHexDigit }),
+                    let value = Int(group, radix: 16)
                 else {
                     return nil
                 }

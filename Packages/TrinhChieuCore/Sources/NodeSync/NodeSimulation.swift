@@ -356,6 +356,11 @@ public actor NodeSimulation {
     /// Địa chỉ của máy chủ, máy chủ kia (TM.11), các máy mất điện (không từ chối kết nối, chỉ im).
     private var masterEndpoint = NodeSimulation.endpoint
     private var rival: Rival?
+    /// Máy lạ giả máy chủ (TM.19): địa chỉ riêng, cùng `masterID`, quảng bá nhiệm kỳ cao.
+    private var impostor: NodeImpostorMode?
+    static let impostorEndpoint = NodeMasterEndpoint(
+        masterID: masterID, name: masterName, host: "192.168.1.66", port: 8717, term: 99)
+    static let impostorGeneration = -19
     private var silentHosts = Set<String>()
     private var epochTerms: [UUID: Int] = [:]
     /// Nhiệm kỳ máy chính ban đầu còn giữ trên đĩa.
@@ -682,6 +687,14 @@ public actor NodeSimulation {
                 log("\(node.name) lưu mã thiết bị")
             case .clearCredentials:
                 log("\(node.name) xoá mã thiết bị")
+                if impostor != nil, await registry.node(node.nodeID) != nil {
+                    violations.append(String(format: "%.3f", now) + " \(node.name) xoá mã vì máy lạ")
+                }
+            case .masterSecured:
+                // TM.19: ứng dụng lưu cờ cùng mã thiết bị; đầu ra mẫu không in.
+                break
+            case .masterUnverified(let reason):
+                log("\(node.name) máy chủ chưa xác minh được: \(reason.rawValue)")
             case .manifestReceived(let received):
                 node.manifest = received
                 log("\(node.name) nhận Danh sách cần có v\(received.version) (\(received.items.count) mục)")
@@ -744,6 +757,10 @@ public actor NodeSimulation {
             case .termRaised(let term):
                 // TM.11: chỉ kịch bản máy dự phòng có các dòng này.
                 log("\(node.name) ghi nhiệm kỳ \(term)")
+                if impostor != nil, term > (host(generation)?.hub.term ?? 0) {
+                    violations.append(
+                        String(format: "%.3f", now) + " \(node.name) nâng nhiệm kỳ \(term) theo máy lạ")
+                }
             case .staleMaster(let term):
                 log("\(node.name) từ chối máy chủ nhiệm kỳ \(term), đã thấy \(node.client.highestTerm)")
             case .standby(let event):
@@ -757,6 +774,12 @@ public actor NodeSimulation {
         stats.requests += 1
         if !stream {
             node.pending.insert(request.id)
+        }
+        if impostor != nil, request.endpoint.host == Self.impostorEndpoint.host, node.linkUp {
+            schedule(
+                now + delay(node),
+                .arrive(index, request, stream: stream, link: node.link, generation: Self.impostorGeneration))
+            return
         }
         let route = route(from: node, to: request.endpoint)
         guard case .open(let generation) = route else {
@@ -892,6 +915,10 @@ public actor NodeSimulation {
         guard link == node.link, node.linkUp else {
             return
         }
+        if generation == Self.impostorGeneration {
+            await impostorArrive(index, request, stream: stream, link: link)
+            return
+        }
         guard let host = host(generation) else {
             schedule(now + delay(node), .client(index, .requestFailed(request.id), link: node.link))
             return
@@ -907,7 +934,9 @@ public actor NodeSimulation {
         let response: NodeResponse
         switch parsed {
         case .request(let http):
-            let peer = node.peer
+            // TM.19: địa chỉ phía máy chủ của kết nối, để ký `addr` của `POST /node/prove`.
+            var peer = node.peer
+            peer.localAddress = host.endpoint.host
             response = await host.router.respond(to: http, from: peer, now: clock.date)
         case .reject(let status):
             response = .full(status: status, headers: [:], body: Data())
@@ -1144,6 +1173,17 @@ public actor NodeSimulation {
             } else {
                 node.farLink?.capacity = megabits * 1_000_000
             }
+        case .impostor(let mode):
+            impostor = mode
+            if let mode {
+                log("máy lạ giả máy chủ ở \(Self.impostorEndpoint.host), kiểu \(mode.rawValue)")
+                for node in nodes where !node.retired && node.linkUp {
+                    schedule(
+                        now + delay(node), .client(node.index, .masterFound(Self.impostorEndpoint), link: node.link))
+                }
+            } else {
+                log("máy lạ tắt")
+            }
         case .stall(let name, let seconds):
             guard let node = find(name) else {
                 return
@@ -1174,7 +1214,7 @@ public actor NodeSimulation {
                 return
             }
             log("máy chủ gỡ \(name)")
-            await registry.revoke(node.nodeID)
+            await registry.revoke(node.nodeID, now: clock.date)
             programAudioFanout.close(for: node.nodeID)
             audioSources[name] = nil
             let drained = await hub.revokeAndDrain(node.nodeID)
@@ -1855,6 +1895,61 @@ public actor NodeSimulation {
         for candidate in [rival, host(generation)].compactMap({ $0 }) where node.cutFrom != candidate.endpoint.host {
             schedule(now + delay(node), .client(node.index, .masterFound(candidate.endpoint), link: node.link))
         }
+        if impostor != nil {
+            schedule(now + delay(node), .client(node.index, .masterFound(Self.impostorEndpoint), link: node.link))
+        }
+    }
+
+    // MARK: - Máy lạ (TM.19)
+
+    /// Máy lạ trả lời theo kiểu đã đặt. Bất biến: máy con không bao giờ gửi mã thiết bị tới nó.
+    private func impostorArrive(_ index: Int, _ request: NodeRequest, stream: Bool, link: Int) async {
+        let node = nodes[index]
+        if request.headers["Authorization"] != nil {
+            violations.append(String(format: "%.3f", now) + " \(node.name) gửi mã thiết bị cho máy lạ")
+        }
+        var status = 401
+        var body = NodeCoding.encodeLine(NodeErrorBody(error: "token")) ?? "{}"
+        if request.path == NodeProof.path, let mode = impostor {
+            switch mode {
+            case .old:
+                status = 404
+                body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
+            case .badProof:
+                status = 200
+                body =
+                    NodeCoding.encodeLine(
+                        NodeProveReply(
+                            addr: Self.impostorEndpoint.host, epoch: UUID(hashing: "node-replay:impostor"),
+                            masterID: Self.masterID, proof: String(repeating: "Q", count: NodeRegistry.tokenLength),
+                            status: .paired, term: 99)) ?? "{}"
+            case .relay:
+                // Chuyển sang máy chủ thật: nó ký đúng nhưng ký địa chỉ của chính nó.
+                if let real = host(generation) {
+                    var forwarded = request
+                    forwarded.endpoint = real.endpoint
+                    var parser = HTTPRequestParser(maxBody: HTTPRequestParser.maxBodyLimit)
+                    if case .request(let http) = parser.feed(Self.httpBytes(forwarded)[...]) {
+                        var peer = NodePeer(address: Self.impostorEndpoint.host, isLocal: true)
+                        peer.localAddress = real.endpoint.host
+                        if case .full(let code, _, let data) = await real.router.respond(
+                            to: http, from: peer, now: clock.date)
+                        {
+                            status = code
+                            body = String(decoding: data, as: UTF8.self)
+                        }
+                    }
+                } else {
+                    status = 404
+                    body = NodeCoding.encodeLine(NodeErrorBody(error: "not-found")) ?? "{}"
+                }
+            case .unauthorized:
+                break
+            }
+        }
+        schedule(
+            now + delay(node),
+            .client(index, .response(request.id, status: status, headers: [:], body: body), link: link))
     }
 
     private func setStandby(_ name: String?, auto: Int?) async {
@@ -2782,6 +2877,7 @@ public actor NodeSimulation {
         case .linkWeak: "đường yếu"
         case .holdingShown: "vừa hiện Trang chờ"
         case .remoteLost(_, let seconds): "phòng phụ mất liên lạc \(seconds) giây"
+        case .unverifiedMaster: "thấy máy tự nhận là máy chủ"
         }
     }
 }

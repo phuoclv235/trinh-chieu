@@ -1,5 +1,5 @@
-import Foundation
 import CoreModel
+import Foundation
 
 #if canImport(CryptoKit)
     import CryptoKit

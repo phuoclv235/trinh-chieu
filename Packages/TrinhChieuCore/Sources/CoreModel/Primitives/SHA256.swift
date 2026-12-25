@@ -148,7 +148,6 @@ public struct StreamingSHA256: Sendable {
     }
 }
 
-
 /// HMAC-SHA256 (RFC 2104) cho câu chứng minh của máy chủ (TM.19). Trên Mac dùng CryptoKit, Linux dùng
 /// ``StreamingSHA256``.
 public enum HMACSHA256 {
