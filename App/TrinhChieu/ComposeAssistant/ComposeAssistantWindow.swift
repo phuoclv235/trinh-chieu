@@ -1278,6 +1278,12 @@ private struct ContentDraftColumn: View {
         case .idle:
             EmptyView()
         }
+        // K3: câu báo của bộ làm sạch (đoạn, bài quá dài bị cắt) hiện như ở tab Lời bài hát.
+        if !model.draft.issues.isEmpty {
+            IssueList(issues: model.draft.issues)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 6)
+        }
     }
 }
 

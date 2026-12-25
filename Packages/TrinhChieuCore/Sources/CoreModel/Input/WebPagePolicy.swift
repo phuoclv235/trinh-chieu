@@ -126,7 +126,7 @@ public enum WebPagePolicy {
         }
     }
 
-    /// Kiểm địa chỉ gõ ở ô địa chỉ; trả địa chỉ đã chuẩn hoá (thêm `https://`, viết thường lược đồ và máy chủ).
+    /// Kiểm địa chỉ gõ ở ô địa chỉ; trả địa chỉ đã chuẩn hoá (thêm `https://`, hay `http://` cho máy nội bộ; viết thường lược đồ và máy chủ).
     public static func evaluate(_ text: String) -> Result<String, Rejection> {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return .failure(.empty) }
@@ -137,6 +137,7 @@ public enum WebPagePolicy {
             })
         else { return .failure(.malformed) }
         var candidate = trimmed
+        var addedScheme = false
         if let colon = candidate.firstIndex(of: ":") {
             let scheme = String(candidate[..<colon]).lowercased()
             let looksLikeScheme =
@@ -151,14 +152,18 @@ public enum WebPagePolicy {
                 guard scheme == "https" || scheme == "http" else { return .failure(.scheme(scheme)) }
             } else {
                 candidate = "https://" + candidate
+                addedScheme = true
             }
         } else {
             candidate = "https://" + candidate
+            addedScheme = true
         }
-        guard var components = URLComponents(string: candidate), let scheme = components.scheme?.lowercased(),
+        guard var components = URLComponents(string: candidate), var scheme = components.scheme?.lowercased(),
             let host = components.host?.lowercased(), !host.isEmpty, candidate.contains("://")
         else { return .failure(.malformed) }
         guard components.user == nil, components.password == nil else { return .failure(.credentials) }
+        // P27: gõ thiếu lược đồ cho máy trong mạng nội bộ thì dùng http (thiết bị nội bộ thường không có https).
+        if addedScheme && isLocal(host: host) { scheme = "http" }
         guard scheme == "https" || isLocal(host: host) else { return .failure(.insecureRemote) }
         components.scheme = scheme
         components.host = host
@@ -184,13 +189,19 @@ public enum WebPagePolicy {
         if host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local") { return true }
         if host == "::1" { return true }
         if host.contains(":") {
-            // IPv6: fc00::/7 (nội bộ), fe80::/10 (liên kết cục bộ).
-            guard let first = host.split(separator: ":").first, let value = UInt16(first, radix: 16) else {
+            // IPv6: fc00::/7 (nội bộ), fe80::/10 (liên kết cục bộ). Nhóm đầu phải có thật (P27: "::fc00:1" không phải
+            // fc00::/7).
+            guard let first = host.split(separator: ":", omittingEmptySubsequences: false).first, !first.isEmpty,
+                first.count <= 4, let value = UInt16(first, radix: 16)
+            else {
                 return false
             }
             return value & 0xFE00 == 0xFC00 || value & 0xFFC0 == 0xFE80
         }
-        let parts = host.split(separator: ".", omittingEmptySubsequences: false).map { UInt8($0) }
+        // P27: số có số 0 đứng đầu ("010") trình duyệt đọc theo hệ tám: không coi là nội bộ.
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false).map {
+            $0.count > 1 && $0.hasPrefix("0") ? nil : UInt8($0)
+        }
         guard parts.count == 4, parts.allSatisfy({ $0 != nil }) else { return false }
         let octets = parts.compactMap { $0 }
         switch (octets[0], octets[1]) {

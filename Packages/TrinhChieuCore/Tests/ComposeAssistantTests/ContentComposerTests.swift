@@ -45,6 +45,13 @@ struct ContentComposerTests {
         #expect(draft.pageCount == 3)
     }
 
+    @Test("K3: đoạn quá dài bị cắt thì bản nháp mang câu báo")
+    func longLineCarriesIssue() {
+        let draft = ContentComposer.compose(String(repeating: "chữ ", count: 300))
+        #expect(!draft.issues.isEmpty)
+        #expect(ContentComposer.compose("Thông báo\nChiều nay nhóm lúc 5 giờ.").issues.isEmpty)
+    }
+
     @Test("Luật: câu dài kết thúc bằng dấu chấm không thành tiêu đề")
     func sentenceIsNotTitle() {
         let draft = ContentComposer.compose("Hôm nay chúng ta cùng nhau cảm tạ Chúa.\nXin mời đứng.")

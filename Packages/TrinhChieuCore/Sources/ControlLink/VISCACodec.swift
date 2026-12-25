@@ -126,7 +126,8 @@ public enum VISCACodec {
             let body = Array(bytes[8..<(8 + length)])
             switch (bytes[0], bytes[1]) {
             case (0x01, 0x11): return rawReply(body)
-            case (0x02, 0x01):
+            // P6: lời đáp điều khiển có máy ghi kiểu gói 02 00 (theo tài liệu Sony), có máy ghi 02 01.
+            case (0x02, 0x00), (0x02, 0x01):
                 if body == [0x01] { return .controlAck }
                 if body == [0x0F, 0x01] { return .sequenceError }
                 if body == [0x0F, 0x02] { return .messageError }
