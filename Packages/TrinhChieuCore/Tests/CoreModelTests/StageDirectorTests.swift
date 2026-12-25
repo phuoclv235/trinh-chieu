@@ -349,4 +349,3 @@ struct StageBoardCommandTests {
         #expect(director.frame.stripPage.index == 0)
     }
 }
-

@@ -106,7 +106,7 @@ struct ServiceLogReportTests {
         #expect(report.segments[0].slideChanges == 3)
     }
 
-    @Test("L6: Kinh Thánh chiếu nhanh và media chiếu thẳng là hai đoạn riêng, có tên, không phải \"Không còn trong thư viện\"")
+    @Test("L6: Kinh Thánh chiếu nhanh và media chiếu thẳng là hai đoạn riêng, có tên, không phải \"Không còn\"")
     func outOfPlanSources() {
         var scripture = ServiceLogEvent(at: at(0), type: .goLive)
         scripture.reference = "Giăng 3:16"
