@@ -68894,6 +68894,688 @@
         }
       }
     },
+    "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The control page doesn't reach the Internet. Each phone pairs once with a 6-digit code; the pairing code never shows "
+          }
+        }
+      }
+    },
+    "Địa chỉ trang không dùng được. Mở Thiết lập nguồn để sửa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page address can't be used. Open Source settings to fix it."
+          }
+        }
+      }
+    },
+    "Trang chưa tải xong sau 15 giây. Kiểm mạng rồi bấm Tải lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page hasn't finished loading after 15 seconds. Check the network, then click Reload."
+          }
+        }
+      }
+    },
+    "Máy chưa có mạng. Có mạng lại thì bấm Tải lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac is offline. Click Reload once the network is back."
+          }
+        }
+      }
+    },
+    "Không tìm thấy trang này. Kiểm lại địa chỉ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page couldn't be found. Check the address."
+          }
+        }
+      }
+    },
+    "Trang có chứng chỉ không hợp lệ nên Hệ thống không mở.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page has an invalid certificate, so the System won't open it."
+          }
+        }
+      }
+    },
+    "Trang không tải được. Bấm Tải lại để thử lần nữa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page couldn't load. Click Reload to try again."
+          }
+        }
+      }
+    },
+    "Camera PTZ không trả lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTZ camera not responding"
+          }
+        }
+      }
+    },
+    ". Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". Check the camera's network cable and power, then click Send test in Settings › Devices"
+          }
+        }
+      }
+    },
+    "Tới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward"
+          }
+        }
+      }
+    },
+    "Tải lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        }
+      }
+    },
+    "Địa chỉ trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page address"
+          }
+        }
+      }
+    },
+    "Trang báo: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page says: %@"
+          }
+        }
+      }
+    },
+    "Chữ nhỏ hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaller text"
+          }
+        }
+      }
+    },
+    "Chữ to hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger text"
+          }
+        }
+      }
+    },
+    "Thả hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release hold"
+          }
+        }
+      }
+    },
+    "Thả hình: màn chiếu đổi theo trang lại (⌘.)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release hold: the screens follow the page again (⌘.)"
+          }
+        }
+      }
+    },
+    "Giữ hình: màn chiếu đứng ở khung hiện tại để bạn thao tác riêng (⌘.)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold frame: the screens stay on the current frame while you work in the page (⌘.)"
+          }
+        }
+      }
+    },
+    "Đang giữ hình · LED đứng ở khung trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holding · LED stays on the earlier frame"
+          }
+        }
+      }
+    },
+    "Trò chơi đố vui, bảng điểm, đồng hồ, trang thông báo: trang chạy ngay trong Hệ thống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quizzes, scoreboards, clocks, announcement pages: the page runs right inside the System"
+          }
+        }
+      }
+    },
+    "Thêm trang web": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add web page"
+          }
+        }
+      }
+    },
+    "Thiết lập trang web": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page settings"
+          }
+        }
+      }
+    },
+    "Để trống thì lấy tên trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to use the page name"
+          }
+        }
+      }
+    },
+    "điểm ảnh, mỗi cạnh 320 đến 3840": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pixels, 320 to 3840 per side"
+          }
+        }
+      }
+    },
+    "Cỡ chữ trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page text size"
+          }
+        }
+      }
+    },
+    "Chữ to hơn cho màn LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger text for the LED wall"
+          }
+        }
+      }
+    },
+    "Luôn chạy sẵn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always running"
+          }
+        }
+      }
+    },
+    "Trang mở ngay khi Hệ thống mở, lên màn là có hình liền. Tốn thêm bộ nhớ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page opens with the System, so it shows instantly when put on screen. Uses more memory."
+          }
+        }
+      }
+    },
+    "Tải lại mỗi lần lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload each time it goes on screen"
+          }
+        }
+      }
+    },
+    "Dùng cho bảng điểm, trang cần số mới nhất.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For scoreboards and pages that need the latest numbers."
+          }
+        }
+      }
+    },
+    "Phát tiếng của trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play page audio"
+          }
+        }
+      }
+    },
+    "Đi cùng đường với tiếng clip: hội trường và người dự Zoom đều nghe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goes the same way as clip audio: both the room and Zoom attendees hear it."
+          }
+        }
+      }
+    },
+    "CSS riêng để ẩn bớt phần của trang (tối đa 4.096 ký tự)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom CSS to hide parts of the page (up to 4,096 characters)"
+          }
+        }
+      }
+    },
+    "CSS riêng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom CSS"
+          }
+        }
+      }
+    },
+    "Nền trong suốt chưa dùng được: trang có phông xanh thì bật Khoá màu ở Chỉnh hình nguồn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparent background isn't available yet: if the page has a green background, turn on Chroma key in Source adjustments."
+          }
+        }
+      }
+    },
+    "Tuỳ chọn thêm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
+          }
+        }
+      }
+    },
+    "Dọc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait"
+          }
+        }
+      }
+    },
+    "Khác…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other…"
+          }
+        }
+      }
+    },
+    "Đã có 2 trang web đang chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 web pages are already running"
+          }
+        }
+      }
+    },
+    "Gỡ một trang khỏi màn hoặc tắt \"Luôn chạy sẵn\" để mở trang này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a page off screen or turn off \"Always running\" to open this page"
+          }
+        }
+      }
+    },
+    "Đang tải · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading · %@"
+          }
+        }
+      }
+    },
+    "Đang chạy · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running · %@"
+          }
+        }
+      }
+    },
+    "%@ · chế độ chậm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · slow mode"
+          }
+        }
+      }
+    },
+    "Trang có chuyển động sẽ kém mượt. Trang tĩnh không ảnh hưởng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pages with motion will be less smooth. Static pages are unaffected."
+          }
+        }
+      }
+    },
+    "Chưa tải được trang · LED giữ hình cũ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page didn't load · LED keeps the old frame"
+          }
+        }
+      }
+    },
+    "Trang dừng nhiều lần · bấm Tải lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page stopped several times · click Reload"
+          }
+        }
+      }
+    },
+    "Chưa có chỗ đặt trang ngoài màn chiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No spot to place the page away from the output screens"
+          }
+        }
+      }
+    },
+    "Màn điều khiển bị các màn chiếu bao kín. Đổi sắp xếp màn ở Cài đặt macOS.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The control screen is surrounded by output screens. Change the display arrangement in macOS Settings."
+          }
+        }
+      }
+    },
+    "Đang nghỉ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idle · %@"
+          }
+        }
+      }
+    },
+    "Thiết lập trang: địa chỉ, cỡ khung, cỡ chữ…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page settings: address, frame size, text size…"
+          }
+        }
+      }
+    },
+    "Mở cửa sổ điều khiển trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open page control window"
+          }
+        }
+      }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: chưa thấy thiết bị ra tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: no audio output device found."
+          }
+        }
+      }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: Hệ thống chưa được phép thu âm thanh. Mở Cài đặt macOS › Quyền riêng tư › Ghi âm thanh hệ thống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: the System isn't allowed to capture audio. Open macOS Settings › Privacy › System Audio Recording."
+          }
+        }
+      }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: không mở được đường tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: the audio path couldn't be opened."
+          }
+        }
+      }
+    },
+    "Máy đang khoá màn hình: trang web ngừng vẽ, màn chiếu giữ khung cuối. Mở khoá là chạy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac's screen is locked: web pages stop drawing and the screens keep the last frame. Unlock to resume."
+          }
+        }
+      }
+    },
+    "Đang giữ hình quá 2 phút · bấm Thả hình khi xong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holding for over 2 minutes · click Release hold when done"
+          }
+        }
+      }
+    },
+    "Người dự Zoom sẽ không nghe tiếng trang web": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees won't hear the web page"
+          }
+        }
+      }
+    },
+    "Trang web \"%@\" không tải được (%@); màn chiếu giữ khung cuối.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page \"%@\" couldn't load (%@); the screens keep the last frame."
+          }
+        }
+      }
+    },
+    "Trang web \"%@\" bị sập; màn chiếu giữ khung cuối, Hệ thống tự tải lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page \"%@\" crashed; the screens keep the last frame while it reloads."
+          }
+        }
+      }
+    },
+    "Trang web \"%@\" chưa lên hình: không có chỗ đỗ ngoài màn đầu ra.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page \"%@\" isn't showing yet: there's no place to park it away from the output screens."
+          }
+        }
+      }
+    },
+    "Trang web \"%@\" dùng quá 1,5 GB bộ nhớ; bấm Tải lại khi tiện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web page \"%@\" is using over 1.5 GB of memory; reload it when convenient."
+          }
+        }
+      }
+    },
+    "Người dự Zoom chưa nghe được tiếng trang web: đang chờ macOS mở đường thu âm thanh hệ thống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom attendees can't hear the web page yet: waiting for macOS to open system audio capture."
+          }
+        }
+      }
+    },
     "Bỏ mục đang chiếu?": {
       "extractionState": "manual",
       "localizations": {

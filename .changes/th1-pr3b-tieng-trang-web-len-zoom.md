@@ -1,0 +1,2 @@
+minor
+Tiếng của Nguồn trang web lên hội trường và người dự Zoom (TH.1 PR 3b): Hệ thống thu tiếng trang rồi phát ra đúng thiết bị và cặp kênh của tiếng clip (Wing kênh 25 vào bus gửi Zoom), không vang đôi. Chỉ trang đang lên màn chính hay Cửa sổ phát mới có tiếng; gỡ trang khỏi màn thì tiếng mờ tắt trong 0,3 giây. Lần đầu dùng, macOS hỏi quyền "Ghi âm thanh hệ thống"; chưa cho phép thì dưới lưới Nguồn vào có dòng báo cách sửa.

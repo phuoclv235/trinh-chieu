@@ -54,6 +54,8 @@ import os
     private(set) var adjustFrame: CGImage?
 
     @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
+    /// Các trang của Nguồn trang web (TH.1): tạo, đỗ, giải phóng; bộ chụp chụp cửa sổ trang.
+    let webPages = WebPageSources()
     /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
     @ObservationIgnored private var cameraSupervisor: CameraCaptureSupervisor?
     /// Bộ tách người (TV.5 PR 2): chỉ chạy cho camera đang được xin tách ở cảnh đang lên.
@@ -100,6 +102,9 @@ import os
             self?.publishAudioDelay()
         }
         self.supervisor = supervisor
+        webPages.onWindowsChange = { [weak supervisor] windows in supervisor?.webPageWindows = windows }
+        webPages.hub = hub
+        webPages.onZoomChange = { [weak self] id, zoom in self?.setWebPageZoom(zoom, for: id) }
         let cameras = CameraCaptureSupervisor(hub: hub, device: device)
         cameras.onStatusChange = { [weak self, weak cameras] id, status in
             self?.statuses[id] = status
@@ -135,6 +140,7 @@ import os
     /// Dừng mọi luồng khi thoát.
     func stop() async {
         thumbnailTask?.cancel()
+        webPages.stopAll()
         await supervisor?.stopAll()
         await cameraSupervisor?.stopAll()
         mattes?.stopAll()
@@ -151,14 +157,19 @@ import os
     func updateDemand(program: RenderScene?, broadcast: RenderScene?, preview: RenderScene?) {
         var ordered: [InputSourceID] = []
         var orderedCameras: [InputSourceID] = []
+        var orderedPages: [InputSourceID] = []
+        // Trang đang lên đầu ra chính hay Cửa sổ phát (không tính xem trước): chỉ các trang này phát tiếng (TH.1 mục 7).
+        var airPages: Set<InputSourceID> = []
         var nodeDemand: [NodeUplinkDemand] = []
         var seen: Set<InputSourceID> = []
-        for scene in [program, broadcast, preview] {
+        for (index, scene) in [program, broadcast, preview].enumerated() {
             for raw in InputDemand.inputs(in: scene) {
+                if index < 2, let id = list.resolved(raw), list[id]?.kind.isWebPage == true { airPages.insert(id) }
                 guard let id = list.resolved(raw), seen.insert(id).inserted, let source = list[id] else { continue }
                 switch source.kind {
-                // TH.1: nguồn trang web có ngân sách riêng (`InputDemand.webPages`), nối ở PR 2.
-                case .zoomFeed, .webPage: continue
+                // TH.1: nguồn trang web có ngân sách riêng (`InputDemand.webPages`).
+                case .webPage: orderedPages.append(id)
+                case .zoomFeed: continue
                 // TM.12: camera máy con đang lên hình (đầu ra chính, Cửa sổ phát, xem trước).
                 case .nodeCamera(let ref): nodeDemand.append(NodeUplinkDemand(id: id, camera: ref, rank: .onAir))
                 case .camera: orderedCameras.append(id)
@@ -179,9 +190,15 @@ import os
         sceneNodeDemand = nodeDemand
         publishNodeDemand()
         let cameraResult = InputDemand.cameras(inScenes: orderedCameras, keepWarm: hostWarm)
-        let allDenied = result.denied + cameraResult.denied
+        let keepAlive = list.sources.compactMap { source -> InputSourceID? in
+            if case .webPage(let page) = source.kind, page.keepAlive { return source.id }
+            return nil
+        }
+        let pages = InputDemand.webPages(inScenes: orderedPages, keepAlive: keepAlive)
+        webPages.update(list: list, active: pages.active, onAir: airPages)
+        let allDenied = result.denied + cameraResult.denied + pages.denied
         if denied != allDenied { denied = allDenied }
-        supervisor?.setDemand(result.active)
+        supervisor?.setDemand(result.active + pages.active)
         cameraSupervisor?.setDemand(cameraResult.active)
         // TV.5: tách người chỉ cho camera đang chạy và được xin tách ở ít nhất một cảnh (cảnh đã giải bí danh).
         let running = Set(cameraResult.active)
@@ -493,6 +510,27 @@ import os
         editingIsNew = false
     }
 
+    /// Lưu một Nguồn trang web từ hộp Thêm/Thiết lập; `false` khi đã đủ số nguồn (báo ở dòng dưới lưới).
+    func saveWebPage(_ source: InputSource) -> Bool {
+        var next = list
+        guard next.upsert(source) else {
+            notice = UIText.s("Đã đủ %@ nguồn. Xoá bớt một nguồn để thêm nguồn mới.", "\(InputSourceList.maxSources)")
+            return false
+        }
+        apply(next)
+        return true
+    }
+
+    /// Thu phóng chỉnh ở cửa sổ điều khiển trang: lưu vào nguồn để lần mở sau giữ cỡ chữ.
+    func setWebPageZoom(_ zoom: Double, for id: InputSourceID) {
+        guard var source = list[id], case .webPage(var page) = source.kind, page.pageZoom != zoom else { return }
+        page.pageZoom = zoom
+        source.kind = .webPage(page)
+        var next = list
+        guard next.upsert(source) else { return }
+        apply(next)
+    }
+
     func remove(_ id: InputSourceID) {
         var next = list
         guard next.remove(id) else { return }
@@ -759,7 +797,9 @@ private final class PickerObserver: NSObject, SCContentSharingPickerObserver, @u
     }
 
     /// Một ảnh rộng 960 điểm ảnh, thời hạn 3 giây.
-    private static func snapshot(_ box: FilterBox) async -> CGImage? {
+    /// `nonisolated`: `SCShareableContent.info(for:)` là lời gọi đồng bộ tới tiến trình chụp của macOS, không được chạy
+    /// trên luồng chính (có thể chờ lâu khi hộp quyền đang hiện).
+    private nonisolated static func snapshot(_ box: FilterBox) async -> CGImage? {
         let info = SCShareableContent.info(for: box.filter)
         let size = info.contentRect.size
         guard size.width > 0, size.height > 0 else { return nil }

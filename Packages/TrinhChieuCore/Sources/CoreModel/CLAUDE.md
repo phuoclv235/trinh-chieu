@@ -97,6 +97,8 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Input/CutoutGovernor.swift` | `CutoutLevel`, `CutoutSample`, `CutoutNotice`, `CutoutTuning`, `CutoutGovernor`: Bộ điều tiết tách nền của một camera. |
 | `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1), trang web (TH.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
 | `Input/SourceAdjust.swift` | `SourceAdjust`, `ColorMatrix3x4`: Chỉnh hình một Nguồn vào (N3a = TV.3, ĐC11): sáng, tương phản, bão hoà, cân trắng, xoay 180, Lấy trắng; gộp thành một ma trận màu cho bộ trộn. |
+| `Input/WebPageDraft.swift` | `WebPageDraft`: Nội dung hộp "Thêm trang web" / "Thiết lập trang web" (TH.1 PR 3, mẫu `design/web-source.html` mục 2): mọi ô đã có giá trị sẵn, chỉ cần dán địa chỉ. |
+| `Input/WebPagePark.swift` | `WebPagePark`, `WebPageLifecycle`: Chỗ đỗ cửa sổ trang của Nguồn trang web (TH.1, hướng Phuoc chọn 24/12 "Đỗ trang ngoài màn hình"). |
 | `Input/WebPagePolicy.swift` | `WebPageRef`, `WebPagePolicy`: Nguồn trang web (TH.1): cài đặt trang (cỡ khung, thu phóng, CSS riêng, tắt tiếng, Luôn chạy sẵn) và luật địa chỉ (https, http chỉ mạng nội bộ, cấm file/javascript/mật khẩu trong địa chỉ, nhận trang Zoom). |
 | `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1), ngân sách trang web riêng (TH.1). |
 | `Library/ContentClassifier.swift` | `ContentClassification`, `ContentClassifier`: Đoán loại cho bộ cũ chưa có trường `category` (T1.26 mục 3.2). |

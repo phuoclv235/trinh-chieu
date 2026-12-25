@@ -1,0 +1,2 @@
+minor
+Nguồn trang web chạy được ở nền (TH.1 PR 2): Hệ thống mở trang trong cửa sổ riêng đỗ ở một góc màn điều khiển (không bao giờ chạm LED, màn nhắc hay màn của hình gửi Zoom), bộ chụp sẵn có lấy hình trang lên cảnh. Trang chỉ được tạo khi nguồn lên một đầu ra, Xem thử hoặc bật "Luôn chạy sẵn", tự giải phóng sau 5 phút không cần; tải có hạn 15 giây; sập thì tự tải lại theo nhịp; đổi hay rút màn thì đỗ lại; khoá màn hình thì giữ khung cuối. Giao diện thêm nguồn trang web ở bản kế tiếp.

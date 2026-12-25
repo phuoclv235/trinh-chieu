@@ -319,6 +319,13 @@ private struct MainWindowSheets: ViewModifier {
             .sheet(item: Binding(get: { environment.bundleOpen }, set: { environment.bundleOpen = $0 })) { request in
                 BundleOpenSheet(request: request)
             }
+            .sheet(
+                item: Binding(
+                    get: { environment.captureSources.webPages.editing },
+                    set: { environment.captureSources.webPages.editing = $0 })
+            ) { draft in
+                WebPageSheet(draft: draft)
+            }
             // Kéo tệp gói mang đi từ Finder vào bất kỳ chỗ nào của cửa sổ (G2); nơi thả bên trong nhận trước.
             .dropDestination(for: URL.self) { urls, _ in environment.openDroppedBundle(urls) }
     }

@@ -25,6 +25,12 @@ import os
     public var sources = InputSourceList() {
         didSet { tick() }
     }
+    /// Cửa sổ trang của Nguồn trang web (TH.1): ứng dụng tạo, đỗ và báo số cửa sổ ở đây; chỉ nguồn có cửa sổ mới chụp.
+    /// Đây là ngoại lệ duy nhất của luật "không chụp cửa sổ của chính Hệ thống": cửa sổ trang không bao giờ hiện hình
+    /// trình chiếu nên không có gương vô hạn.
+    public var webPageWindows: [InputSourceID: CGWindowID] = [:] {
+        didSet { if webPageWindows != oldValue { tick() } }
+    }
     /// Gọi trên luồng chính khi trạng thái một nguồn đổi.
     public var onStatusChange: ((InputSourceID, Status?) -> Void)?
 
@@ -79,8 +85,9 @@ import os
         demanded.filter { id in
             guard let source = sources[id] else { return false }
             switch source.kind {
-            // TH.1: nguồn trang web chụp cửa sổ của chính app, đi đường riêng (PR 2).
-            case .zoomFeed, .camera, .nodeCamera, .webPage: return false
+            // TH.1: nguồn trang web chụp cửa sổ trang của chính app khi cửa sổ đã có.
+            case .webPage: return webPageWindows[id] != nil
+            case .zoomFeed, .camera, .nodeCamera: return false
             case .window, .application, .display: return true
             }
         }
@@ -156,8 +163,20 @@ import os
         }
         let target: CaptureTarget
         do {
-            let content = try await Self.shareableContent()
-            guard let found = CaptureTarget.resolve(source.kind, in: content, ownBundleID: ownBundleID) else {
+            // Liệt kê và dò đích ở ngoài luồng chính, có thời hạn: `SCShareableContent.info(for:)` trong lúc dò là lời
+            // gọi đồng bộ tới tiến trình chụp của macOS, từng làm luồng chính đứng khoảng 10 giây khi hộp quyền đang hiện
+            // (thử tay PR 507, 25/12).
+            let kind = source.kind
+            let windowID = webPageWindows[id]
+            let ownBundleID = ownBundleID
+            let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+                let content = try await Self.shareableContent()
+                if case .webPage = kind {
+                    return TargetBox(target: windowID.flatMap { CaptureTarget.ownWindow($0, in: content) })
+                }
+                return TargetBox(target: CaptureTarget.resolve(kind, in: content, ownBundleID: ownBundleID))
+            }
+            guard let found = box.target else {
                 fail(id, .noTarget)
                 return
             }
@@ -225,7 +244,12 @@ import os
         let content: SCShareableContent
     }
 
-    private static func shareableContent() async throws -> SCShareableContent {
+    /// Đích chụp đi qua ranh giới luồng (bộ lọc chỉ đọc sau khi dựng).
+    private struct TargetBox: @unchecked Sendable {
+        let target: CaptureTarget?
+    }
+
+    private nonisolated static func shareableContent() async throws -> SCShareableContent {
         let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<ShareableBox, any Error>) in
                 SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: false) { content, error in
@@ -282,6 +306,13 @@ struct CaptureTarget {
         case .zoomFeed, .camera, .nodeCamera, .webPage:
             return nil
         }
+    }
+
+    /// Cửa sổ trang của chính Hệ thống (Nguồn trang web, TH.1), tìm theo số cửa sổ. Cửa sổ đang đỗ gần hết ngoài màn
+    /// nên không lọc theo cỡ hay `isOnScreen`.
+    static func ownWindow(_ windowID: CGWindowID, in content: SCShareableContent) -> CaptureTarget? {
+        guard let window = content.windows.first(where: { $0.windowID == windowID }) else { return nil }
+        return make(SCContentFilter(desktopIndependentWindow: window), fallback: window.frame.size)
     }
 
     /// Định danh bền của một màn hình (giữ qua khởi động lại và đổi cổng cắm), dạng chuỗi UUID.

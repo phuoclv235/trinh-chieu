@@ -63,6 +63,10 @@ public struct PreflightMachineFacts: Sendable, Equatable {
     /// Tự sao lưu (TS.4) đang bật mà chương trình đang mở chưa có bản mới: câu ngắn cho dòng phụ ("Bản gần nhất:
     /// 13/12 20:00", "Chưa có bản nào"); `nil` khi đã có bản mới hay tự sao lưu tắt.
     public var backupMissing: String?
+    /// Tên các camera PTZ chương trình dùng mà không trả lời trong 2 giây (TV.4 PR 3c).
+    public var silentPTZCameras: [String] = []
+    /// Lý do tiếng Nguồn trang web chưa tới đường tiếng clip, khi có trang bật tiếng (TH.1 mục 7); `nil` khi ổn.
+    public var webPageAudioProblem: String?
 
     public init() {}
 
@@ -329,6 +333,14 @@ public struct MachineFactsCheck: PreflightCheck {
                     kind: .sharedOutputReceiving, severity: .info, subject: String(facts.receivingSharedOutputs)))
         }
         found += Self.outputModeFindings(facts.outputModes)
+        if let problem = facts.webPageAudioProblem {
+            found.append(PreflightFinding(kind: .webPageAudioMissing, severity: .shouldFix, subject: problem))
+        }
+        if !facts.silentPTZCameras.isEmpty {
+            found.append(
+                PreflightFinding(
+                    kind: .ptzNoAnswer, severity: .shouldFix, subject: facts.silentPTZCameras.joined(separator: ", ")))
+        }
         if let lighting = facts.lighting {
             found += Self.lightingFindings(lighting, hasLightActions: content.lightActionCount > 0)
         }
