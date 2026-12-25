@@ -9,11 +9,12 @@ struct AgentLinkUITextTests {
     func repeatedLookupKeepsStackFlat() throws {
         let key = "n1 kiểm ngăn xếp"
         let addresses = Mutex<[UInt]>([])
-        AgentLinkUIText.setLookup { asked, _ in
+        // Suite khác chạy song song cũng tra qua bộ này: phải điền chữ y như khi chưa gắn bộ tra.
+        AgentLinkUIText.setLookup { asked, arguments in
             var marker = 0
             let address = withUnsafeMutablePointer(to: &marker) { UInt(bitPattern: $0) }
             if asked == key { addresses.withLock { $0.append(address) } }
-            return asked
+            return AgentLinkUIText.fill(asked, arguments)
         }
         defer { AgentLinkUIText.setLookup(nil) }
         for _ in 0..<2_000 {
