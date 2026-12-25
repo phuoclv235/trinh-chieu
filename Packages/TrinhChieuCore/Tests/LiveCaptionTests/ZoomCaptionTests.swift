@@ -368,7 +368,14 @@ struct ZoomCaptionTests {
         let seqs = rig.zoom.posts.compactMap(\.seq)
         #expect(seqs.count == 2)
         #expect(seqs[0] > start && seqs[0] <= start + 10 && seqs[1] == seqs[0] + 1)
-        #expect(ZoomCaptionSender.clockSeq(Date(timeIntervalSince1970: 3_600)) == 36_000)
+        let epoch = ZoomCaptionSender.clockSeqEpoch
+        #expect(ZoomCaptionSender.clockSeq(Date(timeIntervalSince1970: epoch + 3_600)) == 36_000)
+        // K23: qua nửa đêm UTC (7 giờ sáng VN) số không lùi.
+        let beforeMidnight = Date(timeIntervalSince1970: epoch + 400 * 86_400 - 1)
+        #expect(
+            ZoomCaptionSender.clockSeq(beforeMidnight.addingTimeInterval(2))
+                > ZoomCaptionSender.clockSeq(beforeMidnight))
+        #expect(ZoomCaptionSender.clockSeq(Date(timeIntervalSince1970: 0)) == 0)
     }
 
     @Test("Lỗi tạm: thử lại cùng số thứ tự, trạng thái thử lại rồi về gửi")

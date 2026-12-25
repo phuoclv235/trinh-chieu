@@ -257,6 +257,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 guard !listenOnly else { return }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
+                        // Z14: khung của phiên cũ (vừa Tắt hay đổi chiều) tới muộn thì bỏ, không lên LED.
+                        guard generation == self.generation else { return }
                         guard environment.show?.state.captions.isRunning == true else {
                             interpretationLog.notice("Bỏ khung phụ đề: phiên phụ đề không chạy")
                             return
@@ -310,13 +312,15 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     "Nhận dạng \(kind, privacy: .public) \(id, privacy: .public) \(segment.language.rawValue, privacy: .public) \(time, privacy: .public) \(segment.text.count) ký tự: \(text, privacy: .public)"
                 )
             },
-            onCaptionFrame: { [environment] frame in
+            onCaptionFrame: { [environment, self] frame in
                 // Trang phụ đề trên điện thoại (TP.7) và nút CC của Zoom (TP.6) cần id từng dòng.
                 guard !listenOnly else { return }
                 // Bản chép buổi nhóm (TA.3): ghi ở hàng đợi riêng của tệp, không chờ luồng chính.
                 transcript?.recordCaptionFrame(frame)
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
+                        // Z14: dòng của phiên cũ không lên trang điện thoại và CC Zoom của phiên mới.
+                        guard generation == self.generation else { return }
                         environment.captionWeb.feed(frame)
                         environment.zoomCaptions.feed(frame)
                     }
@@ -386,6 +390,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             var peak: Int16 = 0
             var lastReport = Date()
             var silentReports = 0
+            // P14: cảnh báo câm đang hiện, để gỡ đúng nó khi có tiếng lại (không so tiền tố chữ Việt, vì giao diện
+            // tiếng Anh có chữ khác).
+            var silenceWarning: String?
             var meterPeak: Int16 = 0
             var lastMeter = Date()
             for await samples in capture.samples {
@@ -413,8 +420,12 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                             UIText.s(
                                 "Micrô \"%@\" không có tiếng: chọn lại thiết bị và kênh trong Cài đặt › Phiên dịch",
                                 "\(name)")
+                        silenceWarning = warning
                         if self.status != warning { self.setStatus(warning, generation) }
-                    } else if self.status.hasPrefix("Micrô \"") || self.status.hasPrefix(Self.sourceWarningPrefix) {
+                    } else if (silenceWarning != nil && self.status == silenceWarning)
+                        || self.status.hasPrefix(Self.sourceWarningPrefix)
+                    {
+                        silenceWarning = nil
                         self.setStatus(self.liveStatus, generation)
                     }
                     count = 0
@@ -490,6 +501,16 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             english = (reference, text)
         }
         return SlideContextExtractor.scripture(sequence: sequence, index: index, english: english, revision: revision)
+    }
+
+    /// Thoát app (Z16): tắt như bấm Tắt, ghi các dòng cuối còn trên màn vào tệp lời, đóng tệp và chờ ghi xong.
+    func shutdownForQuit() async {
+        stop()
+        guard let transcript else { return }
+        self.transcript = nil
+        transcriptKey = nil
+        transcript.finish()
+        await transcript.drained()
     }
 
     func stop() {

@@ -620,7 +620,7 @@ public actor CaptionSession {
         guard resting != self.resting else { return }
         self.resting = resting
         if resting {
-            dropWork()
+            dropWork(skippingOpenDrafts: true)
         }
     }
 
@@ -1154,7 +1154,9 @@ public actor CaptionSession {
     }
 
     /// Huỷ mọi lời gọi, xoá hàng chờ và câu đang gom; việc đang dở của lần trước bỏ kết quả.
-    private func dropWork() {
+    /// `skippingOpenDrafts`: nghỉ khi chiếu bài hát; lời đang nói dở không đóng mà bỏ phần đã nghe, để lời nói tiếp
+    /// sau lúc nghỉ vẫn lên phụ đề ngay (K9).
+    private func dropWork(skippingOpenDrafts: Bool = false) {
         generation += 1
         for task in calls.values { task.cancel() }
         calls = [:]
@@ -1163,7 +1165,11 @@ public actor CaptionSession {
         revisionCalls = [:]
         latestRevisionCall = [:]
         revisions = []
-        stabilizer.reset()
+        if skippingOpenDrafts {
+            stabilizer.skipOpen()
+        } else {
+            stabilizer.reset()
+        }
         tracks = [:]
         incoming = []
         assembler.reset()

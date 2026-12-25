@@ -20,7 +20,14 @@ final class FakeSocket: WebSocketConnection, @unchecked Sendable {
     private var waiters: [CheckedContinuation<Data, any Error>] = []
     private var closed = false
     private var outbox: [Data] = []
+    private var delay: UInt64 = 0
     let url: URL
+
+    /// Mỗi lần gửi chờ chừng này (nano giây) rồi mới ghi, để giả mạng chậm.
+    var sendDelay: UInt64 {
+        get { locked { delay } }
+        set { locked { delay = newValue } }
+    }
 
     struct Closed: Error {}
 
@@ -39,6 +46,8 @@ final class FakeSocket: WebSocketConnection, @unchecked Sendable {
     var isClosed: Bool { locked { closed } }
 
     func send(_ data: Data) async throws {
+        let wait = sendDelay
+        if wait > 0 { try? await Task.sleep(nanoseconds: wait) }
         let ok = locked { () -> Bool in
             guard !closed else { return false }
             outbox.append(data)
@@ -137,6 +146,28 @@ struct GeminiLiveTranscriberTests {
         await transcriber.finish()
         #expect(socket.isClosed)
         #expect(await transcriber.state == .idle)
+    }
+
+    @Test("K20: âm thanh tới trong lúc gửi bù sau khi sẵn sàng vẫn đi sau phần gửi bù, không chen giữa")
+    func flushKeepsOrder() async throws {
+        let connector = FakeConnector()
+        let transcriber = transcriber(connector)
+        _ = try await transcriber.start(languages: [.vietnamese], hints: [])
+        try #require(await eventually { connector.sockets.count == 1 })
+        let socket = try #require(connector.sockets.first)
+        try #require(await eventually { socket.sent.count == 1 })
+        // Hai tin gửi bù (mẫu 1), mạng chậm; âm thanh mới (mẫu 2) tới giữa lúc gửi bù.
+        await transcriber.append([Int16](repeating: 1, count: GeminiLiveMessages.maxSamplesPerMessage * 2))
+        socket.sendDelay = 20_000_000
+        socket.push(Self.ready)
+        try #require(await eventually { socket.sent.count == 2 })
+        await transcriber.append([Int16](repeating: 2, count: 1_600))
+        try #require(await eventually { socket.sent.count == 4 })
+        let audio = socket.sentTexts.dropFirst()
+        #expect(audio.prefix(2).allSatisfy { $0.contains("AQAB") && !$0.contains("AgAC") })
+        #expect(audio.last?.contains("AgAC") == true)
+        socket.sendDelay = 0
+        await transcriber.finish()
     }
 
     @Test("Chưa đặt khoá: báo thiếu khoá, không kết nối, không ném lỗi")
