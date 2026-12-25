@@ -36,7 +36,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 
 1. Dòng dài tối đa **120 ký tự**, thụt lề **4 dấu cách** (`.swift-format`). Xuống dòng giữa danh sách tham số thì mỗi tham số một dòng, dấu `)` cùng thụt với dòng mở; mảng, từ điển nhiều dòng có dấu phẩy cuối (CI-01).
 2. Không `.forEach { }` (dùng `for in`), không ngoặc quanh điều kiện `if (x)`, `case let (a, b)` thay vì `case (let a, let b)` (CI-01).
-3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-47).
+3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-48).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
 6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12).
@@ -410,7 +410,15 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** bộ tra giả trả `fill(key, arguments)`, giống hệt khi chưa gắn, nên suite chạy cạnh không thấy khác.
 - **Phòng:** test đổi biến toàn cục phải giữ nguyên kết quả cho mọi nơi gọi khác, chỉ nhận riêng khoá của chính nó.
 
-### CI-47. Tệp lõi dùng `CGRect` chỉ `import Foundation`: Linux biên dịch được, macOS không
+### CI-47. Trang remote kẹt "Mất kết nối, đang nối lại" mà CI vẫn xanh: JS của trang không được chạy
+
+- **Dấu hiệu:** `kiem-trang-remote\.js|is not a function|app\.js ném lỗi`
+- **Lần gặp:** 1 (25/12, PR 501 đã merge; Mac Studio thấy khi ghép điện thoại thật).
+- **Nguyên nhân:** trong `render()` của `remote/app.js`, vòng lặp `for (var t = 0; …)` che hàm dịch `t()` (biến `var` nâng lên đầu hàm), nên `t("…")` ném `TypeError: t is not a function` ở lần vẽ đầu. remote-replay chỉ chạy phía máy chủ nên không bắt được.
+- **Cách sửa:** đổi tên biến vòng lặp (`ti`); thêm `scripts/kiem-trang-remote.js` chạy thật app.js trong DOM giả dựng từ index.html, cả vi và en (luồng mở, resync, bấm 4 thẻ, lệnh bị 403, rớt luồng; bản en soát không còn chữ Việt). `check.sh` gọi bước này; CI cài `nodejs`.
+- **Phòng:** sửa JS của trang web nhúng (remote, hội chúng, phụ đề) phải có test chạy thật JS; không đặt tên biến trùng hàm dùng chung (`t`, `$`, `el`).
+
+### CI-48. Tệp lõi dùng `CGRect` chỉ `import Foundation`: Linux biên dịch được, macOS không
 
 - **Dấu hiệu:** `value of type 'CGRect' has no member '(minX|maxX|minY|maxY|width|height|intersection|union)'|binary operator '==' cannot be applied to two 'CGRect'`
 - **Lần gặp:** 1 (25/12, TH.1 PR 2, PR 507, `check.sh --full` trên Mac Studio hỏng từ bước Build TrinhChieuCore; `--quick` trong container đạt).

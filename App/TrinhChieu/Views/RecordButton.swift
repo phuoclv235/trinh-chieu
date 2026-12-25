@@ -57,7 +57,7 @@ struct RecordButton: View {
             switch look {
             case .ready:
                 RecordDot(isOn: false)
-                Text(verbatim: "Ghi").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                Text("Ghi").font(Typography.controlStrong).foregroundStyle(Palette.text)
             case .failed:
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 11))

@@ -39,13 +39,13 @@ enum UpdateGate {
 
     static func availability(channel: String?, publicKey: String?, feedURL: String?) -> Availability {
         guard channel == "release" else {
-            return .disabled(reason: "Bản dựng tại máy: cập nhật bằng scripts/cai-app.sh.")
+            return .disabled(reason: String(localized: "Bản dựng tại máy: cập nhật bằng scripts/cai-app.sh."))
         }
         guard let publicKey, !publicKey.trimmingCharacters(in: .whitespaces).isEmpty else {
-            return .disabled(reason: "Bản này chưa có khoá ký cập nhật.")
+            return .disabled(reason: String(localized: "Bản này chưa có khoá ký cập nhật."))
         }
         guard let feedURL, URL(string: feedURL)?.scheme == "https" else {
-            return .disabled(reason: "Bản này chưa có địa chỉ nhận bản mới.")
+            return .disabled(reason: String(localized: "Bản này chưa có địa chỉ nhận bản mới."))
         }
         return .enabled
     }

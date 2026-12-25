@@ -146,9 +146,9 @@ struct ArrangementBar: View {
                     }
                 } label: {
                     if arrangement.id == presentation.activeArrangementID {
-                        Label(arrangement.name, systemImage: "checkmark")
+                        Label(arrangement.displayName, systemImage: "checkmark")
                     } else {
-                        Text(verbatim: arrangement.name)
+                        Text(verbatim: arrangement.displayName)
                     }
                 }
             }
@@ -168,7 +168,7 @@ struct ArrangementBar: View {
                 .disabled(presentation.arrangements.count < 2)
             }
         } label: {
-            Text(verbatim: activeArrangement?.name ?? String(localized: "Original order"))
+            Text(verbatim: activeArrangement?.displayName ?? String(localized: "Original order"))
                 .font(Typography.caption)
         }
         .menuStyle(.button)

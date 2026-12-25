@@ -216,3 +216,14 @@ struct PresentationGroupEditTests {
         #expect(text.slot == .title)
     }
 }
+
+@Suite("Tên hiện của thứ tự hát (TQ.1)")
+struct ArrangementDisplayNameTests {
+    @Test("Thứ tự mặc định đã lưu bằng tiếng Việt hiện theo ngôn ngữ giao diện, tên khác giữ nguyên")
+    func displayName() {
+        // Không gắn bộ tra chữ ở đây (biến toàn cục, CI-46): so với Arrangement.defaultName đang dùng.
+        #expect(Arrangement(name: Arrangement.storedDefaultName, groupIDs: []).displayName == Arrangement.defaultName)
+        #expect(Arrangement(name: "Bản ngắn", groupIDs: []).displayName == "Bản ngắn")
+        #expect(Arrangement(name: "", groupIDs: []).displayName == "")
+    }
+}

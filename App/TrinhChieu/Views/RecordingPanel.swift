@@ -29,7 +29,8 @@ struct RecordingPanel: View {
     @ViewBuilder private func head(look: RecordButton.Look, recording: RecordingController, prospect: RecordingProspect)
         -> some View
     {
-        let target = prospect.settings.target == .program ? "Màn LED" : "Hình gửi Zoom"
+        let target =
+            prospect.settings.target == .program ? String(localized: "Màn LED") : String(localized: "Hình gửi Zoom")
         switch look {
         case .ready:
             headRow(dot: RecordDot(isOn: false), title: String(localized: "Chưa ghi"), big: nil) {
@@ -138,11 +139,16 @@ struct RecordingPanel: View {
     private func facts(look: RecordButton.Look, recording: RecordingController, prospect: RecordingProspect)
         -> some View
     {
-        let target = prospect.settings.target == .program ? "Màn LED" : "Hình gửi Zoom"
+        let target =
+            prospect.settings.target == .program ? String(localized: "Màn LED") : String(localized: "Hình gửi Zoom")
         var rows: [(String, String)] = []
         switch look {
         case .ready:
-            rows.append(("Ghi", "\(target) · 1920 × 1080 · \(prospect.settings.frameRate) k/g"))
+            rows.append(
+                (
+                    String(localized: "Ghi"),
+                    UIText.s("%@ · 1920 × 1080 · %@ k/g", target, "\(prospect.settings.frameRate)")
+                ))
             rows.append((String(localized: "Lưu vào"), folderText(prospect)))
             rows.append((String(localized: "Còn trống"), spaceText(prospect)))
             rows.append((String(localized: "Tiếng"), prospect.audioDescription))

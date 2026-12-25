@@ -24,7 +24,7 @@ TM.14 PR 2 thêm `RemoteGate.swift`: `RemoteAccessBox` (cài đặt đang áp, �
 
 ## Test
 
-`Packages/TrinhChieuCore/Tests/ControlWebTests/`; kịch bản `Packages/TrinhChieuCore/Tests/ControlWebTests/Fixtures/kich-ban-mau.jsonl` chạy qua công cụ `remote-replay` trong `scripts/check.sh`. `RemoteRangeTests.swift` (TM.14): dải hỏng, quá rộng, bị cấm, IPv4 ánh xạ, vùng (`%en0`), chuỗi rác hạt giống cố định, và mọi nhánh từ chối của `RemoteConnection`. `RemoteGateTests.swift`: khoá thử, lọc OSC, trần kết nối, gộp dòng từ chối.
+`Packages/TrinhChieuCore/Tests/ControlWebTests/`; kịch bản `Packages/TrinhChieuCore/Tests/ControlWebTests/Fixtures/kich-ban-mau.jsonl` chạy qua công cụ `remote-replay` trong `scripts/check.sh`. `RemoteRangeTests.swift` (TM.14): dải hỏng, quá rộng, bị cấm, IPv4 ánh xạ, vùng (`%en0`), chuỗi rác hạt giống cố định, và mọi nhánh từ chối của `RemoteConnection`. `RemoteGateTests.swift`: khoá thử, lọc OSC, trần kết nối, gộp dòng từ chối. JS của trang (`Resources/remote/app.js`) chạy thật bằng `node scripts/kiem-trang-remote.js` (DOM giả dựng từ `index.html`, cả vi và en, soát bản en không sót chữ Việt), `check.sh` gọi tự động (CI-47). Sửa `app.js` thì chạy lệnh đó; trong `app.js` không đặt tên biến trùng hàm dùng chung (`t`, `$`, `el`).
 
 ## Tệp
 
