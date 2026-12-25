@@ -89,7 +89,7 @@ import RenderEngine
             complete.recording = await MachineFactsReader.recordingFolder(
                 recordingFolder, chosen: recordingSettings.folderPath != nil, settings: recordingSettings)
             if !neededCameras.isEmpty {
-                let candidates = await captureSources.cameraCandidates()
+                let candidates = await captureSources.connectedCameraCandidates()
                 complete.missingCameras = CameraMatcher.missing(
                     needed: neededCameras, in: cameraList, among: candidates)
             }
