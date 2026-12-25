@@ -156,7 +156,11 @@ struct InputControllerTests {
         #expect(
             SlideAction.clearLayer(.background).restoreKeys(macro: none) == [.layerMedia(.background), .mediaMuted])
         #expect(SlideAction.setLayerMedia(.background, nil).restoreKeys(macro: none) == [.layerMedia(.background)])
-        #expect(SlideAction.setInputLive(.zoomWindow, true).restoreKeys(macro: none) == [.input])
+        // L2: bật nguồn toàn màn tắt Dải Zoom và rút nguồn khỏi Nền/Lớp phủ, nên rời mục trả lại cả ba.
+        let inputKeys: Set<ItemRestoreKey> = [
+            .input, .zoomRibbon, .layerInput(.background), .layerInput(.overlay),
+        ]
+        #expect(SlideAction.setInputLive(.zoomWindow, true).restoreKeys(macro: none) == inputKeys)
     }
 
     @Test("Ghim media vào nền khi đang có Zoom: Zoom ở yên; bỏ ghim media trả nền trang")

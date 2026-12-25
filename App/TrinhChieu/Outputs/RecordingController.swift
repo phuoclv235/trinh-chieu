@@ -432,7 +432,7 @@ import os
     }
 
     /// Thời hạn cho một lần đụng ổ ghi (tạo thư mục, liệt kê, đọc chỗ trống).
-    static let diskTimeout: Duration = .seconds(4)
+    nonisolated static let diskTimeout: Duration = .seconds(4)
 
     /// Chạy `work` trên luồng nền; quá ``diskTimeout`` thì trả `nil` và bỏ kết quả (việc treo vẫn ở luồng nền, không
     /// giữ luồng chính).
