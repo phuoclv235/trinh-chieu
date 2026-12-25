@@ -10,6 +10,8 @@ enum UpdateGate {
         var showingOnProgram = false
         var interpreting = false
         var virtualCameraInUse = false
+        /// Đang ghi hình (TG.1): khởi động lại sẽ cắt ngang tệp ghi (dò lỗi 25/12, R1).
+        var recording = false
 
         static let idle = Activity()
     }
@@ -27,6 +29,7 @@ enum UpdateGate {
         if activity.showingOnProgram { reasons.append("Đầu ra chính đang có nội dung.") }
         if activity.interpreting { reasons.append("Phiên dịch đang bật.") }
         if activity.virtualCameraInUse { reasons.append("Camera ảo đang được phần mềm họp dùng.") }
+        if activity.recording { reasons.append("Đang ghi hình.") }
         return reasons.isEmpty ? .allowed : .blocked(reasons: reasons)
     }
 

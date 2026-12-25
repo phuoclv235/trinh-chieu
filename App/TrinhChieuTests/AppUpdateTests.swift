@@ -15,6 +15,7 @@ struct AppUpdateTests {
         #expect(!UpdateGate.verdict(.init(showingOnProgram: true)).isAllowed)
         #expect(!UpdateGate.verdict(.init(interpreting: true)).isAllowed)
         #expect(!UpdateGate.verdict(.init(virtualCameraInUse: true)).isAllowed)
+        #expect(!UpdateGate.verdict(.init(recording: true)).isAllowed)
         let all = UpdateGate.verdict(.init(showingOnProgram: true, interpreting: true, virtualCameraInUse: true))
         guard case .blocked(let reasons) = all else {
             Issue.record("Phải chặn")

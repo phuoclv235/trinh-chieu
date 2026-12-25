@@ -182,7 +182,8 @@ struct TrinhChieuApp: App {
                 interpreting: interpretation.isRunning || interpretation.listensOnly,
                 // App khác đang nhận hình qua Syphon (TX.1) cũng tính là đang dùng hình: chờ, không tự cập nhật.
                 virtualCameraInUse: environment.virtualCamera.state.isInUse
-                    || environment.sharedOutputs.receivingCount > 0)
+                    || environment.sharedOutputs.receivingCount > 0,
+                recording: environment.recording.isActive)
         }
     }
 
