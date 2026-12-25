@@ -47,7 +47,20 @@ extension LibraryStore {
         selection.plans = [plan]
         selection.looks = looks.values.sorted { $0.id.uuidString < $1.id.uuidString }
         selection.translations = translations
+        // Media chương trình và Cảnh đầu ra dùng ngoài mục Media: nhạc của mục, hành động khi vào mục, ảnh trong cảnh
+        // (dò lỗi 25/12, T2). Dò cả tài liệu như Dọn media để không sót trường mới thêm về sau.
+        var extra = MediaReferences.ids(in: plan)
+        for look in selection.looks { extra.formUnion(MediaReferences.ids(in: look)) }
+        appendMedia(extra, to: &selection)
         return selection
+    }
+
+    /// Thêm media `ids` (đã có trong thư viện, chưa có trong gói) vào gói theo thứ tự mã, để gói ghi ra luôn giống nhau.
+    private func appendMedia(_ ids: Set<MediaID>, to selection: inout BundleSelection) {
+        var present = Set(selection.media.map(\.id))
+        for id in ids.sorted() where present.insert(id).inserted {
+            if let info = media[id] { selection.media.append(info) }
+        }
     }
 
     /// Xuất gói mang đi cho các bộ trình chiếu, kèm mẫu trình bày và media chúng dùng.
@@ -88,6 +101,13 @@ extension LibraryStore {
                 selection.media.append(info)
             }
         }
+        // Media trong hành động của trang, nhạc của nhịp trang, ảnh trong mẫu ngoài nền... mà `mediaReferences(in:)`
+        // không liệt kê (dò lỗi 25/12, T2).
+        var extra: Set<MediaID> = []
+        for presentation in selection.presentations { extra.formUnion(MediaReferences.ids(in: presentation)) }
+        for theme in selection.themes { extra.formUnion(MediaReferences.ids(in: theme)) }
+        for track in selection.pageTimings { extra.formUnion(MediaReferences.ids(in: track)) }
+        appendMedia(extra, to: &selection)
         return selection
     }
 
@@ -171,6 +191,11 @@ extension LibraryStore {
     public func inspectBundle(at url: URL) async throws -> BundleInspection {
         let contents = try await readBundle(at: url)
         return inspection(of: contents)
+    }
+
+    /// Đọc gói (tài liệu và thông tin media), chưa đối chiếu với thư viện. Dùng cho kiểm Bản sao lưu.
+    func readBundleContents(at url: URL) async throws -> PortableBundleArchive.Contents {
+        try await readBundle(at: url)
     }
 
     private func readBundle(at url: URL) async throws -> PortableBundleArchive.Contents {
@@ -372,8 +397,10 @@ extension LibraryStore {
                     .appendingPathComponent(".import-\(UUID().uuidString).tmp")
                 staged.append((info, temporary))
                 let id = info.id
+                let generated = info.isGeneratedBackground
                 try await Task.detached {
-                    try PortableBundleArchive.extractMedia(id, path: entryPath, from: bundleURL, to: temporary)
+                    try PortableBundleArchive.extractMedia(
+                        id, path: entryPath, generatedBackground: generated, from: bundleURL, to: temporary)
                 }
                 .value
                 report.copiedFiles += 1

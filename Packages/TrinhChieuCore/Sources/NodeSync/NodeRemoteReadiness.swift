@@ -331,11 +331,12 @@ public enum NodeRemoteReadiness {
         }
         if let refresh = input.minRefreshHz, refresh < minRefresh {
             return NodeReadinessFinding(
-                check: .displays, level: .note, detailKey: "slow", values: [String(Int(refresh.rounded()))])
+                check: .displays, level: .note, detailKey: "slow", values: [String(Int(saturating: refresh.rounded()))])
         }
         return NodeReadinessFinding(
             check: .displays, level: .ok, detailKey: "ok",
-            values: [String(input.assignedDisplays)] + (input.minRefreshHz.map { [String(Int($0.rounded()))] } ?? []))
+            values: [String(input.assignedDisplays)]
+                + (input.minRefreshHz.map { [String(Int(saturating: $0.rounded()))] } ?? []))
     }
 
     private static func awake(_ input: NodeRemoteReadinessInput) -> NodeReadinessFinding {

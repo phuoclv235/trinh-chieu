@@ -13,7 +13,7 @@ struct TextInspector: View {
 
     var body: some View {
         if case .text(let text)? = environment.editingElement, let theme = environment.editingTheme {
-            TextFields(text: text, theme: theme)
+            TextFields(text: text, theme: theme).id(text.id)
         } else {
             InspectorHint(message: "Choose a text box on the canvas to change its style.")
         }
@@ -243,7 +243,7 @@ struct LayoutInspector: View {
 
     var body: some View {
         if let element = environment.editingElement, let theme = environment.editingTheme {
-            LayoutFields(element: element, theme: theme)
+            LayoutFields(element: element, theme: theme).id(element.id)
         } else {
             InspectorHint(message: "Choose an element on the canvas to change its position and size.")
         }
@@ -428,7 +428,7 @@ struct BackgroundInspector: View {
     var body: some View {
         if let slide = environment.editingSlide {
             VStack(alignment: .leading, spacing: 14) {
-                BackgroundFields(background: slide.background)
+                BackgroundFields(background: slide.background).id(slide.id)
                 // Hành động theo trang (TD.4): việc chạy khi trang lên màn.
                 SlideActionsSection(actions: slide.actions)
             }
@@ -680,7 +680,9 @@ struct NumberField: View {
         }
         .onAppear { draft = Self.text(value) }
         .onChange(of: value) { _, newValue in
-            if !isFocused { draft = Self.text(newValue) }
+            // Giá trị đổi từ ngoài (đổi bài, đổi ô, Hoàn tác) khi ô còn con trỏ: bỏ chữ nháp, không ghi nháp cũ vào đối
+            // tượng mới (dò lỗi 25/12, E3).
+            draft = Self.text(newValue)
         }
     }
 
@@ -768,7 +770,9 @@ struct ColorField: View {
         }
         .onAppear { draft = Self.text(color) }
         .onChange(of: color) { _, newValue in
-            if !isFocused { draft = Self.text(newValue) }
+            // Giá trị đổi từ ngoài (đổi bài, đổi ô, Hoàn tác) khi ô còn con trỏ: bỏ chữ nháp, không ghi nháp cũ vào đối
+            // tượng mới (dò lỗi 25/12, E3).
+            draft = Self.text(newValue)
         }
     }
 

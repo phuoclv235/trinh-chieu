@@ -596,7 +596,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         try container.encode(followPageTiming, forKey: .followPageTiming)
         try container.encode(countdownStyles, forKey: .countdownStyles)
         if !countdownSlotStyles.isEmpty {
-            let raw = Dictionary(uniqueKeysWithValues: countdownSlotStyles.map { (String($0.key), $0.value) })
+            let raw = Dictionary(
+                countdownSlotStyles.map { (String($0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
             try container.encode(raw, forKey: .countdownSlotStyles)
         }
         try container.encode(zoomRibbonStyle, forKey: .zoomRibbonStyle)
@@ -709,7 +710,8 @@ public struct StageDisplayOptions: Sendable, Equatable, Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(hidden.map(\.rawValue).sorted(), forKey: .hidden)
         try container.encode(
-            Dictionary(uniqueKeysWithValues: scales.map { ($0.key.rawValue, $0.value) }), forKey: .scales)
+            Dictionary(scales.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { first, _ in first }),
+            forKey: .scales)
         try container.encode(widgetsAtBottom, forKey: .widgetsAtBottom)
         try container.encode(clipWarning, forKey: .clipWarning)
         if clipEndNotice {

@@ -45,7 +45,8 @@ extension LibraryStore {
             let missing = try await writeBundle(
                 planSelection(plan), kind: .plan, rootIDs: [planID], to: partial, allowMissingMedia: true)
             try Task.checkCancellation()
-            _ = try await inspectBundle(at: partial)
+            let contents = try await readBundleContents(at: partial)
+            try await Task.detached { try PortableBundleArchive.verifyMedia(contents, in: partial) }.value
             try Task.checkCancellation()
             // Đổi tên nguyên tử, đè bản cũ cùng tên: không lúc nào thư mục thiếu bản đọc được.
             try AtomicFile.rename(partial, to: final)

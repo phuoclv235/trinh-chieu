@@ -53,7 +53,8 @@ public enum RigValidator {
         result += numberIssues(rig: rig)
         result += routeIssues(rig: rig)
         result += groupIssues(rig: rig)
-        let order = Dictionary(uniqueKeysWithValues: RigIssue.Kind.allCases.enumerated().map { ($1, $0) })
+        let order = Dictionary(
+            RigIssue.Kind.allCases.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         return result.enumerated().sorted { lhs, rhs in
             let left = (lhs.element.severity == .blocking ? 0 : 1, order[lhs.element.kind] ?? 0, lhs.offset)
             let right = (rhs.element.severity == .blocking ? 0 : 1, order[rhs.element.kind] ?? 0, rhs.offset)

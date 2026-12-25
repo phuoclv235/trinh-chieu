@@ -126,7 +126,7 @@ public struct SpeakerSwitchDetector: Sendable {
 
     /// Ước lượng tiếng nền từng kênh (dBFS).
     public var noiseFloors: [Int: Double] {
-        Dictionary(uniqueKeysWithValues: channels.map { ($0.number, $0.noiseFloor) })
+        Dictionary(channels.map { ($0.number, $0.noiseFloor) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Đặt lại (rút và cắm lại thiết bị): lượt về "chưa ai", tiếng nền học lại.

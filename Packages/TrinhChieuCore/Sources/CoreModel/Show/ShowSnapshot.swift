@@ -403,7 +403,7 @@ extension ShowSnapshot: Codable {
         try container.encode(isLocked, forKey: .isLocked)
         try container.encodeIfPresent(audio, forKey: .audio)
         try container.encode(audioQueue, forKey: .audioQueue)
-        let rawTimers = Dictionary(uniqueKeysWithValues: timers.map { (String($0.key), $0.value) })
+        let rawTimers = Dictionary(timers.map { (String($0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
         try container.encode(rawTimers, forKey: .timers)
         try container.encodeIfPresent(ledCountdown, forKey: .ledCountdown)
         try container.encodeIfPresent(autoAdvance, forKey: .autoAdvance)
@@ -440,7 +440,7 @@ extension ShowSnapshot: Codable {
     private static func raw<Key: RawRepresentable, Value>(
         _ values: [Key: Value]
     ) -> [String: Value] where Key.RawValue == String {
-        Dictionary(uniqueKeysWithValues: values.map { ($0.key.rawValue, $0.value) })
+        Dictionary(values.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Bộ mã hoá cố định: khoá xếp thứ tự, để hai lần ghi cùng nội dung ra cùng byte.

@@ -149,14 +149,16 @@ public struct InterpretationSettings: Sendable, Hashable, Codable {
         try container.encode(channels, forKey: .channels)
         try container.encode(spokenLanguages.map(\.rawValue), forKey: .spokenLanguages)
         try container.encode(
-            Dictionary(uniqueKeysWithValues: outputLanguages.map { ($0.key.rawValue, $0.value.rawValue) }),
+            Dictionary(
+                outputLanguages.map { ($0.key.rawValue, $0.value.rawValue) }, uniquingKeysWith: { first, _ in first }),
             forKey: .outputLanguages)
         try container.encode(mode, forKey: .mode)
         try container.encode(sameLanguagePolicy, forKey: .sameLanguagePolicy)
         try container.encode(autoRest, forKey: .autoRest)
         try container.encode(holdSeconds, forKey: .holdSeconds)
         try container.encode(
-            Dictionary(uniqueKeysWithValues: scriptureTranslations.map { ($0.key.rawValue, $0.value) }),
+            Dictionary(
+                scriptureTranslations.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { first, _ in first }),
             forKey: .scriptureTranslations)
         try container.encode(translationModel, forKey: .translationModel)
         try container.encode(stabilizer, forKey: .stabilizer)

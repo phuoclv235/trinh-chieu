@@ -38,7 +38,24 @@ public enum LyricsMerge {
 
         var used = Set<Int>()
         var groups: [SlideGroup] = []
-        for section in parsed.sections {
+        var seenSections = Set<Int>()
+        let written = parsed.written.isEmpty ? Array(parsed.sections.indices) : parsed.written
+        for sectionIndex in written where parsed.sections.indices.contains(sectionIndex) {
+            let section = parsed.sections[sectionIndex]
+            guard seenSections.insert(sectionIndex).inserted else {
+                // Đoạn chép lại nguyên văn: nếu bài vốn có một đoạn riêng cùng nhãn cùng lời (điệp khúc chép hai lần)
+                // thì giữ đoạn đó đúng chỗ, không gộp mất (dò lỗi 25/12, T5). Không có thì chỉ là dấu hát lại.
+                let copy = presentation.groups.indices.first { index in
+                    !used.contains(index) && presentation.groups[index].label == section.label
+                        && presentation.groups[index].slides.map(LyricsText.slideText).filter { !$0.isEmpty }
+                            == section.slides
+                }
+                if let copy {
+                    used.insert(copy)
+                    groups.append(presentation.groups[copy])
+                }
+                continue
+            }
             let match = presentation.groups.indices.first { index in
                 !used.contains(index) && presentation.groups[index].label == section.label
             }

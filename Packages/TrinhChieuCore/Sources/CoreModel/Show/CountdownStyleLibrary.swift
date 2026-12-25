@@ -125,7 +125,7 @@ public struct CountdownStyleLibrary: Sendable, Equatable, Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(styles, forKey: .styles)
-        let raw = Dictionary(uniqueKeysWithValues: slotStyles.map { (String($0.key), $0.value) })
+        let raw = Dictionary(slotStyles.map { (String($0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
         try container.encode(raw, forKey: .slotStyles)
     }
 }

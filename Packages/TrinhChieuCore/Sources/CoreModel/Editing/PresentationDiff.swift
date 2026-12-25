@@ -62,8 +62,8 @@ public struct ConflictChoices: Sendable, Hashable {
         -> ConflictChoices
     {
         ConflictChoices(
-            sections: Dictionary(uniqueKeysWithValues: comparison.sections.map { ($0.id, side) }),
-            fields: Dictionary(uniqueKeysWithValues: PresentationDiff.fieldIDs.map { ($0, side) }))
+            sections: Dictionary(comparison.sections.map { ($0.id, side) }, uniquingKeysWith: { first, _ in first }),
+            fields: Dictionary(PresentationDiff.fieldIDs.map { ($0, side) }, uniquingKeysWith: { first, _ in first }))
     }
 }
 

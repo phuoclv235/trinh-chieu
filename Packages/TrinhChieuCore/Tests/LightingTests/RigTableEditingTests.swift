@@ -176,4 +176,14 @@ struct ChannelTestTests {
         #expect(test.look == LightLook(intensity: 0.2))
         #expect(ChannelTest.Part.allCases.allSatisfy { !$0.label.isEmpty })
     }
+
+    /// Dò lỗi 25/12, D15: tệp giàn đèn có hai đèn trùng mã làm văng app khi đổi cột Nhóm.
+    @Test("Hai đèn trùng mã: đổi Nhóm không văng")
+    func duplicateFixtureID() throws {
+        var rig = try churchRig()
+        rig.fixtures[1].id = rig.fixtures[0].id
+        let added = RigEditing.addGroup(rig, name: "Bục")
+        rig = try RigEditing.setGroup(added.rig, fixture: rig.fixtures[0].id, group: added.added)
+        #expect(rig.groups.last?.members.count == 1)
+    }
 }

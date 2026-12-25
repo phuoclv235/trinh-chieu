@@ -148,13 +148,13 @@ extension ShowContentProvider {
         scriptureSequences: [LiveSource: SlideSequence] = [:], looks: [OutputLook] = [],
         outputCanvases: [OutputTarget: PixelSize] = [:]
     ) {
-        self.presentations = Dictionary(uniqueKeysWithValues: presentations.map { ($0.id, $0) })
-        self.plans = Dictionary(uniqueKeysWithValues: plans.map { ($0.id, $0) })
-        self.themes = Dictionary(uniqueKeysWithValues: themes.map { ($0.id, $0) })
+        self.presentations = Dictionary(presentations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        self.plans = Dictionary(plans.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        self.themes = Dictionary(themes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         self.defaultTheme = defaultTheme
         self.mediaURLs = mediaURLs
         self.scriptureSequences = scriptureSequences
-        self.looks = Dictionary(uniqueKeysWithValues: looks.map { ($0.id, $0) })
+        self.looks = Dictionary(looks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         self.outputCanvases = outputCanvases
     }
 

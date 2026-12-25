@@ -389,3 +389,41 @@ struct LyricsSplitBilingualTests {
 }
 
 private let rectangle = ShapeElement(frame: PixelRect(x: 0, y: 900, width: 1920, height: 180), fill: .black)
+
+/// Dò lỗi 25/12, T5: bài có hai đoạn cùng nhãn cùng lời (điệp khúc chép hai lần thành hai đoạn riêng) mất đoạn lặp
+/// ngay khi lưu ô soạn lời, kể cả không sửa chữ nào.
+@Suite("LyricsMerge: giữ đoạn chép hai lần")
+struct LyricsMergeDuplicateGroupTests {
+    private static func doubled() -> Presentation {
+        var presentation = song(threeSections)
+        var copy = presentation.groups[1]
+        copy.id = UUID()
+        copy.slides = copy.slides.map { slide in
+            var slide = slide
+            slide.id = UUID()
+            return slide
+        }
+        presentation.groups.append(copy)
+        if let index = presentation.defaultArrangementIndex {
+            presentation.arrangements[index].groupIDs.append(copy.id)
+        }
+        return presentation
+    }
+
+    @Test("Không sửa gì: giữ nguyên cả hai đoạn và thứ tự hát")
+    func unchanged() {
+        let original = Self.doubled()
+        let merged = LyricsMerge.merge(text: LyricsText.render(original), into: original)
+        #expect(merged == original)
+    }
+
+    @Test("Sửa câu khác: đoạn chép vẫn còn, đúng chỗ")
+    func editOther() {
+        let original = Self.doubled()
+        let text = edited(original, replacing: "Ngài dọn bàn cho tôi", with: "Ngài dọn bàn trước mặt tôi")
+        let merged = LyricsMerge.merge(text: text, into: original)
+        #expect(merged.groups.map(\.id) == original.groups.map(\.id))
+        #expect(merged.arrangements == original.arrangements)
+        #expect(texts(merged)[2] == ["Ngài dọn bàn trước mặt tôi"])
+    }
+}

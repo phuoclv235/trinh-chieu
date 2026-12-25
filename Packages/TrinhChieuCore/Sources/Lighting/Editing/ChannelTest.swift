@@ -113,6 +113,6 @@ public struct ChannelTest: Sendable, Hashable {
             return
         }
         parts = Self.parts(of: fixture, profiles: profiles)
-        levels = Dictionary(uniqueKeysWithValues: parts.enumerated().map { ($1, $0 == 0 ? 255 : 0) })
+        levels = Dictionary(parts.enumerated().map { ($1, $0 == 0 ? 255 : 0) }, uniquingKeysWith: { first, _ in first })
     }
 }

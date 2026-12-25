@@ -509,6 +509,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Ghi nốt và đóng thư viện đang mở. Đầu ra vẫn gắn, giữ khung cuối cho tới cảnh kế tiếp.
     private func closeLibrary() async {
         guard let library else { return }
+        // Bản sửa chưa lên màn ghi ra tệp nháp trước tiên, khi kho nháp (theo thư viện) còn: trước đây gọi sau khi đã
+        // bỏ thư viện nên kho nháp rỗng, lần sửa trong 1 giây cuối mất khi thoát hay đổi thư viện (dò lỗi 25/12, E12).
+        writeHeldDraft(waitUntilWritten: true)
         await lighting.libraryDidChange(root: nil)
         content?.stopObserving()
         clock?.stopTicking()
@@ -527,8 +530,6 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         indexedScriptureKey = nil
         editingPresentationID = nil
         planEditing.reset()
-        // Bản sửa chưa lên màn ghi ra tệp nháp trước khi bỏ, để lần mở sau khôi phục được.
-        writeHeldDraft(waitUntilWritten: true)
         presentationEditing.reset()
         thumbnails.removeAll()
         mediaLocator.update(from: nil)
