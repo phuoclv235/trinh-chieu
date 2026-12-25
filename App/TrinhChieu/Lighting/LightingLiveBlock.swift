@@ -26,8 +26,11 @@ struct LightingLiveBlock: View {
                     Button("Thử lại") { module.retry() }.buttonStyle(ControlButtonStyle(small: true))
                 }
             } else {
-                Text(verbatim: module.session == nil ? LightingLiveText.noLibrary : "Đang mở mảng Đèn…")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                Text(
+                    verbatim: module.session == nil
+                        ? LightingLiveText.noLibrary : String(localized: "Đang mở mảng Đèn…")
+                )
+                .font(Typography.caption).foregroundStyle(Palette.text3)
             }
         }
     }
@@ -510,7 +513,7 @@ enum LightingLiveText {
 
     /// Nhãn góc phải của cảnh chồng.
     static func tileTag(stacking: LightScene.Stacking, isOn: Bool) -> String? {
-        stacking == .overlay ? (isOn ? "Nhả" : "Chồng") : nil
+        stacking == .overlay ? (isOn ? String(localized: "Nhả") : String(localized: "Chồng")) : nil
     }
 
     static func tileHelp(stacking: LightScene.Stacking, isOn: Bool, fade: Double) -> String {

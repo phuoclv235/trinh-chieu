@@ -1,0 +1,2 @@
+patch
+Sửa thêm 10 lỗi nhỏ ở camera PTZ, đèn, giao diện tiếng Anh: camera tự dừng nếu lệnh dừng bị mất, không lưu vị trí nhớ khi camera không trả lời, bảng Điều khiển camera nhẹ máy hơn, hộp Gửi lệnh ra thiết bị giữ đúng lựa chọn "Về giữa", đổi loại thiết bị không giữ cổng VISCA, cảnh Nghỉ khi thoát hiện ở bản tiếng Anh, tên cổng DMX hiện đúng, nhiều dòng trạng thái đèn, thiết bị, phiên dịch, Zoom đổi theo tiếng Anh.

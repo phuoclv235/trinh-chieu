@@ -346,7 +346,7 @@ private struct ComposeDraftColumn: View {
     private func summary(_ groups: [LyricsDraftPageGroup]) -> String {
         let pages = groups.reduce(0) { $0 + $1.pages.count }
         var parts = [UIText.s("%@ đoạn", "\(groups.count)"), "\(pages) trang"]
-        if model.draft.isBilingual { parts.append("song ngữ") }
+        if model.draft.isBilingual { parts.append(String(localized: "song ngữ")) }
         return parts.joined(separator: " · ")
     }
 
@@ -1058,19 +1058,19 @@ private struct PlanRowView: View {
     private var detail: String {
         var parts: [String] = []
         switch row.content {
-        case .header: parts.append("Tiêu đề phần")
+        case .header: parts.append(String(localized: "Tiêu đề phần"))
         case .song(let query, _, let match, let candidates):
             switch row.status {
             case .matched:
                 parts.append("“\(query)” → " + (match.map(Self.songDetail) ?? String(localized: "bài trong thư viện")))
             case .uncertain: parts.append(UIText.s("“%@” khớp %@ bài, bấm để chọn", "\(query)", "\(candidates.count)"))
-            default: parts.append("Không thấy trong thư viện")
+            default: parts.append(String(localized: "Không thấy trong thư viện"))
             }
         case .scripture(let text, _):
             parts.append(
                 row.status == .matched
                     ? UIText.s("“%@” → Kinh Thánh", "\(text)") : UIText.s("Chưa nhận ra địa chỉ “%@”", "\(text)"))
-        case .note: parts.append("Ghi chú")
+        case .note: parts.append(String(localized: "Ghi chú"))
         }
         if let person = row.person, !person.isEmpty { parts.append(person) }
         return parts.joined(separator: " · ")

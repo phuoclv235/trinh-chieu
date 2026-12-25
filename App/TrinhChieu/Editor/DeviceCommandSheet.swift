@@ -68,6 +68,8 @@ struct DeviceCommandSheet: View {
     @State private var testing = false
     /// Camera PTZ: số vị trí nhớ cần gọi; `nil` là Về giữa.
     @State private var ptzPreset: Int?
+    /// P20: đã chọn sẵn vị trí đầu cho camera này chưa (chỉ chọn sẵn một lần, "Về giữa" người dùng chọn thì giữ).
+    @State private var ptzDefaultedFor: UUID?
 
     private var devices: [ExternalDevice] { environment.settings.value.externalDevices }
     private var device: ExternalDevice? { devices.first { $0.id == deviceID } ?? devices.first }
@@ -104,6 +106,9 @@ struct DeviceCommandSheet: View {
                         set: {
                             deviceID = $0
                             testResult = nil
+                            // P20: đổi camera thì bỏ số vị trí của camera cũ, chọn lại theo camera mới.
+                            ptzDefaultedFor = nil
+                            ptzPreset = nil
                         })
                 ) {
                     ForEach(devices) { device in
@@ -250,7 +255,18 @@ struct DeviceCommandSheet: View {
                     Text("Vị trí nhớ")
                 }
                 .labelsHidden()
-                .onAppear { if ptzPreset == nil { ptzPreset = presets.first?.number } }
+                .onAppear {
+                    guard let id = device?.id, ptzDefaultedFor != id else { return }
+                    ptzDefaultedFor = id
+                    if ptzPreset == nil || !presets.contains(where: { $0.number == ptzPreset }) {
+                        ptzPreset = presets.first?.number
+                    }
+                }
+                .onChange(of: device?.id) { _, id in
+                    guard let id, ptzDefaultedFor != id else { return }
+                    ptzDefaultedFor = id
+                    ptzPreset = presets.isEmpty ? nil : (device?.ptzPresets.first?.number)
+                }
                 if presets.isEmpty {
                     Text("Camera chưa có vị trí nhớ. Lưu ở bảng Điều khiển camera (ngăn Nguồn vào).")
                         .font(Typography.caption).foregroundStyle(Palette.text3)

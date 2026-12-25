@@ -16,6 +16,8 @@ final class PTZState {
     /// Camera đang mở bảng Điều khiển camera.
     var controlling: PTZControlRequest?
     @ObservationIgnored private var images: [String: NSImage] = [:]
+    /// P5: hẹn dừng của camera đang quay, phóng (đặc tả: không nhận lệnh dừng trong 5 giây thì tự dừng).
+    @ObservationIgnored var moveWatch: [UUID: Task<Void, Never>] = [:]
 
     /// Thư mục hình thu nhỏ vị trí nhớ.
     nonisolated static func directory() -> URL {
@@ -25,18 +27,37 @@ final class PTZState {
         return support.appendingPathComponent("TrinhChieu/PTZ", isDirectory: true)
     }
 
+    @ObservationIgnored private var loading: Set<String> = []
+    @ObservationIgnored private var missing: Set<String> = []
+    /// Tăng mỗi lần một hình đọc xong ở nền, để ô vị trí vẽ lại.
+    private(set) var imagesLoaded = 0
+
     /// Hình thu nhỏ đã lưu; đọc một lần rồi giữ. Tệp thiếu, hỏng: `nil` (ô vị trí hiện biểu tượng).
+    /// P28: lần đầu đọc tệp ở nền (không đọc đĩa trên luồng chính), trả `nil` tới khi đọc xong.
     func image(_ fileName: String?) -> NSImage? {
+        _ = imagesLoaded
         guard let fileName else { return nil }
         if let cached = images[fileName] { return cached }
+        guard !loading.contains(fileName), !missing.contains(fileName) else { return nil }
+        loading.insert(fileName)
         let url = Self.directory().appendingPathComponent(fileName)
-        guard let image = NSImage(contentsOf: url) else { return nil }
-        images[fileName] = image
-        return image
+        Task { [weak self] in
+            let data = await Task.detached(priority: .utility) { try? Data(contentsOf: url) }.value
+            guard let self else { return }
+            loading.remove(fileName)
+            guard let data, let image = NSImage(data: data) else {
+                missing.insert(fileName)
+                return
+            }
+            images[fileName] = image
+            imagesLoaded &+= 1
+        }
+        return nil
     }
 
     func forget(_ fileName: String) {
         images[fileName] = nil
+        missing.remove(fileName)
     }
 }
 
@@ -65,6 +86,27 @@ extension AppEnvironment {
     /// Gửi một lệnh camera; lệnh của một camera xếp hàng nối tiếp, lỗi báo nhẹ (không chặn gì).
     func ptzSend(_ command: VISCACommand, to id: UUID) {
         _ = devices.send(.visca(command), to: id)
+        // P5: quay, phóng thì hẹn tự dừng sau 5 giây; lệnh dừng gửi thêm một lần sau 0,3 giây phòng gói UDP mất.
+        ptz.moveWatch[id]?.cancel()
+        ptz.moveWatch[id] = nil
+        switch command {
+        case .move, .zoom:
+            ptz.moveWatch[id] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self else { return }
+                ptz.moveWatch[id] = nil
+                _ = devices.send(.visca(.stop), to: id)
+            }
+        case .stop:
+            ptz.moveWatch[id] = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled, let self else { return }
+                ptz.moveWatch[id] = nil
+                _ = devices.send(.visca(.stop), to: id)
+            }
+        default:
+            break
+        }
         if case .recallPreset(let number) = command { ptz.lastPreset[id] = number }
         if case .home = command { ptz.lastPreset[id] = nil }
     }

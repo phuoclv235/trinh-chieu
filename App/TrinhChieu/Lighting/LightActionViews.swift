@@ -135,7 +135,7 @@ struct LightFadePicker: View {
 
     static func title(_ value: Double?) -> String {
         guard let value else { return String(localized: "Theo cảnh") }
-        if value == 0 { return "Cắt ngay" }
+        if value == 0 { return String(localized: "Cắt ngay") }
         return UIText.s("%@ giây", "\(LightingLiveText.seconds(value))")
     }
 }

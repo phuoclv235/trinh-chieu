@@ -506,10 +506,14 @@ struct OutputLookEditorWindow: View {
                 color: Palette.late)
         } else if let notice, notice != .lowered {
             statusLine(
-                notice == .suspended ? "Tách nền đã tắt cho buổi này" : "Tách nền tạm tắt vì máy bận",
+                notice == .suspended
+                    ? String(localized: "Tách nền đã tắt cho buổi này")
+                    : String(localized: "Tách nền tạm tắt vì máy bận"),
                 detail: notice.text, color: Palette.late)
         } else if let source {
-            let level = notice == .lowered || source.cutoutQuality == .fast ? "Nhẹ" : "Cân bằng"
+            let level =
+                notice == .lowered || source.cutoutQuality == .fast
+                ? String(localized: "Nhẹ") : String(localized: "Cân bằng")
             statusLine(
                 blur
                     ? UIText.s("Đang làm mờ phông · tách mức %@", "\(level)")
@@ -1072,7 +1076,8 @@ struct OutputLookEditorWindow: View {
         }
         if case .input(let source) = region.component {
             inputName =
-                source == .mainCamera ? "Camera chính" : environment.captureSources.list[source]?.name
+                source == .mainCamera
+                ? String(localized: "Camera chính") : environment.captureSources.list[source]?.name
         }
         return LookLayerText.kind(region.component, mediaName: mediaName, inputName: inputName)
     }
@@ -1283,7 +1288,7 @@ struct OutputLookEditorWindow: View {
     /// Một lần thả tay, gõ số, bấm nút: một bước hoàn tác. Cảnh đang lên màn thì vào bản nháp, không thì lưu.
     private func commit(_ updated: OutputLook) {
         guard !updated.builtIn, let editor else { return }
-        editor.apply({ $0 = updated }, actionName: "Sửa cảnh")
+        editor.apply({ $0 = updated }, actionName: String(localized: "Sửa cảnh"))
         documentDidChange()
     }
 
@@ -1379,7 +1384,7 @@ extension OutputLookEditorWindow {
         saved = stored
         savedDepth = 0
         if let draft = environment.lookEditorDraft, draft.id == stored.id, !stored.builtIn {
-            editor.apply({ $0 = draft }, actionName: "Bản nháp")
+            editor.apply({ $0 = draft }, actionName: String(localized: "Bản nháp"))
         }
         self.editor = editor
         look = editor.document

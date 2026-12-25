@@ -115,7 +115,8 @@ import Observation
                 if let usage { self.lastCostUSD = usage.costUSD }
                 let failure = error as? BilingualArrangerError
                 self.aiState = .failed(
-                    message: failure?.message ?? "AI chưa giúp được với chữ này. Bản theo luật vẫn giữ nguyên.",
+                    message: failure?.message
+                        ?? String(localized: "AI chưa giúp được với chữ này. Bản theo luật vẫn giữ nguyên."),
                     isFree: failure?.isFree ?? false)
             }
         }

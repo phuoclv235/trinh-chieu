@@ -214,7 +214,7 @@ struct NodeProgramAudioSection: View {
     }
 
     private func name(of uid: String) -> String {
-        inputs?.first { $0.uniqueID == uid }?.name ?? seenNames[uid] ?? "Bàn trộn"
+        inputs?.first { $0.uniqueID == uid }?.name ?? seenNames[uid] ?? String(localized: "Bàn trộn")
     }
 
     /// Danh sách thiết bị đọc ngoài luồng chính, mỗi 3 giây khi trang đang mở (cắm, rút là thấy).

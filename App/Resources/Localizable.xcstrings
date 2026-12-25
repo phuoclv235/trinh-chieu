@@ -70158,6 +70158,17 @@
           }
         }
       }
+    },
+    "Camera đang không trả lời nên chưa lưu được vị trí. Kiểm tra dây mạng rồi lưu lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The camera isn’t responding, so the position wasn’t saved. Check the network cable and save again."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
