@@ -387,6 +387,16 @@
     [self startTick];
     [self applySending];
     [self applyAudioSending];
+    if (_rawStarted) {
+        // Mạng chập chờn, SDK tự nối lại xong (Z1): trạng thái Reconnecting không gỡ nhận thô, nên `tryStartRaw`
+        // dừng sớm, Hệ thống không nhận lại tin `receiving` và các bộ nhận hình cũ có thể đã chết theo phiên cũ.
+        // Gỡ hẳn rồi bắt đầu lại như lần vào phòng đầu.
+        NSLog(@"Cầu nối Zoom: nối lại phòng xong, bắt đầu lại nhận hình và tiếng");
+        [self dropStreams];
+        [self stopAudio];
+        [ZoomSDK.sharedSDK.getMeetingService.getRecordController stopRawRecording];
+        _rawStarted = NO;
+    }
     [self tryStartRaw];
     if (!_rawStarted) {
         [self status:@"needsPermission"];
@@ -531,9 +541,16 @@
             // Luồng chia sẻ luôn đăng ký 1080p (ZBStream), báo đúng cỡ đó.
             int actual = [e[@"share"] boolValue] ? 1080 : stream.resolution;
             counts[@(actual)] = @(counts[@(actual)].intValue + 1);
-            [items addObject:@{@"key": key, @"res": @(actual), @"state": @"ok"}];
+            NSMutableDictionary *item = [@{@"key": key, @"res": @(actual), @"state": @"ok"} mutableCopy];
+            // Nâng cỡ bị từ chối: `budget` cho Hệ thống biết có phải vì hết ngân sách (L1).
+            if (errors[key]) item[@"budget"] = @(errors[key].intValue == ZoomSDKError_WrongUsage);
+            [items addObject:item];
         } else {
-            [items addObject:@{@"key": key, @"res": @0, @"state": @"failed"}];
+            // `budget`: SDK từ chối vì hết ngân sách (`WrongUsage`) hay lý do khác (người đã rời, chưa có hình…). Hệ
+            // thống chỉ hạ ngân sách đã học khi đúng là hết ngân sách (L1).
+            NSNumber *code = errors[key];
+            BOOL budget = code == nil || code.intValue == ZoomSDKError_WrongUsage;
+            [items addObject:@{@"key": key, @"res": @0, @"state": @"failed", @"budget": @(budget)}];
         }
         NSNumber *err = errors[key];
         if (err) {
