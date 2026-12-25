@@ -797,7 +797,9 @@ private final class PickerObserver: NSObject, SCContentSharingPickerObserver, @u
     }
 
     /// Một ảnh rộng 960 điểm ảnh, thời hạn 3 giây.
-    private static func snapshot(_ box: FilterBox) async -> CGImage? {
+    /// `nonisolated`: `SCShareableContent.info(for:)` là lời gọi đồng bộ tới tiến trình chụp của macOS, không được chạy
+    /// trên luồng chính (có thể chờ lâu khi hộp quyền đang hiện).
+    private nonisolated static func snapshot(_ box: FilterBox) async -> CGImage? {
         let info = SCShareableContent.info(for: box.filter)
         let size = info.contentRect.size
         guard size.width > 0, size.height > 0 else { return nil }

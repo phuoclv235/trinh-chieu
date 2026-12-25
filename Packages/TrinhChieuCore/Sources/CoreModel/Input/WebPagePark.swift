@@ -79,6 +79,25 @@ public enum WebPagePark {
         return best?.rect
     }
 
+    /// Chỗ của cửa sổ trang và thanh trên khi mở cửa sổ điều khiển trang trên vùng dùng được `visible` của màn điều
+    /// khiển. Vừa thì đặt giữa, thanh ngay trên trang. Trang cao hơn chỗ còn lại (trang 1080 trên màn 1080, thử tay
+    /// 25/12) thì thanh nằm sát mép trên vùng dùng được, trang treo ngay dưới thanh và phần dưới ra ngoài màn: không
+    /// thu nhỏ cửa sổ trang, vì cỡ cửa sổ là cỡ khung chụp. Trang rộng hơn màn thì canh mép trái. Hai khung không bao
+    /// giờ chồng nhau, để thanh không bị trang che.
+    public static func controlLayout(page: CGSize, barHeight: Double, visible: CGRect) -> (page: CGRect, bar: CGRect) {
+        let x = page.width <= visible.width ? visible.midX - page.width / 2 : visible.minX
+        let total = page.height + barHeight
+        let pageY: Double
+        if total <= visible.height {
+            pageY = visible.midY - total / 2
+        } else {
+            pageY = visible.maxY - barHeight - page.height
+        }
+        let pageFrame = CGRect(x: x, y: pageY, width: page.width, height: page.height)
+        let bar = CGRect(x: x, y: pageFrame.maxY, width: page.width, height: barHeight)
+        return (pageFrame, bar)
+    }
+
     /// Màn điều khiển để đỗ: màn đang chứa cửa sổ chính nếu biết và không phải màn đầu ra; không thì màn đầu tiên
     /// không phải màn đầu ra. `nil` khi mọi màn đều là màn đầu ra.
     public static func controlScreen(screens: [CGRect], main: CGRect?, outputs: [CGRect]) -> CGRect? {

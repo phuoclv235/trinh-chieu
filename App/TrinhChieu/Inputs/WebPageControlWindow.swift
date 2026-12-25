@@ -71,21 +71,19 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
 
     /// Đưa trang vào giữa vùng dùng được của `screen` (màn điều khiển), thanh trên ngay trên trang.
     func show(on screen: NSScreen?) {
-        let pageSize = host.window.frame.size
         let visible =
             screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let total = NSSize(width: pageSize.width, height: pageSize.height + Self.barHeight)
-        let origin = NSPoint(
-            x: visible.midX - total.width / 2, y: max(visible.minY, visible.midY - total.height / 2))
-        let pageFrame = NSRect(origin: origin, size: pageSize)
-        bar.setFrame(
-            NSRect(x: origin.x, y: pageFrame.maxY, width: pageSize.width, height: Self.barHeight), display: false)
-        host.window.setFrame(pageFrame, display: false)
+        let layout = WebPagePark.controlLayout(
+            page: host.window.frame.size, barHeight: Double(Self.barHeight), visible: visible)
+        bar.setFrame(layout.bar, display: false)
+        host.window.setFrame(layout.page, display: false)
         border.setFrame(
-            NSRect(origin: origin, size: total).insetBy(dx: -Self.borderWidth, dy: -Self.borderWidth), display: false)
+            layout.page.union(layout.bar).insetBy(dx: -Self.borderWidth, dy: -Self.borderWidth), display: false)
         bar.makeKeyAndOrderFront(nil)
         bar.addChildWindow(host.window, ordered: .above)
         bar.addChildWindow(border, ordered: .below)
+        // ⌘. khi trang đang nhận phím: phím tắt của thanh trên không tới cửa sổ trang (thử tay 25/12).
+        host.window.onHoldShortcut = { [weak self] in self?.toggleHold() }
         host.window.makeKey()
         update()
         refresh?.cancel()
@@ -105,6 +103,7 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
     /// Tháo thanh và viền khỏi cửa sổ trang (trang về chỗ đỗ do ``WebPageSources`` đặt).
     func detach() {
         refresh?.cancel()
+        host.window.onHoldShortcut = nil
         bar.removeChildWindow(host.window)
         bar.removeChildWindow(border)
         border.orderOut(nil)

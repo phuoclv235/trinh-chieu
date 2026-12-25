@@ -84,3 +84,37 @@ struct WebPageParkTests {
         return hit.isNull ? 0 : Double(hit.width * hit.height)
     }
 }
+
+@Suite("Cửa sổ điều khiển trang: chỗ đặt (TH.1, thử tay 25/12)")
+struct WebPageControlLayoutTests {
+    @Test("Trang vừa màn: đặt giữa, thanh ngay trên trang, không chồng")
+    func fits() {
+        let visible = CGRect(x: 0, y: 0, width: 1920, height: 994)
+        let layout = WebPagePark.controlLayout(
+            page: CGSize(width: 1280, height: 720), barHeight: 46, visible: visible)
+        #expect(layout.page.midX == visible.midX)
+        #expect(layout.bar.minY == layout.page.maxY)
+        #expect(visible.contains(layout.page.union(layout.bar)))
+    }
+
+    @Test("Trang 1920×1080 trên màn chỉ còn 994: thanh sát mép trên, thấy được; trang treo dưới thanh")
+    func tallerThanScreen() {
+        let visible = CGRect(x: 0, y: 0, width: 1920, height: 994)
+        let layout = WebPagePark.controlLayout(
+            page: CGSize(width: 1920, height: 1080), barHeight: 46, visible: visible)
+        #expect(layout.bar.maxY == visible.maxY)
+        #expect(visible.contains(layout.bar))
+        #expect(layout.bar.minY == layout.page.maxY)
+        #expect(layout.page.size == CGSize(width: 1920, height: 1080))
+        #expect(layout.page.intersection(layout.bar).height <= 0)
+    }
+
+    @Test("Trang rộng hơn màn: canh mép trái vùng dùng được")
+    func widerThanScreen() {
+        let visible = CGRect(x: 100, y: 50, width: 1440, height: 850)
+        let layout = WebPagePark.controlLayout(
+            page: CGSize(width: 1920, height: 600), barHeight: 46, visible: visible)
+        #expect(layout.page.minX == 100)
+        #expect(layout.bar.minX == 100)
+    }
+}

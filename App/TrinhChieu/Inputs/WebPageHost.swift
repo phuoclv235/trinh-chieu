@@ -10,6 +10,28 @@ final class WebPageWindow: NSWindow {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// Giữ/Thả hình (⌘.) khi cửa sổ điều khiển trang đang mở; `nil` khi trang đang đỗ.
+    var onHoldShortcut: (() -> Void)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if let onHoldShortcut, event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+            event.charactersIgnoringModifiers == "."
+        {
+            onHoldShortcut()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    /// ⌘. cũng là "Huỷ" của macOS: WebKit có thể nhận qua `cancelOperation` thay vì phím tắt.
+    override func cancelOperation(_ sender: Any?) {
+        if let onHoldShortcut, NSApp.currentEvent?.modifierFlags.contains(.command) == true {
+            onHoldShortcut()
+            return
+        }
+        super.cancelOperation(sender)
+    }
 }
 
 /// Một trang đang chạy (TH.1 mục 3, 5, 6): `WKWebView` trong ``WebPageWindow`` đỗ ở góc màn điều khiển, tắt phát hiện

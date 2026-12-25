@@ -163,14 +163,20 @@ import os
         }
         let target: CaptureTarget
         do {
-            let content = try await Self.shareableContent()
-            let resolved: CaptureTarget?
-            if case .webPage = source.kind {
-                resolved = webPageWindows[id].flatMap { CaptureTarget.ownWindow($0, in: content) }
-            } else {
-                resolved = CaptureTarget.resolve(source.kind, in: content, ownBundleID: ownBundleID)
+            // Liệt kê và dò đích ở ngoài luồng chính, có thời hạn: `SCShareableContent.info(for:)` trong lúc dò là lời
+            // gọi đồng bộ tới tiến trình chụp của macOS, từng làm luồng chính đứng khoảng 10 giây khi hộp quyền đang hiện
+            // (thử tay PR 507, 25/12).
+            let kind = source.kind
+            let windowID = webPageWindows[id]
+            let ownBundleID = ownBundleID
+            let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+                let content = try await Self.shareableContent()
+                if case .webPage = kind {
+                    return TargetBox(target: windowID.flatMap { CaptureTarget.ownWindow($0, in: content) })
+                }
+                return TargetBox(target: CaptureTarget.resolve(kind, in: content, ownBundleID: ownBundleID))
             }
-            guard let found = resolved else {
+            guard let found = box.target else {
                 fail(id, .noTarget)
                 return
             }
@@ -238,7 +244,12 @@ import os
         let content: SCShareableContent
     }
 
-    private static func shareableContent() async throws -> SCShareableContent {
+    /// Đích chụp đi qua ranh giới luồng (bộ lọc chỉ đọc sau khi dựng).
+    private struct TargetBox: @unchecked Sendable {
+        let target: CaptureTarget?
+    }
+
+    private nonisolated static func shareableContent() async throws -> SCShareableContent {
         let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<ShareableBox, any Error>) in
                 SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: false) { content, error in
