@@ -36,16 +36,42 @@ public struct NodeRegistryArchive: Sendable, Equatable, Codable, CustomStringCon
         }
     }
 
+    /// Dấu đã gỡ (TM.19 mục 4.4): máy con bị gỡ và mã đã chết của nó, để ký `status: revoked`.
+    public struct Revoked: Sendable, Equatable, Codable, CustomStringConvertible, CustomDebugStringConvertible {
+        public var nodeID: NodeID
+        public var token: String
+        public var revokedAt: Date
+
+        public init(nodeID: NodeID, token: String, revokedAt: Date) {
+            self.nodeID = nodeID
+            self.token = token
+            self.revokedAt = revokedAt
+        }
+
+        /// Không in mã.
+        public var description: String { "NodeRegistryArchive.Revoked(nodeID: \(nodeID))" }
+        public var debugDescription: String { description }
+
+        private enum CodingKeys: String, CodingKey {
+            case nodeID
+            case token
+            case revokedAt
+        }
+    }
+
     public var version: Int
     public var nodes: [Node]
+    /// Khoá tuỳ chọn `revoked`: bản cũ bỏ qua khoá lạ; rỗng thì không ghi khoá (bản lưu không đổi).
+    public var revoked: [Revoked]
 
-    public init(version: Int = NodeRegistryArchive.currentVersion, nodes: [Node] = []) {
+    public init(version: Int = NodeRegistryArchive.currentVersion, nodes: [Node] = [], revoked: [Revoked] = []) {
         self.version = version
         self.nodes = nodes
+        self.revoked = revoked
     }
 
     public var description: String {
-        "NodeRegistryArchive(version: \(version), nodes: \(nodes.count))"
+        "NodeRegistryArchive(version: \(version), nodes: \(nodes.count), revoked: \(revoked.count))"
     }
 
     public var debugDescription: String { description }
@@ -53,6 +79,15 @@ public struct NodeRegistryArchive: Sendable, Equatable, Codable, CustomStringCon
     private enum CodingKeys: String, CodingKey {
         case version
         case nodes
+        case revoked
+    }
+
+    private struct LenientRevoked: Decodable {
+        var value: Revoked?
+
+        init(from decoder: any Decoder) throws {
+            value = try? Revoked(from: decoder)
+        }
     }
 
     /// Mục hỏng thì thành `nil` thay vì làm hỏng cả danh sách.
@@ -69,12 +104,17 @@ public struct NodeRegistryArchive: Sendable, Equatable, Codable, CustomStringCon
         version = try container.decode(Int.self, forKey: .version)
         let raw = (try? container.decodeIfPresent([Lenient].self, forKey: .nodes)) ?? nil
         nodes = Array((raw ?? []).compactMap(\.value).prefix(Self.maxEntries))
+        let marks = (try? container.decodeIfPresent([LenientRevoked].self, forKey: .revoked)) ?? nil
+        revoked = Array((marks ?? []).compactMap(\.value).prefix(Self.maxEntries))
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(version, forKey: .version)
         try container.encode(nodes, forKey: .nodes)
+        if !revoked.isEmpty {
+            try container.encode(revoked, forKey: .revoked)
+        }
     }
 
     /// JSON một dòng (ngày mili giây). Không mã hoá được thì trả danh sách rỗng.
