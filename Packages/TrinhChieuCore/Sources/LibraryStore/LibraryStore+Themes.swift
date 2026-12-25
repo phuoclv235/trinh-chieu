@@ -56,7 +56,7 @@ extension LibraryStore {
         for presentation in presentations.values {
             if presentation.themeID == id {
                 usage.presentations += 1
-            } else if isDefault && (presentation.themeID == nil || themes[presentation.themeID!] == nil) {
+            } else if isDefault && (presentation.themeID.map { themes[$0] == nil } ?? true) {
                 usage.byDefault += 1
             }
         }
@@ -140,7 +140,7 @@ extension LibraryStore {
         try restore(removal.ticket)
         for presentationID in removal.presentationIDs {
             guard var presentation = presentations[presentationID],
-                presentation.themeID == nil || themes[presentation.themeID!] != nil
+                presentation.themeID.map { themes[$0] != nil } ?? true
             else { continue }
             presentation.themeID = removal.themeID
             save(presentation)

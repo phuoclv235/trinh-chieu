@@ -164,6 +164,7 @@ import os
         guard hub == nil else { return }
         var limits = AudienceHub.defaultLimits
         limits.maxSubscribers = settings.maxViewers
+        limits.firstSequence = SSEFanout.launchSequenceBase()
         let hub = AudienceHub(limits: limits)
         self.hub = hub
         let box = box

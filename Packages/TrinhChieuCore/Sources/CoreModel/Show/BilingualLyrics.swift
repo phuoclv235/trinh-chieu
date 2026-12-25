@@ -25,7 +25,8 @@ public enum BilingualLyrics {
 
     /// Lời chính và lời dịch, hoặc `nil` khi không có dòng tách hoặc một bên rỗng. Chỉ dòng tách đầu tiên được dùng.
     public static func split(_ text: String) -> (main: String, translation: String)? {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        // L26: "\r\n" là một ký tự (Character) trong Swift, tách theo "\n" không thấy; dán từ Windows hay web hay có.
+        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         guard
             let index = lines.firstIndex(where: {
                 $0.trimmingCharacters(in: .whitespaces) == separator

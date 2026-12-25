@@ -56,6 +56,8 @@ public struct ServiceLogReport: Sendable, Hashable {
         /// Kinh Thánh chiếu nhanh, media chiếu thẳng (ngoài chương trình): nguồn của đoạn, để không gộp nhầm (L6).
         public var reference: String? = nil
         public var mediaID: MediaID? = nil
+        /// Đoạn còn trên màn tới cuối nhật ký (không có lệnh tắt hay mục kế): thời lượng thật không biết, có thể 0 (L17).
+        public var reachedEnd = false
 
         public var duration: Double { max(0, endedAt.timeIntervalSince(startedAt)) }
     }
@@ -153,6 +155,9 @@ private struct Builder {
         let end = max(log.startedAt, events.last?.at ?? log.startedAt)
         for event in events {
             handle(event)
+        }
+        if open != nil {
+            open?.reachedEnd = true
         }
         closeSegment(at: end, cleared: false)
         if let since = frozenSince { frozen += max(0, end.timeIntervalSince(since)) }
@@ -315,7 +320,10 @@ private struct Builder {
         var order: [UUID] = []
         var uses: [UUID: ServiceLogReport.SongUse] = [:]
         for segment in segments where segment.kind == .song {
-            guard let id = segment.presentationID, segment.duration >= ServiceLogReport.minimumSongSeconds else {
+            // L17: bài kết còn trên màn tới cuối nhật ký vẫn là bài đã dùng dù không đo được thời lượng.
+            guard let id = segment.presentationID,
+                segment.duration >= ServiceLogReport.minimumSongSeconds || segment.reachedEnd
+            else {
                 continue
             }
             if uses[id] == nil {

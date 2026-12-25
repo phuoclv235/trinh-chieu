@@ -254,7 +254,7 @@ final class LocalWebServer: @unchecked Sendable {
             _ = await RemoteConnection.serve(
                 transport, peer: peer, router: routes.remote, policy: policy, other: routes.other,
                 takeover: routes.node, access: access)
-            self?.queue.async {
+            self?.queue.async { [weak self] in
                 guard let self else { return }
                 let left = (self.perAddress[address] ?? 1) - 1
                 self.perAddress[address] = left > 0 ? left : nil

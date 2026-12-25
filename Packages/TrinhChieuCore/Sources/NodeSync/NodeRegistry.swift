@@ -238,7 +238,8 @@ public actor NodeRegistry {
 
     // MARK: - Yêu cầu ghép
 
-    /// Máy con gửi yêu cầu ghép (`POST /node/pair`). Cùng `nodeID` gửi lại thì thay yêu cầu cũ của nó. `address` (địa
+    /// Máy con gửi yêu cầu ghép (`POST /node/pair`). Cùng `nodeID` gửi lại từ cùng địa chỉ thì thay yêu cầu chưa duyệt cũ
+    /// của nó. `address` (địa
     /// chỉ máy gọi) và `displays` (màn máy con báo kèm, TM.6) chỉ để hiện cho người trực; máy con bản cũ không gửi.
     public func requestPairing(
         nodeID: NodeID,
@@ -261,7 +262,10 @@ public actor NodeRegistry {
             return .full
         }
         dropExpired(now: now)
-        pending.removeAll { $0.nodeID == nodeID }
+        // C8: yêu cầu chưa xác thực chỉ thay được yêu cầu chưa duyệt của cùng máy gửi từ cùng địa chỉ; yêu cầu đã duyệt
+        // (chờ máy con lấy mã) và yêu cầu từ địa chỉ khác giữ nguyên, để máy lạ mượn `nodeID` không xoá được chúng.
+        let cleaned = address.flatMap(Self.cleanAddress)
+        pending.removeAll { $0.nodeID == nodeID && $0.token == nil && $0.address == cleaned }
         if link == .far, pending.filter({ $0.link == .far && $0.token == nil }).count >= limits.maxPendingFar {
             return .busy
         }

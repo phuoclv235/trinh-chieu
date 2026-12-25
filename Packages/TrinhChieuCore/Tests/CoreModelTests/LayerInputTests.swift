@@ -41,6 +41,18 @@ struct LayerInputControllerTests {
         #expect(harness.controller.send(.setLayerInput(.background, nil)) == .ignored(.nothingLive))
     }
 
+    @Test("L13: Sân khấu Zoom đang ở Nền, bật Dải Zoom thì nguồn rời Nền, không nằm hai lớp")
+    func ribbonTakesStageFromBackground() {
+        let harness = makeHarness()
+        let stage = InputRef(id: .zoomFeed(.stage))
+        harness.library.provider.inputs[stage.id] = stage
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        #expect(harness.controller.send(.setLayerInput(.background, stage.id)) == .applied)
+        #expect(harness.controller.send(.setZoomRibbon(true)) == .applied)
+        #expect(harness.state.layers[.zoom] == .input(stage))
+        #expect(harness.state.layers[.background] == themeBackground(harness))
+    }
+
     @Test("Nền đang là nguồn: sang trang có nền riêng thì nền dưới đổi theo, nguồn vẫn ở lớp nền")
     func backgroundInputFollowsPages() {
         let harness = makeHarness()

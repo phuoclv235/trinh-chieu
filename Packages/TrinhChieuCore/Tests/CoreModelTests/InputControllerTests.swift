@@ -223,6 +223,18 @@ struct InputControllerTests {
         #expect(harness.state.layers[.zoom] == .input(Self.zoom))
     }
 
+    @Test("L12: danh sách Nguồn vào đổi (báo không kèm mã) thì nguồn đang ghim lấy vùng cắt mới, không cần ghim lại")
+    func inputListChangeRefreshesPinned() {
+        let harness = makeHarness()
+        harness.controller.send(.setInputLive(.zoomWindow, true))
+        #expect(harness.controller.send(.contentDidChange(ids: [])) == .ignored(.nothingLive))
+        let wider = InputRef(id: .zoomWindow, crop: UnitRect(x: 0.1, y: 0.1, width: 0.8, height: 0.8))
+        harness.library.provider.inputs[.zoomWindow] = wider
+        #expect(harness.controller.send(.contentDidChange(ids: [])) == .applied)
+        #expect(harness.state.layers[.zoom] == .input(wider))
+        #expect(harness.state.pinnedInput == wider)
+    }
+
     @Test("Ghim lại lấy vùng cắt mới của nguồn")
     func repinUpdatesCrop() {
         let harness = makeHarness()

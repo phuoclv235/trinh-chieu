@@ -208,6 +208,23 @@ struct DocumentCodingTests {
         #expect(MediaOrigin.copied.kind == .copied)
     }
 
+    @Test("L16: một sự kiện kiểu lạ trong nhật ký buổi nhóm chỉ bỏ sự kiện đó, buổi vẫn đọc được")
+    func serviceLogSkipsUnknownEvent() throws {
+        let created = Date(timeIntervalSince1970: 1_700_000_000)
+        let log = ServiceLog(
+            planID: fixedID(3), startedAt: created,
+            events: [
+                ServiceLogEvent(at: created, type: .clearLayer, layer: .slide),
+                ServiceLogEvent(at: created, type: .clearLayer, layer: .slide),
+            ])
+        var text = String(decoding: try DocumentCoding.encode(log), as: UTF8.self)
+        let range = try #require(text.range(of: "clearLayer"))
+        text.replaceSubrange(range, with: "kieuMoiChuaBiet")
+        let read = try DocumentCoding.decode(ServiceLog.self, from: Data(text.utf8))
+        #expect(read.events.count == 1)
+        #expect(read.planID == log.planID)
+    }
+
     @Test("MediaID mã hoá thành chuỗi, băm thành UUID ổn định")
     func mediaIdentifiers() throws {
         let id: MediaID = "a1b2c3d4e5f6"

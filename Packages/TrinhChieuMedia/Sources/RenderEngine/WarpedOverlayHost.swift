@@ -86,11 +86,12 @@ final class WarpedOverlayHost {
         let height = max(1, Int((Double(width) * size.height / size.width).rounded()))
         // RGBA nhân sẵn alpha: mặt nạ Core Animation đọc kênh alpha.
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let coverage = warp.maskSampler()
         for row in 0..<height {
             let y = (Double(row) + 0.5) / Double(height)
             for column in 0..<width {
                 let x = (Double(column) + 0.5) / Double(width)
-                let value = UInt8((min(max(warp.maskCoverage(x: x, y: y), 0), 1) * 255).rounded())
+                let value = UInt8((min(max(coverage(x, y), 0), 1) * 255).rounded())
                 let index = (row * width + column) * 4
                 pixels[index] = value
                 pixels[index + 1] = value
