@@ -4,7 +4,8 @@ import Foundation
 public enum TimerSetup: Sendable, Hashable, Codable {
     /// Đếm ngược `duration` giây (kẹp 1...86.400). Hết giờ thì sang số âm.
     case countdown(duration: Double)
-    /// Đếm ngược tới một giờ trong ngày, theo múi giờ của máy. Giờ đã qua trong ngày thì là số âm.
+    /// Đếm ngược tới một giờ trong ngày, theo múi giờ của máy. Giờ vừa qua thì là số âm; đích qua nửa đêm (đặt 00:00
+    /// lúc 23:50) tính sang ngày sau (``TimerState/value(at:timeZone:)``).
     case countdownTo(hour: Int, minute: Int)
     /// Đếm lên từ 0.
     case countUp
@@ -93,6 +94,19 @@ public struct TimerState: Sendable, Hashable, Codable {
 
     public var isRunning: Bool { startedAt != nil }
 
+    /// Số đang tự đổi theo thời gian: đang chạy, hoặc đếm ngược tới giờ (theo đồng hồ máy, không cần bấm Chạy).
+    public var isTicking: Bool {
+        if case .countdownTo = setup {
+            return true
+        }
+        return isRunning
+    }
+
+    /// Đếm ngược tới giờ: giờ đích hôm nay đã qua quá chừng này giây thì hiểu là giờ đó của ngày mai.
+    static let rollsToTomorrowAfter: Double = 12 * 3600
+    /// Giờ đích hôm nay còn xa hơn chừng này giây thì hiểu là giờ đó của hôm qua (đang quá giờ qua nửa đêm).
+    static let stillYesterdayBeyond: Double = 18 * 3600
+
     /// Giây đã chạy tới `now`. Đồng hồ hệ thống lùi thì phần đang chạy tính 0, không âm.
     public func elapsed(at now: Date) -> Double {
         guard let startedAt else {
@@ -102,7 +116,8 @@ public struct TimerState: Sendable, Hashable, Codable {
     }
 
     /// Giây còn lại (đếm ngược, có thể âm) hoặc giây đã đếm (đếm lên) lúc `now`. Đếm ngược tới giờ theo đồng hồ máy:
-    /// Chạy, Dừng không làm nó đứng, như đồng hồ treo tường.
+    /// Chạy, Dừng không làm nó đứng, như đồng hồ treo tường. Giờ đích lấy ở hôm nay; quanh nửa đêm thì lấy ngày mai
+    /// (``rollsToTomorrowAfter``) hoặc hôm qua (``stillYesterdayBeyond``) để số không nhảy cả ngày.
     public func value(at now: Date, timeZone: TimeZone = .current) -> Double {
         switch setup {
         case .countdown(let duration):
@@ -112,10 +127,24 @@ public struct TimerState: Sendable, Hashable, Codable {
         case .countdownTo(let hour, let minute):
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = timeZone
-            guard let target = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) else {
+            func remaining(dayOffset: Int) -> Double? {
+                guard let day = calendar.date(byAdding: .day, value: dayOffset, to: now),
+                    let target = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)
+                else {
+                    return nil
+                }
+                return target.timeIntervalSince(now)
+            }
+            guard let today = remaining(dayOffset: 0) else {
                 return 0
             }
-            return target.timeIntervalSince(now)
+            if today < -Self.rollsToTomorrowAfter {
+                return remaining(dayOffset: 1) ?? today
+            }
+            if today > Self.stillYesterdayBeyond {
+                return remaining(dayOffset: -1) ?? today
+            }
+            return today
         }
     }
 

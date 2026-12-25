@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-24. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-25. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -323,6 +323,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-24 | Bấm thẻ "Duyệt, vị trí nhớ dưới thẻ (a)" (23:40 giờ VN) cho câu "Duyệt mẫu Khoá màu và Camera PTZ, vị trí nhớ đặt ở đâu?" | Mẫu `design/chroma-key.html` và `design/ptz.html` đã duyệt; hàng vị trí nhớ đặt ngay dưới thẻ camera (a). Giao diện TV.7 (PR 2, PR 3) và phần Mac TV.4 (PR 3) được code |
 | 2026-12-24 | Chọn "Đỗ trang ngoài màn hình" (23:39 giờ VN, thẻ "Chọn cách giữ hình trang web khi cửa sổ trang bị che?") | TH.1: trang chạy trong cửa sổ đặt ngoài vùng màn hình (bản thử đo 60 khung); bấm thao tác thì kéo vào màn, bị che lúc đó thì tự chụp chậm bằng `takeSnapshot`. Đo thêm lượt 3 (câu 6) trước khi code app |
 | 2026-12-24 | "làm liên tục xuyên đêm" (23:40 giờ VN) | Làm tiếp qua đêm các phần đã duyệt: giao diện Khoá màu, PTZ (mẫu duyệt, vị trí nhớ dưới thẻ camera), Nguồn trang web và tiếng trang lên Zoom |
+| 2026-12-25 | "Mở một thread fable dò lỗi code, dùng skill mạnh nhất" (07:33 giờ VN); "Lỗi ở đây là bao gồm cả việc chưa tối ưu, có nguy cơ" (07:34); "Test dò lỗi code và cả test thực tế" (07:42); chọn "Sửa cả 7 lỗi nặng rồi phát hành" trên thẻ | Dò lỗi toàn bộ mã: báo cáo https://claude.ai/artifact/FZmFEJaVXe11JtfHS3EcbN. Bảy lỗi nặng N1 đến N7 sửa trong một PR kèm test (`.changes/sua-7-loi-nang.md`): tràn ngăn xếp ở hàm tra chữ, Next kẹt giữa hai mục clip, mất tiếng Zoom khi vào lại phòng, màn tự ngủ, camera lọt lên Zoom qua Chỉnh vị trí, đếm ngược tới giờ, Tự theo người nói. Các phát hiện khác (mã P, M, L, Z) chưa được duyệt sửa. Phát hành chờ Phuoc gõ "Deploy" |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

@@ -71,6 +71,9 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var pendingTransition: TransitionSpec?
     /// Giây khối đếm ngược hiện ở nhịp trước (TB.5), để biết lúc đi qua 0. `nil`: chưa có hoặc Đồng hồ đang dừng.
     @ObservationIgnored private var ledCountdownLastShown: Int?
+    /// Mục media có lớp chiếu vừa ghim gần nhất, kèm mục chương trình đang chiếu lúc đó. Trang đang chiếu không đổi khi
+    /// ghim media nên Next cần mốc này để đi tiếp qua nhiều mục media liền nhau. Lên trang khác thì bỏ.
+    @ObservationIgnored private var lastLayeredCue: (planID: UUID, anchorItemID: UUID, itemID: UUID)?
     /// Số lệnh nội bộ còn được chạy trong lần chạy hành động hiện tại (TD.4).
     @ObservationIgnored private var actionBudget = 0
     /// Đang chạy hành động theo trang hoặc tự sang trang: nhật ký ghi sự kiện với `fromSlide`.
@@ -634,7 +637,8 @@ public enum IgnoreReason: Sendable, Equatable {
         else {
             return
         }
-        for item in plan.items[(position + 1)...] where item.isLiveable {
+        let start = layeredCuePosition(in: plan, after: position) ?? position
+        for item in plan.items[(start + 1)...] where item.isLiveable {
             let source = LiveSource.planItem(planID: planID, itemID: item.id)
             let slides = provider.sequence(for: source)?.slides ?? []
             let first = slides.indices.first { slides[$0].slide.enabled } ?? 0
@@ -1168,7 +1172,7 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         state.ledCountdown = LedCountdown(slot: slot, styleID: styleID)
         ledCountdownLastShown =
-            timer.isRunning ? LedCountdownLayout.shownSeconds(timer, now: clock.now) : nil
+            timer.isTicking ? LedCountdownLayout.shownSeconds(timer, now: clock.now) : nil
         pendingTransition = .cut
         return .applied
     }
@@ -1176,7 +1180,7 @@ public enum IgnoreReason: Sendable, Equatable {
     /// Khi Đồng hồ của khối đếm ngược đi qua 0 (TB.5 mục 4): làm việc "Khi hết giờ" của kiểu một lần. Trả `true` khi
     /// trạng thái đổi.
     private func handleLedCountdownEnd() -> Bool {
-        guard let led = state.ledCountdown, var timer = state.timers[led.slot], timer.countsDown, timer.isRunning
+        guard let led = state.ledCountdown, var timer = state.timers[led.slot], timer.countsDown, timer.isTicking
         else {
             ledCountdownLastShown = nil
             return false
@@ -2015,6 +2019,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     private func goLive(_ sequence: SlideSequence, at index: Int, runActions: Bool = true) {
         let entry = sequence.slides[index]
+        lastLayeredCue = nil
         notePageTimingManual(sequence, index: index)
         let now = clock.now
         var previousItemID: UUID?
@@ -2113,7 +2118,8 @@ public enum IgnoreReason: Sendable, Equatable {
         guard let plan = provider.plan(planID), let position = plan.items.firstIndex(where: { $0.id == itemID }) else {
             return .ignored(.atEnd)
         }
-        for item in plan.items[(position + 1)...] where item.isLiveable {
+        let start = layeredCuePosition(in: plan, after: position) ?? position
+        for item in plan.items[(start + 1)...] where item.isLiveable {
             let source = LiveSource.planItem(planID: planID, itemID: item.id)
             if let cue = layeredMedia(source) {
                 // Mục media chiếu ở lớp riêng: lần sang đầu ghim media, lần sau (media còn trên lớp) bỏ qua mục.
@@ -2132,6 +2138,20 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         }
         return .ignored(.atEnd)
+    }
+
+    /// Vị trí của mục media vừa ghim (``lastLayeredCue``) khi nó thuộc dãy mục media có lớp chiếu nằm liền sau mục đang
+    /// chiếu ở `position`; `nil` thì Next tính từ mục đang chiếu. Mục không chiếu được (tiêu đề phần) không cắt dãy.
+    private func layeredCuePosition(in plan: ServicePlan, after position: Int) -> Int? {
+        guard let cue = lastLayeredCue, cue.planID == plan.id, cue.anchorItemID == plan.items[position].id,
+            let index = plan.items.firstIndex(where: { $0.id == cue.itemID }), index > position
+        else {
+            return nil
+        }
+        let contiguous = plan.items[(position + 1)...index].allSatisfy { item in
+            !item.isLiveable || layeredMedia(.planItem(planID: plan.id, itemID: item.id)) != nil
+        }
+        return contiguous ? index : nil
     }
 
     /// Mục media của chương trình có lớp chiếu riêng (Nền, Clip, Lớp phủ).
@@ -2170,6 +2190,11 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         guard result == .applied else {
             return result
+        }
+        if case .planItem(cue.planID, let anchor)? = state.live?.source {
+            lastLayeredCue = (planID: cue.planID, anchorItemID: anchor, itemID: cue.itemID)
+        } else {
+            lastLayeredCue = nil
         }
         if let lookID = cue.lookID, state.looks[.program] != lookID {
             _ = setLook(.program, lookID: lookID)

@@ -451,6 +451,24 @@ struct StageStateTests {
         #expect(stage.speaker == nil)
     }
 
+    @Test("Tự theo người nói: người đã bị ẩn, người chờ khi Sân khấu khoá không tự lên (N7)")
+    func followingRespectsHiddenAndLock() {
+        var stage = StageState(layout: .spotlight, followsSpeaker: true)
+        stage.update(roster: roster(3), speaker: 1)
+        #expect(stage.spotlit == [.participant(1)])
+        stage.setHidden(.participant(2), true)
+        stage.update(roster: roster(3), speaker: 2)
+        #expect(stage.hidden.contains(.participant(2)))
+        #expect(stage.spotlit == [.participant(1)])
+
+        stage.lock()
+        stage.update(roster: roster(4), speaker: 4)
+        #expect(stage.spotlit == [.participant(1)])
+        stage.unlock()
+        stage.update(roster: roster(4), speaker: 4)
+        #expect(stage.spotlit == [.participant(4)])
+    }
+
     @Test("Tiêu điểm nhiều người tối đa 4; ẩn người đang tiêu điểm thì bỏ khỏi tiêu điểm")
     func toggleSpotlight() {
         var stage = state(6)

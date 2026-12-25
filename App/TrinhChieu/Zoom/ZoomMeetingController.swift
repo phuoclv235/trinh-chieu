@@ -437,6 +437,7 @@ import os
 
     private func start(_ room: ZoomRoom, passcode: String) {
         if currentRoom != nil { leave() }
+        audio?.resume()
         let bridge = client ?? makeClient()
         client = bridge
         currentRoom = room

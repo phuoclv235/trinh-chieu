@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import CoreModel
@@ -51,5 +52,26 @@ struct UITextTests {
         #expect(UIText.s("Chưa dịch %@", "x") == "Chưa dịch x")
         #expect(UIText.s("%@%% CPU", "40") == "40% CPU")
         #expect(UIText.s("Thiếu %@ và %@", "a") == "Thiếu a và ")
+    }
+
+    @Test("Tra nhiều lần không ăn thêm ngăn xếp (N1: hàm cất trong Mutex bị bọc thêm một lớp mỗi lần tra)")
+    func repeatedLookupKeepsStackFlat() throws {
+        let key = "n1 kiểm ngăn xếp"
+        let addresses = Mutex<[UInt]>([])
+        UIText.setLookup { asked in
+            var marker = 0
+            let address = withUnsafeMutablePointer(to: &marker) { UInt(bitPattern: $0) }
+            if asked == key { addresses.withLock { $0.append(address) } }
+            return asked
+        }
+        defer { UIText.setLookup(nil) }
+        for _ in 0..<2_000 {
+            _ = UIText.t(key)
+        }
+        let seen = addresses.withLock { $0 }
+        let first = try #require(seen.first)
+        let last = try #require(seen.last)
+        #expect(seen.count == 2_000)
+        #expect(max(first, last) - min(first, last) < 1_024)
     }
 }

@@ -1,0 +1,2 @@
+patch
+Sửa bảy lỗi có thể ảnh hưởng buổi nhóm: Hệ thống không còn chậm dần rồi văng sau nhiều giờ mở; bấm Next đi tiếp được khi hai mục clip nằm liền nhau; rời phòng Zoom rồi vào lại thì hội trường vẫn có tiếng; LED và màn hình nhắc không tự tắt khi máy để yên lâu; camera đã Chỉnh vị trí chỉ lên Zoom khi bạn bật "Gửi cả nguồn vào lên Zoom"; đếm ngược tới giờ đúng khi qua nửa đêm và tự ẩn hay hiện dòng chữ khi hết giờ; "Tự theo người nói" không đổi hình qua lại khi hai người cùng nói và không đưa lên người bạn đã ẩn.

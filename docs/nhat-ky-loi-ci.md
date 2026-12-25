@@ -402,6 +402,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** chưa sửa mã. Chạy lại `check.sh --full` một lần; đạt thì merge và ghi cả hai lượt vào PR. Đỏ lần hai thì xem `SystemShowClock` có bị chặn nhịp thật không.
 - **Phòng:** gặp lại thì nới cửa sổ chờ (chờ tới khi có nhịp, hạn 5 giây) thay vì ngủ cố định 1,5 giây; ghi vào `docs/so-cach-ly-test.md` nếu lặp.
 
+### CI-46. Test đọc ra mẫu chữ chưa điền ("%@: ghi đè %@ bằng %@") vì test khác gắn bộ tra chữ toàn cục
+
+- **Dấu hiệu:** `(ImportPreviewTests|RigTableEditingTests)\.swift.*%@`
+- **Lần gặp:** 1 (25/12, PR 508, `check.sh --full` trên Mac Studio, 4 chỗ kiểm đỏ; Linux chạy cùng commit không gặp).
+- **Nguyên nhân:** test mới gắn `SettingsTransferUIText.setLookup`, `LightingUIText.setLookup` bằng bộ tra trả nguyên mẫu, không điền tham số. Bộ tra là biến toàn cục, suite khác chạy song song đọc phải. `.serialized` chỉ xếp thứ tự trong suite của nó.
+- **Cách sửa:** bộ tra giả trả `fill(key, arguments)`, giống hệt khi chưa gắn, nên suite chạy cạnh không thấy khác.
+- **Phòng:** test đổi biến toàn cục phải giữ nguyên kết quả cho mọi nơi gọi khác, chỉ nhận riêng khoá của chính nó.
+
 ## 5. Mẫu thêm mục mới
 
 ```
