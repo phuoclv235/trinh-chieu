@@ -302,7 +302,8 @@ final class WebPageSources {
                 let format = String(localized: "Trang web \"%@\" không tải được (%@); màn chiếu giữ khung cuối.")
                 lines.append(String(format: format, name(id), message))
             case .crashed:
-                let format = String(localized: "Trang web \"%@\" bị sập; màn chiếu giữ khung cuối, Hệ thống tự tải lại.")
+                let format = String(
+                    localized: "Trang web \"%@\" bị sập; màn chiếu giữ khung cuối, Hệ thống tự tải lại.")
                 lines.append(String(format: format, name(id)))
             case .noParking:
                 let format = String(localized: "Trang web \"%@\" chưa lên hình: không có chỗ đỗ ngoài màn đầu ra.")
