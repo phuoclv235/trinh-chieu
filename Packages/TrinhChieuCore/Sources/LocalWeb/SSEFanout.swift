@@ -49,6 +49,20 @@ public struct SSEMessage: Sendable, Hashable {
     }
 }
 
+/// Sự kiện đi kèm `resync` khi bỏ hàng (``SSEFanout/setSnapshot(_:companions:)``). `until`: quá mốc này thì không gửi
+/// (lời mời nhận quyền đã hết hạn).
+public struct SSECompanion: Sendable, Hashable {
+    public var event: String
+    public var data: String
+    public var until: Date?
+
+    public init(event: String, data: String, until: Date? = nil) {
+        self.event = event
+        self.data = data
+        self.until = until
+    }
+}
+
 /// Phát một luồng sự kiện SSE tới nhiều người nghe (giai đoạn 5, X1), dùng cho remote web; có thể dùng cho trang khác
 /// cùng kiểu (trạng thái đẩy về, nối lại bằng `Last-Event-ID`).
 ///
@@ -106,6 +120,10 @@ public actor SSEFanout {
     private var sequence = 0
     private var recent: [SSEMessage] = []
     private var snapshot = "{}"
+    /// Sự kiện đi kèm ngay sau `resync` khi bỏ hàng (C6, TM.19 mục 5): trạng thái ngoài ảnh chụp.
+    private var companions: [SSECompanion] = []
+    /// Trần số sự kiện kèm.
+    public static let maxCompanions = 8
 
     public init(limits: Limits = Limits(), now: @escaping @Sendable () -> Date = { Date() }) {
         self.limits = limits
@@ -115,8 +133,18 @@ public actor SSEFanout {
     // MARK: - Phát
 
     /// Ảnh chụp trạng thái cho `resync` (người mới vào, nối lại quá cũ, người nghe chậm). Không phát gì.
+    /// Không có sự kiện kèm (bỏ các sự kiện kèm đã đặt trước đó).
     public func setSnapshot(_ data: String) {
         snapshot = data
+        companions = []
+    }
+
+    /// Như trên, kèm các sự kiện (tối đa ``maxCompanions``, theo thứ tự) đi ngay sau `resync` khi một người nghe chậm bị
+    /// bỏ hàng. Sự kiện kèm mang cùng số thứ tự với `resync` và không vào bộ đệm nối lại, nên `Last-Event-ID` không
+    /// lệch. Người mới vào hay nối lại quá cũ chỉ nhận `resync` như cũ (bên gọi tự gửi lời chào).
+    public func setSnapshot(_ data: String, companions: [SSECompanion]) {
+        snapshot = data
+        self.companions = Array(companions.prefix(Self.maxCompanions))
     }
 
     /// Phát một sự kiện tới mọi người nghe; trả số thứ tự của nó.
@@ -287,8 +315,12 @@ public actor SSEFanout {
             return
         }
         if listener.queue.count >= limits.maxQueue {
-            // Người nghe chậm: bỏ cả hàng, gửi lại toàn bộ trạng thái một lần.
-            listener.queue = [resync()]
+            // Người nghe chậm: bỏ cả hàng, gửi lại toàn bộ trạng thái một lần, kèm trạng thái ngoài ảnh chụp. Tin vừa tới
+            // (`message`) đã có trong trạng thái đó nên không xếp thêm.
+            let current = now()
+            let kept = companions.filter { $0.until.map { current < $0 } ?? true }
+            listener.queue =
+                [resync()] + kept.map { SSEMessage(sequence: sequence, event: $0.event, data: $0.data) }
         } else {
             listener.queue.append(message)
         }

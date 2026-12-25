@@ -268,7 +268,7 @@ struct NodeFrameSyncTests {
         let stream = try Self.onlineWithClock(&harness)
         harness.send(
             .streamBytes(stream, H.sse([(3, "scene", Self.sceneJSON(1, applyAt: Self.master(harness.time + 0.1)))])))
-        let resync = harness.send(.streamBytes(stream, H.sse([(4, "resync", "{}")])))
+        let resync = harness.send(.streamBytes(stream, H.sse([(4, "resync", #"{"state":1}"#)])))
         #expect(resync.presented.map(\.revision) == [1])
         #expect(resync.requests.contains { $0.path == "/node/scene" })
 

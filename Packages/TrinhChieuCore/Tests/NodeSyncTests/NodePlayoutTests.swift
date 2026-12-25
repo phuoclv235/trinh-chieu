@@ -530,7 +530,7 @@ struct NodePlayoutTests {
         #expect(kq35.presented.map(\.revision) == [1])
         let kq36 = lost.send(.timerFired(.apply), after: 0.1)
         #expect(kq36.presented.map(\.revision) == [2])
-        let kq37 = harness.send(.streamBytes(stream, H.sse([(6, "resync", "{}")])))
+        let kq37 = harness.send(.streamBytes(stream, H.sse([(6, "resync", #"{"state":1}"#)])))
         #expect(
             kq37.presented.map(\.revision) == [2])
         // Khung nguồn vào đang chờ bị bỏ khi `resync`, không bị bỏ khi mất máy chủ; không có độ trễ thì không ra việc này.
@@ -538,7 +538,7 @@ struct NodePlayoutTests {
         #expect(kq34.playoutFlushes == 0)
         var plain = ClientHarness()
         let plainStream = try NodeFrameSyncTests.onlineWithClock(&plain)
-        let kq38 = plain.send(.streamBytes(plainStream, H.sse([(3, "resync", "{}")])))
+        let kq38 = plain.send(.streamBytes(plainStream, H.sse([(3, "resync", #"{"state":1}"#)])))
         #expect(kq38.playoutFlushes == 0)
     }
 

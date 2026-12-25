@@ -678,7 +678,7 @@ struct NodeInputsTests {
         // resync: lấy lại từ GET /node/scene; khoá hỏng thì thôi.
         var other = ClientHarness()
         let otherStream = other.online()
-        let asked = other.send(.streamBytes(otherStream, H.sse([(3, "resync", "{}")])))
+        let asked = other.send(.streamBytes(otherStream, H.sse([(3, "resync", #"{"state":1}"#)])))
         let request = try #require(asked.requests.first { $0.path == "/node/scene" })
         let body = H.json(NodeSceneSnapshot(epoch: F.epochA, scenes: [], inputs: Self.sample))
         #expect(other.send(.response(request.id, status: 200, headers: [:], body: body)).inputs == [Self.sample])

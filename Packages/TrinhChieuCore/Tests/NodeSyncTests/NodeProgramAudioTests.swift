@@ -695,7 +695,7 @@ struct NodeProgramAudioTests {
         harness.send(.streamBytes(stream, H.sse([(7, "programAudio", "[]")])))
         #expect(harness.client.ignoredEvents == ignored + 1)
 
-        let resync = harness.send(.streamBytes(stream, H.sse([(8, "resync", "{}")])))
+        let resync = harness.send(.streamBytes(stream, H.sse([(8, "resync", #"{"state":1}"#)])))
         let scene = try #require(resync.requests.first { $0.path == "/node/scene" })
         let body = H.json(NodeSceneSnapshot(epoch: F.epochA, scenes: [], programAudio: .off))
         #expect(harness.send(.response(scene.id, status: 200, headers: [:], body: body)).programAudio == [.off])

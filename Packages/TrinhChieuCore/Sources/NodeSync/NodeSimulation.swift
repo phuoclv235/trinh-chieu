@@ -261,6 +261,10 @@ public actor NodeSimulation {
         var subscriptionGeneration = 0
         /// Byte luồng tới theo thứ tự (TCP): lần giao sau không sớm hơn lần trước.
         var streamDeliveredAt: TimeInterval = 0
+        /// C6: thân sự kiện trạng thái (vai, tuỳ chọn, Ảnh thử, Danh sách) cuối cùng tới được máy con, cho bất biến cuối.
+        var stateEvents: [String: String] = [:]
+        /// Bước `stall`: máy con không đọc luồng tới lúc này (hàng ở máy chủ dồn lên).
+        var stalledUntil = -Double.infinity
         var presented: [NodeChannel: NodePresentedScene] = [:]
         var warnings = ""
         /// TM.12: camera đang cắm, phía gửi, kết nối gửi camera đang mở (phía máy chủ của kết nối).
@@ -953,9 +957,17 @@ public actor NodeSimulation {
             guard let subscription = node.subscription, let host = host(node.subscriptionGeneration) else {
                 continue
             }
+            guard now >= node.stalledUntil else {
+                continue
+            }
             let messages = await host.hub.takePending(subscription)
             guard !messages.isEmpty, node.cutFrom != host.endpoint.host else {
                 continue
+            }
+            if node.streamRequest != nil, node.linkUp {
+                for message in messages where Self.stateEventNames.contains(message.event) {
+                    node.stateEvents[message.event] = message.data
+                }
             }
             let final = messages.contains { $0.event == NodeEventName.revoked || $0.event == NodeEventName.bye }
             streamDeliver(node, messages.map(\.text).joined(), close: final)
@@ -1132,6 +1144,18 @@ public actor NodeSimulation {
             } else {
                 node.farLink?.capacity = megabits * 1_000_000
             }
+        case .stall(let name, let seconds):
+            guard let node = find(name) else {
+                return
+            }
+            log("\(name) ngừng đọc luồng " + String(format: "%.0f giây", seconds))
+            node.stalledUntil = now + seconds
+        case .testPattern(let name, let displays):
+            guard let node = find(name) else {
+                return
+            }
+            log("máy chủ " + (displays.isEmpty ? "tắt" : "bật") + " Ảnh thử ở \(name)")
+            await hub.setTestPattern(NodeTestPattern(displays: displays), for: node.nodeID)
         case .congest(let name, let seconds):
             guard let node = find(name) else {
                 return
@@ -2618,7 +2642,33 @@ public actor NodeSimulation {
 
     // MARK: - Soát cuối
 
+    /// Sự kiện trạng thái so ở bất biến cuối (C6, TM.19 mục 8).
+    static let stateEventNames: Set<String> = [
+        NodeEventName.assign, NodeEventName.config, NodeEventName.testPattern, NodeEventName.manifest,
+    ]
+
+    /// C6: hết nghẽn thì vai, tuỳ chọn, Ảnh thử, số Danh sách cần có máy con đã nhận bằng máy chủ.
+    private func checkStateEvents() async {
+        let emptyPattern = NodeCoding.encodeLine(NodeTestPattern(displays: [], seconds: 0))
+        for node in nodes where node.client.phase == .online && !node.retired && node.subscription != nil {
+            for companion in await hub.companions(for: node.nodeID)
+            where Self.stateEventNames.contains(companion.event) {
+                let got = node.stateEvents[companion.event]
+                if companion.event == NodeEventName.testPattern, companion.data == emptyPattern {
+                    let off =
+                        got.flatMap { NodeCoding.decode(NodeTestPattern.self, from: $0) }?.displays.isEmpty ?? true
+                    if !off { violations.append("cuối: \(node.name) còn Ảnh thử, máy chủ đã tắt") }
+                    continue
+                }
+                if got != companion.data {
+                    violations.append("cuối: \(node.name) \(companion.event) khác máy chủ")
+                }
+            }
+        }
+    }
+
     private func checkSettled() async {
+        await checkStateEvents()
         guard published else {
             return
         }
