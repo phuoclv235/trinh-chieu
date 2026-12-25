@@ -116,6 +116,9 @@ extension LibraryStore {
 
         var moved: [(from: URL, to: URL)] = []
         var removedInfos: [MediaAssetInfo] = []
+        // Liệt kê hai thư mục media một lần cho cả lượt: trước đây liệt kê lại cho từng media (xoá 300 trong 1.500 media
+        // đứng 4,3 giây, dò lỗi 25/12, T30).
+        let filesByID = Self.mediaFileIndex(root: layout.root)
         do {
             for id in chosen {
                 guard let info = media[id] else { continue }
@@ -129,7 +132,7 @@ extension LibraryStore {
                 removedInfos.append(info)
                 let infoPath = LibraryLayout.mediaInfoPath(id)
                 fingerprints[infoPath] = nil
-                for (relative, subfolder) in Self.mediaFiles(of: id, root: layout.root) {
+                for (relative, subfolder) in filesByID[id] ?? [] {
                     let source = layout.url(relative)
                     let destination = folderURL.appendingPathComponent(subfolder)
                         .appendingPathComponent(source.lastPathComponent)
@@ -230,15 +233,21 @@ extension LibraryStore {
 
     /// Tệp của một media: `media/<mã>.*` (thư mục con `media` trong thùng rác) và `.cache/media/<mã>.*` (`cache`).
     nonisolated static func mediaFiles(of id: MediaID, root: URL) -> [(relative: String, subfolder: String)] {
-        var result: [(String, String)] = []
+        mediaFileIndex(root: root)[id] ?? []
+    }
+
+    /// Tệp của mọi media trong `media/` và `.cache/media/`, theo mã, thứ tự tên.
+    nonisolated static func mediaFileIndex(root: URL) -> [MediaID: [(relative: String, subfolder: String)]] {
+        var result: [MediaID: [(relative: String, subfolder: String)]] = [:]
         for (directory, subfolder) in [
             (LibraryLayout.mediaDirectory, "media"), (LibraryLayout.cachedMediaDirectory, "cache"),
         ] {
             let names =
                 (try? FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(directory).path))
                 ?? []
-            for name in names.sorted() where mediaID(fileName: name) == id {
-                result.append(("\(directory)/\(name)", subfolder))
+            for name in names.sorted() {
+                guard let id = mediaID(fileName: name) else { continue }
+                result[id, default: []].append(("\(directory)/\(name)", subfolder))
             }
         }
         return result
