@@ -56,6 +56,8 @@ public struct PreflightContent: Sendable {
     public var missingLooks: [OutputTarget: UUID]
     /// Nguồn vào mà Cảnh đầu ra tự tạo đang dùng có vùng, nhưng máy này không có (TZ.4). Mỗi mã một lần, đã sắp.
     public var missingInputs: [InputSourceID]
+    /// Nguồn vào mà Cảnh đầu ra tự tạo đang dùng (có hay không có trong danh sách), để tầng Mac dò camera thiếu.
+    public var usedInputs: [InputSourceID] = []
     /// Mã các bản dịch Kinh Thánh đã nhập. `nil`: không biết, mục Kinh Thánh không tra được chỉ báo địa chỉ.
     public var translations: Set<String>?
     /// Giờ kết thúc dự kiến dạng `HH:mm` (cài đặt của Hội Thánh). `nil`: không kiểm giờ.
@@ -150,6 +152,13 @@ public struct PreflightContent: Sendable {
                     }
                 }
             }
+            // Nền của mẫu trình bày (ảnh, video) cũng lên màn: tệp thiếu thì trang trống nền (dò lỗi 25/12, R6).
+            for themeID in [item.preflightThemeID, sequence?.themeID].compactMap({ $0 }) {
+                let theme = provider.theme(themeID)
+                if theme.id == themeID {
+                    use(theme.background.mediaID)
+                }
+            }
             // Mốc trên clip (N3b) trỏ tới Thao tác nhanh đã xoá: khi chiếu mốc bị bỏ qua.
             for use in media {
                 for subject in Self.brokenCueSubjects(provider.mediaInfo(use.mediaID), provider: provider)
@@ -170,14 +179,18 @@ public struct PreflightContent: Sendable {
         }
         var missingLooks: [OutputTarget: UUID] = [:]
         var missingInputs: Set<InputSourceID> = []
+        var usedInputs: Set<InputSourceID> = []
         for (target, lookID) in looks where OutputLook.builtIn(id: lookID, canvas: .fullHD) == nil {
             // Bố cục dựng sẵn dùng Nguồn Zoom, nguồn dựng sẵn của mọi máy: chỉ Cảnh đầu ra tự tạo cần kiểm nguồn vào.
             guard let look = provider.look(lookID) else {
                 missingLooks[target] = lookID
                 continue
             }
-            for case .input(let inputID) in look.regions.map(\.component) where provider.inputRef(for: inputID) == nil {
-                missingInputs.insert(inputID)
+            for case .input(let inputID) in look.regions.map(\.component) {
+                usedInputs.insert(inputID)
+                if provider.inputRef(for: inputID) == nil {
+                    missingInputs.insert(inputID)
+                }
             }
         }
         var content = PreflightContent(
@@ -186,6 +199,7 @@ public struct PreflightContent: Sendable {
         content.lightActionCount = lightActionCount
         content.lightingAvailable = directory.isAvailable
         content.ptzDevices = ptzDevices
+        content.usedInputs = usedInputs.sorted()
         return content
     }
 }

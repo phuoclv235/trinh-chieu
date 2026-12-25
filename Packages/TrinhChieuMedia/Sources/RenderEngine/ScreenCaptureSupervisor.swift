@@ -98,7 +98,9 @@ import os
         for action in actions {
             switch action {
             case .start(let id):
-                Task { await self.start(id) }
+                // Mã lần bắt đầu: kết quả đến muộn của lần cũ không được ghi cho lần mới (dò lỗi 25/12, R3).
+                let attempt = core.attempt(of: id)
+                Task { await self.start(id, attempt: attempt) }
             case .stop(let id):
                 stop(id)
             }
@@ -152,13 +154,13 @@ import os
         Task { await capture.stop() }
     }
 
-    private func start(_ id: InputSourceID) async {
+    private func start(_ id: InputSourceID, attempt: UInt64?) async {
         guard let source = sources[id] else {
-            fail(id, .noTarget)
+            fail(id, .noTarget, attempt: attempt)
             return
         }
         guard CGPreflightScreenCaptureAccess() else {
-            fail(id, .notPermitted)
+            fail(id, .notPermitted, attempt: attempt)
             return
         }
         let target: CaptureTarget
@@ -177,20 +179,20 @@ import os
                 return TargetBox(target: CaptureTarget.resolve(kind, in: content, ownBundleID: ownBundleID))
             }
             guard let found = box.target else {
-                fail(id, .noTarget)
+                fail(id, .noTarget, attempt: attempt)
                 return
             }
             target = found
         } catch {
             logger.error("Không liệt kê được nguồn: \(String(describing: error), privacy: .public)")
-            fail(id, CGPreflightScreenCaptureAccess() ? .failed : .notPermitted)
+            fail(id, CGPreflightScreenCaptureAccess() ? .failed : .notPermitted, attempt: attempt)
             return
         }
         let capture: ScreenCaptureSource
         do {
             capture = try captureObject(for: id)
         } catch {
-            fail(id, .failed)
+            fail(id, .failed, attempt: attempt)
             return
         }
         // Bộ lọc chỉ đọc; ScreenCaptureKit dùng nó trên luồng của mình.
@@ -202,19 +204,23 @@ import os
         } catch {
             let reason = String(describing: error)
             logger.error("Không chụp được \(id.rawValue, privacy: .public): \(reason, privacy: .public)")
-            fail(id, (error as? ScreenCaptureError) == .timedOut ? .timedOut : .failed)
+            fail(id, (error as? ScreenCaptureError) == .timedOut ? .timedOut : .failed, attempt: attempt)
             return
         }
-        if core.didStart(id) {
+        switch core.didStart(id, attempt: attempt) {
+        case .accepted:
             hub.register(capture)
-        } else {
+        case .unwanted:
             await capture.stop()
+        case .stale:
+            // Đã có lần bắt đầu mới hơn dùng cùng đối tượng chụp: để lần đó quyết.
+            break
         }
         tick()
     }
 
-    private func fail(_ id: InputSourceID, _ reason: CaptureSupervisor.Reason) {
-        core.didFail(id, reason: reason, now: Self.now())
+    private func fail(_ id: InputSourceID, _ reason: CaptureSupervisor.Reason, attempt: UInt64? = nil) {
+        core.didFail(id, attempt: attempt, reason: reason, now: Self.now())
         tick()
     }
 

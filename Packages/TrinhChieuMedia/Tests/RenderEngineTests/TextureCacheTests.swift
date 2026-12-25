@@ -56,6 +56,35 @@ struct TextureCacheTests {
         }
     }
 
+    @Test("Dò lỗi B5: đồng hồ đổi chữ mỗi giây trong 10 phút giữ tối đa 32 texture cho ô đó, chữ khác không bị bỏ")
+    func clockTextStaysBounded() throws {
+        let cache = try makeCache()
+        let style = SceneKit.style()
+        let other = TextBlockKey(
+            TextBlock(string: "Ngài là nơi nương náu tôi", style: style, autoFit: .none, maxLines: nil),
+            pixelWidth: 1200, pixelHeight: 400, scale: 1)
+        _ = cache.lookup(.text(other), blocking: true)
+        var last: TextBlockKey?
+        for second in 0..<600 {
+            let text = String(format: "10:%02d:%02d", second / 60, second % 60)
+            let key = TextBlockKey(
+                TextBlock(string: text, style: style, autoFit: .none, maxLines: nil),
+                pixelWidth: 320, pixelHeight: 80, scale: 1)
+            _ = cache.lookup(.text(key), blocking: true)
+            last = key
+        }
+        let clock = try #require(last)
+        #expect(cache.textCount(inSlotOf: clock) == TextureCache.textSlotLimit)
+        guard case .ready = cache.lookup(.text(other), blocking: false) else {
+            Issue.record("Chữ ở ô khác phải còn trong đệm")
+            return
+        }
+        guard case .ready = cache.lookup(.text(clock), blocking: false) else {
+            Issue.record("Chữ mới nhất phải còn trong đệm")
+            return
+        }
+    }
+
     @Test("Ảnh mất: báo lỗi, không thử lại ngay")
     func missingImageFails() throws {
         let cache = try makeCache()
