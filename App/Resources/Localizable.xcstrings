@@ -68882,6 +68882,17 @@
           }
         }
       }
+    },
+    "1 điện thoại đang điều khiển từ xa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 phone controlling remotely"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

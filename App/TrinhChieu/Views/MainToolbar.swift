@@ -83,7 +83,11 @@ struct RemoteIndicator: View {
     var body: some View {
         let count = environment.remoteWeb.connected.count
         if count > 0 {
-            let summary = UIText.s("%@ điện thoại đang điều khiển từ xa", "\(count)")
+            // Tiếng Anh cần số ít riêng ("1 phone"); UIText.s không có quy tắc số nhiều.
+            let summary =
+                count == 1
+                ? UIText.t("1 điện thoại đang điều khiển từ xa")
+                : UIText.s("%@ điện thoại đang điều khiển từ xa", "\(count)")
             Button {
                 settingsTab = SettingsTab.remote.rawValue
                 openSettings()

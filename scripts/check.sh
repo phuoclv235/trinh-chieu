@@ -20,14 +20,20 @@ fi
 
 results=()
 failed=0
+SKIP=77
 
 step() {
   local name="$1"
   shift
   echo
   echo "=== $name ==="
-  if "$@"; then
+  local code=0
+  "$@" || code=$?
+  if [ "$code" -eq 0 ]; then
     results+=("ĐẠT   $name")
+  elif [ "$code" -eq "$SKIP" ]; then
+    # Bước tự bỏ qua (thiếu công cụ trên máy này) phải hiện là bỏ qua, không được tính là đạt.
+    results+=("BỎ QUA $name")
   else
     results+=("LỖI   $name")
     failed=1
@@ -177,7 +183,7 @@ remote_page_js() {
   if ! command -v node >/dev/null 2>&1; then
     if [ -n "${CI:-}" ]; then echo "Thiếu node trên CI"; return 1; fi
     echo "CẢNH BÁO: máy này chưa có node, bỏ qua bước chạy thật trang remote (brew install node)."
-    return 0
+    return "$SKIP"
   fi
   node scripts/kiem-trang-remote.js
 }
