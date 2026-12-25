@@ -293,11 +293,13 @@ final class AgentLinkService {
             }
             // Chương trình đang mở đi qua trình sửa của nó: cột Chương trình thấy ngay và ⌘Z hoàn tác được.
             if environment.activePlan?.id == plan.id {
-                environment.editPlan("Claude") { $0 = plan }
+                environment.editPlan(String(localized: "Thay đổi của Claude")) { $0 = plan }
             } else {
                 library?.save(plan)
             }
         }
+        // Thay đổi ngoài chương trình đang mở (chương trình mới, bài mới, chương trình khác): ghi để ⌘Z gỡ được (K7).
+        made.onChange = { [weak environment] change in environment?.noteAgentChange(change) }
         tools = made
         toolsLibraryID = id
         return made
