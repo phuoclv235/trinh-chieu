@@ -44,6 +44,13 @@ extension SpokenReferenceDetector {
     static let countNounsEnglish: Set<String> = [
         "times", "people", "things", "minutes", "days", "hours", "years", "weeks", "months",
     ]
+    /// Từ đứng trước hay sau "7:30" cho biết đó là giờ giấc, không phải đoạn:câu (K22): "at 7:30 tonight", "lúc 7:30".
+    static let timeWordsBeforeEnglish: Set<String> = ["at", "by", "until", "till", "around", "about"]
+    static let timeWordsAfterEnglish: Set<String> = [
+        "am", "pm", "a.m", "p.m", "tonight", "today", "tomorrow", "morning", "afternoon", "evening", "sharp", "o'clock",
+    ]
+    static let timeWordsBeforeVietnamese: Set<String> = ["lúc", "khoảng", "tới", "đến"]
+    static let timeWordsAfterVietnamese: Set<String> = ["sáng", "trưa", "chiều", "tối", "đêm", "giờ", "hôm", "mai"]
     static let nextWordsVietnamese: Set<String> = ["kế", "sau", "tiếp"]
     static let previousWordsVietnamese: Set<String> = ["trước"]
     static let nextWordsEnglish: Set<String> = ["next", "following"]
@@ -111,7 +118,11 @@ extension SpokenReferenceDetector {
         if token.isDigitNumber, let chapter = number(index), index + 2 < tokens.count,
             tokens[index + 1].kind == .colon, tokens[index + 2].isDigitNumber, let verse = number(index + 2)
         {
-            if isCountNoun(after: index + 2, tokens: tokens, english: english) { return nil }
+            if isCountNoun(after: index + 2, tokens: tokens, english: english)
+                || isClockTime(at: index, tokens: tokens, english: english)
+            {
+                return nil
+            }
             return (FollowUpRequest(form: .chapterVerse, chapter: chapter, verse: verse), index + 2)
         }
 
@@ -208,6 +219,15 @@ extension SpokenReferenceDetector {
     private func isUnit(_ index: Int, tokens: [SpokenToken], words: Vocabulary) -> Bool {
         guard words.language != .english, case .number(_, true, let last) = tokens[index].kind else { return false }
         return last == "năm"
+    }
+
+    /// "7:30" bằng chữ số mà có từ chỉ giờ đứng trước hay sau thì là giờ giấc (K22).
+    private func isClockTime(at index: Int, tokens: [SpokenToken], english: Bool) -> Bool {
+        let before = english ? Self.timeWordsBeforeEnglish : Self.timeWordsBeforeVietnamese
+        let after = english ? Self.timeWordsAfterEnglish : Self.timeWordsAfterVietnamese
+        if index > 0, let word = tokens[index - 1].lower, before.contains(word) { return true }
+        if index + 3 < tokens.count, let word = tokens[index + 3].lower, after.contains(word) { return true }
+        return false
     }
 
     private func isCountNoun(after index: Int, tokens: [SpokenToken], english: Bool) -> Bool {

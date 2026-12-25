@@ -410,6 +410,37 @@ struct DraftStabilizerRobustnessTests {
         #expect(!outputs.isEmpty)
     }
 
+    @Test("Lời nói liền vượt 4.000 ký tự: phần sau vẫn được chốt, không lặp, đoạn chốt không sửa cụm đầu (K10)")
+    func longUtteranceKeepsCommitting() {
+        var stabilizer = DraftStabilizer()
+        var sentences: [String] = []
+        var index = 0
+        while sentences.joined(separator: " ").utf8.count < 6_000 {
+            sentences.append("Câu số \(index) nói về tình yêu thương của Chúa dành cho mọi người.")
+            index += 1
+        }
+        var committed: [String] = []
+        var draftText = ""
+        var now = 0.0
+        for sentence in sentences {
+            draftText += (draftText.isEmpty ? "" : " ") + sentence
+            now += 1
+            for output in stabilizer.ingest(draft(draftText, at: now).segment, now: now)
+                + stabilizer.flush(now: now + 0.9)
+            {
+                if case .commit(let segment) = output { committed.append(segment.text) }
+            }
+        }
+        let all = committed.joined(separator: " ")
+        // Câu gần cuối (sau mốc 4.000 ký tự) đã được chốt.
+        #expect(all.contains("Câu số \(index - 3) "), "\(all.suffix(200))")
+        // Không lặp câu.
+        #expect(all.components(separatedBy: "Câu số 5 ").count == 2)
+        now += 1
+        let final = stabilizer.ingest(draft(draftText, at: now, final: true).segment, now: now)
+        #expect(!final.contains { if case .revise = $0 { return true } else { return false } })
+    }
+
     @Test("10.000 bản nháp cho một lời: bộ nhớ có trần, chữ không lặp")
     func manyDrafts() {
         var stabilizer = DraftStabilizer()

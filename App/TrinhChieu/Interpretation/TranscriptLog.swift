@@ -137,6 +137,18 @@ final class TranscriptLog: @unchecked Sendable {
         }
     }
 
+    /// Chờ mọi lệnh ghi đã xếp hàng chạy xong, tối đa `timeout` giây (khi thoát app, Z16).
+    func drained(timeout: TimeInterval = 2) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { [queue] in
+                await withCheckedContinuation { continuation in queue.async { continuation.resume() } }
+            }
+            group.addTask { try? await Task.sleep(for: .seconds(timeout)) }
+            await group.next()
+            group.cancelAll()
+        }
+    }
+
     /// Tạm dừng (Tắt, đổi chiều): ghi các dòng cuối còn trên màn và dòng đánh dấu, giữ tệp mở cho lần bật sau.
     func pause(_ note: String) {
         let stamp = Self.stamp()

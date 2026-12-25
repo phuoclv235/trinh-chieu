@@ -211,8 +211,14 @@ actor SuggestionWorker {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     /// Chỉ mục đã dựng theo mã bản dịch; giữ qua các lần Bật để không dựng lại.
     @ObservationIgnored private var indexes: [String: VerseQuoteIndex] = [:]
-    /// Mã bản dịch dựng chỉ mục thất bại: không thử lại liên tục.
-    @ObservationIgnored private var failedIndexes: Set<String> = []
+    /// Mã bản dịch dựng chỉ mục thất bại và lúc thất bại: không thử lại liên tục, nhưng qua ``indexRetryAfter`` thì
+    /// thử lại (Z26: một lần quá hạn lúc máy bận không được tắt hẳn dò câu tới khi mở lại app).
+    @ObservationIgnored private var failedIndexes: [String: Date] = [:]
+    /// Chỉ mục đang dựng theo mã bản dịch. Không huỷ khi Tắt: Bật lại giữa chừng thì chờ tiếp, không dựng lại từ đầu
+    /// (Z26).
+    @ObservationIgnored private var building: [String: Task<VerseQuoteIndex?, Never>] = [:]
+    /// Sau ngần này giây kể từ lần dựng hỏng thì cho dựng lại.
+    static let indexRetryAfter: TimeInterval = 600
     @ObservationIgnored private var lastOnAir: String?
 
     /// Hạn dựng chỉ mục một bản dịch; quá hạn thì tắt lớp dò câu đọc nguyên văn.
@@ -409,30 +415,47 @@ actor SuggestionWorker {
             tasks.append(Task { await worker.setIndex(index, for: language) })
             return
         }
-        guard !failedIndexes.contains(code) else { return }
+        if let failed = failedIndexes[code], Date().timeIntervalSince(failed) < Self.indexRetryAfter { return }
+        let build = building[code] ?? startBuild(translation, code: code, language: language, warnings: warnings)
+        // Lần nghe này chỉ chờ kết quả; Tắt huỷ việc chờ, không huỷ việc dựng.
+        tasks.append(
+            Task {
+                guard let index = await build.value, !Task.isCancelled else { return }
+                await worker.setIndex(index, for: language)
+            })
+    }
+
+    private func startBuild(
+        _ translation: BibleTranslation, code: String, language: CaptionLanguage, warnings: WarningCenter
+    ) -> Task<VerseQuoteIndex?, Never> {
         let name = translation.info.name
         let yields = Self.underMeetingLoad()
-        tasks.append(
-            Task { [weak self] in
-                let started = Date()
-                let index = await Self.index(translation, language: language, yields: yields)
-                guard let self, !Task.isCancelled else { return }
-                let seconds = Date().timeIntervalSince(started)
-                if let index {
-                    self.indexes[code] = index
-                    await worker.setIndex(index, for: language)
-                    suggestionLog.notice(
-                        "Chỉ mục dò câu \(code, privacy: .public): \(index.verseCount) câu, \(seconds, format: .fixed(precision: 2)) giây"
-                    )
-                } else {
-                    self.failedIndexes.insert(code)
-                    warnings.scriptureQuoteProblem =
-                        UIText.s(
-                            "Chưa dò được câu đọc nguyên văn: bản dịch %@ không đọc được. Địa chỉ nói rõ vẫn được gợi ý.",
-                            "\(name)")
-                    suggestionLog.error("Không dựng được chỉ mục dò câu \(code, privacy: .public)")
-                }
-            })
+        let build = Task { [weak self] () -> VerseQuoteIndex? in
+            let started = Date()
+            let index = await Self.index(translation, language: language, yields: yields)
+            guard let self else { return index }
+            self.building[code] = nil
+            let seconds = Date().timeIntervalSince(started)
+            if let index {
+                self.indexes[code] = index
+                self.failedIndexes[code] = nil
+                suggestionLog.notice(
+                    "Chỉ mục dò câu \(code, privacy: .public): \(index.verseCount) câu, \(seconds, format: .fixed(precision: 2)) giây"
+                )
+            } else {
+                self.failedIndexes[code] = Date()
+                warnings.scriptureQuoteProblem =
+                    UIText.s(
+                        "Chưa dò được câu đọc nguyên văn: bản dịch %@ không đọc được. Địa chỉ nói rõ vẫn được gợi ý.",
+                        "\(name)")
+                suggestionLog.error(
+                    "Không dựng được chỉ mục dò câu \(code, privacy: .public) sau \(seconds, format: .fixed(precision: 2)) giây; thử lại sau \(Int(Self.indexRetryAfter)) giây"
+                )
+            }
+            return index
+        }
+        building[code] = build
+        return build
     }
 
     /// Dựng ở nền ưu tiên thấp, tối đa ``indexDeadline``; quá hạn hay bản dịch hỏng thì `nil`.

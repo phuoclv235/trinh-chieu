@@ -332,10 +332,16 @@ public actor ZoomCaptionSender {
         }
     }
 
-    /// Số thứ tự khi không hỏi được Zoom: số giây kể từ nửa đêm (giờ UTC) nhân 10, để không lùi khi mở lại app.
+    /// Mốc đếm của số thứ tự dự phòng: 2024-01-01 00:00 UTC.
+    static let clockSeqEpoch: TimeInterval = 1_704_067_200
+
+    /// Số thứ tự khi không hỏi được Zoom: số giây kể từ một mốc cố định nhân 10, để không lùi khi mở lại app.
+    /// Không đếm từ nửa đêm UTC: nửa đêm UTC là 7 giờ sáng giờ VN, giữa buổi nhóm số sẽ lùi về gần 0 và Zoom bỏ dòng
+    /// (K23).
     static func clockSeq(_ date: Date) -> Int {
-        let seconds = date.timeIntervalSince1970.truncatingRemainder(dividingBy: 86_400)
-        return Int(seconds * 10)
+        let seconds = date.timeIntervalSince1970 - clockSeqEpoch
+        guard seconds.isFinite, seconds > 0 else { return 0 }
+        return Int(min(seconds * 10, Double(Int32.max) * 1_000))
     }
 
     /// Cắt chữ thành các phần không quá `maxLength` ký tự, ở ranh giới từ; từ dài hơn thì cắt giữa từ (theo ký tự
