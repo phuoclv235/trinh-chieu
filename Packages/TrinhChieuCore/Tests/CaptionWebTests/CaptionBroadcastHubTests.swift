@@ -39,6 +39,17 @@ struct CaptionBroadcastHubTests {
         #expect(await hub.snapshot(.vietnamese).lines.isEmpty)
     }
 
+    @Test("Tắt trang: closeAll đóng luồng mọi người xem, không còn ai giữ chỗ (D4)")
+    func closeAllViewers() async throws {
+        let hub = CaptionBroadcastHub(clock: TestClock())
+        let first = try #require(await hub.subscribe(language: .vietnamese).subscription)
+        _ = try #require(await hub.subscribe(language: .english).subscription)
+        _ = await hub.takePending(first)
+        await hub.closeAll()
+        #expect(await hub.viewerCount == 0)
+        #expect(await hub.next(first) == nil)
+    }
+
     @Test("Lời gốc đi riêng trên luồng src")
     func originalLanguage() async throws {
         let hub = CaptionBroadcastHub(clock: TestClock())

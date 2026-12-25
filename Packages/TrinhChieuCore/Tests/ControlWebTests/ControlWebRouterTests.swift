@@ -203,6 +203,29 @@ struct ControlWebRouterTests {
         let state = await router.respond(to: request("GET", "/remote/state", token: token), from: peer)
         #expect(state.status == 401)
     }
+
+    @Test("Danh sách đã ghép chưa nạp được: mã lạ nhận 503 chờ, không 401 (D10); tắt remote đóng mọi luồng (D4)")
+    func credentialsPendingAndCloseAll() async {
+        let router = makeRouter()
+        let token = await pairDevice(router)
+        await router.setCredentialsPending(true)
+        let pending = await router.respond(to: request("GET", "/remote/state", token: "GIA"), from: peer)
+        #expect(pending.status == 503)
+        #expect(await router.respond(to: request("GET", "/remote/events?t=GIA"), from: peer).status == 503)
+        await router.setCredentialsPending(false)
+        guard
+            case .eventStream(_, let subscription) = await router.respond(
+                to: request("GET", "/remote/events?t=" + token), from: peer)
+        else {
+            Issue.record("phải mở luồng")
+            return
+        }
+        var stream = await router.hub.messages(subscription).makeAsyncIterator()
+        #expect(await stream.next()?.event == "resync")
+        await router.hub.closeAll()
+        #expect(await stream.next()?.event == "closed")
+        #expect(await stream.next() == nil)
+    }
 }
 
 @Suite("Giai đoạn 5 X2: trạng thái đẩy về remote")

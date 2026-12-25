@@ -59,24 +59,31 @@ public struct OSCInboundPolicy: Sendable {
         self.isLocalAddress = isLocalAddress
     }
 
-    /// Có nhận thông điệp từ `host` lúc `time` (giây, đồng hồ đơn điệu) không. Thông điệp bị từ chối vì tắt, ngoài
-    /// mạng, ngoài danh sách thì không tính vào trần tốc độ.
-    public mutating func admit(host: String, at time: Double) -> Decision {
+    /// Có nhận `count` thông điệp (một gói OSC, có thể là bundle nhiều thông điệp) từ `host` lúc `time` (giây, đồng hồ
+    /// đơn điệu) không. Trần tính theo thông điệp, không theo gói (D13, dò lỗi 25/12): gói vượt phần còn lại của giây bị
+    /// bỏ cả gói. Thông điệp bị từ chối vì tắt, ngoài mạng, ngoài danh sách thì không tính vào trần tốc độ.
+    public mutating func admit(host: String, at time: Double, count: Int = 1) -> Decision {
         guard settings.enabled else { return .disabled }
         guard isLocalAddress(host) else { return .notLocal }
         let normalized = Self.normalize(host)
         if !settings.allowedHosts.isEmpty, !settings.allowedHosts.map(Self.normalize).contains(normalized) {
             return .notAllowed
         }
+        let count = max(1, count)
         var list = (recent[normalized] ?? []).filter { time - $0 < 1 && time >= $0 }
-        guard list.count < Self.maxMessagesPerSecond else {
+        guard list.count + count <= Self.maxMessagesPerSecond else {
             recent[normalized] = list
             return .rateLimited
         }
-        list.append(time)
         if recent[normalized] == nil, recent.count >= Self.maxTrackedHosts {
-            recent.removeAll()
+            // Bảng đầy: chỉ bỏ máy đã im hơn một giây. Không xoá sạch bảng (D13: đủ 64 địa chỉ là xoá hết bộ đếm của
+            // mọi máy); vẫn đầy thì từ chối máy mới cho tới khi có chỗ.
+            recent = recent.filter { _, times in times.contains { time - $0 < 1 && time >= $0 } }
+            guard recent.count < Self.maxTrackedHosts else {
+                return .rateLimited
+            }
         }
+        list.append(contentsOf: repeatElement(time, count: count))
         recent[normalized] = list
         return .accept
     }

@@ -132,7 +132,7 @@ public struct NodeSceneGate: Sendable {
     }
 
     /// Đổi các kênh được gán. Kênh bị gỡ thì bỏ cảnh và media đang chờ của nó, nhưng giữ `revision` đã nhận để gán lại
-    /// không nhận cảnh cũ hơn.
+    /// không nhận cảnh cũ hơn; cảnh cùng `revision` gửi lại khi gán lại thì vẫn được nhận.
     public mutating func setAssignedChannels(_ channels: Set<NodeChannel>) {
         assigned = channels
         for target in Array(states.keys) where !channels.contains(target) {
@@ -175,7 +175,9 @@ public struct NodeSceneGate: Sendable {
         }
         var state = states[target] ?? TargetState()
         let revision = envelope.scene.revision
-        if let last = state.lastRevision, revision <= last {
+        // Kênh vừa gán lại (chưa có cảnh đang vẽ) nhận lại đúng cảnh đã nhận: máy chủ gửi lại cảnh hiện tại khi gán
+        // (`NodeHub.assignmentChanged`), cùng `revision` nếu cảnh chưa đổi. Vẫn bỏ cảnh cũ hơn (C3, dò lỗi 25/12).
+        if let last = state.lastRevision, revision < last || (revision == last && state.presented != nil) {
             return .dropStale
         }
         state.lastRevision = revision

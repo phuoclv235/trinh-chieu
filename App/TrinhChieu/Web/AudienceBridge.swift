@@ -186,7 +186,8 @@ import os
                     let count = await hub.viewerCount
                     if count != self.viewers { self.viewers = count }
                 }
-                if ticks % 100 == 0 { await hub.sendKeepAlives() }
+                // Mỗi 5 giây (D2): dòng giữ kết nối tới trước khi trang coi là mất kết nối (30 giây).
+                if ticks % 25 == 0 { await hub.sendKeepAlives() }
                 ticks += 1
                 try? await Task.sleep(for: .milliseconds(200))
             }

@@ -17,9 +17,17 @@ import os
     var onEnded: (UUID) -> Void = { _ in }
     /// Báo lỗi nhẹ ở màn điều khiển (tên media).
     var onFailed: (MediaID) -> Void = { _ in }
+    /// Cùng một tệp hỏng lần thứ hai liền (đang lặp một bản): dừng lớp Âm thanh thay vì mở lại mãi (G10). `nil` thì
+    /// vẫn báo hết bản như lần đầu.
+    var onGiveUp: ((UUID) -> Void)?
 
     /// Thời hạn mở một tệp.
     static let openDeadline: Duration = .seconds(8)
+    /// Đang phát mà vị trí không chạy quá chừng này giây: coi như tệp hỏng (G10: tệp rác mang đuôi .mp3 vẫn "sẵn
+    /// sàng", hiện độ dài, nhưng không ra tiếng và không bao giờ báo lỗi).
+    static let stallDeadline: TimeInterval = 6
+    /// Tệp hỏng lại trong chừng này giây sau lần hỏng trước thì thôi thử.
+    static let giveUpWindow: TimeInterval = 30
 
     private let logger = Logger(.audio, "AudioLayerPlayer")
     private var current: Deck?
@@ -31,6 +39,8 @@ import os
     private var timer: Timer?
     /// Trạng thái đã nhận lần cuối, để biết tua, tạm dừng hay mờ dần.
     private var lastState: AudioLayerState?
+    /// Lần hỏng gần nhất của từng tệp (G10).
+    private var recentFailures: [MediaID: Date] = [:]
 
     /// Đang phát (không tạm dừng, chưa mờ hết).
     var isPlaying: Bool {
@@ -158,6 +168,7 @@ import os
             self.logger.error("Mở tệp âm thanh quá hạn \(audio.mediaID.rawValue, privacy: .public)")
             self.failed(playbackID)
         }
+        deck.progress = watchProgress(playbackID, mediaID: audio.mediaID)
     }
 
     private func update(_ deck: Deck, from last: AudioLayerState, to audio: AudioLayerState, now: Date) {
@@ -195,11 +206,59 @@ import os
         fail(deck.mediaID, playbackID: playbackID)
     }
 
-    /// Báo hết bản sau lượt chạy hiện tại, tránh gửi lệnh ngay trong lúc bộ điều khiển đang giao trạng thái.
+    /// Báo hết bản sau lượt chạy hiện tại, tránh gửi lệnh ngay trong lúc bộ điều khiển đang giao trạng thái. Tệp
+    /// vừa hỏng lần nữa trong ``giveUpWindow`` (lặp một bản, hàng chờ trống): dừng lớp, không mở lại liên tục (G10).
     private func fail(_ mediaID: MediaID, playbackID: UUID) {
+        let now = Date()
+        recentFailures = recentFailures.filter { now.timeIntervalSince($0.value) < Self.giveUpWindow }
+        let repeated = recentFailures[mediaID] != nil
+        recentFailures[mediaID] = now
+        if repeated {
+            logger.error("Tệp âm thanh hỏng lần nữa, dừng lớp Âm thanh: \(mediaID.rawValue, privacy: .public)")
+        }
         Task { @MainActor [weak self] in
-            self?.onFailed(mediaID)
-            self?.onEnded(playbackID)
+            guard let self else { return }
+            self.onFailed(mediaID)
+            if repeated, let giveUp = self.onGiveUp {
+                giveUp(playbackID)
+            } else {
+                self.onEnded(playbackID)
+            }
+        }
+    }
+
+    /// Theo dõi vị trí bản đang phát (G10): mỗi giây, đang phát (không tạm dừng) mà vị trí đứng yên quá
+    /// ``stallDeadline`` giây thì coi là hỏng. Chỉ đọc thuộc tính của `AVPlayer`, không chờ.
+    private func watchProgress(_ playbackID: UUID, mediaID: MediaID) -> Task<Void, Never> {
+        Task { [weak self] in
+            var lastPosition = -1.0
+            var stillSince: Date?
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self, let deck = self.current, deck.playbackID == playbackID else {
+                    return
+                }
+                let paused = self.lastState?.isPaused ?? false
+                guard !paused, deck.player.currentItem?.status == .readyToPlay else {
+                    stillSince = nil
+                    continue
+                }
+                let position = deck.player.currentTime().seconds
+                let now = Date()
+                if position.isFinite, abs(position - lastPosition) > 0.05 {
+                    lastPosition = position
+                    stillSince = nil
+                    continue
+                }
+                let since = stillSince ?? now
+                stillSince = since
+                if now.timeIntervalSince(since) >= Self.stallDeadline {
+                    self.logger.error(
+                        "Tệp âm thanh không chạy (vị trí đứng yên): \(mediaID.rawValue, privacy: .public)")
+                    self.failed(playbackID)
+                    return
+                }
+            }
         }
     }
 
@@ -240,6 +299,8 @@ import os
     let mediaID: MediaID
     let player: AVPlayer
     var deadline: Task<Void, Never>?
+    /// Theo dõi vị trí đứng yên (G10).
+    var progress: Task<Void, Never>?
     private var observers: [NSObjectProtocol] = []
     private var statusObservation: NSKeyValueObservation?
     private var ramp: (from: Float, to: Float, start: Date, duration: Double)?
@@ -295,6 +356,7 @@ import os
 
     func stop() {
         deadline?.cancel()
+        progress?.cancel()
         statusObservation?.invalidate()
         statusObservation = nil
         observers.forEach(NotificationCenter.default.removeObserver)

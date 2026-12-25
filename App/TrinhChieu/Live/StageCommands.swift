@@ -61,7 +61,8 @@ enum CountdownInput {
                 value = numbers[0].map { Double($0) * 60 }
             case 2:
                 if let minutes = numbers[0], let seconds = numbers[1], (0..<60).contains(seconds) {
-                    value = Double(minutes * 60 + seconds)
+                    // Tính bằng Double: số phút rất lớn (gõ nhầm) không tràn Int làm văng app (G39).
+                    value = Double(minutes) * 60 + Double(seconds)
                 }
             default:
                 value = nil
@@ -73,7 +74,9 @@ enum CountdownInput {
 
     /// "05:00".
     static func text(_ seconds: Double) -> String {
-        let total = Int(seconds.rounded())
+        // Giá trị cũ đọc từ cài đặt có thể hỏng: kẹp trước khi đổi sang Int (G39).
+        let safe = seconds.isFinite ? min(max(seconds, 0), TimerSetup.durationRange.upperBound) : 0
+        let total = Int(safe.rounded())
         return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }
@@ -224,7 +227,8 @@ extension AppEnvironment {
         }
     }
 
-    private func present(_ alert: NSAlert, completion: @escaping @MainActor (NSApplication.ModalResponse) -> Void) {
+    /// Hiện hộp thoại gắn vào cửa sổ chính (không chặn vòng dựng hình); không có cửa sổ thì hiện riêng.
+    func present(_ alert: NSAlert, completion: @escaping @MainActor (NSApplication.ModalResponse) -> Void) {
         if let window = NSApp.keyWindow ?? NSApp.mainWindow, window.attachedSheet == nil {
             alert.beginSheetModal(for: window) { response in
                 MainActor.assumeIsolated { completion(response) }

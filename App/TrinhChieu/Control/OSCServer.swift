@@ -188,7 +188,10 @@ final class OSCServer: @unchecked Sendable {
     }
 
     private func handle(_ data: Data, from host: String) {
-        let decision = policy.admit(host: host, at: ProcessInfo.processInfo.systemUptime)
+        // D13: giải mã trước để tính trần theo số thông điệp (một bundle tới 64 thông điệp), không theo số gói.
+        let messages = OSCCodec.decode(data)
+        let decision = policy.admit(
+            host: host, at: ProcessInfo.processInfo.systemUptime, count: max(1, messages.count))
         guard decision == .accept else {
             dropped += 1
             if dropped == 1 || dropped % 100 == 0 {
@@ -198,7 +201,6 @@ final class OSCServer: @unchecked Sendable {
             }
             return
         }
-        let messages = OSCCodec.decode(data)
         guard !messages.isEmpty else { return }
         let handler = self.handler
         DispatchQueue.main.async {

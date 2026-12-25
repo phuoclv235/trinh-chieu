@@ -92,13 +92,23 @@ struct LivePlacementOverlay: View {
         .focusable()
         .focused($focused)
         .focusEffectDisabled()
-        .onAppear { focused = true }
+        .onAppear {
+            focused = true
+            environment.livePlacementOverlayVisible(true)
+        }
+        .onDisappear { environment.livePlacementOverlayVisible(false) }
         .onKeyPress(.escape) {
             environment.endLivePlacementEditing()
             return .handled
         }
         .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
-            nudge(press.key, large: press.modifiers.contains(.shift))
+            let large = press.modifiers.contains(.shift)
+            switch press.key {
+            case .upArrow: environment.nudgeLivePlacement(dx: 0, dy: -1, large: large)
+            case .downArrow: environment.nudgeLivePlacement(dx: 0, dy: 1, large: large)
+            case .leftArrow: environment.nudgeLivePlacement(dx: -1, dy: 0, large: large)
+            default: environment.nudgeLivePlacement(dx: 1, dy: 0, large: large)
+            }
             return .handled
         }
         .onKeyPress(characters: ["z"]) { press in
@@ -272,33 +282,6 @@ struct LivePlacementOverlay: View {
         result.width = min(result.width, 1 - result.x)
         result.height = min(result.height, 1 - result.y)
         return result
-    }
-
-    private func nudge(_ key: KeyEquivalent, large: Bool) {
-        let layer = environment.livePlacementEditor.layer
-        if layer == .zoom, environment.isZoomRibbonLive {
-            let step = large ? 0.05 : 0.005
-            var style = environment.zoomRibbonStyle
-            switch key {
-            case .upArrow: style.lift += step
-            case .downArrow: style.lift -= step
-            default: return
-            }
-            environment.updateZoomRibbonStyle(style)
-            return
-        }
-        guard let geometry = environment.livePlacementGeometry(layer) else { return }
-        let step = large ? 0.05 : 0.005
-        var frame = geometry.frame
-        switch key {
-        case .upArrow: frame.y -= step
-        case .downArrow: frame.y += step
-        case .leftArrow: frame.x -= step
-        case .rightArrow: frame.x += step
-        default: return
-        }
-        environment.setLivePlacement(
-            LivePlacement(frame: frame, bleed: geometry.bleed), layer: layer, lookID: geometry.lookID)
     }
 
     // MARK: Dải Zoom

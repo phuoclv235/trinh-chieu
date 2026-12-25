@@ -348,6 +348,12 @@ struct NodesSettingsTab: View {
             return UIText.s(
                 "Không mở được cổng cho máy con: %@ Trình chiếu trên máy này vẫn chạy bình thường.", "\(reason)")
         }
+        if bridge.archiveUnavailable {
+            return String(
+                localized:
+                    "Chưa đọc được danh sách máy con đã ghép (Keychain chưa trả lời, có thể macOS đang hỏi quyền). Hệ thống đang đọc lại; các máy con chờ nối lại, không cần ghép lại."
+            )
+        }
         if bridge.archiveUnreadable {
             return String(localized: "Không đọc được danh sách máy con đã ghép; các máy cần ghép lại.")
         }

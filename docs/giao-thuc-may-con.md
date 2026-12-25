@@ -42,7 +42,7 @@ Kiểm theo thứ tự, trước việc của từng đường:
 1. Máy gọi ngoài mạng nội bộ: `403 {"error":"not-local"}`. Tầng ứng dụng lọc bằng `PeerPolicy` và kiểm `Host` (như remote web) rồi đưa kết quả vào `NodePeer.isLocal`; `NodeSync` không dùng `ControlWeb`. Máy gọi từ dải VPN đã khai báo (TM.14) chỉ được chuyển vào `/node/…`; đường khác của máy chủ web trả `403` thân rỗng rồi đóng (mục "Đường xa").
 2. Đường lạ dưới `/node/` (kể cả `/node/media/a/b`): `404 {"error":"not-found"}`. Đúng đường sai phương thức: `405 {"error":"method"}`.
 3. `POST /node/pair` quá giới hạn tốc độ: `429`.
-4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`. Đường `/node/standby/…` gọi bằng mã của máy con không phải máy dự phòng: `403 {"error":"not-standby"}` (TM.11).
+4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`. Máy chủ chưa nạp được danh sách đã ghép (Keychain quá hạn, macOS đang hỏi quyền) thì mã lạ nhận `503 {"error":"credentials-pending"}` kèm `Retry-After: 5`: máy con chờ rồi nối lại, không xoá mã (C4, dò lỗi 25/12). Đường `/node/standby/…` gọi bằng mã của máy con không phải máy dự phòng: `403 {"error":"not-standby"}` (TM.11).
 5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB, `POST /node/standby/ack` 4 KB, `POST /node/standby/request-handover` 1 KB.
 6. Thân không đọc được: `400 {"error":"body"}`.
 
@@ -372,7 +372,7 @@ Một máy con được máy chủ đánh dấu làm **máy dự phòng** (tối
 
 ## Mức bảo vệ
 
-Bằng remote web hiện nay: HTTP không mã hoá trong mạng nội bộ, **chưa có TLS**. Mã thiết bị đi trong tiêu đề `Authorization` dạng văn bản; ai nghe lén được mạng có thể lấy mã và nhận cảnh (chính thứ đang chiếu công khai) hay gửi báo cáo giả, nhưng không điều khiển được buổi nhóm. Giữ trong mạng nội bộ bằng `PeerPolicy` ở tầng ứng dụng; nên nối máy con bằng dây hoặc Wi-Fi riêng của ban kỹ thuật. Mã 6 số chỉ hiện trên màn của máy con và chỉ dùng được một lần trong 5 phút, sai 3 lần là huỷ; `POST /node/pair` bị giới hạn 6 lần mỗi phút mỗi địa chỉ. Kênh TLS là việc để sau (kế hoạch giai đoạn 2b mục 4.4 và 7), chưa ghi vào `docs/de-xuat.md`.
+Bằng remote web hiện nay: HTTP không mã hoá trong mạng nội bộ, **chưa có TLS**. Mã thiết bị đi trong tiêu đề `Authorization` dạng văn bản; ai nghe lén được mạng có thể lấy mã và nhận cảnh (chính thứ đang chiếu công khai) hay gửi báo cáo giả, nhưng không điều khiển được buổi nhóm. Giữ trong mạng nội bộ bằng `PeerPolicy` ở tầng ứng dụng; nên nối máy con bằng dây hoặc Wi-Fi riêng của ban kỹ thuật. Mã 6 số chỉ hiện trên màn của máy con và chỉ dùng được một lần trong 5 phút, sai 3 lần là huỷ; `POST /node/pair` bị giới hạn 6 lần mỗi phút mỗi địa chỉ. Kênh TLS là việc để sau (kế hoạch giai đoạn 2b mục 4.4 và 7; đề xuất 56 ở `docs/de-xuat.md`). Xác minh máy chủ trước khi máy con gửi mã thiết bị: đặc tả `plans/giai-doan-2b/TM.19-xac-minh-may-chu.md`, chưa code.
 
 Máy con đường xa (TM.14) cũng đi HTTP không mã hoá, nên bí mật trên đường dài do lớp VPN giữ: không mở cổng của máy chủ ra Internet, không chuyển tiếp cổng trên bộ định tuyến. Dải VPN mặc định tắt, chỉ mở `/node/…`.
 

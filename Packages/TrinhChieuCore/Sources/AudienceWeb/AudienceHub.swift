@@ -12,7 +12,12 @@ public actor AudienceHub {
     public static let stateEvent = "state"
     public static let closedEvent = "closed"
 
-    public static let defaultLimits = SSEFanout.Limits(maxSubscribers: 300, maxQueue: 8, replay: 4, keepAlive: 20)
+    /// Giữ kết nối mỗi 15 giây bằng sự kiện `ping` mà trang nghe được (D2): trang báo mất kết nối sau 30 giây im lặng,
+    /// nên tầng mạng phải gọi `sendKeepAlives` ít nhất mỗi 5 giây.
+    public static let defaultLimits = SSEFanout.Limits(
+        maxSubscribers: 300, maxQueue: 8, replay: 4, keepAlive: 15, keepAliveEvent: pingEvent)
+    /// Tên sự kiện giữ kết nối của trang hội chúng.
+    public static let pingEvent = "ping"
 
     private let fanout: SSEFanout
     /// Trần của luồng (số người xem, hàng đợi...).

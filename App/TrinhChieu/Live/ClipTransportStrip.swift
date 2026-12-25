@@ -190,6 +190,9 @@ private struct ScrubBar: View {
     @State private var hover: Double?
     @State private var drag: Double?
     @State private var cancelled = false
+    /// Chuột còn đang giữ trên thanh tua (kể cả sau khi Esc huỷ): lần kéo tiếp theo của cùng cú giữ chuột không mở
+    /// lại lần kéo (G13).
+    @State private var dragActive = false
     @State private var thumbnails = ClipFrameThumbnailer()
     @State private var hoveredMark: MediaCue.ID?
 
@@ -282,7 +285,15 @@ private struct ScrubBar: View {
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        if drag == nil { cancelled = false }
+                        if !dragActive {
+                            dragActive = true
+                            cancelled = false
+                            // Esc đi qua bộ nghe phím Trực tiếp trước (Esc của khung Media, của lớp): giao cho lần kéo.
+                            SeekDragCancel.handler = {
+                                cancelled = true
+                                drag = nil
+                            }
+                        }
                         guard !cancelled else { return }
                         drag = Double(min(max(0, value.location.x / width), 1)) * duration
                     }
@@ -290,6 +301,8 @@ private struct ScrubBar: View {
                         defer {
                             drag = nil
                             cancelled = false
+                            dragActive = false
+                            SeekDragCancel.handler = nil
                         }
                         guard !cancelled else { return }
                         // Bấm (không kéo) trúng vạch mốc: tua tới trước mốc 2 giây để thử.
@@ -305,7 +318,7 @@ private struct ScrubBar: View {
             )
             .background {
                 if drag != nil {
-                    // Esc khi đang kéo: huỷ, không tua.
+                    // Esc khi đang kéo: huỷ, không tua (dự phòng khi bộ nghe phím Trực tiếp không chạy).
                     Button("") {
                         cancelled = true
                         drag = nil
@@ -410,4 +423,10 @@ private struct FramePeek: View {
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 12, y: 6)
     }
+}
+
+/// Esc khi đang kéo thanh tua (G13): bộ nghe phím Trực tiếp gọi trước mọi phím khác, để Esc huỷ lần kéo thay vì rời
+/// khung Media hay rơi xuống lần kéo vẫn tiếp tục và tua khi thả chuột.
+@MainActor enum SeekDragCancel {
+    static var handler: (() -> Void)?
 }
