@@ -434,6 +434,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** để hàm test đồng bộ (`func … throws`, không `async`) và chạy phần chặn trên `Thread.detachNewThread`, chờ bằng `wait(timeout:)`; hoặc dùng `withCheckedContinuation` thay semaphore.
 - **Phòng:** không gọi `wait()` của semaphore, `lock()` của `NSLock` trực tiếp trong hàm `async`, kể cả test; `--quick` trên Linux không bắt được (mục 3).
 
+### CI-50. Thuộc tính trong `Task` lồng sau `guard let self` thiếu `self.`: Xcode trên Mac Studio biên dịch được, máy CI macOS không
+
+- **Dấu hiệu:** `reference to property '.*' in closure requires explicit use of 'self' to make capture semantics explicit`
+- **Lần gặp:** 1 (25/12, `WebPageAudio.swift:154` từ PR 507, lộ ở CI macOS của PR 525 và của `main`; `check.sh --full` trên Mac Studio vẫn đạt).
+- **Nguyên nhân:** `Task { [weak self] in … guard let self … }` lồng trong một closure khác: trình biên dịch mới cho bỏ `self.` sau `guard let self`, bản Xcode trên máy CI GitHub cũ hơn thì không cho khi closure lồng nhau.
+- **Cách sửa:** viết rõ `self.` cho mọi thuộc tính dùng sau `guard let self` trong closure lồng.
+- **Phòng:** trong `Task` lồng, luôn viết `self.`; `--quick` trên Linux và Mac Studio không bắt được (mục 3).
+
 ## 5. Mẫu thêm mục mới
 
 ```
