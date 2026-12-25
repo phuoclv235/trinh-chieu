@@ -112,8 +112,12 @@ public struct StageDirector: Sendable, Equatable {
         case .showStripPage(let page):
             state.showStripPage(page)
         case .stepPage(let step):
+            let current = frame
             if state.layout == .spotlightStrip {
                 state.showStripPage(max(0, state.stripPage + step))
+            } else if state.layout == .grid, current.gridPage.count <= 1, current.stripPage.count > 1 {
+                // Lưới vừa một trang, hàng thẻ tên người tắt camera nhiều trang: lật hàng thẻ (L7).
+                state.showStripPage(min(max(0, current.stripPage.index + step), current.stripPage.count - 1))
             } else {
                 state.showGridPage(max(0, state.gridPage + step))
             }

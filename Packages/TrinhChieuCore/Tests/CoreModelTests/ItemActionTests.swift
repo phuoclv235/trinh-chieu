@@ -245,6 +245,15 @@ struct ItemActionTests {
         #expect(world.state.itemRestore == nil)
     }
 
+    @Test("L4: tới mục media có lớp riêng bằng Next cũng chạy hành động khi vào mục như bấm thẳng")
+    func layeredMediaItemByNext() {
+        let world = ItemWorld(layered: [.setStageMessage("Clip")])
+        world.enter(world.itemC)
+        world.controller.send(.next)
+        #expect(world.state.overlayMedia == world.video)
+        #expect(world.state.stageMessage == "Clip")
+    }
+
     // MARK: - Trả lại khi rời mục
 
     @Test("Rời mục: Cảnh, nền, Zoom, phụ đề, thông báo trở về như trước; nhạc của hành động mờ dần")
@@ -450,5 +459,41 @@ struct ItemActionTests {
         let broken = await fixture.report().findings.filter { $0.kind == .brokenItemAction }
         #expect(broken.map(\.subject) == ["macro:\(fixedID(1741).uuidString)"])
         #expect(broken.first?.planItemID == fixedID(304))
+    }
+
+    // MARK: - L2: rời mục có hành động đổi nguồn vào
+
+    @Test("L2: Dải Zoom đang bật trước mục đổi nguồn vào: rời mục trả lại Dải, không thành Sân khấu toàn màn")
+    func restoresZoomRibbon() {
+        let world = ItemWorld(b: [.setInputLive(.zoomWindow, true)])
+        world.library.provider.inputs[.zoomFeed(.stage)] = InputRef(
+            id: .zoomFeed(.stage), crop: UnitRect(x: 0, y: 0, width: 1, height: 1))
+        world.enter(world.itemA)
+        #expect(world.controller.send(.setZoomRibbon(true)) == .applied)
+        #expect(world.state.zoomRibbon)
+        world.enter(world.itemB)
+        // Hành động "Bật Zoom" đổi sang Zoom toàn màn (cửa sổ hay Sân khấu tuỳ Cầu nối), tắt Dải.
+        #expect(world.state.pinnedInput != nil)
+        #expect(!world.state.zoomRibbon)
+        world.enter(world.itemC)
+        #expect(world.state.pinnedInput?.id == .zoomFeed(.stage))
+        #expect(world.state.zoomRibbon)
+    }
+
+    @Test("L2: nguồn đang ghim ở Nền, mục đưa nó lên lớp Zoom: rời mục trả nguồn về Nền, lớp Zoom trống")
+    func restoresInputOnBackground() {
+        let world = ItemWorld(b: [.setInputLive(.zoomWindow, true)])
+        world.enter(world.itemA)
+        #expect(world.controller.send(.setLayerInput(.background, .zoomWindow)) == .applied)
+        world.enter(world.itemB)
+        #expect(world.state.pinnedInput?.id == .zoomWindow)
+        if case .input? = world.state.layers[.background] { Issue.record("Nguồn còn ở Nền") }
+        world.enter(world.itemC)
+        #expect(world.state.pinnedInput == nil)
+        guard case .input(let ref)? = world.state.layers[.background] else {
+            Issue.record("Nền không có lại nguồn")
+            return
+        }
+        #expect(ref.id == .zoomWindow)
     }
 }

@@ -19,4 +19,15 @@ struct StageCommandsTests {
         #expect(CountdownInput.seconds("100000") == nil)
         #expect(CountdownInput.text(270) == "04:30")
     }
+
+    @Test("G39: số phút cực lớn không tràn số làm văng app; giá trị hỏng trong cài đặt hiện 00:00")
+    func hugeValues() {
+        #expect(CountdownInput.seconds("9223372036854775807:00") == nil)
+        #expect(CountdownInput.seconds("153722867280912930:59") == nil)
+        #expect(CountdownInput.seconds("-5:00") == nil)
+        #expect(CountdownInput.seconds("9223372036854775807") == nil)
+        #expect(CountdownInput.text(.infinity) == "00:00")
+        #expect(CountdownInput.text(.nan) == "00:00")
+        #expect(CountdownInput.text(1e300) == "1440:00")
+    }
 }

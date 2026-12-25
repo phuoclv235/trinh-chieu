@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
@@ -14,10 +15,14 @@ private let placementLog = Logger(.output, "LivePlacement")
     var isEditing = false {
         didSet { Self.capturesKeys = isEditing }
     }
-    /// Bộ nghe phím Trực tiếp nhường các phím ``capturedKeyCodes`` khi đang Chỉnh vị trí.
+    /// Bộ nghe phím Trực tiếp đưa các phím ``capturedKeyCodes`` cho ``keyHandler`` khi đang Chỉnh vị trí.
     static var capturesKeys = false
+    /// Xử lý phím của chế độ Chỉnh vị trí (mã phím, phím bổ trợ); `true` là đã dùng phím. Gắn khi vào chế độ.
+    static var keyHandler: ((UInt16, NSEvent.ModifierFlags) -> Bool)?
     /// Mũi tên (123–126), Esc (53), Z (6).
     static let capturedKeyCodes: Set<UInt16> = [123, 124, 125, 126, 53, 6]
+    /// Số lớp kéo thả đang hiện trên khung xem trước (G12): về 0 khi khung bị gập thì thoát chế độ.
+    @ObservationIgnored var visibleOverlays = 0
     /// Khối đang chọn.
     var layer: PlacedLayer = .zoom
     /// Vị trí đang kéo dở: chưa ghi vào cài đặt (ghi khi thả chuột), chỉ đưa vào thiết lập của lõi.
@@ -76,12 +81,72 @@ extension AppEnvironment {
         {
             editor.layer = other
         }
+        LivePlacementEditor.keyHandler = { [weak self] keyCode, flags in
+            self?.handleLivePlacementKey(keyCode, flags: flags) ?? false
+        }
         editor.isEditing = true
+        // Khung xem trước LED đang gập: lớp kéo thả không hiện được thì thoát luôn (G12).
+        livePlacementOverlayVisible(true)
+        livePlacementOverlayVisible(false)
     }
 
     func endLivePlacementEditing() {
         commitLivePlacementDraft()
         livePlacementEditor.isEditing = false
+        LivePlacementEditor.keyHandler = nil
+    }
+
+    /// Lớp kéo thả hiện ra hay biến mất. Khung xem trước bị gập (không còn lớp nào hiện) quá 0,3 giây thì thoát
+    /// Chỉnh vị trí (G12): phím mũi tên trả về sang trang, không dời khối không ai thấy. Chờ 0,3 giây để lần dựng lại
+    /// giao diện (biến mất rồi hiện lại ngay) không làm thoát.
+    func livePlacementOverlayVisible(_ visible: Bool) {
+        let editor = livePlacementEditor
+        editor.visibleOverlays = max(0, editor.visibleOverlays + (visible ? 1 : -1))
+        guard !visible, editor.visibleOverlays == 0, editor.isEditing else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, self.livePlacementEditor.isEditing, self.livePlacementEditor.visibleOverlays == 0 else {
+                return
+            }
+            placementLog.notice("Khung xem trước LED bị gập: thoát Chỉnh vị trí")
+            self.endLivePlacementEditing()
+        }
+    }
+
+    /// Phím khi đang Chỉnh vị trí (G12), do bộ nghe phím Trực tiếp gọi: mũi tên dời 0,5% (Shift 5%), Esc thoát,
+    /// ⌘Z hoàn tác, Z chữ thường không làm gì (không xoá lớp).
+    func handleLivePlacementKey(_ keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool {
+        let large = flags.contains(.shift)
+        switch keyCode {
+        case 53: endLivePlacementEditing()
+        case 123: nudgeLivePlacement(dx: -1, dy: 0, large: large)
+        case 124: nudgeLivePlacement(dx: 1, dy: 0, large: large)
+        case 125: nudgeLivePlacement(dx: 0, dy: 1, large: large)
+        case 126: nudgeLivePlacement(dx: 0, dy: -1, large: large)
+        case 6:
+            guard flags.contains(.command) else { return false }
+            undoLivePlacement()
+        default: return false
+        }
+        return true
+    }
+
+    /// Dời khối đang chọn một bước theo hướng `dx`, `dy` (−1, 0, 1). Dải Zoom chỉ lên xuống.
+    func nudgeLivePlacement(dx: Int, dy: Int, large: Bool) {
+        let layer = livePlacementEditor.layer
+        let step = large ? 0.05 : 0.005
+        if layer == .zoom, isZoomRibbonLive {
+            guard dy != 0 else { return }
+            var style = zoomRibbonStyle
+            style.lift -= Double(dy) * step
+            updateZoomRibbonStyle(style)
+            return
+        }
+        guard let geometry = livePlacementGeometry(layer) else { return }
+        var frame = geometry.frame
+        frame.x += Double(dx) * step
+        frame.y += Double(dy) * step
+        setLivePlacement(LivePlacement(frame: frame, bleed: geometry.bleed), layer: layer, lookID: geometry.lookID)
     }
 
     /// Kéo dở: đổi ngay trên LED và xem trước, chưa ghi cài đặt. Gọi ``commitLivePlacementDraft()`` khi thả chuột.

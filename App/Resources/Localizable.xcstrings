@@ -69575,6 +69575,50 @@
           }
         }
       }
+    },
+    "Bỏ mục đang chiếu?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the item on screen?"
+          }
+        }
+      }
+    },
+    "Bỏ mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove item"
+          }
+        }
+      }
+    },
+    "Mục này đang lên màn LED. Bỏ khỏi chương trình thì chữ rời màn LED. Bấm ⌘Z để lấy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item is on the LED screen. Removing it from the service plan takes its text off the LED screen. Press ⌘Z to bring it back."
+          }
+        }
+      }
+    },
+    "không nhận được tiếng từ \"%@\", đang thử nối lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no sound from \"%@\", trying to reconnect"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

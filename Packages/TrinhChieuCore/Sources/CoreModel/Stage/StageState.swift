@@ -167,10 +167,18 @@ public struct StageState: Sendable, Equatable {
         }
         let present = Set(incoming.map(\.id))
 
-        for id in order where !present.contains(id) {
+        // Rời từ chỗ cuối lên (L3): chỗ ghi nhớ của người rời trước không bị lệch vì người sau đã bị gỡ khỏi `order`.
+        for id in order.reversed() where !present.contains(id) {
             depart(id)
         }
-        for member in incoming {
+        // Người mới và người đang có trước, rồi người vào lại theo chỗ cũ tăng dần: hai người rớt cùng lúc rồi vào lại
+        // thì về đúng thứ tự đã sắp, không phụ thuộc thứ tự Cầu nối báo.
+        let returning = incoming.filter { members[$0.id] == nil && remembered[$0.name] != nil && !$0.name.isEmpty }
+        let returningIDs = Set(returning.map(\.id))
+        for member in incoming where !returningIDs.contains(member.id) {
+            arrive(member)
+        }
+        for member in returning.sorted(by: { (remembered[$0.name]?.index ?? 0) < (remembered[$1.name]?.index ?? 0) }) {
             arrive(member)
         }
 

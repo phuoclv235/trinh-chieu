@@ -53,6 +53,9 @@ public enum CaptionRouting {
     public static let readingOverlap = 0.7
     /// Đoạn quá ngắn ("A-men") không đủ để nhận là lời đọc Kinh Thánh.
     public static let minimumReadingWords = 4
+    /// Nguyên văn dài hơn chừng này (cả chương, "Thi Thiên 23") không hiện một lần thành một khối chữ: các cụm đọc được
+    /// dịch máy như thường (K1).
+    public static let maxScriptureCharacters = 600
 }
 
 /// Chọn cách làm phụ đề cho một đoạn lời gốc và một ngôn ngữ đích.

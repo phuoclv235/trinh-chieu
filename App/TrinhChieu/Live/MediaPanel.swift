@@ -20,6 +20,8 @@ struct MediaPanel: View {
     /// Chữ trong ô Tìm mọi thứ (`⌘F`, T1.25 PR 5). Có chữ thì kết quả gom nhóm thay lưới thẻ.
     @State private var query = ""
     @State private var everything: EverythingResult = .empty
+    /// Chữ tìm mà `everything` là kết quả của nó (G4: ↩ ngay sau khi gõ không được chạy kết quả của chữ cũ).
+    @State private var everythingQuery = ""
     /// Nhóm "Gần nghĩa" (TA.5 PR 3), tìm sau kết quả khớp chữ.
     @State private var related: RelatedResult = .empty
     /// Công tắc "Tìm theo nghĩa" (nhớ theo máy, mặc định bật: chạy hoàn toàn trên máy).
@@ -408,8 +410,15 @@ struct MediaPanel: View {
             .onKeyPress(.upArrow) { moveResult(-1) }
             .onKeyPress(.downArrow) { moveResult(1) }
             .onKeyPress(.return, phases: .down) { press in
-                guard isSearching, let row = selectedRow else { return .ignored }
-                perform(row, secondary: press.modifiers.contains(.command))
+                guard isSearching else { return .ignored }
+                let secondary = press.modifiers.contains(.command)
+                guard everythingQuery == query else {
+                    // Kết quả còn của chữ cũ (đang chờ 120 ms): tìm ngay chữ đang gõ rồi mới làm (G4).
+                    performAfterSearch(secondary: secondary)
+                    return .handled
+                }
+                guard let row = selectedRow else { return .ignored }
+                perform(row, secondary: secondary)
                 return .handled
             }
             .onKeyPress(.escape) {
@@ -574,6 +583,24 @@ struct MediaPanel: View {
         everything.rowsInKeyboardOrder + (searchesMeaning ? related.songs + related.verses : [])
     }
 
+    /// `↩` khi kết quả chưa theo kịp chữ đang gõ: tìm ngay, không chờ, rồi làm như bấm dòng đầu. Chữ đổi tiếp trong
+    /// lúc tìm thì thôi (lần tìm theo khoá sẽ cập nhật lưới).
+    private func performAfterSearch(secondary: Bool) {
+        let asked = query
+        Task { @MainActor in
+            let result = await environment.searchEverything(asked)
+            guard query == asked else { return }
+            everything = result
+            everythingQuery = asked
+            related = .empty
+            selectedResult = nil
+            selectRowIfNeeded()
+            if let row = selectedRow {
+                perform(row, secondary: secondary)
+            }
+        }
+    }
+
     /// Chờ 120 ms sau phím cuối rồi mới tìm; truy vấn mới huỷ lần tìm cũ (task theo khoá), kết quả cũ giữ tới khi có
     /// kết quả mới để khỏi chớp.
     private func searchEverything() async {
@@ -585,9 +612,11 @@ struct MediaPanel: View {
         }
         try? await Task.sleep(for: .milliseconds(120))
         guard !Task.isCancelled else { return }
-        let result = await environment.searchEverything(query)
+        let asked = query
+        let result = await environment.searchEverything(asked)
         guard !Task.isCancelled else { return }
         everything = result
+        everythingQuery = asked
         // Gần nghĩa của câu hỏi cũ có thể trùng dòng khớp chữ mới: bỏ trước, tìm lại ngay sau.
         related = .empty
         selectRowIfNeeded()

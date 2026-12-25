@@ -334,4 +334,18 @@ struct StageBoardCommandTests {
         director.setMotion(StageMotion(style: .cut), at: at(30))
         #expect(director.playExit(at: at(31)) == 0)
     }
+
+    @Test("L7: Lưới có hàng thẻ tên người tắt camera nhiều trang: lật trang lật hàng thẻ")
+    func stepPageTurnsNameRow() {
+        var director = StageDirector(area: main)
+        let people = (1...UInt32(40)).map { ZoomParticipant(id: $0, displayName: "Người \($0)", hasVideo: $0 <= 2) }
+        _ = director.update(roster: ZoomRoster(participants: people), speaker: nil, at: at(0))
+        let before = director.frame
+        #expect(before.gridPage.count <= 1)
+        #expect(before.stripPage.count > 1)
+        _ = director.perform(.stepPage(1), at: at(1))
+        #expect(director.frame.stripPage.index == 1)
+        _ = director.perform(.stepPage(-1), at: at(2))
+        #expect(director.frame.stripPage.index == 0)
+    }
 }
