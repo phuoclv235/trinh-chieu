@@ -1,6 +1,6 @@
 # TM.19 Xác minh máy chủ và lấy lại trạng thái sau khi tràn hàng
 
-Trạng thái: đặc tả code (Fable 5.2, 2026-12-25). Sửa hai mã C1 và C6 của báo cáo dò lỗi 25/12 (đợt 4, `plans/CHECKLIST.md` mục 1 dòng 2026-12-25). Chưa code. Phần code giao Opus 5.5. Chờ Phuoc chọn phương án ở mục 3; đặc tả viết theo phương án A (khuyến nghị).
+Trạng thái: đặc tả code (Fable 5.2, 2026-12-25). Sửa hai mã C1 và C6 của báo cáo dò lỗi 25/12 (đợt 4, `plans/CHECKLIST.md` mục 1 dòng 2026-12-25). Chưa code. Phần code giao Opus 5.5. Làm theo phương án A ở mục 3 (coordinator chọn theo khuyến nghị 2026-12-25, Phuoc chưa bấm chọn; đổi lại sau được).
 
 Đọc trước: `Packages/TrinhChieuCore/Sources/NodeSync/CLAUDE.md`, `docs/giao-thuc-may-con.md` (mục "Tìm máy chủ", "Ghép máy con", "Máy dự phòng", "Mức bảo vệ"), `plans/giai-doan-2b/TM.11-may-du-phong-nong.md` mục 5.4.
 
@@ -26,7 +26,7 @@ Hai lỗi đều có sẵn từ v0.9.34 và đụng hợp đồng giữa hai má
 4. **Không tự xoá mã ghép theo lời chưa xác thực.** Chỉ xoá khi máy chủ chứng minh được là nó đã gỡ máy con này, hoặc khi người trực bấm "Rời máy chủ này…" ở máy con.
 5. **Không hạ cấp.** Máy con đã từng thấy máy chủ của mình chứng minh được thì từ đó không nhận máy nào không chứng minh được.
 
-## 3. Phương án về trải nghiệm (chờ Phuoc chọn)
+## 3. Phương án về trải nghiệm (đang làm theo A)
 
 Chỗ đổi trải nghiệm duy nhất là: máy con đã ghép có phải ghép lại sau khi cập nhật không.
 
@@ -226,6 +226,6 @@ Danh sách thử tay (hai máy Mac, thêm một máy thứ ba nếu có):
 
 ## 10. Cần xác nhận
 
-- Phương án A, B hay C ở mục 3 (đang theo A).
+- Phương án ở mục 3: làm theo A (coordinator chọn 2026-12-25). Phuoc muốn B hoặc C thì đổi được sau, không phải làm lại phần lõi.
 - VPN của phòng phụ có đổi địa chỉ đích giữa đường không. Không chặn: máy con đường xa nối bằng địa chỉ gõ tay nên không so `addr`.
 - Thời hạn dấu đã gỡ 30 ngày và trần 16 mục là số tự chọn.
