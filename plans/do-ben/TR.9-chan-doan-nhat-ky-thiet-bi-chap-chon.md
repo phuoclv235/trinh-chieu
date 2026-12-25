@@ -1,6 +1,6 @@
 # TR.9 Công cụ chẩn đoán, nhật ký rõ ràng và độ bền khi thiết bị chập chờn
 
-**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 (sau khi Phuoc duyệt) · **Ngày:** 2026-12-25 · **Trạng thái:** đề xuất, chờ Phuoc chọn phương án và duyệt mẫu `design/diagnostics.html`.
+**Lập kế hoạch:** Fable 5.2 · **Code:** Opus 5.5 (sau khi Phuoc duyệt) · **Ngày:** 2026-12-25 · **Trạng thái:** Phuoc duyệt cả ba phần theo đề xuất (A, A, A) và mẫu `design/diagnostics.html` ngày 2026-12-25, 21:57 giờ VN. Sẵn sàng code.
 
 Lời Phuoc (2026-12-25, 21:48 giờ VN): "Bổ sung công cụ chẩn đoán lỗi và log rõ ràng, cũng như độ bền khi các thiết bị chập chờn".
 
@@ -175,7 +175,6 @@ Mỗi PR theo `plans/do-ben/README.md` mục 5 và có: test với sổ hỏng, 
 
 ## 7. Cần xác nhận
 
-- Phuoc chọn phương án cho ba phần (khuyến nghị A, A, A) và duyệt mẫu `design/diagnostics.html`.
 - Phím tắt `⌥⌘T` cho Bảng Tình trạng và `⌃⌘M` cho Đánh dấu lúc này: cần soát trùng với `KeyBindingDefaults` khi viết mã.
 - `OSLogStore` có đọc được nhật ký của lần chạy trước hay không: tra tài liệu Apple hiện hành ở PR 3.
 - Phần tiếng vào (phiên dịch, gửi Zoom) hiện nối lại thế nào: rà ở đặc tả PR 5.
