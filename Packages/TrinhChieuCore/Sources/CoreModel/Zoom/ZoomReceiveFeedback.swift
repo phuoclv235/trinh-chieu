@@ -5,11 +5,16 @@ public enum ZoomReceiveFeedback {
     /// cỡ cần báo ``ZoomBridgeBudgets/recordRejection(on:applying:resolution:)``. `nil`: chạy đủ.
     ///
     /// Màn chia sẻ luôn chạy 1080p nên không bao giờ thấp hơn kế hoạch.
+    ///
+    /// `notBudget`: luồng Cầu nối báo bị từ chối vì lý do khác hết ngân sách (người vừa rời, chưa có hình, lỗi SDK
+    /// thoáng qua). Bỏ qua các luồng này: hạ trần vì chúng thì trần bị hạ tới hết cuộc họp (L1).
     public static func shortfall(
         planned: [(target: ZoomStreamTarget, resolution: ZoomResolution)],
-        actual: [ZoomStreamTarget: ZoomResolution], failed: Set<ZoomStreamTarget>
+        actual: [ZoomStreamTarget: ZoomResolution], failed: Set<ZoomStreamTarget>,
+        notBudget: Set<ZoomStreamTarget> = []
     ) -> ZoomResolution? {
         for item in planned {
+            if notBudget.contains(item.target) { continue }
             if failed.contains(item.target) {
                 return item.resolution
             }

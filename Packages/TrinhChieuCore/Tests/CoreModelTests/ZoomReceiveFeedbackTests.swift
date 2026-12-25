@@ -29,6 +29,23 @@ struct ZoomReceiveFeedbackTests {
         #expect(ZoomReceiveFeedback.shortfall(planned: planned, actual: actual, failed: []) == .p720)
     }
 
+    @Test("L1: luồng bị từ chối vì lý do khác hết ngân sách thì không tính là thiếu, không hạ trần")
+    func nonBudgetFailureIgnored() {
+        let actual: [ZoomStreamTarget: ZoomResolution] = [
+            .share(9): .p1080, .participant(2): .p360, .participant(3): .p180,
+        ]
+        let failed: Set<ZoomStreamTarget> = [.participant(1)]
+        #expect(ZoomReceiveFeedback.shortfall(planned: planned, actual: actual, failed: failed) == .p720)
+        #expect(
+            ZoomReceiveFeedback.shortfall(
+                planned: planned, actual: actual, failed: failed, notBudget: [.participant(1)]) == nil)
+        // Luồng sau đó thật sự hết ngân sách thì vẫn báo cỡ của luồng đó.
+        #expect(
+            ZoomReceiveFeedback.shortfall(
+                planned: planned, actual: actual.filter { $0.key != .participant(2) },
+                failed: failed.union([.participant(2)]), notBudget: [.participant(1)]) == .p360)
+    }
+
     @Test("Lời báo: thiếu hình đếm người (không đếm màn chia sẻ, không đếm trùng); đủ mà bị hạ thì chú thích")
     func notice() {
         let wanted: [ZoomStreamTarget] = [

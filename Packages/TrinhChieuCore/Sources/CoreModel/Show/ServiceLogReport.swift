@@ -53,6 +53,9 @@ public struct ServiceLogReport: Sendable, Hashable {
         public var plannedDuration: Double?
         /// Thời lượng thật trừ dự kiến (giây); dương là quá giờ.
         public var drift: Double?
+        /// Kinh Thánh chiếu nhanh, media chiếu thẳng (ngoài chương trình): nguồn của đoạn, để không gộp nhầm (L6).
+        public var reference: String? = nil
+        public var mediaID: MediaID? = nil
 
         public var duration: Double { max(0, endedAt.timeIntervalSince(startedAt)) }
     }
@@ -244,6 +247,7 @@ private struct Builder {
     private func sameTarget(_ segment: ServiceLogReport.Segment, _ event: ServiceLogEvent) -> Bool {
         if let item = event.itemID { return segment.itemID == item }
         return segment.itemID == nil && segment.presentationID == event.presentationID
+            && segment.reference == event.reference && segment.mediaID == (event.type == .goLive ? event.mediaID : nil)
     }
 
     private mutating func closeSegment(at time: Date, cleared: Bool) {
@@ -281,7 +285,14 @@ private struct Builder {
             planned = item.plannedDuration
             title = item.text.split(separator: "\n").first.map(String.init)
         case nil:
-            break
+            // Ngoài chương trình (L6): Kinh Thánh chiếu nhanh, media chiếu thẳng.
+            if let reference = event.reference {
+                kind = .scripture
+                title = reference
+            } else if let media = event.mediaID {
+                kind = .media
+                title = catalog.mediaName(media)
+            }
         }
         if kind == .unknown, let id = presentationID {
             switch catalog.presentationKind(id) {
@@ -296,7 +307,8 @@ private struct Builder {
             id: 0, itemID: event.itemID, presentationID: presentationID,
             title: cleanTitle.flatMap { $0.isEmpty ? nil : $0 } ?? ServiceLogReport.missingTitle, kind: kind,
             startedAt: event.at, endedAt: event.at, slideChanges: 1,
-            plannedDuration: planned.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }, drift: nil)
+            plannedDuration: planned.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }, drift: nil,
+            reference: event.itemID == nil ? event.reference : nil, mediaID: event.itemID == nil ? event.mediaID : nil)
     }
 
     private func songUses() -> [ServiceLogReport.SongUse] {

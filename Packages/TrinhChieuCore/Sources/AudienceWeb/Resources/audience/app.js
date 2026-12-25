@@ -277,6 +277,8 @@
     source.addEventListener("state", function (event) { heard(); render(parse(event.data)); });
     source.addEventListener("resync", function (event) { heard(); render(parse(event.data)); });
     source.addEventListener("closed", function () { closed(); });
+    // Máy chủ gửi "ping" mỗi 15 giây khi rảnh (D2): luồng còn sống thì không báo mất kết nối.
+    source.addEventListener("ping", function () { heard(); });
     source.onopen = function () { heard(); stopPolling(); };
     source.onerror = function () {
       // Đông người (503) hoặc mất mạng: chuyển sang hỏi định kỳ, thử lại luồng sau.

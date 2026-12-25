@@ -41,6 +41,22 @@ struct ZoomFeedHubTests {
         #expect(hub.latestFrame(for: Self.speaker) == nil)
     }
 
+    @Test("Z6: luồng đã thôi hết hạn giữ khung cuối thì trả bộ nhớ; luồng đang nhận không bị dọn")
+    func prunesForgottenStreams() throws {
+        let clock = TestClock()
+        let hub = ZoomFeedHub(now: clock.read)
+        hub.receive(bridge: .main, key: "p:7", index: 0, surfaces: try Self.pool(width: 320, height: 180))
+        hub.receive(bridge: .main, key: "p:8", index: 0, surfaces: try Self.pool(width: 320, height: 180))
+        hub.forget(Self.alice)
+        #expect(hub.streamCount == 2)
+        clock.advance(6)
+        // Luồng p:8 im 6 giây (người tắt camera) vẫn giữ bể để nhận lại số thứ tự khi bật lại.
+        hub.pruneExpired()
+        #expect(hub.streamCount == 1)
+        hub.receive(bridge: .main, key: "p:8", index: 1, surfaces: nil)
+        #expect(hub.latestIndex(of: ZoomStreamKey(bridge: .main, target: .participant(8))) == 1)
+    }
+
     @Test("Tin sai từ cầu nối: bỏ qua, không sập")
     func ignoresBadMessages() throws {
         let hub = ZoomFeedHub(now: TestClock().read)

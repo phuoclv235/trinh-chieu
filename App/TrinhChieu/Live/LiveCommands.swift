@@ -4,6 +4,13 @@ import LibraryStore
 import os
 
 /// Thao tác của chế độ Trực tiếp. Mọi thao tác lên màn đi qua `ShowController.send` (qua ``AppEnvironment/send(_:)``).
+/// Nơi giữ bước hoàn tác của chế độ Trực tiếp (G3, ``UndoOrder``).
+enum UndoSlot: Hashable, Sendable {
+    case presentation, template, plan, playlist, mediaRole, mediaDelete, slideEdit
+    /// Chồng hoàn tác của chương trình đang mở.
+    case planEdit
+}
+
 extension AppEnvironment {
     /// Nguồn đang xem ở lưới giữa: nguồn vừa chọn, không thì nguồn đang chiếu.
     var browsedSource: LiveSource? {
@@ -167,9 +174,7 @@ extension AppEnvironment {
         case .clearAudio: clearAudio()
         case .cutAudio: cutAudio()
         case .toggleAudioPause: toggleAudioPause()
-        case .undo:
-            return undoPresentationDelete() || undoPlanTemplateDelete() || undoPlanDelete() || undoPlaylistDelete()
-                || undoMediaRole() || undoMediaDelete() || undoSlideAttach() || undoPlan()
+        case .undo: return undoNewest()
         case .redo: return redoPlan()
         case .delete: return deleteSelectedPlanItem()
         case .toggleZoomSource: Task { await toggleZoomSource() }
@@ -199,6 +204,13 @@ extension AppEnvironment {
     var isZoomSourceLive: Bool {
         guard let id = show?.state.pinnedInput?.id else { return false }
         return id == .zoomWindow || id == .zoomFeed(.speaker) || id == .zoomFeed(.share) || id == .zoomFeed(.stage)
+    }
+
+    /// Zoom đang trên LED mà mất hình (giữ khung cuối): thanh cảnh báo báo, và khi hình về thì lần mất sau báo lại
+    /// (G17).
+    var isZoomPictureLost: Bool {
+        guard isZoomSourceLive, case .lost = zoomSource.phase else { return false }
+        return true
     }
 
     /// Nguồn Zoom đang trên LED (chụp cửa sổ hay hình nhận qua Cầu nối).
@@ -262,6 +274,31 @@ extension AppEnvironment {
         content?.inputs[.zoomWindow] = zoomSource.inputRef
         if isZoomSourceLive {
             send(.setInputLive(.zoomWindow, true))
+        }
+    }
+
+    /// `⌘Z` ở chế độ Trực tiếp: hoàn tác thao tác vừa làm nhất (G3), thử lần lượt từ mới tới cũ. Nơi chưa có dấu
+    /// (chồng hoàn tác của chương trình có từ trước) đứng sau theo thứ tự cũ.
+    func undoNewest() -> Bool {
+        let fallback: [UndoSlot] = [
+            .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .planEdit,
+        ]
+        for slot in undoOrder.newestFirst(fallback) where undo(slot) {
+            return true
+        }
+        return false
+    }
+
+    private func undo(_ slot: UndoSlot) -> Bool {
+        switch slot {
+        case .presentation: return undoPresentationDelete()
+        case .template: return undoPlanTemplateDelete()
+        case .plan: return undoPlanDelete()
+        case .playlist: return undoPlaylistDelete()
+        case .mediaRole: return undoMediaRole()
+        case .mediaDelete: return undoMediaDelete()
+        case .slideEdit: return undoSlideAttach()
+        case .planEdit: return undoPlan()
         }
     }
 }

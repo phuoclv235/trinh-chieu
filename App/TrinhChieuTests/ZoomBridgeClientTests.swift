@@ -240,6 +240,21 @@ struct ZoomBridgeClientTests {
         try await until { fake.commands.last?.cmd == "leave" }
     }
 
+    @Test("Z4: Rời rồi vào phòng lần nữa dùng lại Cầu nối đang mở, không mở lại, không tốn lượt sập")
+    func rejoinReusesOpenBridge() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        client.leave()
+        try await until { fake.commands.last?.cmd == "leave" }
+        client.join(meeting: "2", passcode: "")
+        try await until { fake.commands.last { $0.cmd == "join" }?.meeting == "2" }
+        try await until { client.status == .receiving }
+        #expect(fake.opens == 1)
+        #expect(fake.commands.map(\.cmd) == ["configure", "join", "leave", "configure", "join"])
+    }
+
     @Test("Khung qua XPC vào Hub; luồng đăng ký gửi lại sau khi cầu nối mở lại")
     func framesAndSubscriptions() async throws {
         let fake = FakeBridge()

@@ -69,6 +69,8 @@ public struct ServiceLogEvent: Sendable, Hashable, Codable {
     public var position: Double?
     /// Vị trí lúc bấm tua (giây từ đầu clip), với `layerSeek` (T1.24).
     public var fromPosition: Double?
+    /// Địa chỉ Kinh Thánh chiếu nhanh (ngoài chương trình), với `goLive` (L6). Media chiếu thẳng ghi ở `mediaID`.
+    public var reference: String?
 
     public init(
         at: Date, type: ServiceLogEventType, itemID: UUID? = nil, presentationID: UUID? = nil, slideID: UUID? = nil,
