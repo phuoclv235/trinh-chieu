@@ -50,8 +50,9 @@ public enum AgentLimits {
     public static let maxLineBytes = 1 << 20
     /// Chữ trong kết quả công cụ tối đa 64 KiB.
     public static let maxResultTextBytes = 64 << 10
-    /// Số kết nối cùng lúc.
-    public static let maxConnections = 2
+    /// Số kết nối cùng lúc. Claude Desktop giữ tới hai cầu (cửa sổ chat và tác vụ nền), thêm một hai phiên Claude Code;
+    /// quá trần thì kết nối mới nhận ``AgentHello/busyLine`` rồi bị đóng (TY.1 mục 4.9).
+    public static let maxConnections = 4
     /// Số dòng Hoạt động gần đây giữ trong bộ nhớ.
     public static let activityCapacity = 200
 }

@@ -54,6 +54,12 @@ public enum AgentLinkText {
     public static let notAddedHere = AgentLinkUIText.t("Chỉ gỡ được mục chính bạn vừa thêm trong lần kết nối này.")
     public static let unavailable = AgentLinkUIText.t(
         "Hệ thống chưa mở hoặc chưa bật Kết nối Claude ở Cài đặt › Claude.")
+    /// Cầu nhận ``AgentHello/busyLine``: đã đủ kết nối cùng lúc.
+    public static var busy: String {
+        AgentLinkUIText.s(
+            "Đã đủ %@ kết nối Claude cùng lúc. Bạn đóng bớt cửa sổ Claude Desktop hay phiên Claude Code không dùng rồi thử lại.",
+            "\(AgentLimits.maxConnections)")
+    }
     public static let unknownTool = AgentLinkUIText.t("Không có công cụ này.")
 
     public static func badArguments(_ error: AgentArgumentError) -> String {

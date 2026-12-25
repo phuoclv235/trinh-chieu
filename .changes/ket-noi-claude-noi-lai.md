@@ -1,0 +1,2 @@
+patch
+Kết nối Claude: Claude Desktop và Claude Code nối được cùng lúc (tối đa 4 kết nối). Khi đã đủ kết nối, Claude báo ngay "Đã đủ 4 kết nối Claude cùng lúc…" thay vì chờ 30 giây rồi hết hạn. Tắt bật công tắc "Cho Claude kết nối", Đổi mã hay mở lại app thì Claude dùng tiếp được, không còn báo "Cần initialize trước" tới khi khởi động lại Claude. Lệnh đang chạy lúc Hệ thống ngắt kết nối nhận lỗi ngay, không treo.

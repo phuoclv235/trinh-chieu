@@ -11,7 +11,9 @@ Tên công cụ, tên trường và mã lý do dưới đây là hợp đồng v
 | Khách → `trinhchieu-mcp` | stdio, mỗi thông điệp JSON-RPC một dòng (UTF-8, `\n`) | Khách chạy cầu bằng quyền người dùng |
 | Cầu → Hệ thống | `~/Library/Application Support/TrinhChieu/agent/agent.sock`, cùng khung dòng | Thư mục `0700`, ổ cắm `0600`, kiểm uid máy gọi; dòng đầu `{"agentLink":1,"token":"<64 hex>"}` lấy từ `agent/token` (`0600`) |
 
-Dòng vào tối đa 1 MiB (quá thì đóng kết nối), JSON lồng tối đa 32 tầng (sâu hơn là `-32700`). Tối đa 2 kết nối cùng lúc. Sai mã 5 lần trong 1 phút: ngưng nhận 1 phút. Tắt công tắc: ổ cắm và tệp mã bị xoá, kết nối đóng; cầu trả `-32000` cho từng yêu cầu tới khi nối lại được.
+Dòng vào tối đa 1 MiB (quá thì đóng kết nối), JSON lồng tối đa 32 tầng (sâu hơn là `-32700`). Tối đa 4 kết nối cùng lúc: kết nối đúng mã mà quá trần nhận một dòng `{"agentLink":1,"error":"busy"}` rồi bị đóng; cầu không chuyển dòng này cho khách mà trả `-32000` "Đã đủ 4 kết nối Claude cùng lúc…" cho yêu cầu đang chờ. Sai mã, hay đang ngưng nhận: đóng im lặng. Sai mã 5 lần trong 1 phút: ngưng nhận 1 phút. Tắt công tắc: ổ cắm và tệp mã bị xoá, kết nối đóng; yêu cầu đang chờ nhận `-32000` ngay, cầu trả `-32000` cho từng yêu cầu tới khi nối lại được.
+
+Nối lại: mỗi lần nối là một phiên mới ở Hệ thống. Cầu nhớ dòng `initialize` và `notifications/initialized` của khách và gửi lại trước yêu cầu đầu tiên của lần nối mới; `initialize` phát lại mang `id` `"trinhchieu-mcp-replay-N"` và lời đáp của nó không tới khách. Khách không phải khởi động lại sau khi tắt bật công tắc, Đổi mã hay mở lại app.
 
 ## Phiên bản
 

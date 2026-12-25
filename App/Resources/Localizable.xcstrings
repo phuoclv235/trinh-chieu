@@ -69575,6 +69575,17 @@
           }
         }
       }
+    },
+    "Đã đủ %@ kết nối Claude cùng lúc. Bạn đóng bớt cửa sổ Claude Desktop hay phiên Claude Code không dùng rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already %@ Claude connections at once. Close a Claude Desktop window or Claude Code session you are not using, then try again."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
