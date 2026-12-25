@@ -251,6 +251,9 @@ struct MainWindowView: View {
         .onChange(of: environment.outputs.missing) { _, _ in
             environment.warnings.pruneDismissed(outputs: environment.outputs)
         }
+        .onChange(of: environment.isZoomPictureLost) { _, lost in
+            environment.warnings.noteZoomPicture(lost: lost)
+        }
         .onChange(of: modeRaw, initial: true) { _, raw in
             // Cửa sổ chính luôn ở màn Điều khiển; trạng thái "editor" cũ còn lưu từ bản trước thì trả về.
             if raw == WorkspaceMode.editor.rawValue {

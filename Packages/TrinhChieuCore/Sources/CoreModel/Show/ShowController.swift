@@ -71,6 +71,9 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var pendingTransition: TransitionSpec?
     /// Giây khối đếm ngược hiện ở nhịp trước (TB.5), để biết lúc đi qua 0. `nil`: chưa có hoặc Đồng hồ đang dừng.
     @ObservationIgnored private var ledCountdownLastShown: Int?
+    /// Mở lại sau crash với khối đếm ngược đang hiện (L8): lần xem đầu tiên mà đồng hồ đã qua 0 thì vẫn làm việc "Khi
+    /// hết giờ" một lần, vì không có lần trước để thấy đồng hồ đi qua 0.
+    @ObservationIgnored private var ledCountdownCatchUp = false
     /// Mục media có lớp chiếu vừa ghim gần nhất, kèm mục chương trình đang chiếu lúc đó. Trang đang chiếu không đổi khi
     /// ghim media nên Next cần mốc này để đi tiếp qua nhiều mục media liền nhau. Lên trang khác thì bỏ.
     @ObservationIgnored private var lastLayeredCue: (planID: UUID, anchorItemID: UUID, itemID: UUID)?
@@ -134,6 +137,7 @@ public enum IgnoreReason: Sendable, Equatable {
         self.deviceSink = deviceSink
         self.lightingSink = lightingSink
         deliveredAudio = state.audio
+        ledCountdownCatchUp = state.ledCountdown != nil
         clock.startTicking { [weak self] in
             self?.tick()
         }
@@ -268,13 +272,7 @@ public enum IgnoreReason: Sendable, Equatable {
             return .applied
         case .goLive(let source, let slideIndex, let runActions):
             if let cue = layeredMedia(source) {
-                let result = cueLayeredMedia(cue, restart: true)
-                if result == .applied, runActions, state.settings.runSlideActions, !cue.entryActions.isEmpty {
-                    // Trang đang chiếu không đổi nên không có lúc rời mục: chạy, không ghi bản trả lại.
-                    state.failedActions = []
-                    runItemActions(cue.entryActions, planID: cue.planID, itemID: cue.itemID)
-                }
-                return result
+                return cueLayeredMedia(cue, restart: true, runActions: runActions)
             }
             guard let sequence = provider.sequence(for: source) else {
                 return .ignored(.notFound)
@@ -730,6 +728,15 @@ public enum IgnoreReason: Sendable, Equatable {
             state.stageMessage = text
         case (.mediaMuted, .flag(let muted)):
             _ = setMediaMuted(muted)
+        case (.zoomRibbon, .flag(let ribbon)):
+            // Dải đang bật trước khi vào mục: bật lại trên luồng Zoom vừa trả về lớp Zoom (L2).
+            if ribbon, !state.zoomRibbon { _ = setZoomRibbon(true) }
+        case (.layerInput(let layer), .input(let id)):
+            if let id {
+                _ = setLayerInput(layer, id: id)
+            } else if case .input? = state.layers[layer] {
+                _ = setLayerInput(layer, id: nil)
+            }
         case (.ledCountdown, .countdown(let slot, let style)):
             // Khe không còn đồng hồ hay kiểu đã xoá: lõi bỏ, giữ nguyên.
             if slot != nil || state.ledCountdown != nil {
@@ -1183,10 +1190,13 @@ public enum IgnoreReason: Sendable, Equatable {
         guard let led = state.ledCountdown, var timer = state.timers[led.slot], timer.countsDown, timer.isTicking
         else {
             ledCountdownLastShown = nil
+            ledCountdownCatchUp = false
             return false
         }
         let shown = LedCountdownLayout.shownSeconds(timer, now: clock.now)
-        let previous = ledCountdownLastShown
+        var previous = ledCountdownLastShown
+        if previous == nil, ledCountdownCatchUp { previous = 1 }
+        ledCountdownCatchUp = false
         ledCountdownLastShown = shown
         guard let previous, previous > 0, shown <= 0 else {
             return false
@@ -2038,9 +2048,15 @@ public enum IgnoreReason: Sendable, Equatable {
             planID = plan
             itemID = id
         }
-        let event = ServiceLogEvent(
+        var event = ServiceLogEvent(
             at: now, type: .goLive, itemID: itemID, presentationID: entry.presentationID, slideID: entry.slide.id
         )
+        // Kinh Thánh chiếu nhanh và media chiếu thẳng (ngoài chương trình): ghi nguồn để báo cáo tách đoạn, có tên (L6).
+        switch sequence.source {
+        case .scripture(_, let reference): event.reference = reference
+        case .media(let id): event.mediaID = id
+        case .planItem, .presentation: break
+        }
         record(event)
         // Vào mục chương trình khác (TD.9): mục trước trả lại những gì nó đã đổi, rồi mục này đặt Cảnh, nhạc, hành
         // động. Trở về đúng mục đang có bản ghi (sau khi chiếu nguồn ngoài chương trình) không phải vào mục mới.
@@ -2126,7 +2142,8 @@ public enum IgnoreReason: Sendable, Equatable {
                 if case .media(cue.mediaID, _)? = state.layers[cue.layer] {
                     continue
                 }
-                return cueLayeredMedia(cue, restart: false)
+                // Tới mục bằng Next cũng chạy hành động khi vào mục như bấm thẳng (L4).
+                return cueLayeredMedia(cue, restart: false, runActions: true)
             }
             guard let nextSequence = provider.sequence(for: source) else {
                 continue
@@ -2181,7 +2198,7 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Bấm mục media có lớp chiếu: ghim media vào lớp đó (đang ghim mà `restart` thì phát lại từ đầu), đổi cảnh của
     /// mục cùng lúc. Trang chữ đang chiếu giữ nguyên.
-    private func cueLayeredMedia(_ cue: LayeredMediaCue, restart: Bool) -> CommandResult {
+    private func cueLayeredMedia(_ cue: LayeredMediaCue, restart: Bool, runActions: Bool) -> CommandResult {
         let result: CommandResult
         if restart, case .media(cue.mediaID, _)? = state.layers[cue.layer] {
             result = apply(.restartLayerMedia(cue.layer))
@@ -2203,6 +2220,11 @@ public enum IgnoreReason: Sendable, Equatable {
         // "rời mục" để tự mờ.
         if let audio = cue.audio, audio.autoPlay, isAudio(audio.mediaID), !state.isRehearsal {
             startAudio(audio.mediaID, loop: audio.loop, autoPlayItemID: nil, crossfade: true)
+        }
+        if runActions, state.settings.runSlideActions, !cue.entryActions.isEmpty {
+            // Trang đang chiếu không đổi nên không có lúc rời mục: chạy, không ghi bản trả lại.
+            state.failedActions = []
+            runItemActions(cue.entryActions, planID: cue.planID, itemID: cue.itemID)
         }
         return .applied
     }

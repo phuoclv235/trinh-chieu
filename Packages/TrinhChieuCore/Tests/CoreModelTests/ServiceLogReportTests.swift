@@ -106,6 +106,20 @@ struct ServiceLogReportTests {
         #expect(report.segments[0].slideChanges == 3)
     }
 
+    @Test("L6: Kinh Thánh chiếu nhanh và media chiếu thẳng là hai đoạn riêng, có tên, không phải \"Không còn\"")
+    func outOfPlanSources() {
+        var scripture = ServiceLogEvent(at: at(0), type: .goLive)
+        scripture.reference = "Giăng 3:16"
+        var verse2 = ServiceLogEvent(at: at(20), type: .goLive)
+        verse2.reference = "Giăng 3:16"
+        let media = ServiceLogEvent(at: at(40), type: .goLive, mediaID: video)
+        let events = [scripture, verse2, media, ServiceLogEvent(at: at(60), type: .clearAll)]
+        let report = ServiceLogReport.build(ServiceLog(startedAt: t0, events: events), plan: nil, catalog: catalog)
+        #expect(report.segments.map(\.title) == ["Giăng 3:16", "clip-thu.mp4"])
+        #expect(report.segments.map(\.kind) == [.scripture, .media])
+        #expect(report.segments[0].slideChanges == 2)
+    }
+
     @Test("Thiếu captionsStop, thiếu tắt đóng băng: tính tới cuối, không âm")
     func unpairedToggles() {
         let events: [ServiceLogEvent] = [

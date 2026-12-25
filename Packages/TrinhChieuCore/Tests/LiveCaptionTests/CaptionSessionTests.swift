@@ -188,6 +188,51 @@ struct CaptionSessionTests {
         #expect(await harness.session.stats.scripture == 1)
     }
 
+    @Test("K1: lời đọc cắt thành ba cụm chỉ hiện nguyên văn một lần, các cụm sau không gọi bộ dịch")
+    func scriptureReadingInChunksShownOnce() async throws {
+        let harness = SessionHarness(scripture: Self.scripture) {
+            $0.layout = CaptionLayout(maxCharactersPerLine: 200)
+        }
+        await harness.say("Chúng ta cùng đọc Giăng 3:16.", at: 0, 2)
+        await harness.say("Vì Đức Chúa Trời yêu thương thế gian.", at: 3, 5)
+        await harness.say("Đến nỗi đã ban Con một.", at: 5, 7)
+        await harness.say("Đã ban Con một của Ngài.", at: 7, 9)
+        await harness.settle()
+        let requests = await harness.translator.requests.map(\.text)
+        #expect(requests == ["Chúng ta cùng đọc Giăng 3:16."])
+        let scriptureLines = await harness.lines().filter { $0.text == Self.john316en }
+        #expect(scriptureLines.count == 1)
+        #expect(await harness.session.stats.scripture == 1)
+        #expect(await harness.session.stats.scriptureCovered == 2)
+    }
+
+    @Test("K1: nêu lại cùng địa chỉ sau khi ứng viên cũ hết hạn thì hiện lại nguyên văn")
+    func scriptureShownAgainAfterNewMention() async throws {
+        let harness = SessionHarness(scripture: Self.scripture) {
+            $0.layout = CaptionLayout(maxCharactersPerLine: 200)
+        }
+        await harness.say("Chúng ta cùng đọc Giăng 3:16.", at: 0, 2)
+        await harness.say(Self.john316vi + ".", at: 3, 8)
+        await harness.say("Xin đọc lại Giăng 3:16.", at: 40, 42)
+        await harness.say(Self.john316vi + ".", at: 43, 48)
+        await harness.settle()
+        #expect(await harness.session.stats.scripture == 2)
+        #expect(await harness.session.stats.scriptureCovered == 0)
+    }
+
+    @Test("K1: nguyên văn quá dài (cả chương) không hiện thành một khối, cụm đọc được dịch máy")
+    func longScriptureFallsBackToMachine() async {
+        let chapterVi = Array(repeating: Self.john316vi, count: 12).joined(separator: " ")
+        let chapterEn = Array(repeating: Self.john316en, count: 12).joined(separator: " ")
+        let scripture = FakeScripture(texts: ["Giăng 3:16": [.vietnamese: chapterVi, .english: chapterEn]])
+        let harness = SessionHarness(scripture: scripture)
+        await harness.say("Chúng ta cùng đọc Giăng 3:16.", at: 0, 2)
+        await harness.say(Self.john316vi + ".", at: 3, 8)
+        await harness.settle()
+        #expect(await harness.translator.requests.count == 2)
+        #expect(await harness.session.stats.scripture == 0)
+    }
+
     @Test("Nhận địa chỉ: phát sự kiện kèm thời điểm nêu")
     func scriptureDetectedEvent() async throws {
         let harness = SessionHarness(scripture: Self.scripture)

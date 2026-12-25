@@ -35,6 +35,10 @@ import Observation
     public var canRedo: Bool { !redoStack.isEmpty }
     public var undoActionName: String? { undoStack.last?.actionName }
     public var redoActionName: String? { redoStack.last?.actionName }
+    /// Tài liệu sẽ có sau `undo()` / `redo()`; `nil` khi không còn bước. Nơi gọi xem trước để chặn (G2: Khoá khi
+    /// đang nhóm không cho ⌘Z bỏ mục vừa thêm).
+    public var undoTarget: Doc? { undoStack.last?.snapshot }
+    public var redoTarget: Doc? { redoStack.last?.snapshot }
 
     /// Số bước đang có trong chồng hoàn tác. Ghi lại lúc lưu để đếm "n thay đổi" của bản nháp
     /// (``changeCount(sinceDepth:)``).

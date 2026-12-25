@@ -279,12 +279,17 @@ public struct ZoomRibbonReel: Sendable, Hashable {
         }
         let kept = Set(newTiles)
         arrivals = arrivals.filter { kept.contains($0.key) && Self.seconds(now - $0.value) < Self.moveSeconds }
+        // Rút độ trôi theo chu kỳ của danh sách CŨ (L5): vị trí đang hiện là theo chu kỳ cũ; rút theo chu kỳ mới thì
+        // sau vòng đầu cả dải nhảy vài khung.
+        let oldPeriod = Double(tiles.count) * pitch
         tiles = newTiles
         previous = positions
         changedAt = now
-        anchorTime = now
-        let period = Double(tiles.count) * pitch
-        anchorOffset = period > 0 ? offset.truncatingRemainder(dividingBy: period) : 0
+        if style.motion == .drift {
+            anchorTime = now
+            anchorOffset = oldPeriod > 0 ? offset.truncatingRemainder(dividingBy: oldPeriod) : 0
+        }
+        // Kiểu Tĩnh: giữ nhịp lật trang, không quay về trang 1 mỗi lần danh sách đổi (L5).
     }
 
     /// Đổi kiểu (Trôi, Tĩnh, tốc độ). Cỡ khung đổi thì người giữ dựng dải mới với ``resize(to:at:)``.

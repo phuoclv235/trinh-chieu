@@ -108,6 +108,9 @@ enum ZoomBridgeWire {
         var key: String
         var res: Int
         var state: String
+        /// Luồng bị từ chối (hoặc nâng cỡ bị từ chối) vì hết ngân sách của Zoom (L1). `nil`: Kit cũ không báo, coi như
+        /// hết ngân sách như trước.
+        var budget: Bool? = nil
     }
 
     /// Mảng giải mã khoan dung: phần tử hỏng thì bỏ phần tử đó, không bỏ cả tin.

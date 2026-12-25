@@ -9,10 +9,7 @@ struct WarningBanner: View {
     @State private var showsAll = false
 
     var body: some View {
-        let zoomLost: Bool = {
-            guard environment.isZoomSourceLive, case .lost = environment.zoomSource.phase else { return false }
-            return true
-        }()
+        let zoomLost = environment.isZoomPictureLost
         let warnings = environment.warnings.warnings(
             library: environment.library, outputs: environment.outputs, zoomLostWhileLive: zoomLost)
         if let first = warnings.first {

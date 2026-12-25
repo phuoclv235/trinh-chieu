@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
@@ -16,6 +17,14 @@ import Scripture
     /// Mục media vừa lên lớp từ Chương trình (bấm mục có lớp chiếu riêng): khi chương trình có hai mục cùng tệp thì
     /// dòng này sáng, không phải mục đầu tiên.
     fileprivate(set) var cuedMediaItemID: UUID?
+    /// Mục đang chiếu vừa bị bỏ khỏi chương trình (G1): ⌘Z lấy mục lại thì đưa đúng trang đó lên màn lại.
+    @ObservationIgnored fileprivate var removedLive: RemovedLiveItem?
+
+    struct RemovedLiveItem: Equatable {
+        var planID: UUID
+        var itemID: UUID
+        var slideIndex: Int
+    }
 
     var plan: ServicePlan? { editor?.document }
 
@@ -38,6 +47,7 @@ import Scripture
         itemStartedAt = [:]
         lastLiveItemID = nil
         cuedMediaItemID = nil
+        removedLive = nil
     }
 }
 
@@ -57,6 +67,8 @@ extension AppEnvironment {
         planEditing.itemStartedAt = [:]
         planEditing.lastLiveItemID = nil
         planEditing.cuedMediaItemID = nil
+        planEditing.removedLive = nil
+        undoOrder.clear(.planEdit)
         guard let id, let plan = library.plans[id] else {
             planEditing.editor = nil
             send(.loadPlan(planID: nil))
@@ -95,6 +107,7 @@ extension AppEnvironment {
             let fresh = DocumentEditor(document: stored)
             fresh.onChange = { [weak library] updated in library?.save(updated) }
             planEditing.editor = fresh
+            undoOrder.clear(.planEdit)
         }
     }
 
@@ -106,10 +119,18 @@ extension AppEnvironment {
         presentationUndo = nil
         planUndo = nil
         slideEditUndo = nil
+        planEditing.removedLive = nil
         if planEditing.editor == nil {
             createPlan()
         }
+        let depth = planEditing.editor?.undoDepth
         planEditing.editor?.apply(change, actionName: actionName)
+        // Bước mới thật (không phải gộp, không phải không đổi gì) mới ghi dấu thứ tự hoàn tác (G3).
+        if let depth, let after = planEditing.editor?.undoDepth,
+            after != depth || after == DocumentEditor<ServicePlan>.maxUndoSteps
+        {
+            undoOrder.note(.planEdit)
+        }
     }
 
     /// Thêm mục vào cuối chương trình (chưa có chương trình thì tạo mới).
@@ -147,7 +168,36 @@ extension AppEnvironment {
         }
     }
 
+    /// Bỏ mục khỏi chương trình. Mục đang lên màn LED thì hỏi trước (G1: ⌫ lỡ tay làm chữ rời màn LED giữa buổi
+    /// nhóm); bỏ rồi thì ⌘Z lấy lại mục và đưa trang đó lên màn lại.
     func removePlanItem(_ id: UUID) {
+        guard allowsPlanEdit(GuardedEdit.removePlanItem) else { return }
+        guard let planID = activePlan?.id, activePlan?.items.contains(where: { $0.id == id }) == true else { return }
+        guard let live = show?.state.live, live.source == .planItem(planID: planID, itemID: id) else {
+            commitRemovePlanItem(id)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Bỏ mục đang chiếu?")
+        alert.informativeText = String(
+            localized: "Mục này đang lên màn LED. Bỏ khỏi chương trình thì chữ rời màn LED. Bấm ⌘Z để lấy lại.")
+        alert.addButton(withTitle: String(localized: "Bỏ mục"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
+        alert.alertStyle = .warning
+        present(alert) { [weak self] response in
+            guard let self, response == .alertFirstButtonReturn else { return }
+            // Trạng thái có thể đã đổi trong lúc hộp thoại mở: chỉ nhớ trang khi mục vẫn đang chiếu.
+            let stillLive = self.show?.state.live
+            let remembered =
+                stillLive?.source == .planItem(planID: planID, itemID: id)
+                ? PlanEditing.RemovedLiveItem(planID: planID, itemID: id, slideIndex: stillLive?.slideIndex ?? 0)
+                : nil
+            self.commitRemovePlanItem(id)
+            self.planEditing.removedLive = remembered
+        }
+    }
+
+    private func commitRemovePlanItem(_ id: UUID) {
         guard allowsPlanEdit(GuardedEdit.removePlanItem) else { return }
         guard let position = activePlan?.items.firstIndex(where: { $0.id == id }) else { return }
         let planID = activePlan?.id
@@ -318,16 +368,45 @@ extension AppEnvironment {
         }
     }
 
+    /// `⌘Z` trên chương trình. Đang khoá thì không cho bước làm mất, đổi thứ tự hay sửa mục của chương trình đang
+    /// chạy (G2): nút khoá rung, phím vẫn coi là đã xử lý để không rơi sang hoàn tác khác.
     func undoPlan() -> Bool {
-        guard let editor = planEditing.editor, editor.canUndo else { return false }
+        guard let editor = planEditing.editor, let target = editor.undoTarget else { return false }
+        guard allowsPlanReplace(editor.document, with: target) else { return true }
         editor.undo()
+        undoOrder.undone(.planEdit)
+        restoreRemovedLiveItem()
         return true
     }
 
     func redoPlan() -> Bool {
-        guard let editor = planEditing.editor, editor.canRedo else { return false }
+        guard let editor = planEditing.editor, let target = editor.redoTarget else { return false }
+        guard allowsPlanReplace(editor.document, with: target) else { return true }
         editor.redo()
+        undoOrder.note(.planEdit)
+        planEditing.removedLive = nil
         return true
+    }
+
+    private func allowsPlanReplace(_ current: ServicePlan, with target: ServicePlan) -> Bool {
+        guard let state = show?.state, state.verdict(forReplacingPlan: current, with: target) == .blockedByLock else {
+            return true
+        }
+        lockFeedback.noteBlocked()
+        return false
+    }
+
+    /// Hoàn tác lấy lại mục vừa bỏ lúc đang chiếu (G1): màn LED chưa chiếu gì khác thì đưa đúng trang đó lên lại.
+    private func restoreRemovedLiveItem() {
+        guard let removed = planEditing.removedLive else { return }
+        guard activePlan?.id == removed.planID, activePlan?.items.contains(where: { $0.id == removed.itemID }) == true
+        else { return }
+        planEditing.removedLive = nil
+        guard show?.state.live == nil else { return }
+        send(
+            .goLive(
+                .planItem(planID: removed.planID, itemID: removed.itemID), slideIndex: removed.slideIndex,
+                runActions: false))
     }
 
     /// `⌫`: bỏ mục đang chọn khỏi chương trình.

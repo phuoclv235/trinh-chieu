@@ -539,7 +539,7 @@ import os
         let items = order.compactMap { target in planned[target].map { (target: target, resolution: $0) } }
         guard
             let resolution = ZoomReceiveFeedback.shortfall(
-                planned: items, actual: bridge.actual, failed: bridge.failed)
+                planned: items, actual: bridge.actual, failed: bridge.failed, notBudget: bridge.notBudget)
         else {
             rejectionGuard.satisfied()
             return false

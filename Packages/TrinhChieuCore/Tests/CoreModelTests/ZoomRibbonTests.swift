@@ -131,6 +131,35 @@ struct ZoomRibbonReelTests {
         }
     }
 
+    @Test("L5: Trôi sau vòng đầu, người vào thêm: khung đang có không nhảy khi đã ổn định")
+    func driftAfterFirstLoopNoJump() {
+        let size = PixelSize(width: 1800, height: 140)
+        var reel = ZoomRibbonReel(size: size)
+        reel.update(tiles: Array(Self.tiles.prefix(11)), speaker: nil, at: .zero)
+        var control = reel
+        let period = 11 * reel.pitch
+        let speed = reel.style.speed.widthsPerSecond * size.width
+        let now = Self.at(period * 1.3 / speed)
+        reel.update(tiles: Self.tiles, speaker: nil, at: now)
+        control.update(tiles: Array(Self.tiles.prefix(11)), speaker: nil, at: now)
+        let later = now + .seconds(ZoomRibbonReel.moveSeconds + 0.1)
+        let after = reel.visuals(at: later)
+        for visual in control.visuals(at: later) where visual.rect.x > 0 && visual.rect.x < 1500 {
+            #expect(after.contains { $0.id == visual.id && abs($0.rect.x - visual.rect.x) < 1 })
+        }
+    }
+
+    @Test("L5: Tĩnh: danh sách đổi không quay về trang 1")
+    func stillKeepsPageOnChange() {
+        let style = ZoomRibbonStyle(motion: .still, pageSeconds: 8)
+        var reel = ZoomRibbonReel(size: PixelSize(width: 1800, height: 140), style: style)
+        reel.update(tiles: Self.tiles, speaker: nil, at: .zero)
+        let perPage = reel.capacity
+        reel.update(tiles: Self.tiles + [.participant(13)], speaker: nil, at: Self.at(10))
+        let page = reel.visuals(at: Self.at(12)).map(\.id)
+        #expect(page.first == Self.tiles[perPage])
+    }
+
     @Test("Viền người nói theo tuỳ chọn")
     func speakerEmphasis() {
         var reel = ZoomRibbonReel(size: PixelSize(width: 3686, height: 292))
