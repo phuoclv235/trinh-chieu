@@ -49,6 +49,7 @@ Nối lại: mỗi lần nối là một phiên mới ở Hệ thống. Cầu nh
 | Đang Khoá (mọi nhóm trừ Đọc) | `isError: true`, `reason = "locked"` |
 | Gỡ mục không do phiên thêm | `isError: true`, `reason = "not-added-here"` |
 | Hệ thống không làm (đích không còn…) | `isError: true`, `reason` do ứng dụng đặt (`unavailable`, `not-found`) |
+| `go_live` khi Xem trước không còn là nội dung Claude vừa đưa lên bằng `preview` | `isError: true`, `reason = "preview-changed"` |
 
 Chữ trong `content` tối đa 64 KiB; `structuredContent` quá 256 KiB thì thay bằng `{"truncated":true}`.
 
@@ -59,8 +60,8 @@ Chữ trong `content` tối đa 64 KiB; `structuredContent` quá 256 KiB thì th
 | `get_status` | Đọc | không |
 | `search_library` | Đọc | `query` (≤ 200), `kinds` (`song`, `media`, `theme`, `plan`), `limit` (1–50, mặc định 20) |
 | `get_song` | Đọc | `id` |
-| `get_scripture` | Đọc | `reference` (≤ 80), `translation` |
-| `list_plans` | Đọc | `from`, `to` (`yyyy-MM-dd`) |
+| `get_scripture` | Đọc | `reference` (≤ 80), `translation`. Gửi tối đa 60 câu đầu |
+| `list_plans` | Đọc | `from`, `to` (`yyyy-MM-dd`). Không có cả hai: hôm nay tới 30 ngày tới theo giờ máy |
 | `get_plan` | Đọc | `id` |
 | `create_plan` | Soạn | `title` (≤ 120), `date`, `start` (`HH:mm`) |
 | `add_plan_items` | Soạn | `planID`, `items` (1–30; `kind`: `song` + `id`, `scripture` + `reference`/`translation`, `media` + `mediaID`, `header` + `text`, `note` + `text`; `minutes` 1–180 trừ `note`), `position` |
@@ -68,7 +69,7 @@ Chữ trong `content` tối đa 64 KiB; `structuredContent` quá 256 KiB thì th
 | `remove_plan_item` | Soạn | `planID`, `itemID` (chỉ mục phiên này thêm) |
 | `create_song` | Soạn | `title`, `lyrics` (≤ 20 000; dòng `//` ngăn Việt, Anh), `author` |
 | `preview` | Xem trước | `target`: `kind` `plan_item` + `planID`, `itemID`; `song` + `id`; `scripture` + `reference`; `media` + `mediaID` |
-| `go_live` | Lên Màn LED | `slideIndex` (từ 0) |
+| `go_live` | Lên Màn LED | `slideIndex` (từ 0). Chỉ đưa đúng nội dung Claude vừa `preview`; người trực đổi Xem trước thì `preview-changed` |
 | `next_slide`, `previous_slide` | Lên Màn LED | không |
 
 Mọi lược đồ có `additionalProperties: false`; trường không dùng với `kind` đã chọn cũng bị từ chối. Mọi công cụ có `annotations.destructiveHint: false`, `openWorldHint: false`; nhóm Đọc có `readOnlyHint: true`.
