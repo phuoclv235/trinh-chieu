@@ -73,11 +73,13 @@ import RenderEngine
         let screenBusy = environment.isScreenBusy
         let facts = MachineFactsReader.capture(environment, interpretation: interpretation)
         let libraryRoot = environment.library?.root
+        let cameras = content.ptzDevices.compactMap { id in environment.ptzCameras.first { $0.id == id } }
         let mediaCount = Set(content.items.flatMap { $0.media.compactMap(\.url) }).count
         phase = .running(done: 0, total: screenBusy ? 0 : mediaCount, file: "")
         // Bộ điều khiển sống suốt phiên ứng dụng: giữ mạnh `self` trong tác vụ (có hạn) là an toàn.
         task = Task {
-            let complete = await MachineFactsReader.complete(facts, libraryRoot: libraryRoot)
+            var complete = await MachineFactsReader.complete(facts, libraryRoot: libraryRoot)
+            complete.silentPTZCameras = await MachineFactsReader.silentCameras(cameras)
             let textFit = TextOverflowCheck(boxes: textBoxes) { block, size in
                 TextRenderer.overflows(block, frameSize: CGSize(width: size.width, height: size.height))
             }
@@ -191,6 +193,11 @@ enum MachineFactsReader {
         facts.farRooms = environment.nodes.preflightFarRooms(environment)
         facts.standby = environment.nodes.standby.preflightFindings(now: Date())
         facts.lighting = environment.lighting.diagnostics.preflightFacts
+        let pagesWithSound = environment.captureSources.list.sources.contains { source in
+            if case .webPage(let page) = source.kind { return !page.muted }
+            return false
+        }
+        if pagesWithSound { facts.webPageAudioProblem = environment.captureSources.webPages.audio.problem }
         if let library = environment.library {
             facts.backupMissing = environment.backup.preflightMissing(plan: environment.activePlan, library: library)
         }
@@ -234,6 +241,29 @@ enum MachineFactsReader {
         }
         facts.processLoads = loads ?? []
         return facts
+    }
+
+    /// Camera PTZ không trả lời lệnh dừng (vô hại, không làm camera quay) trong 2 giây (TV.4 PR 3c). Hỏi song song,
+    /// mỗi lần gửi đã có hạn của ``DeviceTransport``; thêm hạn chung 3 giây để phép kiểm không bao giờ treo.
+    static func silentCameras(_ cameras: [ExternalDevice]) async -> [String] {
+        guard !cameras.isEmpty else { return [] }
+        let silent = await Preflight.withDeadline(.seconds(3), priority: .utility) {
+            await withTaskGroup(of: (Int, Bool).self) { group in
+                for (index, camera) in cameras.enumerated() {
+                    group.addTask {
+                        let result = await DeviceTransport.send(.visca(.stop), link: camera.link, password: nil)
+                        if case .ok = result { return (index, true) }
+                        return (index, false)
+                    }
+                }
+                var answered = Set<Int>()
+                for await (index, ok) in group where ok {
+                    answered.insert(index)
+                }
+                return cameras.indices.filter { !answered.contains($0) }.map { cameras[$0].name }
+            }
+        }
+        return silent ?? cameras.map(\.name)
     }
 
     /// Máy đang chạy pin (không cắm sạc).
