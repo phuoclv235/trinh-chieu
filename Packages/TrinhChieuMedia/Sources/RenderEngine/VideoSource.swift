@@ -70,7 +70,14 @@ public final class VideoSource {
         player.seek(to: .zero)
         player.play()
         loopStarts.append(CACurrentMediaTime())
+        // Chỉ giữ các mốc gần nhất: video lặp cả tuần không làm mảng dài mãi (dò lỗi 25/12, M28).
+        if loopStarts.count > Self.maxLoopStarts {
+            loopStarts.removeFirst(loopStarts.count - Self.maxLoopStarts)
+        }
     }
+
+    /// Số mốc bắt đầu vòng lặp giữ lại (đủ cho một buổi đo).
+    static let maxLoopStarts = 1_000
 }
 
 /// Lấy khung video cho một đầu ra. Chỉ dùng trên luồng vẽ của đầu ra đó.

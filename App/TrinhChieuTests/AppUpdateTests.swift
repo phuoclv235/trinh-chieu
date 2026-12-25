@@ -23,6 +23,15 @@ struct AppUpdateTests {
         #expect(reasons.count == 3)
     }
 
+    @Test("Bản mới đã hoãn chỉ cài khi đã yên liên tục 10 phút (dò lỗi R1)")
+    func relaunchNeedsQuietPeriod() {
+        let start = ContinuousClock.now
+        #expect(!UpdateGate.mayRelaunch(quietSince: nil, now: start))
+        #expect(!UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(30)))
+        #expect(!UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(599)))
+        #expect(UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(600)))
+    }
+
     @Test("Chỉ bản phát hành có khoá và địa chỉ https mới bật bộ cập nhật")
     func availability() {
         let feed = "https://github.com/phuoclv235/trinh-chieu/releases/latest/download/appcast.xml"

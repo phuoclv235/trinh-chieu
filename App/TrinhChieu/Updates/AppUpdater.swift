@@ -150,10 +150,20 @@ import os
         let handler = UncheckedHandler(run: installHandler)
         postponeTask?.cancel()
         postponeTask = Task { @MainActor [weak self] in
-            while let self, !Task.isCancelled, !UpdateGate.verdict(self.activity()).isAllowed {
+            // Chỉ cài khi đã yên liên tục `UpdateGate.relaunchQuietPeriod`; bận lại thì đếm lại từ đầu (R1).
+            var quietSince: ContinuousClock.Instant?
+            while let self, !Task.isCancelled {
+                let now = ContinuousClock.now
+                if UpdateGate.verdict(self.activity()).isAllowed {
+                    quietSince = quietSince ?? now
+                } else {
+                    quietSince = nil
+                }
+                if UpdateGate.mayRelaunch(quietSince: quietSince, now: now) { break }
                 try? await Task.sleep(for: .seconds(5))
             }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let self else { return }
+            self.logger.info("Đã yên đủ lâu: khởi động lại để cài bản mới")
             handler.run()
         }
         return true

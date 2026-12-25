@@ -29,6 +29,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var mountObserver: NSObjectProtocol?
     @ObservationIgnored private var job: Task<Void, Never>?
+    /// Đang kiểm thư mục sao lưu ở nền (có không, còn bao nhiêu chỗ).
+    @ObservationIgnored private var isCheckingFolder = false
     /// Canh lúc lên màn khi đang xuất: buổi nhóm bắt đầu thì huỷ ngay, bản cũ còn nguyên (TS.4 mục 5).
     @ObservationIgnored private var liveWatch: Task<Void, Never>?
     /// Mốc lịch quá hạn đã báo ở thanh cảnh báo: mỗi mốc báo một lần, bạn đóng thì không hiện lại.
@@ -108,7 +110,7 @@ private let backupLog = Logger(.lib, "BackupScheduler")
     // MARK: - Xét lịch
 
     private func tick(manual: Bool) {
-        guard job == nil, let environment, let library = environment.library else { return }
+        guard job == nil, !isCheckingFolder, let environment, let library = environment.library else { return }
         if environment.contentRevision != lastRevision {
             if lastRevision >= 0 { lastActivity = Date() }
             lastRevision = environment.contentRevision
@@ -120,11 +122,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             refreshStatus()
             return
         }
-        guard FileManager.default.fileExists(atPath: folder.path) else {
-            problem = String(localized: "Chưa thấy thư mục sao lưu (ổ chưa cắm?).")
-            refreshStatus()
-            return
-        }
+        // Xét lịch và trạng thái trình chiếu trước, không đụng đĩa: phần lớn các phút không có gì để sao lưu, và ổ sao
+        // lưu (ổ mạng treo, ổ ngoài đang ngủ) không bao giờ được kiểm trên luồng chính (dò lỗi 25/12, T14).
         let policy = BundleBackupPolicy(settings: settings)
         let now = Date()
         let plans = Array(library.plans.values)
@@ -150,15 +149,37 @@ private let backupLog = Logger(.lib, "BackupScheduler")
             return
         }
         let estimate = library.estimatedBundleBytes(planID: planID)
-        let free =
-            (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
-            .volumeAvailableCapacityForImportantUsage ?? Int64.max
-        guard BundleBackupPolicy.hasRoom(estimatedBytes: estimate, freeBytes: free) else {
-            problem = UIText.s("Ổ sao lưu không đủ chỗ (cần khoảng %@).", "\(MediaCleanupPane.bytes(estimate))")
-            refreshStatus()
-            return
+        isCheckingFolder = true
+        Task { [weak self] in
+            let (exists, free) = await Task.detached(priority: .utility) {
+                let exists = FileManager.default.fileExists(atPath: folder.path)
+                let free =
+                    exists
+                    ? (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+                        .volumeAvailableCapacityForImportantUsage ?? Int64.max : 0
+                return (exists, free)
+            }
+            .value
+            guard let self else { return }
+            self.isCheckingFolder = false
+            guard exists else {
+                self.problem = String(localized: "Chưa thấy thư mục sao lưu (ổ chưa cắm?).")
+                self.refreshStatus()
+                return
+            }
+            guard BundleBackupPolicy.hasRoom(estimatedBytes: estimate, freeBytes: free) else {
+                self.problem = UIText.s(
+                    "Ổ sao lưu không đủ chỗ (cần khoảng %@).", "\(MediaCleanupPane.bytes(estimate))")
+                self.refreshStatus()
+                return
+            }
+            // Trong lúc kiểm ổ, buổi nhóm có thể đã bắt đầu.
+            guard self.job == nil, self.environment?.isShowingOnProgram == false,
+                let library = self.environment?.library
+            else { return }
+            self.run(
+                library: library, planID: planID, fileName: fileName, folder: folder, reason: reason, policy: policy)
         }
-        run(library: library, planID: planID, fileName: fileName, folder: folder, reason: reason, policy: policy)
     }
 
     private func run(
@@ -183,10 +204,14 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         job = Task(priority: .utility) { [weak self] in
             do {
                 let record = try await library.exportBackup(planID: planID, to: folder, fileName: fileName)
-                let existing = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-                for name in policy.filesToPrune(existing: existing, justWritten: fileName) {
-                    try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+                // Dọn bản cũ ở nền, không trên luồng chính.
+                await Task.detached(priority: .utility) {
+                    let existing = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+                    for name in policy.filesToPrune(existing: existing, justWritten: fileName) {
+                        try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+                    }
                 }
+                .value
                 self?.finish(record: record, problem: nil)
             } catch is CancellationError {
                 self?.finish(record: nil, problem: nil)

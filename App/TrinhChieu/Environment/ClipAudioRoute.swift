@@ -65,7 +65,7 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
     }
 
     /// Cặp sẽ phát với thiết bị `channelCount` kênh: cặp đã lưu nếu thiết bị đủ kênh, không thì 1–2.
-    static func effectivePair(_ pair: ChannelPair, channelCount: Int) -> ChannelPair {
+    nonisolated static func effectivePair(_ pair: ChannelPair, channelCount: Int) -> ChannelPair {
         pair.resolved(channelCount: channelCount)
     }
 
@@ -74,15 +74,41 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
     private func reconcile() {
         generation &+= 1
         let ticket = generation
-        guard let device = wantedDevice, let deviceID = AudioDevices.deviceID(forUniqueID: device) else {
-            // Theo hệ thống, hoặc thiết bị chưa cắm (bộ giữ thiết bị sẽ báo vắng và tắt tiếng).
-            route(wantedDevice)
+        guard let device = wantedDevice else {
+            // Theo hệ thống.
+            route(nil)
             destroyAggregate()
             activePair = nil
             settle()
             return
         }
-        let pair = Self.effectivePair(wantedPair, channelCount: AudioDevices.outputChannelCount(deviceID))
+        // Hỏi Core Audio ở nền có thời hạn: rút bộ trộn đúng lúc hệ thống âm thanh bận thì lời gọi đồng bộ có thể kẹt
+        // nhiều giây, trước đây kẹt ngay trên luồng chính (dò lỗi 25/12, E9).
+        let wanted = wantedPair
+        let reuse = aggregate.flatMap { $0.device == device ? $0.id : nil }
+        Task { [weak self] in
+            let probe = await Self.probe(device: device, pair: wanted, reuse: reuse)
+            self?.finishProbe(probe, device: device, ticket: ticket)
+        }
+    }
+
+    /// Kết quả hỏi thiết bị ở nền: cặp sẽ phát, và đã đặt được cặp trên thiết bị gộp đang có chưa.
+    private struct Probe: Sendable {
+        var pair: ChannelPair
+        var reused: Bool
+    }
+
+    private func finishProbe(_ probe: Probe?, device: String, ticket: Int) {
+        guard ticket == generation, !isLost else { return }
+        guard let probe else {
+            // Thiết bị chưa cắm, hay Core Audio không trả lời kịp (bộ giữ thiết bị sẽ báo vắng và tắt tiếng).
+            route(device)
+            destroyAggregate()
+            activePair = nil
+            settle()
+            return
+        }
+        let pair = probe.pair
         guard pair.first > 0 else {
             route(device)
             destroyAggregate()
@@ -90,14 +116,12 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
             settle()
             return
         }
-        if let aggregate, aggregate.device == device {
-            // Cùng thiết bị, chỉ đổi cặp: đặt kênh ưa dùng, có tác dụng ngay, không dựng lại.
-            if Self.setStereoPair(aggregate.id, pair) {
-                activePair = pair
-                route(aggregate.uid)
-                settle()
-                return
-            }
+        if probe.reused, let aggregate, aggregate.device == device {
+            // Cùng thiết bị, chỉ đổi cặp: kênh ưa dùng đã đặt, có tác dụng ngay, không dựng lại.
+            activePair = pair
+            route(aggregate.uid)
+            settle()
+            return
         }
         // Đổi thiết bị: bộ phát rời thiết bị gộp cũ trước khi huỷ (luật 3b của bản thử).
         route(device)
@@ -108,6 +132,27 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         Task { [weak self] in
             let built = await Self.buildAggregate(uid: uid, name: name, device: device, pair: pair)
             self?.finishBuild(built, uid: uid, device: device, pair: pair, ticket: ticket)
+        }
+    }
+
+    /// Tìm thiết bị, đếm kênh và (khi có thiết bị gộp của đúng thiết bị) đặt cặp kênh, ở hàng đợi nền, chờ tối đa
+    /// 2 giây. `nil` khi thiết bị vắng hay quá hạn.
+    private static func probe(device: String, pair: ChannelPair, reuse: AudioObjectID?) async -> Probe? {
+        let box = ResultBox<Probe>()
+        return await withCheckedContinuation { continuation in
+            box.continuation = continuation
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard let deviceID = AudioDevices.deviceID(forUniqueID: device) else {
+                    box.finish(nil)
+                    return
+                }
+                let effective = effectivePair(pair, channelCount: AudioDevices.outputChannelCount(deviceID))
+                let reused = effective.first > 0 && reuse.map { setStereoPair($0, effective) } == true
+                box.finish(Probe(pair: effective, reused: reused))
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + .seconds(2)) {
+                if box.finish(nil) { routeLog.error("Hỏi thiết bị tiếng clip quá 2 giây, bỏ") }
+            }
         }
     }
 
@@ -136,10 +181,12 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         onDevice?(uid)
     }
 
+    /// Huỷ thiết bị gộp ở nền (bộ phát đã rời nó trước đó): lời gọi Core Audio không chặn luồng chính (E9).
     private func destroyAggregate() {
         guard let aggregate else { return }
         self.aggregate = nil
-        Self.destroy(aggregate.id)
+        let id = aggregate.id
+        DispatchQueue.global(qos: .userInitiated).async { Self.destroy(id) }
     }
 
     // MARK: - Core Audio
@@ -148,7 +195,7 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
     private static func buildAggregate(uid: String, name: String, device: String, pair: ChannelPair) async
         -> AudioObjectID?
     {
-        let box = BuildBox()
+        let box = ResultBox<AudioObjectID>()
         return await withCheckedContinuation { continuation in
             box.continuation = continuation
             DispatchQueue.global(qos: .userInitiated).async {
@@ -166,14 +213,14 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         }
     }
 
-    /// Một lần trả kết quả cho `buildAggregate`, dù dựng xong hay hết hạn trước.
-    private final class BuildBox: @unchecked Sendable {
+    /// Một lần trả kết quả cho `buildAggregate`, `probe`, dù xong hay hết hạn trước.
+    private final class ResultBox<Value: Sendable>: @unchecked Sendable {
         private let lock = NSLock()
         private var done = false
-        var continuation: CheckedContinuation<AudioObjectID?, Never>?
+        var continuation: CheckedContinuation<Value?, Never>?
 
         /// `true` nếu lần gọi này là lần trả kết quả.
-        @discardableResult func finish(_ value: AudioObjectID?) -> Bool {
+        @discardableResult func finish(_ value: Value?) -> Bool {
             lock.lock()
             defer { lock.unlock() }
             guard !done, let continuation else { return false }

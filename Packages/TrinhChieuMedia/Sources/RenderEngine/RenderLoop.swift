@@ -111,7 +111,9 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         thread.start()
     }
 
-    /// Dừng vòng vẽ và chờ luồng vẽ thoát (tối đa 1 giây).
+    /// Dừng vòng vẽ và chờ luồng vẽ thoát, tối đa 0,2 giây (luồng vẽ thức mỗi 0,1 giây để xét cờ dừng). Hàm này
+    /// chạy trên luồng chính khi rút màn: trước đây chờ tới 1 giây, màn điều khiển đứng theo (dò lỗi 25/12, M27).
+    /// Quá hạn thì không chờ nữa: luồng vẽ tự thoát ở lần thức sau, vẽ thêm một khung vào lớp đã gỡ là vô hại.
     func stop() {
         let wasStopped = stopped.withLock { value in
             let old = value
@@ -119,7 +121,9 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
             return old
         }
         guard !wasStopped, thread != nil else { return }
-        _ = finished.wait(timeout: .now() + 1)
+        if finished.wait(timeout: .now() + .milliseconds(200)) == .timedOut {
+            logger.warning("Vòng vẽ \(self.label, privacy: .public) chưa dừng sau 0,2 giây, không chờ nữa")
+        }
     }
 
     private func runLoopBody() {
@@ -318,6 +322,12 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     }
 
     /// Số đo của chu kỳ vừa qua, rồi bắt đầu chu kỳ mới (để bộ đếm không phình theo thời gian chạy).
+    /// Bỏ số đo đã gom và ghi lại từ đầu. Vòng vẽ của ô xem trước không ai đọc số đo: không bỏ thì mảng số đo lớn
+    /// mãi, khoảng 4 đến 9 MB mỗi giờ mỗi ô (dò lỗi 25/12, M7, B1).
+    func discardStatistics(now: CFTimeInterval) {
+        stats.startRecording(at: now)
+    }
+
     func takeStatistics(id: OutputID, now: CFTimeInterval) -> OutputStatistics {
         let snapshot = stats.snapshot(now: now)
         stats.startRecording(at: now)
