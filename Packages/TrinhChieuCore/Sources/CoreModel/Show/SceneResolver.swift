@@ -265,7 +265,7 @@ import Foundation
                 layers.append(layer)
             case .input(let id):
                 // Camera theo vùng (TV.2) vẽ tại chỗ; nguồn ghim chèn sau vòng này, đúng tầng (``insertZoom``).
-                if let ref = cameras[id] {
+                if let ref = cameras[id], !OutputLook.isZoomPlacementRegion(region) {
                     layers.append(
                         Self.cameraLayer(
                             ref, region: region, frame: frame, in: look,

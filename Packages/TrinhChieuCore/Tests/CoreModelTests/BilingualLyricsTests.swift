@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import CoreModel
@@ -116,5 +117,28 @@ struct BilingualAlignmentTests {
         // Bước ngắt dòng theo bề rộng: khung hẹp thì nhiều dòng hơn, cao hơn.
         #expect(
             BilingualLyrics.estimatedHeight(b.main, width: 600) > BilingualLyrics.estimatedHeight(b.main, width: 3000))
+    }
+
+    @Test("Đo chiều cao nhiều lần không ăn thêm ngăn xếp (N1)")
+    func repeatedMeasureKeepsStackFlat() throws {
+        // Bề rộng riêng của test này; bộ đo trả số không hợp lệ nên test khác chạy song song vẫn dùng ước lượng.
+        let width = 1_234.5
+        let addresses = Mutex<[UInt]>([])
+        BilingualLyrics.setHeightMeasure { _, asked in
+            var marker = 0
+            let address = withUnsafeMutablePointer(to: &marker) { UInt(bitPattern: $0) }
+            if asked == width { addresses.withLock { $0.append(address) } }
+            return .nan
+        }
+        defer { BilingualLyrics.setHeightMeasure(nil) }
+        let block = Self.blocks(.top).main
+        for _ in 0..<2_000 {
+            _ = BilingualLyrics.naturalHeight(block, width: width)
+        }
+        let seen = addresses.withLock { $0 }
+        let first = try #require(seen.first)
+        let last = try #require(seen.last)
+        #expect(seen.count == 2_000)
+        #expect(max(first, last) - min(first, last) < 1_024)
     }
 }

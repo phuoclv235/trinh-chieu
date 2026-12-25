@@ -105,7 +105,7 @@ PR 1 và PR 2 làm ngay được. PR 3 thử tay bằng `visca-sim`. Ước lư�
 
 ## 10. Cần Phuoc chốt
 
-1. Duyệt mẫu `design/ptz.html` (dựng xong 24/12, artifact https://claude.ai/artifact/7RUN2g3BQ9nZQiURVp4pdA; kiểm ở 1280, 1512, 1920 không tràn, không cắt chữ), chọn (a) hay (b) cho hàng vị trí nhớ. Chưa duyệt thì chưa code phần Mac.
+1. Duyệt mẫu `design/ptz.html` (dựng xong 24/12, artifact https://claude.ai/artifact/7RUN2g3BQ9nZQiURVp4pdA; kiểm ở 1280, 1512, 1920 không tràn, không cắt chữ), chọn (a) hay (b) cho hàng vị trí nhớ. **Phuoc duyệt 24/12 23:40 giờ VN, chọn (a).**
 2. Khi chọn mua camera: báo model để đối chiếu bảng lệnh (mục 2) trước PR 4.
 
 ## 11. Kết quả thử trên camera thật

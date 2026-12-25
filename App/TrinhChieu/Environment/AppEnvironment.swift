@@ -460,6 +460,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             }
             phase = .ready
             warmUpCommandPalette()
+            outputs.displayAwake = outputs.displayAwake ?? DisplayAwake()
             outputs.onAttachedChange = { [weak self] in
                 self?.syncOutputCanvases()
                 self?.captureSources.webPages.reparkAll()

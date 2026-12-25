@@ -11,16 +11,23 @@ public enum UIText {
     /// Nhận câu tiếng Việt (khoá), trả câu theo ngôn ngữ giao diện; không có bản dịch thì trả lại khoá.
     public typealias Lookup = @Sendable (_ key: String) -> String
 
-    private static let lookup = Mutex<Lookup?>(nil)
+    /// Bọc hàm trong kiểu có tên. Không để thẳng kiểu hàm làm tham số của `Mutex`: mỗi lần `withLock({ $0 })` trả hàm ra,
+    /// trình biên dịch bọc thêm một lớp vào hàm đang cất, gọi nhiều thì chậm dần rồi tràn ngăn xếp (N1, 2026-12-25).
+    private struct LookupBox: Sendable {
+        let run: Lookup
+    }
+
+    private static let lookup = Mutex<LookupBox?>(nil)
 
     /// Gắn bộ tra (gọi một lần lúc mở app); `nil` trở về tiếng Việt nguyên gốc.
     public static func setLookup(_ lookup: Lookup?) {
-        self.lookup.withLock { $0 = lookup }
+        let box = lookup.map(LookupBox.init(run:))
+        self.lookup.withLock { $0 = box }
     }
 
     /// Câu không có chỗ điền.
     public static func t(_ key: String) -> String {
-        guard let found = lookup.withLock({ $0 })?(key), !found.isEmpty else { return key }
+        guard let found = lookup.withLock({ $0 })?.run(key), !found.isEmpty else { return key }
         return found
     }
 

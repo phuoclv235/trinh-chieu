@@ -152,6 +152,55 @@ struct MediaPinControllerTests {
         #expect(harness.state.live == scripture)
     }
 
+    /// Chương trình: Kinh Thánh (206), hai clip có lớp chiếu liền nhau (207, 208), tiêu đề (209), rồi bài hát (210).
+    func adjacentClips() -> ControllerHarness {
+        let harness = makeHarness()
+        let library = harness.library
+        var plan = library.plan
+        plan.items[6] = .media(PlanMediaItem(id: fixedID(207), mediaID: library.media, layer: .clip))
+        plan.items += [
+            .media(PlanMediaItem(id: fixedID(208), mediaID: Self.photo, layer: .clip)),
+            .header(PlanHeaderItem(id: fixedID(209), title: "Đáp ứng")),
+            .presentation(PlanPresentationItem(id: fixedID(210), presentationID: library.song.id)),
+        ]
+        library.provider.plans[plan.id] = plan
+        harness.controller.send(.goLive(library.planItem(206), slideIndex: 1))
+        return harness
+    }
+
+    @Test("Hai mục clip liền nhau: Next đi clip một, clip hai, rồi sang mục sau; không quay lại clip một (N2)")
+    func nextWalksThroughAdjacentClips() {
+        let harness = adjacentClips()
+        let library = harness.library
+        #expect(harness.controller.send(.next) == .applied)
+        #expect(harness.state.clipMedia == library.media)
+        #expect(harness.controller.send(.next) == .applied)
+        #expect(harness.state.clipMedia == Self.photo)
+        #expect(harness.controller.send(.next) == .applied)
+        #expect(harness.state.live?.source == library.planItem(210))
+    }
+
+    @Test("Đang ở giữa hai clip mà lên lại trang: Next tính lại từ trang đang chiếu")
+    func goLiveRestartsTheWalk() {
+        let harness = adjacentClips()
+        let library = harness.library
+        harness.controller.send(.next)
+        harness.controller.send(.next)
+        #expect(harness.state.clipMedia == Self.photo)
+        harness.controller.send(.goLive(library.planItem(206), slideIndex: 1))
+        #expect(harness.controller.send(.next) == .applied)
+        #expect(harness.state.clipMedia == library.media)
+    }
+
+    @Test("Bấm thẳng clip hai rồi Next: đi tiếp mục sau, không quay lại clip một")
+    func nextAfterPickingSecondClip() {
+        let harness = adjacentClips()
+        let library = harness.library
+        #expect(harness.controller.send(.goLive(library.planItem(208), slideIndex: 0)) == .applied)
+        #expect(harness.controller.send(.next) == .applied)
+        #expect(harness.state.live?.source == library.planItem(210))
+    }
+
     @Test("Mục âm thanh lỡ có lớp chiếu: đi đường cũ, không bị bỏ qua")
     func planAudioItemIgnoresLayer() {
         let harness = makeHarness()

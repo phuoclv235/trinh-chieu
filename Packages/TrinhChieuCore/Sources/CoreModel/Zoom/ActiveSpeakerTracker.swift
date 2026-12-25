@@ -5,6 +5,8 @@ import Foundation
 /// - Chưa có ai: người đầu tiên nói được chọn ngay.
 /// - Đã có người: người khác phải nói liên tục ``switchAfter`` mới đổi, để tiếng ho hay một câu chen không làm nhảy
 ///   hình. Nhiều người cùng đủ điều kiện thì người nói lâu nhất thắng; bằng nhau thì người đứng trước trong danh sách.
+/// - Hai người cùng nói: người vừa được chọn giữ hình. Người kia chỉ giành lại khi người đang chọn im, hoặc khi họ im
+///   rồi nói lại từ đầu; nhờ vậy hai micrô cùng có tiếng không làm hình đổi qua lại liên tục.
 /// - Ngắt quãng ngắn hơn ``pauseTolerance`` giữa các từ vẫn tính là nói liên tục (cờ nói của Zoom chớp theo từ).
 /// - Người đang được chọn im thì vẫn giữ (như Zoom). Người đó rời phòng thì đổi ngay sang người đang nói lâu nhất,
 ///   không ai nói thì về `nil`.
@@ -20,6 +22,8 @@ public struct ActiveSpeakerTracker: Sendable, Equatable {
     /// Mã không bao giờ được chọn.
     public var excluded: Set<UInt32>
 
+    /// Lúc ``current`` được chọn.
+    private var selectedAt: Duration = .zero
     private var talkingSince: [UInt32: Duration] = [:]
     private var lastHeard: [UInt32: Duration] = [:]
 
@@ -69,12 +73,19 @@ public struct ActiveSpeakerTracker: Sendable, Equatable {
 
         guard let current, present.contains(current) else {
             self.current = talkers.first
+            selectedAt = now
             return self.current
         }
-        if let challenger = talkers.first(where: { $0 != current }),
-            talkDuration(challenger) >= Self.switchAfter
-        {
+        let currentIsTalking = talkingSince[current] != nil
+        let challenger = talkers.first { id in
+            guard id != current, talkDuration(id) >= Self.switchAfter, let since = talkingSince[id] else {
+                return false
+            }
+            return !currentIsTalking || since > selectedAt
+        }
+        if let challenger {
             self.current = challenger
+            selectedAt = now
         }
         return self.current
     }
@@ -82,6 +93,7 @@ public struct ActiveSpeakerTracker: Sendable, Equatable {
     /// Quên người đang chọn và mọi mốc nói (vào phòng mới, Cầu nối nối lại).
     public mutating func reset() {
         current = nil
+        selectedAt = .zero
         talkingSince = [:]
         lastHeard = [:]
     }

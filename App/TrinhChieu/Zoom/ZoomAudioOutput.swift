@@ -63,8 +63,13 @@ final class ZoomAudioOutput: @unchecked Sendable {
     static let deviceKey = "zoom.audio.device"
     static let channelKey = "zoom.audio.channel"
     @MainActor private var isOpen = false
+    /// Dựng bộ máy tiếng cho thiết bị và kênh đầu; test thay bằng bộ dựng giả. `nil`: ``makeEngine(target:firstChannel:)``.
+    private let engineFactory: EngineFactory?
 
-    @MainActor init(defaults: UserDefaults = .standard) {
+    typealias EngineFactory = @Sendable (_ target: String?, _ firstChannel: Int) -> AVAudioEngine?
+
+    @MainActor init(defaults: UserDefaults = .standard, engineFactory: EngineFactory? = nil) {
+        self.engineFactory = engineFactory
         zoomDeviceUID = defaults.string(forKey: Self.deviceKey)
         firstChannel = max(0, defaults.integer(forKey: Self.channelKey))
     }
@@ -104,7 +109,17 @@ final class ZoomAudioOutput: @unchecked Sendable {
         if isOpen { startEngineIfNeeded() }
     }
 
-    /// Rời phòng: dừng phát, bỏ đệm.
+    /// Vào phòng: cổng còn mở từ phòng trước thì mở lại bộ máy tiếng mà ``reset()`` đã dừng. Lúc đó ``setOpen(_:)``
+    /// không đổi gì nên không tự mở lại được (N3: vào lại phòng mà hội trường mất tiếng Zoom).
+    @MainActor func resume() {
+        if isOpen { startEngineIfNeeded() }
+    }
+
+    /// Bộ máy tiếng đang mở hay không, sau khi mọi việc mở, đóng đã xếp hàng chạy xong. Chỉ dùng trong test: chờ hàng
+    /// đợi Core Audio.
+    var hasEngineForTesting: Bool { engineQueue.sync { engine != nil } }
+
+    /// Rời phòng: dừng phát, bỏ đệm. Cổng giữ nguyên; vào phòng khác thì gọi ``resume()``.
     @MainActor func reset() {
         stopEngine()
         ring.withLock { ring in
@@ -122,7 +137,7 @@ final class ZoomAudioOutput: @unchecked Sendable {
         let channel = firstChannel
         engineQueue.async { [self] in
             guard engine == nil else { return }
-            engine = makeEngine(target: target, firstChannel: channel)
+            engine = engineFactory.map { $0(target, channel) } ?? makeEngine(target: target, firstChannel: channel)
         }
     }
 

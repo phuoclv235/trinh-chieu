@@ -93,16 +93,23 @@ public enum BilingualLyrics {
     /// chưa gắn (Linux, công cụ dòng lệnh) thì dùng ước lượng ``estimatedHeight(_:width:)``.
     public typealias HeightMeasure = @Sendable (_ block: TextBlock, _ width: Double) -> Double
 
-    private static let measure = Mutex<HeightMeasure?>(nil)
+    /// Bọc hàm trong kiểu có tên. Không để thẳng kiểu hàm làm tham số của `Mutex`: mỗi lần `withLock({ $0 })` trả hàm ra,
+    /// trình biên dịch bọc thêm một lớp vào hàm đang cất, gọi nhiều thì chậm dần rồi tràn ngăn xếp (N1, 2026-12-25).
+    private struct MeasureBox: Sendable {
+        let run: HeightMeasure
+    }
+
+    private static let measure = Mutex<MeasureBox?>(nil)
 
     /// Gắn bộ đo chiều cao chữ (gọi một lần lúc mở app); `nil` trở về ước lượng.
     public static func setHeightMeasure(_ measure: HeightMeasure?) {
-        self.measure.withLock { $0 = measure }
+        let box = measure.map(MeasureBox.init(run:))
+        self.measure.withLock { $0 = box }
     }
 
     /// Chiều cao tự nhiên của khối theo bộ đo đã gắn, hoặc ước lượng. Bộ đo trả số không hợp lệ thì dùng ước lượng.
     static func naturalHeight(_ block: TextBlock, width: Double) -> Double {
-        if let measured = measure.withLock({ $0 })?(block, width), measured.isFinite, measured >= 0 {
+        if let measured = measure.withLock({ $0 })?.run(block, width), measured.isFinite, measured >= 0 {
             return measured.rounded(.up)
         }
         return estimatedHeight(block, width: width).rounded(.up)

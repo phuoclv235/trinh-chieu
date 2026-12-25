@@ -5,10 +5,11 @@ import Foundation
 extension SceneResolver {
     /// Camera theo vùng của bố cục: mã trong vùng (kể cả bí danh `camera-main`) tới tham chiếu thật, chỉ vùng đang hiện
     /// và camera có trên máy (`inputRef(for:)` trả được). Vùng camera vẽ ở mọi đầu ra dùng bố cục, không cần ghim, kể
-    /// cả cửa sổ phát (hình gửi Zoom); nguồn Zoom thì vẫn chỉ hiện khi ghim.
+    /// cả cửa sổ phát (hình gửi Zoom); nguồn Zoom thì vẫn chỉ hiện khi ghim. Vùng do Chỉnh vị trí thêm cho camera đang
+    /// ghim không tính (``OutputLook/isZoomPlacementRegion(_:)``).
     func regionCameras(in look: OutputLook, provider: any ShowContentProvider) -> [InputSourceID: InputRef] {
         var result: [InputSourceID: InputRef] = [:]
-        for region in look.regions where region.visible {
+        for region in look.regions where region.visible && !OutputLook.isZoomPlacementRegion(region) {
             guard case .input(let id) = region.component, id.isCamera, result[id] == nil,
                 let ref = provider.inputRef(for: id)
             else {

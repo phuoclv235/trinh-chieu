@@ -70,7 +70,8 @@ public struct StageState: Sendable, Equatable {
     /// mọi người như cũ. "Ẩn người tắt camera" bật thì họ bị ẩn hẳn.
     public var rowsNoVideo: Bool
     /// "Tự theo người nói": ở bố cục Tiêu điểm và Tiêu điểm kèm dải, người nói (đã có quán tính của
-    /// ``ActiveSpeakerTracker``) tự thành người được tiêu điểm.
+    /// ``ActiveSpeakerTracker``) tự thành người được tiêu điểm. Người trực đã ẩn, hay người chưa được lên khi Sân khấu
+    /// đang khoá, thì không tự hiện: tiêu điểm giữ người trước.
     public var followsSpeaker: Bool
     /// Người nói đang ở trang khác của lưới (hay của dải) thì được kéo vào trang đang hiện.
     public var pullsSpeakerIntoView: Bool
@@ -178,10 +179,10 @@ public struct StageState: Sendable, Equatable {
         } else {
             speaker = nil
         }
-        if followsSpeaker, let speaker, layout == .spotlight || layout == .spotlightStrip {
+        if followsSpeaker, let speaker, layout == .spotlight || layout == .spotlightStrip,
+            !hidden.contains(speaker), frozen?.contains(speaker) != false
+        {
             spotlit = [speaker]
-            hidden.remove(speaker)
-            frozen?.insert(speaker)
         }
     }
 
