@@ -155,6 +155,23 @@ struct SSEFanoutTests {
         #expect(messages[0].text == ": giữ kết nối\n\n")
     }
 
+    @Test("D2: giữ kết nối dạng sự kiện có tên: trang nghe được, không có id nên không đổi Last-Event-ID")
+    func namedKeepAlive() async {
+        let clock = FakeClock()
+        let fanout = SSEFanout(limits: .init(keepAlive: 15, keepAliveEvent: "ping"), now: { clock.now })
+        let id = await subscribe(fanout)
+        _ = await fanout.next(id)
+        clock.advance(16)
+        await fanout.sendKeepAlives()
+        let messages = await fanout.takePending(id)
+        #expect(messages.count == 1 && messages[0].isKeepAlive)
+        #expect(messages[0].text == "event: ping\ndata: {}\n\n")
+        #expect(!messages[0].text.contains("id:"))
+        // Trình đọc SSE của app vẫn nhận ra (không phải sự kiện state/resync).
+        #expect(SSEMessage.keepAlive(event: "a\nb").text == "event: a b\ndata: {}\n\n")
+        #expect(SSEFanout.Limits(keepAliveEvent: "").keepAliveEvent == nil)
+    }
+
     @Test("Định dạng SSE: xuống dòng trong data bị làm phẳng, không bẻ được sự kiện")
     func format() {
         let message = SSEMessage(sequence: 7, event: "state", data: "{\"a\":1}\nevent: giả\n\ndata: x")
