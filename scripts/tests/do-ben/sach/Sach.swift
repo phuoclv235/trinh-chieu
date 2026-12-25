@@ -21,4 +21,25 @@ final class Sach {
         _ = (merged, clamped, plain)
         return forced + other + (try? JSONSerialization.data(withJSONObject: [])).map(\.count) ?? 0
     }
+
+    // TR.9 mục 3.3: các cách hợp lệ.
+    func khongImLang(data: Data, log: (Error) -> Void) -> Any? {
+        try? data.write(to: URL(fileURLWithPath: "/tmp/x"))  // im-lang: tệp tạm, mất cũng không sao
+        // im-lang: dọn tệp tạm khi thoát
+        _ = try? JSONSerialization.jsonObject(with: data)
+        let parsed = try? JSONSerialization.jsonObject(with: data)
+        do {
+            try data.write(to: URL(fileURLWithPath: "/tmp/y"))
+        } catch {
+            log(error)
+        }
+        do { try data.write(to: URL(fileURLWithPath: "/tmp/z")) } catch { log(error) }
+        do {
+            try data.write(to: URL(fileURLWithPath: "/tmp/w"))
+        } catch {
+            // im-lang: thư mục đã bị xoá thì thôi
+        }
+        _ = parsed
+        return try? JSONSerialization.jsonObject(with: data)
+    }
 }

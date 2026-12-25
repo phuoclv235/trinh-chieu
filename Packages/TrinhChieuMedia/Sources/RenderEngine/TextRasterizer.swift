@@ -286,8 +286,14 @@ public struct TextKey: Sendable, Hashable {
 public final class TextTextureCache: Sendable {
     private struct State: @unchecked Sendable {
         var textures: [TextKey: any MTLTexture] = [:]
+        var lastUse: [TextKey: UInt64] = [:]
+        var clock: UInt64 = 0
         var pending: Set<TextKey> = []
     }
+
+    /// Trần số chữ giữ trong đệm; bỏ chữ lâu không dùng nhất trước. Trước đây đệm không có trần: tên người dự Zoom
+    /// đổi qua nhiều buổi làm đệm lớn mãi (dò lỗi 25/12, B5).
+    static let entryLimit = 256
 
     private let device: UncheckedSendableBox<any MTLDevice>
     private let queue = DispatchQueue(label: "TrinhChieu.TextRasterizer", qos: .userInitiated)
@@ -301,6 +307,8 @@ public final class TextTextureCache: Sendable {
     public func texture(for key: TextKey) -> (any MTLTexture)? {
         let found = state.withLock { state -> UncheckedSendableBox<(any MTLTexture)?> in
             if let texture = state.textures[key] {
+                state.clock += 1
+                state.lastUse[key] = state.clock
                 return UncheckedSendableBox(texture)
             }
             return UncheckedSendableBox(nil)
@@ -340,6 +348,16 @@ public final class TextTextureCache: Sendable {
                 state.pending.remove(key)
                 if let made = texture.value {
                     state.textures[key] = made
+                    state.clock += 1
+                    state.lastUse[key] = state.clock
+                    if state.textures.count > Self.entryLimit {
+                        let oldest = state.lastUse.sorted { $0.value < $1.value }
+                            .prefix(state.textures.count - Self.entryLimit)
+                        for (stale, _) in oldest where stale != key {
+                            state.textures[stale] = nil
+                            state.lastUse[stale] = nil
+                        }
+                    }
                 }
             }
         }

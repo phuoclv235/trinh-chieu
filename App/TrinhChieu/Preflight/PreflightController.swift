@@ -75,11 +75,24 @@ import RenderEngine
         let libraryRoot = environment.library?.root
         let cameras = content.ptzDevices.compactMap { id in environment.ptzCameras.first { $0.id == id } }
         let mediaCount = Set(content.items.flatMap { $0.media.compactMap(\.url) }).count
+        // Ghi hình và camera (dò lỗi 25/12, R5): trước đây hai phép kiểm này có trong lõi mà chưa được nối.
+        let recordingSettings = environment.settings.value.recording
+        let recordingFolder = RecordingController.folder(for: recordingSettings, fallback: false)
+        let captureSources = environment.captureSources
+        let cameraList = captureSources.list
+        let neededCameras = Set(content.usedInputs).intersection(cameraList.cameras.map(\.id))
         phase = .running(done: 0, total: screenBusy ? 0 : mediaCount, file: "")
         // Bộ điều khiển sống suốt phiên ứng dụng: giữ mạnh `self` trong tác vụ (có hạn) là an toàn.
         task = Task {
             var complete = await MachineFactsReader.complete(facts, libraryRoot: libraryRoot)
             complete.silentPTZCameras = await MachineFactsReader.silentCameras(cameras)
+            complete.recording = await MachineFactsReader.recordingFolder(
+                recordingFolder, chosen: recordingSettings.folderPath != nil, settings: recordingSettings)
+            if !neededCameras.isEmpty {
+                let candidates = await captureSources.connectedCameraCandidates()
+                complete.missingCameras = CameraMatcher.missing(
+                    needed: neededCameras, in: cameraList, among: candidates)
+            }
             let textFit = TextOverflowCheck(boxes: textBoxes) { block, size in
                 TextRenderer.overflows(block, frameSize: CGSize(width: size.width, height: size.height))
             }
@@ -229,8 +242,13 @@ enum MachineFactsReader {
             facts.isOnline = await isOnline()
         }
         if let libraryRoot {
-            let values = try? libraryRoot.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
-            facts.freeDiskBytes = values?.volumeAvailableCapacityForImportantUsage
+            // Hỏi ổ ở hàng đợi nền có hạn: ổ NAS treo không giữ phép kiểm mãi (dò lỗi 25/12, R4).
+            facts.freeDiskBytes =
+                await offMain(seconds: 3) {
+                    let values = try? libraryRoot.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]
+                    )
+                    return values?.volumeAvailableCapacityForImportantUsage
+                } ?? nil
         }
         let families = await Preflight.withDeadline(.seconds(3), priority: .utility) {
             CTFontManagerCopyAvailableFontFamilyNames() as? [String]
@@ -264,6 +282,40 @@ enum MachineFactsReader {
             }
         }
         return silent ?? cameras.map(\.name)
+    }
+
+    /// Thư mục ghi hình: chỉ kiểm khi bạn đã chọn thư mục hoặc thư mục mặc định đã có (đã từng ghi). Ổ không trả lời
+    /// trong 3 giây thì báo thư mục không dùng được.
+    static func recordingFolder(
+        _ folder: URL, chosen: Bool, settings: RecordingSettings
+    ) async -> PreflightMachineFacts.RecordingFolderFacts? {
+        let path = folder.path
+        let checked = await offMain(seconds: 3) { () -> PreflightMachineFacts.RecordingFolderFacts? in
+            var isDirectory: ObjCBool = false
+            let exists =
+                FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+            guard exists || chosen else { return nil }
+            let writable = exists && FileManager.default.isWritableFile(atPath: path)
+            return PreflightMachineFacts.RecordingFolderFacts(
+                path: path, isWritable: writable,
+                freeBytes: writable ? RecordingController.freeBytes(at: folder) : nil, settings: settings)
+        }
+        guard let checked else {
+            return PreflightMachineFacts.RecordingFolderFacts(
+                path: path, isWritable: false, freeBytes: nil, settings: settings)
+        }
+        return checked
+    }
+
+    /// Chạy việc chặn (hỏi đĩa) trên hàng đợi Dispatch, không trên bể luồng async; quá `seconds` thì trả `nil`.
+    static func offMain<Value: Sendable>(
+        seconds: Double, _ work: @escaping @Sendable () -> Value
+    ) async -> Value? {
+        await Preflight.withDeadline(.seconds(seconds), priority: .utility) {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Value?, Never>) in
+                DispatchQueue.global(qos: .utility).async { continuation.resume(returning: work()) }
+            }
+        }
     }
 
     /// Máy đang chạy pin (không cắm sạc).

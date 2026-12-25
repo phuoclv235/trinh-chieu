@@ -109,6 +109,10 @@ public struct ZoomBridgeKitAsset: Sendable, Hashable {
         guard let asset = release.assets.first(where: { $0.name == wanted }) else {
             throw .notPublished(ZoomBridgeKit.releaseTag(version: version))
         }
+        // L24: chỉ tải từ API của GitHub qua https; kho trả đường dẫn lạ thì không đi theo (mã truy cập đi kèm).
+        guard asset.url.scheme?.lowercased() == "https", asset.url.host?.lowercased() == "api.github.com" else {
+            throw .badResponse
+        }
         var hash: String?
         if let digest = asset.digest?.lowercased(), digest.hasPrefix("sha256:") {
             let hex = String(digest.dropFirst("sha256:".count))

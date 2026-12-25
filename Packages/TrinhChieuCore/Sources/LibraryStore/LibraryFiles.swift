@@ -202,10 +202,15 @@ private func posixRename(_ source: String, _ destination: String) -> Int32 {
 /// Khoá ghi theo đường dẫn. Mỗi lần ghi giữ một số thế hệ; lần ghi cũ hơn thế hệ hiện tại bị bỏ, nên thứ tự
 /// ghi trên đĩa luôn theo thứ tự lưu trong bộ nhớ dù các lần ghi chạy song song ngoài luồng chính. Xoá và khôi
 /// phục cũng đi qua khoá này để không có lần ghi nào dựng lại tệp vừa chuyển vào thùng rác.
+///
+/// Mỗi đường dẫn có khoá riêng, giữ suốt lúc ghi đĩa; bảng thế hệ chỉ khoá trong chốc lát. Trước đây một khoá chung
+/// giữ suốt lúc ghi nên một lần ghi chậm (ổ ngoài, NAS) làm `reserve` của mọi lần lưu khác đứng chờ trên luồng chính,
+/// đo được 1,40 giây (dò lỗi 25/12, T10).
 final class WriteGate: Sendable {
     private let generations = LockedValue<[String: UInt64]>([:])
+    private let pathLocks = LockedValue<[String: NSLock]>([:])
 
-    /// Cấp thế hệ mới cho đường dẫn; mọi lần ghi đã cấp trước đó trở thành cũ.
+    /// Cấp thế hệ mới cho đường dẫn; mọi lần ghi đã cấp trước đó trở thành cũ. Không bao giờ chờ lần ghi đĩa.
     func reserve(_ path: String) -> UInt64 {
         generations.withLock { state in
             let next = (state[path] ?? 0) &+ 1
@@ -214,20 +219,35 @@ final class WriteGate: Sendable {
         }
     }
 
-    /// Chạy `body` trong khoá nếu `generation` còn là thế hệ mới nhất. Trả `false` nếu đã bị lần ghi mới hơn thay.
+    /// Chạy `body` trong khoá của đường dẫn nếu `generation` còn là thế hệ mới nhất. Trả `false` nếu đã bị lần ghi
+    /// mới hơn thay. Lần `reserve` mới hơn chen vào lúc `body` đang chạy thì lần ghi đó chờ khoá đường dẫn rồi ghi sau,
+    /// nên tệp cuối cùng vẫn là bản mới nhất.
     func perform(_ path: String, generation: UInt64, _ body: () throws -> Void) throws -> Bool {
-        try generations.withLock { state in
-            guard state[path] == generation else { return false }
-            try body()
-            return true
-        }
+        let lock = lock(for: path)
+        lock.lock()
+        defer { lock.unlock() }
+        guard generations.withLock({ $0[path] == generation }) else { return false }
+        try body()
+        return true
     }
 
-    /// Làm cũ mọi lần ghi đang chờ của đường dẫn rồi chạy `body` trong khoá.
+    /// Làm cũ mọi lần ghi đang chờ của đường dẫn rồi chạy `body` trong khoá của đường dẫn.
     func invalidate(_ path: String, _ body: () throws -> Void) throws {
-        try generations.withLock { state in
+        let lock = lock(for: path)
+        lock.lock()
+        defer { lock.unlock() }
+        generations.withLock { state in
             state[path] = (state[path] ?? 0) &+ 1
-            try body()
+        }
+        try body()
+    }
+
+    private func lock(for path: String) -> NSLock {
+        pathLocks.withLock { locks in
+            if let lock = locks[path] { return lock }
+            let lock = NSLock()
+            locks[path] = lock
+            return lock
         }
     }
 }

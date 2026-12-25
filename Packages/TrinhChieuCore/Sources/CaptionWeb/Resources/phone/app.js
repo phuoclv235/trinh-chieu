@@ -69,6 +69,20 @@
     live.replaceChildren(lamp(lampClass), el("span", null, label));
   }
 
+  var lineNodes = {};
+  var timeNode = null;
+
+  // Đặt các con của `parent` đúng thứ tự `nodes`, chỉ chèn, gỡ chỗ khác nhau.
+  function reconcile(parent, nodes) {
+    var wanted = new Set(nodes);
+    Array.prototype.slice.call(parent.childNodes).forEach(function (child) {
+      if (!wanted.has(child)) parent.removeChild(child);
+    });
+    nodes.forEach(function (node, i) {
+      if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] || null);
+    });
+  }
+
   function render() {
     renderHeader();
     var stream = $("ph-stream");
@@ -81,14 +95,31 @@
       return;
     }
     var nodes = [];
-    if (lines.length > 0) nodes.push(el("div", "ph-time", clock(lines[0].at)));
+    if (lines.length > 0) {
+      var stamp = clock(lines[0].at);
+      if (!timeNode || timeNode.textContent !== stamp) timeNode = el("div", "ph-time", stamp);
+      nodes.push(timeNode);
+    }
     var n = lines.length;
+    var keep = {};
     lines.forEach(function (line, i) {
       var cls = i === n - 1 ? "ph-line is-latest" : i >= n - 3 ? "ph-line is-recent" : "ph-line";
-      var p = el("p", cls, line.text);
-      if (line.origin === "scripture" && line.ref) p.appendChild(refChip(line.ref));
-      nodes.push(p);
+      var ref = line.origin === "scripture" && line.ref ? String(line.ref) : "";
+      var key = String(line.id);
+      var cached = lineNodes[key];
+      // K24: giữ nguyên nút của dòng không đổi, để trình đọc màn hình không đọc lại lịch sử và vùng chọn không mất.
+      if (!cached || cached.text !== line.text || cached.ref !== ref) {
+        var p = el("p", cls, line.text);
+        if (ref) p.appendChild(refChip(ref));
+        cached = { node: p, text: line.text, ref: ref };
+        lineNodes[key] = cached;
+      } else if (cached.node.className !== cls) {
+        cached.node.className = cls;
+      }
+      keep[key] = true;
+      nodes.push(cached.node);
     });
+    Object.keys(lineNodes).forEach(function (key) { if (!keep[key]) delete lineNodes[key]; });
     if (offline) {
       var lost = el("div", "ph-status is-late");
       lost.appendChild(lamp("is-late"));
@@ -105,7 +136,7 @@
       paused.appendChild(document.createTextNode("Phiên dịch đang tạm dừng. Phụ đề sẽ tiếp tục ngay khi được bật lại."));
       nodes.push(paused);
     }
-    stream.replaceChildren.apply(stream, nodes);
+    reconcile(stream, nodes);
     $("ph-jump").hidden = follow;
     if (follow) window.scrollTo(0, document.body.scrollHeight);
   }

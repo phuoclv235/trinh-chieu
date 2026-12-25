@@ -88,6 +88,10 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
     private var buffer = AudioRingBuffer(seconds: 5)
     private var connection: (any WebSocketConnection)?
     private var ready = false
+    /// Số của kết nối hiện tại và của kết nối đang được bơm âm thanh: chỉ một vòng bơm cho mỗi kết nối, để âm thanh
+    /// gửi bù sau khi nối lại không chen lẫn với âm thanh mới (K20).
+    private var connectionSerial = 0
+    private var pumpingSerial: Int?
     private var handle: String?
     private var languages: [CaptionLanguage] = []
     private var hints: [String] = []
@@ -147,15 +151,7 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
         guard !finished, !samples.isEmpty else { return }
         buffer.append(samples)
         guard ready, let connection else { return }
-        let pending = buffer.drain()
-        for message in GeminiLiveMessages.audio(pending) {
-            do {
-                try await connection.send(message)
-            } catch {
-                // Kết nối hỏng: vòng nhận sẽ thấy và nối lại; phần này mất (đã quá 5 giây thì cũng vô ích).
-                return
-            }
-        }
+        await pump(connection, serial: connectionSerial)
     }
 
     public func finish() async {
@@ -228,6 +224,8 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
     private func session(url: URL, generation: Int) async -> Outcome {
         let connection = connector.connect(url)
         self.connection = connection
+        connectionSerial += 1
+        let serial = connectionSerial
         ready = false
         defer {
             connection.close()
@@ -267,7 +265,7 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
                     ready = true
                     policy.succeeded()
                     setState(.live)
-                    await flushBuffer(connection)
+                    await pump(connection, serial: serial)
                 case .segment(var segment):
                     segment.language = Self.label(segment.language, among: languages)
                     continuation?.yield(segment)
@@ -301,10 +299,19 @@ public actor GeminiLiveTranscriber: SpeechTranscribing {
         connection.close()
     }
 
-    private func flushBuffer(_ connection: any WebSocketConnection) async {
-        let pending = buffer.drain()
-        for message in GeminiLiveMessages.audio(pending) {
-            guard (try? await connection.send(message)) != nil else { return }
+    /// Gửi hết âm thanh đang giữ theo đúng thứ tự. Đang có vòng bơm cho kết nối này thì chỉ để âm thanh trong bộ
+    /// giữ: vòng đang chạy sẽ gửi tiếp sau phần trước (actor cho chạy xen khi chờ `send`, nên không được gửi song
+    /// song). Lỗi gửi: vòng nhận sẽ thấy và nối lại; phần đã lấy ra thì mất (quá 5 giây cũng vô ích).
+    private func pump(_ connection: any WebSocketConnection, serial: Int) async {
+        guard pumpingSerial != serial else { return }
+        pumpingSerial = serial
+        defer { if pumpingSerial == serial { pumpingSerial = nil } }
+        while serial == connectionSerial, !finished {
+            let pending = buffer.drain()
+            if pending.isEmpty { return }
+            for message in GeminiLiveMessages.audio(pending) {
+                guard (try? await connection.send(message)) != nil else { return }
+            }
         }
     }
 

@@ -73,6 +73,11 @@ public actor AudienceHub {
         await fanout.unsubscribe(id)
     }
 
+    /// Sự kiện kế tiếp của một người xem; chờ nếu chưa có, `nil` khi đã đóng.
+    public func nextMessage(_ id: Int) async -> SSEMessage? {
+        await fanout.next(id)
+    }
+
     /// Luồng sự kiện của một người xem cho tầng mạng.
     public nonisolated func messages(_ id: Int) -> AsyncStream<SSEMessage> {
         fanout.messages(id)

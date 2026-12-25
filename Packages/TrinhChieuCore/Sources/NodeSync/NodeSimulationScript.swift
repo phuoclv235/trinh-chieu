@@ -118,6 +118,12 @@ public struct NodeScriptStep: Sendable, Hashable {
         case farCapacity(node: String, megabits: Double)
         /// Hàng chờ hình của máy con bỏ dữ liệu mỗi giây trong chừng này giây (TM.17).
         case congest(node: String, seconds: Double)
+        /// Máy con ngừng đọc luồng sự kiện chừng này giây: hàng ở máy chủ tràn thành `resync` (C6).
+        case stall(node: String, seconds: Double)
+        /// Bật Ảnh thử trên các màn của máy con; danh sách rỗng là tắt (C6).
+        case testPattern(node: String, displays: [String])
+        /// Máy lạ trong mạng quảng bá cùng `masterID`, nhiệm kỳ cao (TM.19, C1); `nil` là tắt máy lạ.
+        case impostor(NodeImpostorMode?)
         /// In nhật ký các buổi nhóm (TM.18).
         case journal
         /// Đánh dấu máy con làm máy dự phòng (`nil`: bỏ), kèm "Tự nhận sau" (giây) (TM.11).
@@ -184,6 +190,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
 /// {"at":2,"op":"holding","media":"trang-cho","after":30}   {"at":5,"op":"latency","node":"A","ms":160}   (TM.18)
+/// {"at":4,"op":"stall","node":"A","seconds":5}   {"at":4,"op":"test-pattern","node":"A","displays":["D1"]}   (C6)
 /// {"at":4,"op":"far-cap","node":"A","mbps":3}   {"at":9,"op":"congest","node":"A","seconds":5}   (TM.17: hình đường xa)
 /// {"at":3,"op":"live","on":true}   {"at":99,"op":"journal"}   (TM.18: nhật ký buổi nhóm phòng phụ)
 /// {"at":5,"op":"standby","node":"B","auto":5}   (TM.11: B là máy dự phòng; `node` vắng là bỏ; `auto` vắng là hỏi)
@@ -239,6 +246,7 @@ public enum NodeScript {
         var auto: Int?
         var silent: Bool?
         var confirm: Bool?
+        var mode: String?
     }
 
     private struct RawCamera: Decodable {
@@ -476,6 +484,27 @@ public enum NodeScript {
                 return fail("far-cap cần `node` đã khai báo và `mbps` từ 0 tới 1000")
             }
             action = .farCapacity(node: node, megabits: mbps)
+        case "stall":
+            guard let node = known(raw.node), let seconds = raw.seconds, (0...30).contains(seconds) else {
+                return fail("stall cần `node` đã khai báo và `seconds` từ 0 tới 30")
+            }
+            action = .stall(node: node, seconds: seconds)
+        case "impostor":
+            guard let raw = raw.mode else {
+                return fail("impostor cần `mode`: old, bad-proof, relay, 401 hay off")
+            }
+            if raw == "off" {
+                action = .impostor(nil)
+            } else if let mode = NodeImpostorMode(rawValue: raw) {
+                action = .impostor(mode)
+            } else {
+                return fail("impostor: `mode` lạ \(raw)")
+            }
+        case "test-pattern":
+            guard let node = known(raw.node) else {
+                return fail("test-pattern cần `node` đã khai báo")
+            }
+            action = .testPattern(node: node, displays: raw.displays ?? [])
         case "congest":
             guard let node = known(raw.node), let seconds = raw.seconds, (0...3600).contains(seconds) else {
                 return fail("congest cần `node` đã khai báo và `seconds` từ 0 tới 3600")
@@ -534,4 +563,16 @@ public enum NodeScript {
         }
         return .success([NodeScriptStep(at: at, line: line, action: action)])
     }
+}
+
+/// Kiểu trả lời của máy lạ giả máy chủ trong `node-replay` (TM.19).
+public enum NodeImpostorMode: String, Sendable, Hashable {
+    /// Không có `POST /node/prove` (như máy chủ bản cũ): `404 not-found`.
+    case old
+    /// Trả `200` với `proof` bịa.
+    case badProof = "bad-proof"
+    /// Chuyển câu hỏi sang máy chủ thật rồi chuyển câu trả lời về (ký địa chỉ của máy chủ thật).
+    case relay
+    /// Trả `401` cho mọi đường.
+    case unauthorized = "401"
 }

@@ -48,6 +48,12 @@ public struct TranscriptEntry: Sendable, Hashable, Codable {
     public var time: Date { start ?? at }
 
     public static let pauseNote = UIText.t("Tạm dừng")
+    /// Dòng đánh dấu có phải "Tạm dừng" không, ở bất kỳ ngôn ngữ giao diện nào lúc ghi (P11, dò lỗi 25/12): ghi chú lưu
+    /// bằng chữ đã dịch, nên bản chép ghi khi app tiếng Anh mà xuất lúc app tiếng Việt vẫn phải nhận ra mốc tạm dừng.
+    public static func isPauseNote(_ note: String?) -> Bool {
+        guard let note else { return false }
+        return note == pauseNote || note == "Tạm dừng" || note == "Pause"
+    }
     public static let resumeNote = UIText.t("Tiếp tục")
     public static let newSpeakerNote = UIText.t("Người nói mới")
     public static let directionNote = UIText.t("Đổi chiều")

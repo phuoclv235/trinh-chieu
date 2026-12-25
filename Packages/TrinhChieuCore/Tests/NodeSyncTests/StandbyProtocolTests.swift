@@ -400,7 +400,9 @@ struct StandbyClientTests {
         #expect(!effects.contains { if case .termRaised = $0 { true } else { false } })
         #expect(harness.client.highestTerm == 7)
         #expect(effects.timer(.reconnect) ?? 0 >= 1)
-        // Địa chỉ của máy cũ trong Bonjour bị bỏ qua; máy mới thì nối ngay, không nối tiếp số thứ tự của máy cũ.
+        // Địa chỉ của máy cũ trong Bonjour: nó chứng minh với nhiệm kỳ thấp nên bị bỏ; máy mới thì nối ngay, không nối
+        // tiếp số thứ tự của máy cũ.
+        harness.hosts[H.endpoint.host] = (6, F.epochA)
         var old = H.endpoint
         old.term = 6
         #expect(harness.send(.masterFound(old)).streams.isEmpty)
@@ -411,13 +413,16 @@ struct StandbyClientTests {
     @Test("Mở lại ứng dụng: nhiệm kỳ đã lưu vẫn còn hiệu lực; xoá mã thiết bị thì đếm lại từ 0")
     func savedTerm() throws {
         var harness = H()
+        // TM.19: máy chính cũ (nhiệm kỳ 4) chứng minh được nhưng thấp hơn số đã lưu: không mở luồng tới nó.
+        harness.masterTerm = 4
         harness.send(.start(savedToken: H.token, savedMasterID: F.masterID, savedTerm: 5))
-        let stream = try #require(harness.send(.masterFound(H.endpoint)).streams.first)
-        harness.send(.streamOpened(stream.id))
-        #expect(
-            harness.send(.streamBytes(stream.id, H.sse([(1, "hello", Self.hello(4))]))).contains(.staleMaster(term: 4)))
-        let next = try #require(harness.send(.timerFired(.reconnect), after: 5).streams.first)
-        let rejected = harness.send(.response(next.id, status: 401, headers: [:], body: ""))
+        let found = harness.send(.masterFound(H.endpoint))
+        #expect(found.contains(.staleMaster(term: 4)) && found.streams.isEmpty)
+        harness.autoProve = false
+        let prove = try #require(harness.send(.timerFired(.reconnect), after: 5).requests.first)
+        // Máy chủ đã gỡ máy này (lời gỡ có chữ ký): xoá mã, đếm lại từ 0.
+        let rejected = harness.send(
+            .response(prove.id, status: 200, headers: [:], body: harness.proveBody(prove, status: .revoked, term: 4)))
         #expect(rejected.contains(.clearCredentials) && rejected.contains(.termRaised(0)))
         #expect(harness.client.highestTerm == 0)
         var fresh = H()
@@ -429,28 +434,43 @@ struct StandbyClientTests {
     func switchesToHigherTerm() throws {
         var harness = H()
         let stream = harness.online()
+        // TM.19: địa chỉ mới cùng cặp chỉ được hỏi `prove`; nhiệm kỳ bằng thì luồng đang chạy giữ nguyên.
         var same = Self.other
         same.term = 0
-        #expect(harness.send(.masterFound(same)).isEmpty)
+        let asked = harness.send(.masterFound(same))
+        #expect(asked.requests.map(\.path) == [NodeProof.path])
+        #expect(!asked.contains(.closeStream(stream)) && asked.streams.isEmpty)
         var stranger = Self.other
         stranger.masterID = F.epochB
         #expect(harness.send(.masterFound(stranger)).isEmpty)
+        // Bonjour báo nhiệm kỳ cao mà không trả lời được `prove`: không đổi gì.
+        harness.autoProve = false
+        let claim = try #require(harness.send(.masterFound(Self.other)).requests.first)
+        let failed = harness.send(.requestFailed(claim.id))
+        #expect(!failed.contains(.closeStream(stream)) && harness.client.highestTerm == 0)
+        // Chứng minh được nhiệm kỳ cao hơn: sang máy mới.
+        harness.autoProve = true
+        harness.hosts[Self.other.host] = (7, F.epochB)
         let effects = harness.send(.masterFound(Self.other))
         #expect(effects.contains(.closeStream(stream)))
         #expect(effects.streams.first?.endpoint == Self.other)
-        // Quảng bá mà không nối được: sau vài lần thì chịu lại máy còn sống.
+        #expect(effects.contains(.termRaised(7)))
+        // Máy mới đứt: nối lại tới đúng địa chỉ đã chứng minh, không hỏi lại; vài lần thì tìm lại Bonjour.
         var id = try #require(effects.streams.first?.id)
         var browsed = false
         for _ in 0..<3 {
             browsed = harness.send(.requestFailed(id)).contains(.browse)
             if !browsed {
-                id = try #require(harness.send(.timerFired(.reconnect), after: 10).streams.first?.id)
+                let retry = harness.send(.timerFired(.reconnect), after: 10)
+                #expect(!retry.requests.contains { $0.path == NodeProof.path })
+                id = try #require(retry.streams.first?.id)
             }
         }
         #expect(browsed)
+        // Máy cũ (nhiệm kỳ 0) chứng minh được nhưng thấp hơn: không theo.
         var old = H.endpoint
         old.term = 0
-        #expect(harness.send(.masterFound(old)).streams.first?.endpoint == old)
+        #expect(harness.send(.masterFound(old)).streams.isEmpty)
     }
 
     @Test("Máy con thường bỏ qua sự kiện dự phòng; máy dự phòng ra việc, tin hỏng thì bỏ và đếm")
@@ -524,7 +544,7 @@ struct StandbyClientTests {
     func resync() throws {
         var harness = H()
         let stream = harness.online(assignment: Self.standbyRole)
-        let asked = harness.send(.streamBytes(stream, H.sse([(3, "resync", "{}")])))
+        let asked = harness.send(.streamBytes(stream, H.sse([(3, "resync", #"{"state":1}"#)])))
         let request = try #require(asked.requests.first { $0.path == "/node/scene" })
         let state = try #require(StandbyStateEnvelope(term: 0, seq: 8, snapshot: Data("{\"x\":[1,2]}".utf8)))
         var snapshot = NodeSceneSnapshot(epoch: F.epochA, scenes: [])

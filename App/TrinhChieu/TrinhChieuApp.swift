@@ -47,6 +47,7 @@ struct TrinhChieuApp: App {
                     .background(HelpWindowOpener())
                     .onAppear {
                         delegate.environment = environment
+                        delegate.interpretation = interpretation
                         environment.preflight.interpretation = interpretation
                         startUpdater()
                         environment.backup.start(environment: environment)
@@ -182,7 +183,8 @@ struct TrinhChieuApp: App {
                 interpreting: interpretation.isRunning || interpretation.listensOnly,
                 // App khác đang nhận hình qua Syphon (TX.1) cũng tính là đang dùng hình: chờ, không tự cập nhật.
                 virtualCameraInUse: environment.virtualCamera.state.isInUse
-                    || environment.sharedOutputs.receivingCount > 0)
+                    || environment.sharedOutputs.receivingCount > 0,
+                recording: environment.recording.isActive)
         }
     }
 
@@ -242,6 +244,8 @@ struct TrinhChieuApp: App {
 /// Hỏi trước khi thoát khi đang chiếu, ghi thư viện và nhật ký buổi nhóm rồi mới thoát.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     weak var environment: AppEnvironment?
+    /// Phiên dịch: thoát app thì ghi nốt các dòng cuối vào tệp lời (Z16).
+    weak var interpretation: InterpretationController?
     /// Chế độ máy con (TM.6); `nil` ở chế độ đầy đủ.
     weak var nodeMode: NodeModeController?
     private var isTerminating = false
@@ -292,7 +296,8 @@ struct TrinhChieuApp: App {
             return .terminateCancel
         }
         isTerminating = true
-        Task { @MainActor in
+        Task { @MainActor [interpretation] in
+            await interpretation?.shutdownForQuit()
             await environment.shutdown()
             sender.reply(toApplicationShouldTerminate: true)
         }

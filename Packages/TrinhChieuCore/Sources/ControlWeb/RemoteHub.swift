@@ -118,6 +118,15 @@ public actor RemoteHub {
         }
     }
 
+    /// Remote tắt (D4, dò lỗi 25/12): đóng mọi luồng đang mở để chúng không treo im lặng giữ chỗ trong trần kết nối;
+    /// trang trên điện thoại tự nối lại khi bật remote lại. Không gửi `revoked` nên trang không quên mã.
+    public func closeAll() async {
+        subscriptions = []
+        for role in RemoteRole.allCases {
+            await fanouts[role]?.closeAll(event: "closed", data: "{}")
+        }
+    }
+
     /// Lấy hết sự kiện đang chờ của một luồng mà không đợi (cho công cụ `remote-replay` và test).
     public func takePending(_ subscription: Subscription) async -> [SSEMessage] {
         await fanouts[subscription.role]?.takePending(subscription.listener) ?? []

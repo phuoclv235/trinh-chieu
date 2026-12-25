@@ -276,6 +276,30 @@ struct NodeModeTests {
         #expect(NodeRegistry.cleanAddress("fe80::1%en0") == "fe80::1%en0")
     }
 
+    @Test("C8: máy lạ mượn nodeID không xoá được yêu cầu đã duyệt hay yêu cầu từ địa chỉ khác")
+    func spoofedPairKeepsRequests() async throws {
+        let registry = NodeRegistry(masterID: F.masterID, masterName: "Máy chủ")
+        let real = await registry.requestPairing(
+            nodeID: F.nodeA, name: "Thật", code: "123456", app: F.app, address: "192.168.1.34", now: F.t0)
+        guard case .accepted(let requestID) = real else {
+            Issue.record("không nhận yêu cầu")
+            return
+        }
+        _ = await registry.requestPairing(
+            nodeID: F.nodeA, name: "Lạ", code: "111111", app: F.app, address: "192.168.1.99", now: F.t0 + 1)
+        #expect(await registry.pendingRequests(now: F.t0 + 2).count == 2)
+        guard case .approved = await registry.approve(requestID: requestID, typedCode: "123456", now: F.t0 + 3) else {
+            Issue.record("không ghép được")
+            return
+        }
+        _ = await registry.requestPairing(
+            nodeID: F.nodeA, name: "Lạ", code: "222222", app: F.app, address: "192.168.1.34", now: F.t0 + 4)
+        guard case .approved = await registry.pollPairing(requestID: requestID, now: F.t0 + 5) else {
+            Issue.record("yêu cầu đã duyệt bị xoá")
+            return
+        }
+    }
+
     @Test("Thân POST /node/pair: máy chủ bản cũ đọc được (trường lạ bỏ qua), máy con bản cũ không có displays")
     func pairBodyCompatibility() throws {
         let body = NodePairBody(nodeID: F.nodeA, name: "Máy", code: "123456", app: F.app, displays: [F.display("D1")])
@@ -402,6 +426,30 @@ struct NodeModeTests {
         #expect(status.available == ["vid", "pic"])
         #expect(status.report?.missingCount == 0)
         #expect(status.files["vid"]?.lastPathComponent == "vid.mp4")
+    }
+
+    @Test("C13: dọn bộ đệm xong thì bảng tệp bỏ tệp vừa xoá")
+    func evictionRefreshesFiles() async throws {
+        let dir = TemporaryDirectory()
+        defer { dir.remove() }
+        let transport = FakeMediaTransport([
+            .response(status: 200, headers: [:], chunks: [F.payload(600)]),
+            .response(status: 200, headers: [:], chunks: [F.payload(600, seed: 2)]),
+        ])
+        let clock = FakeNodeClock(F.t0)
+        let log = StatusLog()
+        let store = NodeMediaStore(root: dir.cache, now: F.t0)
+        let syncer = NodeMediaSyncer(
+            store: store, transport: transport, limits: MediaSyncLimits(maxCacheBytes: 1_000), now: { clock.now },
+            onChange: { log.add($0) })
+        await syncer.setSource(endpoint: Self.endpoint, token: Self.token)
+        await syncer.setManifest(MediaManifest(version: 1, items: [F.item("a", bytes: 600)]))
+        #expect(await syncer.step() == .finished("a"))
+        #expect(log.last?.files["a"] != nil)
+        await syncer.setManifest(MediaManifest(version: 2, items: [F.item("b", bytes: 600, priority: .onAir)]))
+        _ = await syncer.step()
+        #expect(await store.url(for: "a") == nil)
+        #expect(log.last?.files["a"] == nil)
     }
 
     @Test("TM.7: tệp giải mã hỏng bị gỡ khỏi bộ đệm, tải lại một lần; hỏng lần hai thì thôi tải và báo brokenCount")

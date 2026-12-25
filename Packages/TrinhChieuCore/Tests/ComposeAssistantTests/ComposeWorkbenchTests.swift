@@ -74,6 +74,16 @@ struct ComposeWorkbenchTests {
         #expect(draft.page(missing) == nil)
     }
 
+    @Test("K12: tách trang có lời dịch nhiều dòng hơn lời chính: trang mới vẫn là lời dịch")
+    func splitKeepsTranslationRole() {
+        let draft = LyricsComposer.compose("Một hai ba\n//\nOne two\nThree four")
+        let ref = LyricsDraft.PageRef(section: 0, page: 0)
+        let split = draft.splittingPage(ref)
+        let second = LyricsDraft.PageRef(section: 0, page: 1)
+        #expect(split.page(second)?.main == "")
+        #expect(split.page(second)?.translation == "Three four")
+    }
+
     @Test("Hai ô dán thành một văn bản song ngữ cả bài")
     func twoBoxes() {
         let text = ComposeSourceText.twoBoxes(

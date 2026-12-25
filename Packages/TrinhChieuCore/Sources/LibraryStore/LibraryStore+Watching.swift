@@ -20,6 +20,8 @@ enum WatchedFile: Hashable, Sendable {
     case quickBoard
     /// `stage-presets.json` ở gốc thư viện (TZ.10).
     case stagePresets
+    /// Tệp nội dung `media/<mã>.<đuôi>` (không phải `.json`): chỉ quên lần kiểm tệp có (dò lỗi 25/12, T11).
+    case mediaFile(MediaID)
 }
 
 extension LibraryStore {
@@ -33,6 +35,16 @@ extension LibraryStore {
                 self.resumeFileEventWaiters()
             }
         }
+    }
+
+    /// Theo dõi lại thư mục thư viện từ đầu rồi quét lại cả thư viện. Gọi khi ổ chứa thư viện vừa gắn lại: luồng
+    /// theo dõi cũ (FSEvents) gắn với ổ đã tháo nên không còn báo gì (dò lỗi 25/12, thử T3 thật trên Mac Studio).
+    /// Bản trong bộ nhớ chỉ đổi theo tệp đọc được, như mọi lần quét lại.
+    public func restartWatching() async {
+        guard watchTask != nil else { return }
+        watchTask?.cancel()
+        startWatching()
+        await handle(FileChangeEvent(urls: [], rescanAll: true))
     }
 
     /// Chờ tới khi đã xử lý xong `count` sự kiện từ lúc mở thư viện. Dùng cho test.
@@ -56,6 +68,8 @@ extension LibraryStore {
     func handle(_ event: FileChangeEvent) async {
         var targets: [WatchedFile] = []
         if event.rescanAll {
+            // Ổ tháo, gắn lại hay mất sự kiện: lần kiểm tệp media đã nhớ không còn đúng.
+            forgetMediaPresence()
             let rootFiles: [WatchedFile] = [.directory(nil), .quickBoard, .stagePresets]
             targets = LibraryDocumentKind.allCases.map { WatchedFile.directory($0) } + rootFiles
         } else {
@@ -77,6 +91,11 @@ extension LibraryStore {
                 await refreshQuickBoard()
             case .stagePresets:
                 await refreshStagePresets()
+            case .mediaFile(let id):
+                // Tệp nhớ là có vừa đổi (xoá, thay): màn điều khiển kiểm lại.
+                if forgetMediaPresence(id) {
+                    emit(LibraryChange(reason: .reloaded, mediaIDs: [id]))
+                }
             }
         }
     }
@@ -103,7 +122,17 @@ extension LibraryStore {
         if let kind {
             return LibraryLayout.documentID(fileName: relative[1]).map { .document(DocumentKey(kind, $0)) }
         }
-        return LibraryLayout.mediaID(infoFileName: relative[1]).map { .mediaInfo($0) }
+        if let id = LibraryLayout.mediaID(infoFileName: relative[1]) {
+            return .mediaInfo(id)
+        }
+        return Self.mediaID(contentFileName: relative[1]).map { .mediaFile($0) }
+    }
+
+    /// Mã media của tệp nội dung `media/<mã>.<đuôi>`; tệp tạm, ẩn hay không có đuôi thì `nil`.
+    static func mediaID(contentFileName name: String) -> MediaID? {
+        guard !name.hasPrefix("."), !name.hasSuffix(".tmp"), let dot = name.firstIndex(of: "."), dot != name.startIndex
+        else { return nil }
+        return MediaID(String(name[..<dot]))
     }
 
     /// Thành phần đường dẫn sau khi giải liên kết mềm (trên Mac `/var` là `/private/var`). Giải ở thư mục cha vì
@@ -378,6 +407,7 @@ extension LibraryStore {
                 await refreshDocument(DocumentKey(kind, id))
             }
         } else {
+            forgetMediaPresence()
             let directory = layout.url(LibraryLayout.mediaDirectory)
             let names = await Task.detached { LibraryLoader.fileNames(in: directory) }.value
             var ids = Set(names.compactMap(LibraryLayout.mediaID(infoFileName:)))

@@ -224,6 +224,14 @@ replay_node() {
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-moc-phat-chung.jsonl" \
     2>/dev/null) || return 1
   diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-moc-phat-chung.txt")") || return 1
+  # C6 (TM.19): máy con ngừng đọc luồng, hàng tràn thành resync kèm trạng thái ngoài cảnh, tệp mẫu riêng.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-tran-hang.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-tran-hang.txt")") || return 1
+  # TM.19 (C1): máy lạ giả máy chủ; máy con không gửi mã, không xoá mã, không đổi nhiệm kỳ.
+  actual=$(swift run --package-path Packages/TrinhChieuCore node-replay "$fixtures/kich-ban-may-la.jsonl" \
+    2>/dev/null) || return 1
+  diff <(printf '%s\n' "$actual") <(printf '%s\n' "$(cat "$fixtures/kich-ban-may-la.txt")") || return 1
   # TM.18: buổi nhóm hai giờ có phòng phụ (đường yếu, đứt, Trang chờ, nhật ký buổi nhóm), tệp mẫu riêng.
   actual=$(swift run --package-path Packages/TrinhChieuCore node-replay \
     "$fixtures/kich-ban-buoi-nhom-phong-phu.jsonl" 2>/dev/null) || return 1

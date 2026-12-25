@@ -947,10 +947,14 @@ final class LayerCompositor {
         return texture
     }
 
+    /// Tầng của từng loại lớp, dựng một lần (trước đây dựng lại mỗi khung, dò lỗi 25/12, M27).
+    private static let layerRank: [LayerKind: Int] = Dictionary(
+        LayerKind.allCases.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+
     /// Thứ tự vẽ: theo thứ tự lớp trong cảnh; lớp đang biến mất chen vào theo thứ tự của `LayerKind`.
     private func drawOrder(_ scene: RenderScene) -> [SlotKey] {
         var order = scene.layers.map(SlotKey.init)
-        let rank = Dictionary(LayerKind.allCases.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let rank = Self.layerRank
         func level(_ key: SlotKey) -> Int {
             slotKinds[key].flatMap { rank[$0] } ?? 0
         }

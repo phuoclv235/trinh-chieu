@@ -514,6 +514,9 @@ public final class RenderEngine {
         let now = CACurrentMediaTime()
         let sorted = displays.sorted { $0.key.rawValue < $1.key.rawValue }
         let outputs = sorted.map { id, output in output.loop.takeStatistics(id: id, now: now) }
+        for preview in previews.values {
+            preview.loop.discardStatistics(now: now)
+        }
         let statistics = RenderStatistics(outputs: outputs, warnings: health.drain())
         statisticsStream.continuation.yield(statistics)
     }

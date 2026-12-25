@@ -10,7 +10,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 
 ## Kiểu chính
 
-`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `ControlAction`, `KeyBindingSet`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `LogSink`, `LogModule`
+`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `ControlAction`, `KeyBindingSet`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `DiagnosticEvent`, `EventCatalog`, `LogSink`, `LogModule`
 
 ## Tệp nguy hiểm
 
@@ -45,9 +45,14 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Control/VISCACommand.swift` | `VISCATransport`, `VISCAFraming`, `VISCAProfile`, `VISCACommand`, `PTZPreset`, `LossyPTZPreset`: Lệnh camera PTZ (TV.4 mục 4). |
 | `Diagnostics/ActivityMarker.swift` | `ActivityMarker`, `CommandObserving`, `CommandBreadcrumbs`: Dấu việc đang chạy trên luồng chính (TR.4 mục 1.2): việc nặng tự đặt một nhãn ("mở thư viện", "lưu bài hát") |
 | `Diagnostics/DeviceIncidentTracker.swift` | `DeviceIncidentTracker`: Theo dõi thiết bị rớt và cắm lại để ghi nhật ký sự cố (TR.6, phần ghi vào nhật ký của TR.4). |
+| `Diagnostics/DiagnosticEvent.swift` | `EventSeverity`, `EventCode`, `DiagnosticEvent`: Mã sự kiện `<module>-<số>`, mức, và một sự kiện của Sổ sự kiện (TR.9 mục 3.2): không có chữ tự do, chỉ mã, vai thiết bị và vài con số; đọc khoan dung. |
+| `Diagnostics/DiagnosticRedactor.swift` | `DiagnosticRedactor`, `DiagnosticAllowlist`: Bộ quét che dữ liệu nhạy cảm của gói chẩn đoán (TR.9 mục 2.3), chạy lại trên mọi tệp chữ trước khi ghi ZIP. |
+| `Diagnostics/EventCatalog.swift` | `EventDefinition`, `EventCode` (mở rộng), `EventCatalog`: Bảng mã sự kiện (TR.9 mục 3.2): nguồn duy nhất của nghĩa từng mã. |
+| `Diagnostics/EventJournal.swift` | `EventJournalMerger`, `EventTimeline`, `EventJournalCodec`, `EventJournalFiles`: Phần thuần của Sổ sự kiện (TR.9 mục 3.2): gộp sự kiện lặp, giữ dòng thời gian gần đây, trần mỗi lần chạy. |
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
 | `Diagnostics/IncidentRecord.swift` | `IncidentKind`, `DeviceRole`, `IncidentRecord`, `IncidentSummary`: Một dòng của nhật ký sự cố. |
 | `Diagnostics/IncidentThrottle.swift` | `IncidentThrottle`: Giới hạn tần suất của nhật ký sự cố (TR.4 mục 2): nhật ký không được tự trở thành nguồn gây khựng. |
+| `Diagnostics/MemoryTrendDetector.swift` | `MemoryTrendFinding`, `MemoryTrendDetector`: Bộ dò bộ nhớ tăng đều (TR.9 mục 3.4): bắt rò rỉ chậm như vụ 5,3 MB mỗi phút ngày 25/12 trước khi app chậm hay văng. |
 | `Diagnostics/StallDetector.swift` | `StallEvent`, `StallLimits`, `StallDetector`, `RenderStallDetector`: Phát hiện luồng chính nghẽn từ các mốc do bộ canh đọc (TR.4 mục 2). |
 | `Diagnostics/WatchdogSampler.swift` | `WatchdogFinding`, `WatchdogSampler`: Phần thuần của bộ canh luồng chính (TR.4 PR 2): nhận mẫu mốc bận, rảnh do luồng canh đọc mỗi 50 ms, bỏ mẫu khi máy vừa ngủ hoặc chính luồng canh bị dừng (trình gỡ lỗi, máy quá tải), rồi đưa vào ``Stal |
 | `Document/DocumentCoding.swift` | `DocumentCoding`, `DocumentError`: Bộ mã hoá JSON dùng chung cho mọi tệp tài liệu của thư viện. |
@@ -121,6 +126,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Primitives/Identifiers.swift` | `MediaID`, `UUID` (mở rộng), `InputSourceID`: Mã media trong thư viện: 12 ký tự đầu của SHA-256 nội dung, hoặc `l-` + 10 ký tự cho media liên kết. |
 | `Primitives/MediaKind+FileExtension.swift` | `MediaKind` (mở rộng) |
 | `Primitives/RGBA.swift` | `RGBA`: Màu 8 bit mỗi kênh. |
+| `Primitives/SHA256.swift` | `StreamingSHA256`, `HMACSHA256`: SHA-256 tính theo luồng, viết bằng Swift thuần để chạy được trên Linux (không có CryptoKit). |
 | `Primitives/SaturatingInt.swift` | `Int` (mở rộng): `Int(saturating:)` đổi số thực sang số nguyên không văng (NaN thành 0, ngoài khoảng thì kẹp); dùng cho số đọc từ tệp, mạng, thiết bị. |
 | `Primitives/UnitRect.swift` | `UnitRect`: Hình chữ nhật theo tỉ lệ của một khung (0...1 mỗi chiều), gốc ở góc trên trái. |
 | `Recording/RecordingActionGuard.swift` | `RecordingActionSink`, `CapturingRecordingActionSink`, `RecordingActionGuard`: Bộ canh lần ghi do hành động mở (TG.2 mục 4). |

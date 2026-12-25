@@ -353,6 +353,16 @@ struct BilingualArrangerTests {
         #expect(transport.requests.isEmpty)
     }
 
+    @Test("K13: mất mạng không tính vào hạn mỗi giờ; thời hạn tăng theo cỡ lời gửi")
+    func offlineIsNotCounted() async {
+        let offline = FakeTransport([.failure(.notConnectedToInternet)])
+        let ai = arranger(offline, configuration: BilingualArrangerConfiguration(hourlyLimit: 1))
+        #expect(await arrangeError(ai) as? BilingualArrangerError == .offline)
+        #expect(await arrangeError(ai) as? BilingualArrangerError == .offline)
+        #expect(ai.timeout(for: Data(count: 100)) == 30)
+        #expect(ai.timeout(for: Data(count: 80_000)) == 120)
+    }
+
     @Test("Tối đa 30 lần mỗi giờ; qua một giờ bấm lại được")
     func hourlyLimit() async throws {
         let clock = FakeClock()

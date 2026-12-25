@@ -23,6 +23,8 @@ public enum NodeWarning: Sendable, Hashable {
     case holdingShown(NodeID)
     /// Phòng phụ (máy con đường xa) mất liên lạc ngần ấy giây (TM.18), thay `offline`. Chỉ ``NodeWarningGate`` tạo ra.
     case remoteLost(NodeID, seconds: Int)
+    /// Máy con thấy một máy tự nhận là máy chủ mà không chứng minh được (TM.19, báo cáo `unverifiedMasters`).
+    case unverifiedMaster(NodeID)
 }
 
 /// Tình trạng một máy con ở máy chủ (chấm trên thanh công cụ, dòng ở Cài đặt › Máy con).
@@ -132,6 +134,9 @@ public struct NodeStatus: Sendable, Equatable {
         }
         if linkGrade == .weak {
             result.append(.linkWeak(nodeID))
+        }
+        if (report?.unverifiedMasters ?? 0) > 0 {
+            result.append(.unverifiedMaster(nodeID))
         }
         return result
     }

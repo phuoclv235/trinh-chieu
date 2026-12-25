@@ -116,6 +116,10 @@ func describe(_ address: sockaddr_in) -> String {
 public final class UDPSender: @unchecked Sendable {
     private let lock = NSLock()
     private var descriptor: Int32
+    /// P1: câu "gửi tới …" đã dịch, dựng một lần cho mỗi địa chỉ; gửi hỏng 40 lần mỗi giây không dựng lại.
+    private var sendOperation: (host: String, text: String)?
+    private var badAddressOperation: (host: String, text: String)?
+    private static let lostOperation = LightingUIText.t("gửi")
 
     /// - Parameter interface: địa chỉ IPv4 của giao diện mạng để gửi multicast (`nil`: để hệ điều hành chọn).
     public init(interface: String? = nil) throws {
@@ -149,13 +153,18 @@ public final class UDPSender: @unchecked Sendable {
     @discardableResult
     public func send(_ bytes: [UInt8], to host: String, port: UInt16) -> DMXIOError? {
         guard let address = ipv4(host) else {
-            return DMXIOError(kind: .badAddress, code: EINVAL, operation: LightingUIText.s("địa chỉ %@", "\(host)"))
+            lock.lock()
+            defer { lock.unlock() }
+            if badAddressOperation?.host != host {
+                badAddressOperation = (host, LightingUIText.s("địa chỉ %@", "\(host)"))
+            }
+            return DMXIOError(kind: .badAddress, code: EINVAL, operation: badAddressOperation?.text ?? host)
         }
         var target = socketAddress(address, port: port)
         lock.lock()
         defer { lock.unlock() }
         guard descriptor >= 0 else {
-            return DMXIOError(kind: .deviceLost, code: EBADF, operation: LightingUIText.t("gửi"))
+            return DMXIOError(kind: .deviceLost, code: EBADF, operation: Self.lostOperation)
         }
         let sent = bytes.withUnsafeBytes { buffer in
             withUnsafePointer(to: &target) {
@@ -165,7 +174,12 @@ public final class UDPSender: @unchecked Sendable {
                 }
             }
         }
-        return sent < 0 ? DMXIOError.fromErrno(errno, operation: LightingUIText.s("gửi tới %@", "\(host)")) : nil
+        guard sent < 0 else { return nil }
+        let code = errno
+        if sendOperation?.host != host {
+            sendOperation = (host, LightingUIText.s("gửi tới %@", "\(host)"))
+        }
+        return DMXIOError.fromErrno(code, operation: sendOperation?.text ?? host)
     }
 
     public func close() {

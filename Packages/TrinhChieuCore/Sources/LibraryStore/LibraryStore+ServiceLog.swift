@@ -54,22 +54,21 @@ extension LibraryStore: ServiceLogSink {
         }
     }
 
-    /// Ghi nhật ký hiện tại nếu có sự kiện chưa ghi (cả tệp, nguyên tử).
+    /// Ghi nhật ký hiện tại nếu có sự kiện chưa ghi (cả tệp, nguyên tử). Mã hoá ở nền: nhật ký dài (hàng chục nghìn
+    /// sự kiện) không làm đứng luồng chính mỗi 5 giây (dò lỗi 25/12, T11).
     func writeServiceLogNow() {
         serviceLogTask?.cancel()
         serviceLogTask = nil
         guard var state = serviceLog, state.hasUnwrittenEvents else { return }
-        do {
-            let data = try DocumentCoding.encode(state.log)
-            state.hasUnwrittenEvents = false
-            serviceLog = state
-            let path = state.relativePath
-            writeData(data, to: path) { [weak self] in
+        state.hasUnwrittenEvents = false
+        serviceLog = state
+        let path = state.relativePath
+        let log = state.log
+        writeData(
+            encoding: { try DocumentCoding.encode(log) }, to: path,
+            onFailure: { [weak self] in
                 guard self?.serviceLog?.relativePath == path else { return }
                 self?.serviceLog?.hasUnwrittenEvents = true
-            }
-        } catch {
-            reportWriteFailure(state.relativePath, error: error)
-        }
+            })
     }
 }

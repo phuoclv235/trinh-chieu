@@ -102,6 +102,19 @@ struct DeviceCommandTests {
         #expect(detached.controller.state.failedActions.count == 2)
     }
 
+    @Test("P26: hành động lưu chỉ gọi vị trí nhớ, về giữa; lưu vị trí nhớ, quay tay bị bỏ và ghi failedActions")
+    @MainActor func storedCameraCommandsAreRecallOnly() {
+        let world = World(known: [Self.projector])
+        let save = SlideAction.sendDeviceCommand(device: Self.projector, .visca(.savePreset(3)))
+        let move = SlideAction.sendDeviceCommand(device: Self.projector, .visca(.move(pan: 5, tilt: 0)))
+        let recall = SlideAction.sendDeviceCommand(device: Self.projector, .visca(.recallPreset(3)))
+        world.library.provider.macros[Self.macroID] = Macro(
+            id: Self.macroID, name: "Camera", steps: [save, move, recall])
+        world.controller.send(.runMacro(Self.macroID))
+        #expect(world.devices.sent.map(\.command) == [.visca(.recallPreset(3))])
+        #expect(world.controller.state.failedActions == [save, move])
+    }
+
     @Test("Tập dượt: không gửi lệnh ra ngoài, không phải lỗi")
     @MainActor func rehearsal() {
         let world = World(known: [Self.projector, Self.wing])

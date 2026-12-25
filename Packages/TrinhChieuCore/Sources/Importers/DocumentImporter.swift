@@ -31,11 +31,14 @@ public struct ImportWarning: Sendable, Hashable, CustomStringConvertible {
     /// Vị trí trong tệp: "dòng 12", "đoạn v2", "Giăng 3:16". `nil` khi cảnh báo áp cho cả tệp.
     public var location: String?
     public var message: String
+    /// Loại cảnh báo để mã lọc (không lọc theo câu đã dịch, P35). `nil` với cảnh báo thường.
+    public var kind: String?
 
-    public init(filename: String, location: String? = nil, message: String) {
+    public init(filename: String, location: String? = nil, message: String, kind: String? = nil) {
         self.filename = filename
         self.location = location
         self.message = message
+        self.kind = kind
     }
 
     /// "bai-hat.txt, dòng 12: Trang 2 của Câu 1 có 6 dòng, ...".

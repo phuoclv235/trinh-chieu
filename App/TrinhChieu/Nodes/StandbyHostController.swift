@@ -265,6 +265,11 @@ import os
         return NodeID(created)
     }
 
+    /// Mã máy con của máy này nếu đã có (dò lúc mở chỉ đọc, không tạo mã mới).
+    private static func savedMasterNode(_ environment: AppEnvironment) -> NodeID? {
+        environment.settings.value.nodeMode.nodeID.map { NodeID($0) }
+    }
+
     /// Màn đang cắm ở máy này giữ nguyên vai khi nó thành máy con của máy kia.
     private static func ownAssignment(_ environment: AppEnvironment) -> NodeAssignment {
         var displays: [String: OutputTarget] = [:]
@@ -438,7 +443,7 @@ import os
         let seen = await hub.higherTermSeen ?? 0
         let next = StandbyTerm.next(after: term.term, seen)
         // Cất mã nối trước: chuyển xong mà máy này không vào lại được thì phải ghép tay.
-        let previous = await NodeCredentialStore.load()
+        let previous = await NodeCredentialStore.load(attempts: 1)
         guard await saveCredentials(environment, masterName: name) else {
             report(StandbyText.handoverNotSaved)
             return
@@ -554,7 +559,9 @@ import os
         guard host.enabled, host.standby.node != nil || loaded.recovered || term.term > 0, let masterID = host.masterID
         else { return true }
         masterToken = await StandbyMasterToken.load()
-        let hits = await StandbyProbe.run(masterID: masterID, address: host.standby.address, token: masterToken)
+        let hits = await StandbyProbe.run(
+            masterID: masterID, address: host.standby.address, token: masterToken,
+            nodeID: Self.savedMasterNode(environment))
         guard case .ask(let found) = MasterStartup.decide(own: loaded, found: hits.map(\.found)) else { return true }
         logger.notice("Lúc mở thấy máy khác đang cầm quyền, nhiệm kỳ \(found.term, privacy: .public)")
         let same = hits.filter { $0.term == found.term }
@@ -595,8 +602,11 @@ import os
         var hits: [StandbyProbe.Hit] = []
         if let masterID = environment.settings.value.nodeHost.masterID {
             if masterToken == nil { masterToken = await StandbyMasterToken.load() }
-            hits = await StandbyProbe.run(masterID: masterID, address: standby.address, token: masterToken)
-                .filter { $0.term >= seen }
+            hits = await StandbyProbe.run(
+                masterID: masterID, address: standby.address, token: masterToken,
+                nodeID: Self.savedMasterNode(environment)
+            )
+            .filter { $0.term >= seen }
             guard !isHandingOver, !isRelaunching else { return }
         }
         let hit = hits.first { $0.isReachable } ?? hits.first

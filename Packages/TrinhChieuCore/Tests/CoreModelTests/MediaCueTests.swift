@@ -216,6 +216,18 @@ struct MediaCueRunTests {
         #expect(world.controller.state.live?.source == world.library.planItem(205))
     }
 
+    @Test("L10: mục kế tắt hết trang thì Sang mục kế bỏ qua mục đó, không đưa trang đã tắt lên LED")
+    func nextItemSkipsDisabled() {
+        let world = World(cues: [MediaCue(anchor: .fromStart(3), effect: .nextItem)])
+        var short = world.library.short
+        short.groups[0].slides[0].enabled = false
+        world.library.provider.presentations[short.id] = short
+        world.controller.send(.goLive(world.library.planItem(202), slideIndex: 0))
+        world.controller.send(.setLayerMedia(.clip, world.library.media))
+        world.run(4)
+        #expect(world.controller.state.live?.source == world.library.planItem(206))
+    }
+
     @Test("Khôi phục giữa clip: mốc đã qua không chạy lại, mốc sau vẫn chạy")
     func restoreMidClip() {
         let clock = FakeClock()

@@ -66,7 +66,9 @@ public enum SceneActivity {
                 }
             }
         }
-        if transitionRunning(scene.transition, since: context.sinceSceneChange) {
+        if transitionRunning(scene.transition, since: context.sinceSceneChange)
+            || layerMotionRunning(scene, since: context.sinceSceneChange)
+        {
             reasons.insert(.transition)
         }
         if context.timeTextRefresh != nil {
@@ -102,6 +104,25 @@ public enum SceneActivity {
 
     /// Chuyển cảnh còn chạy: không phải cắt, thời lượng dương, chưa hết thời lượng. Thời lượng không hữu hạn (dữ liệu
     /// hỏng) coi như cắt để cảnh không bao giờ kẹt ở trạng thái "đang đổi".
+    /// Số dòng tối đa dùng để ước lượng thời gian hiệu ứng chữ (cảnh không giữ số dòng thật của trang).
+    static let textMotionLineBound = 12
+
+    /// L21: chuyển động riêng của lớp (TB.5) và hiệu ứng chữ (TE.1) chạy sau mỗi lần đổi cảnh, kể cả khi cả cảnh là
+    /// `cut`: chưa hết thì cảnh chưa đứng yên.
+    static func layerMotionRunning(_ scene: RenderScene, since: TimeInterval) -> Bool {
+        let elapsed = since.isFinite ? max(0, since) : .infinity
+        var window = 0.0
+        for layer in scene.layers {
+            if let motion = layer.motion { window = max(window, motion.duration) }
+            if let text = layer.textMotion {
+                window = max(
+                    window,
+                    TextMotionPose.inDelay + TextMotionPose.duration(text, lines: textMotionLineBound))
+            }
+        }
+        return elapsed < window
+    }
+
     static func transitionRunning(_ transition: TransitionSpec, since: TimeInterval) -> Bool {
         guard transition.kind != .cut, transition.duration.isFinite, transition.duration > 0 else { return false }
         let elapsed = since.isFinite ? max(0, since) : .infinity

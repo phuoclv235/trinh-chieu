@@ -16,22 +16,29 @@ extension AudienceRouter {
                 return .full(status: busy.status, headers: busy.headers, body: busy.body)
             case .subscribed(let id):
                 let hub = hub
-                let messages = hub.messages(id)
-                let chunks = AsyncStream<Data> { continuation in
-                    let task = Task {
+                // D21: kéo theo nhịp tầng mạng (không đệm thêm), để trần hàng đợi người xem có tác dụng.
+                let retry = RetryGate()
+                let chunks = AsyncStream<Data>(
+                    unfolding: {
                         // Báo trình duyệt nối lại sau 2 giây khi mất kết nối.
-                        continuation.yield(Data("retry: 2000\n\n".utf8))
-                        for await message in messages {
-                            continuation.yield(Data(message.text.utf8))
-                        }
-                        continuation.finish()
-                    }
-                    continuation.onTermination = { _ in task.cancel() }
-                }
+                        if await retry.first() { return Data("retry: 2000\n\n".utf8) }
+                        return await hub.nextMessage(id).map { Data($0.text.utf8) }
+                    },
+                    onCancel: { Task { await hub.unsubscribe(id) } })
                 return .stream(headers: headers, chunks: chunks) {
                     await hub.unsubscribe(id)
                 }
             }
         }
+    }
+}
+
+/// Dòng `retry:` chỉ gửi một lần ở đầu luồng.
+private actor RetryGate {
+    private var sent = false
+
+    func first() -> Bool {
+        defer { sent = true }
+        return !sent
     }
 }

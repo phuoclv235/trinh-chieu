@@ -94,6 +94,67 @@ struct SSEFanoutTests {
         #expect(messages.last?.data == "50")
     }
 
+    @Test("D21: luồng cho tầng mạng chỉ kéo khi được đọc, nên mạng chậm vẫn chạm trần hàng đợi")
+    func streamPullsOnDemand() async {
+        let fanout = SSEFanout(limits: .init(maxQueue: 4))
+        let id = await subscribe(fanout)
+        var iterator = fanout.messages(id).makeAsyncIterator()
+        #expect(await iterator.next()?.event == SSEMessage.resyncEvent)
+        for index in 1...20 {
+            await fanout.publish(event: "state", data: "\(index)")
+        }
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(await fanout.queuedCount(id) <= 4)
+        #expect(await iterator.next()?.event == SSEMessage.resyncEvent)
+        await fanout.unsubscribe(id)
+        #expect(await iterator.next() == nil)
+    }
+
+    @Test("D26: số khởi đầu theo lần mở; trang giữ số của lần mở trước nhận resync")
+    func firstSequenceAfterRelaunch() async {
+        let fanout = SSEFanout(limits: .init(firstSequence: 1_000))
+        #expect(await fanout.publish(event: "state", data: "1") == 1_001)
+        let id = await subscribe(fanout, lastEventID: 5)
+        #expect(await fanout.takePending(id).first?.event == SSEMessage.resyncEvent)
+        let earlier = SSEFanout.launchSequenceBase(now: Date(timeIntervalSince1970: 1_790_000_000))
+        let later = SSEFanout.launchSequenceBase(now: Date(timeIntervalSince1970: 1_790_000_001))
+        #expect(later - earlier == 1_000)
+        #expect(SSEFanout.launchSequenceBase(now: Date(timeIntervalSince1970: 0)) == 0)
+    }
+
+    @Test("C6: bỏ hàng thì resync rồi các sự kiện kèm đúng thứ tự, cùng số; tin sau xếp sau; kèm hết hạn thì bỏ")
+    func companionsAfterOverflow() async {
+        let clock = FakeClock()
+        let fanout = SSEFanout(limits: .init(maxQueue: 8), now: { clock.now })
+        let id = await subscribe(fanout)
+        _ = await fanout.takePending(id)
+        await fanout.setSnapshot(
+            "{\"s\":1}",
+            companions: [
+                SSECompanion(event: "assign", data: "a"),
+                SSECompanion(event: "handover", data: "h", until: clock.now.addingTimeInterval(10)),
+                SSECompanion(event: "config", data: "c"),
+            ])
+        for index in 1...9 { await fanout.publish(event: "scene", data: "\(index)") }
+        await fanout.publish(event: "scene", data: "10")
+        let messages = await fanout.takePending(id)
+        #expect(messages.map(\.event) == ["resync", "assign", "handover", "config", "scene"])
+        #expect(messages.prefix(4).allSatisfy { $0.sequence == 9 })
+        #expect(messages.last?.data == "10" && messages.last?.sequence == 10)
+        // Nối lại bằng số của sự kiện kèm: nhận tiếp đúng sau nó, không lặp, không sót.
+        let again = await subscribe(fanout, lastEventID: 9)
+        #expect(await fanout.takePending(again).map(\.data) == ["10"])
+        await fanout.unsubscribe(again)
+        // Lời mời quá hạn không đi kèm.
+        clock.advance(11)
+        for index in 11...19 { await fanout.publish(event: "scene", data: "\(index)") }
+        #expect(await fanout.takePending(id).map(\.event) == ["resync", "assign", "config"])
+        // Gọi kiểu cũ: không còn sự kiện kèm.
+        await fanout.setSnapshot("{}")
+        for index in 20...28 { await fanout.publish(event: "scene", data: "\(index)") }
+        #expect(await fanout.takePending(id).map(\.event) == ["resync"])
+    }
+
     @Test("Đủ người nghe: trả full; huỷ một người thì nối được")
     func full() async {
         let fanout = SSEFanout(limits: .init(maxSubscribers: 2))

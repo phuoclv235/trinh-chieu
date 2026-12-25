@@ -69619,6 +69619,479 @@
           }
         }
       }
+    },
+    "Chưa đọc được danh sách máy con đã ghép (Keychain chưa trả lời, có thể macOS đang hỏi quyền). Hệ thống đang đọc lại; các máy con chờ nối lại, không cần ghép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the list of paired nodes yet (Keychain hasn't answered; macOS may be asking for permission). The system is reading it again; nodes are waiting to reconnect and don't need to pair again."
+          }
+        }
+      }
+    },
+    "Chưa đọc được danh sách điện thoại đã ghép (Keychain chưa trả lời). Hệ thống đang đọc lại; điện thoại đã ghép chờ nối lại, không cần ghép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the list of paired phones yet (Keychain hasn't answered). The system is reading it again; paired phones are waiting to reconnect and don't need to pair again."
+          }
+        }
+      }
+    },
+    "Đã đủ %@ kết nối Claude cùng lúc. Bạn đóng bớt cửa sổ Claude Desktop hay phiên Claude Code không dùng rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already %@ Claude connections at once. Close a Claude Desktop window or Claude Code session you are not using, then try again."
+          }
+        }
+      }
+    },
+    "Việc này do màn trình chiếu làm, không phải thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The show screen does this, not the library."
+          }
+        }
+      }
+    },
+    "Câu tìm đang trống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The search text is empty."
+          }
+        }
+      }
+    },
+    "Không tìm thấy gì cho \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found for \"%@\"."
+          }
+        }
+      }
+    },
+    "Tìm thấy %@ kết quả cho \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %@ results for \"%@\"."
+          }
+        }
+      }
+    },
+    "Không có bài này trong thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This song is not in the library."
+          }
+        }
+      }
+    },
+    "Bài \"%@\" có %@ đoạn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The song \"%@\" has %@ sections."
+          }
+        }
+      }
+    },
+    "Chưa có Kinh Thánh trong thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no Bible in the library yet."
+          }
+        }
+      }
+    },
+    "Không hiểu địa chỉ \"%@\". Ví dụ: \"Giăng 3:16-18\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot read the reference \"%@\". Example: \"Giăng 3:16-18\"."
+          }
+        }
+      }
+    },
+    "Không đọc được %@ ở bản %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot read %@ in translation %@."
+          }
+        }
+      }
+    },
+    "%@ (%@), %@ câu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@), %@ verses."
+          }
+        }
+      }
+    },
+    " Chỉ gửi %@ câu đầu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Only the first %@ verses are sent."
+          }
+        }
+      }
+    },
+    "Có %@ chương trình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ service plans."
+          }
+        }
+      }
+    },
+    "Không có chương trình này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such service plan."
+          }
+        }
+      }
+    },
+    "Chương trình \"%@\" có %@ mục.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan \"%@\" has %@ items."
+          }
+        }
+      }
+    },
+    "Bài không còn trong thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Song no longer in the library"
+          }
+        }
+      }
+    },
+    "Tên chương trình đang trống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan name is empty."
+          }
+        }
+      }
+    },
+    "Đã tạo chương trình \"%@\" ngày %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created the service plan \"%@\" on %@."
+          }
+        }
+      }
+    },
+    "Chương trình sẽ quá %@ mục.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan would exceed %@ items."
+          }
+        }
+      }
+    },
+    "Mục %@: %@ Chưa thêm mục nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item %@: %@ No items were added."
+          }
+        }
+      }
+    },
+    "Đã thêm %@ mục vào \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@ items to \"%@\"."
+          }
+        }
+      }
+    },
+    "không có bài này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no such song."
+          }
+        }
+      }
+    },
+    "không hiểu địa chỉ \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cannot read the reference \"%@\"."
+          }
+        }
+      }
+    },
+    "không có bản dịch %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no translation %@."
+          }
+        }
+      }
+    },
+    "không có media này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no such media."
+          }
+        }
+      }
+    },
+    "Không có mục này trong chương trình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item is not in the service plan."
+          }
+        }
+      }
+    },
+    "Mục đã ở vị trí đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item is already in that position."
+          }
+        }
+      }
+    },
+    "Đã dời mục trong \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved the item in \"%@\"."
+          }
+        }
+      }
+    },
+    "Đã gỡ mục khỏi \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the item from \"%@\"."
+          }
+        }
+      }
+    },
+    "Bài mới cần tên và lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new song needs a title and lyrics."
+          }
+        }
+      }
+    },
+    "Đã tạo bài \"%@\", %@ trang. Bạn soát lời trước khi chiếu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created the song \"%@\", %@ slides. Check the lyrics before showing it."
+          }
+        }
+      }
+    },
+    "Xem trước đang là nội dung người trực chọn, không phải nội dung Claude vừa đưa lên. Gọi preview trước rồi mới lên Màn LED.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview now holds something the operator chose, not what Claude just put there. Call preview first, then go live."
+          }
+        }
+      }
+    },
+    "Hoàn tác thay đổi của Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Claude's change"
+          }
+        }
+      }
+    },
+    "Thay đổi của Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude's change"
+          }
+        }
+      }
+    },
+    "Máy con %@ thấy một máy khác tự nhận là máy chủ. Hệ thống đã bỏ qua máy đó. Hãy kiểm tra các máy trong mạng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node %@ saw another Mac claiming to be the host. The system ignored it. Check the computers on the network."
+          }
+        }
+      }
+    },
+    "Nên cập nhật Hệ thống trên máy con này để nối an toàn hơn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the system on this node for a more secure connection."
+          }
+        }
+      }
+    },
+    "Máy chủ không nhận ra máy này. Hệ thống giữ hình cuối và đang thử lại. Nếu bạn đã cài lại máy chủ, bấm Rời máy chủ này… rồi ghép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host doesn't recognize this Mac. The system keeps the last picture and is retrying. If you reinstalled the host, click Leave this host… and pair again."
+          }
+        }
+      }
+    },
+    "Có máy tự nhận là máy chủ nhưng không xác minh được. Hệ thống bỏ qua máy đó và đang tìm máy chủ đã ghép.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Mac claims to be the host but couldn't be verified. The system ignores it and is looking for the paired host."
+          }
+        }
+      }
+    },
+    "Máy chủ đang chạy bản cũ nên chưa xác minh được. Hãy cập nhật Hệ thống trên máy chủ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host runs an older version, so it can't be verified yet. Update the system on the host."
+          }
+        }
+      }
+    },
+    "Nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast"
+          }
+        }
+      }
+    },
+    "Khe %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slot %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

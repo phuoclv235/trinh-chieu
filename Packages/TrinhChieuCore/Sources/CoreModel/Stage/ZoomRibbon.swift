@@ -34,7 +34,7 @@ public enum ZoomRibbonSpeed: String, Sendable, Hashable, Codable, CaseIterable {
         switch self {
         case .slow: UIText.t("Chậm")
         case .medium: UIText.t("Vừa")
-        case .fast: "Nhanh"
+        case .fast: UIText.t("Nhanh")
         }
     }
 

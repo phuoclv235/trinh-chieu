@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import NodeSync
 import Security
@@ -68,9 +69,16 @@ enum StandbyFiles {
     }
 
     /// Thư viện bản sao mặc định: `Application Support/TrinhChieu/Thư viện dự phòng`.
+    /// Tên không đổi theo ngôn ngữ (P3); máy đã có thư mục mang tên đã dịch của bản cũ thì dùng tiếp thư mục đó.
     static var defaultLibrary: URL {
-        replicaDirectory.deletingLastPathComponent()
-            .appendingPathComponent(StandbyFolder.defaultName, isDirectory: true)
+        let base = replicaDirectory.deletingLastPathComponent()
+        let fixed = base.appendingPathComponent(StandbyFolder.defaultName, isDirectory: true)
+        let translated = base.appendingPathComponent(UIText.t(StandbyFolder.defaultName), isDirectory: true)
+        let files = FileManager.default
+        if translated != fixed, !files.fileExists(atPath: fixed.path), files.fileExists(atPath: translated.path) {
+            return translated
+        }
+        return fixed
     }
 
     static func replicaURL(_ name: String) -> URL {
