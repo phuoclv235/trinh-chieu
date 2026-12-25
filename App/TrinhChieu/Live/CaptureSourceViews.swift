@@ -327,6 +327,8 @@ struct CaptureSourceCard: View {
         .help(Text(verbatim: "\(source.name) · \(state.hint ?? state.text)"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
+        // `.onTapGesture` không nhận AXPress: VoiceOver và điều khiển trợ năng bấm thẻ qua hành động mặc định này.
+        .accessibilityAction { environment.toggleCaptureSource(source.id) }
     }
 
     /// Tiền tố chuỗi kéo thẻ Nguồn vào (thả lên hàng Nền, Lớp phủ của ô Lớp là lên lớp đó).
