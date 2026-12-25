@@ -170,6 +170,14 @@ public actor CaptionBroadcastHub {
         }
     }
 
+    /// Trang tắt (D4, dò lỗi 25/12): đóng luồng của mọi người xem để kết nối không treo im lặng giữ chỗ trong trần, và
+    /// trang trên điện thoại tự nối lại khi bật trang lại.
+    public func closeAll() {
+        for (id, viewer) in viewers.sorted(by: { $0.key < $1.key }) {
+            unsubscribe(Subscription(id: id, language: viewer.language))
+        }
+    }
+
     /// Sự kiện kế tiếp cho người xem; chờ nếu chưa có. `nil` khi đã huỷ đăng ký.
     public func next(_ subscription: Subscription) async -> WebEvent? {
         guard let viewer = viewers[subscription.id] else {

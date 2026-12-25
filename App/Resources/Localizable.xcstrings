@@ -69620,6 +69620,28 @@
         }
       }
     },
+    "Chưa đọc được danh sách máy con đã ghép (Keychain chưa trả lời, có thể macOS đang hỏi quyền). Hệ thống đang đọc lại; các máy con chờ nối lại, không cần ghép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the list of paired nodes yet (Keychain hasn't answered; macOS may be asking for permission). The system is reading it again; nodes are waiting to reconnect and don't need to pair again."
+          }
+        }
+      }
+    },
+    "Chưa đọc được danh sách điện thoại đã ghép (Keychain chưa trả lời). Hệ thống đang đọc lại; điện thoại đã ghép chờ nối lại, không cần ghép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the list of paired phones yet (Keychain hasn't answered). The system is reading it again; paired phones are waiting to reconnect and don't need to pair again."
+          }
+        }
+      }
+    },
     "Đã đủ %@ kết nối Claude cùng lúc. Bạn đóng bớt cửa sổ Claude Desktop hay phiên Claude Code không dùng rồi thử lại.": {
       "extractionState": "manual",
       "localizations": {

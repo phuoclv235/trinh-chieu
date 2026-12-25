@@ -70,6 +70,14 @@ struct RemoteStateMapperTests {
         #expect(input.timers.count == 1)
         #expect(input.timers.first?.dueAt == now.addingTimeInterval(300))
         #expect(input.timers.first?.running == true)
+        // D8: đặt mà chưa chạy thì gửi giây còn lại, gói không đổi theo thời gian (không đẩy 10 lần mỗi giây).
+        state.timers[1] = TimerState(setup: .countdown(duration: 300))
+        let paused = RemoteStateMapper.input(state: state, sequence: nil, names: .init(), now: now)
+        let later = RemoteStateMapper.input(
+            state: state, sequence: nil, names: .init(), now: now.addingTimeInterval(0.3))
+        #expect(paused.timers.first?.dueAt == nil)
+        #expect(paused.timers.first?.remaining == 300)
+        #expect(paused == later)
         let previews = RemoteStateMapper.slides(Self.sequence(planID: UUID(), itemID: UUID()))
         #expect(previews.count == 3)
         #expect(previews[0].label == GroupLabel(kind: .verse, number: 1).displayName)

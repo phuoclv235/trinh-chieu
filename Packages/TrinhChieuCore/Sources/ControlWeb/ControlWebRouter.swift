@@ -110,6 +110,9 @@ public actor ControlWebRouter {
     private let now: @Sendable () -> Date
     private var ledger = RemoteCommandLedger()
     private var inFlight = 0
+    /// Danh sách thiết bị đã ghép chưa nạp được (Keychain quá hạn, macOS đang hỏi quyền; D10 dò lỗi 25/12): mã lạ nhận
+    /// `503` chờ thay vì `401`, để điện thoại đã ghép không tự quên mã.
+    public private(set) var credentialsPending = false
     /// Lần gọi `/api/v1/do` gần nhất theo thiết bị: chống dội và trần tốc độ (N11.2b).
     private var apiCalls: [String: [(action: ControlAction, at: Date)]] = [:]
 
@@ -182,7 +185,7 @@ public actor ControlWebRouter {
             return await events(request)
         case ("GET", "/remote/state"):
             guard let device = await device(bearer: request) else {
-                return Self.json(401, ["error": "token"])
+                return unauthorized()
             }
             return Self.raw(200, await hub.resyncJSON(device.role))
         case ("POST", "/remote/do"):
@@ -191,14 +194,14 @@ public actor ControlWebRouter {
             return await apiAct(request)
         case ("GET", "/api/v1/state"):
             guard let device = await device(bearer: request) else {
-                return Self.json(401, ["error": "token"])
+                return unauthorized()
             }
             return Self.raw(200, await hub.resyncJSON(device.role))
         case ("GET", "/api/v1/events"):
             return await events(request)
         case ("POST", "/remote/unpair"):
             guard let device = await device(bearer: request) else {
-                return Self.json(401, ["error": "token"])
+                return unauthorized()
             }
             await registry.revoke(id: device.id)
             ledger.forget(device: device.id)
@@ -213,6 +216,24 @@ public actor ControlWebRouter {
             }
             return Self.json(405, ["error": "method"])
         }
+    }
+
+    /// Đặt khi danh sách đã ghép chưa nạp được (xem ``credentialsPending``); bỏ khi đã nạp lại.
+    public func setCredentialsPending(_ pending: Bool) {
+        credentialsPending = pending
+    }
+
+    /// `401` khi mã sai; `503` kèm `Retry-After` khi danh sách đã ghép chưa nạp được.
+    private func unauthorized() -> RemoteResponse {
+        guard credentialsPending else {
+            return Self.json(401, ["error": "token"])
+        }
+        var response = Self.json(503, ["error": "credentials-pending"])
+        if case .full(let status, var headers, let data) = response {
+            headers["Retry-After"] = "5"
+            response = .full(status: status, headers: headers, body: data)
+        }
+        return response
     }
 
     // MARK: - Đường
@@ -255,17 +276,30 @@ public actor ControlWebRouter {
 
     private func events(_ request: HTTPRequest) async -> RemoteResponse {
         // Trang remote gửi mã ở `?t=` (EventSource không đặt được tiêu đề); Bộ điều khiển dùng `Authorization`.
-        var device: RemoteDevice?
-        if let token = request.query["t"] {
-            device = await registry.authenticate(token: token)
-        } else {
-            device = await self.device(bearer: request)
-        }
-        guard let device else {
-            return Self.json(401, ["error": "token"])
+        guard let device = await streamDevice(request) else {
+            return unauthorized()
         }
         let lastEventID = request.headers["last-event-id"].flatMap { Int($0) }
-        guard let subscription = await hub.subscribe(device: device, lastEventID: lastEventID) else {
+        let subscribed = await hub.subscribe(device: device, lastEventID: lastEventID)
+        if let subscribed {
+            // D14: thiết bị bị gỡ hay đổi quyền chen vào giữa lúc xác thực và lúc đăng ký thì `hub.disconnect` đã chạy
+            // trước khi luồng này có mặt: xét lại, bỏ luồng mang quyền cũ. Đổi quyền thì trả 503 để trang nối lại với
+            // quyền mới, bị gỡ thì 401.
+            let current = await streamDevice(request)
+            guard let current, current.id == device.id, current.role == device.role else {
+                await hub.unsubscribe(subscribed)
+                guard current != nil else {
+                    return unauthorized()
+                }
+                var response = Self.json(503, ["error": "role-changed"])
+                if case .full(let status, var headers, let data) = response {
+                    headers["Retry-After"] = "1"
+                    response = .full(status: status, headers: headers, body: data)
+                }
+                return response
+            }
+        }
+        guard let subscription = subscribed else {
             var response = Self.json(503, ["error": "busy"])
             if case .full(let status, var headers, let data) = response {
                 headers["Retry-After"] = "5"
@@ -279,6 +313,14 @@ public actor ControlWebRouter {
         return .eventStream(headers: headers, subscription: subscription)
     }
 
+    /// Thiết bị của luồng sự kiện: trang remote gửi mã ở `?t=`, Bộ điều khiển dùng `Authorization`.
+    private func streamDevice(_ request: HTTPRequest) async -> RemoteDevice? {
+        if let token = request.query["t"] {
+            return await registry.authenticate(token: token)
+        }
+        return await device(bearer: request)
+    }
+
     struct DoBody: Decodable {
         var seq: Int
         var action: ControlAction
@@ -286,7 +328,7 @@ public actor ControlWebRouter {
 
     private func act(_ request: HTTPRequest) async -> RemoteResponse {
         guard let device = await device(bearer: request) else {
-            return Self.json(401, ["error": "token"])
+            return unauthorized()
         }
         guard let body = try? JSONDecoder().decode(DoBody.self, from: Data(request.body)), body.seq > 0 else {
             return Self.json(400, ["error": "body"])
@@ -329,7 +371,7 @@ public actor ControlWebRouter {
     /// 30 lần mỗi giây mỗi thiết bị.
     private func apiAct(_ request: HTTPRequest) async -> RemoteResponse {
         guard let device = await device(bearer: request) else {
-            return Self.json(401, ["error": "token"])
+            return unauthorized()
         }
         guard let body = try? JSONDecoder().decode(APIDoBody.self, from: Data(request.body)) else {
             return Self.json(400, ["error": "body"])

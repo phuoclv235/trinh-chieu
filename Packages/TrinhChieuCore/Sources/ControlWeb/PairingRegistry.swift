@@ -36,6 +36,9 @@ public actor PairingRegistry {
     /// Quyền cho thiết bị ghép bằng mã đang mở (hộp Ghép chọn trước khi quét).
     private var openRole: RemoteRole = .advance
     private var wrongGlobal = 0
+    /// Mã vừa bị đóng vì đủ `attemptsGlobal` lần sai (D12, dò lỗi 25/12): tầng ứng dụng không được tự mở mã mới, chỉ mở
+    /// khi bạn bấm Ghép lại (``openCode(role:)`` xoá cờ).
+    public private(set) var closedByGuesses = false
     private var wrongByAddress: [String: Int] = [:]
     private var blockedUntil: [String: Date] = [:]
     private var list: [RemoteDevice] = []
@@ -71,6 +74,7 @@ public actor PairingRegistry {
         let pairing = PairingCode(code: code, expiresAt: now().addingTimeInterval(limits.codeLifetime))
         open = pairing
         wrongGlobal = 0
+        closedByGuesses = false
         return pairing
     }
 
@@ -154,6 +158,7 @@ public actor PairingRegistry {
         }
         if wrongGlobal >= limits.attemptsGlobal {
             open = nil
+            closedByGuesses = true
         }
         // Giữ bảng đếm có trần: bỏ địa chỉ hết chặn khi bảng lớn.
         if wrongByAddress.count > 256 {

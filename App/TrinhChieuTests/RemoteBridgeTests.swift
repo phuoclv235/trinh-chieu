@@ -57,6 +57,10 @@ struct RemoteBridgeTests {
         #expect(RemoteBridge.problem(status: .stopped, devicesUnreadable: true) == nil)
         #expect(RemoteBridge.problem(status: .listening(port: 8_717), devicesUnreadable: false) == nil)
         #expect(RemoteBridge.problem(status: .listening(port: 8_717), devicesUnreadable: true) != nil)
+        // D10: Keychain chưa trả lời thì báo đang đọc lại, không bảo ghép lại.
+        let waiting = RemoteBridge.problem(
+            status: .listening(port: 8_717), devicesUnreadable: false, devicesUnavailable: true)
+        #expect(waiting?.contains("đọc lại") == true)
         let failed = RemoteBridge.problem(status: .failed("Cổng 8717 tới 8726 đều bận."), devicesUnreadable: false)
         #expect(failed?.contains("Trình chiếu vẫn chạy bình thường") == true)
     }

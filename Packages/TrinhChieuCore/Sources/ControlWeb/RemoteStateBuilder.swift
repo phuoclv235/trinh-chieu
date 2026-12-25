@@ -42,7 +42,7 @@ public enum RemoteStateBuilder {
         payload.timers = input.timers.prefix(8).map {
             TimerPayload(
                 slot: $0.slot, label: clip($0.label, nameLength) ?? "", dueAt: $0.dueAt.map(milliseconds),
-                running: $0.running)
+                running: $0.running, remaining: $0.remaining)
         }
         payload.autoAdvancePaused = input.autoAdvancePaused
         payload.ledCountdown = input.ledCountdown
@@ -109,6 +109,8 @@ public enum RemoteStateBuilder {
         /// Mili giây kể từ 1970 (UTC), như `Date.now()` của JavaScript.
         public var dueAt: Int64?
         public var running: Bool
+        /// Giây còn lại của đồng hồ đếm ngược đang dừng; vắng khi đang chạy (xem `dueAt`).
+        public var remaining: Double?
     }
 
     public struct StatePayload: Sendable, Hashable, Codable {
