@@ -368,7 +368,7 @@ struct StageCell: View {
                 HStack(spacing: 4) {
                     Image(systemName: timer?.isRunning == true ? "pause.fill" : "play.fill")
                         .font(.system(size: 9, weight: .semibold))
-                    Text(verbatim: timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
+                    Text(timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
                         .lineLimit(1)
                 }
             }
@@ -778,7 +778,7 @@ private struct StageLookMenu: View {
     var body: some View {
         let current = environment.stageLookID
         let looks = environment.availableLooks(for: .stage)
-        let name = looks.first { $0.id == current }?.name ?? "Mặc định"
+        let name = looks.first { $0.id == current }?.name ?? String(localized: "Mặc định")
         Menu {
             Button {
                 environment.setOutputLook(.stage, lookID: StageLayout.promptLookID)

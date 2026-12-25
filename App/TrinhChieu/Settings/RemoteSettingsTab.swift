@@ -52,8 +52,9 @@ struct RemoteSettingsTab: View {
             }
             footnote(
                 systemImage: "lock",
-                "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện "
-                    + "trên LED, màn hình nhắc hay hình gửi Zoom.")
+                UIText.t(
+                    "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện "
+                        + "trên LED, màn hình nhắc hay hình gửi Zoom."))
             SectionHeader(
                 title: "Thiết bị đã ghép", systemImage: "person.crop.circle.badge.checkmark",
                 detail: "Đổi quyền hoặc gỡ từng thiết bị.")

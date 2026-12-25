@@ -271,4 +271,7 @@ extension Arrangement {
     public static var defaultName: String { UIText.t(storedDefaultName) }
     /// Tên tiếng Việt mà các bài cũ đã lưu; vẫn nhận là thứ tự mặc định khi giao diện tiếng Anh.
     public static let storedDefaultName = "Mặc định"
+
+    /// Tên để hiện: thứ tự mặc định đã lưu bằng tiếng Việt thì hiện theo ngôn ngữ giao diện, tên khác giữ nguyên.
+    public var displayName: String { name == Self.storedDefaultName ? Self.defaultName : name }
 }

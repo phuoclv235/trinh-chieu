@@ -260,9 +260,9 @@ private struct ArrangementControls: View {
                         onSelect(arrangement.id)
                     } label: {
                         if arrangement.id == current {
-                            Label(arrangement.name, systemImage: "checkmark")
+                            Label(arrangement.displayName, systemImage: "checkmark")
                         } else {
-                            Text(verbatim: arrangement.name)
+                            Text(verbatim: arrangement.displayName)
                         }
                     }
                 }
@@ -277,7 +277,7 @@ private struct ArrangementControls: View {
     }
 
     private var currentName: String {
-        presentation.arrangements.first(where: { $0.id == current })?.name ?? String(localized: "Default")
+        presentation.arrangements.first(where: { $0.id == current })?.displayName ?? String(localized: "Default")
     }
 
     /// Chip của đoạn chứa trang `index` (đếm cả các lần lặp).

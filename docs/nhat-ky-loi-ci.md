@@ -410,6 +410,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** bộ tra giả trả `fill(key, arguments)`, giống hệt khi chưa gắn, nên suite chạy cạnh không thấy khác.
 - **Phòng:** test đổi biến toàn cục phải giữ nguyên kết quả cho mọi nơi gọi khác, chỉ nhận riêng khoá của chính nó.
 
+### CI-47. Trang remote kẹt "Mất kết nối, đang nối lại" mà CI vẫn xanh: JS của trang không được chạy
+
+- **Dấu hiệu:** `kiem-trang-remote\.js|is not a function|app\.js ném lỗi`
+- **Lần gặp:** 1 (25/12, PR 501 đã merge; Mac Studio thấy khi ghép điện thoại thật).
+- **Nguyên nhân:** trong `render()` của `remote/app.js`, vòng lặp `for (var t = 0; …)` che hàm dịch `t()` (biến `var` nâng lên đầu hàm), nên `t("…")` ném `TypeError: t is not a function` ở lần vẽ đầu. remote-replay chỉ chạy phía máy chủ nên không bắt được.
+- **Cách sửa:** đổi tên biến vòng lặp (`ti`); thêm `scripts/kiem-trang-remote.js` chạy thật app.js trong DOM giả dựng từ index.html, cả vi và en (luồng mở, resync, bấm 4 thẻ, lệnh bị 403, rớt luồng; bản en soát không còn chữ Việt). `check.sh` gọi bước này; CI cài `nodejs`.
+- **Phòng:** sửa JS của trang web nhúng (remote, hội chúng, phụ đề) phải có test chạy thật JS; không đặt tên biến trùng hàm dùng chung (`t`, `$`, `el`).
+
 ## 5. Mẫu thêm mục mới
 
 ```

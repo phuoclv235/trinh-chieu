@@ -15,6 +15,7 @@
   var EN = {
       "Nền": "Background",
       "Trang chiếu": "Slides",
+      "Trang": "Slides",
       "Clip/Ảnh": "Clip/Image",
       "Lớp phủ": "Overlay",
       "Đã nối": "Connected",
@@ -320,17 +321,17 @@
         return;
       }
       if (reply.status === 401) { disconnect(); forget(); return; }
-      if (reply.status === 403) { toast("Thiết bị này không có quyền làm việc này."); return; }
-      if (reply.status === 429) { toast("Bấm chậm lại một chút."); return; }
+      if (reply.status === 403) { toast(t("Thiết bị này không có quyền làm việc này.")); return; }
+      if (reply.status === 429) { toast(t("Bấm chậm lại một chút.")); return; }
       var result = reply.body || {};
       if (result.result !== "ignored") return;
       if (result.reason === "stale" && typeof result.lastSeq === "number") {
         store.set(KEY_SEQ, String(result.lastSeq));
-        toast("Đã đồng bộ lại. Bấm lại nếu cần.");
+        toast(t("Đã đồng bộ lại. Bấm lại nếu cần."));
       } else if (result.reason === "locked") {
-        toast("Máy trình chiếu đang Khoá.");
+        toast(t("Máy trình chiếu đang Khoá."));
       } else if (result.reason === "unavailable") {
-        toast("Không còn nội dung này trên máy trình chiếu.");
+        toast(t("Không còn nội dung này trên máy trình chiếu."));
       }
     });
   }
@@ -361,15 +362,16 @@
     var text = $("rm-text");
     text.textContent = s.slideText || t("Chưa có trang nào trên màn.");
     text.className = "rm-slide__text" + (s.slideText ? "" : " is-empty");
-    $("rm-next").textContent = s.nextText ? s.nextText.split("\n")[0] : "Hết mục";
+    $("rm-next").textContent = s.nextText ? s.nextText.split("\n")[0] : t("Hết mục");
     $("rm-back").disabled = !online;
     $("rm-go").disabled = !online;
     var tabs = $("rm-tabs").querySelectorAll("button");
-    for (var t = 0; t < tabs.length; t++) {
-      var selected = tabs[t].getAttribute("data-tab") === tab;
-      tabs[t].className = selected ? "is-selected" : "";
-      tabs[t].setAttribute("aria-selected", selected ? "true" : "false");
-      tabs[t].disabled = !online;
+    // Không đặt tên biến `t`: trùng hàm dịch `t()` thì trang ném lỗi và kẹt ở "Đang nối lại" (CI-47).
+    for (var ti = 0; ti < tabs.length; ti++) {
+      var selected = tabs[ti].getAttribute("data-tab") === tab;
+      tabs[ti].className = selected ? "is-selected" : "";
+      tabs[ti].setAttribute("aria-selected", selected ? "true" : "false");
+      tabs[ti].disabled = !online;
     }
     if (!operator) return;
     var pane = $("rm-pane");
