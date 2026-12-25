@@ -68,3 +68,5 @@ Tổng: khoảng 19 ngày công cộng T1.16. Không thêm thư viện ngoài (T
 ## 6. Đặc tả
 
 Mỗi task có tệp riêng trong thư mục này trước khi code. Thứ tự viết: TR.1, TR.2 (hai task đầu chuỗi Linux), rồi TR.3, TR.4, TR.6, TR.5, TR.7.
+
+**TR.9 (2026-12-25, chờ Phuoc duyệt):** [công cụ chẩn đoán, nhật ký rõ ràng, độ bền khi thiết bị chập chờn](TR.9-chan-doan-nhat-ky-thiet-bi-chap-chon.md).
