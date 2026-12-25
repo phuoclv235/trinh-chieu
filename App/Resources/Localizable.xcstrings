@@ -69971,6 +69971,28 @@
           }
         }
       }
+    },
+    "Hoàn tác thay đổi của Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Claude's change"
+          }
+        }
+      }
+    },
+    "Thay đổi của Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude's change"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

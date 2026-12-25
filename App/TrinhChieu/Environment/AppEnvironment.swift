@@ -126,6 +126,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var planUndo: PlanUndo? {
         didSet { undoOrder.track(.plan, present: planUndo != nil) }
     }
+    /// Thay đổi gần nhất của Claude ngoài chương trình đang mở (K7): `⌘Z` gỡ được.
+    @ObservationIgnored var agentUndo: AgentUndo? {
+        didSet { undoOrder.track(.agent, present: agentUndo != nil) }
+    }
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
     @ObservationIgnored var macroUndo: TrashTicket?
     /// Bản nháp của trình soạn Cảnh đầu ra (cảnh đang lên màn, chưa áp dụng); giữ khi đóng cửa sổ (TB.2).
