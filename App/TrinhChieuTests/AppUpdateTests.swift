@@ -15,12 +15,22 @@ struct AppUpdateTests {
         #expect(!UpdateGate.verdict(.init(showingOnProgram: true)).isAllowed)
         #expect(!UpdateGate.verdict(.init(interpreting: true)).isAllowed)
         #expect(!UpdateGate.verdict(.init(virtualCameraInUse: true)).isAllowed)
+        #expect(!UpdateGate.verdict(.init(recording: true)).isAllowed)
         let all = UpdateGate.verdict(.init(showingOnProgram: true, interpreting: true, virtualCameraInUse: true))
         guard case .blocked(let reasons) = all else {
             Issue.record("Phải chặn")
             return
         }
         #expect(reasons.count == 3)
+    }
+
+    @Test("Bản mới đã hoãn chỉ cài khi đã yên liên tục 10 phút (dò lỗi R1)")
+    func relaunchNeedsQuietPeriod() {
+        let start = ContinuousClock.now
+        #expect(!UpdateGate.mayRelaunch(quietSince: nil, now: start))
+        #expect(!UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(30)))
+        #expect(!UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(599)))
+        #expect(UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(600)))
     }
 
     @Test("Chỉ bản phát hành có khoá và địa chỉ https mới bật bộ cập nhật")

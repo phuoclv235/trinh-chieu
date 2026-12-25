@@ -205,7 +205,9 @@ import os
         for action in actions {
             switch action {
             case .start(let id):
-                Task { await self.start(id) }
+                // Mã lần bắt đầu: kết quả đến muộn của lần cũ không được ghi cho lần mới (dò lỗi 25/12, R3).
+                let attempt = core.attempt(of: id)
+                Task { await self.start(id, attempt: attempt) }
             case .stop(let id):
                 stop(id)
             }
@@ -271,27 +273,27 @@ import os
         Task { await capture.stop() }
     }
 
-    private func start(_ id: InputSourceID) async {
+    private func start(_ id: InputSourceID, attempt: UInt64?) async {
         guard let source = sources[id], case .camera(let identity) = source.kind else {
-            fail(id, .noTarget)
+            fail(id, .noTarget, attempt: attempt)
             return
         }
         guard authorized() else {
-            fail(id, .notPermitted)
+            fail(id, .notPermitted, attempt: attempt)
             return
         }
         let candidates = await candidates()
         // Thiết bị đã gắn cho camera khác đang chạy không được lấy.
         let taken = Set(boundDevice.filter { $0.key != id }.values)
         guard let match = CameraMatcher.bestMatch(for: identity, among: candidates, taken: taken) else {
-            fail(id, .noTarget)
+            fail(id, .noTarget, attempt: attempt)
             return
         }
         let capture: CameraCaptureSource
         do {
             capture = try captureObject(for: id)
         } catch {
-            fail(id, .failed)
+            fail(id, .failed, attempt: attempt)
             return
         }
         let format: CameraFormat
@@ -303,31 +305,35 @@ import os
                 "Không chạy được camera \(id.rawValue, privacy: .public): \(String(describing: error), privacy: .public)"
             )
             switch error {
-            case .timedOut: fail(id, .timedOut)
-            case .deviceMissing: fail(id, .noTarget)
-            case .inUse: fail(id, .inUse)
-            case .failed: fail(id, .failed)
+            case .timedOut: fail(id, .timedOut, attempt: attempt)
+            case .deviceMissing: fail(id, .noTarget, attempt: attempt)
+            case .inUse: fail(id, .inUse, attempt: attempt)
+            case .failed: fail(id, .failed, attempt: attempt)
             }
             return
         } catch {
-            fail(id, .failed)
+            fail(id, .failed, attempt: attempt)
             return
         }
-        if core.didStart(id) {
+        switch core.didStart(id, attempt: attempt) {
+        case .accepted:
             boundDevice[id] = match.uniqueID
             runningFormats[id] = format
             hub.register(capture)
             if match.identity != identity {
                 onIdentityChange?(id, match.identity)
             }
-        } else {
+        case .unwanted:
             await capture.stop()
+        case .stale:
+            // Đã có lần bắt đầu mới hơn dùng cùng đối tượng chụp: để lần đó quyết.
+            break
         }
         tick()
     }
 
-    private func fail(_ id: InputSourceID, _ reason: CaptureSupervisor.Reason) {
-        core.didFail(id, reason: reason, now: Self.now())
+    private func fail(_ id: InputSourceID, _ reason: CaptureSupervisor.Reason, attempt: UInt64? = nil) {
+        core.didFail(id, attempt: attempt, reason: reason, now: Self.now())
         tick()
     }
 

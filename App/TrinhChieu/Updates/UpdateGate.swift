@@ -10,6 +10,8 @@ enum UpdateGate {
         var showingOnProgram = false
         var interpreting = false
         var virtualCameraInUse = false
+        /// Đang ghi hình (TG.1): khởi động lại sẽ cắt ngang tệp ghi (dò lỗi 25/12, R1).
+        var recording = false
 
         static let idle = Activity()
     }
@@ -27,7 +29,20 @@ enum UpdateGate {
         if activity.showingOnProgram { reasons.append("Đầu ra chính đang có nội dung.") }
         if activity.interpreting { reasons.append("Phiên dịch đang bật.") }
         if activity.virtualCameraInUse { reasons.append("Camera ảo đang được phần mềm họp dùng.") }
+        if activity.recording { reasons.append("Đang ghi hình.") }
         return reasons.isEmpty ? .allowed : .blocked(reasons: reasons)
+    }
+
+    /// Thời gian phải yên liên tục (không trình chiếu, không phiên dịch, camera ảo không dùng) trước khi khởi động lại
+    /// để cài bản mới đã hoãn. LED trống giữa hai bài hay lúc chuyển tiết mục không đủ (dò lỗi 25/12, R1: bản đã bấm
+    /// cài tự cài và mở lại app ngay lúc LED vừa trống giữa buổi nhóm).
+    static let relaunchQuietPeriod: Duration = .seconds(600)
+
+    /// Đã yên đủ lâu để khởi động lại cài bản mới chưa. `quietSince` là lúc bắt đầu chuỗi yên hiện tại, `nil` khi
+    /// đang bận.
+    static func mayRelaunch(quietSince: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> Bool {
+        guard let quietSince else { return false }
+        return now - quietSince >= relaunchQuietPeriod
     }
 
     /// Kênh cập nhật ghi trong Info.plist (`TCUpdateChannel`). Chỉ bản dựng của CI (`release`) mới tự cập nhật; bản
