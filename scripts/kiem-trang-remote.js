@@ -75,6 +75,15 @@ class Element {
       return attribute ? node.getAttribute(attribute[1]) !== null : node.tagName === name.toUpperCase();
     }));
   }
+  // Mọi chữ tĩnh của trang theo thứ tự, kể cả phần tử đang ẩn (để so bản vi với bản en).
+  allText() {
+    const out = [];
+    ["aria-label", "title", "placeholder"].forEach((name) => { if (this.getAttribute(name)) out.push(this.getAttribute(name)); });
+    this.childNodes.forEach((c) => {
+      if (c instanceof Text) { if (c.nodeValue.trim()) out.push(c.nodeValue.trim()); } else out.push(...c.allText());
+    });
+    return out;
+  }
   // Chữ người dùng thấy: bỏ phần tử ẩn (và cả nhánh dưới nó) cùng <noscript>, <svg>.
   visibleText() {
     if (this.hidden || this.tagName === "NOSCRIPT" || this.tagName === "SVG") return [];
@@ -187,14 +196,15 @@ async function run(lang) {
     vm.runInNewContext(SCRIPT, context, { filename: "app.js" });
   } catch (e) {
     check(false, "app.js ném lỗi khi mở trang: " + e.message);
-    return;
+    return [];
   }
+  const staticText = [document.title, ...document.body.allText()];
 
   check(sources.length === 1, "có mã đã lưu thì phải mở luồng sự kiện");
   check(!$("rm-ctl").hidden && $("rm-pair").hidden, "có mã đã lưu thì vào thẳng màn điều khiển");
   check(!$("rm-offline").hidden, "trước khi luồng mở phải hiện dải mất kết nối");
   const source = sources[0];
-  if (!source) return;
+  if (!source) return staticText;
 
   source.fire("open");
   check(errors.length === 0, "luồng mở làm trang ném lỗi: " + errors.join("; "));
@@ -255,11 +265,22 @@ async function run(lang) {
     check(left.length === 0, "bản tiếng Anh còn chữ Việt: " + left.join(" | "));
     check(document.title === "Remote control", "tiêu đề trang chưa dịch: " + document.title);
   }
+  return staticText;
+}
+
+// Chữ tĩnh của index.html phải khác nhau giữa vi và en. Bắt cả chữ không dấu như "Trang", "Lớp" mà phép soát dấu bỏ
+// sót (thẻ "Trang" còn tiếng Việt, 25/12). Chữ giống nhau ở hai thứ tiếng thì ghi vào SAME.
+const SAME = new Set(["Zoom"]);
+function compareStatic(vi, en) {
+  check(vi.length === en.length, "số chữ tĩnh vi và en khác nhau: " + vi.length + " / " + en.length);
+  const left = vi.filter((text, i) => text === en[i] && /\p{L}/u.test(text) && !SAME.has(text));
+  check(left.length === 0, "bản tiếng Anh còn chữ chưa dịch trong index.html: " + [...new Set(left)].join(" | "));
 }
 
 (async () => {
-  await run("vi");
-  await run("en");
+  const vi = await run("vi");
+  const en = await run("en");
+  compareStatic(vi, en);
   if (failures) {
     console.log(failures + " lỗi.");
     process.exit(1);

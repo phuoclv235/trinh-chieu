@@ -15,6 +15,7 @@
   var EN = {
       "Nền": "Background",
       "Trang chiếu": "Slides",
+      "Trang": "Slides",
       "Clip/Ảnh": "Clip/Image",
       "Lớp phủ": "Overlay",
       "Đã nối": "Connected",
