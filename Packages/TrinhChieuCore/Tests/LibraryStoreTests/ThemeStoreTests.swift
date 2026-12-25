@@ -93,6 +93,30 @@ struct ThemeStoreTests {
         await store.close()
     }
 
+    @Test("Dò lỗi T23: đổi bài và mục sang mẫu khác sau khi xoá thì Hoàn tác giữ lựa chọn mới")
+    func restoreKeepsLaterChoice() async throws {
+        let dir = try TemporaryDirectory()
+        let fixture = try await Self.fixture(dir)
+        let store = fixture.store
+        let themeID = fixture.videoTheme.id
+        var plan = fixture.plan
+        plan.items[0] = LibraryStore.withTheme(plan.items[0], themeID)
+        store.save(plan)
+        let removal = try store.trashTheme(themeID, replacement: DefaultThemes.lyricsLowerThirdID)
+        var song = try #require(store.presentations[fixture.videoSong.id])
+        song.themeID = DefaultThemes.scriptureID
+        store.save(song)
+        var edited = try #require(store.plans[plan.id])
+        edited.items[0] = LibraryStore.withTheme(edited.items[0], DefaultThemes.scriptureID)
+        store.save(edited)
+
+        try store.restoreTheme(removal)
+        #expect(store.themes[themeID] != nil)
+        #expect(store.presentations[fixture.videoSong.id]?.themeID == DefaultThemes.scriptureID)
+        #expect(LibraryStore.themeID(of: store.plans[plan.id]!.items[0]) == DefaultThemes.scriptureID)
+        await store.close()
+    }
+
     @Test("Xoá vào mặc định thư viện (thay bằng nil); mẫu mặc định và mẫu cuối cùng không xoá được")
     func trashRules() async throws {
         let dir = try TemporaryDirectory()
