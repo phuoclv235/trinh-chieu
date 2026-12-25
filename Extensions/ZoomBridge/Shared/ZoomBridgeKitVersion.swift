@@ -6,7 +6,7 @@ import Foundation
 /// `scripts/check.sh --quick` báo lỗi khi mã Kit đổi mà hằng này chưa ghi lại. Kịch bản dựng gói ghi cùng giá trị vào
 /// khoá ``infoKey`` của `Info.plist` trong gói; dịch vụ XPC và bộ cài so hai giá trị trước khi dùng gói.
 enum ZoomBridgeKitVersion {
-    static let expected = "a263a6d36572"
+    static let expected = "6ab59212c4bb"
     /// Khoá trong `Info.plist` của `ZoomBridgeHost.app`. Gói dựng trước TZ.16 không có khoá này.
     static let infoKey = "TCKitVersion"
 

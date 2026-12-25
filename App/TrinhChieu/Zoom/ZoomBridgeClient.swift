@@ -113,8 +113,12 @@ import os
     }
 
     /// Kết nối tới dịch vụ XPC Cầu nối đóng trong ứng dụng.
+    /// Z21: kết nối đòi đầu kia ký cùng Team ID (xem ``KitLoader/protect(_:)``).
     static func serviceConnection() -> NSXPCConnection {
-        NSXPCConnection(serviceName: ZoomBridgeIdentity.serviceName(hostBundleID: Bundle.main.bundleIdentifier))
+        let connection = NSXPCConnection(
+            serviceName: ZoomBridgeIdentity.serviceName(hostBundleID: Bundle.main.bundleIdentifier))
+        KitLoader.protect(connection)
+        return connection
     }
 
     // MARK: Lệnh

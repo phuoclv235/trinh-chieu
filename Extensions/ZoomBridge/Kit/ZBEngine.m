@@ -26,6 +26,8 @@
     /// Hệ thống xin tiếng về; đã vào phòng có tiếng; đang nhận tiếng thô.
     BOOL _audioWanted, _audioJoined, _audioSubscribed;
     int _tickCount;
+    /// Số người dự ở lần duyệt cuối: phòng đông thì nhịp mỗi giây duyệt thưa hơn (Z18).
+    NSUInteger _rosterSize;
     NSString *_name;
     NSDictionary *_pendingJoin;
     /// TZ.17: lần vào phòng đang dùng ZAK; Zoom từ chối thì vào lại một lần như khách (không ZAK).
@@ -296,6 +298,7 @@
         case ZoomSDKMeetingStatus_Failed:
             _inMeeting = NO;
             _rawStarted = NO;
+            [self stopTick];
             [self dropStreams];
             [self resetSending];
             [self resetAudioSending];
@@ -314,6 +317,7 @@
         case ZoomSDKMeetingStatus_Ended:
             _inMeeting = NO;
             _rawStarted = NO;
+            [self stopTick];
             [self dropStreams];
             [self resetSending];
             [self resetAudioSending];
@@ -582,9 +586,13 @@
     dispatch_source_set_event_handler(_tick, ^{
         ZBEngine *strong = weakSelf;
         if (!strong) return;
-        [strong emitRosterNow];
+        int tick = ++strong->_tickCount;
+        // Z18: duyệt cả danh sách người dự trên luồng chính; phòng đông (300 người) mỗi giây một lần làm Cầu nối chậm
+        // tới mức Hệ thống tưởng treo. Vào, ra phòng vẫn báo ngay qua `scheduleRoster`; nhịp này chỉ để bắt người có
+        // sẵn và đổi trạng thái hình, nói, nên phòng trên 40 người duyệt 5 giây một lần.
+        if (strong->_rosterSize <= 40 || tick % 5 == 0) [strong emitRosterNow];
         [strong emitSpotlight];
-        if (++strong->_tickCount % 5 == 0) [strong guardSpeaker];
+        if (tick % 5 == 0) [strong guardSpeaker];
         [strong checkMicHealth];
         double now = CACurrentMediaTime();
         ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
@@ -597,6 +605,13 @@
         }
     });
     dispatch_resume(_tick);
+}
+
+/// Z18: rời phòng (xong hay lỗi) thì dừng nhịp; vào lại phòng `startTick` dựng nhịp mới.
+- (void)stopTick {
+    if (!_tick) return;
+    dispatch_source_cancel(_tick);
+    _tick = nil;
 }
 
 // MARK: Gửi tiếng (TZ.13b)
@@ -1231,6 +1246,7 @@ static ZoomSDKVideoCapabilityItem *ZBBestCapability(NSArray *list, ZoomSDKVideoC
         }
     }
     // Chỉ gửi khi đổi (nhịp kiểm mỗi giây gọi lại hàm này: SDK không báo vào phòng cho người đã có sẵn).
+    _rosterSize = people.count;
     NSDictionary *roster = @{@"ev": @"roster", @"participants": people, @"shares": shares};
     if ([roster isEqual:_lastRoster]) return;
     _lastRoster = roster;
