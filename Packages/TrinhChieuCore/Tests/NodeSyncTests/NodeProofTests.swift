@@ -295,4 +295,53 @@ struct NodeProofTests {
         let old = #"{"nodes":[],"version":1}"#
         #expect(NodeRegistryArchive.decode(old).revoked.isEmpty)
     }
+
+    @Test("Thẻ máy con: đang nối mà chưa chứng minh lần nào thì dòng phiên bản nhắc cập nhật")
+    func proofHint() {
+        let node = PairedNode(
+            id: NodeFixtures.nodeA, name: "Sảnh", pairedAt: NodeFixtures.t0, lastSeen: NodeFixtures.t0,
+            assignment: NodeAssignment(displays: [:]), displays: [])
+        var row = NodeRow(node: node, status: nil, manifest: nil, masterVersion: "1.0", now: NodeFixtures.t0)
+        let plain = row.versionText
+        row.attachProofHint(proved: true, connected: true)
+        #expect(row.versionText == plain)
+        row.attachProofHint(proved: false, connected: false)
+        #expect(row.versionText == plain)
+        row.attachProofHint(proved: false, connected: true)
+        #expect(row.versionText.hasSuffix(NodeHostText.updateNodeHint))
+        #expect(row.versionLate)
+    }
+
+    @Test(
+        "Kiểm trọn câu trả lời (máy chính dò lúc mở): sai mã, sai masterID, sai địa chỉ Bonjour là bỏ; gõ tay không so địa chỉ"
+    )
+    func acceptedReply() {
+        let nonce = NodeProof.randomNonce()
+        #expect(NodeProof.isWellFormedNonce(nonce))
+        #expect(nonce != NodeProof.randomNonce())
+        let token = Self.vectorToken
+        func body(addr: String, masterID: UUID = F.masterID, token: String = token) -> String {
+            let proof = NodeProof.sign(
+                token: token,
+                message: NodeProof.message(
+                    status: .paired, nodeID: F.nodeA, nonce: nonce, masterID: masterID, term: 2, epoch: F.epochA,
+                    addr: addr))
+            let reply = NodeProveReply(
+                addr: addr, epoch: F.epochA, masterID: masterID, proof: proof, status: .paired, term: 2)
+            return NodeCoding.encodeLine(reply) ?? ""
+        }
+        let bonjour = NodeMasterEndpoint(masterID: F.masterID, name: nil, host: "192.168.1.10", port: 8717)
+        var manual = bonjour
+        manual.source = .manual
+        func check(_ text: String, _ endpoint: NodeMasterEndpoint) -> Bool {
+            NodeProof.accepted(
+                text, nodeID: F.nodeA, nonce: nonce, token: token, masterID: F.masterID, endpoint: endpoint) != nil
+        }
+        #expect(check(body(addr: "192.168.1.10"), bonjour))
+        #expect(!check(body(addr: "10.0.0.5"), bonjour))
+        #expect(check(body(addr: "10.0.0.5"), manual))
+        #expect(!check(body(addr: "192.168.1.10", masterID: F.epochA), bonjour))
+        #expect(!check(body(addr: "192.168.1.10", token: String(repeating: "C", count: 43)), bonjour))
+        #expect(!check("{}", bonjour))
+    }
 }

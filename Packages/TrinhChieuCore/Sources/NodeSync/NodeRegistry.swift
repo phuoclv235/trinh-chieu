@@ -459,6 +459,9 @@ public actor NodeRegistry {
         provers.contains(nodeID)
     }
 
+    /// Mọi máy con đã hỏi `prove` từ lúc máy chủ mở (thẻ máy con ở Cài đặt).
+    public var provedNodeIDs: Set<NodeID> { provers }
+
     /// Dấu đã gỡ còn giữ (để test và Cài đặt).
     public var revokedNodeIDs: [NodeID] { revokedMarks.map(\.nodeID) }
 

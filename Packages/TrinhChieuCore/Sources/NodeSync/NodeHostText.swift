@@ -517,6 +517,13 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     /// Dòng "Hình gửi đi" (TM.17); `nil` với máy mạng nội bộ.
     public var picture: Picture?
 
+    /// TM.19: máy con đang nối mà chưa hỏi `prove` lần nào (bản cũ) thì dòng phiên bản nhắc cập nhật.
+    public mutating func attachProofHint(proved: Bool, connected: Bool) {
+        guard connected, !proved else { return }
+        versionText += " · " + NodeHostText.updateNodeHint
+        versionLate = true
+    }
+
     public var rolesText: String {
         roles.isEmpty
             ? UIText.t("Chưa gán màn nào") : roles.map { "\($0.display): \($0.role)" }.joined(separator: " · ")

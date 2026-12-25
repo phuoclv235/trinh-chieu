@@ -1611,10 +1611,9 @@ public struct NodeClient: Sendable {
         }
         switch status {
         case 200:
-            guard let reply = NodeProveReply.decode(body),
-                NodeProof.verify(reply, nodeID: nodeID, nonce: nonce, token: token),
-                savedMasterID.map({ $0 == reply.masterID }) ?? true,
-                addressMatches(reply.addr, target)
+            guard
+                let reply = NodeProof.accepted(
+                    body, nodeID: nodeID, nonce: nonce, token: token, masterID: savedMasterID, endpoint: target)
             else {
                 unverified(target, reason: .mismatch, candidate: candidate, now: now)
                 return
@@ -1647,18 +1646,6 @@ public struct NodeClient: Sendable {
             let wait = status == 429 ? Self.retryAfter(headers, default: 60) : nil
             scheduleReconnect(after: wait, now: now)
         }
-    }
-
-    /// Địa chỉ tìm qua Bonjour phải bằng `addr` máy chủ ký (luật 4.2); địa chỉ gõ tay không so.
-    private func addressMatches(_ addr: String, _ target: NodeMasterEndpoint) -> Bool {
-        guard target.source == .bonjour else {
-            return true
-        }
-        guard let called = NodeProof.normalizedAddress(target.host), let signed = NodeProof.normalizedAddress(addr)
-        else {
-            return false
-        }
-        return called == signed
     }
 
     /// Luật 3: câu chứng minh hợp lệ, `status` là `paired`.

@@ -49,6 +49,37 @@ public enum NodeProof {
         return NodeConstantTime.equal(expected, reply.proof)
     }
 
+    /// Địa chỉ tìm qua Bonjour phải bằng `addr` máy chủ ký (mục 4.2); địa chỉ gõ tay không so.
+    public static func addressMatches(_ addr: String, endpoint: NodeMasterEndpoint) -> Bool {
+        guard endpoint.source == .bonjour else {
+            return true
+        }
+        guard let called = normalizedAddress(endpoint.host), let signed = normalizedAddress(addr) else {
+            return false
+        }
+        return called == signed
+    }
+
+    /// Câu trả lời `200` của `prove` hợp lệ trọn vẹn: chữ ký đúng mã, đúng `nonce`, đúng `masterID` (khi đã biết), địa
+    /// chỉ đạt luật 4.2. Máy chính mở lại dùng hàm này để dò (TM.19 mục 4.5); `NodeClient` kiểm cùng các điều kiện.
+    public static func accepted(
+        _ body: String, nodeID: NodeID, nonce: String, token: String, masterID: UUID?, endpoint: NodeMasterEndpoint
+    ) -> NodeProveReply? {
+        guard let reply = NodeProveReply.decode(body), verify(reply, nodeID: nodeID, nonce: nonce, token: token),
+            masterID.map({ $0 == reply.masterID }) ?? true, addressMatches(reply.addr, endpoint: endpoint)
+        else {
+            return nil
+        }
+        return reply
+    }
+
+    /// `nonce` mới từ bộ sinh ngẫu nhiên của hệ thống (máy chính dò lúc mở; `NodeClient` dùng bộ sinh được truyền vào).
+    public static func randomNonce() -> String {
+        var generator = SystemRandomNumberGenerator()
+        let bytes = (0..<nonceBytes).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
+        return NodeRegistry.base64URL(bytes)
+    }
+
     /// `nonce` đúng 43 ký tự base64url.
     public static func isWellFormedNonce(_ nonce: String) -> Bool {
         NodeRegistry.isWellFormedToken(nonce)
