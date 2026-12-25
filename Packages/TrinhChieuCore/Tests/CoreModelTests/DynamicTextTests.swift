@@ -221,6 +221,22 @@ struct TimerStateTests {
         #expect(DynamicText.resolve("{{timer:1}}", context: past) == "-01:20")
     }
 
+    @Test("Đếm ngược tới giờ qua nửa đêm: đích 00:00 lúc 23:50 là còn 10 phút; quá giờ sang ngày mới vẫn là số âm (N6)")
+    func countdownAcrossMidnight() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        // `baseNow` là 08:00 UTC.
+        let evening = baseNow.addingTimeInterval(15 * 3_600 + 50 * 60)
+        let midnight = TimerState(setup: .countdownTo(hour: 0, minute: 0))
+        #expect(midnight.value(at: evening, timeZone: utc) == 600)
+        #expect(midnight.value(at: evening.addingTimeInterval(600), timeZone: utc) == 0)
+        #expect(midnight.value(at: evening.addingTimeInterval(660), timeZone: utc) == -60)
+        let late = TimerState(setup: .countdownTo(hour: 23, minute: 50))
+        #expect(late.value(at: evening.addingTimeInterval(900), timeZone: utc) == -900)
+        // Đặt từ sáng sớm cho buổi tối: 06:00 tới 19:00 vẫn là còn 13 giờ.
+        let tonight = TimerState(setup: .countdownTo(hour: 19, minute: 0))
+        #expect(tonight.value(at: baseNow.addingTimeInterval(-2 * 3_600), timeZone: utc) == 13 * 3_600)
+    }
+
     @Test("Mã hoá thiết lập khứ hồi; loại lạ báo lỗi")
     func setupCoding() throws {
         for setup in [TimerSetup.countdown(duration: 90), .countdownTo(hour: 7, minute: 5), .countUp] {

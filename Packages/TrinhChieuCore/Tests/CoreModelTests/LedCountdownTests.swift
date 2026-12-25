@@ -346,6 +346,45 @@ struct LedCountdownControllerTests {
         #expect(transition == .cut)
     }
 
+    @Test("Đếm ngược tới giờ, không bấm Chạy: tới 0 vẫn làm việc Khi hết giờ (N6)", arguments: [false, true])
+    func endBehaviorsForTimeOfDay(started: Bool) {
+        for end in [CountdownEnd.hide, .text("Xin mời đứng dậy")] {
+            var style = CountdownStyle.center
+            style.end = end
+            let (controller, _, clock) = make(style: style)
+            // Đồng hồ giả đứng đúng phút chẵn: đích là phút kế tiếp theo giờ của máy chạy test.
+            let target = Calendar.current.dateComponents([.hour, .minute], from: clock.now.addingTimeInterval(60))
+            controller.send(.setTimer(1, .countdownTo(hour: target.hour ?? 0, minute: target.minute ?? 0)))
+            if started {
+                controller.send(.startTimer(1))
+            }
+            controller.send(.setLedCountdown(slot: 1, style: nil))
+            clock.advance(by: 59)
+            controller.tick()
+            #expect(controller.state.ledCountdown?.finishedText == false)
+            for _ in 0..<3 {
+                clock.advance(by: 1)
+                controller.tick()
+            }
+            if end == .hide {
+                #expect(controller.state.ledCountdown == nil)
+            } else {
+                #expect(controller.state.ledCountdown?.finishedText == true)
+            }
+        }
+    }
+
+    @Test("Mười giây cuối của đếm ngược tới giờ cũng hiện số lớn (N6)")
+    func bigLastSecondsForTimeOfDay() {
+        var style = CountdownStyle.center
+        style.lastSeconds = .big
+        let target = Calendar.current.dateComponents([.hour, .minute], from: now.addingTimeInterval(60))
+        let timer = TimerState(setup: .countdownTo(hour: target.hour ?? 0, minute: target.minute ?? 0))
+        let content = LedCountdownLayout.content(
+            style: style, timer: timer, finishedText: false, now: now.addingTimeInterval(55))
+        #expect(content == .digits("5", big: true, beat: false, second: 5))
+    }
+
     @Test("Khi hết giờ: ẩn, giữ 00:00, hiện dòng chữ, đếm âm")
     func endBehaviors() {
         for end in [CountdownEnd.hide, .hold, .text("Xin mời đứng dậy"), .overrun] {

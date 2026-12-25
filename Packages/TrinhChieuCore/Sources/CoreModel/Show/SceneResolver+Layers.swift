@@ -96,7 +96,7 @@ extension SceneResolver {
                     pageBackground, origin: origin, frame: frame, fit: region.fit, startedAt: startedAt,
                     muted: state.mediaMuted, provider: provider)
                 layer?.contentID = Self.contentID(origin, in: look)
-            case .input(let id) where id.isCamera:
+            case .input(let id) where id.isCamera && !OutputLook.isZoomPlacementRegion(region):
                 guard let ref = cameras[id] else {
                     continue
                 }

@@ -360,7 +360,7 @@ public enum LedCountdownLayout {
         if style.end != .overrun {
             shown = max(shown, 0)
         }
-        let last = timer.isRunning && (1...10).contains(shown)
+        let last = timer.isTicking && (1...10).contains(shown)
         if last && style.lastSeconds == .big {
             return .digits(String(shown), big: true, beat: false, second: shown)
         }

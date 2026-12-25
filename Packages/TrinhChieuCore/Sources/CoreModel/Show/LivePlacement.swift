@@ -133,7 +133,13 @@ public struct LivePlacements: Sendable, Equatable, Codable {
 }
 
 extension OutputLook {
-    /// Mã vùng thêm vào Cảnh khi Cảnh chưa có vùng cho khối được chỉnh (chỉ dùng khi dựng, không lưu).
+    /// Vùng này chỉ cho biết chỗ của nguồn đang ghim ở lớp Zoom, không phải vùng camera luôn bật của Cảnh (TV.2): camera
+    /// vẫn đi đường nguồn ghim, nên hình gửi Zoom theo đúng công tắc "Gửi cả nguồn vào lên Zoom".
+    static func isZoomPlacementRegion(_ region: LookRegion) -> Bool {
+        region.id == livePlacementRegionID(.zoom)
+    }
+
+    /// Mã vùng thêm vào Cảnh khi Cảnh chưa có vùng cho khối được chỉnh.
     static func livePlacementRegionID(_ layer: PlacedLayer) -> UUID {
         UUID(hashing: "look:live-placement:" + layer.rawValue)
     }

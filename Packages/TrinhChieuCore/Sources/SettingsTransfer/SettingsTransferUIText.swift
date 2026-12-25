@@ -8,11 +8,18 @@ public enum SettingsTransferUIText {
     /// Nhận mẫu tiếng Việt và chữ điền, trả câu đã điền theo ngôn ngữ giao diện.
     public typealias Lookup = @Sendable (_ key: String, _ arguments: [String]) -> String
 
-    private static let lookup = Mutex<Lookup?>(nil)
+    /// Bọc hàm trong kiểu có tên. Không để thẳng kiểu hàm làm tham số của `Mutex`: mỗi lần `withLock({ $0 })` trả hàm ra,
+    /// trình biên dịch bọc thêm một lớp vào hàm đang cất, gọi nhiều thì chậm dần rồi tràn ngăn xếp (N1, 2026-12-25).
+    private struct LookupBox: Sendable {
+        let run: Lookup
+    }
+
+    private static let lookup = Mutex<LookupBox?>(nil)
 
     /// Gắn bộ tra (gọi một lần lúc mở app); `nil` trở về tiếng Việt nguyên gốc.
     public static func setLookup(_ lookup: Lookup?) {
-        self.lookup.withLock { $0 = lookup }
+        let box = lookup.map(LookupBox.init(run:))
+        self.lookup.withLock { $0 = box }
     }
 
     /// Câu không có chỗ điền.
@@ -20,7 +27,7 @@ public enum SettingsTransferUIText {
 
     /// Câu có chỗ điền `%@` là chữ đã dựng ở nơi gọi.
     public static func s(_ key: String, _ arguments: String...) -> String {
-        if let lookup = lookup.withLock({ $0 }) { return lookup(key, arguments) }
+        if let box = lookup.withLock({ $0 }) { return box.run(key, arguments) }
         return fill(key, arguments)
     }
 

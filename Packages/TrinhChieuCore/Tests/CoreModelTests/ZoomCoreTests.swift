@@ -123,6 +123,29 @@ struct ActiveSpeakerTrackerTests {
         #expect(tracker.observe(roster([2, 3]), now: ms(2_200)) == 2)
     }
 
+    @Test("Hai người cùng nói: hình không nhảy qua lại; người đang chọn im thì mới sang người kia (N7)")
+    func twoTalkersDoNotFlip() {
+        var tracker = ActiveSpeakerTracker()
+        tracker.observe(roster([1]), now: ms(0))
+        var picks: [UInt32?] = []
+        for step in 1...100 {
+            let pick = tracker.observe(roster([1, 2]), now: ms(step * 100))
+            if picks.last != pick { picks.append(pick) }
+        }
+        // Người 2 chen vào nói lâu thì được lên một lần, sau đó giữ.
+        #expect(picks == [1, 2])
+        // Người 2 im quá quãng ngắt: trả hình cho người 1 vẫn đang nói.
+        for step in 101...110 {
+            tracker.observe(roster([1]), now: ms(step * 100))
+        }
+        #expect(tracker.current == 1)
+        // Người 2 nói lại từ đầu đủ lâu thì lại được lên.
+        for step in 111...130 {
+            tracker.observe(roster([1, 2]), now: ms(step * 100))
+        }
+        #expect(tracker.current == 2)
+    }
+
     @Test("Không bao giờ chọn chính Cầu nối hay Cầu nối khác của Hệ thống")
     func neverSelf() {
         var tracker = ActiveSpeakerTracker(excluded: [3])

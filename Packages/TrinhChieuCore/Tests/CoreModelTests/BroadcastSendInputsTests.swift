@@ -120,4 +120,55 @@ struct BroadcastSendInputsTests {
         #expect(window.showsMeetingApp && app.showsMeetingApp)
         #expect(!browser.showsMeetingApp && !display.showsMeetingApp)
     }
+
+    /// Cảnh nhiều lớp (đường dựng ``SceneResolver`` theo lớp), không có vùng camera.
+    static let layered = OutputLook(
+        id: fixedID(970), name: "Nhiều lớp", canvasSize: .fullHD,
+        regions: [
+            LookRegion(id: fixedID(1), component: .background),
+            LookRegion(id: fixedID(2), component: .slide),
+            LookRegion(
+                id: fixedID(3), component: .color(.black), frame: UnitRect(x: 0, y: 0.9, width: 1, height: 0.1)),
+        ])
+
+    @Test("Camera ghim đã Chỉnh vị trí: LED có camera đúng chỗ, lên Zoom hay không theo đúng công tắc (N5)")
+    func placedCameraObeysSwitch() throws {
+        #expect(SceneResolver.usesLayers(Self.layered))
+        for lookID in [OutputLook.fullScreenID, Self.layered.id] {
+            for sendInputs in [false, true] {
+                let harness = harness(sendInputs: sendInputs)
+                harness.library.provider.looks = [Self.layered.id: Self.layered]
+                harness.controller.send(.setLook(.program, lookID: lookID))
+                harness.controller.send(.setLook(.broadcast, lookID: lookID))
+                harness.controller.send(.setLayerInput(.zoom, Self.camera.id))
+                let frame = UnitRect(x: 0.5, y: 0.1, width: 0.4, height: 0.4)
+                var settings = harness.controller.state.settings
+                settings.livePlacements.set(LivePlacement(frame: frame), look: lookID, layer: .zoom)
+                harness.controller.updateSettings(settings)
+                harness.controller.tick()
+
+                let cameras = harness.program.layers.flatMap(\.items).compactMap { item -> PixelRect? in
+                    if case .input(let ref, let rect, _) = item, ref.id == Self.camera.id { return rect }
+                    return nil
+                }
+                #expect(cameras == [frame.pixelRect(in: harness.program.canvasSize)], "vẽ một lần, đúng khối")
+                #expect(inputs(harness.broadcast).contains(Self.camera.id) == sendInputs)
+            }
+        }
+    }
+
+    @Test("Vị trí đã lưu vào Cảnh: bỏ ghim camera thì camera không tự hiện lại (N5)")
+    func savedPlacementIsNotACameraRegion() {
+        let harness = harness(sendInputs: false)
+        let placed = Self.layered.applying(
+            [.zoom: LivePlacement(frame: UnitRect(x: 0.5, y: 0.1, width: 0.4, height: 0.4))],
+            zoomInput: Self.camera.id)
+        harness.library.provider.looks = [placed.id: placed]
+        harness.controller.send(.setLook(.program, lookID: placed.id))
+        harness.controller.send(.setLook(.broadcast, lookID: placed.id))
+        #expect(!inputs(harness.program).contains(Self.camera.id))
+        harness.controller.send(.setLayerInput(.zoom, Self.camera.id))
+        #expect(inputs(harness.program).contains(Self.camera.id))
+        #expect(!inputs(harness.broadcast).contains(Self.camera.id))
+    }
 }

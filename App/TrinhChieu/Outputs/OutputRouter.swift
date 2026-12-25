@@ -26,6 +26,8 @@ import os
     /// Lần gắn kế tiếp chờ khung đứng yên đầu tiên rồi mới hiện (mở lại sau khi sập, TR.3 mục 1.7). Tự tắt sau lần
     /// tính lại đầu tiên.
     @ObservationIgnored var revealNextAttachWhenSettled = false
+    /// Giữ màn hình thức khi có đầu ra (N4). `nil`: không giữ (máy con tự lo, `NodeModeController.keepAwake`).
+    @ObservationIgnored var displayAwake: DisplayAwake?
     /// Tình trạng cửa sổ phát (TZ.1), cho đèn "Phát" trên thanh công cụ.
     private(set) var broadcast: BroadcastStatus = .off
     /// Gọi khi cửa sổ phát dời hoặc đổi cỡ (đã gộp 0,5 giây), để lưu khung.
@@ -196,6 +198,9 @@ import os
         onDisplayOutputsChange?(curtainDisplays())
         refreshBlackout(uuid: hold == .black ? heldUUID : nil)
         refreshBroadcast(engine: engine)
+        displayAwake?.update(
+            DisplayAwake.Demand(
+                displayOutputs: current.count, holdsBlack: blackout != nil, broadcastWindow: broadcastWindow != nil))
         if plan.missing != missing {
             // Mức `notice` để nhật ký hệ thống giữ lại (mức `info` không được lưu): lần mất máy chiếu 22/12 8:00 không
             // có dòng nào của đầu ra.
@@ -235,6 +240,7 @@ import os
         }
         closeBroadcast()
         refreshBlackout(uuid: nil)
+        displayAwake?.update(DisplayAwake.Demand())
         current.removeAll()
         attached.removeAll()
         onDisplayOutputsChange?([])

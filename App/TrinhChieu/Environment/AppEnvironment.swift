@@ -454,6 +454,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             }
             phase = .ready
             warmUpCommandPalette()
+            outputs.displayAwake = outputs.displayAwake ?? DisplayAwake()
             outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
             outputs.onMissingChange = { [weak self] missing in
                 self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
