@@ -315,7 +315,7 @@ struct NodeClientTests {
         let stage = F.json(F.scene(1, [F.textLayer("Nhắc")]), target: .stage)
         #expect(harness.send(.streamBytes(stream, H.sse([(4, "scene", stage)]))).presented.isEmpty)
 
-        let resync = harness.send(.streamBytes(stream, H.sse([(5, "resync", "{}")])))
+        let resync = harness.send(.streamBytes(stream, H.sse([(5, "resync", #"{"state":1}"#)])))
         let request = try #require(resync.requests.first { $0.path == "/node/scene" })
         let envelope = NodeSceneEnvelope(
             epoch: F.epochA, target: .program, scene: F.scene(4, [F.textLayer("Bốn")]), sentAt: F.t0)
@@ -324,6 +324,33 @@ struct NodeClientTests {
         let effects = harness.send(.response(request.id, status: 200, headers: [:], body: body))
         #expect(effects.presented.map(\.revision) == [4])
         #expect(harness.client.gate.incompatibleCount == 1)
+    }
+
+    @Test(
+        "C6: resync của máy chủ bản cũ (không có state): lấy cảnh xong thì nối mới không Last-Event-ID, 60 giây một lần"
+    )
+    func oldMasterResyncReopens() throws {
+        var harness = ClientHarness()
+        let stream = harness.online()
+        let old = "{\"epoch\":\"\(F.epochA.uuidString)\",\"scene\":\"/node/scene\"}"
+        let asked = harness.send(.streamBytes(stream, H.sse([(5, "resync", old)])))
+        let request = try #require(asked.requests.first { $0.path == "/node/scene" })
+        let body = "{\"epoch\":\"\(F.epochA.uuidString)\",\"scenes\":[]}"
+        let reopened = harness.send(.response(request.id, status: 200, headers: [:], body: body))
+        #expect(reopened.contains(.closeStream(stream)))
+        let fresh = try #require(reopened.streams.first)
+        #expect(fresh.headers["Last-Event-ID"] == nil)
+        #expect(harness.client.phase == .online)
+        harness.send(.streamOpened(fresh.id))
+        harness.send(.streamBytes(fresh.id, H.sse([(1, "hello", H.helloJSON())])))
+        // Lần hai trong 60 giây: chỉ lấy cảnh, không nối lại.
+        let second = harness.send(.streamBytes(fresh.id, H.sse([(6, "resync", old)])), after: 30)
+        let again = try #require(second.requests.first { $0.path == "/node/scene" })
+        #expect(harness.send(.response(again.id, status: 200, headers: [:], body: body)).streams.isEmpty)
+        // Máy chủ mới (có state): không nối lại.
+        let third = harness.send(.streamBytes(fresh.id, H.sse([(7, "resync", #"{"state":1}"#)])), after: 60)
+        let latest = try #require(third.requests.first { $0.path == "/node/scene" })
+        #expect(harness.send(.response(latest.id, status: 200, headers: [:], body: body)).streams.isEmpty)
     }
 
     @Test("Nhiều cảnh dồn trong một khối: chỉ vẽ cảnh mới nhất của mỗi đích")
@@ -413,7 +440,7 @@ struct NodeClientTests {
     func oversizedBody() throws {
         var harness = ClientHarness()
         let stream = harness.online()
-        let effects = harness.send(.streamBytes(stream, H.sse([(3, "resync", "{}")])))
+        let effects = harness.send(.streamBytes(stream, H.sse([(3, "resync", #"{"state":1}"#)])))
         let request = try #require(effects.requests.first { $0.path == "/node/scene" })
         let huge = String(repeating: " ", count: NodeClient.maxBodyBytes + 1)
         let result = harness.send(.response(request.id, status: 200, headers: [:], body: huge))

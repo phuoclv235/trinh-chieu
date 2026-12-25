@@ -94,6 +94,39 @@ struct SSEFanoutTests {
         #expect(messages.last?.data == "50")
     }
 
+    @Test("C6: bỏ hàng thì resync rồi các sự kiện kèm đúng thứ tự, cùng số; tin sau xếp sau; kèm hết hạn thì bỏ")
+    func companionsAfterOverflow() async {
+        let clock = FakeClock()
+        let fanout = SSEFanout(limits: .init(maxQueue: 8), now: { clock.now })
+        let id = await subscribe(fanout)
+        _ = await fanout.takePending(id)
+        await fanout.setSnapshot(
+            "{\"s\":1}",
+            companions: [
+                SSECompanion(event: "assign", data: "a"),
+                SSECompanion(event: "handover", data: "h", until: clock.now.addingTimeInterval(10)),
+                SSECompanion(event: "config", data: "c"),
+            ])
+        for index in 1...9 { await fanout.publish(event: "scene", data: "\(index)") }
+        await fanout.publish(event: "scene", data: "10")
+        let messages = await fanout.takePending(id)
+        #expect(messages.map(\.event) == ["resync", "assign", "handover", "config", "scene"])
+        #expect(messages.prefix(4).allSatisfy { $0.sequence == 9 })
+        #expect(messages.last?.data == "10" && messages.last?.sequence == 10)
+        // Nối lại bằng số của sự kiện kèm: nhận tiếp đúng sau nó, không lặp, không sót.
+        let again = await subscribe(fanout, lastEventID: 9)
+        #expect(await fanout.takePending(again).map(\.data) == ["10"])
+        await fanout.unsubscribe(again)
+        // Lời mời quá hạn không đi kèm.
+        clock.advance(11)
+        for index in 11...19 { await fanout.publish(event: "scene", data: "\(index)") }
+        #expect(await fanout.takePending(id).map(\.event) == ["resync", "assign", "config"])
+        // Gọi kiểu cũ: không còn sự kiện kèm.
+        await fanout.setSnapshot("{}")
+        for index in 20...28 { await fanout.publish(event: "scene", data: "\(index)") }
+        #expect(await fanout.takePending(id).map(\.event) == ["resync"])
+    }
+
     @Test("Đủ người nghe: trả full; huỷ một người thì nối được")
     func full() async {
         let fanout = SSEFanout(limits: .init(maxSubscribers: 2))

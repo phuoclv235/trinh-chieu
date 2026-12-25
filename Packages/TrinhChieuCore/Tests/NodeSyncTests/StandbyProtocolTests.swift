@@ -524,7 +524,7 @@ struct StandbyClientTests {
     func resync() throws {
         var harness = H()
         let stream = harness.online(assignment: Self.standbyRole)
-        let asked = harness.send(.streamBytes(stream, H.sse([(3, "resync", "{}")])))
+        let asked = harness.send(.streamBytes(stream, H.sse([(3, "resync", #"{"state":1}"#)])))
         let request = try #require(asked.requests.first { $0.path == "/node/scene" })
         let state = try #require(StandbyStateEnvelope(term: 0, seq: 8, snapshot: Data("{\"x\":[1,2]}".utf8)))
         var snapshot = NodeSceneSnapshot(epoch: F.epochA, scenes: [])

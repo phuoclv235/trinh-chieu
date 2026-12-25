@@ -118,6 +118,10 @@ public struct NodeScriptStep: Sendable, Hashable {
         case farCapacity(node: String, megabits: Double)
         /// Hàng chờ hình của máy con bỏ dữ liệu mỗi giây trong chừng này giây (TM.17).
         case congest(node: String, seconds: Double)
+        /// Máy con ngừng đọc luồng sự kiện chừng này giây: hàng ở máy chủ tràn thành `resync` (C6).
+        case stall(node: String, seconds: Double)
+        /// Bật Ảnh thử trên các màn của máy con; danh sách rỗng là tắt (C6).
+        case testPattern(node: String, displays: [String])
         /// In nhật ký các buổi nhóm (TM.18).
         case journal
         /// Đánh dấu máy con làm máy dự phòng (`nil`: bỏ), kèm "Tự nhận sau" (giây) (TM.11).
@@ -184,6 +188,7 @@ public struct NodeScriptError: Error, Sendable, Hashable, CustomStringConvertibl
 /// {"at":0,"op":"link","node":"A","link":"far"}   {"at":5,"op":"loss","node":"A","percent":1}   (TM.14: đường xa)
 /// {"at":2,"op":"playout","node":"A","delay":1000}   (TM.16: độ trễ phát của máy con đường xa, mili giây)
 /// {"at":2,"op":"holding","media":"trang-cho","after":30}   {"at":5,"op":"latency","node":"A","ms":160}   (TM.18)
+/// {"at":4,"op":"stall","node":"A","seconds":5}   {"at":4,"op":"test-pattern","node":"A","displays":["D1"]}   (C6)
 /// {"at":4,"op":"far-cap","node":"A","mbps":3}   {"at":9,"op":"congest","node":"A","seconds":5}   (TM.17: hình đường xa)
 /// {"at":3,"op":"live","on":true}   {"at":99,"op":"journal"}   (TM.18: nhật ký buổi nhóm phòng phụ)
 /// {"at":5,"op":"standby","node":"B","auto":5}   (TM.11: B là máy dự phòng; `node` vắng là bỏ; `auto` vắng là hỏi)
@@ -476,6 +481,16 @@ public enum NodeScript {
                 return fail("far-cap cần `node` đã khai báo và `mbps` từ 0 tới 1000")
             }
             action = .farCapacity(node: node, megabits: mbps)
+        case "stall":
+            guard let node = known(raw.node), let seconds = raw.seconds, (0...30).contains(seconds) else {
+                return fail("stall cần `node` đã khai báo và `seconds` từ 0 tới 30")
+            }
+            action = .stall(node: node, seconds: seconds)
+        case "test-pattern":
+            guard let node = known(raw.node) else {
+                return fail("test-pattern cần `node` đã khai báo")
+            }
+            action = .testPattern(node: node, displays: raw.displays ?? [])
         case "congest":
             guard let node = known(raw.node), let seconds = raw.seconds, (0...3600).contains(seconds) else {
                 return fail("congest cần `node` đã khai báo và `seconds` từ 0 tới 3600")

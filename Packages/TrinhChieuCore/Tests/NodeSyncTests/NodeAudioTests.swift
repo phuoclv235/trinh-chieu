@@ -257,12 +257,12 @@ struct NodeAudioTests {
     func clientResync() throws {
         var harness = ClientHarness()
         let stream = harness.online()
-        let first = harness.send(.streamBytes(stream, H.sse([(3, "resync", "{}")])))
+        let first = harness.send(.streamBytes(stream, H.sse([(3, "resync", #"{"state":1}"#)])))
         let request = try #require(first.requests.first { $0.path == "/node/scene" })
         let body = H.json(NodeSceneSnapshot(epoch: F.epochA, scenes: [], audio: Self.sample()))
         let restored = harness.send(.response(request.id, status: 200, headers: [:], body: body))
         #expect(restored.audio == [Self.sample()])
-        let second = harness.send(.streamBytes(stream, H.sse([(4, "resync", "{}")])))
+        let second = harness.send(.streamBytes(stream, H.sse([(4, "resync", #"{"state":1}"#)])))
         let old = try #require(second.requests.first { $0.path == "/node/scene" })
         let oldBody = "{\"epoch\":\"\(F.epochA.uuidString)\",\"scenes\":[]}"
         #expect(harness.send(.response(old.id, status: 200, headers: [:], body: oldBody)).audio.isEmpty)

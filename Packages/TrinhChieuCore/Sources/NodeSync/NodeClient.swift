@@ -123,6 +123,11 @@ public struct NodeClient: Sendable {
     private var savedMasterID: UUID?
     private var helloMasterID: UUID?
     private var lastEventID: Int?
+    /// C6 (TM.19 mục 5 điều 4): máy chủ bản cũ gửi `resync` không kèm trạng thái ngoài cảnh; lấy cảnh xong thì nối lại
+    /// không kèm `Last-Event-ID` để nhận lời chào đầy đủ. Không quá một lần mỗi ``freshResyncInterval`` giây.
+    private var freshResyncPending = false
+    private var lastFreshResync: TimeInterval?
+    public static let freshResyncInterval: TimeInterval = 60
     private var nextRequest: UInt64 = 0
     private var inFlight: [NodeRequestID: InFlight] = [:]
     private var armed: Set<NodeTimer> = []
@@ -566,7 +571,21 @@ public struct NodeClient: Sendable {
 
     // MARK: - Luồng
 
-    private mutating func connect(now: TimeInterval) {
+    /// Chỉ đọc khoá `state` của thân `resync` (các khoá khác không cần).
+    private struct ResyncState: Decodable {
+        var state: Int?
+    }
+
+    /// Sau `resync` của máy chủ bản cũ (C6): nối lại không kèm `Last-Event-ID`, không đổi dòng tình trạng.
+    private mutating func reopenAfterOldResync(now: TimeInterval) {
+        guard freshResyncPending else { return }
+        freshResyncPending = false
+        guard stream != nil, token != nil, endpoint != nil else { return }
+        lastEventID = nil
+        connect(now: now, quiet: true)
+    }
+
+    private mutating func connect(now: TimeInterval, quiet: Bool = false) {
         guard let token, let endpoint else {
             setPhase(.searching)
             out.append(.browse)
@@ -590,7 +609,7 @@ public struct NodeClient: Sendable {
         }
         let id = makeID()
         stream = Stream(id: id, resumed: resumed, lastActivity: now, trusted: highestTerm == 0)
-        if !isReconnecting {
+        if !isReconnecting, !quiet {
             setPhase(.connecting)
         }
         out.append(
@@ -789,6 +808,11 @@ public struct NodeClient: Sendable {
             }
         case NodeEventName.resync:
             flushPlayout()
+            let notice = NodeCoding.decode(ResyncState.self, from: message.data)
+            if notice?.state == nil, lastFreshResync.map({ now - $0 >= Self.freshResyncInterval }) ?? true {
+                freshResyncPending = true
+                lastFreshResync = now
+            }
             if !hasInFlight(where: { $0 == .scene }) {
                 send(.scene, method: "GET", path: "/node/scene", now: now)
             }
@@ -1463,6 +1487,7 @@ public struct NodeClient: Sendable {
     }
 
     private mutating func closeStream() {
+        freshResyncPending = false
         if let current = stream {
             out.append(.closeStream(current.id))
             stream = nil
@@ -1856,6 +1881,7 @@ public struct NodeClient: Sendable {
             if status == 200 {
                 sceneSnapshot(body, now: now)
             }
+            reopenAfterOldResync(now: now)
         }
     }
 
@@ -1874,9 +1900,12 @@ public struct NodeClient: Sendable {
             if isOnline {
                 arm(.clock, after: clock.nextSampleDelay())
             }
-        case .report, .manifest, .scene:
-            // Báo cáo gửi lại ở nhịp kế; Danh sách cần có lấy lại ở nhịp báo cáo kế; cảnh: `resync` sau sẽ hỏi lại.
+        case .report, .manifest:
+            // Báo cáo gửi lại ở nhịp kế; Danh sách cần có lấy lại ở nhịp báo cáo kế.
             break
+        case .scene:
+            // Cảnh: `resync` sau sẽ hỏi lại; lời chào đầy đủ cũng có cảnh.
+            reopenAfterOldResync(now: now)
         }
     }
 
