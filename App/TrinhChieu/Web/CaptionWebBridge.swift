@@ -106,6 +106,8 @@ import os
         host?.stopListening("captions")
         host?.setCaptions(nil)
         host = nil
+        // D4: máy chủ dùng chung không đóng kết nối khi gỡ trang; đóng luồng của người xem để không treo im lặng.
+        if let hub { Task { await hub.closeAll() } }
         hub = nil
         viewers = 0
         lastTitle = nil

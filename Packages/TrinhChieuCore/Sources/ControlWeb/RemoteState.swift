@@ -69,14 +69,19 @@ public struct RemoteAudio: Sendable, Hashable, Codable {
 public struct RemoteTimer: Sendable, Hashable, Codable {
     public var slot: Int
     public var label: String
+    /// Mốc hết giờ của đồng hồ đếm ngược đang chạy.
     public var dueAt: Date?
     public var running: Bool
+    /// Giây còn lại của đồng hồ đếm ngược đang dừng (D8, dò lỗi 25/12): không đổi theo thời gian, nên gói trạng thái không
+    /// đổi và không bị đẩy 10 lần mỗi giây như khi tính `dueAt` từ `now`.
+    public var remaining: Double?
 
-    public init(slot: Int, label: String, dueAt: Date?, running: Bool) {
+    public init(slot: Int, label: String, dueAt: Date?, running: Bool, remaining: Double? = nil) {
         self.slot = slot
         self.label = label
         self.dueAt = dueAt
         self.running = running
+        self.remaining = remaining
     }
 }
 

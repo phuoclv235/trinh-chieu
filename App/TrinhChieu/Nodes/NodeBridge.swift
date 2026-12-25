@@ -35,6 +35,10 @@ import os
     private(set) var manifest: MediaManifest?
     /// Danh sách máy con lưu trong Keychain đọc không được (đã báo nhẹ, coi như chưa ghép).
     private(set) var archiveUnreadable = false
+    /// Keychain chưa trả danh sách đã ghép (quá hạn, macOS đang hỏi quyền; C4): đọc lại mỗi ``archiveRetryTicks`` giây,
+    /// trong lúc đó máy con đã ghép nhận `503` chờ (không phải ghép lại) và không ghi đè danh sách cũ.
+    private(set) var archiveUnavailable = false
+    private static let archiveRetryTicks = 15
     /// Lời báo sau khi gõ mã, theo yêu cầu ghép.
     private(set) var approvalNotes: [UUID: ApprovalNote] = [:]
     /// Tên máy chủ máy con thấy.
@@ -743,6 +747,7 @@ import os
         pushOptions(environment)
         isRunning = true
         archiveUnreadable = false
+        archiveUnavailable = false
         gate = NodeWarningGate(startedAt: Date())
         manifest = nil
         manifestInputs = nil
@@ -831,7 +836,7 @@ import os
         let host = environment.webHost
         self.host = host
         loop = Task { [weak self, weak environment, weak host] in
-            await self?.loadArchive(into: registry, hub: hub)
+            await self?.loadArchive(into: registry, hub: hub, router: router)
             if let environment {
                 await self?.restorePlayouts(environment, router: router)
             }
@@ -1333,6 +1338,9 @@ import os
             }
         }
         await refreshLookNames(environment, hub: router.hub)
+        if archiveUnavailable, ticks > 0, ticks % Self.archiveRetryTicks == 0 {
+            await retryArchive(registry: router.registry, hub: router.hub, router: router)
+        }
         await updateRelay(environment, router: router)
         await updateUplinks(environment, router: router)
         refreshThumbnails()
@@ -1940,11 +1948,13 @@ import os
                 self.rows = []
             case .unreadable:
                 self.archiveUnreadable = true
+            case .unavailable:
+                self.archiveUnavailable = true
             }
         }
     }
 
-    private func loadArchive(into registry: NodeRegistry, hub: NodeHub) async {
+    private func loadArchive(into registry: NodeRegistry, hub: NodeHub, router: NodeRouter) async {
         switch await NodeKeychainStore.load() {
         case .archive(let archive):
             let dropped = await registry.load(archive)
@@ -1959,10 +1969,44 @@ import os
         case .unreadable:
             archiveUnreadable = true
             savedArchive = NodeRegistryArchive()
+        case .unavailable:
+            archiveUnavailable = true
+            savedArchive = NodeRegistryArchive()
+            await router.setCredentialsPending(true)
         }
     }
 
+    /// Đọc lại danh sách đã ghép khi lần trước Keychain chưa trả lời (C4). Nạp được thì gộp với máy vừa ghép trong lúc
+    /// chờ (máy vừa ghép thắng khi trùng), lưu ngay, và bỏ `503` chờ để máy con nối lại bằng mã cũ.
+    private func retryArchive(registry: NodeRegistry, hub: NodeHub, router: NodeRouter) async {
+        let loaded = await NodeKeychainStore.load(attempts: 1)
+        guard self.router === router, archiveUnavailable else { return }
+        switch loaded {
+        case .unavailable:
+            return
+        case .archive(let archive):
+            let fresh = await registry.archive
+            var merged = fresh
+            for saved in archive.nodes where !fresh.nodes.contains(where: { $0.id == saved.id }) {
+                merged.nodes.append(saved)
+            }
+            _ = await registry.load(merged)
+            await hub.restore(await registry.nodes)
+            let count = merged.nodes.count
+            logger.notice("Đã nạp lại \(count, privacy: .public) máy con đã ghép sau khi Keychain trả lời")
+        case .empty:
+            break
+        case .unreadable:
+            archiveUnreadable = true
+        }
+        archiveUnavailable = false
+        await router.setCredentialsPending(false)
+        await saveArchiveIfNeeded(registry, force: true)
+    }
+
     private func saveArchiveIfNeeded(_ registry: NodeRegistry, force: Bool = false) async {
+        // Chưa đọc được danh sách cũ: ghi lúc này sẽ đè mất các máy đã ghép (C4).
+        guard !archiveUnavailable else { return }
         let current = await registry.archive
         let now = Date()
         guard

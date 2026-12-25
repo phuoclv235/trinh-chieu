@@ -73,6 +73,14 @@ struct NodeSceneGateTests {
         gate.setAssignedTargets([])
         #expect(gate.appliedRevisions.isEmpty)
         gate.setAssignedTargets([.program])
+        // Gán lại khi cảnh chưa đổi: máy chủ gửi lại cảnh cùng revision, máy con phải vẽ lại (C3).
+        #expect(applied(gate.receive(F.json(F.scene(1, [])), hasMedia: all))?.revision == 1)
+        #expect(gate.appliedRevisions == [.program: 1])
+        // Bản trùng tới sau đó vẫn bỏ.
+        #expect(gate.receive(F.json(F.scene(1, [])), hasMedia: all) == .dropStale)
+        #expect(applied(gate.receive(F.json(F.scene(2, [])), hasMedia: all))?.revision == 2)
+        gate.setAssignedTargets([])
+        gate.setAssignedTargets([.program])
         // Gán lại không nhận cảnh cũ hơn cảnh đã nhận.
         #expect(gate.receive(F.json(F.scene(1, [])), hasMedia: all) == .dropStale)
     }

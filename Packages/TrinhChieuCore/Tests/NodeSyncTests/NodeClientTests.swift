@@ -254,6 +254,23 @@ struct NodeClientTests {
         #expect(harness.send(.streamClosed(stream)).timer(.reconnect) == 0.5)
     }
 
+    @Test("Nối lại mãi không được: cứ 3 lần hỏi Bonjour lại, máy chủ ở địa chỉ mới thì nối tới đó (C5)")
+    func rediscoversNewAddress() throws {
+        var harness = ClientHarness()
+        var stream = harness.online()
+        var browses = 0
+        for _ in 1...6 {
+            if harness.send(.streamClosed(stream)).contains(.browse) { browses += 1 }
+            stream = try #require(harness.send(.timerFired(.reconnect), after: 10).streams.first?.id)
+        }
+        #expect(browses == 2)
+        harness.send(.streamClosed(stream))
+        var moved = H.endpoint
+        moved.host = "192.168.1.77"
+        let effects = harness.send(.masterFound(moved), after: 0.1)
+        #expect(effects.streams.first?.endpoint == moved)
+    }
+
     @Test("503 khi mở luồng: chờ theo Retry-After")
     func busy() throws {
         var harness = ClientHarness()

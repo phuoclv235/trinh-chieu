@@ -50,7 +50,20 @@ public enum LightingLinkStatus: Sendable, Hashable {
     ///   - health: sức khoẻ đường gửi máy; `nil` khi vòng gửi chưa dựng đường gửi (chưa chạy cảnh nào).
     ///   - armed: đã giao ảnh chụp có nguồn cho vòng gửi.
     ///   - now: giờ đơn điệu cùng gốc với `health` (để đổi `since` ra giờ đồng hồ).
+    ///   - previous: trạng thái lần trước. Vẫn rớt cùng dây thì giữ giờ rớt cũ (D11, dò lỗi 25/12): tính lại mỗi nhịp
+    ///     làm giờ rớt trôi theo giờ hiện tại và trạng thái đổi mỗi 250 ms (nhật ký ghi ~4 dòng mỗi giây).
     public static func make(
+        resolution: CableResolution, health: TransportHealth?, armed: Bool, now: Double, wallNow: Date,
+        previous: LightingLinkStatus? = nil
+    ) -> LightingLinkStatus {
+        let next = compute(resolution: resolution, health: health, armed: armed, now: now, wallNow: wallNow)
+        if case .dropped(let name, _) = next, case .dropped(let oldName, let since)? = previous, name == oldName {
+            return .dropped(name, since: since)
+        }
+        return next
+    }
+
+    private static func compute(
         resolution: CableResolution, health: TransportHealth?, armed: Bool, now: Double, wallNow: Date
     ) -> LightingLinkStatus {
         func wall(_ since: Double) -> Date { wallNow.addingTimeInterval(min(0, since - now)) }

@@ -164,6 +164,25 @@ struct NodeRouterTests {
             await router.respond(to: request("GET", "/node/scene", token: token), from: peer, now: F.t0).status == 401)
     }
 
+    @Test("Danh sách đã ghép chưa nạp được: mã lạ nhận 503 chờ, không 401 (C4)")
+    func credentialsPending() async throws {
+        let router = makeRouter()
+        await router.setCredentialsPending(true)
+        let unknown = String(repeating: "A", count: 43)
+        let pending = await router.respond(to: request("GET", "/node/events", token: unknown), from: peer, now: F.t0)
+        #expect(pending.status == 503)
+        #expect(pending.headers["Retry-After"] == "5")
+        // Không gửi mã thì vẫn 401 (không phải máy đã ghép).
+        #expect(await router.respond(to: request("GET", "/node/scene"), from: peer, now: F.t0).status == 401)
+        // Ghép mới vẫn chạy, mã mới dùng được ngay.
+        let token = await pair(router)
+        #expect(
+            await router.respond(to: request("GET", "/node/scene", token: token), from: peer, now: F.t0).status != 401)
+        await router.setCredentialsPending(false)
+        let after = await router.respond(to: request("GET", "/node/events", token: unknown), from: peer, now: F.t0)
+        #expect(after.status == 401)
+    }
+
     @Test("GET /node/events mở luồng; GET /node/scene trả cảnh của đích được gán")
     func eventsAndScene() async throws {
         let router = makeRouter()
