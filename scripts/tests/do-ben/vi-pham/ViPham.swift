@@ -19,4 +19,16 @@ final class Mau {
         let low = Int64(floor(Double(cast)))  // VI PHẠM
         return number + cast + url.path.count + index.count + wide + Int(low)
     }
+
+    // TR.9 mục 3.3: nuốt lỗi im lặng.
+    func imLang(data: Data) {
+        try? data.write(to: URL(fileURLWithPath: "/tmp/x"))  // VI PHẠM
+        _ = try? JSONSerialization.jsonObject(with: data)  // VI PHẠM
+        do { try data.write(to: URL(fileURLWithPath: "/tmp/y")) } catch {}  // VI PHẠM
+        do {
+            try data.write(to: URL(fileURLWithPath: "/tmp/z"))
+        } catch {  // VI PHẠM
+            // chỉ có chú thích thường vẫn là im lặng
+        }
+    }
 }
