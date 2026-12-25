@@ -11,6 +11,8 @@ final class NodeMasterBrowser: @unchecked Sendable {
     /// Hỏi địa chỉ một dịch vụ tối đa chừng này giây.
     static let resolveTimeout: TimeInterval = 5
     static let restartDelay: TimeInterval = 5
+    /// Hỏi địa chỉ không ra (máy chủ chưa nghe, mạng đang đổi) thì hỏi lại sau chừng này giây, khi dịch vụ còn thấy (C5).
+    static let resolveRetryDelay: TimeInterval = 5
 
     private let queue = DispatchQueue(label: "app.trinhchieu.node.browse", qos: .utility)
     private let logger = Logger(.node, "NodeMasterBrowser")
@@ -96,7 +98,8 @@ final class NodeMasterBrowser: @unchecked Sendable {
         for result in fresh {
             next[Self.key(result.endpoint)] = result
         }
-        let added = next.filter { results[$0.key] == nil }
+        // C5: dịch vụ cũ mà bản ghi đổi (địa chỉ, giao diện mạng, TXT) cũng hỏi lại địa chỉ, không chỉ dịch vụ mới.
+        let added = next.filter { results[$0.key] != $0.value }
         let removed = results.keys.filter { next[$0] == nil }
         results = next
         for key in removed {
@@ -151,6 +154,16 @@ final class NodeMasterBrowser: @unchecked Sendable {
             connection.cancel()
             self.resolving[key] = nil
             self.tokens[key] = nil
+            self.retryResolve(key: key)
+        }
+    }
+
+    /// Hỏi lại địa chỉ một dịch vụ còn thấy sau ``resolveRetryDelay`` (C5): một lần hỏi hỏng không để máy con đứng mãi ở
+    /// "đang tìm máy chủ".
+    private func retryResolve(key: String) {
+        queue.asyncAfter(deadline: .now() + Self.resolveRetryDelay) { [weak self] in
+            guard let self, !self.stopped, self.resolving[key] == nil, let result = self.results[key] else { return }
+            self.resolve(key: key, result: result)
         }
     }
 
@@ -170,7 +183,12 @@ final class NodeMasterBrowser: @unchecked Sendable {
             onFound(
                 NodeMasterEndpoint(
                     masterID: masterID, name: name, host: text, port: Int(port.rawValue), term: term))
-        case .failed, .cancelled:
+        case .failed:
+            connection.cancel()
+            resolving[key] = nil
+            tokens[key] = nil
+            retryResolve(key: key)
+        case .cancelled:
             resolving[key] = nil
             tokens[key] = nil
         default:

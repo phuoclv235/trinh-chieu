@@ -58,9 +58,17 @@ public enum RemoteStateMapper {
                 return nil
             }
             let label = names.timerLabels[slot] ?? UIText.s("Đồng hồ %@", "\(slot)")
-            // Chỉ đồng hồ đếm ngược có giờ đích; trang tự đếm tới đó (không đẩy mỗi giây).
-            let due = timer.countsDown ? now.addingTimeInterval(timer.value(at: now)) : nil
-            return RemoteTimer(slot: slot, label: label, dueAt: due, running: timer.isRunning)
+            // Chỉ đồng hồ đếm ngược đang chạy có giờ đích; trang tự đếm tới đó (không đẩy mỗi giây). Đang dừng thì gửi
+            // giây còn lại (không đổi): tính `dueAt` từ `now` khi dừng làm gói đổi mỗi lần dựng (D8).
+            guard timer.countsDown else {
+                return RemoteTimer(slot: slot, label: label, dueAt: nil, running: timer.isRunning)
+            }
+            let left = timer.value(at: now)
+            if timer.isRunning {
+                return RemoteTimer(slot: slot, label: label, dueAt: now.addingTimeInterval(left), running: true)
+            }
+            let remaining = left.isFinite ? (left * 10).rounded() / 10 : 0
+            return RemoteTimer(slot: slot, label: label, dueAt: nil, running: false, remaining: remaining)
         }
         if let auto = state.autoAdvance {
             input.autoAdvancePaused = auto.isPausedByUser

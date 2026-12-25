@@ -11,7 +11,7 @@ Tên đường, tên sự kiện và tên trường dưới đây là hợp đ�
 | `GET /remote` | Không | `301` sang `/remote/` |
 | `GET /remote/`, `/remote/app.js`, `/remote/app.css` | Không | Trang tĩnh, không chứa dữ liệu buổi nhóm. Trang chưa có trong gói: `503` |
 | `POST /remote/pair` thân `{"code":"482913","name":"iPhone"}` | Không | `200 {"deviceID","name","role","token"}`; sai mã `403 {"error":"wrong-code"}`; không có mã đang mở, mã hết hạn hay đã dùng `403 {"error":"no-code"}`; địa chỉ bị chặn `429` kèm `Retry-After`; đủ 8 thiết bị `409` |
-| `GET /remote/events?t=<mã thiết bị>` | Có (trong `t`) | `text/event-stream`; mã sai `401`; đủ người nghe `503` kèm `Retry-After: 5` |
+| `GET /remote/events?t=<mã thiết bị>` | Có (trong `t`) | `text/event-stream`; mã sai `401`; đủ người nghe `503` kèm `Retry-After: 5`; danh sách đã ghép chưa nạp được (Keychain chưa trả lời) thì mọi đường cần mã trả `503 {"error":"credentials-pending"}` thay vì `401` (D10); thiết bị đổi quyền đúng lúc nối thì `503 {"error":"role-changed"}`, `Retry-After: 1` (D14); tắt remote thì luồng nhận `closed` rồi đóng (D4) |
 | `GET /remote/state` | Có (`Authorization: Bearer <mã>`) | Thân của `resync` (dự phòng khi SSE bị chặn) |
 | `POST /remote/do` thân `{"seq":41,"action":{"type":"next"}}` | Có (`Bearer`) | `200 {"result":"applied"}` hoặc `200 {"result":"ignored","reason":"locked"}`; quyền không đủ hay hành động không cho remote `403 {"error":"forbidden"}`; thân sai, hành động lạ, `seq` nhỏ hơn 1 `400`; quá 20 lệnh mỗi giây `429` kèm `Retry-After: 1`; hộp thư sang luồng chính đầy (32) `429` |
 | `POST /remote/unpair` | Có (`Bearer`) | Thiết bị tự gỡ; luồng của nó nhận `revoked` lý do `unpaired` |
@@ -73,7 +73,7 @@ Mỗi quyền có một luồng riêng; số thứ tự `id` tăng dần trong l
 | `itemID` | `operator` | Mục đang lên (để tô trong danh sách) |
 | `layers` | `operator` | Lớp đang có gì: `{"background":"Nền xanh","slide":"Thánh ca 1"}` |
 | `audio` | `operator` | `{"name","paused"}` |
-| `timers` | `operator` | `[{"slot","label","dueAt","running"}]`, `dueAt` mili giây; trang tự đếm, máy chủ không đẩy mỗi giây |
+| `timers` | `operator` | `[{"slot","label","dueAt","running","remaining"}]`: đồng hồ đếm ngược đang chạy có `dueAt` (mili giây; trang tự đếm, máy chủ không đẩy mỗi giây), đang dừng có `remaining` (giây còn lại, không có `dueAt`) |
 | `autoAdvancePaused`, `activeQuickSlots`, `look`, `warnings` | `operator` | Tự chạy, ô Bảng bấm nhanh đang sáng, Cảnh đang dùng, số cảnh báo |
 | `ledCountdown` | `operator` | Khe Đồng hồ (1–4) của khối đếm ngược đang hiện trên LED (TB.5); nút ở ngăn Lớp gửi `toggleLedCountdown` |
 | `zoomRibbon` | `operator` | `true` khi Dải Zoom đang dưới LED (TB.6), không có khi tắt; nút ở ngăn Lớp gửi `toggleZoomRibbon` |

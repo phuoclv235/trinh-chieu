@@ -115,6 +115,8 @@
   var tab = "slides";
   var source = null;
   var retryTimer = null;
+  // D9: luồng bị từ chối (503, 404 khi remote vừa tắt bật) thì EventSource đóng hẳn; nối lại tay, giãn dần tới 30 giây.
+  var reopenDelay = 3000;
   var toastTimer = null;
 
   function el(tag, className, text) {
@@ -272,15 +274,20 @@
     source.addEventListener("error", function () {
       setOnline(false);
       // Mã bị gỡ khi trang không mở: luồng trả 401, EventSource thử mãi. Hỏi /remote/state để biết.
+      var closed = !!source && source.readyState === 2;
       clearTimeout(retryTimer);
-      retryTimer = setTimeout(checkToken, 3000);
+      retryTimer = setTimeout(function () { checkToken(closed); }, closed ? reopenDelay : 3000);
     });
   }
 
-  function checkToken() {
+  function checkToken(reopen) {
     if (!token || online) return;
     request("GET", "/remote/state", undefined, true).then(function (reply) {
-      if (reply.status === 401) { disconnect(); forget(); }
+      if (reply.status === 401) { disconnect(); forget(); return; }
+      if (reopen && token && !online) {
+        reopenDelay = Math.min(reopenDelay * 2, 30000);
+        connect();
+      }
     });
   }
 
@@ -299,6 +306,7 @@
 
   function setOnline(value) {
     online = value;
+    if (value) reopenDelay = 3000;
     setConn(value ? "ok" : "late");
     $("rm-offline").hidden = value;
     render();

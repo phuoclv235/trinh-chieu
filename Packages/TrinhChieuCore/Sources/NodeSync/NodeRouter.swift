@@ -244,6 +244,9 @@ public actor NodeRouter {
     private let manifest: ManifestProvider?
     private let clock: @Sendable () -> Date
     private var pairAttempts: [String: [Date]] = [:]
+    /// Danh sách đã ghép chưa nạp được (Keychain quá hạn, macOS đang hỏi quyền; C4 dò lỗi 25/12): mã thiết bị lạ trả
+    /// `503` kèm `Retry-After` thay vì `401`, để máy con chờ rồi nối lại chứ không xoá mã và đòi ghép lại.
+    public private(set) var credentialsPending = false
 
     /// `clock` cho mốc `t3` của `POST /node/clock` (lúc trả); mọi việc khác dùng `now` của từng yêu cầu.
     public init(
@@ -373,6 +376,9 @@ public actor NodeRouter {
             break
         }
         guard let nodeID = await authenticate(request) else {
+            if credentialsPending, request.headers["authorization"]?.hasPrefix("Bearer ") == true {
+                return Self.withHeader(Self.error(503, "credentials-pending"), "Retry-After", "5")
+            }
             return Self.error(401, "token")
         }
         if route.isStandbyOnly, await hub.standbyNode != nodeID {
@@ -670,6 +676,11 @@ public actor NodeRouter {
             return encoded(200, snapshot)
         }
         return raw(200, line.dropLast() + ",\"standbyState\":" + standbyState.line + "}")
+    }
+
+    /// Đặt khi danh sách đã ghép chưa nạp được (xem ``credentialsPending``); bỏ khi đã nạp lại.
+    public func setCredentialsPending(_ pending: Bool) {
+        credentialsPending = pending
     }
 
     private func authenticate(_ request: HTTPRequest) async -> NodeID? {

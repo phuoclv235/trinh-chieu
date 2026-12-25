@@ -438,7 +438,7 @@ import os
         let seen = await hub.higherTermSeen ?? 0
         let next = StandbyTerm.next(after: term.term, seen)
         // Cất mã nối trước: chuyển xong mà máy này không vào lại được thì phải ghép tay.
-        let previous = await NodeCredentialStore.load()
+        let previous = await NodeCredentialStore.load(attempts: 1)
         guard await saveCredentials(environment, masterName: name) else {
             report(StandbyText.handoverNotSaved)
             return
