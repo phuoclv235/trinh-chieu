@@ -209,3 +209,49 @@ struct LockReminderTests {
         #expect(!Self.prompt(at: Self.time(8, 31), plan: plan))
     }
 }
+
+/// G2: hoàn tác, làm lại khi đang khoá.
+@MainActor @Suite("Khoá khi đang nhóm: hoàn tác chương trình (G2)")
+struct PlanUndoGuardTests {
+    @Test("Đang khoá: ⌘Z bỏ bài vừa kéo vào bị chặn; làm lại phần thêm vẫn được; mở khoá thì được")
+    func undoRemovingItemBlocked() {
+        let harness = ControllerHarness()
+        let plan = harness.library.plan
+        harness.controller.send(.loadPlan(planID: plan.id))
+        harness.controller.send(.setLocked(true))
+        let editor = DocumentEditor(document: plan)
+        let added = ServicePlanItem.note(PlanNoteItem(id: fixedID(1901), text: "Bài thêm"))
+        editor.apply({ $0.items.append(added) }, actionName: "Add item")
+        #expect(editor.undoTarget == plan)
+        #expect(harness.state.verdict(forReplacingPlan: editor.document, with: plan) == .blockedByLock)
+        editor.undo()
+        // Làm lại (thêm lại mục) chỉ thêm, không mất gì.
+        let redo = editor.redoTarget
+        #expect(redo != nil)
+        if let redo {
+            #expect(harness.state.verdict(forReplacingPlan: editor.document, with: redo) == .allowed)
+        }
+        harness.controller.send(.setLocked(false))
+        #expect(harness.state.verdict(forReplacingPlan: redo ?? plan, with: plan) == .allowed)
+    }
+
+    @Test("Đang khoá: hoàn tác đổi thứ tự, sửa mục, đổi tên chương trình bị chặn; chương trình khác thì được")
+    func undoReorderAndEditBlocked() {
+        let harness = ControllerHarness()
+        let plan = harness.library.plan
+        harness.controller.send(.loadPlan(planID: plan.id))
+        harness.controller.send(.setLocked(true))
+        #expect(plan.items.count >= 2)
+        var reordered = plan
+        reordered.items.swapAt(0, 1)
+        #expect(harness.state.verdict(forReplacingPlan: plan, with: reordered) == .blockedByLock)
+        var renamed = plan
+        renamed.title += " (sửa)"
+        #expect(harness.state.verdict(forReplacingPlan: plan, with: renamed) == .blockedByLock)
+        var other = plan
+        other.id = fixedID(1902)
+        var otherTarget = other
+        otherTarget.items.removeAll()
+        #expect(harness.state.verdict(forReplacingPlan: other, with: otherTarget) == .allowed)
+    }
+}

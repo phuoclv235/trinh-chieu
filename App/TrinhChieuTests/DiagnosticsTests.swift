@@ -64,6 +64,18 @@ private func blockCurrentThread(seconds: TimeInterval) {
         #expect(center.diagnosticNotice == nil)
     }
 
+    @Test("G17: ẩn cảnh báo mất hình Zoom chỉ cho lần mất này; hình về rồi mất lại thì báo lại")
+    func zoomLostShowsAgain() {
+        let center = WarningCenter()
+        let warning = AppWarning(id: .zoomLost, message: "Mất hình Zoom", remedy: nil)
+        center.dismiss(warning, library: nil)
+        #expect(center.hidesZoomLost)
+        center.noteZoomPicture(lost: true)
+        #expect(center.hidesZoomLost)
+        center.noteZoomPicture(lost: false)
+        #expect(!center.hidesZoomLost)
+    }
+
     @Test("Ngữ cảnh ghi kèm: chế độ, tập dượt, đang chiếu")
     func context() {
         let context = DiagnosticsContext()

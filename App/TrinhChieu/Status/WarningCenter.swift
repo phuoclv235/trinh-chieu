@@ -175,7 +175,7 @@ struct AppWarning: Identifiable, Equatable {
     /// Mọi cảnh báo đang có, đầu ra trước (khẩn nhất), rồi thư viện, rồi nguồn.
     func warnings(library: LibraryStore?, outputs: OutputRouter, zoomLostWhileLive: Bool = false) -> [AppWarning] {
         var result: [AppWarning] = []
-        if zoomLostWhileLive, !dismissedOutputs.contains(.zoomLost) {
+        if zoomLostWhileLive, !hidesZoomLost {
             result.append(
                 AppWarning(
                     id: .zoomLost, message: String(localized: "Lost the picture from Zoom; holding the last frame."),
@@ -339,6 +339,16 @@ struct AppWarning: Identifiable, Equatable {
             dismissedNodes.insert(key)
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:
             dismissedOutputs.insert(warning.id)
+        }
+    }
+
+    /// Bạn đã ẩn cảnh báo mất hình Zoom của lần mất hình này.
+    var hidesZoomLost: Bool { dismissedOutputs.contains(.zoomLost) }
+
+    /// Hình Zoom đã về (hoặc Zoom rời màn): lần mất hình sau lại báo, dù lần trước bạn đã ẩn cảnh báo (G17).
+    func noteZoomPicture(lost: Bool) {
+        if !lost {
+            dismissedOutputs.remove(.zoomLost)
         }
     }
 

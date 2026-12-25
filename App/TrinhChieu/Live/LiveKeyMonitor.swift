@@ -377,8 +377,21 @@ final class KeyMonitorView: NSView {
     private func handle(keyCode: UInt16, flags: NSEvent.ModifierFlags, windowNumber: Int) -> Bool {
         // Đang ghi phím ở Cài đặt > Phím tắt: mọi phím Trực tiếp tạm ngưng (K3).
         guard !KeyRecorder.isRecording else { return false }
+        // Đang kéo thanh tua: Esc huỷ lần kéo (G13), không làm việc khác.
+        if keyCode == 53, let cancel = SeekDragCancel.handler {
+            SeekDragCancel.handler = nil
+            cancel()
+            return true
+        }
         // Chỉnh vị trí khối trên LED (TB.8): mũi tên dời khối, Esc thoát, ⌘Z hoàn tác; không sang trang, không xoá lớp.
-        if LivePlacementEditor.capturesKeys, LivePlacementEditor.capturedKeyCodes.contains(keyCode) { return false }
+        // Bộ nghe tự đưa phím cho chế độ này (G12): khung xem trước bị gập hay mất tiêu điểm thì phím vẫn chạy, không
+        // rơi vào khoảng không (mũi tên không sang trang mà cũng không dời khối).
+        if LivePlacementEditor.capturesKeys, LivePlacementEditor.capturedKeyCodes.contains(keyCode) {
+            guard let window, window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil,
+                !Self.isTyping(in: window)
+            else { return false }
+            return LivePlacementEditor.keyHandler?(keyCode, flags) ?? false
+        }
         // Gõ số trang (Phuoc 2026-12-23): chỉ khi cửa sổ chính nhận phím và không gõ chữ, nên số gõ trong ô tìm, ô
         // ghi chú, Bảng lệnh không bao giờ chiếu nhầm.
         if let window, let numberHandler, window.isKeyWindow, window.windowNumber == windowNumber,

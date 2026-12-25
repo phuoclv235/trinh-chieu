@@ -109,15 +109,23 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Tăng mỗi lần "Sửa bài hát…" ở màn trình chiếu: mở cửa sổ Soạn thảo riêng (2026-12-03).
     private(set) var editRequest = 0
     /// Danh sách phát vừa xoá (T1.21): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác. Sửa chương trình thì bỏ.
-    @ObservationIgnored var playlistUndo: TrashTicket?
+    @ObservationIgnored var playlistUndo: TrashTicket? {
+        didSet { undoOrder.track(.playlist, present: playlistUndo != nil) }
+    }
     /// Lớp đang phát tiếp theo danh sách phát (T1.21 phần video), theo lớp.
     @ObservationIgnored var playlistFollows: [LayerKind: PlaylistFollow] = [:]
     /// Bài hát, bộ trình chiếu vừa xoá khỏi thư viện, để `⌘Z` lấy lại (T1.15 PR 2).
-    @ObservationIgnored var presentationUndo: TrashTicket?
+    @ObservationIgnored var presentationUndo: TrashTicket? {
+        didSet { undoOrder.track(.presentation, present: presentationUndo != nil) }
+    }
     /// Mẫu chương trình vừa xoá vào thùng rác, để `⌘Z` lấy lại (TD.1).
-    @ObservationIgnored var templateUndo: TrashTicket?
+    @ObservationIgnored var templateUndo: TrashTicket? {
+        didSet { undoOrder.track(.template, present: templateUndo != nil) }
+    }
     /// Chương trình buổi nhóm vừa xoá vào thùng rác, để `⌘Z` lấy lại (2026-12-20).
-    @ObservationIgnored var planUndo: PlanUndo?
+    @ObservationIgnored var planUndo: PlanUndo? {
+        didSet { undoOrder.track(.plan, present: planUndo != nil) }
+    }
     /// Thao tác nhanh vừa xoá vào thùng rác (TD.4 PR 2b), để Hoàn tác.
     @ObservationIgnored var macroUndo: TrashTicket?
     /// Bản nháp của trình soạn Cảnh đầu ra (cảnh đang lên màn, chưa áp dụng); giữ khi đóng cửa sổ (TB.2).
@@ -135,11 +143,20 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Vòng báo giây còn lại của video, nhạc cho chữ động (TD.5 PR 2).
     @ObservationIgnored var mediaRemainingTask: Task<Void, Never>?
     /// Ngăn cũ của các media vừa chuyển ngăn (T1.23): `⌘Z` ở chế độ Trực tiếp trả về. Xoá danh sách phát thì bỏ.
-    @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]?
+    @ObservationIgnored var mediaRoleUndo: [MediaID: MediaRole?]? {
+        didSet { undoOrder.track(.mediaRole, present: mediaRoleUndo != nil) }
+    }
     /// Media vừa xoá khỏi thư viện từ khung Media (2026-12-20): `⌘Z` ở chế độ Trực tiếp khôi phục từ thùng rác media.
-    @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket?
+    @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket? {
+        didSet { undoOrder.track(.mediaDelete, present: mediaDeleteUndo != nil) }
+    }
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
-    @ObservationIgnored var slideEditUndo: SlideEditOutcome?
+    @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
+        didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }
+    }
+    /// Bước hoàn tác mới nhất giữa các biến `…Undo` ở trên và chồng hoàn tác của chương trình (G3): `⌘Z` hoàn tác
+    /// thao tác vừa làm, không theo thứ tự cố định.
+    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>()
     /// Ô Xem thử đang mở (T1.28, `PreviewTrialCommands.swift`); `nil` khi đóng.
     var previewTrial: PreviewTrial?
     @ObservationIgnored var previewTrialTask: Task<Void, Never>?
@@ -445,6 +462,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             audioPlayer.url = { locator.url(for: $0) }
             audioPlayer.onEnded = { [weak show] id in show?.send(.advanceAudio(playbackID: id)) }
             audioPlayer.onFailed = { [weak self] id in self?.warnings.audioFailed(id) }
+            audioPlayer.onGiveUp = { [weak show] id in
+                // Chỉ dừng khi bản hỏng vẫn đang là bản của lớp (bạn chưa bấm bản khác).
+                guard show?.state.audio?.playbackID == id else { return }
+                show?.send(.stopAudio(fade: 0))
+            }
             settings.value.libraryPath = url == AppSettings.defaultLibraryURL ? nil : url.path
             await loadTranslations()
             diagnostics.activity.run("áp cảnh đầu ra", module: .output) {
