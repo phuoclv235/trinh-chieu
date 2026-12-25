@@ -44,7 +44,8 @@ struct LivePlacementModelTests {
         let json = """
             {"\(Self.look.uuidString)": {"zoom": {"frame": [0.1, 0.2, 0.3, 0.4]}, "lạ": {"frame": [0, 0, 1, 1]},
               "captions": {"frame": "hỏng"}},
-             "không-phải-mã": {"zoom": {"frame": [0, 0, 1, 1]}}}
+             "không-phải-mã": {"zoom": {"frame": [0, 0, 1, 1]}},
+             "\(UUID().uuidString)": [1, 2]}
             """
         let decoded = try JSONDecoder().decode(LivePlacements.self, from: Data(json.utf8))
         #expect(decoded.placements(look: Self.look).keys.map(\.rawValue) == ["zoom"])
@@ -196,6 +197,11 @@ struct LivePlacementSceneTests {
             ratio: 0.042, frame: PixelRect(x: 0, y: 0, width: 500, height: 10), canvas: Self.canvas,
             followsBlock: false)
         #expect(fixed == Self.canvas.height * 0.042)
+        // P9: khối co 5/6 theo vùng xem chính thì chữ giữ cỡ của khối chưa co.
+        let shrunk = PixelRect(x: 0, y: 0, width: 500, height: Self.canvas.height * 0.18 * 5 / 6)
+        let kept = SceneResolver.captionFontSize(
+            ratio: 0.042, frame: shrunk, canvas: Self.canvas, followsBlock: true, areaScale: 5.0 / 6.0)
+        #expect(abs(kept - Self.canvas.height * 0.042) < 0.001)
     }
 }
 

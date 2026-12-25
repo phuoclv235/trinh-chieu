@@ -87,6 +87,12 @@ import Scripture
 
     /// Mã các Nguồn bắt hình chụp phần mềm họp (cửa sổ Zoom…): hình gửi Zoom luôn bỏ chúng.
     public var meetingCaptures: Set<InputSourceID> = []
+    /// Mã thật các nguồn bật Khoá màu (P7): không đục.
+    public var keyedInputs: Set<InputSourceID> = []
+
+    public func isKeyed(_ id: InputSourceID) -> Bool {
+        keyedInputs.contains(inputs[id]?.id ?? id)
+    }
 
     public func carriesMeeting(_ id: InputSourceID) -> Bool {
         meetingCaptures.contains(id)

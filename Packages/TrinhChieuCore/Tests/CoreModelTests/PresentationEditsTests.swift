@@ -188,6 +188,12 @@ struct PresentationGroupEditTests {
         presentation.deleteArrangement(short)
         #expect(presentation.activeArrangementID == first)
         #expect(presentation.defaultArrangementIndex == 0)
+        // P22: nhận "Mặc định" và "Default" (bản Anh cũ) theo tên lưu, không theo bản dịch.
+        presentation.arrangements = [
+            Arrangement(name: "Ngắn", groupIDs: []), Arrangement(name: "Default", groupIDs: []),
+        ]
+        #expect(presentation.defaultArrangementIndex == 1)
+        #expect(presentation.arrangements[1].displayName == Arrangement.defaultName)
     }
 
     @Test("Chưa có thứ tự hát: thêm đoạn vào thứ tự thì tạo 'Mặc định' theo thứ tự gốc")

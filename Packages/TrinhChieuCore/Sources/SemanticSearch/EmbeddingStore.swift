@@ -227,10 +227,19 @@ public actor EmbeddingStore {
             records.append(EmbeddingRecord(id: id, kind: kind, stamp: stamp))
         }
         let total = Int(count) * dimension
-        guard reader.remaining == total, let raw = reader.take(total) else {
+        guard reader.remaining == total else {
             return nil
         }
-        return (records, raw.map { Int8(bitPattern: $0) })
+        // K25: chép thẳng phần vectơ một lần (không qua mảng tạm rồi đổi kiểu từng byte).
+        let start = reader.offset
+        let vectors = [Int8](unsafeUninitializedCapacity: total) { buffer, initialized in
+            reader.bytes.withUnsafeBytes { raw in
+                let source = UnsafeRawBufferPointer(rebasing: raw[start..<(start + total)])
+                UnsafeMutableRawBufferPointer(buffer).copyMemory(from: source)
+            }
+            initialized = total
+        }
+        return (records, vectors)
     }
 
     private static func appendUInt32(_ data: inout Data, _ value: UInt32) {

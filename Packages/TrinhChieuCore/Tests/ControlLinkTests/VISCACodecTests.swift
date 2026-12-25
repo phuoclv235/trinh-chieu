@@ -47,6 +47,10 @@ struct VISCACodecTests {
         #expect(VISCACodec.decodeReply(header + [0x90, 0x41, 0xFF], framing: .sonyHeader) == .ack(socket: 1))
         #expect(
             VISCACodec.decodeReply([0x02, 0x01, 0, 2, 0, 0, 0, 1, 0x0F, 0x01], framing: .sonyHeader) == .sequenceError)
+        // P6: kiểu gói 02 00 cũng là lời đáp điều khiển.
+        #expect(
+            VISCACodec.decodeReply([0x02, 0x00, 0, 2, 0, 0, 0, 1, 0x0F, 0x01], framing: .sonyHeader) == .sequenceError)
+        #expect(VISCACodec.decodeReply([0x02, 0x00, 0, 1, 0, 0, 0, 1, 0x01], framing: .sonyHeader) == .controlAck)
         #expect(VISCACodec.decodeReply([0x02, 0x01, 0, 1, 0, 0, 0, 0, 0x01], framing: .sonyHeader) == .controlAck)
         #expect(
             VISCACodec.decodeReply([0x02, 0x01, 0, 2, 0, 0, 0, 1, 0x0F, 0x02], framing: .sonyHeader) == .messageError)

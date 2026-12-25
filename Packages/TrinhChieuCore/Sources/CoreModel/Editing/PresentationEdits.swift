@@ -47,7 +47,8 @@ extension Presentation {
 
     /// Thứ tự hát mặc định: thứ tự tên "Mặc định", không có thì thứ tự đầu tiên.
     public var defaultArrangementIndex: Int? {
-        arrangements.firstIndex { $0.name == Arrangement.defaultName || $0.name == Arrangement.storedDefaultName }
+        // P22: nhận theo tên lưu cố định, không theo tên đã dịch; "Default" là tên bản giao diện tiếng Anh cũ đã lưu.
+        arrangements.firstIndex { Arrangement.storedDefaultNames.contains($0.name) }
             ?? (arrangements.isEmpty ? nil : 0)
     }
 
@@ -228,7 +229,7 @@ extension Presentation {
             return index
         }
         if arrangements.isEmpty {
-            let arrangement = Arrangement(name: Arrangement.defaultName, groupIDs: groups.map(\.id))
+            let arrangement = Arrangement(name: Arrangement.storedDefaultName, groupIDs: groups.map(\.id))
             arrangements.append(arrangement)
             activeArrangementID = arrangement.id
             return 0
@@ -271,7 +272,9 @@ extension Arrangement {
     public static var defaultName: String { UIText.t(storedDefaultName) }
     /// Tên tiếng Việt mà các bài cũ đã lưu; vẫn nhận là thứ tự mặc định khi giao diện tiếng Anh.
     public static let storedDefaultName = "Mặc định"
+    /// Tên lưu được nhận là thứ tự mặc định (bản giao diện tiếng Anh trước P22 lưu "Default").
+    public static let storedDefaultNames: Set<String> = [storedDefaultName, "Default"]
 
     /// Tên để hiện: thứ tự mặc định đã lưu bằng tiếng Việt thì hiện theo ngôn ngữ giao diện, tên khác giữ nguyên.
-    public var displayName: String { name == Self.storedDefaultName ? Self.defaultName : name }
+    public var displayName: String { Self.storedDefaultNames.contains(name) ? Self.defaultName : name }
 }

@@ -456,6 +456,12 @@ public enum IgnoreReason: Sendable, Equatable {
             // Tập dượt giữ đầu ra: không bật máy chiếu, không gửi lệnh ra ngoài (không phải lỗi). Lệnh chỉ xếp hàng ở
             // nơi nhận, không chờ mạng trên đường đổi trang.
             guard !state.isRehearsal else { return }
+            // P26 (TV.4 mục 6): hành động lưu trong bài, mục, Thao tác nhanh chỉ được gọi vị trí nhớ và về giữa; lưu vị
+            // trí nhớ, quay tay chỉ làm ở bảng Điều khiển camera.
+            if case .visca(let camera) = command, !camera.isRemoteSafe {
+                state.failedActions.append(action)
+                return
+            }
             guard let valid = command.validated, deviceSink?.send(valid, to: device) == true else {
                 state.failedActions.append(action)
                 return

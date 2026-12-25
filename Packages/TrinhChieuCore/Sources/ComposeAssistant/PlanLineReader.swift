@@ -204,6 +204,8 @@ struct PlanLineReader {
             }
         }
         for start in 0..<line.count where line.isDigit(start) && !line.isWord(start - 1) {
+            // K2: "100:1-5" là câu Kinh Thánh, không phải ngày.
+            if let before = line.foldedCharacter(start - 1), before == ":" || before == "," { continue }
             guard let day = readNumber(line, at: start, maxDigits: 2),
                 let separator = line.foldedCharacter(day.end), separator == "/" || separator == "-" || separator == ".",
                 let month = readNumber(line, at: day.end + 1, maxDigits: 2)
@@ -215,11 +217,27 @@ struct PlanLineReader {
                 let value = year.value < 100 ? 2000 + year.value : year.value
                 return DateMatch(day: day.value, month: month.value, year: value, range: start..<year.end)
             }
-            if separator != ".", !line.isWord(month.end), line.foldedCharacter(month.end) != separator {
+            // K2: ngày không năm kiểu "25-12" chỉ nhận ngay sau chữ "ngày" hay ở cuối dòng ("Tôn vinh 2-3 bài" không phải
+            // ngày); "25/12" nhận như cũ.
+            let dashDate =
+                Self.followsDayWord(line, at: start)
+                || (month.end..<line.count).allSatisfy { !line.isWord($0) }
+            if separator == "/" || (separator == "-" && dashDate), !line.isWord(month.end),
+                line.foldedCharacter(month.end) != separator
+            {
                 return DateMatch(day: day.value, month: month.value, year: nil, range: start..<month.end)
             }
         }
         return nil
+    }
+
+    /// Ngay trước `index` (bỏ khoảng trắng) là chữ "ngày".
+    static func followsDayWord(_ line: FoldedLine, at index: Int) -> Bool {
+        var cursor = index - 1
+        while let character = line.foldedCharacter(cursor), character == " " { cursor -= 1 }
+        let word = Array("ngay")
+        let begin = cursor - word.count + 1
+        return begin >= 0 && line.matches(word, at: begin)
     }
 
     /// Số nguyên từ 1 tới `maxDigits` chữ số, không dính chữ số khác.
