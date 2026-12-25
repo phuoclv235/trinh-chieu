@@ -13,9 +13,14 @@
 #   - `Int(x.rounded())`, `Int(floor(x))`... văng khi x là NaN, vô hạn hay quá lớn: dùng `Int(saturating:)` (CoreModel).
 #     Các chỗ có sẵn trước 25/12 được giữ theo số đếm từng tệp ở `scripts/lint-do-ben-moc-int.txt`; tệp nào có thêm
 #     chỗ mới thì báo. Sửa bớt thì chạy `scripts/lint-do-ben.sh --ghi-moc` để hạ mốc.
+# Không nuốt lỗi im lặng (TR.9 mục 3.3, năm lỗi im lặng ngày 25/12): `try?` đứng đầu câu bỏ kết quả (`try? x()`,
+#   `_ = try? x()`) và khối `catch { }` rỗng phải ghi sự kiện có mã (docs/ma-su-kien.md), hoặc mang chú thích
+#   `// im-lang: <lý do>` ở cuối dòng hoặc ngay dòng trên. Giá trị trả về ngầm (`{ try? x }` nhiều dòng) viết `return try? x`. `try? await Task.sleep` không tính (lỗi duy nhất là bị huỷ). Các chỗ có sẵn trước TR.9 giữ theo số đếm từng tệp ở
+#   `scripts/lint-do-ben-moc-im-lang.txt`, chỉ được hạ (cùng cách với mốc Int, `--ghi-moc` ghi cả hai mốc).
 set -uo pipefail
 
 baseline="scripts/lint-do-ben-moc-int.txt"
+silent_baseline="scripts/lint-do-ben-moc-im-lang.txt"
 write_baseline=0
 if [[ ${1:-} == "--ghi-moc" ]]; then
   write_baseline=1
@@ -41,8 +46,12 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 2
 fi
 
-awk -v baseline="$baseline" -v write_baseline="$write_baseline" '
+awk -v baseline="$baseline" -v silent_baseline="$silent_baseline" -v write_baseline="$write_baseline" '
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function silent_hit(file, lineno, text) {
+  silentCount[file]++
+  silentHits[file] = silentHits[file] sprintf("%s:%d: cấm nuốt lỗi im lặng: %s\n", file, lineno, trim(text))
+}
 BEGIN {
   while ((getline entry < baseline) > 0) {
     if (entry ~ /^#/ || entry == "") continue
@@ -50,17 +59,44 @@ BEGIN {
     allowedInt[part[1]] = part[2] + 0
   }
   close(baseline)
+  while ((getline entry < silent_baseline) > 0) {
+    if (entry ~ /^#/ || entry == "") continue
+    split(entry, part, "\t")
+    allowedSilent[part[1]] = part[2] + 0
+  }
+  close(silent_baseline)
 }
-FNR == 1 { prev = "" }
+FNR == 1 { prev = ""; pendingCatch = 0 }
 {
   raw = $0
   allowed = index(raw, "// do-ben: cho phép,") > 0 || index(prev, "// do-ben: cho phép,") > 0
+  quiet = index(raw, "// im-lang:") > 0 || index(prev, "// im-lang:") > 0
   prev = raw
-  if (allowed) next
+  if (allowed) { pendingCatch = 0; next }
   line = raw
   gsub(/(UUID\(uuidString|URL\(string): "[^"]*"\)!/, "HANG", line)
   gsub(/"([^"\\]|\\.)*"/, "\"\"", line)
   sub(/\/\/.*/, "", line)
+  # Không nuốt lỗi im lặng: khối catch mở ở dòng trước, dòng này chỉ có "}" (dòng trống, chú thích ở giữa thì chờ).
+  if (pendingCatch > 0) {
+    if (index(raw, "// im-lang:") > 0) {
+      pendingCatch = 0
+    } else if (trim(line) == "") {
+      # vẫn chờ
+    } else {
+      if (trim(line) ~ /^}/) silent_hit(FILENAME, pendingCatch, pendingCatchText)
+      pendingCatch = 0
+    }
+  }
+  if (!quiet) {
+    if (line ~ /^[ \t]*(_[ \t]*=[ \t]*)?try\?[ \t]/ && line !~ /try\?[ \t]+await[ \t]+Task\.sleep/) {
+      silent_hit(FILENAME, FNR, raw)
+    } else if (line ~ /catch[^{]*\{[ \t]*\}/) {
+      silent_hit(FILENAME, FNR, raw)
+    } else if (line ~ /catch[^{]*\{[ \t]*$/) {
+      pendingCatch = FNR; pendingCatchText = raw
+    }
+  }
   rule = ""; hint = ""
   if (line ~ /try!/) {
     rule = "try!"; hint = "dùng do/catch hoặc try? rồi xử lý lỗi (ghi nhật ký, giữ khung cuối)"
@@ -102,12 +138,26 @@ END {
     for (i = 1; i <= n; i++) printf "%s\t%d\n", list[i], intCount[list[i]] > baseline
     close(baseline)
     printf "lint-do-ben: đã ghi mốc %d tệp vào %s\n", n, baseline
+    print "# Số chỗ nuốt lỗi im lặng có sẵn ở mỗi tệp (try? bỏ kết quả, catch rỗng; scripts/lint-do-ben.sh, TR.9 mục 3.3). Chỉ được hạ, không được tăng." > silent_baseline
+    m = 0
+    for (file in silentCount) slist[++m] = file
+    for (i = 1; i <= m; i++) for (j = i + 1; j <= m; j++) if (slist[j] < slist[i]) { t = slist[i]; slist[i] = slist[j]; slist[j] = t }
+    for (i = 1; i <= m; i++) printf "%s\t%d\n", slist[i], silentCount[slist[i]] > silent_baseline
+    close(silent_baseline)
+    printf "lint-do-ben: đã ghi mốc nuốt lỗi %d tệp vào %s\n", m, silent_baseline
   } else {
     for (file in intCount) {
       if (intCount[file] > allowedInt[file] + 0) {
         printf "%s", intHits[file]
         printf "    gợi ý: %s có %d chỗ, mốc cho phép %d; dùng Int(saturating:) cho chỗ mới, hoặc thêm // do-ben: cho phép, <lý do>\n", file, intCount[file], allowedInt[file] + 0
         count += intCount[file] - (allowedInt[file] + 0)
+      }
+    }
+    for (file in silentCount) {
+      if (silentCount[file] > allowedSilent[file] + 0) {
+        printf "%s", silentHits[file]
+        printf "    gợi ý: %s có %d chỗ, mốc cho phép %d; ghi một sự kiện có mã (EventCatalog, docs/ma-su-kien.md) hoặc thêm // im-lang: <lý do>\n", file, silentCount[file], allowedSilent[file] + 0
+        count += silentCount[file] - (allowedSilent[file] + 0)
       }
     }
   }
