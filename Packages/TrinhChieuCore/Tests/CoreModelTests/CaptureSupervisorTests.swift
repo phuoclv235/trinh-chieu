@@ -182,4 +182,38 @@ struct CaptureSupervisorTests {
         // Lần hỏng thứ ba: nhịp 5 giây, không quay về 1 giây.
         #expect(supervisor.phases[safari] == .waiting(retryAt: 6.5, reason: .noTarget))
     }
+
+    @Test("Hai lần bắt đầu chồng nhau: kết quả muộn của lần cũ bị bỏ qua, không ghi đè lần mới (R3)")
+    func staleAttemptIgnored() {
+        var supervisor = CaptureSupervisor()
+        _ = supervisor.update(demanded: [safari], now: 0)
+        let first = supervisor.attempt(of: safari)
+        // Lần đầu quá hạn, nguồn chờ rồi được thử lại.
+        _ = supervisor.update(demanded: [safari], now: CaptureSupervisor.callTimeoutSeconds)
+        guard case .waiting(let retryAt, _) = supervisor.phases[safari] else {
+            Issue.record("Phải đang chờ")
+            return
+        }
+        let retried = supervisor.update(demanded: [safari], now: retryAt)
+        #expect(retried == [.start(safari)])
+        let second = supervisor.attempt(of: safari)
+        #expect(first != second)
+        // Lần cũ hỏng muộn: không đổi lần mới sang chờ.
+        supervisor.didFail(safari, attempt: first, reason: .failed, now: retryAt + 0.1)
+        #expect(supervisor.phases[safari] == .starting(since: retryAt))
+        // Lần cũ xong muộn: bỏ qua, không dừng luồng của lần mới.
+        #expect(supervisor.didStart(safari, attempt: first) == .stale)
+        #expect(supervisor.phases[safari] == .starting(since: retryAt))
+        #expect(supervisor.didStart(safari, attempt: second) == .accepted)
+        #expect(supervisor.phases[safari] == .running)
+    }
+
+    @Test("Thôi cần trước khi lần bắt đầu xong: kết quả của đúng lần đó báo dừng luồng")
+    func unwantedAfterForget() {
+        var supervisor = CaptureSupervisor()
+        _ = supervisor.update(demanded: [safari], now: 0)
+        let attempt = supervisor.attempt(of: safari)
+        _ = supervisor.update(demanded: [], now: 0.5)
+        #expect(supervisor.didStart(safari, attempt: attempt) == .unwanted)
+    }
 }

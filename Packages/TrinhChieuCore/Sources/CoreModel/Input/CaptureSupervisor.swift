@@ -49,9 +49,23 @@ public struct CaptureSupervisor: Sendable, Equatable {
         case stop(InputSourceID)
     }
 
+    /// Kết quả báo một lần bắt đầu xong (``didStart(_:attempt:)``).
+    public enum StartOutcome: Sendable, Hashable {
+        /// Đúng lần đang chờ: nguồn chạy.
+        case accepted
+        /// Nguồn không còn được cần, hoặc lần này đã bị coi là quá hạn mà chưa có lần mới: dừng luồng vừa mở.
+        case unwanted
+        /// Đã có lần bắt đầu mới hơn cho nguồn này: bỏ qua, không dừng gì (lần mới đang dùng cùng luồng).
+        case stale
+    }
+
     public private(set) var phases: [InputSourceID: Phase] = [:]
     /// Số lần hỏng liền nhau, để chọn nhịp thử lại.
     private var failures: [InputSourceID: Int] = [:]
+    /// Mã của lần bắt đầu gần nhất theo nguồn. Lướt nhanh qua lại trang làm hai lần bắt đầu chồng nhau: kết quả đến muộn
+    /// của lần cũ không được coi là của lần mới (dò lỗi 25/12, R3).
+    private var attempts: [InputSourceID: UInt64] = [:]
+    private var lastAttempt: UInt64 = 0
 
     public init() {}
 
@@ -74,12 +88,12 @@ public struct CaptureSupervisor: Sendable, Equatable {
         for id in demanded {
             switch phases[id] {
             case nil:
-                phases[id] = .starting(since: now)
+                beginAttempt(id, now: now)
                 actions.append(.start(id))
             case .lingering:
                 phases[id] = .running
             case .waiting(let retryAt, _) where now >= retryAt:
-                phases[id] = .starting(since: now)
+                beginAttempt(id, now: now)
                 actions.append(.start(id))
             case .starting(let since) where now - since >= Self.callTimeoutSeconds:
                 actions.append(.stop(id))
@@ -107,23 +121,51 @@ public struct CaptureSupervisor: Sendable, Equatable {
         return actions
     }
 
+    /// Mã của lần bắt đầu đang chạy hay gần nhất của nguồn; lớp bắt hình đọc ngay khi nhận ``Action/start(_:)`` rồi
+    /// trả lại ở ``didStart(_:attempt:)``, ``didFail(_:attempt:reason:now:)``.
+    public func attempt(of id: InputSourceID) -> UInt64? {
+        attempts[id]
+    }
+
     /// Lời gọi bắt đầu xong. `false`: nguồn không còn được cần (hoặc lời gọi đã bị coi là quá hạn), lớp bắt hình phải
     /// dừng luồng vừa mở.
     public mutating func didStart(_ id: InputSourceID) -> Bool {
+        didStart(id, attempt: nil) == .accepted
+    }
+
+    /// Lời gọi bắt đầu của lần `attempt` xong (`nil`: không phân biệt lần, như ``didStart(_:)``).
+    public mutating func didStart(_ id: InputSourceID, attempt: UInt64?) -> StartOutcome {
+        if let attempt, let current = attempts[id], attempt != current {
+            return .stale
+        }
         guard case .starting = phases[id] else {
-            return false
+            return .unwanted
         }
         phases[id] = .running
         failures[id] = nil
-        return true
+        return .accepted
     }
 
     /// Lời gọi bắt đầu hỏng (hoặc chưa có đích khớp, hoặc chưa được phép).
     public mutating func didFail(_ id: InputSourceID, reason: Reason, now: Double) {
+        didFail(id, attempt: nil, reason: reason, now: now)
+    }
+
+    /// Lời gọi bắt đầu của lần `attempt` hỏng; lần cũ hơn lần đang chạy thì bỏ qua.
+    public mutating func didFail(_ id: InputSourceID, attempt: UInt64?, reason: Reason, now: Double) {
+        if let attempt, let current = attempts[id], attempt != current {
+            return
+        }
         guard case .starting = phases[id] else {
             return
         }
         wait(id, reason: reason, now: now)
+    }
+
+    private mutating func beginAttempt(_ id: InputSourceID, now: Double) {
+        lastAttempt &+= 1
+        attempts[id] = lastAttempt
+        phases[id] = .starting(since: now)
     }
 
     /// Luồng đang chạy tự dừng (cửa sổ đóng, ứng dụng thoát, lỗi). Đang chờ dừng thì thôi luôn, không nối lại.
@@ -174,5 +216,6 @@ public struct CaptureSupervisor: Sendable, Equatable {
     private mutating func forget(_ id: InputSourceID) {
         phases[id] = nil
         failures[id] = nil
+        // Giữ mã lần gần nhất: kết quả đến muộn sau khi thôi cần vẫn nhận ra là lần nào (`unwanted` nếu đúng lần đó).
     }
 }

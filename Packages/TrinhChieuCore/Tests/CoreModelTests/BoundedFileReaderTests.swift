@@ -27,6 +27,38 @@ struct BoundedFileReaderTests {
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Volumes/NAS")) == "/Volumes/NAS")
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Users/phuoc/a.mp4")) == "/")
         #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: "/Volumes")) == "/")
+        let icloud = "/Users/phuoc/Library/Mobile Documents/com~apple~CloudDocs"
+        #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: icloud + "/Nen/a.jpg")) == icloud)
+        let drive = "/Users/phuoc/Library/CloudStorage/GoogleDrive-x"
+        #expect(BoundedFileReader.volume(of: URL(fileURLWithPath: drive + "/b.png")) == drive)
+    }
+
+    @Test("Dò lỗi R2: tệp kẹt trên ổ máy không làm lần đọc sau trên ổ máy hỏng theo")
+    func systemVolumeNeverMarkedStuck() async {
+        let gate = Gate()
+        defer { gate.open() }
+        let reader = BoundedFileReader(
+            timeout: 0.2,
+            readData: { url in
+                if url.lastPathComponent == "cham.jpg" { gate.wait() }
+                return Data("ok".utf8)
+            })
+        #expect(await reader.read(URL(fileURLWithPath: "/Users/a/cham.jpg")) == .failure(.timedOut(seconds: 0.2)))
+        #expect(reader.unresponsiveVolumes.isEmpty)
+        #expect(await reader.read(URL(fileURLWithPath: "/Users/a/khac.jpg")) == .success(Data("ok".utf8)))
+    }
+
+    @Test("Dò lỗi R9: tệp lớn hơn trần báo quá lớn mà không đọc trọn")
+    func tooLargeWithoutFullRead() async throws {
+        let directory = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("lon.png")
+        try Data(count: 64).write(to: url)
+        let reader = BoundedFileReader(timeout: 60, maxBytes: 10)
+        #expect(await reader.read(url) == .failure(.tooLarge(bytes: 64, limit: 10)))
+        let exact = directory.appendingPathComponent("vua.png")
+        try Data(count: 10).write(to: exact)
+        #expect(await reader.read(exact) == .success(Data(count: 10)))
     }
 
     @Test("Tệp thật: đọc đủ; tệp hỏng mọi kiểu vẫn trả về trong thời hạn; đường dẫn khó báo lỗi gọn")
