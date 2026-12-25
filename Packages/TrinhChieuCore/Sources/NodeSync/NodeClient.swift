@@ -1435,9 +1435,13 @@ public struct NodeClient: Sendable {
             return
         }
         reconnectAttempt += 1
-        if let term = endpoint?.term, term > highestTerm, reconnectAttempt % Self.rediscoverAttempts == 0 {
-            // TM.11: máy quảng bá nhiệm kỳ cao hơn mà không nối được: đừng bỏ rơi máy chủ còn sống.
-            endpoint?.term = nil
+        if reconnectAttempt % Self.rediscoverAttempts == 0 {
+            if let term = endpoint?.term, term > highestTerm {
+                // TM.11: máy quảng bá nhiệm kỳ cao hơn mà không nối được: đừng bỏ rơi máy chủ còn sống.
+                endpoint?.term = nil
+            }
+            // C5: máy chủ có thể đã đổi địa chỉ (DHCP cấp sau, chuyển Wi-Fi sang dây): hỏi Bonjour lại thay vì thử mãi
+            // địa chỉ cũ.
             out.append(.browse)
         }
         setPhase(.reconnecting(attempt: reconnectAttempt))

@@ -17,21 +17,22 @@ enum NodeKeychainStore {
         case archive(NodeRegistryArchive)
         /// Không có gì đã lưu (lần đầu).
         case empty
-        /// Có mà đọc không được (hỏng, phiên bản lạ, Keychain quá hạn).
+        /// Có mà đọc ra hỏng (phiên bản lạ, dữ liệu sai): các máy phải ghép lại.
         case unreadable
+        /// Keychain quá hạn hay từ chối (có thể macOS đang hỏi quyền) sau vài lần thử: danh sách có thể vẫn còn, đọc
+        /// lại sau; không được ghi đè (C4).
+        case unavailable
     }
 
-    static func load(account: String = NodeRegistryArchive.keychainName) async -> Loaded {
-        let read = await KeychainVault.inBackground(timeout: .seconds(4), fallback: ReadResult.timedOut) {
-            blockingRead(account)
-        }
-        switch read {
+    static func load(account: String = NodeRegistryArchive.keychainName, attempts: Int = 3) async -> Loaded {
+        switch await KeychainItemRead.load(service: service, account: account, attempts: attempts) {
         case .missing:
             return .empty
-        case .timedOut:
-            logger.warning("Đọc danh sách máy con quá hạn; coi như chưa ghép máy nào")
-            return .unreadable
-        case .text(let text):
+        case .unavailable:
+            logger.warning("Chưa đọc được danh sách máy con (Keychain quá hạn hoặc từ chối); sẽ đọc lại")
+            return .unavailable
+        case .data(let data):
+            let text = String(decoding: data, as: UTF8.self)
             let archive = NodeRegistryArchive.decode(text)
             // `decode` trả danh sách rỗng khi hỏng: chuỗi có mục mà đọc ra rỗng là hỏng.
             if archive.nodes.isEmpty, text.contains("\"token\"") {
@@ -61,28 +62,11 @@ enum NodeKeychainStore {
         }
     }
 
-    private enum ReadResult: Sendable {
-        case text(String)
-        case missing
-        case timedOut
-    }
-
     private static func base(_ account: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-    }
-
-    private static func blockingRead(_ account: String) -> ReadResult {
-        var query = base(account)
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
-            return .missing
-        }
-        return .text(String(decoding: data, as: UTF8.self))
     }
 
     private static func blockingWrite(_ text: String, _ account: String) -> Bool {

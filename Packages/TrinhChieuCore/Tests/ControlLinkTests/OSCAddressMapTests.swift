@@ -102,9 +102,28 @@ struct OSCAddressMapTests {
         }
         #expect(accepted == OSCInboundPolicy.maxMessagesPerSecond)
         #expect(policy.admit(host: "192.168.1.9", at: 2) == .accept)
+        // D13: trần theo thông điệp, không theo gói: bundle 64 thông điệp vượt trần thì bỏ cả gói.
+        #expect(policy.admit(host: "192.168.1.9", at: 3, count: 64) == .rateLimited)
+        #expect(policy.admit(host: "192.168.1.9", at: 3, count: 29) == .accept)
+        #expect(policy.admit(host: "192.168.1.9", at: 3.1, count: 2) == .rateLimited)
+        #expect(policy.admit(host: "192.168.1.9", at: 3.1, count: 1) == .accept)
         #expect(OSCInboundPolicy.permits(.next) == .accept)
         #expect(OSCInboundPolicy.permits(.toggleLock) == .unsafeAction)
         #expect(OSCInboundPolicy.permits(.clearLayer(.mask)) == .unsafeAction)
+    }
+
+    @Test("Luật nhận: đủ 64 địa chỉ không xoá bộ đếm của máy đang gửi (D13)")
+    func policyHostTable() {
+        var policy = OSCInboundPolicy(
+            settings: OSCInboundSettings(enabled: true), isLocalAddress: { $0.hasPrefix("10.") })
+        #expect(policy.admit(host: "10.0.0.1", at: 0, count: 30) == .accept)
+        for index in 2...200 {
+            _ = policy.admit(host: "10.0.\(index / 250).\(index % 250)", at: 0.5)
+        }
+        // Máy đầu vẫn bị chặn trong giây đó: bảng không bị xoá sạch.
+        #expect(policy.admit(host: "10.0.0.1", at: 0.6) == .rateLimited)
+        // Qua giây sau, máy im được bỏ khỏi bảng, máy mới nhận được.
+        #expect(policy.admit(host: "10.9.9.9", at: 2) == .accept)
     }
 
     @Test("Cài đặt OSC: mặc định tắt, cổng 9300, giải mã khoan dung")

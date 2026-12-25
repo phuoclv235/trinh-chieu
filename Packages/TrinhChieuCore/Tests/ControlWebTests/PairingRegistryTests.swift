@@ -140,6 +140,10 @@ struct PairingRegistryTests {
         }
         #expect(await registry.currentCode == nil)
         #expect(await registry.pair(code: code.code, name: nil, from: "10.0.2.1") == .noCode)
+        // D12: báo cho tầng ứng dụng là mã bị đóng vì đoán sai, để không tự mở mã mới; mở tay thì xoá cờ.
+        #expect(await registry.closedByGuesses)
+        _ = await registry.openCode()
+        #expect(await registry.closedByGuesses == false)
     }
 
     @Test("Tối đa 8 thiết bị")

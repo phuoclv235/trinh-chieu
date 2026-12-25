@@ -16,6 +16,9 @@ import os
     private(set) var status: LocalWebServer.Status = .stopped
     /// Danh sách thiết bị lưu được đọc không được (đã báo nhẹ, coi như chưa ghép).
     private(set) var devicesUnreadable = false
+    /// Keychain chưa trả danh sách đã ghép (D10): đọc lại mỗi 15 giây; trong lúc chờ, điện thoại đã ghép nhận `503` (không
+    /// quên mã) và danh sách cũ không bị ghi đè.
+    private(set) var devicesUnavailable = false
     /// Thiết bị đã ghép, theo thứ tự ghép. Khi remote tắt là bản đọc từ Keychain (chỉ để xem).
     private(set) var devices: [RemoteDevice] = []
     /// Id các thiết bị đang nối luồng trạng thái.
@@ -89,7 +92,7 @@ import os
         let host = environment.webHost
         self.host = host
         loop = Task { [weak self, weak environment, weak host] in
-            await self?.loadDevices(into: registry)
+            await self?.loadDevices(into: registry, router: router)
             guard !Task.isCancelled else { return }
             // Máy chủ dùng chung với trang phụ đề (TP.7 PR 2): gắn remote vào, không mở máy chủ riêng.
             host?.listen("remote") { [weak self] status in self?.update(status) }
@@ -107,6 +110,9 @@ import os
                 if ticks % 20 == 0 {
                     await self.saveDevicesIfNeeded(registry)
                 }
+                if ticks % 150 == 0, self.devicesUnavailable {
+                    await self.retryDevices(registry, router: router)
+                }
                 if ticks % 50 == 0 {
                     await hub.sendKeepAlives()
                 }
@@ -121,10 +127,15 @@ import os
         host?.setRemote(nil)
         host = nil
         if let router {
-            // Lưu lần cuối (lần cuối thấy) trước khi bỏ bộ ghép.
-            Task { [weak self] in await self?.saveDevicesIfNeeded(router.registry, force: true) }
+            // Lưu lần cuối (lần cuối thấy) trước khi bỏ bộ ghép. D4: máy chủ dùng chung không đóng kết nối khi gỡ
+            // remote, nên đóng luồng đang mở để điện thoại không treo im lặng và không giữ chỗ trong trần kết nối.
+            Task { [weak self] in
+                await router.hub.closeAll()
+                await self?.saveDevicesIfNeeded(router.registry, force: true)
+            }
         }
         router = nil
+        devicesUnavailable = false
         pairingOpen = false
         pairing = nil
         connected = []
@@ -239,6 +250,7 @@ import os
             case .devices(let list): self.devices = list
             case .empty: self.devices = []
             case .unreadable: self.devicesUnreadable = true
+            case .unavailable: self.devicesUnavailable = true
             }
         }
     }
@@ -256,21 +268,35 @@ import os
         let current = LocalAddresses.current()
         if current != addresses { addresses = current }
         if pairingOpen, await router.registry.currentCode == nil {
-            let code = await router.registry.openCode(role: pairingRole)
-            if pairingOpen { pairing = code }
+            // D12: mã bị đóng vì đoán sai quá nhiều thì không tự mở mã mới (trần 20 lần sai mới có tác dụng).
+            if await router.registry.closedByGuesses {
+                logger.warning("Đóng hộp Ghép: mã bị đoán sai quá nhiều lần")
+                endPairing()
+            } else {
+                let code = await router.registry.openCode(role: pairingRole)
+                if pairingOpen { pairing = code }
+            }
         }
     }
 
     private func update(_ status: LocalWebServer.Status) {
         self.status = status
-        warnings?.remoteProblem = Self.problem(status: status, devicesUnreadable: devicesUnreadable)
+        warnings?.remoteProblem = Self.problem(
+            status: status, devicesUnreadable: devicesUnreadable, devicesUnavailable: devicesUnavailable)
     }
 
     /// Lời cảnh báo cho thanh cảnh báo; `nil` khi ổn hay remote tắt.
-    nonisolated static func problem(status: LocalWebServer.Status, devicesUnreadable: Bool) -> String? {
+    nonisolated static func problem(
+        status: LocalWebServer.Status, devicesUnreadable: Bool, devicesUnavailable: Bool = false
+    ) -> String? {
         switch status {
         case .failed(let reason):
             return UIText.s("Không mở được điều khiển từ xa: %@ Trình chiếu vẫn chạy bình thường.", "\(reason)")
+        case .listening where devicesUnavailable:
+            return String(
+                localized:
+                    "Chưa đọc được danh sách điện thoại đã ghép (Keychain chưa trả lời). Hệ thống đang đọc lại; điện thoại đã ghép chờ nối lại, không cần ghép lại."
+            )
         case .listening where devicesUnreadable:
             return String(
                 localized: "Không đọc được danh sách điện thoại đã ghép; các máy cần ghép lại ở Cài đặt > Từ xa.")
@@ -279,7 +305,7 @@ import os
         }
     }
 
-    private func loadDevices(into registry: PairingRegistry) async {
+    private func loadDevices(into registry: PairingRegistry, router: ControlWebRouter) async {
         switch await RemoteDeviceStore.load() {
         case .devices(let devices):
             let dropped = await registry.load(devices)
@@ -294,10 +320,42 @@ import os
             devicesUnreadable = true
             savedDevices = []
             update(status)
+        case .unavailable:
+            devicesUnavailable = true
+            savedDevices = []
+            await router.setCredentialsPending(true)
+            update(status)
         }
     }
 
+    /// Đọc lại danh sách khi lần trước Keychain chưa trả lời (D10): gộp với thiết bị vừa ghép trong lúc chờ (thiết bị mới
+    /// thắng khi trùng), lưu ngay, bỏ `503` chờ.
+    private func retryDevices(_ registry: PairingRegistry, router: ControlWebRouter) async {
+        let loaded = await RemoteDeviceStore.load(attempts: 1)
+        guard self.router === router, devicesUnavailable else { return }
+        switch loaded {
+        case .unavailable:
+            return
+        case .devices(let saved):
+            let fresh = await registry.devices
+            let merged = fresh + saved.filter { old in !fresh.contains { $0.id == old.id } }
+            _ = await registry.load(merged)
+            let count = merged.count
+            logger.notice("Đã nạp lại \(count, privacy: .public) thiết bị đã ghép sau khi Keychain trả lời")
+        case .empty:
+            break
+        case .unreadable:
+            devicesUnreadable = true
+        }
+        devicesUnavailable = false
+        await router.setCredentialsPending(false)
+        update(status)
+        await saveDevicesIfNeeded(registry, force: true)
+    }
+
     private func saveDevicesIfNeeded(_ registry: PairingRegistry, force: Bool = false) async {
+        // Chưa đọc được danh sách cũ: ghi lúc này sẽ đè mất các máy đã ghép (D10).
+        guard !devicesUnavailable else { return }
         let current = await registry.devices
         let now = Date()
         guard
