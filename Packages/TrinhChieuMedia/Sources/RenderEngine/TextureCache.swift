@@ -28,6 +28,13 @@ struct TextBlockKey: Hashable, Sendable {
         self.caption = caption
     }
 
+    /// Ô chữ của khoá: mọi thứ trừ nội dung chữ. Đồng hồ, đếm ngược, bộ đếm giờ vẽ chữ mới vào cùng một ô mỗi giây.
+    var slot: TextSlot {
+        TextSlot(
+            style: style, autoFit: autoFit, maxLines: maxLines, pixelWidth: pixelWidth, pixelHeight: pixelHeight,
+            scale: scale)
+    }
+
     var block: TextBlock {
         TextBlock(string: string, style: style, autoFit: autoFit, maxLines: maxLines)
     }
@@ -42,6 +49,16 @@ struct ImageKey: Hashable, Sendable {
 }
 
 /// Thứ cần có texture để vẽ.
+/// Kiểu chữ và cỡ ô của một khoá chữ, không kể nội dung (``TextBlockKey/slot``).
+struct TextSlot: Hashable, Sendable {
+    let style: ResolvedTextStyle
+    let autoFit: AutoFit
+    let maxLines: Int?
+    let pixelWidth: Int
+    let pixelHeight: Int
+    let scale: Double
+}
+
 enum TextureKey: Hashable, Sendable {
     case color(RGBA)
     case text(TextBlockKey)
@@ -82,6 +99,11 @@ final class TextureCache: Sendable {
     /// Trần ngăn dòng phụ đề (TP.5 PR 2): 64 dòng, 48 MB cho mỗi đầu ra, ba đầu ra (Màn LED, Cửa sổ phát, màn nhắc).
     static let captionEntryLimit = 64 * 3
     static let captionByteLimit = 48 * 1024 * 1024 * 3
+    /// Trần số chữ khác nhau đã dựng cho cùng một ô (cùng kiểu chữ, cùng cỡ). Đồng hồ `HH:mm:ss`, đếm ngược, bộ đếm giờ
+    /// đổi chữ mỗi giây: trước đây mỗi giây giữ thêm một texture (khoảng 80 KB) tới khi chạm trần 512 MB, bộ nhớ đồ hoạ
+    /// tăng đều khoảng 5 MB mỗi phút dù không ai bấm gì (đo trên Mac Studio 25/12, B5). Một bài hát dài dùng chung một ô
+    /// cho mọi trang vẫn giữ đủ 32 trang gần nhất.
+    static let textSlotLimit = 32
     /// Vẽ một dòng phụ đề lâu hơn chừng này là chậm: ghi cảnh báo, tối đa một lần mỗi ``slowCaptionLogInterval``.
     static let slowCaptionLine: TimeInterval = 0.1
     static let slowCaptionLogInterval: TimeInterval = 60
@@ -210,6 +232,8 @@ final class TextureCache: Sendable {
                 state.captionCount += 1
                 state.captionBytes += made.cost
                 evictCaptionsIfNeeded(&state, keep: key)
+            } else if case .text(let text) = key {
+                evictTextSlotIfNeeded(&state, slot: text.slot, keep: key)
             }
             evictIfNeeded(&state, keep: key)
             return false
@@ -260,6 +284,38 @@ final class TextureCache: Sendable {
             state.bytes -= candidate.cost
             state.captionCount -= 1
             state.captionBytes -= candidate.cost
+        }
+    }
+
+    /// Giữ tối đa ``textSlotLimit`` chữ đã dựng cho mỗi ô; bỏ chữ lâu không dùng nhất trước. Chữ đang trên màn nằm
+    /// trong lớp đang hiện nên không mất hình.
+    private func evictTextSlotIfNeeded(_ state: inout State, slot: TextSlot, keep: TextureKey) {
+        var candidates: [(key: TextureKey, lastUse: UInt64, cost: Int)] = []
+        for (key, entry) in state.entries where key != keep {
+            guard case .text(let text) = key, !text.caption, text.slot == slot,
+                case .ready(let cached, let lastUse) = entry
+            else { continue }
+            candidates.append((key, lastUse, cached.cost))
+        }
+        // `keep` cũng ở ô này: còn chỗ cho `textSlotLimit - 1` chữ khác.
+        let excess = candidates.count - (Self.textSlotLimit - 1)
+        guard excess > 0 else { return }
+        candidates.sort { $0.lastUse < $1.lastUse }
+        for candidate in candidates.prefix(excess) {
+            state.entries[candidate.key] = nil
+            state.bytes -= candidate.cost
+        }
+    }
+
+    /// Số chữ đã dựng đang giữ cho ô của `key` (để test).
+    func textCount(inSlotOf key: TextBlockKey) -> Int {
+        state.withLock { state in
+            state.entries.reduce(0) { count, pair in
+                guard case .text(let text) = pair.key, text.slot == key.slot, case .ready = pair.value else {
+                    return count
+                }
+                return count + 1
+            }
         }
     }
 

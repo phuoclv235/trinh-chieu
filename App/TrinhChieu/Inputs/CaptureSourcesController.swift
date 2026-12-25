@@ -85,6 +85,12 @@ import os
     }
     @ObservationIgnored private var sentAudioDelay: Int?
 
+    /// Camera đang cắm, hỏi ở nền có thời hạn, không xin quyền Camera và không đặt lời báo (Kiểm tra trước buổi nhóm dò
+    /// camera thiếu, dò lỗi 25/12 R5). Hộp thêm camera dùng ``cameraCandidates()``.
+    func connectedCameraCandidates() async -> [CameraCandidate] {
+        await cameraSupervisor?.candidates() ?? []
+    }
+
     /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
     func start(
         hub: InputFrameHub, load: @escaping @MainActor () -> InputSourceList,

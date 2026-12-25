@@ -49,7 +49,8 @@ extension AppEnvironment {
         _ urls: [URL], playlist: UUID?, role: MediaRole? = nil
     ) async -> (imported: Int, failed: [String], ids: [MediaID]) {
         guard let library else { return (0, [], []) }
-        let files = MediaFiles.mediaFiles(in: urls)
+        // Duyệt thư mục ở nền: thả một thư mục lớn (hay trên ổ chậm) không làm đứng màn điều khiển (dò lỗi 25/12, G5).
+        let files = await Task.detached(priority: .userInitiated) { MediaFiles.mediaFiles(in: urls) }.value
         var imported = 0
         var importedIDs: [MediaID] = []
         var failed: [String] = []

@@ -76,7 +76,9 @@ final class SurfaceLoop: @unchecked Sendable {
             throw RenderEngineError.textureUnavailable
         }
         textureCache = cache
-        self.queue = DispatchQueue(label: "app.trinhchieu.surface.\(label)", qos: .userInitiated)
+        // Mỗi nhịp một bể tự nhả: command buffer, texture tạm của khung được nhả ngay sau nhịp (dò lỗi 25/12, B4).
+        self.queue = DispatchQueue(
+            label: "app.trinhchieu.surface.\(label)", qos: .userInitiated, autoreleaseFrequency: .workItem)
     }
 
     /// Đang chạy nhịp vẽ.
