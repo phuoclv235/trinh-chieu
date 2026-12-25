@@ -429,6 +429,24 @@ struct LedCountdownControllerTests {
         }
     }
 
+    @Test("Mở lại app khi đồng hồ đã quá giờ: hành động khi hết giờ vẫn chạy (L8)")
+    func restoredPastDueRunsEnd() {
+        var style = CountdownStyle.center
+        style.end = .hide
+        style.lastSeconds = .none
+        var state = ShowState()
+        state.settings.countdownStyles = [style]
+        state.timers[1] = TimerState(setup: .countdown(duration: 3), startedAt: now.addingTimeInterval(-10))
+        state.ledCountdown = LedCountdown(slot: 1, styleID: style.id)
+        let clock = FakeClock()
+        let library = SampleLibrary()
+        let controller = ShowController(
+            provider: library.provider, sink: RecordingSink(), resolver: SceneResolver(timeZone: utc),
+            log: InMemoryServiceLog(), clock: clock, state: state)
+        controller.tick()
+        #expect(controller.state.ledCountdown == nil)
+    }
+
     @Test("Khôi phục từ ảnh chụp: khối trở lại đúng khe, đúng kiểu; khe mất thì bỏ")
     func restore() throws {
         var state = ShowState()

@@ -7,7 +7,8 @@ import SwiftUI
 struct RecordingSettingsTab: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var inputs: [AudioInputDevice] = []
-    @State private var prospect: RecordingProspect?
+    /// Đọc từ bộ ghi mỗi lần vẽ (không đụng ổ, Z3): chỗ trống tự cập nhật khi lần đọc nền xong.
+    private var prospect: RecordingProspect? { environment.recording.prospect() }
 
     var body: some View {
         SettingsPage {
@@ -230,7 +231,6 @@ struct RecordingSettingsTab: View {
 
     private func refresh() {
         inputs = AudioDevices.inputs()
-        prospect = environment.recording.prospect()
     }
 
     private var spaceText: String {

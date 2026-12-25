@@ -87,6 +87,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/SlideAttachEditing.swift` | `SlideAttachment`, `SlideAttachEditing`, `LiveEditImpact`: Gắn, gỡ nền riêng và hành động của một trang (T1.29). |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
 | `Editing/StageBlockEditing.swift` | `LookEditing` (mở rộng): Phép soạn khối màn nhắc của một Cảnh (TB.7, ``OutputLook/stageBlocks``): thêm, xoá, dời, đổi cỡ, ẩn hiện, bộ khối mặc định. |
+| `Editing/UndoOrder.swift` | `UndoOrder`: Thứ tự hoàn tác giữa nhiều nơi giữ bước hoàn tác riêng (G3: xoá media, chuyển ngăn, xoá bài hát, sửa chương trình…). |
 | `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
 | `Input/BlackFrameWatch.swift` | `BlackFrameWatch`: Canh khung đen của Nguồn bắt hình (TH.1 mục 9): đen liền 3 giây thì báo một lần, gợi ý dùng Nguồn trang web. |
 | `Input/CameraFormatPicker.swift` | `CameraFormat`, `CameraFormatPicker`: Chọn định dạng xin camera (TV.1): mặc định 1080p 30, không tự lấy định dạng dưới 24 khung (FX30 qua USB khai cả 4K 15). |

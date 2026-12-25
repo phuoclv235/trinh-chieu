@@ -86,6 +86,23 @@ struct AudienceHubTests {
         #expect(AudienceRouter.busy.headers["Retry-After"] == "5")
     }
 
+    @Test("D2: rảnh 15 giây thì trang nhận sự kiện ping (không phải dòng chú thích); trang nghe ping")
+    func pingWhenIdle() async throws {
+        let clock = FakeClock()
+        let hub = AudienceHub(now: { clock.now })
+        let id = await Self.subscribe(hub)
+        _ = await hub.takePending(id)
+        clock.advance(16)
+        await hub.sendKeepAlives()
+        let pending = await hub.takePending(id)
+        #expect(pending.map(\.text) == ["event: \(AudienceHub.pingEvent)\ndata: {}\n\n"])
+        // Giữ kết nối phải tới trước hạn trang coi là mất kết nối (30 giây), kể cả khi tầng mạng gọi trễ 5 giây.
+        #expect(AudienceHub.defaultLimits.keepAlive + 5 < 30)
+        let script = try #require(AudienceAssets.bundled.script)
+        let js = String(decoding: script.data, as: UTF8.self)
+        #expect(js.contains("addEventListener(\"\(AudienceHub.pingEvent)\""))
+    }
+
     @Test("closeAll gửi closed rồi đóng luồng")
     func closeAll() async {
         let hub = AudienceHub()

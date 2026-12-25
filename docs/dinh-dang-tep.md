@@ -299,6 +299,8 @@ Gói `plan` mang theo mọi Cảnh đầu ra tự tạo của thư viện (`look
 ] }
 ```
 
+`goLive` ngoài chương trình (L6, 25/12): Kinh Thánh chiếu nhanh ghi thêm `reference` (địa chỉ chuẩn hoá, ví dụ `"Giăng 3:16"`), media chiếu thẳng ghi thêm `mediaID`. Báo cáo buổi nhóm dùng hai trường này để tách đoạn và đặt tên; nhật ký cũ không có thì vẫn đọc như trước.
+
 `setLook` (TB.1): đổi Cảnh đầu ra của một đầu ra; `target` là `program` hoặc `broadcast`. Trường thêm vào đều tuỳ chọn, nên tệp cũ đọc như trước.
 
 `captionsStart`, `captionsStop`, `captionsPause` (TP.1): bật, tắt, tạm dừng (`enabled: true`) hoặc tiếp tục (`enabled: false`) phiên dịch. Chỉ ghi khi trạng thái thật sự đổi. Nhật ký **không** ghi nội dung phụ đề.

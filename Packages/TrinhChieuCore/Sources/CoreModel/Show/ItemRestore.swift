@@ -17,11 +17,20 @@ public enum ItemRestoreKey: Sendable, Hashable, Codable {
     case mediaMuted
     /// Khối đếm ngược trên LED (TB.5 PR 3).
     case ledCountdown
+    /// Lớp Zoom đang là Dải Zoom (TB.6) hay toàn màn (L2): trả lại nguồn vào thôi thì dải thành Sân khấu toàn màn.
+    case zoomRibbon
+    /// Nguồn vào ghim ở Nền hoặc Lớp phủ (T1.27, L2): hành động đưa nguồn lên lớp Zoom gỡ nó khỏi lớp đó.
+    case layerInput(LayerKind)
 
-    /// Mọi khoá, theo thứ tự ghi và trả lại: Cảnh, media từng lớp, nguồn vào, phụ đề, thông báo, tiếng.
+    /// Lớp hình nhận nguồn vào ngoài lớp Zoom.
+    static let inputLayers: [LayerKind] = [.background, .overlay]
+
+    /// Mọi khoá, theo thứ tự ghi và trả lại: Cảnh, media từng lớp, nguồn vào (lớp Zoom, dải, Nền, Lớp phủ), phụ đề,
+    /// thông báo, tiếng. Nguồn vào ở lớp Zoom trả trước để Dải và nguồn ở Nền, Lớp phủ trả sau thắng.
     public static let all: [ItemRestoreKey] =
-        OutputTarget.allCases.map { .look($0) } + LayerKind.pinnable.map { .layerMedia($0) } + [.input]
-        + OutputTarget.allCases.map { .captions($0) } + [.stageMessage, .mediaMuted, .ledCountdown]
+        OutputTarget.allCases.map { .look($0) } + LayerKind.pinnable.map { .layerMedia($0) } + [.input, .zoomRibbon]
+        + inputLayers.map { .layerInput($0) } + OutputTarget.allCases.map { .captions($0) }
+        + [.stageMessage, .mediaMuted, .ledCountdown]
 }
 
 /// Giá trị của một ``ItemRestoreKey``.
@@ -103,6 +112,11 @@ extension ShowState {
             return .flag(mediaMuted)
         case .ledCountdown:
             return .countdown(slot: ledCountdown?.slot, style: ledCountdown?.styleID)
+        case .zoomRibbon:
+            return .flag(zoomRibbon)
+        case .layerInput(let layer):
+            if case .input(let ref)? = layers[layer] { return .input(ref.id) }
+            return .input(nil)
         }
     }
 
@@ -139,7 +153,7 @@ extension SlideAction {
         case .setLayerMedia(let layer, _):
             return [.layerMedia(layer)]
         case .setInputLive:
-            return [.input]
+            return Set<ItemRestoreKey>([.input, .zoomRibbon]).union(ItemRestoreKey.inputLayers.map { .layerInput($0) })
         case .setCaptionsVisible(let target, _):
             return [.captions(target)]
         case .setStageMessage:

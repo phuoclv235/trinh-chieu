@@ -43,6 +43,23 @@ extension ShowState {
         }
     }
 
+    /// Hoàn tác hay làm lại đưa chương trình `current` về `target` có được làm không (G2). Khoá chặn mọi bước
+    /// làm mất, đổi thứ tự hay sửa mục của chương trình đang chạy (vd ⌘Z bỏ bài vừa kéo vào lúc bài đó đang chiếu),
+    /// cũng như đổi tên chương trình. Bước chỉ thêm mục (làm lại một lần thêm) vẫn được, như ``GuardedEdit/addPlanItem``.
+    public func verdict(forReplacingPlan current: ServicePlan, with target: ServicePlan) -> EditVerdict {
+        guard isLocked, let active = activePlanID, current.id == active else {
+            return .allowed
+        }
+        var unchanged = current
+        unchanged.items = target.items
+        guard unchanged == target else {
+            // Đổi tên, ngày, giờ bắt đầu… của chương trình.
+            return .blockedByLock
+        }
+        let kept = target.items.filter { item in current.items.contains { $0.id == item.id } }
+        return kept == current.items ? .allowed : .blockedByLock
+    }
+
     /// Bộ trình chiếu và mẫu trình bày mà các mục của chương trình trỏ tới.
     static func referencedDocuments(of plan: ServicePlan) -> Set<UUID> {
         var ids: Set<UUID> = []

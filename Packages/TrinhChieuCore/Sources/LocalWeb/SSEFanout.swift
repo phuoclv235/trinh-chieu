@@ -8,14 +8,26 @@ public struct SSEMessage: Sendable, Hashable {
     public var event: String
     /// JSON một dòng.
     public var data: String
+    /// Dòng giữ kết nối gửi thành sự kiện có tên này (không có `id`, không đổi `Last-Event-ID`) thay cho dòng chú
+    /// thích. Trang web cần biết luồng còn sống (D2: trang hội chúng báo mất kết nối khi rảnh) dùng tên này, vì
+    /// `EventSource` không báo dòng chú thích lên JavaScript.
+    public var keepAliveEvent: String?
 
     public init(sequence: Int, event: String, data: String) {
         self.sequence = sequence
         self.event = event
         self.data = data
+        keepAliveEvent = nil
     }
 
     public static let keepAlive = SSEMessage(sequence: 0, event: "", data: "")
+
+    /// Dòng giữ kết nối dạng sự kiện tên `event` (xem `keepAliveEvent`).
+    public static func keepAlive(event: String) -> SSEMessage {
+        var message = SSEMessage.keepAlive
+        message.keepAliveEvent = oneLine(event)
+        return message
+    }
     public static let resyncEvent = "resync"
 
     public var isKeepAlive: Bool { event.isEmpty }
@@ -24,6 +36,9 @@ public struct SSEMessage: Sendable, Hashable {
     /// `event` bị thay bằng dấu cách để một sự kiện không thể bẻ thành hai.
     public var text: String {
         if isKeepAlive {
+            if let name = keepAliveEvent, !name.isEmpty {
+                return "event: \(name)\ndata: {}\n\n"
+            }
             return ": giữ kết nối\n\n"
         }
         return "id: \(sequence)\nevent: \(Self.oneLine(event))\ndata: \(Self.oneLine(data))\n\n"
@@ -50,12 +65,18 @@ public actor SSEFanout {
         public var replay: Int
         /// Không có gì gửi trong chừng này giây thì gửi một dòng giữ kết nối.
         public var keepAlive: TimeInterval
+        /// Tên sự kiện cho dòng giữ kết nối; `nil` là dòng chú thích (xem `SSEMessage.keepAliveEvent`).
+        public var keepAliveEvent: String?
 
-        public init(maxSubscribers: Int = 16, maxQueue: Int = 32, replay: Int = 64, keepAlive: TimeInterval = 15) {
+        public init(
+            maxSubscribers: Int = 16, maxQueue: Int = 32, replay: Int = 64, keepAlive: TimeInterval = 15,
+            keepAliveEvent: String? = nil
+        ) {
             self.maxSubscribers = max(maxSubscribers, 1)
             self.maxQueue = max(maxQueue, 1)
             self.replay = max(replay, 1)
             self.keepAlive = keepAlive.isFinite && keepAlive > 0 ? keepAlive : 15
+            self.keepAliveEvent = keepAliveEvent.flatMap { $0.isEmpty ? nil : $0 }
         }
     }
 
@@ -233,7 +254,7 @@ public actor SSEFanout {
         let current = now()
         for listener in listeners.values where listener.queue.isEmpty && !listener.closeAfterQueue {
             if current.timeIntervalSince(listener.lastSent) >= limits.keepAlive {
-                enqueue(.keepAlive, to: listener)
+                enqueue(limits.keepAliveEvent.map { SSEMessage.keepAlive(event: $0) } ?? .keepAlive, to: listener)
             }
         }
     }

@@ -397,6 +397,19 @@ struct StageStateTests {
         #expect(!stage.visibleTiles.contains(.participant(77)))
     }
 
+    @Test("L3: hai người rớt cùng lúc rồi vào lại (thứ tự Cầu nối báo bất kỳ) về đúng thứ tự đã sắp")
+    func twoRejoinKeepOrder() {
+        var stage = state(6)
+        stage.move(.participant(6), to: 1)
+        #expect(stage.order == tiles([1, 6, 2, 3, 4, 5]))
+        stage.update(roster: ZoomRoster(participants: [1, 2, 4, 5].map { person($0) }), speaker: nil)
+        #expect(stage.order == tiles([1, 2, 4, 5]))
+        let back = ZoomRoster(
+            participants: [1, 2, 4, 5].map { person($0) } + [person(83, "Người 3"), person(86, "Người 6")])
+        stage.update(roster: back, speaker: nil)
+        #expect(stage.order == tiles([1, 86, 2, 83, 4, 5]))
+    }
+
     @Test("Khoá sân khấu: người mới không hiện, người rời giữ chỗ; mở khoá thì cập nhật")
     func lockFreezesLayout() {
         var stage = state(4)

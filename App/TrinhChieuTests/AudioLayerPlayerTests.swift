@@ -31,6 +31,35 @@ import Testing
         }
     }
 
+    @Test("G10: tệp thiếu lặp một bản: lần hỏng thứ hai liền thì dừng lớp, không mở lại mãi; lần nào cũng báo")
+    func repeatedFailureGivesUp() async throws {
+        let player = AudioLayerPlayer()
+        player.setMuted(true)
+        player.url = { _ in nil }
+        var ended: [UUID] = []
+        var gaveUp: [UUID] = []
+        var failed: [MediaID] = []
+        player.onEnded = { ended.append($0) }
+        player.onGiveUp = { gaveUp.append($0) }
+        player.onFailed = { failed.append($0) }
+        let media = MediaID("cccccccccccc")
+        let first = AudioLayerState(mediaID: media, startedAt: Date(), loop: true)
+        player.audioDidChange(first, crossfade: 0)
+        for _ in 0..<50 where ended.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        // Bộ điều khiển lặp lại chính bản đó (lần phát mới).
+        let second = AudioLayerState(mediaID: media, startedAt: Date(), loop: true)
+        player.audioDidChange(second, crossfade: 0)
+        for _ in 0..<50 where gaveUp.isEmpty {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(ended == [first.playbackID])
+        #expect(gaveUp == [second.playbackID])
+        #expect(failed == [media, media])
+        player.audioDidChange(nil, crossfade: 0)
+    }
+
     @Test("Tệp tốt: phát, tạm dừng, dừng hẳn")
     func playPause() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
