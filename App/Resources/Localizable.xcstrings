@@ -69641,6 +69641,380 @@
           }
         }
       }
+    },
+    "Đã đủ %@ kết nối Claude cùng lúc. Bạn đóng bớt cửa sổ Claude Desktop hay phiên Claude Code không dùng rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already %@ Claude connections at once. Close a Claude Desktop window or Claude Code session you are not using, then try again."
+          }
+        }
+      }
+    },
+    "Việc này do màn trình chiếu làm, không phải thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The show screen does this, not the library."
+          }
+        }
+      }
+    },
+    "Câu tìm đang trống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The search text is empty."
+          }
+        }
+      }
+    },
+    "Không tìm thấy gì cho \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found for \"%@\"."
+          }
+        }
+      }
+    },
+    "Tìm thấy %@ kết quả cho \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found %@ results for \"%@\"."
+          }
+        }
+      }
+    },
+    "Không có bài này trong thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This song is not in the library."
+          }
+        }
+      }
+    },
+    "Bài \"%@\" có %@ đoạn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The song \"%@\" has %@ sections."
+          }
+        }
+      }
+    },
+    "Chưa có Kinh Thánh trong thư viện.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no Bible in the library yet."
+          }
+        }
+      }
+    },
+    "Không hiểu địa chỉ \"%@\". Ví dụ: \"Giăng 3:16-18\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot read the reference \"%@\". Example: \"Giăng 3:16-18\"."
+          }
+        }
+      }
+    },
+    "Không đọc được %@ ở bản %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot read %@ in translation %@."
+          }
+        }
+      }
+    },
+    "%@ (%@), %@ câu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@), %@ verses."
+          }
+        }
+      }
+    },
+    " Chỉ gửi %@ câu đầu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Only the first %@ verses are sent."
+          }
+        }
+      }
+    },
+    "Có %@ chương trình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ service plans."
+          }
+        }
+      }
+    },
+    "Không có chương trình này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no such service plan."
+          }
+        }
+      }
+    },
+    "Chương trình \"%@\" có %@ mục.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan \"%@\" has %@ items."
+          }
+        }
+      }
+    },
+    "Bài không còn trong thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Song no longer in the library"
+          }
+        }
+      }
+    },
+    "Tên chương trình đang trống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan name is empty."
+          }
+        }
+      }
+    },
+    "Đã tạo chương trình \"%@\" ngày %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created the service plan \"%@\" on %@."
+          }
+        }
+      }
+    },
+    "Chương trình sẽ quá %@ mục.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The service plan would exceed %@ items."
+          }
+        }
+      }
+    },
+    "Mục %@: %@ Chưa thêm mục nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Item %@: %@ No items were added."
+          }
+        }
+      }
+    },
+    "Đã thêm %@ mục vào \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %@ items to \"%@\"."
+          }
+        }
+      }
+    },
+    "không có bài này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no such song."
+          }
+        }
+      }
+    },
+    "không hiểu địa chỉ \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cannot read the reference \"%@\"."
+          }
+        }
+      }
+    },
+    "không có bản dịch %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no translation %@."
+          }
+        }
+      }
+    },
+    "không có media này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no such media."
+          }
+        }
+      }
+    },
+    "Không có mục này trong chương trình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item is not in the service plan."
+          }
+        }
+      }
+    },
+    "Mục đã ở vị trí đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The item is already in that position."
+          }
+        }
+      }
+    },
+    "Đã dời mục trong \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved the item in \"%@\"."
+          }
+        }
+      }
+    },
+    "Đã gỡ mục khỏi \"%@\".": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the item from \"%@\"."
+          }
+        }
+      }
+    },
+    "Bài mới cần tên và lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new song needs a title and lyrics."
+          }
+        }
+      }
+    },
+    "Đã tạo bài \"%@\", %@ trang. Bạn soát lời trước khi chiếu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created the song \"%@\", %@ slides. Check the lyrics before showing it."
+          }
+        }
+      }
+    },
+    "Xem trước đang là nội dung người trực chọn, không phải nội dung Claude vừa đưa lên. Gọi preview trước rồi mới lên Màn LED.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview now holds something the operator chose, not what Claude just put there. Call preview first, then go live."
+          }
+        }
+      }
+    },
+    "Hoàn tác thay đổi của Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Claude's change"
+          }
+        }
+      }
+    },
+    "Thay đổi của Claude": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude's change"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

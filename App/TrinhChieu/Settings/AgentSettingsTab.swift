@@ -158,12 +158,13 @@ struct AgentSettingsTab: View {
         if guest.lastSeen != .distantPast {
             parts.append(
                 now.timeIntervalSince(guest.lastSeen) < 60
-                    ? "vừa dùng"
+                    ? String(localized: "vừa dùng")
                     : UIText.s("lần cuối %@", "\(guest.lastSeen.formatted(date: .omitted, time: .shortened))"))
         }
         parts.append(service.standing(of: guest.name))
         return SettingsRow(
-            title: LocalizedStringKey(AgentLinkText.clientTitle(guest.name)), detail: parts.joined(separator: " · "),
+            // Tên do khách tự khai: đưa vào như chữ điền (không phải khoá) để Markdown trong tên không thành liên kết (E23).
+            title: "\(AgentLinkText.clientTitle(guest.name))", detail: parts.joined(separator: " · "),
             showsDivider: !last
         ) {
             Button("Gỡ") { service.forget(guest.name) }

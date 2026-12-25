@@ -21,8 +21,16 @@ private final class Fixture {
         library = try await LibraryStore.open(
             at: url, fileWatcher: NoFileWatching(),
             configuration: LibraryStoreConfiguration(writeDelay: .seconds(3_600)))
-        tools = AgentLibraryTools(library: library, bible: nil, defaultTranslation: { "vi1925" })
+        // "Hôm nay" cố định 20/12/2026 trưa giờ máy: chương trình mẫu ngày 27/12 nằm trong 30 ngày tới.
+        let today = Fixture.noon(2026, 12, 20)
+        tools = AgentLibraryTools(library: library, bible: nil, defaultTranslation: { "vi1925" }, now: { today })
         tools.onChange = { [unowned self] in self.changes.append($0) }
+    }
+
+    nonisolated static func noon(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)) ?? Date()
     }
 
     func close() async {
@@ -158,6 +166,21 @@ struct AgentLibraryToolsTests {
         let titles = outcome.structured["plans"]?.arrayValue?.compactMap { $0["title"]?.stringValue } ?? []
         #expect(titles.contains("Buổi nhóm Chúa Nhật"))
         #expect(!titles.contains("Cũ"))
+        await fixture.close()
+    }
+
+    @Test("list_plans không ngày: chỉ hôm nay tới 30 ngày tới, không lấy chương trình các năm trước (K17)")
+    func listPlansDefaultWindow() async throws {
+        let fixture = try await Fixture()
+        _ = await fixture.plan()
+        _ = await fixture.tools.run(.createPlan(title: "Cũ", date: "2026-01-04", start: nil))
+        _ = await fixture.tools.run(.createPlan(title: "Xa", date: "2027-03-01", start: nil))
+        _ = await fixture.tools.run(.createPlan(title: "Hôm qua", date: "2026-12-19", start: nil))
+        _ = await fixture.tools.run(.createPlan(title: "Hôm nay", date: "2026-12-20", start: nil))
+        let outcome = await fixture.tools.run(.listPlans(from: nil, to: nil))
+        let titles = Set(outcome.structured["plans"]?.arrayValue?.compactMap { $0["title"]?.stringValue } ?? [])
+        #expect(titles == ["Buổi nhóm Chúa Nhật", "Hôm nay"])
+        #expect(AgentLibraryTools.dayString(Fixture.noon(2026, 12, 20), offsetDays: 30) == "2027-01-19")
         await fixture.close()
     }
 

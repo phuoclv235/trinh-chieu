@@ -12,6 +12,10 @@ enum AgentShowTools {
     /// Bản dịch Kinh Thánh khi chưa chọn bản mặc định.
     static let fallbackTranslation = "vi1925"
 
+    /// Nội dung Claude vừa đưa lên Xem trước. `go_live` chỉ đưa lên Màn LED đúng nội dung này: người trực đổi Xem
+    /// trước sau đó (chọn bài khác, bấm thẻ) thì Claude không đẩy nhầm thứ người trực đang xem thử lên cho hội chúng (K18).
+    private(set) static var lastPreview: LiveSource?
+
     static func run(_ call: AgentCall, environment: AppEnvironment) -> AgentToolOutcome {
         guard environment.show != nil else { return .ignored("unavailable", "Thư viện chưa mở.") }
         switch call {
@@ -94,6 +98,7 @@ enum AgentShowTools {
                 "not-found", String(localized: "Không tìm thấy nội dung này, hoặc nó chưa có trang chiếu được."))
         }
         guard environment.send(.selectItem(source)) == .applied else { return refused(environment) }
+        lastPreview = source
         return .done(
             UIText.s(
                 "Đã đưa \"%@\" lên Xem trước (%@ trang). Màn LED không đổi.", "\(sequence.title)",
@@ -107,6 +112,14 @@ enum AgentShowTools {
         else {
             return .ignored(
                 "unavailable", String(localized: "Chưa có gì trên Xem trước. Bạn đưa nội dung lên Xem trước trước."))
+        }
+        guard source == lastPreview else {
+            return .ignored(
+                "preview-changed",
+                String(
+                    localized:
+                        "Xem trước đang là nội dung người trực chọn, không phải nội dung Claude vừa đưa lên. Gọi preview trước rồi mới lên Màn LED."
+                ))
         }
         guard sequence.slides.indices.contains(slideIndex), sequence.slides[slideIndex].slide.enabled else {
             return .ignored("bad-arguments", UIText.s("Trang %@ không có hoặc đang tắt.", "\(slideIndex + 1)"))
