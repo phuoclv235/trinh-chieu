@@ -64,7 +64,13 @@ struct WarningBanner: View {
             settingsTab = SettingsTab.outputs.rawValue
             openSettings()
         case .revealInFinder(let url):
-            FilePicker.revealInFinder(url)
+            // Tệp đã mất thì mở thư mục chứa nó; hỏi đĩa ở nền để ổ chậm không làm đứng màn điều khiển.
+            Task {
+                let exists = await Task.detached(priority: .userInitiated) {
+                    FileManager.default.fileExists(atPath: url.path)
+                }.value
+                FilePicker.revealInFinder(exists ? url : url.deletingLastPathComponent())
+            }
         case .openDiagnostics:
             environment.diagnostics.openFolder()
         case .unhideApp:

@@ -494,7 +494,8 @@ import os
         return RecordingProspect(
             folder: folder, volume: disk?.volume, freeBytes: free,
             minutesLeft: free.map { RecordingSpaceGuard.minutesLeft(freeBytes: $0, settings: settings) },
-            fileName: name, settings: settings, audioDescription: audioDescription())
+            fileName: name, settings: settings, audioDescription: audioDescription(),
+            isNetworkFolder: disk?.isNetwork ?? false)
     }
 
     private func readProspectDisk(_ folder: URL) {
@@ -644,14 +645,18 @@ struct ProspectDisk: Equatable, Sendable {
     var volume: String?
     var freeBytes: Int64?
     var existing: Set<String>
+    /// Thư mục nằm trên ổ mạng (đọc cùng lúc với tên ổ, ở nền).
+    var isNetwork = false
 
     static func read(_ folder: URL) -> ProspectDisk {
         let probe = FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()
+        let values = try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey, .volumeIsLocalKey])
         return ProspectDisk(
             folder: folder,
-            volume: (try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName,
+            volume: values?.volumeLocalizedName,
             freeBytes: RecordingController.freeBytes(at: probe),
-            existing: Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []))
+            existing: Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []),
+            isNetwork: values?.volumeIsLocal == false)
     }
 }
 
@@ -664,6 +669,8 @@ struct RecordingProspect {
     var fileName: String
     var settings: RecordingSettings
     var audioDescription: String
+    /// Thư mục trên ổ mạng (đã đọc ở nền; `false` khi chưa đọc xong).
+    var isNetworkFolder = false
 }
 
 // MARK: - Tự ghi theo mục (TG.2)

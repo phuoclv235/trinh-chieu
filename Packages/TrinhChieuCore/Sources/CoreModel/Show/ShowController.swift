@@ -1660,20 +1660,27 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             startAudio(next, loop: audio.loop, autoPlayItemID: nil, crossfade: false)
         } else if audio.loop {
-            startAudio(audio.mediaID, loop: true, autoPlayItemID: audio.autoPlayItemID, crossfade: false)
+            // Lặp lại chính bản đó: không ghi thêm dòng "phát" vào Nhật ký buổi nhóm mỗi vòng (tệp 4 giây là 15 dòng
+            // mỗi phút, nhật ký ghi trọn lại mỗi 5 giây, dò lỗi 25/12, B3).
+            startAudio(
+                audio.mediaID, loop: true, autoPlayItemID: audio.autoPlayItemID, crossfade: false, logged: false)
         } else {
             state.audio = nil
         }
     }
 
     /// Bắt đầu một lần phát mới. `crossfade`: thay bản đang phát bằng mờ chéo.
-    private func startAudio(_ mediaID: MediaID, loop: Bool, autoPlayItemID: UUID?, crossfade: Bool) {
+    private func startAudio(
+        _ mediaID: MediaID, loop: Bool, autoPlayItemID: UUID?, crossfade: Bool, logged: Bool = true
+    ) {
         let now = clock.now
         if crossfade, state.audio != nil {
             pendingCrossfade = Self.audioCrossfade
         }
         state.audio = AudioLayerState(mediaID: mediaID, startedAt: now, loop: loop, autoPlayItemID: autoPlayItemID)
-        record(ServiceLogEvent(at: now, type: .audioPlay, itemID: autoPlayItemID, mediaID: mediaID))
+        if logged {
+            record(ServiceLogEvent(at: now, type: .audioPlay, itemID: autoPlayItemID, mediaID: mediaID))
+        }
     }
 
     /// Thời lượng mờ dần âm thanh tối đa.
