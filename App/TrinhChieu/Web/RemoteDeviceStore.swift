@@ -14,20 +14,28 @@ enum RemoteDeviceStore {
         case devices([RemoteDevice])
         /// Không có gì đã lưu (lần đầu).
         case empty
-        /// Có mà đọc không được (hỏng, phiên bản lạ, Keychain quá hạn).
+        /// Có mà đọc ra hỏng (phiên bản lạ, dữ liệu sai).
         case unreadable
+        /// Keychain quá hạn hay từ chối sau vài lần thử: danh sách có thể vẫn còn, đọc lại sau; không được ghi đè (D10).
+        case unavailable
     }
 
-    static func load() async -> Loaded {
-        let text = await KeychainVault.inBackground(timeout: .seconds(4), fallback: String?.none) {
-            blockingRead()
+    static func load(attempts: Int = 3) async -> Loaded {
+        switch await KeychainItemRead.load(
+            service: service, account: RemoteDeviceArchive.keychainName, attempts: attempts)
+        {
+        case .missing:
+            return .empty
+        case .unavailable:
+            logger.warning("Chưa đọc được danh sách thiết bị đã ghép (Keychain quá hạn hoặc từ chối); sẽ đọc lại")
+            return .unavailable
+        case .data(let data):
+            guard let devices = RemoteDeviceArchive.decode(String(decoding: data, as: UTF8.self)) else {
+                logger.warning("Danh sách thiết bị đã ghép đọc không được; coi như chưa ghép máy nào")
+                return .unreadable
+            }
+            return .devices(devices)
         }
-        guard let text else { return .empty }
-        guard let devices = RemoteDeviceArchive.decode(text) else {
-            logger.warning("Danh sách thiết bị đã ghép đọc không được; coi như chưa ghép máy nào")
-            return .unreadable
-        }
-        return .devices(devices)
     }
 
     @discardableResult static func save(_ devices: [RemoteDevice]) async -> Bool {
@@ -46,17 +54,6 @@ enum RemoteDeviceStore {
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: RemoteDeviceArchive.keychainName,
         ]
-    }
-
-    private static func blockingRead() -> String? {
-        var query = base
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
-            return nil
-        }
-        return String(decoding: data, as: UTF8.self)
     }
 
     private static func blockingWrite(_ text: String) -> Bool {

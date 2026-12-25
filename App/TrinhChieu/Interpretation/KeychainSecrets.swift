@@ -250,3 +250,53 @@ extension Duration {
         return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
     }
 }
+
+/// Kết quả đọc một mục mật khẩu chung trong Keychain (dò lỗi 25/12, C4, D10): phân biệt "chưa có" với "đọc trục trặc",
+/// để một lần đọc quá hạn hay bị từ chối (macOS hỏi quyền sau khi cài bản ký mới) không bị coi là danh sách rỗng rồi
+/// bị ghi đè.
+enum KeychainItemRead: Sendable, Equatable {
+    case data(Data)
+    /// Mục chưa từng được lưu (`errSecItemNotFound`).
+    case missing
+    /// Quá hạn, hoặc Keychain trả lỗi khác "không có": thử lại sau có thể đọc được.
+    case unavailable
+
+    /// Đọc ở nền có thời hạn; trục trặc thì đọc lại tối đa `attempts` lần, cách nhau `pause`. Không chặn luồng chính.
+    static func load(
+        service: String, account: String, attempts: Int = 3, timeout: Duration = .seconds(4),
+        pause: Duration = .seconds(2)
+    ) async -> KeychainItemRead {
+        var result = KeychainItemRead.unavailable
+        for attempt in 0..<max(1, attempts) {
+            if attempt > 0 {
+                try? await Task.sleep(for: pause)
+                if Task.isCancelled { return .unavailable }
+            }
+            result = await KeychainVault.inBackground(timeout: timeout, fallback: KeychainItemRead.unavailable) {
+                blocking(service: service, account: account)
+            }
+            if result != .unavailable { return result }
+        }
+        return result
+    }
+
+    private static func blocking(service: String, account: String) -> KeychainItemRead {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+            kSecAttrAccount as String: account, kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: AnyObject?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        switch status {
+        case errSecSuccess:
+            guard let data = result as? Data else { return .unavailable }
+            return .data(data)
+        case errSecItemNotFound:
+            return .missing
+        default:
+            Logger(.app, "Keychain").warning("Đọc Keychain lỗi \(status, privacy: .public)")
+            return .unavailable
+        }
+    }
+}

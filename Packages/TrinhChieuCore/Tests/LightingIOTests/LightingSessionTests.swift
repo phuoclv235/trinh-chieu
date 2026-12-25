@@ -453,6 +453,14 @@ struct LightingSessionTests {
         #expect(
             make(.missing("EN1"), .down(.deviceMissing, since: 95), armed: true) == .dropped("EN1", since: wall - 5))
         #expect(make(.missing("EN1"), .ok, armed: true) == .dropped("EN1", since: wall))
+        // D11: vẫn rớt cùng dây thì giữ giờ rớt cũ, không trôi theo giờ hiện tại.
+        let first = LightingLinkStatus.dropped("EN1", since: wall - 60)
+        let later = LightingLinkStatus.make(
+            resolution: .missing("EN1"), health: .ok, armed: true, now: 160, wallNow: wall + 60, previous: first)
+        #expect(later == first)
+        let other = LightingLinkStatus.make(
+            resolution: .missing("EN2"), health: nil, armed: true, now: 160, wallNow: wall + 60, previous: first)
+        #expect(other == .dropped("EN2", since: wall + 60))
         let all: [LightingLinkStatus] = [
             .noCable, .unconfirmed(["A"]), .choose(["A", "B"]), .ready("A"), .sending("A"), .dropped("A", since: wall),
             .busy("A"),

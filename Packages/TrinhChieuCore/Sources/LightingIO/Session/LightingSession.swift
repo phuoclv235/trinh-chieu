@@ -115,7 +115,7 @@ public final class LightingSession {
         routeSink.setCable(selected?.name ?? lastUsedCable ?? "")
         let next = LightingLinkStatus.make(
             resolution: resolution, health: runner.healthSummary()[MachineRouteSink.routeID],
-            armed: routeSink.hasSubmitted, now: clock.now(), wallNow: Date())
+            armed: routeSink.hasSubmitted, now: clock.now(), wallNow: Date(), previous: link)
         if next != link { link = next }
         if resolution != cableResolution { cableResolution = resolution }
         if controller.rig != lastIssueRig {

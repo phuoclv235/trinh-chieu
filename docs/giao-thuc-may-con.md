@@ -42,7 +42,7 @@ Kiểm theo thứ tự, trước việc của từng đường:
 1. Máy gọi ngoài mạng nội bộ: `403 {"error":"not-local"}`. Tầng ứng dụng lọc bằng `PeerPolicy` và kiểm `Host` (như remote web) rồi đưa kết quả vào `NodePeer.isLocal`; `NodeSync` không dùng `ControlWeb`. Máy gọi từ dải VPN đã khai báo (TM.14) chỉ được chuyển vào `/node/…`; đường khác của máy chủ web trả `403` thân rỗng rồi đóng (mục "Đường xa").
 2. Đường lạ dưới `/node/` (kể cả `/node/media/a/b`): `404 {"error":"not-found"}`. Đúng đường sai phương thức: `405 {"error":"method"}`.
 3. `POST /node/pair` quá giới hạn tốc độ: `429`.
-4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`. Đường `/node/standby/…` gọi bằng mã của máy con không phải máy dự phòng: `403 {"error":"not-standby"}` (TM.11).
+4. Thiếu mã thiết bị, mã sai, mã của máy con đã gỡ: `401 {"error":"token"}`. Máy chủ chưa nạp được danh sách đã ghép (Keychain quá hạn, macOS đang hỏi quyền) thì mã lạ nhận `503 {"error":"credentials-pending"}` kèm `Retry-After: 5`: máy con chờ rồi nối lại, không xoá mã (C4, dò lỗi 25/12). Đường `/node/standby/…` gọi bằng mã của máy con không phải máy dự phòng: `403 {"error":"not-standby"}` (TM.11).
 5. Thân quá trần: `413 {"error":"too-large"}`. Trần: `POST /node/pair` 4 KB, `POST /node/clock` 1 KB, `POST /node/report` 256 KB, `POST /node/standby/ack` 4 KB, `POST /node/standby/request-handover` 1 KB.
 6. Thân không đọc được: `400 {"error":"body"}`.
 

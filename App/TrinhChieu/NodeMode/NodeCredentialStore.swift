@@ -16,15 +16,14 @@ enum NodeCredentialStore {
         var masterName: String?
     }
 
-    static func load() async -> Credentials? {
-        let data = await KeychainVault.inBackground(timeout: .seconds(4), fallback: ReadResult.timedOut) {
-            blockingRead()
-        }
-        switch data {
+    /// Keychain trục trặc (quá hạn, macOS đang hỏi quyền) thì đọc lại vài lần trước khi coi như chưa ghép (C4): một
+    /// lần đọc lỗi lúc mở không được làm máy con hiện mã ghép mới khi mã cũ vẫn còn.
+    static func load(attempts: Int = 5) async -> Credentials? {
+        switch await KeychainItemRead.load(service: service, account: account, attempts: attempts, pause: .seconds(3)) {
         case .missing:
             return nil
-        case .timedOut:
-            logger.warning("Đọc mã thiết bị quá hạn; coi như chưa ghép")
+        case .unavailable:
+            logger.warning("Đọc mã thiết bị không được sau nhiều lần thử; coi như chưa ghép")
             return nil
         case .data(let bytes):
             guard let credentials = try? JSONDecoder().decode(Credentials.self, from: bytes),
@@ -54,28 +53,11 @@ enum NodeCredentialStore {
         }
     }
 
-    private enum ReadResult: Sendable {
-        case data(Data)
-        case missing
-        case timedOut
-    }
-
     private static var base: [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-    }
-
-    private static func blockingRead() -> ReadResult {
-        var query = base
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
-            return .missing
-        }
-        return .data(data)
     }
 
     private static func blockingWrite(_ data: Data) -> Bool {
