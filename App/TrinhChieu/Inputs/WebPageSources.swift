@@ -23,7 +23,15 @@ final class WebPageSources {
         case noParking
     }
 
-    private(set) var statuses: [InputSourceID: Status] = [:]
+    private(set) var statuses: [InputSourceID: Status] = [:] {
+        didSet { publishProblem() }
+    }
+    /// Trang có tiến trình nội dung vượt ``WebPageLifecycle/memoryLimit`` ở lần đo gần nhất.
+    private(set) var memoryHeavy: Set<InputSourceID> = [] {
+        didSet { publishProblem() }
+    }
+    /// Thanh cảnh báo (mã `input`): trang đang lên màn bị lỗi, sập, không đỗ được, hay ngốn bộ nhớ.
+    @ObservationIgnored weak var warnings: WarningCenter?
     /// Nguồn đang Giữ hình: mọi đầu ra đứng ở khung lúc bấm (mẫu mục "Giữ hình").
     private(set) var held: Set<InputSourceID> = []
     /// Lúc bắt đầu Giữ hình, để thẻ nhắc khi quá 2 phút (không tự thả).
@@ -59,6 +67,8 @@ final class WebPageSources {
     @ObservationIgnored private var active: Set<InputSourceID> = []
     @ObservationIgnored private var pages: [InputSourceID: WebPageRef] = [:]
     @ObservationIgnored private var sweep: Task<Void, Never>?
+    @ObservationIgnored private var memoryWatch: Task<Void, Never>?
+    @ObservationIgnored private var names: [InputSourceID: String] = [:]
     @ObservationIgnored private var parkedIDs: Set<InputSourceID> = []
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
     @ObservationIgnored private let logger = Logger(.input, "WebPages")
@@ -89,12 +99,16 @@ final class WebPageSources {
             if case .webPage(let page) = source.kind { next[source.id] = page }
         }
         pages = next
+        names = Dictionary(list.sources.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         active = Set(ids).filter { next[$0] != nil }
         for id in airIDs.subtracting(onAir) where next[id]?.reloadOnAir == true {
             hosts[id]?.reload()
         }
         onAir = airIDs
-        defer { refreshAudio() }
+        defer {
+            refreshAudio()
+            publishProblem()
+        }
         for id in held where next[id] == nil { setHold(false, for: id) }
         for id in controls.keys where next[id] == nil { closeControls(id) }
         for id in active { lifecycles[id, default: WebPageLifecycle()].needed(at: now) }
@@ -192,6 +206,9 @@ final class WebPageSources {
 
     func stopAll() {
         sweep?.cancel()
+        memoryWatch?.cancel()
+        memoryWatch = nil
+        memoryHeavy.removeAll()
         audio.stop()
         for id in Array(controls.keys) { closeControls(id) }
         for id in held { hub?.setHold(false, for: id) }
@@ -228,6 +245,77 @@ final class WebPageSources {
             make(id, page: page)
         }
         publishWindows()
+        watchMemory()
+    }
+
+    // MARK: - Cảnh báo, bộ nhớ
+
+    /// Đo bộ nhớ các trang mỗi 10 giây khi có trang chạy; đọc số của nhân hệ điều hành, không chặn gì.
+    private func watchMemory() {
+        if hosts.isEmpty {
+            memoryWatch?.cancel()
+            memoryWatch = nil
+            if !memoryHeavy.isEmpty { memoryHeavy.removeAll() }
+            return
+        }
+        guard memoryWatch == nil else { return }
+        memoryWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(WebPageLifecycle.memoryCheck))
+                guard !Task.isCancelled, let self else { return }
+                measureMemory()
+            }
+        }
+    }
+
+    private func measureMemory() {
+        var heavy: Set<InputSourceID> = []
+        for (id, host) in hosts {
+            guard let bytes = host.memoryFootprint, bytes > WebPageLifecycle.memoryLimit else { continue }
+            heavy.insert(id)
+        }
+        let added = heavy.subtracting(memoryHeavy)
+        for id in added {
+            logger.warning("Trang \(id.rawValue, privacy: .public) dùng quá 1,5 GB bộ nhớ")
+        }
+        if heavy != memoryHeavy { memoryHeavy = heavy }
+    }
+
+    /// Một dòng cho thanh cảnh báo: chỉ trang đang lên màn (trang chạy sẵn lỗi thì thẻ nguồn đã báo), cộng trang ngốn
+    /// bộ nhớ. Tình trạng hết thì dòng tự mất.
+    private func publishProblem() {
+        guard let warnings else { return }
+        let problem = Self.problemText(
+            statuses: statuses, onAir: onAir, memoryHeavy: memoryHeavy, names: names)
+        if warnings.webPageProblem != problem { warnings.webPageProblem = problem }
+    }
+
+    static func problemText(
+        statuses: [InputSourceID: Status], onAir: Set<InputSourceID>, memoryHeavy: Set<InputSourceID>,
+        names: [InputSourceID: String]
+    ) -> String? {
+        func name(_ id: InputSourceID) -> String { names[id] ?? id.rawValue }
+        var lines: [String] = []
+        for id in onAir.sorted(by: { name($0) < name($1) }) {
+            switch statuses[id] {
+            case .failed(let message):
+                let format = String(localized: "Trang web \"%@\" không tải được (%@); màn chiếu giữ khung cuối.")
+                lines.append(String(format: format, name(id), message))
+            case .crashed:
+                let format = String(localized: "Trang web \"%@\" bị sập; màn chiếu giữ khung cuối, Hệ thống tự tải lại.")
+                lines.append(String(format: format, name(id)))
+            case .noParking:
+                let format = String(localized: "Trang web \"%@\" chưa lên hình: không có chỗ đỗ ngoài màn đầu ra.")
+                lines.append(String(format: format, name(id)))
+            case .loading, .running, nil:
+                break
+            }
+        }
+        for id in memoryHeavy.sorted(by: { name($0) < name($1) }) {
+            let format = String(localized: "Trang web \"%@\" dùng quá 1,5 GB bộ nhớ; bấm Tải lại khi tiện.")
+            lines.append(String(format: format, name(id)))
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: " ")
     }
 
     private func make(_ id: InputSourceID, page: WebPageRef) {

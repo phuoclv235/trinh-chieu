@@ -283,6 +283,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 })
             // TH.1: trang web đỗ ở góc màn điều khiển, không bao giờ chạm màn đầu ra.
             captureSources.webPages.outputFrames = { [weak self] in self?.outputs.outputScreenFrames ?? [] }
+            captureSources.webPages.warnings = warnings
             captureSources.webPages.isLive = { [weak self] id in self?.show?.state.layer(holdingInput: id) != nil }
             // TV.3b: Trễ tiếng của camera đang chạy lùi tiếng gửi Zoom cho khớp miệng.
             captureSources.onSendAudioDelay = { [weak self] milliseconds in

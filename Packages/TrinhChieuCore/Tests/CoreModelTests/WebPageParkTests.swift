@@ -11,11 +11,11 @@ struct WebPageParkTests {
     let size = CGSize(width: 1920, height: 1080)
     let control = CGRect(x: 0, y: 0, width: 1920, height: 1080)
 
-    @Test("Một màn: đỗ góc dưới trái, chạm đúng 40 điểm mỗi chiều")
+    @Test("Một màn: đỗ góc dưới trái, chạm đúng `overlap` điểm mỗi chiều")
     func singleScreen() throws {
         let frame = try #require(WebPagePark.place(size: size, control: control, screens: [control]))
         let touch = frame.intersection(control)
-        #expect(touch.width == 40 && touch.height == 40)
+        #expect(touch.width == WebPagePark.overlap && touch.height == WebPagePark.overlap)
         #expect(touch.minX == 0 && touch.minY == 0)
     }
 
@@ -26,9 +26,9 @@ struct WebPageParkTests {
         let screens = [control, led, prompter]
         let frame = try #require(WebPagePark.place(size: size, control: control, screens: screens))
         #expect(Self.area(frame, led) == 0 && Self.area(frame, prompter) == 0)
-        // Ba màn thẳng hàng đáy: góc nào cũng đụng màn bên cạnh, nên lộ một dải cao 40 ở cạnh dưới màn điều khiển.
+        // Ba màn thẳng hàng đáy: góc nào cũng đụng màn bên cạnh, nên lộ một dải cao `overlap` ở cạnh dưới màn điều khiển.
         let touch = frame.intersection(control)
-        #expect(touch.height == 40 && touch.width <= 1920)
+        #expect(touch.height == WebPagePark.overlap && touch.width <= 1920)
     }
 
     @Test("Màn LED cao hơn đặt bên trái, màn nhắc thấp hơn bên phải: vẫn tìm được góc")
@@ -38,7 +38,7 @@ struct WebPageParkTests {
         let frame = try #require(WebPagePark.place(size: size, control: control, screens: [control, led, prompter]))
         #expect(Self.area(frame, led) == 0 && Self.area(frame, prompter) == 0)
         let touch = frame.intersection(control)
-        #expect(touch.width == 40 && touch.height == 40)
+        #expect(touch.width == WebPagePark.overlap && touch.height == WebPagePark.overlap)
     }
 
     @Test("Bị bao kín cả bốn góc, hay cỡ hỏng: không đỗ được")
@@ -49,7 +49,7 @@ struct WebPageParkTests {
         ]
         // Bao kín cả trên lẫn dưới: không chỗ nào chỉ chạm màn điều khiển.
         #expect(WebPagePark.place(size: size, control: control, screens: [control] + around) == nil)
-        #expect(WebPagePark.place(size: CGSize(width: 10, height: 10), control: control, screens: [control]) == nil)
+        #expect(WebPagePark.place(size: CGSize(width: 1, height: 1), control: control, screens: [control]) == nil)
         #expect(
             WebPagePark.place(size: CGSize(width: Double.nan, height: 1080), control: control, screens: [control])
                 == nil)

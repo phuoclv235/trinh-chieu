@@ -11,8 +11,10 @@ import Foundation
 /// chiều, phần còn lại ra ngoài mọi màn. Không bao giờ chạm màn khác (LED, màn nhắc, màn của hình gửi Zoom).
 /// Toạ độ theo macOS: gốc dưới trái màn chính, trục y hướng lên.
 public enum WebPagePark {
-    /// Phần chạm màn mỗi chiều, tính bằng điểm. Tạm 40 (lượt 4 đã đo đủ 60 khung); lượt 5 đo mức nhỏ nhất rồi đổi.
-    public static let overlap = 40.0
+    /// Phần chạm màn mỗi chiều, tính bằng điểm. Lượt 5 (25/12, Mac Studio): chạm 40, 8, 4, 2, 1 điểm đều chụp 58–61
+    /// khung mỗi giây; chốt 2 điểm (4 điểm ảnh ở màn Retina) để chừa phần làm tròn. Cửa sổ phải đục (alpha 1): alpha 0
+    /// thì không chụp được khung nào.
+    public static let overlap = 2.0
 
     /// Góc của màn điều khiển, theo thứ tự thử: dưới trái trước (Dock của Phuoc ở cạnh trái, góc ít thấy nhất).
     public enum Corner: String, Sendable, CaseIterable {
@@ -55,7 +57,7 @@ public enum WebPagePark {
             let candidate = frame(size: size, corner: corner, control: control, overlap: overlap)
             if valid(candidate) { return candidate }
         }
-        // Trượt dọc cạnh dưới rồi cạnh trên, mỗi bước 40 điểm, cộng các mốc thẳng mép màn khác.
+        // Trượt dọc cạnh dưới rồi cạnh trên, mỗi bước 40 điểm (bước dò, không phải mức chạm), cộng các mốc thẳng mép màn khác.
         var xs: [Double] = []
         var x = control.minX - size.width + overlap
         while x <= control.maxX - overlap {
@@ -94,6 +96,10 @@ public struct WebPageLifecycle: Sendable, Hashable {
     public static let idleRelease: TimeInterval = 300
     public static let loadTimeout: TimeInterval = 15
     public static let crashBackoff: [TimeInterval] = [1, 2, 5, 10, 10]
+    /// Tiến trình nội dung của trang dùng quá mức này thì cảnh báo, không tự tắt khi đang lên màn (đặc tả mục 8).
+    public static let memoryLimit: UInt64 = 1_500_000_000
+    /// Nhịp đo bộ nhớ trang, giây.
+    public static let memoryCheck: TimeInterval = 10
 
     /// Lần cuối nguồn còn được cần (lên một đầu ra, Xem thử, cửa sổ điều khiển mở).
     public private(set) var lastNeeded: Date?

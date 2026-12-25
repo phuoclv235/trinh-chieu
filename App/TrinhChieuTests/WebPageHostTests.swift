@@ -149,3 +149,31 @@ struct TapMixerTests {
         mixer.render(input: UnsafePointer(empty.list.unsafePointer), output: output.list.unsafeMutablePointer)
     }
 }
+
+@MainActor
+@Suite("Cảnh báo Nguồn trang web (TH.1)")
+struct WebPageWarningTests {
+    @Test("Chỉ trang đang lên màn mới lên thanh cảnh báo; ngốn bộ nhớ thì báo kể cả trang chạy sẵn; ổn thì nil")
+    func problemText() {
+        let air = InputSourceID("air")
+        let ready = InputSourceID("ready")
+        let names = [air: "Kahoot", ready: "Bảng điểm"]
+        #expect(
+            WebPageSources.problemText(statuses: [air: .running], onAir: [air], memoryHeavy: [], names: names) == nil)
+        let failedReady = WebPageSources.problemText(
+            statuses: [ready: .failed("mất mạng")], onAir: [air], memoryHeavy: [], names: names)
+        #expect(failedReady == nil)
+        let crashed = WebPageSources.problemText(statuses: [air: .crashed], onAir: [air], memoryHeavy: [], names: names)
+        #expect(crashed?.contains("Kahoot") == true)
+        let heavy = WebPageSources.problemText(
+            statuses: [ready: .running], onAir: [], memoryHeavy: [ready], names: names)
+        #expect(heavy?.contains("Bảng điểm") == true)
+    }
+
+    @Test("Trang chưa có tiến trình thì không đọc bộ nhớ, không sập")
+    func footprintWithoutProcess() {
+        let host = WebPageHost(id: InputSourceID("mem"), page: WebPageRef(url: "about:blank"), scale: 2)
+        _ = host.memoryFootprint
+        host.close()
+    }
+}

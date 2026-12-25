@@ -114,6 +114,19 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         return pid_t(number.int32Value)
     }
 
+    /// Bộ nhớ thật tiến trình nội dung đang dùng (`ri_phys_footprint`), byte; `nil` khi chưa có tiến trình hay không đọc
+    /// được.
+    var memoryFootprint: UInt64? {
+        guard let pid = webProcessID else { return nil }
+        var info = rusage_info_v4()
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+            }
+        }
+        return result == 0 ? info.ri_phys_footprint : nil
+    }
+
     private var audioMuted: Bool?
 
     /// Tắt, mở tiếng ngay trong trang (lệnh nội bộ `_setPageMuted:`, có kiểm tồn tại). Bản WebKit không còn lệnh thì
