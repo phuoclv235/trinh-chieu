@@ -46,4 +46,36 @@ struct SettingsTests {
         #expect(hits.count == 1)
         await store.close()
     }
+
+    /// Dò lỗi 25/12, T24: library.json bản mới hơn (hoặc hỏng) bị ghi đè khi đổi mẫu mặc định, không giữ `.bak`.
+    @Test("library.json bản mới hơn: không ghi đè; bản hỏng: giữ .bak rồi mới ghi")
+    func protectsUnreadableLibraryInfo() async throws {
+        for (content, newer) in [(#"{"schemaVersion": 99, "id": "x"}"#, true), ("{ hỏng", false)] {
+            let dir = try TemporaryDirectory()
+            let clock = FakeClock()
+            let first = try await LibraryStore.open(
+                at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+            await first.close()
+            let infoURL = dir.url.appendingPathComponent("library.json")
+            try Data(content.utf8).write(to: infoURL)
+            let store = try await LibraryStore.open(
+                at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+            #expect(store.loadProblems.contains { $0.relativePath == "library.json" })
+            if newer {
+                await #expect(throws: LibraryStoreError.self) {
+                    try await store.setDefaultThemes(
+                        presentation: DefaultThemes.lyricsLowerThirdID, scripture: DefaultThemes.lyricsCenterID)
+                }
+                #expect(try Data(contentsOf: infoURL) == Data(content.utf8))
+            } else {
+                try await store.setDefaultThemes(
+                    presentation: DefaultThemes.lyricsLowerThirdID, scripture: DefaultThemes.lyricsCenterID)
+                let backup = dir.url.appendingPathComponent("library.json.bak")
+                #expect(try Data(contentsOf: backup) == Data(content.utf8))
+                #expect(try Data(contentsOf: infoURL) != Data(content.utf8))
+                #expect(!store.loadProblems.contains { $0.relativePath == "library.json" })
+            }
+            await store.close()
+        }
+    }
 }

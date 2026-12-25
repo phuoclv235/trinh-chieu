@@ -122,7 +122,18 @@ extension LibraryStore {
                 return .data(data)
             }
             // Đọc lỗi mà tệp vẫn còn (đang đồng bộ, bị khoá tạm): không coi là đã xoá, chờ sự kiện sau.
-            return FileManager.default.fileExists(atPath: url.path) ? .unreadable : .missing
+            if FileManager.default.fileExists(atPath: url.path) {
+                return .unreadable
+            }
+            // Cả thư mục chứa cũng mất: ổ ngoài hay NAS rớt, không phải người dùng xoá tệp. Giữ bản trong bộ nhớ, ổ có
+            // lại thì sự kiện sau đọc tiếp (TR.6; dò lỗi 25/12, T3: thư viện trong bộ nhớ bị xoá trắng).
+            var isDirectory: ObjCBool = false
+            let parent = url.deletingLastPathComponent().path
+            guard FileManager.default.fileExists(atPath: parent, isDirectory: &isDirectory), isDirectory.boolValue
+            else {
+                return .unreadable
+            }
+            return .missing
         }
         .value
     }
@@ -271,6 +282,9 @@ extension LibraryStore {
         let path = key.relativePath
         guard fingerprints[path] != nil || documentKind(of: key.id) != nil else { return }
         fingerprints[path] = nil
+        // Quên cả các bản tự ghi gần đây: tệp được đưa lại đúng nội dung cũ (Put Back của Finder, dịch vụ đồng bộ tải
+        // lại) phải được nạp lại, không bị coi là "bản Hệ thống vừa ghi" (dò lỗi 25/12, T4).
+        recentWrites[path] = nil
         if hasUnsavedChanges(key) {
             // Còn thay đổi chưa ghi: giữ bản trong bộ nhớ, ghi lại tệp.
             scheduleWrite(key)
@@ -310,6 +324,7 @@ extension LibraryStore {
             guard media[id] != nil else { return }
             media[id] = nil
             fingerprints[path] = nil
+            recentWrites[path] = nil
             indexRemove([id.rawValue])
             emit(LibraryChange(reason: .removedExternally, mediaIDs: [id]))
             return

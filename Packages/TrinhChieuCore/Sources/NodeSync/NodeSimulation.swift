@@ -1872,7 +1872,7 @@ public actor NodeSimulation {
         }
         standbySeq += 1
         let snapshot = SimSnapshot(
-            scenes: Dictionary(uniqueKeysWithValues: scenes.map { ($0.key.rawValue, $0.value) }))
+            scenes: Dictionary(scenes.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { first, _ in first }))
         if let line = NodeCoding.encodeLine(snapshot),
             let envelope = StandbyStateEnvelope(term: hub.term, seq: standbySeq, snapshot: Data(line.utf8))
         {
@@ -2656,7 +2656,8 @@ public actor NodeSimulation {
             jitterMs: node.jitter, clockError: estimate.map { $0.offset - truth },
             fastestRoundTrip: estimate?.roundTrip,
             presented: Dictionary(
-                uniqueKeysWithValues: node.presented.filter { !$0.key.isPrivate }.map { ($0.key.target, $0.value) }),
+                node.presented.filter { !$0.key.isPrivate }.map { ($0.key.target, $0.value) },
+                uniquingKeysWith: { first, _ in first }),
             presentedChannels: node.presented, playoutLags: node.playoutLags)
     }
 

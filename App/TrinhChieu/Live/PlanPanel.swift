@@ -1162,7 +1162,7 @@ private struct PlanRow: View {
         }
         Menu("Planned duration") {
             // Dấu chọn ở thời lượng hiện có của mục (T1.15 PR 2 mục 6); số lẻ (vd. 7 phút) cũng hiện để thấy giá trị.
-            let current = item.plannedDuration.flatMap { $0 > 0 ? max(1, Int(($0 / 60).rounded())) : nil }
+            let current = item.plannedDuration.flatMap { $0 > 0 ? max(1, Int(saturating: ($0 / 60).rounded())) : nil }
             let choices = [1, 2, 3, 4, 5, 8, 10, 15, 20, 30, 45, 60]
             ForEach((choices + [current].compactMap { $0 }.filter { !choices.contains($0) }).sorted(), id: \.self) {
                 minutes in

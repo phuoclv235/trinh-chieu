@@ -25,8 +25,12 @@ struct FSEventsWatcher: FileWatching {
                 var rescanAll = false
                 for index in 0..<count {
                     let flag = flags[index]
+                    // Tháo hay gắn ổ chứa thư viện cũng quét lại cả thư viện; ổ vắng thì lõi giữ nguyên bản trong bộ nhớ
+                    // (dò lỗi 25/12, T3).
                     if flag & FSEventStreamEventFlags(kFSEventStreamEventFlagMustScanSubDirs) != 0
                         || flag & FSEventStreamEventFlags(kFSEventStreamEventFlagRootChanged) != 0
+                        || flag & FSEventStreamEventFlags(kFSEventStreamEventFlagUnmount) != 0
+                        || flag & FSEventStreamEventFlags(kFSEventStreamEventFlagMount) != 0
                     {
                         rescanAll = true
                     }

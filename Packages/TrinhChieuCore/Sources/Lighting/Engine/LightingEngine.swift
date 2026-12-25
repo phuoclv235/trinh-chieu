@@ -163,7 +163,7 @@ public final class LightingEngine {
         }
         let universeList = rig.universes
         frames = universeList.map { UniverseFrame(universe: $0) }
-        let frameIndex = Dictionary(uniqueKeysWithValues: universeList.enumerated().map { ($1, $0) })
+        let frameIndex = Dictionary(universeList.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
 
         for fixture in rig.fixtures {
             guard let address = fixture.address, let frame = frameIndex[address.universe],

@@ -98,7 +98,8 @@ public enum SceneValidator {
         if scene.stacking == .base {
             result += baseIssues(scene: scene, rig: rig, profiles: profiles)
         }
-        let order = Dictionary(uniqueKeysWithValues: SceneIssue.Kind.allCases.enumerated().map { ($1, $0) })
+        let order = Dictionary(
+            SceneIssue.Kind.allCases.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let rank: [SceneIssue.Severity: Int] = [.blocking: 0, .warning: 1, .hint: 2]
         return result.enumerated().sorted { lhs, rhs in
             let left = (rank[lhs.element.severity] ?? 3, order[lhs.element.kind] ?? 0, lhs.offset)

@@ -166,7 +166,7 @@ public struct BundleImportSummary: Sendable, Hashable {
 
     /// Mặc định mọi mục trùng là Giữ cả hai (không mất gì).
     public var defaultResolutions: [UUID: ConflictResolution] {
-        Dictionary(uniqueKeysWithValues: conflicts.map { ($0.id, .keepBoth) })
+        Dictionary(conflicts.map { ($0.id, .keepBoth) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Cách xử lý gửi cho `importBundle`: đủ mọi mục trùng; mục đang lên màn (`locked`) không được Thay, về Giữ cả hai.
@@ -245,7 +245,7 @@ public struct BundleImportSummary: Sendable, Hashable {
         lead += outcome.copiedMediaCount > 0 ? UIText.s(" và %@ tệp media.", "\(outcome.copiedMediaCount)") : "."
         var rest: [String] = []
         if outcome.unchangedCount > 0 { rest.append(UIText.s("Bỏ qua %@ mục giống hệt.", "\(outcome.unchangedCount)")) }
-        let titles = Dictionary(uniqueKeysWithValues: conflicts.map { ($0.id, $0.title) })
+        let titles = Dictionary(conflicts.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
         func names(_ ids: [UUID], _ format: (String) -> String) -> String? {
             let list = ids.compactMap { titles[$0] }.sorted()
             guard !list.isEmpty else { return nil }

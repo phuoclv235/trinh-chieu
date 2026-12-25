@@ -11,7 +11,22 @@ extension LibraryStore {
         updated.defaultScriptureThemeID = scripture
         guard updated != info else { return }
         let previous = info
-        try await writeDataNow(try DocumentCoding.encode(updated), to: LibraryLayout.libraryFileName)
+        let path = LibraryLayout.libraryFileName
+        // `library.json` trên đĩa không đọc được lúc mở thư viện (dò lỗi 25/12, T24): bản mới hơn thì không ghi đè (mất
+        // trường bản mới), bản hỏng thì giữ `.bak` rồi mới ghi.
+        if let problem = loadProblems.first(where: { $0.relativePath == path }) {
+            if problem.kind == .newerSchema {
+                throw LibraryStoreError.writeFailed(
+                    path: path, reason: UIText.t("tệp do phiên bản Hệ thống mới hơn ghi, cập nhật Hệ thống rồi đổi lại")
+                )
+            }
+            let url = layout.url(path)
+            if let existing = try? Data(contentsOf: url) {
+                try LibraryLoader.writeBackup(of: existing, for: url, now: configuration.now())
+            }
+        }
+        try await writeDataNow(try DocumentCoding.encode(updated), to: path)
+        clearProblems(at: path, kinds: [.unreadable])
         info = updated
         let ids = [
             updated.id, previous.defaultThemeID, previous.defaultScriptureThemeID, presentation, scripture,

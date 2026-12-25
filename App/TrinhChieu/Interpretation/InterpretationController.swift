@@ -235,7 +235,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         let settings = InterpretationSettings(
             spokenLanguages: direction.spoken,
             outputLanguages: Dictionary(
-                uniqueKeysWithValues: direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) }),
+                direction.outputs.map { ($0.key, CaptionLanguage(rawValue: $0.value)) },
+                uniquingKeysWith: { first, _ in first }),
             // Phuoc 2026-12-02: không hiện lời gốc của người đang nói, chỉ hiện bản dịch.
             // Chỉ nghe: mỗi câu chỉ đi thẳng sang đúng ngôn ngữ của nó, không bao giờ gọi bộ dịch.
             mode: listenOnly ? .interleaved : .machine,

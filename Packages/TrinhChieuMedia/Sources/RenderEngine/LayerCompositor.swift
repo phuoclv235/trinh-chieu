@@ -950,7 +950,7 @@ final class LayerCompositor {
     /// Thứ tự vẽ: theo thứ tự lớp trong cảnh; lớp đang biến mất chen vào theo thứ tự của `LayerKind`.
     private func drawOrder(_ scene: RenderScene) -> [SlotKey] {
         var order = scene.layers.map(SlotKey.init)
-        let rank = Dictionary(uniqueKeysWithValues: LayerKind.allCases.enumerated().map { ($1, $0) })
+        let rank = Dictionary(LayerKind.allCases.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         func level(_ key: SlotKey) -> Int {
             slotKinds[key].flatMap { rank[$0] } ?? 0
         }

@@ -70,7 +70,18 @@ public struct DraftStore: Sendable {
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let data = try DocumentCoding.encode(draft)
-        try data.write(to: url(for: draft.presentationID), options: .atomic)
+        let file = url(for: draft.presentationID)
+        // Nháp do bản Hệ thống mới hơn ghi: giữ bản `.bak` trước khi ghi đè (quy tắc sao lưu; dò lỗi 25/12, T24).
+        if let existing = try? Data(contentsOf: file),
+            let header = try? DocumentCoding.decode(DraftHeader.self, from: existing),
+            header.schemaVersion > EditingDraft.currentSchemaVersion
+        {
+            try LibraryLoader.writeBackup(of: existing, for: file, now: draft.savedAt)
+            log.log(
+                .warning, "Bản nháp \(file.lastPathComponent) định dạng mới hơn: đã giữ bản .bak trước khi ghi.",
+                category: Self.logCategory, module: .lib)
+        }
+        try data.write(to: file, options: .atomic)
     }
 
     /// Nháp của bộ `presentationID`, hoặc `nil`. Tệp hỏng: ghi cảnh báo, đổi tên thành `<mã>.json.corrupt`, trả `nil`.

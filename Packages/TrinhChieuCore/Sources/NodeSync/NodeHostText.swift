@@ -26,7 +26,7 @@ public enum NodeHostText {
         guard value.isFinite else {
             return "—"
         }
-        let tenths = Int((abs(value) * 10).rounded())
+        let tenths = Int(saturating: (abs(value) * 10).rounded())
         let sign = value < 0 && tenths > 0 ? "-" : ""
         return "\(sign)\(tenths / 10),\(tenths % 10)"
     }
@@ -38,14 +38,14 @@ public enum NodeHostText {
             return "\(decimal(value / 1_000_000_000)) GB"
         }
         if value >= 1_000_000 {
-            return "\(Int((value / 1_000_000).rounded())) MB"
+            return "\(Int(saturating: (value / 1_000_000).rounded())) MB"
         }
-        return "\(Int((value / 1_000).rounded(.up))) KB"
+        return "\(Int(saturating: (value / 1_000).rounded(.up))) KB"
     }
 
     /// Khoảng thời gian ngắn: `12 giây`, `5 phút`, `3 giờ`, `2 ngày`.
     public static func duration(_ seconds: TimeInterval) -> String {
-        let value = seconds.isFinite ? max(Int(seconds), 0) : 0
+        let value = seconds.isFinite ? max(Int(saturating: seconds), 0) : 0
         if value < 60 {
             return UIText.s("%@ giây", "\(value)")
         }
@@ -350,8 +350,8 @@ public enum NodeHostText {
 
     /// Tỉ lệ khung vẽ rút gọn: "16:9", "32:9", "4:3"; số lạ thì "1920 × 1080".
     public static func aspect(_ size: PixelSize) -> String {
-        let width = Int(size.width.rounded())
-        let height = Int(size.height.rounded())
+        let width = Int(saturating: size.width.rounded())
+        let height = Int(saturating: size.height.rounded())
         guard width > 0, height > 0, size.width.isFinite, size.height.isFinite else {
             return "—"
         }
@@ -554,7 +554,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
         // Màn: các màn máy con báo, rồi các màn đã gán mà không còn báo (đã rút).
         var displays: [Display] = []
         for (index, display) in node.displays.enumerated() {
-            let size = "\(Int(display.pixelSize.width)) × \(Int(display.pixelSize.height))"
+            let size = "\(Int(saturating: display.pixelSize.width)) × \(Int(saturating: display.pixelSize.height))"
             displays.append(
                 Display(
                     id: display.id, name: display.name, detail: UIText.s("Màn %@", "\(index + 1)"),
@@ -610,7 +610,7 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
                 seenTone = .late
             } else if lagging {
                 if let roundTrip = status?.clock?.roundTrip, roundTrip >= 0.05 {
-                    seenText = UIText.s("Chậm · trễ %@ ms", "\(Int((roundTrip * 1000).rounded()))")
+                    seenText = UIText.s("Chậm · trễ %@ ms", "\(Int(saturating: (roundTrip * 1000).rounded()))")
                 } else {
                     seenText = UIText.t("Chậm")
                 }
