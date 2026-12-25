@@ -40107,17 +40107,6 @@
         }
       }
     },
-    "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện ": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The control page doesn't reach the Internet. Each phone pairs once with a 6-digit code; the pairing code never shows "
-          }
-        }
-      }
-    },
     "trên LED, màn hình nhắc hay hình gửi Zoom.": {
       "extractionState": "manual",
       "localizations": {
@@ -68857,6 +68846,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "The camera has no presets yet. Save them in Camera control (Input sources tab)."
+          }
+        }
+      }
+    },
+    "Ghi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record"
+          }
+        }
+      }
+    },
+    "%@ · 1920 × 1080 · %@ k/g": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 1920 × 1080 · %@ fps"
+          }
+        }
+      }
+    },
+    "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện trên LED, màn hình nhắc hay hình gửi Zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The control page doesn't reach the Internet. Each phone pairs once with a 6-digit code; the pairing code never shows on the LED, the stage display or the Zoom feed."
           }
         }
       }

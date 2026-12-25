@@ -11,7 +11,7 @@ import os
 @MainActor @Observable final class AppUpdater: NSObject, SPUUpdaterDelegate {
     static let releasesPage = URL(string: "https://github.com/phuoclv235/trinh-chieu/releases")
 
-    private(set) var availability: UpdateGate.Availability = .disabled(reason: "Đang khởi động.")
+    private(set) var availability: UpdateGate.Availability = .disabled(reason: String(localized: "Đang khởi động."))
     private(set) var previous: PreviousVersion.Info?
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
@@ -43,7 +43,7 @@ import os
         do {
             try controller.updater.start()
         } catch {
-            availability = .disabled(reason: "Bộ cập nhật không khởi động được.")
+            availability = .disabled(reason: String(localized: "Bộ cập nhật không khởi động được."))
             logger.error("Sparkle không khởi động: \(error.localizedDescription, privacy: .public)")
         }
     }
