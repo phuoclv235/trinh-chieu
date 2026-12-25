@@ -134,7 +134,9 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
         link.add(to: .current, forMode: .default)
         logger.info("Bắt đầu vòng vẽ \(self.label, privacy: .public)")
         while !stopped.withLock({ $0 }) {
-            _ = RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.1))
+            autoreleasepool {
+                _ = RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.1))
+            }
         }
         link.invalidate()
         logger.info("Dừng vòng vẽ \(self.label, privacy: .public)")
@@ -170,6 +172,12 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     }
 
     func metalDisplayLink(_ link: CAMetalDisplayLink, needsUpdate update: CAMetalDisplayLink.Update) {
+        // Luồng vẽ là `Thread` riêng, không có bể tự nhả: drawable, command buffer tự nhả chỉ được nhả khi luồng thoát
+        // nếu không bọc mỗi khung trong một bể (dò lỗi 25/12, B4).
+        autoreleasepool { drawFrame(update) }
+    }
+
+    private func drawFrame(_ update: CAMetalDisplayLink.Update) {
         let callbackTime = CACurrentMediaTime()
         lastTickBits.store(callbackTime.bitPattern, ordering: .relaxed)
         callbackStartedBits.store(callbackTime.bitPattern, ordering: .relaxed)
