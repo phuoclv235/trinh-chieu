@@ -281,6 +281,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                     Self.syncInputRefs(list, into: content)
                     self.show?.send(.contentDidChange(ids: []))
                 })
+            // TH.1: trang web đỗ ở góc màn điều khiển, không bao giờ chạm màn đầu ra.
+            captureSources.webPages.outputFrames = { [weak self] in self?.outputs.outputScreenFrames ?? [] }
+            captureSources.webPages.warnings = warnings
+            captureSources.webPages.isLive = { [weak self] id in self?.show?.state.layer(holdingInput: id) != nil }
             // TV.3b: Trễ tiếng của camera đang chạy lùi tiếng gửi Zoom cho khớp miệng.
             captureSources.onSendAudioDelay = { [weak self] milliseconds in
                 self?.zoomSend.audioCapture.setDelay(milliseconds: milliseconds)
@@ -291,6 +295,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 self?.audioPlayer.setDevice(uid)
             }
             clipRoute.apply(device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
+            captureSources.webPages.audio.apply(
+                device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
             zoomAudio.setDevice(settings.value.audioOutputDeviceID)
             self.engine = engine
             syncZoomRibbon()
@@ -455,7 +461,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             phase = .ready
             warmUpCommandPalette()
             outputs.displayAwake = outputs.displayAwake ?? DisplayAwake()
-            outputs.onAttachedChange = { [weak self] in self?.syncOutputCanvases() }
+            outputs.onAttachedChange = { [weak self] in
+                self?.syncOutputCanvases()
+                self?.captureSources.webPages.reparkAll()
+            }
             outputs.onMissingChange = { [weak self] missing in
                 self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
             }
@@ -769,6 +778,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.audioOutputDeviceID = uniqueID
         if engine != nil {
             clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair)
+            captureSources.webPages.audio.apply(device: uniqueID, pair: settings.value.clipAudioPair)
         } else {
             audioPlayer.setDevice(uniqueID)
         }
@@ -783,6 +793,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.clipAudioPair = pair.first == 0 ? nil : pair
         guard engine != nil else { return }
         clipRoute.apply(device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
+        captureSources.webPages.audio.apply(
+            device: settings.value.audioOutputDeviceID, pair: settings.value.clipAudioPair)
     }
 
     // MARK: - Thiết bị âm thanh (TR.6 PR 2)
@@ -809,6 +821,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         }
         // Sau khi đã tắt tiếng: rời thiết bị gộp (nếu có) rồi mới huỷ nó, để bộ phát không hỏng item (TK.1).
         clipRoute.deviceLost()
+        captureSources.webPages.audio.deviceLost()
         warnings.audioDeviceMissing = audioOutputGuard.displayName(of: uniqueID)
         logger.warning("Thiết bị âm thanh đã chọn vắng, giữ im lặng")
         diagnostics.audioDeviceLost(uniqueID)
@@ -817,6 +830,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Thiết bị có lại (hoặc bạn chọn thiết bị khác): gắn lại đúng thiết bị khi còn tắt tiếng, rồi mở tiếng.
     private func audioDeviceRegained(_ uniqueID: String?) {
         // Dựng lại thiết bị gộp của cặp kênh (TK.1) rồi mới mở tiếng, để tiếng không lọt một nhịp ra kênh 1–2.
+        captureSources.webPages.audio.apply(device: uniqueID, pair: settings.value.clipAudioPair)
         clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair) { [weak self] in
             self?.engine?.setAudioSilenced(false)
             self?.audioPlayer.setSilenced(false)
@@ -1107,6 +1121,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Lưu hộp thiết lập; nguồn đang lên lớp nào thì đưa lại lên lớp đó để vùng cắt mới có hiệu lực ngay.
     func saveCaptureSource(_ source: InputSource) {
         captureSources.commitEditing(source)
+        if let layer = show?.state.layer(holdingInput: source.id) {
+            putCaptureSource(source.id, on: layer)
+        }
+    }
+
+    /// Lưu hộp Thêm/Thiết lập trang web (TH.1 PR 3). Trang đang lên một lớp thì đẩy lại lớp đó cho khớp tên, cỡ.
+    func saveWebPage(_ source: InputSource, isNew: Bool) {
+        guard captureSources.saveWebPage(source) else { return }
+        captureSources.webPages.editing = nil
         if let layer = show?.state.layer(holdingInput: source.id) {
             putCaptureSource(source.id, on: layer)
         }

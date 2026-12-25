@@ -46,6 +46,8 @@ struct AppWarning: Identifiable, Equatable {
         case externalDevices
         /// Một máy con mất liên lạc, chậm, khác bản, thiếu media hay phông (TM.5); khoá là `NodeHostText.warningKey`.
         case node(String)
+        /// Nguồn trang web đang lên màn bị lỗi, sập, không đỗ được, hay ngốn bộ nhớ (TH.1, mã `input`).
+        case webPage
     }
 
     enum Remedy: Equatable {
@@ -116,6 +118,9 @@ struct AppWarning: Identifiable, Equatable {
 
     /// Lời báo của ``DeviceCommandDispatcher`` (N11.5): thiết bị ngoài không nhận lệnh. Gửi được lại thì tự mất.
     var deviceProblem: String?
+
+    /// Lời báo của ``WebPageSources`` (TH.1); `nil` là ổn. Tình trạng hết thì tự mất.
+    var webPageProblem: String?
 
     /// Một lời cảnh báo máy con (TM.5).
     struct NodeProblem: Equatable {
@@ -273,6 +278,9 @@ struct AppWarning: Identifiable, Equatable {
         if let problem = deviceProblem {
             result.append(AppWarning(id: .externalDevices, message: problem, remedy: .openDeviceSettings))
         }
+        if let problem = webPageProblem {
+            result.append(AppWarning(id: .webPage, message: problem, remedy: nil))
+        }
         for problem in nodeProblems where !dismissedNodes.contains(problem.key) {
             result.append(AppWarning(id: .node(problem.key), message: problem.message, remedy: .openNodeSettings))
         }
@@ -335,6 +343,8 @@ struct AppWarning: Identifiable, Equatable {
             controlProblem = nil
         case .externalDevices:
             deviceProblem = nil
+        case .webPage:
+            webPageProblem = nil
         case .node(let key):
             dismissedNodes.insert(key)
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:

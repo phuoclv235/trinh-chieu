@@ -266,6 +266,7 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
 
     public func remove(_ id: InputSourceID) {
         sources.withLock { $0[id] = nil }
+        holds.withLock { $0[id] = nil }
     }
 
     /// Nguồn đang đăng ký với mã `id`.
@@ -279,10 +280,33 @@ public final class InputFrameHub: InputFrameProvider, @unchecked Sendable {
     }
 
     public func latestTexture(for id: InputSourceID, consumer: OutputRole) -> InputFrame? {
-        guard var frame = sources.withLock({ $0[id] })?.latestFrame() else { return nil }
+        let held = holds.withLock { $0[id] }
+        guard var frame = held ?? sources.withLock({ $0[id] })?.latestFrame() else { return nil }
         frame.adjust = adjusts.withLock { $0[id] }
         frame.chroma = chromas.withLock { $0[id] }
         return frame
+    }
+
+    /// Khung giữ lại của nguồn đang "Giữ hình" (TH.1: thao tác riêng trong trang mà LED không thấy). Giữ khung là giữ
+    /// luôn bộ đệm điểm ảnh của nó (`retain`), nên bộ chụp không ghi đè lên khung đang giữ.
+    private let holds = OSAllocatedUnfairLock<[InputSourceID: InputFrame]>(initialState: [:])
+
+    /// Bật thì mọi đầu ra đứng ở khung hiện tại của nguồn `id` tới khi tắt. Nguồn chưa có khung nào thì không giữ gì
+    /// (trả `false`).
+    @discardableResult
+    public func setHold(_ on: Bool, for id: InputSourceID) -> Bool {
+        guard on else {
+            holds.withLock { $0[id] = nil }
+            return true
+        }
+        guard let frame = sources.withLock({ $0[id] })?.latestFrame() else { return false }
+        holds.withLock { $0[id] = frame }
+        return true
+    }
+
+    /// Nguồn `id` đang Giữ hình.
+    public func isHeld(_ id: InputSourceID) -> Bool {
+        holds.withLock { $0[id] != nil }
     }
 
     /// Chỉnh hình theo nguồn (N3a.2). Đổi ở đây không khởi động lại phiên bắt hình, không tạo lại texture.

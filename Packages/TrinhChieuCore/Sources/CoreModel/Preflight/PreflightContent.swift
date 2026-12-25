@@ -64,6 +64,8 @@ public struct PreflightContent: Sendable {
     public var lightActionCount = 0
     /// Điều khiển đèn đang bật trên máy này (danh mục Cảnh đèn dùng được).
     public var lightingAvailable = false
+    /// Camera PTZ mà chương trình có hành động gửi lệnh tới (TV.4 PR 3c), theo thứ tự gặp, mỗi camera một lần.
+    public var ptzDevices: [UUID] = []
 
     public init(
         plan: ServicePlan, items: [Item], missingLooks: [OutputTarget: UUID] = [:],
@@ -90,6 +92,7 @@ public struct PreflightContent: Sendable {
         var items: [Item] = []
         let directory = provider.lightSceneDirectory()
         var lightActionCount = 0
+        var ptzDevices: [UUID] = []
         // Chỉ tra theo mục của chương trình đã lưu khi bản đang kiểm đúng là bản đã lưu; bản đang soạn khác bản lưu
         // (hay chưa lưu) thì tra thẳng theo nội dung của mục, để không kiểm nhầm bản cũ.
         let saved = provider.plan(plan.id) == plan
@@ -116,6 +119,10 @@ public struct PreflightContent: Sendable {
             // Hành động đèn của các trang trong mục cũng tính (TL.8 mục 5.5); hành động khác của trang chưa kiểm.
             let slideActions = sequence?.slides.flatMap(\.slide.actions) ?? []
             lightActionCount += Self.lightActions(in: item.entryActions + slideActions, provider: provider)
+            for id in Self.ptzDevices(in: item.entryActions + slideActions, provider: provider)
+            where !ptzDevices.contains(id) {
+                ptzDevices.append(id)
+            }
             let slideLightTargets = Self.actionTargets(
                 slideActions, provider: provider, directory: directory, lightOnly: true)
             for target in Self.actionTargets(item.entryActions, provider: provider, directory: directory)
@@ -178,6 +185,7 @@ public struct PreflightContent: Sendable {
             translations: translations, plannedEnd: plannedEnd)
         content.lightActionCount = lightActionCount
         content.lightingAvailable = directory.isAvailable
+        content.ptzDevices = ptzDevices
         return content
     }
 }
@@ -268,6 +276,20 @@ extension PreflightContent {
     }
 
     /// Số hành động đèn trong `actions`, tính cả bước của Thao tác nhanh (không lồng nhau).
+    /// Camera PTZ (thiết bị có trên máy này) mà `actions` gửi lệnh VISCA tới, tính cả bước Thao tác nhanh.
+    @MainActor static func ptzDevices(in actions: [SlideAction], provider: any ShowContentProvider) -> [UUID] {
+        let steps = actions.flatMap { action -> [SlideAction] in
+            guard case .runMacro(let id) = action else { return [action] }
+            return provider.macro(id)?.steps ?? []
+        }
+        return steps.compactMap { step in
+            guard case .sendDeviceCommand(let device, .visca) = step,
+                provider.externalDevice(device)?.isPTZCamera == true
+            else { return nil }
+            return device
+        }
+    }
+
     @MainActor fileprivate static func lightActions(in actions: [SlideAction], provider: any ShowContentProvider) -> Int
     {
         actions.reduce(0) { total, action in
