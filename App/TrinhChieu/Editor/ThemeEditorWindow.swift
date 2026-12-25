@@ -91,6 +91,10 @@ struct ThemeEditorWindow: View {
         }
         .frame(minWidth: 1100, minHeight: 640)
         .background(Palette.bgPanel)
+        .background {
+            // Nút đỏ và ⌘W cũng hỏi như nút Huỷ khi còn thay đổi chưa lưu (dò lỗi 25/12, E14).
+            WindowCloseGuard(shouldClose: { !isDirty }, onBlocked: { pending = .discard })
+        }
         .onAppear { load(requested: requestedID) }
         .onChange(of: requestedID) { _, newValue in load(requested: newValue) }
         .onExitCommand { cancel() }

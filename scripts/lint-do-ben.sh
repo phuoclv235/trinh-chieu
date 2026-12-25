@@ -7,7 +7,20 @@
 # Ngoại lệ có kiểm soát: dòng mang chú thích `// do-ben: cho phép, <lý do>` ở cuối dòng hoặc ngay dòng trên.
 # Tự cho phép: `UUID(uuidString: "<chuỗi hằng>")!` và `URL(string: "<chuỗi hằng>")!` (hằng sai thì test nào nạp
 # kiểu đó cũng sập ngay, không lọt tới buổi nhóm).
+# Hai kiểu tự văng vì dữ liệu lạ (dò lỗi 25/12, C2, T15, T17, D15):
+#   - `Dictionary(uniqueKeysWithValues:)` văng khi khoá trùng (tệp có hai mã giống nhau): cấm hẳn, dùng
+#     `Dictionary(_:uniquingKeysWith:)`.
+#   - `Int(x.rounded())`, `Int(floor(x))`... văng khi x là NaN, vô hạn hay quá lớn: dùng `Int(saturating:)` (CoreModel).
+#     Các chỗ có sẵn trước 25/12 được giữ theo số đếm từng tệp ở `scripts/lint-do-ben-moc-int.txt`; tệp nào có thêm
+#     chỗ mới thì báo. Sửa bớt thì chạy `scripts/lint-do-ben.sh --ghi-moc` để hạ mốc.
 set -uo pipefail
+
+baseline="scripts/lint-do-ben-moc-int.txt"
+write_baseline=0
+if [[ ${1:-} == "--ghi-moc" ]]; then
+  write_baseline=1
+  shift
+fi
 
 cd "$(dirname "$0")/.."
 
@@ -28,8 +41,16 @@ if [[ ${#files[@]} -eq 0 ]]; then
   exit 2
 fi
 
-awk '
+awk -v baseline="$baseline" -v write_baseline="$write_baseline" '
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+BEGIN {
+  while ((getline entry < baseline) > 0) {
+    if (entry ~ /^#/ || entry == "") continue
+    split(entry, part, "\t")
+    allowedInt[part[1]] = part[2] + 0
+  }
+  close(baseline)
+}
 FNR == 1 { prev = "" }
 {
   raw = $0
@@ -55,6 +76,17 @@ FNR == 1 { prev = "" }
     rule = "as!"; hint = "dùng as? và xử lý trường hợp sai kiểu"
   } else if (line ~ /(^|[^A-Za-z0-9_])unowned([^A-Za-z0-9_]|$)/) {
     rule = "unowned"; hint = "dùng weak và guard let"
+  } else if (line ~ /uniqueKeysWithValues/) {
+    rule = "uniqueKeysWithValues"; hint = "khoá trùng làm văng app, dùng Dictionary(_:uniquingKeysWith: { first, _ in first })"
+  }
+  if (rule == "") {
+    intLine = line
+    gsub(/Int\(saturating:/, "", intLine)
+    intCall = "(^|[^A-Za-z0-9_.])U?Int(8|16|32|64)?\\("
+    if (intLine ~ (intCall ".*\\.rounded\\(") || intLine ~ (intCall "(.*[^A-Za-z0-9_.])?(round|floor|ceil|trunc)\\(")) {
+      intCount[FILENAME]++
+      intHits[FILENAME] = intHits[FILENAME] sprintf("%s:%d: cấm Int(Double) không kẹp: %s\n", FILENAME, FNR, trim(raw))
+    }
   }
   if (rule != "") {
     printf "%s:%d: cấm %s: %s\n    gợi ý: %s, hoặc thêm // do-ben: cho phép, <lý do>\n", FILENAME, FNR, rule, trim(raw), hint
@@ -62,6 +94,23 @@ FNR == 1 { prev = "" }
   }
 }
 END {
+  if (write_baseline == 1) {
+    print "# Số chỗ Int(Double) không kẹp có sẵn ở mỗi tệp (scripts/lint-do-ben.sh). Chỉ được hạ, không được tăng." > baseline
+    n = 0
+    for (file in intCount) list[++n] = file
+    for (i = 1; i <= n; i++) for (j = i + 1; j <= n; j++) if (list[j] < list[i]) { t = list[i]; list[i] = list[j]; list[j] = t }
+    for (i = 1; i <= n; i++) printf "%s\t%d\n", list[i], intCount[list[i]] > baseline
+    close(baseline)
+    printf "lint-do-ben: đã ghi mốc %d tệp vào %s\n", n, baseline
+  } else {
+    for (file in intCount) {
+      if (intCount[file] > allowedInt[file] + 0) {
+        printf "%s", intHits[file]
+        printf "    gợi ý: %s có %d chỗ, mốc cho phép %d; dùng Int(saturating:) cho chỗ mới, hoặc thêm // do-ben: cho phép, <lý do>\n", file, intCount[file], allowedInt[file] + 0
+        count += intCount[file] - (allowedInt[file] + 0)
+      }
+    }
+  }
   if (count > 0) {
     printf "\nlint-do-ben: %d chỗ có thể làm sập app khi trình chiếu (TR.1, plans/do-ben/README.md mục 5).\n", count
     exit 1

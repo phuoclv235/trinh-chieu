@@ -240,7 +240,9 @@ public struct PlanSheet: Sendable, Hashable {
     }
 
     private static func clock(_ minutes: Double) -> String {
-        let total = Int(minutes.rounded(.down)) % (24 * 60)
+        // Thời lượng cực lớn hay âm trong tệp chương trình không được làm văng app (dò lỗi 25/12, T17).
+        let day = 24 * 60
+        let total = (Int(saturating: minutes.rounded(.down)) % day + day) % day
         let hour = total / 60
         let minute = total % 60
         return (hour < 10 ? "0" : "") + String(hour) + ":" + (minute < 10 ? "0" : "") + String(minute)

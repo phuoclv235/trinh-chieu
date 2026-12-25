@@ -104,7 +104,7 @@ public struct ZoomSendGovernor: Sendable {
     public init(roles: [ZoomBridgeRole], tuning: ZoomSendTuning = .standard) {
         secondaries = Array(roles.filter(\.isSend).sorted().prefix(max(0, tuning.maxLines - 1)))
         startTier = tuning.startTier
-        tiers = Dictionary(uniqueKeysWithValues: secondaries.map { ($0, tuning.startTier) })
+        tiers = Dictionary(secondaries.map { ($0, tuning.startTier) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Bậc của một vai; `.main` luôn `full`.

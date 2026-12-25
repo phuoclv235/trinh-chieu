@@ -29,6 +29,9 @@ public struct ParsedLyrics: Sendable, Hashable {
     public var order: [Int]
     /// Văn bản có dòng "Thứ tự:" dùng được.
     public var hasExplicitOrder: Bool
+    /// Các đoạn theo đúng chỗ xuất hiện trong văn bản (chỉ số vào `sections`), kể cả đoạn chép lại nguyên văn, không
+    /// theo dòng "Thứ tự:". Để hợp nhất giữ được bài có hai đoạn cùng nhãn cùng lời (dò lỗi 25/12, T5).
+    public var written: [Int] = []
     /// Chỗ cần báo cho bạn: trang quá dài, thứ tự hát nhắc tới đoạn không có.
     public var issues: [Issue]
 
@@ -426,6 +429,7 @@ private struct LyricsParser {
         }
         flushSection(&self)
         result.order = occurrences
+        result.written = occurrences
     }
 
     /// Thêm một đoạn, hoặc trả đoạn đã có khi cùng nhãn và cùng chữ (đoạn hát lại được chép lại trong văn bản).
@@ -473,6 +477,7 @@ private struct LyricsParser {
             let key = VietText.fold(block.text)
             if let existing = sectionByKey[key] {
                 result.order.append(existing)
+                result.written.append(existing)
                 continue
             }
             let label: GroupLabel
@@ -485,6 +490,7 @@ private struct LyricsParser {
             result.sections.append(ParsedLyrics.Section(label: label, slides: [block.text], line: block.line))
             sectionByKey[key] = result.sections.count - 1
             result.order.append(result.sections.count - 1)
+            result.written.append(result.sections.count - 1)
         }
     }
 

@@ -98,6 +98,13 @@ struct PageTimingSection: View {
         }
         .onAppear { mediaID = mediaID ?? track?.mediaID }
         .onDisappear { stop(save: false) }
+        .onChange(of: presentation.id) {
+            // Đổi bài: bỏ phiên ghi và bản nhạc của bài trước, không để nhịp bài A lưu đè lên bài B (dò lỗi 25/12, E4).
+            stop(save: false)
+            dragging = nil
+            problem = nil
+            mediaID = track?.mediaID
+        }
         .task(id: session != nil) {
             // Vị trí nhạc cho dải thời gian và trang đang tới, 10 lần mỗi giây.
             while session != nil, !Task.isCancelled {
@@ -349,6 +356,8 @@ struct PageTimingSection: View {
 
     private func nextPage() {
         guard var current = session, current.mode == .recording, var recorder = current.recorder else { return }
+        // Nhạc đã hết thì đầu phát về 0: ghi mốc ở 0 sẽ xoá mọi mốc đã bấm (dò lỗi 25/12, E2). Bỏ qua lần bấm.
+        guard current.player.player.isPlaying else { return }
         let steps = self.steps
         guard current.stepIndex + 1 < steps.count else { return }
         current.stepIndex += 1
@@ -366,8 +375,8 @@ struct PageTimingSection: View {
             var recorded = recorder.finish(
                 mediaDuration: current.player.player.duration, now: Date(), name: presentation.title)
         else { return }
-        // Ghi lại thì thay nhịp cũ (giữ mã để thùng rác, gói mang đi coi là cùng một nhịp).
-        if let old = track { recorded.id = old.id }
+        // Ghi lại thì thay nhịp cũ (giữ mã để thùng rác, gói mang đi coi là cùng một nhịp). Chỉ khi đúng bài đã ghi.
+        if let old = track, old.presentationID == recorded.presentationID { recorded.id = old.id }
         environment.library?.save(recorded)
     }
 }

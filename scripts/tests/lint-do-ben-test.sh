@@ -15,8 +15,8 @@ if [[ $status -ne 1 || $reported -ne $expected ]]; then
   echo "$output"
   fail=1
 fi
-lines_expected=$(grep -n 'VI PHẠM' scripts/tests/do-ben/vi-pham/ViPham.swift | tail -n +2 | cut -d: -f1 | tr '\n' ' ')
-lines_reported=$(grep -o 'ViPham.swift:[0-9]*' <<<"$output" | cut -d: -f2 | tr '\n' ' ')
+lines_expected=$(grep -n 'VI PHẠM' scripts/tests/do-ben/vi-pham/ViPham.swift | tail -n +2 | cut -d: -f1 | sort -n | tr '\n' ' ')
+lines_reported=$(grep -o 'ViPham.swift:[0-9]*' <<<"$output" | cut -d: -f2 | sort -n | tr '\n' ' ')
 if [[ "$lines_expected" != "$lines_reported" ]]; then
   echo "LỖI: dòng báo ($lines_reported) khác dòng cần báo ($lines_expected)"
   fail=1

@@ -14,6 +14,9 @@ final class Mau {
         if cast < 0 { preconditionFailure("âm") }  // VI PHẠM
         if text == "x" { fatalError("x") }  // VI PHẠM
         let url = URL(string: "https://" + "a.b")!  // VI PHẠM
-        return number + cast + url.path.count
+        let index = Dictionary(uniqueKeysWithValues: items.map { ($0.key, $0.value) })  // VI PHẠM
+        let wide = Int((Double(number) * 1e300).rounded())  // VI PHẠM
+        let low = Int64(floor(Double(cast)))  // VI PHẠM
+        return number + cast + url.path.count + index.count + wide + Int(low)
     }
 }

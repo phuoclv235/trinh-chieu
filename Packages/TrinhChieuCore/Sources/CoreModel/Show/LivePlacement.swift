@@ -117,7 +117,8 @@ public struct LivePlacements: Sendable, Equatable, Codable {
     public func encode(to encoder: any Encoder) throws {
         var raw: [String: [String: LivePlacement]] = [:]
         for (look, layers) in byLook {
-            raw[look.uuidString] = Dictionary(uniqueKeysWithValues: layers.map { ($0.key.rawValue, $0.value) })
+            raw[look.uuidString] = Dictionary(
+                layers.map { ($0.key.rawValue, $0.value) }, uniquingKeysWith: { first, _ in first })
         }
         var container = encoder.singleValueContainer()
         try container.encode(raw)

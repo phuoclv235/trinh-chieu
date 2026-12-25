@@ -152,4 +152,44 @@ struct WatchingTests {
         #expect(store.loadProblems.isEmpty)
         await store.close()
     }
+
+    /// Dò lỗi 25/12, T3: ổ thư viện tạm không đọc được (ổ ngoài, NAS rớt) mà có sự kiện quét lại thì cả thư viện bị
+    /// gỡ khỏi bộ nhớ. Nay giữ nguyên; ổ có lại thì đọc tiếp.
+    @Test("Ổ thư viện tạm mất rồi có lại: thư viện trong bộ nhớ không bị xoá trắng")
+    func keepsLibraryWhenVolumeDisappears() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, watcher, song) = try await openLibrary(dir, clock: FakeClock())
+        let parked = dir.url.deletingLastPathComponent().appendingPathComponent("o-roi-\(UUID().uuidString)")
+        try FileManager.default.moveItem(at: dir.url, to: parked)
+        watcher.send(FileChangeEvent(urls: [], rescanAll: true))
+        await store.waitForFileEvents(count: 1)
+        watcher.send(changedFile: fileURL(dir, song.id))
+        await store.waitForFileEvents(count: 2)
+        #expect(store.presentations[song.id] == song)
+
+        try FileManager.default.moveItem(at: parked, to: dir.url)
+        watcher.send(FileChangeEvent(urls: [], rescanAll: true))
+        await store.waitForFileEvents(count: 3)
+        #expect(store.presentations[song.id] == song)
+        await store.close()
+    }
+
+    /// Dò lỗi 25/12, T4: tệp bị xoá từ ngoài rồi đưa lại đúng nội dung cũ không được nạp lại cho tới khi mở lại app.
+    @Test("Tệp bị xoá rồi đưa lại đúng nội dung cũ (Put Back): nạp lại ngay")
+    func reloadsFileRestoredWithSameContent() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, watcher, song) = try await openLibrary(dir, clock: FakeClock())
+        let url = fileURL(dir, song.id)
+        let original = try Data(contentsOf: url)
+        try FileManager.default.removeItem(at: url)
+        watcher.send(changedFile: url)
+        await store.waitForFileEvents(count: 1)
+        #expect(store.presentations[song.id] == nil)
+
+        try original.write(to: url)
+        watcher.send(changedFile: url)
+        await store.waitForFileEvents(count: 2)
+        #expect(store.presentations[song.id] == song)
+        await store.close()
+    }
 }

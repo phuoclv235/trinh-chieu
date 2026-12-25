@@ -161,6 +161,23 @@ struct SheetExportTests {
         #expect(SheetRenderer.text(sheet).contains("08:35  Giăng 3:16 · vi1925"))
     }
 
+    /// Dò lỗi 25/12, T17: `plannedDuration` cực lớn trong tệp chương trình làm văng app khi mở Xuất tờ chương trình.
+    @Test("Tờ chương trình: thời lượng cực lớn không làm văng, giờ vẫn trong ngày")
+    func planSheetHugeDuration() {
+        let plan = ServicePlan(
+            title: "Buổi nhóm", date: "2026-12-20", plannedStart: "08:30",
+            items: [
+                .note(PlanNoteItem(text: "Một", plannedDuration: 1e300)),
+                .note(PlanNoteItem(text: "Hai", plannedDuration: 1.7e308)),
+                .note(PlanNoteItem(text: "Ba", plannedDuration: 60)),
+            ])
+        let sheet = PlanSheet.build(plan, titles: { _ in nil }, mediaNames: { _ in nil })
+        #expect(sheet.rows.count == 3)
+        for time in sheet.rows.compactMap(\.time) {
+            #expect(time.count == 5 && time.contains(":"))
+        }
+    }
+
     @Test(
         "Tên tệp xuất an toàn",
         arguments: [

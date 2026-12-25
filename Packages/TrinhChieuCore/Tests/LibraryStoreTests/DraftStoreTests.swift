@@ -134,6 +134,23 @@ struct DraftStoreTests {
         #expect(fileExists(store.url(for: song.id)))
     }
 
+    /// Dò lỗi 25/12, T24: nháp do bản mới hơn ghi bị ghi đè không giữ `.bak`.
+    @Test("Ghi đè bản nháp định dạng mới hơn: giữ bản .bak trước")
+    func savingOverNewerKeepsBackup() throws {
+        let dir = try TemporaryDirectory()
+        let store = DraftStore(libraryURL: dir.url)
+        let id = fixedID(8)
+        try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
+        let text = #"{"schemaVersion": 2, "presentationID": "\#(id.uuidString)", "content": {"kind": "future"}}"#
+        try Data(text.utf8).write(to: store.url(for: id))
+        var song = makeSong(1)
+        song.id = id
+        try store.save(Self.draft(Self.edited(song), base: song))
+        let backup = store.directory.appendingPathComponent("\(id.uuidString).json.bak")
+        #expect(try Data(contentsOf: backup) == Data(text.utf8))
+        #expect(store.load(id) != nil)
+    }
+
     @Test("Bản nháp mới hơn có cấu trúc lạ: vẫn bỏ qua và giữ nguyên tệp, không coi là hỏng")
     func newerSchemaWithNewShape() throws {
         let dir = try TemporaryDirectory()

@@ -100,12 +100,18 @@ enum PortableBundleArchive {
             throw LibraryStoreError.invalidBundle(UIText.t("manifest.json không đọc được."))
         }
         var contents = Contents(manifest: manifest)
+        // Hai tệp cùng mã (vd. tên UUID chữ hoa và chữ thường) chỉ lấy tệp đầu: mã trùng làm văng hộp Mở gói và ghi
+        // hai bản vào thư viện (dò lỗi 25/12, T15).
+        var seenDocuments: Set<String> = []
+        var seenMedia: Set<MediaID> = []
         for path in Set(manifest.files).sorted() {
             let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
             guard parts.count == 2 else { continue }
             let (directory, name) = (parts[0], parts[1])
             if let kind = LibraryDocumentKind.allCases.first(where: { $0.directoryName == directory }) {
-                guard let id = LibraryLayout.documentID(fileName: name) else { continue }
+                guard let id = LibraryLayout.documentID(fileName: name),
+                    seenDocuments.insert("\(directory)/\(id.uuidString)").inserted
+                else { continue }
                 let data = try readListedEntry(path, in: archive)
                 do {
                     switch kind {
@@ -151,6 +157,7 @@ enum PortableBundleArchive {
                 }
             } else if directory == LibraryLayout.mediaDirectory {
                 if let id = LibraryLayout.mediaID(infoFileName: name) {
+                    guard seenMedia.insert(id).inserted else { continue }
                     let data = try readListedEntry(path, in: archive)
                     let info: MediaAssetInfo
                     do {
@@ -221,8 +228,36 @@ enum PortableBundleArchive {
         return data
     }
 
-    /// Giải nén một tệp media ra `destination` rồi kiểm SHA-256 khớp mã media; sai thì xoá và ném lỗi.
-    static func extractMedia(_ id: MediaID, path: String, from url: URL, to destination: URL) throws {
+    /// Kiểm media của gói vừa ghi (Bản sao lưu, TS.4) theo đúng cách nhập lại sẽ kiểm: mỗi media chép phải có tệp,
+    /// Nền chuyển động phải đọc được. Không đọc lại cả video (đắt, mã băm đã tính khi nhập vào thư viện). Dò lỗi
+    /// 25/12, T1: bản sao lưu báo tốt vì chỉ liệt kê tệp.
+    static func verifyMedia(_ contents: Contents, in url: URL) throws {
+        let archive: Archive
+        do {
+            archive = try Archive(url: url, accessMode: .read)
+        } catch {
+            throw LibraryStoreError.invalidBundle(UIText.t("không mở được tệp ZIP."))
+        }
+        for info in contents.media where info.origin.kind == .copied {
+            let path = LibraryLayout.mediaFilePath(info.id, fileExtension: info.fileExtension)
+            guard let entry = archive[path], entry.type == .file else {
+                throw LibraryStoreError.invalidBundle(UIText.s("thiếu tệp media %@.", "\(path)"))
+            }
+            if info.isGeneratedBackground {
+                let data = try readEntry(entry, in: archive, limit: UInt64(LibraryStore.generatedBackgroundMaxBytes))
+                guard (try? GeneratedBackground.decode(data)) != nil else {
+                    throw LibraryStoreError.invalidBundle(UIText.s("tệp media %@ bị hỏng.", "\(path)"))
+                }
+            }
+        }
+    }
+
+    /// Giải nén một tệp media ra `destination` rồi kiểm SHA-256 khớp mã media; sai thì xoá và ném lỗi. Nền chuyển
+    /// động (`.tcbg`) có mã ngẫu nhiên, không phải mã băm (người dùng sửa được thông số mà giữ mã), nên chỉ kiểm tệp đọc
+    /// được là Nền chuyển động (dò lỗi 25/12, T1: gói có `.tcbg` xuất được mà không nhập lại được).
+    static func extractMedia(
+        _ id: MediaID, path: String, generatedBackground: Bool = false, from url: URL, to destination: URL
+    ) throws {
         let archive: Archive
         do {
             archive = try Archive(url: url, accessMode: .read)
@@ -234,6 +269,16 @@ enum PortableBundleArchive {
         }
         try? FileManager.default.removeItem(at: destination)
         do {
+            if generatedBackground {
+                guard entry.uncompressedSize <= UInt64(LibraryStore.generatedBackgroundMaxBytes) else {
+                    throw LibraryStoreError.invalidBundle(UIText.s("tệp %@ quá lớn.", "\(path)"))
+                }
+                _ = try archive.extract(entry, to: destination)
+                guard LibraryStore.readGeneratedBackground(at: destination) != nil else {
+                    throw LibraryStoreError.invalidBundle(UIText.s("tệp media %@ bị hỏng.", "\(path)"))
+                }
+                return
+            }
             _ = try archive.extract(entry, to: destination)
             let digest = try MediaHasher.sha256(of: destination)
             guard digest.hex.hasPrefix(id.rawValue) else {

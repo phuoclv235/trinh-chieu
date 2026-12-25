@@ -18,7 +18,7 @@ struct PresentationInspector: View {
                     case .text: TextInspector()
                     case .layout: LayoutInspector()
                     case .background: BackgroundInspector()
-                    case .presentation: PresentationFields(presentation: presentation)
+                    case .presentation: PresentationFields(presentation: presentation).id(presentation.id)
                     }
                 }
                 .padding(16)
@@ -292,7 +292,9 @@ private struct ListField: View {
             }
             .onAppear { draft = value.joined(separator: ", ") }
             .onChange(of: value) { _, newValue in
-                if !isFocused { draft = newValue.joined(separator: ", ") }
+                // Giá trị đổi từ ngoài (đổi bài, Hoàn tác) khi ô còn con trỏ: bỏ chữ nháp, không ghi nháp cũ vào bài
+                // mới (dò lỗi 25/12, E3).
+                draft = newValue.joined(separator: ", ")
             }
     }
 

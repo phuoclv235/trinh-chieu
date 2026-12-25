@@ -384,6 +384,54 @@ struct BundleTests {
         #expect(progress.text == "Đang chép media 2 / 5")
     }
 
+    /// Dò lỗi 25/12, T15: gói có hai tệp cùng mã tài liệu (tên UUID chữ hoa và chữ thường) làm văng hộp Mở gói
+    /// ("Duplicate values for key"). Nay chỉ lấy tệp đầu, hộp Mở gói và nhập chạy bình thường.
+    @Test("Gói có hai tệp cùng mã: không văng, chỉ lấy một bản")
+    func duplicateDocumentID() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let source = try await makeSource(dir, clock: clock)
+        let bundle = dir.url.appendingPathComponent("chua-nhat.tcbundle")
+        try await source.store.exportBundle(planID: source.plan.id, to: bundle)
+        let song = source.songs[0]
+        let upper = "presentations/\(song.id.uuidString).json"
+        let lower = "presentations/\(song.id.uuidString.lowercased()).json"
+        let doubled = dir.url.appendingPathComponent("trung-ma.tcbundle")
+        var songData = Data()
+        try rewriteBundle(bundle, to: doubled) { path, data in
+            if path == upper { songData = data }
+            guard path == "manifest.json",
+                var object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                let files = object["files"] as? [String]
+            else { return }
+            object["files"] = files + [lower]
+            data = (try? JSONSerialization.data(withJSONObject: object)) ?? data
+        }
+        #expect(!songData.isEmpty)
+        let archive = try Archive(url: doubled, accessMode: .update)
+        let payload = songData
+        try archive.addEntry(with: lower, type: .file, uncompressedSize: Int64(payload.count)) { position, size in
+            payload.subdata(in: Int(position)..<min(Int(position) + size, payload.count))
+        }
+
+        // Thư viện đích đã có bài, để bài trong gói thành mục trùng (đường văng cũ).
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        var changed = song
+        changed.title = "Bản khác của bài"
+        target.save(changed)
+        let inspection = try await target.inspectBundle(at: doubled)
+        #expect(inspection.presentations.filter { $0.id == song.id }.count == 1)
+        let summary = BundleImportSummary(inspection)
+        #expect(summary.conflicts.filter { $0.id == song.id }.count == 1)
+        #expect(summary.defaultResolutions[song.id] == .keepBoth)
+        let outcome = try await target.importBundle(at: doubled, resolutions: summary.defaultResolutions)
+        _ = summary.doneText(outcome)
+        #expect(target.presentations.values.filter { $0.title.hasPrefix(song.title) }.count == 1)
+        await target.close()
+        await source.store.close()
+    }
+
     /// Chép gói sang tệp mới, cho phép sửa nội dung từng tệp. Hàm trả về thì tệp ZIP đã đóng.
     private func rewriteBundle(_ source: URL, to destination: URL, edit: (String, inout Data) -> Void) throws {
         let original = try Archive(url: source, accessMode: .read)

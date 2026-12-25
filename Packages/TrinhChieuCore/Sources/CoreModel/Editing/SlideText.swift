@@ -39,7 +39,8 @@ extension Slide {
     }
 
     /// Trang trống theo bố cục của `template`: cùng phần tử và nền, mã mới, chữ chính rỗng, không ghi chú, không
-    /// nhãn, đang bật. Không có mẫu thì một phần tử chữ ở ô `body`.
+    /// nhãn, không hành động, đang bật. Không có mẫu thì một phần tử chữ ở ô `body`. Hành động ("Phát âm thanh", "Tự
+    /// sang trang"...) là của riêng trang mẫu, không chép (dò lỗi 25/12, T6).
     public static func blank(like template: Slide?) -> Slide {
         guard let template else {
             return Slide(elements: [.text(TextElement(slot: .body, text: ""))])
@@ -48,6 +49,7 @@ extension Slide {
         slide.label = nil
         slide.notes = ""
         slide.enabled = true
+        _ = slide.setActions([])
         if slide.primaryTextIndex != nil {
             slide.setPrimaryText("")
         }

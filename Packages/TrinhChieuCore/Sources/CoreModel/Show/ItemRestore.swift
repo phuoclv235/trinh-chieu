@@ -108,7 +108,7 @@ extension ShowState {
 
     /// Giá trị của mọi khoá trả lại.
     func restoreValues() -> [ItemRestoreKey: ItemRestoreValue] {
-        Dictionary(uniqueKeysWithValues: ItemRestoreKey.all.map { ($0, restoreValue($0)) })
+        Dictionary(ItemRestoreKey.all.map { ($0, restoreValue($0)) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Media ghim ở `layer`.

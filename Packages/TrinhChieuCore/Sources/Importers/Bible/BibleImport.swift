@@ -295,7 +295,7 @@ struct BibleCollector {
             warn(UIText.s("Bản dịch thiếu %@ sách: %@. Hệ thống vẫn nhập các sách có.", "\(missing.count)", "\(names)"))
         }
 
-        let ordinals = Dictionary(uniqueKeysWithValues: catalog.books.map { ($0.osis, $0.ordinal) })
+        let ordinals = Dictionary(catalog.books.map { ($0.osis, $0.ordinal) }, uniquingKeysWith: { first, _ in first })
         let sorted = verses.sorted { lhs, rhs in
             let left = (ordinals[lhs.book] ?? 0, lhs.chapter, lhs.verse)
             let right = (ordinals[rhs.book] ?? 0, rhs.chapter, rhs.verse)

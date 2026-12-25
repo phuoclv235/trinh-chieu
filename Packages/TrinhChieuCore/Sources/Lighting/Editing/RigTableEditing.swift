@@ -130,7 +130,7 @@ extension RigEditing {
         }
         guard let groupID, let target = result.groups.firstIndex(where: { $0.id == groupID }) else { return result }
         result.groups[target].members.append(HeadRef(fixtureID: id))
-        let numbers = Dictionary(uniqueKeysWithValues: result.fixtures.map { ($0.id, $0.number) })
+        let numbers = Dictionary(result.fixtures.map { ($0.id, $0.number) }, uniquingKeysWith: { first, _ in first })
         result.groups[target].members.sort { (numbers[$0.fixtureID] ?? 0) < (numbers[$1.fixtureID] ?? 0) }
         return result
     }
