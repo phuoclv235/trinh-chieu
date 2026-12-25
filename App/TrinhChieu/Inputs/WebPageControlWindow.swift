@@ -73,8 +73,11 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
     func show(on screen: NSScreen?) {
         let visible =
             screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let layout = WebPagePark.controlLayout(
-            page: host.window.frame.size, barHeight: Double(Self.barHeight), visible: visible)
+        // macOS có thể nới cửa sổ có thanh tiêu đề cao hơn `barHeight` (thử tay 25/12: 46 thành 56, chồng lên trang 10
+        // điểm): đặt thử rồi tính chỗ theo chiều cao thật.
+        bar.setFrame(NSRect(x: visible.minX, y: visible.minY, width: 640, height: Self.barHeight), display: false)
+        let barHeight = max(Double(Self.barHeight), Double(bar.frame.height))
+        let layout = WebPagePark.controlLayout(page: host.window.frame.size, barHeight: barHeight, visible: visible)
         bar.setFrame(layout.bar, display: false)
         host.window.setFrame(layout.page, display: false)
         border.setFrame(
