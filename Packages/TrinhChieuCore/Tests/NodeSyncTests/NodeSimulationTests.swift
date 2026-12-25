@@ -25,6 +25,23 @@ struct NodeSimulationTests {
         #expect(first.checkedSettled)
     }
 
+    @Test("TM.19: máy lạ giả máy chủ cho đúng tệp mẫu; 20 hạt giống không gửi mã, không xoá mã, không đổi nhiệm kỳ")
+    func impostor() async throws {
+        let text = try String(
+            contentsOf: Self.fixtures.appendingPathComponent("kich-ban-may-la.jsonl"), encoding: .utf8)
+        let steps = try NodeScript.parse(text).get()
+        let first = await NodeSimulation(steps: steps).run()
+        let expected = try String(
+            contentsOf: Self.fixtures.appendingPathComponent("kich-ban-may-la.txt"), encoding: .utf8)
+        #expect(first.lines.joined(separator: "\n") + "\n" == expected)
+        #expect(first.violations.isEmpty)
+        #expect(first.nodes.allSatisfy { $0.phase == .online })
+        for seed in UInt64(1)...20 {
+            let result = await NodeSimulation(steps: steps, seed: seed).run()
+            #expect(result.violations.isEmpty, "hạt giống \(seed): \(result.violations)")
+        }
+    }
+
     @Test("TM.8: kịch bản kênh riêng cho đúng tệp mẫu; 20 hạt giống không vi phạm bất biến theo kênh")
     func lookChannels() async throws {
         let text = try String(

@@ -1386,10 +1386,13 @@ import os
         let known = Set(nodes.map(\.id))
         playoutRaisedFrom = playoutRaisedFrom.filter { byID[$0.key]?.linkGrade == .weak }
         let settings = environment?.settings.value.nodeHost ?? NodeHostSettings()
+        // TM.19: máy con đang nối mà chưa chứng minh máy chủ lần nào là bản cũ, thẻ nhắc cập nhật.
+        let proved = await router.registry.provedNodeIDs
         let fresh = nodes.map { node in
             var row = NodeRow(
                 node: node, status: byID[node.id], manifest: manifest, masterVersion: Self.appVersion, now: now,
                 lookNames: lookNames)
+            row.attachProofHint(proved: proved.contains(node.id), connected: byID[node.id]?.connected == true)
             row.attachLoweredPicture(
                 sources: pictureParts[node.id] ?? [], isReduced: reducedPictures.contains(node.id))
             if let part = relayParts[node.id] {
@@ -2039,7 +2042,8 @@ import os
             serve: { request, peer, transport in
                 let isFar = peer.origin == .remote
                 let nodePeer = NodePeer(
-                    address: peer.address, isLocal: peer.origin != .outside, link: isFar ? .far : .lan)
+                    address: peer.address, isLocal: peer.origin != .outside, link: isFar ? .far : .lan,
+                    localAddress: transport.localAddress)
                 var identify: NodeConnection.Identify?
                 if isFar {
                     identify = { nodeID in await transport.identify(device: nodeID.description) }

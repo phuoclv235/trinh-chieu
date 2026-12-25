@@ -168,6 +168,8 @@ public struct NodeWindowInput: Sendable, Equatable {
     public var isFar: Bool
     /// Đường xa đang yếu (TM.18, mẫu `node-window-audio-status-weak`).
     public var isWeak = false
+    /// Máy chủ chưa xác minh được (TM.19, ``NodeClientEffect/masterUnverified(_:)``); `nil` khi đã xác minh.
+    public var unverified: NodeMasterUnverified?
 
     public init(
         nodeName: String, phase: NodeClientPhase, hasCredentials: Bool, masterName: String? = nil,
@@ -344,6 +346,22 @@ public enum NodeModeText {
         }
     }
 
+    /// Dòng tình trạng khi máy chủ chưa xác minh được (TM.19 mục 6).
+    public static func unverifiedLine(_ reason: NodeMasterUnverified) -> String {
+        switch reason {
+        case .refused:
+            UIText.t(
+                "Máy chủ không nhận ra máy này. Hệ thống giữ hình cuối và đang thử lại. Nếu bạn đã cài lại máy chủ, bấm Rời máy chủ này… rồi ghép lại."
+            )
+        case .mismatch:
+            UIText.t(
+                "Có máy tự nhận là máy chủ nhưng không xác minh được. Hệ thống bỏ qua máy đó và đang tìm máy chủ đã ghép."
+            )
+        case .outdated:
+            UIText.t("Máy chủ đang chạy bản cũ nên chưa xác minh được. Hãy cập nhật Hệ thống trên máy chủ.")
+        }
+    }
+
     public static func window(_ input: NodeWindowInput) -> NodeWindowText {
         let master = input.masterName ?? UIText.t("máy chủ")
         let pairing = NodeScreenPlan.isPairing(phase: input.phase, hasCredentials: input.hasCredentials)
@@ -429,6 +447,13 @@ public enum NodeModeText {
                     "Máy chủ gửi cảnh máy này chưa đọc được. Máy này giữ hình đang chiếu, không nhận cảnh mới tới khi ")
                 + UIText.t("hai máy cùng bản Hệ thống.")
             holds = true
+        }
+        // TM.19: máy chủ chưa xác minh được thì dòng tình trạng nói rõ lý do (giữ hình như mất liên lạc).
+        if let reason = input.unverified, !pairing {
+            notice = unverifiedLine(reason)
+            if case .online = input.phase {
+                tone = .late
+            }
         }
         let clock: String
         if pairing {

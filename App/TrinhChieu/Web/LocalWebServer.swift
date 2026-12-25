@@ -373,6 +373,11 @@ final class NWTransport: WebTransport, @unchecked Sendable {
         onIdentify?(device) ?? true
     }
 
+    /// Địa chỉ phía máy này (TM.19, ký vào `addr` của `POST /node/prove`). Đọc lúc đã có yêu cầu nên kết nối đã sẵn sàng.
+    var localAddress: String? {
+        connection.currentPath?.localEndpoint.flatMap(LocalWebServer.address(of:))
+    }
+
     func receive(maximum: Int) async -> [UInt8]? {
         guard !isClosed else { return nil }
         return await withCheckedContinuation { continuation in

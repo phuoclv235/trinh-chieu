@@ -10,24 +10,24 @@
    2.005 A lưu mã thiết bị
    2.005 A ẩn mã ghép
    2.005 A pha: đang nối
-   2.007 A pha: đã nối
+   2.009 A pha: đã nối
    2.110 B lưu mã thiết bị
    2.110 B ẩn mã ghép
    2.110 B pha: đang nối
-   2.158 B pha: đã nối
-   2.158 B lựa chọn tiếng: off, đường xa
+   2.202 B pha: đã nối
+   2.205 B lựa chọn tiếng: off, đường xa
    5.000 máy chủ gán A·D1 → program
    5.000 máy chủ gán B·D2 → program
    5.001 A gán vai: D1→program
-   5.021 B gán vai: D2→program
+   5.022 B gán vai: D2→program
    6.000 máy chủ đặt độ trễ phát B 1000 ms
-   6.025 B độ trễ phát 1000 ms
+   6.021 B độ trễ phát 1000 ms
    7.000 máy chủ đổi Danh sách cần có v1 (1 mục)
    7.000 máy chủ đặt Trang chờ: trang-cho sau 30 giây
    7.001 A lựa chọn tiếng: off
    7.003 A nhận Danh sách cần có v1 (1 mục)
-   7.025 B lựa chọn tiếng: off, đường xa
-   7.066 B nhận Danh sách cần có v1 (1 mục)
+   7.022 B lựa chọn tiếng: off, đường xa
+   7.064 B nhận Danh sách cần có v1 (1 mục)
    8.000 máy chủ cảnh báo A: thiếu 1 media
    8.000 máy chủ cảnh báo B: thiếu 1 media
    9.000 B có tệp trang-cho
@@ -35,30 +35,30 @@
   60.000 máy chủ bật LIVE
   61.000 máy chủ phát program r1
   61.001 A vẽ program e1 r1 đủ
-  62.000 B vẽ program e1 r1 đủ lệch mốc +0.0 ms
+  62.000 B vẽ program e1 r1 đủ lệch mốc +0.1 ms
  161.000 máy chủ phát program r2
  161.001 A vẽ program e1 r2 đủ
- 161.999 B vẽ program e1 r2 đủ lệch mốc -0.9 ms
+ 162.000 B vẽ program e1 r2 đủ lệch mốc +0.2 ms
  261.000 máy chủ phát program r3
  261.001 A vẽ program e1 r3 đủ
- 262.000 B vẽ program e1 r3 đủ lệch mốc -0.3 ms
+ 261.999 B vẽ program e1 r3 đủ lệch mốc -0.5 ms
  361.000 máy chủ phát program r4
  361.001 A vẽ program e1 r4 đủ
- 361.999 B vẽ program e1 r4 đủ lệch mốc -0.6 ms
+ 362.000 B vẽ program e1 r4 đủ lệch mốc +0.1 ms
  461.000 máy chủ phát program r5
  461.001 A vẽ program e1 r5 đủ
- 462.000 B vẽ program e1 r5 đủ lệch mốc +0.1 ms
+ 462.000 B vẽ program e1 r5 đủ lệch mốc +0.0 ms
  561.000 máy chủ phát program r6
  561.001 A vẽ program e1 r6 đủ
- 562.000 B vẽ program e1 r6 đủ lệch mốc +0.1 ms
+ 561.999 B vẽ program e1 r6 đủ lệch mốc -0.6 ms
  600.000 B trễ mạng 170 ms
- 623.000 máy chủ cảnh báo B: đường yếu
+ 621.000 máy chủ cảnh báo B: đường yếu
  661.000 máy chủ phát program r7
  661.001 A vẽ program e1 r7 đủ
  662.001 B vẽ program e1 r7 đủ lệch mốc +0.7 ms
  761.000 máy chủ phát program r8
  761.001 A vẽ program e1 r8 đủ
- 761.999 B vẽ program e1 r8 đủ lệch mốc -0.8 ms
+ 761.999 B vẽ program e1 r8 đủ lệch mốc -0.6 ms
  840.000 B trễ mạng 20 ms
  861.000 máy chủ phát program r9
  861.001 A vẽ program e1 r9 đủ
@@ -66,13 +66,13 @@
  877.000 máy chủ cảnh báo B: hết
  961.000 máy chủ phát program r10
  961.001 A vẽ program e1 r10 đủ
- 962.000 B vẽ program e1 r10 đủ lệch mốc +0.3 ms
+ 961.999 B vẽ program e1 r10 đủ lệch mốc -0.6 ms
 1061.000 máy chủ phát program r11
 1061.001 A vẽ program e1 r11 đủ
-1062.000 B vẽ program e1 r11 đủ lệch mốc +0.0 ms
+1062.000 B vẽ program e1 r11 đủ lệch mốc -0.3 ms
 1161.000 máy chủ phát program r12
 1161.001 A vẽ program e1 r12 đủ
-1162.000 B vẽ program e1 r12 đủ lệch mốc +0.2 ms
+1162.001 B vẽ program e1 r12 đủ lệch mốc +0.7 ms
 1202.000 B đứt mạng
 1202.001 B pha: nối lại lần 1
 1202.502 B pha: nối lại lần 2
@@ -80,45 +80,45 @@
 1205.504 B pha: nối lại lần 4
 1207.000 B nối lại mạng
 1207.000 máy chủ cảnh báo B: chậm
-1207.066 B pha: đã nối
+1207.064 B pha: đã nối
 1208.000 máy chủ cảnh báo B: hết
 1261.000 máy chủ phát program r13
 1261.001 A vẽ program e1 r13 đủ
 1262.000 B vẽ program e1 r13 đủ lệch mốc -0.1 ms
 1361.000 máy chủ phát program r14
 1361.001 A vẽ program e1 r14 đủ
-1362.000 B vẽ program e1 r14 đủ lệch mốc +0.4 ms
+1362.000 B vẽ program e1 r14 đủ lệch mốc -0.1 ms
 1461.000 máy chủ phát program r15
 1461.001 A vẽ program e1 r15 đủ
-1462.001 B vẽ program e1 r15 đủ lệch mốc +0.6 ms
+1462.000 B vẽ program e1 r15 đủ lệch mốc +0.0 ms
 1500.000 B trễ mạng 170 ms
 1523.000 máy chủ cảnh báo B: đường yếu
 1561.000 máy chủ phát program r16
 1561.001 A vẽ program e1 r16 đủ
-1562.000 B vẽ program e1 r16 đủ lệch mốc -0.1 ms
+1562.000 B vẽ program e1 r16 đủ lệch mốc -0.2 ms
 1661.000 máy chủ phát program r17
 1661.001 A vẽ program e1 r17 đủ
-1662.000 B vẽ program e1 r17 đủ lệch mốc -0.2 ms
+1662.000 B vẽ program e1 r17 đủ lệch mốc +0.0 ms
 1740.000 B trễ mạng 20 ms
 1761.000 máy chủ phát program r18
 1761.001 A vẽ program e1 r18 đủ
-1762.001 B vẽ program e1 r18 đủ lệch mốc +0.5 ms
+1762.001 B vẽ program e1 r18 đủ lệch mốc +0.6 ms
 1777.000 máy chủ cảnh báo B: hết
 1861.000 máy chủ phát program r19
 1861.001 A vẽ program e1 r19 đủ
-1862.000 B vẽ program e1 r19 đủ lệch mốc -0.3 ms
+1862.000 B vẽ program e1 r19 đủ lệch mốc +0.0 ms
 1961.000 máy chủ phát program r20
 1961.001 A vẽ program e1 r20 đủ
 1962.000 B vẽ program e1 r20 đủ lệch mốc +0.1 ms
 2061.000 máy chủ phát program r21
 2061.001 A vẽ program e1 r21 đủ
-2062.000 B vẽ program e1 r21 đủ lệch mốc +0.3 ms
+2061.999 B vẽ program e1 r21 đủ lệch mốc -0.6 ms
 2161.000 máy chủ phát program r22
 2161.001 A vẽ program e1 r22 đủ
-2162.000 B vẽ program e1 r22 đủ lệch mốc -0.2 ms
+2162.000 B vẽ program e1 r22 đủ lệch mốc +0.2 ms
 2261.000 máy chủ phát program r23
 2261.001 A vẽ program e1 r23 đủ
-2262.000 B vẽ program e1 r23 đủ lệch mốc -0.2 ms
+2262.000 B vẽ program e1 r23 đủ lệch mốc +0.0 ms
 2361.000 máy chủ phát program r24
 2361.001 A vẽ program e1 r24 đủ
 2362.000 B vẽ program e1 r24 đủ lệch mốc -0.1 ms
@@ -126,10 +126,10 @@
 2423.000 máy chủ cảnh báo B: đường yếu
 2461.000 máy chủ phát program r25
 2461.001 A vẽ program e1 r25 đủ
-2462.000 B vẽ program e1 r25 đủ lệch mốc +0.1 ms
+2462.000 B vẽ program e1 r25 đủ lệch mốc -0.1 ms
 2561.000 máy chủ phát program r26
 2561.001 A vẽ program e1 r26 đủ
-2562.000 B vẽ program e1 r26 đủ lệch mốc +0.4 ms
+2562.000 B vẽ program e1 r26 đủ lệch mốc -0.4 ms
 2640.000 B trễ mạng 20 ms
 2661.000 máy chủ phát program r27
 2661.001 A vẽ program e1 r27 đủ
@@ -137,13 +137,13 @@
 2677.000 máy chủ cảnh báo B: hết
 2761.000 máy chủ phát program r28
 2761.001 A vẽ program e1 r28 đủ
-2762.000 B vẽ program e1 r28 đủ lệch mốc +0.3 ms
+2761.999 B vẽ program e1 r28 đủ lệch mốc -0.8 ms
 2861.000 máy chủ phát program r29
 2861.001 A vẽ program e1 r29 đủ
 2862.000 B vẽ program e1 r29 đủ lệch mốc -0.1 ms
 2961.000 máy chủ phát program r30
 2961.001 A vẽ program e1 r30 đủ
-2961.999 B vẽ program e1 r30 đủ lệch mốc -1.0 ms
+2962.000 B vẽ program e1 r30 đủ lệch mốc +0.0 ms
 3000.000 B đứt mạng
 3000.001 B pha: nối lại lần 1
 3000.502 B pha: nối lại lần 2
@@ -156,96 +156,100 @@
 3017.507 B pha: nối lại lần 7
 3022.508 B pha: nối lại lần 8
 3027.509 B pha: nối lại lần 9
-3028.335 B hiện Trang chờ trang-cho
+3028.330 B hiện Trang chờ trang-cho
 3032.510 B pha: nối lại lần 10
 3037.511 B pha: nối lại lần 11
 3040.000 B nối lại mạng
-3040.066 B pha: đã nối
+3040.068 B pha: đã nối
 3041.000 máy chủ cảnh báo B: đường yếu
-3041.066 B thôi Trang chờ
+3041.068 B thôi Trang chờ
 3061.000 máy chủ phát program r31
 3061.000 máy chủ cảnh báo B: hết
 3061.001 A vẽ program e1 r31 đủ
-3062.000 B vẽ program e1 r31 đủ lệch mốc -0.3 ms
+3061.999 B vẽ program e1 r31 đủ lệch mốc -0.7 ms
 3161.000 máy chủ phát program r32
 3161.001 A vẽ program e1 r32 đủ
-3162.000 B vẽ program e1 r32 đủ lệch mốc +0.3 ms
+3162.000 B vẽ program e1 r32 đủ lệch mốc +0.4 ms
 3261.000 máy chủ phát program r33
 3261.001 A vẽ program e1 r33 đủ
-3262.001 B vẽ program e1 r33 đủ lệch mốc +0.6 ms
+3262.000 B vẽ program e1 r33 đủ lệch mốc -0.2 ms
 3361.000 máy chủ phát program r34
 3361.001 A vẽ program e1 r34 đủ
-3362.000 B vẽ program e1 r34 đủ lệch mốc +0.0 ms
+3361.999 B vẽ program e1 r34 đủ lệch mốc -0.6 ms
 3461.000 máy chủ phát program r35
 3461.001 A vẽ program e1 r35 đủ
-3462.000 B vẽ program e1 r35 đủ lệch mốc +0.0 ms
+3462.000 B vẽ program e1 r35 đủ lệch mốc -0.1 ms
 3561.000 máy chủ phát program r36
 3561.001 A vẽ program e1 r36 đủ
-3562.001 B vẽ program e1 r36 đủ lệch mốc +0.6 ms
+3562.000 B vẽ program e1 r36 đủ lệch mốc -0.2 ms
 3600.000 máy chủ mở lại
 3600.000 máy chủ cảnh báo A: mất liên lạc
 3600.000 máy chủ cảnh báo B: mất liên lạc
 3600.001 A pha: nối lại lần 1
 3600.003 A pha: đã nối
-3600.003 A lựa chọn tiếng: off
-3600.003 A vẽ program e2 r1 đủ
-3600.005 A nhận Danh sách cần có v1 (1 mục)
+3600.005 A pha: đang nối
+3600.007 A pha: đã nối
+3600.007 A lựa chọn tiếng: off
+3600.007 A vẽ program e2 r1 đủ
+3600.009 A nhận Danh sách cần có v1 (1 mục)
 3600.024 B pha: nối lại lần 1
-3600.068 B pha: đã nối
-3600.071 B độ trễ phát 0 ms
-3600.071 B lựa chọn tiếng: off, đường xa
-3600.071 B độ trễ phát 1000 ms
-3600.071 B vẽ program e2 r1 đủ
-3600.113 B nhận Danh sách cần có v1 (1 mục)
+3600.570 B pha: đã nối
+3600.615 B pha: đang nối
+3600.661 B pha: đã nối
+3600.662 B độ trễ phát 0 ms
+3600.662 B lựa chọn tiếng: off, đường xa
+3600.662 B độ trễ phát 1000 ms
+3600.662 B vẽ program e2 r1 đủ
+3600.707 B nhận Danh sách cần có v1 (1 mục)
 3601.000 máy chủ cảnh báo A: thiếu 1 media
 3601.000 máy chủ cảnh báo B: hết
 3661.000 máy chủ phát program r2
 3661.001 A vẽ program e2 r2 đủ
-3661.999 B vẽ program e2 r2 đủ lệch mốc -0.7 ms
+3662.000 B vẽ program e2 r2 đủ lệch mốc +0.2 ms
 3761.000 máy chủ phát program r3
 3761.001 A vẽ program e2 r3 đủ
-3762.000 B vẽ program e2 r3 đủ lệch mốc +0.2 ms
+3762.000 B vẽ program e2 r3 đủ lệch mốc +0.1 ms
 3861.000 máy chủ phát program r4
 3861.001 A vẽ program e2 r4 đủ
-3862.000 B vẽ program e2 r4 đủ lệch mốc +0.1 ms
+3862.000 B vẽ program e2 r4 đủ lệch mốc -0.3 ms
 3900.000 B trễ mạng 170 ms
 3923.000 máy chủ cảnh báo B: đường yếu
 3961.000 máy chủ phát program r5
 3961.001 A vẽ program e2 r5 đủ
-3962.000 B vẽ program e2 r5 đủ lệch mốc +0.5 ms
+3962.000 B vẽ program e2 r5 đủ lệch mốc +0.1 ms
 4061.000 máy chủ phát program r6
 4061.001 A vẽ program e2 r6 đủ
-4062.000 B vẽ program e2 r6 đủ lệch mốc +0.0 ms
+4062.000 B vẽ program e2 r6 đủ lệch mốc -0.4 ms
 4140.000 B trễ mạng 20 ms
 4161.000 máy chủ phát program r7
 4161.001 A vẽ program e2 r7 đủ
-4162.000 B vẽ program e2 r7 đủ lệch mốc -0.4 ms
+4162.000 B vẽ program e2 r7 đủ lệch mốc -0.3 ms
 4177.000 máy chủ cảnh báo B: hết
 4261.000 máy chủ phát program r8
 4261.001 A vẽ program e2 r8 đủ
-4262.000 B vẽ program e2 r8 đủ lệch mốc +0.2 ms
+4261.999 B vẽ program e2 r8 đủ lệch mốc -0.7 ms
 4361.000 máy chủ phát program r9
 4361.001 A vẽ program e2 r9 đủ
-4362.000 B vẽ program e2 r9 đủ lệch mốc +0.5 ms
+4362.000 B vẽ program e2 r9 đủ lệch mốc +0.3 ms
 4461.000 máy chủ phát program r10
 4461.001 A vẽ program e2 r10 đủ
-4462.001 B vẽ program e2 r10 đủ lệch mốc +0.5 ms
+4462.000 B vẽ program e2 r10 đủ lệch mốc -0.3 ms
 4561.000 máy chủ phát program r11
 4561.001 A vẽ program e2 r11 đủ
-4562.000 B vẽ program e2 r11 đủ lệch mốc -0.2 ms
+4562.000 B vẽ program e2 r11 đủ lệch mốc -0.1 ms
 4600.000 B đứt mạng
 4600.001 B pha: nối lại lần 1
 4600.502 B pha: nối lại lần 2
 4601.503 B pha: nối lại lần 3
 4603.504 B pha: nối lại lần 4
-4604.000 máy chủ cảnh báo B: chậm
+4605.000 máy chủ cảnh báo B: chậm
 4607.505 B pha: nối lại lần 5
 4612.506 B pha: nối lại lần 6
-4614.000 máy chủ cảnh báo B: mất liên lạc
+4615.000 máy chủ cảnh báo B: mất liên lạc
 4617.507 B pha: nối lại lần 7
 4622.508 B pha: nối lại lần 8
 4627.509 B pha: nối lại lần 9
-4628.638 B hiện Trang chờ trang-cho
+4629.197 B hiện Trang chờ trang-cho
 4632.510 B pha: nối lại lần 10
 4637.511 B pha: nối lại lần 11
 4642.512 B pha: nối lại lần 12
@@ -293,9 +297,9 @@
 4832.550 B pha: nối lại lần 50
 4837.551 B pha: nối lại lần 51
 4840.000 B nối lại mạng
-4840.063 B pha: đã nối
-4840.066 B thôi Trang chờ
-4840.066 B vẽ program e2 r13 đủ lệch mốc +78066.1 ms
+4840.071 B pha: đã nối
+4840.071 B thôi Trang chờ
+4840.071 B vẽ program e2 r13 đủ lệch mốc +78070.9 ms
 4841.000 máy chủ cảnh báo B: đường yếu
 4861.000 máy chủ phát program r14
 4861.000 máy chủ cảnh báo B: hết
@@ -303,7 +307,7 @@
 4862.000 B vẽ program e2 r14 đủ lệch mốc +0.3 ms
 4961.000 máy chủ phát program r15
 4961.001 A vẽ program e2 r15 đủ
-4961.999 B vẽ program e2 r15 đủ lệch mốc -0.5 ms
+4962.000 B vẽ program e2 r15 đủ lệch mốc +0.0 ms
 5061.000 máy chủ phát program r16
 5061.001 A vẽ program e2 r16 đủ
 5062.000 B vẽ program e2 r16 đủ lệch mốc +0.2 ms
@@ -311,78 +315,78 @@
 5123.000 máy chủ cảnh báo B: đường yếu
 5161.000 máy chủ phát program r17
 5161.001 A vẽ program e2 r17 đủ
-5162.001 B vẽ program e2 r17 đủ lệch mốc +0.6 ms
+5162.000 B vẽ program e2 r17 đủ lệch mốc +0.2 ms
 5261.000 máy chủ phát program r18
 5261.001 A vẽ program e2 r18 đủ
-5262.000 B vẽ program e2 r18 đủ lệch mốc +0.4 ms
+5262.001 B vẽ program e2 r18 đủ lệch mốc +1.0 ms
 5340.000 B trễ mạng 20 ms
 5361.000 máy chủ phát program r19
 5361.001 A vẽ program e2 r19 đủ
-5361.999 B vẽ program e2 r19 đủ lệch mốc -0.8 ms
+5362.001 B vẽ program e2 r19 đủ lệch mốc +0.9 ms
 5377.000 máy chủ cảnh báo B: hết
 5461.000 máy chủ phát program r20
 5461.001 A vẽ program e2 r20 đủ
-5462.001 B vẽ program e2 r20 đủ lệch mốc +0.6 ms
+5462.000 B vẽ program e2 r20 đủ lệch mốc +0.0 ms
 5561.000 máy chủ phát program r21
 5561.001 A vẽ program e2 r21 đủ
-5562.000 B vẽ program e2 r21 đủ lệch mốc +0.2 ms
+5562.000 B vẽ program e2 r21 đủ lệch mốc -0.1 ms
 5661.000 máy chủ phát program r22
 5661.001 A vẽ program e2 r22 đủ
-5662.000 B vẽ program e2 r22 đủ lệch mốc +0.1 ms
+5662.000 B vẽ program e2 r22 đủ lệch mốc -0.3 ms
 5761.000 máy chủ phát program r23
 5761.001 A vẽ program e2 r23 đủ
-5762.000 B vẽ program e2 r23 đủ lệch mốc +0.2 ms
+5762.001 B vẽ program e2 r23 đủ lệch mốc +0.6 ms
 5800.000 máy chủ đặt độ trễ phát B 1500 ms
-5800.021 B độ trễ phát 1500 ms
+5800.022 B độ trễ phát 1500 ms
 5861.000 máy chủ phát program r24
 5861.001 A vẽ program e2 r24 đủ
-5862.500 B vẽ program e2 r24 đủ lệch mốc +0.0 ms
+5862.500 B vẽ program e2 r24 đủ lệch mốc +0.1 ms
 5961.000 máy chủ phát program r25
 5961.001 A vẽ program e2 r25 đủ
-5962.501 B vẽ program e2 r25 đủ lệch mốc +0.6 ms
+5962.500 B vẽ program e2 r25 đủ lệch mốc -0.2 ms
 6061.000 máy chủ phát program r26
 6061.001 A vẽ program e2 r26 đủ
-6062.500 B vẽ program e2 r26 đủ lệch mốc +0.0 ms
+6062.500 B vẽ program e2 r26 đủ lệch mốc -0.1 ms
 6161.000 máy chủ phát program r27
 6161.001 A vẽ program e2 r27 đủ
-6162.500 B vẽ program e2 r27 đủ lệch mốc +0.4 ms
+6162.500 B vẽ program e2 r27 đủ lệch mốc +0.2 ms
 6261.000 máy chủ phát program r28
 6261.001 A vẽ program e2 r28 đủ
-6262.500 B vẽ program e2 r28 đủ lệch mốc -0.3 ms
+6262.500 B vẽ program e2 r28 đủ lệch mốc +0.1 ms
 6300.000 B trễ mạng 170 ms
 6321.000 máy chủ cảnh báo B: đường yếu
 6361.000 máy chủ phát program r29
 6361.001 A vẽ program e2 r29 đủ
-6362.500 B vẽ program e2 r29 đủ lệch mốc +0.5 ms
+6362.500 B vẽ program e2 r29 đủ lệch mốc -0.2 ms
 6461.000 máy chủ phát program r30
 6461.001 A vẽ program e2 r30 đủ
-6462.501 B vẽ program e2 r30 đủ lệch mốc +0.7 ms
+6462.500 B vẽ program e2 r30 đủ lệch mốc -0.2 ms
 6540.000 B trễ mạng 20 ms
 6561.000 máy chủ phát program r31
 6561.001 A vẽ program e2 r31 đủ
-6562.499 B vẽ program e2 r31 đủ lệch mốc -0.5 ms
+6562.500 B vẽ program e2 r31 đủ lệch mốc +0.1 ms
 6577.000 máy chủ cảnh báo B: hết
 6661.000 máy chủ phát program r32
 6661.001 A vẽ program e2 r32 đủ
 6662.500 B vẽ program e2 r32 đủ lệch mốc -0.1 ms
 6761.000 máy chủ phát program r33
 6761.001 A vẽ program e2 r33 đủ
-6762.500 B vẽ program e2 r33 đủ lệch mốc -0.2 ms
+6762.500 B vẽ program e2 r33 đủ lệch mốc +0.3 ms
 6861.000 máy chủ phát program r34
 6861.001 A vẽ program e2 r34 đủ
-6862.500 B vẽ program e2 r34 đủ lệch mốc -0.2 ms
+6862.500 B vẽ program e2 r34 đủ lệch mốc +0.1 ms
 7000.000 máy chủ tắt LIVE
 7200.000 máy chủ phát program r35
 7200.001 A vẽ program e2 r35 đủ
-7201.500 B vẽ program e2 r35 đủ lệch mốc +0.4 ms
+7201.500 B vẽ program e2 r35 đủ lệch mốc +0.0 ms
 7650.000 trạng thái A: online, đang nối, cảnh báo: thiếu 1 media
 7650.000 trạng thái B: online, đang nối, cảnh báo: không
-7650.000 đường B: đường xa, good, khứ hồi 44.9 ms, dao động 1.8 ms, mất gói 0.0%
+7650.000 đường B: đường xa, good, khứ hồi 44.9 ms, dao động 2.3 ms, mất gói 0.0%
 7650.000 đồng hồ A: lệch ước lượng +0.0 ms, thật +0.0 ms, sai +0.0 ms, khứ hồi 2.0 ms
-7650.000 đồng hồ B: lệch ước lượng +2499.4 ms, thật +2500.0 ms, sai +0.6 ms, khứ hồi 41.0 ms
+7650.000 đồng hồ B: lệch ước lượng +2500.2 ms, thật +2500.0 ms, sai -0.2 ms, khứ hồi 41.3 ms
 7651.000 nhật ký: Nhật ký phòng phụ, buổi nhóm ngày 15/1/2027, từ 8:01:00 đến 9:56:39
 7651.000 nhật ký: 8:01:00 B đã nối, đường xa
-7651.000 nhật ký: 8:10:23 Đường yếu 4 phút 14 giây
+7651.000 nhật ký: 8:10:21 Đường yếu 4 phút 16 giây
 7651.000 nhật ký: 8:20:01 Mất liên lạc 7 giây
 7651.000 nhật ký: 8:20:08 Đã nối lại
 7651.000 nhật ký: 8:25:23 Đường yếu 4 phút 14 giây
@@ -392,8 +396,8 @@
 7651.000 nhật ký: 8:50:41 Đã nối lại
 7651.000 nhật ký: 8:50:41 Đường yếu 20 giây
 7651.000 nhật ký: 9:05:23 Đường yếu 4 phút 14 giây
-7651.000 nhật ký: 9:16:38 Mất liên lạc 4 phút 2 giây
-7651.000 nhật ký: 9:17:08 Hiện Trang chờ 3 phút 32 giây
+7651.000 nhật ký: 9:16:39 Mất liên lạc 4 phút 2 giây
+7651.000 nhật ký: 9:17:09 Hiện Trang chờ 3 phút 32 giây
 7651.000 nhật ký: 9:20:41 Đã nối lại
 7651.000 nhật ký: 9:20:41 Đường yếu 20 giây
 7651.000 nhật ký: 9:25:23 Đường yếu 4 phút 14 giây

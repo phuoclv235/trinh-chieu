@@ -73,11 +73,14 @@ public struct NodePeer: Sendable, Hashable {
     public var isLocal: Bool
     /// Đường nối (TM.14): `far` khi máy gọi ở dải VPN. Tầng ứng dụng đổi từ `PeerOrigin.remote`.
     public var link: NodeLink
+    /// Địa chỉ phía máy này của kết nối TCP (TM.19), để ký `addr` của `POST /node/prove`; `nil` thì `addr` rỗng.
+    public var localAddress: String?
 
-    public init(address: String, isLocal: Bool, link: NodeLink = .lan) {
+    public init(address: String, isLocal: Bool, link: NodeLink = .lan, localAddress: String? = nil) {
         self.address = address
         self.isLocal = isLocal
         self.link = link
+        self.localAddress = localAddress
     }
 }
 
@@ -229,6 +232,8 @@ public actor NodeRouter {
     /// Số lần `POST /node/pair` tối đa từ một địa chỉ trong `pairWindow` giây.
     public static let pairAttemptsPerWindow = 6
     public static let pairWindow: TimeInterval = 60
+    /// Số lần `POST /node/prove` tối đa từ một địa chỉ trong `pairWindow` giây (TM.19).
+    public static let proveAttemptsPerWindow = 30
     /// Số địa chỉ nhớ để giới hạn tốc độ tối đa.
     static let maxTrackedAddresses = 256
     /// Độ dài mã media tối đa trên đường dẫn.
@@ -244,6 +249,7 @@ public actor NodeRouter {
     private let manifest: ManifestProvider?
     private let clock: @Sendable () -> Date
     private var pairAttempts: [String: [Date]] = [:]
+    private var proveAttempts: [String: [Date]] = [:]
     /// Danh sách đã ghép chưa nạp được (Keychain quá hạn, macOS đang hỏi quyền; C4 dò lỗi 25/12): mã thiết bị lạ trả
     /// `503` kèm `Retry-After` thay vì `401`, để máy con chờ rồi nối lại chứ không xoá mã và đòi ghép lại.
     public private(set) var credentialsPending = false
@@ -268,6 +274,8 @@ public actor NodeRouter {
     enum Route: Equatable {
         case pair
         case pairPoll(String)
+        /// TM.19: máy chủ chứng minh mình trước khi máy con gửi mã (`POST /node/prove`), không cần mã.
+        case prove
         case events
         case scene
         case clock
@@ -294,7 +302,7 @@ public actor NodeRouter {
 
         var method: String {
             switch self {
-            case .pair, .clock, .report, .leave, .uplink, .standbyAck, .standbyRequestHandover: "POST"
+            case .pair, .prove, .clock, .report, .leave, .uplink, .standbyAck, .standbyRequestHandover: "POST"
             case .pairPoll, .events, .scene, .manifest, .media, .input, .programAudio, .term, .standbyLibrary,
                 .standbyFile, .standbySettings, .standbyRegistry:
                 "GET"
@@ -313,6 +321,7 @@ public actor NodeRouter {
         init?(path: String) {
             switch path {
             case "/node/pair": self = .pair
+            case NodeProof.path: self = .prove
             case "/node/events": self = .events
             case "/node/scene": self = .scene
             case "/node/clock": self = .clock
@@ -372,6 +381,8 @@ public actor NodeRouter {
                 return Self.error(400, "request-id")
             }
             return await poll(requestID, now: now)
+        case .prove:
+            return await prove(request, peer: peer, now: now)
         default:
             break
         }
@@ -499,7 +510,7 @@ public actor NodeRouter {
             // Máy con rời có chủ ý: gỡ ngay (mã chết, luồng còn mở nhận `revoked`) thay vì báo mất liên lạc.
             await revoke(nodeID)
             return Self.encoded(200, ["result": "ok"])
-        case .pair, .pairPoll:
+        case .pair, .pairPoll, .prove:
             return Self.error(404, "not-found")
         }
     }
@@ -508,7 +519,7 @@ public actor NodeRouter {
 
     /// Gỡ máy con: mã chết, luồng nhận `revoked`.
     public func revoke(_ nodeID: NodeID) async {
-        await registry.revoke(nodeID)
+        await registry.revoke(nodeID, now: clock())
         await hub.revoke(nodeID)
     }
 
@@ -570,6 +581,31 @@ public actor NodeRouter {
         case .busy:
             return Self.withHeader(Self.error(429, "busy"), "Retry-After", "30")
         }
+    }
+
+    /// `POST /node/prove` (TM.19 mục 4.1): không đọc `Authorization`; ký bằng mã của máy con kèm địa chỉ phía máy chủ
+    /// của kết nối này (`NodePeer.localAddress`), để máy lạ chuyển tiếp câu hỏi sang máy chủ thật cũng không dùng được.
+    private func prove(_ request: HTTPRequest, peer: NodePeer, now: Date) async -> NodeResponse {
+        guard Self.allowAttempt(&proveAttempts, from: peer.address, limit: Self.proveAttemptsPerWindow, now: now) else {
+            return Self.withHeader(Self.error(429, "rate"), "Retry-After", String(Int(Self.pairWindow)))
+        }
+        guard request.body.count <= NodeProof.maxBodyBytes else {
+            return Self.error(413, "too-large")
+        }
+        guard let body = Self.decode(NodeProveRequest.self, request.body) else {
+            return Self.error(400, "body")
+        }
+        guard NodeProof.isWellFormedNonce(body.nonce) else {
+            return Self.error(400, "nonce")
+        }
+        let addr = peer.localAddress.flatMap(NodeProof.normalizedAddress) ?? ""
+        guard
+            let reply = await registry.proveReply(
+                nodeID: body.nodeID, nonce: body.nonce, term: hub.term, epoch: hub.epoch, addr: addr, now: now)
+        else {
+            return Self.error(404, "unknown-node")
+        }
+        return Self.encoded(200, reply)
     }
 
     private func poll(_ requestID: UUID, now: Date) async -> NodeResponse {
@@ -692,19 +728,26 @@ public actor NodeRouter {
 
     /// Cửa sổ trượt: tối đa `pairAttemptsPerWindow` lần trong `pairWindow` giây mỗi địa chỉ. Bảng có trần.
     private func allowPairAttempt(from address: String, now: Date) -> Bool {
-        let recent = (pairAttempts[address] ?? []).filter { now.timeIntervalSince($0) < Self.pairWindow }
-        guard recent.count < Self.pairAttemptsPerWindow else {
-            pairAttempts[address] = recent
+        Self.allowAttempt(&pairAttempts, from: address, limit: Self.pairAttemptsPerWindow, now: now)
+    }
+
+    /// Cửa sổ trượt `pairWindow` giây, tối đa `limit` lần mỗi địa chỉ; bảng có trần `maxTrackedAddresses`.
+    private static func allowAttempt(
+        _ table: inout [String: [Date]], from address: String, limit: Int, now: Date
+    ) -> Bool {
+        let recent = (table[address] ?? []).filter { now.timeIntervalSince($0) < pairWindow }
+        guard recent.count < limit else {
+            table[address] = recent
             return false
         }
-        pairAttempts[address] = recent + [now]
-        if pairAttempts.count > Self.maxTrackedAddresses {
-            pairAttempts = pairAttempts.filter { entry in
-                entry.value.contains { now.timeIntervalSince($0) < Self.pairWindow }
+        table[address] = recent + [now]
+        if table.count > maxTrackedAddresses {
+            table = table.filter { entry in
+                entry.value.contains { now.timeIntervalSince($0) < pairWindow }
             }
             // Vẫn quá trần (bị dội từ rất nhiều địa chỉ): quên các địa chỉ khác, giữ địa chỉ đang gọi.
-            if pairAttempts.count > Self.maxTrackedAddresses {
-                pairAttempts = [address: recent + [now]]
+            if table.count > maxTrackedAddresses {
+                table = [address: recent + [now]]
             }
         }
         return true

@@ -70015,6 +70015,61 @@
           }
         }
       }
+    },
+    "Máy con %@ thấy một máy khác tự nhận là máy chủ. Hệ thống đã bỏ qua máy đó. Hãy kiểm tra các máy trong mạng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node %@ saw another Mac claiming to be the host. The system ignored it. Check the computers on the network."
+          }
+        }
+      }
+    },
+    "Nên cập nhật Hệ thống trên máy con này để nối an toàn hơn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update the system on this node for a more secure connection."
+          }
+        }
+      }
+    },
+    "Máy chủ không nhận ra máy này. Hệ thống giữ hình cuối và đang thử lại. Nếu bạn đã cài lại máy chủ, bấm Rời máy chủ này… rồi ghép lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host doesn't recognize this Mac. The system keeps the last picture and is retrying. If you reinstalled the host, click Leave this host… and pair again."
+          }
+        }
+      }
+    },
+    "Có máy tự nhận là máy chủ nhưng không xác minh được. Hệ thống bỏ qua máy đó và đang tìm máy chủ đã ghép.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Mac claims to be the host but couldn't be verified. The system ignores it and is looking for the paired host."
+          }
+        }
+      }
+    },
+    "Máy chủ đang chạy bản cũ nên chưa xác minh được. Hãy cập nhật Hệ thống trên máy chủ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host runs an older version, so it can't be verified yet. Update the system on the host."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
