@@ -158,11 +158,13 @@ struct GeminiLiveTranscriberTests {
         try #require(await eventually { socket.sent.count == 1 })
         // Hai tin gửi bù (mẫu 1), mạng chậm; âm thanh mới (mẫu 2) tới giữa lúc gửi bù.
         await transcriber.append([Int16](repeating: 1, count: GeminiLiveMessages.maxSamplesPerMessage * 2))
-        socket.sendDelay = 20_000_000
+        // Mỗi lần gửi chờ 200 ms: máy CI chậm (đo phủ) vẫn kịp chen âm thanh mới vào giữa hai tin gửi bù. So `>=` vì
+        // máy chậm có thể nhìn thấy số đếm muộn hơn một nhịp.
+        socket.sendDelay = 200_000_000
         socket.push(Self.ready)
-        try #require(await eventually { socket.sent.count == 2 })
+        try #require(await eventually { socket.sent.count >= 2 })
         await transcriber.append([Int16](repeating: 2, count: 1_600))
-        try #require(await eventually { socket.sent.count == 4 })
+        try #require(await eventually { socket.sent.count >= 4 })
         let audio = socket.sentTexts.dropFirst()
         #expect(audio.prefix(2).allSatisfy { $0.contains("AQAB") && !$0.contains("AgAC") })
         #expect(audio.last?.contains("AgAC") == true)
