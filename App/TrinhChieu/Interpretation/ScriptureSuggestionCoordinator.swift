@@ -18,8 +18,8 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
 
     /// Nhãn loại trên thẻ (mẫu `design/live.html`, "Gợi ý câu").
     var kindTitle: String {
-        if suggestion.kind == .paraphrase { return "Diễn ý" }
-        if suggestion.level == .likely { return "Chưa chắc" }
+        if suggestion.kind == .paraphrase { return String(localized: "Diễn ý") }
+        if suggestion.level == .likely { return String(localized: "Chưa chắc") }
         switch suggestion.kind {
         case .spokenReference: return String(localized: "Nghe địa chỉ")
         case .followUp: return String(localized: "Nói tiếp")
@@ -467,21 +467,10 @@ actor SuggestionWorker {
             let verses = YieldingVerses(base: translation.allVerses(), yields: yields)
             return VerseQuoteIndex(verses: verses, language: language)
         }
-        let timer = Task {
-            try? await Task.sleep(for: deadline)
-        }
-        return await withTaskGroup(of: VerseQuoteIndex?.self) { group in
-            group.addTask { await build.value }
-            group.addTask {
-                await timer.value
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            timer.cancel()
-            build.cancel()
-            return first
-        }
+        // Z7: nhóm tác vụ chờ hết việc con nên hạn cũ không có tác dụng; chạy đua bằng `Preflight.withDeadline`.
+        let index = await Preflight.withDeadline(deadline) { await build.value }
+        if index == nil { build.cancel() }
+        return index
     }
 
     /// Có cuộc họp trên máy (phần mềm họp chạy hoặc Hệ thống đang trong phòng Zoom): dựng chỉ mục chậm lại, nhường

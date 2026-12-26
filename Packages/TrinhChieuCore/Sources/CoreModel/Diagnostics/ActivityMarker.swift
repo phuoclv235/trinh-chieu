@@ -96,6 +96,13 @@ public final class CommandBreadcrumbs: @unchecked Sendable {
     /// Ghi một lệnh.
     public func record(_ command: ShowCommand) {
         lock.lock()
+        // Nhạc lặp sang vòng mới liên tục: một dấu là đủ, để 20 lệnh gần nhất vẫn còn lệnh của người điều khiển (B3).
+        if case .advanceAudio = command, filled > 0,
+            case .advanceAudio? = slots[(nextSlot - 1 + Self.capacity) % Self.capacity]
+        {
+            lock.unlock()
+            return
+        }
         slots[nextSlot] = command
         nextSlot = (nextSlot + 1) % Self.capacity
         filled = min(filled + 1, Self.capacity)

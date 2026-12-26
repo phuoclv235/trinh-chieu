@@ -276,7 +276,11 @@ import os
                 _ = await recorder.finish(timeout: 2)
                 return
             }
-            attachSurface(engine: engine, recorder: recorder, settings: settings)
+            // Z13: không gắn được đầu ra ghi hình thì thôi ghi (trước đây vẫn báo đang ghi, tệp chỉ có tiếng).
+            guard attachSurface(engine: engine, recorder: recorder, settings: settings) else {
+                perform(machine.handle(.writerFailed, now: Self.now()))
+                return
+            }
             if let route {
                 audio.start(uid: route.uid, firstChannel: route.firstChannel) { [weak recorder] samples, frames, time in
                     recorder?.appendAudio(samples, frames: frames, hostTime: time)
@@ -296,7 +300,7 @@ import os
         }
     }
 
-    private func attachSurface(engine: RenderEngine, recorder: MovieRecorder, settings: RecordingSettings) {
+    private func attachSurface(engine: RenderEngine, recorder: MovieRecorder, settings: RecordingSettings) -> Bool {
         let role: OutputRole = settings.target == .program ? .program : .broadcast
         do {
             try engine.attachSurfaceOutput(
@@ -306,8 +310,10 @@ import os
                 recorder?.appendVideo(buffer, time: time)
             }
             engine.setSurfaceOutputActive(Self.outputID, true)
+            return true
         } catch {
             logger.error("Không gắn được đầu ra ghi: \(String(describing: error), privacy: .public)")
+            return false
         }
     }
 
@@ -494,7 +500,8 @@ import os
         return RecordingProspect(
             folder: folder, volume: disk?.volume, freeBytes: free,
             minutesLeft: free.map { RecordingSpaceGuard.minutesLeft(freeBytes: $0, settings: settings) },
-            fileName: name, settings: settings, audioDescription: audioDescription())
+            fileName: name, settings: settings, audioDescription: audioDescription(),
+            isNetworkFolder: disk?.isNetwork ?? false)
     }
 
     private func readProspectDisk(_ folder: URL) {
@@ -644,14 +651,18 @@ struct ProspectDisk: Equatable, Sendable {
     var volume: String?
     var freeBytes: Int64?
     var existing: Set<String>
+    /// Thư mục nằm trên ổ mạng (đọc cùng lúc với tên ổ, ở nền).
+    var isNetwork = false
 
     static func read(_ folder: URL) -> ProspectDisk {
         let probe = FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()
+        let values = try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey, .volumeIsLocalKey])
         return ProspectDisk(
             folder: folder,
-            volume: (try? probe.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName,
+            volume: values?.volumeLocalizedName,
             freeBytes: RecordingController.freeBytes(at: probe),
-            existing: Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []))
+            existing: Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []),
+            isNetwork: values?.volumeIsLocal == false)
     }
 }
 
@@ -664,6 +675,8 @@ struct RecordingProspect {
     var fileName: String
     var settings: RecordingSettings
     var audioDescription: String
+    /// Thư mục trên ổ mạng (đã đọc ở nền; `false` khi chưa đọc xong).
+    var isNetworkFolder = false
 }
 
 // MARK: - Tự ghi theo mục (TG.2)

@@ -135,7 +135,8 @@ struct LightingSettingsTab: View {
         let candidates = LightingSettingsText.choiceCandidates(resolution)
         ForEach(Array(candidates.enumerated()), id: \.element.path) { index, candidate in
             SettingsRow(
-                title: LocalizedStringKey(UIText.s("Cổng %@", "\(candidate.name)")),
+                title: "",
+                verbatimTitle: UIText.s("Cổng %@", "\(candidate.name)"),
                 detail: LightingSettingsText.candidateDetail(candidate),
                 showsDivider: true
             ) {
@@ -288,6 +289,8 @@ enum LightingSettingsText {
     /// Cảnh cho lựa chọn "Chạy cảnh … khi thoát": cảnh đang chọn nếu còn, không thì cảnh tên "Nghỉ".
     static func restScene(scenes: [UUID: LightScene], exitMode: LightingSettings.ExitMode) -> LightScene? {
         if case .restScene(let id) = exitMode, let scene = scenes[id] { return scene }
-        return scenes.values.filter { $0.name == "Nghỉ" }.min { $0.id.uuidString < $1.id.uuidString }
+        // P15: cảnh khởi đầu mang tên theo ngôn ngữ lúc tạo; tìm cả tên Việt lẫn tên đã dịch.
+        let names: Set<String> = ["Nghỉ", LightingUIText.t("Nghỉ")]
+        return scenes.values.filter { names.contains($0.name) }.min { $0.id.uuidString < $1.id.uuidString }
     }
 }

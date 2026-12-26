@@ -44,6 +44,10 @@ struct OutputLookEditorWindow: View {
     @State private var deleteError: String?
     /// Đầu ra đang soạn (thẻ LED, Cửa sổ phát); máy nhớ.
     @AppStorage("lookEditor.target") private var targetRaw = OutputTarget.program.rawValue
+    /// Z31: thẻ đầu ra trước khi bấm sang thẻ khác lúc còn bản nháp; chọn "Ở lại cảnh này" thì trả thẻ về đây để thẻ
+    /// và khung vẽ khớp nhau.
+    @State private var revertTargetRaw: String?
+    @State private var ignoreTargetChange = false
 
     /// Khung vẽ khi chưa gắn màn: màn LED 4K của hội trường.
     static let ledCanvas = PixelSize(width: 3840, height: 2160)
@@ -91,8 +95,13 @@ struct OutputLookEditorWindow: View {
         .onChange(of: requestedID) { _, raw in
             if let id = UUID(uuidString: raw), look?.id != id { perform(.select(id)) }
         }
-        .onChange(of: targetRaw) { _, _ in
+        .onChange(of: targetRaw) { old, _ in
+            if ignoreTargetChange {
+                ignoreTargetChange = false
+                return
+            }
             selectedBlockID = nil
+            if hasDraft { revertTargetRaw = old }
             perform(.select(onAirLookID(for: target)))
         }
         .onChange(of: selectedRegionID) { _, id in
@@ -106,7 +115,7 @@ struct OutputLookEditorWindow: View {
             if frozen == false, applyNote != nil { pushToOutputs() }
         }
         .confirmationDialog(
-            Text(verbatim: "Cảnh \"\(look?.name ?? "")\" còn \(changeCount) thay đổi chưa lên màn"),
+            Text(verbatim: UIText.s("Cảnh \"%@\" còn %@ thay đổi chưa lên màn", look?.name ?? "", "\(changeCount)")),
             isPresented: Binding(get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } })
         ) {
             Button {
@@ -123,12 +132,17 @@ struct OutputLookEditorWindow: View {
             }
             Button(role: .cancel) {
                 pendingAction = nil
+                if let revert = revertTargetRaw, revert != targetRaw {
+                    ignoreTargetChange = true
+                    targetRaw = revert
+                }
+                revertTargetRaw = nil
             } label: {
                 Text("Ở lại cảnh này")
             }
         }
         .confirmationDialog(
-            Text(verbatim: "Xoá cảnh \"\(look?.name ?? "")\"?"), isPresented: $confirmDelete
+            Text(verbatim: UIText.s("Xoá cảnh \"%@\"?", look?.name ?? "")), isPresented: $confirmDelete
         ) {
             Button(role: .destructive) {
                 deleteCurrent()
@@ -483,7 +497,7 @@ struct OutputLookEditorWindow: View {
     @ViewBuilder private func cutoutStatus(source: InputSource?, notice: CutoutNotice?, blur: Bool) -> some View {
         if let source, !source.allowsCutout {
             statusLine(
-                "\(source.name.isEmpty ? "Camera" : source.name) chưa bật Tách nền",
+                UIText.s("%@ chưa bật Tách nền", source.name.isEmpty ? "Camera" : source.name),
                 detail:
                     String(
                         localized:
@@ -492,10 +506,14 @@ struct OutputLookEditorWindow: View {
                 color: Palette.late)
         } else if let notice, notice != .lowered {
             statusLine(
-                notice == .suspended ? "Tách nền đã tắt cho buổi này" : "Tách nền tạm tắt vì máy bận",
+                notice == .suspended
+                    ? String(localized: "Tách nền đã tắt cho buổi này")
+                    : String(localized: "Tách nền tạm tắt vì máy bận"),
                 detail: notice.text, color: Palette.late)
         } else if let source {
-            let level = notice == .lowered || source.cutoutQuality == .fast ? "Nhẹ" : "Cân bằng"
+            let level =
+                notice == .lowered || source.cutoutQuality == .fast
+                ? String(localized: "Nhẹ") : String(localized: "Cân bằng")
             statusLine(
                 blur
                     ? UIText.s("Đang làm mờ phông · tách mức %@", "\(level)")
@@ -1058,7 +1076,8 @@ struct OutputLookEditorWindow: View {
         }
         if case .input(let source) = region.component {
             inputName =
-                source == .mainCamera ? "Camera chính" : environment.captureSources.list[source]?.name
+                source == .mainCamera
+                ? String(localized: "Camera chính") : environment.captureSources.list[source]?.name
         }
         return LookLayerText.kind(region.component, mediaName: mediaName, inputName: inputName)
     }
@@ -1269,7 +1288,7 @@ struct OutputLookEditorWindow: View {
     /// Một lần thả tay, gõ số, bấm nút: một bước hoàn tác. Cảnh đang lên màn thì vào bản nháp, không thì lưu.
     private func commit(_ updated: OutputLook) {
         guard !updated.builtIn, let editor else { return }
-        editor.apply({ $0 = updated }, actionName: "Sửa cảnh")
+        editor.apply({ $0 = updated }, actionName: String(localized: "Sửa cảnh"))
         documentDidChange()
     }
 
@@ -1365,7 +1384,7 @@ extension OutputLookEditorWindow {
         saved = stored
         savedDepth = 0
         if let draft = environment.lookEditorDraft, draft.id == stored.id, !stored.builtIn {
-            editor.apply({ $0 = draft }, actionName: "Bản nháp")
+            editor.apply({ $0 = draft }, actionName: String(localized: "Bản nháp"))
         }
         self.editor = editor
         look = editor.document
@@ -1473,6 +1492,7 @@ extension OutputLookEditorWindow {
     func runPending() {
         guard let action = pendingAction else { return }
         pendingAction = nil
+        revertTargetRaw = nil
         switch action {
         case .select(let id):
             requestedID = id.uuidString

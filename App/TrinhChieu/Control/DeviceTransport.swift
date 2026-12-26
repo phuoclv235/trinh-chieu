@@ -23,18 +23,20 @@ enum DeviceTransport {
     static func send(_ command: DeviceCommand, link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
         switch (link, command) {
         case (.osc(let host, let port), .osc(let message)):
-            guard let data = OSCCodec.encode(message) else { return .failed("Lệnh OSC không hợp lệ.", .other) }
+            guard let data = OSCCodec.encode(message) else {
+                return .failed(String(localized: "Lệnh OSC không hợp lệ."), .other)
+            }
             return await UDPRequest(host: host, port: port).send(data)
         case (.pjlink(let host, let port), .pjlink(let command)):
             guard let body = PJLinkCodec.line(for: command) else {
-                return .failed("Lệnh máy chiếu không hợp lệ.", .other)
+                return .failed(String(localized: "Lệnh máy chiếu không hợp lệ."), .other)
             }
             return await PJLinkRequest(host: host, port: port, password: password).send(body)
         case (.midi(let device), .midi(let message)):
             // CoreMIDI không có hạn riêng: chạy ở nền, quá hạn thì bỏ.
             let bytes = message.bytes
             return await KeychainVault.inBackground(
-                timeout: .seconds(timeout), fallback: .failed("không gửi được sau 2 giây", .noAnswer)
+                timeout: .seconds(timeout), fallback: .failed(String(localized: "không gửi được sau 2 giây"), .noAnswer)
             ) {
                 MIDIOutput.shared.send(bytes, to: device)
             }
@@ -45,17 +47,19 @@ enum DeviceTransport {
             let link = VISCALinks.shared.link(host: host, port: port, transport: transport, framing: framing)
             return await link.send(command)
         default:
-            return .failed("Thiết bị không nhận loại lệnh này.", .unknownDevice)
+            return .failed(String(localized: "Thiết bị không nhận loại lệnh này."), .unknownDevice)
         }
     }
 
     /// "Gửi thử" ở Cài đặt: máy chiếu thì hỏi trạng thái nguồn (không bật tắt gì); OSC gửi `/trinhchieu/ping`;
     /// MIDI chỉ kiểm thiết bị có đang cắm; grandMA2 chỉ nối và đăng nhập; camera PTZ gửi lệnh dừng.
-    static func test(_ link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
+    /// `nudge`: camera VISCA nhích qua lại để người thử thấy đúng camera (Cài đặt). P13: nút Thử lại ở màn Trực tiếp
+    /// tắt nhích, vì camera đang lên LED.
+    static func test(_ link: ExternalDevice.Link, password: String?, nudge: Bool = true) async -> DeviceSendResult {
         switch link {
         case .osc(let host, let port):
             guard let data = OSCCodec.encode(OSCMessage("/trinhchieu/ping")) else {
-                return .failed("Lỗi mã hoá.", .other)
+                return .failed(String(localized: "Lỗi mã hoá."), .other)
             }
             return await UDPRequest(host: host, port: port).send(data)
         case .pjlink(let host, let port):
@@ -73,7 +77,7 @@ enum DeviceTransport {
             let link = VISCALinks.shared.link(host: host, port: port, transport: transport, framing: framing)
             // Nhích chạy sau khi đã trả kết quả, để thời gian trả lời đo ở Cài đặt chỉ là một lượt lệnh.
             let first = await link.send(.stop)
-            guard case .ok = first else { return first }
+            guard case .ok = first, nudge else { return first }
             Task.detached {
                 _ = await link.send(.move(pan: 3, tilt: 0))
                 try? await Task.sleep(for: .milliseconds(180))
@@ -87,11 +91,12 @@ enum DeviceTransport {
 
     static func failure(_ error: NWError) -> DeviceSendResult {
         switch error {
-        case .posix(let code) where code == .ECONNREFUSED: return .failed("máy nhận từ chối kết nối", .refused)
+        case .posix(let code) where code == .ECONNREFUSED:
+            return .failed(String(localized: "máy nhận từ chối kết nối"), .refused)
         case .posix(let code) where [.EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN, .ENETDOWN].contains(code):
-            return .failed("không tới được địa chỉ này", .unreachable)
-        case .dns: return .failed("không tìm thấy địa chỉ", .unreachable)
-        default: return .failed("lỗi mạng", .other)
+            return .failed(String(localized: "không tới được địa chỉ này"), .unreachable)
+        case .dns: return .failed(String(localized: "không tìm thấy địa chỉ"), .unreachable)
+        default: return .failed(String(localized: "lỗi mạng"), .other)
         }
     }
 }
@@ -110,7 +115,7 @@ private final class UDPRequest: @unchecked Sendable {
 
     func send(_ data: Data) async -> DeviceSendResult {
         guard !host.isEmpty, let nwPort = NWEndpoint.Port(rawValue: port), port > 0 else {
-            return .failed("Địa chỉ hay cổng không hợp lệ.", .other)
+            return .failed(String(localized: "Địa chỉ hay cổng không hợp lệ."), .other)
         }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .udp)
         return await withCheckedContinuation { continuation in
@@ -133,7 +138,9 @@ private final class UDPRequest: @unchecked Sendable {
             }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + DeviceTransport.timeout) { [once] in
-                if once.resume(.failed("không gửi được sau 2 giây", .noAnswer)) { connection.cancel() }
+                if once.resume(.failed(String(localized: "không gửi được sau 2 giây"), .noAnswer)) {
+                    connection.cancel()
+                }
             }
         }
     }
@@ -155,7 +162,7 @@ private final class PJLinkRequest: @unchecked Sendable {
 
     func send(_ body: String) async -> DeviceSendResult {
         guard !host.isEmpty, let nwPort = NWEndpoint.Port(rawValue: port), port > 0 else {
-            return .failed("Địa chỉ hay cổng không hợp lệ.", .other)
+            return .failed(String(localized: "Địa chỉ hay cổng không hợp lệ."), .other)
         }
         let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
         let password = self.password
@@ -169,18 +176,18 @@ private final class PJLinkRequest: @unchecked Sendable {
                 case .ready:
                     Self.readLine(connection) { line in
                         guard let line, let greeting = PJLinkCodec.greeting(line) else {
-                            finish(.failed("máy chiếu trả lời lạ (không phải PJLink)", .other))
+                            finish(.failed(String(localized: "máy chiếu trả lời lạ (không phải PJLink)"), .other))
                             return
                         }
                         if greeting == .authenticationError {
-                            finish(.failed("sai mật khẩu PJLink", .password))
+                            finish(.failed(String(localized: "sai mật khẩu PJLink"), .password))
                             return
                         }
                         guard
                             let request = PJLinkCodec.request(
                                 body: body, greeting: greeting, password: password, md5Hex: Self.md5Hex)
                         else {
-                            finish(.failed("máy chiếu cần mật khẩu PJLink", .password))
+                            finish(.failed(String(localized: "máy chiếu cần mật khẩu PJLink"), .password))
                             return
                         }
                         connection.send(
@@ -194,12 +201,17 @@ private final class PJLinkRequest: @unchecked Sendable {
                                     switch reply.flatMap(PJLinkCodec.reply) {
                                     case .ok: finish(.ok(reply: "OK"))
                                     case .value(let value): finish(.ok(reply: value))
-                                    case .authenticationError: finish(.failed("sai mật khẩu PJLink", .password))
+                                    case .authenticationError:
+                                        finish(.failed(String(localized: "sai mật khẩu PJLink"), .password))
                                     case .error(3):
-                                        finish(.failed("máy chiếu đang bận (khởi động hay làm nguội)", .busy))
+                                        finish(
+                                            .failed(
+                                                String(localized: "máy chiếu đang bận (khởi động hay làm nguội)"), .busy
+                                            ))
                                     case .error(let code):
                                         finish(.failed(UIText.s("máy chiếu báo lỗi ERR%@", "\(code)"), .rejected))
-                                    case nil: finish(.failed("máy chiếu không trả lời lệnh", .noAnswer))
+                                    case nil:
+                                        finish(.failed(String(localized: "máy chiếu không trả lời lệnh"), .noAnswer))
                                     }
                                 }
                             })
@@ -212,19 +224,35 @@ private final class PJLinkRequest: @unchecked Sendable {
             }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + DeviceTransport.timeout) {
-                finish(.failed("không trả lời sau 2 giây", .noAnswer))
+                finish(.failed(String(localized: "không trả lời sau 2 giây"), .noAnswer))
             }
         }
     }
 
     /// Đọc tới `\r` (tối đa 136 byte theo chuẩn).
-    private static func readLine(_ connection: NWConnection, _ done: @escaping @Sendable (String?) -> Void) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: PJLinkCodec.maxLineLength) { data, _, _, error in
-            guard error == nil, let data, !data.isEmpty else {
+    /// D19: lời đáp tới thành nhiều đoạn TCP thì đọc tiếp cho tới `\r`, không coi đoạn đầu là dòng trọn.
+    private static func readLine(
+        _ connection: NWConnection, _ done: @escaping @Sendable (String?) -> Void, collected: Data = Data()
+    ) {
+        let room = PJLinkCodec.maxLineLength - collected.count
+        guard room > 0 else {
+            done(String(bytes: collected, encoding: .ascii))
+            return
+        }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: room) { data, _, isComplete, error in
+            var line = collected
+            if let data { line.append(data) }
+            guard error == nil, !line.isEmpty else {
                 done(nil)
                 return
             }
-            done(String(bytes: data, encoding: .ascii))
+            if let end = line.firstIndex(of: 0x0D) {
+                done(String(bytes: line[line.startIndex...end], encoding: .ascii))
+            } else if isComplete {
+                done(String(bytes: line, encoding: .ascii))
+            } else {
+                readLine(connection, done, collected: line)
+            }
         }
     }
 
@@ -251,7 +279,7 @@ final class MIDIOutput: @unchecked Sendable {
         guard bytes.count >= 2, let destination = destination(named: name) else {
             return .failed(UIText.s("Không thấy thiết bị MIDI “%@” đang cắm.", "\(name)"), .notPlugged)
         }
-        guard let port = openPort() else { return .failed("Không mở được cổng MIDI ra.", .other) }
+        guard let port = openPort() else { return .failed(String(localized: "Không mở được cổng MIDI ra."), .other) }
         // Tin kênh MIDI 1.0 dạng UMP 32 bit: kiểu 2, nhóm 0.
         let word =
             UInt32(0x2000_0000) | UInt32(bytes[0]) << 16 | UInt32(bytes[1]) << 8

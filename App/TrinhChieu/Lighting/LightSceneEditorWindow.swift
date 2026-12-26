@@ -133,7 +133,7 @@ private struct LightSceneEditor: View {
             Button("Ở lại", role: .cancel) {}
         }
         .alert(
-            Text(verbatim: "Xoá cảnh “\(draft?.scene.name ?? "")”?"), isPresented: $confirmDelete
+            Text(verbatim: UIText.s("Xoá cảnh “%@”?", draft?.scene.name ?? "")), isPresented: $confirmDelete
         ) {
             Button("Xoá", role: .destructive) { deleteCurrent() }
             Button("Thôi", role: .cancel) {}
@@ -173,7 +173,10 @@ private struct LightSceneEditor: View {
             Button("Nhân đôi") { duplicateCurrent() }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(draft == nil || draft?.isDirty == true)
-                .help(Text(verbatim: draft?.isDirty == true ? "Lưu trước khi nhân đôi" : "Nhân đôi cảnh này"))
+                .help(
+                    Text(
+                        verbatim: draft?.isDirty == true
+                            ? String(localized: "Lưu trước khi nhân đôi") : String(localized: "Nhân đôi cảnh này")))
             IconButton(systemImage: "trash", label: "Xoá cảnh (chuyển vào thùng rác, khôi phục được)") {
                 if draft?.isNew == true {
                     discardNew()
@@ -236,7 +239,7 @@ private struct LightSceneEditor: View {
                     .help(Text("Để trống là bằng thời gian mờ vào"))
                 }
             }
-            section("Nhóm đèn") {
+            section(String(localized: "Nhóm đèn")) {
                 let groups = rig.groups.filter { !$0.members.isEmpty }
                 if groups.isEmpty {
                     Text(verbatim: LightSceneEditing.noGroupsText).font(Typography.caption)
@@ -257,7 +260,9 @@ private struct LightSceneEditor: View {
             }
             let overrides = scene.fixtures.filter { !$0.look.isEmpty }
             section(
-                overrides.isEmpty ? "Sửa riêng từng đèn" : UIText.s("Sửa riêng từng đèn · %@ đèn", "\(overrides.count)")
+                overrides.isEmpty
+                    ? String(localized: "Sửa riêng từng đèn")
+                    : UIText.s("Sửa riêng từng đèn · %@ đèn", "\(overrides.count)")
             ) {
                 if overrides.isEmpty {
                     Text(verbatim: LightSceneEditing.noOverrideText).font(Typography.caption)
@@ -307,7 +312,7 @@ private struct LightSceneEditor: View {
                     edit { $0 = SceneEditing.clearOverride(fixture: id, in: $0) }
                 }
                 .help(Text("Bỏ sửa riêng"))
-                .accessibilityLabel(Text(verbatim: "Bỏ sửa riêng \(fixture?.name ?? "")"))
+                .accessibilityLabel(Text(verbatim: UIText.s("Bỏ sửa riêng %@", fixture?.name ?? "")))
             }
             if isOpen {
                 LookControls(kind: kind, look: item.look, subject: fixture?.name ?? "") { look in

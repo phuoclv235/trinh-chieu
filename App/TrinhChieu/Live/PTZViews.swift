@@ -82,7 +82,7 @@ private struct PTZPresetRow: View {
                     Text("Hình vẫn lên bình thường. Kiểm dây mạng của camera; có lại là Hệ thống tự dùng tiếp.")
                         .font(.system(size: 11)).foregroundStyle(Palette.late)
                     Button("Thử lại") {
-                        Task { _ = await environment.devices.test(camera) }
+                        Task { _ = await environment.devices.test(camera, nudge: false) }
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }
@@ -142,6 +142,8 @@ struct PTZControlSheet: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var speed = 0.5
     @State private var moving = false
+    /// P5: lệnh quay, phóng đang giữ (nhắc lại mỗi 2 giây).
+    @State private var lastMove: VISCACommand?
     @State private var naming = false
     @State private var newName = ""
     @State private var notice: String?
@@ -206,12 +208,21 @@ struct PTZControlSheet: View {
             stop()
         }
         .task {
-            // Khung của Nguồn vào gắn với camera, 4 lần mỗi giây khi bảng mở.
+            // Khung của Nguồn vào gắn với camera, 4 lần mỗi giây khi bảng mở. P28: đọc GPU, thu nhỏ ở nền, rộng 640.
             while !Task.isCancelled {
                 if let source = camera?.inputSourceID {
-                    frame = environment.captureSources.snapshot(of: source, hub: environment.zoomSource.hub, width: 960)
+                    frame = await environment.captureSources.snapshotAsync(
+                        of: source, hub: environment.zoomSource.hub, width: 640)
                 }
                 try? await Task.sleep(for: .milliseconds(250))
+            }
+        }
+        .task(id: moving) {
+            // P5: còn giữ nút thì nhắc lại lệnh quay mỗi 2 giây, để hẹn tự dừng 5 giây không cắt lúc đang giữ.
+            while moving, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                guard moving, !Task.isCancelled, let lastMove else { break }
+                send(lastMove)
             }
         }
         .sheet(isPresented: $naming) { nameSheet }
@@ -377,6 +388,11 @@ struct PTZControlSheet: View {
     }
 
     private func send(_ command: VISCACommand) {
+        switch command {
+        case .move, .zoom: lastMove = command
+        case .stop: lastMove = nil
+        default: break
+        }
         environment.ptzSend(command, to: request.deviceID)
     }
 
@@ -440,7 +456,12 @@ struct PTZControlSheet: View {
                 Button("Huỷ") { naming = false }.buttonStyle(ControlButtonStyle()).keyboardShortcut(.cancelAction)
                 Button(replaces ? String(localized: "Ghi đè vị trí") : String(localized: "Lưu vị trí")) {
                     naming = false
-                    if let saved = environment.savePTZPreset(name: trimmed, on: request.deviceID) {
+                    // P12: camera đang không trả lời thì không ghi vị trí (camera không nhận lệnh lưu, ảnh sẽ sai góc).
+                    if environment.ptzIsDown(request.deviceID) {
+                        notice = String(
+                            localized:
+                                "Camera đang không trả lời nên chưa lưu được vị trí. Kiểm tra dây mạng rồi lưu lại.")
+                    } else if let saved = environment.savePTZPreset(name: trimmed, on: request.deviceID) {
                         notice = UIText.s("Đã lưu vị trí “%@” (số %@).", "\(saved.name)", "\(saved.number)")
                     } else {
                         notice = String(localized: "Đã đủ 128 vị trí nhớ. Xoá bớt một vị trí rồi lưu lại.")

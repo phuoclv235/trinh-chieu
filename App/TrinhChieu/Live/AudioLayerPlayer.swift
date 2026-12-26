@@ -55,7 +55,12 @@ import os
             return
         }
         let now = Date()
-        if current?.playbackID != audio.playbackID {
+        if current?.playbackID != audio.playbackID, let deck = current, Self.canRestartInPlace(deck, as: audio, at: now)
+        {
+            // Vòng lặp mới của chính bản vừa hết: tua bộ phát về đầu thay vì dựng AVPlayer mới mỗi vòng (tệp 4 giây là
+            // 15 bộ phát mỗi phút, hở tiếng mỗi vòng, dò lỗi 25/12, B2).
+            restartInPlace(deck, as: audio)
+        } else if current?.playbackID != audio.playbackID {
             if let old = current {
                 current = nil
                 if crossfade > 0 {
@@ -148,10 +153,17 @@ import os
         if let fadeUntil = audio.fadeOutUntil {
             deck.fade(to: 0, over: max(0, fadeUntil.timeIntervalSince(now)), now: now)
         }
+        // Đọc mã lần phát của đĩa lúc xảy ra: đĩa có thể đã được dùng lại cho vòng lặp sau (``restartInPlace``).
         deck.observe(
             item,
-            onEnd: { [weak self] in self?.ended(playbackID) },
-            onFail: { [weak self] in self?.failed(playbackID) })
+            onEnd: { [weak self, weak deck] in
+                guard let deck else { return }
+                self?.ended(deck.playbackID)
+            },
+            onFail: { [weak self, weak deck] in
+                guard let deck else { return }
+                self?.failed(deck.playbackID)
+            })
         current = deck
         let position = audio.position(at: now)
         if position > 0.25 {
@@ -169,6 +181,24 @@ import os
             self.failed(playbackID)
         }
         deck.progress = watchProgress(playbackID, mediaID: audio.mediaID)
+    }
+
+    /// Bản đang giữ vừa phát hết, cùng tệp, lần phát mới bắt đầu từ đầu và không mờ: dùng lại được.
+    private static func canRestartInPlace(_ deck: Deck, as audio: AudioLayerState, at now: Date) -> Bool {
+        deck.hasEnded && deck.mediaID == audio.mediaID && audio.fadeOutUntil == nil && audio.position(at: now) < 1
+            && deck.player.currentItem?.status == .readyToPlay
+    }
+
+    private func restartInPlace(_ deck: Deck, as audio: AudioLayerState) {
+        deck.rebind(audio.playbackID)
+        deck.progress?.cancel()
+        deck.player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+        if audio.isPaused {
+            deck.player.pause()
+        } else {
+            deck.player.play()
+        }
+        deck.progress = watchProgress(audio.playbackID, mediaID: audio.mediaID)
     }
 
     private func update(_ deck: Deck, from last: AudioLayerState, to audio: AudioLayerState, now: Date) {
@@ -195,7 +225,8 @@ import os
     }
 
     private func ended(_ playbackID: UUID) {
-        guard current?.playbackID == playbackID else { return }
+        guard let deck = current, deck.playbackID == playbackID else { return }
+        deck.hasEnded = true
         onEnded(playbackID)
     }
 
@@ -239,7 +270,7 @@ import os
                     return
                 }
                 let paused = self.lastState?.isPaused ?? false
-                guard !paused, deck.player.currentItem?.status == .readyToPlay else {
+                guard !paused, !deck.hasEnded, deck.player.currentItem?.status == .readyToPlay else {
                     stillSince = nil
                     continue
                 }
@@ -295,7 +326,9 @@ import os
 
 /// Một lần phát.
 @MainActor private final class Deck {
-    let playbackID: UUID
+    private(set) var playbackID: UUID
+    /// Đã phát tới cuối (chờ lõi cho vòng kế hay bản kế).
+    var hasEnded = false
     let mediaID: MediaID
     let player: AVPlayer
     var deadline: Task<Void, Never>?
@@ -309,6 +342,12 @@ import os
         self.playbackID = playbackID
         self.mediaID = mediaID
         self.player = player
+    }
+
+    /// Dùng lại đĩa cho lần phát mới của cùng tệp (vòng lặp).
+    func rebind(_ playbackID: UUID) {
+        self.playbackID = playbackID
+        hasEnded = false
     }
 
     var volume: Float {

@@ -79,10 +79,12 @@ private struct ComposeTopBar: View {
     /// Tab Nội dung chỉ có khi mở từ ô Soạn nhanh của một bộ Nội dung.
     private var tabOptions: [SegmentedChoice<ComposeAssistantModel.Tab>.Option] {
         var options: [SegmentedChoice<ComposeAssistantModel.Tab>.Option] = [
-            .init(value: .lyrics, title: "Lời bài hát"),
-            .init(value: .plan, title: "Chương trình"),
+            .init(value: .lyrics, title: String(localized: "Lời bài hát")),
+            .init(value: .plan, title: String(localized: "Chương trình")),
         ]
-        if model.content.targetID != nil { options.append(.init(value: .content, title: "Nội dung")) }
+        if model.content.targetID != nil {
+            options.append(.init(value: .content, title: String(localized: "Nội dung")))
+        }
         return options
     }
 
@@ -344,7 +346,7 @@ private struct ComposeDraftColumn: View {
     private func summary(_ groups: [LyricsDraftPageGroup]) -> String {
         let pages = groups.reduce(0) { $0 + $1.pages.count }
         var parts = [UIText.s("%@ đoạn", "\(groups.count)"), "\(pages) trang"]
-        if model.draft.isBilingual { parts.append("song ngữ") }
+        if model.draft.isBilingual { parts.append(String(localized: "song ngữ")) }
         return parts.joined(separator: " · ")
     }
 
@@ -379,8 +381,9 @@ private struct ComposeDraftColumn: View {
             }
         case .failed(let message, let isFree):
             Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                let free = isFree && !message.contains("không tốn tiền")
-                Text(verbatim: free ? message + " Không tốn tiền cho lần này." : message)
+                // K21: không so chữ tiếng Việt (giao diện tiếng Anh thì sai); lỗi mất mạng tự nói không tốn tiền rồi.
+                let free = isFree && message != BilingualArrangerError.offline.message
+                Text(verbatim: free ? message + " " + String(localized: "Không tốn tiền cho lần này.") : message)
             } trailing: {
                 Button("Thử lại") { model.arrangeWithAI() }
                     .buttonStyle(ControlButtonStyle(small: true))
@@ -392,14 +395,16 @@ private struct ComposeDraftColumn: View {
                 Notice(kind: .late, systemImage: "exclamationmark.triangle") {
                     Text("Hệ thống đã tách lời Việt và Anh").bold()
                         + Text(
-                            verbatim: " theo dấu tiếng Việt."
+                            verbatim: String(localized: " theo dấu tiếng Việt.")
                                 + (review > 0 ? UIText.s(" %@ trang cần xem lại.", "\(review)") : ""))
                 }
             } else if review > 0 {
                 Notice(kind: .late, systemImage: "exclamationmark.triangle") {
                     Text(verbatim: UIText.s("%@ trang cần xem lại.", "\(review)")).bold()
                         + Text(
-                            verbatim: " Lời tiếng Anh ngắt khác chỗ hoặc dòng quá dài. Bạn sửa tay, hoặc để AI sắp lại."
+                            verbatim: String(
+                                localized:
+                                    " Lời tiếng Anh ngắt khác chỗ hoặc dòng quá dài. Bạn sửa tay, hoặc để AI sắp lại.")
                         )
                 }
             }
@@ -1053,19 +1058,19 @@ private struct PlanRowView: View {
     private var detail: String {
         var parts: [String] = []
         switch row.content {
-        case .header: parts.append("Tiêu đề phần")
+        case .header: parts.append(String(localized: "Tiêu đề phần"))
         case .song(let query, _, let match, let candidates):
             switch row.status {
             case .matched:
                 parts.append("“\(query)” → " + (match.map(Self.songDetail) ?? String(localized: "bài trong thư viện")))
             case .uncertain: parts.append(UIText.s("“%@” khớp %@ bài, bấm để chọn", "\(query)", "\(candidates.count)"))
-            default: parts.append("Không thấy trong thư viện")
+            default: parts.append(String(localized: "Không thấy trong thư viện"))
             }
         case .scripture(let text, _):
             parts.append(
                 row.status == .matched
                     ? UIText.s("“%@” → Kinh Thánh", "\(text)") : UIText.s("Chưa nhận ra địa chỉ “%@”", "\(text)"))
-        case .note: parts.append("Ghi chú")
+        case .note: parts.append(String(localized: "Ghi chú"))
         }
         if let person = row.person, !person.isEmpty { parts.append(person) }
         return parts.joined(separator: " · ")
@@ -1107,7 +1112,9 @@ private struct PlanFooter: View {
         let blocked = model.draft.rows.isEmpty || model.isComposing || model.isPreparing || model.timedOut
         HStack(spacing: 12) {
             Text(
-                verbatim: "Hệ thống chỉ tạo bản nháp. Chương trình của bạn chưa đổi cho tới khi bạn bấm Tạo hoặc Chèn."
+                verbatim: String(
+                    localized:
+                        "Hệ thống chỉ tạo bản nháp. Chương trình của bạn chưa đổi cho tới khi bạn bấm Tạo hoặc Chèn.")
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)
@@ -1268,8 +1275,9 @@ private struct ContentDraftColumn: View {
             }
         case .failed(let message, let isFree):
             Notice(kind: .late, systemImage: "exclamationmark.triangle") {
-                let free = isFree && !message.contains("không tốn tiền")
-                Text(verbatim: free ? message + " Không tốn tiền cho lần này." : message)
+                // K21: không so chữ tiếng Việt (giao diện tiếng Anh thì sai); lỗi mất mạng tự nói không tốn tiền rồi.
+                let free = isFree && message != BilingualArrangerError.offline.message
+                Text(verbatim: free ? message + " " + String(localized: "Không tốn tiền cho lần này.") : message)
             } trailing: {
                 Button("Thử lại") { model.arrangeWithAI() }
                     .buttonStyle(ControlButtonStyle(small: true))

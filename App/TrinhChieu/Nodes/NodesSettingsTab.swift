@@ -824,13 +824,13 @@ private struct NodeBlock: View {
             // TM.14m: đường xa và tiếng đứng đầu.
             if let network = row.network {
                 GridRow {
-                    label("Mạng")
+                    label(String(localized: "Mạng"))
                     fact(network)
                 }
             }
             farPictureRows
             GridRow(alignment: .center) {
-                label("Tiếng")
+                label(String(localized: "Tiếng"))
                 audioControl
             }
             if let farRoom = row.farRoom {
@@ -846,12 +846,12 @@ private struct NodeBlock: View {
                 fact(row.media)
             }
             GridRow {
-                label("Phông")
+                label(String(localized: "Phông"))
                 fact(row.fonts)
             }
             if let inputs = row.inputs {
                 GridRow {
-                    label("Nguồn vào")
+                    label(String(localized: "Nguồn vào"))
                     fact(inputs)
                 }
             }
@@ -875,7 +875,7 @@ private struct NodeBlock: View {
     @ViewBuilder private var farPictureRows: some View {
         if let playout = row.playout {
             GridRow(alignment: .center) {
-                label("Độ trễ phát")
+                label(String(localized: "Độ trễ phát"))
                 NodePlayoutControl(name: row.name, playout: playout, onChange: setPlayout)
                     .disabled(!interactive)
             }

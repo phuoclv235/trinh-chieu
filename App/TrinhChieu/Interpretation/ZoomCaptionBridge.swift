@@ -30,7 +30,8 @@ import os
         switch status {
         case .idle:
             return isOn ? String(localized: "Đang chờ dòng phụ đề") : String(localized: "Chưa dán mã API của Zoom")
-        case .sending(let sent): return sent == 0 ? "Đang chờ dòng phụ đề" : UIText.s("Đã gửi %@ dòng", "\(sent)")
+        case .sending(let sent):
+            return sent == 0 ? String(localized: "Đang chờ dòng phụ đề") : UIText.s("Đã gửi %@ dòng", "\(sent)")
         case .retrying: return String(localized: "Zoom chưa nhận, đang thử lại")
         case .stopped(let error): return error.description
         }

@@ -141,9 +141,14 @@ import os
     }
 
     /// `NodeClientEffect.termRaised`: ghi cạnh mã thiết bị.
+    /// C14: các lần ghi nhiệm kỳ chạy nối tiếp, lần sau không bao giờ bị lần trước ghi đè.
+    @ObservationIgnored private var seenWrite: Task<Void, Never>?
+
     func saveSeen(_ seen: Int) {
         let masterID = node?.masterID
-        Task {
+        let previous = seenWrite
+        seenWrite = Task {
+            await previous?.value
             if seen > 0, let masterID {
                 let record = StandbySeenTerm(masterID: masterID, term: seen)
                 _ = await StandbyFiles.saveReplica(record.encoded(), StandbyFiles.seenName)
@@ -628,7 +633,7 @@ import os
             else { continue }
             pulling.insert(part)
             Task { [weak self] in
-                let reply = await http.send(request, timeout: 20)
+                let reply = await http.send(request, timeout: 20, maxBytes: LibraryManifest.maxBodyBytes)
                 let body = reply.flatMap { $0.status == 200 ? $0.body : nil }
                 let ok = await self?.store(part, body: body) ?? false
                 self?.pulled(part, version: version, ok: ok, status: reply?.status)

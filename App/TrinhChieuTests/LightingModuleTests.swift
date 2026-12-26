@@ -123,6 +123,14 @@ struct LightingModuleTests {
         #expect(LightingSettingsText.cableDetail(.use(named)).contains("số máy EN000001"))
         #expect(LightingSettingsText.switchDetail(enabled: false).hasPrefix("Đang tắt"))
         #expect(LightingSettingsText.restScene(scenes: [:], exitMode: .hold) == nil)
+        // P15: cảnh khởi đầu tên "Nghỉ" (hay tên đã dịch) vẫn được tìm khi chưa chọn cảnh.
+        let rest = LightScene(name: "Nghỉ")
+        let other = LightScene(name: "Giảng")
+        #expect(
+            LightingSettingsText.restScene(scenes: [rest.id: rest, other.id: other], exitMode: .hold)?.id == rest.id)
+        let translated = LightScene(name: LightingUIText.t("Nghỉ"))
+        #expect(
+            LightingSettingsText.restScene(scenes: [translated.id: translated], exitMode: .hold)?.id == translated.id)
     }
 
     // MARK: - TL.5 PR 3: Giàn đèn, Nhóm đèn, Thử kênh

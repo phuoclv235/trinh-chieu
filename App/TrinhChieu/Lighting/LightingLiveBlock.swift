@@ -26,8 +26,11 @@ struct LightingLiveBlock: View {
                     Button("Thử lại") { module.retry() }.buttonStyle(ControlButtonStyle(small: true))
                 }
             } else {
-                Text(verbatim: module.session == nil ? LightingLiveText.noLibrary : "Đang mở mảng Đèn…")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                Text(
+                    verbatim: module.session == nil
+                        ? LightingLiveText.noLibrary : String(localized: "Đang mở mảng Đèn…")
+                )
+                .font(Typography.caption).foregroundStyle(Palette.text3)
             }
         }
     }
@@ -355,6 +358,8 @@ struct BlackoutButton: View {
     var body: some View {
         if isBlackout {
             Button {
+                // D23: giữ nút tắt đèn thì nút đổi ngay, lượt bấm của lần giữ không về; xoá cờ ở đây.
+                heldLong = false
                 module.setBlackout(false)
             } label: {
                 Label("Bật lại đèn", systemImage: "eye").frame(maxWidth: .infinity)
@@ -362,10 +367,11 @@ struct BlackoutButton: View {
             .buttonStyle(ControlButtonStyle(kind: .danger, small: small))
         } else {
             Button {
-                if heldLong {
+                if NSEvent.modifierFlags.contains(.shift) {
                     heldLong = false
-                } else if NSEvent.modifierFlags.contains(.shift) {
                     module.setBlackout(true)
+                } else if heldLong {
+                    heldLong = false
                 } else {
                     showsHint = true
                 }
@@ -507,7 +513,7 @@ enum LightingLiveText {
 
     /// Nhãn góc phải của cảnh chồng.
     static func tileTag(stacking: LightScene.Stacking, isOn: Bool) -> String? {
-        stacking == .overlay ? (isOn ? "Nhả" : "Chồng") : nil
+        stacking == .overlay ? (isOn ? String(localized: "Nhả") : String(localized: "Chồng")) : nil
     }
 
     static func tileHelp(stacking: LightScene.Stacking, isOn: Bool, fade: Double) -> String {

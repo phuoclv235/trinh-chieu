@@ -154,26 +154,29 @@ import os
     private func installArchive(_ zip: URL, staging: URL) async throws(ZoomBridgeKitFailure) {
         let unpacked = staging.appendingPathComponent("unpacked", isDirectory: true)
         try await Self.extract(zip, to: unpacked)
-        try Task.checkCancellation(or: .installFailed("đã huỷ"))
-        guard let app = Self.locateKit(in: unpacked) else { throw .notAKit }
+        try Task.checkCancellation(or: .installFailed(String(localized: "đã huỷ")))
+        let located = await Task.detached(priority: .utility) { Self.locateKit(in: unpacked) }.value
+        guard let app = located else { throw .notAKit }
         await Self.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", app.path], timeout: .seconds(60))
-        let found = ZoomBridgeKitVersion.installedVersion(of: app)
+        let found = await Task.detached(priority: .utility) { ZoomBridgeKitVersion.installedVersion(of: app) }.value
         guard found == expectedVersion else { throw .versionMismatch(found: found, expected: expectedVersion) }
         let signature = await Task.detached(priority: .utility) { KitLoader.signatureProblem(at: app) }.value
         if let signature { throw .signatureInvalid(signature) }
-        try Task.checkCancellation(or: .installFailed("đã huỷ"))
+        try Task.checkCancellation(or: .installFailed(String(localized: "đã huỷ")))
         guard !meetingActive() else { throw .meetingActive }
         phase = .installing
         let kitDirectory = ZoomBridgeIdentity.kitDirectory
         let newDirectory = staging.appendingPathComponent("ZoomBridge", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: newDirectory, withIntermediateDirectories: true)
-            try FileManager.default.moveItem(at: app, to: newDirectory.appendingPathComponent("ZoomBridgeHost.app"))
-        } catch {
-            throw .installFailed(error.localizedDescription)
-        }
+        // Z29: mọi việc tệp ở nền, không trên luồng chính.
         let swapped = await Task.detached(priority: .utility) {
             Result { () throws(ZoomBridgeKitFailure) in
+                do {
+                    try FileManager.default.createDirectory(at: newDirectory, withIntermediateDirectories: true)
+                    try FileManager.default.moveItem(
+                        at: app, to: newDirectory.appendingPathComponent("ZoomBridgeHost.app"))
+                } catch {
+                    throw .installFailed(error.localizedDescription)
+                }
                 try Self.swap(newDirectory, into: kitDirectory, staging: staging)
             }
         }.value
@@ -260,7 +263,7 @@ import os
     nonisolated private static func extract(_ zip: URL, to folder: URL) async throws(ZoomBridgeKitFailure) {
         // `ditto` giữ liên kết tượng trưng của framework và thuộc tính mở rộng, nên chữ ký trong gói còn nguyên.
         let status = await run("/usr/bin/ditto", ["-x", "-k", zip.path, folder.path], timeout: extractTimeout)
-        if Task.isCancelled { throw .installFailed("đã huỷ") }
+        if Task.isCancelled { throw .installFailed(String(localized: "đã huỷ")) }
         guard status == 0 else { throw .notAKit }
     }
 
@@ -300,7 +303,7 @@ import os
 
     nonisolated private static func sha256(of file: URL) async throws(ZoomBridgeKitFailure) -> String {
         let result = await Task.detached(priority: .utility) { sha256Hex(ofFileAt: file) }.value
-        guard let result else { throw .installFailed("không đọc được tệp tải về") }
+        guard let result else { throw .installFailed(String(localized: "không đọc được tệp tải về")) }
         return result
     }
 
@@ -312,16 +315,26 @@ import os
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         var hasher = SHA256()
-        while true {
-            let chunk: Data?
-            do {
-                chunk = try handle.read(upToCount: 8 << 20)
-            } catch {
-                return nil
+        // Z29: mỗi khúc trong một autoreleasepool, không thì các khúc 8 MB dồn lại tới hết vòng (vài trăm MB).
+        var failed = false
+        var done = false
+        while !done && !failed {
+            autoreleasepool {
+                let chunk: Data?
+                do {
+                    chunk = try handle.read(upToCount: 8 << 20)
+                } catch {
+                    failed = true
+                    return
+                }
+                guard let chunk, !chunk.isEmpty else {
+                    done = true
+                    return
+                }
+                hasher.update(data: chunk)
             }
-            guard let chunk, !chunk.isEmpty else { break }
-            hasher.update(data: chunk)
         }
+        if failed { return nil }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
@@ -423,7 +436,7 @@ enum KitDownloader {
             try? FileManager.default.removeItem(at: destination)
             throw code == 401 || code == 403 ? .unauthorized : .http(code)
         case .failure(let error):
-            if (error as? URLError)?.code == .cancelled { throw .installFailed("đã huỷ") }
+            if (error as? URLError)?.code == .cancelled { throw .installFailed(String(localized: "đã huỷ")) }
             throw .network(error.localizedDescription)
         }
     }
