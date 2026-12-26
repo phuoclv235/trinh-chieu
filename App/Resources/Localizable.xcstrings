@@ -70159,6 +70159,193 @@
         }
       }
     },
+    "Bộ nhớ đang tăng đều %@ MB mỗi phút": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory is rising steadily at %@ MB per minute"
+          }
+        }
+      }
+    },
+    "Lưu gói chẩn đoán": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Diagnostics Bundle"
+          }
+        }
+      }
+    },
+    "Chẩn đoán TrinhChieu %@.zip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrinhChieu Diagnostics %@.zip"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa lưu được gói: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bundle could not be saved: %@"
+          }
+        }
+      }
+    },
+    "Gói là một tệp ZIP lưu ra máy của bạn. Bạn tự quyết có gửi cho người phát triển hay không.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bundle is a ZIP file saved on your Mac. You decide whether to send it to the developer."
+          }
+        }
+      }
+    },
+    "Khoảng thời gian": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time range"
+          }
+        }
+      }
+    },
+    "Gói gồm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle contains"
+          }
+        }
+      }
+    },
+    "Buổi này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session"
+          }
+        }
+      }
+    },
+    "24 giờ qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 24 hours"
+          }
+        }
+      }
+    },
+    "7 ngày qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
+          }
+        }
+      }
+    },
+    "Đang gom dữ liệu…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gathering data…"
+          }
+        }
+      }
+    },
+    "Bộ quét không phải che chỗ nào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing needed to be hidden"
+          }
+        }
+      }
+    },
+    "Đã che %@ chỗ trước khi đóng gói": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hid %@ items before packing"
+          }
+        }
+      }
+    },
+    "• Gói không có lời bài hát, câu Kinh Thánh, tên bài, tên tệp, lời phiên dịch, tên người dự Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• The bundle has no lyrics, Scripture text, song titles, file names, interpretation text or Zoom participant names"
+          }
+        }
+      }
+    },
+    "Khoảng %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@"
+          }
+        }
+      }
+    },
+    "Xem tóm tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Summary"
+          }
+        }
+      }
+    },
+    "Lưu gói…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Bundle…"
+          }
+        }
+      }
+    },
     "Camera đang không trả lời nên chưa lưu được vị trí. Kiểm tra dây mạng rồi lưu lại.": {
       "extractionState": "manual",
       "localizations": {

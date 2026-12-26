@@ -17,11 +17,14 @@ public enum IncidentKind: String, Sendable, Hashable, Codable, CaseIterable {
     /// Thiết bị đang mang một vai (loa đã chọn, màn của một đầu ra) bị rút hoặc rớt (TR.6). Bản ghi có `device`; dòng
     /// ghi lúc rớt chưa có thời lượng, dòng ghi lúc cắm lại cùng `id` có thời lượng (như `stall`).
     case deviceLost
+    /// Một vai thiết bị chập chờn (TR.9 mục 4.2): rớt từ 3 lần trong 60 giây. Một bản ghi gộp cho cả đợt, thay cho
+    /// từng cặp rớt và có lại; `count` là số lần rớt, `duration` là độ dài đợt (ghi lúc đợt kết thúc). Có `device`.
+    case deviceFlapping
 
     /// Sự cố đáng báo cho người trực lúc mở lần sau. `hitch` thì không; `deviceLost` cũng không vì lúc xảy ra thanh
     /// cảnh báo đã báo, và rút màn, rút loa sau buổi nhóm là việc bình thường. Cả hai vẫn nằm trong gói chẩn đoán.
     public var isSerious: Bool {
-        self != .hitch && self != .deviceLost
+        self != .hitch && self != .deviceLost && self != .deviceFlapping
     }
 }
 
@@ -33,6 +36,20 @@ public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
     case display
     /// Camera làm Nguồn vào (TV.1): rút cáp, tắt máy, bị ứng dụng khác chiếm.
     case camera
+    /// Nguồn tiếng vào (phiên dịch, tiếng gửi Zoom) (TR.9).
+    case audioInput
+    /// Ổ thư viện, ổ ghi hình, NAS (TR.9).
+    case libraryDrive
+    /// Mạng của máy (remote web, trang hội chúng, phụ đề, phiên dịch, Kết nối Claude) (TR.9).
+    case network
+    /// Cầu nối Zoom (TR.9).
+    case zoomBridge
+    /// Điều khiển ngoài: bàn MIDI, OSC, Stream Deck (TR.9).
+    case controlSurface
+    /// Dây USB-DMX của mảng Đèn (TR.9).
+    case dmxCable
+    /// Máy con, máy dự phòng (TR.9).
+    case node
 
     /// Tên tiếng Việt cho lời báo.
     public var localizedName: String {
@@ -40,15 +57,74 @@ public enum DeviceRole: String, Sendable, Hashable, Codable, CaseIterable {
         case .audioOutput: return UIText.t("thiết bị âm thanh đã chọn")
         case .display: return UIText.t("màn của một đầu ra")
         case .camera: return "camera"
+        case .audioInput: return UIText.t("nguồn tiếng vào")
+        case .libraryDrive: return UIText.t("ổ thư viện")
+        case .network: return UIText.t("mạng")
+        case .zoomBridge: return UIText.t("Cầu nối Zoom")
+        case .controlSurface: return UIText.t("bàn điều khiển ngoài")
+        case .dmxCable: return UIText.t("dây USB-DMX")
+        case .node: return UIText.t("máy con")
         }
     }
 
     /// Module lo thiết bị của vai này (`docs/ban-do-ma.md` mục 3).
     public var module: LogModule {
         switch self {
-        case .audioOutput: return .audio
+        case .audioOutput, .audioInput: return .audio
         case .display: return .output
         case .camera: return .input
+        case .libraryDrive: return .lib
+        case .network: return .app
+        case .zoomBridge: return .zoom
+        case .controlSurface: return .remote
+        case .dmxCable: return .light
+        case .node: return .node
+        }
+    }
+
+    /// Mã sự kiện khi vai rớt, có lại, chập chờn (TR.9, ``EventCatalog``).
+    public var lostCode: EventCode {
+        switch self {
+        case .audioOutput: return .audioOutputLost
+        case .display: return .outputDisplayLost
+        case .camera: return .inputCameraLost
+        case .audioInput: return .audioInputLost
+        case .libraryDrive: return .libDriveMissing
+        case .network: return .appNetworkLost
+        case .zoomBridge: return .zoomBridgeLost
+        case .controlSurface: return .remoteMIDILost
+        case .dmxCable: return .lightCableLost
+        case .node: return .nodeLost
+        }
+    }
+
+    public var backCode: EventCode {
+        switch self {
+        case .audioOutput: return .audioOutputBack
+        case .display: return .outputDisplayBack
+        case .camera: return .inputCameraBack
+        case .audioInput: return .audioInputBack
+        case .libraryDrive: return .libDriveBack
+        case .network: return .appNetworkBack
+        case .zoomBridge: return .zoomBridgeRestarted
+        case .controlSurface: return .remoteMIDIBack
+        case .dmxCable: return .lightCableBack
+        case .node: return .nodeBack
+        }
+    }
+
+    public var flappingCode: EventCode {
+        switch self {
+        case .audioOutput: return .audioOutputFlapping
+        case .display: return .outputDisplayFlapping
+        case .camera: return .inputCameraFlapping
+        case .audioInput: return .audioInputFlapping
+        case .libraryDrive: return .libDriveFlapping
+        case .network: return .appNetworkFlapping
+        case .zoomBridge: return .zoomBridgeFlapping
+        case .controlSurface: return .remoteMIDIFlapping
+        case .dmxCable: return .lightCableFlapping
+        case .node: return .nodeFlapping
         }
     }
 }
@@ -110,7 +186,7 @@ public struct IncidentRecord: Sendable, Hashable, Codable, Identifiable {
     static func inferredModule(kind: IncidentKind, device: DeviceRole?) -> LogModule? {
         switch kind {
         case .renderStall: return .render
-        case .deviceLost: return device?.module
+        case .deviceLost, .deviceFlapping: return device?.module
         case .hitch, .stall, .uncleanExit, .crashReport, .hangReport: return nil
         }
     }

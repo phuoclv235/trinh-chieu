@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Đọc ghi thư mục thư viện, theo dõi thay đổi tệp, thùng rác, gói mang đi, bản nháp khi sửa bộ đang lên màn (`DraftStore`), sổ trạng thái buổi nhóm để mở lại sau crash (`ShowJournal`), nhật ký sự cố (`IncidentLog`), bảng lệnh (`Palette/`).
+Đọc ghi thư mục thư viện, theo dõi thay đổi tệp, thùng rác, gói mang đi, bản nháp khi sửa bộ đang lên màn (`DraftStore`), sổ trạng thái buổi nhóm để mở lại sau crash (`ShowJournal`), nhật ký sự cố (`IncidentLog`), Sổ sự kiện, số đo sức khoẻ và gói chẩn đoán của TR.9 (`Diagnostics/`), bảng lệnh (`Palette/`).
 
 ## Kiểu chính
 
-`LibraryStore`, `LibraryLoader`, `LibraryContentProvider`, `DraftStore`, `ShowJournal`, `IncidentLog`, `AtomicFile`, `PaletteRanker`
+`LibraryStore`, `LibraryLoader`, `LibraryContentProvider`, `DraftStore`, `ShowJournal`, `IncidentLog`, `EventJournalStore`, `DiagnosticBundleBuilder`, `AtomicFile`, `PaletteRanker`
 
 ## Tệp nguy hiểm
 
@@ -28,6 +28,9 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | --- | --- |
 | `BundleImportSummary.swift` | `BundleImportProgress`, `BundleImportOutcome`, `BundleImportSummary`: chữ và số của hộp Mở gói (G2): ba ô số, dòng sẽ thêm, mục trùng, media, Kinh Thánh thiếu, câu chân hộp và câu sau khi nhập; tiến độ, kết quả `importBundle`. |
 | `DefaultThemes.swift` | `DefaultThemes`: Ba mẫu trình bày tạo sẵn cho thư viện mới, đọc từ `Resources/default-themes/*.json` (thứ tự theo tên tệp). |
+| `Diagnostics/DailyJSONLFiles.swift` | `DailyJSONLFiles`: Một thư mục tệp JSON theo dòng, mỗi ngày một tệp `yyyy-MM-dd.jsonl` (Sổ sự kiện, số đo sức khoẻ của TR.9). |
+| `Diagnostics/DiagnosticBundle.swift` | `DiagnosticBundle`, `DiagnosticBundleSources`, `DiagnosticBundleBuilder`: Gói chẩn đoán mới (TR.9 mục 2.3): dựng trong bộ nhớ để xem trước, rồi mới ghi ZIP. |
+| `Diagnostics/EventJournalStore.swift` | `EventJournalStore`, `HealthLog`: Sổ sự kiện trên đĩa (TR.9 mục 3.2): `Diagnostics/su-kien/yyyy-MM-dd.jsonl`, giữ 14 ngày hoặc 20 MB. |
 | `DraftStore.swift` | `EditingDraft`, `DraftHeader`, `DraftStatus`, `DraftStore`: Kho bản nháp: `<thư viện>/.cache/drafts/<mã bộ>.json`, mỗi bộ một tệp, ghi nguyên tử. |
 | `FileWatching.swift` | `FileChangeEvent`, `FileWatching`, `NoFileWatching`, `ManualFileWatcher`: Theo dõi thay đổi trong thư mục thư viện do chương trình khác gây ra (iCloud Drive, Dropbox). |
 | `IncidentLog.swift` | `IncidentLog`: Nhật ký sự cố cục bộ (TR.4 mục 2): mỗi sự cố một dòng JSON trong `incidents.jsonl`. |

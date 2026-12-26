@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, menu Trợ giúp > Mở thư mục chẩn đoán.
+Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán.
 
 ## Kiểu chính
 
-`AppDiagnostics`, `MainThreadWatchdog`, `HangSampler`, `MetricKitReceiver`
+`AppDiagnostics`, `MainThreadWatchdog`, `HangSampler`, `MetricKitReceiver`, `HealthSampler`, `DiagnosticExportWindow`
 
 ## Tệp nguy hiểm
 
@@ -27,10 +27,13 @@ Không.
 | Tệp | Nội dung |
 | --- | --- |
 | `AppDiagnostics.swift` | `DiagnosticsContext`, `AppDiagnostics`: Chẩn đoán cục bộ của ứng dụng (TR.4 PR 2): bộ canh luồng chính, báo cáo MetricKit, thoát không sạch, lời báo ở màn điều khiển. |
+| `DiagnosticExportWindow.swift` | `DiagnosticExportModel`, `DiagnosticExportWindow`, `DiagnosticExportView`: Hộp Xuất gói chẩn đoán (TR.9 mục 2.3, mẫu `design/diagnostics.html` mục 3): chọn khoảng thời gian, xem gói có gì và Hệ thống đã che gì, xem tóm tắt, rồi mới chọn nơi lưu. |
+| `DiagnosticFacts.swift` | `DiagnosticFacts`: Thông tin máy cho gói chẩn đoán (TR.9 mục 2.3), theo danh sách cho phép: kiểu máy, bộ nhớ, màn (độ phân giải, tần số quét), vài cài đặt dạng bật tắt hay số. |
 | `DiagnosticSwitches.swift` | `DiagnosticSwitches`: Công tắc chẩn đoán để tách phần CPU lúc đứng yên (T1.16 PR 1). |
 | `DiagnosticsCommands.swift` | `DiagnosticsCommands`: Trình đơn Trợ giúp: "Mở thư mục chẩn đoán", "Xuất gói chẩn đoán…" (TR.4). |
 | `FrameStatsCSV.swift` | `FrameStatsCSV`: Ghi số đo khung hình mỗi giây ra tệp CSV để đo dưới tải họp (TR.7 PR 1) và lúc đứng yên (T1.16). |
 | `HangSampler.swift` | `HangSampler`: Chụp stack khi luồng chính đứng (vụ 0.9.4 đứng 39,6 giây giữa buổi nhóm 2026-12-11, macOS không ghi lại stack). |
+| `HealthSampler.swift` | `HealthSampler`: Bộ đo sức khoẻ (TR.9 mục 3.4): mỗi 10 giây, ở hàng đợi nền, đo bộ nhớ (`phys_footprint`), CPU, nhiệt, đĩa trống của ổ thư viện và khung rớt từng đầu ra |
 | `MainThreadWatchdog.swift` | `MainThreadBeacon` (cũng là `uiAge` của nhịp tim máy dự phòng), `MainThreadWatchdog`: Bộ canh luồng chính (TR.4 PR 2, phương án 1.1 B). |
 | `MetricKitReceiver.swift` | `MetricKitReceiver`: Nhận báo cáo chẩn đoán của macOS qua MetricKit (TR.4 PR 2): crash, treo, CPU, ghi đĩa. |
 
