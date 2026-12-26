@@ -69,6 +69,9 @@ final class DiagnosticsContext: Sendable {
     private var metricKit: MetricKitReceiver?
     /// Thiết bị đang vắng (TR.6): khoá chỉ giữ trong bộ nhớ, bản ghi không mang tên hay mã thiết bị.
     private var devices = DeviceIncidentTracker()
+    /// Bộ nghe chập chờn của màn và loa (TR.9 PR 5 bước 1): mã cũ vẫn tự gắn lại, bộ này chỉ nhận ra đợt chập chờn.
+    private var links = LinkObserver()
+    private var linkTick: Task<Void, Never>?
     private let logger = Logger(.diag, "Diagnostics")
 
     nonisolated static let appVersion: String = {
@@ -153,6 +156,7 @@ final class DiagnosticsContext: Sendable {
 
     /// Dừng bộ canh, ghi các bản đang gộp (khi thoát).
     func shutdown() async {
+        linkTick?.cancel()
         watchdog?.stop()
         watchdog = nil
         metricKit?.stop()
@@ -233,6 +237,7 @@ final class DiagnosticsContext: Sendable {
         }
         log?.record(record)
         self.record(DiagnosticEvent(at: record.startedAt, code: DeviceRole.audioOutput.lostCode, role: .audioOutput))
+        observeLinks(links.lost(.audioOutput, device: uniqueID, now: Self.uptime(), date: record.startedAt))
     }
 
     /// Thiết bị âm thanh có lại, hoặc bạn chọn thiết bị khác hay "theo hệ thống": vai âm thanh hết vắng, đóng bản ghi
@@ -245,6 +250,7 @@ final class DiagnosticsContext: Sendable {
                 self.record(
                     DiagnosticEvent(
                         at: now, code: DeviceRole.audioOutput.backCode, role: .audioOutput, duration: record.duration))
+                observeLinks(links.back(.audioOutput, device: key, now: Self.uptime(), date: now))
             }
         }
     }
@@ -252,6 +258,17 @@ final class DiagnosticsContext: Sendable {
     /// Danh sách màn đã gán mà đang vắng đổi (OutputRouter tính lại sau cắm, rút, đổi cài đặt). Lúc mở máy mà màn đã gán
     /// chưa cắm cũng ghi (đúng sự thật: màn vắng); bỏ gán một màn đang vắng thì bản ghi được đóng như có lại.
     func displaysMissingChanged(_ uuids: Set<String>) {
+        let before = devices.missing(.display)
+        defer {
+            let now = Self.uptime()
+            let date = Date()
+            for uuid in uuids.subtracting(before).sorted() {
+                observeLinks(links.lost(.display, device: uuid, now: now, date: date))
+            }
+            for uuid in before.subtracting(uuids).sorted() {
+                observeLinks(links.back(.display, device: uuid, now: now, date: date))
+            }
+        }
         for record in devices.reconcile(missing: uuids, role: .display, at: Date(), context: deviceContext()) {
             log?.record(record)
             let back = record.duration != nil
@@ -261,6 +278,47 @@ final class DiagnosticsContext: Sendable {
                     code: back ? DeviceRole.display.backCode : DeviceRole.display.lostCode, role: .display,
                     duration: record.duration))
         }
+    }
+
+    /// Việc của bộ nghe chập chờn: sự kiện chập chờn vào sổ, một lời báo gộp cho cả đợt (thay câu cũ), bản ghi sự cố
+    /// gộp `deviceFlapping` khi đợt hết; hẹn lần xét kế tiếp.
+    private func observeLinks(_ outputs: [LinkObserver.Output]) {
+        for output in outputs {
+            switch output {
+            case .record(let event):
+                record(event)
+            case .warn(_, let text):
+                onNotice?(text)
+            case .ended(let role, let drops, let duration):
+                let context = deviceContext()
+                log?.record(
+                    IncidentRecord(
+                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-duration), duration: duration,
+                        activity: context.activity, recentCommands: context.recentCommands, mode: context.mode,
+                        isShowing: context.isShowing, appVersion: context.appVersion, osVersion: context.osVersion,
+                        count: drops, device: role))
+            }
+        }
+        scheduleLinkTick()
+    }
+
+    private func scheduleLinkTick() {
+        linkTick?.cancel()
+        guard let deadline = links.nextDeadline else {
+            linkTick = nil
+            return
+        }
+        let delay = max(0.5, deadline - Self.uptime())
+        linkTick = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))  // im-lang: hẹn bị huỷ khi có lần báo mới
+            guard !Task.isCancelled, let self else { return }
+            self.observeLinks(self.links.tick(now: Self.uptime(), date: Date()))
+        }
+    }
+
+    /// Đồng hồ đơn điệu cho bộ nghe chập chờn (không nhảy khi đổi giờ máy).
+    nonisolated private static func uptime() -> Double {
+        ProcessInfo.processInfo.systemUptime
     }
 
     private func deviceContext() -> DeviceIncidentTracker.Context {

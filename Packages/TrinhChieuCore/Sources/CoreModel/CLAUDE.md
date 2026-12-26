@@ -55,6 +55,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
 | `Diagnostics/IncidentRecord.swift` | `IncidentKind`, `DeviceRole`, `IncidentRecord`, `IncidentSummary`: Một dòng của nhật ký sự cố; `DeviceRole` gồm mười vai (TR.9) kèm module và mã sự kiện rớt, có lại, chập chờn. |
 | `Diagnostics/IncidentThrottle.swift` | `IncidentThrottle`: Giới hạn tần suất của nhật ký sự cố (TR.4 mục 2): nhật ký không được tự trở thành nguồn gây khựng. |
+| `Diagnostics/LinkObserver.swift` | `LinkObserver`: Bộ nghe chập chờn (TR.9 PR 5, bước 1): chạy ``LinkSupervisor`` ở chế độ chỉ quan sát cho những thiết bị mà phần gắn lại vẫn do mã cũ làm (màn đầu ra ở `OutputRouter`, loa ở `DeviceWatcher`). |
 | `Diagnostics/LinkSupervisor.swift` | `LinkPolicy`, `LinkHealth`, `LinkAction`, `LinkSupervisor`: Luật giữ kết nối chung của một vai thiết bị (TR.9 mục 4.2): chỉ gắn lại đúng định danh cũ, chờ đứng yên, nhận ra chập chờn (3 lần rớt trong 60 giây) và một cảnh báo cho cả đợt, mỗi lúc một lần gắn có hạn, thử lại 1, 2, 5 giây; hàm thuần của thời gian. |
 | `Diagnostics/MemoryTrendDetector.swift` | `MemoryTrendFinding`, `MemoryTrendDetector`: Bộ dò bộ nhớ tăng đều (TR.9 mục 3.4): bắt rò rỉ chậm như vụ 5,3 MB mỗi phút ngày 25/12 trước khi app chậm hay văng. |
 | `Diagnostics/StallDetector.swift` | `StallEvent`, `StallLimits`, `StallDetector`, `RenderStallDetector`: Phát hiện luồng chính nghẽn từ các mốc do bộ canh đọc (TR.4 mục 2). |
