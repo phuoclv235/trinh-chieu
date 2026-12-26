@@ -789,12 +789,14 @@ private struct RemainingClock: View {
 
     var body: some View {
         let paused = playback.pausedAt != nil
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            Text(verbatim: LayerRow.clock(playback.progress(at: context.date).remaining))
-                .font(.system(size: 14, weight: .medium, design: .monospaced))
-                .foregroundStyle(paused ? Palette.late : Palette.text)
-                .lineLimit(1)
-                .fixedSize()
+        // Vẽ trong Canvas trên chỗ cố định: đổi chữ mỗi giây không dàn lại cửa sổ (xem `TickingText`).
+        TickingText(
+            interval: 1, font: .system(size: 14, weight: .medium, design: .monospaced),
+            color: paused ? Palette.late : Palette.text,
+            widthSample: TickingText.digitSample(
+                LayerRow.clock(playback.duration.isFinite ? min(max(playback.duration, 600), 359_999) : 600))
+        ) { date in
+            LayerRow.clock(playback.progress(at: date).remaining)
         }
         .help(Text(verbatim: paused ? String(localized: "Tạm dừng, còn lại") : String(localized: "Còn lại")))
         .accessibilityElement(children: .combine)
@@ -936,18 +938,15 @@ private struct ProgressStripe: View {
     let playback: LayerItem.Playback
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(Color.white.opacity(0.07))
-                    Rectangle()
-                        .fill(playback.pausedAt == nil ? Palette.accent : Palette.late)
-                        .frame(width: proxy.size.width * playback.progress(at: context.date).fraction)
-                }
-                .frame(height: 3)
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            }
+        // Canvas, không `frame(width:)` đổi mỗi giây: không dàn lại cửa sổ (xem `TickingText`).
+        TickingProgressStripe(
+            interval: 1, track: Color.white.opacity(0.07),
+            fill: playback.pausedAt == nil ? Palette.accent : Palette.late
+        ) { date in
+            playback.progress(at: date).fraction
         }
+        .frame(height: 3)
+        .frame(maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

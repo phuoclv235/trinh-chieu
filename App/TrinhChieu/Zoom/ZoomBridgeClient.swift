@@ -393,7 +393,7 @@ import os
                     self.hung()
                     return
                 }
-                Self.service(self.connection)?.ping {
+                Self.service(self.connection)?.ping { [weak self] in
                     Task { @MainActor [weak self] in
                         guard let self, self.generation == current else { return }
                         self.lastPong = self.clock.now

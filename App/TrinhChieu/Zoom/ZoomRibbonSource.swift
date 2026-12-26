@@ -304,7 +304,7 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         let width = Int(size.width)
         let height = Int(size.height)
         guard width > 0, height > 0 else { return nil }
-        let properties: [IOSurfacePropertyKey: Any] = [
+        let properties: [IOSurfacePropertyKey: any Sendable] = [
             .width: width, .height: height, .bytesPerElement: 4, .pixelFormat: OSType(0x4247_5241),  // 'BGRA'
         ]
         guard let surface = IOSurface(properties: properties) else { return nil }

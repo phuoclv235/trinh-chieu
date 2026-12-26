@@ -21,29 +21,23 @@ struct ClipTransportStrip: View {
         HStack(spacing: 8) {
             if let active {
                 buttons(active)
-                TimelineView(DiagnosticSwitches.periodic(by: 0.25)) { context in
-                    let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
-                    let position = active.position(at: context.date)
-                    HStack(spacing: 8) {
-                        ScrubBar(
-                            info: active, position: position, pending: pending,
-                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : []
-                        )
-                        .frame(minWidth: 60)
-                        .layoutPriority(1)
-                        Text(verbatim: Self.clock(pending ?? position))
-                            .font(Typography.numberSmall)
-                            .foregroundStyle(Palette.text2)
-                            .fixedSize()
-                            .help(
-                                Text(
-                                    verbatim:
-                                        UIText.s(
-                                            "Đang ở %@ / %@", "\(Self.clock(pending ?? position))",
-                                            "\(Self.clock(active.playback.duration))")
-                                ))
-                    }
+                // Phần chạy theo đồng hồ chỉ vẽ trong Canvas trên chỗ cố định (`ScrubBar`, `TickingText`): nhịp 0,25 giây
+                // không dàn lại cửa sổ (phát nhạc tốn 43–46% CPU trên Mac Studio trước 26/12). Lời nhắc khi rê chuột
+                // không đổi theo nhịp.
+                let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
+                ScrubBar(
+                    info: active, pending: pending,
+                    cues: active.isVideo ? environment.mediaCues(active.mediaID) : []
+                )
+                .frame(minWidth: 60)
+                .layoutPriority(1)
+                TickingText(
+                    interval: 0.25, font: Typography.numberSmall, color: Palette.text2,
+                    widthSample: TickingText.digitSample(Self.clock(min(max(active.playback.duration, 600), 359_999)))
+                ) { date in
+                    Self.clock(pending ?? active.position(at: date))
                 }
+                .help(Text(verbatim: UIText.s("Dài %@", "\(Self.clock(active.playback.duration))")))
                 if active.isVideo {
                     AddCueButton()
                 }
@@ -180,7 +174,6 @@ private struct StripButton: View {
 /// Thanh tua: rê chuột hiện hình của điểm tới; kéo thì kim mờ chạy theo, LED chưa đổi; thả mới tua; Esc huỷ.
 private struct ScrubBar: View {
     let info: TransportInfo
-    let position: Double
     /// Đích đang gộp từ phím J, L.
     let pending: Double?
     /// Mốc của clip (N3b.2): vạch trắng chưa tới, mờ đã qua, vàng khi hỏng; rê chuột hiện nhãn; bấm vạch là tua tới
@@ -212,11 +205,6 @@ private struct ScrubBar: View {
             .min { $0.1 < $1.1 }?.0
     }
 
-    private func markColor(_ mark: CueMark, position: Double) -> Color {
-        if mark.broken { return Palette.late }
-        return mark.time < position ? Color.white.opacity(0.35) : Color.white
-    }
-
     private func macroName(_ effect: MediaCue.Effect) -> String? {
         guard case .runMacro(let id) = effect else { return nil }
         return environment.library?.macros[id]?.name
@@ -227,36 +215,10 @@ private struct ScrubBar: View {
             let width = max(1, geometry.size.width)
             let duration = max(0.001, info.playback.duration)
             let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
-            let ghost = drag ?? pending
             let hot = hover != nil || drag != nil
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.bgPressed).frame(height: hot ? 6 : 4)
-                Capsule().fill(Palette.accent).frame(width: x(position), height: hot ? 6 : 4)
-                if let ghost {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.16))
-                        .frame(width: abs(x(ghost) - x(position)), height: hot ? 6 : 4)
-                        .offset(x: min(x(ghost), x(position)))
-                    Rectangle()
-                        .fill(Palette.text.opacity(0.55))
-                        .frame(width: 2, height: 18)
-                        .offset(x: x(ghost) - 1)
-                }
-                ForEach(marks(duration: duration)) { mark in
-                    let isHot = hoveredMark == mark.id
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(markColor(mark, position: position))
-                        .frame(width: isHot ? 4 : 2, height: isHot ? 16 : 12)
-                        .overlay(RoundedRectangle(cornerRadius: 1).stroke(Palette.bgWindow, lineWidth: 1))
-                        .offset(x: x(mark.time) - (isHot ? 2 : 1))
-                        .allowsHitTesting(false)
-                }
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(Color.white)
-                    .frame(width: 3, height: 14)
-                    .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Palette.bgWindow, lineWidth: 2))
-                    .offset(x: x(position) - 1.5)
-            }
+            ScrubTrack(
+                info: info, ghost: drag ?? pending, hot: hot, marks: marks(duration: duration), hoveredMark: hoveredMark
+            )
             .frame(width: width, height: geometry.size.height)
             .contentShape(Rectangle())
             .overlay(alignment: .topLeading) {
@@ -267,9 +229,12 @@ private struct ScrubBar: View {
                         .offset(x: min(max(0, x(mark.time) - 90), max(0, width - 180)), y: -46)
                         .allowsHitTesting(false)
                 } else if let point = drag ?? hover {
-                    FramePeek(info: info, seconds: point, delta: point - position, thumbnails: thumbnails)
-                        .offset(x: min(max(0, x(point) - 76), width - 152), y: -118)
-                        .allowsHitTesting(false)
+                    // Rê chuột vẽ lại ô này; vị trí đọc lúc đó, không cần theo nhịp đồng hồ.
+                    FramePeek(
+                        info: info, seconds: point, delta: point - info.position(at: .now), thumbnails: thumbnails
+                    )
+                    .offset(x: min(max(0, x(point) - 76), width - 152), y: -118)
+                    .allowsHitTesting(false)
                 }
             }
             .onContinuousHover { phase in
@@ -334,7 +299,7 @@ private struct ScrubBar: View {
         .help(Text("Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc: huỷ)"))
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: UIText.s("Vị trí %@", "\(info.layer.title)")))
-        .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(position)))
+        .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(pending ?? info.position(at: .now))))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: environment.nudgeTransport(by: AppEnvironment.transportStep)
@@ -346,6 +311,65 @@ private struct ScrubBar: View {
 }
 
 /// Một vạch mốc trên thanh tua.
+/// Thanh tua chạy theo đồng hồ (nền, phần đã chạy, đích đang chờ, vạch mốc, kim): vẽ trong `Canvas`, nên nhịp 0,25 giây
+/// chỉ vẽ lại thanh này, không dàn lại cửa sổ như các `frame(width:)` và `offset` đổi mỗi nhịp trước 26/12.
+private struct ScrubTrack: View {
+    let info: TransportInfo
+    let ghost: Double?
+    let hot: Bool
+    let marks: [CueMark]
+    let hoveredMark: MediaCue.ID?
+
+    var body: some View {
+        TimelineView(DiagnosticSwitches.periodic(by: 0.25)) { context in
+            let position = info.position(at: context.date)
+            Canvas { graphics, size in
+                let duration = max(0.001, info.playback.duration)
+                let width = size.width
+                let middle = size.height / 2
+                let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
+                let barHeight: CGFloat = hot ? 6 : 4
+                let barTop = middle - barHeight / 2
+                graphics.fill(
+                    Capsule().path(in: CGRect(x: 0, y: barTop, width: width, height: barHeight)),
+                    with: .color(Palette.bgPressed))
+                graphics.fill(
+                    Capsule().path(in: CGRect(x: 0, y: barTop, width: x(position), height: barHeight)),
+                    with: .color(Palette.accent))
+                if let ghost {
+                    graphics.fill(
+                        Path(
+                            CGRect(
+                                x: min(x(ghost), x(position)), y: barTop, width: abs(x(ghost) - x(position)),
+                                height: barHeight)),
+                        with: .color(Color.white.opacity(0.16)))
+                    graphics.fill(
+                        Path(CGRect(x: x(ghost) - 1, y: middle - 9, width: 2, height: 18)),
+                        with: .color(Palette.text.opacity(0.55)))
+                }
+                for mark in marks {
+                    let isHot = hoveredMark == mark.id
+                    let markWidth: CGFloat = isHot ? 4 : 2
+                    let markHeight: CGFloat = isHot ? 16 : 12
+                    let path = RoundedRectangle(cornerRadius: 1).path(
+                        in: CGRect(
+                            x: x(mark.time) - markWidth / 2, y: middle - markHeight / 2, width: markWidth,
+                            height: markHeight))
+                    let color: Color =
+                        mark.broken ? Palette.late : (mark.time < position ? Color.white.opacity(0.35) : Color.white)
+                    graphics.fill(path, with: .color(color))
+                    graphics.stroke(path, with: .color(Palette.bgWindow), lineWidth: 1)
+                }
+                let head = RoundedRectangle(cornerRadius: 1.5).path(
+                    in: CGRect(x: x(position) - 1.5, y: middle - 7, width: 3, height: 14))
+                graphics.fill(head, with: .color(Color.white))
+                graphics.stroke(head, with: .color(Palette.bgWindow), lineWidth: 2)
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 private struct CueMark: Identifiable {
     let cue: MediaCue
     let time: Double
