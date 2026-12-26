@@ -336,7 +336,7 @@ final class LayerCompositor {
         encoder.endEncoding()
         noteRetainedKinds()
         if !retainedFrames.isEmpty {
-            let frames = UncheckedSendableBox(retainedFrames)
+            let frames = FinishedFrames.Frames(retainedFrames)
             retainedFrames.removeAll()
             // GPU xong thì chỉ chuyển danh sách sang hộp chờ (giữ thêm một tham chiếu); luồng vẽ nhả ở lần `encode` sau.
             commandBuffer.addCompletedHandler { [finishedFrames] _ in
@@ -1024,17 +1024,43 @@ final class LayerCompositor {
 ///
 /// Là `struct` bọc khoá: trình xử lý hoàn tất nhận bản sao chụp trên luồng vẽ, không đọc trường của một đối tượng tạo ở
 /// luồng khác (TSan không thấy thứ tự qua hàng đợi của Metal và báo tranh luồng nhầm, CI macOS 24/12).
+///
+/// Dò lỗi 25/12, P24: hộp chuyển tay là lớp, luồng vẽ lấy hẳn danh sách ra khỏi hộp. Trước đây trình xử lý hoàn tất giữ
+/// một bản sao danh sách tới lúc chính nó bị huỷ trên hàng đợi của Metal, nên lần nhả cuối của khung vẫn có thể rơi vào
+/// đó; danh sách cũ bị bỏ khi quá ``limit`` cũng nhả ngay trên hàng đợi đó.
 struct FinishedFrames: Sendable {
-    typealias Frames = UncheckedSendableBox<[AnyObject]>
+    /// Danh sách tài nguyên của một khung, lấy ra được đúng một lần.
+    final class Frames: @unchecked Sendable {
+        private let lock = NSLock()
+        private var frames: [AnyObject]?
+
+        init(_ frames: [AnyObject]) {
+            self.frames = frames
+        }
+
+        /// Lấy danh sách ra (lần sau trả `nil`); bên gọi nhả trên luồng của mình.
+        func take() -> [AnyObject]? {
+            lock.lock()
+            defer { lock.unlock() }
+            let taken = frames
+            frames = nil
+            return taken
+        }
+    }
+
     static let limit = 16
     private let state = OSAllocatedUnfairLock<[Frames]>(initialState: [])
+    /// Nơi nhả danh sách cũ khi luồng vẽ ngừng gọi `encode`: không bao giờ nhả trên hàng đợi hoàn tất của Metal.
+    private static let overflowQueue = DispatchQueue(label: "TrinhChieu.FinishedFrames.overflow", qos: .utility)
 
     func add(_ frames: Frames) {
         let dropped: Frames? = state.withLock { pending in
             pending.append(frames)
             return pending.count > Self.limit ? pending.removeFirst() : nil
         }
-        withExtendedLifetime(dropped) {}
+        if let dropped {
+            Self.overflowQueue.async { withExtendedLifetime(dropped.take()) {} }
+        }
     }
 
     /// Nhả mọi danh sách đang chờ trên luồng gọi, ngoài khoá.
@@ -1044,7 +1070,8 @@ struct FinishedFrames: Sendable {
             pending = []
             return taken
         }
-        withExtendedLifetime(taken) {}
+        let frames = taken.map { $0.take() }
+        withExtendedLifetime(frames) {}
     }
 
     var count: Int { state.withLock { $0.count } }

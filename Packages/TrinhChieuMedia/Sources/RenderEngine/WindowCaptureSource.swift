@@ -101,7 +101,9 @@ public final class ScreenCaptureSource: NSObject, SCStreamOutput, SCStreamDelega
         configuration.pixelFormat = kCVPixelFormatType_32BGRA
         let rate = InputSource.frameRates.contains(framesPerSecond) ? framesPerSecond : InputSource.defaultFrameRate
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(rate))
-        configuration.queueDepth = 3
+        // 5 bề mặt: luồng vẽ giữ khung tới lần vẽ sau khi GPU xong (lần văng 24/12), màn xem trước và LED cùng giữ;
+        // bể 3 bề mặt dễ cạn làm hình Zoom trên LED rớt khung (dò lỗi 25/12, P4). Thêm khoảng 16 MB ở 1080p.
+        configuration.queueDepth = 5
         configuration.showsCursor = showsCursor
         configuration.capturesAudio = false
         configuration.colorSpaceName = CGColorSpace.sRGB
