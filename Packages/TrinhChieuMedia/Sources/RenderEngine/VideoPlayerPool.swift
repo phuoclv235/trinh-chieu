@@ -150,6 +150,30 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         return min(pausedAt, max(0, duration - 0.05))
     }
 
+    /// Thiết lập đầu ra khung video: BGRA dùng được với Metal, chuyển màu về Rec.709 SDR. Video HDR (Dolby Vision, HLG,
+    /// PQ của iPhone) được AVFoundation chuyển tông về SDR và gam màu về Rec.709 khi giải mã; trước đây không đặt màu
+    /// nên đọc thẳng giá trị HDR thành BGRA và lên LED bạc màu (dò lỗi 25/12, M10). AVFoundation đặt trắng tham chiếu
+    /// HLG ở khoảng 60% nên khung video HLG còn được shader nâng tông (``HLGLift``, cờ `VideoFrame.lift`). Video SDR
+    /// Rec.709 không đổi điểm ảnh nào.
+    /// `size`: cỡ giải mã (``decodeSize(video:frame:fit:)``), `nil` là cỡ gốc.
+    static func outputSettings(size: CGSize?) -> [String: any Sendable] {
+        var settings: [String: any Sendable] = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferMetalCompatibilityKey as String: true,
+            AVVideoAllowWideColorKey: false,
+            AVVideoColorPropertiesKey: [
+                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+            ],
+        ]
+        if let size {
+            settings[kCVPixelBufferWidthKey as String] = Int(size.width)
+            settings[kCVPixelBufferHeightKey as String] = Int(size.height)
+        }
+        return settings
+    }
+
     /// Cỡ giải mã cho khung vẽ `frame` (điểm ảnh) theo cách đặt `fit`: giữ tỉ lệ video, không phóng to quá cỡ gốc,
     /// làm tròn lên số chẵn. `stretch` thì đúng cỡ khung (vẫn không lớn hơn cỡ gốc).
     static func decodeSize(video: CGSize, frame: CGSize, fit: ContentFit) -> CGSize {
@@ -173,6 +197,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var video: VideoRef
         /// Cỡ gốc của video (đã xoay theo `preferredTransform`), `nil` khi chưa đọc xong.
         var naturalSize: CGSize?
+        /// Video HLG (cả Dolby Vision 8.4 của iPhone): khung vẽ qua `hlg_lift`. Đọc ở nền cùng cỡ gốc.
+        var hlg = false
         var player: AVQueuePlayer?
         var looper: AVPlayerLooper?
         var observations: [NSKeyValueObservation] = []
@@ -445,13 +471,15 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     func frame(of video: VideoRef, for consumer: VideoConsumer, at time: Double) -> VideoFrame? {
         if generated.handles(video.media.id) { return generated.frame(of: video, at: time, consumer: consumer) }
         let now = CACurrentMediaTime()
-        let tap: PoolTap? = entries.withLockUnchecked { entries in
+        let found: (tap: PoolTap, hlg: Bool)? = entries.withLockUnchecked { entries in
             guard let entry = entries[video.playbackID] else { return nil }
             entry.lastUse = now
             Self.noteUse(&entry.roleLastUse, by: consumer, now: now)
-            return entry.taps[consumer]
+            return entry.taps[consumer].map { ($0, entry.hlg) }
         }
-        return tap?.frame(forHostTime: time)
+        guard let found, var frame = found.tap.frame(forHostTime: time) else { return nil }
+        frame.lift = found.hlg
+        return frame
     }
 
     // MARK: - Luồng chính
@@ -635,6 +663,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
+            // HLG đọc trước (chỉ đọc thẻ màu của track) để thường xong trước khung đầu, LED không loé tối một nhịp.
+            let hlg = await Self.isHLG(url)
             let size = await Self.naturalSize(of: url)
             let seconds = await Self.duration(of: url)
             guard let self else { return }
@@ -642,6 +672,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID
                 else { return }
                 entry.duration = seconds
+                entry.hlg = hlg
             }
             guard let size else { return }
             let current = entries.withLockUnchecked { entries -> Bool in
@@ -696,6 +727,20 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         else { return nil }
         let rect = CGRect(origin: .zero, size: loaded.0).applying(loaded.1)
         return CGSize(width: abs(rect.width), height: abs(rect.height))
+    }
+
+    /// Track hình đầu tiên có hàm truyền HLG (BT.2100). Đọc hỏng hay không có track hình: coi là không HLG, vẽ y nguyên.
+    static func isHLG(_ url: URL) async -> Bool {
+        guard let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first,
+            let descriptions = try? await track.load(.formatDescriptions)
+        else { return false }
+        return descriptions.contains { isHLG($0) }
+    }
+
+    static func isHLG(_ description: CMFormatDescription) -> Bool {
+        let transfer = CMFormatDescriptionGetExtension(
+            description, extensionKey: kCMFormatDescriptionExtension_TransferFunction)
+        return (transfer as? String) == (kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG as String)
     }
 
     /// Bỏ player cũ (giữ khung cuối ở các bên dùng) rồi tạo player mới theo cài đặt hiện tại của video.
@@ -1507,18 +1552,11 @@ final class PoolTap: @unchecked Sendable {
         }
         let live = Set(items.map(ObjectIdentifier.init))
         outputs = outputs.filter { live.contains($0.key) }
-        var attributes: [String: any Sendable] = [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferMetalCompatibilityKey as String: true,
-        ]
-        if let size {
-            attributes[kCVPixelBufferWidthKey as String] = Int(size.width)
-            attributes[kCVPixelBufferHeightKey as String] = Int(size.height)
-        }
+        let settings = VideoPlayerPool.outputSettings(size: size)
         var attachedCurrent = false
         for item in items where outputs[ObjectIdentifier(item)] == nil {
             if item === current { attachedCurrent = true }
-            let output = AVPlayerItemVideoOutput(pixelBufferAttributes: attributes)
+            let output = AVPlayerItemVideoOutput(outputSettings: settings)
             output.suppressesPlayerRendering = true
             item.add(output)
             outputs[ObjectIdentifier(item)] = Attached(item: item, output: output)

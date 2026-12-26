@@ -9,6 +9,8 @@ import os
 struct VideoFrame {
     let texture: any MTLTexture
     let retain: AnyObject?
+    /// Khung của video HLG: vẽ qua `hlg_lift` (dò lỗi 25/12, M10).
+    var lift = false
 }
 
 /// Video của một phần tử đã sẵn chưa.
