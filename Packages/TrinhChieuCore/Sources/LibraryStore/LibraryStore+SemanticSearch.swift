@@ -34,6 +34,8 @@ extension LibraryStore {
     public static let embeddingVerseKind = "verse"
     /// Số chữ mỗi mẻ nhúng.
     static let embeddingBatchSize = 64
+    /// Khoảng tối thiểu giữa hai lần ghi kho vectơ khi dựng (T32).
+    static let embeddingSaveInterval: Duration = .seconds(5)
     /// Số chữ mỗi bài đưa vào bộ nhúng (tên + lời đầu bài).
     static let embeddingSongCharacters = 2_000
 
@@ -102,6 +104,10 @@ extension LibraryStore {
             report.removed = gone.count
         }
         var start = 0
+        // Ghi kho theo nhịp thời gian, không sau mỗi mẻ: mỗi lần ghi chép lại cả kho nên ghi mỗi mẻ là bậc hai theo
+        // số mục (dò lỗi 25/12, T32). Dừng giữa chừng, lỗi hay xong đều ghi phần đã nhúng ngay sau vòng lặp.
+        var unsaved = false
+        var lastSave = ContinuousClock.now
         while start < pending.count {
             if isBusy() || Task.isCancelled {
                 report.interrupted = true
@@ -122,11 +128,16 @@ extension LibraryStore {
                 break
             }
             report.embedded += await store.upsert(zip(batch.map(\.0), vectors).map { ($0, $1) })
-            await saveEmbeddings(store)
+            unsaved = true
+            if ContinuousClock.now - lastSave >= Self.embeddingSaveInterval {
+                await saveEmbeddings(store)
+                unsaved = false
+                lastSave = .now
+            }
             start = end
         }
         report.remaining = pending.count - start
-        if !gone.isEmpty, report.embedded == 0 {
+        if unsaved || (!gone.isEmpty && report.embedded == 0) {
             await saveEmbeddings(store)
         }
         return report

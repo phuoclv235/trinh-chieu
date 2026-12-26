@@ -119,18 +119,28 @@ public struct ImportRegistry: Sendable {
         return try importer.importDocuments(from: data, filename: filename)
     }
 
-    /// Nhập nhiều tệp song song, mỗi tệp một kết quả theo đúng thứ tự `urls`; tệp lỗi không chặn tệp khác.
+    /// Tệp lớn nhất mà một bộ nhập nhận (ProPresenter 6, 64 MB). Tệp lớn hơn bị từ chối trước khi đọc, không nạp cả
+    /// tệp vào bộ nhớ chỉ để rồi bị trần của bộ nhập từ chối (dò lỗi 25/12, T37).
+    public static let maxFileBytes = max(ProPresenter6Importer.maxBytes, PlainLyricsImporter.maxBytes)
+
+    /// Số tệp đọc và nhập cùng lúc: đủ nhanh, mà kéo thả cả chục tệp lớn không nạp hết vào bộ nhớ một lượt (T37).
+    public static let maxConcurrentFiles = 4
+
+    /// Nhập nhiều tệp song song (tối đa ``maxConcurrentFiles`` tệp một lúc), mỗi tệp một kết quả theo đúng thứ tự
+    /// `urls`; tệp lỗi không chặn tệp khác.
     public func importFiles(at urls: [URL]) async -> ImportReport {
         let registry = self
         let results = await withTaskGroup(of: (Int, ImportFileResult).self) { group in
-            for (index, url) in urls.enumerated() {
-                group.addTask {
-                    (index, registry.importFile(at: url))
-                }
+            var pending = urls.enumerated().makeIterator()
+            func addNext() {
+                guard let (index, url) = pending.next() else { return }
+                group.addTask { (index, registry.importFile(at: url)) }
             }
+            for _ in 0..<Self.maxConcurrentFiles { addNext() }
             var collected: [(Int, ImportFileResult)] = []
             for await item in group {
                 collected.append(item)
+                addNext()
             }
             return collected.sorted { $0.0 < $1.0 }.map(\.1)
         }
@@ -139,9 +149,16 @@ public struct ImportRegistry: Sendable {
 
     func importFile(at url: URL) -> ImportFileResult {
         let filename = url.lastPathComponent
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > Self.maxFileBytes {
+            let reason = UIText.s(
+                "tệp nặng %@ MB, quá giới hạn %@ MB của nhập tài liệu", "\(size / 1_048_576)",
+                "\(Self.maxFileBytes / 1_048_576)")
+            return ImportFileResult(
+                filename: filename, result: .failure(.invalidContent(filename: filename, reason: reason)))
+        }
         let data: Data
         do {
-            data = try Data(contentsOf: url)
+            data = try Data(contentsOf: url, options: .mappedIfSafe)
         } catch {
             let reason = (error as NSError).localizedDescription
             let failure = ImportError.unreadable(filename: filename, reason: reason)
