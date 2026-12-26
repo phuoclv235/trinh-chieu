@@ -72,7 +72,9 @@ struct AutoRunButton: View {
         Button {
             isShown.toggle()
         } label: {
-            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
+            // Chỉ đếm từng giây khi có hẹn giờ sang trang; không thì nhịp thưa (nhịp 1 giây bắt cả cửa sổ chính dàn lại
+            // suốt buổi, đo CPU 26/12).
+            TimelineView(DiagnosticSwitches.periodic(by: auto?.dueAt == nil ? 3_600 : 1)) { context in
                 HStack(spacing: 5) {
                     Image(systemName: auto == nil ? "repeat" : (auto?.dueAt == nil ? "pause.circle" : "timer"))
                         .font(.system(size: 11, weight: .semibold))

@@ -1201,7 +1201,7 @@ struct LiveItemClock: View {
     var body: some View {
         // Canvas trên chỗ cố định (`TickingText`): đổi chữ mỗi giây không dàn lại cửa sổ.
         TickingText(
-            interval: 1, font: .system(size: 12, weight: .semibold, design: .monospaced), color: Palette.accent,
+            interval: 1, font: TickingText.mono(12, .semibold), color: Palette.accent,
             widthSample: Self.widthSample,
             tint: { date in state(at: date).isOver ? Palette.late : Palette.accent },
             text: { date in state(at: date).text })
@@ -1236,17 +1236,13 @@ private struct LiveItemProgress: View {
 
     var body: some View {
         if let duration, duration > 0, let startedAt {
-            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-                GeometryReader { proxy in
-                    let fraction = min(1, max(0, context.date.timeIntervalSince(startedAt) / duration))
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Palette.lineStrong)
-                        Rectangle().fill(fraction >= 1 ? Palette.late : Palette.accent)
-                            .frame(width: proxy.size.width * fraction)
-                    }
-                }
-                .frame(height: 3)
-            }
+            // Vẽ ngoài SwiftUI theo nhịp (``TickingProgressStripe``): không dàn lại cửa sổ mỗi giây.
+            TickingProgressStripe(
+                interval: 1, track: Palette.lineStrong, fill: Palette.accent,
+                fillTint: { date in date.timeIntervalSince(startedAt) >= duration ? Palette.late : Palette.accent },
+                fraction: { date in date.timeIntervalSince(startedAt) / duration }
+            )
+            .frame(height: 3)
             .accessibilityHidden(true)
         }
     }

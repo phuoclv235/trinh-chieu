@@ -349,12 +349,11 @@ struct StageCell: View {
             Button {
                 environment.askCountdown()
             } label: {
-                TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-                    Text(verbatim: countdownText(at: context.date))
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(countdownTint(at: context.date))
-                        .lineLimit(1)
-                }
+                // Vẽ ngoài SwiftUI theo nhịp (``TickingText``): không dàn lại cửa sổ chính mỗi giây.
+                TickingText(
+                    interval: 1, font: TickingText.mono(15, .semibold), color: Palette.text,
+                    widthSample: "−00:00", tint: { countdownTint(at: $0) }, text: { countdownText(at: $0) }
+                )
                 .frame(minWidth: 56, alignment: .leading)
                 .contentShape(Rectangle())
             }
