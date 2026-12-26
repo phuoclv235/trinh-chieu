@@ -28,7 +28,7 @@ final class SurfaceLoop: @unchecked Sendable {
     /// Báo đợt bỏ nhịp dài vì bên nhận chậm (pool hết đệm) và lúc chạy lại; gọi trên `queue`.
     private let onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)?
     /// Chỉ đọc ghi trên `queue`.
-    private var dropWatch = SurfaceDropWatch()
+    private var dropWatch: SurfaceDropWatch
     private let queue: DispatchQueue
     private let timerLock = NSLock()
     private var timer: (any DispatchSourceTimer)?
@@ -56,6 +56,7 @@ final class SurfaceLoop: @unchecked Sendable {
         mailbox: SceneMailbox<RenderScene>,
         fill: SharedOutputFill = .asOutput,
         onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)? = nil,
+        dropThreshold: TimeInterval = SurfaceDropWatch.defaultThreshold,
         onFrame: @escaping @Sendable (CVPixelBuffer, CMTime) -> Void
     ) throws {
         guard let queue = gpu.device.makeCommandQueue() else {
@@ -70,6 +71,8 @@ final class SurfaceLoop: @unchecked Sendable {
         self.fill = fill
         self.onFrame = onFrame
         self.onDropChange = onDropChange
+        // Test đặt ngưỡng ngắn để không phải chờ đủ một giây bỏ nhịp.
+        dropWatch = SurfaceDropWatch(threshold: dropThreshold)
         compositor = LayerCompositor(
             gpu: gpu, pipelines: pipelines, cache: cache, blocking: false, video: video,
             consumer: VideoConsumer(role: role, audible: false), inputs: inputs)

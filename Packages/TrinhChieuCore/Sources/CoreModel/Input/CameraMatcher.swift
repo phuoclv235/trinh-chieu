@@ -58,9 +58,14 @@ public enum CameraMatcher {
     /// chưa bị lấy cùng `modelID`. Còn lại `nil`: hai máy cùng kiểu mà không phân biệt được thì chờ người dùng chọn lại.
     /// `modelID` rỗng không bao giờ dùng để khớp.
     ///
-    /// - Parameter taken: mã thiết bị đã gắn cho camera khác trong danh sách (một thiết bị không gắn cho hai nguồn).
+    /// - Parameters:
+    ///   - taken: mã thiết bị đã gắn cho camera khác trong danh sách (một thiết bị không gắn cho hai nguồn).
+    ///   - reserved: mã thiết bị đã ghi trong danh tính của camera khác trong danh sách, kể cả camera chưa chạy. Chỉ
+    ///     loại khỏi bước khớp theo kiểu máy: hai camera cùng kiểu, một cái lỏng dây lúc mở máy, thì camera kia không
+    ///     được lấy thiết bị của camera đã mở trước (rồi ghi đè danh tính, đổi vai vĩnh viễn; dò lỗi 25/12, M5).
     public static func bestMatch(
-        for identity: CameraIdentity, among candidates: [CameraCandidate], taken: Set<String>
+        for identity: CameraIdentity, among candidates: [CameraCandidate], taken: Set<String>,
+        reserved: Set<String> = []
     ) -> CameraCandidate? {
         if !identity.uniqueID.isEmpty, !taken.contains(identity.uniqueID),
             let exact = candidates.first(where: { $0.uniqueID == identity.uniqueID })
@@ -74,7 +79,7 @@ public enum CameraMatcher {
         var ids: Set<String> = []
         for candidate in candidates
         where candidate.modelID == identity.modelID && !taken.contains(candidate.uniqueID)
-            && ids.insert(candidate.uniqueID).inserted
+            && !reserved.contains(candidate.uniqueID) && ids.insert(candidate.uniqueID).inserted
         {
             free.append(candidate)
         }
@@ -86,6 +91,17 @@ public enum CameraMatcher {
             return nil
         }
         return free.count == 1 ? free[0] : nil
+    }
+
+    /// Mã thiết bị trong danh tính của mọi camera của `list` trừ `id` (tham số `reserved` của ``bestMatch``).
+    public static func reservedIDs(in list: InputSourceList, except id: InputSourceID) -> Set<String> {
+        var ids: Set<String> = []
+        for source in list.sources where source.id != id {
+            if case .camera(let identity) = source.kind, !identity.uniqueID.isEmpty {
+                ids.insert(identity.uniqueID)
+            }
+        }
+        return ids
     }
 
     /// Gắn mọi camera của `list` với thiết bị, theo thứ tự danh sách: camera trước được ưu tiên. Nguồn khớp đúng mã
@@ -109,7 +125,8 @@ public enum CameraMatcher {
             }
         }
         for (id, identity) in cameras where result[id] == nil {
-            if let found = bestMatch(for: identity, among: candidates, taken: taken) {
+            let others = reservedIDs(in: list, except: id)
+            if let found = bestMatch(for: identity, among: candidates, taken: taken, reserved: others) {
                 result[id] = found
                 taken.insert(found.uniqueID)
             }

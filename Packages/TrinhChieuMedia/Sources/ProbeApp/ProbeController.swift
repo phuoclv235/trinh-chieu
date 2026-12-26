@@ -94,7 +94,7 @@ final class ProbeController {
 
         var outputs: [Output] = []
         for screen in screens {
-            let window = OutputWindow(screen: screen, device: gpu.device)
+            let window = OutputWindow(screen: screen, device: gpu.device, acceptsKeys: true)
             let screenRate = Float(max(1, screen.maximumFramesPerSecond))
             let rate = min(screenRate, options.frameRate ?? screenRate)
             let period = 1 / Double(rate)

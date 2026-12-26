@@ -507,6 +507,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `nonisolated static let deadline`; `inputSources.sources.first(where: { $0.id == id })`.
 - **Phòng:** hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
 
+### CI-60. Test Media viết ở container: `PixelRect` nhận `Double`, truyền biến `Int`
+
+- **Dấu hiệu:** `cannot convert value of type 'Int' to expected argument type 'Double'`
+- **Lần gặp:** 1 (26/12, PR 553, `check.sh --full` trên Mac Studio: `TextMotionOutgoingRenderTests.swift:36`).
+- **Nguyên nhân:** hàm phụ trợ của test khai `x: Int` rồi truyền vào `PixelRect(x:)`, mà các trường của `PixelRect` là `Double`. Số viết thẳng (`960`) tự thành `Double` nên các test khác không vấp; biến kiểu `Int` thì không. Container không biên dịch TrinhChieuMedia nên không bắt được.
+- **Cách sửa:** khai `x: Double`.
+- **Phòng:** tham số của hàm phụ trợ đi vào `PixelRect`, `PixelSize`, `CGRect` khai đúng kiểu `Double` hay `CGFloat`; mở định nghĩa kiểu trước khi viết test cho target không biên dịch được trên Linux.
+
 ## 5. Mẫu thêm mục mới
 
 ```

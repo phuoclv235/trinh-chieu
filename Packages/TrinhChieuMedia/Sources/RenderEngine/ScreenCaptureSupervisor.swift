@@ -23,7 +23,10 @@ import os
     public let hub: InputFrameHub
     /// Danh sách Nguồn bắt hình của máy (cài đặt ứng dụng). Nguồn bị bỏ khỏi danh sách thì dừng ở lần cập nhật sau.
     public var sources = InputSourceList() {
-        didSet { tick() }
+        didSet {
+            reopenChanged()
+            tick()
+        }
     }
     /// Cửa sổ trang của Nguồn trang web (TH.1): ứng dụng tạo, đỗ và báo số cửa sổ ở đây; chỉ nguồn có cửa sổ mới chụp.
     /// Đây là ngoại lệ duy nhất của luật "không chụp cửa sổ của chính Hệ thống": cửa sổ trang không bao giờ hiện hình
@@ -43,7 +46,22 @@ import os
     private var startChains: [InputSourceID: Task<Void, Never>] = [:]
     private var timer: Task<Void, Never>?
     private var lastStatuses: [InputSourceID: Status] = [:]
+    /// Cài đặt mà luồng đang chạy đã mở theo, để biết khi nào phải mở lại (M6).
+    private var startedWith: [InputSourceID: Setup] = [:]
     private let logger = Logger(.input, "ScreenCapture")
+
+    /// Phần cài đặt của nguồn mà luồng chụp mở theo; đổi tên, khung cắt, chỉnh hình thì không cần mở lại.
+    private struct Setup: Equatable {
+        let kind: InputSource.Kind
+        let frameRate: Int
+        let showsCursor: Bool
+
+        init(_ source: InputSource) {
+            kind = source.kind
+            frameRate = source.frameRate
+            showsCursor = source.showsCursor
+        }
+    }
 
     public init(hub: InputFrameHub, device: any MTLDevice, ownBundleID: String? = Bundle.main.bundleIdentifier) {
         self.hub = hub
@@ -68,6 +86,7 @@ import os
         demanded = []
         core = CaptureSupervisor()
         startChains.removeAll()
+        startedWith.removeAll()
         let running = captures
         captures.removeAll()
         for (id, capture) in running {
@@ -153,6 +172,33 @@ import os
         }
     }
 
+    /// Nguồn đang chạy vừa bị sửa (đổi cửa sổ, tần số khung, con trỏ; dò lỗi 25/12, M6): dừng luồng cũ rồi mở lại ngay
+    /// theo cài đặt mới, trong cùng chuỗi bắt đầu của nguồn (không chồng lời gọi lên cùng đối tượng chụp, M8). Hub giữ
+    /// khung cuối trong lúc mở lại. Trước đây luồng giữ cài đặt cũ tới khi nguồn nghỉ quá 2 giây.
+    private func reopenChanged() {
+        let now = Self.now()
+        for (id, started) in startedWith.sorted(by: { $0.key < $1.key }) {
+            guard let source = sources[id], Setup(source) != started else { continue }
+            startedWith[id] = nil
+            switch core.restart(id, now: now) {
+            case .reopen:
+                guard let capture = captures[id] else { continue }
+                let attempt = core.attempt(of: id)
+                let previous = startChains[id]
+                startChains[id] = Task {
+                    await previous?.value
+                    await capture.stop()
+                    guard self.core.attempt(of: id) == attempt else { return }
+                    await self.start(id, attempt: attempt)
+                }
+            case .stop:
+                stop(id)
+            case .nothing:
+                break
+            }
+        }
+    }
+
     // MARK: - Bắt đầu, dừng
 
     private func stop(_ id: InputSourceID) {
@@ -160,6 +206,7 @@ import os
         // Thôi cần hẳn (không còn trạng thái): bỏ nguồn khỏi bộ nguồn; quá hạn khi bắt đầu: giữ để thử lại.
         if core.phases[id] == nil {
             captures[id] = nil
+            startedWith[id] = nil
             hub.remove(id)
         }
         Task { await capture.stop() }
@@ -220,6 +267,7 @@ import os
         }
         switch core.didStart(id, attempt: attempt) {
         case .accepted:
+            startedWith[id] = Setup(source)
             hub.register(capture)
         case .unwanted:
             await capture.stop()

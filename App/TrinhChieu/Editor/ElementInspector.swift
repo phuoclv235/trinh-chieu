@@ -35,8 +35,10 @@ private struct TextFields: View {
             TextTemplatesSection(text: text, theme: theme)
             // Chữ động (TD.5 PR 2): giờ, đếm ngược, đồng hồ, video còn lại…
             InsertDynamicValueButton { token in
+                // Bấm nút làm khung vẽ thôi sửa chữ: chèn tại con trỏ lần cuối, không nối vào cuối (dò lỗi 25/12, E15).
                 environment.editTextElement(String(localized: "Chèn giá trị")) { element in
-                    element.text += token
+                    let caret = EditorCanvasView.lastCaret(for: element.id, text: element.text)
+                    element.text = DynamicTagMenu.inserting(token, into: element.text, at: caret)
                 }
             }
             InspectorField("Font", reset: reset(\.fontFamily, \.fontFamily)) {

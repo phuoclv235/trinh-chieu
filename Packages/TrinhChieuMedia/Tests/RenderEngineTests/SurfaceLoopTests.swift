@@ -52,13 +52,14 @@ struct SurfaceLoopTests {
 
     private func makeLoop(
         _ mailbox: SceneMailbox<RenderScene>, frames: Frames,
-        onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)? = nil
+        onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)? = nil,
+        dropThreshold: TimeInterval = SurfaceDropWatch.defaultThreshold
     ) throws -> SurfaceLoop {
         let gpu = try GPUContext()
         return try SurfaceLoop(
             label: "thu", role: .broadcast, pixelSize: size, frameRate: 30, gpu: gpu, pipelines: Compositor(gpu: gpu),
             cache: TextureCache(device: gpu.device, mediaLocator: NoMediaLocator()), video: StillVideoProvider.empty,
-            inputs: NoInputFrames(), mailbox: mailbox, onDropChange: onDropChange,
+            inputs: NoInputFrames(), mailbox: mailbox, onDropChange: onDropChange, dropThreshold: dropThreshold,
             onFrame: { buffer, _ in frames.add(buffer) })
     }
 
@@ -156,7 +157,9 @@ struct SurfaceLoopTests {
         _ = mailbox.post(colorScene(SceneKit.red, id: 1))
         let frames = Frames(keep: nil)
         let changes = DropChanges()
-        let loop = try makeLoop(mailbox, frames: frames, onDropChange: { changes.add($0) })
+        // Ngưỡng 0,2 giây thay vì 1 giây: test chậm nhất bộ Media (khoảng 5 giây) chỉ cần chừng ấy để thấy đợt bỏ nhịp.
+        let loop = try makeLoop(
+            mailbox, frames: frames, onDropChange: { changes.add($0) }, dropThreshold: 0.2)
         loop.setActive(true)
         await wait { frames.count >= 1 }
         // Mỗi nhịp một cảnh mới nên mỗi nhịp cần đệm mới; bên nhận giữ hết tới khi pool chạm trần rồi bỏ nhịp.

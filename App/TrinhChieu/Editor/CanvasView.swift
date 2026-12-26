@@ -639,6 +639,7 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
     func endTextEditing(commit: Bool, deferred: Bool = false) {
         guard let editor, let editingID else { return }
         let text = editor.string
+        Self.caret = Caret(elementID: editingID, range: editor.selectedRange(), text: text)
         stopClickMonitor()
         self.editor = nil
         self.editingID = nil
@@ -702,6 +703,22 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
     }
 
     /// Chèn thẻ chữ động vào ô chữ đang sửa tại con trỏ. `false` khi không có ô nào đang sửa.
+    /// Con trỏ lần cuối của ô chữ vừa thôi sửa (E15): nhấp nút "Chèn giá trị" ở bảng thuộc tính là nhấp ra ngoài khung
+    /// vẽ, ô sửa đóng trước khi menu chạy.
+    private struct Caret {
+        let elementID: UUID
+        let range: NSRange
+        let text: String
+    }
+
+    private static var caret: Caret?
+
+    /// Chỗ con trỏ lần cuối trong ô chữ `elementID`, chỉ khi chữ của ô còn y như lúc thôi sửa.
+    static func lastCaret(for elementID: UUID, text: String) -> NSRange? {
+        guard let caret, caret.elementID == elementID, caret.text == text else { return nil }
+        return caret.range
+    }
+
     static func insertIntoActiveText(_ token: String) -> Bool {
         guard let view = NSApp.keyWindow?.firstResponder as? NSTextView,
             let canvas = view.delegate as? EditorCanvasView, canvas.editor === view

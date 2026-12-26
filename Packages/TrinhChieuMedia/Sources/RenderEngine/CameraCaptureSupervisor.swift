@@ -17,7 +17,10 @@ import os
     public let hub: InputFrameHub
     /// Danh sách Nguồn vào của máy (cài đặt). Chỉ nguồn camera chạy ở đây.
     public var sources = InputSourceList() {
-        didSet { tick() }
+        didSet {
+            reopenChanged()
+            tick()
+        }
     }
     /// Gọi trên luồng chính khi trạng thái một camera đổi.
     public var onStatusChange: ((InputSourceID, Status?) -> Void)?
@@ -40,6 +43,27 @@ import os
     private var startChains: [InputSourceID: Task<Void, Never>] = [:]
     /// Thiết bị đang gắn cho từng camera đang chạy.
     private var boundDevice: [InputSourceID: String] = [:]
+    /// Cài đặt mà camera đang chạy đã mở theo, để biết khi nào phải mở lại (M6). Danh tính là danh tính của thiết bị
+    /// đã khớp: ứng dụng nhận nó qua ``onIdentityChange`` rồi ghi lại vào danh sách, lần ghi đó không mở lại camera.
+    private var startedWith: [InputSourceID: Setup] = [:]
+
+    /// Phần cài đặt của camera mà luồng chụp mở theo; đổi tên, khung cắt, chỉnh hình thì không cần mở lại.
+    private struct Setup: Equatable {
+        let identity: CameraIdentity
+        let format: CameraFormat?
+        let mirrored: Bool
+
+        init(identity: CameraIdentity, source: InputSource) {
+            self.identity = identity
+            format = source.cameraFormat
+            mirrored = source.mirrored
+        }
+
+        init?(_ source: InputSource) {
+            guard case .camera(let identity) = source.kind else { return nil }
+            self.init(identity: identity, source: source)
+        }
+    }
     private var timer: Task<Void, Never>?
     private var lastStatuses: [InputSourceID: Status] = [:]
     private var observers: [any NSObjectProtocol] = []
@@ -124,6 +148,7 @@ import os
         demanded = []
         core = CaptureSupervisor(plugSettleSeconds: CameraCaptureSupervisor.plugSettleSeconds)
         startChains.removeAll()
+        startedWith.removeAll()
         let running = captures
         captures.removeAll()
         boundDevice.removeAll()
@@ -272,12 +297,42 @@ import os
         tick()
     }
 
+    /// Camera đang chạy vừa bị sửa (đổi thiết bị, định dạng, lật gương; dò lỗi 25/12, M6): dừng luồng cũ rồi mở lại
+    /// ngay theo cài đặt mới, trong cùng chuỗi bắt đầu của camera (M8). Trước đây camera giữ cài đặt cũ tới khi nghỉ
+    /// quá 2 giây.
+    private func reopenChanged() {
+        let now = Self.now()
+        for (id, started) in startedWith.sorted(by: { $0.key < $1.key }) {
+            guard let source = sources[id], Setup(source) != started else { continue }
+            startedWith[id] = nil
+            switch core.restart(id, now: now) {
+            case .reopen:
+                guard let capture = captures[id] else { continue }
+                // Thiết bị cũ nhả ra ngay để lần mở mới (của camera này hay camera khác) lấy được.
+                boundDevice[id] = nil
+                let attempt = core.attempt(of: id)
+                let previous = startChains[id]
+                startChains[id] = Task {
+                    await previous?.value
+                    await capture.stop()
+                    guard self.core.attempt(of: id) == attempt else { return }
+                    await self.start(id, attempt: attempt)
+                }
+            case .stop:
+                stop(id)
+            case .nothing:
+                break
+            }
+        }
+    }
+
     // MARK: - Bắt đầu, dừng
 
     private func stop(_ id: InputSourceID) {
         guard let capture = captures[id] else { return }
         if core.phases[id] == nil {
             captures[id] = nil
+            startedWith[id] = nil
             boundDevice[id] = nil
             runningFormats[id] = nil
             hub.remove(id)
@@ -297,7 +352,11 @@ import os
         let candidates = await candidates()
         // Thiết bị đã gắn cho camera khác đang chạy không được lấy.
         let taken = Set(boundDevice.filter { $0.key != id }.values)
-        guard let match = CameraMatcher.bestMatch(for: identity, among: candidates, taken: taken) else {
+        // Thiết bị ghi trong danh tính của camera khác (kể cả camera chưa chạy) không lấy theo kiểu máy (M5).
+        let reserved = CameraMatcher.reservedIDs(in: sources, except: id)
+        guard
+            let match = CameraMatcher.bestMatch(for: identity, among: candidates, taken: taken, reserved: reserved)
+        else {
             fail(id, .noTarget, attempt: attempt)
             return
         }
@@ -330,6 +389,7 @@ import os
         switch core.didStart(id, attempt: attempt) {
         case .accepted:
             boundDevice[id] = match.uniqueID
+            startedWith[id] = Setup(identity: match.identity, source: source)
             runningFormats[id] = format
             hub.register(capture)
             if match.identity != identity {

@@ -612,13 +612,17 @@ final class LayerCompositor {
         _ layer: ResolvedLayer, pose: LayerMotionPose, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
         targetSize: CGSize, canvasRect: CGRect, time: Double
     ) {
-        guard pose.opacity > 0.001, pose.scale > 0.001, let bounds = layer.bounds else {
-            if layer.bounds == nil { draw(layer, encoder: encoder, origin: origin, targetSize: targetSize, time: time) }
-            return
-        }
+        guard pose.opacity > 0.001, pose.scale > 0.001 else { return }
         var posed = layer
         var effects = layer.effects ?? LayerEffects()
         effects.opacity = min(max(effects.opacity, 0), 1) * pose.opacity
+        guard let bounds = layer.bounds else {
+            // Lớp không có khung chuyển động (trang cũ không có hiệu ứng chữ, dò lỗi 25/12 M3): chỉ mờ theo dáng, không
+            // dời, không co. Trước đây vẽ nguyên 100% chồng dưới chữ mới rồi bật mất khi hết hiệu ứng.
+            posed.effects = effects
+            draw(posed, encoder: encoder, origin: origin, targetSize: targetSize, time: time)
+            return
+        }
         if let clip = effects.clip {
             effects.clip = pose.apply(to: clip, in: bounds)
             effects.cornerRadius *= pose.scale

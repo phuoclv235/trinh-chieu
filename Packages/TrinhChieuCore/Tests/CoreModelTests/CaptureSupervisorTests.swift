@@ -257,4 +257,44 @@ struct CaptureSupervisorTests {
         _ = supervisor.update(demanded: [], now: 0.5)
         #expect(supervisor.didStart(safari, attempt: attempt) == .unwanted)
     }
+
+    @Test("Sửa cài đặt nguồn đang chạy: mở lại ngay với lần bắt đầu mới, không chờ nguồn nghỉ (M6)")
+    func restartRunningReopens() {
+        var supervisor = CaptureSupervisor()
+        _ = supervisor.update(demanded: [safari], now: 0)
+        let first = supervisor.attempt(of: safari)
+        #expect(supervisor.didStart(safari, attempt: first) == .accepted)
+        #expect(supervisor.restart(safari, now: 3) == .reopen)
+        let second = supervisor.attempt(of: safari)
+        #expect(first != second)
+        #expect(supervisor.phases[safari] == .starting(since: 3))
+        // Kết quả của lần cũ (nếu đến muộn) không được ghi cho lần mới.
+        #expect(supervisor.didStart(safari, attempt: first) == .stale)
+        #expect(supervisor.didStart(safari, attempt: second) == .accepted)
+        // Vẫn được cần: nhịp sau không bắt đầu thêm lần nào.
+        #expect(supervisor.update(demanded: [safari], now: 3.5).isEmpty)
+    }
+
+    @Test("Sửa cài đặt nguồn đang chờ dừng: dừng hẳn, lần cần sau mở theo cài đặt mới (M6)")
+    func restartLingeringStops() {
+        var supervisor = CaptureSupervisor()
+        _ = supervisor.update(demanded: [safari], now: 0)
+        _ = supervisor.didStart(safari, attempt: supervisor.attempt(of: safari))
+        _ = supervisor.update(demanded: [], now: 1)
+        #expect(supervisor.restart(safari, now: 1.5) == .stop)
+        #expect(supervisor.phases[safari] == nil)
+        #expect(supervisor.update(demanded: [safari], now: 2) == [.start(safari)])
+    }
+
+    @Test("Sửa cài đặt nguồn đang chờ thử lại: thử ngay; nguồn không có trạng thái thì thôi (M6)")
+    func restartWaitingRetriesNow() {
+        var supervisor = CaptureSupervisor()
+        _ = supervisor.update(demanded: [safari], now: 0)
+        supervisor.didFail(safari, attempt: supervisor.attempt(of: safari), reason: .noTarget, now: 0.5)
+        #expect(supervisor.restart(safari, now: 0.6) == .nothing)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 0.6, reason: .noTarget))
+        #expect(supervisor.update(demanded: [safari], now: 0.6) == [.start(safari)])
+        #expect(supervisor.restart(keynote, now: 1) == .nothing)
+        #expect(supervisor.phases[keynote] == nil)
+    }
 }
