@@ -743,6 +743,7 @@ Không việc nào chặn chuỗi Linux.
 - [ ] Máy con TM.9: thử tay hai máy (ô Zoom, Sân khấu Zoom, camera trên máy con) theo danh sách trong PR, và đo tải Mac mini M4 khi chuyển tiếp 4 nguồn (CPU, GPU, khung rớt của màn LED; đặc tả mục 7)
 - [x] TB.5: duyệt mẫu Đếm ngược trên LED `design/countdown-led.html`: **Phuoc duyệt 2026-12-18**, phương án B
 - [ ] Máy con TM.10: thử tay phụ đề hai chiều kính mờ trên máy con (vai Đầu ra chính) theo danh sách trong PR, cùng buổi thử TM.7
+- [ ] Dò lỗi đợt 3 vùng Trực tiếp, Soạn thảo, Cài đặt, Media, Kiểm tra (26/12): thử tay theo danh sách trong từng PR trên Mac Studio (cần quyền điều khiển app): PR 552 (video tự mở lại sau màn ngủ, bước 3 nền `.tcbg`), 553, 554 (T12), 555 (clip iPhone HDR thật), 556 (2 bước), 557 (5 bước, ô Xung đột), 558 (8 bước: nhật ký buổi nhóm theo chương trình, hỏi khi đổi phím chuyển trang cuối, viền cam phím trùng menu, Kiểm tra dừng khi bắt đầu chiếu, Quay về bản trước báo lỗi), 559 (6 bước: thanh công cụ 48, ⌘, khi chưa chọn chế độ, giao diện tiếng Anh)
 - [ ] Máy con TM.7: thử tay hai máy Mac (máy chủ và máy con nối dây mạng) theo danh sách trong PR, và đo video lệch bằng quay chậm 240 khung/giây (cần hai máy Mac của Phuoc)
 - [x] TE.1, TV.6: duyệt mẫu `design/text-motion.html` và chọn phương án (Phuoc chọn A cả hai, duyệt mẫu như mẫu 22/12 20:10 VN)
 - [ ] LED nâng cao và điều khiển ngoài: 12 câu ở [README-led-nang-cao-dieu-khien-ngoai.md](giai-doan-2/README-led-nang-cao-dieu-khien-ngoai.md) mục 4 (không chặn; chưa trả lời thì theo mặc định) và duyệt mẫu gom M-N khi có
