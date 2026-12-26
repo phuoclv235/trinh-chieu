@@ -212,16 +212,23 @@ public enum SheetRenderer {
     /// Thoát `\ * _ # | [ ]` và dấu `>` đầu dòng cho Markdown.
     public static func escapeMarkdown(_ text: String) -> String {
         var result = ""
-        for (index, character) in text.enumerated() {
+        // Đầu mỗi dòng (sau vài dấu cách), không chỉ đầu chuỗi (dò lỗi 25/12, T43).
+        var atLineStart = true
+        for character in text {
             switch character {
             case "\\", "*", "_", "#", "|", "[", "]", "`":
                 result.append("\\")
-            case ">" where index == 0:
+            case ">" where atLineStart:
                 result.append("\\")
             default:
                 break
             }
             result.append(character)
+            if character == "\n" {
+                atLineStart = true
+            } else if character != " " {
+                atLineStart = false
+            }
         }
         return result
     }

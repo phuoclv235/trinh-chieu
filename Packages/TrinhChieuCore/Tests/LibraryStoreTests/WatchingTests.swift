@@ -47,6 +47,28 @@ struct WatchingTests {
         #expect(received == [LibraryChange(reason: .reloaded, documentIDs: [song.id])])
     }
 
+    @Test("Dò lỗi T13: ba sự kiện tệp cho cùng một thay đổi ngoài chỉ cất một tệp .conflict-, một cảnh báo")
+    func repeatedEventsKeepOneConflict() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let (store, watcher, song) = try await openLibrary(dir, clock: clock)
+        var mine = song
+        mine.title = "Bản của tôi"
+        store.save(mine)
+        var theirs = song
+        theirs.title = "Bản từ máy khác"
+        try writeDocument(theirs, to: dir.url, path: "presentations/\(song.id.uuidString).json")
+        for _ in 0..<3 {
+            watcher.send(changedFile: fileURL(dir, song.id))
+        }
+        await store.waitForFileEvents(count: 3)
+        #expect(store.loadProblems.count == 1)
+        let files = try FileManager.default.contentsOfDirectory(
+            atPath: dir.url.appendingPathComponent("presentations").path)
+        #expect(files.filter { $0.contains(".conflict-") }.count == 1)
+        await store.close()
+    }
+
     @Test("Nghiệm thu 6: tệp đổi ngoài Hệ thống khi còn thay đổi chưa ghi: giữ bản bộ nhớ, ghi tệp .conflict-")
     func keepsUnsavedChangesOnConflict() async throws {
         let dir = try TemporaryDirectory()

@@ -35,9 +35,17 @@ extension LibraryStore {
             try? FileManager.default.removeItem(at: temporary)
             throw error
         }
-        let info = MediaAssetInfo(
+        var info = MediaAssetInfo(
             id: id, kind: kind, originalName: url.lastPathComponent, fileExtension: fileExtension,
             byteCount: digest.byteCount, importedAt: configuration.now().wholeSeconds, origin: .copied)
+        if var kept = media[id] {
+            // Đã có mã nhưng mất tệp nội dung: giữ thẻ, ngăn, mốc, Khi phát hết của bạn, chỉ đổi phần tệp (dò lỗi
+            // 25/12, T35).
+            kept.fileExtension = fileExtension
+            kept.byteCount = digest.byteCount
+            kept.origin = .copied
+            info = kept
+        }
         if info.isGeneratedBackground {
             // Nền chuyển động chép từ thư viện khác (N7): nạp thông số ngay; tệp hỏng thì lớp trống khi chiếu.
             let url = destination
@@ -79,10 +87,20 @@ extension LibraryStore {
     }
 
     /// Ghi `media/<mã>.json`, cập nhật bộ nhớ, chỉ mục và phát thay đổi.
+    ///
+    /// Bộ nhớ đổi trước khi chờ ghi: lần sửa kế tiếp (đọc `media` trong lúc lần này còn ghi) dựa trên bản mới, không
+    /// đè mất trường vừa đổi (dò lỗi 25/12, T34). Ghi hỏng thì trả bản cũ.
     func addMediaInfo(_ info: MediaAssetInfo) async throws {
-        try await writeDataNow(try DocumentCoding.encode(info), to: LibraryLayout.mediaInfoPath(info.id))
-        mediaPresence[info.id] = nil
+        let data = try DocumentCoding.encode(info)
+        let previous = media[info.id]
         media[info.id] = info
+        do {
+            try await writeDataNow(data, to: LibraryLayout.mediaInfoPath(info.id))
+        } catch {
+            if media[info.id] == info { media[info.id] = previous }
+            throw error
+        }
+        mediaPresence[info.id] = nil
         indexUpsert([IndexEntries.entry(for: info)])
         emit(LibraryChange(reason: .mediaAdded, mediaIDs: [info.id]))
     }

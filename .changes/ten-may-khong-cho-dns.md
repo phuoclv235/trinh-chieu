@@ -1,0 +1,2 @@
+patch
+Sửa luồng chính đứng tới 35 giây khi mở lần đầu Trợ giúp > Xuất gói chẩn đoán: tên máy để che trong gói không còn tra qua DNS/mDNS mà đọc từ cấu hình hệ thống (tên máy tính, tên mạng nội bộ, `gethostname()`), gộp mọi dạng tên (có và không có `.local`) để không lọt tên. Lint độ bền cấm `ProcessInfo.hostName` và `Host.current()`. Kèm: nút Lưu của hộp lưu gói không còn nằm ngoài mép cửa sổ, `cau-hinh.json` có các cài đặt bật tắt chính, tệp dưới 1 KB hiện số byte, nhãn vai thiết bị trong Bảng Tình trạng không bị cắt.

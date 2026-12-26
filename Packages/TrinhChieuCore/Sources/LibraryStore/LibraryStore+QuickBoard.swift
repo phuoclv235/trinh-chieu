@@ -52,7 +52,8 @@ extension LibraryStore {
     /// - Tệp hỏng: giữ bảng đang dùng, giữ bản đĩa dưới tên `.bak`, báo.
     func refreshQuickBoard() async {
         let path = LibraryLayout.quickBoardFileName
-        let hasUnsaved = quickBoardDirty || inFlightPaths[path] != nil
+        // Xét lại sau mỗi lần chờ: thay đổi bạn làm trong lúc Hệ thống đọc đĩa không bị bản đĩa đè (dò lỗi 25/12, T25).
+        var hasUnsaved: Bool { quickBoardDirty || inFlightPaths[path] != nil }
         let data: Data
         switch await readData(path) {
         case .data(let read):
@@ -85,6 +86,10 @@ extension LibraryStore {
         clearProblems(at: path, kinds: [.unreadable, .newerSchema])
         switch read {
         case .success(let board, let readFingerprint):
+            if hasUnsaved {
+                keepQuickBoardConflict(data, now: now)
+                return
+            }
             fingerprints[path] = readFingerprint
             if board != quickBoard {
                 quickBoard = board
