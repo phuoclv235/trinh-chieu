@@ -7,6 +7,8 @@
 # Ngoại lệ có kiểm soát: dòng mang chú thích `// do-ben: cho phép, <lý do>` ở cuối dòng hoặc ngay dòng trên.
 # Tự cho phép: `UUID(uuidString: "<chuỗi hằng>")!` và `URL(string: "<chuỗi hằng>")!` (hằng sai thì test nào nạp
 # kiểu đó cũng sập ngay, không lọt tới buổi nhóm).
+# Tên máy qua DNS (26/12, luồng chính đứng 35 giây khi xuất gói chẩn đoán): cấm `ProcessInfo.processInfo.hostName` và
+#   `Host.current()`; dùng `SCDynamicStoreCopyComputerName`, `SCDynamicStoreCopyLocalHostName` hoặc `gethostname()`.
 # Hai kiểu tự văng vì dữ liệu lạ (dò lỗi 25/12, C2, T15, T17, D15):
 #   - `Dictionary(uniqueKeysWithValues:)` văng khi khoá trùng (tệp có hai mã giống nhau): cấm hẳn, dùng
 #     `Dictionary(_:uniquingKeysWith:)`.
@@ -114,6 +116,8 @@ FNR == 1 { prev = ""; pendingCatch = 0 }
     rule = "unowned"; hint = "dùng weak và guard let"
   } else if (line ~ /uniqueKeysWithValues/) {
     rule = "uniqueKeysWithValues"; hint = "khoá trùng làm văng app, dùng Dictionary(_:uniquingKeysWith: { first, _ in first })"
+  } else if (line ~ /processInfo\.hostName/ || line ~ /(^|[^A-Za-z0-9_])Host\.current\(/) {
+    rule = "tên máy qua DNS"; hint = "ProcessInfo.hostName và Host.current() chờ tra DNS/mDNS (đứng 35 giây 26/12), dùng SCDynamicStoreCopyComputerName, SCDynamicStoreCopyLocalHostName hoặc gethostname()"
   }
   if (rule == "") {
     intLine = line

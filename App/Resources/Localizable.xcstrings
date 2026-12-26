@@ -70896,6 +70896,17 @@
         }
       }
     },
+    "%@ byte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bytes"
+          }
+        }
+      }
+    },
     "Phân loại": {
       "extractionState": "manual",
       "localizations": {
