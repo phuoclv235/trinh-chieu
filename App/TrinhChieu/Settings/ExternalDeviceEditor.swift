@@ -170,9 +170,12 @@ struct ExternalDeviceEditor: View {
                 .labelsHidden()
                 .pickerStyle(.segmented)
                 .onChange(of: kind) { _, new in
-                    let defaults = [
-                        String(ExternalDevice.defaultPJLinkPort), String(ExternalDevice.defaultGrandMA2Port),
-                    ]
+                    // P21: cổng VISCA mặc định (mọi hồ sơ camera) cũng là cổng tự điền, đổi loại thì thay.
+                    let defaults =
+                        [
+                            String(ExternalDevice.defaultPJLinkPort), String(ExternalDevice.defaultGrandMA2Port),
+                            String(ExternalDevice.defaultVISCAPort),
+                        ] + VISCAProfile.allCases.map { String($0.port) }
                     if port.isEmpty || defaults.contains(port) {
                         switch new {
                         case .pjlink: port = String(ExternalDevice.defaultPJLinkPort)

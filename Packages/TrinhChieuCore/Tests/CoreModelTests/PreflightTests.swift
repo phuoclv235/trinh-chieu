@@ -60,6 +60,17 @@ import Testing
     }
 }
 
+/// Đếm số lần hỏi và số lần trả lời của ổ giả treo (test R4).
+final class HungVolumeLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var asks = 0
+    private var answers = 0
+
+    func asked() { lock.withLock { asks += 1 } }
+    func answer() { lock.withLock { answers += 1 } }
+    var counts: (asked: Int, answered: Int) { lock.withLock { (asks, answers) } }
+}
+
 /// Phép kiểm treo mãi, không nhận huỷ.
 /// Đồng hồ hẹn giờ giả cho `Preflight`: mỗi lần chờ treo tới khi test gọi ``fireAll()`` hoặc tác vụ bị huỷ (phép kiểm
 /// xong trước hạn thì đồng hồ của nó bị huỷ).
@@ -239,17 +250,24 @@ struct PreflightTests {
             fixture.provider.mediaURLs[id] = url
             items.append(.media(PlanMediaItem(id: fixedID(320 + index), mediaID: id)))
         }
+        // Ổ treo chỉ trả lời khi test cho phép (sau khi đã có báo cáo). Không đo đồng hồ: dưới tải của cả bộ test, bể
+        // luồng async bị các test khác chiếm làm phép kiểm bắt đầu trễ 20 giây trở lên trên máy 2 nhân (đã đo 26/12,
+        // CI-51), dù mã không chờ ổ. Điều cần kiểm là báo cáo ra trước khi ổ trả lời và đọc ổ treo đúng một lần.
+        let release = DispatchSemaphore(value: 0)
+        let answered = HungVolumeLog()
         let check = MediaFileCheck(timeout: 0.2) { url in
             if url.path.hasPrefix("/Volumes/NAS-treo") {
-                Thread.sleep(forTimeInterval: 120)
+                answered.asked()
+                release.wait()
+                answered.answer()
             }
             return MediaFileCheck.fileSize(url)
         }
-        let started = Date()
-        let report = await fixture.report(items, preflight: Preflight(checks: [check]))
-        // Hạn rộng: dưới tải song song của bộ test luồng async chậm; điều cần kiểm là không chờ ổ treo (120 giây).
-        #expect(Date().timeIntervalSince(started) < 40)
+        let report = await fixture.report(items, preflight: Preflight(checks: [check], perCheckTimeout: .seconds(300)))
+        #expect(answered.counts.asked == 1)
+        #expect(answered.counts.answered == 0)
         #expect(report.findings.filter { $0.kind == .missingMediaFile }.map(\.subject) == hung.map(\.path))
+        release.signal()
     }
 
     @Test("Dò lỗi R6: nền ảnh, video của mẫu trình bày được đưa vào kiểm tệp")

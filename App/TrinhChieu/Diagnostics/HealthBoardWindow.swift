@@ -220,7 +220,7 @@ private struct HealthBoardView: View {
         VStack(alignment: .leading, spacing: 0) {
             groupHeader(Text("Thiết bị và kết nối"), trailing: Text("Rớt trong buổi"))
             HStack(spacing: 12) {
-                Color.clear.frame(width: 150 + 118 + 12, height: 1)
+                Color.clear.frame(width: 190 + 118 + 12, height: 1)
                 HStack {
                     Text("10 phút trước")
                     Spacer()
@@ -334,8 +334,8 @@ private struct DeviceRowView: View {
             HStack(spacing: 12) {
                 Text(verbatim: row.role.localizedName.capitalizedFirstLetter)
                     .font(Typography.body.weight(.medium)).foregroundStyle(Palette.text)
-                    .lineLimit(1).truncationMode(.tail)
-                    .frame(width: 150, alignment: .leading)
+                    .lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 190, alignment: .leading)
                 HStack(spacing: 6) {
                     Lamp(style: .steady(HealthBoardView.color(row.level)))
                     Text(verbatim: row.status).font(Typography.caption)

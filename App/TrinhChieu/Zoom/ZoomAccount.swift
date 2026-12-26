@@ -220,7 +220,7 @@ import os
         let result = await Self.race(task, timeout: Self.zakTimeout)
         if inFlight == task { inFlight = nil }
         if result == nil, notice == nil {
-            notice = ZoomOAuth.Failure.unavailable("hết hạn chờ").message
+            notice = ZoomOAuth.Failure.unavailable(String(localized: "hết hạn chờ")).message
         }
         return result
     }

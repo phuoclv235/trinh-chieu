@@ -18,8 +18,8 @@ struct SuggestionCard: Identifiable, Equatable, Sendable {
 
     /// Nhãn loại trên thẻ (mẫu `design/live.html`, "Gợi ý câu").
     var kindTitle: String {
-        if suggestion.kind == .paraphrase { return "Diễn ý" }
-        if suggestion.level == .likely { return "Chưa chắc" }
+        if suggestion.kind == .paraphrase { return String(localized: "Diễn ý") }
+        if suggestion.level == .likely { return String(localized: "Chưa chắc") }
         switch suggestion.kind {
         case .spokenReference: return String(localized: "Nghe địa chỉ")
         case .followUp: return String(localized: "Nói tiếp")

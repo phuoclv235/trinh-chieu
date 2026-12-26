@@ -442,6 +442,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** viết rõ `self.` cho mọi thuộc tính dùng sau `guard let self` trong closure lồng.
 - **Phòng:** trong `Task` lồng, luôn viết `self.`; `--quick` trên Linux và Mac Studio không bắt được (mục 3).
 
+### CI-51. Test đo đồng hồ trong bộ test lõi chạy song song: bể luồng async bị test khác chiếm
+
+- **Dấu hiệu:** `hangingVolumeFinishes.*Expectation failed: \(Date\(\)\.timeIntervalSince\(started\)`
+- **Lần gặp:** 3 (25–26/12, `PreflightTests.hangingVolumeFinishes` mã R4, CI core của PR 515 và các PR sau, có PR 530 không đổi `Packages`; 66–95 giây so với ngưỡng 40; chạy riêng thì đạt).
+- **Nguyên nhân:** không do mã R4 (đọc ổ chạy trên `Thread` riêng, hạn đo bằng `DispatchQueue`, không giữ luồng của bể). Đo 26/12 với `taskset -c 0,1 swift test`: phép kiểm bắt đầu chạy sau 19 giây và báo cáo ra sau 26 giây, vì các test khác chặn luồng của bể hợp tác (`Thread.sleep`, `usleep`, chờ semaphore trong tác vụ) nên tác vụ của test này phải xếp hàng. Máy CI ít nhân nên chờ lâu hơn.
+- **Cách sửa:** không đo đồng hồ; kiểm điều thật cần kiểm (ổ giả chỉ trả lời sau khi đã có báo cáo, đếm số lần hỏi ổ), và nới hạn mỗi phép kiểm của `Preflight` trong test để hạn 5 giây không tạo "chưa kiểm xong" giả.
+- **Phòng:** test lõi không so thời gian chạy với ngưỡng giây trừ khi nằm trong suite "PerformanceTests" (chạy riêng, tuần tự); test mô phỏng ổ treo thì chặn bằng semaphore và nhả ở cuối thay vì ngủ cố định.
+
 ## 5. Mẫu thêm mục mới
 
 ```

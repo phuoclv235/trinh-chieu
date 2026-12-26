@@ -254,6 +254,6 @@ enum ControlLinkText {
     /// Chữ dưới tên bàn MIDI: "USB · 6 nút đã gán".
     static func midiDetail(_ device: String, bindings: [ControlBinding]) -> String {
         let count = bindings.filter { $0.trigger.midi?.device?.caseInsensitiveCompare(device) == .orderedSame }.count
-        return count == 0 ? "Chưa gán nút" : UIText.s("%@ nút đã gán", "\(count)")
+        return count == 0 ? String(localized: "Chưa gán nút") : UIText.s("%@ nút đã gán", "\(count)")
     }
 }

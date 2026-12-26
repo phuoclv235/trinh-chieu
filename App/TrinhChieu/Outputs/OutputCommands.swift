@@ -76,6 +76,6 @@ struct OutputCommands: Commands {
     }
 
     static func menuTitle(_ role: OutputRole) -> String {
-        role == .program ? "Đầu ra chính · LED" : role.localizedName
+        role == .program ? String(localized: "Đầu ra chính · LED") : role.localizedName
     }
 }

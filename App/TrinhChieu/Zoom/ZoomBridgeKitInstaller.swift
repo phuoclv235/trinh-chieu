@@ -154,7 +154,7 @@ import os
     private func installArchive(_ zip: URL, staging: URL) async throws(ZoomBridgeKitFailure) {
         let unpacked = staging.appendingPathComponent("unpacked", isDirectory: true)
         try await Self.extract(zip, to: unpacked)
-        try Task.checkCancellation(or: .installFailed("đã huỷ"))
+        try Task.checkCancellation(or: .installFailed(String(localized: "đã huỷ")))
         let located = await Task.detached(priority: .utility) { Self.locateKit(in: unpacked) }.value
         guard let app = located else { throw .notAKit }
         await Self.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", app.path], timeout: .seconds(60))
@@ -162,7 +162,7 @@ import os
         guard found == expectedVersion else { throw .versionMismatch(found: found, expected: expectedVersion) }
         let signature = await Task.detached(priority: .utility) { KitLoader.signatureProblem(at: app) }.value
         if let signature { throw .signatureInvalid(signature) }
-        try Task.checkCancellation(or: .installFailed("đã huỷ"))
+        try Task.checkCancellation(or: .installFailed(String(localized: "đã huỷ")))
         guard !meetingActive() else { throw .meetingActive }
         phase = .installing
         let kitDirectory = ZoomBridgeIdentity.kitDirectory
@@ -263,7 +263,7 @@ import os
     nonisolated private static func extract(_ zip: URL, to folder: URL) async throws(ZoomBridgeKitFailure) {
         // `ditto` giữ liên kết tượng trưng của framework và thuộc tính mở rộng, nên chữ ký trong gói còn nguyên.
         let status = await run("/usr/bin/ditto", ["-x", "-k", zip.path, folder.path], timeout: extractTimeout)
-        if Task.isCancelled { throw .installFailed("đã huỷ") }
+        if Task.isCancelled { throw .installFailed(String(localized: "đã huỷ")) }
         guard status == 0 else { throw .notAKit }
     }
 
@@ -303,7 +303,7 @@ import os
 
     nonisolated private static func sha256(of file: URL) async throws(ZoomBridgeKitFailure) -> String {
         let result = await Task.detached(priority: .utility) { sha256Hex(ofFileAt: file) }.value
-        guard let result else { throw .installFailed("không đọc được tệp tải về") }
+        guard let result else { throw .installFailed(String(localized: "không đọc được tệp tải về")) }
         return result
     }
 
@@ -436,7 +436,7 @@ enum KitDownloader {
             try? FileManager.default.removeItem(at: destination)
             throw code == 401 || code == 403 ? .unauthorized : .http(code)
         case .failure(let error):
-            if (error as? URLError)?.code == .cancelled { throw .installFailed("đã huỷ") }
+            if (error as? URLError)?.code == .cancelled { throw .installFailed(String(localized: "đã huỷ")) }
             throw .network(error.localizedDescription)
         }
     }
