@@ -48,6 +48,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Diagnostics/DiagnosticEvent.swift` | `EventSeverity`, `EventCode`, `DiagnosticEvent`: Mã sự kiện `<module>-<số>`, mức, và một sự kiện của Sổ sự kiện (TR.9 mục 3.2): không có chữ tự do, chỉ mã, vai thiết bị và vài con số; đọc khoan dung. |
 | `Diagnostics/DiagnosticRedactor.swift` | `DiagnosticRedactor`, `DiagnosticAllowlist`: Bộ quét che dữ liệu nhạy cảm của gói chẩn đoán (TR.9 mục 2.3), chạy lại trên mọi tệp chữ trước khi ghi ZIP. |
 | `Diagnostics/DiagnosticSummary.swift` | `DiagnosticBundleRange`, `DiagnosticSummary`: `TOM-TAT.md` của gói chẩn đoán (TR.9 mục 2.3): tệp đầu tiên, đọc được ngay, người nhận không cần mở JSON. |
+| `Diagnostics/DisplayLinkGate.swift` | `DisplayLinkGate`: Cổng gắn lại màn đầu ra theo luật giữ kết nối chung (TR.9 PR 5, ``LinkSupervisor``). |
 | `Diagnostics/EventCatalog.swift` | `EventDefinition`, `EventCode` (mở rộng), `EventCatalog`: Bảng mã sự kiện (TR.9 mục 3.2): nguồn duy nhất của nghĩa từng mã. |
 | `Diagnostics/EventJournal.swift` | `EventJournalMerger`, `EventTimeline`, `EventJournalCodec`, `EventJournalFiles`: Phần thuần của Sổ sự kiện (TR.9 mục 3.2): gộp sự kiện lặp, giữ dòng thời gian gần đây, trần mỗi lần chạy. |
 | `Diagnostics/HealthBoard.swift` | `HealthBoard`, `String` (mở rộng): Phần thuần của Bảng Tình trạng (TR.9 mục 2, mẫu `design/diagnostics.html` mục 1): từ sổ sự kiện và số đo sức khoẻ dựng các hàng thiết bị có dải nhịp 10 phút, kết luận đầu bảng, các ô sức khoẻ máy và d |
