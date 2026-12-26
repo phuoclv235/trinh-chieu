@@ -13,13 +13,34 @@ import Testing
 struct SurfaceLoopTests {
     private let size = PixelSize(width: 640, height: 360)
 
+    /// Bên nhận giả. Chỉ giữ vài đệm gần nhất như bên nhận thật (camera ảo, bộ ghi): giữ mọi đệm thì pool chạm
+    /// ``SurfaceLoop/bufferLimit`` và vòng bỏ nhịp, test đợi cảnh mới mãi (CI-58). `keep` là `nil` thì giữ hết.
     private final class Frames: @unchecked Sendable {
         private let lock = NSLock()
+        private let keep: Int?
         private var buffers: [CVPixelBuffer] = []
-        func add(_ buffer: CVPixelBuffer) { lock.withLock { buffers.append(buffer) } }
-        var count: Int { lock.withLock { buffers.count } }
+        private var total = 0
+
+        init(keep: Int? = 3) {
+            self.keep = keep
+        }
+
+        func add(_ buffer: CVPixelBuffer) {
+            lock.withLock {
+                total += 1
+                buffers.append(buffer)
+                if let keep, buffers.count > keep { buffers.removeFirst(buffers.count - keep) }
+            }
+        }
+        /// Số khung đã nhận từ đầu.
+        var count: Int { lock.withLock { total } }
         var last: CVPixelBuffer? { lock.withLock { buffers.last } }
+        /// Các đệm đang giữ, cũ trước.
         var all: [CVPixelBuffer] { lock.withLock { buffers } }
+        /// Số đệm khác nhau đang giữ.
+        var distinct: Int { lock.withLock { Set(buffers.map(ObjectIdentifier.init)).count } }
+        /// Nhả mọi đệm đang giữ (bên nhận hết nghẽn).
+        func releaseAll() { lock.withLock { buffers.removeAll() } }
     }
 
     private func makeLoop(_ mailbox: SceneMailbox<RenderScene>, frames: Frames) throws -> SurfaceLoop {
@@ -89,11 +110,33 @@ struct SurfaceLoopTests {
         #expect(pixel(buffer, 320, 180).isClose(to: SceneKit.blue))
     }
 
+    @Test("Bên nhận giữ mọi đệm: pool dừng cấp ở trần, không tăng mãi; nhả đệm thì cảnh mới lên ngay (M19, CI-58)")
+    func boundedPoolRecoversWhenReceiverReleases() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.red, id: 1))
+        let frames = Frames(keep: nil)
+        let loop = try makeLoop(mailbox, frames: frames)
+        loop.setActive(true)
+        await wait { frames.count >= 1 }
+        // Mỗi cảnh mới cần một đệm mới; bên nhận không nhả đệm nào.
+        for id in 2...(SurfaceLoop.bufferLimit + 8) {
+            _ = mailbox.post(colorScene(id.isMultiple(of: 2) ? SceneKit.green : SceneKit.red, id: id))
+            try await Task.sleep(for: .milliseconds(60))
+        }
+        #expect(frames.distinct <= SurfaceLoop.bufferLimit)
+        frames.releaseAll()
+        _ = mailbox.post(colorScene(SceneKit.blue, id: 999))
+        await wait { frames.last.map { pixel($0, 320, 180).isClose(to: SceneKit.blue) } ?? false }
+        loop.stop()
+        let buffer = try #require(frames.last)
+        #expect(pixel(buffer, 320, 180).isClose(to: SceneKit.blue))
+    }
+
     @Test("Cảnh đứng yên: vẫn giao đủ nhịp nhưng giao lại đúng đệm đã dựng (T1.16), đổi cảnh thì dựng mới")
     func reusesSettledFrame() async throws {
         let mailbox = SceneMailbox<RenderScene>()
         _ = mailbox.post(colorScene(SceneKit.red, id: 1))
-        let frames = Frames()
+        let frames = Frames(keep: 12)
         let loop = try makeLoop(mailbox, frames: frames)
         loop.setActive(true)
         await wait { frames.count >= 12 }

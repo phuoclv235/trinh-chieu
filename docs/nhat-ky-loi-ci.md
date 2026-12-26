@@ -482,13 +482,13 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** xoá chú thích cũ và `@discardableResult` thừa phía trên enum (hàm đã có thuộc tính riêng).
 - **Phòng:** chèn khai báo mới ngay trên một hàm có sẵn thì đọc lại vài dòng phía trên chỗ chèn: chú thích `///` và thuộc tính (`@discardableResult`, `@MainActor`, `@objc`) phải đi liền với đúng khai báo của nó. Soát nhanh: dòng chỉ có thuộc tính mà dòng sau là `///` là dấu hiệu chèn lệch.
 
-### CI-58. Test đầu ra bề mặt chờ khung với hạn 3 giây: máy tải thì khung tới muộn hơn
+### CI-58. Trần đệm của đầu ra bề mặt (M19) mà bên nhận giả trong test giữ mọi đệm: vòng bỏ nhịp, không bao giờ thấy cảnh mới
 
 - **Dấu hiệu:** `SurfaceLoopTests\.swift:[0-9]+.*isClose\(to: SceneKit\.blue\)`
-- **Lần gặp:** 1 (26/12, PR 544, `check.sh --full` trên Mac Studio: test chạy 6,4 giây khi cả bộ chạy song song; chạy riêng 3 lần đều đạt, 0,47 giây).
-- **Nguyên nhân:** hàm `wait(until:)` của `SurfaceLoopTests` đã chờ theo điều kiện nhưng hạn chỉ 3 giây. Khi máy tải, cả lần chờ hai khung đầu lẫn lần chờ khung của cảnh mới đều hết hạn (6,4 giây là hai lần 3 giây), rồi test đọc khung cũ màu đỏ. Vòng bề mặt vẫn giao khung, chỉ chậm vì máy bận.
-- **Cách sửa:** hạn rộng 20 giây nhân `CorpusBudget.timeFactor`; mọi điều kiện chờ trong tệp đều là điều kiện dương nên lần đạt vẫn xong ngay.
-- **Phòng:** test chờ khung dựng hình hay việc nền thì chờ theo điều kiện với hạn rộng nhân `CorpusBudget.timeFactor` (CI-14), không đặt hạn sát vài giây.
+- **Lần gặp:** 2 (26/12, PR 544, `check.sh --full` trên Mac Studio: 6,4 giây rồi 23,2 giây khi cả bộ chạy song song; chạy riêng đạt 0,47 giây; 541, 542, 543, 545 cùng ngày đều đạt vì chưa có M19).
+- **Nguyên nhân:** M19 đặt trần số đệm pool cấp cùng lúc (`SurfaceLoop.bufferLimit`, lúc đó 6). Bên nhận giả `Frames` của test giữ mọi đệm đã nhận. Máy tải thì lớp còn chờ dựng lâu hơn (mỗi nhịp dựng đệm mới) và mỗi giây vẫn dựng lại một lần, nên trước khi cảnh xanh tới, test đã giữ đủ 6 đệm; pool từ chối, vòng bỏ mọi nhịp sau. Nới hạn chờ (lần sửa đầu) không chữa được.
+- **Cách sửa:** bên nhận giả chỉ giữ vài đệm gần nhất như bên nhận thật (`Frames(keep:)`); thêm test `boundedPoolRecoversWhenReceiverReleases` (giữ hết thì dừng ở trần, nhả thì cảnh mới lên ngay). Trần nâng lên 12 cho đủ chỗ bộ ghi (4 khung chờ cộng khung bộ mã hoá giữ) và camera ảo.
+- **Phòng:** test có bên nhận giả của pool hay hàng đợi có trần thì nhả tài nguyên như bên nhận thật; đặt trần mới cho pool thì soát mọi bên nhận (test và mã thật) xem có giữ quá trần không.
 
 ## 5. Mẫu thêm mục mới
 
