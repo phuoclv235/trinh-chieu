@@ -202,6 +202,35 @@ public struct CaptureSupervisor: Sendable, Equatable {
         }
     }
 
+    /// Việc lớp bắt hình phải làm sau ``restart(_:now:)``.
+    public enum Restart: Sendable, Equatable {
+        /// Dừng luồng đang chạy rồi mở lại theo cài đặt mới, với mã lần bắt đầu mới (``attempt(of:)``).
+        case reopen
+        /// Nguồn đang chờ dừng (thôi cần): dừng hẳn ngay, lần cần sau mở theo cài đặt mới.
+        case stop
+        /// Không có luồng nào mở: lần thử kế tiếp tự dùng cài đặt mới.
+        case nothing
+    }
+
+    /// Cài đặt của nguồn đổi (đổi cửa sổ, tần số khung, thiết bị camera, lật gương; dò lỗi 25/12, M6). Trước đây luồng
+    /// đang chạy giữ cài đặt cũ tới khi nguồn nghỉ quá ``lingerSeconds``. Đang mở hay đang chạy: bắt đầu lần mới ngay
+    /// (kết quả của lần cũ thành cũ); đang chờ dừng: quên luôn; đang chờ thử lại: thử ngay, không đổi số lần hỏng.
+    public mutating func restart(_ id: InputSourceID, now: Double) -> Restart {
+        switch phases[id] {
+        case .running, .starting:
+            beginAttempt(id, now: now)
+            return .reopen
+        case .lingering:
+            forget(id)
+            return .stop
+        case .waiting(_, let reason):
+            phases[id] = .waiting(retryAt: now, reason: reason)
+            return .nothing
+        case nil:
+            return .nothing
+        }
+    }
+
     /// Thiết bị vừa cắm vào (camera, màn hình): mọi nguồn đang chờ thử lại sau ``plugSettleSeconds`` (chờ đứng yên,
     /// TR.9), không đợi hết nhịp 5 giây; nguồn đang chập chờn chờ ``flappingSettleSeconds``. Chỉ kéo mốc sớm lại, không
     /// lùi. Không đổi số lần hỏng (cắm vào mà vẫn hỏng thì nhịp vẫn giãn như cũ).
