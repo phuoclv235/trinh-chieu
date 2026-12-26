@@ -70972,6 +70972,17 @@
           }
         }
       }
+    },
+    "Tệp %@ có %@ trang, quá %@ trang Hệ thống nhập một lần; bạn tách tệp rồi nhập từng phần.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has %2$@ pages, more than the %3$@ pages the app can import at once. Split the file and import it in parts."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -119,6 +119,11 @@ struct TextureCacheTests {
         #expect(ImageLoader.decodeLongEdge(imageSize: image, frame: frame, fit: .fill) == 2000)
         // Ảnh nhỏ hơn khung: không phóng to khi giải mã.
         #expect(ImageLoader.decodeLongEdge(imageSize: CGSize(width: 400, height: 200), frame: frame, fit: .fill) == 400)
+        // Ảnh toàn cảnh dài hơn trần texture: giải mã vừa 16384 điểm ảnh (M18).
+        let panorama = CGSize(width: 30_000, height: 1_000)
+        #expect(
+            ImageLoader.decodeLongEdge(imageSize: panorama, frame: CGSize(width: 3840, height: 2160), fit: .fill)
+                == 16_384)
     }
 
     /// Cổng chặn lần đọc giả lập ổ NAS treo, mở bằng tay.

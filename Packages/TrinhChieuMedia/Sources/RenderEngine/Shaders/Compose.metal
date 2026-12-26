@@ -234,7 +234,9 @@ static float warp_mask(float2 p, constant WarpParams &w) {
         float2 lo = b.xy;
         float2 hi = b.xy + b.zw;
         float inside = smoothstep(lo.x - f, lo.x, p.x) * smoothstep(lo.y - f, lo.y, p.y)
-            * smoothstep(hi.x + f, hi.x, p.x) * smoothstep(hi.y + f, hi.y, p.y);
+            * (1.0 - smoothstep(hi.x, hi.x + f, p.x)) * (1.0 - smoothstep(hi.y, hi.y + f, p.y));
+        // Mép phải, mép dưới viết dạng 1 - smoothstep(thấp, cao): Metal không xác định smoothstep có mép ngược
+        // (dò lỗi 25/12, M22).
         keep *= 1.0 - inside;
     }
     return keep;
@@ -348,7 +350,7 @@ fragment float4 generated_fragment(QuadOut in [[stage_in]],
             float2 off = float2(gen_hash(id + 7.0, g.seed), gen_hash(id + 13.0, g.seed)) - 0.5;
             float d = length(f - off * 0.6);
             float twinkle = 0.6 + 0.4 * sin(ph * 4.0 + h * 6.2831853);
-            float dot_ = smoothstep(0.09, 0.0, d) * step(0.72, h) * twinkle;
+            float dot_ = (1.0 - smoothstep(0.0, 0.09, d)) * step(0.72, h) * twinkle;
             col += float3(1.0, 0.95, 0.86) * dot_ * 0.55;
         }
     }

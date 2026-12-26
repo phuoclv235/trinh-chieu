@@ -144,10 +144,15 @@ final class SurfaceLoop: @unchecked Sendable {
             return
         }
         var buffer: CVPixelBuffer?
-        guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
+        // Trần số đệm: bên nhận (camera ảo) nghẽn mà giữ đệm thì pool không cấp thêm, bỏ nhịp này thay vì cấp đệm mới
+        // mãi (mỗi đệm 4K khoảng 8 MB; dò lỗi 25/12, M19).
+        let auxiliary = [kCVPixelBufferPoolAllocationThresholdKey as String: Self.bufferLimit] as CFDictionary
+        guard
+            CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(kCFAllocatorDefault, pool, auxiliary, &buffer)
+                == kCVReturnSuccess,
             let buffer
         else {
-            // Pool cạn (người nhận giữ đệm lâu): bỏ nhịp này, không chặn.
+            // Pool cạn hay chạm trần (người nhận giữ đệm lâu): bỏ nhịp này, không chặn.
             return
         }
         var cvTexture: CVMetalTexture?
@@ -176,6 +181,9 @@ final class SurfaceLoop: @unchecked Sendable {
         reusedTicks = 0
         onFrame(buffer, CMClockGetTime(CMClockGetHostTimeClock()))
     }
+
+    /// Số đệm tối đa pool cấp cùng lúc cho bên nhận.
+    static let bufferLimit = 6
 
     private static func makePool(pixelSize: PixelSize) throws -> CVPixelBufferPool {
         let attributes: [String: Any] = [

@@ -128,6 +128,9 @@ final class LayerCompositor {
     var transparentClear = false
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
+    /// Vùng cắt đang đặt trên bộ mã hoá đang vẽ (khung vẽ, hay vùng của lớp có cắt mép). Vẽ nguồn vào đặt vùng cắt
+    /// riêng rồi trả lại đúng vùng này, không mở ra cả đích (dò lỗi 25/12, M15).
+    private var activeScissor: MTLScissorRect?
     /// Tài nguyên khung mà GPU đã dựng xong, chờ luồng vẽ nhả ở lần `encode` sau (lần văng 24/12, `ban-do-ma.md`): không
     /// để lần nhả cuối và lần huỷ đối tượng chạy trên hàng đợi hoàn tất của Metal, nơi app đã văng.
     private let finishedFrames = FinishedFrames()
@@ -297,7 +300,9 @@ final class LayerCompositor {
         // Khung vẽ nằm ngoài đích (không xảy ra với kích thước hợp lệ): chỉ tô màu phần thừa.
         if let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         } else {
+            activeScissor = nil
             steps.removeAll()
         }
         for step in steps {
@@ -568,12 +573,14 @@ final class LayerCompositor {
             let window = pixelBounds.cgRect.offsetBy(dx: origin.x, dy: origin.y).intersection(canvasRect)
             guard let scissor = Self.scissor(window, targetSize: targetSize) else { return }
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         }
         draw(
             posed, encoder: encoder, origin: origin, targetSize: targetSize, time: time,
             pose: (pixelPose, bounds: pixelBounds))
         if clipped, let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         }
     }
 
@@ -769,7 +776,11 @@ final class LayerCompositor {
                 textureSize: size, crop: ref.crop, rect: rect.offsetBy(dx: origin.x, dy: origin.y), fit: fit)
         else { return }
         let bounds = CGRect(origin: .zero, size: targetSize)
-        let clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        var clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        if let active = activeScissor {
+            clip = clip.intersection(
+                CGRect(x: active.x, y: active.y, width: active.width, height: active.height))
+        }
         guard !clip.isNull, clip.width >= 1, clip.height >= 1 else { return }
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
@@ -816,7 +827,8 @@ final class LayerCompositor {
                 mask: mask)
         }
         encoder.setScissorRect(
-            MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
+            activeScissor
+                ?? MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
     }
 
     private func drawLayerOffscreen(
@@ -837,6 +849,10 @@ final class LayerCompositor {
         }
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.label = "Layer"
+        // Bộ mã hoá mới chưa có vùng cắt nào: vẽ nguồn vào không cắt theo vùng của lượt vẽ khác.
+        let savedScissor = activeScissor
+        activeScissor = nil
+        defer { activeScissor = savedScissor }
         if let layer {
             draw(layer, encoder: encoder, origin: .zero, targetSize: size, time: time, blurred: blurred)
         }
@@ -896,6 +912,9 @@ final class LayerCompositor {
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
         encoder.label = "BlurSource"
+        let savedScissor = activeScissor
+        activeScissor = nil
+        defer { activeScissor = savedScissor }
         var plain = layer
         plain.effects = nil
         draw(
