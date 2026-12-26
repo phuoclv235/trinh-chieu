@@ -391,7 +391,12 @@ public struct StageState: Sendable, Equatable {
         hidesNoVideo = preset.hidesNoVideo
         rowsNoVideo = preset.rowsNoVideo
         followsSpeaker = preset.followsSpeaker
-        displayNames = preset.displayNames
+        // L15: tên hiện trong bố cục thắng; tên vừa đặt cho người khác giữ lại (vẫn trong trần nhớ).
+        for (zoomName, shown) in preset.displayNames {
+            if displayNames[zoomName] != nil || displayNames.count < Self.maxRemembered {
+                displayNames[zoomName] = shown
+            }
+        }
         gridPage = 0
         stripPage = 0
 

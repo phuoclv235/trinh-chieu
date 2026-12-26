@@ -158,6 +158,20 @@ struct OutputWarpTests {
         for (a, b) in zip(still.values, Matrix3x3.identity.values) { #expect(abs(a - b) < 1e-9) }
     }
 
+    @Test("L19: bộ lấy mẫu mặt nạ cho cùng giá trị với từng điểm; tắt thì luôn 1")
+    func maskSampler() {
+        let warp = OutputWarp(
+            enabled: true, edgeMask: EdgeInsets(top: 0.1, right: 0.05, bottom: 0.2, left: 0),
+            blocks: [UnitRect(x: 0.4, y: 0.4, width: 0.2, height: 0.2)], feather: 0.03)
+        let sample = warp.maskSampler()
+        for x in stride(from: 0.0, through: 1.0, by: 0.05) {
+            for y in stride(from: 0.0, through: 1.0, by: 0.05) {
+                #expect(sample(x, y) == warp.maskCoverage(x: x, y: y))
+            }
+        }
+        #expect(OutputWarp().maskSampler()(0.5, 0.0) == 1)
+    }
+
     @Test("Mặt nạ của lớp phủ khớp shader: che mép, ô che, mép mềm")
     func maskCoverage() {
         let warp = OutputWarp(

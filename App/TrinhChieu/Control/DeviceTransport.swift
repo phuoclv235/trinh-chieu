@@ -51,7 +51,9 @@ enum DeviceTransport {
 
     /// "Gửi thử" ở Cài đặt: máy chiếu thì hỏi trạng thái nguồn (không bật tắt gì); OSC gửi `/trinhchieu/ping`;
     /// MIDI chỉ kiểm thiết bị có đang cắm; grandMA2 chỉ nối và đăng nhập; camera PTZ gửi lệnh dừng.
-    static func test(_ link: ExternalDevice.Link, password: String?) async -> DeviceSendResult {
+    /// `nudge`: camera VISCA nhích qua lại để người thử thấy đúng camera (Cài đặt). P13: nút Thử lại ở màn Trực tiếp
+    /// tắt nhích, vì camera đang lên LED.
+    static func test(_ link: ExternalDevice.Link, password: String?, nudge: Bool = true) async -> DeviceSendResult {
         switch link {
         case .osc(let host, let port):
             guard let data = OSCCodec.encode(OSCMessage("/trinhchieu/ping")) else {
@@ -73,7 +75,7 @@ enum DeviceTransport {
             let link = VISCALinks.shared.link(host: host, port: port, transport: transport, framing: framing)
             // Nhích chạy sau khi đã trả kết quả, để thời gian trả lời đo ở Cài đặt chỉ là một lượt lệnh.
             let first = await link.send(.stop)
-            guard case .ok = first else { return first }
+            guard case .ok = first, nudge else { return first }
             Task.detached {
                 _ = await link.send(.move(pan: 3, tilt: 0))
                 try? await Task.sleep(for: .milliseconds(180))
@@ -218,13 +220,29 @@ private final class PJLinkRequest: @unchecked Sendable {
     }
 
     /// Đọc tới `\r` (tối đa 136 byte theo chuẩn).
-    private static func readLine(_ connection: NWConnection, _ done: @escaping @Sendable (String?) -> Void) {
-        connection.receive(minimumIncompleteLength: 1, maximumLength: PJLinkCodec.maxLineLength) { data, _, _, error in
-            guard error == nil, let data, !data.isEmpty else {
+    /// D19: lời đáp tới thành nhiều đoạn TCP thì đọc tiếp cho tới `\r`, không coi đoạn đầu là dòng trọn.
+    private static func readLine(
+        _ connection: NWConnection, _ done: @escaping @Sendable (String?) -> Void, collected: Data = Data()
+    ) {
+        let room = PJLinkCodec.maxLineLength - collected.count
+        guard room > 0 else {
+            done(String(bytes: collected, encoding: .ascii))
+            return
+        }
+        connection.receive(minimumIncompleteLength: 1, maximumLength: room) { data, _, isComplete, error in
+            var line = collected
+            if let data { line.append(data) }
+            guard error == nil, !line.isEmpty else {
                 done(nil)
                 return
             }
-            done(String(bytes: data, encoding: .ascii))
+            if let end = line.firstIndex(of: 0x0D) {
+                done(String(bytes: line[line.startIndex...end], encoding: .ascii))
+            } else if isComplete {
+                done(String(bytes: line, encoding: .ascii))
+            } else {
+                readLine(connection, done, collected: line)
+            }
         }
     }
 

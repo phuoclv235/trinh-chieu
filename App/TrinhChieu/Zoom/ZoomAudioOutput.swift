@@ -55,6 +55,10 @@ final class ZoomAudioOutput: @unchecked Sendable {
     private let engineQueue = DispatchQueue(label: "TrinhChieu.ZoomAudioOutput", qos: .userInitiated)
     /// Chỉ dùng trên `engineQueue`.
     private var engine: AVAudioEngine?
+    /// Z8: lần mở đang chờ thiết bị đã chọn cắm vào (chỉ đọc ghi trên `engineQueue`). Tăng mỗi lần mở hay đóng để
+    /// lần thử lại cũ tự bỏ.
+    private var engineWanted = 0
+    private var waitingForDevice = false
     // Chỉ dùng trên luồng chính.
     @MainActor private var deviceUID: String?
     /// Thiết bị riêng cho tiếng Zoom (`nil`: theo thiết bị media) và kênh đầu của cặp (từ 0).
@@ -137,12 +141,33 @@ final class ZoomAudioOutput: @unchecked Sendable {
         let channel = firstChannel
         engineQueue.async { [self] in
             guard engine == nil else { return }
-            engine = engineFactory.map { $0(target, channel) } ?? makeEngine(target: target, firstChannel: channel)
+            engineWanted &+= 1
+            openEngine(target: target, channel: channel, generation: engineWanted)
         }
+    }
+
+    /// Chạy trên `engineQueue`. Thiết bị đã chọn chưa cắm thì không phát ra loa mặc định của máy (Z8): chờ, thử lại
+    /// mỗi 3 giây tới khi cắm vào hay cổng đóng.
+    private func openEngine(target: String?, channel: Int, generation: Int) {
+        guard engine == nil, generation == engineWanted else { return }
+        if engineFactory == nil, let uid = target, Self.deviceID(forUID: uid) == nil {
+            if !waitingForDevice {
+                waitingForDevice = true
+                logger.notice("Tiếng Zoom: thiết bị ra đã chọn chưa cắm, chờ cắm vào (không phát ra loa máy)")
+            }
+            engineQueue.asyncAfter(deadline: .now() + 3) { [self] in
+                openEngine(target: target, channel: channel, generation: generation)
+            }
+            return
+        }
+        waitingForDevice = false
+        engine = engineFactory.map { $0(target, channel) } ?? makeEngine(target: target, firstChannel: channel)
     }
 
     @MainActor private func stopEngine() {
         engineQueue.async { [self] in
+            engineWanted &+= 1
+            waitingForDevice = false
             engine?.stop()
             engine = nil
         }

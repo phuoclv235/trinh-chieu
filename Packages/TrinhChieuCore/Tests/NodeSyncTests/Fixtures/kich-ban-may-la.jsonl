@@ -1,0 +1,35 @@
+# TM.19 (C1): một máy lạ trong mạng quảng bá cùng mã máy chủ, nhiệm kỳ cao. Máy con chỉ gửi mã thiết bị tới máy chủ
+# đã chứng minh: không gửi mã cho máy lạ, không xoá mã, không đổi nhiệm kỳ, không áp cảnh của máy lạ.
+{"at":0,"op":"seed","seed":19}
+{"at":0,"op":"node","name":"A","displays":["D1"],"skew":0.8,"latency":2,"jitter":1}
+{"at":0,"op":"node","name":"B","displays":["D1"],"skew":-1.2,"latency":3,"jitter":2}
+{"at":1,"op":"approve","node":"A"}
+{"at":1,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D1","target":"stage"}
+{"at":4,"op":"publish","target":"program","layers":["text:\"Trang 1\""]}
+{"at":4,"op":"publish","target":"stage","layers":["text:\"Lời nhắc 1\""]}
+# Máy lạ như máy chủ bản cũ (không có prove): máy con đã xác minh không hạ cấp.
+{"at":5,"op":"impostor","mode":"old"}
+{"at":6,"op":"publish","target":"program","layers":["text:\"Trang 2\""]}
+{"at":8,"op":"link-down","node":"A"}
+{"at":9,"op":"link-up","node":"A"}
+# Máy lạ bịa câu chứng minh.
+{"at":12,"op":"impostor","mode":"bad-proof"}
+{"at":13,"op":"publish","target":"program","layers":["text:\"Trang 3\""]}
+{"at":15,"op":"link-down","node":"B"}
+{"at":16,"op":"link-up","node":"B"}
+# Máy lạ chuyển tiếp câu hỏi sang máy chủ thật: chữ ký đúng nhưng địa chỉ không phải của máy lạ.
+{"at":20,"op":"impostor","mode":"relay"}
+{"at":21,"op":"publish","target":"stage","layers":["text:\"Lời nhắc 2\""]}
+{"at":23,"op":"link-down","node":"A"}
+{"at":24,"op":"link-up","node":"A"}
+# Máy lạ trả 401 cho mọi đường: không xoá được mã của máy con.
+{"at":27,"op":"impostor","mode":"401"}
+{"at":29,"op":"link-down","node":"B"}
+{"at":30,"op":"link-up","node":"B"}
+{"at":31,"op":"publish","target":"program","layers":["text:\"Trang 4\""]}
+{"at":34,"op":"impostor","mode":"off"}
+{"at":35,"op":"publish","target":"program","layers":["text:\"Trang 5\""]}
+{"at":38,"op":"status"}
+{"at":38,"op":"end"}

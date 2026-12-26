@@ -64,7 +64,10 @@ Tổng: khoảng 19 ngày công cộng T1.16. Không thêm thư viện ngoài (T
 4. Test sạch dưới Thread Sanitizer.
 5. PR có phần Mac: danh sách thử tay có ít nhất một bước gây lỗi (tệp hỏng, rút thiết bị, mất mạng) và một bước "giết tiến trình giữa chừng" nếu task thêm trạng thái.
 6. Task thêm nguồn hình, tiếng hoặc luồng mới: ghi số đo bộ nhớ và khung rớt sau 30 phút chạy liên tục.
+7. **Không nuốt lỗi im lặng (TR.9 mục 3.3, từ 2026-12-25).** Dịch vụ nền tự tắt, tự đóng kết nối, bỏ qua một tệp hay một thiết bị thì phải ghi một sự kiện có mã (`EventCatalog`, `docs/ma-su-kien.md`) và, nếu người trực cần biết, đưa lên `WarningCenter`. `try?` bỏ kết quả và khối `catch { }` rỗng chỉ được dùng kèm chú thích `// im-lang: <lý do>`; `scripts/lint-do-ben.sh` chặn chỗ mới, chỗ cũ giữ theo mốc `scripts/lint-do-ben-moc-im-lang.txt` và chỉ được hạ. Ví dụ phải tránh (dò lỗi 25/12): mất ổ thư viện không cảnh báo; tệp nhạc hỏng không báo; remote và trang hội chúng tắt im lặng khi ổ chưa gắn; bộ nhớ tăng 5,3 MB mỗi phút không ai thấy; Kết nối Claude quá trần bị đóng im lặng.
 
 ## 6. Đặc tả
 
 Mỗi task có tệp riêng trong thư mục này trước khi code. Thứ tự viết: TR.1, TR.2 (hai task đầu chuỗi Linux), rồi TR.3, TR.4, TR.6, TR.5, TR.7.
+
+**TR.9 (Phuoc duyệt 2026-12-25):** [công cụ chẩn đoán, nhật ký rõ ràng, độ bền khi thiết bị chập chờn](TR.9-chan-doan-nhat-ky-thiet-bi-chap-chon.md).

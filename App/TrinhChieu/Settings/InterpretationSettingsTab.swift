@@ -192,7 +192,12 @@ struct InterpretationSettingsTab: View {
             set: { uid in
                 controller.inputDeviceUID = uid
                 devices = AudioDevices.inputs()
-                if controller.inputChannel >= channelCount { controller.inputChannel = 0 }
+                // E20: so với số kênh thật của thiết bị vừa chọn (`channelCount` luôn chứa kênh đang chọn nên không dùng
+                // được ở đây); thiết bị đang không cắm thì giữ kênh cũ.
+                if let device = selectedDevice, device.channelCount > 0, controller.inputChannel >= device.channelCount
+                {
+                    controller.inputChannel = 0
+                }
             }
         )
     }

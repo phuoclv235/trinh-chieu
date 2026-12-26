@@ -55,7 +55,16 @@ public struct GrandMA2Session: Sendable {
     private let user: String
     private let password: String
     private var partial: [UInt8] = []
-    private var telnetSkip = 0
+    /// Trạng thái đọc chuỗi điều khiển Telnet (D30: chỉ WILL/WONT/DO/DONT mới có byte tuỳ chọn theo sau).
+    private enum TelnetState: Sendable, Equatable {
+        case data
+        case command
+        case option
+        case subnegotiation
+        case subnegotiationIAC
+    }
+
+    private var telnet = TelnetState.data
 
     public init(user: String, password: String) {
         self.user = user
@@ -70,7 +79,7 @@ public struct GrandMA2Session: Sendable {
         }
         phase = .loggingIn
         partial = []
-        telnetSkip = 0
+        telnet = .data
         return [login]
     }
 
@@ -79,7 +88,7 @@ public struct GrandMA2Session: Sendable {
         if case .failed = phase { return }
         phase = .connecting
         partial = []
-        telnetSkip = 0
+        telnet = .data
     }
 
     /// Bỏ mọi lệnh đang chờ (lớp mạng gọi khi lần gửi đã báo lỗi cho người bấm, để lệnh cũ không chạy muộn khi PC MA2
@@ -94,7 +103,7 @@ public struct GrandMA2Session: Sendable {
         phase = .connecting
         queue = []
         partial = []
-        telnetSkip = 0
+        telnet = .data
     }
 
     /// Xếp hay gửi một lệnh. Đã đăng nhập thì trả dòng để gửi ngay; chưa thì xếp chờ. Lệnh fader cùng executor
@@ -123,14 +132,30 @@ public struct GrandMA2Session: Sendable {
         var events: [Event] = []
         var out: [String] = []
         for byte in bytes {
-            if telnetSkip > 0 {
-                telnetSkip -= 1
+            switch telnet {
+            case .command:
+                switch byte {
+                case 0xFB...0xFE: telnet = .option  // WILL, WONT, DO, DONT + một byte tuỳ chọn
+                case 0xFA: telnet = .subnegotiation  // SB … IAC SE
+                default: telnet = .data  // IAC IAC (byte 0xFF thật) hay lệnh một byte (NOP, GA…): bỏ
+                }
                 continue
+            case .option:
+                telnet = .data
+                continue
+            case .subnegotiation:
+                if byte == 0xFF { telnet = .subnegotiationIAC }
+                continue
+            case .subnegotiationIAC:
+                telnet = byte == 0xF0 ? .data : .subnegotiation
+                continue
+            case .data:
+                break
             }
             switch byte {
             case 0xFF:
-                // IAC + lệnh + tuỳ chọn: bỏ hai byte sau (đủ cho WILL/WONT/DO/DONT; không trả lời thương lượng).
-                telnetSkip = 2
+                // IAC: không trả lời thương lượng.
+                telnet = .command
             case 0x0D, 0x0A:
                 let (lines, found) = finishLine()
                 out += lines

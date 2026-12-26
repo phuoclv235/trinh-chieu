@@ -355,6 +355,8 @@ struct BlackoutButton: View {
     var body: some View {
         if isBlackout {
             Button {
+                // D23: giữ nút tắt đèn thì nút đổi ngay, lượt bấm của lần giữ không về; xoá cờ ở đây.
+                heldLong = false
                 module.setBlackout(false)
             } label: {
                 Label("Bật lại đèn", systemImage: "eye").frame(maxWidth: .infinity)
@@ -362,10 +364,11 @@ struct BlackoutButton: View {
             .buttonStyle(ControlButtonStyle(kind: .danger, small: small))
         } else {
             Button {
-                if heldLong {
+                if NSEvent.modifierFlags.contains(.shift) {
                     heldLong = false
-                } else if NSEvent.modifierFlags.contains(.shift) {
                     module.setBlackout(true)
+                } else if heldLong {
+                    heldLong = false
                 } else {
                     showsHint = true
                 }

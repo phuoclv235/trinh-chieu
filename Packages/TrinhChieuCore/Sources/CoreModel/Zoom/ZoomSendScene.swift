@@ -24,12 +24,21 @@ public enum ZoomSendScene {
         }
     }
 
-    /// Cảnh Màn LED đã bỏ mọi lớp hình Zoom không phải lớp camera, để Sân khấu Zoom trên LED không quay vòng lên phòng.
+    /// Cảnh Màn LED đã bỏ mọi lớp hình Zoom không phải lớp camera, và mọi hình Zoom ghim ở lớp khác, để Sân khấu Zoom trên LED không quay vòng lên phòng.
     /// Bỏ xong không còn lớp nào thì nền đen.
     static func withoutZoomFeeds(_ scene: RenderScene) -> RenderScene {
         var result = scene
-        result.layers = scene.layers.filter { layer in
-            layer.kind != .zoom || SceneResolver.isCameraLayer(layer)
+        result.layers = scene.layers.compactMap { layer in
+            if layer.kind == .zoom {
+                return SceneResolver.isCameraLayer(layer) ? layer : nil
+            }
+            // L9: Sân khấu, cửa sổ Zoom ghim ở Nền hay Lớp phủ cũng là hình nhận về từ phòng: bỏ mục đó.
+            var kept = layer
+            kept.items = layer.items.filter { item in
+                if case .input(let ref, _, _) = item, ref.id.isZoom { return false }
+                return true
+            }
+            return kept.items.isEmpty && !layer.items.isEmpty ? nil : kept
         }
         if result.layers.isEmpty {
             result.layers = [blackLayer(canvas: scene.canvasSize)]

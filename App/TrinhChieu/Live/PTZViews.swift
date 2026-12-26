@@ -82,7 +82,7 @@ private struct PTZPresetRow: View {
                     Text("Hình vẫn lên bình thường. Kiểm dây mạng của camera; có lại là Hệ thống tự dùng tiếp.")
                         .font(.system(size: 11)).foregroundStyle(Palette.late)
                     Button("Thử lại") {
-                        Task { _ = await environment.devices.test(camera) }
+                        Task { _ = await environment.devices.test(camera, nudge: false) }
                     }
                     .buttonStyle(ControlButtonStyle(small: true))
                 }

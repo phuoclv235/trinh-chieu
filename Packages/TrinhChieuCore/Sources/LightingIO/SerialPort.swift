@@ -12,6 +12,9 @@ import Lighting
 public final class SerialPort: @unchecked Sendable {
     private let lock = NSLock()
     private var descriptor: Int32
+    /// Phần cuối của khung trước chưa ghi được (bộ đệm đầy giữa khung). Ghi trước khung sau để luồng byte không bị cắt
+    /// giữa gói (D25).
+    private var leftover: [UInt8] = []
     public let path: String
 
     /// Mở cổng. Đường dẫn không có, tệp thường, thiết bị bận: ném ``DMXIOError`` ngay, không treo (`O_NONBLOCK`).
@@ -46,13 +49,35 @@ public final class SerialPort: @unchecked Sendable {
         if descriptor >= 0 { Self.closeDescriptor(descriptor) }
     }
 
-    /// Ghi hết `bytes` nếu bộ đệm còn chỗ. Không chờ: bộ đệm đầy thì trả ``DMXIOError/Kind/wouldBlock`` và bỏ phần còn
-    /// lại (khung sau thay khung này, không dồn).
+    /// Ghi hết `bytes` nếu bộ đệm còn chỗ. Không chờ: bộ đệm đầy ngay đầu khung thì trả ``DMXIOError/Kind/wouldBlock``
+    /// và bỏ cả khung (khung sau thay khung này, không dồn). Đầy giữa khung thì giữ phần còn lại, lần ghi sau gửi nốt
+    /// phần đó trước rồi mới tới khung mới, để thiết bị không nhận nửa gói nối vào gói sau.
     @discardableResult
     public func write(_ bytes: [UInt8]) -> DMXIOError? {
         lock.lock()
         defer { lock.unlock() }
         guard descriptor >= 0 else { return DMXIOError(kind: .deviceLost, code: EBADF, operation: "ghi \(path)") }
+        if !leftover.isEmpty {
+            switch writeSome(leftover) {
+            case .failure(let error):
+                return error
+            case .success(let written):
+                leftover.removeFirst(written)
+                if !leftover.isEmpty { return DMXIOError(kind: .wouldBlock, code: EAGAIN, operation: "ghi \(path)") }
+            }
+        }
+        switch writeSome(bytes) {
+        case .failure(let error):
+            return error
+        case .success(let written):
+            if written == bytes.count { return nil }
+            if written > 0 { leftover = Array(bytes[written...]) }
+            return DMXIOError(kind: .wouldBlock, code: EAGAIN, operation: "ghi \(path)")
+        }
+    }
+
+    /// Ghi tới khi hết hoặc bộ đệm đầy; trả số byte đã ghi. Lỗi thật (không phải đầy) thì trả lỗi.
+    private func writeSome(_ bytes: [UInt8]) -> Result<Int, DMXIOError> {
         var offset = 0
         while offset < bytes.count {
             let written = bytes.withUnsafeBytes { raw in
@@ -60,12 +85,13 @@ public final class SerialPort: @unchecked Sendable {
             }
             if written < 0 {
                 if errno == EINTR { continue }
-                return DMXIOError.fromErrno(errno, operation: "ghi \(path)")
+                if errno == EAGAIN || errno == EWOULDBLOCK { return .success(offset) }
+                return .failure(DMXIOError.fromErrno(errno, operation: "ghi \(path)"))
             }
-            if written == 0 { return DMXIOError(kind: .wouldBlock, code: EAGAIN, operation: "ghi \(path)") }
+            if written == 0 { return .success(offset) }
             offset += written
         }
-        return nil
+        return .success(offset)
     }
 
     /// Đọc những byte đang có, không chờ (cho test).
@@ -85,6 +111,7 @@ public final class SerialPort: @unchecked Sendable {
             Self.closeDescriptor(descriptor)
             descriptor = -1
         }
+        leftover = []
     }
 
     /// Các cổng có thể là dây ENTTEC: `/dev/cu.usbserial-*` (macOS), `/dev/ttyUSB*` (Linux).

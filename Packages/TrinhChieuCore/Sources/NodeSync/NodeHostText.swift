@@ -190,8 +190,15 @@ public enum NodeHostText {
             return UIText.s("Phòng phụ %@ vừa phải hiện Trang chờ vì mất liên lạc; Hệ thống đã nối lại.", "\(name)")
         case .remoteLost(_, let seconds):
             return remoteLost(name: name, seconds: seconds)
+        case .unverifiedMaster:
+            return UIText.s(
+                "Máy con %@ thấy một máy khác tự nhận là máy chủ. Hệ thống đã bỏ qua máy đó. Hãy kiểm tra các máy trong mạng.",
+                "\(name)")
         }
     }
+
+    /// Thẻ máy con ở máy chủ khi máy con bản cũ chưa biết xác minh máy chủ (TM.19 mục 6).
+    public static let updateNodeHint = UIText.t("Nên cập nhật Hệ thống trên máy con này để nối an toàn hơn.")
 
     /// Cảnh báo nhẹ khi quá ngân sách chuyển tiếp Nguồn vào (TM.9; câu chữ theo đặc tả mục 6, chờ mẫu bổ sung).
     public static func inputBudgetWarning(dropped: Int) -> String {
@@ -294,6 +301,7 @@ public enum NodeHostText {
         case .linkWeak(let id): "link.\(id)"
         case .holdingShown(let id): "holding.\(id)"
         case .remoteLost(let id, _): "remote-lost.\(id)"
+        case .unverifiedMaster(let id): "unverified-master.\(id)"
         }
     }
 
@@ -301,7 +309,7 @@ public enum NodeHostText {
         switch warning {
         case .offline(let id), .lagging(let id), .versionMismatch(let id), .missingMedia(let id, _),
             .missingFonts(let id, _), .noInputs(let id, _), .noProgramAudio(let id), .linkWeak(let id),
-            .holdingShown(let id), .remoteLost(let id, _):
+            .holdingShown(let id), .remoteLost(let id, _), .unverifiedMaster(let id):
             id
         }
     }
@@ -508,6 +516,13 @@ public struct NodeRow: Sendable, Equatable, Identifiable {
     public var farRoom: FarRoom?
     /// Dòng "Hình gửi đi" (TM.17); `nil` với máy mạng nội bộ.
     public var picture: Picture?
+
+    /// TM.19: máy con đang nối mà chưa hỏi `prove` lần nào (bản cũ) thì dòng phiên bản nhắc cập nhật.
+    public mutating func attachProofHint(proved: Bool, connected: Bool) {
+        guard connected, !proved else { return }
+        versionText += " · " + NodeHostText.updateNodeHint
+        versionLate = true
+    }
 
     public var rolesText: String {
         roles.isEmpty

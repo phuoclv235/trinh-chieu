@@ -155,9 +155,10 @@ import os
         let unpacked = staging.appendingPathComponent("unpacked", isDirectory: true)
         try await Self.extract(zip, to: unpacked)
         try Task.checkCancellation(or: .installFailed("đã huỷ"))
-        guard let app = Self.locateKit(in: unpacked) else { throw .notAKit }
+        let located = await Task.detached(priority: .utility) { Self.locateKit(in: unpacked) }.value
+        guard let app = located else { throw .notAKit }
         await Self.run("/usr/bin/xattr", ["-dr", "com.apple.quarantine", app.path], timeout: .seconds(60))
-        let found = ZoomBridgeKitVersion.installedVersion(of: app)
+        let found = await Task.detached(priority: .utility) { ZoomBridgeKitVersion.installedVersion(of: app) }.value
         guard found == expectedVersion else { throw .versionMismatch(found: found, expected: expectedVersion) }
         let signature = await Task.detached(priority: .utility) { KitLoader.signatureProblem(at: app) }.value
         if let signature { throw .signatureInvalid(signature) }
@@ -166,14 +167,16 @@ import os
         phase = .installing
         let kitDirectory = ZoomBridgeIdentity.kitDirectory
         let newDirectory = staging.appendingPathComponent("ZoomBridge", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: newDirectory, withIntermediateDirectories: true)
-            try FileManager.default.moveItem(at: app, to: newDirectory.appendingPathComponent("ZoomBridgeHost.app"))
-        } catch {
-            throw .installFailed(error.localizedDescription)
-        }
+        // Z29: mọi việc tệp ở nền, không trên luồng chính.
         let swapped = await Task.detached(priority: .utility) {
             Result { () throws(ZoomBridgeKitFailure) in
+                do {
+                    try FileManager.default.createDirectory(at: newDirectory, withIntermediateDirectories: true)
+                    try FileManager.default.moveItem(
+                        at: app, to: newDirectory.appendingPathComponent("ZoomBridgeHost.app"))
+                } catch {
+                    throw .installFailed(error.localizedDescription)
+                }
                 try Self.swap(newDirectory, into: kitDirectory, staging: staging)
             }
         }.value
@@ -312,16 +315,26 @@ import os
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
         var hasher = SHA256()
-        while true {
-            let chunk: Data?
-            do {
-                chunk = try handle.read(upToCount: 8 << 20)
-            } catch {
-                return nil
+        // Z29: mỗi khúc trong một autoreleasepool, không thì các khúc 8 MB dồn lại tới hết vòng (vài trăm MB).
+        var failed = false
+        var done = false
+        while !done && !failed {
+            autoreleasepool {
+                let chunk: Data?
+                do {
+                    chunk = try handle.read(upToCount: 8 << 20)
+                } catch {
+                    failed = true
+                    return
+                }
+                guard let chunk, !chunk.isEmpty else {
+                    done = true
+                    return
+                }
+                hasher.update(data: chunk)
             }
-            guard let chunk, !chunk.isEmpty else { break }
-            hasher.update(data: chunk)
         }
+        if failed { return nil }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 

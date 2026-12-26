@@ -14,6 +14,14 @@ struct BilingualLyricsTests {
         #expect(parts?.translation == "Amazing grace\nThat saved a wretch // like me")
     }
 
+    @Test("L26: dán với xuống dòng CRLF vẫn tách được")
+    func splitCRLF() {
+        let parts = BilingualLyrics.split("Ân điển lạ lùng\r\n//\r\nAmazing grace\r\n")
+        #expect(parts?.main == "Ân điển lạ lùng")
+        #expect(parts?.translation == "Amazing grace")
+        #expect(BilingualLyrics.mainOnly("Ân điển\r\n//\r\nGrace") == "Ân điển")
+    }
+
     @Test("Không có dòng tách, hoặc một bên rỗng: chiếu như cũ")
     func noSplit() {
         #expect(BilingualLyrics.split("Ân điển lạ lùng") == nil)

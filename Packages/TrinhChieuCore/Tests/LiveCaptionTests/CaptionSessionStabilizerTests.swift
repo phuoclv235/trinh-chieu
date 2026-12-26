@@ -115,6 +115,23 @@ struct CaptionSessionStabilizerTests {
         #expect(await harness.request("Chúng ta hãy cùng cầu nguyện.") == nil)
     }
 
+    @Test("K9: nghỉ ngắn giữa lời đang nói dở: chữ nói tiếp sau lúc nghỉ lên phụ đề ngay, chữ trong lúc nghỉ bị bỏ")
+    func restingResumesSameUtterance() async {
+        let harness = SessionHarness(targets: [.english]) { $0.stabilizer = .init() }
+        let id = UUID()
+        await harness.draftThenTick("Chúng ta hãy cùng", id: id, at: 1, until: 1.2)
+        await harness.session.setResting(true)
+        await harness.draftThenTick("Chúng ta hãy cùng hát bài thánh ca", id: id, at: 1.3, until: 3)
+        await harness.session.setResting(false)
+        await harness.draftThenTick("Chúng ta hãy cùng hát bài thánh ca này", id: id, at: 3.1, until: 3.2)
+        await harness.draftThenTick(
+            "Chúng ta hãy cùng hát bài thánh ca này. Bây giờ mời Hội Thánh ngồi xuống.", id: id, at: 3.3, until: 8)
+        await harness.settle()
+        let texts = await harness.translator.requests.map(\.text)
+        #expect(texts.contains { $0.contains("mời Hội Thánh ngồi xuống") }, "\(texts)")
+        #expect(!texts.contains { $0.contains("thánh ca") }, "\(texts)")
+    }
+
     @Test("Địa chỉ Kinh Thánh bị cắt sang cụm sau: vẫn nhận nhờ các từ cuối của cụm trước, phát một lần")
     func referenceAcrossChunks() async {
         let scripture = FakeScripture(texts: ["Giăng 3:16": [.vietnamese: "Vì Đức Chúa Trời yêu thương thế gian."]])

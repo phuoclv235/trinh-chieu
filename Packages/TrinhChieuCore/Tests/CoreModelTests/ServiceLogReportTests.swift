@@ -163,6 +163,19 @@ struct ServiceLogReportTests {
         #expect(report.songs.isEmpty)
     }
 
+    @Test("L17: bài kết một trang còn trên màn tới cuối nhật ký vẫn vào danh sách bài đã dùng")
+    func closingSongCounts() {
+        let log = ServiceLog(
+            startedAt: t0,
+            events: [
+                .init(at: at(0), type: .goLive, presentationID: deck),
+                .init(at: at(60), type: .goLive, presentationID: songA),
+            ])
+        let report = ServiceLogReport.build(log, plan: nil, catalog: catalog)
+        #expect(report.segments.last?.reachedEnd == true)
+        #expect(report.songs.map(\.presentationID) == [songA])
+    }
+
     @Test("Nhật ký rỗng: báo cáo rỗng")
     func emptyLog() {
         let report = ServiceLogReport.build(ServiceLog(startedAt: t0), plan: nil, catalog: .empty)

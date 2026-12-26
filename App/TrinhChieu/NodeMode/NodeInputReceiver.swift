@@ -422,8 +422,9 @@ final class NodeInputLink: @unchecked Sendable {
             return Self.notRelayedRetry
         case 503:
             exchange.cancel()
-            let header = NodeHTTP.headers(of: response)["retry-after"].flatMap { TimeInterval($0) }
-            return header ?? TimeInterval(NodeInputFanout.busyRetryAfter)
+            // C7: `Retry-After` lạ (nan, âm, quá lớn) không được đi vào phép tính thời gian chờ.
+            return NodeMediaSyncRules.retryAfter(
+                NodeHTTP.headers(of: response)["retry-after"], default: TimeInterval(NodeInputFanout.busyRetryAfter))
         default:
             exchange.cancel()
             return policy.nextDelay()

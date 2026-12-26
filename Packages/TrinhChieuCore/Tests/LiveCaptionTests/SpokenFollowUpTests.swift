@@ -82,6 +82,11 @@ func followUpForms(_ index: Int) {
     ("verse of the day", .english),
     ("I read verse 3 times", .english),
     ("the next step is prayer", .english),
+    // K22: giờ giấc không phải đoạn:câu.
+    ("we meet at 7:30 tonight", .english),
+    ("service starts 10:15 am", .english),
+    ("nhóm lúc 7:30 tối nay", .vietnamese),
+    ("7:30 sáng Chúa Nhật", .vietnamese),
     ("", .vietnamese),
     ("   ", .english),
     ("!!! ??? ...", .vietnamese),

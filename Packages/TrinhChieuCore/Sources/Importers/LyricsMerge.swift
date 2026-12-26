@@ -150,7 +150,7 @@ public enum LyricsMerge {
             presentation.arrangements[index].groupIDs = order
             presentation.activeArrangementID = presentation.arrangements[index].id
         } else {
-            let arrangement = Arrangement(name: Arrangement.defaultName, groupIDs: order)
+            let arrangement = Arrangement(name: Arrangement.storedDefaultName, groupIDs: order)
             presentation.arrangements.append(arrangement)
             presentation.activeArrangementID = arrangement.id
         }

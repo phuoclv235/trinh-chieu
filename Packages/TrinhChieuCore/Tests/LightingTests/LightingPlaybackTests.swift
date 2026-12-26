@@ -121,6 +121,28 @@ struct LightingPlaybackTests {
         #expect(h.warm(11) == held)
     }
 
+    @Test("D16: cảnh mới đặt màu cho đầu đèn thì không giữ sắc trắng ấm lạnh của cảnh cũ; đầu khác vẫn kế thừa")
+    func colorDropsCarriedWhite() {
+        let lamp = testID(9_001)
+        let other = testID(9_002)
+        var playback = LightingPlayback()
+        LightingReducer.replaceBase(
+            sceneID: testID(9_010), name: "Trắng",
+            own: [
+                AttributeKey(fixtureID: lamp, attribute: .warmWhite): .level(1),
+                AttributeKey(fixtureID: lamp, attribute: .dimmer): .level(0.8),
+                AttributeKey(fixtureID: other, attribute: .warmWhite): .level(0.5),
+            ], fadeIn: 0, state: &playback, now: 0)
+        LightingReducer.replaceBase(
+            sceneID: testID(9_011), name: "Xanh",
+            own: [AttributeKey(fixtureID: lamp, attribute: .color): .color(LightColor(red: 0, green: 0, blue: 1))],
+            fadeIn: 0, state: &playback, now: 1)
+        let carried = playback.base?.carried ?? [:]
+        #expect(carried[AttributeKey(fixtureID: lamp, attribute: .warmWhite)] == nil)
+        #expect(carried[AttributeKey(fixtureID: lamp, attribute: .dimmer)] == .level(0.8))
+        #expect(carried[AttributeKey(fixtureID: other, attribute: .warmWhite)] == .level(0.5))
+    }
+
     @Test("Cảnh chồng: HTP giữa hai cảnh chồng; nhả về đúng nền; nhả nền bị từ chối; cảnh chồng thứ 9 bị từ chối")
     func overlays() {
         let base = groupScene(1, white: 0.2, fade: 0)

@@ -107,6 +107,17 @@ struct StageDirectorTests {
         #expect(director.frame.gridPage.index == 0)
     }
 
+    @Test("L11: bấm trang sau ở trang cuối không tăng số trang lưu; một lần trang trước là lùi")
+    func pagingStopsAtLast() {
+        var director = StageDirector(area: main)
+        director.update(roster: guests(30), speaker: nil, at: at(0))
+        for step in 1...4 { director.perform(.stepPage(1), at: at(Double(step))) }
+        #expect(director.frame.gridPage.index == 1)
+        #expect(director.state.gridPage == 1)
+        director.perform(.stepPage(-1), at: at(6))
+        #expect(director.frame.gridPage.index == 0)
+    }
+
     @Test("Luồng cần nhận: tiêu điểm xin 720p ngay khi bắt đầu chuyển; khung đang ra vẫn giữ luồng tới khi xong")
     func demands() {
         var director = StageDirector(area: main)
@@ -239,6 +250,10 @@ struct StageBoardCommandTests {
         other.update(roster: guests(2), speaker: nil)
         other.apply(decoded)
         #expect(other.displayName(of: .participant(1)) == "Mục sư An")
+        // L15: gọi bố cục không xoá tên vừa đặt cho người không có trong bố cục.
+        other.rename(.participant(2), to: "Chị Lan")
+        other.apply(decoded)
+        #expect(other.displayName(of: .participant(2)) == "Chị Lan")
 
         let old = Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Cũ","layout":"grid"}"#.utf8)
         let legacy = try JSONDecoder().decode(StagePreset.self, from: old)

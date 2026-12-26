@@ -247,6 +247,8 @@ import Observation
         rulesDraft = result.draft
         draft = result.draft
         separatedLanguages = result.separated
+        // K8: bản nháp vừa về bản theo luật, dòng "AI đã sắp lại N trang" không còn đúng.
+        if case .done = aiState { aiState = .idle }
         // Ô lẫn: chỉ biết có lời dịch sau khi luật chạy; số dòng mỗi trang theo mẫu đổi thì chạy lại một lần.
         if linesSetting == nil, wasBilingual != expectsTranslation {
             scheduleCompose(delay: false)
@@ -281,7 +283,14 @@ import Observation
                 }.value
                 try Task.checkCancellation()
                 let result = try await arranger.arrange(source, rules: rules, options: options)
-                guard let self, !Task.isCancelled, self.generation == current else { return }
+                guard let self else { return }
+                // K8: lời đã đổi (bài mới ⌥⌘N, sửa chữ) trong lúc AI chạy: không áp kết quả cũ, nhưng vẫn ghi tiền đã
+                // tốn và tắt thanh "AI đang đọc".
+                guard !Task.isCancelled, self.generation == current else {
+                    self.lastCostUSD = result.usage.costUSD
+                    if self.aiState == .running { self.aiState = .idle }
+                    return
+                }
                 self.draft = result.draft
                 self.lastCostUSD = result.usage.costUSD
                 self.aiState = .done(changedPages: result.draft.aiChangedPages.count)
@@ -290,11 +299,16 @@ import Observation
                 if self.aiState == .running { self.aiState = .idle }
             } catch {
                 let usage = await arranger.lastUsage
-                guard let self, self.generation == current, self.aiState == .running else { return }
+                guard let self, self.aiState == .running else { return }
+                guard self.generation == current else {
+                    self.aiState = .idle
+                    return
+                }
                 if let usage { self.lastCostUSD = usage.costUSD }
                 let failure = error as? BilingualArrangerError
                 self.aiState = .failed(
-                    message: failure?.message ?? "AI chưa giúp được với văn bản này. Bản theo luật vẫn giữ nguyên.",
+                    message: failure?.message
+                        ?? String(localized: "AI chưa giúp được với văn bản này. Bản theo luật vẫn giữ nguyên."),
                     isFree: failure?.isFree ?? false)
             }
         }

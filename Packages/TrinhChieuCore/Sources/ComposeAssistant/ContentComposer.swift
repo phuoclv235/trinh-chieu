@@ -32,10 +32,13 @@ public struct ContentDraft: Sendable, Hashable {
 
     public var sections: [ContentText.Section]
     public var origin: Origin
+    /// Câu báo khi làm sạch chữ dán (K3: đoạn, bài quá dài bị cắt). Bản nháp hiện cho người soạn.
+    public var issues: [ComposeIssue]
 
-    public init(sections: [ContentText.Section], origin: Origin) {
+    public init(sections: [ContentText.Section], origin: Origin, issues: [ComposeIssue] = []) {
         self.sections = sections
         self.origin = origin
+        self.issues = issues
     }
 
     /// Số trang.
@@ -67,7 +70,8 @@ public struct ContentDraft: Sendable, Hashable {
 public enum ContentComposer {
     public static func compose(_ raw: String, options: ContentComposeOptions = .init()) -> ContentDraft {
         let options = options.validated
-        let cleaned = PastedText.clean(raw).lines.map(\.text).joined(separator: "\n")
+        let clean = PastedText.clean(raw)
+        let cleaned = clean.lines.map(\.text).joined(separator: "\n")
         var sections: [ContentText.Section] = []
         for section in ContentText.parse(cleaned) {
             var pages: [ContentText.Page] = []
@@ -78,7 +82,7 @@ public enum ContentComposer {
                 sections.append(ContentText.Section(name: section.name, pages: pages))
             }
         }
-        return ContentDraft(sections: sections, origin: .rules)
+        return ContentDraft(sections: sections, origin: .rules, issues: clean.issues)
     }
 
     /// Khối chưa có dòng `#`: dòng đầu là tiêu đề khi có vẻ là tiêu đề.
@@ -276,7 +280,8 @@ extension BilingualArranger {
     public func arrangeContent(_ raw: String, options: ContentComposeOptions = .init()) async throws
         -> ContentArrangement
     {
-        let cleaned = PastedText.clean(raw).lines.map(\.text).joined(separator: "\n")
+        let clean = PastedText.clean(raw)
+        let cleaned = clean.lines.map(\.text).joined(separator: "\n")
         let wordCount = cleaned.split(whereSeparator: { $0 == " " || $0 == "\n" }).count
         guard wordCount > 0 else { throw BilingualArrangerError.empty }
         guard wordCount <= configuration.maxWords else { throw BilingualArrangerError.tooLong }
@@ -286,7 +291,8 @@ extension BilingualArranger {
             let plan = try? JSONDecoder().decode(ContentPlan.self, from: data)
         else { throw BilingualArrangerError.malformed }
         switch ContentAssembler.assemble(plan, raw: cleaned, options: options) {
-        case .success(let draft):
+        case .success(var draft):
+            draft.issues = clean.issues
             return ContentArrangement(draft: draft, usage: reply.usage, model: reply.model)
         case .failure(let problem):
             throw BilingualArrangerError.unusable(problem)

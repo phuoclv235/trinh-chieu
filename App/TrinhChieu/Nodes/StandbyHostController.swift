@@ -167,8 +167,11 @@ import os
     private func activate(_ node: NodeID, environment: AppEnvironment, hub: NodeHub) async -> Bool {
         clearRole()
         guard await hub.setStandby(node) else { return false }
+        // C11: máy chủ của máy con dựng lại trong lúc chờ thì không gắn nhịp tim vào bộ cũ.
+        guard router?.hub === hub else { return false }
         active = node
         await stateFeed.activate(hub: hub, state: environment.show?.state)
+        guard router?.hub === hub, active == node else { return false }
         startBeats(environment, hub: hub)
         logger.notice("Bắt đầu gửi bản sao cho máy dự phòng, nhiệm kỳ \(hub.term, privacy: .public)")
         return true
@@ -263,6 +266,11 @@ import os
         let created = UUID()
         environment.settings.value.nodeMode.nodeID = created
         return NodeID(created)
+    }
+
+    /// Mã máy con của máy này nếu đã có (dò lúc mở chỉ đọc, không tạo mã mới).
+    private static func savedMasterNode(_ environment: AppEnvironment) -> NodeID? {
+        environment.settings.value.nodeMode.nodeID.map { NodeID($0) }
     }
 
     /// Màn đang cắm ở máy này giữ nguyên vai khi nó thành máy con của máy kia.
@@ -554,7 +562,9 @@ import os
         guard host.enabled, host.standby.node != nil || loaded.recovered || term.term > 0, let masterID = host.masterID
         else { return true }
         masterToken = await StandbyMasterToken.load()
-        let hits = await StandbyProbe.run(masterID: masterID, address: host.standby.address, token: masterToken)
+        let hits = await StandbyProbe.run(
+            masterID: masterID, address: host.standby.address, token: masterToken,
+            nodeID: Self.savedMasterNode(environment))
         guard case .ask(let found) = MasterStartup.decide(own: loaded, found: hits.map(\.found)) else { return true }
         logger.notice("Lúc mở thấy máy khác đang cầm quyền, nhiệm kỳ \(found.term, privacy: .public)")
         let same = hits.filter { $0.term == found.term }
@@ -595,8 +605,11 @@ import os
         var hits: [StandbyProbe.Hit] = []
         if let masterID = environment.settings.value.nodeHost.masterID {
             if masterToken == nil { masterToken = await StandbyMasterToken.load() }
-            hits = await StandbyProbe.run(masterID: masterID, address: standby.address, token: masterToken)
-                .filter { $0.term >= seen }
+            hits = await StandbyProbe.run(
+                masterID: masterID, address: standby.address, token: masterToken,
+                nodeID: Self.savedMasterNode(environment)
+            )
+            .filter { $0.term >= seen }
             guard !isHandingOver, !isRelaunching else { return }
         }
         let hit = hits.first { $0.isReachable } ?? hits.first
@@ -672,9 +685,13 @@ import os
     /// Gắn vào cửa sổ để không chặn luồng chính; chờ một nhịp cho Bảng lệnh hay bảng nhỏ đóng xong.
     private static func present(_ alert: NSAlert) async -> NSApplication.ModalResponse {
         try? await Task.sleep(for: .milliseconds(150))
-        let windows = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 }
-        guard let window = windows.first(where: { $0.canBecomeMain && $0.attachedSheet == nil }) else {
-            return alert.runModal()
+        let windows = [NSApp.keyWindow, NSApp.mainWindow].compactMap { $0 } + NSApp.orderedWindows
+        guard
+            let window = windows.first(where: { $0.isVisible && $0.canBecomeMain && $0.attachedSheet == nil })
+        else {
+            // C15: không có cửa sổ để gắn thì không mở hộp chặn cả app (`runModal`); coi như Huỷ, an toàn hơn.
+            Logger(.node, "StandbyHost").notice("Không có cửa sổ để hỏi chuyển quyền, coi như Huỷ")
+            return .abort
         }
         return await withCheckedContinuation { continuation in
             alert.beginSheetModal(for: window) { continuation.resume(returning: $0) }

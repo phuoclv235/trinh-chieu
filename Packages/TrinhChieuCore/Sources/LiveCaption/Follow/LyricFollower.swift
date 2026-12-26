@@ -142,10 +142,15 @@ public struct LyricFollower: Sendable {
         guard now.isFinite else { return [] }
         let clipped = text.count > Self.maxHeardCharacters ? String(text.suffix(Self.maxHeardCharacters)) : text
         let keys = TextWords.pieces(clipped).map(TextWords.key).filter { !$0.isEmpty }
+        // K6 (dò lỗi 25/12): đếm từ đã xét theo cả bản nháp, không theo phần đuôi đã cắt. Đếm theo phần cắt thì khi bản
+        // nháp vượt ``maxHeardCharacters`` số từ đứng yên và mọi từ mới bị coi là đã xét: hát liền ~40 giây là mất dấu.
+        let total =
+            clipped.count == text.count
+            ? keys.count : TextWords.pieces(text).map(TextWords.key).filter { !$0.isEmpty }.count
         let index = consumed.firstIndex { $0.segmentID == segmentID }
         let already = index.map { consumed[$0].count } ?? 0
-        if keys.count > already {
-            for key in keys[already...] {
+        if total > already {
+            for key in keys.suffix(min(total - already, keys.count)) {
                 heardWords.append((key, now))
             }
             if heardWords.count > Self.maxWindowWords {
@@ -153,9 +158,9 @@ public struct LyricFollower: Sendable {
             }
         }
         if let index {
-            consumed[index].count = keys.count
+            consumed[index].count = total
         } else {
-            consumed.append((segmentID, keys.count))
+            consumed.append((segmentID, total))
             if consumed.count > Self.maxSegments {
                 consumed.removeFirst(consumed.count - Self.maxSegments)
             }

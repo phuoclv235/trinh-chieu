@@ -70,7 +70,7 @@ public struct ParsedLyrics: Sendable, Hashable {
             let slides = texts.map { Slide(elements: [.text(TextElement(slot: .body, text: $0))]) }
             return SlideGroup(label: section.label, slides: slides)
         }
-        let arrangement = Arrangement(name: Arrangement.defaultName, groupIDs: order.map { groups[$0].id })
+        let arrangement = Arrangement(name: Arrangement.storedDefaultName, groupIDs: order.map { groups[$0].id })
         let song = SongInfo(number: number, authors: authors, copyright: copyright, key: key)
         let trimmedTitle = title?.trimmingSpaces() ?? ""
         return Presentation(

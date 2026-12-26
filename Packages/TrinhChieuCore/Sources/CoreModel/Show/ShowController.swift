@@ -456,6 +456,12 @@ public enum IgnoreReason: Sendable, Equatable {
             // Tập dượt giữ đầu ra: không bật máy chiếu, không gửi lệnh ra ngoài (không phải lỗi). Lệnh chỉ xếp hàng ở
             // nơi nhận, không chờ mạng trên đường đổi trang.
             guard !state.isRehearsal else { return }
+            // P26 (TV.4 mục 6): hành động lưu trong bài, mục, Thao tác nhanh chỉ được gọi vị trí nhớ và về giữa; lưu vị
+            // trí nhớ, quay tay chỉ làm ở bảng Điều khiển camera.
+            if case .visca(let camera) = command, !camera.isRemoteSafe {
+                state.failedActions.append(action)
+                return
+            }
             guard let valid = command.validated, deviceSink?.send(valid, to: device) == true else {
                 state.failedActions.append(action)
                 return
@@ -639,7 +645,10 @@ public enum IgnoreReason: Sendable, Equatable {
         for item in plan.items[(start + 1)...] where item.isLiveable {
             let source = LiveSource.planItem(planID: planID, itemID: item.id)
             let slides = provider.sequence(for: source)?.slides ?? []
-            let first = slides.indices.first { slides[$0].slide.enabled } ?? 0
+            // L10: mục kế tắt hết trang thì bỏ qua, không đưa trang đã tắt lên LED (mục media không có trang vẫn vào).
+            guard let first = slides.isEmpty ? 0 : slides.indices.first(where: { slides[$0].slide.enabled }) else {
+                continue
+            }
             if send(.goLive(source, slideIndex: first)) == .applied {
                 return
             }
@@ -1913,6 +1922,8 @@ public enum IgnoreReason: Sendable, Equatable {
         guard let ref = current ?? provider.inputRef(for: .zoomFeed(.stage)) else {
             return .ignored(.notFound)
         }
+        // L13: một nguồn một lớp (T1.27). Sân khấu đang ở Nền hay Lớp phủ thì rời lớp đó, như khi ghim ở lớp Zoom.
+        removeInput(ref.id, from: [.background, .overlay])
         state.pinnedInput = ref
         state.layers[.zoom] = .input(ref)
         state.zoomRibbon = true
@@ -2368,6 +2379,23 @@ public enum IgnoreReason: Sendable, Equatable {
     }
 
     private func contentDidChange(_ ids: Set<UUID>) -> CommandResult {
+        // L12: báo không kèm mã (danh sách Nguồn vào đổi) thì dựng lại cảnh: nguồn đang ghim ở Nền, Lớp phủ đọc tên,
+        // khung, kiểu mới. Trang đang chiếu không đổi.
+        if ids.isEmpty {
+            var changed = false
+            for (layer, content) in state.layers {
+                guard case .input(let ref) = content, let fresh = provider.inputRef(for: ref.id), fresh != ref else {
+                    continue
+                }
+                state.layers[layer] = .input(fresh)
+                changed = true
+            }
+            if let pinned = state.pinnedInput, let fresh = provider.inputRef(for: pinned.id), fresh != pinned {
+                state.pinnedInput = fresh
+                changed = true
+            }
+            return changed ? .applied : .ignored(.nothingLive)
+        }
         guard let live = state.live else {
             return .ignored(.nothingLive)
         }

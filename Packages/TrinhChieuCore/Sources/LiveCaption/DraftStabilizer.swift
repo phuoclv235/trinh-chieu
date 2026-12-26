@@ -95,6 +95,8 @@ public struct DraftStabilizer: Sendable {
     private var utterances: [Utterance] = []
     private var closedOrder: [UUID] = []
     private var closed: Set<UUID> = []
+    /// Lời đã bị bỏ phần đầu khi nghỉ (``skipOpen()``): bản nháp tới sau coi chữ đang có là đã chốt.
+    private var skipped: Set<UUID> = []
     private var lastNow = -Double.greatestFiniteMagnitude
     /// Các từ cuối của cụm chốt gần nhất (tối đa ``referenceContextWords``).
     public private(set) var recentWords: [String] = []
@@ -132,8 +134,18 @@ public struct DraftStabilizer: Sendable {
     public mutating func ingest(_ segment: TranscriptSegment, now: TimeInterval) -> [Output] {
         let now = advance(now)
         guard !closed.contains(segment.id) else { return [] }
-        let pieces = Self.pieces(segment.text)
+        if skipped.remove(segment.id) != nil {
+            return resumeSkipped(segment, now: now)
+        }
+        let isLong = segment.text.utf8.count > Self.maxTextLength
+        // K10: lời rất dài (4 đến 5 phút nói liền) xét phần đuôi để chữ mới vẫn được chốt; lời chưa từng mở thì vẫn cắt
+        // phần đầu như cũ.
+        let known = utterances.contains { $0.id == segment.id && !$0.committedWords.isEmpty }
+        let pieces = isLong && known ? Self.tailPieces(segment.text) : Self.pieces(segment.text)
         if segment.isFinal {
+            if isLong, known {
+                return finalizeLong(segment, pieces: pieces, now: now)
+            }
             return finalize(segment, pieces: pieces, now: now)
         }
         var outputs: [Output] = []
@@ -187,6 +199,19 @@ public struct DraftStabilizer: Sendable {
         return outputs
     }
 
+    /// Bỏ chữ đã nghe của mọi lời đang mở nhưng không đóng lời (nghỉ khi chiếu bài hát, K9): bản nháp sau của cùng lời
+    /// chỉ chốt phần nói thêm sau lần nháp đầu tiên tới sau lúc nghỉ; phần nói trong lúc nghỉ bị bỏ.
+    public mutating func skipOpen() {
+        for utterance in utterances where !closed.contains(utterance.id) { markSkipped(utterance.id) }
+        utterances.removeAll()
+        recentWords.removeAll()
+    }
+
+    private mutating func markSkipped(_ id: UUID) {
+        guard skipped.insert(id).inserted else { return }
+        if skipped.count > Self.maxClosed { skipped.removeAll() }
+    }
+
     /// Bỏ mọi lời đang mở (phiên đặt lại). Các lời đã thấy vẫn được nhớ để bỏ đoạn tới muộn.
     public mutating func reset() {
         for utterance in utterances { close(utterance.id) }
@@ -226,6 +251,8 @@ public struct DraftStabilizer: Sendable {
         /// Số từ của bản nháp mới nhất, để ước thời điểm từng từ.
         var draftWords = 0
         var lastDraftAt: TimeInterval
+        /// Lời nói tiếp sau lúc nghỉ (K9): phần đầu đã bỏ, không phát.
+        var resumed = false
 
         init(_ segment: TranscriptSegment, now: TimeInterval) {
             id = segment.id
@@ -243,7 +270,10 @@ public struct DraftStabilizer: Sendable {
             confidence = segment.confidence
             lastDraftAt = now
             draftWords = pieces.count
-            let split = DraftStabilizer.committedEnd(committedWords, in: pieces)
+            let split =
+                segment.text.utf8.count > DraftStabilizer.maxTextLength
+                ? DraftStabilizer.committedEndAnywhere(committedWords, in: pieces)
+                : DraftStabilizer.committedEnd(committedWords, in: pieces)
             var tail: [TailWord] = []
             tail.reserveCapacity(pieces.count - split)
             for (offset, text) in pieces[split...].enumerated() {
@@ -431,7 +461,8 @@ public struct DraftStabilizer: Sendable {
             return pieces.isEmpty ? [] : [.commit(Self.passthrough(segment, pieces: pieces))]
         }
         var utterance = utterances.remove(at: index)
-        guard !utterance.chunks.isEmpty else {
+        // Lời bị bỏ phần đầu khi nghỉ (K9) chưa có cụm nào nhưng đã có chữ coi như chốt: chỉ chốt phần sau đó.
+        guard !utterance.chunks.isEmpty || !utterance.committedWords.isEmpty else {
             return pieces.isEmpty ? [] : [.commit(Self.passthrough(segment, pieces: pieces))]
         }
         utterance.language = segment.language
@@ -443,8 +474,9 @@ public struct DraftStabilizer: Sendable {
         let boundaries = Self.chunkBoundaries(
             utterance.chunks.map(\.keys.count), committed: utterance.committedKeys, final: keys)
         var outputs: [Output] = []
-        var start = 0
-        for (chunk, end) in zip(utterance.chunks, boundaries) {
+        // Lời bị bỏ phần đầu khi nghỉ (K9): các cụm không căn được từ đầu lời nên không sửa; chỉ chốt phần còn lại.
+        var start = utterance.resumed ? Self.committedEnd(utterance.committedWords, in: pieces) : 0
+        for (chunk, end) in zip(utterance.chunks, boundaries) where !utterance.resumed {
             let changed = Self.difference(Self.syllables(chunk.words), Self.syllables(pieces[start..<end]))
             if changed > limits.reviseThreshold, now - chunk.committedAt <= limits.reviseWindow {
                 outputs.append(.revise(id: chunk.id, text: pieces[start..<end].joined(separator: " ")))
@@ -457,6 +489,46 @@ public struct DraftStabilizer: Sendable {
                 &utterance, words: rest, keys: Array(keys[start...]), total: pieces.count, now: now)
             outputs.append(.commit(segment))
         }
+        return outputs
+    }
+
+    /// Đoạn chốt của lời quá ``maxTextLength`` (K10): `pieces` là phần đuôi, không căn lại được với các cụm đã chốt ở đầu
+    /// lời nên không sửa cụm nào; chỉ chốt phần sau chữ đã chốt.
+    private mutating func finalizeLong(_ segment: TranscriptSegment, pieces: [String], now: TimeInterval) -> [Output] {
+        close(segment.id)
+        guard let index = utterances.firstIndex(where: { $0.id == segment.id }) else { return [] }
+        var utterance = utterances.remove(at: index)
+        utterance.language = segment.language
+        if segment.endTime.isFinite { utterance.endTime = max(utterance.endTime, segment.endTime) }
+        utterance.confidence = segment.confidence
+        let split = Self.committedEndAnywhere(utterance.committedWords, in: pieces)
+        guard split < pieces.count else { return [] }
+        let rest = Array(pieces[split...])
+        let made = makeSegment(
+            &utterance, words: rest, keys: rest.map(TextWords.key), total: pieces.count, now: now)
+        return [.commit(made)]
+    }
+
+    /// Đoạn đầu tiên của lời đã bị bỏ khi nghỉ: chữ đang có là lời nói trong lúc nghỉ, coi như đã chốt mà không phát.
+    /// Đoạn chốt thì đóng lời luôn.
+    private mutating func resumeSkipped(_ segment: TranscriptSegment, now: TimeInterval) -> [Output] {
+        if segment.isFinal {
+            close(segment.id)
+            return []
+        }
+        let pieces =
+            segment.text.utf8.count > Self.maxTextLength ? Self.tailPieces(segment.text) : Self.pieces(segment.text)
+        var outputs: [Output] = []
+        if utterances.count >= Self.maxUtterances {
+            outputs += commitAll(0, now: now)
+            close(utterances.removeFirst().id)
+        }
+        var utterance = Utterance(segment, now: now)
+        utterance.resumed = true
+        utterance.committedWords = pieces
+        utterance.committedKeys = pieces.map(TextWords.key)
+        utterance.draftWords = pieces.count
+        utterances.append(utterance)
         return outputs
     }
 
@@ -486,6 +558,39 @@ public struct DraftStabilizer: Sendable {
     static func pieces(_ text: String) -> [String] {
         guard text.utf8.count > maxTextLength else { return TextWords.pieces(text) }
         return TextWords.pieces(String(text.prefix(maxTextLength)))
+    }
+
+    /// Các từ của ``maxTextLength`` ký tự cuối của `text`, bỏ từ đầu (có thể bị cắt giữa chừng) (K10).
+    static func tailPieces(_ text: String) -> [String] {
+        var bytes = 0
+        var start = text.endIndex
+        while start > text.startIndex {
+            let previous = text.index(before: start)
+            bytes += text[previous].utf8.count
+            if bytes > maxTextLength { break }
+            start = previous
+        }
+        return Array(TextWords.pieces(String(text[start...])).dropFirst())
+    }
+
+    /// Như ``committedEnd(_:in:)`` nhưng tìm khắp `pieces` (K10): với phần đuôi của lời rất dài, chỗ phần đã chốt kết
+    /// thúc không còn nằm gần số từ đã chốt. Không thấy chỗ khớp đủ tin thì coi mọi từ là đã chốt (không lặp chữ).
+    static func committedEndAnywhere(_ committed: [String], in pieces: [String]) -> Int {
+        guard !committed.isEmpty, !pieces.isEmpty else { return 0 }
+        // Cửa sổ dài (24 từ) để câu lặp ý ("… của Chúa dành cho mọi người.") không khớp nhầm ở chỗ khác.
+        let window = min(24, committed.count)
+        let reference = syllables(committed.suffix(window))
+        var best = pieces.count
+        var bestCost = Int.max
+        for position in 1...pieces.count {
+            let slice = syllables(pieces[max(0, position - window - 2)..<position])
+            let cost = suffixDistance(reference, slice)
+            if cost < bestCost {
+                best = position
+                bestCost = cost
+            }
+        }
+        return bestCost <= max(1, reference.count / 4) ? best : pieces.count
     }
 
     /// Âm tiết đã gộp dấu của các từ: "thế-gian," → "the", "gian". So theo âm tiết thì bản nháp gộp hay tách gạch

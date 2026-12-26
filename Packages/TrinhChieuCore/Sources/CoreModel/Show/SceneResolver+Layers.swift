@@ -66,9 +66,10 @@ extension SceneResolver {
         }
         // Luồng Zoom luôn giữ nền trang bên dưới (Phuoc 2026-12-10: "Nhớ cho lớp zoom trên lớp nền nha").
         let skipsBackground =
-            input.map { Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
-            || (implicitInput == PixelRect(size: canvas) && input?.id.keepsBackgroundUnder == false)
-            || cameras.keys.contains { Self.inputCoversBackground($0, in: look, area: area) }
+            input.map { !provider.isKeyed($0.id) && Self.inputCoversBackground($0.id, in: look, area: area) } ?? false
+            || (implicitInput == PixelRect(size: canvas) && input?.id.keepsBackgroundUnder == false
+                && input.map { !provider.isKeyed($0.id) } == true)
+            || cameras.keys.contains { !provider.isKeyed($0) && Self.inputCoversBackground($0, in: look, area: area) }
         var layers: [RenderLayer] = []
         var placedOverlay = false
         var placedClip = false

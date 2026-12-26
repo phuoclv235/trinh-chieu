@@ -13,3 +13,7 @@ App/Signing.xcconfig
 # Zoom Meeting SDK (TZ.5): tải về máy, không đưa vào repo
 Vendor/ZoomSDK/
 dist/
+
+# Python (P33)
+__pycache__/
+*.pyc

@@ -208,7 +208,9 @@ import os
             return .ended(status: nil, retryAfter: nil)
         }
         guard response.statusCode == 200 else {
-            let retryAfter = NodeHTTP.headers(of: response)["retry-after"].flatMap { TimeInterval($0) }
+            let retryAfter = NodeHTTP.headers(of: response)["retry-after"].map {
+                NodeMediaSyncRules.retryAfter($0, default: TimeInterval(NodeInputFanout.busyRetryAfter))
+            }
             return .ended(status: response.statusCode, retryAfter: retryAfter)
         }
         await notify(.opened)

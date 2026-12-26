@@ -20,6 +20,8 @@ public final class LightingRunner: LightingSnapshotSink, @unchecked Sendable {
     public static let interval = 0.025
     /// Trễ quá ngần này thì bỏ các nhịp lỡ, không gửi bù dồn.
     public static let maximumLag = 0.1
+    /// Số nguồn đã nhả giữ lại chờ `takeFinishedReleases`.
+    public static let maximumFinished = 64
 
     private let makeTransport: TransportFactory
     private let clock: any LightingClock
@@ -143,8 +145,9 @@ public final class LightingRunner: LightingSnapshotSink, @unchecked Sendable {
             if wait > 0 { Thread.sleep(forTimeInterval: wait) }
             lock.lock()
             let keepGoing = running && generation == mine
-            let snapshot = pending
-            pending = nil
+            // D29: luồng thế hệ cũ không lấy ảnh chụp, để luồng mới nhận đủ.
+            let snapshot = keepGoing ? pending : nil
+            if keepGoing { pending = nil }
             let deadline = stopAt
             lock.unlock()
             guard keepGoing else { break }
@@ -213,6 +216,8 @@ public final class LightingRunner: LightingSnapshotSink, @unchecked Sendable {
         latestMeter = meter
         latestHealth = health
         for id in released where !finished.contains(id) { finished.append(id) }
+        // D28: không ai đọc thì danh sách không lớn mãi; giữ những nguồn nhả gần nhất.
+        if finished.count > Self.maximumFinished { finished.removeFirst(finished.count - Self.maximumFinished) }
         ticks += 1
         lock.unlock()
     }
