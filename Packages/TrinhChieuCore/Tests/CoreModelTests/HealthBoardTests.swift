@@ -121,6 +121,31 @@ struct HealthBoardTests {
         #expect(stale.first { $0.id == "memory" }?.value == "–")
     }
 
+    @Test("Ổ thư viện, mạng, máy con vắng: câu gợi ý riêng, không dùng câu cắm lại gắn đúng vai cũ")
+    func absentHintPerRole() {
+        let generic = HealthBoard.absentHint(.display)
+        for role in [DeviceRole.libraryDrive, .network, .node, .zoomBridge] {
+            #expect(HealthBoard.absentHint(role) != generic)
+        }
+        let events = [event(500, DeviceRole.libraryDrive.lostCode, role: .libraryDrive)]
+        let rows = HealthBoard.devices(events: events, launchedAt: Self.launched, now: at(600), timeZone: Self.utc)
+        let drive = rows.first { $0.role == .libraryDrive }
+        #expect(drive?.level == .problem)
+        #expect(drive?.hint == HealthBoard.absentHint(.libraryDrive))
+    }
+
+    @Test("Đĩa trống dưới 1 GB hiện MB (46 MB không thành 0 GB), vẫn cần xem")
+    func diskBelowOneGB() {
+        #expect(HealthBoard.diskText(0.045) == "46 MB")
+        #expect(HealthBoard.diskText(0) == "0 MB")
+        #expect(HealthBoard.diskText(3.2) == "3,2 GB")
+        let sample = HealthSample(at: at(590), footprintMB: 500, cpuPercent: 5, thermal: .nominal, diskFreeGB: 0.045)
+        let rows = HealthBoard.metrics(samples: [sample], events: [], now: at(600), timeZone: Self.utc)
+        let disk = rows.first { $0.id == "disk" }
+        #expect(disk?.value == "46 MB")
+        #expect(disk?.level == .attention)
+    }
+
     @Test("Ô khung hình: đếm khung rớt trong 1 phút qua theo đầu ra; từ 30 khung là cần xem")
     func frameRows() {
         let samples = [

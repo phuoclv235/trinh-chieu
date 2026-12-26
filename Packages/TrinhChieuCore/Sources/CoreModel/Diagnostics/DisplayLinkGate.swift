@@ -54,6 +54,16 @@ public struct DisplayLinkGate: Sendable {
             })
     }
 
+    /// Màn đang chờ đứng yên lâu hơn thường lệ vì đang chập chờn, kèm số giây chờ còn lại tính từ `now`; để màn điều
+    /// khiển giải thích vì sao màn đã cắm mà chưa lên hình (giả lập màn ảo 26/12: chờ 15 giây không một dòng nào).
+    public func flappingWaits(now: Double) -> [String: Double] {
+        var waits: [String: Double] = [:]
+        for (uuid, link) in links where link.isFlapping {
+            if case .settling(let until) = link.phase { waits[uuid] = max(0, until - now) }
+        }
+        return waits
+    }
+
     /// Màn đang chập chờn.
     public var flapping: Set<String> {
         Set(links.filter { $0.value.isFlapping }.keys)

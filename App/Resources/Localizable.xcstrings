@@ -71203,6 +71203,61 @@
           }
         }
       }
+    },
+    "Kiểm dây và nguồn của ổ, hay mạng tới NAS; gắn lại là Hệ thống tự theo dõi thư viện tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the drive's cable and power, or the network to the NAS; reconnect it and the System keeps watching the library."
+          }
+        }
+      }
+    },
+    "Kiểm Wi-Fi hay dây mạng; có mạng lại là các dịch vụ tự nối lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Wi-Fi or the network cable; when the network is back, services reconnect on their own."
+          }
+        }
+      }
+    },
+    "Kiểm máy con còn mở app và cùng mạng; nối lại là máy con tự đồng bộ tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the node still has the app open and is on the same network; once reconnected, it syncs again on its own."
+          }
+        }
+      }
+    },
+    "Hệ thống đang chờ Cầu nối Zoom chạy lại; vẫn vắng thì mở Bảng Zoom để kiểm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The System is waiting for the Zoom Bridge to restart; if it stays missing, open the Zoom board to check."
+          }
+        }
+      }
+    },
+    "Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen is unstable: the System waits %@ seconds for it to settle before attaching it again."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

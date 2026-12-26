@@ -479,11 +479,17 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
 
     /// Lời báo khi item hỏng. `-12746` (gốc của `-11800`) là thiết bị ra tiếng không có mặt, không phải tệp hỏng.
     static func failureReason(for error: (any Error)?) -> String {
-        let underlying = (error as NSError?)?.userInfo[NSUnderlyingErrorKey] as? NSError
-        if underlying?.domain == NSOSStatusErrorDomain, underlying?.code == -12746 {
+        if isOutputDeviceMissing(error) {
             return UIText.t("Loa đã chọn không có mặt nên chưa mở được video")
         }
         return UIText.t("Không giải mã được video")
+    }
+
+    /// Item hỏng vì thiết bị ra tiếng vắng (`-12746`), không phải vì tệp: thử lại như hỏng giữa chừng, kể cả khi chưa
+    /// lên khung nào (rút loa đúng lúc mở clip; lỗi tới trước báo vắng của loa, lần thử lại đã theo hệ thống).
+    static func isOutputDeviceMissing(_ error: (any Error)?) -> Bool {
+        let underlying = (error as NSError?)?.userInfo[NSUnderlyingErrorKey] as? NSError
+        return underlying?.domain == NSOSStatusErrorDomain && underlying?.code == -12746
     }
 
     private static let errorLogger = Logger(.media, "VideoPlayerPool")
@@ -593,8 +599,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             guard let item = player.currentItem, item.status == .failed else { return }
             Self.logItemError(item.error, playbackID: playbackID)
             let reason = Self.failureReason(for: item.error)
+            let deviceMissing = Self.isOutputDeviceMissing(item.error)
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.markFailed(playbackID, reason: reason) }
+                MainActor.assumeIsolated {
+                    self?.markFailed(playbackID, reason: reason, deviceMissing: deviceMissing)
+                }
             }
         }
         entries.withLockUnchecked { _ in
@@ -1166,7 +1175,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// - Đã cho khung rồi mới lỗi, hoặc đang trong chuỗi thử lại (TR.6 PR 2): giữ khung cuối ở mọi bên dùng, thử lại
     ///   theo `retrySchedule` từ chỗ hỏng; hết lượt thì đứng ở khung cuối và báo hết (hỏng) một lần.
     @MainActor
-    private func markFailed(_ playbackID: UUID, reason: String) {
+    private func markFailed(_ playbackID: UUID, reason: String, deviceMissing: Bool = false) {
         enum Outcome {
             case ignore
             case failed(MediaID, report: Bool)
@@ -1185,7 +1194,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             let played =
                 entry.player != nil
                 && entry.taps.contains { consumer, tap in tap.frameCount > entry.openBaseline[consumer, default: 0] }
-            guard played || entry.midwayFailures > 0 else {
+            guard played || entry.midwayFailures > 0 || deviceMissing else {
                 entry.failed = true
                 let report = !entry.reportedEnd
                 entry.reportedEnd = true

@@ -64,6 +64,22 @@ struct LinkSupervisorTests {
         #expect(link.pendingAttempt == nil)
     }
 
+    @Test("Cáp chạm rồi rời trong lúc chờ đứng yên: không tính là một lần rớt, không vào chập chờn")
+    func touchesDoNotCount() {
+        var link = LinkSupervisor(role: .display, boundKey: "uuid-led", attached: true, now: 0)
+        _ = link.lostDevice("uuid-led", now: 1)
+        for touch in 0..<5 {
+            let at = 2 + Double(touch)
+            _ = link.sawDevice("uuid-led", now: at)
+            let actions = link.lostDevice("uuid-led", now: at + 0.6)
+            #expect(actions.isEmpty)
+        }
+        #expect(link.dropsThisSession == 1)
+        #expect(!link.isFlapping)
+        _ = link.sawDevice("uuid-led", now: 10)
+        #expect(link.nextDeadline == 11.5)
+    }
+
     @Test("Rớt 3 lần trong 60 giây: một cảnh báo chập chờn, chờ 5 rồi 15 giây, hết sau 2 phút đứng yên")
     func flapping() throws {
         var link = LinkSupervisor(role: .audioOutput, boundKey: Self.key, attached: true, now: 0)
@@ -95,13 +111,15 @@ struct LinkSupervisorTests {
         // Trong đợt chập chờn không ghi từng cặp rớt, có lại.
         #expect(codes(all).filter { $0 == .audioOutputLost }.count == 2)
         #expect(codes(all).filter { $0 == .audioOutputBack }.count == 2)
-        let lastDrop = now - 15 - 0.5
+        let lastAttach = now + 0.1
         let deadline = try #require(link.nextDeadline)
-        #expect(abs(deadline - (lastDrop + 120)) < 1e-9)
+        #expect(abs(deadline - (lastAttach + 120)) < 1e-9)
+        #expect(link.tick(now: deadline - 1).isEmpty)
         let ended = link.tick(now: deadline)
         #expect(ended.count == 1)
-        if case .flappingEnded(let drops, _) = ended.first {
+        if case .flappingEnded(let drops, _, let startedAgo) = ended.first {
             #expect(drops == 5)
+            #expect(startedAgo > 120)
         } else {
             Issue.record("thiếu flappingEnded")
         }

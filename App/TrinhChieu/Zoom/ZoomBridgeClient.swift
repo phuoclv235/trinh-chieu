@@ -41,6 +41,8 @@ import os
     }
     /// Đang nhận hình mà rớt (`false`) hay nối lại về nhận hình (`true`) (TR.9 PR 6).
     @ObservationIgnored var onLinkChange: ((Bool) -> Void)?
+    /// Phòng bắt đầu không nhận tiếng gửi (lần đầu `recovering`/`failed` của mỗi đợt), cho sổ sự kiện (TR.9 PR 8).
+    @ObservationIgnored var onSendAudioStall: (() -> Void)?
     private(set) var roster: ZoomRoster = .empty
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []
@@ -487,6 +489,7 @@ import os
         case "audio":
             audioState = event.state
         case "sendAudio":
+            if ZoomSendAudioHealth.troubleStarted(from: sendAudioState, to: event.state) { onSendAudioStall?() }
             sendAudioState = event.state
             sendAudioReason = event.failure
             sendAudioCode = event.code

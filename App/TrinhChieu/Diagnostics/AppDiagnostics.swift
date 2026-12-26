@@ -337,6 +337,24 @@ final class DiagnosticsContext: Sendable {
         presence.forget(role, device: device)
     }
 
+    #if DEBUG
+        /// TR.9 mục 4.4: menu ẩn "Thử: giả rớt thiết bị" (chỉ bản dựng thử với `TRINHCHIEU_DIAGNOSTICS_TEST=1`). Phát
+        /// `times` lần rớt 2 giây rồi có lại cho một vai, qua đúng đường `linkLost`/`linkBack` của thiết bị thật, để kiểm
+        /// sổ sự kiện, Bảng Tình trạng và cảnh báo gộp mà không cần rút dây. Thiết bị giả có định danh riêng, không đụng
+        /// thiết bị đang gắn; không gắn hay tháo gì thật.
+        func simulateLinkDrops(_ role: DeviceRole, times: Int) {
+            let device = "thu-\(role.rawValue)"
+            Task { [weak self] in
+                for index in 0..<max(1, times) {
+                    if index > 0 { try? await Task.sleep(for: .seconds(3)) }
+                    self?.linkLost(role, device: device)
+                    try? await Task.sleep(for: .seconds(2))
+                    self?.linkBack(role, device: device)
+                }
+            }
+        }
+    #endif
+
     /// Việc của bộ nghe chập chờn: sự kiện chập chờn vào sổ, một lời báo gộp cho cả đợt (thay câu cũ), bản ghi sự cố
     /// gộp `deviceFlapping` khi đợt hết; hẹn lần xét kế tiếp.
     private func observeLinks(_ outputs: [LinkObserver.Output]) {
@@ -346,11 +364,11 @@ final class DiagnosticsContext: Sendable {
                 record(event)
             case .warn(_, let text):
                 onNotice?(text)
-            case .ended(let role, let drops, let duration):
+            case .ended(let role, let drops, let duration, let startedAgo):
                 let context = deviceContext()
                 log?.record(
                     IncidentRecord(
-                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-duration), duration: duration,
+                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-startedAgo), duration: duration,
                         activity: context.activity, recentCommands: context.recentCommands, mode: context.mode,
                         isShowing: context.isShowing, appVersion: context.appVersion, osVersion: context.osVersion,
                         count: drops, device: role))
@@ -439,7 +457,7 @@ final class DiagnosticsContext: Sendable {
             diagnosticsDirectory: directory, incidentLog: log, journal: journal, health: health,
             machine: DiagnosticFacts.machine(appVersion: Self.appVersion, osVersion: Self.osVersion),
             devices: DiagnosticFacts.devicesJSON(), settings: DiagnosticFacts.settingsJSON(),
-            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt)
+            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt, systemLog: SystemLogReader.read)
     }
 
     // MARK: - Sổ sự kiện (TR.9)

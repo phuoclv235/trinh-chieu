@@ -50,4 +50,14 @@ struct LinkPresenceBookTests {
         #expect(ZoomSessionStatus.linkChange(from: .receiving, to: .meetingEnded) == nil)
         #expect(ZoomSessionStatus.linkChange(from: .reconnecting(attempt: 1), to: .reconnecting(attempt: 2)) == nil)
     }
+
+    @Test("Tiếng gửi Zoom: chỉ lần đầu vào gắn lại hay hỏng mới mở một đợt đứng yên")
+    func zoomSendAudioTrouble() {
+        #expect(ZoomSendAudioHealth.troubleStarted(from: "sending", to: "recovering"))
+        #expect(ZoomSendAudioHealth.troubleStarted(from: nil, to: "failed"))
+        #expect(!ZoomSendAudioHealth.troubleStarted(from: "recovering", to: "recovering"))
+        #expect(!ZoomSendAudioHealth.troubleStarted(from: "recovering", to: "failed"))
+        #expect(!ZoomSendAudioHealth.troubleStarted(from: "recovering", to: "sending"))
+        #expect(!ZoomSendAudioHealth.troubleStarted(from: "waiting", to: "sending"))
+    }
 }

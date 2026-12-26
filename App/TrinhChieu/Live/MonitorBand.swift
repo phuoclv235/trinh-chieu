@@ -430,7 +430,7 @@ struct StageCell: View {
     }
 
     /// `4:58`, âm thì `−0:12`.
-    static func countdownText(seconds: Int) -> String {
+    nonisolated static func countdownText(seconds: Int) -> String {
         let total = abs(seconds)
         let sign = seconds < 0 ? "−" : ""
         return sign + String(format: "%d:%02d", total / 60, total % 60)
