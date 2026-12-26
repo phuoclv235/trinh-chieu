@@ -160,6 +160,18 @@ struct LayerSlot<Source: LayerSource, Content> {
         }
     }
 
+    /// Dựng lại nội dung của đích hiện tại tại chỗ, không chuyển cảnh (video mở muộn vừa có khung, dò lỗi 25/12 M4).
+    /// `resolve` trả `nil` thì giữ nội dung cũ.
+    mutating func reresolve(_ resolve: (Source) -> Content?) {
+        guard let source = target.source, let content = resolve(source) else { return }
+        let next = Shown(source: source, content: content)
+        if transition != nil {
+            transition?.to = next
+        } else {
+            shown = next
+        }
+    }
+
     /// Kết thúc chuyển cảnh nếu đã hết thời lượng.
     mutating func finishTransitionIfDone(at time: Double) {
         guard let transition, time >= transition.start + transition.duration else { return }

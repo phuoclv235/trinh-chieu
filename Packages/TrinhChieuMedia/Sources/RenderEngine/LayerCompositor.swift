@@ -73,6 +73,13 @@ struct DrawCommand {
     }
 }
 
+/// Một video của lớp cần hỏi lại (``ResolvedLayer/reopening``): đủ tham số để gọi lại `availability`.
+struct ReopenProbe {
+    let video: VideoRef
+    let size: CGSize
+    let fit: ContentFit
+}
+
 /// Lớp đã dựng xong: giữ texture của chính nó, nên đệm có bỏ bớt cũng không mất hình trên màn.
 struct ResolvedLayer {
     var commands: [DrawCommand]
@@ -84,6 +91,13 @@ struct ResolvedLayer {
     /// Vùng bao các mục của lớp theo điểm ảnh của khung vẽ logic (chưa nhân `scale`): tâm phóng và khung cắt của
     /// chuyển động riêng (TB.5). `nil` khi lớp không có mục.
     var bounds: PixelRect?
+
+    /// Video của lớp đang báo hỏng lúc dựng (thường là mở muộn: player còn giữ, khung đầu có thể tới sau). Bộ trộn hỏi
+    /// lại mỗi nhịp trong ``LayerCompositor/reopenWindow`` giây: vừa giữ player khỏi bị dọn (M4), vừa dựng lại lớp khi
+    /// khung tới. Video hỏng hẳn thì hết hạn là thôi hỏi, lớp vẫn hiện phần còn lại.
+    var reopening: [ReopenProbe] = []
+    /// Lần đầu bộ trộn hỏi lại video của lớp (giây của vòng vẽ); `nil` khi chưa hỏi.
+    var reopenSince: Double?
 
     var hasVideo: Bool { commands.contains { $0.hasVideo } }
 
@@ -190,6 +204,10 @@ final class LayerCompositor {
     /// Có lớp nào đang hoà tan không.
     var isTransitioning: Bool { slots.values.contains { $0.transition != nil } }
 
+    /// Thời gian hỏi lại video báo hỏng của một lớp (``ResolvedLayer/reopening``): dài hơn hạn mở cứng của bể player
+    /// (`VideoPlayerPool.defaultHardOpenTimeout`, 30 giây), sau đó video hoặc đã lên, hoặc đã hỏng hẳn.
+    static let reopenWindow: Double = 35
+
     /// Sau lần `update` gần nhất còn lớp chưa dựng xong (chữ, ảnh, khung video đầu): phải thử lại ở nhịp sau.
     private(set) var hasPendingLayers = false
 
@@ -221,6 +239,9 @@ final class LayerCompositor {
                 lineCount: { $0.textLineCount },
                 resolve: { resolve($0, canvas: scene.canvasSize, layout: layout) })
             if slots[key]?.target.source != source { pending = true }
+            if reopen(key, time: time, resolve: { resolve($0, canvas: scene.canvasSize, layout: layout) }) {
+                pending = true
+            }
         }
         hasPendingLayers = pending
         // `update` chạy mỗi khung: chỉ cảnh báo khi khe trùng mới xuất hiện, không ghi lại mỗi khung (trận nhật ký
@@ -233,6 +254,30 @@ final class LayerCompositor {
                 slotKinds[key] = nil
             }
         }
+    }
+
+    /// Hỏi lại video báo hỏng của lớp ở khe `key` (``ResolvedLayer/reopening``); có video đã lên thì dựng lại lớp tại
+    /// chỗ. Trả `true` khi còn phải hỏi ở nhịp sau (vòng vẽ phải chạy tiếp).
+    private func reopen(_ key: SlotKey, time: Double, resolve: (LayerTarget) -> ResolvedLayer?) -> Bool {
+        guard var content = slots[key]?.target.content, !content.reopening.isEmpty else { return false }
+        let since = content.reopenSince ?? time
+        if content.reopenSince == nil {
+            content.reopenSince = since
+            slots[key]?.reresolve { _ in content }
+        }
+        guard time - since < Self.reopenWindow else { return false }
+        let consumer = self.consumer
+        let back = content.reopening.contains {
+            video.availability(of: $0.video, for: consumer, frame: $0.size, fit: $0.fit) == .ready
+        }
+        if back {
+            slots[key]?.reresolve { source in
+                guard var layer = resolve(source) else { return nil }
+                layer.reopenSince = since
+                return layer
+            }
+        }
+        return slots[key]?.target.content?.reopening.isEmpty == false
     }
 
     /// Ghi lệnh vẽ khung ở thời điểm `time` vào `commandBuffer`, đích là `target`.
@@ -374,6 +419,7 @@ final class LayerCompositor {
 
     private func resolve(_ target: LayerTarget, canvas: PixelSize, layout: CanvasLayout) -> ResolvedLayer? {
         var commands: [DrawCommand] = []
+        var reopening: [ReopenProbe] = []
         commands.reserveCapacity(target.layer.items.count)
         let scale = layout.scale
         for item in target.layer.items {
@@ -442,6 +488,7 @@ final class LayerCompositor {
                     if blocking { continue }
                     return nil
                 case .failed:
+                    if !blocking { reopening.append(ReopenProbe(video: ref, size: rect.size, fit: fit)) }
                     continue
                 }
             case .input(let ref, let frame, let fit):
@@ -455,7 +502,8 @@ final class LayerCompositor {
             commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas),
             effects: target.layer.effects, scale: scale,
             bounds: target.layer.motion == nil && target.layer.textMotion == nil
-                ? nil : LayerMotionPose.bounds(of: target.layer.items))
+                ? nil : LayerMotionPose.bounds(of: target.layer.items),
+            reopening: reopening)
     }
 
     static func imageCommand(_ texture: any MTLTexture, rect: CGRect, fit: ContentFit) -> DrawCommand {
@@ -514,7 +562,13 @@ final class LayerCompositor {
             case .texture:
                 resolved = command
             case .video(let ref, let fit):
-                guard let frame = video.frame(of: ref, for: consumer, at: time) else { continue }
+                guard let frame = video.frame(of: ref, for: consumer, at: time) else {
+                    // Lớp đã dựng mà không còn khung: mọi vòng vẽ ngừng quá `idleTimeout` (màn ngủ rồi thức, macOS sắp
+                    // lại màn) nên bể đã dọn player. Hỏi lại để bể mở lại player; trước đây nền video trống và mất
+                    // tiếng tới khi đổi trang (dò lỗi 25/12, M1). Bể còn giữ player thì lời hỏi chỉ đánh dấu đang dùng.
+                    if !blocking { _ = video.availability(of: ref, for: consumer, frame: command.rect.size, fit: fit) }
+                    continue
+                }
                 if let retain = frame.retain { retainedFrames.append(retain) }
                 resolved = Self.imageCommand(frame.texture, rect: command.rect, fit: fit)
             case .input(let ref, let fit):
