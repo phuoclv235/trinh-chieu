@@ -431,11 +431,15 @@ import os
         client = nil
     }
 
+    /// Cầu nối đang nhận hình mà rớt (`false`) hay nối lại được (`true`), cho sổ sự kiện (TR.9 PR 6).
+    @ObservationIgnored var onBridgeLink: ((Bool) -> Void)?
+
     private func start(_ room: ZoomRoom, passcode: String) {
         if currentRoom != nil { leave() }
         audio?.resume()
         let bridge = client ?? makeClient()
         client = bridge
+        bridge.onLinkChange = { [weak self] back in self?.onBridgeLink?(back) }
         currentRoom = room
         bridge.join(meeting: room.meetingNumber, passcode: passcode)
         logger.info("Vào phòng Zoom \(room.formattedNumber, privacy: .private)")

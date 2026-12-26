@@ -71,6 +71,8 @@ final class DiagnosticsContext: Sendable {
     private var devices = DeviceIncidentTracker()
     /// Bộ nghe chập chờn của màn và loa (TR.9 PR 5 bước 1): mã cũ vẫn tự gắn lại, bộ này chỉ nhận ra đợt chập chờn.
     private var links = LinkObserver()
+    /// Vắng từ lúc nào của các thiết bị chỉ quan sát (TR.9 PR 6), để không ghi lặp và có lại mang thời lượng.
+    private var presence = LinkPresenceBook()
     private var linkTick: Task<Void, Never>?
     private let logger = Logger(.diag, "Diagnostics")
 
@@ -278,6 +280,30 @@ final class DiagnosticsContext: Sendable {
                     code: back ? DeviceRole.display.backCode : DeviceRole.display.lostCode, role: .display,
                     duration: record.duration))
         }
+    }
+
+    // MARK: - Thiết bị chỉ quan sát (TR.9 PR 6)
+
+    /// Camera, tiếng vào, bàn MIDI, dây USB-DMX hay Cầu nối Zoom vắng (phần gắn lại do module của nó làm): một sự kiện
+    /// mất vào sổ (chỉ lần đầu của mỗi đợt vắng) và báo bộ nghe chập chờn. `device` chỉ dùng trong bộ nhớ, không ghi.
+    func linkLost(_ role: DeviceRole, device: String) {
+        let date = Date()
+        guard presence.lost(role, device: device, at: date) else { return }
+        record(DiagnosticEvent(at: date, code: role.lostCode, role: role))
+        observeLinks(links.lost(role, device: device, now: Self.uptime(), date: date))
+    }
+
+    /// Thiết bị đó có lại: sự kiện có lại kèm thời lượng vắng. Có lại khi chưa từng vắng (lần nối đầu) thì bỏ qua.
+    func linkBack(_ role: DeviceRole, device: String) {
+        let date = Date()
+        guard let duration = presence.back(role, device: device, at: date) else { return }
+        record(DiagnosticEvent(at: date, code: role.backCode, role: role, duration: duration))
+        observeLinks(links.back(role, device: device, now: Self.uptime(), date: date))
+    }
+
+    /// Thôi theo dõi (bỏ chọn thiết bị, xoá nguồn, tắt tính năng): quên đợt vắng đang mở, không ghi có lại.
+    func linkForget(_ role: DeviceRole, device: String) {
+        presence.forget(role, device: device)
     }
 
     /// Việc của bộ nghe chập chờn: sự kiện chập chờn vào sổ, một lời báo gộp cho cả đợt (thay câu cũ), bản ghi sự cố

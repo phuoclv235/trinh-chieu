@@ -33,7 +33,14 @@ final class MIDIInputService: @unchecked Sendable {
         var connected: [MIDIEndpointRef] = []
         var nextTag = 1
         var detector = MIDIPressDetector()
+        /// Lần báo `setupChanged` gần nhất: chỉ lần cuối của một loạt được nối lại.
+        var setupGeneration = 0
     }
+
+    /// Bàn MIDI USB khai báo nhiều đợt khi cắm: chờ đứng yên chừng này giây sau lần báo cuối rồi mới nối (TR.9 PR 6),
+    /// thay vì ngắt, nối lại mọi nguồn ở từng đợt.
+    static let settleSeconds = 0.8
+    private let reconnectQueue = DispatchQueue(label: "app.trinhchieu.midi-reconnect", qos: .userInitiated)
 
     init(handler: @escaping Handler, onDevices: DevicesHandler? = nil, onControl: ControlHandler? = nil) {
         self.handler = handler
@@ -52,7 +59,7 @@ final class MIDIInputService: @unchecked Sendable {
         let status = MIDIClientCreateWithBlock("TrinhChieu" as CFString, &client) { [weak self] notification in
             // Thiết bị thêm, rút, đổi tên: nối lại toàn bộ (vài nguồn, rẻ).
             if notification.pointee.messageID == .msgSetupChanged {
-                self?.reconnect()
+                self?.scheduleReconnect()
             }
         }
         guard status == noErr else {
@@ -83,6 +90,18 @@ final class MIDIInputService: @unchecked Sendable {
     }
 
     // MARK: - Nối nguồn
+
+    /// Gộp một loạt `setupChanged`: nối lại một lần, ``settleSeconds`` sau lần báo cuối.
+    private func scheduleReconnect() {
+        let generation = state.withLockUnchecked { state -> Int in
+            state.setupGeneration += 1
+            return state.setupGeneration
+        }
+        reconnectQueue.asyncAfter(deadline: .now() + Self.settleSeconds) { [weak self] in
+            guard let self, self.state.withLockUnchecked({ $0.setupGeneration }) == generation else { return }
+            self.reconnect()
+        }
+    }
 
     private func reconnect() {
         guard port != 0 else { return }

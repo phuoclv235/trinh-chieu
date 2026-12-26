@@ -86,6 +86,22 @@ enum ZoomSendState: Equatable, Sendable {
 
     /// Thanh cảnh báo của màn điều khiển: báo khi phòng Zoom không nhận tiếng (sự cố 16/12, 17/12/2026).
     @ObservationIgnored weak var warnings: WarningCenter?
+    /// Sổ sự kiện: thiết bị tiếng gửi Zoom rớt, có lại (TR.9 PR 6).
+    @ObservationIgnored weak var diagnostics: AppDiagnostics? {
+        didSet {
+            audioCapture.onPresenceChange = { [weak self] present in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        if present {
+                            self?.diagnostics?.linkBack(.audioInput, device: "zoom-send")
+                        } else {
+                            self?.diagnostics?.linkLost(.audioInput, device: "zoom-send")
+                        }
+                    }
+                }
+            }
+        }
+    }
     @ObservationIgnored private var audioWatch = ZoomAudioSendWatch()
     @ObservationIgnored private let clockOrigin = ContinuousClock.now
 

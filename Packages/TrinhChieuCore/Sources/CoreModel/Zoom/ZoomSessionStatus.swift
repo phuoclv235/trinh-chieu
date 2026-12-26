@@ -64,6 +64,20 @@ public enum ZoomSessionStatus: Sendable, Hashable {
         return best ?? .idle
     }
 
+    /// Đổi trạng thái này có phải Cầu nối rớt hay có lại không (TR.9 PR 6, sổ sự kiện và Bảng Tình trạng): đang nhận
+    /// hình mà sang nối lại hay hỏng là rớt (`false`); đang nối lại mà về nhận hình là có lại (`true`). Vào, rời phòng
+    /// bình thường, phòng kết thúc, đổi giữa các trạng thái chờ không tính (`nil`).
+    public static func linkChange(from old: ZoomSessionStatus, to new: ZoomSessionStatus) -> Bool? {
+        switch (old, new) {
+        case (.receiving, .reconnecting), (.receiving, .failed):
+            return false
+        case (.reconnecting, .receiving):
+            return true
+        default:
+            return nil
+        }
+    }
+
     /// Đang nhận được hình (bảng điều khiển hiện đèn xanh).
     public var isReceiving: Bool {
         self == .receiving
