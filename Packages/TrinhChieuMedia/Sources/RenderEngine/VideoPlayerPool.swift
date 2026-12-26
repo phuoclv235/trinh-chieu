@@ -1476,9 +1476,9 @@ final class PoolTap: @unchecked Sendable {
     static let shrinkDelay: CFTimeInterval = 1
 
     /// Gắn output cho các item mới, bỏ output của item đã rời hàng đợi, đổi cỡ giải mã khi cần.
-    @MainActor
     /// Trả `true` khi có output mới gắn vào item hiện tại (đổi cỡ giải mã, item mới): player đang đứng phải giải mã lại
     /// khung đang đứng cho output đó.
+    @MainActor
     @discardableResult
     func sync(items: [AVPlayerItem], current: AVPlayerItem?, naturalSize: CGSize?) -> Bool {
         let (attached, wanted, previous) = state.withLockUnchecked { ($0.outputs, $0.wanted, $0.decodeSize) }

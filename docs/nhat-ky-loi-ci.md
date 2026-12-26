@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41 |
+| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
@@ -39,7 +39,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-48). Không gọi `DispatchSemaphore.wait()`, `NSLock.lock()` trong hàm `async` (CI-49).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
-6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
 7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
 8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
 9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
@@ -473,6 +473,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** `MediaCleanupPerformanceTests` đo đúng một lần quét 2 000 bộ, 3 000 media; máy macOS dùng chung của CI có lúc chậm một nhịp, chỉ cần 7 mili giây là vượt ngưỡng đặc tả.
 - **Cách sửa:** quét ba lần trên cùng thư viện, lấy lần nhanh nhất so với ngưỡng; điều cần kiểm là thuật toán không chậm theo số tài liệu, không phải độ ổn định của máy CI.
 - **Phòng:** test hiệu năng đo thời gian thật thì lấy lần nhanh nhất (hoặc trung vị) của vài lần, không đo một lần với ngưỡng sát.
+
+### CI-57. Chèn kiểu mới giữa thuộc tính `@discardableResult` và hàm cũ: macOS không biên dịch App
+
+- **Dấu hiệu:** `error: '@discardableResult' attribute cannot be applied to this declaration`
+- **Lần gặp:** 1 (26/12, PR 544, `check.sh --full` trên Mac Studio; `LivePlacementCommands.swift:194`).
+- **Nguyên nhân:** khi đổi hàm trả `Bool` thành trả `enum LookSaveOutcome`, enum mới được chèn ngay dưới chú thích và `@discardableResult` cũ của hàm, nên thuộc tính rơi vào enum. Linux không biên dịch App nên container không bắt được.
+- **Cách sửa:** xoá chú thích cũ và `@discardableResult` thừa phía trên enum (hàm đã có thuộc tính riêng).
+- **Phòng:** chèn khai báo mới ngay trên một hàm có sẵn thì đọc lại vài dòng phía trên chỗ chèn: chú thích `///` và thuộc tính (`@discardableResult`, `@MainActor`, `@objc`) phải đi liền với đúng khai báo của nó. Soát nhanh: dòng chỉ có thuộc tính mà dòng sau là `///` là dấu hiệu chèn lệch.
 
 ## 5. Mẫu thêm mục mới
 

@@ -189,9 +189,6 @@ extension AppEnvironment {
         show?.tick()
     }
 
-    /// Ghi vị trí đang chỉnh vào tệp Cảnh (cho mọi buổi sau, mọi máy dùng thư viện này), rồi bỏ vị trí trực tiếp.
-    /// Cảnh dựng sẵn không ghi được: trả `false`.
-    @discardableResult
     /// Kết quả "Lưu vào Cảnh…".
     enum LookSaveOutcome {
         case saved
