@@ -352,7 +352,11 @@ import os
         let candidates = await candidates()
         // Thiết bị đã gắn cho camera khác đang chạy không được lấy.
         let taken = Set(boundDevice.filter { $0.key != id }.values)
-        guard let match = CameraMatcher.bestMatch(for: identity, among: candidates, taken: taken) else {
+        // Thiết bị ghi trong danh tính của camera khác (kể cả camera chưa chạy) không lấy theo kiểu máy (M5).
+        let reserved = CameraMatcher.reservedIDs(in: sources, except: id)
+        guard
+            let match = CameraMatcher.bestMatch(for: identity, among: candidates, taken: taken, reserved: reserved)
+        else {
             fail(id, .noTarget, attempt: attempt)
             return
         }

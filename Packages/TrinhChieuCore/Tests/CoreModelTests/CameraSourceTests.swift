@@ -181,6 +181,31 @@ struct CameraMatcherTests {
         #expect(result[InputSourceID("camera-a")]?.uniqueID == "usb-2")
     }
 
+    @Test("Hai camera cùng kiểu, một cái lỏng dây lúc mở máy: camera kia không lấy thiết bị của camera đã ghi (M5)")
+    func twinLooseCableKeepsRoles() {
+        let list = InputSourceList(sources: [
+            CameraSourceTests.camera("camera-a", uid: "usb-1"),
+            CameraSourceTests.camera("camera-b", uid: "usb-2"),
+        ])
+        let b = CameraIdentity(uniqueID: "usb-2", modelID: "ILME-FX30", name: "FX30")
+        let reserved = CameraMatcher.reservedIDs(in: list, except: InputSourceID("camera-b"))
+        #expect(reserved == ["usb-1"])
+        // Chỉ máy của camera A đang cắm (B lỏng dây), A chưa chạy: B chờ, không lấy usb-1 theo kiểu máy.
+        #expect(CameraMatcher.bestMatch(for: b, among: [candidate("usb-1")], taken: [], reserved: reserved) == nil)
+        // B cắm lại sang cổng khác (mã mới): vẫn nhận theo kiểu máy.
+        let replugged = CameraMatcher.bestMatch(
+            for: b, among: [candidate("usb-1"), candidate("usb-7")], taken: [], reserved: reserved)
+        #expect(replugged?.uniqueID == "usb-7")
+        // Cả danh sách: A giữ máy của A dù B đứng trước.
+        let swapped = InputSourceList(sources: [
+            CameraSourceTests.camera("camera-b", uid: "usb-2"),
+            CameraSourceTests.camera("camera-a", uid: "usb-1"),
+        ])
+        let result = CameraMatcher.assign(swapped, among: [candidate("usb-1")])
+        #expect(result[InputSourceID("camera-a")]?.uniqueID == "usb-1")
+        #expect(result[InputSourceID("camera-b")] == nil)
+    }
+
     @Test("Phép kiểm trước buổi nhóm: tên camera cần dùng mà chưa cắm")
     func missingForPreflight() {
         let list = InputSourceList(
