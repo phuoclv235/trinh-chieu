@@ -96,7 +96,7 @@ enum Palette {
 
 /// Cỡ, bo góc, khoảng cách của `design/tokens.css`.
 enum Metrics {
-    static let toolbarHeight: CGFloat = 52
+    static let toolbarHeight: CGFloat = 48
     static let controlHeight: CGFloat = 30
     static let controlHeightSmall: CGFloat = 24
     static let railLeft: CGFloat = 288

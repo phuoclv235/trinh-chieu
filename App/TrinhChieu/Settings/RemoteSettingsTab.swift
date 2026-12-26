@@ -101,7 +101,7 @@ struct RemoteSettingsTab: View {
                 .environment(environment)
         }
         .alert(
-            Text(verbatim: "Gỡ “\(removing?.name ?? "")”?"),
+            Text(verbatim: UIText.s("Gỡ “%@”?", removing?.name ?? "")),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             presenting: removing
         ) { device in
@@ -341,7 +341,9 @@ struct RemotePairSheet: View {
                             .foregroundStyle(Palette.text)
                             .textSelection(.enabled)
                             .accessibilityLabel(
-                                Text(verbatim: "Mã ghép " + pairing.code.map(String.init).joined(separator: " ")))
+                                Text(
+                                    verbatim: UIText.s(
+                                        "Mã ghép %@", pairing.code.map(String.init).joined(separator: " "))))
                         TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                             let remaining = pairing.expiresAt.timeIntervalSince(context.date)
                             VStack(alignment: .leading, spacing: 4) {

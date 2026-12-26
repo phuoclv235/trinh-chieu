@@ -588,8 +588,8 @@ final class EditorCanvasView: NSView, NSTextViewDelegate {
 
     /// Menu con "Chèn giá trị" của menu chuột phải khi đang sửa chữ.
     private func insertValueItem(into view: NSTextView) -> NSMenuItem {
-        let parent = NSMenuItem(title: "Chèn giá trị", action: nil, keyEquivalent: "")
-        let submenu = NSMenu(title: "Chèn giá trị")
+        let parent = NSMenuItem(title: String(localized: "Chèn giá trị"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu(title: String(localized: "Chèn giá trị"))
         for (index, section) in DynamicTagMenu.sections().enumerated() {
             if index > 0 {
                 submenu.addItem(.separator())

@@ -26,10 +26,10 @@ enum UpdateGate {
 
     static func verdict(_ activity: Activity) -> Verdict {
         var reasons: [String] = []
-        if activity.showingOnProgram { reasons.append("Đầu ra chính đang có nội dung.") }
-        if activity.interpreting { reasons.append("Phiên dịch đang bật.") }
-        if activity.virtualCameraInUse { reasons.append("Camera ảo đang được phần mềm họp dùng.") }
-        if activity.recording { reasons.append("Đang ghi hình.") }
+        if activity.showingOnProgram { reasons.append(String(localized: "Đầu ra chính đang có nội dung.")) }
+        if activity.interpreting { reasons.append(String(localized: "Phiên dịch đang bật.")) }
+        if activity.virtualCameraInUse { reasons.append(String(localized: "Camera ảo đang được phần mềm họp dùng.")) }
+        if activity.recording { reasons.append(String(localized: "Đang ghi hình.")) }
         return reasons.isEmpty ? .allowed : .blocked(reasons: reasons)
     }
 

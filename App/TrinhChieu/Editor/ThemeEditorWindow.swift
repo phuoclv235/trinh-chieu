@@ -109,7 +109,7 @@ struct ThemeEditorWindow: View {
 
     private var toolbar: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Sửa mẫu: \(theme?.name ?? "")")
+            Text(verbatim: UIText.s("Sửa mẫu: %@", theme?.name ?? ""))
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
@@ -301,7 +301,7 @@ struct ThemeEditorWindow: View {
                 draft = nil
                 guard let kind = ThemeSample.slot(ofElement: id) else { return }
                 editor?.apply(
-                    { $0.slots[kind].frame = rect }, actionName: "Dời ô mẫu",
+                    { $0.slots[kind].frame = rect }, actionName: String(localized: "Dời ô mẫu"),
                     coalescingKey: coalescing.map { "\(kind.rawValue).\($0)" })
             },
             previewFrame: { id, rect in
@@ -432,7 +432,7 @@ struct ThemeEditorWindow: View {
 
     private var alertTitle: Text {
         switch pending {
-        case .save: return Text(verbatim: "Lưu mẫu \"\(theme?.name ?? "")\"?")
+        case .save: return Text(verbatim: UIText.s("Lưu mẫu “%@”?", theme?.name ?? ""))
         case .saveAsNew: return Text("Lưu thành mẫu mới")
         case .discard: return Text("Bỏ các thay đổi chưa lưu?")
         case .switchTo: return Text("Mở mẫu khác khi còn thay đổi chưa lưu?")

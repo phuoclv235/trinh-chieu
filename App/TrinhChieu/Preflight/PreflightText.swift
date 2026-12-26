@@ -295,7 +295,11 @@ enum PreflightText {
             let title =
                 count == 1
                 ? UIText.s("Máy con “%@” thiếu phông", "\(name)") : UIText.s("%@ máy con thiếu phông", "\(count)")
-            return (title, count == 1 ? UIText.s("%@. Cài tay trên máy con", "\(value)") : "Cài tay trên từng máy con")
+            return (
+                title,
+                count == 1
+                    ? UIText.s("%@. Cài tay trên máy con", "\(value)") : String(localized: "Cài tay trên từng máy con")
+            )
         case .farRoom:
             return farRoomLines(group.findings.map(PreflightExternalFinding.init))
         case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyNoAPIKey,
