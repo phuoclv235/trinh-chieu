@@ -78,7 +78,7 @@ import os
         guard router == nil else { return }
         warnings = environment.warnings
         let registry = PairingRegistry()
-        let hub = RemoteHub()
+        let hub = RemoteHub(limits: SSEFanout.Limits(firstSequence: SSEFanout.launchSequenceBase()))
         // Trang điều khiển từ xa theo ngôn ngữ giao diện (TQ.1).
         let assets = RemoteAssets.bundled.localized(InterfaceLanguage.current.rawValue)
         let router = ControlWebRouter(registry: registry, hub: hub, assets: assets) {

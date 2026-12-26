@@ -60,7 +60,7 @@ public enum ZoomFeed: Sendable, Hashable, Codable {
         case .ribbon:
             return UIText.t("Dải Zoom")
         case .slot(let number):
-            return "Khe \(number)"
+            return UIText.s("Khe %@", "\(number)")
         }
     }
 

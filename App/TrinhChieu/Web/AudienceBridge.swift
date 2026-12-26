@@ -79,6 +79,7 @@ import os
         change(&value)
         guard value != settings else { return }
         let wasEnabled = settings.enabled
+        let oldMaxViewers = settings.maxViewers
         settings = value
         box.set(value)
         if let data = try? JSONEncoder().encode(value) {
@@ -91,6 +92,10 @@ import os
         } else {
             if !value.messagesEnabled, receivingMessages {
                 setReceivingMessages(false, environment: environment)
+            }
+            if value.maxViewers != oldMaxViewers, let hub {
+                let max = value.maxViewers
+                Task { await hub.setMaxViewers(max) }
             }
             lastInput = nil
             // Đổi Tên Hội Thánh hay nội dung cho thấy: phát lại ngay, không chờ trang chiếu đổi.
@@ -164,6 +169,7 @@ import os
         guard hub == nil else { return }
         var limits = AudienceHub.defaultLimits
         limits.maxSubscribers = settings.maxViewers
+        limits.firstSequence = SSEFanout.launchSequenceBase()
         let hub = AudienceHub(limits: limits)
         self.hub = hub
         let box = box

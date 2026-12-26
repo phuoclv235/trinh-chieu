@@ -292,7 +292,12 @@ struct BibleCollector {
         }
         if !missing.isEmpty {
             let names = Self.sample(missing, limit: 10)
-            warn(UIText.s("Bản dịch thiếu %@ sách: %@. Hệ thống vẫn nhập các sách có.", "\(missing.count)", "\(names)"))
+            outcomeWarnings.append(
+                ImportWarning(
+                    filename: filename,
+                    message: UIText.s(
+                        "Bản dịch thiếu %@ sách: %@. Hệ thống vẫn nhập các sách có.", "\(missing.count)", "\(names)"),
+                    kind: Self.missingBooksKind))
         }
 
         let ordinals = Dictionary(catalog.books.map { ($0.osis, $0.ordinal) }, uniquingKeysWith: { first, _ in first })
@@ -307,6 +312,9 @@ struct BibleCollector {
         )
     }
 
+    /// Loại cảnh báo "bản dịch thiếu sách": khi gộp nhiều tệp thì tính lại trên bản gộp.
+    static let missingBooksKind = "bible.missingBooks"
+
     /// Gộp kết quả của nhiều tệp cùng một bản dịch.
     static func merge(_ outcomes: [BibleImportOutcome]) throws -> BibleImportOutcome {
         let source = outcomes.map(\.source).joined(separator: ", ")
@@ -314,7 +322,7 @@ struct BibleCollector {
         collector.name = outcomes.compactMap(\.name).first
         collector.language = outcomes.compactMap(\.language).first
         for outcome in outcomes {
-            collector.warnings += outcome.warnings.filter { !$0.message.hasPrefix(UIText.t("Bản dịch thiếu")) }
+            collector.warnings += outcome.warnings.filter { $0.kind != Self.missingBooksKind }
             for (osis, name) in outcome.fileBookNames {
                 collector.setBookName(name, for: osis)
             }

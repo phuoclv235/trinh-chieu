@@ -13,18 +13,18 @@
    2.015 A lưu mã thiết bị
    2.015 A ẩn mã ghép
    2.015 A pha: đang nối
-   2.021 A pha: đã nối
-   2.021 A gán vai: D1→program
+   2.027 A pha: đã nối
+   2.027 A gán vai: D1→program
    2.078 B lưu mã thiết bị
    2.078 B ẩn mã ghép
    2.078 B pha: đang nối
-   2.109 B pha: đã nối
-   2.109 B gán vai: D2→stage
+   2.138 B pha: đã nối
+   2.139 B gán vai: D2→stage
    3.000 máy chủ phát program r1
    3.000 máy chủ cảnh báo A: hết
    3.000 máy chủ cảnh báo B: hết
    3.003 A vẽ program e1 r1 đủ
-   3.013 B vẽ stage e1 r0 đủ
+   3.015 B vẽ stage e1 r0 đủ
    4.000 máy chủ bật Đổi đồng khung
    5.000 máy chủ phát program r2 hẹn +100 ms
    5.100 A vẽ program e1 r2 đủ lệch mốc +0.0 ms
@@ -50,12 +50,12 @@
    9.502 B pha: nối lại lần 2
   10.503 B pha: nối lại lần 3
   11.000 B nối lại mạng
-  11.048 B pha: đã nối
-  11.050 B vẽ stage e1 r2 đủ lệch mốc +1450.0 ms
+  11.049 B pha: đã nối
+  11.049 B vẽ stage e1 r2 đủ lệch mốc +1449.3 ms
   13.000 trạng thái A: online, đang nối, cảnh báo: không
   13.000 trạng thái B: online, đang nối, cảnh báo: không
   13.000 đồng hồ A: lệch ước lượng +2400.0 ms, thật +2400.0 ms, sai +0.0 ms, khứ hồi 6.0 ms
-  13.000 đồng hồ B: lệch ước lượng -899.6 ms, thật -900.0 ms, sai -0.4 ms, khứ hồi 24.5 ms
+  13.000 đồng hồ B: lệch ước lượng -899.5 ms, thật -900.0 ms, sai -0.5 ms, khứ hồi 26.1 ms
   14.000 máy chủ tắt Đổi đồng khung
   14.500 máy chủ phát program r12
   14.503 A vẽ program e1 r12 đủ

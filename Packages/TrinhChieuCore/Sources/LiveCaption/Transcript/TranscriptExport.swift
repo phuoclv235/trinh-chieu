@@ -38,11 +38,12 @@ public enum TranscriptExport {
     public static func cues(
         _ document: TranscriptDocument, language: CaptionLanguage, origin: Date, options: SubtitleOptions = .init()
     ) -> [SubtitleCue] {
-        let lines = document.entries.filter {
-            ($0.kind == .source || $0.kind == .translation) && $0.language == language
-                && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        let pauses = document.entries.filter { $0.kind == .mark && $0.note == TranscriptEntry.pauseNote }.map(\.time)
+        let lines = mergedParts(
+            document.entries.filter {
+                ($0.kind == .source || $0.kind == .translation) && $0.language == language
+                    && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            })
+        let pauses = document.entries.filter { $0.kind == .mark && TranscriptEntry.isPauseNote($0.note) }.map(\.time)
         let base = origin.timeIntervalSince1970
         var cues: [SubtitleCue] = []
         var lastEnd = -Double.infinity
@@ -80,6 +81,27 @@ public enum TranscriptExport {
         }
         for index in cues.indices { cues[index].index = index + 1 }
         return cues
+    }
+
+    /// Gộp các phần liền nhau của cùng một câu dài (bộ chia dòng cho các phần chung một mốc giờ, `CaptionComposer`):
+    /// không gộp thì phần sau cắt phần trước về độ dài 0 và chỉ còn phần cuối (K4, dò lỗi 25/12). Lời gộp được chia lại
+    /// theo ``SubtitleOptions`` ở bước sau.
+    static func mergedParts(_ lines: [TranscriptEntry]) -> [TranscriptEntry] {
+        var result: [TranscriptEntry] = []
+        for line in lines {
+            if var last = result.last, last.kind == line.kind,
+                abs(line.time.timeIntervalSince(last.time)) < 0.001
+            {
+                last.text =
+                    last.text.trimmingCharacters(in: .whitespacesAndNewlines) + " "
+                    + line.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let end = line.end { last.end = max(last.end ?? end, end) }
+                result[result.count - 1] = last
+            } else {
+                result.append(line)
+            }
+        }
+        return result
     }
 
     /// `.srt`: CRLF, mốc `00:01:02,345`.

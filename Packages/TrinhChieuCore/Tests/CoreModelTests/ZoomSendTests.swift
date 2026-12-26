@@ -221,6 +221,24 @@ struct ZoomSendSceneTests {
         #expect(scene.revision == 7)
     }
 
+    @Test("L9: Sân khấu Zoom ghim ở lớp Nền hay Lớp phủ cũng bị bỏ khỏi hình gửi lên phòng")
+    func programDropsPinnedZoom() {
+        let stage = InputSourceID("zoom-stage")
+        let item = RenderItem.input(
+            InputRef(id: stage), frame: PixelRect(x: 0, y: 0, width: 100, height: 100), fit: .fill)
+        let pinned = RenderLayer(kind: .background, contentID: UUID(), items: [item])
+        var mixed = slideLayer()
+        mixed.items.append(item)
+        let pub = publication(program: [pinned, mixed], broadcast: [])
+        let scene = ZoomSendScene.scene(
+            for: ZoomSendLine(source: .output(.program)), name: base, publication: pub,
+            provider: InMemoryContentProvider())
+        let inputs = scene.layers.flatMap(\.items).filter { if case .input = $0 { true } else { false } }
+        #expect(inputs.isEmpty)
+        #expect(scene.layers.count == 1)
+        #expect(scene.layers[0].items.count == 1)
+    }
+
     @Test("Màn LED chỉ có lớp Zoom: còn nền đen")
     func programOnlyZoom() {
         let pub = publication(program: [zoomLayer(InputSourceID("zoom-main"))], broadcast: [])

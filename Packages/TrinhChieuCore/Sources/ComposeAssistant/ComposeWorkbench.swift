@@ -165,7 +165,8 @@ extension LyricsDraft {
 
     static func pageText(main: [String], translation: [String]) -> String {
         guard !translation.isEmpty else { return main.joined(separator: "\n") }
-        guard !main.isEmpty else { return translation.joined(separator: "\n") }
+        // K12: trang chỉ còn lời dịch vẫn giữ dòng `//`, để lời dịch không thành lời chính.
+        guard !main.isEmpty else { return ([BilingualLyrics.separator] + translation).joined(separator: "\n") }
         return (main + [BilingualLyrics.separator] + translation).joined(separator: "\n")
     }
 

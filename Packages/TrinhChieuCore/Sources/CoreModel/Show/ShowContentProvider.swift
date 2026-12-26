@@ -27,6 +27,9 @@ import Foundation
     /// Nguồn `id` mang hình phần mềm họp (chụp cửa sổ Zoom bằng Nguồn bắt hình, ``InputSource/showsMeetingApp``).
     /// Nguồn Zoom (``InputSourceID/isZoom``) không cần báo ở đây. Mặc định `false`.
     func carriesMeeting(_ id: InputSourceID) -> Bool
+    /// Nguồn `id` đang bật Khoá màu (TV.7): hình có phần trong suốt nên không bao giờ đục, kể cả khi phủ kín khung (P7).
+    /// Mặc định `false`.
+    func isKeyed(_ id: InputSourceID) -> Bool
     /// Hiệu ứng chữ ghi đè cả buổi (TE.1, ô "Hiệu ứng chữ" dưới khung LED): áp lên mẫu khi dựng lớp Trang chiếu.
     var textMotionChoice: TextMotionChoice { get }
     /// Ghi đè riêng cho hình gửi Zoom (TE.1, TV.6): chỉ Mờ chéo cho chữ, làm mờ phông camera nhanh.
@@ -66,6 +69,10 @@ extension ShowContentProvider {
     }
 
     public func carriesMeeting(_ id: InputSourceID) -> Bool {
+        false
+    }
+
+    public func isKeyed(_ id: InputSourceID) -> Bool {
         false
     }
 
@@ -183,6 +190,12 @@ extension ShowContentProvider {
 
     /// Mã các Nguồn bắt hình chụp phần mềm họp (``InputSource/showsMeetingApp``).
     public var meetingCaptures: Set<InputSourceID> = []
+    /// Mã thật các nguồn bật Khoá màu (P7).
+    public var keyedInputs: Set<InputSourceID> = []
+
+    public func isKeyed(_ id: InputSourceID) -> Bool {
+        keyedInputs.contains(inputs[id]?.id ?? id)
+    }
 
     public func carriesMeeting(_ id: InputSourceID) -> Bool {
         meetingCaptures.contains(id)

@@ -27,6 +27,20 @@ struct ClientHarness {
     var client: NodeClient
     var time: TimeInterval = 100
 
+    /// TM.19: harness đóng vai máy chủ thật trả lời `POST /node/prove` ngay trong cùng lần `send`, ký bằng mã thiết bị
+    /// máy con đang giữ. Trạng thái máy chủ theo `hello` gần nhất đưa qua luồng (máy chủ mở lại, đổi nhiệm kỳ). Tắt
+    /// `autoProve` để tự trả lời trong test TM.19.
+    var autoProve = true
+    var masterTerm = 0
+    var masterEpoch = NodeFixtures.epochA
+    var masterID = NodeFixtures.masterID
+    /// Máy chủ ở một địa chỉ cụ thể (máy chính cũ còn chạy ở địa chỉ cũ): ký theo nhiệm kỳ, `epoch` riêng.
+    var hosts: [String: (term: Int, epoch: UUID)] = [:]
+    /// Mã thiết bị máy con đang giữ (theo `start` và `saveCredentials`).
+    var heldToken: String?
+    /// Luồng cũ mà harness đã nối lại sau khi `hello` lệch lần chứng minh: sự kiện sau gửi theo mã cũ đi sang luồng mới.
+    var aliases: [NodeRequestID: NodeRequestID] = [:]
+
     init(acceptsLooks: Bool = false) {
         let codes = FakeCodeSource()
         client = NodeClient(
@@ -37,7 +51,112 @@ struct ClientHarness {
     @discardableResult
     mutating func send(_ event: NodeClientEvent, after seconds: TimeInterval = 0) -> [NodeClientEffect] {
         time += seconds
-        return client.handle(event, now: NodeClientTime(uptime: time))
+        var event = event
+        switch event {
+        case .start(let token, _, _, _):
+            heldToken = token
+            aliases = [:]
+        case .streamOpened(let id):
+            event = .streamOpened(alias(id))
+        case .streamBytes(let id, let data):
+            event = .streamBytes(alias(id), data)
+            noteHello(in: data)
+        case .streamClosed(let id):
+            event = .streamClosed(alias(id))
+        case .requestFailed(let id):
+            event = .requestFailed(alias(id))
+        case .response(let id, let status, let headers, let body):
+            event = .response(alias(id), status: status, headers: headers, body: body)
+        default:
+            break
+        }
+        let effects = client.handle(event, now: NodeClientTime(uptime: time))
+        var all = effects
+        all += follow(effects, after: event)
+        return all
+    }
+
+    private func alias(_ id: NodeRequestID) -> NodeRequestID {
+        var current = id
+        while let next = aliases[current] {
+            current = next
+        }
+        return current
+    }
+
+    /// `hello` mang trạng thái máy chủ (TM.19 luật 5): harness ký theo đúng trạng thái đó ở lần hỏi sau.
+    private mutating func noteHello(in data: Data) {
+        var parser = SSEParser(maxEventBytes: NodeClient.maxBodyBytes)
+        for message in parser.feed(data) where message.event == NodeEventName.hello {
+            if let hello = NodeCoding.decode(NodeHello.self, from: message.data) {
+                // Lời chào nhiệm kỳ thấp hơn là máy chính cũ trả lời; máy con tự bỏ, harness giữ máy chủ đúng.
+                if hello.term >= masterTerm {
+                    masterTerm = hello.term
+                    masterEpoch = hello.epoch
+                    masterID = hello.masterID
+                }
+            }
+        }
+    }
+
+    /// Trả lời `prove` như máy chủ thật; luồng mở lại sau `hello` lệch thì mở luồng mới và đưa lại các byte vừa gửi.
+    private mutating func follow(_ effects: [NodeClientEffect], after event: NodeClientEvent) -> [NodeClientEffect] {
+        for effect in effects {
+            if case .saveCredentials(let token, _) = effect {
+                heldToken = token
+            }
+            if case .clearCredentials = effect {
+                heldToken = nil
+            }
+        }
+        guard autoProve else {
+            return []
+        }
+        var all: [NodeClientEffect] = []
+        for request in effects.requests where request.path == NodeProof.path {
+            guard let token = heldToken, let body = NodeCoding.decode(NodeProveRequest.self, from: request.body)
+            else {
+                continue
+            }
+            let addr = NodeProof.normalizedAddress(request.endpoint.host) ?? ""
+            let state = hosts[request.endpoint.host] ?? (masterTerm, masterEpoch)
+            let message = NodeProof.message(
+                status: .paired, nodeID: body.nodeID, nonce: body.nonce, masterID: masterID, term: state.term,
+                epoch: state.epoch, addr: addr)
+            let reply = NodeProveReply(
+                addr: addr, epoch: state.epoch, masterID: masterID,
+                proof: NodeProof.sign(token: token, message: message),
+                status: .paired, term: state.term)
+            let answered = client.handle(
+                .response(request.id, status: 200, headers: [:], body: Self.json(reply)),
+                now: NodeClientTime(uptime: time))
+            all += answered
+            all += follow(answered, after: event)
+            // `hello` lệch làm máy con đóng luồng rồi hỏi lại: mở luồng mới, đưa lại các byte đang gửi.
+            if case .streamBytes(let old, let data) = event, let fresh = answered.streams.first {
+                aliases[old] = fresh.id
+                let opened = client.handle(.streamOpened(fresh.id), now: NodeClientTime(uptime: time))
+                let replayed = client.handle(.streamBytes(fresh.id, data), now: NodeClientTime(uptime: time))
+                all += opened + replayed
+                all += follow(opened + replayed, after: .streamOpened(fresh.id))
+            }
+        }
+        return all
+    }
+
+    /// Thân `200` của `POST /node/prove` cho `request`, ký bằng `token` (mặc định mã máy con đang giữ).
+    func proveBody(
+        _ request: NodeRequest, status: NodeProof.Status = .paired, term: Int = 0, epoch: UUID = NodeFixtures.epochA,
+        masterID: UUID = NodeFixtures.masterID, addr: String? = nil, token: String? = nil
+    ) -> String {
+        let body = NodeCoding.decode(NodeProveRequest.self, from: request.body)
+        let addr = addr ?? NodeProof.normalizedAddress(request.endpoint.host) ?? ""
+        let message = NodeProof.message(
+            status: status, nodeID: body?.nodeID ?? NodeFixtures.nodeA, nonce: body?.nonce ?? "", masterID: masterID,
+            term: term, epoch: epoch, addr: addr)
+        let proof = NodeProof.sign(token: token ?? heldToken ?? "", message: message)
+        return Self.json(
+            NodeProveReply(addr: addr, epoch: epoch, masterID: masterID, proof: proof, status: status, term: term))
     }
 
     /// Đã ghép, luồng đang mở, đã nhận `hello` (epoch A) và `assign` program. Trả mã luồng.
@@ -212,11 +331,32 @@ struct NodeClientTests {
 
     // MARK: - Nối
 
-    @Test("401 khi mở luồng: xoá mã thiết bị, về ghép với mã mới")
+    @Test("401 khi mở luồng (TM.19): giữ mã, bỏ lần chứng minh, nối lại thì hỏi prove trước")
     func unauthorized() throws {
         var harness = ClientHarness()
         harness.send(.start(savedToken: H.token, savedMasterID: F.masterID))
         let stream = try #require(harness.send(.masterFound(H.endpoint)).streams.first)
+        let effects = harness.send(.response(stream.id, status: 401, headers: [:], body: "{\"error\":\"token\"}"))
+        #expect(!effects.contains(.clearCredentials))
+        #expect(effects.codes.isEmpty)
+        #expect(harness.client.hasCredentials)
+        #expect(effects.timer(.reconnect) != nil)
+        harness.autoProve = false
+        let retry = harness.send(.timerFired(.reconnect), after: 1)
+        #expect(retry.requests.map(\.path) == [NodeProof.path])
+        #expect(retry.streams.isEmpty)
+    }
+
+    @Test("401 ở chế độ cũ (máy chủ bản cũ, chưa từng xác minh): xoá mã thiết bị, về ghép với mã mới")
+    func unauthorizedLegacy() throws {
+        var harness = ClientHarness()
+        harness.autoProve = false
+        harness.send(.start(savedToken: H.token, savedMasterID: F.masterID))
+        let prove = try #require(harness.send(.masterFound(H.endpoint)).requests.first)
+        let legacy = harness.send(.response(prove.id, status: 404, headers: [:], body: "{\"error\":\"not-found\"}"))
+        #expect(legacy.contains(.masterUnverified(.outdated)))
+        let stream = try #require(legacy.streams.first)
+        #expect(stream.headers["Authorization"] == "Bearer " + H.token)
         let effects = harness.send(.response(stream.id, status: 401, headers: [:], body: "{\"error\":\"token\"}"))
         #expect(effects.contains(.clearCredentials))
         #expect(!effects.codes.isEmpty)
@@ -315,7 +455,7 @@ struct NodeClientTests {
         let stage = F.json(F.scene(1, [F.textLayer("Nhắc")]), target: .stage)
         #expect(harness.send(.streamBytes(stream, H.sse([(4, "scene", stage)]))).presented.isEmpty)
 
-        let resync = harness.send(.streamBytes(stream, H.sse([(5, "resync", "{}")])))
+        let resync = harness.send(.streamBytes(stream, H.sse([(5, "resync", #"{"state":1}"#)])))
         let request = try #require(resync.requests.first { $0.path == "/node/scene" })
         let envelope = NodeSceneEnvelope(
             epoch: F.epochA, target: .program, scene: F.scene(4, [F.textLayer("Bốn")]), sentAt: F.t0)
@@ -324,6 +464,33 @@ struct NodeClientTests {
         let effects = harness.send(.response(request.id, status: 200, headers: [:], body: body))
         #expect(effects.presented.map(\.revision) == [4])
         #expect(harness.client.gate.incompatibleCount == 1)
+    }
+
+    @Test(
+        "C6: resync của máy chủ bản cũ (không có state): lấy cảnh xong thì nối mới không Last-Event-ID, 60 giây một lần"
+    )
+    func oldMasterResyncReopens() throws {
+        var harness = ClientHarness()
+        let stream = harness.online()
+        let old = "{\"epoch\":\"\(F.epochA.uuidString)\",\"scene\":\"/node/scene\"}"
+        let asked = harness.send(.streamBytes(stream, H.sse([(5, "resync", old)])))
+        let request = try #require(asked.requests.first { $0.path == "/node/scene" })
+        let body = "{\"epoch\":\"\(F.epochA.uuidString)\",\"scenes\":[]}"
+        let reopened = harness.send(.response(request.id, status: 200, headers: [:], body: body))
+        #expect(reopened.contains(.closeStream(stream)))
+        let fresh = try #require(reopened.streams.first)
+        #expect(fresh.headers["Last-Event-ID"] == nil)
+        #expect(harness.client.phase == .online)
+        harness.send(.streamOpened(fresh.id))
+        harness.send(.streamBytes(fresh.id, H.sse([(1, "hello", H.helloJSON())])))
+        // Lần hai trong 60 giây: chỉ lấy cảnh, không nối lại.
+        let second = harness.send(.streamBytes(fresh.id, H.sse([(6, "resync", old)])), after: 30)
+        let again = try #require(second.requests.first { $0.path == "/node/scene" })
+        #expect(harness.send(.response(again.id, status: 200, headers: [:], body: body)).streams.isEmpty)
+        // Máy chủ mới (có state): không nối lại.
+        let third = harness.send(.streamBytes(fresh.id, H.sse([(7, "resync", #"{"state":1}"#)])), after: 60)
+        let latest = try #require(third.requests.first { $0.path == "/node/scene" })
+        #expect(harness.send(.response(latest.id, status: 200, headers: [:], body: body)).streams.isEmpty)
     }
 
     @Test("Nhiều cảnh dồn trong một khối: chỉ vẽ cảnh mới nhất của mỗi đích")
@@ -413,7 +580,7 @@ struct NodeClientTests {
     func oversizedBody() throws {
         var harness = ClientHarness()
         let stream = harness.online()
-        let effects = harness.send(.streamBytes(stream, H.sse([(3, "resync", "{}")])))
+        let effects = harness.send(.streamBytes(stream, H.sse([(3, "resync", #"{"state":1}"#)])))
         let request = try #require(effects.requests.first { $0.path == "/node/scene" })
         let huge = String(repeating: " ", count: NodeClient.maxBodyBytes + 1)
         let result = harness.send(.response(request.id, status: 200, headers: [:], body: huge))

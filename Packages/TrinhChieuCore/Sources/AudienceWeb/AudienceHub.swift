@@ -36,6 +36,11 @@ public actor AudienceHub {
         self.now = now
     }
 
+    /// D22: đổi số người xem tối đa khi trang đang bật.
+    public func setMaxViewers(_ value: Int) async {
+        await fanout.setMaxSubscribers(value)
+    }
+
     /// Trạng thái mới. Bỏ qua khi `revision` không đổi.
     public func publish(_ state: AudienceState) async {
         guard state.revision != current.revision else {
@@ -71,6 +76,11 @@ public actor AudienceHub {
 
     public func unsubscribe(_ id: Int) async {
         await fanout.unsubscribe(id)
+    }
+
+    /// Sự kiện kế tiếp của một người xem; chờ nếu chưa có, `nil` khi đã đóng.
+    public func nextMessage(_ id: Int) async -> SSEMessage? {
+        await fanout.next(id)
     }
 
     /// Luồng sự kiện của một người xem cho tầng mạng.

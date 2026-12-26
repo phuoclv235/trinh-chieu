@@ -276,7 +276,11 @@ import os
                 _ = await recorder.finish(timeout: 2)
                 return
             }
-            attachSurface(engine: engine, recorder: recorder, settings: settings)
+            // Z13: không gắn được đầu ra ghi hình thì thôi ghi (trước đây vẫn báo đang ghi, tệp chỉ có tiếng).
+            guard attachSurface(engine: engine, recorder: recorder, settings: settings) else {
+                perform(machine.handle(.writerFailed, now: Self.now()))
+                return
+            }
             if let route {
                 audio.start(uid: route.uid, firstChannel: route.firstChannel) { [weak recorder] samples, frames, time in
                     recorder?.appendAudio(samples, frames: frames, hostTime: time)
@@ -296,7 +300,7 @@ import os
         }
     }
 
-    private func attachSurface(engine: RenderEngine, recorder: MovieRecorder, settings: RecordingSettings) {
+    private func attachSurface(engine: RenderEngine, recorder: MovieRecorder, settings: RecordingSettings) -> Bool {
         let role: OutputRole = settings.target == .program ? .program : .broadcast
         do {
             try engine.attachSurfaceOutput(
@@ -306,8 +310,10 @@ import os
                 recorder?.appendVideo(buffer, time: time)
             }
             engine.setSurfaceOutputActive(Self.outputID, true)
+            return true
         } catch {
             logger.error("Không gắn được đầu ra ghi: \(String(describing: error), privacy: .public)")
+            return false
         }
     }
 

@@ -13,16 +13,16 @@
    2.018 A lưu mã thiết bị
    2.018 A ẩn mã ghép
    2.018 A pha: đang nối
-   2.025 A pha: đã nối
-   2.025 A gán vai: D1→program
+   2.032 A pha: đã nối
+   2.032 A gán vai: D1→program
    2.034 B lưu mã thiết bị
    2.034 B ẩn mã ghép
    2.034 B pha: đang nối
-   2.049 B pha: đã nối
-   2.049 B gán vai: D1→stage
+   2.062 B pha: đã nối
+   2.063 B gán vai: D1→stage
    2.500 máy chủ phát program r1
    2.504 A vẽ program e1 r1 đủ
-   2.507 B vẽ stage e1 r0 đủ
+   2.508 B vẽ stage e1 r0 đủ
    3.000 máy chủ cần camera máy con: B·c2
    3.000 máy chủ gửi camera máy con: không; giữ: camera-node-00000002-c2 (shareOff)
    3.000 máy chủ cảnh báo A: hết
@@ -31,23 +31,23 @@
    3.500 B chia sẻ camera off: không
    5.000 máy chủ cần camera máy con: A·c1
    5.000 máy chủ gửi camera máy con: A·c1; giữ: không
-   5.003 A máy chủ cần camera: c1
-   5.003 A mở camera c1 1280×720
+   5.004 A máy chủ cần camera: c1
+   5.004 A mở camera c1 1280×720
    5.007 máy chủ nhận camera camera-node-00000001-c1: cấu hình 1280×720
    5.007 máy chủ nhận camera camera-node-00000001-c1: khung khoá
    5.011 A gửi camera camera-node-00000001-c1 về máy chủ
    8.000 B chia sẻ camera on: c2
    9.000 máy chủ cần camera máy con: A·c1, B·c2, A·c3
    9.000 máy chủ gửi camera máy con: A·c1, B·c2; giữ: camera-node-00000001-c3 (overBudget)
-   9.007 B máy chủ cần camera: c2
-   9.007 B mở camera c2 1280×720
-   9.014 máy chủ nhận camera camera-node-00000002-c2: cấu hình 1280×720
-   9.014 máy chủ nhận camera camera-node-00000002-c2: khung khoá
-   9.021 B gửi camera camera-node-00000002-c2 về máy chủ
+   9.006 B máy chủ cần camera: c2
+   9.006 B mở camera c2 1280×720
+   9.013 máy chủ nhận camera camera-node-00000002-c2: cấu hình 1280×720
+   9.013 máy chủ nhận camera camera-node-00000002-c2: khung khoá
+   9.019 B gửi camera camera-node-00000002-c2 về máy chủ
   12.000 trạng thái A: online, đang nối, cảnh báo: không
   12.000 trạng thái B: online, đang nối, cảnh báo: không
-  12.000 đồng hồ A: lệch ước lượng +800.1 ms, thật +800.0 ms, sai -0.1 ms, khứ hồi 6.2 ms
-  12.000 đồng hồ B: lệch ước lượng -300.1 ms, thật -300.0 ms, sai +0.1 ms, khứ hồi 12.4 ms
+  12.000 đồng hồ A: lệch ước lượng +800.1 ms, thật +800.0 ms, sai -0.1 ms, khứ hồi 6.3 ms
+  12.000 đồng hồ B: lệch ước lượng -300.0 ms, thật -300.0 ms, sai +0.0 ms, khứ hồi 12.4 ms
   13.000 A đứt mạng
   13.000 máy chủ đóng camera camera-node-00000001-c1 (ended)
   13.000 máy chủ gửi camera máy con: B·c2; giữ: camera-node-00000001-c1 (nodeOffline), camera-node-00000001-c3 (nodeOffline)
@@ -69,7 +69,7 @@
   25.506 A pha: nối lại lần 6
   30.507 A pha: nối lại lần 7
   33.000 A nối lại mạng
-  33.010 A pha: đã nối
+  33.011 A pha: đã nối
   33.011 A máy chủ cần camera: không
   34.000 máy chủ cảnh báo A: hết
   34.000 máy chủ gửi camera máy con: A·c1, B·c2; giữ: camera-node-00000001-c3 (overBudget)
@@ -77,18 +77,18 @@
   34.003 A mở camera c1 1280×720
   34.007 máy chủ nhận camera camera-node-00000001-c1: cấu hình 1280×720
   34.007 máy chủ nhận camera camera-node-00000001-c1: khung khoá
-  34.010 A gửi camera camera-node-00000001-c1 về máy chủ
+  34.011 A gửi camera camera-node-00000001-c1 về máy chủ
   40.000 trạng thái A: online, đang nối, cảnh báo: không
   40.000 trạng thái B: online, đang nối, cảnh báo: không
-  40.000 đồng hồ A: lệch ước lượng +800.1 ms, thật +800.0 ms, sai -0.1 ms, khứ hồi 6.2 ms
-  40.000 đồng hồ B: lệch ước lượng -300.1 ms, thật -300.0 ms, sai +0.1 ms, khứ hồi 13.2 ms
+  40.000 đồng hồ A: lệch ước lượng +800.0 ms, thật +800.0 ms, sai +0.0 ms, khứ hồi 6.2 ms
+  40.000 đồng hồ B: lệch ước lượng -300.0 ms, thật -300.0 ms, sai +0.0 ms, khứ hồi 12.7 ms
   42.000 máy chủ cần camera máy con: không
   42.000 máy chủ gửi camera máy con: không; giữ: không
   42.000 máy chủ đóng camera camera-node-00000001-c1 (ended)
   42.000 máy chủ đóng camera camera-node-00000002-c2 (ended)
-  42.004 A máy chủ cần camera: không
-  42.004 A tắt camera camera-node-00000001-c1
-  42.004 A gửi camera camera-node-00000001-c1: đứt kết nối
-  42.006 B gửi camera camera-node-00000002-c2: đứt kết nối
-  42.008 B máy chủ cần camera: không
-  42.008 B tắt camera camera-node-00000002-c2
+  42.003 A gửi camera camera-node-00000001-c1: đứt kết nối
+  42.003 A máy chủ cần camera: không
+  42.003 A tắt camera camera-node-00000001-c1
+  42.006 B máy chủ cần camera: không
+  42.006 B tắt camera camera-node-00000002-c2
+  42.007 B gửi camera camera-node-00000002-c2: đứt kết nối

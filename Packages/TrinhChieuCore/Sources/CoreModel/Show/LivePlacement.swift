@@ -97,7 +97,8 @@ public struct LivePlacements: Sendable, Equatable, Codable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
-        let raw = (try? container.decode([String: [String: LossyPlacement]].self)) ?? [:]
+        // P34: một Cảnh mang mục sai kiểu chỉ mất riêng Cảnh đó.
+        let raw = ((try? container.decode([String: LossyLayers].self)) ?? [:]).mapValues(\.entries)
         var result: [UUID: [PlacedLayer: LivePlacement]] = [:]
         for (key, layers) in raw {
             guard let look = UUID(uuidString: key) else { continue }
@@ -122,6 +123,14 @@ public struct LivePlacements: Sendable, Equatable, Codable {
         }
         var container = encoder.singleValueContainer()
         try container.encode(raw)
+    }
+
+    private struct LossyLayers: Decodable {
+        var entries: [String: LossyPlacement]
+
+        init(from decoder: any Decoder) throws {
+            entries = (try? decoder.singleValueContainer().decode([String: LossyPlacement].self)) ?? [:]
+        }
     }
 
     private struct LossyPlacement: Decodable {

@@ -386,10 +386,11 @@ final class KeyMonitorView: NSView {
         // Chỉnh vị trí khối trên LED (TB.8): mũi tên dời khối, Esc thoát, ⌘Z hoàn tác; không sang trang, không xoá lớp.
         // Bộ nghe tự đưa phím cho chế độ này (G12): khung xem trước bị gập hay mất tiêu điểm thì phím vẫn chạy, không
         // rơi vào khoảng không (mũi tên không sang trang mà cũng không dời khối).
-        if LivePlacementEditor.capturesKeys, LivePlacementEditor.capturedKeyCodes.contains(keyCode) {
-            guard let window, window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil,
-                !Self.isTyping(in: window)
-            else { return false }
+        // P2: phím ở cửa sổ khác (màn nhắc, Soạn thảo…) hay đang gõ chữ thì không bị nuốt: đi tiếp đường thường.
+        if LivePlacementEditor.capturesKeys, LivePlacementEditor.capturedKeyCodes.contains(keyCode),
+            let window, window.isKeyWindow, window.windowNumber == windowNumber, window.attachedSheet == nil,
+            !Self.isTyping(in: window)
+        {
             return LivePlacementEditor.keyHandler?(keyCode, flags) ?? false
         }
         // Gõ số trang (Phuoc 2026-12-23): chỉ khi cửa sổ chính nhận phím và không gõ chữ, nên số gõ trong ô tìm, ô

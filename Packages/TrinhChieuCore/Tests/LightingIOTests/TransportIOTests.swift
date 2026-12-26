@@ -104,4 +104,55 @@ struct TransportIOTests {
         close(master)
         close(slave)
     }
+
+    @Test("D25: bộ đệm cổng đầy giữa khung: phần còn lại gửi trước khung sau, luồng byte gồm toàn khung trọn")
+    func partialWriteKeepsFrames() throws {
+        var master: Int32 = -1
+        var slave: Int32 = -1
+        var name = [CChar](repeating: 0, count: 128)
+        guard openpty(&master, &slave, &name, nil, nil) == 0 else {
+            Issue.record("không mở được openpty")
+            return
+        }
+        defer {
+            close(master)
+            close(slave)
+        }
+        let path = String(decoding: name.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        let port = try SerialPort(path: path)
+        defer { port.close() }
+        let frame = EnttecProPacket.sendDMX(slots: (0..<512).map { UInt8($0 % 251) })
+        var blocked = false
+        for _ in 0..<2_000 where !blocked {
+            if let error = port.write(frame) {
+                #expect(error.kind == .wouldBlock)
+                blocked = true
+            }
+        }
+        guard blocked else { return }  // máy không bao giờ đầy bộ đệm: không thử được
+        func drain() -> [UInt8] {
+            var received: [UInt8] = []
+            var idle = 0
+            while idle < 50 {
+                var buffer = [UInt8](repeating: 0, count: 8_192)
+                let count = buffer.withUnsafeMutableBytes { read(master, $0.baseAddress, $0.count) }
+                if count > 0 {
+                    received += buffer.prefix(count)
+                    idle = 0
+                } else {
+                    usleep(1_000)
+                    idle += 1
+                }
+            }
+            return received
+        }
+        let flags = fcntl(master, F_GETFL, 0)
+        _ = fcntl(master, F_SETFL, flags | O_NONBLOCK)
+        var stream = drain()
+        #expect(port.write(frame) == nil)
+        stream += drain()
+        #expect(stream.count % frame.count == 0)
+        let whole = stream == Array([[UInt8]](repeating: frame, count: stream.count / frame.count).joined())
+        #expect(whole, "luồng byte có khung bị cắt")
+    }
 }

@@ -14,6 +14,9 @@ enum NodeCredentialStore {
         var token: String
         var masterID: UUID
         var masterName: String?
+        /// TM.19: máy chủ đã ghép từng chứng minh giữ mã thiết bị (`POST /node/prove`). Bản lưu cũ không có khoá này
+        /// (đọc là `nil`, coi như chưa); từ đó máy con không hạ cấp xuống chế độ cũ nữa.
+        var secured: Bool?
     }
 
     /// Keychain trục trặc (quá hạn, macOS đang hỏi quyền) thì đọc lại vài lần trước khi coi như chưa ghép (C4): một

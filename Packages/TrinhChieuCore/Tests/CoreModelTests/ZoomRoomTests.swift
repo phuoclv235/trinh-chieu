@@ -45,6 +45,20 @@ struct ZoomRoomTests {
         #expect(sunday.passcodeKey == "zoom.room.\(sunday.id.uuidString)")
     }
 
+    @Test("L18: bỏ được dấu có mật khẩu của phòng đã lưu; lưu lại không gõ mật khẩu vẫn giữ dấu")
+    func clearPasscode() throws {
+        var book = ZoomRoomBook()
+        let room = try #require(ZoomRoom(name: "Chúa Nhật", meetingNumber: "81234567890", hasPasscode: true))
+        let stored = book.save(room)
+        let saved = try #require(stored)
+        var again = saved
+        again.hasPasscode = false
+        book.save(again)
+        #expect(book[saved.id]?.hasPasscode == true)
+        book.setHasPasscode(false, for: saved.id)
+        #expect(book[saved.id]?.hasPasscode == false)
+    }
+
     @Test("Mã hoá hai chiều; đọc khoan dung: phòng hỏng bị bỏ, thiếu phiên bản coi là 1, không có mật khẩu trong tệp")
     func coding() throws {
         let room = try #require(ZoomRoom(name: "Nhóm cầu nguyện", meetingNumber: "86511024471", hasPasscode: true))

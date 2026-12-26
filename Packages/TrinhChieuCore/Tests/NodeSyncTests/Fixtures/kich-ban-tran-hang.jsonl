@@ -1,0 +1,21 @@
+# Tràn hàng sự kiện của máy con (C6, TM.19 mục 5). Máy, màn và chữ đều là mẫu trung tính.
+# A ngừng đọc luồng 6 giây; trong lúc đó máy chủ phát hơn 32 tin, đổi vai, đổi đường, tắt Ảnh thử, đổi Danh sách cần có.
+# Đọc lại thì A nhận `resync` kèm trạng thái ngoài cảnh; bất biến cuối so vai, tuỳ chọn, Ảnh thử, Danh sách với máy chủ.
+{"at":0,"op":"seed","seed":2026}
+{"at":0,"op":"node","name":"A","displays":["D1","D2"],"skew":0.4,"latency":3,"jitter":1}
+{"at":0,"op":"node","name":"B","displays":["D1"],"skew":-0.2,"latency":3,"jitter":1}
+{"at":0.5,"op":"manifest","items":[{"id":"nen-1","bytes":200000}]}
+{"at":1,"op":"approve","node":"A"}
+{"at":1.5,"op":"approve","node":"B"}
+{"at":3,"op":"assign","node":"A","display":"D1","target":"program"}
+{"at":3,"op":"assign","node":"B","display":"D1","target":"program"}
+{"at":3.5,"op":"test-pattern","node":"A","displays":["D1"]}
+{"at":4,"op":"publish","target":"program","layers":["text:\"Trang {n}\""],"repeat":3,"every":0.2}
+{"at":5,"op":"stall","node":"A","seconds":6}
+{"at":5.2,"op":"publish","target":"program","layers":["text:\"Trang dồn {n}\""],"repeat":40,"every":0.1}
+{"at":6,"op":"assign","node":"A","display":"D2","target":"stage"}
+{"at":6.5,"op":"link","node":"A","link":"far"}
+{"at":7,"op":"test-pattern","node":"A","displays":[]}
+{"at":7.5,"op":"manifest","items":[{"id":"nen-1","bytes":200000},{"id":"nen-2","bytes":300000}]}
+{"at":12,"op":"status"}
+{"at":20,"op":"end"}

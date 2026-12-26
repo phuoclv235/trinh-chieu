@@ -49,6 +49,18 @@ struct SceneActivityTests {
         #expect(SceneActivity.isStatic(scene: empty, context: Context(sinceSceneChange: 0)))
     }
 
+    @Test("L21: chuyển động riêng của lớp và hiệu ứng chữ chưa xong thì cảnh cắt vẫn chưa đứng yên")
+    func layerMotionKeepsSceneMoving() {
+        var scene = ActivityKit.scene([ActivityKit.text()])
+        scene.layers[1].motion = LayerMotion(kind: .rise, duration: 0.5)
+        #expect(SceneActivity.reasons(scene: scene, context: Context(sinceSceneChange: 0.2)) == [.transition])
+        #expect(SceneActivity.isStatic(scene: scene, context: Context(sinceSceneChange: 0.6)))
+        scene.layers[1].motion = nil
+        scene.layers[1].textMotion = TextMotion(kind: .sweep, pace: .normal)
+        #expect(SceneActivity.reasons(scene: scene, context: Context(sinceSceneChange: 0.6)) == [.transition])
+        #expect(SceneActivity.isStatic(scene: scene, context: Context(sinceSceneChange: 5)))
+    }
+
     @Test("Mỗi lý do riêng lẻ làm cảnh không đứng yên")
     func eachReason() {
         let settled = Context(sinceSceneChange: 5)
@@ -226,18 +238,25 @@ struct BroadcastPacingTests {
         #expect(fifteen.framesPerSecond(reasons: [.video], now: 0) == 15)
     }
 
-    @Test("Bước nhịp màn: luôn là ước của tần số màn, nhịp ra không vượt nhịp xin")
+    @Test("Bước nhịp màn: ước của tần số màn khi có ước gần, nhịp ra không vượt nhịp xin, không tụt xa")
     func strides() {
         #expect(BroadcastPacing.vsyncStride(framesPerSecond: 30, displayHz: 60) == 2)
         #expect(BroadcastPacing.vsyncStride(framesPerSecond: 15, displayHz: 60) == 4)
         #expect(BroadcastPacing.vsyncStride(framesPerSecond: 30, displayHz: 50) == 2)
         #expect(BroadcastPacing.vsyncStride(framesPerSecond: 30, displayHz: 144) == 6)
         #expect(BroadcastPacing.vsyncStride(framesPerSecond: 0, displayHz: 0) == 1)
+        // L20: màn có tần số không có ước gần vẫn ra gần số khung xin, không còn 1 khung mỗi giây.
+        #expect(BroadcastPacing.vsyncStride(framesPerSecond: 30, displayHz: 59) == 2)
+        #expect(BroadcastPacing.vsyncStride(framesPerSecond: 30, displayHz: 119) == 4)
+        #expect(BroadcastPacing.vsyncStride(framesPerSecond: 30, displayHz: 165) == 6)
         for hz in [24, 25, 30, 48, 50, 59, 60, 75, 90, 100, 120, 144, 165, 240] {
             for fps in [1, 15, 24, 30, 60, 120, 1_000] {
                 let step = BroadcastPacing.vsyncStride(framesPerSecond: fps, displayHz: hz)
-                #expect(hz % step == 0, "\(hz) Hz, \(fps)")
-                #expect(hz / step <= max(1, min(fps, hz)), "\(hz) Hz, \(fps)")
+                let want = max(1, min(fps, hz))
+                let base = (hz + want - 1) / want
+                #expect(Double(hz) / Double(step) <= Double(want), "\(hz) Hz, \(fps)")
+                #expect(step >= base && step <= base + base / 2, "\(hz) Hz, \(fps)")
+                #expect(hz % step == 0 || step == base, "\(hz) Hz, \(fps)")
             }
         }
     }

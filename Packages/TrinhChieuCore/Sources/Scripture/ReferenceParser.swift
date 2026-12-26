@@ -203,7 +203,8 @@ enum NumberParser {
     static let maxValue = 999
 
     static func parse(_ text: String, book: String) -> Result<[VerseRange], NumberParseFailure> {
-        let unreadable = NumberParseFailure(reason: Messages.unreadable(text))
+        // P1: chỉ dựng câu báo (đã dịch) khi thật sự hỏng, không dựng mỗi lần đọc.
+        var unreadable: NumberParseFailure { NumberParseFailure(reason: Messages.unreadable(text)) }
         guard var tokens = tokenize(text) else { return .failure(unreadable) }
         tokens = collapseSpaces(tokens)
         guard let normalized = chooseChapterVerseSeparator(tokens) else { return .failure(unreadable) }

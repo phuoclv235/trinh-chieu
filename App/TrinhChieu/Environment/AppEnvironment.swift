@@ -1107,6 +1107,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         content.inputs[.mainCamera] = list.inputRef(for: .mainCamera)
         // TV.5: camera bật "Tách nền" trên máy này.
         content.cutoutCameras = Set(list.cameras.filter(\.allowsCutout).map(\.id))
+        // P7: nguồn bật Khoá màu không đục, kể cả khi phủ kín khung.
+        content.keyedInputs = Set(list.sources.filter { $0.matteMode == .chroma }.map(\.id))
         // Nguồn chụp cửa sổ, ứng dụng họp (Zoom…): hình gửi Zoom luôn bỏ, kể cả khi "Gửi cả nguồn vào lên Zoom" bật.
         content.meetingCaptures = Set(list.sources.filter(\.showsMeetingApp).map(\.id))
     }

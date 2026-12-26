@@ -196,7 +196,18 @@ public struct OutputWarp: Sendable, Hashable, Codable {
     /// đúng `warp_mask` trong `Compose.metal`, để lớp phủ Core Animation (phụ đề hiệu ứng) bị che y như hình Metal.
     public func maskCoverage(x: Double, y: Double) -> Double {
         guard enabled else { return 1 }
+        return Self.coverage(repaired(), x: x, y: y)
+    }
+
+    /// Như ``maskCoverage(x:y:)`` cho nhiều điểm: chuẩn hoá cấu hình một lần (L19: dựng ảnh mặt nạ gọi hàng chục nghìn
+    /// điểm, chuẩn hoá lại từng điểm tốn 14 đến 38 ms).
+    public func maskSampler() -> @Sendable (Double, Double) -> Double {
+        guard enabled else { return { _, _ in 1 } }
         let fixed = repaired()
+        return { x, y in Self.coverage(fixed, x: x, y: y) }
+    }
+
+    private static func coverage(_ fixed: OutputWarp, x: Double, y: Double) -> Double {
         let f = max(fixed.feather, 1e-5)
         let e = fixed.edgeMask
         let horizontal: Double = Self.smoothstep(e.left, e.left + f, x) * Self.smoothstep(e.right, e.right + f, 1 - x)

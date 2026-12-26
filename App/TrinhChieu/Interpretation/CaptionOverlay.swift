@@ -68,6 +68,8 @@ import RenderEngine
         var text: String
         var words: [CATextLayer] = []
         var height: CGFloat = 0
+        /// Cỡ chữ, bề rộng, tỉ lệ điểm ảnh của lần dựng trước: đổi cỡ cửa sổ hay cắm lại LED thì dựng lại (Z15).
+        var layoutKey: [CGFloat] = []
 
         init(text: String) {
             self.text = text
@@ -344,6 +346,9 @@ import RenderEngine
                     // Bộ dịch sửa hoặc câu dài thêm: giữ chỗ, xoá ngược phần khác rồi gõ chữ mới.
                     view.text = shown
                     layoutWords(view, font: font, width: width, scale: scale)
+                } else if view.layoutKey != Self.layoutKey(font: font, width: width, scale: scale) {
+                    // Z15: cùng chữ nhưng khung đổi cỡ: xếp lại tại chỗ, không xoá gõ lại.
+                    layoutWords(view, font: font, width: width, scale: scale)
                 }
                 kept.append(view)
             } else {
@@ -599,7 +604,12 @@ import RenderEngine
 
     /// Dựng các từ của dòng, xuống dòng theo bề rộng. Từ cũ khác chữ (bộ dịch sửa) bị xoá ngược từ phải sang trái,
     /// xoá xong mới gõ chữ mới từ trái sang phải, không chồng chữ mới lên chữ cũ.
+    private static func layoutKey(font: NSFont, width: CGFloat, scale: CGFloat) -> [CGFloat] {
+        [font.pointSize, width, scale]
+    }
+
     private func layoutWords(_ view: LineView, font: NSFont, width: CGFloat, scale: CGFloat) {
+        view.layoutKey = Self.layoutKey(font: font, width: width, scale: scale)
         let words = view.text.split(whereSeparator: \.isWhitespace).map(String.init)
         let attributes: [NSAttributedString.Key: Any] = [.font: font]
         let space = (" " as NSString).size(withAttributes: attributes).width
@@ -648,7 +658,17 @@ import RenderEngine
             }
             let frame = CGRect(x: x, y: y, width: ceil(size.width) + 1, height: lineHeight)
             if index < view.words.count {
-                set(view.words[index]) { $0.frame = frame }
+                let reused = view.words[index]
+                set(reused) { $0.frame = frame }
+                // Z15: từ giữ lại sau khi đổi cỡ cửa sổ hay cắm lại LED phải theo cỡ chữ và độ nét mới.
+                if reused.fontSize != font.pointSize || reused.contentsScale != scale {
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                    reused.font = font
+                    reused.fontSize = font.pointSize
+                    reused.contentsScale = scale
+                    CATransaction.commit()
+                }
             } else {
                 let layer = CATextLayer()
                 layer.string = word

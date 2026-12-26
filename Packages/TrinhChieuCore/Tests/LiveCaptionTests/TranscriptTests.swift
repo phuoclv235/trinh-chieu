@@ -184,6 +184,35 @@ struct TranscriptTests {
         #expect(cues[1].start >= 602)
     }
 
+    @Test("Mốc tạm dừng ghi lúc app tiếng Anh vẫn chặn phụ đề khi xuất ở tiếng Việt (P11)")
+    func pauseInOtherLanguage() {
+        let entries = [
+            translation("Câu trước khi tạm dừng", 0),
+            TranscriptEntry(kind: .mark, at: at(1), text: "Pause", note: "Pause"),
+            translation("Sau", 602),
+        ]
+        let cues = TranscriptExport.cues(TranscriptCoding.decode(encode(entries)), language: .english, origin: t0)
+        #expect(cues.first?.end ?? 99 <= 1)
+        #expect(TranscriptEntry.isPauseNote("Tạm dừng"))
+        #expect(!TranscriptEntry.isPauseNote("Tiếp tục"))
+    }
+
+    @Test("Câu dịch dài chia nhiều phần chung một mốc: phụ đề giữ đủ chữ, không chỉ phần cuối (K4)")
+    func partsShareTime() {
+        let entries = [
+            translation("God so loved the world that he gave", 0),
+            translation("his one and only Son, that whoever believes", 0),
+            translation("in him shall not perish", 0),
+            translation("Amen", 20),
+        ]
+        let cues = TranscriptExport.cues(TranscriptCoding.decode(encode(entries)), language: .english, origin: t0)
+        let all = cues.map(\.text).joined(separator: " ").replacingOccurrences(of: "\n", with: " ")
+        #expect(all.contains("God so loved"))
+        #expect(all.contains("his one and only Son"))
+        #expect(all.contains("shall not perish"))
+        #expect(cues.allSatisfy { $0.end - $0.start >= 0.05 })
+    }
+
     @Test("Văn bản song ngữ: ghép theo unitID, thiếu thì theo thời gian")
     func bilingualText() {
         let a = UUID()

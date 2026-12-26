@@ -151,20 +151,20 @@ final class WebPageAudio {
         Task { [weak self, backend, logger] in
             let warn = Task { [weak self] in
                 try? await Task.sleep(for: Self.buildWarning)
-                guard !Task.isCancelled, let self, generation == ticket, building else { return }
-                problem = String(
+                guard !Task.isCancelled, let self, self.generation == ticket, self.building else { return }
+                self.problem = String(
                     localized:
                         "Người dự Zoom chưa nghe được tiếng trang web: đang chờ macOS mở đường thu âm thanh hệ thống.")
                 logger.warning("Dựng bộ thu tiếng trang web quá 5 giây")
             }
             let result = await backend.build(request)
             warn.cancel()
-            guard let self, generation == ticket else {
+            guard let self, self.generation == ticket else {
                 // Đã đổi ý trong lúc dựng: huỷ bộ thu về muộn trên hàng đợi Core Audio.
                 if case .success(let late) = result { backend.close(late) }
                 return
             }
-            finishBuild(result)
+            self.finishBuild(result)
         }
     }
 

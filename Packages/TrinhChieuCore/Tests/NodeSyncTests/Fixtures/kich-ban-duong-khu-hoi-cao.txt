@@ -6,8 +6,8 @@
    2.750 A lưu mã thiết bị
    2.750 A ẩn mã ghép
    2.750 A pha: đang nối
-   3.050 A pha: đã nối
-   3.050 A lựa chọn tiếng: off, đường xa
+   3.350 A pha: đã nối
+   3.350 A lựa chọn tiếng: off, đường xa
    4.000 máy chủ gán A·D1 → program
    4.150 A gán vai: D1→program
    5.000 máy chủ phát program r1

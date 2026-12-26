@@ -246,10 +246,23 @@ public actor BilingualArranger {
         defer { running = false }
         calls.append(now)
 
-        let response = try await post(body, key: key, deadline: now.addingTimeInterval(configuration.timeout))
+        let response: HTTPResponse
+        do {
+            response = try await post(body, key: key, deadline: now.addingTimeInterval(timeout(for: body)))
+        } catch let error as BilingualArrangerError where error == .offline {
+            // K13: không tới được dịch vụ (mất mạng) thì không tốn tiền, không tính vào hạn mỗi giờ.
+            if let index = calls.lastIndex(of: now) { calls.remove(at: index) }
+            throw error
+        }
         let reply = try read(response)
         try Task.checkCancellation()
         return reply
+    }
+
+    /// K13: thời hạn tăng theo cỡ lời gửi (văn bản dài cần AI viết lâu hơn): thêm 10 giây mỗi 8 KB, tối đa gấp bốn.
+    public nonisolated func timeout(for body: Data) -> TimeInterval {
+        let base = max(configuration.timeout, 1)
+        return min(base + Double(body.count / 8_192) * 10, base * 4)
     }
 
     // MARK: - Gửi

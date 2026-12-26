@@ -202,7 +202,9 @@ struct LightingEngineTests {
                         ChannelDefinition(attribute: .yellow, offset: 2),
                     ])
             ])
-        func run(_ profile: UUID, width: Int, _ color: LightColor, extra: FixtureProfile? = nil) -> [Int] {
+        func run(
+            _ profile: UUID, width: Int, _ color: LightColor, extra: FixtureProfile? = nil, dimmer: Double? = nil
+        ) -> [Int] {
             let engine = LightingEngine()
             var lookup = profiles
             if let extra { lookup[extra.id] = extra }
@@ -213,7 +215,13 @@ struct LightingEngineTests {
             engine.update(
                 LightingSnapshot(
                     revision: 1, rig: rig([fixture]), profiles: lookup,
-                    sources: [ActiveSource(activatedAt: 0, values: [key(1, .color): .color(color)])]))
+                    sources: [
+                        ActiveSource(
+                            activatedAt: 0,
+                            values: [key(1, .color): .color(color)].merging(
+                                dimmer.map { [key(1, .dimmer): LightValue.level($0)] } ?? [:]
+                            ) { a, _ in a })
+                    ]))
             let frame = engine.render(at: 1).first
             return (0..<width).map { Int(frame?.slots[$0] ?? 0) }
         }
@@ -229,6 +237,8 @@ struct LightingEngineTests {
         #expect(run(BuiltInProfiles.rgbaw, width: 5, .white) == [0, 0, 0, 0, 255])
         #expect(run(testID(900), width: 3, LightColor(red: 1, green: 0, blue: 0), extra: cmy) == [0, 255, 255])
         #expect(run(testID(900), width: 3, .white, extra: cmy) == [0, 0, 0])
+        // D27: CMY không có kênh độ sáng: tắt là lọc hết cỡ, không mở trắng.
+        #expect(run(testID(900), width: 3, .white, extra: cmy, dimmer: 0) == [255, 255, 255])
         #expect(run(BuiltInProfiles.warmCoolWhite, width: 2, .white) == [255, 255])
         let warm = run(BuiltInProfiles.warmCoolWhite, width: 2, LightColor(red: 1, green: 0.6, blue: 0.2))
         #expect(warm[0] == 255 && warm[1] < 40)

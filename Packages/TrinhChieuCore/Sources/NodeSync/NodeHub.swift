@@ -329,6 +329,7 @@ public actor NodeHub {
         guard let fanout = fanouts[nodeID] else {
             return .applied
         }
+        await refreshCompanions(nodeID)
         if let data = assignLine(assignment, for: nodeID) {
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
@@ -361,6 +362,7 @@ public actor NodeHub {
             else {
                 continue
             }
+            await refreshCompanions(nodeID)
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
     }
@@ -459,6 +461,7 @@ public actor NodeHub {
             guard let next = currentOptions(for: id), next != old, let data = NodeCoding.encodeLine(next) else {
                 continue
             }
+            await refreshCompanions(id)
             await fanouts[id]?.publish(event: NodeEventName.config, data: data)
         }
     }
@@ -493,6 +496,7 @@ public actor NodeHub {
         if let fanout = fanouts[nodeID], let options = currentOptions(for: nodeID),
             let data = NodeCoding.encodeLine(options)
         {
+            await refreshCompanions(nodeID)
             await fanout.publish(event: NodeEventName.config, data: data)
         }
         await refreshInputs(nodeID, before: inputsBefore)
@@ -531,6 +535,7 @@ public actor NodeHub {
         guard let fanout = fanouts[nodeID], let data = NodeCoding.encodeLine(pattern) else {
             return
         }
+        await refreshCompanions(nodeID)
         await fanout.publish(event: NodeEventName.testPattern, data: data)
     }
 
@@ -746,6 +751,7 @@ public actor NodeHub {
         guard let fanout = fanouts[nodeID] else {
             return
         }
+        await refreshCompanions(nodeID)
         if let data = NodeCoding.encodeLine(playout) {
             await fanout.publish(event: NodeEventName.playout, data: data)
         }
@@ -878,6 +884,7 @@ public actor NodeHub {
         guard changed else {
             return
         }
+        await refreshAllCompanions()
         for fanout in fanouts.values {
             await publishManifestNotice(to: fanout)
         }
@@ -918,6 +925,7 @@ public actor NodeHub {
             else {
                 continue
             }
+            await refreshCompanions(id)
             await fanout.publish(event: NodeEventName.assign, data: data)
         }
         if let nodeID, let fanout = fanouts[nodeID] {
@@ -966,14 +974,17 @@ public actor NodeHub {
         }
         handover = next
         handoverAccepted = false
+        await refreshCompanions(standbyNode)
         await publishToStandby(NodeEventName.handover, line)
         return true
     }
 
     /// Huỷ lần giao quyền đang chờ: câu nhận tới sau bị từ chối. Đã nhận rồi thì không huỷ được.
-    public func cancelHandOver() {
+    public func cancelHandOver() async {
         if !handoverAccepted {
             handover = nil
+            // C6: lời mời đã huỷ không được gửi lại kèm `resync`.
+            if let standbyNode { await refreshCompanions(standbyNode) }
         }
     }
 
@@ -1210,7 +1221,7 @@ public actor NodeHub {
     }
 
     private func publishGreeting(to fanout: SSEFanout, nodeID: NodeID, assignment: NodeAssignment, now: Date) async {
-        await fanout.setSnapshot(resyncJSON)
+        await refreshCompanions(nodeID)
         let hello = NodeHello(masterID: masterID, masterName: masterName, epoch: epoch, now: now, term: term)
         if let data = NodeCoding.encodeLine(hello) {
             await fanout.publish(event: NodeEventName.hello, data: data)
@@ -1262,6 +1273,48 @@ public actor NodeHub {
         }
         // Đã có Danh sách cần có thì báo luôn phiên bản, máy con khỏi đoán.
         await publishManifestNotice(to: fanout)
+    }
+
+    // MARK: - Sự kiện kèm `resync` (C6, TM.19 mục 5)
+
+    /// Trạng thái ngoài cảnh của một máy con, gửi kèm ngay sau `resync` khi máy con chậm bị bỏ hàng. Thân lấy từ đúng
+    /// các hàm dựng lời chào.
+    func companions(for nodeID: NodeID) -> [SSECompanion] {
+        var list: [SSECompanion] = []
+        if let assignment = assignments[nodeID], let data = assignLine(assignment, for: nodeID) {
+            list.append(SSECompanion(event: NodeEventName.assign, data: data))
+        }
+        if let options = currentOptions(for: nodeID), let data = NodeCoding.encodeLine(options) {
+            list.append(SSECompanion(event: NodeEventName.config, data: data))
+        }
+        if let playout = sentPlayouts[nodeID], let data = NodeCoding.encodeLine(playout) {
+            list.append(SSECompanion(event: NodeEventName.playout, data: data))
+        }
+        // Ảnh thử luôn có: đang tắt thì gửi danh sách màn rỗng để máy con tắt Ảnh thử cũ.
+        let pattern = testPatterns[nodeID] ?? NodeTestPattern(displays: [], seconds: 0)
+        if let data = NodeCoding.encodeLine(pattern) {
+            list.append(SSECompanion(event: NodeEventName.testPattern, data: data))
+        }
+        if let manifest, let data = NodeCoding.encodeLine(NodeManifestNotice(version: manifest.version)) {
+            list.append(SSECompanion(event: NodeEventName.manifest, data: data))
+        }
+        if nodeID == standbyNode, let handover, !handoverAccepted, let line = NodeCoding.encodeLine(handover) {
+            list.append(SSECompanion(event: NodeEventName.handover, data: line, until: handover.deadline))
+        }
+        return list
+    }
+
+    private func refreshCompanions(_ nodeID: NodeID) async {
+        guard let fanout = fanouts[nodeID] else {
+            return
+        }
+        await fanout.setSnapshot(resyncJSON, companions: companions(for: nodeID))
+    }
+
+    private func refreshAllCompanions() async {
+        for nodeID in fanouts.keys.sorted() {
+            await refreshCompanions(nodeID)
+        }
     }
 
     private func publishManifestNotice(to fanout: SSEFanout) async {
@@ -1395,10 +1448,14 @@ public struct NodeResyncNotice: Sendable, Hashable, Codable {
     public var epoch: UUID
     /// Đường để lấy lại cảnh.
     public var scene: String
+    /// C6 (TM.19): 1 khi trạng thái ngoài cảnh (vai, tuỳ chọn, Ảnh thử, Danh sách cần có, …) đi kèm ngay sau `resync`;
+    /// máy chủ bản cũ không có khoá này.
+    public var state: Int?
 
-    public init(epoch: UUID, scene: String = "/node/scene") {
+    public init(epoch: UUID, scene: String = "/node/scene", state: Int? = 1) {
         self.epoch = epoch
         self.scene = scene
+        self.state = state
     }
 }
 
