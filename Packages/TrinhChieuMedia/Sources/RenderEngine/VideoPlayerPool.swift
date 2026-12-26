@@ -1325,6 +1325,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                     guard entry.audioFade != nil || entry.audioReleased else { continue }
                     entry.audioFade = nil
                     entry.audioReleased = false
+                    // Video quay lại cảnh chính thì vai chính sắp vẽ nó: tính như vừa lấy khung. Trước đây lúc mờ không
+                    // ai lấy khung quá `programGrace` thì tiếng về rồi bị tắt lại tới lượt dọn kế (tới 1 giây im), và
+                    // test quay lại cảnh trượt khi máy tải (CI-61).
+                    if entry.roleLastUse[.program] != nil { entry.roleLastUse[.program] = now }
                     if let player = entry.player {
                         restore.append((player, Self.mute(entry, silenced: silenced, now: now)))
                     }

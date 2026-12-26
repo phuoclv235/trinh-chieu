@@ -515,6 +515,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** khai `x: Double`.
 - **Phòng:** tham số của hàm phụ trợ đi vào `PixelRect`, `PixelSize`, `CGRect` khai đúng kiểu `Double` hay `CGFloat`; mở định nghĩa kiểu trước khi viết test cho target không biên dịch được trên Linux.
 
+### CI-61. Test tiếng video quay lại cảnh trượt khi máy tải: tiếng về rồi bị tắt vì vai chính "lâu không lấy khung"
+
+- **Dấu hiệu:** `VideoAudioFadePoolTests.swift:83` (`presentKeepsOrRestores`), `pool.isAudible(video.playbackID) == true` sai; chạy riêng thì đạt.
+- **Lần gặp:** 1 (26/12, PR 555, `check.sh --full` trên Mac Studio, chỉ khi dựng App cùng lúc làm máy tải nặng).
+- **Nguyên nhân:** lỗi thật, có từ trước PR 555. Khi video quay lại cảnh chính, `programSceneDidChange` tính lại tắt hay mở tiếng theo lần cuối vai chính lấy khung (`programGrace` 0,5 giây). Lúc mờ tiếng thì không ai lấy khung, nên quay lại sau hơn 0,5 giây thì tiếng bị tắt tới lượt dọn kế (tới 1 giây im). Trong test, máy tải làm nhịp chờ 20 ms kéo dài quá 0,5 giây nên lộ ra.
+- **Cách sửa:** video quay lại cảnh chính thì tính như vai chính vừa lấy khung (`roleLastUse[.program] = now`, chỉ khi vai chính đã từng lấy). Thêm test `restoresAfterIdleGrace` chờ hẳn quá `programGrace` rồi quay lại cảnh, trượt ổn định khi chưa sửa.
+- **Phòng:** test phụ thuộc giờ thì viết thêm một bản chờ hẳn quá ngưỡng để lỗi lộ ổn định; không nới thời gian chờ hay chạy lại cho qua.
+
 ## 5. Mẫu thêm mục mới
 
 ```
