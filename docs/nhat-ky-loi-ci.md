@@ -23,7 +23,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
 | Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57 |
-| Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22 |
+| Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
@@ -481,6 +481,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** khi đổi hàm trả `Bool` thành trả `enum LookSaveOutcome`, enum mới được chèn ngay dưới chú thích và `@discardableResult` cũ của hàm, nên thuộc tính rơi vào enum. Linux không biên dịch App nên container không bắt được.
 - **Cách sửa:** xoá chú thích cũ và `@discardableResult` thừa phía trên enum (hàm đã có thuộc tính riêng).
 - **Phòng:** chèn khai báo mới ngay trên một hàm có sẵn thì đọc lại vài dòng phía trên chỗ chèn: chú thích `///` và thuộc tính (`@discardableResult`, `@MainActor`, `@objc`) phải đi liền với đúng khai báo của nó. Soát nhanh: dòng chỉ có thuộc tính mà dòng sau là `///` là dấu hiệu chèn lệch.
+
+### CI-58. Test đầu ra bề mặt chờ khung với hạn 3 giây: máy tải thì khung tới muộn hơn
+
+- **Dấu hiệu:** `SurfaceLoopTests\.swift:[0-9]+.*isClose\(to: SceneKit\.blue\)`
+- **Lần gặp:** 1 (26/12, PR 544, `check.sh --full` trên Mac Studio: test chạy 6,4 giây khi cả bộ chạy song song; chạy riêng 3 lần đều đạt, 0,47 giây).
+- **Nguyên nhân:** hàm `wait(until:)` của `SurfaceLoopTests` đã chờ theo điều kiện nhưng hạn chỉ 3 giây. Khi máy tải, cả lần chờ hai khung đầu lẫn lần chờ khung của cảnh mới đều hết hạn (6,4 giây là hai lần 3 giây), rồi test đọc khung cũ màu đỏ. Vòng bề mặt vẫn giao khung, chỉ chậm vì máy bận.
+- **Cách sửa:** hạn rộng 20 giây nhân `CorpusBudget.timeFactor`; mọi điều kiện chờ trong tệp đều là điều kiện dương nên lần đạt vẫn xong ngay.
+- **Phòng:** test chờ khung dựng hình hay việc nền thì chờ theo điều kiện với hạn rộng nhân `CorpusBudget.timeFactor` (CI-14), không đặt hạn sát vài giây.
 
 ## 5. Mẫu thêm mục mới
 

@@ -1,6 +1,7 @@
 import CoreMedia
 import CoreModel
 import CoreVideo
+import CorruptCorpus
 import Foundation
 import Metal
 import Testing
@@ -46,8 +47,10 @@ struct SurfaceLoopTests {
         return RGBA(red: p[2], green: p[1], blue: p[0], alpha: p[3])
     }
 
-    private func wait(until condition: () -> Bool, timeout: Double = 3) async {
-        let deadline = Date().addingTimeInterval(timeout)
+    /// Chờ tới khi điều kiện đúng. Hạn rộng (CI-58): khi cả bộ test chạy song song trên máy tải, khung đầu và khung
+    /// của cảnh mới có lúc tới sau hơn 3 giây; điều cần kiểm là khung mới có tới, không phải tới nhanh.
+    private func wait(until condition: () -> Bool, timeout: Double = 20) async {
+        let deadline = Date().addingTimeInterval(timeout * CorpusBudget.timeFactor)
         while !condition() && Date() < deadline {
             try? await Task.sleep(for: .milliseconds(20))
         }

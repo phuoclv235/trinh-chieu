@@ -147,10 +147,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             }.value
             switch result {
             case .success(let bundle):
-                var kept = bundle
                 // Tệp cũ có mật mã phòng Zoom: đọc được, bỏ phần đó (E7), không tính là mục của bản mới hơn.
-                let passcodes = kept.entries.filter { Self.isRoomPasscodeEntry($0.id) }.count
-                kept.entries.removeAll { Self.isRoomPasscodeEntry($0.id) }
+                let (withoutPasscodes, passcodes) = Self.droppingRoomPasscodes(bundle)
+                var kept = withoutPasscodes
                 droppedPasscodes = passcodes
                 if let group { kept.entries = kept.entries.filter { $0.group == group } }
                 opened = (kept, password)
@@ -282,6 +281,27 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         id.hasPrefix(ID.secretPrefix + ZoomRoom.passcodeKeyPrefix)
     }
 
+    /// Gói đã bỏ mọi mục mật mã phòng Zoom, kèm số mục đã bỏ (nhập tệp cũ, E7).
+    static func droppingRoomPasscodes(_ bundle: SettingsBundle) -> (SettingsBundle, dropped: Int) {
+        var kept = bundle
+        kept.entries.removeAll { isRoomPasscodeEntry($0.id) }
+        return (kept, bundle.entries.count - kept.entries.count)
+    }
+
+    /// Tên khoá Keychain được đưa vào tệp cấu hình: bỏ mã làm mới đăng nhập Zoom (gắn với máy) và mật mã phòng Zoom
+    /// (E7), xếp theo tên.
+    static func exportedKeyNames(stored: [String]) -> [String] {
+        Set(stored).union(knownKeyTitles.keys).subtracting([ZoomAccount.refreshKey])
+            .filter { !$0.hasPrefix(ZoomRoom.passcodeKeyPrefix) }.sorted()
+    }
+
+    /// Mục khoá API của tệp cấu hình theo tên và giá trị trong Keychain.
+    static func secretEntry(name: String, value: String) -> SettingsEntry {
+        SettingsEntry(
+            id: ID.secretPrefix + name, group: .apiKeys, title: knownKeyTitles[name] ?? UIText.s("Khoá %@", "\(name)"),
+            value: .string(value), isSecret: true)
+    }
+
     /// Mọi mã bản này biết ghi: các mục cố định và mọi khoá API có tên hợp lệ (ví dụ khoá Zoom sau này).
     private func knownIDs(_ bundle: SettingsBundle) -> Set<String> {
         let secrets = bundle.entries.map(\.id).filter { id in
@@ -306,15 +326,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         // Mã làm mới đăng nhập Zoom (TZ.17) gắn với máy này: Zoom đổi mã sau mỗi lần dùng, hai máy dùng chung sẽ làm hỏng
         // nhau. Không đưa vào tệp cấu hình; máy mới đăng nhập lại một lần.
         // Mật mã phòng Zoom cũng không đưa vào tệp (Phuoc chọn 26/12, E7): máy mới nhập lại trong Phòng đã lưu.
-        let names = Set(await KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys)
-            .subtracting([ZoomAccount.refreshKey]).filter { !$0.hasPrefix(ZoomRoom.passcodeKeyPrefix) }.sorted()
-        for name in names {
+        for name in Self.exportedKeyNames(stored: await KeychainSecrets.storedNames()) {
             guard let value = await KeychainSecrets.value(name) else { continue }
-            entries.append(
-                SettingsEntry(
-                    id: ID.secretPrefix + name, group: .apiKeys,
-                    title: Self.knownKeyTitles[name] ?? UIText.s("Khoá %@", "\(name)"),
-                    value: .string(value), isSecret: true))
+            entries.append(Self.secretEntry(name: name, value: value))
         }
         return entries + sharedEntries()
     }
