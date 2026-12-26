@@ -30,6 +30,8 @@ final class AgentLinkService {
     private(set) var problem: String?
     /// Khách đang chờ bạn bấm Cho phép hay Từ chối (thẻ ở màn điều khiển). Mỗi lần một khách.
     private(set) var pendingClient: AgentClientInfo?
+    /// Khách mới xin kết nối khi thẻ đang hỏi khách khác: hiện lần lượt ngay sau khi bạn trả lời thẻ trước.
+    @ObservationIgnored private var waitingClients: [AgentClientInfo] = []
     /// Khách đã thấy trong lần chạy này, theo tên.
     private(set) var guests: [String: Guest] = [:]
     /// Cho phép, từ chối chỉ trong lần chạy này (không bấm "Luôn cho phép").
@@ -100,6 +102,7 @@ final class AgentLinkService {
         server = nil
         isRunning = false
         pendingClient = nil
+        waitingClients = []
     }
 
     private func open() {
@@ -158,6 +161,22 @@ final class AgentLinkService {
             deniedThisRun.insert(client.name)
             logger.notice("Từ chối khách \(client.name, privacy: .public)")
         }
+        showNextWaiting()
+    }
+
+    /// Đưa khách kế tiếp trong hàng lên thẻ, bỏ qua khách đã có lời (cùng tên với khách vừa trả lời).
+    private func showNextWaiting() {
+        while !waitingClients.isEmpty {
+            let next = waitingClients.removeFirst()
+            if isDecided(next.name) { continue }
+            pendingClient = next
+            logger.notice("Khách mới xin kết nối: \(next.name, privacy: .public)")
+            return
+        }
+    }
+
+    private func isDecided(_ name: String) -> Bool {
+        settings.trustedClients.contains(name) || allowedThisRun.contains(name) || deniedThisRun.contains(name)
     }
 
     /// "Gỡ" ở danh sách khách: bỏ "Luôn cho phép" và lời đã trả trong lần chạy này; lần nối sau hỏi lại.
@@ -165,6 +184,7 @@ final class AgentLinkService {
         update { $0.trustedClients.removeAll { $0 == name } }
         allowedThisRun.remove(name)
         deniedThisRun.remove(name)
+        waitingClients.removeAll { $0.name == name }
         guests[name] = nil
     }
 
@@ -261,6 +281,9 @@ final class AgentLinkService {
         if pendingClient == nil {
             pendingClient = client
             logger.notice("Khách mới xin kết nối: \(client.name, privacy: .public)")
+        } else if pendingClient?.name != client.name, !waitingClients.contains(where: { $0.name == client.name }) {
+            waitingClients.append(client)
+            logger.notice("Khách mới chờ thẻ: \(client.name, privacy: .public)")
         }
         return .pending
     }
