@@ -182,7 +182,7 @@ public enum AgentToolCatalog {
         AgentTool(
             name: .goLive, group: .live, title: "Lên Màn LED",
             summary:
-                "Put slide number N (0 is first) of what is on Preview onto the LED screen that the congregation sees.",
+                "Put slide number N (0 is first) of what you last put on Preview (with preview) onto the LED screen that the congregation sees. Refused with reason preview-changed if the operator changed Preview since.",
             input: AgentShape([AgentField("slideIndex", .integer(min: 0, max: 2_000), required: true, "Slide index.")]),
             idempotent: true),
         AgentTool(

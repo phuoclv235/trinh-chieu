@@ -72,13 +72,15 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
     }
 
     /// Nút "Gửi thử" ở Cài đặt và ở hộp "Gửi lệnh ra thiết bị": chờ kết quả (tối đa 2 giây).
-    func test(_ device: ExternalDevice, command: DeviceCommand? = nil, password: String? = nil) async -> Status {
+    func test(
+        _ device: ExternalDevice, command: DeviceCommand? = nil, password: String? = nil, nudge: Bool = true
+    ) async -> Status {
         let secret = password ?? passwords[device.id]
         let result: DeviceSendResult
         if let command {
             result = await DeviceTransport.send(command, link: device.link, password: secret)
         } else {
-            result = await DeviceTransport.test(device.link, password: secret)
+            result = await DeviceTransport.test(device.link, password: secret, nudge: nudge)
         }
         let status = Self.status(result, device: device)
         if self.device(device.id) != nil { self.status[device.id] = status }
@@ -169,38 +171,37 @@ final class DeviceCommandDispatcher: DeviceCommandSink {
 }
 
 /// Hàng đợi nối tiếp của một thiết bị: gửi từng lệnh, chờ xong (hay hết 2 giây) mới gửi lệnh sau.
-actor DeviceQueue {
-    private struct Job {
+/// D17: lệnh vào một `AsyncStream` theo đúng thứ tự gọi (trước đây mỗi lệnh một `Task` nên hai lệnh sát nhau có thể
+/// tới ngược). Đầy hàng thì bỏ lệnh cũ nhất.
+final class DeviceQueue: Sendable {
+    private struct Job: Sendable {
         var command: DeviceCommand
         var link: ExternalDevice.Link
         var password: String?
     }
 
-    private let maxPending: Int
-    private let onResult: @Sendable (DeviceSendResult) -> Void
-    private var pending: [Job] = []
-    private var running = false
+    private let continuation: AsyncStream<Job>.Continuation
+    private let worker: Task<Void, Never>
 
     init(maxPending: Int, onResult: @escaping @Sendable (DeviceSendResult) -> Void) {
-        self.maxPending = maxPending
-        self.onResult = onResult
-    }
-
-    nonisolated func enqueue(_ command: DeviceCommand, link: ExternalDevice.Link, password: String?) {
-        Task { await self.add(Job(command: command, link: link, password: password)) }
-    }
-
-    private func add(_ job: Job) async {
-        if pending.count >= maxPending { pending.removeFirst() }
-        pending.append(job)
-        guard !running else { return }
-        running = true
-        while !pending.isEmpty {
-            let next = pending.removeFirst()
-            let result = await DeviceTransport.send(next.command, link: next.link, password: next.password)
-            onResult(result)
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: Job.self, bufferingPolicy: .bufferingNewest(max(maxPending, 1)))
+        self.continuation = continuation
+        worker = Task.detached {
+            for await job in stream {
+                let result = await DeviceTransport.send(job.command, link: job.link, password: job.password)
+                onResult(result)
+            }
         }
-        running = false
+    }
+
+    deinit {
+        continuation.finish()
+        worker.cancel()
+    }
+
+    func enqueue(_ command: DeviceCommand, link: ExternalDevice.Link, password: String?) {
+        continuation.yield(Job(command: command, link: link, password: password))
     }
 }
 

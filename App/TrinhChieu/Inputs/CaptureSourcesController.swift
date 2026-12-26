@@ -85,6 +85,12 @@ import os
     }
     @ObservationIgnored private var sentAudioDelay: Int?
 
+    /// Camera đang cắm, hỏi ở nền có thời hạn, không xin quyền Camera và không đặt lời báo (Kiểm tra trước buổi nhóm dò
+    /// camera thiếu, dò lỗi 25/12 R5). Hộp thêm camera dùng ``cameraCandidates()``.
+    func connectedCameraCandidates() async -> [CameraCandidate] {
+        await cameraSupervisor?.candidates() ?? []
+    }
+
     /// Gắn đọc ghi cài đặt và Hub nguồn vào. Gọi một lần khi khởi động.
     func start(
         hub: InputFrameHub, load: @escaping @MainActor () -> InputSourceList,
@@ -620,12 +626,42 @@ import os
         }
     }
 
+    /// Z24: đọc khung từ GPU và thu nhỏ ở nền, không trên luồng chính; lượt trước chưa xong thì bỏ lượt này.
     private func refreshThumbnails(hub: InputFrameHub) {
-        for (id, status) in statuses where status == .running {
-            if let image = thumbnail(of: id, hub: hub, width: 320) {
+        guard !thumbnailsRendering else { return }
+        let images = statuses.compactMap { id, status -> (InputSourceID, CIImage)? in
+            guard status == .running, let image = Self.ciImage(of: id, hub: hub, width: 320) else { return nil }
+            return (id, image)
+        }
+        guard !images.isEmpty else { return }
+        thumbnailsRendering = true
+        let work = ThumbnailWork(context: ciContext, images: images)
+        Task { [weak self] in
+            let rendered = await Task.detached(priority: .utility) { work.render() }.value
+            guard let self else { return }
+            thumbnailsRendering = false
+            for (id, image) in rendered.pairs where statuses[id] == .running {
                 thumbnails[id] = image
             }
         }
+    }
+
+    @ObservationIgnored private var thumbnailsRendering = false
+
+    private struct ThumbnailWork: @unchecked Sendable {
+        let context: CIContext
+        let images: [(InputSourceID, CIImage)]
+
+        func render() -> RenderedThumbnails {
+            RenderedThumbnails(
+                pairs: images.compactMap { id, image in
+                    context.createCGImage(image, from: image.extent).map { (id, $0) }
+                })
+        }
+    }
+
+    private struct RenderedThumbnails: @unchecked Sendable {
+        let pairs: [(InputSourceID, CGImage)]
     }
 
     /// Ảnh khung mới nhất của `id`, thu về rộng `width` điểm ảnh; `nil` khi chưa có khung.
@@ -636,6 +672,12 @@ import os
     }
 
     private func thumbnail(of id: InputSourceID, hub: InputFrameHub, width: CGFloat) -> CGImage? {
+        guard let image = Self.ciImage(of: id, hub: hub, width: width) else { return nil }
+        return ciContext.createCGImage(image, from: image.extent)
+    }
+
+    /// Ảnh CI (chưa dựng) của khung mới nhất, đã lật dọc và thu về rộng `width`.
+    private static func ciImage(of id: InputSourceID, hub: InputFrameHub, width: CGFloat) -> CIImage? {
         guard let frame = hub.latestTexture(for: id, consumer: .program),
             let image = CIImage(
                 mtlTexture: frame.texture, options: [.colorSpace: CGColorSpace(name: CGColorSpace.sRGB) as Any])
@@ -646,7 +688,7 @@ import os
             by: CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: -image.extent.height)
         )
         .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        return ciContext.createCGImage(flipped, from: flipped.extent)
+        return flipped
     }
 }
 
@@ -765,6 +807,10 @@ private final class PickerObserver: NSObject, SCContentSharingPickerObserver, @u
         let filter: SCContentFilter
     }
 
+    private struct ImageBox: @unchecked Sendable {
+        let image: CGImage
+    }
+
     private struct ShotBox: @unchecked Sendable {
         let filter: SCContentFilter
         let configuration: SCStreamConfiguration
@@ -808,18 +854,11 @@ private final class PickerObserver: NSObject, SCContentSharingPickerObserver, @u
         configuration.height = max(2, Int(960 * size.height / size.width))
         configuration.showsCursor = false
         let shot = ShotBox(filter: box.filter, configuration: configuration)
-        return await withTaskGroup(of: CGImage?.self) { group in
-            group.addTask {
-                try? await SCScreenshotManager.captureImage(
-                    contentFilter: shot.filter, configuration: shot.configuration)
-            }
-            group.addTask {
-                try? await Task.sleep(for: .seconds(3))
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        // Z7: hạn 3 giây thật (nhóm tác vụ chờ cả việc chụp treo nên hạn cũ không có tác dụng).
+        let image = await Preflight.withDeadline(.seconds(3)) {
+            (try? await SCScreenshotManager.captureImage(
+                contentFilter: shot.filter, configuration: shot.configuration)).map(ImageBox.init)
         }
+        return image?.image
     }
 }

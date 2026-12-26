@@ -9,6 +9,8 @@ enum UndoSlot: Hashable, Sendable {
     case presentation, template, plan, playlist, mediaRole, mediaDelete, slideEdit
     /// Chồng hoàn tác của chương trình đang mở.
     case planEdit
+    /// Thay đổi gần nhất của Claude ngoài chương trình đang mở (K7, ``AgentUndo``).
+    case agent
 }
 
 extension AppEnvironment {
@@ -281,7 +283,7 @@ extension AppEnvironment {
     /// (chồng hoàn tác của chương trình có từ trước) đứng sau theo thứ tự cũ.
     func undoNewest() -> Bool {
         let fallback: [UndoSlot] = [
-            .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .planEdit,
+            .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .planEdit, .agent,
         ]
         for slot in undoOrder.newestFirst(fallback) where undo(slot) {
             return true
@@ -299,6 +301,7 @@ extension AppEnvironment {
         case .mediaDelete: return undoMediaDelete()
         case .slideEdit: return undoSlideAttach()
         case .planEdit: return undoPlan()
+        case .agent: return undoAgentChange()
         }
     }
 }

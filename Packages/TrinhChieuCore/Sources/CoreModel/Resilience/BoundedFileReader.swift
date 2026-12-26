@@ -38,23 +38,60 @@ public final class BoundedFileReader: Sendable {
         var stuck: [String: Int] = [:]
     }
 
+    /// `readData` mặc định đọc tối đa `maxBytes + 1` byte: tệp quá trần báo ``BoundedReadError/tooLarge(bytes:limit:)``
+    /// mà không đọc trọn vào bộ nhớ (dò lỗi 25/12, R9: tệp 3 GB mang đuôi ảnh bị đọc hết rồi mới báo).
     public init(
         timeout: Double = BoundedFileReader.defaultTimeout, maxBytes: Int = BoundedFileReader.defaultMaxBytes,
-        readData: @escaping @Sendable (URL) throws -> Data = { try Data(contentsOf: $0) }
+        readData: (@Sendable (URL) throws -> Data)? = nil
     ) {
         self.timeout = timeout
         self.maxBytes = maxBytes
-        self.readData = readData
+        self.readData = readData ?? { url in try Self.readCapped(url, limit: maxBytes) }
     }
 
-    /// Ổ chứa một đường dẫn: `/Volumes/<tên>` cho ổ gắn thêm, `/` cho ổ hệ thống.
+    /// Đọc cả tệp nhưng không quá `limit + 1` byte; quá trần thì ném ``CappedReadError`` kèm kích thước tệp.
+    static func readCapped(_ url: URL, limit: Int) throws -> Data {
+        // Chỉ mở tệp thường (theo liên kết): thư mục báo kích thước vô lý, ống có tên làm lần mở chờ mãi.
+        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let size = try handle.seekToEnd()
+        if size > UInt64(limit) {
+            throw CappedReadError(bytes: Int(clamping: size))
+        }
+        try handle.seek(toOffset: 0)
+        let data = try handle.read(upToCount: limit + 1) ?? Data()
+        if data.count > limit {
+            throw CappedReadError(bytes: data.count)
+        }
+        return data
+    }
+
+    /// Tệp lớn hơn trần (biết được mà chưa đọc trọn).
+    struct CappedReadError: Error {
+        let bytes: Int
+    }
+
+    /// Ổ chứa một đường dẫn, để một ổ kẹt không làm hỏng lần đọc ở ổ khác: `/Volumes/<tên>` cho ổ gắn thêm, thư mục
+    /// của từng dịch vụ đám mây (`~/Library/Mobile Documents/<kho>` của iCloud Drive, `~/Library/CloudStorage/<tên>`),
+    /// còn lại là `/` (ổ máy). Ổ máy không bao giờ bị đánh dấu kẹt: trước đây một tệp iCloud đọc chậm quá 5 giây làm
+    /// mọi lần đọc ảnh trên ổ máy hỏng theo (dò lỗi 25/12, R2).
     public static func volume(of url: URL) -> String {
-        let parts = url.standardizedFileURL.path.split(separator: "/", omittingEmptySubsequences: true)
+        let parts = url.standardizedFileURL.path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
         if parts.count >= 2, parts[0] == "Volumes" {
             return "/Volumes/\(parts[1])"
         }
-        return "/"
+        for (index, part) in parts.enumerated() where index > 0 && parts[index - 1] == "Library" {
+            guard part == "Mobile Documents" || part == "CloudStorage", index + 1 < parts.count else { continue }
+            return "/" + parts[0...(index + 1)].joined(separator: "/")
+        }
+        return systemVolume
     }
+
+    /// Ổ máy: không bao giờ đánh dấu kẹt.
+    public static let systemVolume = "/"
 
     /// Các ổ đang có lần đọc kẹt (để màn điều khiển báo "Không đọc được ổ …").
     public var unresponsiveVolumes: Set<String> {
@@ -84,7 +121,8 @@ public final class BoundedFileReader: Sendable {
     /// Bắt đầu một lần đọc; `deliver` được gọi đúng một lần, trong vòng `timeout` giây.
     private func start(_ url: URL, deliver: @escaping @Sendable (Result<Data, BoundedReadError>) -> Void) {
         let volume = Self.volume(of: url)
-        if state.withLock({ ($0.stuck[volume] ?? 0) > 0 }) {
+        let tracksVolume = volume != Self.systemVolume
+        if tracksVolume, state.withLock({ ($0.stuck[volume] ?? 0) > 0 }) {
             deliver(.failure(.volumeUnresponsive(volume: volume)))
             return
         }
@@ -111,10 +149,12 @@ public final class BoundedFileReader: Sendable {
                 result =
                     data.count > maxBytes
                     ? .failure(.tooLarge(bytes: data.count, limit: maxBytes)) : .success(data)
+            } catch let error as CappedReadError {
+                result = .failure(.tooLarge(bytes: error.bytes, limit: maxBytes))
             } catch {
                 result = .failure(.unreadable(reason: "\(error)"))
             }
-            if !finish(result) {
+            if !finish(result), tracksVolume {
                 // Lần đọc này đã bị tính là kẹt: ổ đã trả lời, gỡ dấu.
                 state.withLock { $0.stuck[volume, default: 1] -= 1 }
             }
@@ -128,7 +168,7 @@ public final class BoundedFileReader: Sendable {
             let marked = once.withLock { done -> Bool in
                 guard !done else { return false }
                 done = true
-                state.withLock { $0.stuck[volume, default: 0] += 1 }
+                if tracksVolume { state.withLock { $0.stuck[volume, default: 0] += 1 } }
                 return true
             }
             if marked {

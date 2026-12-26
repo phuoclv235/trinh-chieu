@@ -76,17 +76,9 @@ extension AppEnvironment {
         guard let device = ptzCameras.first(where: { $0.id == id }) else { return nil }
         let probe = PTZPreset.saving(name: name, thumbnail: nil, into: device.ptzPresets)
         guard let number = probe?.preset.number else { return nil }
-        var fileName: String?
-        if let source = device.inputSourceID,
-            let image = captureSources.snapshot(of: source, hub: zoomSource.hub)
-        {
-            let candidate = PTZPreset.thumbnailFileName(device: id, number: number)
-            if Self.writeJPEG(image, to: PTZState.directory().appendingPathComponent(candidate)) {
-                fileName = candidate
-                ptz.forget(candidate)
-            }
-        }
-        guard let saved = PTZPreset.saving(name: name, thumbnail: fileName, into: device.ptzPresets) else {
+        // Ghi vị trí trước, không chờ ảnh; hình thu nhỏ mã hoá và ghi đĩa ở nền rồi mới gắn vào vị trí (dò lỗi 25/12, D24:
+        // trước đây mã hoá JPEG và ghi ngay trên luồng chính).
+        guard let saved = PTZPreset.saving(name: name, thumbnail: nil, into: device.ptzPresets) else {
             return nil
         }
         var list = settings.value.externalDevices
@@ -95,7 +87,30 @@ extension AppEnvironment {
         setExternalDevices(list)
         ptzSend(.savePreset(saved.preset.number), to: id)
         ptz.lastPreset[id] = saved.preset.number
+        if let source = device.inputSourceID,
+            let image = captureSources.snapshot(of: source, hub: zoomSource.hub)
+        {
+            let candidate = PTZPreset.thumbnailFileName(device: id, number: number)
+            let url = PTZState.directory().appendingPathComponent(candidate)
+            let box = PTZImageBox(image: image)
+            Task { [weak self] in
+                let written = await Task.detached(priority: .utility) { Self.writeJPEG(box.image, to: url) }.value
+                guard written, let self else { return }
+                self.attachPTZThumbnail(candidate, number: number, on: id)
+            }
+        }
         return saved.preset
+    }
+
+    /// Gắn hình thu nhỏ vừa ghi xong vào vị trí nhớ (nếu vị trí còn đó).
+    private func attachPTZThumbnail(_ fileName: String, number: Int, on id: UUID) {
+        var list = settings.value.externalDevices
+        guard let index = list.firstIndex(where: { $0.id == id }),
+            let slot = list[index].ptzPresets.firstIndex(where: { $0.number == number })
+        else { return }
+        list[index].ptzPresets[slot].thumbnail = fileName
+        setExternalDevices(list)
+        ptz.forget(fileName)
     }
 
     /// Xoá vị trí nhớ khỏi danh sách (camera vẫn giữ góc đó trong máy, không sao).
@@ -112,7 +127,7 @@ extension AppEnvironment {
     }
 
     /// Ghi JPEG ở nền gọn (ảnh nhỏ 320 px). Lỗi: `false`, vị trí vẫn được lưu, chỉ thiếu hình.
-    static func writeJPEG(_ image: CGImage, to url: URL) -> Bool {
+    nonisolated static func writeJPEG(_ image: CGImage, to url: URL) -> Bool {
         do {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -127,4 +142,9 @@ extension AppEnvironment {
             destination, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
         return CGImageDestinationFinalize(destination)
     }
+}
+
+/// Ảnh chụp một lần, chỉ đọc, chuyển sang luồng nền để mã hoá JPEG.
+private struct PTZImageBox: @unchecked Sendable {
+    let image: CGImage
 }

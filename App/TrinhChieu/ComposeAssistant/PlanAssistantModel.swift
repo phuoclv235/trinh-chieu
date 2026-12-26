@@ -81,7 +81,9 @@ import Scripture
                 return
             }
             self.timedOut = false
-            self.draft = result
+            var next = result
+            next.keepChoices(from: self.draft)
+            self.draft = next
         }
     }
 

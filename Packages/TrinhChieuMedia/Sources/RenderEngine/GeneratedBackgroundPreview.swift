@@ -14,6 +14,10 @@ import os
     private var background: GeneratedBackground?
     private var timer: Timer?
     private var startedAt = CACurrentMediaTime()
+    /// Số khung đã gửi GPU mà chưa xong. `nextDrawable()` chạy trên luồng chính và chờ tới 1 giây khi hết drawable
+    /// (GPU bận vì đầu ra), nên chỉ xin drawable khi còn dư (dò lỗi 25/12, M28); GPU bận thì bỏ khung xem trước.
+    private let inFlight = OSAllocatedUnfairLock(initialState: 0)
+    private static let maxInFlight = 2
 
     init(gpu: GPUContext, pipeline: (any MTLRenderPipelineState)?) {
         self.gpu = gpu
@@ -27,6 +31,7 @@ import os
         layer.backgroundColor = CGColor(gray: 0, alpha: 1)
         layer.contentsGravity = .resizeAspect
         layer.drawableSize = CGSize(width: 960, height: 540)
+        layer.maximumDrawableCount = 3
         self.layer = layer
     }
 
@@ -52,9 +57,13 @@ import os
     }
 
     private func tick() {
-        guard let background, let pipeline, let drawable = layer.nextDrawable(),
+        guard let background, let pipeline, inFlight.withLock({ $0 }) < Self.maxInFlight,
+            let drawable = layer.nextDrawable(),
             let buffer = gpu.commandQueue.makeCommandBuffer()
         else { return }
+        inFlight.withLock { $0 += 1 }
+        let counter = inFlight
+        buffer.addCompletedHandler { _ in counter.withLock { $0 -= 1 } }
         buffer.label = "Xem sống Nền chuyển động"
         let time =
             background.isStill

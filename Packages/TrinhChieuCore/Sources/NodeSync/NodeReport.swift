@@ -185,6 +185,9 @@ public struct NodeReport: Sendable, Equatable, Codable {
     public var decode: NodeDecodeReport?
     /// Các nguồn đang nhận, theo hồ sơ (TM.17). Tối đa ``NodeReceivedInput/maxItems`` mục, mục hỏng bị bỏ.
     public private(set) var inputs: [NodeReceivedInput]?
+    /// Số địa chỉ tự nhận là máy chủ mà không chứng minh được trong 10 phút gần nhất (TM.19, tuỳ chọn): kẹp 0 đến 99,
+    /// chỉ ghi khi lớn hơn 0.
+    public private(set) var unverifiedMasters: Int?
     /// Có mảng bị cắt bớt vì vượt `maxEntries`.
     public private(set) var truncated: Bool
 
@@ -210,6 +213,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         presenting: NodePresentingReport? = nil,
         decode: NodeDecodeReport? = nil,
         inputs: [NodeReceivedInput]? = nil,
+        unverifiedMasters: Int? = nil,
         truncated: Bool = false
     ) {
         self.nodeID = nodeID
@@ -229,6 +233,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         self.presenting = presenting
         self.decode = decode
         self.inputs = inputs.map(NodeReceivedInput.cleaned)
+        self.unverifiedMasters = unverifiedMasters.map { min(max($0, 0), 99) }.flatMap { $0 > 0 ? $0 : nil }
         var cut = truncated
         self.missingMedia = Self.capped(missingMedia, &cut)
         self.missingFonts = Self.capped(missingFonts, &cut)
@@ -240,6 +245,11 @@ public struct NodeReport: Sendable, Equatable, Codable {
     /// Đặt danh sách camera (đã làm sạch như khi dựng).
     public mutating func setCameras(_ list: [NodeCameraInfo]?) {
         cameras = list.map(NodeCameraInfo.cleaned)
+    }
+
+    /// Đặt số địa chỉ chứng minh hỏng (TM.19), kẹp như khi dựng.
+    public mutating func setUnverifiedMasters(_ count: Int) {
+        unverifiedMasters = count > 0 ? min(count, 99) : nil
     }
 
     /// Đặt các nguồn đang nhận (đã làm sạch như khi dựng).
@@ -277,6 +287,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         case presenting
         case decode
         case inputs
+        case unverifiedMasters
         case truncated
     }
 
@@ -323,6 +334,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
             decode: (try? container.decodeIfPresent(NodeDecodeReport.self, forKey: .decode)) ?? nil,
             inputs: ((try? container.decodeIfPresent([NodeLenientElement<NodeReceivedInput>].self, forKey: .inputs))
                 ?? nil)?.compactMap(\.value),
+            unverifiedMasters: (try? container.decodeIfPresent(Int.self, forKey: .unverifiedMasters)) ?? nil,
             truncated: try container.decodeIfPresent(Bool.self, forKey: .truncated) ?? false
         )
     }
@@ -354,6 +366,7 @@ public struct NodeReport: Sendable, Equatable, Codable {
         try container.encodeIfPresent(presenting, forKey: .presenting)
         try container.encodeIfPresent(decode, forKey: .decode)
         try container.encodeIfPresent(inputs, forKey: .inputs)
+        try container.encodeIfPresent(unverifiedMasters, forKey: .unverifiedMasters)
         try container.encode(truncated, forKey: .truncated)
     }
 }

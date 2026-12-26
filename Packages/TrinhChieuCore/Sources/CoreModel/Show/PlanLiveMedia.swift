@@ -28,7 +28,7 @@ public enum PlanLiveMedia {
             }
             guard !candidates.isEmpty else { continue }
             let chosen = preferred.lazy.compactMap { id in candidates.first { $0.id == id } }.first ?? candidates[0]
-            if best == nil || since > best!.startedAt {
+            if best.map({ since > $0.startedAt }) ?? true {
                 best = Hit(itemID: chosen.id, layer: layer, startedAt: since)
             }
         }

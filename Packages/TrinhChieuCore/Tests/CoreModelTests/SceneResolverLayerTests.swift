@@ -306,6 +306,17 @@ struct SceneResolverLayerTests {
         #expect(scene.layers.map(\.key) == [3, 2, 4].map(fixedID))
     }
 
+    @Test("P7: nguồn phủ kín nhưng bật Khoá màu: vẫn vẽ nền trang bên dưới")
+    func keyedInputKeepsBackground() {
+        let look = Self.look([
+            Self.region(1, .background), Self.region(2, .input(.zoomWindow)), Self.region(3, .slide),
+        ])
+        let harness = Self.harness(look)
+        harness.library.provider.keyedInputs = [.zoomWindow]
+        harness.controller.send(.setInputLive(.zoomWindow, true))
+        #expect(harness.program.layers.map(\.kind) == [.background, .slide, .zoom])
+    }
+
     @Test("Bố cục không có vùng cho nguồn: nguồn ghim không bị nền trang che, kể cả sau khi tắt trang chiếu")
     func inputWithoutRegionStaysVisible() throws {
         let look = Self.look([

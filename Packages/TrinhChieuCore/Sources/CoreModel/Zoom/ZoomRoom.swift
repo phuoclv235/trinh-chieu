@@ -179,6 +179,15 @@ public struct ZoomRoomBook: Sendable, Hashable, Codable {
         rooms.removeAll { $0.id == id }
     }
 
+    /// Đặt dấu "có mật khẩu" của một phòng đã lưu. ``save(_:)`` chỉ thêm dấu (lần vào không gõ mật khẩu không làm mất
+    /// mật khẩu cũ), nên bỏ mật khẩu phải qua hàm này (L18).
+    public mutating func setHasPasscode(_ value: Bool, for id: UUID) {
+        guard let index = rooms.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        rooms[index].hasPasscode = value
+    }
+
     public mutating func move(_ id: UUID, to index: Int) {
         guard let from = rooms.firstIndex(where: { $0.id == id }) else {
             return

@@ -315,6 +315,16 @@ struct RecordingChapterLogTests {
         #expect(early.render(part: 3).isEmpty && early.render(part: -1).isEmpty)
     }
 
+    @Test("Z17: hai mục liền nhau trùng tên vẫn là hai chương; cùng một mục báo lại không thêm dòng")
+    func sameTitleNextItem() {
+        var log = RecordingChapterLog()
+        log.beginPart(at: 0)
+        log.itemChanged(title: "Thánh ca", index: 0, at: 0)
+        log.itemChanged(title: "Thánh ca", index: 1, at: 300)
+        log.itemChanged(title: "Thánh ca", index: 1, at: 320)
+        #expect(log.render(part: 0) == "00:00:00 Thánh ca\n00:05:00 Thánh ca")
+    }
+
     @Test("Đổi mục liên tục: dưới 10 giây giữ mốc sau; trở về mục cũ không lặp dòng")
     func rapidChanges() {
         var log = RecordingChapterLog()

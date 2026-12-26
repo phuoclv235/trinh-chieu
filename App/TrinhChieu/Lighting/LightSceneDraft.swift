@@ -159,7 +159,9 @@ enum LightSceneEditing {
             let tail =
                 untouched.isEmpty
                 ? ""
-                : " Nhóm \(untouched.map(\.name).joined(separator: ", ")) không nhắc tới nên giữ theo cảnh nền."
+                : " "
+                    + UIText.s(
+                        "Nhóm %@ không nhắc tới nên giữ theo cảnh nền.", untouched.map(\.name).joined(separator: ", "))
             result.append(
                 SceneIssue(
                     kind: .groupUntouched, severity: .hint, groupIDs: untouched.map(\.id), fixtureIDs: [],

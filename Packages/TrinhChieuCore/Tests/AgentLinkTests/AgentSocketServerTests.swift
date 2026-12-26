@@ -196,7 +196,7 @@ struct AgentSocketServerTests {
         #expect(await client.next() == nil)
     }
 
-    @Test("Tối đa 2 kết nối; kết nối thứ ba bị đóng")
+    @Test("Tối đa 4 kết nối; kết nối thừa nhận dòng busy rồi bị đóng, không treo (K14)")
     func connectionLimit() async throws {
         let directory = makeDirectory()
         let server = makeServer(directory)
@@ -207,18 +207,23 @@ struct AgentSocketServerTests {
         }
         let token = readToken(server)
         var open: [TestClient] = []
-        for index in 0..<2 {
+        for index in 0..<AgentLimits.maxConnections {
             let client = try #require(TestClient(path: server.socketPath))
             client.send(AgentHello.line(token: token))
             client.send(#"{"jsonrpc":"2.0","id":\#(index),"method":"ping"}"#)
             #expect(await client.next() != nil)
             open.append(client)
         }
-        let third = try #require(TestClient(path: server.socketPath))
-        third.send(AgentHello.line(token: token))
-        third.send(#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#)
-        #expect(await third.next() == nil)
-        #expect(open.count == 2)
+        let extra = try #require(TestClient(path: server.socketPath))
+        extra.send(AgentHello.line(token: token))
+        extra.send(#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#)
+        #expect(await extra.next() == AgentHello.busyLine)
+        #expect(await extra.next() == nil)
+        #expect(open.count == AgentLimits.maxConnections)
+        // Sai mã khi đã đủ kết nối: vẫn đóng im lặng (mục 4.4), không lộ là mã sai hay đủ chỗ.
+        let wrong = try #require(TestClient(path: server.socketPath))
+        wrong.send(AgentHello.line(token: String(repeating: "0", count: AgentToken.hexLength)))
+        #expect(await wrong.next() == nil)
     }
 
     @Test("Ổ cắm cũ còn lại (app tắt đột ngột): mở lại được; liên kết mềm ở chỗ ổ cắm: từ chối")

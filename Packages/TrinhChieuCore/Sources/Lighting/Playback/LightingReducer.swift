@@ -128,6 +128,11 @@ public enum LightingReducer {
         }
     }
 
+    private struct HeadKey: Hashable {
+        var fixtureID: UUID
+        var head: Int?
+    }
+
     /// Cảnh nền mới thay cảnh nền cũ bằng mờ chéo; cảnh mới kế thừa mọi khoá cảnh cũ mà nó không đặt.
     static func replaceBase(
         sceneID: UUID, name: String, own: [AttributeKey: LightValue], fadeIn: Double, state: inout LightingPlayback,
@@ -135,7 +140,21 @@ public enum LightingReducer {
     ) {
         var carried: [AttributeKey: LightValue] = [:]
         if let old = state.base {
-            carried = old.values.filter { own[$0.key] == nil }
+            // D16: cảnh mới đặt màu cho một đầu đèn thì không kế thừa thuộc tính màu nào khác của đầu đó (sắc trắng
+            // ấm lạnh, kênh màu riêng), để màu mới không bị sắc trắng cảnh cũ đè.
+            let colored = Set(
+                own.keys.filter { $0.attribute.family == .color }.map {
+                    HeadKey(fixtureID: $0.fixtureID, head: $0.head)
+                })
+            carried = old.values.filter { entry in
+                guard own[entry.key] == nil else { return false }
+                if entry.key.attribute.family == .color,
+                    colored.contains(HeadKey(fixtureID: entry.key.fixtureID, head: entry.key.head))
+                {
+                    return false
+                }
+                return true
+            }
             state.outgoing.append(old)
             if state.outgoing.count > LightingPlayback.maxOutgoing {
                 state.outgoing.removeFirst(state.outgoing.count - LightingPlayback.maxOutgoing)

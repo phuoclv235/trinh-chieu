@@ -193,3 +193,62 @@ struct WatchingTests {
         await store.close()
     }
 }
+
+/// Dò lỗi 25/12, T11 và ổ thư viện gắn lại.
+@Suite("LibraryStore: nhớ tệp media có, theo dõi lại khi gắn ổ")
+@MainActor
+struct MediaPresenceWatchingTests {
+    @Test("Tệp media bị xoá ngoài Hệ thống: sự kiện của tệp làm quên lần kiểm, mediaURL trả nil")
+    func forgetsDeletedMediaFile() async throws {
+        let dir = try TemporaryDirectory()
+        let watcher = ManualFileWatcher()
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: watcher, configuration: testConfiguration(clock: FakeClock()))
+        let source = dir.url.appendingPathComponent("../nguon-\(UUID().uuidString).png").standardizedFileURL
+        try Data((0..<2_000).map { UInt8($0 % 13) }).write(to: source)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let info = try await store.importMedia(from: source)
+        let stored = try #require(store.mediaURL(info.id))
+        // Lần gọi sau dùng lần kiểm đã nhớ.
+        #expect(store.mediaPresence[info.id] == true)
+        try FileManager.default.removeItem(at: stored)
+        let changes = store.changes
+        watcher.send(changedFile: stored)
+        await store.waitForFileEvents(count: 1)
+        #expect(store.mediaPresence[info.id] == nil)
+        #expect(store.mediaURL(info.id) == nil)
+        await store.close()
+        var received: [LibraryChange] = []
+        for await change in changes {
+            received.append(change)
+        }
+        #expect(received.contains(LibraryChange(reason: .reloaded, mediaIDs: [info.id])))
+    }
+
+    @Test("Theo dõi lại sau khi gắn ổ: luồng mới nhận sự kiện, quét lại cả thư viện")
+    func restartWatchingRescans() async throws {
+        let dir = try TemporaryDirectory()
+        let watcher = ManualFileWatcher()
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: watcher, configuration: testConfiguration(clock: FakeClock()))
+        store.save(makeSong(1))
+        await store.flush()
+        let song = try #require(store.presentations.values.first)
+        store.mediaPresence[MediaID("aaaaaaaaaaaa")] = true
+        var external = song
+        external.title = "Ngợi khen Chúa"
+        try writeDocument(external, to: dir.url, path: "presentations/\(song.id.uuidString).json")
+        await store.restartWatching()
+        #expect(store.presentations[song.id]?.title == "Ngợi khen Chúa")
+        #expect(store.mediaPresence.isEmpty)
+        // Luồng theo dõi mới vẫn nhận sự kiện.
+        var again = external
+        again.title = "Hồng ân"
+        try writeDocument(again, to: dir.url, path: "presentations/\(song.id.uuidString).json")
+        let before = store.processedFileEvents
+        watcher.send(changedFile: dir.url.appendingPathComponent("presentations/\(song.id.uuidString).json"))
+        await store.waitForFileEvents(count: before + 1)
+        #expect(store.presentations[song.id]?.title == "Hồng ân")
+        await store.close()
+    }
+}

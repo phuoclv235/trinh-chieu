@@ -36,21 +36,27 @@ public struct StageAudioPolicy: Sendable, Hashable, Codable {
         case .everyone:
             chosen = present
         case .onStage:
-            chosen = Self.people(in: frame.targets)
+            chosen = Self.people(in: frame.targets, roster: roster)
         case .featured:
             let main = frame.targets.filter { $0.role == .main }
-            chosen = Self.people(in: main.isEmpty ? frame.targets : main)
+            chosen = Self.people(in: main.isEmpty ? frame.targets : main, roster: roster)
         case .speaker:
             chosen = speaker.map { Set([$0]) } ?? []
         }
         return chosen.intersection(present).subtracting(muted)
     }
 
-    private static func people(in targets: [StageTarget]) -> Set<UInt32> {
+    /// Người có khung; màn chia sẻ trên Sân khấu tính người chia sẻ (L22: tiếng chia sẻ đi theo người đó).
+    private static func people(in targets: [StageTarget], roster: ZoomRoster) -> Set<UInt32> {
         var result: Set<UInt32> = []
         for target in targets {
-            if case .participant(let id) = target.id {
+            switch target.id {
+            case .participant(let id):
                 result.insert(id)
+            case .share(let shareID):
+                if let owner = roster.shares.first(where: { $0.id == shareID })?.ownerID {
+                    result.insert(owner)
+                }
             }
         }
         return result

@@ -124,8 +124,13 @@ import os
 
     /// Dùng địa chỉ nhập tay vừa thử được (bấm Nối): `NodeClient` đang tìm thì nối ngay.
     func useManual(_ endpoint: NodeMasterEndpoint?) {
-        manualEndpoint = endpoint
-        if let endpoint {
+        // TM.19: địa chỉ người trực gõ thì không so `addr` của câu chứng minh (đường VPN có thể đổi địa chỉ).
+        manualEndpoint = endpoint.map { typed in
+            var manual = typed
+            manual.source = .manual
+            return manual
+        }
+        if let endpoint = manualEndpoint {
             send(.masterFound(endpoint))
         }
     }

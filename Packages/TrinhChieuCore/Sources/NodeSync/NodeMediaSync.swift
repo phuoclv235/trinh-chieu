@@ -341,12 +341,19 @@ public actor NodeMediaSyncer {
             _ = await store.reconcile(with: manifest)
             reconciledVersion = manifest.version
         }
-        let snapshot = await store.snapshot()
+        var snapshot = await store.snapshot()
         let blocked = await store.blocked(in: manifest)
-        let plan = MediaSyncPlanner.plan(
+        var plan = MediaSyncPlanner.plan(
             manifest: manifest, cache: snapshot, urgent: urgent, blocked: blocked, limits: limits)
-        if !plan.evictions.isEmpty {
+        // C13: dọn bộ đệm xong thì lập lại kế hoạch và làm mới bảng tệp, để cảnh còn trỏ tệp vừa xoá không được coi
+        // là đủ media.
+        let evicted = !plan.evictions.isEmpty
+        if evicted {
             await store.remove(plan.evictions)
+            snapshot = await store.snapshot()
+            plan = MediaSyncPlanner.plan(
+                manifest: manifest, cache: snapshot, urgent: urgent, blocked: blocked, limits: limits)
+            if !plan.evictions.isEmpty { await store.remove(plan.evictions) }
         }
         if !plan.discardPartials.isEmpty {
             await store.discardPartials(plan.discardPartials)
@@ -357,10 +364,10 @@ public actor NodeMediaSyncer {
                 !skipped.contains(MediaCacheKey(id: $0.id, etag: $0.etag))
             })
         else {
-            await publish(downloading: nil, report: report)
+            await publish(downloading: nil, report: report, force: evicted)
             return .upToDate
         }
-        await publish(downloading: download.id, report: report)
+        await publish(downloading: download.id, report: report, force: evicted)
         guard let offset = await store.beginDownload(download) else {
             skipped.insert(MediaCacheKey(id: download.id, etag: download.etag))
             return .skipped(download.id)

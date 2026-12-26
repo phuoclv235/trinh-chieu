@@ -20,7 +20,9 @@ struct WebPagePolicyTests {
         #expect(accepted("kahoot.it") == "https://kahoot.it")
         #expect(accepted("  HTTPS://Kahoot.IT/Join?pin=123  ") == "https://kahoot.it/Join?pin=123")
         #expect(accepted("slido.com:8443/event") == "https://slido.com:8443/event")
-        #expect(accepted("localhost:8080/remote") == "https://localhost:8080/remote")
+        // P27: máy nội bộ gõ thiếu lược đồ thì dùng http.
+        #expect(accepted("localhost:8080/remote") == "http://localhost:8080/remote")
+        #expect(accepted("192.168.1.20/score") == "http://192.168.1.20/score")
     }
 
     @Test("http chỉ cho máy này và mạng nội bộ")
@@ -34,6 +36,8 @@ struct WebPagePolicyTests {
         }
         for remote in [
             "http://kahoot.it", "http://172.32.0.1", "http://8.8.8.8", "http://[2001:db8::1]", "http://192.169.0.1",
+            // P27: số 0 đứng đầu là hệ tám; nhóm đầu IPv6 rỗng không phải fc00::/7.
+            "http://010.1.2.3", "http://[::fc00:1]",
         ] {
             #expect(rejection(remote) == .insecureRemote, "\(remote)")
         }

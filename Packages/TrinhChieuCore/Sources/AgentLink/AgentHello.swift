@@ -8,6 +8,17 @@ public enum AgentHello {
         AgentJSON.object(["agentLink": .integer(version), "token": .string(token)]).line()
     }
 
+    /// Dòng máy chủ gửi trước khi đóng một kết nối đúng mã nhưng đã đủ ``AgentLimits/maxConnections`` kết nối:
+    /// `{"agentLink":1,"error":"busy"}`. Sai mã hay đang tạm ngừng nhận thì vẫn đóng im lặng (mục 4.4).
+    public static let busyLine = AgentJSON.object(["agentLink": .integer(version), "error": .string("busy")]).line()
+
+    /// Dòng từ máy chủ là lời từ chối ``busyLine``.
+    public static func isBusy(_ line: String) -> Bool {
+        guard line.utf8.count <= 256, let json = AgentJSON.parse(line), json["agentLink"]?.integerValue == version
+        else { return false }
+        return json["error"]?.stringValue == "busy"
+    }
+
     /// Mã trong dòng mở đầu; `nil` nếu dòng sai dạng hay sai phiên bản.
     public static func token(in line: String) -> String? {
         guard line.utf8.count <= 256, let json = AgentJSON.parse(line), json["agentLink"]?.integerValue == version,

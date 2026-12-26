@@ -122,6 +122,48 @@ struct NodeHubTests {
         #expect(await hub.currentScenes(for: F.nodeA).map(\.scene.revision) == [20])
     }
 
+    @Test("C6: máy con không đọc, hơn 8 tin có lẫn đổi vai, tuỳ chọn, tắt Ảnh thử, Danh sách: đọc hết thì bằng máy chủ")
+    func overflowKeepsState() async throws {
+        let hub = makeHub(maxQueue: 8)
+        await hub.setOptions(NodeOptions(audio: false))
+        await hub.setTestPattern(NodeTestPattern(displays: ["D1"]), for: F.nodeA)
+        let slow = try #require(await subscribe(hub, F.nodeA, Self.programOnly))
+        _ = await hub.takePending(slow)
+        for revision in 1...6 {
+            await hub.publish(F.publication(UInt64(revision), stage: 0), now: F.t0)
+        }
+        _ = await hub.assignmentChanged(nodeID: F.nodeA, assignment: Self.stageOnly, now: F.t0)
+        await hub.setOptions(NodeOptions(audio: true))
+        await hub.setTestPattern(NodeTestPattern(displays: []), for: F.nodeA)
+        await hub.setManifest(MediaManifest(version: 3, items: [F.item("clip", bytes: 10)]))
+        for revision in 7...20 {
+            await hub.publish(F.publication(UInt64(revision), stage: UInt64(revision)), now: F.t0)
+        }
+        let backlog = await hub.takePending(slow)
+        #expect(backlog.first?.event == NodeEventName.resync)
+        let notice = try #require(NodeCoding.decode(NodeResyncNotice.self, from: backlog[0].data))
+        #expect(notice.state == 1)
+        // Máy con dựng lại trạng thái từ những gì đọc được.
+        var assignment: NodeAssignment?
+        var options: NodeOptions?
+        var pattern: NodeTestPattern?
+        var manifest: Int?
+        for message in backlog {
+            switch message.event {
+            case NodeEventName.assign: assignment = NodeCoding.decode(NodeAssignment.self, from: message.data)
+            case NodeEventName.config: options = NodeCoding.decode(NodeOptions.self, from: message.data)
+            case NodeEventName.testPattern: pattern = NodeCoding.decode(NodeTestPattern.self, from: message.data)
+            case NodeEventName.manifest:
+                manifest = NodeCoding.decode(NodeManifestNotice.self, from: message.data).map { Int($0.version) }
+            default: break
+            }
+        }
+        #expect(assignment?.displays == Self.stageOnly.displays)
+        #expect(options?.audio == true)
+        #expect(pattern?.displays.isEmpty == true)
+        #expect(manifest == 3)
+    }
+
     @Test("Đổi gán vai gửi assign và cảnh của đích mới")
     func reassign() async throws {
         let hub = makeHub()

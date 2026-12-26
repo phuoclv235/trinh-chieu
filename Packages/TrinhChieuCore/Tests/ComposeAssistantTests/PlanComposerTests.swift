@@ -26,6 +26,17 @@ struct PlanComposerTests {
         #expect(invalid.issues.contains { $0.code == .timeUnreadable && $0.line == 1 })
     }
 
+    @Test("K2: mục đầu dạng số-số (câu Kinh Thánh, số bài) không bị hiểu là ngày; ngày cuối dòng vẫn nhận")
+    func rangesAreNotDates() {
+        let verse = plan("Thi Thiên 100:1-5\nTôn vinh")
+        #expect(verse.date == nil)
+        #expect(verse.title != "Thi Thiên")
+        let songs = plan("Tôn vinh 2-3 bài\nCầu nguyện")
+        #expect(songs.date == nil)
+        #expect(plan("Chương trình Chúa Nhật 27-12\n8:00 Chào mừng").date == "2026-12-27")
+        #expect(plan("Chương trình ngày 27-12 buổi sáng\n8:00 Chào mừng").date == "2026-12-27")
+    }
+
     @Test("Các dạng giờ: 8:30, 8.30, 8h, 8g30, 8 giờ 30; dải giờ cho thời lượng; giờ sai báo lỗi")
     func times() {
         let draft = plan("8:30 Chào mừng\n8.40 Cầu nguyện\n9h Tôn vinh\n9g30 Sứ điệp\n10 giờ 15 Thông báo")
@@ -162,6 +173,20 @@ struct PlanComposerTests {
         draft.choose(songID(3), forRow: row.id)
         #expect(draft.rows.first?.status == .matched)
         #expect(draft.stats.matched == 1)
+    }
+
+    @Test("K11: dựng lại bản nháp giữ bài đã chọn cho dòng Chưa chắc")
+    func keepChoices() throws {
+        var first = plan("8:00 TC 34")
+        let row = try #require(first.rows.first)
+        first.choose(songID(3), forRow: row.id)
+        var again = plan("8:00 TC 34")
+        #expect(again.rows.first?.status == .uncertain)
+        again.keepChoices(from: first)
+        #expect(again.rows.first?.status == .matched)
+        var other = plan("8:00 TC 34")
+        other.keepChoices(from: plan("8:00 TC 34"))
+        #expect(other.rows.first?.status == .uncertain)
     }
 
     @Test("Mã dòng tất định: dán lại cùng văn bản ra cùng bản nháp")

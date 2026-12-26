@@ -173,7 +173,8 @@ public actor NodeRegistry {
     /// Độ dài tên máy con tối đa (ký tự).
     public static let maxNameLength = 64
     /// Tên khi máy con không gửi tên dùng được.
-    public static let defaultName = UIText.t("Máy con")
+    /// Lưu vào danh sách máy đã ghép nên không dịch (P31: bản Anh "Nodes" là số nhiều, và tên lưu không đổi theo ngôn ngữ).
+    public static let defaultName = "Máy con"
     /// Số byte ngẫu nhiên của mã thiết bị.
     public static let tokenBytes = 32
     /// Độ dài mã thiết bị đã mã hoá base64url không đệm.
@@ -201,6 +202,10 @@ public actor NodeRegistry {
         var token: String
     }
 
+    /// Số dấu đã gỡ giữ tối đa và thời hạn của mỗi dấu (TM.19 mục 4.4).
+    public static let maxRevokedMarks = 16
+    public static let revokedMarkLifetime: TimeInterval = 30 * 24 * 3600
+
     public let limits: Limits
     public let masterID: UUID
     public let masterName: String
@@ -208,6 +213,10 @@ public actor NodeRegistry {
     private let makeUUID: @Sendable () -> UUID
     private var pending: [Pending] = []
     private var entries: [Entry] = []
+    /// Dấu đã gỡ (TM.19): mã đã chết của máy con bị gỡ, chỉ để ký `status: revoked`, không qua được `authenticate`.
+    private var revokedMarks: [NodeRegistryArchive.Revoked] = []
+    /// Máy con đã hỏi `prove` từ lúc mở (TM.19): máy con bản cũ không hỏi, thẻ của nó nhắc cập nhật.
+    private var provers: Set<NodeID> = []
 
     public init(
         masterID: UUID,
@@ -230,7 +239,8 @@ public actor NodeRegistry {
 
     // MARK: - Yêu cầu ghép
 
-    /// Máy con gửi yêu cầu ghép (`POST /node/pair`). Cùng `nodeID` gửi lại thì thay yêu cầu cũ của nó. `address` (địa
+    /// Máy con gửi yêu cầu ghép (`POST /node/pair`). Cùng `nodeID` gửi lại từ cùng địa chỉ thì thay yêu cầu chưa duyệt cũ
+    /// của nó. `address` (địa
     /// chỉ máy gọi) và `displays` (màn máy con báo kèm, TM.6) chỉ để hiện cho người trực; máy con bản cũ không gửi.
     public func requestPairing(
         nodeID: NodeID,
@@ -253,7 +263,10 @@ public actor NodeRegistry {
             return .full
         }
         dropExpired(now: now)
-        pending.removeAll { $0.nodeID == nodeID }
+        // C8: yêu cầu chưa xác thực chỉ thay được yêu cầu chưa duyệt của cùng máy gửi từ cùng địa chỉ; yêu cầu đã duyệt
+        // (chờ máy con lấy mã) và yêu cầu từ địa chỉ khác giữ nguyên, để máy lạ mượn `nodeID` không xoá được chúng.
+        let cleaned = address.flatMap(Self.cleanAddress)
+        pending.removeAll { $0.nodeID == nodeID && $0.token == nil && $0.address == cleaned }
         if link == .far, pending.filter({ $0.link == .far && $0.token == nil }).count >= limits.maxPendingFar {
             return .busy
         }
@@ -309,6 +322,8 @@ public actor NodeRegistry {
         let request = pending[index]
         let token = makeToken()
         let node: PairedNode
+        // Ghép lại cùng máy: bỏ dấu đã gỡ cũ (TM.19).
+        revokedMarks.removeAll { $0.nodeID == request.nodeID }
         if let existing = entries.firstIndex(where: { $0.node.id == request.nodeID }) {
             // Máy con đã ghép mà mất mã (cài lại, xoá Keychain): cấp mã mới, giữ vai đã gán.
             entries[existing].token = token
@@ -403,13 +418,63 @@ public actor NodeRegistry {
         return true
     }
 
-    /// Gỡ máy con: mã thiết bị chết ngay. Trả `false` nếu không có.
+    /// Gỡ máy con: mã thiết bị chết ngay. Giữ dấu đã gỡ (TM.19) để máy con đang tắt lúc bị gỡ, khi bật lên hỏi
+    /// `prove`, nhận được câu `revoked` có chữ ký. Trả `false` nếu không có.
     @discardableResult
-    public func revoke(_ nodeID: NodeID) -> Bool {
-        let before = entries.count
+    public func revoke(_ nodeID: NodeID, now: Date = Date()) -> Bool {
+        let removed = entries.filter { $0.node.id == nodeID }
         entries.removeAll { $0.node.id == nodeID }
         pending.removeAll { $0.nodeID == nodeID }
-        return entries.count != before
+        if let entry = removed.first {
+            revokedMarks.removeAll { $0.nodeID == nodeID }
+            revokedMarks.append(NodeRegistryArchive.Revoked(nodeID: nodeID, token: entry.token, revokedAt: now))
+            trimRevoked(now: now)
+        }
+        return !removed.isEmpty
+    }
+
+    /// Câu trả lời `POST /node/prove` (TM.19 mục 4.1) cho máy con `nodeID`: ký bằng mã của nó khi còn ghép
+    /// (`paired`), hay bằng mã đã chết khi còn dấu đã gỡ (`revoked`). Không biết máy này thì `nil` (`unknown-node`).
+    public func proveReply(
+        nodeID: NodeID, nonce: String, term: Int, epoch: UUID, addr: String, now: Date
+    ) -> NodeProveReply? {
+        trimRevoked(now: now)
+        let status: NodeProof.Status
+        let token: String
+        if let entry = entries.first(where: { $0.node.id == nodeID }) {
+            status = .paired
+            token = entry.token
+            provers.insert(nodeID)
+        } else if let mark = revokedMarks.last(where: { $0.nodeID == nodeID }) {
+            status = .revoked
+            token = mark.token
+        } else {
+            return nil
+        }
+        let message = NodeProof.message(
+            status: status, nodeID: nodeID, nonce: nonce, masterID: masterID, term: term, epoch: epoch, addr: addr)
+        return NodeProveReply(
+            addr: addr, epoch: epoch, masterID: masterID, proof: NodeProof.sign(token: token, message: message),
+            status: status, term: term)
+    }
+
+    /// Máy con này đã từng hỏi `prove` từ lúc mở; `false` thì là bản cũ (hay chưa nối lần nào), thẻ của nó nhắc cập
+    /// nhật (``NodeHostText/updateNodeHint``).
+    public func hasProved(_ nodeID: NodeID) -> Bool {
+        provers.contains(nodeID)
+    }
+
+    /// Mọi máy con đã hỏi `prove` từ lúc máy chủ mở (thẻ máy con ở Cài đặt).
+    public var provedNodeIDs: Set<NodeID> { provers }
+
+    /// Dấu đã gỡ còn giữ (để test và Cài đặt).
+    public var revokedNodeIDs: [NodeID] { revokedMarks.map(\.nodeID) }
+
+    private func trimRevoked(now: Date) {
+        revokedMarks.removeAll { now.timeIntervalSince($0.revokedAt) >= Self.revokedMarkLifetime }
+        if revokedMarks.count > Self.maxRevokedMarks {
+            revokedMarks.removeFirst(revokedMarks.count - Self.maxRevokedMarks)
+        }
     }
 
     /// Gán một màn của máy con chiếu một Đầu ra đích; `target` `nil` là Không dùng. Trả vai mới của cả máy con, hoặc
@@ -466,7 +531,8 @@ public actor NodeRegistry {
 
     /// Dạng lưu (ứng dụng cất Keychain).
     public var archive: NodeRegistryArchive {
-        NodeRegistryArchive(nodes: entries.map { NodeRegistryArchive.Node(node: $0.node, token: $0.token) })
+        NodeRegistryArchive(
+            nodes: entries.map { NodeRegistryArchive.Node(node: $0.node, token: $0.token) }, revoked: revokedMarks)
     }
 
     /// Nạp danh sách đã lưu. Bỏ mục mã sai dạng, trùng mã hay trùng `nodeID`; giữ tối đa `maxNodes`. Trả số mục bị
@@ -487,6 +553,14 @@ public actor NodeRegistry {
         }
         entries = kept
         pending = []
+        // Dấu đã gỡ: mã đúng dạng, không trùng máy còn ghép, giữ dấu mới nhất của mỗi máy, tối đa `maxRevokedMarks`.
+        var marks: [NodeRegistryArchive.Revoked] = []
+        for mark in archive.revoked.sorted(by: { $0.revokedAt < $1.revokedAt })
+        where Self.isWellFormedToken(mark.token) && !kept.contains(where: { $0.node.id == mark.nodeID }) {
+            marks.removeAll { $0.nodeID == mark.nodeID }
+            marks.append(mark)
+        }
+        revokedMarks = Array(marks.suffix(Self.maxRevokedMarks))
         return archive.nodes.count - kept.count
     }
 

@@ -206,6 +206,8 @@ import os
             missingFiles: record.missingFiles,
             failed: failed + (hasFailedCommand ? [.deviceCommand] : []))
         Task { [weak self] in
+            // C16: đủ cả bàn trộn và khoá thì thôi dò; chưa đủ thì giãn dần nhịp dò (3 giây tới 30 giây).
+            var wait = 3.0
             while self?.took != nil {
                 let mixer = await StandbyBackground.run(timeout: 4, fallback: false) {
                     StandbyReplica.hasMixerDevice()
@@ -215,7 +217,9 @@ import os
                 guard let self else { return }
                 if self.hasKeys != keys { self.hasKeys = keys }
                 if self.hasMixer != mixer { self.hasMixer = mixer }
-                try? await Task.sleep(for: .seconds(3))
+                if keys && mixer { return }
+                try? await Task.sleep(for: .seconds(wait))
+                wait = min(wait * 1.5, 30)
             }
         }
     }

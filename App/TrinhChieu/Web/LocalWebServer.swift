@@ -254,7 +254,7 @@ final class LocalWebServer: @unchecked Sendable {
             _ = await RemoteConnection.serve(
                 transport, peer: peer, router: routes.remote, policy: policy, other: routes.other,
                 takeover: routes.node, access: access)
-            self?.queue.async {
+            self?.queue.async { [weak self] in
                 guard let self else { return }
                 let left = (self.perAddress[address] ?? 1) - 1
                 self.perAddress[address] = left > 0 ? left : nil
@@ -371,6 +371,11 @@ final class NWTransport: WebTransport, @unchecked Sendable {
 
     func identify(device: String) async -> Bool {
         onIdentify?(device) ?? true
+    }
+
+    /// Địa chỉ phía máy này (TM.19, ký vào `addr` của `POST /node/prove`). Đọc lúc đã có yêu cầu nên kết nối đã sẵn sàng.
+    var localAddress: String? {
+        connection.currentPath?.localEndpoint.flatMap(LocalWebServer.address(of:))
     }
 
     func receive(maximum: Int) async -> [UInt8]? {

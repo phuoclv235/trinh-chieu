@@ -193,12 +193,8 @@ import os
         if let passcode { room.hasPasscode = !passcode.isEmpty }
         guard let saved = book.save(room) else { return nil }
         if let passcode {
-            KeychainSecrets.write(saved.passcodeKey, value: passcode)
-            if passcode.isEmpty, let index = book.rooms.firstIndex(where: { $0.id == saved.id }) {
-                var cleared = book.rooms[index]
-                cleared.hasPasscode = false
-                book.save(cleared)
-            }
+            KeychainSecrets.saveSoon(saved.passcodeKey, value: passcode)
+            if passcode.isEmpty { book.setHasPasscode(false, for: saved.id) }
         }
         persist()
         return book[saved.id] ?? saved
@@ -206,7 +202,7 @@ import os
 
     func remove(_ id: UUID) {
         guard let room = book[id] else { return }
-        KeychainSecrets.write(room.passcodeKey, value: "")
+        KeychainSecrets.saveSoon(room.passcodeKey, value: "")
         book.remove(id)
         persist()
     }

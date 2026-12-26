@@ -71,7 +71,7 @@ public struct NodeWarningGate: Sendable, Hashable {
                     return true
                 case .lagging, .linkWeak:
                     return !grace
-                case .versionMismatch, .missingMedia, .missingFonts, .noInputs:
+                case .versionMismatch, .missingMedia, .missingFonts, .noInputs, .unverifiedMaster:
                     return true
                 case .noProgramAudio:
                     return status.programAudioMissingSince.map {
@@ -102,7 +102,8 @@ extension NodeWarning {
         switch self {
         case .offline, .remoteLost, .versionMismatch:
             true
-        case .lagging, .missingMedia, .missingFonts, .noInputs, .noProgramAudio, .linkWeak, .holdingShown:
+        case .lagging, .missingMedia, .missingFonts, .noInputs, .noProgramAudio, .linkWeak, .holdingShown,
+            .unverifiedMaster:
             false
         }
     }

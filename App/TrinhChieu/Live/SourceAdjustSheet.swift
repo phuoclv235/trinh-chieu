@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 import CoreModel
 import RenderEngine
 import SwiftUI
@@ -27,6 +28,7 @@ struct SourceAdjustSheet: View {
     @State private var loaded = false
     @State private var audioDelay: Double = 0
     @State private var shown: CGImage?
+    @State private var redrawGeneration = 0
     @State private var context = SourceAdjustImaging.makeContext()
 
     private var sources: CaptureSourcesController { environment.captureSources }
@@ -598,6 +600,8 @@ struct SourceAdjustSheet: View {
         sources.previewChroma(isComparing || matte != .chroma ? nil : chroma, for: request.sourceID)
     }
 
+    /// P16: khoá màu và chỉnh hình của ảnh xem thử tính ở nền (trước đây trên luồng chính, 5 lần mỗi giây); lần tính cũ
+    /// về sau lần mới thì bỏ.
     private func redraw() {
         guard let raw = sources.adjustFrame else {
             shown = nil
@@ -607,16 +611,15 @@ struct SourceAdjustSheet: View {
             shown = raw
             return
         }
-        // Khoá màu trước, chỉnh hình sau: cùng thứ tự với shader `source_chroma_fragment`.
-        var keyed = raw
-        if matte == .chroma, let image = SourceAdjustImaging.chromaKeyed(raw, key: chroma, mask: isShowingMask) {
-            if isShowingMask {
-                shown = image
-                return
-            }
-            keyed = image
+        redrawGeneration &+= 1
+        let generation = redrawGeneration
+        let job = AdjustPreviewJob(
+            raw: raw, context: context, adjust: adjust, chroma: matte == .chroma ? chroma : nil, mask: isShowingMask)
+        Task {
+            let image = await Task.detached(priority: .userInitiated) { job.render() }.value
+            guard generation == redrawGeneration else { return }
+            shown = image.value
         }
-        shown = SourceAdjustImaging.adjusted(keyed, adjust: adjust, context: context) ?? keyed
     }
 
     private func scheduleSave() {
@@ -737,5 +740,28 @@ private struct SourceAdjustCopySheet: View {
         .onAppear {
             chosen = Set(others.filter { $0.kind.isCamera }.map(\.id))
         }
+    }
+}
+
+/// Đầu vào một lần tính ảnh xem thử của hộp Chỉnh nguồn (P16), chạy ở nền.
+private struct AdjustPreviewJob: @unchecked Sendable {
+    let raw: CGImage
+    let context: CIContext
+    let adjust: SourceAdjust
+    let chroma: ChromaKey?
+    let mask: Bool
+
+    struct Result: @unchecked Sendable {
+        let value: CGImage?
+    }
+
+    /// Khoá màu trước, chỉnh hình sau: cùng thứ tự với shader `source_chroma_fragment`.
+    func render() -> Result {
+        var keyed = raw
+        if let chroma, let image = SourceAdjustImaging.chromaKeyed(raw, key: chroma, mask: mask) {
+            if mask { return Result(value: image) }
+            keyed = image
+        }
+        return Result(value: SourceAdjustImaging.adjusted(keyed, adjust: adjust, context: context) ?? keyed)
     }
 }

@@ -73,6 +73,10 @@ import os
     /// Mã máy chủ đã ghép và nhiệm kỳ cao nhất từng thấy của nó (TM.11), nạp cùng mã thiết bị.
     @ObservationIgnored private(set) var masterID: UUID?
     @ObservationIgnored private var savedTerm = 0
+    /// TM.19: máy chủ đã ghép từng chứng minh giữ mã (lưu cạnh mã ở Keychain, đưa lại lúc mở).
+    @ObservationIgnored private var secured = false
+    /// TM.19: lý do máy chủ chưa xác minh được, hiện ở dòng tình trạng; xoá khi nối được máy chủ đã chứng minh.
+    private(set) var unverified: NodeMasterUnverified?
     /// Máy này vừa thôi làm máy chính (``StandbyReturnMarker``): bỏ dấu sau lần nối đầu.
     @ObservationIgnored private var returnMarker: StandbyReturnMarker?
     /// Đang mở lại để nhận điều khiển: thoát mà giữ nguyên hình trên các màn.
@@ -239,6 +243,7 @@ import os
         token = credentials?.token
         if settings.value.nodeMode.wasFar, credentials != nil { keepAwake(true) }
         masterID = credentials?.masterID
+        secured = credentials?.secured ?? false
         let resumed = await standby.prepare(masterID: credentials?.masterID)
         savedTerm = resumed.seen
         returnMarker = resumed.marker
@@ -918,7 +923,7 @@ import os
         session.send(
             .start(
                 savedToken: credentials?.token, savedMasterID: credentials?.masterID,
-                savedTerm: credentials == nil ? 0 : savedTerm))
+                savedTerm: credentials == nil ? 0 : savedTerm, secured: credentials != nil && secured))
         // TM.17: máy chủ chỉ cấp hồ sơ đường xa cho máy đã báo giải nén được gì. Hỏi VideoToolbox ngoài luồng chính.
         Task { [weak session] in
             let report = await Task.detached(priority: .utility) { NodeInputDecoder.capability() }.value
@@ -998,13 +1003,18 @@ import os
             let name = session?.client.endpoint?.name ?? masterName
             masterName = name
             settings.value.nodeMode.lastMasterName = name
-            let credentials = NodeCredentialStore.Credentials(token: token, masterID: masterID, masterName: name)
+            // Ghép mới: máy chủ chưa chứng minh lần nào (lần nối đầu sẽ hỏi `prove`).
+            secured = session?.client.secured ?? false
+            let credentials = NodeCredentialStore.Credentials(
+                token: token, masterID: masterID, masterName: name, secured: secured)
             Task { await NodeCredentialStore.save(credentials) }
             Task { await self.updateMediaSource() }
             refreshScreens()
         case .clearCredentials:
             token = nil
             masterID = nil
+            secured = false
+            unverified = nil
             hasCredentials = false
             standby.forget()
             Task { await NodeCredentialStore.clear() }
@@ -1053,6 +1063,17 @@ import os
         case .termRaised(let next):
             savedTerm = next
             standby.saveSeen(next)
+        case .masterSecured:
+            secured = true
+            unverified = nil
+            if let token, let masterID {
+                let credentials = NodeCredentialStore.Credentials(
+                    token: token, masterID: masterID, masterName: masterName, secured: true)
+                Task { await NodeCredentialStore.save(credentials) }
+            }
+        case .masterUnverified(let reason):
+            unverified = reason
+            logger.warning("Máy chủ chưa xác minh được: \(String(describing: reason), privacy: .public)")
         case .staleMaster(let term):
             logger.warning("Bỏ qua máy chủ nhiệm kỳ cũ \(term, privacy: .public); tìm máy đang cầm quyền")
         case .standby(let effect):
@@ -1075,10 +1096,13 @@ import os
         case .online:
             lostSince = nil
             retryAt = nil
+            // Đã xác minh thì chỉ nối tới máy đã chứng minh: lời báo "chưa xác minh" hết nghĩa. Chế độ cũ giữ lời nhắc.
+            if session?.client.secured == true { unverified = nil }
             finishReturn()
         case .reconnecting:
             if lostSince == nil { lostSince = Date() }
         case .revoked, .pairing:
+            unverified = nil
             // Bị gỡ hay về ghép: Ảnh thử và phụ đề của máy chủ cũ không còn nghĩa.
             testPattern.clear()
             refreshTestPattern()
@@ -1381,6 +1405,8 @@ import os
         standby.forget()
         standby.saveSeen(0)
         savedTerm = 0
+        secured = false
+        unverified = nil
         testPattern.clear()
         refreshTestPattern()
         dropCaptions()
@@ -1593,6 +1619,7 @@ import os
             manifestCount: manifestCount, appVersion: Self.appInfo.version, unreadableScenes: unreadableScenes,
             isFar: isFar)
         input.isWeak = isLinkWeak
+        input.unverified = unverified
         return NodeModeText.window(input)
     }
 

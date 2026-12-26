@@ -91,6 +91,9 @@ struct SceneSnapshotTests {
 
         let url = try #require(fixture.provider.mediaURL(fixture.image))
         try FileManager.default.removeItem(at: url)
+        // Bộ theo dõi thư mục (FSEvents trên Mac) báo tệp vừa mất: thư viện quên lần kiểm tệp có đã nhớ (dò lỗi 25/12,
+        // T11).
+        await fixture.store.handle(FileChangeEvent(urls: [url]))
         harness.clock.advance(by: 1)
         harness.clock.fire()
         let after = harness.publication.program

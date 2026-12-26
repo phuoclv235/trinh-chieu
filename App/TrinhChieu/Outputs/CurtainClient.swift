@@ -114,7 +114,8 @@ final class CurtainClient {
         guard enabled else { return }
         switch event {
         case .ready:
-            restartAttempts = 0
+            // Z10: chỉ xoá số lần mở lại khi màn chắn chạy vững (xem `.lost`); sập ngay sau khi nối vẫn được đếm.
+            readyAt = Date()
             onProblem?(nil)
             logger.info("Màn chắn sẵn sàng")
             rebuildTaps()
@@ -124,9 +125,15 @@ final class CurtainClient {
             rebuildTaps()
         case .lost:
             removeAllTaps()
+            if let readyAt, Date().timeIntervalSince(readyAt) >= Self.stableSeconds { restartAttempts = 0 }
+            readyAt = nil
             scheduleRestart()
         }
     }
+
+    /// Màn chắn chạy được bấy nhiêu giây mới coi là vững.
+    static let stableSeconds: TimeInterval = 30
+    private var readyAt: Date?
 
     private func scheduleRestart() {
         restartTask?.cancel()
@@ -282,9 +289,12 @@ final class CurtainTap: OutputFrameTap, @unchecked Sendable {
         }
     }
 
+    /// Z25: gọi từ luồng chính; xếp vào `copyQueue` để không phải chờ khoá trong lúc đang chép một khung 4K.
     func markCopied(through sequence: UInt64) {
-        bufferLock.withLock { buffer.markCopied(through: sequence) }
-        refreshSlotFree()
+        copyQueue.async { [self] in
+            bufferLock.withLock { buffer.markCopied(through: sequence) }
+            refreshSlotFree()
+        }
     }
 
     /// Bỏ: không chụp nữa, bỏ tên vùng nhớ (Màn chắn đã ánh xạ thì vẫn giữ được hình).

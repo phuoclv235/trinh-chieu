@@ -193,6 +193,30 @@ struct LyricFollowerTests {
         #expect(follower.stats.advances == 0)
     }
 
+    @Test("Hát liền một mạch, bản nháp vượt 400 ký tự: vẫn sang đủ trang, không mất dấu (K6)")
+    func longDraftKeepsFollowing() {
+        var follower = LyricFollower(pages: SampleHymn.pages, autoAdvance: true)
+        follower.setCurrent(index: 0, manual: false, at: 0)
+        let segment = UUID()
+        var draft = ""
+        var time = 1.0
+        for page in SampleHymn.lines {
+            for line in page {
+                for word in line.split(separator: " ") {
+                    draft += (draft.isEmpty ? "" : " ") + word
+                    time += 0.5
+                    for event in follower.heard(draft, segmentID: segment, at: time) {
+                        if case .advance(let index, _) = event {
+                            follower.setCurrent(index: index, manual: false, at: time)
+                        }
+                    }
+                }
+            }
+        }
+        #expect(draft.count > LyricFollower.maxHeardCharacters)
+        #expect(follower.current == SampleHymn.lines.count - 1, "\(follower.stats)")
+    }
+
     @Test("Tắt tự chuyển: không bao giờ có advance")
     func noAdvanceWhenOff() {
         let output = Self.perfect.make(pages: SampleHymn.pages, seed: 3)

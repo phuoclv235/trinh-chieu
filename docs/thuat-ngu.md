@@ -210,6 +210,10 @@
 | Soạn và lưu mà không đổi đèn thật | Soạn không ra đèn | `isBlind` | Blind |
 | Bộ chuyển tín hiệu mạng sang DMX | Bộ chuyển DMX | `DMXNode` | Node, gateway |
 | Hình vẽ 2D vị trí đèn, tô màu đang ra | Sơ đồ sân khấu | `StagePlot` | Visualizer, layout (không nhầm Sân khấu của Zoom) |
+| Cửa sổ xem tình trạng thiết bị, kết nối, sức khoẻ máy và dòng thời gian của buổi (TR.9) | Bảng Tình trạng | `HealthBoard` | Dashboard, Status, bảng trạng thái |
+| Sổ ghi sự kiện có mã `<module>-<số>`, lưu tệp theo ngày (TR.9) | Sổ sự kiện | `EventJournal` | Log, nhật ký lỗi (khác Nhật ký buổi nhóm và nhật ký sự cố) |
+| Mã của một sự kiện, ví dụ `audio-012`; nghĩa ở `docs/ma-su-kien.md` | Mã sự kiện | `EventCode` | Error code |
+| Thiết bị rớt rồi có lại nhiều lần trong thời gian ngắn | Chập chờn | `flapping` | Flapping, nhấp nháy |
 
 ## Phân biệt các từ dễ nhầm
 

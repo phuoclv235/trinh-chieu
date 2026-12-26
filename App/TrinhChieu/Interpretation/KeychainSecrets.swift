@@ -42,23 +42,51 @@ struct KeychainSecrets: SecretProviding {
 
     /// Lưu `value`; chuỗi rỗng thì xoá khoá. `true` khi thành công. Chỉ ghi vào mục của chính Hệ thống (``service``),
     /// loại mục macOS không hỏi quyền; khoá đã ghi được nhớ luôn nên lần đọc sau không chạm Keychain.
+    /// Z11: sửa tại chỗ (`SecItemUpdate`), chỉ thêm khi chưa có, nên không có lúc khoá vắng giữa xoá và thêm; xoá khoá thì
+    /// xoá cả mục cũ ở ``probeService`` để khoá đã xoá không hiện lại sau khi mở lại app.
     @discardableResult static func write(_ name: String, value: String) -> Bool {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
             kSecAttrAccount as String: name,
         ]
-        SecItemDelete(base as CFDictionary)
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
+            SecItemDelete(base as CFDictionary)
+            var probe = base
+            probe[kSecAttrService as String] = probeService
+            SecItemDelete(probe as CFDictionary)
             store.withLock { $0.known[name] = .some(nil) }
             return true
         }
-        var item = base
-        item[kSecValueData as String] = Data(trimmed.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let saved = SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        let data = Data(trimmed.utf8)
+        var status = SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecItemNotFound {
+            var item = base
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            status = SecItemAdd(item as CFDictionary, nil)
+        }
+        let saved = status == errSecSuccess
         store.withLock { $0.known[name] = saved ? .some(trimmed) : nil }
         return saved
+    }
+
+    /// Như ``write(_:value:)`` nhưng chạy ở nền có thời hạn (Z11: đường vào phòng Zoom, làm mới phiên đăng nhập không
+    /// gọi Keychain trên luồng chính). Quá hạn thì `false`.
+    static func save(_ name: String, value: String) async -> Bool {
+        await KeychainVault.inBackground(timeout: readTimeout, fallback: false) { write(name, value: value) }
+    }
+
+    /// Nhớ ngay giá trị mới (lần đọc sau lấy từ bộ nhớ), ghi Keychain ở nền. Dùng ở đường chạy trên luồng chính mà
+    /// không cần chờ kết quả (Z11: lưu mã phòng Zoom lúc vào phòng).
+    static func saveSoon(_ name: String, value: String) {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        store.withLock { $0.known[name] = .some(trimmed.isEmpty ? nil : trimmed) }
+        Task.detached(priority: .userInitiated) {
+            if await !save(name, value: value) {
+                Logger(.zoom, "Keychain").error("Keychain chưa lưu được khoá \(name, privacy: .public)")
+            }
+        }
     }
 
     /// `true` khi có lần đọc quá hạn mà chưa xong (thường là macOS đang chờ bạn bấm hộp hỏi quyền Keychain).

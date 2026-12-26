@@ -125,7 +125,7 @@ extension StagePace {
     public var title: String {
         switch self {
         case .cut: UIText.t("Cắt")
-        case .fast: "Nhanh"
+        case .fast: UIText.t("Nhanh")
         case .smooth: UIText.t("Vừa")
         case .slow: UIText.t("Chậm")
         }

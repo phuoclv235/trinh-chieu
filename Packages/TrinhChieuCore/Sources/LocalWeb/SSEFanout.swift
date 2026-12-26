@@ -49,6 +49,20 @@ public struct SSEMessage: Sendable, Hashable {
     }
 }
 
+/// Sự kiện đi kèm `resync` khi bỏ hàng (``SSEFanout/setSnapshot(_:companions:)``). `until`: quá mốc này thì không gửi
+/// (lời mời nhận quyền đã hết hạn).
+public struct SSECompanion: Sendable, Hashable {
+    public var event: String
+    public var data: String
+    public var until: Date?
+
+    public init(event: String, data: String, until: Date? = nil) {
+        self.event = event
+        self.data = data
+        self.until = until
+    }
+}
+
 /// Phát một luồng sự kiện SSE tới nhiều người nghe (giai đoạn 5, X1), dùng cho remote web; có thể dùng cho trang khác
 /// cùng kiểu (trạng thái đẩy về, nối lại bằng `Last-Event-ID`).
 ///
@@ -67,11 +81,16 @@ public actor SSEFanout {
         public var keepAlive: TimeInterval
         /// Tên sự kiện cho dòng giữ kết nối; `nil` là dòng chú thích (xem `SSEMessage.keepAliveEvent`).
         public var keepAliveEvent: String?
+        /// Số thứ tự trước sự kiện đầu (D26). Ứng dụng đặt ``SSEFanout/launchSequenceBase(now:)`` để số của lần mở này
+        /// luôn lớn hơn mọi số trang còn giữ từ lần mở trước, nên trang cũ nối lại nhận `resync` chứ không nhận nhầm
+        /// phần nối tiếp. Test để 0.
+        public var firstSequence: Int
 
         public init(
             maxSubscribers: Int = 16, maxQueue: Int = 32, replay: Int = 64, keepAlive: TimeInterval = 15,
-            keepAliveEvent: String? = nil
+            keepAliveEvent: String? = nil, firstSequence: Int = 0
         ) {
+            self.firstSequence = max(0, firstSequence)
             self.maxSubscribers = max(maxSubscribers, 1)
             self.maxQueue = max(maxQueue, 1)
             self.replay = max(replay, 1)
@@ -99,24 +118,44 @@ public actor SSEFanout {
         }
     }
 
-    public let limits: Limits
+    public private(set) var limits: Limits
     private let now: @Sendable () -> Date
     private var listeners: [Int: Listener] = [:]
     private var nextID = 0
     private var sequence = 0
     private var recent: [SSEMessage] = []
     private var snapshot = "{}"
+    /// Sự kiện đi kèm ngay sau `resync` khi bỏ hàng (C6, TM.19 mục 5): trạng thái ngoài ảnh chụp.
+    private var companions: [SSECompanion] = []
+    /// Trần số sự kiện kèm.
+    public static let maxCompanions = 8
+
+    /// D22: đổi trần số người nghe khi đang chạy. Người đang nghe vượt trần mới vẫn giữ; chỉ người mới bị chặn.
+    public func setMaxSubscribers(_ value: Int) {
+        limits.maxSubscribers = max(value, 1)
+    }
 
     public init(limits: Limits = Limits(), now: @escaping @Sendable () -> Date = { Date() }) {
         self.limits = limits
         self.now = now
+        sequence = limits.firstSequence
     }
 
     // MARK: - Phát
 
     /// Ảnh chụp trạng thái cho `resync` (người mới vào, nối lại quá cũ, người nghe chậm). Không phát gì.
+    /// Không có sự kiện kèm (bỏ các sự kiện kèm đã đặt trước đó).
     public func setSnapshot(_ data: String) {
         snapshot = data
+        companions = []
+    }
+
+    /// Như trên, kèm các sự kiện (tối đa ``maxCompanions``, theo thứ tự) đi ngay sau `resync` khi một người nghe chậm bị
+    /// bỏ hàng. Sự kiện kèm mang cùng số thứ tự với `resync` và không vào bộ đệm nối lại, nên `Last-Event-ID` không
+    /// lệch. Người mới vào hay nối lại quá cũ chỉ nhận `resync` như cũ (bên gọi tự gửi lời chào).
+    public func setSnapshot(_ data: String, companions: [SSECompanion]) {
+        snapshot = data
+        self.companions = Array(companions.prefix(Self.maxCompanions))
     }
 
     /// Phát một sự kiện tới mọi người nghe; trả số thứ tự của nó.
@@ -233,20 +272,14 @@ public actor SSEFanout {
         return listener.queue
     }
 
-    /// Luồng sự kiện cho tầng mạng. Huỷ tác vụ đọc hoặc ngừng lặp thì huỷ đăng ký.
+    /// Luồng sự kiện cho tầng mạng. Huỷ tác vụ đọc thì huỷ đăng ký; ngừng lặp thì bên gọi tự `unsubscribe`.
+    ///
+    /// D21: luồng kéo theo nhịp người đọc (chỉ lấy sự kiện kế khi tầng mạng gửi xong sự kiện trước), nên trần hàng đợi
+    /// của người nghe có tác dụng: mạng chậm thì hàng đợi đầy và người nghe nhận `resync`, không ứ trong bộ đệm luồng.
     public nonisolated func messages(_ id: Int) -> AsyncStream<SSEMessage> {
-        AsyncStream { continuation in
-            let task = Task {
-                while let message = await self.next(id) {
-                    continuation.yield(message)
-                }
-                continuation.finish()
-            }
-            continuation.onTermination = { _ in
-                task.cancel()
-                Task { await self.unsubscribe(id) }
-            }
-        }
+        AsyncStream(
+            unfolding: { await self.next(id) },
+            onCancel: { Task { await self.unsubscribe(id) } })
     }
 
     /// Gửi dòng giữ kết nối cho người nghe không nhận gì trong `limits.keepAlive` giây.
@@ -260,6 +293,13 @@ public actor SSEFanout {
     }
 
     public var subscriberCount: Int { listeners.count }
+
+    /// Số thứ tự khởi đầu cho một lần mở ứng dụng: mili giây kể từ 2026 (luôn tăng giữa các lần mở; 2^53 còn xa).
+    public static func launchSequenceBase(now: Date = Date()) -> Int {
+        let since = now.timeIntervalSince(Date(timeIntervalSince1970: 1_767_225_600))
+        guard since.isFinite, since > 0 else { return 0 }
+        return Int(min(since, 1e12) * 1_000)
+    }
 
     /// Số thứ tự mới nhất.
     public var latestSequence: Int { sequence }
@@ -287,8 +327,12 @@ public actor SSEFanout {
             return
         }
         if listener.queue.count >= limits.maxQueue {
-            // Người nghe chậm: bỏ cả hàng, gửi lại toàn bộ trạng thái một lần.
-            listener.queue = [resync()]
+            // Người nghe chậm: bỏ cả hàng, gửi lại toàn bộ trạng thái một lần, kèm trạng thái ngoài ảnh chụp. Tin vừa tới
+            // (`message`) đã có trong trạng thái đó nên không xếp thêm.
+            let current = now()
+            let kept = companions.filter { $0.until.map { current < $0 } ?? true }
+            listener.queue =
+                [resync()] + kept.map { SSEMessage(sequence: sequence, event: $0.event, data: $0.data) }
         } else {
             listener.queue.append(message)
         }

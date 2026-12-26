@@ -72,7 +72,7 @@ public final class AgentLibraryTools {
         case .createSong(let title, let lyrics, let author):
             return createSong(title: title, lyrics: lyrics, author: author)
         case .getStatus, .preview, .goLive, .nextSlide, .previousSlide:
-            return .ignored("unavailable", "Việc này do màn trình chiếu làm, không phải thư viện.")
+            return .ignored("unavailable", UIText.t("Việc này do màn trình chiếu làm, không phải thư viện."))
         }
     }
 
@@ -94,7 +94,7 @@ public final class AgentLibraryTools {
 
     private func search(_ query: String, kinds: [String], limit: Int) async -> AgentToolOutcome {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return .ignored("bad-arguments", "Câu tìm đang trống.") }
+        guard !trimmed.isEmpty else { return .ignored("bad-arguments", UIText.t("Câu tìm đang trống.")) }
         let hits = await library.search(trimmed, kinds: Self.indexKinds(kinds))
         let rows: [AgentJSON] = hits.prefix(max(1, min(limit, 50))).map { hit in
             var row: [String: AgentJSON] = [
@@ -105,8 +105,8 @@ public final class AgentLibraryTools {
         }
         let text =
             rows.isEmpty
-            ? "Không tìm thấy gì cho \"\(trimmed)\"."
-            : "Tìm thấy \(rows.count) kết quả cho \"\(trimmed)\"."
+            ? UIText.s("Không tìm thấy gì cho \"%@\".", trimmed)
+            : UIText.s("Tìm thấy %@ kết quả cho \"%@\".", "\(rows.count)", trimmed)
         return .done(text, ["results": .array(rows)])
     }
 
@@ -122,7 +122,7 @@ public final class AgentLibraryTools {
 
     private func song(_ id: UUID) -> AgentToolOutcome {
         guard let presentation = library.presentations[id] else {
-            return .ignored("not-found", "Không có bài này trong thư viện.")
+            return .ignored("not-found", UIText.t("Không có bài này trong thư viện."))
         }
         let sections: [AgentJSON] = presentation.groups.map { group in
             let text = group.slides.map(\.plainText).filter { !$0.isEmpty }.joined(separator: "\n\n")
@@ -136,13 +136,14 @@ public final class AgentLibraryTools {
         if let authors = presentation.song?.authors, !authors.isEmpty {
             object["authors"] = .array(authors.map { .string($0) })
         }
-        return .done("Bài \"\(presentation.title)\" có \(sections.count) đoạn.", .object(object))
+        return .done(UIText.s("Bài \"%@\" có %@ đoạn.", presentation.title, "\(sections.count)"), .object(object))
     }
 
     private func scripture(_ reference: String, translation: String?) async -> AgentToolOutcome {
-        guard let bible else { return .ignored("unavailable", "Chưa có Kinh Thánh trong thư viện.") }
+        guard let bible else { return .ignored("unavailable", UIText.t("Chưa có Kinh Thánh trong thư viện.")) }
         guard case .reference(let parsed) = ReferenceParser().parse(reference) else {
-            return .ignored("bad-arguments", "Không hiểu địa chỉ \"\(reference)\". Ví dụ: \"Giăng 3:16-18\".")
+            return .ignored(
+                "bad-arguments", UIText.s("Không hiểu địa chỉ \"%@\". Ví dụ: \"Giăng 3:16-18\".", reference))
         }
         let code = translation ?? defaultTranslation()
         let verses: [Verse]
@@ -152,14 +153,14 @@ public final class AgentLibraryTools {
             verses = try opened.verses(parsed)
             name = opened.info.abbreviation ?? opened.info.name
         } catch {
-            return .ignored("not-found", "Không đọc được \(parsed.canonical) ở bản \(code).")
+            return .ignored("not-found", UIText.s("Không đọc được %@ ở bản %@.", parsed.canonical, code))
         }
         let capped = verses.prefix(AgentLibraryLimits.maxVerses)
         let rows: [AgentJSON] = capped.map {
             ["chapter": .integer(Int64($0.chapter)), "verse": .integer(Int64($0.verse)), "text": .string($0.text)]
         }
-        var text = "\(parsed.canonical) (\(name)), \(capped.count) câu."
-        if verses.count > capped.count { text += " Chỉ gửi \(capped.count) câu đầu." }
+        var text = UIText.s("%@ (%@), %@ câu.", parsed.canonical, name, "\(capped.count)")
+        if verses.count > capped.count { text += UIText.s(" Chỉ gửi %@ câu đầu.", "\(capped.count)") }
         return .done(
             text,
             [
@@ -168,6 +169,13 @@ public final class AgentLibraryTools {
     }
 
     private func listPlans(from: String?, to: String?) -> AgentToolOutcome {
+        // Không ngày nào: từ hôm nay tới 30 ngày tới, như mô tả công cụ (K17), không phải cả các năm trước.
+        var from = from
+        var to = to
+        if from == nil, to == nil {
+            from = Self.dayString(now(), offsetDays: 0)
+            to = Self.dayString(now(), offsetDays: AgentLibraryLimits.defaultPlanDays)
+        }
         let plans = library.plans.values
             .filter { plan in (from.map { plan.date >= $0 } ?? true) && (to.map { plan.date <= $0 } ?? true) }
             .sorted { ($0.date, $0.title) > ($1.date, $1.title) }
@@ -178,12 +186,21 @@ public final class AgentLibraryTools {
                 "items": .integer(Int64($0.items.count)),
             ]
         }
-        return .done("Có \(rows.count) chương trình.", ["plans": .array(rows)])
+        return .done(UIText.s("Có %@ chương trình.", "\(rows.count)"), ["plans": .array(rows)])
     }
 
     private func plan(_ id: UUID) -> AgentToolOutcome {
-        guard let plan = library.plans[id] else { return .ignored("not-found", "Không có chương trình này.") }
-        return .done("Chương trình \"\(plan.title)\" có \(plan.items.count) mục.", describe(plan))
+        guard let plan = library.plans[id] else { return .ignored("not-found", UIText.t("Không có chương trình này.")) }
+        return .done(UIText.s("Chương trình \"%@\" có %@ mục.", plan.title, "\(plan.items.count)"), describe(plan))
+    }
+
+    /// Ngày `yyyy-MM-dd` theo lịch và múi giờ của máy (chương trình lưu ngày theo giờ địa phương).
+    static func dayString(_ date: Date, offsetDays: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let day = calendar.date(byAdding: .day, value: offsetDays, to: date) ?? date
+        let parts = calendar.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 2000, parts.month ?? 1, parts.day ?? 1)
     }
 
     func describe(_ plan: ServicePlan) -> AgentJSON {
@@ -204,7 +221,8 @@ public final class AgentLibraryTools {
         case .presentation(let entry):
             row["kind"] = "song"
             row["songID"] = .string(entry.presentationID.uuidString)
-            row["title"] = .string(library.presentations[entry.presentationID]?.title ?? "Bài không còn trong thư viện")
+            row["title"] = .string(
+                library.presentations[entry.presentationID]?.title ?? UIText.t("Bài không còn trong thư viện"))
         case .scripture(let entry):
             row["kind"] = "scripture"
             row["title"] = .string(entry.reference)
@@ -226,25 +244,37 @@ public final class AgentLibraryTools {
 
     private func createPlan(title: String, date: String, start: String?) -> AgentToolOutcome {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return .ignored("bad-arguments", "Tên chương trình đang trống.") }
+        guard !name.isEmpty else { return .ignored("bad-arguments", UIText.t("Tên chương trình đang trống.")) }
         let plan = ServicePlan(title: String(name.prefix(120)), date: date, plannedStart: start)
         library.save(plan)
         onChange(.planCreated(plan.id))
-        return .done("Đã tạo chương trình \"\(plan.title)\" ngày \(date).", describe(plan))
+        return .done(UIText.s("Đã tạo chương trình \"%@\" ngày %@.", plan.title, date), describe(plan))
     }
 
     private func addItems(planID: UUID, items: [AgentPlanItemRequest], position: Int?) async -> AgentToolOutcome {
-        guard var plan = library.plans[planID] else { return .ignored("not-found", "Không có chương trình này.") }
-        guard plan.items.count + items.count <= AgentLibraryLimits.maxPlanItems else {
-            return .ignored("bad-arguments", "Chương trình sẽ quá \(AgentLibraryLimits.maxPlanItems) mục.")
+        guard let current = library.plans[planID] else {
+            return .ignored("not-found", UIText.t("Không có chương trình này."))
+        }
+        guard current.items.count + items.count <= AgentLibraryLimits.maxPlanItems else {
+            return .ignored(
+                "bad-arguments", UIText.s("Chương trình sẽ quá %@ mục.", "\(AgentLibraryLimits.maxPlanItems)"))
         }
         var made: [ServicePlanItem] = []
         for (index, request) in items.enumerated() {
             switch await makeItem(request) {
             case .success(let item): made.append(item)
             case .failure(let problem):
-                return .ignored("not-found", "Mục \(index + 1): \(problem.text) Chưa thêm mục nào.")
+                return .ignored("not-found", UIText.s("Mục %@: %@ Chưa thêm mục nào.", "\(index + 1)", problem.text))
             }
+        }
+        // Đọc lại sau khi chờ dựng mục (K16): trong lúc chờ, bạn có thể vừa sửa chính chương trình này trên máy. Sửa trên
+        // bản cũ đọc trước khi chờ sẽ ghi đè mất bước sửa đó.
+        guard var plan = library.plans[planID] else {
+            return .ignored("not-found", UIText.t("Không có chương trình này."))
+        }
+        guard plan.items.count + made.count <= AgentLibraryLimits.maxPlanItems else {
+            return .ignored(
+                "bad-arguments", UIText.s("Chương trình sẽ quá %@ mục.", "\(AgentLibraryLimits.maxPlanItems)"))
         }
         let before = plan
         let at = min(max(0, position ?? plan.items.count), plan.items.count)
@@ -252,7 +282,7 @@ public final class AgentLibraryTools {
         savePlan(plan)
         onChange(.planChanged(before: before))
         let added = made.map { AgentPlanItemRef(planID: planID, itemID: $0.id) }
-        return .done("Đã thêm \(made.count) mục vào \"\(plan.title)\".", describe(plan), added: added)
+        return .done(UIText.s("Đã thêm %@ mục vào \"%@\".", "\(made.count)", plan.title), describe(plan), added: added)
     }
 
     struct Problem: Error {
@@ -263,15 +293,17 @@ public final class AgentLibraryTools {
         func seconds(_ minutes: Int?) -> Double? { minutes.map { Double(max(0, min($0, 600))) * 60 } }
         switch request {
         case .song(let id, let minutes):
-            guard library.presentations[id] != nil else { return .failure(Problem(text: "không có bài này.")) }
+            guard library.presentations[id] != nil else {
+                return .failure(Problem(text: UIText.t("không có bài này.")))
+            }
             return .success(.presentation(PlanPresentationItem(presentationID: id, plannedDuration: seconds(minutes))))
         case .scripture(let reference, let translation, let minutes):
             guard case .reference(let parsed) = ReferenceParser().parse(reference) else {
-                return .failure(Problem(text: "không hiểu địa chỉ \"\(reference)\"."))
+                return .failure(Problem(text: UIText.s("không hiểu địa chỉ \"%@\".", reference)))
             }
             let code = translation ?? defaultTranslation()
             if let bible, (try? await bible.open(code)) == nil {
-                return .failure(Problem(text: "không có bản dịch \(code)."))
+                return .failure(Problem(text: UIText.s("không có bản dịch %@.", code)))
             }
             return .success(
                 .scripture(
@@ -279,7 +311,7 @@ public final class AgentLibraryTools {
                         reference: parsed.canonical, translation: code, plannedDuration: seconds(minutes))))
         case .media(let id, let minutes):
             let mediaID = MediaID(id)
-            guard library.media[mediaID] != nil else { return .failure(Problem(text: "không có media này.")) }
+            guard library.media[mediaID] != nil else { return .failure(Problem(text: UIText.t("không có media này."))) }
             return .success(.media(PlanMediaItem(mediaID: mediaID, plannedDuration: seconds(minutes))))
         case .header(let title, let minutes):
             return .success(.header(PlanHeaderItem(title: title, plannedDuration: seconds(minutes))))
@@ -290,33 +322,33 @@ public final class AgentLibraryTools {
 
     private func moveItem(planID: UUID, itemID: UUID, position: Int) -> AgentToolOutcome {
         guard var plan = library.plans[planID], let from = plan.items.firstIndex(where: { $0.id == itemID }) else {
-            return .ignored("not-found", "Không có mục này trong chương trình.")
+            return .ignored("not-found", UIText.t("Không có mục này trong chương trình."))
         }
         let before = plan
         let item = plan.items.remove(at: from)
         plan.items.insert(item, at: min(max(0, position), plan.items.count))
-        guard plan != before else { return .done("Mục đã ở vị trí đó.", describe(plan)) }
+        guard plan != before else { return .done(UIText.t("Mục đã ở vị trí đó."), describe(plan)) }
         savePlan(plan)
         onChange(.planChanged(before: before))
-        return .done("Đã dời mục trong \"\(plan.title)\".", describe(plan))
+        return .done(UIText.s("Đã dời mục trong \"%@\".", plan.title), describe(plan))
     }
 
     /// Phiên đã kiểm mục do chính phiên thêm (`AgentSession`); ở đây chỉ gỡ.
     private func removeItem(planID: UUID, itemID: UUID) -> AgentToolOutcome {
         guard var plan = library.plans[planID], let index = plan.items.firstIndex(where: { $0.id == itemID }) else {
-            return .ignored("not-found", "Không có mục này trong chương trình.")
+            return .ignored("not-found", UIText.t("Không có mục này trong chương trình."))
         }
         let before = plan
         plan.items.remove(at: index)
         savePlan(plan)
         onChange(.planChanged(before: before))
-        return .done("Đã gỡ mục khỏi \"\(plan.title)\".", describe(plan))
+        return .done(UIText.s("Đã gỡ mục khỏi \"%@\".", plan.title), describe(plan))
     }
 
     private func createSong(title: String, lyrics: String, author: String?) -> AgentToolOutcome {
         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !lyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return .ignored("bad-arguments", "Bài mới cần tên và lời.")
+            return .ignored("bad-arguments", UIText.t("Bài mới cần tên và lời."))
         }
         let draft = LyricsComposer.compose(lyrics)
         var presentation = ComposeApply.makePresentation(
@@ -331,7 +363,7 @@ public final class AgentLibraryTools {
         onChange(.songCreated(presentation.id))
         let pages = presentation.groups.reduce(0) { $0 + $1.slides.count }
         return .done(
-            "Đã tạo bài \"\(presentation.title)\", \(pages) trang. Bạn soát lời trước khi chiếu.",
+            UIText.s("Đã tạo bài \"%@\", %@ trang. Bạn soát lời trước khi chiếu.", presentation.title, "\(pages)"),
             [
                 "id": .string(presentation.id.uuidString), "title": .string(presentation.title),
                 "pages": .integer(Int64(pages)),
@@ -341,7 +373,10 @@ public final class AgentLibraryTools {
 
 /// Trần của phần thư viện (TY.1 mục 4): kết quả vừa sức đọc của Claude, chương trình không phình vô hạn.
 public enum AgentLibraryLimits {
-    public static let maxVerses = 200
+    /// Khớp mô tả `get_scripture` ("at most 60 verses", K17).
+    public static let maxVerses = 60
+    /// `list_plans` không ngày: hôm nay tới chừng này ngày tới.
+    public static let defaultPlanDays = 30
     public static let maxPlans = 100
     public static let maxPlanItems = 200
 }

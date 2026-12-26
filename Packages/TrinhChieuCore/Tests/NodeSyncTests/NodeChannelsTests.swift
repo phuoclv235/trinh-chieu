@@ -429,7 +429,7 @@ struct NodeChannelsTests {
         #expect(harness.client.gate.appliedRevisions == [.program: 6])
         #expect(harness.client.gate.appliedChannelRevisions == [.shared(.program): 6, Self.privateA: 1])
         // resync: yêu cầu cảnh cũng mang tiêu đề; thân có cảnh riêng và phụ đề riêng.
-        let resync = harness.send(.streamBytes(stream.id, H.sse([(6, "resync", "{}")])))
+        let resync = harness.send(.streamBytes(stream.id, H.sse([(6, "resync", #"{"state":1}"#)])))
         let request = try #require(resync.requests.first { $0.path == "/node/scene" })
         #expect(request.headers[NodeChannel.header] == "1")
         let mine = NodeCaptionsTests.sample().forLook(Self.lookA, placement: NodeCaptionsTests.placement)

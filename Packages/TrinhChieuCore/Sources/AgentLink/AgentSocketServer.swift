@@ -11,7 +11,8 @@ import Foundation
 ///
 /// Bảo vệ, theo thứ tự: thư mục `0700` của đúng người dùng; ổ cắm `0600`; người nối phải cùng mã người dùng
 /// (`getpeereid`, Linux `SO_PEERCRED`); dòng đầu phải là lời chào có mã 32 byte đúng (so thời gian hằng, sai 5 lần
-/// trong 1 phút thì ngừng nhận 1 phút); tối đa ``AgentLimits/maxConnections`` kết nối. Mỗi lần ``start()`` sinh mã
+/// trong 1 phút thì ngừng nhận 1 phút); tối đa ``AgentLimits/maxConnections`` kết nối (quá trần thì gửi
+/// ``AgentHello/busyLine`` rồi đóng, để cầu báo lỗi rõ ngay). Mỗi lần ``start()`` sinh mã
 /// mới và ghi `agent/token` (`0600`), nên mã cũ hết dùng.
 ///
 /// Mỗi kết nối một luồng đọc riêng (không chiếm bể luồng Swift Concurrency); dòng xử lý tuần tự qua một
@@ -180,12 +181,21 @@ public final class AgentSocketServer: @unchecked Sendable {
             // luồng khác không đánh thức `accept` chắc chắn trên macOS.
             var waiting = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
             let ready = poll(&waiting, 1, Self.acceptPollMilliseconds)
-            if ready < 0, errno != EINTR { return }
+            if ready < 0 {
+                if Self.isFatalListenError(errno) { return stopAfterFailure(fd) }
+                continue
+            }
             guard ready > 0 else { continue }
             let client = accept(fd, nil, nil)
             if client < 0 {
-                if errno == EINTR || errno == EAGAIN || errno == ECONNABORTED { continue }
-                return
+                let code = errno
+                if Self.isFatalListenError(code) { return stopAfterFailure(fd) }
+                // Lỗi thoáng qua (hết số hiệu tệp, hết bộ nhớ, khách bỏ ngang): nghỉ chút rồi nhận tiếp, không để
+                // luồng nhận thoát trong khi Cài đặt vẫn báo đang chạy (K15).
+                if code != EINTR, code != EAGAIN, code != ECONNABORTED {
+                    usleep(Self.acceptRetryMicroseconds)
+                }
+                continue
             }
             guard isRunning else {
                 close(client)
@@ -226,13 +236,33 @@ public final class AgentSocketServer: @unchecked Sendable {
     }
 
     static let acceptPollMilliseconds: Int32 = 200
+    static let acceptRetryMicroseconds: useconds_t = 100_000
+
+    /// Ổ nghe không còn dùng được (đã đóng, sai số hiệu): chỉ những lỗi này làm luồng nhận dừng.
+    static func isFatalListenError(_ code: Int32) -> Bool {
+        code == EBADF || code == EINVAL || code == ENOTSOCK
+    }
+
+    /// Luồng nhận dừng vì ổ nghe hỏng mà chưa ai gọi ``stop()``: dọn như ``stop()`` để Cài đặt thấy đã tắt, không báo
+    /// đang chạy trong khi không ai nối được.
+    private func stopAfterFailure(_ fd: Int32) {
+        guard lock.withLock({ running && listenFD == fd }) else { return }
+        onEvent("Ổ cắm Kết nối Claude ngừng nhận kết nối, đã đóng")
+        stop()
+    }
 
     private func serve(_ fd: Int32) {
         defer { close(fd) }
         Self.setReceiveTimeout(fd, seconds: Self.helloTimeout)
         var framer = AgentLineFramer()
         var pending: [AgentLineFramer.Output] = []
-        guard let hello = Self.readLine(fd, framer: &framer, pending: &pending), admit(fd, hello: hello) else {
+        guard let hello = Self.readLine(fd, framer: &framer, pending: &pending) else { return }
+        switch admit(fd, hello: hello) {
+        case .accepted: break
+        case .refused: return
+        case .busy:
+            // Đúng mã mà đã đủ kết nối: báo một dòng để cầu trả lỗi rõ ngay, khách không phải chờ hết hạn 30 giây.
+            _ = Self.writeAll(fd, Array((AgentHello.busyLine + "\n").utf8))
             return
         }
         defer { lock.withLock { _ = clients.remove(fd) } }
@@ -251,19 +281,27 @@ public final class AgentSocketServer: @unchecked Sendable {
         }
     }
 
-    private func admit(_ fd: Int32, hello: String) -> Bool {
+    private enum Admission {
+        case accepted
+        /// Sai mã, đang tạm ngừng nhận hay đang đóng: đóng im lặng.
+        case refused
+        /// Đúng mã nhưng đã đủ kết nối.
+        case busy
+    }
+
+    private func admit(_ fd: Int32, hello: String) -> Admission {
         lock.withLock {
-            guard running, !token.isEmpty else { return false }
+            guard running, !token.isEmpty else { return .refused }
             guard helloGuard.check(line: hello, expected: token, at: now()) else {
                 onEvent("Lời chào sai hoặc đang tạm ngừng nhận")
-                return false
+                return .refused
             }
             guard clients.count < AgentLimits.maxConnections else {
                 onEvent("Đã đủ \(AgentLimits.maxConnections) kết nối")
-                return false
+                return .busy
             }
             clients.insert(fd)
-            return true
+            return .accepted
         }
     }
 

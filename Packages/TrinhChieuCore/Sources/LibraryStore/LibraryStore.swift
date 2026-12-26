@@ -61,6 +61,8 @@ import Observation
     @ObservationIgnored var mediaTrashFault: ((MediaID) -> Bool)?
     /// Chuỗi việc cập nhật chỉ mục, chạy tuần tự theo thứ tự gửi.
     @ObservationIgnored var indexChain: Task<Void, Never>?
+    /// Tệp media đã kiểm là có trên đĩa (``mediaURL(_:)``); thiếu mục là chưa kiểm.
+    @ObservationIgnored var mediaPresence: [MediaID: Bool] = [:]
     @ObservationIgnored var watchTask: Task<Void, Never>?
     @ObservationIgnored var processedFileEvents = 0
     @ObservationIgnored var fileEventWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
@@ -115,8 +117,10 @@ import Observation
             try LibraryIndex(databaseURL: layout.url(LibraryLayout.indexPath))
         }
         .value
+        let presence = await Task.detached { LibraryStore.presentMedia(snapshot.media, layout: layout) }.value
         let store = LibraryStore(
             layout: layout, snapshot: snapshot, index: index, fileWatcher: fileWatcher, configuration: configuration)
+        store.mediaPresence = presence
         for key in snapshot.unsaved {
             store.scheduleWrite(key)
         }
@@ -323,15 +327,26 @@ import Observation
     /// Ghi `data` vào `path` ngoài luồng chính, theo thứ tự thế hệ của ``WriteGate``.
     /// `onFailure` chạy trên luồng chính khi ghi lỗi (ví dụ đánh dấu lại tài liệu chưa ghi).
     func writeData(_ data: Data, to path: String, onFailure: @escaping @MainActor () -> Void = {}) {
-        let generation = gate.reserve(path)
         remember(FileFingerprint(data), at: path)
+        writeData(encoding: { data }, to: path, onFailure: onFailure)
+    }
+
+    /// Như ``writeData(_:to:onFailure:)`` nhưng mã hoá ngoài luồng chính: tệp lớn ghi lại cả tệp (nhật ký buổi nhóm)
+    /// không làm đứng luồng chính lúc mã hoá (dò lỗi 25/12, T11: 20.000 sự kiện mất 159 ms mỗi lần). Thế hệ vẫn cấp
+    /// trên luồng chính nên thứ tự ghi giữ đúng thứ tự gọi. Không ghi nhận dấu vân tay: chỉ dùng cho tệp mà việc theo
+    /// dõi thư mục không đọc lại.
+    func writeData(
+        encoding encode: @escaping @Sendable () throws -> Data, to path: String,
+        onFailure: @escaping @MainActor () -> Void = {}
+    ) {
+        let generation = gate.reserve(path)
         inFlightPaths[path, default: 0] += 1
         let url = layout.url(path)
         let gate = self.gate
         let writer = Task.detached { () -> (any Error)? in
             do {
                 _ = try gate.perform(path, generation: generation) {
-                    try AtomicFile.write(data, to: url)
+                    try AtomicFile.write(try encode(), to: url)
                 }
                 return nil
             } catch {
