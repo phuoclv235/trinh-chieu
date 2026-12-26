@@ -353,17 +353,23 @@ struct CountdownStylePanel: View {
         if kind == .text {
             field("Chữ khi hết") {
                 TextField(
+                    // G42: ô hiện đúng chữ đã lưu (kể cả trống) như LED; không tự điền lại chữ mặc định khi xoá.
                     text: Binding(
-                        get: { Self.endText(style.end) },
+                        get: { Self.storedEndText(style.end) },
                         set: { text in
                             var updated = style
                             updated.end = .text(String(text.prefix(CountdownEnd.maxText)))
                             environment.updateCountdownStyle(updated)
                         })
-                ) { Text("Chúng ta cùng bắt đầu") }
+                ) { Text("Để trống thì LED không hiện chữ") }
                 .textFieldStyle(.roundedBorder)
             }
         }
+    }
+
+    private static func storedEndText(_ end: CountdownEnd) -> String {
+        if case .text(let text) = end { return text }
+        return ""
     }
 
     private static func endText(_ end: CountdownEnd) -> String {

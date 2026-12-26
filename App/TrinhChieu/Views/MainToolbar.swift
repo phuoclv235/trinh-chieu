@@ -422,8 +422,9 @@ struct LockToggle: View {
         .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
         .onChange(of: environment.lockFeedback.blockCount) { _, _ in
             guard !reduceMotion else { return }
-            shake = 0
-            withAnimation(.linear(duration: 0.36)) { shake = 1 }
+            // G45: tăng thêm một nhịp, không đặt 0 rồi 1 trong cùng lượt (SwiftUI gộp lại, chỉ rung được lần đầu).
+            // sin(n·4π) = 0 ở mọi số nguyên n nên nút luôn về đúng chỗ.
+            withAnimation(.linear(duration: 0.36)) { shake = shake.rounded() + 1 }
         }
     }
 }

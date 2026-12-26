@@ -117,19 +117,6 @@ struct PageTimingStrip: View {
                     .fixedSize()
             }
         }
-        // Lõi chỉ xét nhịp mỗi giây; khi đang theo thì gọi 10 lần mỗi giây để chữ lên sát tiếng hát.
-        .task(id: isRunning) {
-            guard isRunning else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
-                guard let show = environment.show, show.state.pageTiming != nil else { return }
-                show.tickPageTiming()
-            }
-        }
-    }
-
-    private var isRunning: Bool {
-        environment.show?.state.pageTiming?.presentationID == presentationID
     }
 
     private var currentState: PageTimingStripState {
@@ -138,6 +125,27 @@ struct PageTimingStrip: View {
             presentationID: presentationID, run: environment.show?.state.pageTiming,
             tracks: library.pageTimings(for: presentationID), audio: environment.show?.state.audio,
             hasMedia: { library.pageTimingHasMedia($0) })
+    }
+}
+
+/// Nhịp 10 lần mỗi giây cho "Theo nhịp" (lõi chỉ xét nhịp mỗi giây), đặt ở cột giữa của Trực tiếp chứ không ở dải nhịp
+/// của bài đang xem: lưới đang xem bài khác thì chữ của bài đang theo nhịp vẫn lên đúng lúc, không trễ tới gần 1 giây
+/// (G19). Chỉ chạy khi có nhịp; view riêng để cột giữa không dựng lại khi nhịp đổi.
+struct PageTimingTicker: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Color.clear
+            .frame(width: 0, height: 0)
+            .task(id: environment.show?.state.pageTiming != nil) {
+                guard environment.show?.state.pageTiming != nil else { return }
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    guard let show = environment.show, show.state.pageTiming != nil else { return }
+                    show.tickPageTiming()
+                }
+            }
+            .accessibilityHidden(true)
     }
 }
 

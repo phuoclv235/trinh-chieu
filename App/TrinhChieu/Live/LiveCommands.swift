@@ -54,6 +54,20 @@ extension AppEnvironment {
         thumbnails.prepare(cards, sequence: sequence, provider: content)
     }
 
+    /// Bộ trình chiếu của nguồn (bài, mục chương trình là bài), kể cả khi bộ chưa có trang nào (G28).
+    func presentationID(for source: LiveSource) -> UUID? {
+        switch source {
+        case .presentation(let id, _):
+            return id
+        case .planItem(let planID, let itemID):
+            guard case .presentation(let entry)? = library?.plans[planID]?.items.first(where: { $0.id == itemID })
+            else { return nil }
+            return entry.presentationID
+        case .scripture, .media:
+            return nil
+        }
+    }
+
     /// Thứ tự hát đang dùng cho nguồn (mục chương trình đè thứ tự hát của bộ trình chiếu).
     func arrangementID(for source: LiveSource) -> UUID? {
         switch source {

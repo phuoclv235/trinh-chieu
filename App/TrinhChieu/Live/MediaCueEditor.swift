@@ -280,7 +280,8 @@ struct MediaCueEditor: View {
         let at = playingPosition ?? 0
         let title = playingPosition != nil ? UIText.s("Thêm mốc tại %@", "\(ClipTransportStrip.clock(at))") : "Thêm mốc"
         return Button {
-            add(at: at)
+            // G31: vị trí lúc bấm, không phải lúc vẽ nút lần gần nhất.
+            add(at: playingPosition ?? 0)
         } label: {
             Label(title, systemImage: "plus")
         }
@@ -590,7 +591,9 @@ private struct MediaCueDetail: View {
             return
         }
         timeInvalid = false
-        guard seconds != anchorSeconds else { return }
+        // G21: ô hiện m:ss (làm tròn giây) của mốc thêm tại vị trí đang phát (lẻ 0,1 giây); chữ trong ô chưa đổi thì
+        // không ghi đè thời điểm thật bằng giây chẵn.
+        guard seconds != anchorSeconds, timeText != ClipTransportStrip.clock(anchorSeconds) else { return }
         if case .fromEnd = cue.anchor {
             cue.anchor = .fromEnd(seconds)
         } else {

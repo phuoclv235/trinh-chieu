@@ -42,16 +42,28 @@ struct SlideStage: View {
                             }
                         },
                         // T1.29: thả thẻ media, Cảnh, Cảnh đèn lên thẻ trang; chuột phải gỡ nền riêng, hành động.
+                        // G23: dòng thư viện không gắn được vào trang (bài hát, chương trình) thả lên thẻ thì mở lưới
+                        // của dòng đó, như thả vào khoảng trống.
                         dropHint: { index, payload, option in
                             environment.slideDropHint(sequence, index: index, payload: payload, holdsOption: option)
+                                ?? (openableSource(payload) != nil ? String(localized: "Mở lưới trang") : nil)
                         },
                         onDrop: { index, payload, option in
-                            environment.dropOnSlide(sequence, index: index, payload: payload, holdsOption: option)
+                            if environment.slideDropHint(sequence, index: index, payload: payload, holdsOption: option)
+                                == nil, let opened = openableSource(payload)
+                            {
+                                environment.send(.selectItem(opened))
+                                return true
+                            }
+                            return environment.dropOnSlide(
+                                sequence, index: index, payload: payload, holdsOption: option)
                         },
                         extraMenu: { environment.slideCardMenu(sequence, index: $0) }
                     ) { index, bare in
                         environment.goLive(source, slideIndex: index, runActions: !bare)
                     }
+                    // G22: nguồn khác là lưới mới, cuộn từ đầu; không giữ vị trí cuộn của nguồn trước.
+                    .id(source)
                     .onAppear { environment.prepareThumbnails(cards, sequence: sequence) }
                     .onChange(of: cards) { _, updated in environment.prepareThumbnails(updated, sequence: sequence) }
                 }
@@ -72,6 +84,7 @@ struct SlideStage: View {
             }
         }
         .background(Palette.bgStage)
+        .background(PageTimingTicker())
         .overlay(alignment: .bottom) {
             if let notice = environment.slideAttachNotice {
                 SlideAttachNoticeBar(notice: notice)
@@ -85,12 +98,15 @@ struct SlideStage: View {
         }
         .dropDestination(for: String.self) { values, _ in
             // Thả một dòng thư viện vào giữa: xem lưới trang của nó (chưa lên màn).
-            guard let row = values.lazy.compactMap({ LibraryDrag.row(from: $0, environment: environment) }).first,
-                let source = row.source
-            else { return false }
+            guard let source = values.lazy.compactMap(openableSource).first else { return false }
             environment.send(.selectItem(source))
             return true
         }
+    }
+
+    /// Nguồn mở được của dòng thư viện đang kéo (`nil` nếu không phải dòng thư viện có lưới trang).
+    private func openableSource(_ payload: String) -> LiveSource? {
+        LibraryDrag.row(from: payload, environment: environment)?.source
     }
 
     /// Cỡ thẻ càng lớn, càng ít cột: 3 → 8 cột, 8 → 3 cột.
@@ -194,8 +210,9 @@ struct SourceHeader: View {
         }
     }
 
+    /// G28: lấy theo nguồn, không theo trang đầu: bộ chưa có trang vẫn có nút Soạn và `⌘E`.
     private var presentationID: UUID? {
-        sequence.slides.first?.presentationID
+        sequence.slides.first?.presentationID ?? environment.presentationID(for: source)
     }
 
     private func currentArrangementID(_ presentation: Presentation) -> UUID? {

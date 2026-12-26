@@ -70983,6 +70983,83 @@
           }
         }
       }
+    },
+    "Bảng bấm nhanh đã đủ %@ ô. Gỡ bớt một ô rồi ghim lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quick board already has %@ cells. Remove one, then pin again."
+          }
+        }
+      }
+    },
+    "Hiện phụ đề dịch trên %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show translated captions on %@"
+          }
+        }
+      }
+    },
+    "Ẩn phụ đề dịch trên %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide translated captions on %@"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa hiểu giờ “%@”. Gõ giờ và phút, ví dụ 8:50.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn’t read the time “%@”. Type hours and minutes, for example 8:50."
+          }
+        }
+      }
+    },
+    "Mở lưới trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open slide grid"
+          }
+        }
+      }
+    },
+    "Đã tạo vòng %@ trang; bỏ %@ media cuối vì vòng tối đa %@ trang.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created a %@-slide loop; left out the last %@ media because a loop holds at most %@ slides."
+          }
+        }
+      }
+    },
+    "Để trống thì LED không hiện chữ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to show no text on the LED"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

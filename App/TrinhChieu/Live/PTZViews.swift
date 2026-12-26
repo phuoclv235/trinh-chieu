@@ -190,8 +190,10 @@ struct PTZControlSheet: View {
         .background(Palette.bgOverlay)
         .focusable()
         .focusEffectDisabled()
-        .onKeyPress(phases: [.down, .up]) { press in
+        // G47: nhận cả lượt lặp phím khi giữ mũi tên (bỏ qua thì hệ thống kêu bíp liên tục).
+        .onKeyPress(phases: [.down, .repeat, .up]) { press in
             guard let direction = Self.direction(press.key) else { return .ignored }
+            if press.phase == .repeat { return .handled }
             if press.phase == .down {
                 if !moving { start(direction) }
             } else {

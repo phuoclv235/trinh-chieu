@@ -248,6 +248,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var slideNumberEntry = SlideNumberEntry()
     /// Câu báo ngắn dưới ô gõ số, hay khi phím theo đoạn không có đoạn ("Bài này không có Cầu nối"); tự tắt.
     var slideNumberNotice: String?
+    /// Lần báo của ``slideNumberNotice``, để hẹn tắt chỉ tắt đúng lần của nó.
+    @ObservationIgnored var slideNumberNoticeToken = 0
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
     @ObservationIgnored var commandPaletteRequestedAt: ContinuousClock.Instant?
     /// Bản dịch (mã và lần nhập) đã gửi lập chỉ mục lời câu cho Tìm mọi thứ (T1.25), để khỏi gửi lại mỗi lần tìm.
