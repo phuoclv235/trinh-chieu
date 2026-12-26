@@ -215,7 +215,12 @@ struct ThemeListSection: View {
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26), pullsDown: false)
         for other in others {
             let isDefault = other.id == library.info.defaultThemeID
-            popup.addItem(withTitle: isDefault ? UIText.s("%@ (mặc định bài hát)", "\(other.name)") : other.name)
+            // E21: `addItem(withTitle:)` gỡ mục cũ trùng tên, hai mẫu trùng tên làm chỉ số lệch mẫu. Thêm thẳng vào
+            // menu thì giữ đủ mục, đúng thứ tự `others`.
+            let item = NSMenuItem(
+                title: isDefault ? UIText.s("%@ (mặc định bài hát)", "\(other.name)") : other.name, action: nil,
+                keyEquivalent: "")
+            popup.menu?.addItem(item)
         }
         if let index = others.firstIndex(where: { $0.id == library.info.defaultThemeID }) {
             popup.selectItem(at: index)

@@ -32,6 +32,13 @@ struct PaneDivider: View {
                     NSCursor.pop()
                 }
             }
+            // G48: thanh chia biến mất khi con trỏ đang ở trên (gập khung) thì trả con trỏ, không kẹt mũi tên đổi cỡ.
+            .onDisappear {
+                if isHovered {
+                    isHovered = false
+                    NSCursor.pop()
+                }
+            }
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { value in

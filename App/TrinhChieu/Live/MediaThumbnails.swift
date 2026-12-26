@@ -17,7 +17,7 @@ import os
 /// riêng, không đụng bộ phát của clip đang chiếu. Lỗi thì giữ ảnh cũ và thẻ hiện nhãn "Không lấy được ảnh" vài giây.
 @MainActor @Observable final class MediaThumbnails {
     /// Thời hạn tạo một ảnh. Quá hạn: thẻ hiện hình mặc định, không thử lại trong lần chạy này.
-    static let deadline: Duration = .seconds(6)
+    nonisolated static let deadline: Duration = .seconds(6)
     /// Giữ tối đa chừng này ảnh (khoảng 100 KB mỗi ảnh 320x180).
     static let capacity = 400
 
@@ -219,9 +219,9 @@ import os
         await withDeadline { await make(request) } ?? nil
     }
 
-    /// Chạy `body` ở nền; quá ``deadline`` thì trả `nil` và huỷ tác vụ, không chờ nó dừng hẳn.
+    /// Chạy `body` ở nền; quá `timeout` (mặc định ``deadline``) thì trả `nil` và huỷ tác vụ, không chờ nó dừng hẳn.
     nonisolated static func withDeadline<Value: Sendable>(
-        _ body: @escaping @Sendable () async -> Value
+        timeout: Duration = deadline, _ body: @escaping @Sendable () async -> Value
     ) async -> Value? {
         let gate = OnceGate<Value?>()
         return await withCheckedContinuation { continuation in
@@ -230,7 +230,7 @@ import os
                 gate.resume(with: await body())
             }
             Task.detached {
-                try? await Task.sleep(for: deadline)
+                try? await Task.sleep(for: timeout)
                 if gate.resume(with: nil) {
                     work.cancel()
                 }

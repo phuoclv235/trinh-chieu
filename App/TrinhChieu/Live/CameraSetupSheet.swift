@@ -575,7 +575,8 @@ struct CameraSetupSheet: View {
         let available = await sources.cameraFormatChoices(uniqueID: uniqueID)
         guard !Task.isCancelled else { return }
         formats = available
-        if let chosen = format, !available.contains(chosen) { format = nil }
+        // G14: camera đang rút thì không có định dạng nào để so: giữ định dạng đã chọn, Lưu không âm thầm xoá nó.
+        if let chosen = format, !available.isEmpty, !available.contains(chosen) { format = nil }
         await sources.previewCamera(uniqueID: uniqueID, format: format, mirrored: mirrored)
     }
 

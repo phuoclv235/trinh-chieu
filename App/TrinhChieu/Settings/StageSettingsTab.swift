@@ -46,10 +46,14 @@ struct StageSettingsTab: View {
         }
         .frame(minHeight: 560, idealHeight: 660)
         .background(Palette.bgPanel)
-        .onAppear {
-            options = AppEnvironment.storedStageDisplay
-            textScale = AppEnvironment.storedStageTextScale
-        }
+        .onAppear { reloadStored() }
+        // E8: nhập cấu hình khi thẻ đang mở thì đọc lại, lần chỉnh kế không ghi đè giá trị vừa nhập.
+        .onChange(of: environment.settingsImportRevision) { _, _ in reloadStored() }
+    }
+
+    private func reloadStored() {
+        options = AppEnvironment.storedStageDisplay
+        textScale = AppEnvironment.storedStageTextScale
     }
 
     // MARK: - Các phần

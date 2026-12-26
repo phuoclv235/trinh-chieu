@@ -116,7 +116,8 @@ struct ThemeEditorWindow: View {
                 .padding(.leading, 16)
             HStack(spacing: 4) {
                 Button {
-                    editor?.undo()
+                    // E17: đang gõ trong ô chữ thì ⌘Z hoàn tác chữ đang gõ, không hoàn tác thay đổi của mẫu.
+                    if !TextFieldUndo.perform(redo: false) { editor?.undo() }
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                 }
@@ -125,7 +126,7 @@ struct ThemeEditorWindow: View {
                 .disabled(!(editor?.canUndo ?? false))
                 .help(Text("Hoàn tác ⌘Z"))
                 Button {
-                    editor?.redo()
+                    if !TextFieldUndo.perform(redo: true) { editor?.redo() }
                 } label: {
                     Image(systemName: "arrow.uturn.forward")
                 }
@@ -386,7 +387,18 @@ struct ThemeEditorWindow: View {
     }
 
     private func save() {
-        guard let theme, let library = environment.library else { return }
+        guard var theme, let library = environment.library else { return }
+        // E18: cửa sổ giữ bản chụp lúc mở. Mẫu đã bị xoá ở nơi khác thì không lặng lẽ tạo lại; tên đổi ở Cài đặt (bạn
+        // chưa đổi tên trong cửa sổ này) thì giữ tên mới.
+        guard let stored = library.themes[theme.id] else {
+            errorText = String(localized: "Mẫu này đã bị xoá ở nơi khác. Bấm “Lưu thành mẫu mới” để giữ thay đổi.")
+            return
+        }
+        if let saved, saved.name == theme.name, stored.name != saved.name {
+            theme.name = stored.name
+            let name = stored.name
+            editor?.apply({ $0.name = name }, actionName: String(localized: "Đổi tên mẫu"))
+        }
         library.save(theme)
         saved = theme
         errorText = nil
@@ -505,4 +517,23 @@ private struct PreviewKey: Hashable {
     let sample: ThemeSample
     let texts: [ThemeSlotKind: String]
     let width: Int
+}
+
+/// ⌘Z của nút Hoàn tác chặn mất ⌘Z của ô chữ: đang gõ trong ô chữ thì chuyển cho bộ hoàn tác của ô đó (E17).
+@MainActor enum TextFieldUndo {
+    /// Hoàn tác (hoặc làm lại) trong ô chữ đang gõ; trả `false` khi không có ô chữ nào đang gõ hay ô không còn gì để
+    /// hoàn tác.
+    static func perform(redo: Bool) -> Bool {
+        guard let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable,
+            let manager = text.undoManager
+        else { return false }
+        if redo {
+            guard manager.canRedo else { return false }
+            manager.redo()
+        } else {
+            guard manager.canUndo else { return false }
+            manager.undo()
+        }
+        return true
+    }
 }

@@ -91,7 +91,10 @@ struct EditorCloseDialog: View {
                 Spacer(minLength: 8)
                 Button("Ở lại sửa") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                    .hidden()
+                    // Như G24: `.hidden()` làm mất phím tắt Esc; trong suốt, không bấm được thì vẫn nhận.
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                     .frame(width: 0)
                 Button(action: apply) { Text("Áp dụng") }
                     .buttonStyle(ControlButtonStyle())

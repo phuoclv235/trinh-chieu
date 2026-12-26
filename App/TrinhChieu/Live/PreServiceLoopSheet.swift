@@ -344,6 +344,14 @@ struct PreServiceLoopSheet: View {
             warning = String(localized: "Không có ảnh hay video nào dùng được: vòng chưa được tạo.")
             return
         }
+        // G27: bỏ bớt media thì báo ở màn Trực tiếp sau khi đóng hộp, không lặng lẽ (chọn 230 ảnh chỉ còn 200 trang).
+        for case .truncated(let dropped) in warnings {
+            environment.slideAttachNotice = SlideAttachNotice(
+                text: UIText.s(
+                    "Đã tạo vòng %@ trang; bỏ %@ media cuối vì vòng tối đa %@ trang.",
+                    "\(PreServiceLoop.maxSlides)", "\(dropped)", "\(PreServiceLoop.maxSlides)"),
+                canUndo: false)
+        }
         dismiss()
     }
 }

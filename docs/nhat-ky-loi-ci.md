@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57 |
+| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
@@ -39,7 +39,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-48). Không gọi `DispatchSemaphore.wait()`, `NSLock.lock()` trong hàm `async` (CI-49).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
-6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
 7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
 8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
 9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
@@ -497,6 +497,15 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** M19 đặt trần số đệm pool cấp cùng lúc (`SurfaceLoop.bufferLimit`, lúc đó 6). Bên nhận giả `Frames` của test giữ mọi đệm đã nhận. Máy tải thì lớp còn chờ dựng lâu hơn (mỗi nhịp dựng đệm mới) và mỗi giây vẫn dựng lại một lần, nên trước khi cảnh xanh tới, test đã giữ đủ 6 đệm; pool từ chối, vòng bỏ mọi nhịp sau. Nới hạn chờ (lần sửa đầu) không chữa được.
 - **Cách sửa:** bên nhận giả chỉ giữ vài đệm gần nhất như bên nhận thật (`Frames(keep:)`); thêm test `boundedPoolRecoversWhenReceiverReleases` (giữ hết thì dừng ở trần, nhả thì cảnh mới lên ngay). Trần nâng lên 12 cho đủ chỗ bộ ghi (4 khung chờ cộng khung bộ mã hoá giữ) và camera ảo.
 - **Phòng:** test có bên nhận giả của pool hay hàng đợi có trần thì nhả tài nguyên như bên nhận thật; đặt trần mới cho pool thì soát mọi bên nhận (test và mã thật) xem có giữ quá trần không.
+- **Lần 3 (26/12, PR 547, `reusesSettledFrame`):** cửa sổ "12 đệm mới nhất" của bên nhận giả trôi; máy tải thì lần đọc tới muộn, cửa sổ vắt qua lần dựng lại mỗi giây nên các khung không còn là cùng một đệm. Sửa: đọc các khung đầu tiên (`Frames(head:)`), tìm khung đứng yên đầu tiên thay vì giả định bỏ đúng hai khung. Vòng vẽ không sai.
+
+### CI-59. Mã App viết ở container: giá trị mặc định thuộc main actor trong hàm `nonisolated`, subscript không có
+
+- **Dấu hiệu:** `main actor-isolated default value in a nonisolated context|extraneous argument label 'id:' in subscript`
+- **Lần gặp:** 1 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`).
+- **Nguyên nhân:** (1) thêm tham số `timeout: Duration = deadline` cho `nonisolated static func withDeadline`, mà `deadline` là `static let` của lớp `@MainActor`; (2) dùng `inputSources[id: id]` như `IdentifiedArray`, nhưng `InputSourceList` chỉ có mảng `sources`. Container không biên dịch App nên không bắt được.
+- **Cách sửa:** `nonisolated static let deadline`; `inputSources.sources.first(where: { $0.id == id })`.
+- **Phòng:** hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
 
 ## 5. Mẫu thêm mục mới
 

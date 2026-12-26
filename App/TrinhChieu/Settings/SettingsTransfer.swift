@@ -577,6 +577,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         // Phiên đèn dựng hoặc huỷ theo công tắc vừa nhập (sau khi bạn đã xác nhận ở bản xem trước nhập).
         if lightingChanged { environment.lighting.settingsDidChange() }
         environment.show?.updateSettings(environment.showSettings)
+        environment.settingsImportRevision &+= 1
         return failed
     }
 
