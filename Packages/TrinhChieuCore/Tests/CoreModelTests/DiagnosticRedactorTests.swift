@@ -63,6 +63,34 @@ struct DiagnosticRedactorTests {
         #expect(second.contains("999.1.1.1"))
     }
 
+    @Test("Tên máy từ nhiều nguồn: gộp mọi dạng, bỏ tên chung, tên dài trước")
+    func hostNameVariants() {
+        let names = DiagnosticRedactor.hostNameVariants([
+            "Phong May Hoi Thanh", "Phong-May-Hoi-Thanh", "Phong-May-Hoi-Thanh.localdomain", nil, "  ", "localhost",
+        ])
+        #expect(names.contains("Phong May Hoi Thanh"))
+        #expect(names.contains("Phong-May-Hoi-Thanh"))
+        #expect(names.contains("Phong-May-Hoi-Thanh.local"))
+        #expect(names.contains("Phong-May-Hoi-Thanh.localdomain"))
+        #expect(!names.contains("localhost") && !names.contains(""))
+        #expect(names.first == "Phong-May-Hoi-Thanh.localdomain")
+        #expect(zip(names, names.dropFirst()).allSatisfy { $0.count >= $1.count })
+    }
+
+    @Test("Hai dạng tên của cùng máy (có và không có .local) đều bị che, không lọt phần nào")
+    func hostNameBothForms() {
+        let names = DiagnosticRedactor.hostNameVariants(["Phong-May-Hoi-Thanh", "Phong-May-Hoi-Thanh-Tang-2.local"])
+        var redactor = DiagnosticRedactor(hostNames: names)
+        let text = """
+            nối Phong-May-Hoi-Thanh.local, sau đó phong-may-hoi-thanh; máy kia Phong-May-Hoi-Thanh-Tang-2 \
+            và Phong-May-Hoi-Thanh-Tang-2.local; bản ghi Phong-May-Hoi-Thanh.localdomain
+            """
+        let result = redactor.redact(text)
+        #expect(!result.lowercased().contains("phong-may"))
+        #expect(!result.contains("Tang-2"))
+        #expect(result.contains("máy-1") && result.contains("máy-2"))
+    }
+
     @Test("Chữ sạch đi qua nguyên vẹn, không đếm che")
     func cleanText() {
         var redactor = DiagnosticRedactor()

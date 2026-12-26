@@ -70895,6 +70895,17 @@
           }
         }
       }
+    },
+    "%@ byte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bytes"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
