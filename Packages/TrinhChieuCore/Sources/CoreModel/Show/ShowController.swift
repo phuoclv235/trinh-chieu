@@ -1729,9 +1729,13 @@ public enum IgnoreReason: Sendable, Equatable {
     }
 
     /// Nhạc của mục khi lên màn (gọi trong `goLive`): rời mục đã tự phát nhạc thì nhạc đó mờ dần; vào mục khác có
-    /// nhạc tự phát thì phát nó (thay bản đang phát bằng mờ chéo). Vẫn trong cùng mục thì không làm gì.
+    /// nhạc tự phát thì phát nó (thay bản đang phát bằng mờ chéo). Vẫn trong cùng mục thì không làm gì. Tập dượt: không
+    /// mờ, không phát.
     private func followItemAudio(entering itemID: UUID?, planID: UUID?, previousItemID: UUID?) {
-        if let owner = state.audio?.autoPlayItemID, owner != itemID, state.audio?.fadeOutUntil == nil {
+        // L14 (Phuoc chốt 26/12): Tập dượt không đụng nhạc hội trường, kể cả mờ nhạc tự phát của mục vừa rời.
+        if let owner = state.audio?.autoPlayItemID, owner != itemID, state.audio?.fadeOutUntil == nil,
+            !state.isRehearsal
+        {
             fadeOutAudio(state.settings.audioFadeDuration)
         }
         guard let itemID, let planID, itemID != previousItemID, !state.isRehearsal else {

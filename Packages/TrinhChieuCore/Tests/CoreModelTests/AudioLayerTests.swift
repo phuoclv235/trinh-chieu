@@ -436,6 +436,19 @@ struct PlanItemAudioTests {
         #expect(harness.audio == nil && harness.audioSink.deliveries.isEmpty)
     }
 
+    @Test("L14: bật Tập dượt khi nhạc tự phát đang chạy, sang mục khác: nhạc hội trường không bị mờ")
+    func rehearsalKeepsHallMusic() throws {
+        let harness = AudioHarness(itemAudio: Self.autoPlay)
+        harness.send(.goLive(harness.library.planItem(202), slideIndex: 0))
+        let playing = try #require(harness.audio)
+        harness.send(.setRehearsal(true))
+        harness.send(.goLive(harness.library.planItem(205), slideIndex: 0))
+        #expect(harness.audio == playing && harness.audio?.fadeOutUntil == nil)
+        harness.send(.setRehearsal(false))
+        harness.send(.goLive(harness.library.planItem(206), slideIndex: 0))
+        #expect(harness.audio?.fadeOutUntil != nil)
+    }
+
     @Test("Nhạc của mục: khứ hồi JSON; mục cũ không có trường thì không có nhạc")
     func itemAudioCoding() throws {
         let item = ServicePlanItem.presentation(

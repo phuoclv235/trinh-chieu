@@ -12,10 +12,12 @@ import os
 /// ``ZoomMeetingController`` (luồng chính) đưa danh sách người, người nói và tên qua ``publish(tiles:speaker:names:)``;
 /// ``AppEnvironment`` đưa cỡ dải (``setSize(_:)``) và kiểu (``setStyle(_:)``). ``ZoomRibbonReel`` nằm trong khoá, lấy mẫu
 /// theo cùng đồng hồ ``now()``. Bộ dựng chạy trên hàng đợi riêng nhịp 60 Hz nhưng chỉ vẽ khi dải đang chuyển động
-/// (trôi, đổi trang, người vào ra) hoặc vừa có gì đổi; đứng yên thì không tốn GPU. Không ai hỏi khung quá ``idleAfter``
-/// thì dừng hẳn. GPU hỏng thì trả `nil` (lớp dưới lộ ra), một khung lỗi thì giữ khung cuối.
+/// (trôi, đổi trang, người vào ra) hoặc vừa có gì đổi; đứng yên thì vẽ lại 30 lần mỗi giây cho hình người dự chuyển động
+/// (Z5). Không ai hỏi khung quá ``idleAfter`` thì dừng hẳn. GPU hỏng thì trả `nil` (lớp dưới lộ ra), một khung lỗi thì giữ khung cuối.
 final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
     static let frameInterval: Double = 1.0 / 60
+    /// Z5 (Phuoc chốt 26/12): dải đứng yên vẫn hiện hình chuyển động của người dự, vẽ lại 30 lần mỗi giây.
+    static let stillInterval: CFTimeInterval = 1.0 / 30
     static let idleAfter: CFTimeInterval = 2
     static let ringSize = 3
     /// Cạnh lớn nhất của mặt dựng (giới hạn texture an toàn trên Apple Silicon là 16384).
@@ -48,6 +50,8 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         var latest: Int?
         var latestTime: CFTimeInterval = 0
         var unavailable = false
+        /// Z5: lần bắt đầu dựng gần nhất (đồng hồ `CACurrentMediaTime`), để dải đứng yên vẫn vẽ lại theo nhịp hình.
+        var lastRenderStart: CFTimeInterval = 0
     }
 
     private let feeds: ZoomFeedHub
@@ -239,11 +243,15 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         }
         guard ensureSlots(for: wanted) else { return }
         let job = state.withLock { state -> Job? in
-            guard state.dirty || state.reel.isAnimating(at: stamp) || state.latest == nil else { return nil }
+            let videoDue = !state.reel.tiles.isEmpty && time - state.lastRenderStart >= Self.stillInterval
+            guard state.dirty || state.reel.isAnimating(at: stamp) || state.latest == nil || videoDue else {
+                return nil
+            }
             let free = state.slots.indices.first { !state.inFlight.contains($0) && $0 != state.latest }
             guard let index = free else { return nil }
             state.inFlight.insert(index)
             state.dirty = false
+            state.lastRenderStart = time
             return Job(
                 reel: state.reel, names: state.names, index: index, generation: state.generation,
                 corner: state.cornerFraction, slot: state.slots[index])
