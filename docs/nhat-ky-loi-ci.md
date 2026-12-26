@@ -442,6 +442,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** viết rõ `self.` cho mọi thuộc tính dùng sau `guard let self` trong closure lồng.
 - **Phòng:** trong `Task` lồng, luôn viết `self.`; `--quick` trên Linux và Mac Studio không bắt được (mục 3).
 
+### CI-52. Test đồng hồ ngủ cố định rồi đòi có nhịp: đỏ khi MainActor bận
+
+- **Dấu hiệu:** `ShowControllerTests.swift:5[0-9]{2}.*counter.count >= 1`
+- **Lần gặp:** 1 (26/12, PR 530, `check.sh --full` trên Mac Studio; chạy riêng đạt).
+- **Nguyên nhân:** `SystemShowClockTests.ticksAndStops` ngủ 1,5 giây chờ nhịp 1 giây; cả bộ test chạy song song, có test khác chặn luồng của bể async (cùng gốc với CI-51), nên nhịp đầu tới muộn.
+- **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (5 giây), thay cho ngủ cố định.
+- **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
+
 ## 5. Mẫu thêm mục mới
 
 ```
