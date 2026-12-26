@@ -48,6 +48,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Diagnostics/DiagnosticEvent.swift` | `EventSeverity`, `EventCode`, `DiagnosticEvent`: Mã sự kiện `<module>-<số>`, mức, và một sự kiện của Sổ sự kiện (TR.9 mục 3.2): không có chữ tự do, chỉ mã, vai thiết bị và vài con số; đọc khoan dung. |
 | `Diagnostics/DiagnosticRedactor.swift` | `DiagnosticRedactor`, `DiagnosticAllowlist`: Bộ quét che dữ liệu nhạy cảm của gói chẩn đoán (TR.9 mục 2.3), chạy lại trên mọi tệp chữ trước khi ghi ZIP. |
 | `Diagnostics/DiagnosticSummary.swift` | `DiagnosticBundleRange`, `DiagnosticSummary`: `TOM-TAT.md` của gói chẩn đoán (TR.9 mục 2.3): tệp đầu tiên, đọc được ngay, người nhận không cần mở JSON. |
+| `Diagnostics/DisplayLinkGate.swift` | `DisplayLinkGate`: Cổng gắn lại màn đầu ra theo luật giữ kết nối chung (TR.9 PR 5, ``LinkSupervisor``). |
 | `Diagnostics/EventCatalog.swift` | `EventDefinition`, `EventCode` (mở rộng), `EventCatalog`: Bảng mã sự kiện (TR.9 mục 3.2): nguồn duy nhất của nghĩa từng mã. |
 | `Diagnostics/EventJournal.swift` | `EventJournalMerger`, `EventTimeline`, `EventJournalCodec`, `EventJournalFiles`: Phần thuần của Sổ sự kiện (TR.9 mục 3.2): gộp sự kiện lặp, giữ dòng thời gian gần đây, trần mỗi lần chạy. |
 | `Diagnostics/HealthBoard.swift` | `HealthBoard`, `String` (mở rộng): Phần thuần của Bảng Tình trạng (TR.9 mục 2, mẫu `design/diagnostics.html` mục 1): từ sổ sự kiện và số đo sức khoẻ dựng các hàng thiết bị có dải nhịp 10 phút, kết luận đầu bảng, các ô sức khoẻ máy và d |
@@ -55,6 +56,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
 | `Diagnostics/IncidentRecord.swift` | `IncidentKind`, `DeviceRole`, `IncidentRecord`, `IncidentSummary`: Một dòng của nhật ký sự cố; `DeviceRole` gồm mười vai (TR.9) kèm module và mã sự kiện rớt, có lại, chập chờn. |
 | `Diagnostics/IncidentThrottle.swift` | `IncidentThrottle`: Giới hạn tần suất của nhật ký sự cố (TR.4 mục 2): nhật ký không được tự trở thành nguồn gây khựng. |
+| `Diagnostics/LinkObserver.swift` | `LinkObserver`: Bộ nghe chập chờn (TR.9 PR 5, bước 1): chạy ``LinkSupervisor`` ở chế độ chỉ quan sát cho những thiết bị mà phần gắn lại vẫn do mã cũ làm (màn đầu ra ở `OutputRouter`, loa ở `DeviceWatcher`). |
 | `Diagnostics/LinkSupervisor.swift` | `LinkPolicy`, `LinkHealth`, `LinkAction`, `LinkSupervisor`: Luật giữ kết nối chung của một vai thiết bị (TR.9 mục 4.2): chỉ gắn lại đúng định danh cũ, chờ đứng yên, nhận ra chập chờn (3 lần rớt trong 60 giây) và một cảnh báo cho cả đợt, mỗi lúc một lần gắn có hạn, thử lại 1, 2, 5 giây; hàm thuần của thời gian. |
 | `Diagnostics/MemoryTrendDetector.swift` | `MemoryTrendFinding`, `MemoryTrendDetector`: Bộ dò bộ nhớ tăng đều (TR.9 mục 3.4): bắt rò rỉ chậm như vụ 5,3 MB mỗi phút ngày 25/12 trước khi app chậm hay văng. |
 | `Diagnostics/StallDetector.swift` | `StallEvent`, `StallLimits`, `StallDetector`, `RenderStallDetector`: Phát hiện luồng chính nghẽn từ các mốc do bộ canh đọc (TR.4 mục 2). |

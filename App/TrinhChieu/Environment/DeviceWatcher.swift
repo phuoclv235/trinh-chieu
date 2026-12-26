@@ -88,6 +88,10 @@ import os
 /// - Chọn "theo hệ thống" (`nil`): luôn theo loa hệ thống, không bao giờ im lặng.
 ///
 /// Hỏi Core Audio ở nền (lời hỏi có thể chờ khi `coreaudiod` bận), kết quả về luồng chính; lần hỏi cũ về muộn thì bỏ.
+///
+/// **Luật giữ kết nối chung (TR.9 PR 5, ``LinkSupervisor``):** thiết bị có lại phải có mặt liên tục 1 giây mới mở
+/// tiếng (Wing qua bộ chia khai báo nhiều đợt); rớt từ 3 lần trong 60 giây thì chờ 5 rồi 15 giây, nên cổng lỏng không
+/// làm tiếng bật tắt liên tục. Trong lúc chờ vẫn giữ im lặng.
 @MainActor final class AudioOutputGuard {
     enum Route: Equatable {
         /// Theo thiết bị mặc định của hệ thống.
@@ -117,6 +121,14 @@ import os
     }
 
     private(set) var route: Route = .system
+    /// Đồng hồ đơn điệu (giây) và hẹn giờ trên luồng chính; test đặt đồng hồ giả và tự gọi ``tick()``.
+    var now: () -> Double = { ProcessInfo.processInfo.systemUptime }
+    var scheduleTick: (_ delay: Double, _ work: @escaping @MainActor @Sendable () -> Void) -> Void = { delay, work in
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, delay)) { MainActor.assumeIsolated { work() } }
+    }
+    /// Luật giữ kết nối của thiết bị đang chọn (đổi thiết bị thì làm lại).
+    private var link: LinkSupervisor?
+    private var tickToken = 0
     /// Tên lần cuối thấy của từng thiết bị, để cảnh báo ghi tên khi thiết bị đã rút.
     private var knownNames: [String: String] = [:]
     private var generation = 0
@@ -151,17 +163,86 @@ import os
     }
 
     /// Chuyển sang `next`, gọi `onLost` hoặc `onRegained` khi đổi giữa im lặng và có tiếng.
+    ///
+    /// Cùng thiết bị có lại sau khi vắng: chưa mở tiếng ngay mà báo ``LinkSupervisor``, chờ đứng yên rồi mới
+    /// `onRegained`. Thiết bị lại vắng trong lúc chờ thì thôi, vẫn im lặng.
     func apply(_ next: Route) {
+        let time = now()
+        if case .silenced(let old) = route {
+            switch next {
+            case .device(let uid) where uid == old:
+                handle(withLink(uid) { $0.sawDevice(uid, now: time) }, uid: uid)
+                return
+            case .silenced(let uid) where uid == old:
+                // Vắng lại trong lúc chờ đứng yên (đã vắng sẵn thì bộ luật bỏ qua).
+                _ = withLink(uid) { $0.lostDevice(uid, now: time) }
+                armTick()
+                return
+            default:
+                break
+            }
+        }
         guard next != route else { return }
         let previous = route
         route = next
         switch next {
         case .silenced(let uid):
+            if previous == .device(uid) {
+                _ = withLink(uid) { $0.lostDevice(uid, now: time) }
+            } else {
+                // Chọn một thiết bị đang vắng (lúc mở app, đổi Cài đặt): chưa phải một lần rớt.
+                link = LinkSupervisor(role: .audioOutput, boundKey: uid, attached: false, now: time)
+            }
+            armTick()
             onLost(uid)
         case .device(let uid):
+            link = LinkSupervisor(role: .audioOutput, boundKey: uid, attached: true, now: time)
             if case .silenced = previous { onRegained(uid) }
         case .system:
+            link = nil
             if case .silenced = previous { onRegained(nil) }
+        }
+    }
+
+    /// Gọi khi tới hạn của bộ luật (chờ đứng yên xong, đợt chập chờn hết).
+    func tick() {
+        guard let uid = link?.boundKey else { return }
+        let time = now()
+        handle(withLink(uid) { $0.tick(now: time) }, uid: uid)
+    }
+
+    /// Bộ luật của thiết bị `uid` (tạo mới nếu đang giữ thiết bị khác), đổi tại chỗ.
+    private func withLink(_ uid: String, _ body: (inout LinkSupervisor) -> [LinkAction]) -> [LinkAction] {
+        var current =
+            link.flatMap { $0.boundKey == uid ? $0 : nil }
+            ?? LinkSupervisor(role: .audioOutput, boundKey: uid, attached: true, now: now())
+        let actions = body(&current)
+        link = current
+        return actions
+    }
+
+    /// Làm theo bộ luật. Mở tiếng là việc của `onRegained` (gắn lại engine ở hàng đợi riêng), nên lần gắn coi như xong
+    /// ngay; rớt, có lại, chập chờn do `AppDiagnostics` ghi vào sổ.
+    private func handle(_ actions: [LinkAction], uid: String) {
+        for action in actions {
+            guard case .attach(let attempt) = action else { continue }
+            let time = now()
+            _ = withLink(uid) { $0.attachSucceeded(attempt: attempt, now: time) }
+            if route == .silenced(uid) {
+                route = .device(uid)
+                onRegained(uid)
+            }
+        }
+        armTick()
+    }
+
+    private func armTick() {
+        tickToken += 1
+        let token = tickToken
+        guard let deadline = link?.nextDeadline else { return }
+        scheduleTick(deadline - now()) { [weak self] in
+            guard let self, token == self.tickToken else { return }
+            self.tick()
         }
     }
 }

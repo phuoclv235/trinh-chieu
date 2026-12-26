@@ -59,6 +59,9 @@ import os
     @ObservationIgnored private var frameSaveTask: Task<Void, Never>?
     /// Lần kiểm lại sau khi đổi màn; đổi màn tiếp thì bỏ lần cũ.
     @ObservationIgnored private var settleTask: Task<Void, Never>?
+    /// Luật giữ kết nối chung cho màn đã gán (TR.9 PR 5): màn có lại phải đứng yên mới gắn, chập chờn thì chờ lâu hơn.
+    @ObservationIgnored private var displayGate = DisplayLinkGate()
+    @ObservationIgnored private var gateTask: Task<Void, Never>?
 
     init() {
         readScreens()
@@ -163,9 +166,18 @@ import os
         if heldDisplay != held {
             heldDisplay = held
         }
+        // Màn đã gán vừa có lại mà chưa đứng yên: tính như vắng tới khi bộ luật cho gắn (hẹn tính lại đúng lúc đó).
+        let assigned = Set(wanted.map(\.displayUUID))
+        let present = Set(displays.map(\.uuid))
+        let ready = displayGate.admit(assigned: assigned, present: present, now: ProcessInfo.processInfo.systemUptime)
+        let waiting = assigned.intersection(present).subtracting(ready)
+        if !waiting.isEmpty {
+            logger.notice("Màn đầu ra có lại, chờ đứng yên rồi mới gắn (\(waiting.count, privacy: .public) màn)")
+        }
+        scheduleGateRefresh()
         let plan = OutputPlanner.plan(
-            assignments: wanted, displays: displays, controlDisplayUUID: controlDisplayUUID,
-            attached: Set(current.keys))
+            assignments: wanted, displays: displays.filter { !waiting.contains($0.uuid) },
+            controlDisplayUUID: controlDisplayUUID, attached: Set(current.keys))
         // Màn khác vừa tắt hay bật làm màn này đổi chỗ: dời cửa sổ, hình đang lên không gián đoạn.
         for (id, old) in current {
             guard let next = plan.outputs[id], next.isMoved(from: old), let screen = screens[next.display.uuid],
@@ -240,6 +252,8 @@ import os
     func stop() {
         settleTask?.cancel()
         settleTask = nil
+        gateTask?.cancel()
+        gateTask = nil
         for id in current.keys {
             engine?.detachOutput(id)
         }
@@ -363,6 +377,19 @@ import os
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             self?.rebuildStoppedOutputs()
+        }
+    }
+
+    /// Hẹn tính lại khi màn đang chờ đứng yên tới hạn (``DisplayLinkGate``); lần hẹn mới thay lần cũ.
+    private func scheduleGateRefresh() {
+        gateTask?.cancel()
+        gateTask = nil
+        guard let deadline = displayGate.nextDeadline else { return }
+        let delay = max(0.05, deadline - ProcessInfo.processInfo.systemUptime)
+        gateTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))  // im-lang: hẹn bị huỷ khi có lần tính lại mới
+            guard !Task.isCancelled else { return }
+            self?.refresh()
         }
     }
 

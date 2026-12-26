@@ -70917,6 +70917,17 @@
           }
         }
       }
+    },
+    "Dài %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Length %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
