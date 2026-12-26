@@ -98,6 +98,7 @@ final class DiagnosticsContext: Sendable {
         let breadcrumbs = breadcrumbs
         let context = context
         let sampler = HangSampler(directory: directory)
+        let launched = launchedAt
         let watchdog = MainThreadWatchdog(
             beacon: mainThreadBeacon,
             // Giữ `self` mạnh: `AppDiagnostics` sống suốt phiên chạy cùng `AppEnvironment`; `shutdown()` dừng bộ canh.
@@ -109,7 +110,9 @@ final class DiagnosticsContext: Sendable {
                     isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion,
                     module: activity.currentModule)
                 log.record(record)
-                if finding.hasEnded {
+                // Khựng ngắn trong 20 giây đầu (mở thư viện, dựng giao diện) là bình thường: chỉ vào nhật ký sự cố.
+                let warmingUp = finding.kind == .hitch && startedAt < launched.addingTimeInterval(20)
+                if finding.hasEnded, !warmingUp {
                     journal.record(
                         DiagnosticEvent(
                             at: startedAt, code: finding.kind == .stall ? .diagStall : .diagHitch,
@@ -135,15 +138,15 @@ final class DiagnosticsContext: Sendable {
         let receiver = MetricKitReceiver(log: log, appVersion: Self.appVersion, osVersion: Self.osVersion)
         receiver.start()
         metricKit = receiver
-        let sampler = HealthSampler(log: health) { events in
+        let healthSampler = HealthSampler(log: health) { events in
             // Trên hàng đợi của bộ đo: ghi sổ ngay, lời báo chuyển về luồng chính.
             for event in events { journal.record(event) }
             Task { @MainActor in
                 for event in events { self.noticeHealth(event) }
             }
         }
-        sampler.start()
-        self.sampler = sampler
+        healthSampler.start()
+        self.sampler = healthSampler
         logger.info("Bật giám sát treo, nhật ký sự cố, sổ sự kiện và bộ đo sức khoẻ cục bộ")
     }
 

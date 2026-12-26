@@ -40,11 +40,12 @@ final class HealthSampler: @unchecked Sendable {
     }
 
     func start() {
+        let tick: @Sendable () -> Void = { [weak self] in self?.sample() }
         queue.async {
             guard self.timer == nil else { return }
             let timer = DispatchSource.makeTimerSource(queue: self.queue)
             timer.schedule(deadline: .now() + Self.interval, repeating: Self.interval, leeway: .seconds(1))
-            timer.setEventHandler { [weak self] in self?.sample() }
+            timer.setEventHandler(handler: tick)
             timer.resume()
             self.timer = timer
             self.lastCPU = Self.cpuSeconds()
