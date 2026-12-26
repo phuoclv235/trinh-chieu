@@ -181,7 +181,7 @@ private struct HealthBoardView: View {
             Button(action: mark) {
                 HStack(spacing: 6) {
                     Image(systemName: model.justMarked ? "checkmark" : "flag").accessibilityHidden(true)
-                    Text(model.justMarked ? "Đã đánh dấu" : "Đánh dấu lúc này")
+                    Text(model.justMarked ? String(localized: "Đã đánh dấu") : String(localized: "Đánh dấu lúc này"))
                     Text(verbatim: "⌥⌘J").font(Typography.numberSmall).foregroundStyle(Palette.text3)
                 }
             }

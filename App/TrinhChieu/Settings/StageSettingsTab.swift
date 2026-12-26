@@ -205,10 +205,11 @@ struct StageSettingsTab: View {
             Text(
                 verbatim:
                     String(
-                        localized:
-                            "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp "
-                    )
-                    + String(localized: "tạm trống vì bản xem trước chỉ hiện ở một chỗ.")
+                        localized: """
+                            Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn \
+                            Trực tiếp \
+                            tạm trống vì bản xem trước chỉ hiện ở một chỗ.
+                            """)
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)

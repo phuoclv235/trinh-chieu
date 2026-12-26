@@ -46,10 +46,11 @@ struct NodesSettingsTab: View {
                     title: "Cho máy con nối vào",
                     detail:
                         String(
-                            localized:
-                                "Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy này và "
-                        )
-                        + String(localized: "tự dựng hình ra màn của nó")
+                            localized: """
+                                Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy \
+                                này và \
+                                tự dựng hình ra màn của nó
+                                """)
                 ) {
                     Toggle(isOn: enabledBinding) { Text("Cho máy con nối vào") }
                         .labelsHidden()
@@ -101,10 +102,11 @@ struct NodesSettingsTab: View {
                     title: "Chép cả thư viện media sang máy con",
                     detail:
                         String(
-                            localized:
-                                "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE "
-                        )
-                        + String(localized: "bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm")
+                            localized: """
+                                Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. \
+                                Khi LIVE \
+                                bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm
+                                """)
                 ) {
                     Toggle(isOn: wholeLibraryBinding) { Text("Chép cả thư viện media sang máy con") }
                         .labelsHidden()
@@ -416,10 +418,11 @@ struct NodesSettingsTab: View {
                     Text(
                         verbatim:
                             String(
-                                localized:
-                                    "Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép hiện ở đầu "
-                            )
-                            + String(localized: "trang này.")
+                                localized: """
+                                    Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép \
+                                    hiện ở đầu \
+                                    trang này.
+                                    """)
                     )
                     .font(Typography.caption).foregroundStyle(Palette.text3)
                     Spacer(minLength: 0)
@@ -435,23 +438,22 @@ struct NodesSettingsTab: View {
             Text(
                 verbatim:
                     String(
-                        localized:
-                            "Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc Màn hình "
-                    )
-                    + String(
-                        localized: "nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường."
-                    )
+                        localized: """
+                            Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc \
+                            Màn hình \
+                            nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường.
+                            """)
             )
             .font(Typography.body).foregroundStyle(Palette.text2)
             .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
                 step(
-                    1, "Mở Hệ thống trên máy Mac kia",
+                    1, String(localized: "Mở Hệ thống trên máy Mac kia"),
                     UIText.s("Cùng bản %@, cùng mạng nội bộ với máy này", "\(NodeBridge.appVersion)"))
                 step(
-                    2, "Chọn Chế độ máy con",
+                    2, String(localized: "Chọn Chế độ máy con"),
                     String(localized: "Ở màn chào, hoặc Cài đặt › Máy con trên máy đó. Mã 6 số hiện lên màn của nó"))
-                step(3, "Gõ mã ở đây", String(localized: "Yêu cầu ghép hiện ngay ở đầu trang này"))
+                step(3, String(localized: "Gõ mã ở đây"), String(localized: "Yêu cầu ghép hiện ngay ở đầu trang này"))
             }
         }
         .padding(16)

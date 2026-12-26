@@ -549,7 +549,7 @@ struct LivePlacementToolbar: View {
     private func warning(_ layer: PlacedLayer, _ geometry: LivePlacementGeometry?) -> String? {
         if layer == .zoom, environment.isZoomRibbonLive {
             return environment.zoomRibbonStyle.lift > 0.4
-                ? "Dải đang ở nửa trên màn: chữ không lùi lên nữa, dải nằm đè lên chữ." : nil
+                ? String(localized: "Dải đang ở nửa trên màn: chữ không lùi lên nữa, dải nằm đè lên chữ.") : nil
         }
         guard let geometry else {
             return layer == .zoom
@@ -623,7 +623,7 @@ struct RibbonPlacementControls: View {
             }
             .fixedSize()
             percentField("Cao", style.tileHeight) { set(\.tileHeight, $0) }
-            percentField("Nâng", style.lift) { set(\.lift, $0) }
+            percentField(String(localized: "Nâng"), style.lift) { set(\.lift, $0) }
         }
     }
 

@@ -311,7 +311,8 @@ struct SourceAdjustSheet: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityValue(Text(showsAdjust ? "đang mở" : "đang gập"))
+                    .accessibilityValue(
+                        Text(showsAdjust ? String(localized: "đang mở") : String(localized: "đang gập")))
                     Spacer()
                     if showsAdjust {
                         Button("Về mặc định") { adjust = .none }
@@ -339,17 +340,17 @@ struct SourceAdjustSheet: View {
 
     @ViewBuilder private var adjustRows: some View {
         Group {
-            row("Sáng", $adjust.brightness, SourceAdjust.brightnessRange, signed: true)
-            row("Tương phản", $adjust.contrast, SourceAdjust.contrastRange, signed: false)
-            row("Bão hoà", $adjust.saturation, SourceAdjust.saturationRange, signed: false)
+            row(String(localized: "Sáng"), $adjust.brightness, SourceAdjust.brightnessRange, signed: true)
+            row(String(localized: "Tương phản"), $adjust.contrast, SourceAdjust.contrastRange, signed: false)
+            row(String(localized: "Bão hoà"), $adjust.saturation, SourceAdjust.saturationRange, signed: false)
             row(
-                "Nhiệt màu", $adjust.temperature, SourceAdjust.temperatureRange, signed: true,
+                String(localized: "Nhiệt màu"), $adjust.temperature, SourceAdjust.temperatureRange, signed: true,
                 track: [
                     Color(red: 0.36, green: 0.55, blue: 0.84), Color(white: 0.85),
                     Color(red: 0.88, green: 0.63, blue: 0.31),
                 ])
             row(
-                "Xanh – hồng", $adjust.tint, SourceAdjust.tintRange, signed: true,
+                String(localized: "Xanh – hồng"), $adjust.tint, SourceAdjust.tintRange, signed: true,
                 track: [
                     Color(red: 0.37, green: 0.75, blue: 0.48), Color(white: 0.85),
                     Color(red: 0.82, green: 0.44, blue: 0.72),

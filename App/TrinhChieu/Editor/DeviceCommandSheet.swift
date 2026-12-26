@@ -99,7 +99,7 @@ struct DeviceCommandSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Gửi lệnh ra thiết bị").font(Typography.blockTitle).foregroundStyle(Palette.text)
-            field("Thiết bị") {
+            field(String(localized: "Thiết bị")) {
                 Picker(
                     selection: Binding(
                         get: { device?.id },
@@ -175,7 +175,7 @@ struct DeviceCommandSheet: View {
 
     private var pjlinkFields: some View {
         VStack(alignment: .leading, spacing: 6) {
-            field("Lệnh") {
+            field(String(localized: "Lệnh")) {
                 HStack(spacing: 6) {
                     ForEach(Self.pjlinkOptions, id: \.1) { option in
                         Button {
@@ -197,18 +197,18 @@ struct DeviceCommandSheet: View {
                     }
                 }
             }
-            note("Máy chiếu cần 20 đến 40 giây để sáng. Nên đặt lệnh Bật ở mục trước một mục.")
+            note(String(localized: "Máy chiếu cần 20 đến 40 giây để sáng. Nên đặt lệnh Bật ở mục trước một mục."))
         }
     }
 
     private var oscFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            field("Địa chỉ OSC") {
+            field(String(localized: "Địa chỉ OSC")) {
                 TextField("", text: $address, prompt: Text(verbatim: "/ch/25/mix/on"))
                     .textFieldStyle(.roundedBorder)
                     .font(Typography.number)
             }
-            field("Tham số") {
+            field(String(localized: "Tham số")) {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach($arguments) { $argument in
                         HStack(spacing: 6) {
@@ -237,14 +237,18 @@ struct DeviceCommandSheet: View {
                     }
                 }
             }
-            note("Ví dụ: tắt kênh 25 (tiếng clip) khi vào mục Giảng. Tra địa chỉ trong tài liệu OSC của thiết bị.")
+            note(
+                String(
+                    localized:
+                        "Ví dụ: tắt kênh 25 (tiếng clip) khi vào mục Giảng. Tra địa chỉ trong tài liệu OSC của thiết bị."
+                ))
         }
     }
 
     /// Camera PTZ (TV.4 mục 4, mẫu `design/ptz.html` mục 4): gọi một vị trí nhớ hay Về giữa.
     private var ptzFields: some View {
         let presets = device?.ptzPresets ?? []
-        return field("Lệnh camera") {
+        return field(String(localized: "Lệnh camera")) {
             VStack(alignment: .leading, spacing: 4) {
                 Picker(selection: $ptzPreset) {
                     ForEach(presets) { preset in
@@ -277,7 +281,7 @@ struct DeviceCommandSheet: View {
 
     private var ma2Fields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            field("Lệnh") {
+            field(String(localized: "Lệnh")) {
                 ChipFlow(spacing: 6) {
                     ForEach(MA2Kind.allCases) { kind in
                         Button {
@@ -303,7 +307,7 @@ struct DeviceCommandSheet: View {
                 }
             }
             if ma2Kind == .raw {
-                field("Dòng lệnh (một dòng, như gõ trên MA2)") {
+                field(String(localized: "Dòng lệnh (một dòng, như gõ trên MA2)")) {
                     TextField("", text: $ma2Line, prompt: Text(verbatim: "Go Sequence 3 Cue 2"))
                         .textFieldStyle(.roundedBorder)
                         .font(Typography.number)
@@ -311,19 +315,19 @@ struct DeviceCommandSheet: View {
             } else {
                 HStack(spacing: 10) {
                     if ma2Kind.needsExecutor {
-                        field("Executor (trang.số)") {
+                        field(String(localized: "Executor (trang.số)")) {
                             TextField("", text: $ma2Executor).textFieldStyle(.roundedBorder).font(Typography.number)
                         }
                     }
                     switch ma2Kind {
                     case .gotoCue: field("Cue") { valueField }
                     case .fader: field("Mức (%)") { valueField }
-                    case .macro: field("Số macro") { valueField }
+                    case .macro: field(String(localized: "Số macro")) { valueField }
                     default: EmptyView()
                     }
                 }
             }
-            field("Hệ thống sẽ gửi") {
+            field(String(localized: "Hệ thống sẽ gửi")) {
                 HStack(spacing: 6) {
                     Text(verbatim: "[Channel]>").foregroundStyle(Palette.text3)
                     Text(verbatim: command.flatMap(\.ma2Text) ?? String(localized: "lệnh chưa đủ"))
@@ -336,7 +340,7 @@ struct DeviceCommandSheet: View {
                 .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgStage))
                 .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line))
             }
-            note("Gửi thử chạy lệnh thật trên MA2. Tập dượt không gửi lệnh.")
+            note(String(localized: "Gửi thử chạy lệnh thật trên MA2. Tập dượt không gửi lệnh."))
         }
     }
 
@@ -346,7 +350,7 @@ struct DeviceCommandSheet: View {
 
     private var midiFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            field("Loại tin") {
+            field(String(localized: "Loại tin")) {
                 Picker(selection: $midiKind) {
                     Text("Nốt").tag(MIDITrigger.Kind.note)
                     Text(verbatim: "CC").tag(MIDITrigger.Kind.controlChange)
@@ -358,11 +362,11 @@ struct DeviceCommandSheet: View {
                 .pickerStyle(.segmented)
             }
             HStack(spacing: 10) {
-                field("Số (0–127)") { numberField($midiNumber) }
+                field(String(localized: "Số (0–127)")) { numberField($midiNumber) }
                 if midiKind != .programChange {
-                    field("Giá trị (0–127)") { numberField($midiValue) }
+                    field(String(localized: "Giá trị (0–127)")) { numberField($midiValue) }
                 }
-                field("Kênh (1–16)") { numberField($midiChannel) }
+                field(String(localized: "Kênh (1–16)")) { numberField($midiChannel) }
             }
         }
     }

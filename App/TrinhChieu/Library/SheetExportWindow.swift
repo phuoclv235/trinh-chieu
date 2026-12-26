@@ -235,7 +235,7 @@ struct SheetExportWindow: View {
                 note =
                     error == nil
                     ? UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
-                    : "Không tạo được PDF. Bạn thử xuất HTML rồi in."
+                    : String(localized: "Không tạo được PDF. Bạn thử xuất HTML rồi in.")
             }
             return
         }

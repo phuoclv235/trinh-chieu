@@ -53,8 +53,8 @@ struct OutputWarpEditor: View {
                             Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late)
                             (Text("Bốn góc vừa nhập làm hình bị lộn. ").foregroundStyle(Palette.text)
                                 + Text(
-                                    verbatim: "Hệ thống đã đưa về khung đầy để màn không mất hình. "
-                                        + String(localized: "Kéo lại từng góc, mỗi lần một ít.")))
+                                    "Hệ thống đã đưa về khung đầy để màn không mất hình. Kéo lại từng góc, mỗi lần một ít."
+                                ))
                                 .font(Typography.caption)
                                 .foregroundStyle(Palette.text2)
                         }
@@ -123,10 +123,11 @@ struct OutputWarpEditor: View {
                 Text(
                     verbatim:
                         String(
-                            localized:
-                                "Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng ← → ↑ ↓ dịch 1 điểm ảnh, "
-                        )
-                        + String(localized: "giữ ⇧ dịch 10."))
+                            localized: """
+                                Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng ← → ↑ ↓ dịch 1 điểm \
+                                ảnh, \
+                                giữ ⇧ dịch 10.
+                                """))
             }
         }
         .font(Typography.caption)
@@ -137,7 +138,7 @@ struct OutputWarpEditor: View {
     private var side: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                label("Che mép", note: String(localized: "phần trăm khung"))
+                label(String(localized: "Che mép"), note: String(localized: "phần trăm khung"))
                 HStack(spacing: 6) {
                     edgeField(String(localized: "Trên"), \.top)
                     edgeField(String(localized: "Dưới"), \.bottom)
@@ -146,7 +147,7 @@ struct OutputWarpEditor: View {
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                label("Ô che", note: "\(warp.blocks.count) / \(OutputWarp.maxBlocks)")
+                label(String(localized: "Ô che"), note: "\(warp.blocks.count) / \(OutputWarp.maxBlocks)")
                 ForEach(Array(warp.blocks.enumerated()), id: \.offset) { index, block in
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2)
@@ -188,7 +189,7 @@ struct OutputWarpEditor: View {
                 .disabled(warp.blocks.count >= OutputWarp.maxBlocks)
             }
             VStack(alignment: .leading, spacing: 4) {
-                label("Mép mềm", note: "\(Self.percent(warp.feather))%")
+                label(String(localized: "Mép mềm"), note: "\(Self.percent(warp.feather))%")
                 Slider(
                     value: Binding(get: { warp.feather }, set: { warp.feather = $0 }),
                     in: 0...OutputWarp.maxFeather,
@@ -405,10 +406,11 @@ struct OutputWarpEditor: View {
         alert.messageText = String(localized: "Màn LED đang chiếu chương trình")
         alert.informativeText =
             String(
-                localized:
-                    "Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện ảnh thử, "
-            )
-            + String(localized: "nhưng khó khớp mép hơn.")
+                localized: """
+                    Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện \
+                    ảnh thử, \
+                    nhưng khó khớp mép hơn.
+                    """)
         alert.addButton(withTitle: String(localized: "Hiện ảnh thử"))
         alert.addButton(withTitle: String(localized: "Chỉnh trên hình đang chiếu"))
         return alert.runModal() == .alertFirstButtonReturn

@@ -210,8 +210,11 @@ struct ThemeListSection: View {
             ? String(
                 localized: "Chưa bài nào chọn mẫu này. Mẫu vào thùng rác thư viện, bấm Hoàn tác ngay sau đó để lấy lại."
             )
-            : UIText.s("%@ bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. ", "\(used)")
-                + String(localized: "Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài.")
+            : UIText.s(
+                """
+                %@ bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. Bấm Hoàn tác ngay \
+                sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài.
+                """, "\(used)")
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 300, height: 26), pullsDown: false)
         for other in others {
             let isDefault = other.id == library.info.defaultThemeID

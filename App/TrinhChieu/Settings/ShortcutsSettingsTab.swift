@@ -68,10 +68,11 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         String(
-                            localized:
-                                "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu "
-                        )
-                        + String(localized: "như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.")
+                            localized: """
+                                Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ \
+                                OSC. Phím menu \
+                                như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.
+                                """)
                 )
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -348,9 +349,10 @@ struct ShortcutsSettingsTab: View {
             )
             : listening
                 ? UIText.s(
-                    "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy ",
-                    "\(deviceText)")
-                    + String(localized: "việc nào. Esc huỷ.")
+                    """
+                    Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy việc \
+                    nào. Esc huỷ.
+                    """, "\(deviceText)")
                 : String(
                     localized: "Hết 10 giây chưa nhấn nút. Bấm Gán nút để chờ lại, hoặc nhập địa chỉ OSC bên dưới.")
         return VStack(alignment: .leading, spacing: 0) {
@@ -532,9 +534,9 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         UIText.s(
-                            "%@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). ",
-                            "\(Self.buttonText(trigger))")
-                        + String(localized: "Chọn địa chỉ khác."))
+                            """
+                            %@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). Chọn địa chỉ khác.
+                            """, "\(Self.buttonText(trigger))"))
             } actions: {
                 EmptyView()
             }
@@ -543,9 +545,9 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         UIText.s(
-                            "Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, ",
-                            "\(chord.displayText)")
-                        + String(localized: "PageDown). Vẫn gỡ?"))
+                            """
+                            Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn gỡ?
+                            """, "\(chord.displayText)"))
             } actions: {
                 Button("Giữ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
                 Button("Gỡ phím") { remove(chord, target: target, confirmed: true) }
@@ -567,8 +569,8 @@ struct ShortcutsSettingsTab: View {
         switch issue {
         case .shadowsStageBoard(let stage):
             return UIText.s(
-                "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy ", "\(chord.displayText)", "\(chord.displayText)")
-                + UIText.s("“%@” thay vì việc này.", "\(title(stage))")
+                "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy “%@” thay vì việc này.", "\(chord.displayText)",
+                "\(chord.displayText)", "\(title(stage))")
         default:
             return UIText.s(
                 "Đã gán %@. Phím chữ không chạy khi con trỏ đang ở ô chữ (ô tìm, ô địa chỉ câu).",
@@ -655,12 +657,13 @@ extension ShortcutsSettingsTab {
             let channel = midi.channel.map { UIText.s(" (kênh %@)", "\(Int($0) + 1)") } ?? ""
             let device = midi.device.map { UIText.s("bàn %@", "\($0)") } ?? String(localized: "bàn MIDI")
             return UIText.s(
-                "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn ", "\(buttonText(trigger))",
+                "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn giữ.", "\(buttonText(trigger))",
                 "\(channel)", "\(device)")
-                + String(localized: "giữ.")
         }
         return UIText.s(
-            "Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; ", "\(buttonText(trigger))")
-            + String(localized: "việc không an toàn cho remote sẽ bị bỏ.")
+            """
+            Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; việc không an \
+            toàn cho remote sẽ bị bỏ.
+            """, "\(buttonText(trigger))")
     }
 }

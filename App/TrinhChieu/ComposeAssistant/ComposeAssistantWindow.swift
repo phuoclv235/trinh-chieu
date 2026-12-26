@@ -156,8 +156,10 @@ private struct ComposeSourceColumn: View {
                     SourceBox(
                         title: String(localized: "Tiếng Việt, lời chính"), text: model.vietnamese,
                         placeholder: String(
-                            localized: "Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; ")
-                            + String(localized: "không có nhãn thì chia theo khoảng trống giữa các đoạn."),
+                            localized: """
+                                Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; \
+                                không có nhãn thì chia theo khoảng trống giữa các đoạn.
+                                """),
                         onChange: { model.setVietnamese($0) })
                     SourceBox(
                         title: String(localized: "Tiếng Anh, lời dịch"), text: model.english,
@@ -171,8 +173,10 @@ private struct ComposeSourceColumn: View {
                 SourceBox(
                     title: String(localized: "Lời Việt và Anh, dán chung"), text: model.mixed,
                     placeholder: String(
-                        localized: "Dán lời vào đây. Lời tiếng Anh ở cuối mỗi đoạn, hoặc sau một dòng chỉ có //, ")
-                        + String(localized: "là lời dịch của đoạn đó."),
+                        localized: """
+                            Dán lời vào đây. Lời tiếng Anh ở cuối mỗi đoạn, hoặc sau một dòng chỉ có //, \
+                            là lời dịch của đoạn đó.
+                            """),
                     onChange: { model.setMixed($0) }
                 )
                 .padding(.horizontal, 16)
@@ -337,10 +341,11 @@ private struct ComposeDraftColumn: View {
         }
         return
             String(
-                localized:
-                    "Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản nháp. "
-            )
-            + String(localized: "Lời bạn dán sẽ được gửi tới dịch vụ AI của Anthropic.")
+                localized: """
+                    Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản \
+                    nháp. \
+                    Lời bạn dán sẽ được gửi tới dịch vụ AI của Anthropic.
+                    """)
     }
 
     private func summary(_ groups: [LyricsDraftPageGroup]) -> String {
@@ -863,8 +868,10 @@ private struct PlanSourceColumn: View {
             SourceBox(
                 title: String(localized: "Dán tin nhắn hoặc văn bản chương trình"), text: model.text,
                 placeholder: String(
-                    localized: "Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, ")
-                    + String(localized: "người phụ trách. Mỗi mục một dòng."),
+                    localized: """
+                        Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, \
+                        người phụ trách. Mỗi mục một dòng.
+                        """),
                 onChange: { model.setText($0) }
             )
             .padding(.horizontal, 16)

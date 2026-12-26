@@ -59,23 +59,23 @@ enum ThemeSample: String, CaseIterable, Identifiable, Sendable {
         case (.lyricsShort, .body):
             return String(localized: "Dầu khi tôi đi trong trũng bóng chết,\nTôi sẽ chẳng sợ tai họa nào")
         case (.lyricsLong, .body):
-            return String(localized: "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\n")
-                + String(localized: "Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh.")
+            return String(
+                localized: """
+                    Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\n\
+                    Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh.
+                    """)
         case (.bilingual, .body):
             return String(localized: "Đức Giê-hô-va là Đấng chăn giữ tôi\nThe Lord is my shepherd; I shall not want.")
         case (.scriptureShort, .body):
             return String(localized: "Đức Giê-hô-va là Đấng chăn giữ tôi; tôi sẽ chẳng thiếu thốn gì.")
         case (.scriptureLong, .body):
             return String(
-                localized:
-                    "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu ")
-                + String(
-                    localized:
-                        "đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu "
-                )
-                + String(
-                    localized:
-                        "thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta.")
+                localized: """
+                    Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu \
+                    đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự \
+                    yêu \
+                    thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta.
+                    """)
         case (.scriptureShort, .reference):
             return String(localized: "Thi Thiên 23:1")
         case (.scriptureLong, .reference):
