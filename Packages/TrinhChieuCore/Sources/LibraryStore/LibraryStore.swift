@@ -390,8 +390,13 @@ import Observation
 
     /// Ghi nhận nội dung Hệ thống vừa ghi xuống `path`.
     func remember(_ fingerprint: FileFingerprint, at path: String) {
-        fingerprints[path] = fingerprint
         var recent = recentWrites[path] ?? []
+        // Giữ cả bản đang có trên đĩa (đã đọc lúc mở): sự kiện tệp tới trong lúc lần ghi đầu của phiên còn dở vẫn thấy
+        // nội dung cũ, nhận ra là bản đã biết chứ không coi là máy khác sửa (dò lỗi 25/12, T22: tệp xung đột giả).
+        if let previous = fingerprints[path], previous != fingerprint, !recent.contains(previous) {
+            recent.append(previous)
+        }
+        fingerprints[path] = fingerprint
         recent.append(fingerprint)
         recentWrites[path] = Array(recent.suffix(4))
     }
