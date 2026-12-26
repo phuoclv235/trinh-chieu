@@ -146,6 +146,8 @@ struct PTZControlSheet: View {
     @State private var lastMove: VISCACommand?
     @State private var naming = false
     @State private var newName = ""
+    /// G16: vị trí nhớ đang chờ hỏi lại trước khi xoá.
+    @State private var removingPreset: PTZPreset?
     @State private var notice: String?
     @State private var frame: CGImage?
 
@@ -424,7 +426,7 @@ struct PTZControlSheet: View {
                     .frame(width: 112)
                     .contextMenu {
                         Button(UIText.s("Xoá vị trí “%@”", "\(preset.name)"), role: .destructive) {
-                            environment.removePTZPreset(preset.number, on: request.deviceID)
+                            removingPreset = preset
                         }
                     }
                 }
@@ -438,6 +440,10 @@ struct PTZControlSheet: View {
             }
         }
         .scrollIndicators(.automatic)
+        .confirmingDelete(
+            $removingPreset, title: { UIText.s("Xoá vị trí “%@”?", "\($0.name)") },
+            message: String(localized: "Vị trí nhớ và ảnh của nó mất khỏi Hệ thống. Không hoàn tác được."),
+            perform: { environment.removePTZPreset($0.number, on: request.deviceID) })
     }
 
     private var nameSheet: some View {

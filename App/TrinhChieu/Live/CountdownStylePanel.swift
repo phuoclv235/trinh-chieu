@@ -10,6 +10,8 @@ struct CountdownStylePanel: View {
     let slot: Int
 
     @State private var fonts: [String] = []
+    /// G16: kiểu đang chờ hỏi lại trước khi xoá.
+    @State private var removingStyle: UUID?
     @State private var preview: CGImage?
     @State private var renderTask: Task<Void, Never>?
 
@@ -91,11 +93,16 @@ struct CountdownStylePanel: View {
                 }
                 .disabled(library.styles.count >= CountdownStyleLibrary.maxStyles)
                 if !CountdownStyleLibrary.isBuiltIn(selected) {
-                    smallButton(String(localized: "Xoá kiểu")) { environment.removeCountdownStyle(selected) }
+                    smallButton(String(localized: "Xoá kiểu")) { removingStyle = selected }
                 }
             }
         }
         .padding(.bottom, 12)
+        .confirmingDelete(
+            $removingStyle,
+            title: { id in UIText.s("Xoá kiểu “%@”?", "\(library.style(id)?.name ?? "")") },
+            message: String(localized: "Đồng hồ đang dùng kiểu này về kiểu mặc định. Không hoàn tác được."),
+            perform: { id in environment.removeCountdownStyle(id) })
     }
 
     private func presetButton(_ item: CountdownStyle, isOn: Bool) -> some View {
