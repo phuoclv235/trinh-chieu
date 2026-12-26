@@ -1,7 +1,8 @@
 import Foundation
 import SwiftUI
 
-/// Trình đơn Trợ giúp: "Mở thư mục chẩn đoán", "Xuất gói chẩn đoán…" (TR.4). Dữ liệu chỉ nằm trên máy của bạn.
+/// Trình đơn Trợ giúp: "Bảng Tình trạng" `⌥⌘I`, "Đánh dấu lúc này" `⌥⌘J` (TR.9), "Mở thư mục chẩn đoán", "Xuất gói
+/// chẩn đoán…" (TR.4). Dữ liệu chỉ nằm trên máy của bạn.
 ///
 /// Bản dựng thử (Debug) chạy với biến môi trường `TRINHCHIEU_DIAGNOSTICS_TEST=1` có thêm hai lệnh chặn luồng chính,
 /// để nghiệm thu bộ canh luồng chính.
@@ -11,6 +12,20 @@ struct DiagnosticsCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .help) {
             Divider()
+            Button {
+                environment.diagnostics.openHealthBoard()
+            } label: {
+                Text("Bảng Tình trạng")
+            }
+            .keyboardShortcut("i", modifiers: [.command, .option])
+            .help(Text("Thiết bị, sức khoẻ máy và dòng thời gian của buổi này"))
+            Button {
+                environment.diagnostics.markNow()
+            } label: {
+                Text("Đánh dấu lúc này")
+            }
+            .keyboardShortcut("j", modifiers: [.command, .option])
+            .help(Text("Ghi một mốc vào sổ sự kiện, để sau buổi biết chỗ nào bạn thấy lạ"))
             Button {
                 environment.diagnostics.openFolder()
             } label: {

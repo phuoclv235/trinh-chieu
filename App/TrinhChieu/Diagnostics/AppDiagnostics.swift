@@ -64,6 +64,7 @@ final class DiagnosticsContext: Sendable {
     /// Lúc mở app lần này: khoảng "Buổi này" của gói chẩn đoán.
     let launchedAt = Date()
     private var exportWindow: DiagnosticExportWindow?
+    private var boardWindow: HealthBoardWindow?
     private var watchdog: MainThreadWatchdog?
     private var metricKit: MetricKitReceiver?
     /// Thiết bị đang vắng (TR.6): khoá chỉ giữ trong bộ nhớ, bản ghi không mang tên hay mã thiết bị.
@@ -294,6 +295,27 @@ final class DiagnosticsContext: Sendable {
         }
         exportWindow = window
         window.show()
+    }
+
+    /// "Bảng Tình trạng" (TR.9 mục 2.2, `⌥⌘I`): cửa sổ riêng, đọc sổ và số đo mỗi 2 giây chỉ khi đang mở.
+    func openHealthBoard() {
+        if let boardWindow {
+            boardWindow.show()
+            return
+        }
+        let sampler = sampler
+        let model = HealthBoardModel(journal: journal, launchedAt: launchedAt) { sampler?.recentSamples() ?? [] }
+        let window = HealthBoardWindow(
+            model: model, mark: { [weak self] in self?.markNow() }, export: { [weak self] in self?.exportBundle() },
+            onClose: { [weak self] in self?.boardWindow = nil })
+        boardWindow = window
+        window.show()
+    }
+
+    /// "Đánh dấu lúc này" (`⌥⌘J`): một mốc `diag-001` trong sổ, để sau buổi biết chỗ người trực thấy lạ.
+    func markNow() {
+        record(DiagnosticEvent(at: Date(), code: .diagMark))
+        onNotice?(String(localized: "Đã đánh dấu lúc này trong sổ sự kiện"))
     }
 
     /// Nguồn dữ liệu của gói: các sổ, máy (không tên), thiết bị và cài đặt đã lọc.

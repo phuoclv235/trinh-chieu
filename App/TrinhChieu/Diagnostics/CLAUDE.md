@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán.
+Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), Bảng Tình trạng `⌥⌘I` và "Đánh dấu lúc này" `⌥⌘J` (`HealthBoardWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán.
 
 ## Kiểu chính
 
-`AppDiagnostics`, `MainThreadWatchdog`, `HangSampler`, `MetricKitReceiver`, `HealthSampler`, `DiagnosticExportWindow`
+`AppDiagnostics`, `MainThreadWatchdog`, `HangSampler`, `MetricKitReceiver`, `HealthSampler`, `DiagnosticExportWindow`, `HealthBoardWindow`
 
 ## Tệp nguy hiểm
 
@@ -33,6 +33,7 @@ Không.
 | `DiagnosticsCommands.swift` | `DiagnosticsCommands`: Trình đơn Trợ giúp: "Mở thư mục chẩn đoán", "Xuất gói chẩn đoán…" (TR.4). |
 | `FrameStatsCSV.swift` | `FrameStatsCSV`: Ghi số đo khung hình mỗi giây ra tệp CSV để đo dưới tải họp (TR.7 PR 1) và lúc đứng yên (T1.16). |
 | `HangSampler.swift` | `HangSampler`: Chụp stack khi luồng chính đứng (vụ 0.9.4 đứng 39,6 giây giữa buổi nhóm 2026-12-11, macOS không ghi lại stack). |
+| `HealthBoardWindow.swift` | `HealthBoardModel`, `HealthBoardWindow`, `HealthBoardView`, `DeviceRowView`, `TraceView`, `MetricRowView`, ...: Bảng Tình trạng (TR.9 mục 2.2, mẫu `design/diagnostics.html` mục 1): thiết bị và kết nối có dải nhịp 10 phút, sức khoẻ máy, dòng thời gian của buổi. |
 | `HealthSampler.swift` | `HealthSampler`: Bộ đo sức khoẻ (TR.9 mục 3.4): mỗi 10 giây, ở hàng đợi nền, đo bộ nhớ (`phys_footprint`), CPU, nhiệt, đĩa trống của ổ thư viện và khung rớt từng đầu ra |
 | `MainThreadWatchdog.swift` | `MainThreadBeacon` (cũng là `uiAge` của nhịp tim máy dự phòng), `MainThreadWatchdog`: Bộ canh luồng chính (TR.4 PR 2, phương án 1.1 B). |
 | `MetricKitReceiver.swift` | `MetricKitReceiver`: Nhận báo cáo chẩn đoán của macOS qua MetricKit (TR.4 PR 2): crash, treo, CPU, ghi đĩa. |

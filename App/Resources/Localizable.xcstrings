@@ -70345,6 +70345,545 @@
           }
         }
       }
+    },
+    "Đã đánh dấu lúc này trong sổ sự kiện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked this moment in the event log"
+          }
+        }
+      }
+    },
+    "Bảng Tình trạng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status Board"
+          }
+        }
+      }
+    },
+    "Thiết bị, sức khoẻ máy và dòng thời gian của buổi này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices, machine health and this session's timeline"
+          }
+        }
+      }
+    },
+    "Đánh dấu lúc này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark This Moment"
+          }
+        }
+      }
+    },
+    "Ghi một mốc vào sổ sự kiện, để sau buổi biết chỗ nào bạn thấy lạ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds a marker to the event log so you can find what looked wrong after the service"
+          }
+        }
+      }
+    },
+    "Mở lúc %@ · đã chạy %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opened at %1$@ · running for %2$@"
+          }
+        }
+      }
+    },
+    "Tình trạng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Đã đánh dấu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked"
+          }
+        }
+      }
+    },
+    "Thiết bị và kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices and connections"
+          }
+        }
+      }
+    },
+    "Rớt trong buổi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drops this session"
+          }
+        }
+      }
+    },
+    "10 phút trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 minutes ago"
+          }
+        }
+      }
+    },
+    "bây giờ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "now"
+          }
+        }
+      }
+    },
+    "Sức khoẻ máy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Machine health"
+          }
+        }
+      }
+    },
+    "Dòng thời gian của buổi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session timeline"
+          }
+        }
+      }
+    },
+    "Lọc theo mức": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by level"
+          }
+        }
+      }
+    },
+    "Chưa có sự kiện nào trong buổi này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No events in this session yet"
+          }
+        }
+      }
+    },
+    "Cảnh báo và lỗi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warnings and errors"
+          }
+        }
+      }
+    },
+    "Chỉ lỗi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Errors only"
+          }
+        }
+      }
+    },
+    "Mốc của người trực": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operator marker"
+          }
+        }
+      }
+    },
+    "Mở Bảng Tình trạng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Status Board"
+          }
+        }
+      }
+    },
+    "Dọn bớt tệp hay chọn ổ khác cho thư viện, bản ghi hình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free up space or choose another drive for the library and recordings."
+          }
+        }
+      }
+    },
+    "Cho máy thoáng khí, tắt việc nền không cần.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give the Mac airflow and quit background work you don't need."
+          }
+        }
+      }
+    },
+    "Vắng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing"
+          }
+        }
+      }
+    },
+    "Kiểm dây và nguồn của thiết bị; cắm lại là Hệ thống tự gắn đúng vai cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the device's cable and power; plug it back in and the System restores its role."
+          }
+        }
+      }
+    },
+    "Chập chờn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unstable"
+          }
+        }
+      }
+    },
+    "Rớt %@ lần gần đây. Kiểm dây và cổng bộ chia; nên cắm thẳng vào máy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dropped %@ times recently. Check the cable and hub port; plug it straight into the Mac."
+          }
+        }
+      }
+    },
+    "Có lại %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back at %@"
+          }
+        }
+      }
+    },
+    "Ổn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Mọi thứ ổn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything is fine"
+          }
+        }
+      }
+    },
+    "Thiết bị và máy đang chạy bình thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devices and the Mac are running normally"
+          }
+        }
+      }
+    },
+    "%@ việc cần xem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ things to check"
+          }
+        }
+      }
+    },
+    "Khung hình %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames: %@"
+          }
+        }
+      }
+    },
+    "đều": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "steady"
+          }
+        }
+      }
+    },
+    "rớt %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ dropped"
+          }
+        }
+      }
+    },
+    "Rớt %@ khung trong 1 phút qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ frames dropped in the last minute"
+          }
+        }
+      }
+    },
+    "Màn điều khiển": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Control screen"
+          }
+        }
+      }
+    },
+    "vừa đứng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "just froze"
+          }
+        }
+      }
+    },
+    "mượt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "smooth"
+          }
+        }
+      }
+    },
+    "Lần khựng gần nhất %@ giây lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last hitch %1$@ s at %2$@"
+          }
+        }
+      }
+    },
+    "App dùng gần hết bộ nhớ máy. Giữa hai mục, thoát và mở lại app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app is using almost all memory. Between items, quit and reopen the app."
+          }
+        }
+      }
+    },
+    "Tăng đều %@ MB mỗi phút. Chưa ảnh hưởng buổi này; hãy xuất gói chẩn đoán sau buổi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Growing steadily by %@ MB per minute. This service is not affected yet; export a diagnostic bundle afterwards."
+          }
+        }
+      }
+    },
+    "Bộ nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        }
+      }
+    },
+    "CPU của Hệ thống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System CPU"
+          }
+        }
+      }
+    },
+    "Nhiệt máy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
+          }
+        }
+      }
+    },
+    "Đĩa trống (ổ thư viện)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free space (library drive)"
+          }
+        }
+      }
+    },
+    "Số đo đầu tiên có sau 10 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First reading arrives after 10 seconds"
+          }
+        }
+      }
+    },
+    "(vắng %@ giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(missing %@ s)"
+          }
+        }
+      }
+    },
+    "× %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "× %@"
+          }
+        }
+      }
+    },
+    "%@ chập chờn: rớt %@ lần trong %@ phút. Kiểm dây và cổng bộ chia.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is unstable: dropped %2$@ times in %3$@ min. Check the cable and hub port."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

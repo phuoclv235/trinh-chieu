@@ -10,7 +10,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 
 ## Kiểu chính
 
-`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `ControlAction`, `KeyBindingSet`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `DiagnosticEvent`, `EventCatalog`, `LinkSupervisor`, `LogSink`, `LogModule`
+`ShowController`, `ShowCommand`, `ShowState`, `SceneResolver`, `RenderScene`, `Presentation`, `ServicePlan`, `OutputLook`, `SlideAction`, `ControlAction`, `KeyBindingSet`, `StageLayoutSolver`, `ZoomSubscriptionPlanner`, `IncidentRecord`, `DiagnosticEvent`, `EventCatalog`, `LinkSupervisor`, `HealthBoard`, `LogSink`, `LogModule`
 
 ## Tệp nguy hiểm
 
@@ -50,6 +50,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Diagnostics/DiagnosticSummary.swift` | `DiagnosticBundleRange`, `DiagnosticSummary`: `TOM-TAT.md` của gói chẩn đoán (TR.9 mục 2.3): tệp đầu tiên, đọc được ngay, người nhận không cần mở JSON. |
 | `Diagnostics/EventCatalog.swift` | `EventDefinition`, `EventCode` (mở rộng), `EventCatalog`: Bảng mã sự kiện (TR.9 mục 3.2): nguồn duy nhất của nghĩa từng mã. |
 | `Diagnostics/EventJournal.swift` | `EventJournalMerger`, `EventTimeline`, `EventJournalCodec`, `EventJournalFiles`: Phần thuần của Sổ sự kiện (TR.9 mục 3.2): gộp sự kiện lặp, giữ dòng thời gian gần đây, trần mỗi lần chạy. |
+| `Diagnostics/HealthBoard.swift` | `HealthBoard`, `String` (mở rộng): Phần thuần của Bảng Tình trạng (TR.9 mục 2, mẫu `design/diagnostics.html` mục 1): từ sổ sự kiện và số đo sức khoẻ dựng các hàng thiết bị có dải nhịp 10 phút, kết luận đầu bảng, các ô sức khoẻ máy và d |
 | `Diagnostics/HealthSample.swift` | `ThermalLevel`, `HealthSample`, `HealthSampleCodec`, `HealthWatch`: Một số đo của bộ đo sức khoẻ (TR.9 mục 3.4), mỗi 10 giây, một dòng của `suc-khoe.jsonl`. |
 | `Diagnostics/IncidentNotice.swift` | `IncidentNotice`: Lời báo nhẹ ở màn điều khiển về sự cố (TR.4 mục 3), dựng từ bản ghi nhật ký. |
 | `Diagnostics/IncidentRecord.swift` | `IncidentKind`, `DeviceRole`, `IncidentRecord`, `IncidentSummary`: Một dòng của nhật ký sự cố; `DeviceRole` gồm mười vai (TR.9) kèm module và mã sự kiện rớt, có lại, chập chờn. |
