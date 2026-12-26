@@ -225,6 +225,18 @@ struct DiagnosticsTests {
         #expect(names.allSatisfy { $0 == "previous" })
     }
 
+    @Test("Dò lỗi B3: nhạc lặp sang vòng liên tục chỉ để lại một dấu advanceAudio, lệnh trước đó còn")
+    func breadcrumbsCollapseAudioLoops() {
+        let crumbs = CommandBreadcrumbs()
+        crumbs.record(.next)
+        for _ in 0..<50 {
+            crumbs.record(.advanceAudio(playbackID: UUID()))
+        }
+        crumbs.record(.previous)
+        crumbs.record(.advanceAudio(playbackID: UUID()))
+        #expect(crumbs.names() == ["next", "advanceAudio", "previous", "advanceAudio"])
+    }
+
     @Test("ShowController báo mọi lệnh cho bộ nhận trước khi xử lý, trừ chữ phụ đề")
     @MainActor func controllerReportsCommands() {
         let library = SampleLibrary()

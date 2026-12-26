@@ -240,10 +240,9 @@ struct RecordingSettingsTab: View {
         return RecordingFormat.bytes(free) + hours
     }
 
+    /// Đọc từ bản chụp ổ của bộ ghi (đọc ở nền): hỏi ổ ngay khi vẽ làm cả app đứng khi ổ mạng treo (dò lỗi 25/12, E10).
     private var isNetworkFolder: Bool {
-        guard let folder = prospect?.folder else { return false }
-        let values = try? folder.resourceValues(forKeys: [.volumeIsLocalKey])
-        return values?.volumeIsLocal == false
+        prospect?.isNetworkFolder ?? false
     }
 
     // MARK: - Tiếng

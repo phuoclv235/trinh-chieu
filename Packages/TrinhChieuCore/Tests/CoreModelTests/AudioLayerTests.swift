@@ -323,6 +323,17 @@ struct AudioQueueTests {
         #expect(again.mediaID == AudioHarness.hymn && again.playbackID != first.playbackID)
     }
 
+    @Test("Dò lỗi B3: nhạc lặp một bản 100 vòng chỉ ghi một dòng phát vào Nhật ký buổi nhóm")
+    func singleLoopLogsOnce() throws {
+        let harness = AudioHarness()
+        harness.send(.playAudio(AudioHarness.hymn, loop: true))
+        for _ in 0..<100 {
+            harness.send(.advanceAudio(playbackID: try #require(harness.audio).playbackID))
+        }
+        #expect(harness.audio?.mediaID == AudioHarness.hymn)
+        #expect(harness.audioEvents().count == 1)
+    }
+
     @Test("Hết bản khi đang mờ dần: lớp trống, không lấy bản kế")
     func advanceWhileFadingEmpties() throws {
         let harness = AudioHarness()

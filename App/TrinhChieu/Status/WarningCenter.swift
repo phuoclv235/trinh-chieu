@@ -46,6 +46,8 @@ struct AppWarning: Identifiable, Equatable {
         case externalDevices
         /// Một máy con mất liên lạc, chậm, khác bản, thiếu media hay phông (TM.5); khoá là `NodeHostText.warningKey`.
         case node(String)
+        /// Ổ chứa thư viện (ổ ngoài, NAS) bị tháo hay rớt khi đang mở thư viện; tự mất khi ổ gắn lại.
+        case libraryDrive
         /// Nguồn trang web đang lên màn bị lỗi, sập, không đỗ được, hay ngốn bộ nhớ (TH.1, mã `input`).
         case webPage
     }
@@ -108,6 +110,10 @@ struct AppWarning: Identifiable, Equatable {
     var captionPageProblem: String?
     /// Lời báo của phụ đề gốc Zoom (``ZoomCaptionBridge``); `nil` là ổn hoặc chưa dán mã.
     var zoomCaptionProblem: String?
+
+    /// Thư mục thư viện đang mở mà ổ chứa nó vừa bị tháo; `nil` là ổ còn. ``AppEnvironment`` đặt theo thông báo gắn,
+    /// tháo ổ của macOS.
+    var libraryDriveMissing: URL?
 
     /// Lời báo dây USB-DMX của ``LightingModule`` (TL.5); `nil` là ổn, đang tắt, hoặc chưa chạy cảnh nào. Dây về thì tự
     /// mất.
@@ -230,13 +236,21 @@ struct AppWarning: Identifiable, Equatable {
                     message: String(localized: "The broadcast window is not on screen; Zoom may lose the picture."),
                     remedy: .unhideApp))
         }
+        if let missing = libraryDriveMissing {
+            let format = String(
+                localized:
+                    "Ổ chứa thư viện (%@) đã bị tháo. Bài, chương trình đang mở vẫn chiếu được; gắn ổ lại thì Hệ thống tự đọc tiếp."
+            )
+            result.append(AppWarning(id: .libraryDrive, message: String(format: format, missing.path), remedy: nil))
+        }
         if let library {
             for problem in library.loadProblems {
+                // Không hỏi đĩa ở đây (hàm chạy mỗi lần vẽ thanh cảnh báo; ổ treo làm màn điều khiển đứng, dò lỗi
+                // 25/12, G40): tệp còn hay không được xét lúc bấm "Hiện trong Finder".
                 let url = library.root.appendingPathComponent(problem.relativePath)
-                let exists = FileManager.default.fileExists(atPath: url.path)
                 // Xung đột đồng bộ (TS.2): chọn bản ngay trong app thay vì mở Finder.
                 let remedy: AppWarning.Remedy =
-                    problem.kind == .syncConflict ? .openConflicts : .revealInFinder(exists ? url : library.root)
+                    problem.kind == .syncConflict ? .openConflicts : .revealInFinder(url)
                 result.append(AppWarning(id: .library(problem.id), message: problem.message, remedy: remedy))
             }
         }
@@ -345,6 +359,8 @@ struct AppWarning: Identifiable, Equatable {
             deviceProblem = nil
         case .webPage:
             webPageProblem = nil
+        case .libraryDrive:
+            libraryDriveMissing = nil
         case .node(let key):
             dismissedNodes.insert(key)
         case .outputMissing, .outputBlocked, .outputFailed, .broadcastHidden, .zoomLost:

@@ -95,6 +95,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Lần mở này đã khôi phục buổi nhóm, hoặc vào chế độ an toàn (TR.2). Dải báo ở màn điều khiển đọc giá trị này.
     var recovery: RecoveryNotice?
     @ObservationIgnored private var didCheckRecovery = false
+    /// Dịch vụ cả phiên đã bật (``startServices()``), và đang chờ thư viện mở được để bật.
+    @ObservationIgnored private var servicesStarted = false
+    @ObservationIgnored private var servicesPending = false
+    /// Đang mở thư viện: lần gọi chồng bị bỏ qua.
+    @ObservationIgnored private var isOpeningLibrary = false
+    /// Thông báo gắn, tháo ổ của macOS (theo dõi ổ thư viện).
+    @ObservationIgnored private var volumeObservers: [any NSObjectProtocol] = []
+    /// Thư mục thư viện có ổ vừa bị tháo (giữ cả khi bạn đã ẩn cảnh báo), để biết lúc gắn lại cần theo dõi lại.
+    @ObservationIgnored private var unmountedLibraryRoot: URL?
     /// Phiên trước đọc lúc quyết khôi phục, chờ báo vào nhật ký sự cố (TR.4).
     @ObservationIgnored private var pendingLaunchCheck:
         (previous: ShowJournal.PreviousSession?, lastAlive: Date?, lastCommands: [String], at: Date)?
@@ -323,6 +332,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             syncZoomRibbon()
             diagnostics.watchRenderStalls(engine.renderStalls)
             watchAudioDevice()
+            watchLibraryDrive()
             listen(to: engine)
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
@@ -358,12 +368,39 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             await takeover.open(self)
         } else {
             let url = settings.value.libraryURL
-            if settings.value.libraryPath != nil, !FileManager.default.fileExists(atPath: url.path) {
+            if settings.value.libraryPath != nil, await !Self.folderExists(url) {
+                // Các dịch vụ (remote, trang web, đèn, máy con…) bật khi thư viện mở được lần đầu, kể cả qua nút
+                // "Thử lại": trước đây chúng tắt suốt phiên mà không báo gì (dò lỗi 25/12, E1).
+                servicesPending = true
                 phase = .libraryMissing(url)
                 return
             }
             await openLibrary(at: url)
         }
+        await startServices()
+    }
+
+    /// Ổ ngoài hay NAS đang tháo dở có thể làm lời hỏi thư mục chờ lâu: hỏi ở nền, quá 5 giây coi như không có.
+    private static func folderExists(_ url: URL) async -> Bool {
+        let path = url.path
+        let found = await Preflight.withDeadline(.seconds(5), priority: .userInitiated) {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Bool?, Never>) in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    var isDirectory: ObjCBool = false
+                    let exists = FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory)
+                    continuation.resume(returning: exists && isDirectory.boolValue)
+                }
+            }
+        }
+        return found ?? false
+    }
+
+    /// Bật các dịch vụ chạy cả phiên, một lần. Gọi ở cuối ``start()`` hoặc khi thư viện mở được sau màn "Không thấy
+    /// thư mục thư viện".
+    private func startServices() async {
+        guard !servicesStarted else { return }
+        servicesStarted = true
+        servicesPending = false
         remoteWeb.startIfEnabled(self)
         captionWeb.startIfEnabled(self)
         audienceWeb.startIfEnabled(self)
@@ -399,6 +436,13 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Mở (hoặc tạo) thư viện tại `url`, thay thư viện đang mở nếu có. Lưu đường dẫn vào cài đặt khi mở được.
     func openLibrary(at url: URL, forcedRecovery: ShowSnapshot? = nil) async {
         guard let engine else { return }
+        // Bấm đúp "Thử lại" trên NAS chậm từng mở hai kho, kho đầu không được đóng (dò lỗi 25/12, E5).
+        guard !isOpeningLibrary else {
+            logger.info("Đang mở thư viện, bỏ qua lần gọi chồng")
+            return
+        }
+        isOpeningLibrary = true
+        defer { isOpeningLibrary = false }
         await closeLibrary()
         do {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -504,6 +548,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 mainHold: { [weak self] in self?.mainOutputHold ?? .attached })
             logger.info("Đã mở thư viện \(url.path, privacy: .private)")
             await lighting.libraryDidChange(root: url)
+            unmountedLibraryRoot = nil
+            warnings.libraryDriveMissing = nil
+            if servicesPending {
+                await startServices()
+            }
         } catch {
             logger.error("Mở thư viện lỗi: \(String(describing: error), privacy: .public)")
             phase = .libraryFailed(url, (error as? LibraryStoreError)?.message ?? error.localizedDescription)
@@ -827,6 +876,63 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     // MARK: - Thiết bị âm thanh (TR.6 PR 2)
 
     /// Bắt đầu nghe cắm, rút thiết bị âm thanh và kiểm ngay thiết bị đã chọn (máy mở khi Wing chưa cắm).
+    /// Ổ thư viện bị tháo: cảnh báo nhẹ, thư viện trong bộ nhớ vẫn chiếu. Ổ gắn lại: theo dõi thay đổi lại từ đầu và đọc
+    /// bù phần đã đổi; đang ở màn "Không thấy thư mục thư viện" thì tự mở (dò lỗi 25/12, thử thật trên Mac Studio: tháo
+    /// rồi gắn lại ổ thì Hệ thống không báo gì và không theo dõi lại).
+    private func watchLibraryDrive() {
+        guard volumeObservers.isEmpty else { return }
+        let center = NSWorkspace.shared.notificationCenter
+        let unmount = center.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) {
+            [weak self] note in
+            let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
+            MainActor.assumeIsolated { self?.volumeDidUnmount(volume) }
+        }
+        let mount = center.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) {
+            [weak self] note in
+            let volume = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL
+            MainActor.assumeIsolated { self?.volumeDidMount(volume) }
+        }
+        volumeObservers = [unmount, mount]
+    }
+
+    private func volumeDidUnmount(_ volume: URL?) {
+        guard let root = library?.root, let volume, Self.isOnVolume(root, volume: volume) else { return }
+        unmountedLibraryRoot = root
+        warnings.libraryDriveMissing = root
+        logger.warning("Ổ chứa thư viện đã bị tháo")
+    }
+
+    private func volumeDidMount(_ volume: URL?) {
+        guard let volume else { return }
+        if case .libraryMissing(let url) = phase, Self.isOnVolume(url, volume: volume) {
+            Task { [weak self] in
+                guard await Self.folderExists(url) else { return }
+                await self?.openLibrary(at: url)
+            }
+            return
+        }
+        guard let library, let missing = unmountedLibraryRoot, Self.isOnVolume(missing, volume: volume) else {
+            return
+        }
+        Task { [weak self] in
+            guard await Self.folderExists(missing) else { return }
+            guard let self, self.library === library else { return }
+            self.unmountedLibraryRoot = nil
+            self.warnings.libraryDriveMissing = nil
+            self.logger.info("Ổ chứa thư viện đã gắn lại, theo dõi lại")
+            await library.restartWatching()
+        }
+    }
+
+    /// `url` nằm trên ổ gắn ở `volume` (không tính ổ máy `/`).
+    nonisolated static func isOnVolume(_ url: URL, volume: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        var root = volume.standardizedFileURL.path
+        guard root != "/" else { return false }
+        if !root.hasSuffix("/") { root += "/" }
+        return path == String(root.dropLast()) || path.hasPrefix(root)
+    }
+
     private func watchAudioDevice() {
         audioOutputGuard.onLost = { [weak self] uid in self?.audioDeviceLost(uid) }
         audioOutputGuard.onRegained = { [weak self] uid in self?.audioDeviceRegained(uid) }
@@ -1075,8 +1181,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     func importBible(from urls: [URL]) async throws -> TranslationInfo {
         guard let bible, let first = urls.first else { throw ImportError.empty(filename: "") }
-        let files = try urls.map { (data: try Data(contentsOf: $0), filename: $0.lastPathComponent) }
-        let outcome = try BibleImportRegistry.standard.importBible(files: files)
+        // Đọc tệp và phân tích cả bản dịch ở nền (66 sách mất hơn 300 ms, chưa kể đọc tệp trên ổ chậm, dò lỗi 25/12, T16).
+        let outcome = try await Task.detached(priority: .userInitiated) {
+            let files = try urls.map { (data: try Data(contentsOf: $0), filename: $0.lastPathComponent) }
+            return try BibleImportRegistry.standard.importBible(files: files)
+        }.value
         let code = Self.translationCode(from: first.deletingPathExtension().lastPathComponent)
         try await outcome.write(to: bible, code: code, license: BibleLicense.internalUseOnly)
         await loadTranslations()
