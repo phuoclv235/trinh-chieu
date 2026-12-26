@@ -352,6 +352,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.engine = engine
             syncZoomRibbon()
             diagnostics.watchRenderStalls(engine.renderStalls)
+            engine.onSurfaceDrops = { [weak self] id, change in
+                Task { @MainActor in
+                    self?.diagnostics.surfaceDrops(change, output: Self.surfaceOutputName(id))
+                }
+            }
             watchAudioDevice()
             watchLibraryDrive()
             listen(to: engine)
@@ -1308,5 +1313,16 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             show?.send(.setLayerInput(layer, nil))
         }
         captureSources.remove(id)
+    }
+}
+
+extension AppEnvironment {
+    /// Tên đầu ra bề mặt cho lời báo bỏ khung.
+    static func surfaceOutputName(_ id: OutputID) -> String {
+        switch id {
+        case RecordingController.outputID: return String(localized: "Ghi hình")
+        case VirtualCameraController.outputID: return String(localized: "Hình gửi Zoom")
+        default: return String(localized: "Hình chia sẻ")
+        }
     }
 }

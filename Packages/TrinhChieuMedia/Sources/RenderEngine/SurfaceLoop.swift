@@ -25,6 +25,10 @@ final class SurfaceLoop: @unchecked Sendable {
     private let pool: CVPixelBufferPool
     private let textureCache: CVMetalTextureCache
     private let onFrame: @Sendable (CVPixelBuffer, CMTime) -> Void
+    /// Báo đợt bỏ nhịp dài vì bên nhận chậm (pool hết đệm) và lúc chạy lại; gọi trên `queue`.
+    private let onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)?
+    /// Chỉ đọc ghi trên `queue`.
+    private var dropWatch = SurfaceDropWatch()
     private let queue: DispatchQueue
     private let timerLock = NSLock()
     private var timer: (any DispatchSourceTimer)?
@@ -51,6 +55,7 @@ final class SurfaceLoop: @unchecked Sendable {
         inputs: any InputFrameProvider,
         mailbox: SceneMailbox<RenderScene>,
         fill: SharedOutputFill = .asOutput,
+        onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)? = nil,
         onFrame: @escaping @Sendable (CVPixelBuffer, CMTime) -> Void
     ) throws {
         guard let queue = gpu.device.makeCommandQueue() else {
@@ -64,6 +69,7 @@ final class SurfaceLoop: @unchecked Sendable {
         self.mailbox = mailbox
         self.fill = fill
         self.onFrame = onFrame
+        self.onDropChange = onDropChange
         compositor = LayerCompositor(
             gpu: gpu, pipelines: pipelines, cache: cache, blocking: false, video: video,
             consumer: VideoConsumer(role: role, audible: false), inputs: inputs)
@@ -140,7 +146,7 @@ final class SurfaceLoop: @unchecked Sendable {
             settledFrame = nil
         } else if let settledFrame, reusedTicks < refreshEvery {
             reusedTicks += 1
-            onFrame(settledFrame, CMClockGetTime(CMClockGetHostTimeClock()))
+            deliver(settledFrame, at: time)
             return
         }
         var buffer: CVPixelBuffer?
@@ -152,7 +158,9 @@ final class SurfaceLoop: @unchecked Sendable {
                 == kCVReturnSuccess,
             let buffer
         else {
-            // Pool cạn hay chạm trần (người nhận giữ đệm lâu): bỏ nhịp này, không chặn.
+            // Pool cạn hay chạm trần (người nhận giữ đệm lâu): bỏ nhịp này, không chặn. Đợt dài thì báo, không im
+            // lặng (hình đứng mà không ai biết).
+            if let change = dropWatch.drop(at: time) { onDropChange?(change) }
             return
         }
         var cvTexture: CVMetalTexture?
@@ -179,6 +187,11 @@ final class SurfaceLoop: @unchecked Sendable {
         let settled = !compositor.isAnimating && !compositor.hasPendingLayers && lastRevision != nil
         settledFrame = settled && Self.reuseSettledFrames ? buffer : nil
         reusedTicks = 0
+        deliver(buffer, at: time)
+    }
+
+    private func deliver(_ buffer: CVPixelBuffer, at time: CFTimeInterval) {
+        if let change = dropWatch.delivered(at: time) { onDropChange?(change) }
         onFrame(buffer, CMClockGetTime(CMClockGetHostTimeClock()))
     }
 

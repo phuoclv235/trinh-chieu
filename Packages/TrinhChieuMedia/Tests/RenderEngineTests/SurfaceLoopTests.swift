@@ -50,12 +50,23 @@ struct SurfaceLoopTests {
         func releaseAll() { lock.withLock { buffers.removeAll() } }
     }
 
-    private func makeLoop(_ mailbox: SceneMailbox<RenderScene>, frames: Frames) throws -> SurfaceLoop {
+    private func makeLoop(
+        _ mailbox: SceneMailbox<RenderScene>, frames: Frames,
+        onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)? = nil
+    ) throws -> SurfaceLoop {
         let gpu = try GPUContext()
         return try SurfaceLoop(
             label: "thu", role: .broadcast, pixelSize: size, frameRate: 30, gpu: gpu, pipelines: Compositor(gpu: gpu),
             cache: TextureCache(device: gpu.device, mediaLocator: NoMediaLocator()), video: StillVideoProvider.empty,
-            inputs: NoInputFrames(), mailbox: mailbox, onFrame: { buffer, _ in frames.add(buffer) })
+            inputs: NoInputFrames(), mailbox: mailbox, onDropChange: onDropChange,
+            onFrame: { buffer, _ in frames.add(buffer) })
+    }
+
+    private final class DropChanges: @unchecked Sendable {
+        private let lock = NSLock()
+        private var changes: [SurfaceDropWatch.Change] = []
+        func add(_ change: SurfaceDropWatch.Change) { lock.withLock { changes.append(change) } }
+        var all: [SurfaceDropWatch.Change] { lock.withLock { changes } }
     }
 
     private func colorScene(_ color: RGBA, id: Int) -> RenderScene {
@@ -137,6 +148,34 @@ struct SurfaceLoopTests {
         loop.stop()
         let buffer = try #require(frames.last)
         #expect(pixel(buffer, 320, 180).isClose(to: SceneKit.blue))
+    }
+
+    @Test("Bên nhận nghẽn lâu: báo một lần đang bỏ khung, nhả đệm thì báo chạy lại (không im lặng)")
+    func reportsLongBackpressure() async throws {
+        let mailbox = SceneMailbox<RenderScene>()
+        _ = mailbox.post(colorScene(SceneKit.red, id: 1))
+        let frames = Frames(keep: nil)
+        let changes = DropChanges()
+        let loop = try makeLoop(mailbox, frames: frames, onDropChange: { changes.add($0) })
+        loop.setActive(true)
+        await wait { frames.count >= 1 }
+        // Mỗi nhịp một cảnh mới nên mỗi nhịp cần đệm mới; bên nhận giữ hết tới khi pool chạm trần rồi bỏ nhịp.
+        let posting = Task {
+            var id = 2
+            while !Task.isCancelled {
+                _ = mailbox.post(colorScene(id.isMultiple(of: 2) ? SceneKit.green : SceneKit.red, id: id))
+                id += 1
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+        }
+        await wait { changes.all.contains { if case .started = $0 { true } else { false } } }
+        frames.releaseAll()
+        await wait { changes.all.contains { if case .recovered = $0 { true } else { false } } }
+        posting.cancel()
+        loop.stop()
+        let started = changes.all.filter { if case .started = $0 { true } else { false } }
+        #expect(started.count == 1)
+        #expect(changes.all.contains { if case .recovered = $0 { true } else { false } })
     }
 
     @Test("Cảnh đứng yên: vẫn giao đủ nhịp nhưng giao lại đúng đệm đã dựng (T1.16), đổi cảnh thì dựng mới")

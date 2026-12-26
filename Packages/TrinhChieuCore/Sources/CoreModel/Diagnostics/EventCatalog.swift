@@ -57,6 +57,10 @@ extension EventCode {
     public static let renderDroppedFrames = EventCode(.render, 1)
     /// Một đầu ra đứng khung quá 500 ms (`renderStall`).
     public static let renderStall = EventCode(.render, 2)
+    /// Đầu ra bề mặt (ghi hình, camera ảo, Hình chia sẻ) bỏ nhịp từ 1 giây vì bên nhận chậm, `count` là số nhịp đã bỏ.
+    public static let renderSurfaceBackpressure = EventCode(.render, 3)
+    /// Đầu ra bề mặt giao khung lại sau đợt bỏ nhịp, `duration` là thời lượng đợt, `count` là số nhịp đã bỏ.
+    public static let renderSurfaceRecovered = EventCode(.render, 4)
 
     // output: màn.
     public static let outputDisplayLost = EventCode(.output, 1)
@@ -190,6 +194,17 @@ public enum EventCatalog {
             .renderStall, .error, vi: "Một đầu ra đứng khung", en: "An output froze on a frame",
             actionVi: "Đầu ra giữ khung cuối; bấm lại trang, lặp lại thì gửi gói chẩn đoán.",
             actionEn: "The output keeps its last frame; take the slide again, and send a bundle if it repeats."),
+        .init(
+            .renderSurfaceBackpressure, .warning,
+            vi: "Ghi hình, gửi Zoom hay Hình chia sẻ đang bỏ khung: bên nhận chậm",
+            en: "Recording, Zoom send or shared output is dropping frames: the receiver is slow",
+            actionVi: "Đầu ra màn không ảnh hưởng. Kiểm ổ ghi còn trống và tải máy; lặp lại thì gửi gói chẩn đoán.",
+            actionEn:
+                "Screen outputs are unaffected. Check recording disk space and machine load; send a bundle if it repeats."
+        ),
+        .init(
+            .renderSurfaceRecovered, .info, vi: "Ghi hình, gửi Zoom hay Hình chia sẻ giao khung lại",
+            en: "Recording, Zoom send or shared output is delivering frames again"),
 
         .init(
             .outputDisplayLost, .error, vi: "Màn của một đầu ra bị rút hoặc rớt",

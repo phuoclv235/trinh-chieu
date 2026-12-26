@@ -236,6 +236,21 @@ final class DiagnosticsContext: Sendable {
         }
     }
 
+    // MARK: - Đầu ra bề mặt bỏ khung (dò lỗi 25/12, M19)
+
+    /// Ghi hình, camera ảo gửi Zoom hay Hình chia sẻ bỏ nhịp lâu vì bên nhận chậm (pool hết đệm): một sự kiện vào sổ và
+    /// một lời báo nhẹ (mỗi đầu ra tối đa một lần mỗi phút, ``SurfaceDropWatch``); giao khung lại thì sự kiện có lại.
+    /// `output` là tên đầu ra cho người trực đọc.
+    func surfaceDrops(_ change: SurfaceDropWatch.Change, output: String) {
+        switch change {
+        case .started(let dropped):
+            record(DiagnosticEvent(at: Date(), code: .renderSurfaceBackpressure, count: dropped))
+            onNotice?(UIText.s("%@ đang bỏ khung vì bên nhận chậm; màn LED không ảnh hưởng.", output))
+        case .recovered(let duration, let dropped):
+            record(DiagnosticEvent(at: Date(), code: .renderSurfaceRecovered, duration: duration, count: dropped))
+        }
+    }
+
     // MARK: - Thiết bị rớt (TR.6)
 
     /// Thiết bị âm thanh đã chọn vừa vắng: ghi `deviceLost` (chưa có thời lượng).

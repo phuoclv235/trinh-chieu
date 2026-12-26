@@ -71203,6 +71203,28 @@
           }
         }
       }
+    },
+    "Hình chia sẻ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared output"
+          }
+        }
+      }
+    },
+    "%@ đang bỏ khung vì bên nhận chậm; màn LED không ảnh hưởng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is dropping frames because the receiver is slow; the LED screen is not affected."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
