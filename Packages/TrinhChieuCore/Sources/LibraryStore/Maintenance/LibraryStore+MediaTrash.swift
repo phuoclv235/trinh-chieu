@@ -203,6 +203,8 @@ extension LibraryStore {
             else { continue }
             fingerprints[path] = FileFingerprint(data)
             media[id] = info
+            // Nền chuyển động khôi phục sau Dọn media: nạp lại thông số (T12).
+            await reloadGeneratedBackground(id)
             restored.append(info)
         }
         if let firstError { throw firstError }

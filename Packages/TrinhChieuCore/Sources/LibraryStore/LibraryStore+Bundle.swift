@@ -447,6 +447,8 @@ extension LibraryStore {
         }
         for info in contents.media where !existing.contains(info.id) {
             try await addMediaInfo(info)
+            // Nền chuyển động trong gói: nạp thông số ngay, không đợi lần mở app sau (T12).
+            await reloadGeneratedBackground(info.id)
         }
         return report.copiedFiles
     }

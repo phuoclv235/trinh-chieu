@@ -140,4 +140,89 @@ struct GeneratedBackgroundStoreTests {
         #expect(info.isGeneratedBackground)
         #expect(store.generatedBackgrounds[info.id] == spec)
     }
+
+    /// Thư viện khác có một Nền chuyển động; trả mã và thông số.
+    private func makeElsewhere(_ dir: borrowing TemporaryDirectory, style: GeneratedBackground.Style) async throws
+        -> (URL, MediaID, GeneratedBackground)
+    {
+        let library = try dir.child("thu-vien-khac")
+        let other = try await LibraryStore.open(
+            at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        let info = try await other.addGeneratedBackground(GeneratedBackground(style: style), name: "Nền đồng bộ")
+        let spec = try #require(other.generatedBackgrounds[info.id])
+        await other.close()
+        return (library, info.id, spec)
+    }
+
+    @Test("Nền tới qua đồng bộ (tệp .tcbg trước, thông tin sau, hay ngược lại): thông số vào bộ nhớ ngay (T12)")
+    func syncedBackgroundLoads() async throws {
+        let dir = try TemporaryDirectory()
+        let (source, id, spec) = try await makeElsewhere(dir, style: .silk)
+        let watcher = ManualFileWatcher()
+        let library = try dir.child("thu-vien")
+        let store = try await LibraryStore.open(
+            at: library, fileWatcher: watcher, configuration: testConfiguration(clock: FakeClock()))
+        let media = library.appendingPathComponent("media")
+        try FileManager.default.createDirectory(at: media, withIntermediateDirectories: true)
+        let content = media.appendingPathComponent("\(id.rawValue).tcbg")
+        let infoFile = media.appendingPathComponent("\(id.rawValue).json")
+        // Tệp nội dung tới trước: chưa có thông tin thì chưa nạp.
+        try FileManager.default.copyItem(
+            at: source.appendingPathComponent("media/\(id.rawValue).tcbg"), to: content)
+        watcher.send(changedFile: content)
+        await store.waitForFileEvents(count: 1)
+        #expect(store.generatedBackgrounds[id] == nil)
+        // Thông tin tới sau: nạp thông số.
+        try FileManager.default.copyItem(
+            at: source.appendingPathComponent("media/\(id.rawValue).json"), to: infoFile)
+        watcher.send(changedFile: infoFile)
+        await store.waitForFileEvents(count: 2)
+        #expect(store.media[id] != nil)
+        #expect(store.generatedBackgrounds[id] == spec)
+        #expect(LibraryContentProvider(store: store).generatedBackground(id) == spec)
+
+        // Máy khác sửa thông số: tệp .tcbg đổi thì bộ nhớ đổi theo.
+        var edited = spec
+        edited.style = .dust
+        edited.speed = 1.5
+        try edited.normalized.encodedFile().write(to: content)
+        watcher.send(changedFile: content)
+        await store.waitForFileEvents(count: 3)
+        #expect(store.generatedBackgrounds[id] == edited.normalized)
+
+        // Tệp hỏng giữa chừng (đồng bộ dở): giữ thông số đang chiếu.
+        try Data("{".utf8).write(to: content)
+        watcher.send(changedFile: content)
+        await store.waitForFileEvents(count: 4)
+        #expect(store.generatedBackgrounds[id] == edited.normalized)
+
+        // Thông tin bị xoá từ ngoài: bỏ thông số.
+        try FileManager.default.removeItem(at: infoFile)
+        watcher.send(changedFile: infoFile)
+        await store.waitForFileEvents(count: 5)
+        #expect(store.media[id] == nil)
+        #expect(store.generatedBackgrounds[id] == nil)
+        await store.close()
+    }
+
+    @Test("Khôi phục Nền chuyển động sau Dọn media (kể cả sau khi mở lại app): thông số vào bộ nhớ (T12)")
+    func restoredBackgroundLoads() async throws {
+        let dir = try TemporaryDirectory()
+        let library = try dir.child("thu-vien")
+        let store = try await LibraryStore.open(
+            at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        let info = try await store.addGeneratedBackground(GeneratedBackground(style: .silk), name: "Nền")
+        let spec = try #require(store.generatedBackgrounds[info.id])
+        let ticket = try await store.moveMediaToTrash([info.id], liveState: nil, graceDays: 0)
+        #expect(ticket.ids == [info.id])
+        await store.close()
+
+        let reopened = try await LibraryStore.open(
+            at: library, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        #expect(reopened.generatedBackgrounds[info.id] == nil)
+        try await reopened.restoreMedia(ticket)
+        #expect(reopened.media[info.id] != nil)
+        #expect(reopened.generatedBackgrounds[info.id] == spec)
+        await reopened.close()
+    }
 }
