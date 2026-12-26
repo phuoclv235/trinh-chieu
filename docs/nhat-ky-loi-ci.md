@@ -18,7 +18,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 
 | Bước lỗi | Số job | Mục |
 | --- | --- | --- |
-| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27, CI-28, CI-53 |
+| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27, CI-28, CI-55 |
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
@@ -458,7 +458,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (90 giây; container 26/12 đo nhịp đầu trễ hơn 60 giây khi bể async bị chặn), thay cho ngủ cố định.
 - **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
 
-### CI-53. Test hiệu năng đo một lần, ngưỡng sát: máy CI chậm một nhịp là đỏ
+### CI-55. Test hiệu năng đo một lần, ngưỡng sát: máy CI chậm một nhịp là đỏ
 
 - **Dấu hiệu:** `MediaCleanupTests\.swift:[0-9]+.*elapsed < 1\.5`
 - **Lần gặp:** 1 (26/12, PR 535, job `macos`: 1,507 giây so với hạn 1,5 giây).
