@@ -71027,6 +71027,17 @@
           }
         }
       }
+    },
+    "Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen is unstable: the System waits %@ seconds for it to settle before attaching it again."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

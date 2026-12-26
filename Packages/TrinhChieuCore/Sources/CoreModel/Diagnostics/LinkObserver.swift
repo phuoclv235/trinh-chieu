@@ -14,8 +14,9 @@ public struct LinkObserver: Sendable {
         case record(DiagnosticEvent)
         /// Hiện cảnh báo gộp một dòng cho vai (thay câu đang hiện nếu có).
         case warn(role: DeviceRole, text: String)
-        /// Đợt chập chờn hết: một bản ghi sự cố gộp `deviceFlapping`.
-        case ended(role: DeviceRole, drops: Int, duration: Double)
+        /// Đợt chập chờn hết: một bản ghi sự cố gộp `deviceFlapping`; `startedAgo` là số giây từ lần rớt đầu tới lúc này
+        /// (bản ghi lấy lúc bắt đầu là lần rớt đầu, không phải lúc đóng đợt).
+        case ended(role: DeviceRole, drops: Int, duration: Double, startedAgo: Double)
     }
 
     private struct Key: Hashable {
@@ -94,9 +95,9 @@ public struct LinkObserver: Sendable {
                 result.append(.warn(role: key.role, text: warning(key, drops: drops, now: now)))
             case .updateFlapping(let drops):
                 result.append(.warn(role: key.role, text: warning(key, drops: drops, now: now)))
-            case .flappingEnded(let drops, let duration):
+            case .flappingEnded(let drops, let duration, let startedAgo):
                 flapStarted[key] = nil
-                result.append(.ended(role: key.role, drops: drops, duration: duration))
+                result.append(.ended(role: key.role, drops: drops, duration: duration, startedAgo: startedAgo))
             case .record, .holdSafe, .attach, .cancel, .discard, .resume:
                 // Rớt, có lại đơn lẻ do mã cũ ghi; chế độ quan sát không gắn gì.
                 break

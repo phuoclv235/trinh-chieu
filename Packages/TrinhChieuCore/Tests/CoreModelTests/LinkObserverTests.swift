@@ -49,15 +49,16 @@ struct LinkObserverTests {
         #expect(fourth.count == 1)
     }
 
-    @Test("Đứng yên 2 phút sau lần rớt cuối thì đợt hết: một bản ghi gộp có số lần rớt")
+    @Test("Gắn yên 2 phút sau lần có lại cuối thì đợt hết: một bản ghi gộp có số lần rớt, tính từ lần rớt đầu")
     func flappingEnds() {
         var observer = LinkObserver()
         for start in [0.0, 10, 20, 30] { _ = cycle(&observer, role: .display, device: "led", at: start) }
         let deadline = try? #require(observer.nextDeadline)
-        #expect(deadline == 150)
-        #expect(observer.tick(now: 100, date: date(100)).isEmpty)
-        let ended = observer.tick(now: 150, date: date(150))
-        #expect(ended == [.ended(role: .display, drops: 4, duration: 30)])
+        // Có lại lần cuối lúc 32: yên 120 giây tính từ đó, không từ lần rớt cuối (giả lập màn ảo 26/12: đóng sớm 34 giây).
+        #expect(deadline == 152)
+        #expect(observer.tick(now: 150, date: date(150)).isEmpty)
+        let ended = observer.tick(now: 152, date: date(152))
+        #expect(ended == [.ended(role: .display, drops: 4, duration: 30, startedAgo: 152)])
         #expect(!observer.isFlapping(.display))
         #expect(observer.nextDeadline == nil)
     }

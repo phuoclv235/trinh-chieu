@@ -364,11 +364,11 @@ final class DiagnosticsContext: Sendable {
                 record(event)
             case .warn(_, let text):
                 onNotice?(text)
-            case .ended(let role, let drops, let duration):
+            case .ended(let role, let drops, let duration, let startedAgo):
                 let context = deviceContext()
                 log?.record(
                     IncidentRecord(
-                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-duration), duration: duration,
+                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-startedAgo), duration: duration,
                         activity: context.activity, recentCommands: context.recentCommands, mode: context.mode,
                         isShowing: context.isShowing, appVersion: context.appVersion, osVersion: context.osVersion,
                         count: drops, device: role))

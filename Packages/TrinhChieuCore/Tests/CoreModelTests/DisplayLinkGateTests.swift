@@ -55,6 +55,49 @@ struct DisplayLinkGateTests {
         #expect(gate.admit(assigned: ["led", "nhac"], present: ["led", "nhac"], now: t + 3.1) == ["led", "nhac"])
     }
 
+    @Test("Chập chờn: rút, chạm 0,6 giây rồi cắm thật; chờ theo lần rớt thật, có số giây để màn điều khiển báo")
+    func touchWhileFlapping() {
+        var gate = DisplayLinkGate()
+        _ = gate.admit(assigned: ["led"], present: ["led"], now: 0)
+        var t = 0.0
+        for _ in 0..<3 {
+            t += 5
+            _ = gate.admit(assigned: ["led"], present: [], now: t)
+            t += 1
+            _ = gate.admit(assigned: ["led"], present: ["led"], now: t)
+            t += 6
+            _ = gate.admit(assigned: ["led"], present: ["led"], now: t)
+        }
+        #expect(gate.flapping == ["led"])
+        // Rút, chạm (có mặt 0,6 giây rồi mất), rồi cắm thật.
+        t += 5
+        _ = gate.admit(assigned: ["led"], present: [], now: t)
+        _ = gate.admit(assigned: ["led"], present: ["led"], now: t + 1)
+        _ = gate.admit(assigned: ["led"], present: [], now: t + 1.6)
+        let plugged = t + 3
+        #expect(gate.admit(assigned: ["led"], present: ["led"], now: plugged).isEmpty)
+        // Lần rút thứ 4 của đợt là mức 15 giây; lần chạm không đẩy thêm (chỉ còn một mức, xem test của LinkSupervisor).
+        #expect(gate.nextDeadline == plugged + 15)
+        #expect(gate.flappingWaits(now: plugged) == ["led": 15])
+        #expect(gate.admit(assigned: ["led"], present: ["led"], now: plugged + 15) == ["led"])
+        #expect(gate.flappingWaits(now: plugged + 15).isEmpty)
+    }
+
+    @Test("Không chập chờn: một lần chạm trong lúc chờ không tính là rớt, cắm thật chờ 1,5 giây")
+    func touchWithoutFlapping() {
+        var gate = DisplayLinkGate()
+        _ = gate.admit(assigned: ["led"], present: ["led"], now: 0)
+        _ = gate.admit(assigned: ["led"], present: [], now: 10)
+        for touch in 0..<3 {
+            let at = 11 + Double(touch) * 2
+            _ = gate.admit(assigned: ["led"], present: ["led"], now: at)
+            _ = gate.admit(assigned: ["led"], present: [], now: at + 0.6)
+        }
+        #expect(gate.flapping.isEmpty)
+        #expect(gate.admit(assigned: ["led"], present: ["led"], now: 20).isEmpty)
+        #expect(gate.admit(assigned: ["led"], present: ["led"], now: 21.5) == ["led"])
+    }
+
     @Test("Bỏ gán thì quên màn đó")
     func unassign() {
         var gate = DisplayLinkGate()
