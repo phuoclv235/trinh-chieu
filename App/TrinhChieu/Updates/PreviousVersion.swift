@@ -58,20 +58,22 @@ enum PreviousVersion {
 
     /// Lệnh shell thay bản đang cài bằng bản trước. Tham số: mã tiến trình của Hệ thống, đường dẫn bản trước, đường
     /// dẫn bản đang cài, tệp đánh dấu thất bại. Chờ Hệ thống thoát tối đa 60 giây; quá hạn thì không làm gì (bạn đã
-    /// huỷ thoát). Không thay được thì ghi tệp đánh dấu để lần mở sau báo (dò lỗi 25/12, R20).
+    /// huỷ thoát). Không thay được thì ghi tệp đánh dấu để lần mở sau báo (dò lỗi 25/12, R20); thiếu tham số đánh dấu hay
+    /// không ghi được tệp đó thì bỏ qua, app vẫn được mở lại.
     static let restoreScript = """
         pid="$1"; src="$2"; dst="$3"; mark="$4"
+        note() { [ -n "$mark" ] && touch "$mark" 2>/dev/null; return 0; }
         i=0
         while kill -0 "$pid" 2>/dev/null; do
           i=$((i+1)); [ "$i" -gt 200 ] && exit 1
           sleep 0.3
         done
         tmp="${dst%.app}.dang-thay-$$.app"
-        mv "$dst" "$tmp" || { : > "$mark"; open "$dst"; exit 1; }
+        mv "$dst" "$tmp" || { note; open "$dst"; exit 1; }
         if ditto "$src" "$dst"; then
           rm -rf "$tmp"
         else
-          rm -rf "$dst"; mv "$tmp" "$dst"; : > "$mark"
+          rm -rf "$dst"; mv "$tmp" "$dst"; note
         fi
         open "$dst"
         """
