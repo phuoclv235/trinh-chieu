@@ -422,9 +422,11 @@ extension LibraryStore {
                 staged.append((info, temporary))
                 let id = info.id
                 let generated = info.isGeneratedBackground
+                let expected = info.byteCount
                 try await Task.detached {
                     try PortableBundleArchive.extractMedia(
-                        id, path: entryPath, generatedBackground: generated, from: bundleURL, to: temporary)
+                        id, path: entryPath, generatedBackground: generated, expectedBytes: expected, from: bundleURL,
+                        to: temporary)
                 }
                 .value
                 report.copiedFiles += 1
