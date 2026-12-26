@@ -25164,7 +25164,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Integer"
+            "value": "No."
           }
         }
       }
@@ -72399,6 +72399,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save theme “%@”?"
+          }
+        }
+      }
+    },
+    "Số nguyên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integer"
+          }
+        }
+      }
+    },
+    "Mới nhập hôm qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported yesterday"
+          }
+        }
+      }
+    },
+    "1 cột": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 column"
+          }
+        }
+      }
+    },
+    "2 cột": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 columns"
           }
         }
       }

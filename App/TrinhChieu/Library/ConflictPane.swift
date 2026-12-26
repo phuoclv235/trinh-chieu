@@ -41,7 +41,8 @@ struct ConflictPane: View {
                 .modifier(BannerStyle())
             }
         }
-        .task { await refresh() }
+        // Đọc lại khi tệp xung đột tới hay mất trong lúc ô đang mở, không cần đổi mục rồi quay lại.
+        .task(id: library.conflictRevision) { await refresh() }
     }
 
     private var selected: ConflictFile? { files.first { $0.id == selectedID } }

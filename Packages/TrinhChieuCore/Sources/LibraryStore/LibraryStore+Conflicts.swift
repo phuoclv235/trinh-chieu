@@ -64,6 +64,11 @@ extension LibraryStore {
     nonisolated static let conflictMaxBytes = 32 * 1_024 * 1_024
 
     /// Mã tài liệu và thời điểm phát hiện nếu tên đúng dạng `<uuid>.conflict-<yyyyMMdd'T'HHmmss'Z'>[-n].json`.
+    /// Tên tệp là tệp xung đột của tài liệu, của Bảng bấm nhanh hay bố cục Sân khấu.
+    nonisolated static func isConflictFileName(_ name: String) -> Bool {
+        parseConflictName(name) != nil || parseSharedConflictName(name) != nil
+    }
+
     nonisolated static func parseConflictName(_ name: String) -> (id: UUID, detectedAt: Date?)? {
         guard name.hasSuffix(".json") else { return nil }
         let base = name.dropLast(5)

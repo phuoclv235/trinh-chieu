@@ -147,7 +147,8 @@ struct SheetExportWindow: View {
                 labeled(String(localized: "Số cột")) {
                     SegmentedChoice(
                         options: [1, 2].map {
-                            SegmentedChoice<Int>.Option(value: $0, title: UIText.s("%@ cột", "\($0)"))
+                            SegmentedChoice<Int>.Option(
+                                value: $0, title: $0 == 1 ? String(localized: "1 cột") : String(localized: "2 cột"))
                         },
                         selection: $options.columns, accessibilityTitle: Text("Số cột"))
                 }

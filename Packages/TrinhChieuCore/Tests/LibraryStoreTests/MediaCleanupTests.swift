@@ -177,7 +177,7 @@ struct MediaCleanupTests {
 
         let report = await store.scanMediaUsage()
         let reasons = Dictionary(uniqueKeysWithValues: report.unused.map { ($0.id, $0.protectedReason) })
-        #expect(reasons[yesterday.id] == "Mới nhập 1 ngày trước")
+        #expect(reasons[yesterday.id] == "Mới nhập hôm qua")
         #expect(reasons[today.id] == "Mới nhập hôm nay")
         #expect(reasons[old.id] == .some(nil))
 

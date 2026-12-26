@@ -66,6 +66,9 @@ extension LibraryStore {
     // MARK: - Xử lý sự kiện
 
     func handle(_ event: FileChangeEvent) async {
+        if event.rescanAll || event.urls.contains(where: { Self.isConflictFileName($0.lastPathComponent) }) {
+            conflictRevision &+= 1
+        }
         var targets: [WatchedFile] = []
         if event.rescanAll {
             // Ổ tháo, gắn lại hay mất sự kiện: lần kiểm tệp media đã nhớ không còn đúng.

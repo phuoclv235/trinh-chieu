@@ -327,11 +327,14 @@ enum ServiceLogFormat {
         return String(format: "%@ %02d/%02d", name, parts.day ?? 0, parts.month ?? 0)
     }
 
-    /// "Tháng 12 · 2026".
+    /// "Tháng 12 · 2026"; giao diện tiếng Anh "December 2026" (thử tay 26/12: bản cũ hiện "MONTH 12 · 2026").
     static func monthTitle(_ date: Date?) -> String {
         guard let date else { return String(localized: "Không rõ ngày") }
         let parts = Calendar.current.dateComponents([.month, .year], from: date)
-        return UIText.s("Tháng %@ · %@", "\(parts.month ?? 0)", "\(parts.year ?? 0)")
+        if InterfaceLanguage.current == .vietnamese {
+            return UIText.s("Tháng %@ · %@", "\(parts.month ?? 0)", "\(parts.year ?? 0)")
+        }
+        return date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_US")))
     }
 
     /// "08:30".
