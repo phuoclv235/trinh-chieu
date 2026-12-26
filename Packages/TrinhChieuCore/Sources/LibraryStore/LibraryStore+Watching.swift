@@ -289,6 +289,13 @@ extension LibraryStore {
     }
 
     private func keepConflict(_ key: DocumentKey, data: Data, now: Date) {
+        let fingerprint = FileFingerprint(data)
+        guard keptConflicts[key.relativePath] != fingerprint else {
+            // Sự kiện lặp cho cùng nội dung đã cất: chỉ cần ghi lại bản trong bộ nhớ.
+            scheduleWrite(key)
+            return
+        }
+        keptConflicts[key.relativePath] = fingerprint
         let directory = key.kind.directoryName
         var name = "\(key.id.uuidString).conflict-\(FileTimestamp.string(from: now)).json"
         var attempt = 1

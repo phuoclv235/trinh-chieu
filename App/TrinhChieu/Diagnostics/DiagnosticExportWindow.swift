@@ -98,7 +98,8 @@ final class DiagnosticExportWindow: NSObject, NSWindowDelegate {
         panel.title = String(localized: "Lưu gói chẩn đoán")
         panel.nameFieldStringValue = UIText.s("Chẩn đoán TrinhChieu %@.zip", Self.dayStamp())
         panel.allowedContentTypes = [.zip]
-        panel.beginSheetModal(for: window) { [weak self] response in
+        // Cửa sổ riêng thay vì tấm trượt: tấm lưu rộng hơn cửa sổ 560 nên nút Lưu nằm ngoài mép (thử tay 26/12).
+        panel.begin { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor in
                 await self?.write(bundle, to: url)
@@ -280,8 +281,9 @@ private struct DiagnosticExportView: View {
         .background(Palette.bgPanel)
     }
 
-    /// Cỡ tệp kiểu Việt: "3,1 MB", "820 KB".
+    /// Cỡ tệp kiểu Việt: "3,1 MB", "820 KB"; tệp dưới 1 KB hiện số byte thay vì "0 KB".
     static func size(_ bytes: Int) -> String {
+        if bytes < 1000 { return UIText.s("%@ byte", "\(max(bytes, 0))") }
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         formatter.allowedUnits = [.useKB, .useMB, .useGB]

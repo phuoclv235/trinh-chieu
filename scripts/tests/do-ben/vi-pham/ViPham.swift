@@ -20,6 +20,13 @@ final class Mau {
         return number + cast + url.path.count + index.count + wide + Int(low)
     }
 
+    // Tên máy qua DNS: có thể chờ mạng hàng chục giây.
+    func tenMay() -> String {
+        let host = ProcessInfo.processInfo.hostName  // VI PHẠM
+        let other = Host.current().localizedName ?? ""  // VI PHẠM
+        return host + other
+    }
+
     // TR.9 mục 3.3: nuốt lỗi im lặng.
     func imLang(data: Data) {
         try? data.write(to: URL(fileURLWithPath: "/tmp/x"))  // VI PHẠM

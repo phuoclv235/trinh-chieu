@@ -228,6 +228,26 @@ enum PortableBundleArchive {
         return data
     }
 
+    /// Trần một tệp media trong gói (64 GB): video dài nhất thực tế còn xa mới tới.
+    static let maxMediaSize: UInt64 = 64 * 1_024 * 1_024 * 1_024
+
+    /// Giải nén `entry` ra `destination`, ném ``LibraryStoreError/invalidBundle(_:)`` khi số byte thật vượt `limit`.
+    private static func extract(_ entry: Entry, in archive: Archive, to destination: URL, limit: UInt64) throws {
+        guard FileManager.default.createFile(atPath: destination.path, contents: nil) else {
+            throw LibraryStoreError.invalidBundle(UIText.s("không ghi được tệp %@.", "\(entry.path)"))
+        }
+        let handle = try FileHandle(forWritingTo: destination)
+        defer { try? handle.close() }
+        var written: UInt64 = 0
+        _ = try archive.extract(entry) { chunk in
+            written += UInt64(chunk.count)
+            if written > limit {
+                throw LibraryStoreError.invalidBundle(UIText.s("tệp %@ lớn hơn cỡ đã khai.", "\(entry.path)"))
+            }
+            try handle.write(contentsOf: chunk)
+        }
+    }
+
     /// Kiểm media của gói vừa ghi (Bản sao lưu, TS.4) theo đúng cách nhập lại sẽ kiểm: mỗi media chép phải có tệp,
     /// Nền chuyển động phải đọc được. Không đọc lại cả video (đắt, mã băm đã tính khi nhập vào thư viện). Dò lỗi
     /// 25/12, T1: bản sao lưu báo tốt vì chỉ liệt kê tệp.
@@ -255,8 +275,13 @@ enum PortableBundleArchive {
     /// Giải nén một tệp media ra `destination` rồi kiểm SHA-256 khớp mã media; sai thì xoá và ném lỗi. Nền chuyển
     /// động (`.tcbg`) có mã ngẫu nhiên, không phải mã băm (người dùng sửa được thông số mà giữ mã), nên chỉ kiểm tệp đọc
     /// được là Nền chuyển động (dò lỗi 25/12, T1: gói có `.tcbg` xuất được mà không nhập lại được).
+    ///
+    /// Giải nén theo dòng, dừng khi vượt trần: trần là `expectedBytes` (cỡ ghi trong thông tin media) hoặc cỡ khai
+    /// trong ZIP, và không quá ``maxMediaSize``. Trước đây `archive.extract` ghi hết rồi mới kiểm băm, gói "bom nén"
+    /// làm đầy ổ (dò lỗi 25/12, T27).
     static func extractMedia(
-        _ id: MediaID, path: String, generatedBackground: Bool = false, from url: URL, to destination: URL
+        _ id: MediaID, path: String, generatedBackground: Bool = false, expectedBytes: Int? = nil, from url: URL,
+        to destination: URL
     ) throws {
         let archive: Archive
         do {
@@ -279,7 +304,9 @@ enum PortableBundleArchive {
                 }
                 return
             }
-            _ = try archive.extract(entry, to: destination)
+            var limit = min(entry.uncompressedSize, maxMediaSize)
+            if let expectedBytes, expectedBytes >= 0 { limit = min(limit, UInt64(expectedBytes)) }
+            try extract(entry, in: archive, to: destination, limit: limit)
             let digest = try MediaHasher.sha256(of: destination)
             guard digest.hex.hasPrefix(id.rawValue) else {
                 throw LibraryStoreError.mediaChecksumMismatch(id)

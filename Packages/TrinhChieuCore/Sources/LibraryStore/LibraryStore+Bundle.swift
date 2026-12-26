@@ -289,6 +289,9 @@ extension LibraryStore {
 
         let copiedMedia = try await importBundleMedia(
             contents, existing: inspection.existingMediaIDs, bundleURL: url, progress: progress)
+        // Nhịp trang của bản bị thay: giữ lại cho bản mới khi gói không mang nhịp cho bài đó (dò lỗi 25/12, T19).
+        let bundleTimed = Set(contents.pageTimings.map(\.presentationID))
+        let keptTimings = replaced.filter { !bundleTimed.contains($0) }.flatMap { pageTimings(for: $0) }
         if !replaced.isEmpty {
             _ = try moveToTrash(replaced)
         }
@@ -328,13 +331,34 @@ extension LibraryStore {
             indexUpsert([IndexEntries.entry(for: presentation)])
             imported.insert(presentation.id)
         }
+        for var track in keptTimings where presentations[track.presentationID] != nil {
+            track.id = UUID()
+            try await importDocument(DocumentKey(.pageTiming, track.id), data: DocumentCoding.encode(track))
+            pageTimings[track.id] = track
+            imported.insert(track.id)
+        }
         for var track in contents.pageTimings {
-            // Nhịp đi theo bộ trình chiếu của nó: bộ không có trong thư viện sau khi nhập thì bỏ nhịp.
+            // Nhịp đi theo bộ trình chiếu của nó: bộ không có trong thư viện sau khi nhập thì bỏ nhịp. Bộ bị "Bỏ qua"
+            // thì bỏ cả nhịp của nó (T20).
+            if skipped.contains(track.presentationID), remap[track.presentationID] == nil,
+                inspection.conflicts.contains(where: { $0.id == track.presentationID })
+            {
+                continue
+            }
             if let newID = remap[track.presentationID] { track.presentationID = newID }
             guard presentations[track.presentationID] != nil else { continue }
             if let existing = pageTimings[track.id] {
                 if existing == track { continue }
                 track.id = UUID()
+            }
+            // Đã có nhịp cùng nội dung cho bài này (lần nhập trước cấp mã mới): không thêm bản trùng (T20).
+            let candidate = track
+            if pageTimings.values.contains(where: { existing in
+                var same = existing
+                same.id = candidate.id
+                return same == candidate
+            }) {
+                continue
             }
             try await importDocument(DocumentKey(.pageTiming, track.id), data: DocumentCoding.encode(track))
             pageTimings[track.id] = track
@@ -398,9 +422,11 @@ extension LibraryStore {
                 staged.append((info, temporary))
                 let id = info.id
                 let generated = info.isGeneratedBackground
+                let expected = info.byteCount
                 try await Task.detached {
                     try PortableBundleArchive.extractMedia(
-                        id, path: entryPath, generatedBackground: generated, from: bundleURL, to: temporary)
+                        id, path: entryPath, generatedBackground: generated, expectedBytes: expected, from: bundleURL,
+                        to: temporary)
                 }
                 .value
                 report.copiedFiles += 1

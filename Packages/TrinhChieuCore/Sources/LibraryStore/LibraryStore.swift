@@ -56,6 +56,9 @@ import Observation
     /// Vài lần ghi gần nhất theo đường dẫn: sự kiện theo dõi đến trễ của chính các lần ghi này không bị coi là
     /// thay đổi ngoài Hệ thống.
     @ObservationIgnored var recentWrites: [String: [FileFingerprint]] = [:]
+    /// Nội dung ngoài đã cất thành tệp `.conflict-` gần nhất theo đường dẫn: FSEvents báo nhiều lần cho cùng một thay
+    /// đổi thì chỉ cất một tệp, một cảnh báo (dò lỗi 25/12, T13).
+    @ObservationIgnored var keptConflicts: [String: FileFingerprint] = [:]
     @ObservationIgnored var continuations: [UUID: AsyncStream<LibraryChange>.Continuation] = [:]
     /// Chỉ cho test (TS.3): trả `true` thì lần chuyển media này vào thùng rác báo lỗi, để thử hoàn lại giữa chừng.
     @ObservationIgnored var mediaTrashFault: ((MediaID) -> Bool)?

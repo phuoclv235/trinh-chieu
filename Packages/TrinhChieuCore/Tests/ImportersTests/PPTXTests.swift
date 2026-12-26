@@ -345,6 +345,21 @@ struct PPTXLyricsTests {
         }
     }
 
+    @Test("Dò lỗi T39: mọi trang chỉ có ô tiêu đề chứa lời thì trang đầu vẫn là lời, không thành tên bài")
+    func allTitleOnlyKeepsFirstLyrics() throws {
+        let dir = try PPTXTempDirectory()
+        let url = dir.file("chi-tieu-de.pptx")
+        try PPTXFixture(pages: [
+            .init(shapes: PPTXFixture.placeholder("title", "Lời trang một")),
+            .init(shapes: PPTXFixture.placeholder("title", "Lời trang hai")),
+        ]).write(to: url)
+        let song = try #require(try PPTXLyrics.importFile(at: url, now: fixedDate).result.get().presentations.first)
+        #expect(song.title == "chi-tieu-de")
+        let lyrics = song.groups.flatMap(\.slides).map { LyricsText.slideText($0) }.joined(separator: "\n")
+        #expect(lyrics.contains("Lời trang một"))
+        #expect(lyrics.contains("Lời trang hai"))
+    }
+
     @Test("Ghép tên trang, ghi chú, trang ẩn vào bộ ảnh; lệch số trang thì cảnh báo")
     func pageMatch() {
         let deck = PPTXDeck(

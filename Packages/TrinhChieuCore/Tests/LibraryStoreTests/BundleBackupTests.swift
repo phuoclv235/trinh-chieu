@@ -249,7 +249,16 @@ struct BundleBackupTests {
         #expect(store.backupFingerprint(of: plan) == first)
         inPlan.title = "Trong chương trình đã sửa"
         store.save(inPlan)
-        #expect(store.backupFingerprint(of: plan) != first)
+        let edited = store.backupFingerprint(of: plan)
+        #expect(edited != first)
+        // Dò lỗi T33: ghi nhịp trang cho bài trong chương trình cũng đổi dấu vân tay.
+        let slide = try #require(inPlan.groups.first?.slides.first)
+        store.save(
+            PageTimingTrack(
+                presentationID: inPlan.id, mediaID: MediaID(String(repeating: "a", count: 64)), mediaDuration: 30,
+                cues: [.init(at: 0, slideID: slide.id)], recordedAt: Date(timeIntervalSince1970: 1_790_000_000),
+                name: "Bản thu"))
+        #expect(store.backupFingerprint(of: plan) != edited)
         await store.close()
     }
 
