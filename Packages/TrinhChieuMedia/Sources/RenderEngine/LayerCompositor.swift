@@ -200,11 +200,18 @@ final class LayerCompositor {
         var present: Set<SlotKey> = []
         var duplicates: Set<SlotKey> = []
         var pending = false
-        for layer in scene.layers {
+        // Hai lớp cùng khe: chỉ lớp sau vào khe. Trước đây cả hai lần lượt cập nhật khe mỗi khung, nên khe hoà tan qua
+        // lại mãi và LED hiện lớp trước (dò lỗi 25/12, M14).
+        var lastIndex: [SlotKey: Int] = [:]
+        for (index, layer) in scene.layers.enumerated() {
+            lastIndex[SlotKey(layer)] = index
+        }
+        for (index, layer) in scene.layers.enumerated() {
             let key = SlotKey(layer)
             if !present.insert(key).inserted, duplicates.insert(key).inserted, !warnedDuplicates.contains(key) {
                 logger.warning("Cảnh có hai lớp \(layer.kind.rawValue, privacy: .public) cùng khe: chỉ vẽ lớp sau")
             }
+            guard lastIndex[key] == index else { continue }
             slotKinds[key] = layer.kind
             let source = LayerTarget(layer: layer, scale: Double(layout.scale))
             slots[key, default: LayerSlot()].update(
