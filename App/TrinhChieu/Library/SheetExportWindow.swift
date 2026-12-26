@@ -69,9 +69,9 @@ struct SheetExportWindow: View {
             return String(localized: "Xuất tờ")
         }
         switch parts[0] {
-        case "lyrics": return "Tờ lời · \(library.presentations[id]?.title ?? "")"
-        case "planLyrics": return "Tờ lời cả chương trình · \(library.plans[id]?.title ?? "")"
-        case "plan": return "Tờ chương trình · \(library.plans[id]?.title ?? "")"
+        case "lyrics": return UIText.s("Tờ lời · %@", "\(library.presentations[id]?.title ?? "")")
+        case "planLyrics": return UIText.s("Tờ lời cả chương trình · %@", "\(library.plans[id]?.title ?? "")")
+        case "plan": return UIText.s("Tờ chương trình · %@", "\(library.plans[id]?.title ?? "")")
         default: return String(localized: "Xuất tờ")
         }
     }

@@ -72149,6 +72149,72 @@
           }
         }
       }
+    },
+    "Tờ lời · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyric sheet · %@"
+          }
+        }
+      }
+    },
+    "Tờ lời cả chương trình · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyric sheet for the whole service plan · %@"
+          }
+        }
+      }
+    },
+    "Tờ chương trình · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service plan sheet · %@"
+          }
+        }
+      }
+    },
+    "Ảnh các trang · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide images · %@"
+          }
+        }
+      }
+    },
+    "Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Board"
+          }
+        }
+      }
+    },
+    "Bố cục Sân khấu đã lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved stage layouts"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

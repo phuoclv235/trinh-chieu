@@ -215,7 +215,7 @@ struct ServiceLogReportView: View {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.danger)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: incident.kind == .mediaFailed ? "Media không phát được" : "Đóng băng đầu ra")
+                        Text(incident.kind == .mediaFailed ? "Media không phát được" : "Đóng băng đầu ra")
                             .font(Typography.bodyStrong)
                         if !incident.detail.isEmpty {
                             Text(verbatim: incident.detail).font(Typography.control).foregroundStyle(Palette.text2)
@@ -319,7 +319,7 @@ struct ServiceLogExportSheet: View {
                     dismiss()
                     browser.export(kind, report: report, title: title, transcript: transcript)
                 } label: {
-                    Text(verbatim: kind == .chapters ? "Chép" : "Xuất…")
+                    Text(kind == .chapters ? "Chép" : "Xuất…")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)

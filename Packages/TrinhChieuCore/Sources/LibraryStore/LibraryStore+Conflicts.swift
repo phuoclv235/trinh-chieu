@@ -14,6 +14,41 @@ public struct ConflictFile: Sendable, Hashable, Identifiable {
     public var readable: Bool
     /// Lý do không đọc được.
     public var problem: String?
+    /// Tệp dùng chung của thư viện (Bảng bấm nhanh, bố cục Sân khấu đã lưu) thay vì một tài liệu: khi đó `kind` và
+    /// `documentID` không mang nghĩa (dò lỗi 25/12, T26).
+    public var shared: SharedLibraryFile? = nil
+
+    /// Xung đột của một bộ trình chiếu (so và gộp được từng phần).
+    public var isPresentation: Bool { shared == nil && kind == .presentation }
+}
+
+/// Tệp dùng chung một bản cho cả thư viện, ghi ở gốc thư mục thư viện.
+public enum SharedLibraryFile: String, Sendable, Hashable, CaseIterable {
+    case quickBoard
+    case stagePresets
+
+    /// Phần đầu tên tệp: `quick-board.json`, tệp xung đột `quick-board.conflict-<thời điểm>[-n].json`.
+    var stem: String {
+        switch self {
+        case .quickBoard: return "quick-board"
+        case .stagePresets: return "stage-presets"
+        }
+    }
+
+    /// Mã cố định chỉ để làm khoá, không trùng mã tài liệu nào (UUID ngẫu nhiên luôn có nhóm phiên bản khác 0).
+    var placeholderID: UUID {
+        switch self {
+        case .quickBoard: return UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
+        case .stagePresets: return UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2))
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .quickBoard: return UIText.t("Bảng bấm nhanh")
+        case .stagePresets: return UIText.t("Bố cục Sân khấu đã lưu")
+        }
+    }
 }
 
 /// Cách xử lý một tệp xung đột.
@@ -34,7 +69,24 @@ extension LibraryStore {
         let base = name.dropLast(5)
         guard let marker = base.range(of: ".conflict-") else { return nil }
         guard let id = UUID(uuidString: String(base[..<marker.lowerBound])) else { return nil }
-        let rest = base[marker.upperBound...]
+        guard let date = parseConflictStamp(base[marker.upperBound...]) else { return nil }
+        return (id, date)
+    }
+
+    /// Tệp dùng chung và thời điểm nếu tên đúng dạng `quick-board.conflict-<yyyyMMdd'T'HHmmss'Z'>[-n].json` (T26).
+    nonisolated static func parseSharedConflictName(_ name: String) -> (file: SharedLibraryFile, detectedAt: Date)? {
+        guard name.hasSuffix(".json") else { return nil }
+        let base = name.dropLast(5)
+        for file in SharedLibraryFile.allCases {
+            let prefix = file.stem + ".conflict-"
+            guard base.hasPrefix(prefix), let date = parseConflictStamp(base.dropFirst(prefix.count)) else { continue }
+            return (file, date)
+        }
+        return nil
+    }
+
+    /// `<yyyyMMdd'T'HHmmss'Z'>` rồi có thể thêm `-<số>`.
+    private nonisolated static func parseConflictStamp(_ rest: Substring) -> Date? {
         let stamp = String(rest.prefix(16))
         guard let date = FileTimestamp.date(from: stamp) else { return nil }
         let suffix = rest.dropFirst(16)
@@ -42,7 +94,7 @@ extension LibraryStore {
             guard suffix.first == "-", suffix.count > 1, suffix.dropFirst().allSatisfy({ $0.isASCII && $0.isNumber })
             else { return nil }
         }
-        return (id, date)
+        return date
     }
 
     /// Mọi tệp xung đột của mọi loại tài liệu, cũ nhất trước. Đọc và giải mã ở nền, có trần 32 MB mỗi tệp.
@@ -75,6 +127,24 @@ extension LibraryStore {
                     files.append(file)
                 }
             }
+            // Bảng bấm nhanh và bố cục Sân khấu: tệp xung đột nằm ở gốc thư viện (T26).
+            let rootNames = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+            for name in rootNames {
+                guard let parsed = Self.parseSharedConflictName(name) else { continue }
+                var file = ConflictFile(
+                    id: name, documentID: parsed.file.placeholderID, kind: .presentation, detectedAt: parsed.detectedAt,
+                    title: parsed.file.title, readable: false, shared: parsed.file)
+                switch reader.readNow(root.appendingPathComponent(name)) {
+                case .success(let data):
+                    file.problem = Self.sharedDecodeProblem(data, file: parsed.file, migrate: migrate)
+                    file.readable = file.problem == nil
+                case .failure(.tooLarge):
+                    file.problem = UIText.t("Tệp quá lớn")
+                case .failure:
+                    file.problem = UIText.t("Không đọc được tệp")
+                }
+                files.append(file)
+            }
             return files.sorted { lhs, rhs in
                 let left = lhs.detectedAt ?? .distantPast
                 let right = rhs.detectedAt ?? .distantPast
@@ -86,7 +156,12 @@ extension LibraryStore {
 
     /// Hai bản để so: bản trong thư viện (mã hoá từ bộ nhớ) và bản trong tệp xung đột. `theirs` nil khi tệp mất.
     public func loadConflict(_ file: ConflictFile) async -> (mine: Data?, theirs: Data?) {
-        let mine = try? encodeDocument(DocumentKey(file.kind, file.documentID))
+        let mine: Data?
+        switch file.shared {
+        case .quickBoard: mine = try? DocumentCoding.encode(quickBoard)
+        case .stagePresets: mine = try? DocumentCoding.encode(stagePresets)
+        case nil: mine = try? encodeDocument(DocumentKey(file.kind, file.documentID))
+        }
         let reader = BoundedFileReader(maxBytes: Self.conflictMaxBytes)
         guard case .success(let theirs) = await reader.read(layout.url(file.id)) else { return (mine, nil) }
         return (mine, theirs)
@@ -118,6 +193,10 @@ extension LibraryStore {
             clearProblems(at: file.id, kinds: [.syncConflict])
             return
         }
+        if let shared = file.shared {
+            try await resolveSharedConflict(file, shared: shared, outcome: outcome)
+            return
+        }
         let key = DocumentKey(file.kind, file.documentID)
         switch outcome {
         case .keepMine:
@@ -144,6 +223,86 @@ extension LibraryStore {
         }
         try moveConflictToTrash(file)
         clearProblems(at: file.id, kinds: [.syncConflict])
+    }
+
+    /// Xung đột của Bảng bấm nhanh hay bố cục Sân khấu (T26). Giữ bản của bạn: chép tệp xung đột vào `.trash/`. Lấy
+    /// bản kia: chép bản đang dùng vào `.trash/` rồi lưu bản kia như một lần lưu thường. Không có gộp từng phần.
+    private func resolveSharedConflict(
+        _ file: ConflictFile, shared: SharedLibraryFile, outcome: ConflictOutcome
+    ) async throws {
+        let (_, loaded) = await loadConflict(file)
+        guard let data = loaded else {
+            clearProblems(at: file.id, kinds: [.syncConflict])
+            return
+        }
+        let migrate = configuration.migrate
+        switch outcome {
+        case .keepMine:
+            break
+        case .merged:
+            throw LibraryStoreError.conflictUnreadable(UIText.t("Bản gộp không khớp tài liệu"))
+        case .keepTheirs:
+            if let problem = Self.sharedDecodeProblem(data, file: shared, migrate: migrate) {
+                throw LibraryStoreError.conflictUnreadable(problem)
+            }
+            switch shared {
+            case .quickBoard:
+                let board = try DocumentDecoding.decode(
+                    QuickBoard.self, from: data, kind: .quickBoard, migrate: migrate)
+                try writeSharedToTrash(try DocumentCoding.encode(quickBoard), stem: shared.stem)
+                save(board.value)
+            case .stagePresets:
+                let book = try DocumentDecoding.decode(
+                    StagePresetBook.self, from: data, kind: .stagePresets, migrate: migrate)
+                try writeSharedToTrash(try DocumentCoding.encode(stagePresets), stem: shared.stem)
+                save(book.value)
+            }
+        }
+        try writeSharedToTrash(data, stem: shared.stem + ".conflict")
+        do {
+            try FileManager.default.removeItem(at: layout.url(file.id))
+        } catch {
+            // Máy kia vừa dọn: không còn gì để bỏ.
+            if FileManager.default.fileExists(atPath: layout.url(file.id).path) {
+                throw LibraryStoreError.writeFailed(path: file.id, reason: "\(error)")
+            }
+        }
+        clearProblems(at: file.id, kinds: [.syncConflict])
+    }
+
+    /// Ghi `data` vào `.trash/<stem>.<thời điểm>[-n].json`; dọn thùng rác tính hạn theo ngày sửa tệp.
+    private func writeSharedToTrash(_ data: Data, stem: String) throws {
+        let directory = layout.url(LibraryLayout.trashDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let stamp = FileTimestamp.string(from: configuration.now())
+        var name = "\(stem).\(stamp).json"
+        var attempt = 1
+        while FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path) {
+            name = "\(stem).\(stamp)-\(attempt).json"
+            attempt += 1
+        }
+        try AtomicFile.write(data, to: directory.appendingPathComponent(name))
+    }
+
+    /// `nil` khi tệp xung đột dùng chung giải mã được; ngược lại là lý do tiếng Việt.
+    nonisolated static func sharedDecodeProblem(
+        _ data: Data, file: SharedLibraryFile,
+        migrate: @Sendable (Data, DocumentKind) throws -> (Data, migratedFrom: Int?)
+    ) -> String? {
+        do {
+            switch file {
+            case .quickBoard:
+                _ = try DocumentDecoding.decode(QuickBoard.self, from: data, kind: .quickBoard, migrate: migrate)
+            case .stagePresets:
+                _ = try DocumentDecoding.decode(StagePresetBook.self, from: data, kind: .stagePresets, migrate: migrate)
+            }
+            return nil
+        } catch let error as DocumentError {
+            if case .newerSchema = error { return UIText.t("Tệp tạo bởi bản mới hơn") }
+            return UIText.t("Tệp hỏng hoặc không đúng định dạng")
+        } catch {
+            return UIText.t("Tệp hỏng hoặc không đúng định dạng")
+        }
     }
 
     /// Chép bản đang có trong thư viện vào `.trash/` (giữ 30 ngày) trước khi đè.

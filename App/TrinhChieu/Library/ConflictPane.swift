@@ -47,7 +47,7 @@ struct ConflictPane: View {
     private var selected: ConflictFile? { files.first { $0.id == selectedID } }
 
     private func isOnAir(_ file: ConflictFile) -> Bool {
-        guard file.kind == .presentation, let show = environment.show, let content = environment.content else {
+        guard file.isPresentation, let show = environment.show, let content = environment.content else {
             return false
         }
         return show.state.presentationsOnAir(provider: content).contains(file.documentID)
@@ -102,18 +102,26 @@ struct ConflictPane: View {
     private func subtitle(_ file: ConflictFile) -> String {
         if let problem = file.problem { return problem }
         let kind: String
-        switch file.kind {
-        case .presentation: kind = String(localized: "Bộ trình chiếu")
-        case .plan: kind = String(localized: "Chương trình")
-        case .theme: kind = String(localized: "Mẫu")
-        case .look: kind = String(localized: "Cảnh")
-        case .planTemplate: kind = String(localized: "Mẫu chương trình")
-        case .macro: kind = String(localized: "Thao tác nhanh")
-        default: kind = String(localized: "Tài liệu")
+        if let shared = file.shared {
+            kind = shared.title
+        } else {
+            kind = Self.kindTitle(file.kind)
         }
         guard let date = file.detectedAt else { return kind }
         return UIText.s(
             "%@ · phát hiện %@ %@", "\(kind)", "\(ServiceLogFormat.dayTitle(date))", "\(ServiceLogFormat.clock(date))")
+    }
+
+    private static func kindTitle(_ kind: LibraryDocumentKind) -> String {
+        switch kind {
+        case .presentation: return String(localized: "Bộ trình chiếu")
+        case .plan: return String(localized: "Chương trình")
+        case .theme: return String(localized: "Mẫu")
+        case .look: return String(localized: "Cảnh")
+        case .planTemplate: return String(localized: "Mẫu chương trình")
+        case .macro: return String(localized: "Thao tác nhanh")
+        default: return String(localized: "Tài liệu")
+        }
     }
 
     // MARK: - Chi tiết
@@ -135,7 +143,7 @@ struct ConflictPane: View {
                     Spacer()
                 } else if !file.readable {
                     unreadable(file)
-                } else if file.kind == .presentation, let comparison {
+                } else if file.isPresentation, let comparison {
                     ScrollView { presentationCompare(comparison, onAir: isOnAir(file)).padding(20) }
                 } else {
                     wholeDocument(file)
@@ -161,7 +169,7 @@ struct ConflictPane: View {
                 }
             }
             Spacer(minLength: 12)
-            if file.kind == .presentation, comparison != nil {
+            if file.isPresentation, comparison != nil {
                 Button {
                     if let comparison { choices = ConflictChoices.all(.mine, for: comparison) }
                 } label: {
@@ -254,8 +262,10 @@ struct ConflictPane: View {
                 if section.state != .same {
                     compareRow(
                         title: section.label.displayName,
-                        mine: section.state == .onlyTheirs ? "(không có)" : section.mineLines.joined(separator: "\n"),
-                        theirs: section.state == .onlyMine ? "(không có)" : section.theirsLines.joined(separator: "\n"),
+                        mine: section.state == .onlyTheirs
+                            ? String(localized: "(không có)") : section.mineLines.joined(separator: "\n"),
+                        theirs: section.state == .onlyMine
+                            ? String(localized: "(không có)") : section.theirsLines.joined(separator: "\n"),
                         side: choices.sections[section.id] ?? .mine, onAir: onAir
                     ) { choices.sections[section.id] = $0 }
                 }
@@ -275,8 +285,8 @@ struct ConflictPane: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: title).font(Typography.bodyStrong).foregroundStyle(Palette.text)
             HStack(alignment: .top, spacing: 12) {
-                pickCard("Bản của bạn", text: mine, isOn: side == .mine) { choose(.mine) }
-                pickCard("Bản từ máy khác", text: theirs, isOn: side == .theirs) { choose(.theirs) }
+                pickCard(String(localized: "Bản của bạn"), text: mine, isOn: side == .mine) { choose(.mine) }
+                pickCard(String(localized: "Bản từ máy khác"), text: theirs, isOn: side == .theirs) { choose(.theirs) }
                     .disabled(onAir)
             }
         }
@@ -330,16 +340,22 @@ struct ConflictPane: View {
         mine = nil
         theirs = nil
         choices = ConflictChoices()
-        guard file.kind == .presentation, file.readable else { return }
+        isLoading = false
+        guard file.isPresentation, file.readable else { return }
         isLoading = true
-        defer { isLoading = false }
+        // Chọn nhanh sang tệp khác: lượt cũ không tắt chỉ báo đang nạp của lượt mới.
+        defer { if selectedID == file.id { isLoading = false } }
         let loaded = await library.loadPresentationConflict(file)
         guard selectedID == file.id, let left = loaded.mine, let right = loaded.theirs else { return }
-        mine = left
-        theirs = right
-        comparison = await Task.detached(priority: .userInitiated) {
+        let result = await Task.detached(priority: .userInitiated) {
             PresentationDiff.compare(mine: left, theirs: right)
         }.value
+        // So ở nền xong mà người dùng đã chọn tệp khác: bỏ kết quả, không gán phép so của tệp này vào tệp kia (dò lỗi
+        // 25/12, T40). Gán cả ba cùng lúc để hai bản và phép so luôn của cùng một tệp.
+        guard selectedID == file.id else { return }
+        mine = left
+        theirs = right
+        comparison = result
     }
 
     private func applyMerge(_ file: ConflictFile) async {

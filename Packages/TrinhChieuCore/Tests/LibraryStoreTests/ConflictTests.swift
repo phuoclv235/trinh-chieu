@@ -157,3 +157,82 @@ struct ConflictTests {
         await store.close()
     }
 }
+
+/// Dò lỗi 25/12, T26: tệp xung đột của Bảng bấm nhanh và bố cục Sân khấu được liệt kê và xử lý được trong app.
+@Suite("LibraryStore: xung đột của Bảng bấm nhanh và bố cục Sân khấu")
+@MainActor
+struct SharedConflictTests {
+    static let stamp = "20261201T080000Z"
+
+    @Test("Liệt kê tệp xung đột ở gốc thư viện, bỏ tên gần giống, báo tệp hỏng")
+    func listsSharedConflicts() async throws {
+        let dir = try TemporaryDirectory()
+        let theirs = QuickBoard(pinned: [QuickItem(id: fixedID(10), target: .macro(fixedID(4)))])
+        try writeDocument(theirs, to: dir.url, path: "quick-board.conflict-\(Self.stamp).json")
+        try writeDocument(theirs, to: dir.url, path: "quick-board.conflict-x.json")
+        try Data("{".utf8).write(to: dir.url.appendingPathComponent("stage-presets.conflict-\(Self.stamp)-1.json"))
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+
+        let files = await store.conflictFiles()
+        #expect(
+            files.map(\.id) == [
+                "quick-board.conflict-\(Self.stamp).json", "stage-presets.conflict-\(Self.stamp)-1.json",
+            ])
+        #expect(files[0].shared == .quickBoard && files[0].readable && !files[0].isPresentation)
+        #expect(files[1].shared == .stagePresets && !files[1].readable && files[1].problem != nil)
+        let pair = await store.loadConflict(files[0])
+        #expect(pair.theirs != nil && pair.mine != nil)
+        await store.close()
+    }
+
+    @Test("Lấy bản kia: bảng đổi theo, bản đang dùng và tệp xung đột vào thùng rác, bớt cảnh báo")
+    func takesTheirQuickBoard() async throws {
+        let dir = try TemporaryDirectory()
+        let mine = QuickBoard(pinned: [QuickItem(id: fixedID(11), target: .macro(fixedID(5)))])
+        let theirs = QuickBoard(pinned: [QuickItem(id: fixedID(10), target: .macro(fixedID(4)))])
+        try writeDocument(mine, to: dir.url, path: "quick-board.json")
+        let name = "quick-board.conflict-\(Self.stamp).json"
+        try writeDocument(theirs, to: dir.url, path: name)
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        let file = try #require(await store.conflictFiles().first)
+
+        try await store.resolveConflict(file, outcome: .keepTheirs)
+        #expect(store.quickBoard.pinned.map(\.id) == [fixedID(10)])
+        #expect(!FileManager.default.fileExists(atPath: dir.url.appendingPathComponent(name).path))
+        let trash =
+            (try? FileManager.default.contentsOfDirectory(atPath: dir.url.appendingPathComponent(".trash").path))
+            ?? []
+        #expect(trash.filter { $0.hasPrefix("quick-board.conflict.") }.count == 1, "\(trash)")
+        #expect(trash.filter { $0.hasPrefix("quick-board.2") }.count == 1, "\(trash)")
+        #expect(!store.loadProblems.contains { $0.relativePath == name })
+        #expect(await store.conflictFiles().isEmpty)
+        await store.close()
+    }
+
+    @Test("Giữ bản của bạn: bố cục Sân khấu không đổi, tệp xung đột vào thùng rác; tệp hỏng vẫn bỏ được")
+    func keepsMineStagePresets() async throws {
+        let dir = try TemporaryDirectory()
+        let mine = StagePresetBook(presets: [StagePreset(name: "Hai người", order: ["Bình", "An"])])
+        try writeDocument(mine, to: dir.url, path: "stage-presets.json")
+        let name = "stage-presets.conflict-\(Self.stamp).json"
+        try writeDocument(StagePresetBook(), to: dir.url, path: name)
+        let broken = "quick-board.conflict-\(Self.stamp).json"
+        try Data("{".utf8).write(to: dir.url.appendingPathComponent(broken))
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: FakeClock()))
+        let files = await store.conflictFiles()
+        let presets = try #require(files.first { $0.shared == .stagePresets })
+        let board = try #require(files.first { $0.shared == .quickBoard })
+
+        await #expect(throws: LibraryStoreError.self) { try await store.resolveConflict(board, outcome: .keepTheirs) }
+        try await store.resolveConflict(board, outcome: .keepMine)
+        try await store.resolveConflict(presets, outcome: .keepMine)
+        #expect(store.stagePresets.presets.map(\.name) == ["Hai người"])
+        #expect(!FileManager.default.fileExists(atPath: dir.url.appendingPathComponent(name).path))
+        #expect(!FileManager.default.fileExists(atPath: dir.url.appendingPathComponent(broken).path))
+        #expect(await store.conflictFiles().isEmpty)
+        await store.close()
+    }
+}
