@@ -90,6 +90,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var bible: BibleStore?
     private(set) var content: LibraryProvider?
     private(set) var show: ShowController?
+    /// Lớp Âm thanh ngay sau khi Hệ thống tạm dừng vì mất loa; cắm lại mà lớp vẫn y vậy thì tự phát tiếp.
+    @ObservationIgnored private var audioPausedForDeviceLoss: AudioLayerState?
     /// Sổ trạng thái buổi nhóm (TR.2): ảnh chụp để mở lại sau crash.
     private var journal: ShowJournal?
     /// Lần mở này đã khôi phục buổi nhóm, hoặc vào chế độ an toàn (TR.2). Dải báo ở màn điều khiển đọc giá trị này.
@@ -322,6 +324,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 } else {
                     self?.diagnostics.linkLost(.zoomBridge, device: "bridge")
                 }
+            }
+            zoomMeeting.onSendAudioStall = { [weak self] in
+                self?.diagnostics.record(DiagnosticEvent(at: Date(), code: .zoomAudioStalled))
             }
             captureSources.start(
                 hub: zoomSource.hub,
@@ -564,6 +569,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             }
             outputs.onMissingChange = { [weak self] missing in
                 self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
+            }
+            outputs.onFlappingWait = { [weak self] seconds in
+                self?.diagnostics.onNotice?(
+                    UIText.s("Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.", "\(seconds)"))
             }
             outputs.onBroadcastFrameChange = { [weak self] frame in
                 self?.settings.value.broadcastWindow.frame = frame
@@ -975,13 +984,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
     }
 
-    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh (bấm Phát tiếp khi muốn), cảnh báo nhẹ. Không tự
-    /// chuyển sang loa máy; các lớp hình và phím điều khiển chạy như thường.
+    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh, cảnh báo nhẹ. Không tự chuyển sang loa máy; các
+    /// lớp hình và phím điều khiển chạy như thường. Cắm lại thì lớp Âm thanh tự phát tiếp nếu bạn chưa đụng tới nó
+    /// (giả lập loa ảo 26/12: nhạc không tự trở lại).
     private func audioDeviceLost(_ uniqueID: String) {
         engine?.setAudioSilenced(true)
         audioPlayer.setSilenced(true)
         if let audio = show?.state.audio, !audio.isPaused {
             show?.send(.setAudioPaused(true))
+            audioPausedForDeviceLoss = show?.state.audio
         }
         // Sau khi đã tắt tiếng: rời thiết bị gộp (nếu có) rồi mới huỷ nó, để bộ phát không hỏng item (TK.1).
         clipRoute.deviceLost()
@@ -998,10 +1009,20 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair) { [weak self] in
             self?.engine?.setAudioSilenced(false)
             self?.audioPlayer.setSilenced(false)
+            self?.resumeAudioAfterDeviceLoss()
         }
         warnings.audioDeviceMissing = nil
         logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
         diagnostics.audioDeviceRegained()
+    }
+
+    /// Lớp Âm thanh do mất loa mà tạm dừng, và vẫn y như lúc đó (bạn chưa phát tiếp, tua, đổi bài hay dừng): phát tiếp.
+    private func resumeAudioAfterDeviceLoss() {
+        defer { audioPausedForDeviceLoss = nil }
+        guard let paused = audioPausedForDeviceLoss, let audio = show?.state.audio, audio == paused, audio.isPaused
+        else { return }
+        logger.info("Loa đã có lại, lớp Âm thanh phát tiếp")
+        show?.send(.setAudioPaused(false))
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.

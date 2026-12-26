@@ -61,6 +61,10 @@ import os
     @ObservationIgnored private var settleTask: Task<Void, Never>?
     /// Luật giữ kết nối chung cho màn đã gán (TR.9 PR 5): màn có lại phải đứng yên mới gắn, chập chờn thì chờ lâu hơn.
     @ObservationIgnored private var displayGate = DisplayLinkGate()
+    /// Màn đang chờ lâu vì chập chờn đã được báo ở lần cắm này.
+    @ObservationIgnored private var announcedWaits: Set<String> = []
+    /// Màn đầu ra đã cắm lại nhưng đang chập chờn nên chờ `seconds` giây đứng yên mới gắn (TR.9).
+    @ObservationIgnored var onFlappingWait: (@MainActor (Int) -> Void)?
     @ObservationIgnored private var gateTask: Task<Void, Never>?
 
     init() {
@@ -174,6 +178,12 @@ import os
         if !waiting.isEmpty {
             logger.notice("Màn đầu ra có lại, chờ đứng yên rồi mới gắn (\(waiting.count, privacy: .public) màn)")
         }
+        // Chờ lâu vì chập chờn: một dòng ở màn điều khiển cho mỗi lần cắm, nói rõ còn chờ bao lâu.
+        let longWaits = displayGate.flappingWaits(now: ProcessInfo.processInfo.systemUptime)
+        for (uuid, seconds) in longWaits where !announcedWaits.contains(uuid) {
+            onFlappingWait?(Int(saturating: seconds.rounded(.up)))
+        }
+        announcedWaits = Set(longWaits.keys)
         scheduleGateRefresh()
         let plan = OutputPlanner.plan(
             assignments: wanted, displays: displays.filter { !waiting.contains($0.uuid) },
