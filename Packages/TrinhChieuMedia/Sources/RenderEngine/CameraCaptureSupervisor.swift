@@ -33,7 +33,7 @@ import os
     private var runningFormats: [InputSourceID: CameraFormat] = [:]
     /// Phiên xem trước của hộp Thêm camera; chỉ có khi hộp đang mở.
     private var preview: CameraCaptureSource?
-    private var core = CaptureSupervisor(plugSettleSeconds: Self.plugSettleSeconds)
+    private var core = CaptureSupervisor(plugSettleSeconds: CameraCaptureSupervisor.plugSettleSeconds)
     private var demanded: [InputSourceID] = []
     private var captures: [InputSourceID: CameraCaptureSource] = [:]
     /// Thiết bị đang gắn cho từng camera đang chạy.
@@ -120,7 +120,7 @@ import os
         }
         observers = []
         demanded = []
-        core = CaptureSupervisor(plugSettleSeconds: Self.plugSettleSeconds)
+        core = CaptureSupervisor(plugSettleSeconds: CameraCaptureSupervisor.plugSettleSeconds)
         let running = captures
         captures.removeAll()
         boundDevice.removeAll()
