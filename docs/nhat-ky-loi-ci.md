@@ -450,7 +450,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** không đo đồng hồ; kiểm điều thật cần kiểm (ổ giả chỉ trả lời sau khi đã có báo cáo, đếm số lần hỏi ổ), và nới hạn mỗi phép kiểm của `Preflight` trong test để hạn 5 giây không tạo "chưa kiểm xong" giả.
 - **Phòng:** test lõi không so thời gian chạy với ngưỡng giây trừ khi nằm trong suite "PerformanceTests" (chạy riêng, tuần tự); test mô phỏng ổ treo thì chặn bằng semaphore và nhả ở cuối thay vì ngủ cố định.
 
-### CI-52. Test K14 của Kết nối Claude so thời gian lời `busy` với 1 giây
+### CI-53. Test K14 của Kết nối Claude so thời gian lời `busy` với 1 giây
 
 - **Dấu hiệu:** `busyAnswersFast.*Expectation failed: \(elapsed`
 - **Lần gặp:** 1 (26/12, CI macOS của PR 534; 4,9 giây so với ngưỡng 1 giây; PR 534 không đổi `AgentLink`).

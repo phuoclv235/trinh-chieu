@@ -144,7 +144,7 @@ struct AgentRelayClientTests {
 
         let outbox = Outbox()
         let extra = AgentRelayClient(directory: directory, emit: outbox.append)
-        // Không đo đồng hồ (CI-52): lời "busy" là dòng máy chủ gửi, cầu không có hạn chờ riêng, nên có lời đáp mang
+        // Không đo đồng hồ (CI-53): lời "busy" là dòng máy chủ gửi, cầu không có hạn chờ riêng, nên có lời đáp mang
         // đúng chữ `busy` là đủ chứng minh khách không phải chờ hết hạn 30 giây. Hạn chờ dài chỉ để test không treo.
         extra.forward(#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#)
         let lines = await outbox.wait(count: 1, timeout: 60)
