@@ -17,7 +17,7 @@ import os
 /// riêng, không đụng bộ phát của clip đang chiếu. Lỗi thì giữ ảnh cũ và thẻ hiện nhãn "Không lấy được ảnh" vài giây.
 @MainActor @Observable final class MediaThumbnails {
     /// Thời hạn tạo một ảnh. Quá hạn: thẻ hiện hình mặc định, không thử lại trong lần chạy này.
-    static let deadline: Duration = .seconds(6)
+    nonisolated static let deadline: Duration = .seconds(6)
     /// Giữ tối đa chừng này ảnh (khoảng 100 KB mỗi ảnh 320x180).
     static let capacity = 400
 

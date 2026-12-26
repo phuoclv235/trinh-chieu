@@ -18,16 +18,21 @@ struct SurfaceLoopTests {
     private final class Frames: @unchecked Sendable {
         private let lock = NSLock()
         private let keep: Int?
+        private let head: Int
         private var buffers: [CVPixelBuffer] = []
+        private var firstBuffers: [CVPixelBuffer] = []
         private var total = 0
 
-        init(keep: Int? = 3) {
+        /// `head`: giữ thêm chừng này đệm đầu tiên, không trôi theo đệm mới (đọc muộn khi máy tải vẫn đúng các khung đầu).
+        init(keep: Int? = 3, head: Int = 0) {
             self.keep = keep
+            self.head = head
         }
 
         func add(_ buffer: CVPixelBuffer) {
             lock.withLock {
                 total += 1
+                if firstBuffers.count < head { firstBuffers.append(buffer) }
                 buffers.append(buffer)
                 if let keep, buffers.count > keep { buffers.removeFirst(buffers.count - keep) }
             }
@@ -37,6 +42,8 @@ struct SurfaceLoopTests {
         var last: CVPixelBuffer? { lock.withLock { buffers.last } }
         /// Các đệm đang giữ, cũ trước.
         var all: [CVPixelBuffer] { lock.withLock { buffers } }
+        /// `head` đệm đầu tiên đã nhận.
+        var first: [CVPixelBuffer] { lock.withLock { firstBuffers } }
         /// Số đệm khác nhau đang giữ.
         var distinct: Int { lock.withLock { Set(buffers.map(ObjectIdentifier.init)).count } }
         /// Nhả mọi đệm đang giữ (bên nhận hết nghẽn).
@@ -136,12 +143,18 @@ struct SurfaceLoopTests {
     func reusesSettledFrame() async throws {
         let mailbox = SceneMailbox<RenderScene>()
         _ = mailbox.post(colorScene(SceneKit.red, id: 1))
-        let frames = Frames(keep: 12)
+        let frames = Frames(head: 16)
         let loop = try makeLoop(mailbox, frames: frames)
         loop.setActive(true)
-        await wait { frames.count >= 12 }
-        // Bỏ hai khung đầu (cảnh mới), các khung sau trong một giây là cùng một đệm.
-        let settled = Array(frames.all.dropFirst(2).prefix(8))
+        await wait { frames.count >= 16 }
+        // Các khung đầu (cảnh mới, lớp còn chờ dựng) là đệm mới; từ khung đầu tiên đứng yên, các khung sau trong một
+        // giây là cùng một đệm. Đọc 16 khung đầu (không phải 12 khung mới nhất): máy tải thì lần đọc tới muộn, cửa sổ
+        // khung mới nhất có thể vắt qua lần dựng lại mỗi giây (CI-58).
+        let head = frames.first
+        #expect(head.count == 16)
+        let start = try #require(head.indices.dropLast().first { head[$0] === head[$0 + 1] })
+        #expect(start <= 4)
+        let settled = Array(head[start...].prefix(8))
         #expect(settled.count == 8)
         let first = try #require(settled.first)
         #expect(settled.allSatisfy { $0 === first })

@@ -79,8 +79,8 @@ import Foundation
             return Line(text: UIText.s("Tự sang trang sau %@ giây%@", "\(seconds)", "\(target)"), icon: "timer")
         case .setInputLive(let id, let enabled):
             // G30: tên nguồn người trực đặt, không phải mã thiết bị thô.
-            let sourceName =
-                environment.settings.value.inputSources[id: id]?.name ?? LayerBarSummary.inputName(id, guests: 0)
+            let saved = environment.settings.value.inputSources.sources.first(where: { $0.id == id })
+            let sourceName = saved?.name ?? LayerBarSummary.inputName(id, guests: 0)
             let name = id == .zoomWindow ? "Zoom" : UIText.s("nguồn “%@”", "\(sourceName)")
             return Line(
                 text: enabled ? UIText.s("Đưa %@ lên Màn LED", "\(name)") : UIText.s("Hạ %@ khỏi Màn LED", "\(name)"),
