@@ -31,6 +31,36 @@ private func name(_ source: FakeSource) -> String {
 
 @Suite("LayerSlot")
 struct LayerSlotTests {
+    @Test("Dựng lại tại chỗ (video mở muộn, M4): thay nội dung đích, không chuyển cảnh; đang hoà tan thì thay đích")
+    func reresolveInPlace() {
+        var slot = Slot()
+        slot.update(source: sourceA, spec: .cut, time: 0, resolve: name)
+        slot.reresolve { _ in "1 có video" }
+        guard case .steady(let content) = slot.plan(at: 1) else {
+            Issue.record("Phải hiện ổn định")
+            return
+        }
+        #expect(content == "1 có video")
+        #expect(slot.transition == nil)
+
+        slot.update(source: sourceB, spec: dissolve, time: 10, resolve: name)
+        slot.reresolve { _ in "2 có video" }
+        guard case .dissolve(let from, let to, _) = slot.plan(at: 10.5) else {
+            Issue.record("Phải đang hoà tan")
+            return
+        }
+        #expect(from == "1 có video")
+        #expect(to == "2 có video")
+
+        // Dựng chưa xong thì giữ nội dung cũ.
+        slot.reresolve { _ in nil }
+        guard case .steady(let after) = slot.plan(at: 12) else {
+            Issue.record("Phải hiện ổn định")
+            return
+        }
+        #expect(after == "2 có video")
+    }
+
     @Test("Cắt: thay ngay")
     func cutReplaces() {
         var slot = Slot()
