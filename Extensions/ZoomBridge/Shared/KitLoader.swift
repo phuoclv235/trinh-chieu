@@ -38,8 +38,7 @@ enum KitLoader {
             return "không đọc được chữ ký"
         }
         var requirement: SecRequirement?
-        if let team = ownTeamID() {
-            let text = "anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+        if let text = teamRequirement() {
             guard SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess else {
                 return "không dựng được yêu cầu chữ ký"
             }
@@ -47,6 +46,20 @@ enum KitLoader {
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
         let status = SecStaticCodeCheckValidity(code, flags, requirement)
         return status == errSecSuccess ? nil : "chữ ký không đạt (\(status))"
+    }
+
+    /// Yêu cầu chữ ký "cùng Team ID với tiến trình này"; `nil` khi tiến trình ký ad hoc (bản dựng cục bộ).
+    static func teamRequirement() -> String? {
+        guard let team = ownTeamID() else { return nil }
+        return "anchor apple generic and certificate leaf[subject.OU] = \"\(team)\""
+    }
+
+    /// Z21: dịch vụ kiểm chữ ký gói rồi mới `execv` theo đường dẫn trong thư mục ghi được, nên tệp có thể bị thay giữa
+    /// hai bước. Hệ thống đặt yêu cầu chữ ký lên chính kết nối XPC: macOS kiểm tiến trình đang chạy ở đầu kia (sau khi
+    /// đã chuyển sang gói), không kiểm tệp trên ổ, nên tệp bị thay thì kết nối bị huỷ thay vì nói chuyện với mã lạ.
+    static func protect(_ connection: NSXPCConnection) {
+        guard let requirement = teamRequirement() else { return }
+        connection.setCodeSigningRequirement(requirement)
     }
 
     /// Team ID của chính dịch vụ; `nil` khi ký ad hoc.
