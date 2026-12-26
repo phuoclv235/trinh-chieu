@@ -43,6 +43,8 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         var inFlight: Set<Int> = []
         var latest: Int?
         var latestTime: CFTimeInterval = 0
+        /// Bề mặt vừa bắt đầu vẽ: lần sau vẽ vào bề mặt kế tiếp, xoay đủ cả vòng.
+        var lastStarted: Int?
         /// Không dựng được (không có GPU, thiếu shader): thôi thử.
         var unavailable = false
     }
@@ -165,9 +167,17 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
                 state.running = false
                 return nil
             }
-            let free = state.slots.indices.first { !state.inFlight.contains($0) && $0 != state.latest }
+            // Xoay vòng cả 3 bề mặt, bắt đầu sau bề mặt vừa vẽ: bề mặt cũ nhất là bề mặt bên đọc (LED, màn điều khiển)
+            // ít có khả năng còn đang dùng. Trước đây luôn lấy chỉ số nhỏ nhất còn rảnh nên chỉ xoay 2 trên 3 bề mặt, vẽ
+            // đè bề mặt vừa thay khung và có thể xé hình (dò lỗi 25/12, P36).
+            let count = state.slots.count
+            let start = state.lastStarted.map { $0 + 1 } ?? 0
+            let free = (0..<count).lazy.map { (start + $0) % count }.first {
+                !state.inFlight.contains($0) && $0 != state.latest
+            }
             guard let index = free else { return nil }
             state.inFlight.insert(index)
+            state.lastStarted = index
             return (transition, state.names, index, state.cornerFraction)
         }
         guard let job else {

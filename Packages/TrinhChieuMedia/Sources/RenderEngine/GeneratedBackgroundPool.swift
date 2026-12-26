@@ -72,6 +72,7 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
     private let reader = BoundedFileReader(maxBytes: 64 * 1_024)
     /// Mọi trường của `Entry` chỉ đọc ghi dưới khoá này.
     private let entries = OSAllocatedUnfairLock<[MediaID: Entry]>(uncheckedState: [:])
+    private let sweepScheduled = OSAllocatedUnfairLock(initialState: false)
     /// `MediaID` nào là Nền chuyển động (theo đuôi tệp), để khỏi hỏi `MediaLocator` mỗi khung.
     private let kinds = OSAllocatedUnfairLock<[MediaID: Bool]>(initialState: [:])
     private let logger = Logger(.media, "GeneratedBackground")
@@ -200,6 +201,7 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
             draw(key, into: job.texture, pipeline: pipeline, entry: entry, slot: job.slot, generation: job.generation)
         }
         sweep(now: now)
+        scheduleIdleSweep()
         return published.map { VideoFrame(texture: $0, retain: nil) }
     }
 
@@ -294,6 +296,25 @@ final class GeneratedBackgroundPool: @unchecked Sendable {
         encoder.setFragmentBytes(&params, length: MemoryLayout<GeneratedParams>.stride, index: 1)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
+    }
+
+    /// Hẹn một lần dọn sau thời gian rảnh: không còn nền nào được vẽ thì `frame` không được gọi nữa, nên texture của
+    /// nền cũ (khoảng 7 MB mỗi ô) phải được dọn bằng hẹn giờ, không chờ lần vẽ kế (dò lỗi 25/12, M20). Mỗi lúc chỉ có
+    /// một lần hẹn; còn nền thì hẹn tiếp.
+    private func scheduleIdleSweep() {
+        let already = sweepScheduled.withLock { scheduled in
+            defer { scheduled = true }
+            return scheduled
+        }
+        guard !already else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.idleRelease + 1) { [weak self] in
+            guard let self else { return }
+            self.sweepScheduled.withLock { $0 = false }
+            self.sweep(now: CACurrentMediaTime())
+            if !self.entries.withLockUnchecked({ $0.isEmpty }) {
+                self.scheduleIdleSweep()
+            }
+        }
     }
 
     private func sweep(now: CFTimeInterval) {

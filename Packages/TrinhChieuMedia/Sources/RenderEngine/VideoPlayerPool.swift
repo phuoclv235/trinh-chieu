@@ -291,6 +291,18 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             case refresh
             case rebuild
             case stopLooping
+            case stopLoopingAndRefresh
+
+            /// Thêm việc đồng bộ lại bên dùng mà không bỏ việc đã định: trước đây gán thẳng `.refresh` đè mất dựng lại
+            /// player (đổi lặp, đổi tệp) khi một vai có tiếng dùng mục lần đầu (dò lỗi 25/12, M16). Dựng lại, dựng mới
+            /// đã gắn đủ bên dùng.
+            var refreshing: Action {
+                switch self {
+                case .none, .refresh: .refresh
+                case .stopLooping, .stopLoopingAndRefresh: .stopLoopingAndRefresh
+                case .createPlayer, .rebuild: self
+                }
+            }
         }
         // Mục đang mở muộn (đã báo hỏng, player còn giữ): số khung của bên dùng này trước player hiện tại.
         var lateBaseline: Int?
@@ -333,7 +345,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 }
             }
             if entry.failed { return (.failed, .none) }
-            if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = .refresh }
+            if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = action.refreshing }
             guard let tap = entry.taps[consumer] else {
                 if let owner = Self.sharedTapOwner(for: consumer, in: entry.taps), let shared = entry.taps[owner] {
                     // Bản xem trước mới (bấm "Gửi đi"): dùng chung nguồn khung của bản xem trước đã có. Output đã gắn
@@ -350,9 +362,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 let tap = PoolTap(textureCache: gpu.textureCache)
                 tap.want(frame: request.frame, fit: request.fit, now: now)
                 entry.taps[consumer] = tap
-                return (.pending, .refresh)
+                return (.pending, action.refreshing)
             }
-            if tap.want(frame: request.frame, fit: request.fit, now: now), action == .none { action = .refresh }
+            if tap.want(frame: request.frame, fit: request.fit, now: now) { action = action.refreshing }
             if entry.lateOpen {
                 lateBaseline = entry.openBaseline[consumer, default: 0]
                 return (.failed, action)
@@ -377,6 +389,13 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         case .stopLooping:
             DispatchQueue.main.async { [self] in
                 MainActor.assumeIsolated { stopLooping(video.playbackID) }
+            }
+        case .stopLoopingAndRefresh:
+            DispatchQueue.main.async { [self] in
+                MainActor.assumeIsolated {
+                    stopLooping(video.playbackID)
+                    refresh(video.playbackID)
+                }
             }
         }
         let fresh = action == .createPlayer || action == .rebuild
@@ -746,12 +765,15 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             entry.knownItems.formUnion(items.map(ObjectIdentifier.init))
             return entry.ended || entry.appliedPause
         }
+        var reattached = false
         for tap in taps {
-            tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize)
+            if tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize) { reattached = true }
         }
         // Player đứng yên (đã hết hoặc tạm dừng) không giải mã khung mới cho output vừa gắn: bên dùng gắn vào sau
         // (Cửa sổ phát mở muộn, màn cắm lại, đổi cỡ giải mã) sẽ chờ mãi. Tua tại chỗ để giải mã lại khung đang đứng.
-        if stopped, taps.contains(where: { !$0.hasFrame }), let item = player.currentItem {
+        // Đổi cỡ giải mã khi đang tạm dừng (phóng video lên toàn màn) cũng vậy: bên dùng còn khung cũ cỡ nhỏ nên vẫn
+        // "có khung", nhưng phải giải mã lại ở cỡ mới, không thì nhoè tới khi phát tiếp (dò lỗi 25/12, M17).
+        if stopped, reattached || taps.contains(where: { !$0.hasFrame }), let item = player.currentItem {
             Self.redisplay(player, item: item)
         }
     }
@@ -1454,8 +1476,11 @@ final class PoolTap: @unchecked Sendable {
     static let shrinkDelay: CFTimeInterval = 1
 
     /// Gắn output cho các item mới, bỏ output của item đã rời hàng đợi, đổi cỡ giải mã khi cần.
+    /// Trả `true` khi có output mới gắn vào item hiện tại (đổi cỡ giải mã, item mới): player đang đứng phải giải mã lại
+    /// khung đang đứng cho output đó.
     @MainActor
-    func sync(items: [AVPlayerItem], current: AVPlayerItem?, naturalSize: CGSize?) {
+    @discardableResult
+    func sync(items: [AVPlayerItem], current: AVPlayerItem?, naturalSize: CGSize?) -> Bool {
         let (attached, wanted, previous) = state.withLockUnchecked { ($0.outputs, $0.wanted, $0.decodeSize) }
         var outputs = attached
         var applied = previous
@@ -1481,7 +1506,9 @@ final class PoolTap: @unchecked Sendable {
             attributes[kCVPixelBufferWidthKey as String] = Int(size.width)
             attributes[kCVPixelBufferHeightKey as String] = Int(size.height)
         }
+        var attachedCurrent = false
         for item in items where outputs[ObjectIdentifier(item)] == nil {
+            if item === current { attachedCurrent = true }
             let output = AVPlayerItemVideoOutput(pixelBufferAttributes: attributes)
             output.suppressesPlayerRendering = true
             item.add(output)
@@ -1493,6 +1520,7 @@ final class PoolTap: @unchecked Sendable {
             state.current = currentID
             state.decodeSize = applied
         }
+        return attachedCurrent
     }
 
     func frame(forHostTime hostTime: CFTimeInterval) -> VideoFrame? {

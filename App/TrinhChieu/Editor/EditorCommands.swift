@@ -583,9 +583,11 @@ extension AppEnvironment {
         let work = FileManager.default.temporaryDirectory
         for url in pdfs {
             do {
-                let result = try await PDFImporter(canvasSize: canvas).importPDF(at: url, workDirectory: work) { page in
-                    try await library.importMedia(from: page)
-                }
+                let existing = Set(library.media.keys)
+                let result = try await PDFImporter(canvasSize: canvas).importPDF(
+                    at: url, workDirectory: work,
+                    discardMedia: { await library.discardImportedPages($0, existing: existing) },
+                    importMedia: { page in try await library.importMedia(from: page) })
                 library.save(result.presentation)
                 firstID = firstID ?? result.presentation.id
                 let message = String(format: String(localized: "%lld pages"), result.presentation.slideCount)

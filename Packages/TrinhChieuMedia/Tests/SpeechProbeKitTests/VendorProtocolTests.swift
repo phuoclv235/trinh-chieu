@@ -69,6 +69,40 @@ struct VendorProtocolTests {
         #expect(done.finished && done.events.isEmpty)
     }
 
+    @Test("M26: Soniox chốt nửa từ ở tin này, nửa sau ở tin sau: gộp thành một từ, không tách đôi")
+    func sonioxSplitWord() throws {
+        var parser = SonioxProtocol.Parser()
+        let first = """
+            {"tokens":[
+              {"text":"Xin","start_ms":0,"end_ms":200,"confidence":0.9,"is_final":true,"language":"vi"},
+              {"text":" chà","start_ms":200,"end_ms":350,"confidence":0.7,"is_final":true,"language":"vi"}
+            ]}
+            """
+        let held = try parser.parse(Data(first.utf8), at: 1)
+        #expect(held.events.map(\.text) == ["Xin"])
+        let second = """
+            {"tokens":[
+              {"text":"o","start_ms":350,"end_ms":400,"confidence":0.8,"is_final":true,"language":"vi"},
+              {"text":" bạn","start_ms":450,"end_ms":600,"is_final":false,"language":"vi"}
+            ]}
+            """
+        let output = try parser.parse(Data(second.utf8), at: 2)
+        let final = try #require(output.events.first { $0.kind == .final })
+        #expect(final.text == "chào" && final.audioStart == 0.2 && final.audioEnd == 0.4 && final.confidence == 0.7)
+        #expect(output.events.contains { $0.kind == .partial && $0.text == "bạn" })
+        let done = try parser.parse(Data(#"{"tokens":[],"finished":true}"#.utf8), at: 3)
+        #expect(done.events.isEmpty)
+    }
+
+    @Test("M26: hết phiên thì đưa ra nốt từ đang giữ")
+    func sonioxFlushOnFinish() throws {
+        var parser = SonioxProtocol.Parser()
+        let first = #"{"tokens":[{"text":" Amen","start_ms":0,"end_ms":300,"is_final":true,"language":"vi"}]}"#
+        #expect(try parser.parse(Data(first.utf8), at: 1).events.isEmpty)
+        let done = try parser.parse(Data(#"{"tokens":[],"finished":true}"#.utf8), at: 2)
+        #expect(done.events.map(\.text) == ["Amen"] && done.finished)
+    }
+
     @Test("Soniox: tin lỗi ném lỗi dịch vụ")
     func sonioxError() {
         var parser = SonioxProtocol.Parser()

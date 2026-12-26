@@ -30,4 +30,11 @@ struct StageCommandsTests {
         #expect(CountdownInput.text(.nan) == "00:00")
         #expect(CountdownInput.text(1e300) == "1440:00")
     }
+
+    @Test("Ô đếm ngược của dải màn hình: chuỗi phút:giây, âm có dấu trừ")
+    func cellText() {
+        #expect(StageCell.countdownText(seconds: 298) == "4:58")
+        #expect(StageCell.countdownText(seconds: 0) == "0:00")
+        #expect(StageCell.countdownText(seconds: -12) == "−0:12")
+    }
 }

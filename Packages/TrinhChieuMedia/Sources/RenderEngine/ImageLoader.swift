@@ -29,8 +29,14 @@ enum ImageLoader {
             scale = max(frame.width / imageSize.width, frame.height / imageSize.height)
         }
         let longEdge = max(imageSize.width, imageSize.height) * min(1, scale)
-        return max(1, Int(longEdge.rounded(.up)))
+        // Texture Metal dài tối đa 16384 điểm ảnh: ảnh dài hơn (ảnh toàn cảnh) thu nhỏ vừa trần thay vì không lên hình
+        // (dò lỗi 25/12, M18).
+        guard longEdge.isFinite else { return maxTextureEdge }
+        return min(maxTextureEdge, max(1, Int(longEdge.rounded(.up))))
     }
+
+    /// Cạnh dài nhất của texture 2D trên GPU Apple Silicon.
+    static let maxTextureEdge = 16_384
 
     /// Giải mã ảnh ở `url` cho khung `frame` (điểm ảnh đầu ra). `nil` khi tệp mất hoặc hỏng.
     ///

@@ -70929,6 +70929,61 @@
         }
       }
     },
+    " Mật mã phòng Zoom không nằm trong tệp cấu hình: ở máy mới, bạn nhập lại mật mã trong Zoom › Phòng đã lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Zoom meeting passcodes are not included in the settings file: on the new Mac, enter the passcodes again under Zoom › Saved meetings."
+          }
+        }
+      }
+    },
+    "Mã tải gói Cầu nối Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Bridge package download token"
+          }
+        }
+      }
+    },
+    "Cảnh này chưa có vùng cho nguồn Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Look has no region for the Zoom source"
+          }
+        }
+      }
+    },
+    "Hệ thống chỉ cập nhật vùng Cảnh đã có. Bạn mở trình soạn Cảnh, thêm vùng cho nguồn đang ở lớp Zoom rồi bấm Lưu vào Cảnh lại. Vị trí trực tiếp vẫn giữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app only updates regions the Look already has. Open the Look editor, add a region for the source on the Zoom layer, then choose Save to Look again. The live position is kept."
+          }
+        }
+      }
+    },
+    "Tệp %@ có %@ trang, quá %@ trang Hệ thống nhập một lần; bạn tách tệp rồi nhập từng phần.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has %2$@ pages, more than the %3$@ pages the app can import at once. Split the file and import it in parts."
+          }
+        }
+      }
+    },
     "Kiểm dây và nguồn của ổ, hay mạng tới NAS; gắn lại là Hệ thống tự theo dõi thư viện tiếp.": {
       "extractionState": "manual",
       "localizations": {

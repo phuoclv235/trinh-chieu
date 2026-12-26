@@ -39,6 +39,8 @@ import os
     private var core = CaptureSupervisor()
     private var demanded: [InputSourceID] = []
     private var captures: [InputSourceID: ScreenCaptureSource] = [:]
+    /// Lần bắt đầu gần nhất theo nguồn, để lần sau xếp hàng sau nó (M8).
+    private var startChains: [InputSourceID: Task<Void, Never>] = [:]
     private var timer: Task<Void, Never>?
     private var lastStatuses: [InputSourceID: Status] = [:]
     private let logger = Logger(.input, "ScreenCapture")
@@ -65,6 +67,7 @@ import os
         timer = nil
         demanded = []
         core = CaptureSupervisor()
+        startChains.removeAll()
         let running = captures
         captures.removeAll()
         for (id, capture) in running {
@@ -100,7 +103,15 @@ import os
             case .start(let id):
                 // Mã lần bắt đầu: kết quả đến muộn của lần cũ không được ghi cho lần mới (dò lỗi 25/12, R3).
                 let attempt = core.attempt(of: id)
-                Task { await self.start(id, attempt: attempt) }
+                // M8: lần bắt đầu cũ kéo quá hạn 5 giây vẫn đang gọi ScreenCaptureKit trên cùng đối tượng chụp; lần mới
+                // chờ lần cũ xong rồi mới chạy (lần cũ có hạn riêng), và bỏ hẳn nếu trong lúc chờ đã có lần mới hơn.
+                // Trước đây hai lần chạy chồng nhau: nguồn đứng hình rồi trống mà trạng thái vẫn "đang chạy".
+                let previous = startChains[id]
+                startChains[id] = Task {
+                    await previous?.value
+                    guard self.core.attempt(of: id) == attempt else { return }
+                    await self.start(id, attempt: attempt)
+                }
             case .stop(let id):
                 stop(id)
             }

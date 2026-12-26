@@ -56,9 +56,7 @@ struct GeneralSettingsTab: View {
 
     /// Lựa chọn khác ngôn ngữ đang hiện ở lần chạy này.
     private var needsRelaunch: Bool {
-        let target: InterfaceLanguage =
-            chosen == .system
-            ? (Locale.preferredLanguages.first?.hasPrefix("en") == true ? .english : .vietnamese) : chosen
+        let target: InterfaceLanguage = chosen == .system ? InterfaceLanguage.systemPreferred() : chosen
         return target != InterfaceLanguage.current
     }
 }

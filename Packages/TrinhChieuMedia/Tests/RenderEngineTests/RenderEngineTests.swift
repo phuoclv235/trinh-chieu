@@ -133,6 +133,21 @@ struct FrameStatsTests {
         #expect(snapshot.droppedFrames == 4)
     }
 
+    @Test("Lần đứng vắt qua lần đọc số đo mỗi giây vẫn được đếm ở chu kỳ sau (M13)")
+    func stallAcrossStatisticsBoundary() {
+        let period = 1.0 / 60
+        let stats = FrameStats(label: "thu", nominalPeriod: period)
+        stats.startRecording(at: 10)
+        stats.recordPresented(10 + period, now: 10 + period)
+        _ = stats.snapshot(now: 10.5)
+        stats.continueRecording(at: 10.5)
+        // Đứng 1,5 giây: khung kế lên màn ở 11,5 + 1/60.
+        stats.recordPresented(11.5 + period, now: 11.5 + period)
+        let snapshot = stats.snapshot(now: 12)
+        #expect(snapshot.lateFrames == 89)
+        #expect(snapshot.framesPresented == 1)
+    }
+
     @Test("Khung không lên màn giữa khoảng dừng dài: vẫn đếm phần nhịp còn lại")
     func notPresentedInsideLongPause() {
         let period = 1.0 / 60

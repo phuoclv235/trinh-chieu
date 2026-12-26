@@ -36,6 +36,8 @@ import os
     private var core = CaptureSupervisor(plugSettleSeconds: CameraCaptureSupervisor.plugSettleSeconds)
     private var demanded: [InputSourceID] = []
     private var captures: [InputSourceID: CameraCaptureSource] = [:]
+    /// Lần bắt đầu gần nhất theo nguồn, để lần sau xếp hàng sau nó (M8).
+    private var startChains: [InputSourceID: Task<Void, Never>] = [:]
     /// Thiết bị đang gắn cho từng camera đang chạy.
     private var boundDevice: [InputSourceID: String] = [:]
     private var timer: Task<Void, Never>?
@@ -121,6 +123,7 @@ import os
         observers = []
         demanded = []
         core = CaptureSupervisor(plugSettleSeconds: CameraCaptureSupervisor.plugSettleSeconds)
+        startChains.removeAll()
         let running = captures
         captures.removeAll()
         boundDevice.removeAll()
@@ -209,7 +212,14 @@ import os
             case .start(let id):
                 // Mã lần bắt đầu: kết quả đến muộn của lần cũ không được ghi cho lần mới (dò lỗi 25/12, R3).
                 let attempt = core.attempt(of: id)
-                Task { await self.start(id, attempt: attempt) }
+                // M8: lần bắt đầu cũ kéo quá hạn vẫn đang mở thiết bị trên cùng đối tượng chụp; lần mới chờ lần cũ xong
+                // (lần cũ có hạn riêng), và bỏ hẳn nếu trong lúc chờ đã có lần mới hơn.
+                let previous = startChains[id]
+                startChains[id] = Task {
+                    await previous?.value
+                    guard self.core.attempt(of: id) == attempt else { return }
+                    await self.start(id, attempt: attempt)
+                }
             case .stop(let id):
                 stop(id)
             }
