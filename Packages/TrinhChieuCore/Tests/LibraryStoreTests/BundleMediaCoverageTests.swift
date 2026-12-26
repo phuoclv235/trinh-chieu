@@ -40,6 +40,8 @@ struct BundleMediaCoverageTests {
         #expect(target.media[background.id] != nil)
         let url = try #require(target.mediaURL(background.id))
         #expect(try GeneratedBackground.decode(Data(contentsOf: url)).dim == 0.4)
+        // Thông số vào bộ nhớ ngay, lớp không trống tới lần mở app sau (T12).
+        #expect(target.generatedBackgrounds[background.id]?.dim == 0.4)
 
         let out = try dir.child("sao-luu")
         _ = try await source.exportBackup(planID: plan.id, to: out, fileName: "ban-sao.tcbundle")
@@ -47,6 +49,7 @@ struct BundleMediaCoverageTests {
             at: try dir.child("dich-2"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
         try await other.importBundle(at: out.appendingPathComponent("ban-sao.tcbundle"), resolutions: [:])
         #expect(other.media[background.id] != nil)
+        #expect(other.generatedBackgrounds[background.id]?.dim == 0.4)
         await other.close()
         await target.close()
         await source.close()

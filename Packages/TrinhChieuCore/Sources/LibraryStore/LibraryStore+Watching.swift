@@ -92,8 +92,11 @@ extension LibraryStore {
             case .stagePresets:
                 await refreshStagePresets()
             case .mediaFile(let id):
-                // Tệp nhớ là có vừa đổi (xoá, thay): màn điều khiển kiểm lại.
-                if forgetMediaPresence(id) {
+                // Tệp nhớ là có vừa đổi (xoá, thay): màn điều khiển kiểm lại. Tệp `.tcbg` tới hay đổi qua đồng bộ: đọc
+                // lại thông số Nền chuyển động (T12).
+                let forgot = forgetMediaPresence(id)
+                let reloaded = await reloadGeneratedBackground(id)
+                if forgot || reloaded {
                     emit(LibraryChange(reason: .reloaded, mediaIDs: [id]))
                 }
             }
@@ -386,6 +389,7 @@ extension LibraryStore {
         case .missing:
             guard media[id] != nil else { return }
             media[id] = nil
+            generatedBackgrounds[id] = nil
             fingerprints[path] = nil
             recentWrites[path] = nil
             indexRemove([id.rawValue])
@@ -402,6 +406,8 @@ extension LibraryStore {
             clearProblems(at: path, kinds: [.unreadable, .newerSchema])
             guard media[id] != decoded else { return }
             media[id] = decoded
+            // Nền chuyển động tới qua đồng bộ (thông tin tới sau tệp `.tcbg`): nạp thông số (T12).
+            await reloadGeneratedBackground(id)
             indexUpsert([IndexEntries.entry(for: decoded)])
             emit(LibraryChange(reason: .reloaded, mediaIDs: [id]))
         } catch {
