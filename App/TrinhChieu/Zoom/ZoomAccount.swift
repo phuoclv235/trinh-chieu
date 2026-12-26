@@ -109,7 +109,10 @@ import os
     }
 
     private func runSignIn() async {
-        guard let app = await Self.appCredentials() else {
+        // Z28: bấm Đăng nhập lần nữa thì lượt cũ bị huỷ; lượt cũ không được ghi đè trạng thái hay cổng của lượt mới.
+        let app = await Self.appCredentials()
+        guard !Task.isCancelled else { return }
+        guard let app else {
             finishSignIn(
                 failure: String(
                     localized: "Chưa có Client ID và Client Secret của ứng dụng Zoom. Bạn dán ở Thiết lập Zoom trước."))
@@ -120,13 +123,18 @@ import os
         let state = ZoomOAuth.verifier(from: Self.randomBytes(16))
         let listener = ZoomLoopbackServer(expectedState: state)
         server = listener
-        guard await listener.start() != nil else {
+        let started = await listener.start() != nil
+        guard !Task.isCancelled else {
+            listener.stop()
+            if server === listener { server = nil }
+            return
+        }
+        guard started else {
             finishSignIn(
                 failure: UIText.s("Hệ thống chưa mở được cổng %@ để nhận trả về của Zoom ", "\(ZoomOAuth.callbackPort)")
                     + String(localized: "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây."))
             return
         }
-        guard !Task.isCancelled else { return }
         let redirect = ZoomOAuth.registeredRedirect
         let url = ZoomOAuth.authorizeURL(
             clientID: app.id, redirectURI: redirect, challenge: challenge, state: state)
@@ -161,7 +169,7 @@ import os
         case .failure(let failure):
             finishSignIn(failure: failure.message)
         case .success(let tokens):
-            guard KeychainSecrets.write(Self.refreshKey, value: tokens.refreshToken) else {
+            guard await KeychainSecrets.save(Self.refreshKey, value: tokens.refreshToken) else {
                 finishSignIn(failure: String(localized: "Keychain chưa cho lưu phiên đăng nhập Zoom. Thử lại."))
                 return
             }
@@ -264,13 +272,13 @@ import os
         let (status, body) = await send(request)
         switch ZoomOAuth.parseTokens(status: status, body: body) {
         case .success(let tokens):
-            if !KeychainSecrets.write(Self.refreshKey, value: tokens.refreshToken) {
+            if await !KeychainSecrets.save(Self.refreshKey, value: tokens.refreshToken) {
                 logger.error("Keychain chưa cất được mã làm mới Zoom mới")
             }
             access = (tokens.accessToken, Date().addingTimeInterval(tokens.expiresIn - 60))
             return tokens.accessToken
         case .failure(.signInExpired):
-            _ = KeychainSecrets.write(Self.refreshKey, value: "")
+            _ = await KeychainSecrets.save(Self.refreshKey, value: "")
             access = nil
             zakCache.clear()
             phase = .signedOut
@@ -316,17 +324,10 @@ import os
     }
 
     /// Chờ `task` tối đa `timeout`; quá hạn thì trả `nil` (việc nền vẫn chạy tiếp và nhớ kết quả cho lần sau).
+    /// Z7: nhóm tác vụ chờ hết việc con trước khi trả, nên hạn trước đây không có tác dụng; nay chạy đua bằng
+    /// `Preflight.withDeadline` (trả ngay khi tới hạn, việc nền chạy tiếp).
     private static func race(_ task: Task<String?, Never>, timeout: Duration) async -> String? {
-        await withTaskGroup(of: String??.self) { group in
-            group.addTask { .some(await task.value) }
-            group.addTask {
-                try? await Task.sleep(for: timeout)
-                return .none
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first ?? nil
-        }
+        await Preflight.withDeadline(timeout) { await task.value }
     }
 }
 

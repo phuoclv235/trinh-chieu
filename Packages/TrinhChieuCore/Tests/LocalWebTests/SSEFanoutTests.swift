@@ -169,6 +169,19 @@ struct SSEFanoutTests {
         }
     }
 
+    @Test("D22: đổi trần người nghe khi đang chạy: người mới theo trần mới, người cũ giữ")
+    func raiseLimit() async {
+        let fanout = SSEFanout(limits: .init(maxSubscribers: 1))
+        _ = await subscribe(fanout)
+        #expect(await fanout.subscribe() == .full)
+        await fanout.setMaxSubscribers(2)
+        _ = await subscribe(fanout)
+        #expect(await fanout.subscriberCount == 2)
+        await fanout.setMaxSubscribers(1)
+        #expect(await fanout.subscriberCount == 2)
+        #expect(await fanout.subscribe() == .full)
+    }
+
     @Test("Sự kiện cuối (revoked): gửi riêng một người rồi đóng luồng của họ")
     func finalEvent() async {
         let fanout = SSEFanout()

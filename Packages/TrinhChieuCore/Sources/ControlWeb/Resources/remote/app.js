@@ -101,10 +101,21 @@
   }
 
   var $ = function (id) { return document.getElementById(id); };
+  // D20: trình duyệt chặn lưu trữ cục bộ thì giữ trong bộ nhớ của trang (số thứ tự lệnh vẫn tăng, lệnh sau chạy được).
+  var memory = {};
   var store = {
-    get: function (key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } },
-    set: function (key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* chế độ riêng tư */ } },
-    remove: function (key) { try { window.localStorage.removeItem(key); } catch (e) { /* bỏ qua */ } }
+    get: function (key) {
+      try { var value = window.localStorage.getItem(key); if (value !== null) return value; } catch (e) { /* bỏ qua */ }
+      return Object.prototype.hasOwnProperty.call(memory, key) ? memory[key] : null;
+    },
+    set: function (key, value) {
+      memory[key] = value;
+      try { window.localStorage.setItem(key, value); } catch (e) { /* chế độ riêng tư */ }
+    },
+    remove: function (key) {
+      delete memory[key];
+      try { window.localStorage.removeItem(key); } catch (e) { /* bỏ qua */ }
+    }
   };
 
   var token = store.get(KEY_TOKEN);

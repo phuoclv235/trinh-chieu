@@ -65,7 +65,12 @@ final class NodeHTTP: Sendable {
     }
 
     /// Một yêu cầu thường của `NodeClient`. `nil` khi lỗi mạng hay hết giờ.
-    func send(_ request: NodeRequest, timeout: TimeInterval = NodeHTTP.requestTimeout) async -> Reply? {
+    /// C9: thân trả lời đọc theo khúc và dừng ngay khi vượt `maxBytes` (trả `nil` như lỗi mạng), không nạp trọn vào
+    /// bộ nhớ rồi mới so.
+    func send(
+        _ request: NodeRequest, timeout: TimeInterval = NodeHTTP.requestTimeout,
+        maxBytes: Int = NodeClient.maxBodyBytes
+    ) async -> Reply? {
         guard
             let urlRequest = Self.urlRequest(
                 endpoint: request.endpoint, method: request.method, path: request.path, headers: request.headers,
@@ -74,15 +79,21 @@ final class NodeHTTP: Sendable {
             return nil
         }
         do {
-            let (data, response) = try await session.data(for: urlRequest)
-            guard let http = response as? HTTPURLResponse else {
+            let exchange = open(urlRequest)
+            defer { exchange.cancel() }
+            guard let http = await exchange.head(), http.expectedContentLength <= Int64(maxBytes) else {
                 return nil
             }
-            // Thân quá trần: đưa nguyên số byte để `NodeClient` tự bỏ (nó so trần 4 MB).
+            var data = Data()
+            for try await chunk in exchange.body {
+                exchange.consumed(chunk.count)
+                guard data.count + chunk.count <= maxBytes else { return nil }
+                data.append(chunk)
+            }
             return Reply(
                 status: http.statusCode, headers: Self.headers(of: http), body: String(decoding: data, as: UTF8.self))
         } catch {
-            if Self.isRefused(error) { onRefused?() }
+            // Lượt nhận đã tự báo `onRefused` khi máy chủ từ chối kết nối.
             return nil
         }
     }
@@ -94,8 +105,9 @@ final class NodeHTTP: Sendable {
     /// Mở một lượt nhận theo khúc (luồng SSE, tệp media). `maxPending` (TM.7): trần số byte đã nhận mà bên đọc chưa
     /// báo ``NodeHTTPExchange/consumed(_:)``; quá trần thì lượt bị huỷ, ``NodeHTTPExchange/body`` ném
     /// ``NodeStreamOverflow``.
-    func open(_ request: URLRequest, maxPending: Int? = nil) -> NodeHTTPExchange {
-        NodeHTTPExchange(session: session, request: request, maxPending: maxPending, onRefused: onRefused)
+    func open(_ request: URLRequest, maxPending: Int? = nil, pauseAbove: Int? = nil) -> NodeHTTPExchange {
+        NodeHTTPExchange(
+            session: session, request: request, maxPending: maxPending, pauseAbove: pauseAbove, onRefused: onRefused)
     }
 
     static func headers(of response: HTTPURLResponse) -> [String: String] {
@@ -127,10 +139,18 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     private var backlog: NodeStreamBacklog?
     private let onRefused: (@Sendable () -> Void)?
 
+    /// C12: phản áp. Byte đã nhận mà bên đọc chưa lấy vượt mức này thì tạm dừng tác vụ (TCP tự giảm tốc), lấy bớt
+    /// xuống nửa mức thì chạy lại. Khác `maxPending` (quá trần là huỷ).
+    private let pauseAbove: Int?
+    private var paced = 0
+    private var paused = false
+
     init(
-        session: URLSession, request: URLRequest, maxPending: Int? = nil, onRefused: (@Sendable () -> Void)? = nil
+        session: URLSession, request: URLRequest, maxPending: Int? = nil, pauseAbove: Int? = nil,
+        onRefused: (@Sendable () -> Void)? = nil
     ) {
         self.onRefused = onRefused
+        self.pauseAbove = pauseAbove.map { max($0, 64 * 1_024) }
         let (stream, continuation) = AsyncThrowingStream.makeStream(of: Data.self, throwing: (any Error).self)
         body = stream
         self.continuation = continuation
@@ -164,9 +184,35 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
         task?.cancel()
     }
 
-    /// Bên đọc đã xử lý xong `count` byte (chỉ có nghĩa khi mở có trần).
+    /// Bên đọc đã xử lý xong `count` byte (chỉ có nghĩa khi mở có trần hay có phản áp).
     func consumed(_ count: Int) {
-        lock.withLock { backlog?.consumed(count) }
+        let resume: URLSessionDataTask? = lock.withLock {
+            backlog?.consumed(count)
+            guard let pauseAbove else { return nil }
+            paced = max(paced - max(count, 0), 0)
+            guard paused, paced <= pauseAbove / 2 else { return nil }
+            paused = false
+            return task
+        }
+        resume?.resume()
+    }
+
+    /// Thân có phản áp: mỗi khúc bên đọc lấy ra được tính là đã xử lý, nên tác vụ chỉ nhận trước tối đa
+    /// `pauseAbove` byte (mở bằng ``NodeHTTP/open(_:maxPending:pauseAbove:)``).
+    var pacedBody: AsyncThrowingStream<Data, any Error> {
+        let reader = PacedReader(iterator: body.makeAsyncIterator())
+        return AsyncThrowingStream(unfolding: { [self] in
+            guard let chunk = try await reader.next() else { return nil }
+            consumed(chunk.count)
+            return chunk
+        })
+    }
+
+    /// Giữ bộ lặp của ``body`` cho ``pacedBody`` (chỉ một bên đọc).
+    private final class PacedReader: @unchecked Sendable {
+        var iterator: AsyncThrowingStream<Data, any Error>.AsyncIterator
+        init(iterator: AsyncThrowingStream<Data, any Error>.AsyncIterator) { self.iterator = iterator }
+        func next() async throws -> Data? { try await iterator.next() }
     }
 
     private struct Ready {
@@ -206,6 +252,14 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        let pause: Bool = lock.withLock {
+            guard let pauseAbove else { return false }
+            paced += data.count
+            guard !paused, paced > pauseAbove else { return false }
+            paused = true
+            return true
+        }
+        if pause { dataTask.suspend() }
         let accepted: Bool = lock.withLock {
             guard backlog != nil else { return true }
             return backlog?.received(data.count) ?? true
@@ -233,6 +287,8 @@ final class NodeHTTPExchange: NSObject, URLSessionDataDelegate, @unchecked Senda
 /// Đường tải media thật cho `NodeMediaSyncer` (lõi).
 struct NodeHTTPMediaTransport: NodeMediaTransport {
     let http: NodeHTTP
+    /// Nhận trước tối đa 8 MB chưa ghi xuống ổ.
+    static let pauseAbove = 8 * 1_024 * 1_024
 
     func fetch(_ request: NodeMediaFetch) async -> NodeMediaFetchResponse? {
         guard
@@ -242,12 +298,13 @@ struct NodeHTTPMediaTransport: NodeMediaTransport {
         else {
             return nil
         }
-        let exchange = http.open(urlRequest)
+        // C12: ổ ghi chậm hơn mạng thì tạm dừng nhận, không dồn cả tệp vào bộ nhớ.
+        let exchange = http.open(urlRequest, pauseAbove: Self.pauseAbove)
         guard let response = await exchange.head() else {
             exchange.cancel()
             return nil
         }
         return NodeMediaFetchResponse(
-            status: response.statusCode, headers: NodeHTTP.headers(of: response), body: exchange.body)
+            status: response.statusCode, headers: NodeHTTP.headers(of: response), body: exchange.pacedBody)
     }
 }

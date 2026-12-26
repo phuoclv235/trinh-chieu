@@ -128,6 +128,22 @@ public struct PlanDraft: Sendable, Hashable {
         rows[index].status = .matched
     }
 
+    /// K11: bản nháp vừa dựng lại (sửa chữ, sang tab khác rồi quay lại) giữ bài bạn đã chọn cho dòng "Chưa chắc":
+    /// dòng cùng chữ gốc mà ở bản trước đã có bài, và bài đó vẫn là một ứng viên, thì chọn lại bài đó.
+    public mutating func keepChoices(from previous: PlanDraft) {
+        var chosen: [String: UUID] = [:]
+        for row in previous.rows where row.status == .matched {
+            if case .song(_, _, let match?, let candidates) = row.content, candidates.count > 1 {
+                chosen[row.sourceText] = match.id
+            }
+        }
+        guard !chosen.isEmpty else { return }
+        for row in rows where row.status == .uncertain {
+            guard let songID = chosen[row.sourceText] else { continue }
+            choose(songID, forRow: row.id)
+        }
+    }
+
     /// Chương trình từ bản nháp. Không ghi gì ra đĩa.
     public func makePlan(title: String, date: String, makeID: () -> UUID = UUID.init) -> ServicePlan {
         let id = makeID()

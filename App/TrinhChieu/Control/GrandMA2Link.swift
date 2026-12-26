@@ -122,7 +122,16 @@ final class GrandMA2Link: @unchecked Sendable {
         guard connection == nil, !stopped, let nwPort = NWEndpoint.Port(rawValue: port) else { return }
         reconnectItem?.cancel()
         reconnectItem = nil
-        let connection = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
+        // D18: lệnh "xong" khi đã vào bộ đệm TCP; giữ nhịp TCP dày để dây mạng rút ra thì kết nối hỏng sau khoảng
+        // 10 giây (không phải vài phút), lệnh kế tiếp báo lỗi và hiện cảnh báo.
+        let tcp = NWProtocolTCP.Options()
+        tcp.enableKeepalive = true
+        tcp.keepaliveIdle = 4
+        tcp.keepaliveInterval = 2
+        tcp.keepaliveCount = 3
+        tcp.connectionTimeout = 5
+        let connection = NWConnection(
+            host: NWEndpoint.Host(host), port: nwPort, using: NWParameters(tls: nil, tcp: tcp))
         self.connection = connection
         connection.stateUpdateHandler = { [weak self, weak connection] state in
             guard let self, let connection, connection === self.connection else { return }
@@ -186,7 +195,8 @@ final class GrandMA2Link: @unchecked Sendable {
         quietItem?.cancel()
         logger.notice("Đã vào grandMA2 \(self.host, privacy: .private)")
         write(lines) { [weak self] error in
-            self?.finishWaiters(error.map(DeviceTransport.failure) ?? .ok(reply: "Đã vào · \(self?.user ?? "")"))
+            self?.finishWaiters(
+                error.map(DeviceTransport.failure) ?? .ok(reply: UIText.s("Đã vào · %@", self?.user ?? "")))
         }
     }
 
