@@ -207,4 +207,37 @@ struct MediaTests {
         #expect(LibraryLayout.isValidTranslationCode("vi1925"))
         #expect(!LibraryLayout.isValidTranslationCode("../x"))
     }
+
+    @Test("Dò lỗi T34, T35: hai lần sửa liền nhau không đè nhau; nhập lại tệp đã mất giữ thẻ, ngăn của bạn")
+    func mediaEditsKeepFields() async throws {
+        let dir = try TemporaryDirectory()
+        let store = try await LibraryStore.open(
+            at: try dir.child("thu-vien"), fileWatcher: NoFileWatching(),
+            configuration: testConfiguration(clock: FakeClock()))
+        let source = try dir.child("tep").appendingPathComponent("anh.png")
+        try Data((0..<700).map { UInt8($0 % 233) }).write(to: source)
+        let info = try await store.importMedia(from: source)
+
+        // Lần sửa thứ hai bắt đầu khi lần đầu còn đang ghi: dựa trên bản trong bộ nhớ, không mất thẻ.
+        var tagged = info
+        tagged.tags = ["Giáng Sinh"]
+        async let first: Void = store.updateMediaInfo(tagged)
+        await Task.yield()
+        var roled = try #require(store.media[info.id])
+        roled.role = .overlay
+        async let second: Void = store.updateMediaInfo(roled)
+        _ = try await (first, second)
+        #expect(store.media[info.id]?.tags == ["Giáng Sinh"])
+        #expect(store.media[info.id]?.role == .overlay)
+
+        // Tệp nội dung mất, nhập lại cùng tệp: giữ thẻ và ngăn.
+        let url = try #require(store.mediaURL(info.id))
+        try FileManager.default.removeItem(at: url)
+        _ = store.forgetMediaPresence(info.id)
+        let again = try await store.importMedia(from: source)
+        #expect(again.tags == ["Giáng Sinh"])
+        #expect(again.role == .overlay)
+        #expect(store.mediaURL(info.id) != nil)
+        await store.close()
+    }
 }

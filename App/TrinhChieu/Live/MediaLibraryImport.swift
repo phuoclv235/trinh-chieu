@@ -59,7 +59,8 @@ extension AppEnvironment {
                 var info = try await library.importMedia(from: file)
                 if info.kind != .image, info.duration == nil, let url = library.mediaURL(info.id) {
                     if let result = await Self.probe(url, kind: info.kind) {
-                        info = MediaProbe.apply(result, to: info)
+                        // Áp lên bản mới nhất: bạn có thể đã xếp ngăn, gắn thẻ trong lúc dò tệp (dò lỗi 25/12, T34).
+                        info = MediaProbe.apply(result, to: library.media[info.id] ?? info)
                     }
                 }
                 try await library.updateMediaInfo(info)
