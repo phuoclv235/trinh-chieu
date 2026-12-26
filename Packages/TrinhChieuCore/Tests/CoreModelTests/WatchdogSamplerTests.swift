@@ -35,6 +35,19 @@ struct WatchdogSamplerTests {
         #expect(abs((ended.duration ?? 0) - 3) < 1e-9)
     }
 
+    @Test("Đã ghi bắt đầu nghẽn rồi máy ngủ: dòng kết thúc vẫn có, cùng mã, thời lượng tới mẫu hợp lệ cuối (R10)")
+    func announcedStallClosedOnGap() throws {
+        var sampler = WatchdogSampler()
+        var findings = run(&sampler, busySince: 10, from: 10, to: 12.5)
+        // Máy ngủ 60 giây giữa lúc luồng chính còn nghẽn.
+        findings += sampler.sample(busySince: 10, lastBusyEnded: nil, uptime: 12.55, continuous: 72.55)
+        #expect(findings.count == 2)
+        let began = try #require(findings.first)
+        let ended = try #require(findings.last)
+        #expect(began.duration == nil && ended.id == began.id && ended.kind == began.kind)
+        #expect(abs((ended.duration ?? 0) - 2.5) < 1e-9)
+    }
+
     @Test("Khựng 300 ms: một hitch khi hết, mỗi lần một mã riêng")
     func hitch() {
         var sampler = WatchdogSampler()

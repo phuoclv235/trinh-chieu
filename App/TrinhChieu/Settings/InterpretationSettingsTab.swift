@@ -9,6 +9,8 @@ struct InterpretationSettingsTab: View {
     /// Thử nguồn tiếng khi phiên dịch đang tắt: mức âm đo được và việc thử đang chạy.
     @State private var testLevel = 0.0
     @State private var tester: Task<Void, Never>?
+    /// Số lần bấm thử micrô, để kết quả của lần cũ không đè lần sau (E24).
+    @State private var testRun = 0
     @State private var testNote: String?
     /// Có khoá Anthropic (đọc ở nền); `nil` khi chưa đọc xong.
     @State private var hasAnthropicKey: Bool?
@@ -144,18 +146,26 @@ struct InterpretationSettingsTab: View {
         }
         testNote = nil
         let capture = MicrophoneCapture(input: controller.captureInput)
+        testRun &+= 1
+        let run = testRun
         tester = Task {
             defer {
                 capture.stop()
-                testLevel = 0
-                tester = nil
+                // E24: lần thử cũ kết thúc muộn không xoá lần thử mới.
+                if testRun == run {
+                    testLevel = 0
+                    tester = nil
+                }
             }
             guard await MicrophoneCapture.requestAccess() else {
-                testNote = String(localized: "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)")
+                if testRun == run {
+                    testNote = String(
+                        localized: "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)")
+                }
                 return
             }
             guard await capture.start() else {
-                testNote = String(localized: "Không mở được thiết bị này")
+                if testRun == run { testNote = String(localized: "Không mở được thiết bị này") }
                 return
             }
             // Hết 5 giây thì dừng thu, dòng mẫu kết thúc kể cả khi thiết bị không gửi gì.
@@ -172,6 +182,7 @@ struct InterpretationSettingsTab: View {
                 testLevel = Double(peak) / Double(Int16.max)
             }
             let name = capture.status.deviceName
+            guard testRun == run, !Task.isCancelled else { return }
             testNote =
                 loudest == 0
                 ? UIText.s("\"%@\" không có tiếng ở kênh này: kiểm bàn trộn hoặc chọn kênh khác", "\(name)")

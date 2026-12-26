@@ -14,8 +14,28 @@ extension LibraryStore: ServiceLogSink {
     /// Ghi một sự kiện vào nhật ký buổi nhóm hiện tại (chưa có thì mở nhật ký mới). Đĩa được ghi theo lô mỗi
     /// 5 giây và khi ``flush()``.
     public func record(_ event: ServiceLogEvent) {
-        if serviceLog == nil {
-            beginServiceLog(planID: nil, startedAt: event.at)
+        record(event, planID: nil)
+    }
+
+    /// Nghỉ quá chừng này giữa hai sự kiện thì sự kiện sau mở nhật ký mới: app chạy qua nhiều buổi nhóm không gộp
+    /// vào một nhật ký (dò lỗi 25/12, T9).
+    static let serviceLogIdleGap: TimeInterval = 6 * 3600
+
+    /// Ghi một sự kiện kèm chương trình đang lên màn. Mở nhật ký mới khi chưa có, khi chương trình lên màn đổi (để Xem
+    /// lại buổi nhóm có thời lượng dự kiến, số lệch giờ của đúng chương trình), hoặc khi đã nghỉ quá
+    /// ``serviceLogIdleGap``. Sự kiện không kèm chương trình (Kinh Thánh tự do…) ghi vào nhật ký đang mở.
+    public func record(_ event: ServiceLogEvent, planID: UUID?) {
+        if let current = serviceLog {
+            let lastAt = current.log.events.last?.at ?? current.log.startedAt
+            let idle = event.at.timeIntervalSince(lastAt) > Self.serviceLogIdleGap
+            if !idle, current.log.planID == nil, let planID {
+                // Nhật ký mở trước khi có chương trình lên màn (Kinh Thánh tự do, nhạc chờ): nhận chương trình đó.
+                serviceLog?.log.planID = planID
+            } else if idle || (planID != nil && planID != current.log.planID) {
+                beginServiceLog(planID: planID ?? current.log.planID, startedAt: event.at)
+            }
+        } else {
+            beginServiceLog(planID: planID, startedAt: event.at)
         }
         serviceLog?.log.events.append(event)
         serviceLog?.hasUnwrittenEvents = true

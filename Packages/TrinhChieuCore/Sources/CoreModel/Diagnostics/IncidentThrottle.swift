@@ -16,6 +16,9 @@ public struct IncidentThrottle: Sendable {
     public private(set) var emittedCount = 0
     /// Số bản ghi không nghiêm trọng (`hitch`, `deviceLost`) bị bỏ vì đã chạm trần.
     public private(set) var droppedCount = 0
+    /// Bản ghi không nghiêm trọng đã ghi dòng mở đầu (thiết bị rớt, chưa có thời lượng): dòng đóng cùng mã luôn được
+    /// ghi, kể cả sau trần (dò lỗi 25/12, R17), để gói chẩn đoán không đọc thành thiết bị mất tới hết buổi.
+    private var openIDs: Set<UUID> = []
 
     public init() {}
 
@@ -62,9 +65,17 @@ public struct IncidentThrottle: Sendable {
     private mutating func emit(_ records: [IncidentRecord]) -> [IncidentRecord] {
         var result: [IncidentRecord] = []
         for record in records {
-            if !record.kind.isSerious, emittedCount >= Self.maxRecordsPerRun {
+            let closesOpen = record.duration != nil && openIDs.contains(record.id)
+            if !record.kind.isSerious, !closesOpen, emittedCount >= Self.maxRecordsPerRun {
                 droppedCount += 1
                 continue
+            }
+            if !record.kind.isSerious && record.kind != .hitch {
+                if record.duration == nil {
+                    openIDs.insert(record.id)
+                } else {
+                    openIDs.remove(record.id)
+                }
             }
             emittedCount += 1
             result.append(record)

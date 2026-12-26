@@ -72215,6 +72215,83 @@
           }
         }
       }
+    },
+    "Thẻ to hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger cards"
+          }
+        }
+      }
+    },
+    "Chương trình mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New service plan"
+          }
+        }
+      }
+    },
+    "Đổi %@ thành %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn đổi?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing %@ to %@ leaves “Next slide” without a wireless clicker key (→, PageDown). Change anyway?"
+          }
+        }
+      }
+    },
+    "Đổi phím": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change key"
+          }
+        }
+      }
+    },
+    "Tài khoản này không ghi được vào thư mục %@. Đăng nhập tài khoản quản trị rồi thử lại, hoặc tải bản cũ ở trang Mọi bản phát hành.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account can’t write to the folder %@. Sign in with an administrator account and try again, or download the old version from the All releases page."
+          }
+        }
+      }
+    },
+    "Chưa quay về được bản trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t go back to the previous version"
+          }
+        }
+      }
+    },
+    "Lần trước Hệ thống không thay được bản đang cài nên vẫn chạy bản mới. Hãy tải bản cũ ở trang Mọi bản phát hành.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time the app couldn’t replace the installed version, so the new version is still running. Download the old version from the All releases page."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

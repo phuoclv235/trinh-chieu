@@ -425,6 +425,9 @@ struct ShortcutsSettingsTab: View {
             message = ShortcutMessage(rowID: target.rowID, kind: .buttonMove(trigger, target, from: other))
         case .rejected(let issue):
             message = ShortcutMessage(rowID: target.rowID, kind: .buttonRejected(issue, trigger))
+        case .confirmClicker:
+            // Chỉ phím bấm chuyển trang mới hỏi; nút MIDI, địa chỉ OSC không thay phím nên không tới đây.
+            message = nil
         }
     }
 
@@ -452,9 +455,12 @@ struct ShortcutsSettingsTab: View {
         }
     }
 
-    private func assign(_ chord: KeyChord, target: KeyRecorder.Target, confirmed: Bool) {
+    private func assign(
+        _ chord: KeyChord, target: KeyRecorder.Target, confirmed: Bool, clickerConfirmed: Bool = false
+    ) {
         let result = editor.assign(
-            chord, to: target.action, context: target.context, replacing: target.replacing, confirmed: confirmed)
+            chord, to: target.action, context: target.context, replacing: target.replacing, confirmed: confirmed,
+            clickerConfirmed: clickerConfirmed)
         switch result {
         case .assigned(let notes):
             save()
@@ -463,6 +469,8 @@ struct ShortcutsSettingsTab: View {
             message = ShortcutMessage(rowID: target.rowID, kind: .move(chord, target, from: other))
         case .rejected(let issue):
             message = ShortcutMessage(rowID: target.rowID, kind: .rejected(issue, chord))
+        case .confirmClicker:
+            message = ShortcutMessage(rowID: target.rowID, kind: .clickerReplace(chord, target))
         }
     }
 
@@ -553,6 +561,21 @@ struct ShortcutsSettingsTab: View {
                 Button("Gỡ phím") { remove(chord, target: target, confirmed: true) }
                     .buttonStyle(ControlButtonStyle(kind: .danger, small: true))
             }
+        case .clickerReplace(let chord, let target):
+            let old = target.replacing?.displayText ?? ""
+            notice(icon: "exclamationmark.triangle", tint: Palette.late) {
+                Text(
+                    verbatim:
+                        UIText.s(
+                            """
+                            Đổi %@ thành %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). \
+                            Vẫn đổi?
+                            """, old, "\(chord.displayText)"))
+            } actions: {
+                Button("Giữ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
+                Button("Đổi phím") { assign(chord, target: target, confirmed: false, clickerConfirmed: true) }
+                    .buttonStyle(ControlButtonStyle(kind: .danger, small: true))
+            }
         }
     }
 
@@ -632,6 +655,7 @@ struct ShortcutMessage: Equatable {
         case rejected(KeyBindingIssue, KeyChord)
         case note(KeyBindingIssue, KeyChord)
         case clicker(KeyChord, KeyRecorder.Target)
+        case clickerReplace(KeyChord, KeyRecorder.Target)
         case buttonAssigned(ControlTrigger)
         case buttonMove(ControlTrigger, ButtonTarget, from: ControlAction)
         case buttonRejected(KeyBindingIssue, ControlTrigger)

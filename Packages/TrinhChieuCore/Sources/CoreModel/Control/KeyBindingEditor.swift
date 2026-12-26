@@ -10,6 +10,9 @@ public struct KeyBindingEditor: Sendable, Equatable {
         case confirmMove(from: ControlAction)
         /// Phím của macOS hay của menu: từ chối, không đổi gì.
         case rejected(KeyBindingIssue)
+        /// Đổi phím cũ (`replacing`) làm "Trang kế" mất phím cuối của bấm chuyển trang không dây: hỏi như khi gỡ phím,
+        /// rồi gọi lại với `clickerConfirmed: true` (dò lỗi 25/12, R12).
+        case confirmClicker
     }
 
     public enum RemoveResult: Sendable, Equatable {
@@ -45,10 +48,11 @@ public struct KeyBindingEditor: Sendable, Equatable {
     /// Gán `chord` cho `action`. `replacing` là phím cũ của dòng khi bấm vào một phím để đổi.
     public mutating func assign(
         _ chord: KeyChord, to action: ControlAction, context: ControlContext, replacing old: KeyChord? = nil,
-        confirmed: Bool = false
+        confirmed: Bool = false, clickerConfirmed: Bool = false
     ) -> AssignResult {
         assign(
-            trigger: .key(chord), to: action, context: context, replacing: old.map { .key($0) }, confirmed: confirmed)
+            trigger: .key(chord), to: action, context: context, replacing: old.map { .key($0) }, confirmed: confirmed,
+            clickerConfirmed: clickerConfirmed)
     }
 
     /// Nút MIDI và địa chỉ OSC đang gán cho một dòng (N11.4, ô nút cạnh ô phím), theo thứ tự gán.
@@ -61,9 +65,14 @@ public struct KeyBindingEditor: Sendable, Equatable {
     public mutating func assign(
         trigger: ControlTrigger, to action: ControlAction, context: ControlContext,
         replacing old: ControlTrigger? = nil,
-        confirmed: Bool = false
+        confirmed: Bool = false, clickerConfirmed: Bool = false
     ) -> AssignResult {
         let candidate = ControlBinding(trigger, action, context: context)
+        if let old, old != trigger, !clickerConfirmed {
+            let after = effective.contains(candidate) ? effective : effective + [candidate]
+            let replaced = ControlBinding(old, action, context: context)
+            if !KeyBindingConflicts.checkRemoval(replaced, in: after).isEmpty { return .confirmClicker }
+        }
         if effective.contains(candidate) {
             if let old, old != trigger {
                 bindingSet.unassign(ControlBinding(old, action, context: context), defaults: defaults)
