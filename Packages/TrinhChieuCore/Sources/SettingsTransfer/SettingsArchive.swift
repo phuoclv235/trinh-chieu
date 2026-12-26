@@ -120,11 +120,17 @@ public enum SettingsArchive {
         let key = try crypto.deriveKey(password: normalized(password), salt: header.salt, iterations: header.iterations)
         let plaintext = try crypto.open(
             header.payload, key: key, nonce: header.nonce, authenticating: header.authenticatedData)
+        let bundle: SettingsBundle
         do {
-            return try SettingsBundle.decoder().decode(SettingsBundle.self, from: plaintext)
+            bundle = try SettingsBundle.decoder().decode(SettingsBundle.self, from: plaintext)
         } catch {
             throw SettingsTransferError.damaged
         }
+        // Nội dung của bản mới hơn có thể đổi nghĩa các mục: từ chối thay vì áp theo nghĩa cũ (dò lỗi 25/12, T38).
+        guard bundle.version <= SettingsBundle.currentVersion else {
+            throw SettingsTransferError.newerFormat(bundle.version)
+        }
+        return bundle
     }
 
     static func header(of data: Data) throws -> Header {
