@@ -136,3 +136,17 @@ extension ZoomFailure {
         }
     }
 }
+
+/// Tiếng gửi lên phòng Zoom theo tin `sendAudio` của Cầu nối (TR.9 PR 8, sổ sự kiện `zoom-010`).
+public enum ZoomSendAudioHealth {
+    /// Trạng thái có nghĩa phòng không nhận tiếng gửi: Cầu nối đang gắn lại micro ảo hay đã hỏng.
+    public static func isTrouble(_ state: String?) -> Bool {
+        state == "recovering" || state == "failed"
+    }
+
+    /// Đổi trạng thái này mở một đợt tiếng gửi đứng yên: chỉ lần đầu vào `recovering`/`failed` của mỗi đợt, để sổ không
+    /// ghi lặp khi Cầu nối báo lại cùng trạng thái hay chuyển giữa hai trạng thái lỗi.
+    public static func troubleStarted(from old: String?, to new: String?) -> Bool {
+        isTrouble(new) && !isTrouble(old)
+    }
+}

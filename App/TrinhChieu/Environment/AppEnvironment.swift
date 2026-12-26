@@ -318,6 +318,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                     self?.diagnostics.linkLost(.zoomBridge, device: "bridge")
                 }
             }
+            zoomMeeting.onSendAudioStall = { [weak self] in
+                self?.diagnostics.record(DiagnosticEvent(at: Date(), code: .zoomAudioStalled))
+            }
             captureSources.start(
                 hub: zoomSource.hub,
                 load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },

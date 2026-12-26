@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 import SwiftUI
 
@@ -5,7 +6,7 @@ import SwiftUI
 /// chẩn đoán…" (TR.4). Dữ liệu chỉ nằm trên máy của bạn.
 ///
 /// Bản dựng thử (Debug) chạy với biến môi trường `TRINHCHIEU_DIAGNOSTICS_TEST=1` có thêm hai lệnh chặn luồng chính,
-/// để nghiệm thu bộ canh luồng chính.
+/// để nghiệm thu bộ canh luồng chính, và menu "Thử: giả rớt thiết bị" (TR.9 mục 4.4) cho từng vai.
 struct DiagnosticsCommands: Commands {
     let environment: AppEnvironment
 
@@ -54,6 +55,25 @@ struct DiagnosticsCommands: Commands {
                         }
                     } label: {
                         Text("Thử: chặn luồng chính 300 ms, năm lần")
+                    }
+                    Menu {
+                        ForEach(DeviceRole.allCases, id: \.self) { role in
+                            Button {
+                                environment.diagnostics.simulateLinkDrops(role, times: 1)
+                            } label: {
+                                Text(verbatim: "Rớt 2 giây rồi có lại: \(role.localizedName)")
+                            }
+                        }
+                        Divider()
+                        ForEach(DeviceRole.allCases, id: \.self) { role in
+                            Button {
+                                environment.diagnostics.simulateLinkDrops(role, times: 4)
+                            } label: {
+                                Text(verbatim: "Chập chờn, rớt 4 lần trong 20 giây: \(role.localizedName)")
+                            }
+                        }
+                    } label: {
+                        Text(verbatim: "Thử: giả rớt thiết bị")
                     }
                 }
             #endif

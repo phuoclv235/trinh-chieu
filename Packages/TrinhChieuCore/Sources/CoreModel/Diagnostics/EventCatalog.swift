@@ -112,7 +112,7 @@ extension EventCode {
     public static let zoomBridgeFlapping = EventCode(.zoom, 2)
     /// Cầu nối Zoom dừng, chưa chạy lại được.
     public static let zoomBridgeLost = EventCode(.zoom, 3)
-    /// Phòng Zoom không nhận tiếng gửi, `duration` là số giây đứng yên.
+    /// Phòng Zoom không nhận tiếng gửi: ghi lúc bắt đầu mỗi đợt (Cầu nối đang gắn lại micro ảo hay đã hỏng).
     public static let zoomAudioStalled = EventCode(.zoom, 10)
 
     // light: dây USB-DMX.

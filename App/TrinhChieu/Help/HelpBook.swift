@@ -155,7 +155,10 @@ struct HelpBook: Sendable {
         Group(title: "Zoom", ids: ["phat-len-zoom", "camera-va-loi-len-zoom", "cai-zoom-de-trinh-chieu-muot"]),
         Group(
             title: String(localized: "Khi cần"),
-            ids: ["nhap-tep", "sao-luu-va-mang-sang-may-khac", "khi-co-su-co", "khi-he-thong-dung-dot-ngot"]),
+            ids: [
+                "nhap-tep", "sao-luu-va-mang-sang-may-khac", "khi-co-su-co", "doc-bang-tinh-trang",
+                "khi-he-thong-dung-dot-ngot",
+            ]),
     ]
 
     let articles: [HelpArticle]

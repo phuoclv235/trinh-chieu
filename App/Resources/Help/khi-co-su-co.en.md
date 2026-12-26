@@ -34,7 +34,7 @@ When a slide has too much text, the system shrinks it to fit.
 
 ## The system freezes or quits suddenly
 
-See the article "When the system stops suddenly" (`khi-he-thong-dung-dot-ngot.md`).
+See the article "When the system stops suddenly" (`khi-he-thong-dung-dot-ngot.md`). If a device dropped or the Mac is struggling, open **Help** › **Status Board** (⌥⌘I).
 After the service, choose **Help** › **Export diagnostics bundle…** if you need to send it to someone for support.
 
-See also: When the system stops suddenly · Getting started · Presenting
+See also: When the system stops suddenly · Read the Status Board · Getting started · Presenting
