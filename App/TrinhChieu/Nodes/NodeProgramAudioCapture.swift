@@ -48,7 +48,7 @@ final class NodeProgramAudioCapture: @unchecked Sendable {
         let engine = AVAudioEngine()
         let node = engine.inputNode
         guard let unit = node.audioUnit else {
-            return .failed("không có bộ thu của hệ thống")
+            return .failed(String(localized: "không có bộ thu của hệ thống"))
         }
         var value = device
         let status = AudioUnitSetProperty(
@@ -67,7 +67,7 @@ final class NodeProgramAudioCapture: @unchecked Sendable {
         guard format.sampleRate > 0, format.channelCount > 0, format.commonFormat == .pcmFormatFloat32,
             let picked = pair.inputChannels(channelCount: Int(format.channelCount))
         else {
-            return .failed("thiết bị không có kênh vào dùng được")
+            return .failed(String(localized: "thiết bị không có kênh vào dùng được"))
         }
         let ring = NodeProgramAudioCaptureRing(capacity: Int(format.sampleRate) * 2)
         let sink = makeSink(ring: ring, left: picked.left, right: picked.right)

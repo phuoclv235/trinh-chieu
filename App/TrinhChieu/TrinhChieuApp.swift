@@ -11,6 +11,9 @@ import SwiftUI
 enum TrinhChieuMain {
     static func main() {
         InterfaceLanguage.applyDefaultIfNeeded()
+        // P18: gắn bộ tra của lõi trước khi `@State` của `TrinhChieuApp` (như `AppEnvironment()`) dựng, để tên mặc
+        // định sinh ở lõi lúc dựng đã theo ngôn ngữ giao diện.
+        InterfaceLanguage.installCoreLookup()
         TrinhChieuApp.main()
     }
 }
@@ -24,8 +27,7 @@ struct TrinhChieuApp: App {
     @State private var launch = AppLaunch()
 
     init() {
-        // TQ.1: ngôn ngữ mặc định đã ghi ở `TrinhChieuMain`; chữ sinh ở lõi tra cùng bảng chuỗi với App.
-        InterfaceLanguage.installCoreLookup()
+        // TQ.1: ngôn ngữ mặc định và bộ tra của lõi đã gắn ở `TrinhChieuMain` (P18).
         // Lời song ngữ đặt theo căn dọc của Mẫu cần chiều cao chữ thật: đo bằng Core Text như lúc dựng hình.
         BilingualLyrics.setHeightMeasure { block, width in
             Double(TextRenderer.naturalHeight(block, width: CGFloat(width)))

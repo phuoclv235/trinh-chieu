@@ -46,7 +46,7 @@ enum LookLayerText {
     /// Ghi chú khi đã đủ vùng làm mờ, nêu tên các vùng đang mờ.
     static func blurFull(_ names: [String]) -> String {
         UIText.s("Đã có %@ vùng đang làm mờ: ", "\(LookEditing.maximumBlurredRegions)")
-            + names.joined(separator: " và ")
+            + names.joined(separator: String(localized: " và "))
             + String(
                 localized: ". Tắt làm mờ ở một vùng để dùng cho vùng này. Giới hạn giữ cho màn LED 4K không rớt khung.")
     }

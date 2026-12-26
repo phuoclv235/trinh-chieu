@@ -255,7 +255,7 @@ final class NodeProgramAudioSpeaker: @unchecked Sendable {
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
             let unit = engine.outputNode.audioUnit
         else {
-            return .failed("không có bộ phát của hệ thống")
+            return .failed(String(localized: "không có bộ phát của hệ thống"))
         }
         var value = device
         let status = AudioUnitSetProperty(
