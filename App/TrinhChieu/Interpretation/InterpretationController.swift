@@ -828,8 +828,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         interpretationLog.notice("Dịch: \(String(describing: health), privacy: .public)")
         switch health {
         case .ok: break
-        case .slow: setStatus("Đang nghe; dịch chậm", generation)
-        case .failing: setStatus("Đang nghe; dịch lỗi (kiểm tra khoá Anthropic, mạng)", generation)
+        case .slow: setStatus(String(localized: "Đang nghe; dịch chậm"), generation)
+        case .failing: setStatus(String(localized: "Đang nghe; dịch lỗi (kiểm tra khoá Anthropic, mạng)"), generation)
         }
     }
 }

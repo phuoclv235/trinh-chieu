@@ -45,7 +45,7 @@ final class GrandMA2Link: @unchecked Sendable {
 
     /// Gửi một lệnh: đã vào MA2 thì gửi ngay; chưa thì nối, đăng nhập rồi gửi. Kết quả trong 2 giây.
     func send(_ command: GrandMA2Command) async -> DeviceSendResult {
-        guard command.validated != nil else { return .failed("Lệnh grandMA2 không hợp lệ.", .other) }
+        guard command.validated != nil else { return .failed(String(localized: "Lệnh grandMA2 không hợp lệ."), .other) }
         return await request(command)
     }
 
@@ -63,7 +63,7 @@ final class GrandMA2Link: @unchecked Sendable {
             connection?.cancel()
             connection = nil
             session.discardQueue()
-            finishWaiters(.failed("kết nối grandMA2 đã đóng", .other))
+            finishWaiters(.failed(String(localized: "kết nối grandMA2 đã đóng"), .other))
         }
     }
 
@@ -71,14 +71,16 @@ final class GrandMA2Link: @unchecked Sendable {
 
     private func request(_ command: GrandMA2Command?) async -> DeviceSendResult {
         guard !host.isEmpty, NWEndpoint.Port(rawValue: port) != nil, port > 0 else {
-            return .failed("Địa chỉ hay cổng không hợp lệ.", .other)
+            return .failed(String(localized: "Địa chỉ hay cổng không hợp lệ."), .other)
         }
         let once = KeychainOnce<DeviceSendResult>()
         return await withCheckedContinuation { continuation in
             once.set(continuation)
             queue.async { [self] in enqueue(command, once) }
             queue.asyncAfter(deadline: .now() + DeviceTransport.timeout) { [self] in
-                guard once.resume(.failed("PC grandMA2 không trả lời sau 2 giây", .noAnswer)) else { return }
+                guard once.resume(.failed(String(localized: "PC grandMA2 không trả lời sau 2 giây"), .noAnswer)) else {
+                    return
+                }
                 waiters.removeAll { $0 === once }
                 if session.phase != .ready, session.discardQueue() > 0 {
                     logger.notice("Chưa vào được grandMA2 sau 2 giây: bỏ lệnh đang chờ")
@@ -89,7 +91,7 @@ final class GrandMA2Link: @unchecked Sendable {
 
     private func enqueue(_ command: GrandMA2Command?, _ once: KeychainOnce<DeviceSendResult>) {
         guard !stopped else {
-            once.resume(.failed("kết nối grandMA2 đã đóng", .other))
+            once.resume(.failed(String(localized: "kết nối grandMA2 đã đóng"), .other))
             return
         }
         lastUse = Date()
@@ -151,7 +153,7 @@ final class GrandMA2Link: @unchecked Sendable {
         attempt = 0
         let lines = session.connected()
         if case .failed = session.phase {
-            fail(.failed("tên hay mật khẩu người dùng MA2 có ký tự không gửi được", .password))
+            fail(.failed(String(localized: "tên hay mật khẩu người dùng MA2 có ký tự không gửi được"), .password))
             return
         }
         write(lines, completion: nil)
@@ -184,7 +186,7 @@ final class GrandMA2Link: @unchecked Sendable {
             if let error {
                 drop(DeviceTransport.failure(error))
             } else if isComplete {
-                drop(.failed("PC grandMA2 đóng kết nối", .noAnswer))
+                drop(.failed(String(localized: "PC grandMA2 đóng kết nối"), .noAnswer))
             } else {
                 read(connection)
             }
@@ -207,7 +209,10 @@ final class GrandMA2Link: @unchecked Sendable {
                 break
             case .loginRejected(let text):
                 logger.warning("grandMA2 không cho đăng nhập: \(text, privacy: .private)")
-                fail(.failed("PC grandMA2 không cho đăng nhập (kiểm tên, mật khẩu người dùng Telnet)", .password))
+                fail(
+                    .failed(
+                        String(localized: "PC grandMA2 không cho đăng nhập (kiểm tên, mật khẩu người dùng Telnet)"),
+                        .password))
             case .commandRejected(let text):
                 logger.notice("grandMA2 báo lỗi lệnh: \(text, privacy: .public)")
             case .dropped:

@@ -689,6 +689,8 @@ struct SettingsDisclosure<Content: View>: View {
 
 struct SettingsRow<Control: View>: View {
     let title: LocalizedStringKey
+    /// P30: tiêu đề đã dịch sẵn hoặc chứa dữ liệu (tên cổng): hiện nguyên văn, không tra bảng dịch, không đọc Markdown.
+    var verbatimTitle: String?
     var detail: String?
     /// Màu dòng mô tả; đỏ khi mô tả đang nói một thiết bị mất.
     var detailColor = Palette.text3
@@ -698,7 +700,10 @@ struct SettingsRow<Control: View>: View {
     var body: some View {
         SettingsRowLayout {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typography.body).foregroundStyle(Palette.text)
+                Group {
+                    if let verbatimTitle { Text(verbatim: verbatimTitle) } else { Text(title) }
+                }
+                .font(Typography.body).foregroundStyle(Palette.text)
                 if let detail {
                     Text(verbatim: detail)
                         .font(Typography.caption)

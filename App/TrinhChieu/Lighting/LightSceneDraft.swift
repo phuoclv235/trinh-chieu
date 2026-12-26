@@ -81,7 +81,7 @@ enum LightSceneEditing {
         if let intensity = look.intensity { parts.append(percent(intensity)) }
         switch look.tone {
         case .white(let balance): parts.append(UIText.s("Sắc trắng %@", "\(whiteLabel(balance).lowercased())"))
-        case .color: parts.append("màu riêng")
+        case .color: parts.append(String(localized: "màu riêng"))
         case nil: break
         }
         return parts.isEmpty ? String(localized: "Không đổi") : parts.joined(separator: ", ")

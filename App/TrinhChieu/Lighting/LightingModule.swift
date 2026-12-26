@@ -281,7 +281,9 @@ import os
 
     /// "Lưu": ghi cảnh (cảnh đang chạy thì đèn đổi theo, mờ 0,5 giây). Trả lời báo khi không lưu được.
     @discardableResult func saveScene(_ scene: LightScene) -> String? {
-        guard let session, session.phase == .running else { return "Mảng Đèn chưa chạy, chưa lưu được." }
+        guard let session, session.phase == .running else {
+            return String(localized: "Mảng Đèn chưa chạy, chưa lưu được.")
+        }
         let note = session.controller.send(.saveScene(scene)).first.map(\.message)
         if note == nil { logger.info("Lưu Cảnh đèn \(scene.name, privacy: .public)") }
         return note

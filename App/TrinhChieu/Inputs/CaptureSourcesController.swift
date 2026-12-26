@@ -671,6 +671,13 @@ import os
         thumbnail(of: id, hub: hub, width: width)
     }
 
+    /// P28: như `snapshot` nhưng đọc GPU và thu nhỏ ở nền (bảng Điều khiển camera gọi nhiều lần mỗi giây).
+    func snapshotAsync(of id: InputSourceID, hub: InputFrameHub, width: CGFloat) async -> CGImage? {
+        guard let image = Self.ciImage(of: id, hub: hub, width: width) else { return nil }
+        let work = ThumbnailWork(context: ciContext, images: [(id, image)])
+        return await Task.detached(priority: .utility) { work.render() }.value.pairs.first?.1
+    }
+
     private func thumbnail(of id: InputSourceID, hub: InputFrameHub, width: CGFloat) -> CGImage? {
         guard let image = Self.ciImage(of: id, hub: hub, width: width) else { return nil }
         return ciContext.createCGImage(image, from: image.extent)
