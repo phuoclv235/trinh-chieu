@@ -54,6 +54,25 @@ struct ServiceLogHistoryTests {
         await store.close()
     }
 
+    @Test("Dò lỗi T31: giới hạn số buổi chỉ đọc đủ các ngày mới nhất, ngày cuối đọc trọn, tên lạ không chen lên trước")
+    func limitReadsNewestDaysOnly() throws {
+        let dir = try TemporaryDirectory()
+        let base = Date(timeIntervalSince1970: 1_790_000_000)
+        for (index, day) in ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-03"].enumerated() {
+            _ = try writeLog(
+                ServiceLog(startedAt: base.addingTimeInterval(Double(index) * 86_400)), day: day, in: dir.url)
+        }
+        try Data("{}".utf8).write(to: dir.url.appendingPathComponent("logs/ghi-chu.json"))
+        let logs = dir.url.appendingPathComponent("logs")
+        let two = LibraryStore.scanServiceLogs(in: logs, skipping: nil, maxBytes: 1_024 * 1_024, limit: 2)
+        #expect(two.count == 2)
+        #expect(two.allSatisfy { $0.relativePath.contains("2026-11-03") })
+        let three = LibraryStore.scanServiceLogs(in: logs, skipping: nil, maxBytes: 1_024 * 1_024, limit: 3)
+        #expect(three.count == 3)
+        #expect(three.contains { $0.relativePath.contains("2026-11-02") })
+        #expect(LibraryStore.scanServiceLogs(in: logs, skipping: nil, maxBytes: 1_024 * 1_024).count == 4)
+    }
+
     @Test("Không có thư mục logs/: danh sách rỗng")
     func noLogs() async throws {
         let dir = try TemporaryDirectory()

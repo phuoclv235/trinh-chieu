@@ -126,6 +126,11 @@ struct SheetExportTests {
         #expect(text.contains("[Câu 1]"))
     }
 
+    @Test("Dò lỗi T43: dấu > ở đầu mỗi dòng (kể cả sau dấu cách) đều được thoát, giữa dòng thì không")
+    func escapeQuoteEachLine() {
+        #expect(SheetRenderer.escapeMarkdown("a\n> b\n  > c\nd > e") == "a\n\\> b\n  \\> c\nd > e")
+    }
+
     @Test("Tất định và tờ rỗng hợp lệ")
     func deterministic() {
         let options = SheetOptions()

@@ -10,6 +10,8 @@ public struct ThemeRemoval: Sendable, Equatable {
     public var presentationIDs: [UUID]
     /// Mục chương trình đã đổi mẫu đè: (mã chương trình, mã mục).
     public var planItems: [PlanItemRef]
+    /// Mẫu các bài và mục đã được chuyển sang khi xoá (`nil` là mặc định thư viện).
+    public var replacement: UUID?
 
     public struct PlanItemRef: Sendable, Hashable {
         public var planID: UUID
@@ -121,7 +123,7 @@ extension LibraryStore {
             return ThemeRemoval(
                 ticket: ticket, themeID: id,
                 presentationIDs: movedPresentations.sorted { $0.uuidString < $1.uuidString },
-                planItems: movedItems)
+                planItems: movedItems, replacement: replacement)
         } catch {
             // Không chuyển được vào thùng rác: trả các bài và mục về mẫu cũ rồi báo lỗi.
             for presentationID in movedPresentations {
@@ -138,14 +140,20 @@ extension LibraryStore {
     /// (bài đã đổi mẫu lần nữa sau khi xoá thì giữ lựa chọn mới).
     public func restoreTheme(_ removal: ThemeRemoval) throws {
         try restore(removal.ticket)
+        // Chỉ trả về những bài, mục vẫn đang dùng mẫu thay thế: bạn đã đổi sang mẫu khác sau khi xoá thì giữ lựa chọn
+        // mới (dò lỗi 25/12, T23: trước đây bài đã đổi mẫu khác vẫn bị trả về).
         for presentationID in removal.presentationIDs {
-            guard var presentation = presentations[presentationID],
-                presentation.themeID.map { themes[$0] != nil } ?? true
+            guard var presentation = presentations[presentationID], presentation.themeID == removal.replacement
             else { continue }
             presentation.themeID = removal.themeID
             save(presentation)
         }
-        setPlanItemsTheme(removal.planItems, to: removal.themeID)
+        let unchangedItems = removal.planItems.filter { ref in
+            plans[ref.planID]?.items.first(where: { $0.id == ref.itemID }).map {
+                Self.themeID(of: $0) == removal.replacement
+            } ?? false
+        }
+        setPlanItemsTheme(unchangedItems, to: removal.themeID)
     }
 
     // MARK: - Phụ

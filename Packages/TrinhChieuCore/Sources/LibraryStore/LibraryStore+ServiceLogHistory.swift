@@ -54,7 +54,7 @@ extension LibraryStore {
         }
         let maxBytes = Self.serviceLogMaxBytes
         let scanned = await Task.detached(priority: .utility) {
-            Self.scanServiceLogs(in: directory, skipping: currentPath, maxBytes: maxBytes)
+            Self.scanServiceLogs(in: directory, skipping: currentPath, maxBytes: maxBytes, limit: limit)
         }.value
         let sorted = scanned.sorted { lhs, rhs in
             let left = lhs.startedAt?.timeIntervalSince1970 ?? -.infinity
@@ -132,12 +132,30 @@ extension LibraryStore {
     }
 
     /// Quét `logs/` (chạy ở nền). Chỉ đọc phần đầu để lấy giờ, mã chương trình và số sự kiện.
-    nonisolated static func scanServiceLogs(in directory: URL, skipping: String?, maxBytes: Int) -> [ServiceLogSummary]
-    {
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
+    ///
+    /// Chỉ đọc đủ các ngày mới nhất cho `limit` buổi (tên tệp mang ngày): trước đây đọc, giải mã mọi tệp rồi mới cắt
+    /// còn 200 dòng (dò lỗi 25/12, T31). Ngày cuối được đọc trọn để thứ tự theo giờ bắt đầu vẫn đúng.
+    nonisolated static func scanServiceLogs(
+        in directory: URL, skipping: String?, maxBytes: Int, limit: Int = .max
+    ) -> [ServiceLogSummary] {
+        guard let all = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
+        let names = all.filter { $0.hasSuffix(".json") && !$0.hasPrefix(".") }
+            // Tên chuẩn theo ngày, mới trước; tên lạ đọc sau cùng.
+            .sorted { lhs, rhs in
+                let left = isLogFileName(lhs)
+                let right = isLogFileName(rhs)
+                if left != right { return left }
+                return lhs > rhs
+            }
         let reader = BoundedFileReader(maxBytes: maxBytes)
         var result: [ServiceLogSummary] = []
-        for name in names where name.hasSuffix(".json") && !name.hasPrefix(".") {
+        var lastDay: Substring?
+        for name in names {
+            let day = isLogFileName(name) ? name.prefix(10) : nil
+            if result.count >= limit, day == nil || day != lastDay {
+                break
+            }
+            lastDay = day
             let path = "\(LibraryLayout.logsDirectory)/\(name)"
             guard path != skipping else { continue }
             let url = directory.appendingPathComponent(name)

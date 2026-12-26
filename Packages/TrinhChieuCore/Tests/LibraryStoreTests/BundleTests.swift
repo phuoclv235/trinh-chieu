@@ -227,6 +227,22 @@ struct BundleTests {
             try await target.importBundle(at: tampered, resolutions: [:])
         }
         #expect(target.mediaURL(source.image.id) == nil)
+
+        // Dò lỗi T27: tệp media dài hơn cỡ đã khai bị dừng giữa chừng, không ghi hết ra đĩa, không để lại tệp tạm.
+        let inflated = dir.url.appendingPathComponent("phinh.tcbundle")
+        try rewriteBundle(bundle, to: inflated) { path, data in
+            if path == "media/\(source.image.id.rawValue).png" {
+                data.append(Data(count: 4 * 1_024 * 1_024))
+            }
+        }
+        let error = await #expect(throws: LibraryStoreError.self) {
+            try await target.importBundle(at: inflated, resolutions: [:])
+        }
+        #expect(error != LibraryStoreError.mediaChecksumMismatch(source.image.id))
+        #expect(target.mediaURL(source.image.id) == nil)
+        let leftovers = try FileManager.default.contentsOfDirectory(
+            atPath: target.layout.url(LibraryLayout.mediaDirectory).path)
+        #expect(!leftovers.contains { $0.hasSuffix(".tmp") })
         await target.close()
         await source.store.close()
     }

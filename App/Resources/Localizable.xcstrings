@@ -70906,6 +70906,17 @@
           }
         }
       }
+    },
+    "Phân loại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
