@@ -263,7 +263,7 @@ final class WebPageSources {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(WebPageLifecycle.memoryCheck))
                 guard !Task.isCancelled, let self else { return }
-                measureMemory()
+                self.measureMemory()
             }
         }
     }
@@ -325,17 +325,17 @@ final class WebPageSources {
         host.onPhase = { [weak self, weak host] phase in
             guard let self, let host else { return }
             switch phase {
-            case .loading: statuses[id] = .loading
+            case .loading: self.statuses[id] = .loading
             case .running:
-                lifecycles[id]?.didLoad()
-                statuses[id] = parked(host) ? .running : .noParking
-            case .failed(let message): statuses[id] = .failed(message)
-            case .crashed: statuses[id] = .crashed
+                self.lifecycles[id]?.didLoad()
+                self.statuses[id] = self.parked(host) ? .running : .noParking
+            case .failed(let message): self.statuses[id] = .failed(message)
+            case .crashed: self.statuses[id] = .crashed
             }
         }
         host.onCrash = { [weak self, weak host] in
             guard let self, let host else { return }
-            guard let wait = lifecycles[id]?.didCrash() else {
+            guard let wait = self.lifecycles[id]?.didCrash() else {
                 host.markCrashed()
                 return
             }
@@ -357,8 +357,8 @@ final class WebPageSources {
         sweep = Task { [weak self] in
             try? await Task.sleep(for: .seconds(30))
             guard !Task.isCancelled, let self else { return }
-            reconcile(now: Date())
-            scheduleSweep()
+            self.reconcile(now: Date())
+            self.scheduleSweep()
         }
     }
 
