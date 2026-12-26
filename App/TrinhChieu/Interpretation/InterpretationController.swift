@@ -364,6 +364,18 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         self.translator = translator
         let capture = MicrophoneCapture(input: captureInput)
+        // TR.9 PR 6: micrô đã chọn rớt, có lại vào sổ sự kiện (đặt trước khi thu).
+        capture.onPresenceChange = { [weak environment] present in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if present {
+                        environment?.diagnostics.linkBack(.audioInput, device: "interpretation")
+                    } else {
+                        environment?.diagnostics.linkLost(.audioInput, device: "interpretation")
+                    }
+                }
+            }
+        }
         self.capture = capture
 
         // Bộ điều khiển và môi trường sống suốt đời ứng dụng nên giữ mạnh.

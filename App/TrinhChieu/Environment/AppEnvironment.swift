@@ -302,6 +302,22 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
             captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
+            // TR.9 PR 6: camera rớt, có lại vào sổ sự kiện và Bảng Tình trạng (phần gắn lại do bộ bắt hình làm).
+            captureSources.onCameraLink = { [weak self] id, back in
+                guard let diagnostics = self?.diagnostics else { return }
+                switch back {
+                case true?: diagnostics.linkBack(.camera, device: id.rawValue)
+                case false?: diagnostics.linkLost(.camera, device: id.rawValue)
+                case nil: diagnostics.linkForget(.camera, device: id.rawValue)
+                }
+            }
+            zoomMeeting.onBridgeLink = { [weak self] back in
+                if back {
+                    self?.diagnostics.linkBack(.zoomBridge, device: "bridge")
+                } else {
+                    self?.diagnostics.linkLost(.zoomBridge, device: "bridge")
+                }
+            }
             captureSources.start(
                 hub: zoomSource.hub,
                 load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },
@@ -337,6 +353,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
             zoomSend.warnings = warnings
+            zoomSend.diagnostics = diagnostics
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             startRecording(engine: engine)
             sharedOutputs.start(

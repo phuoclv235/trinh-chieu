@@ -67,7 +67,24 @@ public struct CaptureSupervisor: Sendable, Equatable {
     private var attempts: [InputSourceID: UInt64] = [:]
     private var lastAttempt: UInt64 = 0
 
-    public init() {}
+    /// Mốc mất hình gần đây của từng nguồn (TR.9 PR 6), để nhận ra camera chập chờn.
+    private var losses: [InputSourceID: [Double]] = [:]
+    /// Cắm vào thì chờ chừng này giây rồi mới thử (TR.9 PR 6): camera USB khai báo nhiều đợt, mở ngay thì hay hỏng.
+    /// Màn hình, cửa sổ để 0 (thử ngay như cũ).
+    public var plugSettleSeconds: Double = 0
+    /// Nguồn mất hình từ ``flapThreshold`` lần trong ``flapWindowSeconds`` giây thì chờ ``flappingSettleSeconds``.
+    public static let flapThreshold = 3
+    public static let flapWindowSeconds = 60.0
+    public static let flappingSettleSeconds = 5.0
+
+    public init(plugSettleSeconds: Double = 0) {
+        self.plugSettleSeconds = plugSettleSeconds
+    }
+
+    /// Nguồn này đang chập chờn: mất hình nhiều lần trong một phút gần đây.
+    public func isFlapping(_ id: InputSourceID, now: Double) -> Bool {
+        (losses[id] ?? []).filter { now - $0 <= Self.flapWindowSeconds }.count >= Self.flapThreshold
+    }
 
     /// Nhịp chờ sau `failures` lần hỏng liền nhau (0 là lần đầu): 1, 2, 5, 5… giây.
     public static func retryDelay(afterFailures failures: Int) -> Double {
@@ -172,7 +189,12 @@ public struct CaptureSupervisor: Sendable, Equatable {
     public mutating func didLose(_ id: InputSourceID, now: Double) {
         switch phases[id] {
         case .running:
+            let recent = (losses[id] ?? []).filter { now - $0 <= Self.flapWindowSeconds }
+            losses[id] = recent + [now]
             wait(id, reason: .lost, now: now)
+            if isFlapping(id, now: now), case .waiting(let retryAt, let reason) = phases[id] {
+                phases[id] = .waiting(retryAt: max(retryAt, now + Self.flappingSettleSeconds), reason: reason)
+            }
         case .lingering:
             forget(id)
         case .starting, .waiting, nil:
@@ -180,13 +202,15 @@ public struct CaptureSupervisor: Sendable, Equatable {
         }
     }
 
-    /// Thiết bị vừa cắm vào (camera, màn hình): mọi nguồn đang chờ thử lại ngay ở lần ``update(demanded:now:)`` kế
-    /// tiếp, không đợi hết nhịp 5 giây. Không đổi số lần hỏng (cắm vào mà vẫn hỏng thì nhịp vẫn giãn như cũ).
+    /// Thiết bị vừa cắm vào (camera, màn hình): mọi nguồn đang chờ thử lại sau ``plugSettleSeconds`` (chờ đứng yên,
+    /// TR.9), không đợi hết nhịp 5 giây; nguồn đang chập chờn chờ ``flappingSettleSeconds``. Chỉ kéo mốc sớm lại, không
+    /// lùi. Không đổi số lần hỏng (cắm vào mà vẫn hỏng thì nhịp vẫn giãn như cũ).
     public mutating func retryWaitingNow(now: Double) {
         for (id, phase) in phases {
-            if case .waiting(let retryAt, let reason) = phase, retryAt > now {
-                phases[id] = .waiting(retryAt: now, reason: reason)
-            }
+            guard case .waiting(let retryAt, let reason) = phase else { continue }
+            let settle = isFlapping(id, now: now) ? Self.flappingSettleSeconds : plugSettleSeconds
+            let target = now + max(0, settle)
+            if retryAt > target { phases[id] = .waiting(retryAt: target, reason: reason) }
         }
     }
 
@@ -216,6 +240,7 @@ public struct CaptureSupervisor: Sendable, Equatable {
     private mutating func forget(_ id: InputSourceID) {
         phases[id] = nil
         failures[id] = nil
+        losses[id] = nil
         // Giữ mã lần gần nhất: kết quả đến muộn sau khi thôi cần vẫn nhận ra là lần nào (`unwanted` nếu đúng lần đó).
     }
 }

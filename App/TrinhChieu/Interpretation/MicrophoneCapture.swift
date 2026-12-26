@@ -43,6 +43,12 @@ final class MicrophoneCapture: @unchecked Sendable {
     private var watchdog: (any DispatchSourceTimer)?
     /// Không có bộ đệm quá chừng này giây thì coi là câm và gắn lại.
     static let stallTimeout: TimeInterval = 4
+    /// Thiết bị đã chọn cắm lại: chờ đứng yên chừng này giây rồi mới gắn (TR.9 PR 6), cổng lỏng không làm tiếng bật tắt.
+    static let plugSettleSeconds: TimeInterval = 1
+    /// Thiết bị đã chọn vắng (`false`, đang tạm nghe mặc định) hay có lại (`true`), gọi trên `engineQueue` (TR.9 PR 6).
+    var onPresenceChange: (@Sendable (Bool) -> Void)?
+    /// Lần cắm rút gần nhất (chỉ đọc ghi trên `engineQueue`): lần chờ đứng yên cũ bị bỏ khi có lần mới.
+    private var plugGeneration = 0
 
     /// Tình trạng nguồn đang nghe, để báo ở dòng tình trạng phiên dịch.
     struct Status: Equatable, Sendable {
@@ -173,7 +179,21 @@ final class MicrophoneCapture: @unchecked Sendable {
         lock.unlock()
         guard shouldRun, let uid else { return }
         let present = AudioDevices.deviceID(forUniqueID: uid) != nil
-        if present == fallback { restart() }
+        plugGeneration &+= 1
+        guard present == fallback else { return }
+        guard present else {
+            restart()
+            return
+        }
+        // Cắm lại: chờ đứng yên, rồi xét lại (rút ra trong lúc chờ thì thôi).
+        let generation = plugGeneration
+        engineQueue.asyncAfter(deadline: .now() + Self.plugSettleSeconds) { [weak self] in
+            guard let self, self.plugGeneration == generation else { return }
+            self.lock.lock()
+            let stillFallback = self.usesFallback
+            self.lock.unlock()
+            if stillFallback, AudioDevices.deviceID(forUniqueID: uid) != nil { self.restart() }
+        }
     }
 
     /// Dừng thu: dòng mẫu đóng ngay, bộ máy tiếng dừng trên `engineQueue`.
@@ -233,9 +253,12 @@ final class MicrophoneCapture: @unchecked Sendable {
         converter = AudioFormatConverter(inputRate: format.sampleRate)
         channelIndex = wanted.channel < channels ? max(0, wanted.channel) : 0
         channelMissing = wanted.channel >= channels
+        let wasFallback = usesFallback
         usesFallback = fallback
         deviceName = current.flatMap(AudioDevices.name(of:)) ?? ""
+        let report = onPresenceChange
         lock.unlock()
+        if wasFallback != fallback { report?(!fallback) }
         let input = node
         input.installTap(onBus: 0, bufferSize: 4_096, format: format) { [weak self] buffer, _ in
             self?.handle(buffer)

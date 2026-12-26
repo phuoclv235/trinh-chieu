@@ -21,6 +21,8 @@ import os
     }
     /// Gọi trên luồng chính khi trạng thái một camera đổi.
     public var onStatusChange: ((InputSourceID, Status?) -> Void)?
+    /// Camera USB cắm lại: chờ chừng này giây rồi mới mở (TR.9 PR 6), vì máy khai báo thiết bị nhiều đợt.
+    public static let plugSettleSeconds = 1.0
     /// Gọi khi một camera được nhận lại qua thiết bị có mã khác (đổi cổng cắm): bên gọi lưu định danh mới vào cài đặt.
     public var onIdentityChange: ((InputSourceID, CameraIdentity) -> Void)?
 
@@ -31,7 +33,7 @@ import os
     private var runningFormats: [InputSourceID: CameraFormat] = [:]
     /// Phiên xem trước của hộp Thêm camera; chỉ có khi hộp đang mở.
     private var preview: CameraCaptureSource?
-    private var core = CaptureSupervisor()
+    private var core = CaptureSupervisor(plugSettleSeconds: Self.plugSettleSeconds)
     private var demanded: [InputSourceID] = []
     private var captures: [InputSourceID: CameraCaptureSource] = [:]
     /// Thiết bị đang gắn cho từng camera đang chạy.
@@ -118,7 +120,7 @@ import os
         }
         observers = []
         demanded = []
-        core = CaptureSupervisor()
+        core = CaptureSupervisor(plugSettleSeconds: Self.plugSettleSeconds)
         let running = captures
         captures.removeAll()
         boundDevice.removeAll()

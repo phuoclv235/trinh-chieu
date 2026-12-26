@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), Bảng Tình trạng `⌥⌘I` và "Đánh dấu lúc này" `⌥⌘J` (`HealthBoardWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán.
+Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), Bảng Tình trạng `⌥⌘I` và "Đánh dấu lúc này" `⌥⌘J` (`HealthBoardWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán. Thiết bị chỉ quan sát (TR.9 PR 6): camera (`CaptureSourcesController.onCameraLink`), micrô phiên dịch và tiếng gửi Zoom (`onPresenceChange`), bàn MIDI (`ControlLinkService.updateDevices`), dây USB-DMX (`LightingModule.reportCable`), Cầu nối Zoom (`ZoomBridgeClient.onLinkChange`) báo `linkLost`/`linkBack`; sổ vắng ở lõi `LinkPresenceBook`, chập chờn qua `LinkObserver`.
 
 ## Kiểu chính
 

@@ -34,7 +34,13 @@ import os
     typealias ZAKProvider = @MainActor () async -> String?
 
     let role: ZoomBridgeRole
-    private(set) var status: ZoomSessionStatus = .idle
+    private(set) var status: ZoomSessionStatus = .idle {
+        didSet {
+            if let back = ZoomSessionStatus.linkChange(from: oldValue, to: status) { onLinkChange?(back) }
+        }
+    }
+    /// Đang nhận hình mà rớt (`false`) hay nối lại về nhận hình (`true`) (TR.9 PR 6).
+    @ObservationIgnored var onLinkChange: ((Bool) -> Void)?
     private(set) var roster: ZoomRoster = .empty
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []

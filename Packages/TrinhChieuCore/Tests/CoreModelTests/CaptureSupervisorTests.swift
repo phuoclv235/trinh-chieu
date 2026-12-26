@@ -183,6 +183,47 @@ struct CaptureSupervisorTests {
         #expect(supervisor.phases[safari] == .waiting(retryAt: 6.5, reason: .noTarget))
     }
 
+    @Test("Camera cắm lại: chờ đứng yên 1 giây rồi mới thử, không thử ngay (TR.9 PR 6)")
+    func plugSettles() {
+        var supervisor = CaptureSupervisor(plugSettleSeconds: 1)
+        _ = supervisor.update(demanded: [safari], now: 0)
+        _ = supervisor.didStart(safari)
+        supervisor.didLose(safari, now: 10)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 11, reason: .lost))
+        // Hỏng thêm để nhịp giãn tới 5 giây, rồi cắm lại.
+        _ = supervisor.update(demanded: [safari], now: 11)
+        supervisor.didFail(safari, reason: .failed, now: 11)
+        _ = supervisor.update(demanded: [safari], now: 13)
+        supervisor.didFail(safari, reason: .failed, now: 13)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 18, reason: .failed))
+        supervisor.retryWaitingNow(now: 14)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 15, reason: .failed))
+        #expect(supervisor.update(demanded: [safari], now: 14.5).isEmpty)
+        #expect(supervisor.update(demanded: [safari], now: 15) == [.start(safari)])
+        // Mốc đã sớm hơn thời gian chờ thì giữ, không lùi.
+        supervisor.didFail(safari, reason: .failed, now: 15)
+        supervisor.retryWaitingNow(now: 19.8)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 20, reason: .failed))
+    }
+
+    @Test("Camera mất hình 3 lần trong 1 phút: chập chờn, chờ 5 giây trước lần thử kế")
+    func flappingCameraWaitsLonger() {
+        var supervisor = CaptureSupervisor(plugSettleSeconds: 1)
+        _ = supervisor.update(demanded: [safari], now: 0)
+        _ = supervisor.didStart(safari)
+        for (index, at) in [10.0, 20, 30].enumerated() {
+            _ = supervisor.update(demanded: [safari], now: at - 2)
+            _ = supervisor.didStart(safari)
+            supervisor.didLose(safari, now: at)
+            #expect(supervisor.isFlapping(safari, now: at) == (index == 2))
+        }
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 35, reason: .lost))
+        supervisor.retryWaitingNow(now: 31)
+        #expect(supervisor.phases[safari] == .waiting(retryAt: 35, reason: .lost))
+        // Đứng yên quá một phút thì hết chập chờn.
+        #expect(!supervisor.isFlapping(safari, now: 100))
+    }
+
     @Test("Hai lần bắt đầu chồng nhau: kết quả muộn của lần cũ bị bỏ qua, không ghi đè lần mới (R3)")
     func staleAttemptIgnored() {
         var supervisor = CaptureSupervisor()
