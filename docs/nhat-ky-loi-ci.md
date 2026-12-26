@@ -450,6 +450,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** không đo đồng hồ; kiểm điều thật cần kiểm (ổ giả chỉ trả lời sau khi đã có báo cáo, đếm số lần hỏi ổ), và nới hạn mỗi phép kiểm của `Preflight` trong test để hạn 5 giây không tạo "chưa kiểm xong" giả.
 - **Phòng:** test lõi không so thời gian chạy với ngưỡng giây trừ khi nằm trong suite "PerformanceTests" (chạy riêng, tuần tự); test mô phỏng ổ treo thì chặn bằng semaphore và nhả ở cuối thay vì ngủ cố định.
 
+### CI-52. Test K14 của Kết nối Claude so thời gian lời `busy` với 1 giây
+
+- **Dấu hiệu:** `busyAnswersFast.*Expectation failed: \(elapsed`
+- **Lần gặp:** 1 (26/12, CI macOS của PR 534; 4,9 giây so với ngưỡng 1 giây; PR 534 không đổi `AgentLink`).
+- **Nguyên nhân:** test đo đồng hồ từ lúc gửi tới lúc có lời đáp; trên máy CI macOS bận, luồng chờ của `Outbox` và luồng đọc của cầu được xếp lịch chậm, cùng kiểu CI-51. Mã không chậm: lời `busy` là dòng máy chủ gửi ngay khi từ chối.
+- **Cách sửa:** bỏ phép đo giờ; kiểm điều thật cần kiểm: có lời đáp lỗi mang đúng chữ `AgentLinkText.busy` (cầu không có hạn chờ riêng, nên có lời đáp là khách không phải chờ hết hạn 30 giây của Claude Code) và máy chủ vẫn chỉ giữ đúng số kết nối trần. Hạn chờ 60 giây chỉ để test không treo.
+- **Phòng:** như CI-51: test ổ cắm, cầu, phiên không so thời gian chạy với ngưỡng giây; muốn chứng minh "trả lời ngay" thì kiểm dạng lời đáp (dòng `busy`, mã lỗi) thay vì đo giờ.
+
 ## 5. Mẫu thêm mục mới
 
 ```
