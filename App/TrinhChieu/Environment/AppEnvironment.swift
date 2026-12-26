@@ -691,6 +691,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 guard let self else { return }
                 csv?.record(statistics)
                 self.frameHealth.record(statistics)
+                self.diagnostics.healthSampler?.record(statistics)  // TR.9: khung rớt vào số đo sức khoẻ
                 // TV.5, TZ.18: áp lực lên Màn LED (khung rớt của đầu ra chính), cho việc phụ nhường LED.
                 let drops = statistics.outputs.filter { $0.role == .program }.reduce(0) { $0 + $1.droppedFrames }
                 self.outputPressure.observe(droppedProgramFrames: drops, now: ContinuousClock.now - self.pressureEpoch)
@@ -945,6 +946,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self?.warnings.reportDiagnostic(text, folder: folder)
         }
         diagnostics.start()
+        diagnostics.setLibraryFolder(settings.value.libraryURL)  // TR.9: đo chỗ trống của ổ thư viện
     }
 
     // MARK: - Khôi phục sau crash (TR.2)

@@ -56,6 +56,14 @@ final class DiagnosticsContext: Sendable {
     var onNotice: ((String) -> Void)?
 
     private(set) var log: IncidentLog?
+    /// Sổ sự kiện (TR.9 mục 3.2), `su-kien/<ngày>.jsonl`.
+    private(set) var journal: EventJournalStore?
+    /// Số đo sức khoẻ mỗi 10 giây (TR.9 mục 3.4), `suc-khoe/<ngày>.jsonl`.
+    private(set) var health: HealthLog?
+    private var sampler: HealthSampler?
+    /// Lúc mở app lần này: khoảng "Buổi này" của gói chẩn đoán.
+    let launchedAt = Date()
+    private var exportWindow: DiagnosticExportWindow?
     private var watchdog: MainThreadWatchdog?
     private var metricKit: MetricKitReceiver?
     /// Thiết bị đang vắng (TR.6): khoá chỉ giữ trong bộ nhớ, bản ghi không mang tên hay mã thiết bị.
@@ -82,6 +90,10 @@ final class DiagnosticsContext: Sendable {
         guard log == nil else { return }
         let log = IncidentLog(directory: directory)
         self.log = log
+        let journal = EventJournalStore(diagnosticsDirectory: directory)
+        self.journal = journal
+        let health = HealthLog(diagnosticsDirectory: directory)
+        self.health = health
         let activity = activity
         let breadcrumbs = breadcrumbs
         let context = context
@@ -97,6 +109,12 @@ final class DiagnosticsContext: Sendable {
                     isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion,
                     module: activity.currentModule)
                 log.record(record)
+                if finding.hasEnded {
+                    journal.record(
+                        DiagnosticEvent(
+                            at: startedAt, code: finding.kind == .stall ? .diagStall : .diagHitch,
+                            duration: finding.duration))
+                }
                 // Đứng vừa quá ngưỡng, còn đang diễn ra: chụp stack ngay lúc này (chạy tiến trình con, trả về ngay).
                 if finding.kind == .stall, !finding.hasEnded {
                     sampler.capture(startedAt: startedAt)
@@ -108,13 +126,25 @@ final class DiagnosticsContext: Sendable {
                     }
                 }
             },
-            onIdleFlush: { log.writeDue() })
+            onIdleFlush: {
+                log.writeDue()
+                journal.writeDue()
+            })
         watchdog.start()
         self.watchdog = watchdog
         let receiver = MetricKitReceiver(log: log, appVersion: Self.appVersion, osVersion: Self.osVersion)
         receiver.start()
         metricKit = receiver
-        logger.info("Bật giám sát treo và nhật ký sự cố cục bộ")
+        let sampler = HealthSampler(log: health) { events in
+            // Trên hàng đợi của bộ đo: ghi sổ ngay, lời báo chuyển về luồng chính.
+            for event in events { journal.record(event) }
+            Task { @MainActor in
+                for event in events { self.noticeHealth(event) }
+            }
+        }
+        sampler.start()
+        self.sampler = sampler
+        logger.info("Bật giám sát treo, nhật ký sự cố, sổ sự kiện và bộ đo sức khoẻ cục bộ")
     }
 
     /// Dừng bộ canh, ghi các bản đang gộp (khi thoát).
@@ -123,7 +153,11 @@ final class DiagnosticsContext: Sendable {
         watchdog = nil
         metricKit?.stop()
         metricKit = nil
+        sampler?.stop()
+        sampler = nil
         await log?.flush()
+        await journal?.flush()
+        await health?.flush()
     }
 
     /// Lúc mở: lần trước không thoát sạch thì ghi `uncleanExit`; rồi báo nhẹ sự cố nghiêm trọng của lần chạy trước
@@ -146,6 +180,7 @@ final class DiagnosticsContext: Sendable {
                 IncidentRecord(
                     kind: .uncleanExit, startedAt: min(alive, launchedAt), recentCommands: lastCommands,
                     appVersion: Self.appVersion, osVersion: Self.osVersion))
+            journal?.record(DiagnosticEvent(at: min(alive, launchedAt), code: .diagUncleanExit))
         }
         let defaults = UserDefaults.standard
         let since =
@@ -180,6 +215,7 @@ final class DiagnosticsContext: Sendable {
             isShowing: context.isShowing, appVersion: Self.appVersion, osVersion: Self.osVersion)
         log?.record(record)
         if let duration = event.duration {
+            journal?.record(DiagnosticEvent(at: startedAt, code: .renderStall, duration: duration))
             onNotice?(IncidentNotice.renderStallEnded(duration: duration))
         }
     }
@@ -192,6 +228,7 @@ final class DiagnosticsContext: Sendable {
             return
         }
         log?.record(record)
+        self.record(DiagnosticEvent(at: record.startedAt, code: DeviceRole.audioOutput.lostCode, role: .audioOutput))
     }
 
     /// Thiết bị âm thanh có lại, hoặc bạn chọn thiết bị khác hay "theo hệ thống": vai âm thanh hết vắng, đóng bản ghi
@@ -199,7 +236,12 @@ final class DiagnosticsContext: Sendable {
     func audioDeviceRegained() {
         let now = Date()
         for key in devices.missing(.audioOutput).sorted() {
-            if let record = devices.regained(key, at: now) { log?.record(record) }
+            if let record = devices.regained(key, at: now) {
+                log?.record(record)
+                self.record(
+                    DiagnosticEvent(
+                        at: now, code: DeviceRole.audioOutput.backCode, role: .audioOutput, duration: record.duration))
+            }
         }
     }
 
@@ -208,6 +250,12 @@ final class DiagnosticsContext: Sendable {
     func displaysMissingChanged(_ uuids: Set<String>) {
         for record in devices.reconcile(missing: uuids, role: .display, at: Date(), context: deviceContext()) {
             log?.record(record)
+            let back = record.duration != nil
+            self.record(
+                DiagnosticEvent(
+                    at: back ? Date() : record.startedAt,
+                    code: back ? DeviceRole.display.backCode : DeviceRole.display.lostCode, role: .display,
+                    duration: record.duration))
         }
     }
 
@@ -228,33 +276,61 @@ final class DiagnosticsContext: Sendable {
         }
     }
 
-    /// "Xuất gói chẩn đoán…": chọn nơi lưu rồi gom nhật ký và báo cáo MetricKit thành một tệp ZIP. Bạn tự quyết có gửi
-    /// cho ai không.
+    /// "Xuất gói chẩn đoán…": mở hộp xem trước (TR.9 mục 2.3, mẫu `design/diagnostics.html` mục 3). Bạn thấy gói có gì,
+    /// Hệ thống đã che gì, rồi mới chọn nơi lưu; bạn tự quyết có gửi cho ai không.
     func exportBundle() {
-        guard let log else { return }
-        let panel = NSSavePanel()
-        panel.title = String(localized: "Xuất gói chẩn đoán")
-        panel.message =
-            String(localized: "Gói gồm nhật ký sự cố và báo cáo của macOS, không có lời bài hát, tên bài hay tên tệp. ")
-            + String(
-                localized: "Dữ liệu này chỉ nằm trên máy của bạn; bạn tự quyết có gửi cho người phát triển hay không.")
-        panel.nameFieldStringValue = "Chẩn đoán TrinhChieu \(Self.dayStamp()).zip"
-        panel.allowedContentTypes = [.zip]
-        panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
-            Task { @MainActor in
-                do {
-                    try await log.exportBundle(to: url)
-                    NSWorkspace.shared.activateFileViewerSelecting([url])
-                } catch {
-                    let alert = NSAlert()
-                    alert.alertStyle = .warning
-                    alert.messageText = String(localized: "Hệ thống chưa xuất được gói chẩn đoán")
-                    alert.informativeText = error.localizedDescription
-                    alert.runModal()
-                }
-            }
+        if let exportWindow {
+            exportWindow.show()
+            return
         }
+        let window = DiagnosticExportWindow(sources: bundleSources()) { [weak self] in
+            self?.exportWindow = nil
+        }
+        window.onSaved = { [weak self] bundle in
+            self?.record(DiagnosticEvent(at: Date(), code: .diagRedacted, count: max(1, bundle.redactedTotal)))
+        }
+        exportWindow = window
+        window.show()
+    }
+
+    /// Nguồn dữ liệu của gói: các sổ, máy (không tên), thiết bị và cài đặt đã lọc.
+    func bundleSources() -> DiagnosticBundleSources {
+        DiagnosticBundleSources(
+            diagnosticsDirectory: directory, incidentLog: log, journal: journal, health: health,
+            machine: DiagnosticFacts.machine(appVersion: Self.appVersion, osVersion: Self.osVersion),
+            devices: DiagnosticFacts.devicesJSON(), settings: DiagnosticFacts.settingsJSON(),
+            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt)
+    }
+
+    // MARK: - Sổ sự kiện (TR.9)
+
+    /// Ghi một sự kiện vào sổ (nền) và một dòng nhật ký hệ thống cùng mã, để `/usr/bin/log` thấy cùng mã.
+    func record(_ event: DiagnosticEvent) {
+        journal?.record(event)
+        let text = event.text()
+        switch event.severity {
+        case .error: logger.error("\(event.code.rawValue, privacy: .public): \(text, privacy: .public)")
+        case .warning: logger.warning("\(event.code.rawValue, privacy: .public): \(text, privacy: .public)")
+        case .info: logger.info("\(event.code.rawValue, privacy: .public): \(text, privacy: .public)")
+        }
+    }
+
+    /// Bộ đo sức khoẻ, để vòng thống kê khung đưa khung rớt vào (không qua luồng chính).
+    var healthSampler: HealthSampler? { sampler }
+
+    /// Ổ thư viện đang mở, để đo chỗ trống.
+    func setLibraryFolder(_ url: URL?) {
+        sampler?.setDiskFolder(url)
+    }
+
+    /// Lời báo nhẹ cho người trực về sức khoẻ máy: câu của bảng mã kèm việc nên làm.
+    private func noticeHealth(_ event: DiagnosticEvent) {
+        guard let definition = EventCatalog.definition(for: event.code) else { return }
+        var text = definition.vietnamese
+        if event.code == .diagMemoryGrowth, let rate = event.value {
+            text = UIText.s("Bộ nhớ đang tăng đều %@ MB mỗi phút", DiagnosticSummary.number(rate))
+        }
+        onNotice?(text + ". " + definition.actionVietnamese)
     }
 
     private static func dayStamp() -> String {

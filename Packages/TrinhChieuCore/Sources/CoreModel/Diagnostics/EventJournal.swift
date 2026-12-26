@@ -201,10 +201,13 @@ public enum EventJournalFiles {
 
     /// Các tệp cần xoá: cũ hơn ``keepDays`` ngày, rồi tệp cũ nhất cho tới khi tổng dưới ``maxTotalBytes``. Tệp của
     /// hôm nay và tệp tên lạ không bao giờ bị xoá.
-    public static func filesToDelete(_ entries: [Entry], now: Date, timeZone: TimeZone = .current) -> [String] {
+    public static func filesToDelete(
+        _ entries: [Entry], now: Date, timeZone: TimeZone = .current, keepDays: Int = keepDays,
+        maxTotalBytes: Int64 = maxTotalBytes
+    ) -> [String] {
         let calendar = calendar(timeZone)
         let today = calendar.startOfDay(for: now)
-        guard let cutoff = calendar.date(byAdding: .day, value: -(keepDays - 1), to: today) else { return [] }
+        guard let cutoff = calendar.date(byAdding: .day, value: -(max(1, keepDays) - 1), to: today) else { return [] }
         let dated = entries.compactMap { entry in day(of: entry.name, timeZone: timeZone).map { (entry, $0) } }
             .sorted { $0.1 < $1.1 }
         var delete: [String] = []
