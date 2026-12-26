@@ -458,6 +458,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (90 giây; container 26/12 đo nhịp đầu trễ hơn 60 giây khi bể async bị chặn), thay cho ngủ cố định.
 - **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
 
+### CI-54. Test đòi khoá băm không chứa một dãy số ngắn: muối ngẫu nhiên đôi khi sinh đúng dãy đó
+
+- **Dấu hiệu:** `AudienceInboxTests.swift:1[0-9]{2}.*contains\("192"\)`
+- **Lần gặp:** 1 (26/12, PR 538, core Ubuntu; khoá `sc192b24e00536ebe`).
+- **Nguyên nhân:** `senderKey` là 16 chữ hex băm với muối ngẫu nhiên mỗi buổi; xác suất chứa "192" khoảng 0,3% mỗi lần chạy, không phải lỗi mã.
+- **Cách sửa:** bỏ kiểm "192", kiểm khoá không chứa phần địa chỉ có dấu chấm và không có dấu chấm nào (`AudienceInboxTests.senderKeys`).
+- **Phòng:** test về chuỗi ngẫu nhiên hay băm không đòi vắng một dãy ngắn có thể xuất hiện tình cờ; kiểm ký tự không thể có (dấu chấm trong hex).
+
 ### CI-55. Test hiệu năng đo một lần, ngưỡng sát: máy CI chậm một nhịp là đỏ
 
 - **Dấu hiệu:** `MediaCleanupTests\.swift:[0-9]+.*elapsed < 1\.5`
