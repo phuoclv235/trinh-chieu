@@ -72292,6 +72292,17 @@
           }
         }
       }
+    },
+    "%@ cũng là phím của lệnh menu “%@”: bấm phím này chạy việc của dòng này, lệnh menu không chạy. Bấm để đổi phím.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is also the shortcut for the menu command “%@”: pressing it runs this row’s action, not the menu command. Click to change the key."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
