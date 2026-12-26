@@ -189,19 +189,35 @@ extension AppEnvironment {
         show?.tick()
     }
 
-    /// Ghi vị trí đang chỉnh vào tệp Cảnh (cho mọi buổi sau, mọi máy dùng thư viện này), rồi bỏ vị trí trực tiếp.
-    /// Cảnh dựng sẵn không ghi được: trả `false`.
+    /// Kết quả "Lưu vào Cảnh…".
+    enum LookSaveOutcome {
+        case saved
+        /// Khối Zoom mà Cảnh chưa có vùng cho nguồn đang ở lớp Zoom: phải thêm vùng trong trình soạn Cảnh trước.
+        case needsZoomRegion
+        case unavailable
+    }
+
+    /// Ghi vị trí đang chỉnh của khối vào tệp Cảnh.
+    ///
+    /// Khối Zoom chỉ cập nhật vùng Cảnh đã có cho nguồn đang ở lớp Zoom; Cảnh chưa có vùng đó thì không tự thêm (dò lỗi
+    /// 25/12, P8): vùng tự thêm hoặc mang mã cố định chỉ dùng lúc dựng (lõi hiểu là "chỗ của nguồn ghim"), hoặc mang mã
+    /// mới thành vùng camera luôn bật của Cảnh, cả hai đều sai. Giả định này Phuoc đổi được về sau (`plans/CHECKLIST.md`).
     @discardableResult
-    func saveLivePlacementToLook(_ layer: PlacedLayer) -> Bool {
+    func saveLivePlacementToLook(_ layer: PlacedLayer) -> LookSaveOutcome {
         commitLivePlacementDraft()
         guard let show, let library, let geometry = livePlacementGeometry(layer), geometry.isPlaced,
             let look = content?.look(geometry.lookID), !look.builtIn,
             let placement = settings.value.livePlacements.placement(look: geometry.lookID, layer: layer)
-        else { return false }
+        else { return .unavailable }
         var zoomInput: InputSourceID?
         if case .input(let ref)? = show.state.layers[.zoom] { zoomInput = ref.id }
+        if layer == .zoom {
+            guard let zoomInput, look.regions.contains(where: { $0.component == .input(zoomInput) }) else {
+                return .needsZoomRegion
+            }
+        }
         library.save(look.applying([layer: placement], zoomInput: zoomInput))
         setLivePlacement(nil, layer: layer, lookID: geometry.lookID)
-        return true
+        return .saved
     }
 }

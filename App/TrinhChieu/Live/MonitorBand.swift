@@ -424,9 +424,15 @@ struct StageCell: View {
 
     private func countdownText(at now: Date) -> String {
         guard let timer, timer.countsDown else { return "–:––" }
-        let value = timer.value(at: now)
-        let total = Int(abs(value).rounded(.down))
-        let sign = value < 0 ? "−" : ""
+        // Làm tròn như màn hình nhắc và khối đếm ngược trên LED (lõi, đếm ngược làm tròn lên): trước đây ô này làm
+        // tròn xuống nên luôn ít hơn bản xem trước màn nhắc 1 giây.
+        return Self.countdownText(seconds: LedCountdownLayout.shownSeconds(timer, now: now))
+    }
+
+    /// `4:58`, âm thì `−0:12`.
+    static func countdownText(seconds: Int) -> String {
+        let total = abs(seconds)
+        let sign = seconds < 0 ? "−" : ""
         return sign + String(format: "%d:%02d", total / 60, total % 60)
     }
 

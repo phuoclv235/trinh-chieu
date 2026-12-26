@@ -128,6 +128,9 @@ final class LayerCompositor {
     var transparentClear = false
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
+    /// Vùng cắt đang đặt trên bộ mã hoá đang vẽ (khung vẽ, hay vùng của lớp có cắt mép). Vẽ nguồn vào đặt vùng cắt
+    /// riêng rồi trả lại đúng vùng này, không mở ra cả đích (dò lỗi 25/12, M15).
+    private var activeScissor: MTLScissorRect?
     /// Tài nguyên khung mà GPU đã dựng xong, chờ luồng vẽ nhả ở lần `encode` sau (lần văng 24/12, `ban-do-ma.md`): không
     /// để lần nhả cuối và lần huỷ đối tượng chạy trên hàng đợi hoàn tất của Metal, nơi app đã văng.
     private let finishedFrames = FinishedFrames()
@@ -197,11 +200,18 @@ final class LayerCompositor {
         var present: Set<SlotKey> = []
         var duplicates: Set<SlotKey> = []
         var pending = false
-        for layer in scene.layers {
+        // Hai lớp cùng khe: chỉ lớp sau vào khe. Trước đây cả hai lần lượt cập nhật khe mỗi khung, nên khe hoà tan qua
+        // lại mãi và LED hiện lớp trước (dò lỗi 25/12, M14).
+        var lastIndex: [SlotKey: Int] = [:]
+        for (index, layer) in scene.layers.enumerated() {
+            lastIndex[SlotKey(layer)] = index
+        }
+        for (index, layer) in scene.layers.enumerated() {
             let key = SlotKey(layer)
             if !present.insert(key).inserted, duplicates.insert(key).inserted, !warnedDuplicates.contains(key) {
                 logger.warning("Cảnh có hai lớp \(layer.kind.rawValue, privacy: .public) cùng khe: chỉ vẽ lớp sau")
             }
+            guard lastIndex[key] == index else { continue }
             slotKinds[key] = layer.kind
             let source = LayerTarget(layer: layer, scale: Double(layout.scale))
             slots[key, default: LayerSlot()].update(
@@ -297,7 +307,9 @@ final class LayerCompositor {
         // Khung vẽ nằm ngoài đích (không xảy ra với kích thước hợp lệ): chỉ tô màu phần thừa.
         if let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         } else {
+            activeScissor = nil
             steps.removeAll()
         }
         for step in steps {
@@ -336,7 +348,7 @@ final class LayerCompositor {
         encoder.endEncoding()
         noteRetainedKinds()
         if !retainedFrames.isEmpty {
-            let frames = UncheckedSendableBox(retainedFrames)
+            let frames = FinishedFrames.Frames(retainedFrames)
             retainedFrames.removeAll()
             // GPU xong thì chỉ chuyển danh sách sang hộp chờ (giữ thêm một tham chiếu); luồng vẽ nhả ở lần `encode` sau.
             commandBuffer.addCompletedHandler { [finishedFrames] _ in
@@ -568,12 +580,14 @@ final class LayerCompositor {
             let window = pixelBounds.cgRect.offsetBy(dx: origin.x, dy: origin.y).intersection(canvasRect)
             guard let scissor = Self.scissor(window, targetSize: targetSize) else { return }
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         }
         draw(
             posed, encoder: encoder, origin: origin, targetSize: targetSize, time: time,
             pose: (pixelPose, bounds: pixelBounds))
         if clipped, let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         }
     }
 
@@ -769,7 +783,11 @@ final class LayerCompositor {
                 textureSize: size, crop: ref.crop, rect: rect.offsetBy(dx: origin.x, dy: origin.y), fit: fit)
         else { return }
         let bounds = CGRect(origin: .zero, size: targetSize)
-        let clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        var clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        if let active = activeScissor {
+            clip = clip.intersection(
+                CGRect(x: active.x, y: active.y, width: active.width, height: active.height))
+        }
         guard !clip.isNull, clip.width >= 1, clip.height >= 1 else { return }
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
@@ -816,7 +834,8 @@ final class LayerCompositor {
                 mask: mask)
         }
         encoder.setScissorRect(
-            MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
+            activeScissor
+                ?? MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
     }
 
     private func drawLayerOffscreen(
@@ -837,6 +856,10 @@ final class LayerCompositor {
         }
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.label = "Layer"
+        // Bộ mã hoá mới chưa có vùng cắt nào: vẽ nguồn vào không cắt theo vùng của lượt vẽ khác.
+        let savedScissor = activeScissor
+        activeScissor = nil
+        defer { activeScissor = savedScissor }
         if let layer {
             draw(layer, encoder: encoder, origin: .zero, targetSize: size, time: time, blurred: blurred)
         }
@@ -896,6 +919,9 @@ final class LayerCompositor {
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
         encoder.label = "BlurSource"
+        let savedScissor = activeScissor
+        activeScissor = nil
+        defer { activeScissor = savedScissor }
         var plain = layer
         plain.effects = nil
         draw(
@@ -1024,17 +1050,43 @@ final class LayerCompositor {
 ///
 /// Là `struct` bọc khoá: trình xử lý hoàn tất nhận bản sao chụp trên luồng vẽ, không đọc trường của một đối tượng tạo ở
 /// luồng khác (TSan không thấy thứ tự qua hàng đợi của Metal và báo tranh luồng nhầm, CI macOS 24/12).
+///
+/// Dò lỗi 25/12, P24: hộp chuyển tay là lớp, luồng vẽ lấy hẳn danh sách ra khỏi hộp. Trước đây trình xử lý hoàn tất giữ
+/// một bản sao danh sách tới lúc chính nó bị huỷ trên hàng đợi của Metal, nên lần nhả cuối của khung vẫn có thể rơi vào
+/// đó; danh sách cũ bị bỏ khi quá ``limit`` cũng nhả ngay trên hàng đợi đó.
 struct FinishedFrames: Sendable {
-    typealias Frames = UncheckedSendableBox<[AnyObject]>
+    /// Danh sách tài nguyên của một khung, lấy ra được đúng một lần.
+    final class Frames: @unchecked Sendable {
+        private let lock = NSLock()
+        private var frames: [AnyObject]?
+
+        init(_ frames: [AnyObject]) {
+            self.frames = frames
+        }
+
+        /// Lấy danh sách ra (lần sau trả `nil`); bên gọi nhả trên luồng của mình.
+        func take() -> [AnyObject]? {
+            lock.lock()
+            defer { lock.unlock() }
+            let taken = frames
+            frames = nil
+            return taken
+        }
+    }
+
     static let limit = 16
     private let state = OSAllocatedUnfairLock<[Frames]>(initialState: [])
+    /// Nơi nhả danh sách cũ khi luồng vẽ ngừng gọi `encode`: không bao giờ nhả trên hàng đợi hoàn tất của Metal.
+    private static let overflowQueue = DispatchQueue(label: "TrinhChieu.FinishedFrames.overflow", qos: .utility)
 
     func add(_ frames: Frames) {
         let dropped: Frames? = state.withLock { pending in
             pending.append(frames)
             return pending.count > Self.limit ? pending.removeFirst() : nil
         }
-        withExtendedLifetime(dropped) {}
+        if let dropped {
+            Self.overflowQueue.async { withExtendedLifetime(dropped.take()) {} }
+        }
     }
 
     /// Nhả mọi danh sách đang chờ trên luồng gọi, ngoài khoá.
@@ -1044,7 +1096,8 @@ struct FinishedFrames: Sendable {
             pending = []
             return taken
         }
-        withExtendedLifetime(taken) {}
+        let frames = taken.map { $0.take() }
+        withExtendedLifetime(frames) {}
     }
 
     var count: Int { state.withLock { $0.count } }

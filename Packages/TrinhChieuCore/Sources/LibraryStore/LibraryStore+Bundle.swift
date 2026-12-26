@@ -325,6 +325,7 @@ extension LibraryStore {
             if let themeID = presentation.themeID, let newID = remap[themeID] {
                 presentation.themeID = newID
             }
+            Self.remapLooks(in: &presentation, using: remap)
             let key = DocumentKey(.presentation, presentation.id)
             try await importDocument(key, data: DocumentCoding.encode(presentation))
             presentations[presentation.id] = presentation
@@ -450,7 +451,39 @@ extension LibraryStore {
         return report.copiedFiles
     }
 
+    /// Hành động "Đổi Cảnh" trỏ sang bản sao khi Cảnh được "Giữ cả hai" (dò lỗi 25/12, T7: trước đây vẫn trỏ Cảnh cũ
+    /// của máy nhận nên màn LED dựng khác máy gửi).
+    private static func remapLooks(_ actions: [SlideAction], using remap: [UUID: UUID]) -> [SlideAction] {
+        actions.map { action in
+            if case .setLook(let target, let lookID) = action, let newID = remap[lookID] {
+                return .setLook(target, lookID: newID)
+            }
+            return action
+        }
+    }
+
+    private static func remapLooks(in presentation: inout Presentation, using remap: [UUID: UUID]) {
+        for groupIndex in presentation.groups.indices {
+            for slideIndex in presentation.groups[groupIndex].slides.indices {
+                let actions = presentation.groups[groupIndex].slides[slideIndex].actions
+                let mapped = remapLooks(actions, using: remap)
+                if mapped != actions {
+                    presentation.groups[groupIndex].slides[slideIndex].setActions(mapped)
+                }
+            }
+        }
+    }
+
     private static func remapReferences(in item: ServicePlanItem, using remap: [UUID: UUID]) -> ServicePlanItem {
+        var item = item
+        if let lookID = item.lookID, let newID = remap[lookID] {
+            item.lookID = newID
+        }
+        let actions = item.entryActions
+        let mapped = remapLooks(actions, using: remap)
+        if mapped != actions {
+            item.entryActions = mapped
+        }
         switch item {
         case .presentation(var entry):
             entry.presentationID = remap[entry.presentationID] ?? entry.presentationID

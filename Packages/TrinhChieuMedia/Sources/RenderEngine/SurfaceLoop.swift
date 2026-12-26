@@ -144,10 +144,15 @@ final class SurfaceLoop: @unchecked Sendable {
             return
         }
         var buffer: CVPixelBuffer?
-        guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
+        // Trần số đệm: bên nhận (camera ảo, bộ ghi) nghẽn mà giữ đệm thì pool không cấp thêm, bỏ nhịp này thay vì cấp
+        // đệm mới mãi (mỗi đệm 1080p khoảng 8 MB; dò lỗi 25/12, M19). Bên nhận nhả đệm là nhịp sau dựng lại ngay.
+        let auxiliary = [kCVPixelBufferPoolAllocationThresholdKey as String: Self.bufferLimit] as CFDictionary
+        guard
+            CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(kCFAllocatorDefault, pool, auxiliary, &buffer)
+                == kCVReturnSuccess,
             let buffer
         else {
-            // Pool cạn (người nhận giữ đệm lâu): bỏ nhịp này, không chặn.
+            // Pool cạn hay chạm trần (người nhận giữ đệm lâu): bỏ nhịp này, không chặn.
             return
         }
         var cvTexture: CVMetalTexture?
@@ -176,6 +181,11 @@ final class SurfaceLoop: @unchecked Sendable {
         reusedTicks = 0
         onFrame(buffer, CMClockGetTime(CMClockGetHostTimeClock()))
     }
+
+    /// Số đệm tối đa pool cấp cùng lúc cho bên nhận, tính cả khung đứng yên vòng đang giữ. Đủ rộng cho bộ ghi (tối
+    /// đa 4 khung chờ, cộng các khung bộ mã hoá giữ khi nén) và hàng đợi của camera ảo; trần chỉ để bên nhận treo hẳn
+    /// không làm bộ nhớ tăng mãi (1080p: khoảng 100 MB).
+    static let bufferLimit = 12
 
     private static func makePool(pixelSize: PixelSize) throws -> CVPixelBufferPool {
         let attributes: [String: Any] = [
