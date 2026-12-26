@@ -764,8 +764,21 @@ private struct EndCountdown: View {
 
     static let window: Double = 10
 
+    /// Lúc vẽ lại: bây giờ, lúc còn `window` giây, lúc hết. Lặp hay tạm dừng thì chỉ bây giờ (dòng không hiện).
+    static func wakeDates(_ playback: LayerItem.Playback, now: Date) -> [Date] {
+        guard !playback.loops, playback.pausedAt == nil else { return [now] }
+        let remaining = playback.progress(at: now).remaining
+        guard remaining.isFinite, remaining > 0 else { return [now] }
+        var dates = [now]
+        if remaining > window { dates.append(now.addingTimeInterval(remaining - window)) }
+        dates.append(now.addingTimeInterval(remaining + 0.05))
+        return dates
+    }
+
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
+        // Chỉ thức dậy đúng lúc vào và ra khỏi mười giây cuối, không mỗi giây: nhịp 1 giây bắt cả cửa sổ chính dàn lại
+        // trong suốt bản nhạc (đo CPU 26/12).
+        TimelineView(.explicit(Self.wakeDates(playback, now: Date()))) { context in
             let remaining = playback.progress(at: context.date).remaining
             if !playback.loops, playback.pausedAt == nil, remaining <= Self.window, remaining > 0 {
                 Text(verbatim: EndActionText.then(end.action, cueName: end.cueName))
@@ -791,7 +804,7 @@ private struct RemainingClock: View {
         let paused = playback.pausedAt != nil
         // Vẽ trong Canvas trên chỗ cố định: đổi chữ mỗi giây không dàn lại cửa sổ (xem `TickingText`).
         TickingText(
-            interval: 1, font: .system(size: 14, weight: .medium, design: .monospaced),
+            interval: 1, font: TickingText.mono(14, .medium),
             color: paused ? Palette.late : Palette.text,
             widthSample: TickingText.digitSample(
                 LayerRow.clock(playback.duration.isFinite ? min(max(playback.duration, 600), 359_999) : 600))

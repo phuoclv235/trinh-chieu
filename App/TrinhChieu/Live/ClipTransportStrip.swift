@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import CoreModel
 import SwiftUI
@@ -32,7 +33,7 @@ struct ClipTransportStrip: View {
                 .frame(minWidth: 60)
                 .layoutPriority(1)
                 TickingText(
-                    interval: 0.25, font: Typography.numberSmall, color: Palette.text2,
+                    interval: 0.25, font: TickingText.mono(11), color: Palette.text2,
                     widthSample: TickingText.digitSample(Self.clock(min(max(active.playback.duration, 600), 359_999)))
                 ) { date in
                     Self.clock(pending ?? active.position(at: date))
@@ -310,9 +311,9 @@ private struct ScrubBar: View {
     }
 }
 
-/// Một vạch mốc trên thanh tua.
-/// Thanh tua chạy theo đồng hồ (nền, phần đã chạy, đích đang chờ, vạch mốc, kim): vẽ trong `Canvas`, nên nhịp 0,25 giây
-/// chỉ vẽ lại thanh này, không dàn lại cửa sổ như các `frame(width:)` và `offset` đổi mỗi nhịp trước 26/12.
+/// Thanh tua chạy theo đồng hồ (nền, phần đã chạy, đích đang chờ, vạch mốc, kim), vẽ trong ``TickingCanvas``: nhịp
+/// 0,25 giây chỉ vẽ lại thanh này bằng Core Graphics, không đụng đồ thị SwiftUI của cửa sổ (đo 26/12: `TimelineView` +
+/// `Canvas` vẫn bắt cửa sổ chính dàn lại mỗi nhịp, phát nhạc tốn 35% CPU).
 private struct ScrubTrack: View {
     let info: TransportInfo
     let ghost: Double?
@@ -321,55 +322,82 @@ private struct ScrubTrack: View {
     let hoveredMark: MediaCue.ID?
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 0.25)) { context in
-            let position = info.position(at: context.date)
-            Canvas { graphics, size in
-                let duration = max(0.001, info.playback.duration)
-                let width = size.width
-                let middle = size.height / 2
-                let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
-                let barHeight: CGFloat = hot ? 6 : 4
-                let barTop = middle - barHeight / 2
-                graphics.fill(
-                    Capsule().path(in: CGRect(x: 0, y: barTop, width: width, height: barHeight)),
-                    with: .color(Palette.bgPressed))
-                graphics.fill(
-                    Capsule().path(in: CGRect(x: 0, y: barTop, width: x(position), height: barHeight)),
-                    with: .color(Palette.accent))
-                if let ghost {
-                    graphics.fill(
-                        Path(
-                            CGRect(
-                                x: min(x(ghost), x(position)), y: barTop, width: abs(x(ghost) - x(position)),
-                                height: barHeight)),
-                        with: .color(Color.white.opacity(0.16)))
-                    graphics.fill(
-                        Path(CGRect(x: x(ghost) - 1, y: middle - 9, width: 2, height: 18)),
-                        with: .color(Palette.text.opacity(0.55)))
-                }
-                for mark in marks {
-                    let isHot = hoveredMark == mark.id
-                    let markWidth: CGFloat = isHot ? 4 : 2
-                    let markHeight: CGFloat = isHot ? 16 : 12
-                    let path = RoundedRectangle(cornerRadius: 1).path(
-                        in: CGRect(
-                            x: x(mark.time) - markWidth / 2, y: middle - markHeight / 2, width: markWidth,
-                            height: markHeight))
-                    let color: Color =
-                        mark.broken ? Palette.late : (mark.time < position ? Color.white.opacity(0.35) : Color.white)
-                    graphics.fill(path, with: .color(color))
-                    graphics.stroke(path, with: .color(Palette.bgWindow), lineWidth: 1)
-                }
-                let head = RoundedRectangle(cornerRadius: 1.5).path(
-                    in: CGRect(x: x(position) - 1.5, y: middle - 7, width: 3, height: 14))
-                graphics.fill(head, with: .color(Color.white))
-                graphics.stroke(head, with: .color(Palette.bgWindow), lineWidth: 2)
+        let info = info
+        let ghost = ghost
+        let barHeight: CGFloat = hot ? 6 : 4
+        let marks = marks
+        let hoveredMark = hoveredMark
+        let colors = ScrubColors()
+        TickingCanvas(interval: 0.25) { context, size, date in
+            let position = info.position(at: date)
+            let duration = max(0.001, info.playback.duration)
+            let width = size.width
+            let middle = size.height / 2
+            let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
+            let barTop = middle - barHeight / 2
+            func capsule(_ rect: CGRect) -> CGPath {
+                let radius = min(rect.height, rect.width) / 2
+                return CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
             }
+            func rounded(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
+                let corner = min(radius, rect.width / 2, rect.height / 2)
+                return CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
+            }
+            func fill(_ path: CGPath, _ color: CGColor) {
+                context.addPath(path)
+                context.setFillColor(color)
+                context.fillPath()
+            }
+            func stroke(_ path: CGPath, _ color: CGColor, _ lineWidth: CGFloat) {
+                context.addPath(path)
+                context.setStrokeColor(color)
+                context.setLineWidth(lineWidth)
+                context.strokePath()
+            }
+            fill(capsule(CGRect(x: 0, y: barTop, width: width, height: barHeight)), colors.track)
+            fill(capsule(CGRect(x: 0, y: barTop, width: x(position), height: barHeight)), colors.played)
+            if let ghost {
+                context.setFillColor(colors.ghostSpan)
+                context.fill(
+                    CGRect(
+                        x: min(x(ghost), x(position)), y: barTop, width: abs(x(ghost) - x(position)),
+                        height: barHeight))
+                context.setFillColor(colors.ghostLine)
+                context.fill(CGRect(x: x(ghost) - 1, y: middle - 9, width: 2, height: 18))
+            }
+            for mark in marks {
+                let isHot = hoveredMark == mark.id
+                let markWidth: CGFloat = isHot ? 4 : 2
+                let markHeight: CGFloat = isHot ? 16 : 12
+                let path = rounded(
+                    CGRect(
+                        x: x(mark.time) - markWidth / 2, y: middle - markHeight / 2, width: markWidth,
+                        height: markHeight), 1)
+                let color = mark.broken ? colors.broken : (mark.time < position ? colors.passedMark : colors.mark)
+                fill(path, color)
+                stroke(path, colors.outline, 1)
+            }
+            let head = rounded(CGRect(x: x(position) - 1.5, y: middle - 7, width: 3, height: 14), 1.5)
+            fill(head, colors.mark)
+            stroke(head, colors.outline, 2)
         }
         .allowsHitTesting(false)
     }
 }
 
+/// Màu của thanh tua, đổi sẵn sang `CGColor` một lần mỗi lần dựng (không đổi mỗi nhịp).
+private struct ScrubColors {
+    let track = NSColor(Palette.bgPressed).cgColor
+    let played = NSColor(Palette.accent).cgColor
+    let ghostSpan = NSColor(Color.white.opacity(0.16)).cgColor
+    let ghostLine = NSColor(Palette.text.opacity(0.55)).cgColor
+    let broken = NSColor(Palette.late).cgColor
+    let passedMark = NSColor(Color.white.opacity(0.35)).cgColor
+    let mark = NSColor.white.cgColor
+    let outline = NSColor(Palette.bgWindow).cgColor
+}
+
+/// Một vạch mốc trên thanh tua.
 private struct CueMark: Identifiable {
     let cue: MediaCue
     let time: Double

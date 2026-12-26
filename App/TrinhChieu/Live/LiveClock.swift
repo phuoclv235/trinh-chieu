@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import SwiftUI
 
@@ -8,29 +9,34 @@ struct LiveClockBlock: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Real time").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-                    Spacer(minLength: 8)
+        // Giờ lớn tự vẽ theo nhịp ngoài SwiftUI (``TickingText``), ngày đổi mỗi phút: khối này không bắt cửa sổ chính
+        // dàn lại mỗi giây (đo CPU 26/12).
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Real time").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Spacer(minLength: 8)
+                TimelineView(DiagnosticSwitches.periodic(by: 60)) { context in
                     Text(verbatim: LiveClock.dayText(context.date)).font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                 }
-                .padding(.bottom, 8)
-                Text(verbatim: LiveClock.timeText(context.date))
-                    .font(.system(size: 40, weight: .semibold).monospacedDigit())
-                    .tracking(-1)
-                    .foregroundStyle(Palette.text)
-                    .padding(.bottom, 8)
-                    .accessibilityLabel(Text("Real time"))
-                if let item = environment.livePlanItemID, let plan = environment.activePlan,
-                    let actual = environment.actualStart(of: item)
-                {
-                    planRows(item: item, plan: plan, actual: actual)
-                } else if let wentLive = environment.show?.state.live?.wentLiveAt {
-                    ClockRow(
-                        title: String(localized: "Current slide went live"), value: LiveClock.shortTime(wentLive))
-                }
+            }
+            .padding(.bottom, 8)
+            TickingText(
+                interval: 1, font: NSFont.monospacedDigitSystemFont(ofSize: 40, weight: .semibold),
+                color: Palette.text, widthSample: "00:00:00", tracking: -1
+            ) { date in
+                LiveClock.timeText(date)
+            }
+            .padding(.bottom, 8)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Real time"))
+            if let item = environment.livePlanItemID, let plan = environment.activePlan,
+                let actual = environment.actualStart(of: item)
+            {
+                planRows(item: item, plan: plan, actual: actual)
+            } else if let wentLive = environment.show?.state.live?.wentLiveAt {
+                ClockRow(
+                    title: String(localized: "Current slide went live"), value: LiveClock.shortTime(wentLive))
             }
         }
         .padding(.horizontal, 16)

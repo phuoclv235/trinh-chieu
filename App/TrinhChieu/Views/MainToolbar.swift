@@ -169,7 +169,7 @@ struct ToolbarClock: View {
             // và cửa sổ mỗi giây. Nhãn sớm/trễ tính từ giờ bắt đầu thật và dự kiến, không cần đồng hồ.
             HStack(spacing: 8) {
                 TickingText(
-                    interval: 1, font: .system(size: 13, weight: .semibold, design: .monospaced), color: Palette.text,
+                    interval: 1, font: TickingText.mono(13, .semibold), color: Palette.text,
                     widthSample: "00:00:00"
                 ) { date in
                     LiveClock.timeText(date)

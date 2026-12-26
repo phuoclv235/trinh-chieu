@@ -536,14 +536,14 @@ private struct QuickProgress: View {
     let playback: LayerItem.Playback
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            GeometryReader { proxy in
-                Rectangle()
-                    .fill(playback.pausedAt == nil ? Palette.accent : Palette.late)
-                    .frame(width: proxy.size.width * playback.progress(at: context.date).fraction, height: 3)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-            }
+        // Vẽ ngoài SwiftUI theo nhịp (``TickingProgressStripe``): không dàn lại cửa sổ chính mỗi giây.
+        TickingProgressStripe(
+            interval: 1, track: .clear, fill: playback.pausedAt == nil ? Palette.accent : Palette.late
+        ) { date in
+            playback.progress(at: date).fraction
         }
+        .frame(height: 3)
+        .frame(maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
