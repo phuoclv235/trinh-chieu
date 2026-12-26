@@ -458,6 +458,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (90 giây; container 26/12 đo nhịp đầu trễ hơn 60 giây khi bể async bị chặn), thay cho ngủ cố định.
 - **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
 
+### CI-53. Test K14 của Kết nối Claude so thời gian lời `busy` với 1 giây
+
+- **Dấu hiệu:** `busyAnswersFast.*Expectation failed: \(elapsed`
+- **Lần gặp:** 1 (26/12, CI macOS của PR 534; 4,9 giây so với ngưỡng 1 giây; PR 534 không đổi `AgentLink`).
+- **Nguyên nhân:** test đo đồng hồ từ lúc gửi tới lúc có lời đáp; trên máy CI macOS bận, luồng chờ của `Outbox` và luồng đọc của cầu được xếp lịch chậm, cùng kiểu CI-51. Mã không chậm: lời `busy` là dòng máy chủ gửi ngay khi từ chối.
+- **Cách sửa:** bỏ phép đo giờ; kiểm điều thật cần kiểm: có lời đáp lỗi mang đúng chữ `AgentLinkText.busy` (cầu không có hạn chờ riêng, nên có lời đáp là khách không phải chờ hết hạn 30 giây của Claude Code) và máy chủ vẫn chỉ giữ đúng số kết nối trần. Hạn chờ 60 giây chỉ để test không treo.
+- **Phòng:** như CI-51: test ổ cắm, cầu, phiên không so thời gian chạy với ngưỡng giây; muốn chứng minh "trả lời ngay" thì kiểm dạng lời đáp (dòng `busy`, mã lỗi) thay vì đo giờ.
+
 ### CI-54. Test đòi khoá băm không chứa một dãy số ngắn: muối ngẫu nhiên đôi khi sinh đúng dãy đó
 
 - **Dấu hiệu:** `AudienceInboxTests.swift:1[0-9]{2}.*contains\("192"\)`
