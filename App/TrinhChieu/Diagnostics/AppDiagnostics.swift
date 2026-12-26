@@ -2,6 +2,7 @@ import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
+import Network
 import QuartzCore
 import RenderEngine
 import Synchronization
@@ -73,6 +74,8 @@ final class DiagnosticsContext: Sendable {
     private var links = LinkObserver()
     /// Vắng từ lúc nào của các thiết bị chỉ quan sát (TR.9 PR 6), để không ghi lặp và có lại mang thời lượng.
     private var presence = LinkPresenceBook()
+    /// Bộ nghe mạng dùng chung cho sổ sự kiện (TR.9 PR 7): một cái cho cả app, các dịch vụ mạng vẫn tự nối lại.
+    private var networkMonitor: NWPathMonitor?
     private var linkTick: Task<Void, Never>?
     private let logger = Logger(.diag, "Diagnostics")
 
@@ -153,12 +156,15 @@ final class DiagnosticsContext: Sendable {
         }
         healthSampler.start()
         self.sampler = healthSampler
+        startNetworkWatch()
         logger.info("Bật giám sát treo, nhật ký sự cố, sổ sự kiện và bộ đo sức khoẻ cục bộ")
     }
 
     /// Dừng bộ canh, ghi các bản đang gộp (khi thoát).
     func shutdown() async {
         linkTick?.cancel()
+        networkMonitor?.cancel()
+        networkMonitor = nil
         watchdog?.stop()
         watchdog = nil
         metricKit?.stop()
@@ -283,6 +289,31 @@ final class DiagnosticsContext: Sendable {
     }
 
     // MARK: - Thiết bị chỉ quan sát (TR.9 PR 6)
+
+    /// Mạng của máy có, mất (remote web, trang hội chúng, phụ đề, phiên dịch, Kết nối Claude dùng chung): vào sổ, Bảng
+    /// Tình trạng và cảnh báo gộp khi chập chờn. Nghe trên hàng đợi riêng, chỉ báo khi trạng thái đổi.
+    private func startNetworkWatch() {
+        guard networkMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        let lastSatisfied = OSAllocatedUnfairLock<Bool?>(initialState: nil)
+        monitor.pathUpdateHandler = { [weak self] path in
+            let satisfied = path.status == .satisfied
+            let changed = lastSatisfied.withLock { last -> Bool in
+                defer { last = satisfied }
+                return last != satisfied
+            }
+            guard changed else { return }
+            Task { @MainActor in
+                if satisfied {
+                    self?.linkBack(.network, device: "network")
+                } else {
+                    self?.linkLost(.network, device: "network")
+                }
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "app.trinhchieu.diagnostics-network", qos: .utility))
+        networkMonitor = monitor
+    }
 
     /// Camera, tiếng vào, bàn MIDI, dây USB-DMX hay Cầu nối Zoom vắng (phần gắn lại do module của nó làm): một sự kiện
     /// mất vào sổ (chỉ lần đầu của mỗi đợt vắng) và báo bộ nghe chập chờn. `device` chỉ dùng trong bộ nhớ, không ghi.

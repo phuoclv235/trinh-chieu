@@ -917,6 +917,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let root = library?.root, let volume, Self.isOnVolume(root, volume: volume) else { return }
         unmountedLibraryRoot = root
         warnings.libraryDriveMissing = root
+        diagnostics.linkLost(.libraryDrive, device: "library")  // TR.9 PR 7: vào sổ và Bảng Tình trạng
         logger.warning("Ổ chứa thư viện đã bị tháo")
     }
 
@@ -937,6 +938,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             guard let self, self.library === library else { return }
             self.unmountedLibraryRoot = nil
             self.warnings.libraryDriveMissing = nil
+            self.diagnostics.linkBack(.libraryDrive, device: "library")
             self.logger.info("Ổ chứa thư viện đã gắn lại, theo dõi lại")
             await library.restartWatching()
         }

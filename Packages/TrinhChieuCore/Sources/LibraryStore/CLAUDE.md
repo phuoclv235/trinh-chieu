@@ -56,7 +56,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+StagePresets.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Themes.swift` | `ThemeRemoval`, `ThemeUsage`, `LibraryStore` (mở rộng): thêm, sửa, xoá Mẫu trình bày (nhân bản, đổi tên, trả về bản dựng sẵn, đếm chỗ dùng, xoá có mẫu thay và Hoàn tác `restoreTheme`). |
 | `LibraryStore+Trash.swift` | `LibraryStore` (mở rộng) |
-| `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi. |
+| `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi; đọc qua `watchReader` có hạn 5 giây, giải mã ở nền (`decodeInBackground`, T36). |
 | `LibraryStore.swift` | `LibraryStore`, `DocumentKey`: Thư viện trên đĩa: nguồn sự thật duy nhất (`docs/dinh-dang-tep.md`). |
 | `LockedValue.swift` | `LockedValue`: Giá trị có khoá, thay `Synchronization.Mutex` (TR.1). |
 | `Maintenance/BundleBackupPolicy.swift` | `BundleBackupSettings`, `BundleBackupRecord`, `BundleBackupDecision`, `BundleBackupPolicy`: Chính sách thuần của Bản sao lưu chương trình (TS.4 mục 4): không đụng đĩa, mọi thời gian truyền vào. |

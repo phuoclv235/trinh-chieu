@@ -143,26 +143,53 @@ extension LibraryStore {
         return parent.appendingPathComponent(standardized.lastPathComponent).pathComponents
     }
 
-    /// Đọc tệp ngoài luồng chính; `nil` nếu tệp không còn.
+    /// Bộ đọc tệp tài liệu khi theo dõi thư mục (T36): ở nền, có thời hạn 5 giây và trần 256 MB. Ổ NAS treo không giữ
+    /// việc theo dõi mãi; ổ đã có một lần đọc kẹt thì các lần sau trả ngay.
+    nonisolated static let watchReader = BoundedFileReader(maxBytes: 256 * 1_024 * 1_024)
+
+    /// Hỏi tệp còn không khi đọc lỗi, cũng có thời hạn: `1` tệp còn, `0` tệp mất mà thư mục chứa còn, `2` cả thư mục
+    /// chứa mất (ổ rớt).
+    nonisolated static let presenceProbe = BoundedFileReader(maxBytes: 1) { url in
+        if FileManager.default.fileExists(atPath: url.path) { return Data([1]) }
+        var isDirectory: ObjCBool = false
+        let parent = url.deletingLastPathComponent().path
+        let parentExists = FileManager.default.fileExists(atPath: parent, isDirectory: &isDirectory)
+        return Data([parentExists && isDirectory.boolValue ? 0 : 2])
+    }
+
+    /// Đọc tệp ngoài luồng chính, có thời hạn (T36).
+    ///
+    /// - Đọc được: `.data`.
+    /// - Ổ không trả lời, tệp quá lớn: `.unreadable`, chờ sự kiện sau (không coi là đã xoá).
+    /// - Đọc lỗi mà tệp vẫn còn (đang đồng bộ, bị khoá tạm): `.unreadable`.
+    /// - Cả thư mục chứa cũng mất: ổ ngoài hay NAS rớt, không phải người dùng xoá tệp; giữ bản trong bộ nhớ, ổ có lại
+    ///   thì sự kiện sau đọc tiếp (TR.6; dò lỗi 25/12, T3: thư viện trong bộ nhớ bị xoá trắng): `.unreadable`.
+    /// - Tệp mất mà thư mục còn: `.missing`.
     func readData(_ path: String) async -> FileRead {
         let url = layout.url(path)
-        return await Task.detached { () -> FileRead in
-            if let data = try? Data(contentsOf: url) {
-                return .data(data)
-            }
-            // Đọc lỗi mà tệp vẫn còn (đang đồng bộ, bị khoá tạm): không coi là đã xoá, chờ sự kiện sau.
-            if FileManager.default.fileExists(atPath: url.path) {
-                return .unreadable
-            }
-            // Cả thư mục chứa cũng mất: ổ ngoài hay NAS rớt, không phải người dùng xoá tệp. Giữ bản trong bộ nhớ, ổ có
-            // lại thì sự kiện sau đọc tiếp (TR.6; dò lỗi 25/12, T3: thư viện trong bộ nhớ bị xoá trắng).
-            var isDirectory: ObjCBool = false
-            let parent = url.deletingLastPathComponent().path
-            guard FileManager.default.fileExists(atPath: parent, isDirectory: &isDirectory), isDirectory.boolValue
-            else {
-                return .unreadable
-            }
+        switch await Self.watchReader.read(url) {
+        case .success(let data):
+            return .data(data)
+        case .failure(.timedOut), .failure(.volumeUnresponsive), .failure(.tooLarge):
+            return .unreadable
+        case .failure(.unreadable):
+            break
+        }
+        switch await Self.presenceProbe.read(url) {
+        case .success(let answer) where answer.first == 0:
             return .missing
+        case .success, .failure:
+            return .unreadable
+        }
+    }
+
+    /// Giải mã ở nền (T36): tệp lớn hay bước chuyển đổi chậm không chiếm luồng chính.
+    private func decodeInBackground<Value: VersionedDocument>(
+        _ type: Value.Type, _ data: Data, kind: DocumentKind
+    ) async throws -> Value {
+        let migrate = configuration.migrate
+        return try await Task.detached(priority: .userInitiated) {
+            try DocumentDecoding.decode(type, from: data, kind: kind, migrate: migrate).value
         }
         .value
     }
@@ -192,7 +219,7 @@ extension LibraryStore {
         do {
             switch key.kind {
             case .presentation:
-                let decoded = try decode(Presentation.self, data, kind: key.kind)
+                let decoded = try await decode(Presentation.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if presentations[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -201,7 +228,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .theme:
-                let decoded = try decode(Theme.self, data, kind: key.kind)
+                let decoded = try await decode(Theme.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if themes[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -210,7 +237,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .plan:
-                let decoded = try decode(ServicePlan.self, data, kind: key.kind)
+                let decoded = try await decode(ServicePlan.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if plans[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -219,7 +246,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .look:
-                let raw = try decode(OutputLook.self, data, kind: key.kind)
+                let raw = try await decode(OutputLook.self, data, kind: key.kind)
                 guard raw.id == key.id else { return }
                 let (decoded, fixes) = Self.libraryLook(raw)
                 if looks[key.id] != decoded {
@@ -229,7 +256,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .planTemplate:
-                let decoded = try decode(PlanTemplate.self, data, kind: key.kind)
+                let decoded = try await decode(PlanTemplate.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if planTemplates[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -237,7 +264,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .macro:
-                let decoded = try decode(Macro.self, data, kind: key.kind)
+                let decoded = try await decode(Macro.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if macros[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -245,7 +272,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .mediaPlaylist:
-                let decoded = try decode(MediaPlaylist.self, data, kind: key.kind)
+                let decoded = try await decode(MediaPlaylist.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if mediaPlaylists[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -253,7 +280,7 @@ extension LibraryStore {
                     changed = true
                 }
             case .pageTiming:
-                let decoded = try decode(PageTimingTrack.self, data, kind: key.kind)
+                let decoded = try await decode(PageTimingTrack.self, data, kind: key.kind)
                 guard decoded.id == key.id else { return }
                 if pageTimings[key.id] != decoded {
                     guard !hasUnsavedChanges(key) else { return keepConflict(key, data: data, now: now) }
@@ -278,10 +305,10 @@ extension LibraryStore {
         fingerprints[path] == fingerprint || recentWrites[path]?.contains(fingerprint) == true
     }
 
-    private func decode<Value: VersionedDocument>(_ type: Value.Type, _ data: Data, kind: LibraryDocumentKind) throws
-        -> Value
+    private func decode<Value: VersionedDocument>(_ type: Value.Type, _ data: Data, kind: LibraryDocumentKind)
+        async throws -> Value
     {
-        try DocumentDecoding.decode(type, from: data, kind: kind.documentKind, migrate: configuration.migrate).value
+        try await decodeInBackground(type, data, kind: kind.documentKind)
     }
 
     func hasUnsavedChanges(_ key: DocumentKey) -> Bool {
@@ -369,10 +396,7 @@ extension LibraryStore {
         guard !isKnownContent(fingerprint, at: path) else { return }
         let now = configuration.now()
         do {
-            let decoded = try DocumentDecoding.decode(
-                MediaAssetInfo.self, from: data, kind: .media, migrate: configuration.migrate
-            )
-            .value
+            let decoded = try await decodeInBackground(MediaAssetInfo.self, data, kind: .media)
             guard decoded.id == id else { return }
             fingerprints[path] = fingerprint
             clearProblems(at: path, kinds: [.unreadable, .newerSchema])
