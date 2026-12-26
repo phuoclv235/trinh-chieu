@@ -87,6 +87,12 @@ struct ShortcutsSettingsTab: View {
             takeRequest()
         }
         .onChange(of: environment.shortcutRequest) { _, _ in takeRequest() }
+        .onChange(of: environment.settingsImportRevision) { _, _ in
+            // E8: vừa nhập cấu hình: đọc lại bảng phím, bỏ lần ghi phím dở và nút hoàn tác của bảng cũ.
+            recorder.stop()
+            undo = nil
+            editor = KeyBindingEditor(environment.settings.value.keyBindings)
+        }
         .onDisappear {
             recorder.stop()
             cancelButtonCapture()

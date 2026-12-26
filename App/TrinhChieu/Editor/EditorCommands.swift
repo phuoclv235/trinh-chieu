@@ -327,6 +327,9 @@ extension AppEnvironment {
         flushLyrics()
         guard let held = presentationEditing.heldChanges, let stored = library?.presentations[held.id] else { return }
         presentationEditing.heldChanges = nil
+        // E6: xoá luôn trạng thái xung đột: lần sửa kế không hiện lại dải "sửa ở nơi khác" giả.
+        presentationEditing.externalChange = false
+        presentationEditing.restoredAt = nil
         removeDraftFile(held.id)
         attachEditor(stored)
         keepSelectionValid()

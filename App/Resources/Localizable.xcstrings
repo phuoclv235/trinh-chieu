@@ -71192,6 +71192,17 @@
           }
         }
       }
+    },
+    "Mẫu này đã bị xoá ở nơi khác. Bấm “Lưu thành mẫu mới” để giữ thay đổi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This template was deleted elsewhere. Click “Save as new template” to keep your changes."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

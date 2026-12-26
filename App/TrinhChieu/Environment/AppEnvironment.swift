@@ -242,6 +242,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
+    /// Tăng mỗi lần Nhập cấu hình ghi xong (E8): thẻ Cài đặt đang mở chụp sẵn giá trị (Phím tắt, Màn hình nhắc) đọc lại,
+    /// lần sửa kế không ghi đè giá trị vừa nhập.
+    var settingsImportRevision = 0
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
     /// Ô gõ số trang ở màn Trực tiếp (Phuoc 2026-12-23): gõ số rồi `↩` mới lên màn (`SlideNumberCommands.swift`).
@@ -583,6 +586,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let library else { return }
         // Bản sửa chưa lên màn ghi ra tệp nháp trước tiên, khi kho nháp (theo thư viện) còn: trước đây gọi sau khi đã
         // bỏ thư viện nên kho nháp rỗng, lần sửa trong 1 giây cuối mất khi thoát hay đổi thư viện (dò lỗi 25/12, E12).
+        flushLyrics()
         writeHeldDraft(waitUntilWritten: true)
         await lighting.libraryDidChange(root: nil)
         content?.stopObserving()
@@ -1014,6 +1018,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        // E16: chữ vừa gõ ở ô soạn lời còn chờ nhịp gộp (`lyricsTask`) vào bài trước khi thư viện ghi xuống đĩa.
+        flushLyrics()
         // Đóng tệp ghi hình trước khi gỡ nguồn hình, để tệp không mất phần cuối.
         await recording.stopForQuit()
         zoomMeeting.shutdown()

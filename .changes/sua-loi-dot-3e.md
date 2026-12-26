@@ -1,0 +1,2 @@
+patch
+Sửa lỗi Soạn thảo và Cài đặt (dò lỗi 25/12, lô E): "Bỏ nháp", "Lấy bản mới" không để lại dải xung đột giả; nhập cấu hình khi thẻ Phím tắt, Màn hình nhắc đang mở không bị lần sửa kế ghi đè; đang ghi phím tắt mà sang cửa sổ khác thì thôi ghi, phím trình chiếu chạy như thường; chữ vừa gõ trước khi thoát được lưu; ⌘Z ở Sửa mẫu hoàn tác chữ đang gõ trước; lưu mẫu không tạo lại mẫu đã xoá, không đè tên vừa đổi ở Cài đặt; hai mẫu trùng tên không làm hộp chọn mẫu thay lệch.
