@@ -15,12 +15,15 @@ struct AutoRecordingStrip: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.late)
                     .accessibilityHidden(true)
-                message(notice, recording: recording)
-                    .font(Typography.control)
-                    .foregroundStyle(Palette.text2)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // G43: số phút còn lại đếm lùi. Chỉ dải báo (hiện vài phút trước trần) dựng lại mỗi 15 giây.
+                TimelineView(.periodic(from: .now, by: 15)) { _ in
+                    message(notice, recording: recording)
+                }
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+                .lineLimit(2)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 buttons(notice, recording: recording)
             }
             .padding(.leading, 16)

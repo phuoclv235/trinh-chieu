@@ -133,9 +133,12 @@ extension AppEnvironment {
 
     private func showSlideNumberNotice(_ text: String) {
         slideNumberNotice = text
+        // G36: so theo lần báo, không theo chữ: câu báo lặp lại thì hẹn tắt của lần trước không tắt sớm lần sau.
+        slideNumberNoticeToken &+= 1
+        let token = slideNumberNoticeToken
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(Self.slideNumberNoticeSeconds))
-            if self?.slideNumberNotice == text { self?.slideNumberNotice = nil }
+            if self?.slideNumberNoticeToken == token { self?.slideNumberNotice = nil }
         }
     }
 }

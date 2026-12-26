@@ -109,7 +109,17 @@ struct ServicePlanPanel: View {
         case .addNote: environment.addTextItem(header: false, text: promptText)
         case .rename(let id): environment.setText(promptText, for: id)
         case .renamePlan: environment.renamePlan(promptText)
-        case .startTime: environment.setPlannedStart(promptText)
+        case .startTime:
+            // G34: gõ sai thì hỏi lại kèm lời báo, không bỏ qua lặng lẽ. Đợi hộp cũ đóng hẳn rồi mới mở lại.
+            let typed = promptText
+            guard !environment.setPlannedStart(typed) else { return }
+            var retry = prompt
+            retry.message = "Hệ thống chưa hiểu giờ “\(typed)”. Gõ giờ và phút, ví dụ 8:50."
+            retry.initial = typed
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                show(retry)
+            }
         case .renameTemplate(let id): environment.renamePlanTemplate(id, to: promptText)
         }
     }

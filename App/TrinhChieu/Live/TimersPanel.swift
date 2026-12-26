@@ -384,8 +384,9 @@ struct TimersPanel: View {
         }
         if value < warnBelow {
             return Status(
-                value: text, detail: String(localized: "còn dưới 2 phút"), lamp: .steady(Palette.late),
-                valueColor: Palette.late)
+                value: text, detail: timer.isRunning ? String(localized: "còn dưới 2 phút") : detail,
+                // G41: đang dừng thì đèn tắt, chỉ chữ giữ màu vàng: không trông như đang chạy.
+                lamp: timer.isRunning ? .steady(Palette.late) : .off, valueColor: Palette.late)
         }
         return Status(value: text, detail: detail, lamp: lamp, valueColor: Palette.text)
     }

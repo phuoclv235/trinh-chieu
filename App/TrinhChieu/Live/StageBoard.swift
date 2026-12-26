@@ -15,6 +15,8 @@ struct StageBoard: View {
     @State private var isSaving = false
     @State private var saveName = ""
     @State private var showsMotion = false
+    /// G16: bố cục đang chờ hỏi lại trước khi xoá.
+    @State private var removingPreset: StagePreset?
 
     /// Bốn bố cục của Bảng theo phím `1` đến `4`.
     static let layouts: [(kind: StageLayoutKind, title: String)] = [
@@ -263,7 +265,7 @@ struct StageBoard: View {
                     .buttonStyle(ControlButtonStyle(small: true))
                     .contextMenu {
                         Button(role: .destructive) {
-                            environment.library?.removeStagePreset(preset.id)
+                            removingPreset = preset
                         } label: {
                             Text("Xoá bố cục này")
                         }
@@ -287,6 +289,10 @@ struct StageBoard: View {
             .padding(.horizontal, 14)
         }
         .frame(height: 44)
+        .confirmingDelete(
+            $removingPreset, title: { UIText.s("Xoá bố cục “%@”?", "\($0.name)") },
+            message: String(localized: "Sân khấu đang chiếu không đổi. Không hoàn tác được."),
+            perform: { environment.library?.removeStagePreset($0.id) })
     }
 
     private func saveForm(_ meeting: ZoomMeetingController) -> some View {

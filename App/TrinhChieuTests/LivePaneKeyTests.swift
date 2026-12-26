@@ -43,6 +43,10 @@ struct LivePaneKeyTests {
         #expect(MediaKeySelection.moved(from: 9, count: 7, columns: 3, dx: 1, dy: 0) == 0)
         #expect(MediaKeySelection.moved(from: 0, count: 0, columns: 3, dx: 1, dy: 0) == nil)
         #expect(MediaKeySelection.moved(from: 2, count: 4, columns: 0, dx: 0, dy: 1) == 3)
+        // G29: hàng cuối bấm ↓ thì đứng yên.
+        #expect(MediaKeySelection.moved(from: 6, count: 7, columns: 3, dx: 0, dy: 1) == 6)
+        #expect(MediaKeySelection.moved(from: 3, count: 6, columns: 3, dx: 0, dy: 1) == 3)
+        #expect(MediaKeySelection.moved(from: 4, count: 7, columns: 3, dx: 0, dy: 1) == 6)
         #expect(MediaKeySelection.columns(width: 600, cardWidth: 180) == 3)
         #expect(MediaKeySelection.columns(width: 100, cardWidth: 180) == 1)
         #expect(MediaKeySelection.columns(width: 0, cardWidth: 180) == 1)

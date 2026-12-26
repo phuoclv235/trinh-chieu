@@ -47,6 +47,8 @@ struct ZoomRoomsPopover: View {
     @State private var clientSecret = ""
     @State private var note: String?
     @State private var confirmsLeave = false
+    /// G16: phòng đang chờ hỏi lại trước khi xoá.
+    @State private var removingRoom: ZoomRoom?
 
     private static let credentialsHint =
         String(localized: "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. ")
@@ -67,6 +69,10 @@ struct ZoomRoomsPopover: View {
         }
         .frame(width: 420)
         .background(Palette.bgOverlay)
+        .confirmingDelete(
+            $removingRoom, title: { UIText.s("Xoá phòng “%@”?", "\($0.name)") },
+            message: String(localized: "Mã phòng và mật khẩu đã cất của phòng này mất khỏi máy. Không hoàn tác được."),
+            perform: { meeting.remove($0.id) })
     }
 
     // MARK: Phòng đã lưu
@@ -77,6 +83,13 @@ struct ZoomRoomsPopover: View {
             if meeting.book.rooms.isEmpty {
                 Text("Chưa lưu phòng nào. Dán lời mời ở Phòng tạm và đánh dấu Lưu.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            // G11: đang ở phòng tạm (không lưu) thì vẫn có hàng của nó, có nút Rời phòng; trước đây không còn nút Rời
+            // ở đâu mà mọi nút Vào bị khoá.
+            if let current = meeting.currentRoom,
+                !meeting.book.recent.contains(where: { $0.meetingNumber == current.meetingNumber })
+            {
+                roomRow(current, meeting: meeting)
             }
             ForEach(meeting.book.recent) { room in
                 roomRow(room, meeting: meeting)
@@ -135,7 +148,7 @@ struct ZoomRoomsPopover: View {
         .padding(.horizontal, 8)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isCurrent ? Palette.accentSoft : .clear))
         .contextMenu {
-            Button("Xoá phòng này") { meeting.remove(room.id) }.disabled(isCurrent)
+            Button("Xoá phòng này") { removingRoom = room }.disabled(isCurrent)
         }
     }
 

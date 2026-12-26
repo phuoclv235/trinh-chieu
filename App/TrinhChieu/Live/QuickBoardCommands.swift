@@ -32,6 +32,8 @@ extension AppEnvironment {
         guard let board = library?.quickBoard else { return }
         if let item = board.pinned.first(where: { QuickBoardEdit.sameTarget($0.target, target) }) {
             unpinQuickItem(item.id)
+        } else if board.pinned.count >= QuickBoard.maxPinned {
+            noteQuickBoardFull()
         } else {
             editQuickBoard { $0.append(QuickItem(target: target)) }
         }
@@ -41,6 +43,13 @@ extension AppEnvironment {
     func toggleSlidePin(_ entry: SequencedSlide) {
         guard let document = entry.presentationID else { return }
         toggleQuickPin(.slide(document: document, slideID: entry.slide.id))
+    }
+
+    /// G26: bảng đã đủ ô thì nói rõ ở màn Trực tiếp, không lặng lẽ bỏ qua lần ghim.
+    private func noteQuickBoardFull() {
+        slideAttachNotice = SlideAttachNotice(
+            text: UIText.s("Bảng bấm nhanh đã đủ %@ ô. Gỡ bớt một ô rồi ghim lại.", "\(QuickBoard.maxPinned)"),
+            canUndo: false)
     }
 
     func unpinQuickItem(_ id: UUID) {
@@ -126,7 +135,10 @@ extension AppEnvironment {
             moveQuickItem(existing.id, to: index)
             return true
         }
-        guard board.pinned.count < QuickBoard.maxPinned else { return false }
+        guard board.pinned.count < QuickBoard.maxPinned else {
+            noteQuickBoardFull()
+            return false
+        }
         let item = QuickItem(target: target)
         editQuickBoard { items in
             items.insert(item, at: min(max(index, 0), items.count))

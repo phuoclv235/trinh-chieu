@@ -70983,6 +70983,226 @@
           }
         }
       }
+    },
+    "Bảng bấm nhanh đã đủ %@ ô. Gỡ bớt một ô rồi ghim lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quick board already has %@ cells. Remove one, then pin again."
+          }
+        }
+      }
+    },
+    "Hiện phụ đề dịch trên %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show translated captions on %@"
+          }
+        }
+      }
+    },
+    "Ẩn phụ đề dịch trên %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide translated captions on %@"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa hiểu giờ “%@”. Gõ giờ và phút, ví dụ 8:50.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn’t read the time “%@”. Type hours and minutes, for example 8:50."
+          }
+        }
+      }
+    },
+    "Mã phòng và mật khẩu đã cất của phòng này mất khỏi máy. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved meeting ID and passcode for this room are removed from this Mac. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Mở lưới trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open slide grid"
+          }
+        }
+      }
+    },
+    "Nguồn đang lên màn: xoá thì hình rời màn ngay. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This source is live: deleting it takes the picture off screen right away. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Sân khấu đang chiếu không đổi. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stage on screen stays as it is. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Thiết lập của nguồn mất hẳn, không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source’s settings are removed for good. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Vị trí nhớ và ảnh của nó mất khỏi Hệ thống. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preset and its picture are removed from the system. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Xoá bố cục “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete layout “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá camera “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete camera “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá kiểu “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete style “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá nguồn “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete source “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá phòng “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete room “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá vị trí “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete preset “%@”?"
+          }
+        }
+      }
+    },
+    "Đã tạo vòng %@ trang; bỏ %@ media cuối vì vòng tối đa %@ trang.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created a %@-slide loop; left out the last %@ media because a loop holds at most %@ slides."
+          }
+        }
+      }
+    },
+    "Để trống thì LED không hiện chữ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to show no text on the LED"
+          }
+        }
+      }
+    },
+    "Đồng hồ đang dùng kiểu này về kiểu mặc định. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clocks using this style go back to the default style. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Mẫu này đã bị xoá ở nơi khác. Bấm “Lưu thành mẫu mới” để giữ thay đổi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This template was deleted elsewhere. Click “Save as new template” to keep your changes."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -181,6 +181,8 @@ struct CaptureSourceCard: View {
     let source: InputSource
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
+    /// G16: xoá nguồn hỏi lại trước (quy chuẩn chung mục 6.3), nói rõ khi nguồn đang lên màn.
+    @State private var removing: InputSource?
 
     var body: some View {
         let sources = environment.captureSources
@@ -321,7 +323,7 @@ struct CaptureSourceCard: View {
                 source.kind.isCamera ? UIText.s("Xoá camera “%@”", "\(source.name)") : String(localized: "Xoá nguồn"),
                 role: .destructive
             ) {
-                environment.removeCaptureSource(source.id)
+                removing = source
             }
         }
         .help(Text(verbatim: "\(source.name) · \(state.hint ?? state.text)"))
@@ -329,6 +331,18 @@ struct CaptureSourceCard: View {
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
         // `.onTapGesture` không nhận AXPress: VoiceOver và điều khiển trợ năng bấm thẻ qua hành động mặc định này.
         .accessibilityAction { environment.toggleCaptureSource(source.id) }
+        // Dải hỏi xoá nằm ngoài phần tử trợ năng gộp của thẻ để VoiceOver bấm riêng được Giữ lại, Xoá.
+        .confirmingDelete(
+            $removing,
+            title: {
+                $0.kind.isCamera
+                    ? UIText.s("Xoá camera “%@”?", "\($0.name)") : UIText.s("Xoá nguồn “%@”?", "\($0.name)")
+            },
+            message: isLive
+                ? String(localized: "Nguồn đang lên màn: xoá thì hình rời màn ngay. Không hoàn tác được.")
+                : String(localized: "Thiết lập của nguồn mất hẳn, không hoàn tác được."),
+            perform: { environment.removeCaptureSource($0.id) }
+        )
     }
 
     /// Tiền tố chuỗi kéo thẻ Nguồn vào (thả lên hàng Nền, Lớp phủ của ô Lớp là lên lớp đó).

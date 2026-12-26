@@ -26,6 +26,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 
 | Tệp | Nội dung |
 | --- | --- |
+| `ConfirmDelete.swift` | `confirmingDelete`, `ConfirmDeleteBar`: dải hỏi lại "Xoá … ?" (Giữ lại / Xoá) nằm ngay trong khối, không phải hộp thoại nên phím trình chiếu vẫn chạy; tự tắt sau 10 giây. Dùng khi xoá kiểu đồng hồ, vị trí PTZ, bố cục Sân khấu, phòng Zoom, camera và nguồn vào |
 | `MainToolbar.swift` | `MainToolbar`, `ModeSwitcher`, `ToolbarClock`, `PaletteLauncher`, `StateToggleLabel`, `RehearsalToggle`, ...: Thanh công cụ tự vẽ của cửa sổ chính (mẫu `design/live.html`): chế độ, ô mở Bảng lệnh, giờ thật, chỉ báo khung hình, Tập dượt, Đóng băng, ẩn hiện dải màn hình. |
 | `MainWindow.swift` | `RootView`, `LibraryProblemView`, `MainWindowView`: Gốc của cửa sổ chính: khởi động, các trạng thái lỗi khi mở, rồi cửa sổ làm việc. |
 | `OutputPreview.swift` | `OutputPreview`, `PreviewHostView`, `OutputPreviewCard`, `MiniOutputPreview`, `BlindZoneGuide`, `FloatingPreviewCorner`, ...: Gắn lớp xem trước của lõi dựng hình (`RenderEngine.previewLayer`) vào cây lớp của giao diện. |
