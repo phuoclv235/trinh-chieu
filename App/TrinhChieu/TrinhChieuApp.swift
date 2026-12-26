@@ -169,6 +169,13 @@ struct TrinhChieuApp: App {
         Settings {
             if launch.mode == .node {
                 NodeModeSettingsView()
+            } else if launch.mode == nil {
+                // Dò lỗi 25/12, E25: chưa chọn chế độ thì môi trường chưa khởi động; ⌘, không mở Cài đặt đầy đủ.
+                Text("Chọn chế độ chạy ở cửa sổ chính trước, rồi mở lại Cài đặt.")
+                    .font(Typography.body)
+                    .foregroundStyle(Palette.text2)
+                    .padding(32)
+                    .frame(width: 420)
             } else {
                 SettingsView()
                     .environment(environment)

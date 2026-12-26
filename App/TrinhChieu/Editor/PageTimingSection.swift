@@ -316,7 +316,7 @@ struct PageTimingSection: View {
                 Button {
                     start(.recording)
                 } label: {
-                    Text(verbatim: track == nil ? "Ghi nhịp" : "Ghi lại")
+                    Text(verbatim: track == nil ? String(localized: "Ghi nhịp") : String(localized: "Ghi lại"))
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(mediaID == nil || steps.isEmpty)

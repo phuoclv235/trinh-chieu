@@ -72303,6 +72303,105 @@
           }
         }
       }
+    },
+    "Chọn chế độ chạy ở cửa sổ chính trước, rồi mở lại Cài đặt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how to run in the main window first, then open Settings again."
+          }
+        }
+      }
+    },
+    "Sang trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change slide"
+          }
+        }
+      }
+    },
+    "Khung Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media panel"
+          }
+        }
+      }
+    },
+    "Đang ghi hình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording is in progress."
+          }
+        }
+      }
+    },
+    "Gỡ “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove “%@”?"
+          }
+        }
+      }
+    },
+    "Mã ghép %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing code %@"
+          }
+        }
+      }
+    },
+    "Lần cuối: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seen: %@"
+          }
+        }
+      }
+    },
+    "Sửa mẫu: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit theme: %@"
+          }
+        }
+      }
+    },
+    "Lưu mẫu “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save theme “%@”?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

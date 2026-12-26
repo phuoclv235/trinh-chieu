@@ -115,7 +115,7 @@ struct DevicesSettingsTab: View {
             }
         }
         .alert(
-            Text(verbatim: "Gỡ “\(removing?.name ?? "")”?"),
+            Text(verbatim: UIText.s("Gỡ “%@”?", removing?.name ?? "")),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             presenting: removing
         ) { device in
@@ -347,10 +347,13 @@ struct DevicesSettingsTab: View {
                     .help(Text(verbatim: device.name))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: "Lần cuối: " + RemoteSettingsText.lastSeen(device.lastSeen, connected: online, now: now))
-                .font(Typography.caption).foregroundStyle(Palette.text2)
-                .lineLimit(1)
-                .frame(width: 180, alignment: .leading)
+            Text(
+                verbatim: UIText.s(
+                    "Lần cuối: %@", RemoteSettingsText.lastSeen(device.lastSeen, connected: online, now: now))
+            )
+            .font(Typography.caption).foregroundStyle(Palette.text2)
+            .lineLimit(1)
+            .frame(width: 180, alignment: .leading)
             Button("Đổi tên") {
                 renameText = device.name
                 renaming = device

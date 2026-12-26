@@ -302,7 +302,7 @@ extension AppEnvironment {
             presentationEditing.heldChanges = draft.presentation
             presentationEditing.restoredAt = draft.savedAt
             presentationEditing.externalChange = true
-            editor.apply({ $0 = draft.presentation }, actionName: "Khôi phục bản nháp")
+            editor.apply({ $0 = draft.presentation }, actionName: String(localized: "Khôi phục bản nháp"))
             presentationEditing.lyricsRevision &+= 1
             keepSelectionValid()
         case .restorable(let draft):
@@ -313,7 +313,7 @@ extension AppEnvironment {
                 presentationEditing.holdsLive = true
                 presentationEditing.restoredAt = draft.savedAt
             }
-            editor.apply({ $0 = draft.presentation }, actionName: "Khôi phục bản nháp")
+            editor.apply({ $0 = draft.presentation }, actionName: String(localized: "Khôi phục bản nháp"))
             presentationEditing.lyricsRevision &+= 1
             keepSelectionValid()
         }
@@ -515,7 +515,7 @@ extension AppEnvironment {
             // Ô Soạn nhanh của bộ Nội dung: chữ không đổi thì không sinh bước hoàn tác.
             let merged = ContentText.merge(text, into: current)
             guard merged != current else { return }
-            editor.apply({ $0 = merged }, actionName: "Soạn nhanh")
+            editor.apply({ $0 = merged }, actionName: String(localized: "Soạn nhanh"))
             keepSelectionValid()
             return
         }

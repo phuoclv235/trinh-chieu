@@ -304,7 +304,7 @@ struct EditorLibraryPane: View {
 
     private var emptyTitle: String {
         if !query.isEmpty { return String(localized: "Không có kết quả") }
-        return shelf == .songs ? "Chưa có bài hát" : "Chưa có nội dung"
+        return shelf == .songs ? String(localized: "Chưa có bài hát") : String(localized: "Chưa có nội dung")
     }
 
     private var emptyMessage: String {
@@ -509,7 +509,7 @@ struct EditorLibraryPane: View {
             id: entry.id.uuidString, leading: .symbol(ContentKindStyle.symbol(kind)), title: entry.title,
             subtitle: ContentKindStyle.name(kind) + (entry.inPlan ? String(localized: " · trong chương trình") : ""),
             source: .presentation(id: entry.id, arrangementID: nil),
-            kindLabel: entry.classification.pinned ? "Giữ lâu dài" : date)
+            kindLabel: entry.classification.pinned ? String(localized: "Giữ lâu dài") : date)
     }
 
     static func row(for presentation: Presentation, classification: ContentClassification) -> LibraryRow {

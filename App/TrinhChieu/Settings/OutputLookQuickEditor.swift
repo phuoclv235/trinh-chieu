@@ -180,8 +180,8 @@ struct OutputLookQuickEditor: View {
         case .foreground: return String(localized: "Lớp phủ")
         case .clip: return String(localized: "Clip/Ảnh")
         case .input(let source):
-            if source == .zoomWindow { return "Nguồn Zoom" }
-            if source == .mainCamera { return "Camera chính" }
+            if source == .zoomWindow { return String(localized: "Nguồn Zoom") }
+            if source == .mainCamera { return String(localized: "Camera chính") }
             return source.isCamera ? "Camera" : UIText.s("Nguồn vào %@", "\(source.rawValue)")
         case .image: return String(localized: "Ảnh")
         case .color: return String(localized: "Mảng màu")
