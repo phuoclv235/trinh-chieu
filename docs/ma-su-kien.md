@@ -46,6 +46,8 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | --- | --- | --- | --- |
 | `render-001` | cảnh báo | Một đầu ra rớt khung hình | Tắt bớt nguồn vào, hiệu ứng không cần; lặp lại thì gửi gói chẩn đoán. |
 | `render-002` | lỗi | Một đầu ra đứng khung | Đầu ra giữ khung cuối; bấm lại trang, lặp lại thì gửi gói chẩn đoán. |
+| `render-003` | cảnh báo | Ghi hình, gửi Zoom hay Hình chia sẻ đang bỏ khung: bên nhận chậm | Đầu ra màn không ảnh hưởng. Kiểm ổ ghi còn trống và tải máy; lặp lại thì gửi gói chẩn đoán. |
+| `render-004` | tin | Ghi hình, gửi Zoom hay Hình chia sẻ giao khung lại |  |
 
 ## `output`
 
