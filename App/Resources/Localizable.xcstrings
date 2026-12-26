@@ -72138,6 +72138,17 @@
           }
         }
       }
+    },
+    "tệp nặng %@ MB, quá giới hạn %@ MB của nhập tài liệu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file is %@ MB, over the %@ MB import limit"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
