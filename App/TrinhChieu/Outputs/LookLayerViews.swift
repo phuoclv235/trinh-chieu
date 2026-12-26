@@ -39,9 +39,10 @@ enum LookLayerText {
 
     static let full =
         UIText.s(
-            "Đã đủ %@ vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K ",
-            "\(LookEditing.maximumRegions)")
-        + String(localized: "chạy đều khi Zoom đang mở.")
+            """
+            Đã đủ %@ vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K chạy đều \
+            khi Zoom đang mở.
+            """, "\(LookEditing.maximumRegions)")
 
     /// Ghi chú khi đã đủ vùng làm mờ, nêu tên các vùng đang mờ.
     static func blurFull(_ names: [String]) -> String {

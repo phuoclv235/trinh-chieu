@@ -100,7 +100,7 @@ struct HelpArticle: Identifiable, Equatable, Sendable {
     }
 
     /// Đầu dòng liệt kê bài liên quan: bài tiếng Việt và bài tiếng Anh (TQ.1).
-    private static let seeAlsoPrefixes = ["Xem thêm:", "See also:"]
+    private static let seeAlsoPrefixes = [String(localized: "Xem thêm:"), "See also:"]
 
     /// `12. Bấm …` → `Bấm …`; dòng không phải bước thì `nil`.
     private static func stepText(_ line: String) -> String? {

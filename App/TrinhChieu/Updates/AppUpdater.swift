@@ -85,13 +85,11 @@ import os
                 "Hệ thống sẽ thoát, thay bản %@ bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá ",
                 "\(currentVersion)")
             + String(
-                localized:
-                    "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó ")
-            + String(
-                localized:
-                    "với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại "
-            )
-            + String(localized: "bản trước.")
+                localized: """
+                    API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó \
+                    với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại \
+                    bản trước.
+                    """)
         alert.addButton(withTitle: String(localized: "Quay về bản trước"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }

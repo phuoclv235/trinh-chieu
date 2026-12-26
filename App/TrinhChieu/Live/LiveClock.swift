@@ -61,8 +61,8 @@ struct LiveClockBlock: View {
     static func punctualityText(_ punctuality: Punctuality) -> String {
         switch punctuality {
         case .onTime: return String(localized: "On time")
-        case .early(let minutes) where minutes >= 60: return String(localized: "Sớm ") + spanText(minutes: minutes)
-        case .late(let minutes) where minutes >= 60: return String(localized: "Trễ ") + spanText(minutes: minutes)
+        case .early(let minutes) where minutes >= 60: return UIText.s("Sớm %@", spanText(minutes: minutes))
+        case .late(let minutes) where minutes >= 60: return UIText.s("Trễ %@", spanText(minutes: minutes))
         case .early(let minutes): return String(format: String(localized: "%lld min early"), minutes)
         case .late(let minutes): return String(format: String(localized: "%lld min late"), minutes)
         }

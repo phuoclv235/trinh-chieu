@@ -71280,6 +71280,864 @@
           }
         }
       }
+    },
+    "Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; không có nhãn thì chia theo khoảng trống giữa các đoạn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the Vietnamese lyrics here. The system recognizes Verse, Chorus, Ending; without labels, it splits on blank lines between sections."
+          }
+        }
+      }
+    },
+    "Dán lời vào đây. Lời tiếng Anh ở cuối mỗi đoạn, hoặc sau một dòng chỉ có //, là lời dịch của đoạn đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the lyrics here. English lyrics at the end of each section, or after a line with only //, are that section's translation."
+          }
+        }
+      }
+    },
+    "Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản nháp. Lời bạn dán sẽ được gửi tới dịch vụ AI của Anthropic.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the Vietnamese and English lyrics to AI (Claude Sonnet 5.5) to break lines and pair them. The result is still a draft. The lyrics you paste will be sent to Anthropic's AI service."
+          }
+        }
+      }
+    },
+    "Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, người phụ trách. Mỗi mục một dòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the service plan here: time, item name, hymn number, Scripture passage, person in charge. One item per line."
+          }
+        }
+      }
+    },
+    "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy bản đang chiếu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the draft and next time you open this song, the system restores exactly where you were editing. The congregation still sees the version on screen."
+          }
+        }
+      }
+    },
+    "Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng thường ngày ở buổi nhóm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The theme's text sits over the background running on the Background layer (video, image) without covering it. This is the everyday setup for services."
+          }
+        }
+      }
+    },
+    "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\nNgài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\nNgài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh."
+          }
+        }
+      }
+    },
+    "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta."
+          }
+        }
+      }
+    },
+    "Tệp có thể chưa chép xong hoặc bị hỏng khi gửi. Bạn nhờ người gửi xuất lại gói, hoặc chép lại từ ổ USB.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file may not have finished copying or was damaged in transit. Ask the sender to export the bundle again, or copy it again from the USB drive."
+          }
+        }
+      }
+    },
+    "Giữ cả hai: bản trong gói thêm “(bản sao)”. Thay: bản cũ vào Thùng rác của thư viện, lấy lại được trong 30 ngày.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep both: the bundle's copy gets “(copy)”. Replace: the old one goes to the library Trash, recoverable for 30 days."
+          }
+        }
+      }
+    },
+    "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A camera set to Always ready runs whenever the system is open; other cameras and capture sources only run while in a look live (LED wall, picture sent to Zoom, recording, preview) · cameras do not count toward the 2 capture sources"
+          }
+        }
+      }
+    },
+    "Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không phát. Tắt Tập dượt để quay lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Rehearsal, then show the item: only the preview changes, the LED wall stays as is, music does not play. Turn off Rehearsal to go back."
+          }
+        }
+      }
+    },
+    "Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), nhả cảnh chồng mà mục đã bật.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only restores what this item changed, and not what you changed by hand while the item was showing or what the next item sets itself. Music always fades out. Timers are not restored. Lights: restore the previous base cue (if the next item does not set one), release the stacked cues the item turned on."
+          }
+        }
+      }
+    },
+    "Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. Bạn sửa vòng sau như sửa một bài bình thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system builds a self-looping presentation from the media you chose, one slide per media. Later you edit the loop like a normal song."
+          }
+        }
+      }
+    },
+    "Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. Không có gì tự đổi trên màn LED. (mặc định)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The loop keeps running, the timer stops at 00:00, and the control screen shows a warning. Nothing changes on the LED wall automatically. (default)"
+          }
+        }
+      }
+    },
+    "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. Hệ thống cất vào Keychain của máy này, không ghi ra tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the Client ID and Client Secret of the Meeting SDK app on Zoom Marketplace. The system stores them in this Mac's Keychain, never in a file."
+          }
+        }
+      }
+    },
+    "Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, không soạn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only replays the host's picture on screens plugged into this Mac, like a lobby TV. No library, no editing."
+          }
+        }
+      }
+    },
+    "Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy này và tự dựng hình ra màn của nó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Macs on the same local network run the system in Node mode, receive looks from this Mac and render the picture to their own screens"
+          }
+        }
+      }
+    },
+    "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: only copies media of the open service plan, the Quick board and what is live. While LIVE is on, it copies one file at a time, slowed down so it doesn't compete with the service"
+          }
+        }
+      }
+    },
+    "Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép hiện ở đầu trang này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair another Mac: open the system on that Mac and choose Node mode. Pairing requests appear at the top of this page."
+          }
+        }
+      }
+    },
+    "Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc Màn hình nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A node is another Mac on the same network that replays the Main output, Broadcast window or Stage display to the screen plugged into it: lobby TV, overflow room projector, stage display at the back of the hall."
+          }
+        }
+      }
+    },
+    "Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề Authorization: Bearer …). Mã chỉ hiện một lần; mất thì gỡ và tạo mã mới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy this code into Companion (Generic HTTP module, header Authorization: Bearer …). The code is shown only once; if lost, remove it and create a new one."
+          }
+        }
+      }
+    },
+    " Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Check that the device is on (projector: “Network standby”), the address is right and it's on the same network as this Mac."
+          }
+        }
+      }
+    },
+    "Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only lines that hint at Scripture are sent to Claude to guess the verse, at most 120 times an hour, a few thousand đồng per service at most. Suggestion cards are labeled \"Paraphrase\". Takes effect from the next time listening starts."
+          }
+        }
+      }
+    },
+    "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. Bàn đèn cũ chạy như thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: the system doesn't open the USB-DMX cable, sends nothing to the lights, and the Live screen has no Lights panel. The old lighting console works as usual."
+          }
+        }
+      }
+    },
+    "Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nháy. Một CC chỉ làm một việc: CC đã gán cho cần thì không gán làm nút được nữa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faders only take control once moved past the current level, so touching a fader doesn't flash the lights. One CC does one job: a CC assigned to a fader can't also be a button."
+          }
+        }
+      }
+    },
+    "Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng ← → ↑ ↓ dịch 1 điểm ảnh, giữ ⇧ dịch 10.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the four white dots to match the real screen's edges. Select a corner and use ← → ↑ ↓ to move 1 pixel, hold ⇧ to move 10."
+          }
+        }
+      }
+    },
+    "Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện ảnh thử, nhưng khó khớp mép hơn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning on the Grid test pattern replaces the live picture until you press Done. You can adjust without the test pattern, but matching the edges is harder."
+          }
+        }
+      }
+    },
+    "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The LIVE button detaches the LED wall from the Main output. Turn this on: keep a black window on the LED wall. Off (default): hand the screen back to macOS so other windows can go there."
+          }
+        }
+      }
+    },
+    "Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shield screen holds the last frame on the LED wall and stage display, then reopens the system to the same slide. Turn off if the shield screen misbehaves: if the system crashes, the output screens go back to the Mac desktop as before."
+          }
+        }
+      }
+    },
+    "Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, không cần cài ứng dụng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phones and tablets on the same Wi-Fi open the control page in a browser, no need to install an app"
+          }
+        }
+      }
+    },
+    "Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi có mạng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The presentation Mac isn't on a network. The presentation keeps running normally; phones reconnect automatically when the network returns."
+          }
+        }
+      }
+    },
+    "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì không mở lại được tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the password can read the API keys: keep the two in different places. If you forget the password the file can't be opened again."
+          }
+        }
+      }
+    },
+    "Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. Tệp được mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file contains API keys, service context, interpretation settings, Zoom and Broadcast window, text styles. The file is encrypted with the password you set below; the new Mac needs this exact password to import."
+          }
+        }
+      }
+    },
+    "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a key to change it, “+” to add another key, “Assign button” to assign a MIDI button or OSC address. Menu keys like ⌘L, ⌘R stay fixed; add extra keys for them in the Status group."
+          }
+        }
+      }
+    },
+    "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp tạm trống vì bản xem trước chỉ hiện ở một chỗ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on this Mac, the service plan file is not changed. While this panel is open, the Stage display panel on the Live screen is temporarily empty because the preview can only show in one place."
+          }
+        }
+      }
+    },
+    "macOS đang hỏi quyền đọc khoá trong Keychain. Zoom, phiên dịch tạm chờ; bấm Luôn cho phép trong hộp hỏi để chạy tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is asking for permission to read a key in the Keychain. Zoom and interpretation are waiting; click Always Allow in the prompt to continue."
+          }
+        }
+      }
+    },
+    "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại bản trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API keys stay as they are. If the new version converted files to a new format, the old copy of each file sits next to it with a .bak extension.\n\nNext check, the new version will be offered again: press \"Skip this version\" if you want to stay on the previous version."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa mở được cổng %@ để nhận trả về của Zoom (có thể ứng dụng khác đang dùng). Thử lại sau ít giây.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't open port %@ to receive Zoom's redirect (another app may be using it). Try again in a few seconds."
+          }
+        }
+      }
+    },
+    "trạng thái %@ · %@ người dự · tiêu điểm %@ · ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "status %@ · %@ attendees · spotlight %@ · "
+          }
+        }
+      }
+    },
+    "%@ vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. Bấm ⌘Z ngay sau đó để lấy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to the trash for 30 days. Songs, Scripture and media stay in the library. Press ⌘Z right after to bring it back."
+          }
+        }
+      }
+    },
+    "tối đa %@ camera · 2 nguồn bắt hình cùng lúc · %@ camera%@ · %@ nguồn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to %@ cameras · 2 capture sources at once · %@ cameras%@ · %@ sources"
+          }
+        }
+      }
+    },
+    "%@ bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ songs or plan items use this theme. Choose a theme to replace it. Press Undo right after to bring back both the theme and the songs' previous themes."
+          }
+        }
+      }
+    },
+    "Đã lưu Kênh %@, loa này chỉ có %@ kênh: đang phát ra 1–2. Cắm lại bàn trộn là tự về %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Channel %@, this speaker has only %@ channels: playing on 1–2. Plug the mixer back in and it returns to %@ automatically."
+          }
+        }
+      }
+    },
+    "Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở “%@”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrote %@ items. The old settings were backed up (with the password just entered) at “%@”; open that file with Import settings to put things back as they were."
+          }
+        }
+      }
+    },
+    "Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao lưu trước khi ghi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported at %@. Tick the groups to write; unticked groups stay as they are on this Mac. The current settings are backed up before writing."
+          }
+        }
+      }
+    },
+    "Cổng OSC%@ không mở được (%@). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng khác ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OSC port%@ couldn't be opened (%@). Another app may be using this port. Switch to another port in Settings › Devices. The presentation keeps running normally."
+          }
+        }
+      }
+    },
+    "Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. Phần còn lại vẫn chạy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The main bridge lost connection. The LED holds the last frame, reconnecting, attempt %@. The rest keeps running."
+          }
+        }
+      }
+    },
+    "Đã tới giờ nhóm (%@). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. Bấm mục kế khi bạn sẵn sàng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service time (%@). The pre-service loop is still running, the LED screen hasn't changed. Press the next item when you are ready."
+          }
+        }
+      }
+    },
+    "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy việc nào. Esc huỷ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press a button, key or fader on the plugged-in MIDI controller%@. This press doesn't run any action. Esc cancels."
+          }
+        }
+      }
+    },
+    "%@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). Chọn địa chỉ khác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ belongs to the fixed address table /trinhchieu/… (already in use). Choose another address."
+          }
+        }
+      }
+    },
+    "Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn gỡ?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removing %@ leaves “Next page” without a wireless clicker key (→, PageDown). Remove anyway?"
+          }
+        }
+      }
+    },
+    "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy “%@” thay vì việc này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned %@. When the Stage board is open, key %@ runs “%@” instead of this."
+          }
+        }
+      }
+    },
+    "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn giữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned %@%@. The button only works while %@ is plugged in; it stays assigned after you unplug and plug it back in."
+          }
+        }
+      }
+    },
+    "Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; việc không an toàn cho remote sẽ bị bỏ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned OSC address %@. Runs when Receive OSC commands is on in Settings › Devices; actions that aren't safe for remote will be dropped."
+          }
+        }
+      }
+    },
+    "Đã đủ %@ vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K chạy đều khi Zoom đang mở.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already %@ regions. Delete one to add a new region. This limit keeps the 4K LED screen running smoothly while Zoom is open."
+          }
+        }
+      }
+    },
+    "Ảnh thử %@ sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. Trình chiếu vẫn chạy bên dưới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test image %@ will replace the picture on the LED until you turn it off. The congregation will see the test image. The presentation keeps running underneath."
+          }
+        }
+      }
+    },
+    "%@. Bấm Sao lưu ngay ở Cài đặt › Sao lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Press Back up now in Settings › Backup"
+          }
+        }
+      }
+    },
+    "%@. Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Check the camera's network cable and power, then click Send test in Settings › Devices"
+          }
+        }
+      }
+    },
+    "đã %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ elapsed"
+          }
+        }
+      }
+    },
+    "quá %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over"
+          }
+        }
+      }
+    },
+    "Mốc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marker %@"
+          }
+        }
+      }
+    },
+    "Chỗ sáng nhất của nền chỉ đạt tương phản %@:1 với chữ trắng (cần 4,5:1). Tăng Độ tối hay chọn màu trầm hơn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The brightest part of the background only reaches %@:1 contrast against white text (4.5:1 needed). Increase Darkness or pick a deeper color."
+          }
+        }
+      }
+    },
+    "Gỡ Dải Zoom khỏi LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the Zoom strip from the LED: a row of attendee tiles under the LED wall, slide text moves up (⌃⌘U)"
+          }
+        }
+      }
+    },
+    "Đưa Dải Zoom lên LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the Zoom strip on the LED: a row of attendee tiles under the LED wall, slide text moves up (⌃⌘U)"
+          }
+        }
+      }
+    },
+    "Sớm %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ early"
+          }
+        }
+      }
+    },
+    "Trễ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ late"
+          }
+        }
+      }
+    },
+    "%@ (tự chọn)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (automatic)"
+          }
+        }
+      }
+    },
+    "%@. ⌥L bật tắt Lặp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. ⌥L toggles Loop"
+          }
+        }
+      }
+    },
+    "Hệ thống đã đưa về khung đầy để màn không mất hình. Kéo lại từng góc, mỗi lần một ít.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system reset to the full frame so the screen keeps its picture. Drag each corner again, a little at a time."
+          }
+        }
+      }
+    },
+    "Cảnh vào thùng rác của thư viện, lấy lại được. Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The look goes to the library trash and can be restored. The LED screen switches to \"Full screen\" if it is using this look."
+          }
+        }
+      }
+    },
+    "Bản nháp lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft from %@"
+          }
+        }
+      }
+    },
+    "%@ đang chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ running"
+          }
+        }
+      }
+    },
+    "Thay đổi áp cho %@ bài đang dùng mẫu này và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định. Trang đang lên màn đổi theo ngay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes apply to the %@ songs using this theme and to every new song and Scripture passage that uses the default theme. The slide on screen updates right away."
+          }
+        }
+      }
+    },
+    "Thay đổi áp cho %@ bài đang dùng mẫu này. Trang đang lên màn đổi theo ngay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes apply to the %@ songs using this theme. The slide on screen updates right away."
+          }
+        }
+      }
+    },
+    " Còn %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " %@ left."
+          }
+        }
+      }
+    },
+    "Khách tự khai tên “%@”, bản %@. Chạy trên chính máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest named themself “%@”, version %@. Running on this Mac."
+          }
+        }
+      }
+    },
+    "Khách tự khai tên “%@”. Chạy trên chính máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest named themself “%@”. Running on this Mac."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

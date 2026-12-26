@@ -196,7 +196,7 @@ private struct SaveMeter: View {
             HStack(spacing: 8) {
                 Lamp(style: .idle)
                 Text(
-                    verbatim: heldAt.map { String(localized: "Bản nháp lúc ") + Self.time($0) }
+                    verbatim: heldAt.map { UIText.s("Bản nháp lúc %@", Self.time($0)) }
                         ?? String(localized: "Bản nháp"))
             }
             .font(Typography.numberSmall)

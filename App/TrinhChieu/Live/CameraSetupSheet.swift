@@ -302,10 +302,11 @@ struct CameraSetupSheet: View {
                 Text(verbatim: NodeHostText.nodeCameraFormatHint).font(.system(size: 11))
                     .foregroundStyle(Palette.text3)
             }
-            toggle("Lật gương", .constant(false), hint: NodeHostText.nodeCameraMirrorHint).disabled(true)
-            toggle("Luôn sẵn sàng", $keepWarm, hint: NodeHostText.nodeCameraKeepWarmHint)
+            toggle(String(localized: "Lật gương"), .constant(false), hint: NodeHostText.nodeCameraMirrorHint).disabled(
+                true)
+            toggle(String(localized: "Luôn sẵn sàng"), $keepWarm, hint: NodeHostText.nodeCameraKeepWarmHint)
             cutoutControls
-            toggle("Camera chính", $isMain, hint: NodeHostText.nodeCameraMainHint)
+            toggle(String(localized: "Camera chính"), $isMain, hint: NodeHostText.nodeCameraMainHint)
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(NodeHostText.nodeCameraFacts, id: \.self) { fact in
                     Text(verbatim: fact).font(.system(size: 11)).foregroundStyle(Palette.text3)
@@ -332,9 +333,9 @@ struct CameraSetupSheet: View {
                 Text("Chỉ hiện định dạng từ 24 khung trở lên.").font(.system(size: 11))
                     .foregroundStyle(Palette.text3)
             }
-            toggle("Lật gương", $mirrored, hint: nil)
+            toggle(String(localized: "Lật gương"), $mirrored, hint: nil)
             toggle(
-                "Luôn sẵn sàng", $keepWarm,
+                String(localized: "Luôn sẵn sàng"), $keepWarm,
                 hint:
                     String(
                         localized:
@@ -342,7 +343,7 @@ struct CameraSetupSheet: View {
                     ))
             cutoutControls
             toggle(
-                "Camera chính", $isMain,
+                String(localized: "Camera chính"), $isMain,
                 hint: String(
                     localized: "Bố cục có vùng “Camera chính” dùng camera này. Đổi camera chính là mọi bố cục đổi theo."
                 ))

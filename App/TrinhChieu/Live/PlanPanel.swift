@@ -1231,11 +1231,11 @@ struct LiveItemClock: View {
 
     static func text(duration: Double?, elapsed: Double) -> (text: String, isOver: Bool) {
         let elapsed = max(0, elapsed)
-        guard let duration, duration > 0 else { return (String(localized: "đã ") + LayerRow.clock(elapsed), false) }
+        guard let duration, duration > 0 else { return (UIText.s("đã %@", LayerRow.clock(elapsed)), false) }
         if elapsed > duration {
-            return (String(localized: "quá ") + LayerRow.clock(elapsed - duration), true)
+            return (UIText.s("quá %@", LayerRow.clock(elapsed - duration)), true)
         }
-        return (String(localized: "còn ") + LayerRow.clock(duration - elapsed), false)
+        return (UIText.s("còn %@", LayerRow.clock(duration - elapsed)), false)
     }
 }
 

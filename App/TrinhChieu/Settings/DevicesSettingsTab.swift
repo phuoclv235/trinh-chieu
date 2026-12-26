@@ -38,8 +38,11 @@ struct DevicesSettingsTab: View {
             SettingsGroup { midiList }
             footnote(
                 systemImage: "keyboard",
-                "Gán nút cho từng việc ở thẻ Phím tắt › Gán nút. Rút bàn ra cắm lại thì nút chạy tiếp, không phải gán "
-                    + "lại.")
+                String(
+                    localized:
+                        "Gán nút cho từng việc ở thẻ Phím tắt › Gán nút. Rút bàn ra cắm lại thì nút chạy tiếp, không phải gán "
+                )
+                    + String(localized: "lại."))
             SectionHeader(
                 title: "Cần gạt MIDI", systemImage: "slider.vertical.3", detail: "Kéo cần trên bàn để chỉnh mức đèn.")
             SettingsGroup { MIDIFaderList() }
@@ -52,15 +55,23 @@ struct DevicesSettingsTab: View {
             SettingsGroup { oscRows }
             footnote(
                 systemImage: "lock",
-                "OSC không có mật khẩu: ai trong cùng Wi-Fi cũng gửi được. Vì vậy chỉ nhận các việc an toàn như remote "
-                    + "(sang trang, xoá lớp, Cảnh, Thao tác nhanh), không nhận Khoá hay đổi đầu ra. Nên dùng Wi-Fi "
-                    + "riêng của ban kỹ thuật. Bảng địa chỉ OSC: docs/giao-thuc-osc.md.")
+                String(
+                    localized:
+                        "OSC không có mật khẩu: ai trong cùng Wi-Fi cũng gửi được. Vì vậy chỉ nhận các việc an toàn như remote "
+                )
+                    + String(
+                        localized:
+                            "(sang trang, xoá lớp, Cảnh, Thao tác nhanh), không nhận Khoá hay đổi đầu ra. Nên dùng Wi-Fi "
+                    )
+                    + String(localized: "riêng của ban kỹ thuật. Bảng địa chỉ OSC: docs/giao-thuc-osc.md."))
             SectionHeader(
                 title: "Bộ điều khiển", systemImage: "square.grid.3x3", detail: "Stream Deck và bộ điều khiển khác.")
             SettingsGroup { controllerList }
             footnote(
                 systemImage: "slider.horizontal.3",
-                "Bitfocus Companion (Stream Deck), kịch bản gọi /api/v1/do bằng mã này. Mã tính vào trần "
+                String(
+                    localized:
+                        "Bitfocus Companion (Stream Deck), kịch bản gọi /api/v1/do bằng mã này. Mã tính vào trần ")
                     + UIText.s("%@ thiết bị cùng điện thoại ở thẻ Từ xa.", "\(PairingRegistry.Limits().maxDevices)"))
             SectionHeader(
                 title: "Thiết bị ngoài", systemImage: "videoprojector",
@@ -68,9 +79,17 @@ struct DevicesSettingsTab: View {
             SettingsGroup { externalList }
             footnote(
                 systemImage: "antenna.radiowaves.left.and.right",
-                "Hệ thống gửi lệnh tới các thiết bị này khi chạy hành động “Gửi lệnh ra thiết bị” ở trang, mục hay Thao "
-                    + "tác nhanh. Thiết bị tắt hay mất mạng thì buổi nhóm vẫn chạy, chỉ có một dòng báo nhẹ. Tập dượt "
-                    + "không gửi lệnh. grandMA2 vẫn chạy đèn như cũ; Hệ thống chỉ gửi dòng lệnh qua Telnet.")
+                String(
+                    localized:
+                        "Hệ thống gửi lệnh tới các thiết bị này khi chạy hành động “Gửi lệnh ra thiết bị” ở trang, mục hay Thao "
+                )
+                    + String(
+                        localized:
+                            "tác nhanh. Thiết bị tắt hay mất mạng thì buổi nhóm vẫn chạy, chỉ có một dòng báo nhẹ. Tập dượt "
+                    )
+                    + String(
+                        localized:
+                            "không gửi lệnh. grandMA2 vẫn chạy đèn như cũ; Hệ thống chỉ gửi dòng lệnh qua Telnet."))
         }
         .sheet(item: $editingDevice) { edit in
             ExternalDeviceEditor(edit: edit) { editingDevice = nil }
@@ -509,10 +528,11 @@ private struct ControllerTokenSheet: View {
             Text(
                 verbatim:
                     String(
-                        localized:
-                            "Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề Authorization: Bearer …). Mã chỉ hiện một "
-                    )
-                    + String(localized: "lần; mất thì gỡ và tạo mã mới.")
+                        localized: """
+                            Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề Authorization: Bearer …). Mã chỉ \
+                            hiện một \
+                            lần; mất thì gỡ và tạo mã mới.
+                            """)
             )
             .font(Typography.body).foregroundStyle(Palette.text2)
             .fixedSize(horizontal: false, vertical: true)

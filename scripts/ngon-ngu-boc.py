@@ -90,6 +90,9 @@ def parse_params(s):
         out.append((None if label == "_" else label, typ.strip()))
     return out
 
+LOCAL = defaultdict(list)  # (tệp, tên hàm) -> chữ ký khai báo trong chính tệp đó
+
+
 def build_index():
     idx = defaultdict(list)
     files = list(APP.rglob("*.swift")) + [f for f in (ROOT / "Packages").rglob("*.swift") if "/Sources/" in str(f)]
@@ -102,6 +105,7 @@ def build_index():
                 elif m_text[j] == ")": d -= 1
                 j += 1
             idx[m.group(1)].append(parse_params(text[start:j-1]))
+            LOCAL[(p, m.group(1))].append(idx[m.group(1)][-1])
         # struct/class: thuộc tính lưu + init
         for m in re.finditer(r"^([ \t]*)(?:[\w@()]+[ \t]+)*(?:struct|class|enum|actor)[ \t]+(\w+)[^{\n]*\{", m_text, re.M):
             indent = len(m.group(1)); name = m.group(2)
@@ -218,7 +222,9 @@ def main():
                     elif callee and callee[0].isupper() and callee not in idx and not bare:
                         decision = "wrap" if re.search(r"[?:]|\?\?", rest) and False else None
                     if decision is None:
-                        sigs = idx.get(callee, [])
+                        # Hàm cùng tên khai báo trong chính tệp thì dùng chữ ký đó (vd. `hint(_ text: String)` riêng
+                        # của một bảng, trong khi tệp khác có `hint(_ text: LocalizedStringKey)`).
+                        sigs = LOCAL.get((path, callee)) or idx.get(callee, [])
                         if callee == "init" and m_text[k:k+1] == "." and call_labels:
                             sigs = [sig for sigs_ in idx.values() for sig in sigs_
                                     if call_labels <= {l for (l, _) in sig if l}]

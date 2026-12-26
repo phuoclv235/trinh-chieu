@@ -182,8 +182,10 @@ struct StageBoard: View {
         if case .reconnecting(let attempt) = meeting.status {
             noticeBar(
                 systemImage: "exclamationmark.triangle.fill", tint: Palette.late,
-                text: UIText.s("Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. ", "\(attempt)")
-                    + String(localized: "Phần còn lại vẫn chạy."))
+                text: UIText.s(
+                    """
+                    Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. Phần còn lại vẫn chạy.
+                    """, "\(attempt)"))
         } else if meeting.board.state.isLocked, waiting > 0 {
             HStack(spacing: 8) {
                 noticeBar(
@@ -606,12 +608,12 @@ struct StageMotionPanel: View {
         let motion = meeting.stageMotion
         VStack(alignment: .leading, spacing: 12) {
             Text("Chuyển động Sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
-            row("Kiểu", Self.options(StageMotionStyle.allCases, \.title), \.style, motion)
-            row("Tốc độ", Self.options(StageMotion.paces, \.title), \.pace, motion)
+            row(String(localized: "Kiểu"), Self.options(StageMotionStyle.allCases, \.title), \.style, motion)
+            row(String(localized: "Tốc độ"), Self.options(StageMotion.paces, \.title), \.pace, motion)
                 .disabled(motion.style == .cut)
                 .opacity(motion.style == .cut ? 0.5 : 1)
-            row("Khe giữa ô", Self.options(StageGap.allCases, \.title), \.gap, motion)
-            row("Bo góc", Self.options(StageCorner.allCases, \.title), \.corner, motion)
+            row(String(localized: "Khe giữa ô"), Self.options(StageGap.allCases, \.title), \.gap, motion)
+            row(String(localized: "Bo góc"), Self.options(StageCorner.allCases, \.title), \.corner, motion)
             HStack {
                 Text("Lưu bố cục thì giữ cả chuyển động này.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)

@@ -121,11 +121,10 @@ struct InterpretationSettingsTab: View {
     private var paraphraseDetail: String {
         if hasAnthropicKey == false { return "Cần khoá Anthropic (menu Phiên dịch › Đặt khoá Anthropic…)." }
         return String(
-            localized:
-                "Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, ")
-            + String(
-                localized:
-                    "dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp.")
+            localized: """
+                Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, \
+                dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp.
+                """)
     }
 
     private var saveTranscriptBinding: Binding<Bool> {

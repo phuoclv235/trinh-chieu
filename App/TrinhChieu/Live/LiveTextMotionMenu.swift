@@ -11,8 +11,8 @@ struct LiveTextMotionMenu: View {
 
     var body: some View {
         Menu {
-            item("Theo mẫu", .theme)
-            item("Tắt (Mờ chéo)", .off)
+            item(String(localized: "Theo mẫu"), .theme)
+            item(String(localized: "Tắt (Mờ chéo)"), .off)
             Divider()
             ForEach(TextMotion.Kind.allCases, id: \.self) { kind in
                 item(kind.title, .fixed(TextMotion(kind: kind, pace: pace)))

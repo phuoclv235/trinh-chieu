@@ -160,8 +160,10 @@ extension AppEnvironment {
         alert.messageText = String(localized: "Màn LED đang chiếu chương trình")
         alert.informativeText =
             UIText.s(
-                "Ảnh thử %@ sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. ", "\(pattern.title)")
-            + String(localized: "Trình chiếu vẫn chạy bên dưới.")
+                """
+                Ảnh thử %@ sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. Trình \
+                chiếu vẫn chạy bên dưới.
+                """, "\(pattern.title)")
         let cancel = alert.addButton(withTitle: String(localized: "Huỷ"))
         let show = alert.addButton(withTitle: String(localized: "Hiện ảnh thử trên LED"))
         show.hasDestructiveAction = true

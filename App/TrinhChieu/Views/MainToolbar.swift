@@ -86,7 +86,7 @@ struct RemoteIndicator: View {
             // Tiếng Anh cần số ít riêng ("1 phone"); UIText.s không có quy tắc số nhiều.
             let summary =
                 count == 1
-                ? UIText.t("1 điện thoại đang điều khiển từ xa")
+                ? UIText.t(String(localized: "1 điện thoại đang điều khiển từ xa"))
                 : UIText.s("%@ điện thoại đang điều khiển từ xa", "\(count)")
             Button {
                 settingsTab = SettingsTab.remote.rawValue

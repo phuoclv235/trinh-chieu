@@ -298,8 +298,8 @@ struct TimersPanel: View {
     }
 
     @ViewBuilder private var otherChips: some View {
-        chip("Tới giờ…") { askTargetTime() }
-        chip("Đếm lên") { environment.send(.setTimer(selected, .countUp)) }
+        chip(String(localized: "Tới giờ…")) { askTargetTime() }
+        chip(String(localized: "Đếm lên")) { environment.send(.setTimer(selected, .countUp)) }
     }
 
     private func chip(_ title: String, action: @escaping () -> Void) -> some View {

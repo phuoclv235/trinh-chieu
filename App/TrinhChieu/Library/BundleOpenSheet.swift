@@ -184,10 +184,10 @@ struct BundleOpenSheet: View {
             note(
                 "exclamationmark.triangle", lead: message,
                 rest: String(
-                    localized:
-                        "Tệp có thể chưa chép xong hoặc bị hỏng khi gửi. Bạn nhờ người gửi xuất lại gói, hoặc chép lại "
-                )
-                    + String(localized: "từ ổ USB."), tint: Palette.late)
+                    localized: """
+                        Tệp có thể chưa chép xong hoặc bị hỏng khi gửi. Bạn nhờ người gửi xuất lại gói, hoặc chép lại \
+                        từ ổ USB.
+                        """), tint: Palette.late)
         }
     }
 
@@ -205,7 +205,7 @@ struct BundleOpenSheet: View {
                 conflicts(summary)
             }
             if !summary.additions.isEmpty {
-                section("Sẽ thêm", icon: "plus") {
+                section(String(localized: "Sẽ thêm"), icon: "plus") {
                     rows(summary.additions) { _ in EmptyView() }
                 }
             }
@@ -220,11 +220,14 @@ struct BundleOpenSheet: View {
 
     private func counts(_ summary: BundleImportSummary) -> some View {
         HStack(spacing: 1) {
-            count(summary.addCount, "Sẽ thêm", summary.addBreakdown)
-            count(summary.unchangedCount, "Đã có, giống hệt", "Bỏ qua, không chép lại")
+            count(summary.addCount, String(localized: "Sẽ thêm"), summary.addBreakdown)
             count(
-                summary.conflictCount, "Trùng, khác nội dung",
-                summary.conflictCount > 0 ? "Bạn chọn cách xử lý bên dưới" : "Không có",
+                summary.unchangedCount, String(localized: "Đã có, giống hệt"),
+                String(localized: "Bỏ qua, không chép lại"))
+            count(
+                summary.conflictCount, String(localized: "Trùng, khác nội dung"),
+                summary.conflictCount > 0
+                    ? String(localized: "Bạn chọn cách xử lý bên dưới") : String(localized: "Không có"),
                 late: summary.conflictCount > 0)
         }
         .background(Palette.line)
@@ -280,9 +283,10 @@ struct BundleOpenSheet: View {
             note(
                 "arrow.uturn.backward", lead: "",
                 rest: String(
-                    localized:
-                        "Giữ cả hai: bản trong gói thêm “(bản sao)”. Thay: bản cũ vào Thùng rác của thư viện, lấy lại ")
-                    + String(localized: "được trong 30 ngày."), tint: Palette.text3)
+                    localized: """
+                        Giữ cả hai: bản trong gói thêm “(bản sao)”. Thay: bản cũ vào Thùng rác của thư viện, lấy lại \
+                        được trong 30 ngày.
+                        """), tint: Palette.text3)
         }
     }
 

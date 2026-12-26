@@ -185,12 +185,12 @@ struct LEDOutputPanel: View {
         let pattern = environment.outputs.testPatterns[.program]
         VStack(alignment: .leading, spacing: 10) {
             Text("Màn LED").font(Typography.bodyStrong).foregroundStyle(Palette.text)
-            row("Màn gắn") {
+            row(String(localized: "Màn gắn")) {
                 Text(verbatim: displayText)
                     .font(Typography.control).foregroundStyle(Palette.text2)
                     .lineLimit(1).truncationMode(.middle)
             }
-            row("Live", detail: "Gắn màn LED; tắt là chỉ xem trước") {
+            row("Live", detail: String(localized: "Gắn màn LED; tắt là chỉ xem trước")) {
                 Toggle(
                     isOn: Binding(
                         get: { environment.isMainOutputLive }, set: { environment.setMainOutputLive($0) })
@@ -199,7 +199,7 @@ struct LEDOutputPanel: View {
                 }
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
-            row("Khi Live tắt", detail: "Để màn LED đen thay vì nhả màn") {
+            row(String(localized: "Khi Live tắt"), detail: String(localized: "Để màn LED đen thay vì nhả màn")) {
                 Toggle(
                     isOn: Binding(
                         get: { environment.settings.value.holdBlackWhenLiveOff },
@@ -209,13 +209,13 @@ struct LEDOutputPanel: View {
                 }
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
-            row("Vạch phần khuất", detail: "Phần dưới LED dễ bị che") {
+            row(String(localized: "Vạch phần khuất"), detail: String(localized: "Phần dưới LED dễ bị che")) {
                 Toggle(isOn: $showsBlindZoneGuide) {
                     Text("Hiện vạch phần khuất")
                 }
                 .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
-            row("Ảnh thử") {
+            row(String(localized: "Ảnh thử")) {
                 Menu {
                     Button {
                         environment.requestTestPattern(nil, for: .program)

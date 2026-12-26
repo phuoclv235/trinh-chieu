@@ -445,11 +445,17 @@ struct ThemeEditorWindow: View {
         case .save:
             guard let theme, let library = environment.library else { return "" }
             let usage = library.themeUsage(theme.id)
-            var text = UIText.s("Thay đổi áp cho %@ bài đang dùng mẫu này", "\(usage.presentationTotal)")
             if library.isDefaultTheme(theme.id) {
-                text += String(localized: " và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định")
+                return UIText.s(
+                    """
+                    Thay đổi áp cho %@ bài đang dùng mẫu này và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định. \
+                    Trang đang lên màn đổi theo ngay.
+                    """,
+                    "\(usage.presentationTotal)")
             }
-            return text + String(localized: ". Trang đang lên màn đổi theo ngay.")
+            return UIText.s(
+                "Thay đổi áp cho %@ bài đang dùng mẫu này. Trang đang lên màn đổi theo ngay.",
+                "\(usage.presentationTotal)")
         case .saveAsNew:
             return "Mẫu \"\(saved?.name ?? "")\" giữ nguyên. Đặt tên cho mẫu mới:"
         case .discard:

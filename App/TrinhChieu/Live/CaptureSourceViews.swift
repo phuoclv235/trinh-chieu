@@ -572,17 +572,18 @@ enum InputSourcesText {
     /// "tối đa 2 camera · 2 nguồn bắt hình cùng lúc · 0 camera · 1 nguồn".
     static func budget(cameras: Int, viaNode: Int = 0, captures: Int) -> String {
         let node = viaNode > 0 ? UIText.s(" · %@ qua máy con", "\(viaNode)") : ""
-        return UIText.s("tối đa %@ camera · 2 nguồn bắt hình cùng lúc · ", "\(NodeUplinkBudget.maxCameras)")
-            + UIText.s("%@ camera%@ · %@ nguồn", "\(cameras)", "\(node)", "\(captures)")
+        return UIText.s(
+            "tối đa %@ camera · 2 nguồn bắt hình cùng lúc · %@ camera%@ · %@ nguồn", "\(NodeUplinkBudget.maxCameras)",
+            "\(cameras)", "\(node)", "\(captures)")
     }
 
     static let budgetHelp =
         String(
-            localized:
-                "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có trong cảnh "
-        )
-        + String(
-            localized: "đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình")
+            localized: """
+                Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có \
+                trong cảnh \
+                đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình
+                """)
 }
 
 /// Ô vẽ nét đứt của hai thẻ Thêm: đúng khung 16:9 của thẻ nguồn, phủ hết bề ngang ô lưới, để mọi thẻ thẳng hàng.
@@ -731,13 +732,13 @@ struct CaptureSourceSheet: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if let image {
                             fact(
-                                "Cỡ hình ra",
+                                String(localized: "Cỡ hình ra"),
                                 UIText.s(
                                     "%@ × %@ (ảnh thử)", "\(Int(Double(image.width) * crop.width))",
                                     "\(Int(Double(image.height) * crop.height))")
                             )
                         }
-                        fact("Mất hình", String(localized: "giữ khung cuối 5 giây rồi trống"))
+                        fact(String(localized: "Mất hình"), String(localized: "giữ khung cuối 5 giây rồi trống"))
                         Text("Không lấy tiếng của ứng dụng").font(.system(size: 11))
                             .foregroundStyle(Palette.text3)
                     }

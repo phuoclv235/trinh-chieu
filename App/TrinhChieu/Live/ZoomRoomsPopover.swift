@@ -51,8 +51,11 @@ struct ZoomRoomsPopover: View {
     @State private var removingRoom: ZoomRoom?
 
     private static let credentialsHint =
-        String(localized: "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. ")
-        + String(localized: "Hệ thống cất vào Keychain của máy này, không ghi ra tệp.")
+        String(
+            localized: """
+                Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. \
+                Hệ thống cất vào Keychain của máy này, không ghi ra tệp.
+                """)
 
     var body: some View {
         let meeting = environment.zoomMeeting

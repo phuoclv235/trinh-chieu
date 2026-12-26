@@ -13,11 +13,13 @@ struct ServiceLogReportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             facts
-            section("Dòng thời gian", note: String(localized: "bấm một mục để mở bộ trình chiếu")) { timeline }
+            section(String(localized: "Dòng thời gian"), note: String(localized: "bấm một mục để mở bộ trình chiếu")) {
+                timeline
+            }
             HStack(alignment: .top, spacing: 24) {
-                section("Bài hát đã dùng", note: nil) { songs }
+                section(String(localized: "Bài hát đã dùng"), note: nil) { songs }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                section("Sự cố và ghi chú", note: nil) { incidents }
+                section(String(localized: "Sự cố và ghi chú"), note: nil) { incidents }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
@@ -47,16 +49,18 @@ struct ServiceLogReportView: View {
         }
         return HStack(spacing: 12) {
             fact(
-                "Thời lượng", value: ServiceLogFormat.duration(actualTotal),
+                String(localized: "Thời lượng"), value: ServiceLogFormat.duration(actualTotal),
                 note: plannedTotal.map { UIText.s("dự kiến %@", "\(ServiceLogFormat.duration($0))") }
                     ?? String(localized: "không có giờ dự kiến"))
             fact(
-                "Lệch giờ", value: drifts.isEmpty ? "–" : ServiceLogFormat.drift(totalDrift),
+                String(localized: "Lệch giờ"), value: drifts.isEmpty ? "–" : ServiceLogFormat.drift(totalDrift),
                 note: lateNote.isEmpty ? String(localized: "không mục nào lố quá 2 phút") : lateNote,
                 isLate: totalDrift > Self.lateThreshold)
-            fact("Bài hát", value: "\(report.songs.count)", note: String(localized: "đếm bài lên màn từ 20 giây"))
             fact(
-                "Sự cố", value: "\(report.incidents.count)",
+                String(localized: "Bài hát"), value: "\(report.songs.count)",
+                note: String(localized: "đếm bài lên màn từ 20 giây"))
+            fact(
+                String(localized: "Sự cố"), value: "\(report.incidents.count)",
                 note: incidentParts.isEmpty ? String(localized: "không có") : incidentParts.joined(separator: ", "))
         }
     }

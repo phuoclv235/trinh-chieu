@@ -77,10 +77,11 @@ struct EditorCloseDialog: View {
             Text(
                 verbatim:
                     String(
-                        localized:
-                            "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy "
-                    )
-                    + String(localized: "bản đang chiếu.")
+                        localized: """
+                            Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng \
+                            vẫn thấy \
+                            bản đang chiếu.
+                            """)
             )
             .font(Typography.body)
             .foregroundStyle(Palette.text2)

@@ -85,10 +85,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
                     "%@ mục, trong đó %@ khoá API, ra tệp “%@”. Ai có cả tệp và ", "\(entries.count)", "\(keys)",
                     "\(url.lastPathComponent)")
                     + String(
-                        localized:
-                            "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì "
-                    )
-                    + String(localized: "không mở lại được tệp.")
+                        localized: """
+                            mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì \
+                            không mở lại được tệp.
+                            """)
                     + Self.passcodeNote)
         case .failure(let error):
             await inform(String(localized: "Không xuất được cấu hình"), Self.message(error))
@@ -188,8 +188,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let failed = apply(entries)
         let written = entries.count - failed.count
         var text =
-            UIText.s("Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở ", "\(written)")
-            + UIText.s("“%@”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ.", "\(backupURL.lastPathComponent)")
+            UIText.s(
+                """
+                Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở “%@”; mở tệp đó bằng \
+                Nhập cấu hình để trả lại như cũ.
+                """, "\(written)", "\(backupURL.lastPathComponent)")
         if !failed.isEmpty {
             text += " Không ghi được: \(failed.joined(separator: ", "))."
         }
@@ -617,10 +620,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             alert.informativeText =
                 (note.map { $0 + "\n\n" } ?? "")
                 + String(
-                    localized:
-                        "Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. Tệp được "
-                )
-                + String(localized: "mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.")
+                    localized: """
+                        Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. \
+                        Tệp được \
+                        mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.
+                        """)
             alert.addButton(withTitle: String(localized: "Chọn nơi lưu…"))
             alert.addButton(withTitle: String(localized: "Huỷ"))
             let first = Self.secureField(
@@ -658,9 +662,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         alert.messageText = UIText.s("Nhập cấu hình từ “%@”", "\(bundle.sourceDevice)")
         alert.informativeText =
             UIText.s(
-                "Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao ",
-                "\(when)")
-            + String(localized: "lưu trước khi ghi.")
+                """
+                Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại \
+                được sao lưu trước khi ghi.
+                """, "\(when)")
             + (environment.isShowingOnProgram ? String(localized: " Đang chiếu: thay đổi có hiệu lực ngay.") : "")
         alert.addButton(withTitle: String(localized: "Ghi đè các mục đã chọn"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
