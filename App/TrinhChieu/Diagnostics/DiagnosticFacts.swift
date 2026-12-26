@@ -15,6 +15,12 @@ enum DiagnosticFacts {
         "search.meaning", "TCNodePlayoutMs", "TCNodeFarMaxMbps", "TCNodeStandbyAfter",
     ]
 
+    /// Trường bật tắt hay số trong khối `app.settings.v1` được vào `cau-hinh.json` (ghi với tiền tố `app.`).
+    static let allowedAppSettings: Set<String> = [
+        "advanceToNextItem", "broadcastSendInputs", "broadcastTextMotion", "curtainEnabled", "holdBlackWhenLiveOff",
+        "mainOutputAttached", "textMotionBurst", "zoomBackdrop",
+    ]
+
     static func machine(appVersion: String, osVersion: String) -> DiagnosticSummary.Machine {
         let info = ProcessInfo.processInfo
         return DiagnosticSummary.Machine(
@@ -48,18 +54,33 @@ enum DiagnosticFacts {
             guard let value = defaults.object(forKey: key) else { continue }
             if let number = value as? NSNumber { object[key] = number }
         }
+        // Cài đặt chính nằm gọn trong một khối JSON (`app.settings.v1`); lấy các trường bật tắt hay số trong danh sách.
+        if let data = defaults.data(forKey: "app.settings.v1"),  // = SettingsStore.key (MainActor)
+            let settings = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        {
+            for key in allowedAppSettings.sorted() {
+                if let number = settings[key] as? NSNumber { object["app.\(key)"] = number }
+            }
+        }
         return try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .prettyPrinted])
     }
 
-    /// Tên máy này, để bộ che đổi thành `máy-N` (cả tên có và không có `.local`).
+    /// Tên máy này, để bộ che đổi thành `máy-N`. Chỉ đọc nguồn không hỏi mạng: `ProcessInfo.hostName` và
+    /// `Host.current()` chờ tra DNS/mDNS, từng làm luồng chính đứng 35 giây (26/12) và trả tên khác nhau tuỳ lần.
     static func hostNames() -> [String] {
-        var names: [String] = []
-        // Không dùng `Host.current()`: có thể chờ tra tên trên mạng.
-        if let computer = SCDynamicStoreCopyComputerName(nil, nil) as String? { names.append(computer) }
-        let host = ProcessInfo.processInfo.hostName
-        names.append(host)
-        if host.hasSuffix(".local") { names.append(String(host.dropLast(".local".count))) }
-        return Array(Set(names.filter { $0.count >= 3 })).sorted { $0.count > $1.count }
+        DiagnosticRedactor.hostNameVariants([
+            SCDynamicStoreCopyComputerName(nil, nil) as String?,
+            SCDynamicStoreCopyLocalHostName(nil) as String?,
+            unixHostName(),
+        ])
+    }
+
+    /// `gethostname()`: đọc tên trong nhân, không hỏi mạng.
+    private static func unixHostName() -> String? {
+        var buffer = [CChar](repeating: 0, count: 256)
+        guard gethostname(&buffer, buffer.count) == 0 else { return nil }
+        let name = String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return name.isEmpty ? nil : name
     }
 
     private static func sysctlString(_ name: String) -> String? {

@@ -43,6 +43,28 @@ public struct DiagnosticRedactor: Sendable {
         self.hostNames = hostNames.filter { $0.count >= 2 }.sorted { $0.count > $1.count }
     }
 
+    /// Mọi dạng của tên máy cần che, từ các nguồn không hỏi mạng (tên máy tính, `LocalHostName`, `gethostname()`):
+    /// tên gốc, tên bỏ đuôi `.local` hay `.localdomain`, tên có thêm `.local`, và phần trước dấu chấm đầu tiên.
+    /// Cùng một máy có thể trả tên dài hay ngắn tuỳ lần (26/12), nên gộp hết để gói không lọt tên. Bỏ tên dưới 3 ký tự
+    /// và tên chung như `localhost`; tên dài đứng trước để che tên dài trước tên ngắn nằm trong nó.
+    public static func hostNameVariants(_ sources: [String?]) -> [String] {
+        var names = Set<String>()
+        for source in sources {
+            guard let raw = source?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { continue }
+            names.insert(raw)
+            var bare = raw
+            for suffix in [".localdomain", ".local", "."] where bare.lowercased().hasSuffix(suffix) {
+                bare = String(bare.dropLast(suffix.count))
+            }
+            names.insert(bare)
+            if !bare.contains(".") && !bare.contains(" ") { names.insert(bare + ".local") }
+            if let first = bare.split(separator: ".").first { names.insert(String(first)) }
+        }
+        let generic: Set<String> = ["localhost", "localhost.local", "local", "mac", "macbook", "imac"]
+        return names.filter { $0.count >= 3 && !generic.contains($0.lowercased()) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0 < $1 }
+    }
+
     private static func regex(_ pattern: String, _ options: NSRegularExpression.Options = []) -> NSRegularExpression? {
         return try? NSRegularExpression(pattern: pattern, options: options)
     }
