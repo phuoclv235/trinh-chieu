@@ -30,7 +30,7 @@ struct TextMotionOutgoingRenderTests {
         var all: [UInt8] { lock.withLock { values } }
     }
 
-    private func slide(id: Int, x: Int, textMotion: TextMotion?) -> RenderLayer {
+    private func slide(id: Int, x: Double, textMotion: TextMotion?) -> RenderLayer {
         RenderLayer(
             kind: .slide, contentID: SceneKit.id(id),
             items: [.color(.white, frame: PixelRect(x: x, y: 0, width: 960, height: 1080))], textMotion: textMotion)
