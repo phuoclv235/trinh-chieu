@@ -583,7 +583,15 @@ struct LivePlacementToolbar: View {
         alert.addButton(withTitle: String(localized: "Lưu vào Cảnh"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        environment.saveLivePlacementToLook(layer)
+        guard environment.saveLivePlacementToLook(layer) == .needsZoomRegion else { return }
+        let missing = NSAlert()
+        missing.messageText = String(localized: "Cảnh này chưa có vùng cho nguồn Zoom")
+        missing.informativeText = String(
+            localized:
+                "Hệ thống chỉ cập nhật vùng Cảnh đã có. Bạn mở trình soạn Cảnh, thêm vùng cho nguồn đang ở lớp Zoom rồi bấm Lưu vào Cảnh lại. Vị trí trực tiếp vẫn giữ."
+        )
+        missing.addButton(withTitle: String(localized: "Đóng"))
+        missing.runModal()
     }
 }
 
