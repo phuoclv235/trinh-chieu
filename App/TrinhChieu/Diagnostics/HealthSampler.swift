@@ -18,7 +18,12 @@ final class HealthSampler: @unchecked Sendable {
     private struct Shared {
         var dropped: [String: Int] = [:]
         var diskURL: URL?
+        /// Số đo 10 phút gần nhất, cho Bảng Tình trạng (không đọc lại đĩa).
+        var recent: [HealthSample] = []
     }
+
+    /// Số số đo giữ trong bộ nhớ: 10 phút.
+    static let recentLimit = 60
 
     private let log: HealthLog
     private let queue = DispatchQueue(label: "TrinhChieu.HealthSampler", qos: .utility)
@@ -77,6 +82,11 @@ final class HealthSampler: @unchecked Sendable {
         }
     }
 
+    /// Số đo 10 phút gần nhất, cũ trước (Bảng Tình trạng đọc mỗi 2 giây, chỉ một khoá ngắn).
+    func recentSamples() -> [HealthSample] {
+        shared.withLock { $0.recent }
+    }
+
     // MARK: - Trên `queue`
 
     private func sample() {
@@ -101,6 +111,10 @@ final class HealthSampler: @unchecked Sendable {
             thermal: Self.thermal(ProcessInfo.processInfo.thermalState), diskFreeGB: taken.disk.flatMap(Self.freeGB),
             droppedFrames: taken.dropped)
         log.record(sample)
+        shared.withLock { state in
+            state.recent.append(sample)
+            if state.recent.count > Self.recentLimit { state.recent.removeFirst(state.recent.count - Self.recentLimit) }
+        }
         let events = watch.observe(sample)
         if !events.isEmpty {
             for event in events { logger.warning("Sức khoẻ máy: \(event.code.rawValue, privacy: .public)") }

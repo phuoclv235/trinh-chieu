@@ -41,6 +41,20 @@ struct DiagnosticBundleTests {
         #expect(await journal.failureCount() == 0)
     }
 
+    @Test("Bảng Tình trạng thấy ngay sự kiện đang gộp, không chờ hết cửa sổ 10 giây")
+    func journalLive() async throws {
+        let dir = try TemporaryDirectory()
+        let journal = EventJournalStore(diagnosticsDirectory: dir.url, timeZone: Self.utc, now: { Self.start })
+        journal.record(event(.outputDisplayLost, at: 0, role: .display))
+        journal.record(event(.diagMark, at: 1))
+        let live = await journal.live()
+        #expect(live.map(\.code) == [.outputDisplayLost, .diagMark])
+        // Đọc trực tiếp không ghi đôi: sau khi xả, sổ vẫn chỉ có hai dòng.
+        await journal.flush()
+        #expect(await journal.events(since: Self.start).events.count == 2)
+        #expect(await journal.live().count == 2)
+    }
+
     @Test("Sổ hỏng, dòng cụt, tệp tên lạ: bỏ dòng hỏng, giữ phần còn lại, không xoá tệp lạ")
     func journalCorrupt() async throws {
         let dir = try TemporaryDirectory()

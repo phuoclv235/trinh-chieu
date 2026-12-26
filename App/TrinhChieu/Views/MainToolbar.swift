@@ -474,7 +474,10 @@ struct FrameMeter: View {
         .accessibilityLabel(Text("Frame rate"))
         .accessibilityValue(Text(verbatim: summary(health)))
         .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
-            FrameDetails(health: health)
+            FrameDetails(health: health) {
+                showsDetails = false
+                environment.diagnostics.openHealthBoard()
+            }
         }
     }
 
@@ -515,6 +518,8 @@ struct FrameMeter: View {
 
 private struct FrameDetails: View {
     let health: FrameHealth
+    /// "Mở Bảng Tình trạng" (TR.9, `⌥⌘I`).
+    let openBoard: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -534,6 +539,18 @@ private struct FrameDetails: View {
                     }
                 }
             }
+            Hairline()
+            Button(action: openBoard) {
+                HStack {
+                    Text("Mở Bảng Tình trạng")
+                    Spacer()
+                    Text(verbatim: "⌥⌘I").font(Typography.numberSmall).foregroundStyle(Palette.text3)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .font(Typography.control)
+            .foregroundStyle(Palette.text)
         }
         .padding(16)
         .frame(width: 300, alignment: .leading)

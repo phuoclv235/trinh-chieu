@@ -60,6 +60,8 @@ public enum ReservedChords {
             KeyChord(letter("M"), [.command, .option]): "Khung Media",
             KeyChord(letter("B"), [.command, .option]): UIText.t("Khung Thư viện"),
             KeyChord(letter("P"), [.command, .option]): UIText.t("Kiểm tra trước buổi nhóm"),
+            KeyChord(letter("I"), [.command, .option]): UIText.t("Bảng Tình trạng"),
+            KeyChord(letter("J"), [.command, .option]): UIText.t("Đánh dấu lúc này"),
             KeyChord(letter("G"), .option): UIText.t("Nhóm thư viện"),
             KeyChord(K.returnKey, .command): UIText.t("Áp dụng lên màn"),
             KeyChord(K.slash, []): UIText.t("Tìm trong Thư viện"),
