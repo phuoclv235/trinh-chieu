@@ -30,7 +30,9 @@ public struct ZoomRoom: Sendable, Hashable, Codable, Identifiable {
     }
 
     /// Khoá Keychain giữ mật khẩu của phòng.
-    public var passcodeKey: String { "zoom.room.\(id.uuidString)" }
+    public var passcodeKey: String { Self.passcodeKeyPrefix + id.uuidString }
+    /// Đầu tên khoá Keychain của mật mã phòng.
+    public static let passcodeKeyPrefix = "zoom.room."
 
     /// Số phòng nhóm như Zoom hiện: 9 số "123 456 789", 10 số "123 456 7890", 11 số "812 3456 7890".
     public var formattedNumber: String { Self.formatted(meetingNumber) }

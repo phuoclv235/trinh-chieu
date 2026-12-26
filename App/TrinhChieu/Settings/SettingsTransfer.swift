@@ -88,7 +88,8 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
                         localized:
                             "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì "
                     )
-                    + String(localized: "không mở lại được tệp."))
+                    + String(localized: "không mở lại được tệp.")
+                    + Self.passcodeNote)
         case .failure(let error):
             await inform(String(localized: "Không xuất được cấu hình"), Self.message(error))
         }
@@ -137,6 +138,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             return
         }
         var note: String?
+        var droppedPasscodes = 0
         var opened: (bundle: SettingsBundle, password: String)?
         while opened == nil {
             guard let password = await askPassword(note: note) else { return }
@@ -146,7 +148,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             switch result {
             case .success(let bundle):
                 var kept = bundle
-                if let group { kept.entries = bundle.entries.filter { $0.group == group } }
+                // Tệp cũ có mật mã phòng Zoom: đọc được, bỏ phần đó (E7), không tính là mục của bản mới hơn.
+                let passcodes = kept.entries.filter { Self.isRoomPasscodeEntry($0.id) }.count
+                kept.entries.removeAll { Self.isRoomPasscodeEntry($0.id) }
+                droppedPasscodes = passcodes
+                if let group { kept.entries = kept.entries.filter { $0.group == group } }
                 opened = (kept, password)
             case .failure(let error as SettingsTransferError) where error == .wrongPassword:
                 note = error.message
@@ -190,6 +196,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         }
         if preview.unknownCount > 0 {
             text += UIText.s(" Bỏ qua %@ mục của bản Hệ thống mới hơn.", "\(preview.unknownCount)")
+        }
+        if droppedPasscodes > 0 {
+            text += Self.passcodeNote
         }
         let reveal = await inform(
             String(localized: "Đã nhập cấu hình"), text, secondButton: String(localized: "Hiện bản sao lưu"))
@@ -257,7 +266,21 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         "anthropic": String(localized: "Khoá Anthropic (dịch bằng Claude)"),
         ZoomJWT.clientIDKey: String(localized: "Client ID của Zoom"),
         ZoomJWT.clientSecretKey: String(localized: "Client Secret của Zoom"),
+        ZoomBridgeKitInstaller.tokenName: String(localized: "Mã tải gói Cầu nối Zoom"),
     ]
+
+    /// Câu báo kèm hộp Xuất, Nhập: mật mã phòng Zoom không đi theo tệp (Phuoc chọn 26/12, E7).
+    static var passcodeNote: String {
+        String(
+            localized:
+                " Mật mã phòng Zoom không nằm trong tệp cấu hình: ở máy mới, bạn nhập lại mật mã trong Zoom › Phòng đã lưu."
+        )
+    }
+
+    /// Mục mật mã một phòng Zoom đã lưu (``ZoomRoom/passcodeKey``): không xuất, bỏ khi nhập tệp cũ.
+    static func isRoomPasscodeEntry(_ id: String) -> Bool {
+        id.hasPrefix(ID.secretPrefix + ZoomRoom.passcodeKeyPrefix)
+    }
 
     /// Mọi mã bản này biết ghi: các mục cố định và mọi khoá API có tên hợp lệ (ví dụ khoá Zoom sau này).
     private func knownIDs(_ bundle: SettingsBundle) -> Set<String> {
@@ -268,9 +291,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         return ID.fixed.union(secrets)
     }
 
-    /// Tên khoá trong Keychain: chữ thường, số, `-`, `_`, tối đa 40 ký tự. Chặn tệp sửa tay ghi tên lạ vào Keychain.
+    /// Tên khoá trong Keychain: chữ cái Latinh, số, `-`, `_`, tối đa 40 ký tự. Chặn tệp sửa tay ghi tên lạ vào Keychain.
+    /// Có chữ hoa vì mã tải gói Cầu nối Zoom tên `zoomKitToken`: trước đây xuất ra mà nhập không nhận, báo nhầm là mục
+    /// của bản mới hơn (dò lỗi 25/12, E7).
     private static func isValidKeyName(_ name: String) -> Bool {
-        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-_")
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
         return !name.isEmpty && name.count <= 40 && name.allSatisfy { allowed.contains($0) }
     }
 
@@ -280,8 +305,9 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         var entries: [SettingsEntry] = []
         // Mã làm mới đăng nhập Zoom (TZ.17) gắn với máy này: Zoom đổi mã sau mỗi lần dùng, hai máy dùng chung sẽ làm hỏng
         // nhau. Không đưa vào tệp cấu hình; máy mới đăng nhập lại một lần.
+        // Mật mã phòng Zoom cũng không đưa vào tệp (Phuoc chọn 26/12, E7): máy mới nhập lại trong Phòng đã lưu.
         let names = Set(await KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys)
-            .subtracting([ZoomAccount.refreshKey]).sorted()
+            .subtracting([ZoomAccount.refreshKey]).filter { !$0.hasPrefix(ZoomRoom.passcodeKeyPrefix) }.sorted()
         for name in names {
             guard let value = await KeychainSecrets.value(name) else { continue }
             entries.append(
