@@ -558,6 +558,7 @@ final class LayerCompositor {
         }
         for command in layer.commands {
             let resolved: DrawCommand
+            var lift = false
             switch command.source {
             case .texture:
                 resolved = command
@@ -571,6 +572,7 @@ final class LayerCompositor {
                 }
                 if let retain = frame.retain { retainedFrames.append(retain) }
                 resolved = Self.imageCommand(frame.texture, rect: command.rect, fit: fit)
+                lift = frame.lift
             case .input(let ref, let fit):
                 drawInput(
                     ref, fit: fit, rect: Self.posed(command.rect, pose), encoder: encoder, origin: origin,
@@ -584,9 +586,16 @@ final class LayerCompositor {
                 rect: Self.posed(resolved.rect, pose).offsetBy(dx: origin.x, dy: origin.y),
                 targetSize: targetSize,
                 fit: resolved.fit,
-                mask: mask
+                mask: lift ? Self.lifted(mask) : mask
             )
         }
+    }
+
+    /// Mặt nạ của lớp kèm cờ nâng tông HLG; lớp không có mặt nạ thì mặt nạ phủ khắp nơi.
+    static func lifted(_ mask: MaskParams?) -> MaskParams {
+        var lifted = mask ?? MaskParams(rect: CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6), radius: 0, opacity: 1)
+        lifted.lift = 1
+        return lifted
     }
 
     // MARK: - Chuyển động riêng (TB.5)

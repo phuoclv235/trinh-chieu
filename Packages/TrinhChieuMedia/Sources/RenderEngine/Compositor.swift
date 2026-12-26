@@ -1,5 +1,6 @@
 import CoreGraphics
 import CoreModel
+import Foundation
 import Metal
 import simd
 
@@ -13,11 +14,34 @@ struct QuadParams {
 }
 
 /// Mặt nạ bo góc của một lớp. Bố cục phải khớp struct `MaskParams` trong shader (32 byte).
+/// Nâng tông khung video HLG sau khi AVFoundation chuyển về Rec.709 (dò lỗi 25/12, M10). Bản Swift của `hlg_lift`
+/// trong shader, để test đối chiếu số; hằng số phải khớp. Chỉ áp cho video HLG (``VideoPlayerPool/isHLG(_:)``).
+enum HLGLift {
+    static let gain = 2.2
+    static let knee = 0.5
+
+    /// `value`: giá trị kênh đã mã hoá 0...1 (như BGRA đọc từ AVFoundation).
+    static func apply(_ value: Double) -> Double {
+        let a = (gain - 1) / (1 - knee)
+        let x = pow(max(value, 0), 2.4) * gain
+        let y: Double
+        if x > knee {
+            let t = (x - knee) / (gain - knee)
+            y = knee + (1 - knee) * t * (a + 1) / (t * a + 1)
+        } else {
+            y = x
+        }
+        return pow(min(max(y, 0), 1), 1 / 2.4)
+    }
+}
+
 public struct MaskParams: Sendable {
     var rect: SIMD4<Float>
     var radius: Float
     var opacity: Float
-    var pad: SIMD2<Float> = .zero
+    /// 1: khung video HLG, shader nâng tông theo ``HLGLift`` (dò lỗi 25/12, M10). 0: không đổi điểm ảnh nào.
+    var lift: Float = 0
+    var pad: Float = 0
     /// Độ sáng, tương phản, bão hoà, cờ bật (1) của chỉnh màu.
     var adjust = SIMD4<Float>(0, 1, 1, 0)
 
