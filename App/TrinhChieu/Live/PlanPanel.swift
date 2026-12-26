@@ -1199,14 +1199,24 @@ struct LiveItemClock: View {
     let startedAt: Date?
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            let state = Self.text(
-                duration: duration, elapsed: context.date.timeIntervalSince(startedAt ?? context.date))
-            Text(verbatim: state.text)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .foregroundStyle(state.isOver ? Palette.late : Palette.accent)
-                .fixedSize()
-        }
+        // Canvas trên chỗ cố định (`TickingText`): đổi chữ mỗi giây không dàn lại cửa sổ.
+        TickingText(
+            interval: 1, font: .system(size: 12, weight: .semibold, design: .monospaced), color: Palette.accent,
+            widthSample: Self.widthSample,
+            tint: { date in state(at: date).isOver ? Palette.late : Palette.accent },
+            text: { date in state(at: date).text })
+    }
+
+    /// Nhãn dài nhất trong "đã", "quá", "còn" (theo ngôn ngữ giao diện) cộng đồng hồ 99:59.
+    private static var widthSample: String {
+        let prefix =
+            [String(localized: "đã "), String(localized: "quá "), String(localized: "còn ")]
+            .max { $0.count < $1.count } ?? ""
+        return TickingText.digitSample(prefix + LayerRow.clock(5_999))
+    }
+
+    private func state(at date: Date) -> (text: String, isOver: Bool) {
+        Self.text(duration: duration, elapsed: date.timeIntervalSince(startedAt ?? date))
     }
 
     static func text(duration: Double?, elapsed: Double) -> (text: String, isOver: Bool) {

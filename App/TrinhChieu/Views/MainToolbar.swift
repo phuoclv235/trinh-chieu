@@ -165,18 +165,21 @@ struct ToolbarClock: View {
         Button {
             showsDetails.toggle()
         } label: {
-            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-                HStack(spacing: 8) {
-                    Text(verbatim: LiveClock.timeText(context.date))
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Palette.text)
-                    if let timing, Punctuality.showsOnToolbar(actual: timing.0, planned: timing.1) {
-                        let isLate = Punctuality.isLate(actual: timing.0, planned: timing.1)
-                        Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
-                            .font(Typography.caption)
-                            .foregroundStyle(isLate ? Palette.late : Palette.ok)
-                            .lineLimit(1)
-                    }
+            // Chỉ giờ chạy theo đồng hồ, vẽ trong Canvas trên chỗ cố định (`TickingText`): không dàn lại thanh công cụ
+            // và cửa sổ mỗi giây. Nhãn sớm/trễ tính từ giờ bắt đầu thật và dự kiến, không cần đồng hồ.
+            HStack(spacing: 8) {
+                TickingText(
+                    interval: 1, font: .system(size: 13, weight: .semibold, design: .monospaced), color: Palette.text,
+                    widthSample: "00:00:00"
+                ) { date in
+                    LiveClock.timeText(date)
+                }
+                if let timing, Punctuality.showsOnToolbar(actual: timing.0, planned: timing.1) {
+                    let isLate = Punctuality.isLate(actual: timing.0, planned: timing.1)
+                    Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
+                        .font(Typography.caption)
+                        .foregroundStyle(isLate ? Palette.late : Palette.ok)
+                        .lineLimit(1)
                 }
             }
             .padding(.horizontal, 10)
