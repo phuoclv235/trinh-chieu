@@ -269,9 +269,9 @@ struct BundleOpenSheet: View {
             rows(summary.conflicts, conflict: true, locked: locked) { row in
                 SegmentedChoice(
                     options: [
-                        .init(value: ConflictResolution.keepBoth, title: "Giữ cả hai"),
-                        .init(value: .replace, title: "Thay bản này"),
-                        .init(value: .skip, title: "Bỏ qua"),
+                        .init(value: ConflictResolution.keepBoth, title: String(localized: "Giữ cả hai")),
+                        .init(value: .replace, title: String(localized: "Thay bản này")),
+                        .init(value: .skip, title: String(localized: "Bỏ qua")),
                     ],
                     selection: Binding(
                         get: { summary.resolutions(choices, locked: locked)[row.id] ?? .keepBoth },
@@ -478,7 +478,7 @@ struct BundleOpenSheet: View {
 
     private func read() async {
         guard let library = environment.library else {
-            phase = .failed("Thư viện chưa mở xong.")
+            phase = .failed(String(localized: "Thư viện chưa mở xong."))
             return
         }
         do {
