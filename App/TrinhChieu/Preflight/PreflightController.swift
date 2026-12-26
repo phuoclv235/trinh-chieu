@@ -34,6 +34,8 @@ import RenderEngine
     var isPanelShown = false
 
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// Chương trình của lần kiểm đang chạy.
+    @ObservationIgnored private var runningPlanID: UUID?
     /// Bộ phiên dịch của cửa sổ chính (gắn lúc mở app), để kiểm micro và trạng thái phiên dịch.
     @ObservationIgnored weak var interpretation: InterpretationController?
 
@@ -65,6 +67,7 @@ import RenderEngine
     func runFull(_ environment: AppEnvironment) {
         guard let plan = environment.activePlan, let provider = environment.content else { return }
         task?.cancel()
+        runningPlanID = plan.id
         isPanelShown = true
         let started = Date()
         let content = Self.capture(plan: plan, provider: provider, environment: environment)
@@ -98,13 +101,20 @@ import RenderEngine
             }
             let checks = Preflight.contentChecks + [MachineFactsCheck(facts: complete, fonts: fonts), textFit]
             var report = await Preflight(checks: checks).run(content, now: started)
+            var deferred = screenBusy
             if !screenBusy {
-                let decode = MediaDecodeCheck(progress: { done, total, file in
-                    Task { @MainActor in self.noteProgress(done: done, total: total, file: file) }
-                })
+                let decode = MediaDecodeCheck(
+                    progress: { done, total, file in
+                        Task { @MainActor in self.noteProgress(done: done, total: total, file: file) }
+                    },
+                    mayContinue: { @MainActor in !environment.isScreenBusy })
                 let decoded: [PreflightFinding]
                 do {
                     decoded = try await decode.run(content)
+                } catch let stopped as MediaDecodeCheck.Interrupted {
+                    // R14: bắt đầu chiếu giữa lúc giải thử: giữ phần đã giải, báo phần còn lại hoãn như khi đang chiếu.
+                    decoded = stopped.found
+                    deferred = true
                 } catch {
                     let incomplete = PreflightFinding(kind: .checkIncomplete, severity: .info, subject: decode.name)
                     decoded = Task.isCancelled ? [] : [incomplete]
@@ -113,7 +123,7 @@ import RenderEngine
                 report = report.merging(decodeReport, itemOrder: content.itemOrder)
             }
             guard !Task.isCancelled else { return }
-            self.finish(report, planID: plan.id, started: started, deferred: screenBusy)
+            self.finish(report, planID: plan.id, started: started, deferred: deferred)
         }
     }
 
@@ -121,6 +131,12 @@ import RenderEngine
     func stop() {
         task?.cancel()
         task = nil
+        // R15: kết quả cũ của chương trình khác không hiện lại như kết quả của lần vừa dừng.
+        if reportPlanID != runningPlanID {
+            report = nil
+            reportPlanID = nil
+        }
+        runningPlanID = nil
         phase = report == nil ? .idle : .finished
     }
 
@@ -136,6 +152,7 @@ import RenderEngine
         machineDeferred = deferred
         phase = .finished
         task = nil
+        runningPlanID = nil
     }
 
     private static func capture(

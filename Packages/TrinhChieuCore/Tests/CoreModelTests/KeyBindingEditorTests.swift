@@ -111,6 +111,32 @@ struct KeyBindingEditorTests {
         #expect(!editor.chords(for: .next, context: .live).contains { $0.chord == KeyChord(K.rightArrow) })
     }
 
+    @Test("Đổi phím bấm chuyển trang cuối của Trang kế sang phím khác: hỏi trước như khi gỡ (R12)")
+    func replacingLastClickerAsks() throws {
+        var editor = KeyBindingEditor(nil)
+        let clickers = editor.chords(for: .next, context: .live).map(\.chord).filter {
+            KeyBindingConflicts.clickerChords.contains($0)
+        }
+        // Gỡ mọi phím bấm chuyển trang trừ một.
+        for chord in clickers.dropFirst() {
+            _ = editor.remove(chord, from: .next, context: .live, confirmed: true)
+        }
+        let last = try #require(clickers.first)
+        let replacement = KeyChord(K.u, [.control, .option])
+        #expect(editor.assign(replacement, to: .next, context: .live, replacing: last) == .confirmClicker)
+        #expect(editor.chords(for: .next, context: .live).contains { $0.chord == last })
+        let result = editor.assign(replacement, to: .next, context: .live, replacing: last, clickerConfirmed: true)
+        #expect(result == .assigned(notes: []))
+        #expect(!editor.chords(for: .next, context: .live).contains { $0.chord == last })
+        // Đổi sang phím bấm chuyển trang khác thì không hỏi.
+        var other = KeyBindingEditor(nil)
+        for chord in clickers.dropFirst() {
+            _ = other.remove(chord, from: .next, context: .live, confirmed: true)
+        }
+        let swap = try #require(KeyBindingConflicts.clickerChords.first { $0 != last })
+        #expect(other.assign(swap, to: .next, context: .live, replacing: last) != .confirmClicker)
+    }
+
     @Test("Trả mặc định một dòng, cả bảng rồi hoàn tác")
     func resets() {
         var editor = KeyBindingEditor(nil)

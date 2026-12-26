@@ -253,11 +253,20 @@ struct SheetExportWindow: View {
 private struct SheetPreview: NSViewRepresentable {
     let html: String
 
+    final class Coordinator {
+        var loaded: String?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> WKWebView {
         SheetPDFPrinter.makeWebView()
     }
 
+    /// Chỉ nạp lại khi HTML đổi (dò lỗi 25/12, T42): trạng thái khác của cửa sổ đổi thì giữ trang và chỗ đang cuộn.
     func updateNSView(_ view: WKWebView, context: Context) {
+        guard context.coordinator.loaded != html else { return }
+        context.coordinator.loaded = html
         view.loadHTMLString(html, baseURL: nil)
     }
 }

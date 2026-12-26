@@ -45,6 +45,36 @@ struct ServiceLogTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: logs.path).count == 2)
     }
 
+    @Test("Nhật ký gắn với chương trình lên màn: đổi chương trình mở nhật ký mới, nghỉ quá 6 giờ cũng vậy (T9)")
+    func logFollowsActivePlan() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        let sink: any ServiceLogSink = store
+        let first = UUID()
+        let second = UUID()
+        // Sự kiện chưa có chương trình rồi chương trình lên màn: cùng một nhật ký, nhận chương trình đó.
+        sink.record(ServiceLogEvent(at: clock.now, type: .freeze, enabled: true), planID: nil)
+        sink.record(ServiceLogEvent(at: clock.now.addingTimeInterval(1), type: .goLive, itemID: UUID()), planID: first)
+        // Sự kiện không kèm chương trình (Kinh Thánh tự do) vẫn vào nhật ký đang mở.
+        sink.record(ServiceLogEvent(at: clock.now.addingTimeInterval(2), type: .clearLayer, layer: .slide), planID: nil)
+        #expect(store.currentServiceLog?.planID == first)
+        #expect(store.currentServiceLog?.events.count == 3)
+        // Chương trình khác lên màn: nhật ký mới.
+        sink.record(ServiceLogEvent(at: clock.now.addingTimeInterval(3), type: .goLive, itemID: UUID()), planID: second)
+        #expect(store.currentServiceLog?.planID == second)
+        #expect(store.currentServiceLog?.events.count == 1)
+        // Cùng chương trình tuần sau (nghỉ quá 6 giờ): nhật ký mới, vẫn của chương trình đó.
+        let later = clock.now.addingTimeInterval(7 * 24 * 3_600)
+        sink.record(ServiceLogEvent(at: later, type: .goLive, itemID: UUID()), planID: second)
+        #expect(store.currentServiceLog?.planID == second)
+        #expect(store.currentServiceLog?.startedAt == later)
+        await store.close()
+        let logs = dir.url.appendingPathComponent("logs")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: logs.path).count == 3)
+    }
+
     @Test("Ghi theo lô tự chạy sau chu kỳ")
     func batchTimerFires() async throws {
         let dir = try TemporaryDirectory()

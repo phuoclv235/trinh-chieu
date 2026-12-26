@@ -256,8 +256,10 @@ public struct IncidentSummary: Sendable, Hashable {
         self.init(counts: counts, worst: worst, commonActivity: common?.key)
     }
 
-    /// Loại nghiêm trọng luôn đứng trên `hitch`; cùng nhóm thì dài hơn là nặng hơn.
+    /// Loại nghiêm trọng luôn đứng trên `hitch`; cùng nhóm thì dài hơn là nặng hơn. Sự cố nghiêm trọng không có thời
+    /// lượng (treo hẳn, không chạy lại được) nặng hơn mọi lần đã tự hồi phục (dò lỗi 25/12, R11).
     private static func rank(_ record: IncidentRecord) -> Double {
-        (record.kind.isSerious ? 1_000_000 : 0) + (record.duration ?? 0)
+        let open = record.kind.isSerious ? 500_000.0 : 0
+        return (record.kind.isSerious ? 1_000_000 : 0) + (record.duration.map { min($0, 499_999) } ?? open)
     }
 }

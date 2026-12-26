@@ -139,6 +139,33 @@ struct DiagnosticsTests {
         #expect(throttle.admit(stall, now: Date(timeIntervalSince1970: 10_000)) == [stall])
     }
 
+    @Test("Quá trần 200 bản ghi: dòng có lại của thiết bị đã ghi rớt vẫn được ghi; rớt mới thì bỏ (R17)")
+    func regainAfterCap() {
+        var throttle = IncidentThrottle()
+        let start = Date(timeIntervalSince1970: 1_000)
+        let lost = IncidentRecord(kind: .deviceLost, startedAt: start, device: .audioOutput)
+        #expect(throttle.admit(lost, now: start) == [lost])
+        for index in 0..<IncidentThrottle.maxRecordsPerRun {
+            let other = IncidentRecord(kind: .deviceLost, startedAt: start, device: .display)
+            _ = throttle.admit(other, now: start.addingTimeInterval(Double(index) * 0.001))
+        }
+        var regained = lost
+        regained.duration = 30
+        #expect(throttle.admit(regained, now: start.addingTimeInterval(30)) == [regained])
+        let late = IncidentRecord(kind: .deviceLost, startedAt: start.addingTimeInterval(31), device: .display)
+        #expect(throttle.admit(late, now: start.addingTimeInterval(31)).isEmpty)
+    }
+
+    @Test("Tóm tắt: lần treo hẳn (không có thời lượng) nặng hơn lần đứng 3 giây đã hồi phục (R11)")
+    func summaryOpenStallIsWorst() {
+        let recovered = IncidentRecord(kind: .stall, startedAt: Date(timeIntervalSince1970: 5), duration: 3)
+        let hung = IncidentRecord(kind: .stall, startedAt: Date(timeIntervalSince1970: 9))
+        #expect(IncidentSummary(records: [hung, recovered]).worst == hung)
+        #expect(IncidentSummary(records: [recovered, hung]).worst == hung)
+        // Hitch không bao giờ thắng loại nghiêm trọng, dù dài.
+        #expect(IncidentSummary(records: [hitch(at: 0, duration: 1.9), recovered]).worst == recovered)
+    }
+
     @Test("Tóm tắt: đếm theo loại, sự cố nặng nhất ưu tiên loại nghiêm trọng, nhãn hay gặp nhất")
     func summary() {
         var big = hitch(at: 0, duration: 1.9)

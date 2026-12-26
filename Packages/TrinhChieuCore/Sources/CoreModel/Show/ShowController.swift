@@ -957,7 +957,7 @@ public enum IgnoreReason: Sendable, Equatable {
         if runningSlideActions {
             event.fromSlide = true
         }
-        log.record(event)
+        log.record(event, planID: state.activePlanID)
     }
 
     // MARK: - Nhịp trang (TA.6)
