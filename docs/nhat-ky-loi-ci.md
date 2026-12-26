@@ -18,7 +18,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 
 | Bước lỗi | Số job | Mục |
 | --- | --- | --- |
-| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27, CI-28 |
+| Test TrinhChieuCore | 111 | CI-07 đến CI-16, CI-27, CI-28, CI-53 |
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
@@ -243,10 +243,10 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-27. Tiến trình test lõi trên macOS bị bẫy giữa chừng
 
 - **Dấu hiệu:** `error: Exited with unexpected signal code (5|11|13)`
-- **Lần gặp:** 2 (2026-12-16; PR 289, bước "Test TrinhChieuCore" của job `macos`; job `core` Ubuntu xanh, test mới của PR đều đạt trước lúc bẫy). 2026-12-23 PR 475 (lõi SceneResolver, test mới thuần, không mạng): signal 13 (SIGPIPE) giữa bước "Test TrinhChieuCore" của job `macos`, ngay sau các test chẩn đoán và luồng HTTP máy con; job `core` Ubuntu xanh, Build và test App đạt. Nghi một test máy chủ HTTP ghi vào ổ cắm bên kia đã đóng mà tiến trình không bỏ qua SIGPIPE; còn mở: đặt `signal(SIGPIPE, SIG_IGN)` hay `SO_NOSIGPIPE` cho ổ cắm trong test và máy chủ.
+- **Lần gặp:** 3 (2026-12-16; PR 289, bước "Test TrinhChieuCore" của job `macos`; job `core` Ubuntu xanh, test mới của PR đều đạt trước lúc bẫy). 2026-12-23 PR 475 (lõi SceneResolver, test mới thuần, không mạng): signal 13 (SIGPIPE) giữa bước "Test TrinhChieuCore" của job `macos`, ngay sau các test chẩn đoán và luồng HTTP máy con; job `core` Ubuntu xanh, Build và test App đạt. Nghi một test máy chủ HTTP ghi vào ổ cắm bên kia đã đóng mà tiến trình không bỏ qua SIGPIPE; còn mở: đặt `signal(SIGPIPE, SIG_IGN)` hay `SO_NOSIGPIPE` cho ổ cắm trong test và máy chủ. 2026-12-26 PR 535: lại signal 13 ở job `macos`. Tìm ra gốc: ổ cắm của `TestClient` trong `AgentSocketServerTests` không đặt `SO_NOSIGPIPE`, trong khi `AgentSocketServer.writeAll` trên macOS ghi bằng `write` (cờ chống SIGPIPE nằm trên ổ cắm, không trên lời gọi); máy chủ đóng kết nối (mã sai, quá số kết nối) rồi test gửi tiếp thì cả tiến trình test chết. Sửa: `TestClient` đặt `SO_NOSIGPIPE` như ổ của máy chủ.
 - **Nguyên nhân:** chưa rõ. `swift test` chạy song song hàng trăm test; một test (không phải của PR) trúng bẫy Swift (signal 5) và kéo cả tiến trình chết, nhật ký không in tên test. Chạy lại một lần thì xanh.
 - **Cách sửa:** chạy lại job lỗi đúng một lần (`gh api -X POST repos/<chủ>/<kho>/actions/runs/<run>/rerun-failed-jobs`) và ghi bình luận trên PR. Gặp lần hai thì tìm test gây bẫy: liệt kê test có dòng `started` mà không có `passed` trước dòng lỗi, rồi chạy riêng từng suite trên Mac (`swift test --filter <Suite>`), sửa gốc và ghi vào mục này.
-- **Phòng:** không có bước kiểm trước; test mới tránh ép mở, chỉ số ngoài mảng, tràn số nguyên (đều là bẫy signal 5).
+- **Phòng:** không có bước kiểm trước; test mới tránh ép mở, chỉ số ngoài mảng, tràn số nguyên (đều là bẫy signal 5). Ổ cắm mở trong test (cả phía khách) trên macOS phải đặt `SO_NOSIGPIPE`, hoặc gửi bằng `send(..., MSG_NOSIGNAL)` trên Linux.
 
 ### CI-28. Vòng gửi đèn đếm khung theo 2 giây danh nghĩa
 
@@ -457,6 +457,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** `SystemShowClockTests.ticksAndStops` ngủ 1,5 giây chờ nhịp 1 giây; cả bộ test chạy song song, có test khác chặn luồng của bể async (cùng gốc với CI-51), nên nhịp đầu tới muộn.
 - **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (90 giây; container 26/12 đo nhịp đầu trễ hơn 60 giây khi bể async bị chặn), thay cho ngủ cố định.
 - **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
+
+### CI-53. Test hiệu năng đo một lần, ngưỡng sát: máy CI chậm một nhịp là đỏ
+
+- **Dấu hiệu:** `MediaCleanupTests\.swift:[0-9]+.*elapsed < 1\.5`
+- **Lần gặp:** 1 (26/12, PR 535, job `macos`: 1,507 giây so với hạn 1,5 giây).
+- **Nguyên nhân:** `MediaCleanupPerformanceTests` đo đúng một lần quét 2 000 bộ, 3 000 media; máy macOS dùng chung của CI có lúc chậm một nhịp, chỉ cần 7 mili giây là vượt ngưỡng đặc tả.
+- **Cách sửa:** quét ba lần trên cùng thư viện, lấy lần nhanh nhất so với ngưỡng; điều cần kiểm là thuật toán không chậm theo số tài liệu, không phải độ ổn định của máy CI.
+- **Phòng:** test hiệu năng đo thời gian thật thì lấy lần nhanh nhất (hoặc trung vị) của vài lần, không đo một lần với ngưỡng sát.
 
 ## 5. Mẫu thêm mục mới
 
