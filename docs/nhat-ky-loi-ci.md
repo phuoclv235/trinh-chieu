@@ -461,7 +461,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ## 5. Mẫu thêm mục mới
 
 ```
-### CI-53. `Self.` trong giá trị đầu của thuộc tính lưu ở lớp không `final`: Linux không biên dịch tới, macOS báo lỗi
+### CI-56. `Self.` trong giá trị đầu của thuộc tính lưu ở lớp không `final`: Linux không biên dịch tới, macOS báo lỗi
 
 - **Dấu hiệu:** `covariant 'Self' type cannot be referenced from a stored property initializer`
 - **Lần gặp:** 1 (26/12, PR 541, `CameraCaptureSupervisor.swift:36` gói `TrinhChieuMedia`; lộ ở `check.sh --full` trên Mac Studio, `--quick` trên Linux đạt vì gói Media không build trên Linux).
