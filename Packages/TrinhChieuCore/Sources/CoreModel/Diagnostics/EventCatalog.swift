@@ -71,6 +71,7 @@ extension EventCode {
     public static let audioOpenFailed = EventCode(.audio, 10)
     public static let audioInputLost = EventCode(.audio, 20)
     public static let audioInputBack = EventCode(.audio, 21)
+    public static let audioInputFlapping = EventCode(.audio, 22)
 
     // input: camera, nguồn bắt hình.
     public static let inputCameraLost = EventCode(.input, 1)
@@ -86,12 +87,14 @@ extension EventCode {
     // lib: thư viện.
     public static let libDriveMissing = EventCode(.lib, 1)
     public static let libDriveBack = EventCode(.lib, 2)
+    public static let libDriveFlapping = EventCode(.lib, 3)
     /// Bỏ qua một tệp hỏng khi đọc thư viện, `count` là số tệp.
     public static let libFileSkipped = EventCode(.lib, 10)
 
     // app: mạng.
     public static let appNetworkLost = EventCode(.app, 10)
     public static let appNetworkBack = EventCode(.app, 11)
+    public static let appNetworkFlapping = EventCode(.app, 12)
 
     // remote: web nội bộ, điều khiển ngoài.
     /// Máy chủ web nội bộ (remote web, trang phụ đề) tự tắt.
@@ -99,6 +102,7 @@ extension EventCode {
     public static let remoteServerBack = EventCode(.remote, 2)
     public static let remoteMIDILost = EventCode(.remote, 10)
     public static let remoteMIDIBack = EventCode(.remote, 11)
+    public static let remoteMIDIFlapping = EventCode(.remote, 12)
 
     // audience: trang hội chúng.
     public static let audienceStopped = EventCode(.audience, 1)
@@ -106,16 +110,20 @@ extension EventCode {
     // zoom: Cầu nối.
     public static let zoomBridgeRestarted = EventCode(.zoom, 1)
     public static let zoomBridgeFlapping = EventCode(.zoom, 2)
+    /// Cầu nối Zoom dừng, chưa chạy lại được.
+    public static let zoomBridgeLost = EventCode(.zoom, 3)
     /// Phòng Zoom không nhận tiếng gửi, `duration` là số giây đứng yên.
     public static let zoomAudioStalled = EventCode(.zoom, 10)
 
     // light: dây USB-DMX.
     public static let lightCableLost = EventCode(.light, 1)
     public static let lightCableBack = EventCode(.light, 2)
+    public static let lightCableFlapping = EventCode(.light, 3)
 
     // node: máy con.
     public static let nodeLost = EventCode(.node, 1)
     public static let nodeBack = EventCode(.node, 2)
+    public static let nodeFlapping = EventCode(.node, 3)
 
     // agent: Kết nối Claude.
     /// Kết nối Claude bị đóng vì quá trần số kết nối.
@@ -215,6 +223,10 @@ public enum EventCatalog {
             actionVi: "Kiểm dây của nguồn tiếng phiên dịch, tiếng gửi Zoom.",
             actionEn: "Check the cable of the interpretation or Zoom send input."),
         .init(.audioInputBack, .info, vi: "Nguồn tiếng vào đã có lại", en: "Audio input is back"),
+        .init(
+            .audioInputFlapping, .error, vi: "Nguồn tiếng vào chập chờn", en: "Audio input is flapping",
+            actionVi: "Thay dây hay cắm thẳng vào máy; Hệ thống chờ nguồn đứng yên mới nối lại.",
+            actionEn: "Replace the cable or plug it in directly; the system waits for a steady input."),
 
         .init(
             .inputCameraLost, .warning, vi: "Mất camera", en: "Camera lost",
@@ -243,6 +255,10 @@ public enum EventCatalog {
             actionEn: "Reconnect the external drive or NAS; the library reloads when it is back."),
         .init(.libDriveBack, .info, vi: "Ổ thư viện đã có lại", en: "Library drive is back"),
         .init(
+            .libDriveFlapping, .error, vi: "Ổ thư viện chập chờn", en: "Library drive is flapping",
+            actionVi: "Kiểm dây và nguồn của ổ, hay mạng tới NAS; nên chép thư viện vào ổ trong máy trước buổi.",
+            actionEn: "Check the drive's cable and power, or the network to the NAS; consider a local copy."),
+        .init(
             .libFileSkipped, .warning, vi: "Bỏ qua tệp hỏng khi đọc thư viện",
             en: "Skipped damaged files while reading the library",
             actionVi: "Mở Thư viện › Xử lý xung đột hay khôi phục từ bản sao lưu.",
@@ -253,6 +269,10 @@ public enum EventCatalog {
             actionVi: "Kiểm Wi-Fi hay dây mạng; remote web, phiên dịch tạm dừng.",
             actionEn: "Check Wi-Fi or the network cable; remote web and interpretation are paused."),
         .init(.appNetworkBack, .info, vi: "Mạng đã có lại", en: "Network is back"),
+        .init(
+            .appNetworkFlapping, .warning, vi: "Mạng chập chờn", en: "Network is flapping",
+            actionVi: "Dùng dây mạng thay Wi-Fi nếu được.",
+            actionEn: "Use a wired connection instead of Wi-Fi if possible."),
 
         .init(
             .remoteServerStopped, .warning, vi: "Máy chủ web nội bộ tạm dừng", en: "Local web server stopped",
@@ -263,6 +283,9 @@ public enum EventCatalog {
             .remoteMIDILost, .warning, vi: "Mất bàn MIDI", en: "MIDI controller lost",
             actionVi: "Kiểm dây USB của bàn MIDI.", actionEn: "Check the MIDI controller's USB cable."),
         .init(.remoteMIDIBack, .info, vi: "Bàn MIDI đã có lại", en: "MIDI controller is back"),
+        .init(
+            .remoteMIDIFlapping, .warning, vi: "Bàn điều khiển ngoài chập chờn", en: "Control surface is flapping",
+            actionVi: "Thay dây USB hay cắm thẳng vào máy.", actionEn: "Replace the USB cable or plug it in directly."),
 
         .init(
             .audienceStopped, .warning, vi: "Trang hội chúng tạm dừng", en: "Audience page stopped",
@@ -277,6 +300,11 @@ public enum EventCatalog {
             actionVi: "Kiểm mạng; ra khỏi phòng Zoom rồi vào lại.",
             actionEn: "Check the network; leave and rejoin the Zoom meeting."),
         .init(
+            .zoomBridgeLost, .error, vi: "Cầu nối Zoom dừng, chưa chạy lại được",
+            en: "Zoom bridge stopped and has not restarted",
+            actionVi: "Hệ thống đang thử chạy lại; quá lâu thì ra khỏi phòng rồi vào lại.",
+            actionEn: "The system is retrying; if it takes too long, leave and rejoin the meeting."),
+        .init(
             .zoomAudioStalled, .error, vi: "Phòng Zoom không nhận tiếng gửi",
             en: "Zoom meeting is not receiving sent audio",
             actionVi: "Xem micro của Oneway Studio trong Zoom; Cầu nối đang tự gắn lại micro ảo.",
@@ -287,11 +315,19 @@ public enum EventCatalog {
             actionVi: "Kiểm dây USB-DMX; cắm lại là đèn chạy tiếp.",
             actionEn: "Check the USB-DMX cable; plug it back to continue."),
         .init(.lightCableBack, .info, vi: "Dây USB-DMX đã có lại", en: "USB-DMX cable is back"),
+        .init(
+            .lightCableFlapping, .error, vi: "Dây USB-DMX chập chờn", en: "USB-DMX cable is flapping",
+            actionVi: "Thay dây hay cổng USB; đèn giữ cảnh cuối cho tới khi dây đứng yên.",
+            actionEn: "Replace the cable or USB port; lights hold the last look until it is steady."),
 
         .init(
             .nodeLost, .warning, vi: "Mất kết nối máy con", en: "Lost connection to a node machine",
             actionVi: "Kiểm mạng nội bộ và máy con.", actionEn: "Check the local network and the node machine."),
         .init(.nodeBack, .info, vi: "Máy con đã nối lại", en: "Node machine reconnected"),
+        .init(
+            .nodeFlapping, .warning, vi: "Kết nối máy con chập chờn", en: "Node connection is flapping",
+            actionVi: "Kiểm dây mạng của máy con và bộ chuyển mạch.",
+            actionEn: "Check the node's network cable and switch."),
 
         .init(
             .agentConnectionRefused, .warning, vi: "Kết nối Claude bị từ chối vì quá số kết nối",

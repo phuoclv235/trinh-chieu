@@ -10,6 +10,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | --- | --- | --- | --- |
 | `app-010` | cảnh báo | Mất mạng | Kiểm Wi-Fi hay dây mạng; remote web, phiên dịch tạm dừng. |
 | `app-011` | tin | Mạng đã có lại |  |
+| `app-012` | cảnh báo | Mạng chập chờn | Dùng dây mạng thay Wi-Fi nếu được. |
 
 ## `lib`
 
@@ -17,6 +18,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | --- | --- | --- | --- |
 | `lib-001` | lỗi | Ổ thư viện chưa gắn hoặc đã rút | Gắn lại ổ ngoài hay NAS; Hệ thống tự đọc lại khi ổ có lại. |
 | `lib-002` | tin | Ổ thư viện đã có lại |  |
+| `lib-003` | lỗi | Ổ thư viện chập chờn | Kiểm dây và nguồn của ổ, hay mạng tới NAS; nên chép thư viện vào ổ trong máy trước buổi. |
 | `lib-010` | cảnh báo | Bỏ qua tệp hỏng khi đọc thư viện | Mở Thư viện › Xử lý xung đột hay khôi phục từ bản sao lưu. |
 
 ## `media`
@@ -36,6 +38,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | `audio-010` | lỗi | Không mở được thiết bị âm thanh | Mở Cài đặt › Âm thanh chọn lại thiết bị; vẫn lỗi thì rút cắm lại. |
 | `audio-020` | cảnh báo | Nguồn tiếng vào đang vắng | Kiểm dây của nguồn tiếng phiên dịch, tiếng gửi Zoom. |
 | `audio-021` | tin | Nguồn tiếng vào đã có lại |  |
+| `audio-022` | lỗi | Nguồn tiếng vào chập chờn | Thay dây hay cắm thẳng vào máy; Hệ thống chờ nguồn đứng yên mới nối lại. |
 
 ## `render`
 
@@ -66,6 +69,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | --- | --- | --- | --- |
 | `zoom-001` | cảnh báo | Cầu nối Zoom dừng, đã chạy lại |  |
 | `zoom-002` | lỗi | Cầu nối Zoom chạy lại nhiều lần | Kiểm mạng; ra khỏi phòng Zoom rồi vào lại. |
+| `zoom-003` | lỗi | Cầu nối Zoom dừng, chưa chạy lại được | Hệ thống đang thử chạy lại; quá lâu thì ra khỏi phòng rồi vào lại. |
 | `zoom-010` | lỗi | Phòng Zoom không nhận tiếng gửi | Xem micro của Oneway Studio trong Zoom; Cầu nối đang tự gắn lại micro ảo. |
 
 ## `diag`
@@ -92,6 +96,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | `remote-002` | tin | Máy chủ web nội bộ đã chạy lại |  |
 | `remote-010` | cảnh báo | Mất bàn MIDI | Kiểm dây USB của bàn MIDI. |
 | `remote-011` | tin | Bàn MIDI đã có lại |  |
+| `remote-012` | cảnh báo | Bàn điều khiển ngoài chập chờn | Thay dây USB hay cắm thẳng vào máy. |
 
 ## `audience`
 
@@ -105,6 +110,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | --- | --- | --- | --- |
 | `light-001` | cảnh báo | Mất dây USB-DMX | Kiểm dây USB-DMX; cắm lại là đèn chạy tiếp. |
 | `light-002` | tin | Dây USB-DMX đã có lại |  |
+| `light-003` | lỗi | Dây USB-DMX chập chờn | Thay dây hay cổng USB; đèn giữ cảnh cuối cho tới khi dây đứng yên. |
 
 ## `node`
 
@@ -112,6 +118,7 @@ Mỗi sự kiện của Sổ sự kiện (TR.9, `plans/do-ben/TR.9-chan-doan-nha
 | --- | --- | --- | --- |
 | `node-001` | cảnh báo | Mất kết nối máy con | Kiểm mạng nội bộ và máy con. |
 | `node-002` | tin | Máy con đã nối lại |  |
+| `node-003` | cảnh báo | Kết nối máy con chập chờn | Kiểm dây mạng của máy con và bộ chuyển mạch. |
 
 ## `agent`
 

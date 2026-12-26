@@ -36,7 +36,7 @@ public enum IncidentNotice {
             text = UIText.s("Lần chạy trước Hệ thống bị dừng đột ngột lúc %@", "\(time)")
         case .uncleanExit:
             text = UIText.s("Lần chạy trước Hệ thống không thoát bình thường (lần cuối còn chạy lúc %@)", "\(time)")
-        case .deviceLost:
+        case .deviceLost, .deviceFlapping:
             text = deviceLost(worst, time: time)
         }
         let others = relevant.reduce(0) { $0 + $1.count } - worst.count
