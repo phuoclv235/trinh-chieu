@@ -31,7 +31,7 @@ struct SlideGrid: NSViewRepresentable {
     var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
     /// Mục chuột phải thêm của thẻ: gỡ nền riêng, hành động của trang (T1.29).
     var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
-    /// Mã kéo của thẻ (T1.30): nắm hàng số trang, nhãn dưới hình mà kéo lên nút Cảnh. `nil`: thẻ không kéo được.
+    /// Mã kéo của thẻ (T1.31): nắm hàng số trang, nhãn dưới hình mà kéo lên nút Cảnh. `nil`: thẻ không kéo được.
     var dragPayload: (@MainActor (Int) -> String?)?
     /// Chỉ số thẻ và `bare` (giữ `⌥`: chiếu trần).
     let onActivate: @MainActor (Int, Bool) -> Void
@@ -305,7 +305,7 @@ final class SlideCardView: NSView {
     var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
     /// Mục trình đơn thêm của thẻ (gỡ nền riêng, hành động của trang).
     var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
-    /// Mã kéo của trang (T1.30); `nil` là không kéo được.
+    /// Mã kéo của trang (T1.31); `nil` là không kéo được.
     var dragPayload: (@MainActor (Int) -> String?)?
     /// Lần nhấn ở hàng số trang, nhãn đang chờ: kéo thì thành kéo thẻ, nhả tại chỗ thì lên màn như bấm.
     private var pendingPress: (event: NSEvent, payload: String)?
@@ -626,7 +626,7 @@ final class SlideCardView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        // T1.30: bấm hình là lên màn ngay lúc nhấn, không chờ xem có kéo không (độ trễ bấm thẻ). Muốn kéo trang lên
+        // T1.31: bấm hình là lên màn ngay lúc nhấn, không chờ xem có kéo không (độ trễ bấm thẻ). Muốn kéo trang lên
         // nút Cảnh thì nắm hàng số trang, nhãn dưới hình: chỗ này chờ nhả chuột mới lên màn.
         if let card, isHandle(convert(event.locationInWindow, from: nil)), let payload = dragPayload?(card.index) {
             pendingPress = (event, payload)
@@ -793,7 +793,7 @@ final class SlideCardView: NSView {
     }
 }
 
-/// Thẻ trang là nguồn kéo (T1.30): chỉ trong ứng dụng, luôn là bản chép (trang không rời khỏi bài).
+/// Thẻ trang là nguồn kéo (T1.31): chỉ trong ứng dụng, luôn là bản chép (trang không rời khỏi bài).
 extension SlideCardView: NSDraggingSource {
     func draggingSession(
         _ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext

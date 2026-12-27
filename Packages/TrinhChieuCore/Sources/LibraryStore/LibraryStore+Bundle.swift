@@ -101,7 +101,7 @@ extension LibraryStore {
                 selection.media.append(info)
             }
         }
-        // Cảnh đi kèm (T1.30) của bài và media đi cùng gói, để máy nhận dựng đúng Cảnh.
+        // Cảnh đi kèm (T1.31) của bài và media đi cùng gói, để máy nhận dựng đúng Cảnh.
         let attached = selection.presentations.compactMap(\.lookID) + selection.media.compactMap(\.lookID)
         selection.looks = Set(attached).compactMap { looks[$0] }.sorted { $0.id.uuidString < $1.id.uuidString }
         // Media trong hành động của trang, nhạc của nhịp trang, ảnh trong mẫu ngoài nền... mà `mediaReferences(in:)`

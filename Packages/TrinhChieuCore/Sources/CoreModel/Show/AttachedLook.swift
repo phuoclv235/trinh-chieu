@@ -1,6 +1,6 @@
 import Foundation
 
-/// Thứ đang mượn Màn LED bằng Cảnh đi kèm (T1.30).
+/// Thứ đang mượn Màn LED bằng Cảnh đi kèm (T1.31).
 public enum AttachedLookOwner: Sendable, Hashable, Codable {
     /// Bài, bộ trình chiếu hay media chiếu thẳng đang chiếu.
     case source(LiveSource)
@@ -8,7 +8,7 @@ public enum AttachedLookOwner: Sendable, Hashable, Codable {
     case layer(LayerKind)
 }
 
-/// Bản ghi trả Cảnh Màn LED khi thứ mang Cảnh đi kèm rời màn (T1.30). Như ``ItemRestore``: chỉ trả khi chưa ai đổi
+/// Bản ghi trả Cảnh Màn LED khi thứ mang Cảnh đi kèm rời màn (T1.31). Như ``ItemRestore``: chỉ trả khi chưa ai đổi
 /// Cảnh. Bản ghi riêng vì bài mở từ Thư viện và media không thuộc mục chương trình nào.
 public struct AttachedLookRestore: Sendable, Equatable, Codable {
     public var owner: AttachedLookOwner

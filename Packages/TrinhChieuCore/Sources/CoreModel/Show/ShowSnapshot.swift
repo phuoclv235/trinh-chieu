@@ -59,7 +59,7 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var itemRestore: ItemRestore?
     /// Bản ghi trả Cảnh Màn LED khi tắt Zoom: mở lại vẫn trả đúng Cảnh cũ.
     public var zoomLookRestore: ZoomLookRestore?
-    /// Cảnh đi kèm đang mượn Màn LED (T1.30): mở lại vẫn trả đúng Cảnh trước.
+    /// Cảnh đi kèm đang mượn Màn LED (T1.31): mở lại vẫn trả đúng Cảnh trước.
     public var attachedLooks: [AttachedLookRestore]
     /// Lớp Zoom ở kiểu Dải (TB.6): mở lại vẫn là dải, không bung Zoom toàn màn che chữ.
     public var zoomRibbon: Bool
@@ -586,7 +586,7 @@ extension ShowSnapshot {
         return (state, dropped)
     }
 
-    /// Cảnh đi kèm (T1.30): media không trở lại lớp (đã hết, đã xoá) thì trả Cảnh trước như lúc media rời lớp.
+    /// Cảnh đi kèm (T1.31): media không trở lại lớp (đã hết, đã xoá) thì trả Cảnh trước như lúc media rời lớp.
     @MainActor private func restoreAttachedLooks(into state: inout ShowState, provider: any ShowContentProvider) {
         state.attachedLooks = attachedLooks
         for record in attachedLooks {

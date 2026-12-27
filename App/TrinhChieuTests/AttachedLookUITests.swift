@@ -5,7 +5,7 @@ import Testing
 
 @testable import TrinhChieu
 
-@Suite("Cảnh đi kèm trên Mac (T1.30)")
+@Suite("Cảnh đi kèm trên Mac (T1.31)")
 @MainActor struct AttachedLookUITests {
     @Test("Nhãn khi kéo nói đúng việc sắp xảy ra")
     func hints() {

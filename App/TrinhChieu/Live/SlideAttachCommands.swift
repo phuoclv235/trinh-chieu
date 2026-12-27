@@ -11,7 +11,7 @@ struct SlideAttachNotice: Identifiable, Equatable {
     let id = UUID()
     var text: String
     var canUndo: Bool
-    /// Lời báo của Cảnh đi kèm (T1.30): "Hoàn tác" trả Cảnh đi kèm cũ, không đụng lần sửa trang trước đó.
+    /// Lời báo của Cảnh đi kèm (T1.31): "Hoàn tác" trả Cảnh đi kèm cũ, không đụng lần sửa trang trước đó.
     var undoesAttachedLook = false
     /// Thứ vừa gắn đang trên màn: hiện nút "Đổi Cảnh ngay" cho Cảnh này.
     var applyLookID: UUID?
@@ -215,7 +215,7 @@ extension AppEnvironment {
         let openEditor: @MainActor () -> Void = { [weak self] in
             self?.requestEdit(target.presentationID)
         }
-        // T1.30: đường chuột phải cho việc kéo thẻ trang lên nút Cảnh.
+        // T1.31: đường chuột phải cho việc kéo thẻ trang lên nút Cảnh.
         let currentLook = slide.actions.lazy.compactMap { action -> UUID? in
             if case .setLook(.program, let lookID) = action { return lookID }
             return nil
@@ -333,7 +333,7 @@ struct AttachToSlideMenuItems: View {
 }
 
 /// Lời báo ở đáy lưới trang sau khi gắn (T1.29), tự ẩn sau 6 giây. Khung Thư viện trong trình soạn dùng lại cho Cảnh đi
-/// kèm (T1.30), nút xuống dòng dưới vì khung hẹp (`stacked`).
+/// kèm (T1.31), nút xuống dòng dưới vì khung hẹp (`stacked`).
 struct SlideAttachNoticeBar: View {
     let notice: SlideAttachNotice
     var stacked = false

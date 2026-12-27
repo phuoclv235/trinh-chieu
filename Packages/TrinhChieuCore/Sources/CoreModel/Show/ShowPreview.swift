@@ -65,7 +65,7 @@ extension SceneResolver {
             }
             state.layers[layer] = .media(media, startedAt: now)
             state.releasedBackgroundOverride = nil
-            // Cảnh đi kèm (T1.30) đổi cùng lúc với media, như lệnh thật.
+            // Cảnh đi kèm (T1.31) đổi cùng lúc với media, như lệnh thật.
             state.releaseAttachedLook(.layer(layer), isKnown: provider.hasLook)
             if let lookID = provider.attachedLook(of: media), provider.hasLook(lookID) {
                 state.applyAttachedLook(lookID, owner: .layer(layer))

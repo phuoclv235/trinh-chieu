@@ -169,7 +169,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
         didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }
     }
-    /// Cảnh đi kèm cũ của lần gắn, đổi, gỡ gần nhất (T1.30), để `⌘Z` hoàn tác.
+    /// Cảnh đi kèm cũ của lần gắn, đổi, gỡ gần nhất (T1.31), để `⌘Z` hoàn tác.
     @ObservationIgnored var attachedLookUndo: AttachedLookUndo? {
         didSet { undoOrder.track(.attachedLook, present: attachedLookUndo != nil) }
     }

@@ -149,7 +149,7 @@ private struct LookTile: View {
     let look: OutputLook
     let number: Int?
     let isOnAir: Bool
-    /// Bài hay clip đang mượn Màn LED rời màn thì về Cảnh này (T1.30): viền đứt.
+    /// Bài hay clip đang mượn Màn LED rời màn thì về Cảnh này (T1.31): viền đứt.
     let returnsHere: Bool
     let compact: Bool
     let select: () -> Void
@@ -217,7 +217,7 @@ private struct LookTile: View {
         .accessibilityLabel(Text(verbatim: UIText.s("Cảnh %@", "\(look.name)")))
         .accessibilityAddTraits(isOnAir ? .isSelected : [])
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
-        // T1.30: thả lên thẻ media, dòng bài là Cảnh đi kèm; ngược lại, nút này nhận thẻ media, dòng bài, thẻ trang.
+        // T1.31: thả lên thẻ media, dòng bài là Cảnh đi kèm; ngược lại, nút này nhận thẻ media, dòng bài, thẻ trang.
         .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString) {
             LookDragPreview(look: look)
         }

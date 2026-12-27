@@ -118,7 +118,7 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
     /// Tắt song ngữ (Phuoc 2026-12-20: "1 bài, có công tắc on off song ngữ"): trang có dòng `//` chỉ chiếu lời chính,
     /// lời dịch vẫn giữ trong tệp để bật lại. Chỉ có nghĩa với bài hát; chỉ ghi khi `true`.
     public var translationHidden: Bool
-    /// Cảnh đi kèm (T1.30): Màn LED đổi sang Cảnh này khi bài lên màn, trả lại khi rời bài. Mục chương trình có Cảnh
+    /// Cảnh đi kèm (T1.31): Màn LED đổi sang Cảnh này khi bài lên màn, trả lại khi rời bài. Mục chương trình có Cảnh
     /// riêng thì bỏ qua. `nil`: không có. Trường cộng thêm của `schemaVersion` 1: chỉ ghi khi khác `nil`.
     public var lookID: UUID?
 

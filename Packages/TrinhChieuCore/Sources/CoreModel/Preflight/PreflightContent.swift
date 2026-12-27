@@ -33,7 +33,7 @@ public struct PreflightContent: Sendable {
         /// Hành động ghi hình của mục theo thứ tự chạy (TG.2): `true` Bắt đầu, `false` Dừng. Gồm hành động khi vào mục,
         /// của các trang, bước Thao tác nhanh.
         public var recordingMarks: [Bool]
-        /// Cảnh đi kèm (T1.30) của bài hay media trong mục mà thư viện không còn: lên màn thì giữ Cảnh đang chiếu. `nil`
+        /// Cảnh đi kèm (T1.31) của bài hay media trong mục mà thư viện không còn: lên màn thì giữ Cảnh đang chiếu. `nil`
         /// khi không có, còn dùng được, hoặc mục có Cảnh riêng.
         public var missingAttachedLook: UUID?
 

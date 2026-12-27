@@ -3,7 +3,7 @@ import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Dấu Cảnh đi kèm (T1.30, mẫu `design/look-attach.html`, dấu A Phuoc chọn): sơ đồ Cảnh thu nhỏ, kèm tên ở thẻ media;
+/// Dấu Cảnh đi kèm (T1.31, mẫu `design/look-attach.html`, dấu A Phuoc chọn): sơ đồ Cảnh thu nhỏ, kèm tên ở thẻ media;
 /// dòng Thư viện chỉ có sơ đồ. Cảnh đã xoá: chữ màu cảnh báo.
 struct AttachedLookBadge: View {
     let lookID: UUID

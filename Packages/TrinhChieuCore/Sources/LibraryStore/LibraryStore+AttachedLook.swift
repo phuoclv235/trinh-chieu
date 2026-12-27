@@ -1,7 +1,7 @@
 import CoreModel
 import Foundation
 
-/// Nơi đang dùng một Cảnh làm Cảnh đi kèm (T1.30): tên bài, bộ trình chiếu và media, xếp theo tên.
+/// Nơi đang dùng một Cảnh làm Cảnh đi kèm (T1.31): tên bài, bộ trình chiếu và media, xếp theo tên.
 public struct AttachedLookUsers: Sendable, Hashable {
     public var presentations: [String]
     public var media: [String]

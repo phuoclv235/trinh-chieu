@@ -4,7 +4,7 @@ import Testing
 
 @testable import LibraryStore
 
-/// Gắn, gỡ Cảnh đi kèm trong thư viện (T1.30): trả giá trị cũ để Hoàn tác, giữ bản nháp khớp, nơi đang dùng.
+/// Gắn, gỡ Cảnh đi kèm trong thư viện (T1.31): trả giá trị cũ để Hoàn tác, giữ bản nháp khớp, nơi đang dùng.
 @Suite("LibraryStore: Cảnh đi kèm")
 @MainActor
 struct AttachedLookStoreTests {

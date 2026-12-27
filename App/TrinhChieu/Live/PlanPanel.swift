@@ -1381,7 +1381,7 @@ enum LibraryDrag {
         }
     }
 
-    /// Mã kéo của một thẻ trang: "trinhchieu:slide:<mã bài>|<mã trang>" (T1.30, thả lên nút Cảnh).
+    /// Mã kéo của một thẻ trang: "trinhchieu:slide:<mã bài>|<mã trang>" (T1.31, thả lên nút Cảnh).
     static func slidePayload(presentationID: UUID, slideID: UUID) -> String {
         slidePrefix + presentationID.uuidString + "|" + slideID.uuidString
     }

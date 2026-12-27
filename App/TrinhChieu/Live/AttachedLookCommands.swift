@@ -2,7 +2,7 @@ import CoreModel
 import Foundation
 import LibraryStore
 
-/// Thứ mang được Cảnh đi kèm (T1.30): media ở ngăn Nền, Clip, Lớp phủ, hoặc cả bài hát, bộ trình chiếu.
+/// Thứ mang được Cảnh đi kèm (T1.31): media ở ngăn Nền, Clip, Lớp phủ, hoặc cả bài hát, bộ trình chiếu.
 enum AttachedLookSubject: Hashable, Sendable {
     case media(MediaID)
     case presentation(UUID)
@@ -16,7 +16,7 @@ struct AttachedLookUndo: Equatable {
     var isEmpty: Bool { media.isEmpty && presentations.isEmpty }
 }
 
-/// Gắn Cảnh cho bài, bộ trình chiếu, clip, ảnh bằng kéo thả hai chiều hoặc chuột phải (T1.30 PR 2, mẫu
+/// Gắn Cảnh cho bài, bộ trình chiếu, clip, ảnh bằng kéo thả hai chiều hoặc chuột phải (T1.31 PR 2, mẫu
 /// `design/look-attach.html`, Phuoc duyệt 2026-12-27 với dấu A). Thả là gắn sẵn: không bao giờ làm đổi đầu ra. Luật đổi
 /// và trả Cảnh khi chiếu nằm ở lõi (`CoreModel/Show/AttachedLook.swift`).
 extension AppEnvironment {
