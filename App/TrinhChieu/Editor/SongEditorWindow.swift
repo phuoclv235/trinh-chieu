@@ -11,6 +11,10 @@ struct SongEditorWindow: View {
     /// Hộp "Đóng cửa sổ khi còn N thay đổi chưa lên màn?" (T1.14, mẫu `design/editor.html` trạng thái "Hộp đóng cửa
     /// sổ", Phuoc duyệt 2026-12-16).
     @State private var confirmClose = false
+    /// Bạn đã chọn trong hộp đóng (Giữ bản nháp, Áp dụng, Bỏ nháp): cho đóng dù còn nháp. Thiếu cờ này thì "Giữ bản
+    /// nháp" gọi `dismissWindow`, `WindowCloseGuard` lại thấy còn nháp và mở hộp lần nữa, mãi không đóng được (thử tay
+    /// 27/12 trên Mac Studio).
+    @State private var closeChosen = false
 
     /// "‹ Điều khiển" và "Lên màn" đặt chế độ về Trực tiếp: ở cửa sổ riêng thì đóng cửa sổ, về màn Trực tiếp.
     private var mode: Binding<WorkspaceMode> {
@@ -36,9 +40,10 @@ struct SongEditorWindow: View {
         .background(Palette.bgStage)
         .background {
             WindowCloseGuard(
-                shouldClose: { environment.heldChangeCount == 0 },
+                shouldClose: { closeChosen || environment.heldChangeCount == 0 },
                 onBlocked: { confirmClose = true })
         }
+        .onAppear { closeChosen = false }
         .sheet(isPresented: $confirmClose) {
             EditorCloseDialog(
                 changeCount: environment.heldChangeCount,
@@ -55,6 +60,7 @@ struct SongEditorWindow: View {
     }
 
     private func close() {
+        closeChosen = true
         confirmClose = false
         dismissWindow(id: Self.windowID)
     }
