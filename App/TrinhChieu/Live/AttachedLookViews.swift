@@ -141,6 +141,7 @@ struct LookDragPreview: View {
 /// đặt trên thẻ media không được gọi khi con trỏ vào (Mac Studio 2026-12-27), còn AppKit tìm chỗ nhận theo khung hình.
 /// Nằm dưới nội dung và không nhận chuột, nên bấm, kéo, trỏ và chuột phải của thẻ như cũ.
 private struct TextDropCatcher: NSViewRepresentable {
+    let name: String
     let hint: @MainActor ([String]) -> String?
     /// Nhận thêm mà không có nhãn (sắp lại thứ tự trong danh sách phát).
     let acceptsSilently: @MainActor ([String]) -> Bool
@@ -152,6 +153,7 @@ private struct TextDropCatcher: NSViewRepresentable {
     }
 
     func updateNSView(_ view: TextDropView, context: Context) {
+        view.name = name
         view.hint = hint
         view.acceptsSilently = acceptsSilently
         view.onDrop = onDrop
@@ -162,6 +164,7 @@ private struct TextDropCatcher: NSViewRepresentable {
 }
 
 private final class TextDropView: NSView {
+    var name = ""
     var hint: (@MainActor ([String]) -> String?)?
     var acceptsSilently: (@MainActor ([String]) -> Bool)?
     var onDrop: (@MainActor ([String]) -> Bool)?
@@ -183,9 +186,18 @@ private final class TextDropView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        let types = registeredDraggedTypes.map(\.rawValue).joined(separator: ",")
+        dropLog.info("CHAN DOAN gắn vào cửa sổ: \(self.window != nil), kiểu: \(types, privacy: .public)")
+    }
+
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         let values = Self.payloads(sender)
         let label = hint?(values)
+        dropLog.info(
+            "CHAN DOAN entered [\(self.name, privacy: .public)] nhãn: \(label ?? "không", privacy: .public), khung: \(NSStringFromRect(self.convert(self.bounds, to: nil)), privacy: .public)"
+        )
         if label != nil || acceptsSilently?(values) == true {
             outer = nil
             onText?(label)
@@ -205,6 +217,7 @@ private final class TextDropView: NSView {
     }
 
     override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        dropLog.info("CHAN DOAN exited [\(self.name, privacy: .public)]")
         onText?(nil)
         outer?.draggingExited(sender)
         outer = nil
@@ -217,7 +230,9 @@ private final class TextDropView: NSView {
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         onText?(nil)
         if let outer { return outer.performDragOperation(sender) }
-        return onDrop?(Self.payloads(sender)) ?? false
+        let done = onDrop?(Self.payloads(sender)) ?? false
+        dropLog.info("CHAN DOAN perform [\(self.name, privacy: .public)] kết quả: \(done)")
+        return done
     }
 
     override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {
@@ -250,7 +265,73 @@ private final class TextDropView: NSView {
     }
 }
 
+/// CHẨN ĐOÁN TẠM (PR 569), gỡ trước khi merge: trong lúc kéo, cứ 0,2 giây liệt kê mọi view có đăng ký nhận thả nằm
+/// dưới con trỏ, trước ra sau, để biết view nào thật sự nhận thay thẻ media.
+@MainActor
+final class DropProbe {
+    static let shared = DropProbe()
+    private var timer: Timer?
+    private var last = ""
+
+    func start() {
+        stop()
+        dropLog.info("CHAN DOAN bắt đầu kéo")
+        let timer = Timer(timeInterval: 0.2, repeats: true) { _ in
+            MainActor.assumeIsolated { DropProbe.shared.sample() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    private func stop() {
+        timer?.invalidate()
+        timer = nil
+        last = ""
+    }
+
+    private func sample() {
+        guard NSEvent.pressedMouseButtons & 1 == 1 else {
+            dropLog.info("CHAN DOAN đã thả chuột")
+            stop()
+            return
+        }
+        let mouse = NSEvent.mouseLocation
+        var lines: [String] = []
+        for window in NSApp.orderedWindows where window.isVisible && window.frame.contains(mouse) {
+            guard let root = window.contentView?.superview ?? window.contentView else { continue }
+            let point = window.convertPoint(fromScreen: mouse)
+            lines.append("cửa sổ \(type(of: window)) cấp \(window.level.rawValue)")
+            collect(root, point: point, depth: 0, into: &lines)
+        }
+        let key = lines.joined(separator: "\n")
+        guard key != last else { return }
+        last = key
+        dropLog.info("CHAN DOAN con trỏ \(NSStringFromPoint(mouse), privacy: .public)")
+        for line in lines {
+            dropLog.info("CHAN DOAN   \(line, privacy: .public)")
+        }
+    }
+
+    /// View con sau nằm trên view con trước nên đi ngược.
+    private func collect(_ view: NSView, point: NSPoint, depth: Int, into lines: inout [String]) {
+        for child in view.subviews.reversed() {
+            collect(child, point: point, depth: depth + 1, into: &lines)
+        }
+        let types = view.registeredDraggedTypes
+        guard !types.isEmpty else { return }
+        let frame = view.convert(view.bounds, to: nil)
+        guard frame.contains(point) else { return }
+        let name = (view as? TextDropView).map { "TextDropView[\($0.name)]" } ?? String("\(type(of: view))".prefix(80))
+        let visible = view.convert(view.visibleRect, to: nil)
+        lines.append(
+            "sâu \(depth) \(name) khung \(NSStringFromRect(frame)) thấy \(NSStringFromRect(visible)) "
+                + "ẩn \(view.isHiddenOrHasHiddenAncestor) kiểu \(types.prefix(6).map(\.rawValue).joined(separator: ","))"
+                + (types.count > 6 ? " +\(types.count - 6)" : ""))
+    }
+}
+
 private struct HintedDrop: ViewModifier {
+    let name: String
     let hint: @MainActor ([String]) -> String?
     var acceptsSilently: @MainActor ([String]) -> Bool = { _ in false }
     let onDrop: @MainActor ([String]) -> Bool
@@ -282,7 +363,7 @@ private struct HintedDrop: ViewModifier {
                 }
             }
             .background {
-                TextDropCatcher(hint: hint, acceptsSilently: acceptsSilently, onDrop: onDrop, text: $text)
+                TextDropCatcher(name: name, hint: hint, acceptsSilently: acceptsSilently, onDrop: onDrop, text: $text)
             }
     }
 }
@@ -291,12 +372,19 @@ extension View {
     /// Kéo một mã chữ. Dùng thay `.draggable(String)` ở mọi thứ thả được lên thẻ media, dòng bài, nút Cảnh, thẻ trang:
     /// các chỗ đó đọc bảng kéo ngay khi con trỏ vào, nên mọi nguồn kéo dùng chung một cách để sẵn chữ.
     func textDrag(_ payload: String) -> some View {
-        onDrag { NSItemProvider(object: payload as NSString) }
+        onDrag {
+            DropProbe.shared.start()
+            return NSItemProvider(object: payload as NSString)
+        }
     }
 
     /// Như trên, kèm hình đi theo con trỏ.
     func textDrag(_ payload: String, @ViewBuilder preview: () -> some View) -> some View {
-        onDrag({ NSItemProvider(object: payload as NSString) }, preview: preview)
+        onDrag(
+            {
+                DropProbe.shared.start()
+                return NSItemProvider(object: payload as NSString)
+            }, preview: preview)
     }
 
     /// Thẻ media, dòng bài nhận nút Cảnh. `reorder`: thẻ ở danh sách phát còn nhận thẻ media khác để đổi thứ tự.
@@ -306,7 +394,7 @@ extension View {
     ) -> some View {
         modifier(
             HintedDrop(
-                hint: { environment.attachedLookHint(on: subject, payloads: $0) },
+                name: "\(subject)", hint: { environment.attachedLookHint(on: subject, payloads: $0) },
                 acceptsSilently: { reorder != nil && !LibraryDrag.mediaIDs(in: $0).isEmpty },
                 onDrop: { payloads in
                     if let reorder, case let media = LibraryDrag.mediaIDs(in: payloads), !media.isEmpty {
@@ -321,7 +409,7 @@ extension View {
     func lookTileDrop(_ look: OutputLook, environment: AppEnvironment) -> some View {
         modifier(
             HintedDrop(
-                hint: { environment.lookTileHint(look, payloads: $0) },
+                name: "nút Cảnh", hint: { environment.lookTileHint(look, payloads: $0) },
                 onDrop: { environment.dropOnLookTile(look, payloads: $0) }, labelAlignment: .center))
     }
 
