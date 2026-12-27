@@ -73,7 +73,7 @@ public enum PresentationDiff {
     /// trước đây hai bản chỉ khác ở đó vẫn ra "giống nhau", và "Lấy hết của máy khác" vẫn giữ giá trị máy này).
     public static let fieldIDs = [
         "title", "kind", "category", "number", "hymnal", "authors", "copyright", "ccli", "key", "tempo", "theme",
-        "tags", "pinned", "translationHidden", "order",
+        "tags", "pinned", "translationHidden", "look", "order",
     ]
 
     private static let fieldNames: [String: String] = [
@@ -83,7 +83,7 @@ public enum PresentationDiff {
         "tempo": UIText.t("Nhịp độ"), "theme": UIText.t("Mẫu trình bày"),
         "tags": UIText.t("Thẻ"), "order": UIText.t("Thứ tự đoạn và thứ tự hát"),
         "category": UIText.t("Phân loại"), "pinned": UIText.t("Giữ lâu dài"),
-        "translationHidden": UIText.t("Tắt song ngữ"),
+        "translationHidden": UIText.t("Tắt song ngữ"), "look": UIText.t("Cảnh đi kèm"),
     ]
 
     /// Cặp nhóm đã ghép: chỉ số ở mine và theirs.
@@ -152,6 +152,7 @@ public enum PresentationDiff {
         if side("category") == .theirs { result.category = theirs.category }
         if side("pinned") == .theirs { result.pinned = theirs.pinned }
         if side("translationHidden") == .theirs { result.translationHidden = theirs.translationHidden }
+        if side("look") == .theirs { result.lookID = theirs.lookID }
         let songFields = ["number", "hymnal", "authors", "copyright", "ccli", "key", "tempo"]
         if songFields.contains(where: { side($0) == .theirs }) {
             var song = mine.song ?? SongInfo()
@@ -448,6 +449,7 @@ public enum PresentationDiff {
             "category": categoryName(presentation.category),
             "pinned": presentation.pinned ? UIText.t("Bật") : UIText.t("Tắt"),
             "translationHidden": presentation.translationHidden ? UIText.t("Bật") : UIText.t("Tắt"),
+            "look": presentation.lookID?.uuidString ?? "",
             "order": ([groupOrder] + arrangements + [activeName]).joined(separator: " | "),
         ]
     }

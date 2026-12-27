@@ -59,6 +59,8 @@ public struct ShowSnapshot: Sendable, Equatable {
     public var itemRestore: ItemRestore?
     /// Bản ghi trả Cảnh Màn LED khi tắt Zoom: mở lại vẫn trả đúng Cảnh cũ.
     public var zoomLookRestore: ZoomLookRestore?
+    /// Cảnh đi kèm đang mượn Màn LED (T1.30): mở lại vẫn trả đúng Cảnh trước.
+    public var attachedLooks: [AttachedLookRestore]
     /// Lớp Zoom ở kiểu Dải (TB.6): mở lại vẫn là dải, không bung Zoom toàn màn che chữ.
     public var zoomRibbon: Bool
     /// Nhịp trang đang theo (TA.6). Khôi phục ở trạng thái tạm dừng bởi người trực, chỉ khi bản nhạc của nó còn ở lớp
@@ -71,7 +73,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         "backgroundUnderInput", "mediaMuted", "isLocked", "audio", "audioQueue", "timers", "ledCountdown",
         "autoAdvance",
         "plannedStartEvent", "planResume", "layerEndOverride", "endedPlaybacks",
-        "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore", "pageTiming",
+        "stageMessage", "layerTransport", "itemRestore", "zoomLookRestore", "attachedLooks", "pageTiming",
         "zoomRibbon",
     ]
     /// Trường của ``ShowState`` cố ý không khôi phục: mở lại luôn về mặc định.
@@ -120,6 +122,7 @@ public struct ShowSnapshot: Sendable, Equatable {
         layerTransport = paused
         itemRestore = state.itemRestore
         zoomLookRestore = state.zoomLookRestore
+        attachedLooks = state.attachedLooks
         zoomRibbon = state.zoomRibbon
         pageTiming = state.pageTiming
     }
@@ -309,6 +312,7 @@ extension ShowSnapshot: Codable {
         case layerTransport
         case itemRestore
         case zoomLookRestore
+        case attachedLooks
         case zoomRibbon
         case pageTiming
     }
@@ -379,6 +383,8 @@ extension ShowSnapshot: Codable {
         itemRestore = (try? container.decodeIfPresent(Lossy<ItemRestore>.self, forKey: .itemRestore))??.value
         zoomLookRestore =
             (try? container.decodeIfPresent(Lossy<ZoomLookRestore>.self, forKey: .zoomLookRestore))??.value
+        let rawAttached = try? container.decodeIfPresent([Lossy<AttachedLookRestore>].self, forKey: .attachedLooks)
+        attachedLooks = ((rawAttached ?? nil) ?? []).compactMap(\.value)
         zoomRibbon = (try? container.decodeIfPresent(Bool.self, forKey: .zoomRibbon)) ?? false
         pageTiming = (try? container.decodeIfPresent(Lossy<PageTimingRun>.self, forKey: .pageTiming))??.value
     }
@@ -421,6 +427,9 @@ extension ShowSnapshot: Codable {
         }
         try container.encodeIfPresent(itemRestore, forKey: .itemRestore)
         try container.encodeIfPresent(zoomLookRestore, forKey: .zoomLookRestore)
+        if !attachedLooks.isEmpty {
+            try container.encode(attachedLooks, forKey: .attachedLooks)
+        }
         if zoomRibbon {
             try container.encode(zoomRibbon, forKey: .zoomRibbon)
         }
@@ -553,6 +562,7 @@ extension ShowSnapshot {
         state.itemRestore = itemRestore
         // Chỉ giữ khi Zoom vẫn đang ghim: không có Zoom thì không còn gì để trả.
         state.zoomLookRestore = state.pinnedInput?.id.isZoom == true ? zoomLookRestore : nil
+        restoreAttachedLooks(into: &state, provider: provider)
         state.zoomRibbon = zoomRibbon && state.pinnedInput?.id.zoomFeed != nil
         state.autoAdvance = restoredAutoAdvance(live: state.live)
         if var run = pageTiming, state.audio?.playbackID == run.playbackID {
@@ -574,6 +584,16 @@ extension ShowSnapshot {
                 wentLiveAt: planResume.wentLiveAt)
         }
         return (state, dropped)
+    }
+
+    /// Cảnh đi kèm (T1.30): media không trở lại lớp (đã hết, đã xoá) thì trả Cảnh trước như lúc media rời lớp.
+    @MainActor private func restoreAttachedLooks(into state: inout ShowState, provider: any ShowContentProvider) {
+        state.attachedLooks = attachedLooks
+        for record in attachedLooks {
+            if case .layer(let layer) = record.owner, state.pinnedMedia(layer) == nil {
+                state.releaseAttachedLook(record.owner, isKnown: provider.hasLook)
+            }
+        }
     }
 
     /// Khi phát hết (T1.19): clip ghim đã hết không phát lại (nền về theo trang, lớp phủ trống); đổi ý tại chỗ chỉ giữ
