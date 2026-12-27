@@ -924,7 +924,7 @@ extension View {
     /// Kéo dòng thư viện vào chương trình buổi nhóm hoặc lưới trang (mẫu trình bày không kéo được).
     @ViewBuilder func libraryDrag(_ row: LibraryRow) -> some View {
         if let payload = LibraryDrag.payload(for: row) {
-            textDrag(payload)
+            onDrag { NSItemProvider(object: payload as NSString) }
         } else {
             self
         }

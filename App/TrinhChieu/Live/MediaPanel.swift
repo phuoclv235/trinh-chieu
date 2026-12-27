@@ -157,17 +157,17 @@ struct MediaPanel: View {
             }
         }
         // Kéo tệp hoặc thư mục từ Finder vào: nhập vào thư viện, vào ngăn đang mở (và danh sách đang chọn).
-        .overlay {
-            FileDropCatcher(isTargeted: $isDropTargeted) { urls in
-                // Gói mang đi thả vào đây cũng mở hộp Mở gói (G2), không nhập như media.
-                if environment.openDroppedBundle(urls) { return true }
-                let files = urls.filter { !BundleOpenSheet.isBundle($0) }
-                guard !files.isEmpty else { return false }
-                let playlist = selection.playlistID
-                let role = tab.role
-                Task { await environment.reportImport(files, playlist: playlist, role: role) }
-                return true
-            }
+        .dropDestination(for: URL.self) { urls, _ in
+            // Gói mang đi thả vào đây cũng mở hộp Mở gói (G2), không nhập như media.
+            if environment.openDroppedBundle(urls) { return true }
+            let files = urls.filter { $0.isFileURL && !BundleOpenSheet.isBundle($0) }
+            guard !files.isEmpty else { return false }
+            let playlist = selection.playlistID
+            let role = tab.role
+            Task { await environment.reportImport(files, playlist: playlist, role: role) }
+            return true
+        } isTargeted: {
+            isDropTargeted = $0
         }
         .sheet(
             item: Binding(
@@ -1095,7 +1095,7 @@ private struct RemovedMediaCard: View {
                 Text("Bỏ khỏi danh sách này")
             }
         }
-        .textDrag(mediaID.rawValue)
+        .draggable(mediaID.rawValue)
         .help(Text("Media này đã bị xoá khỏi thư viện. Khôi phục từ thùng rác thì hiện lại."))
     }
 }
@@ -1447,7 +1447,7 @@ struct MediaCard: View {
             Text(verbatim: deleteNote ?? "")
         }
         .help(Text(verbatim: info.originalName))
-        .textDrag(info.id.rawValue)
+        .draggable(info.id.rawValue)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
         .onAppear {
@@ -1782,7 +1782,7 @@ private struct AudioRow: View {
                 }
             }
         }
-        .textDrag(info.id.rawValue)
+        .draggable(info.id.rawValue)
         .dropDestination(for: String.self) { values, _ in
             guard let playlistID else { return false }
             let dragged = LibraryDrag.mediaIDs(in: values).filter { $0 != info.id }

@@ -38,6 +38,7 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 
 - Container đám mây là Linux: **không build được ứng dụng macOS**. Gói `Packages/TrinhChieuCore` là Swift thuần, build và test được trên Linux; kịch bản khởi tạo môi trường cài sẵn Swift 6.1.3 (Phuoc chọn 2026-12-16), nên chạy `scripts/check.sh --quick` trước khi đẩy.
 - Build, chạy và kiểm hình thật trên Mac của Phuoc qua Remote Control (thư mục dự án trên máy Phuoc: `/Volumes/DATA/Projects/Claude/TrinhChieu`), hoặc CI macOS khi PR chuyển Ready.
+- Thử tay bằng điều khiển màn hình: trước khi kéo thả hay kết luận "không nhận", kiểm danh sách cửa sổ. Cửa sổ nổi của app Claude không hiện trong ảnh chụp nhưng vẫn che và nhận mất thao tác (2026-12-27, PR 569: báo lỗi nhầm hai lần kéo thả).
 - Mỗi PR đụng phần macOS phải kèm **danh sách thử tay** ngắn (5 đến 10 bước) để Phuoc kiểm trên máy thật.
 
 ## Phụ lục A. Thông tin riêng của dự án
