@@ -25,7 +25,10 @@ struct MainToolbar: View {
         .padding(.trailing, 12)
         // Canh trái: nếu nội dung vẫn rộng hơn cửa sổ thì chỉ tràn về phía phải, không bao giờ trượt sang trái nằm dưới
         // ba nút đỏ vàng xanh (thử tay 26/12 ở cửa sổ 1180: nút Trực tiếp bị đè, nút Khoá chạm mép phải).
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // `minWidth: 0`: thanh công cụ không đặt bề rộng tối thiểu cho cửa sổ. Thiếu nó thì bề rộng tối thiểu của nội dung
+        // ở chế độ rộng (ô tìm 220, có phím in trên nút) chặn cửa sổ không kéo nhỏ dưới khoảng 1343 điểm, nên không bao
+        // giờ sang được chế độ hẹp (thử tay 27/12 sau Window > Fill). Cửa sổ tối thiểu 1180 do `RootView` đặt.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: Metrics.toolbarHeight)
         .onGeometryChange(for: Bool.self) {
             $0.size.width < 1400

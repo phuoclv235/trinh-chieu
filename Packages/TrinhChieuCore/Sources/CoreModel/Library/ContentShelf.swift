@@ -73,7 +73,7 @@ public struct ContentShelfEntry: Sendable, Hashable, Identifiable {
     public var id: UUID
     public var title: String
     public var classification: ContentClassification
-    /// Mốc xếp tuần: ngày chương trình gần nhất có bộ này, không có thì ngày sửa.
+    /// Mốc xếp tuần: ngày chương trình sắp tới gần nhất có bộ này, không có thì lịch đã qua gần nhất, không có nữa thì ngày sửa.
     public var anchor: Date
     /// `true` khi mốc là ngày của một chương trình.
     public var inPlan: Bool
@@ -161,10 +161,11 @@ public enum ContentShelf {
         category: PresentationCategory? = nil
     ) -> [ContentShelfGroup] {
         var planDates: [UUID: Date] = [:]
+        let today = calendar.startOfDay(for: now)
         for plan in plans {
             guard let date = planDate(plan.date, calendar: calendar) else { continue }
             for id in plan.presentationIDs {
-                if let current = planDates[id], !isNearer(date, than: current, to: now) { continue }
+                if let current = planDates[id], !isPreferred(date, over: current, today: today) { continue }
                 planDates[id] = date
             }
         }
@@ -226,10 +227,14 @@ public enum ContentShelf {
         }
     }
 
-    /// Gần `now` hơn; bằng nhau thì ngày sau thắng.
-    private static func isNearer(_ date: Date, than other: Date, to now: Date) -> Bool {
-        let lhs = abs(date.timeIntervalSince(now))
-        let rhs = abs(other.timeIntervalSince(now))
-        return lhs != rhs ? lhs < rhs : date > other
+    /// Mốc của bộ nằm trong nhiều chương trình. Lịch sắp tới (từ hôm nay) luôn thắng lịch đã qua, dù lịch đã qua gần
+    /// hơn: bộ còn lịch nhóm thì nằm ở "Tuần này", không bao giờ rơi vào nhóm Cũ hơn 4 tuần và bị gợi ý "Dọn…" (dò lỗi
+    /// 25/12, R16; Phuoc chọn A 27/12, đổi lại kệ "Tuần này" dài hơn). Giữa các lịch sắp tới lấy ngày gần nhất; chỉ có
+    /// lịch đã qua thì lấy ngày gần nhất (sau cùng).
+    private static func isPreferred(_ date: Date, over other: Date, today: Date) -> Bool {
+        let upcoming = date >= today
+        let otherUpcoming = other >= today
+        if upcoming != otherUpcoming { return upcoming }
+        return upcoming ? date < other : date > other
     }
 }
