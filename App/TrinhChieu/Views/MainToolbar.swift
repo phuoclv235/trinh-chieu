@@ -43,10 +43,12 @@ struct MainToolbar: View {
     }
 
     @ViewBuilder private var liveItems: some View {
-        Spacer(minLength: 12)
+        // Cửa sổ hẹp: ô tìm và khoảng trống co thêm. Thử tay 26/12 ở 1180 tiếng Việt: nút cuối còn tràn 10 điểm qua lề
+        // phải 12 khi ô tìm tối thiểu 120 và khoảng trống 12.
+        Spacer(minLength: isNarrow ? 8 : 12)
         PaletteLauncher()
-            .frame(minWidth: isNarrow ? 120 : 220, maxWidth: 440)
-        Spacer(minLength: 12)
+            .frame(minWidth: isNarrow ? 88 : 220, maxWidth: 440)
+        Spacer(minLength: isNarrow ? 8 : 12)
         HStack(spacing: 8) {
             ToolbarClock()
             FrameMeter()
