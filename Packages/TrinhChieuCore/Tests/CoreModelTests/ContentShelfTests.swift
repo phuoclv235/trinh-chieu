@@ -114,13 +114,12 @@ struct ContentShelfTests {
         #expect(!groups.flatMap(\.entries).contains { $0.id == fixedID(7) })
     }
 
-    @Test("Chương trình gần nhất làm mốc; ngày chương trình sai dạng bị bỏ")
+    @Test("Chỉ có lịch đã qua: lịch gần nhất làm mốc; ngày chương trình sai dạng bị bỏ")
     func nearestPlan() {
         let items = [item(1, "Bài giảng", modified: "2026-01-01")]
         let plans = [
             ContentShelfPlan(date: "2026-10-04", presentationIDs: [fixedID(1)]),
             ContentShelfPlan(date: "2026-12-13", presentationIDs: [fixedID(1)]),
-            ContentShelfPlan(date: "2027-03-01", presentationIDs: [fixedID(1)]),
             ContentShelfPlan(date: "hỏng", presentationIDs: [fixedID(1)]),
             ContentShelfPlan(date: "2026-02-31", presentationIDs: [fixedID(1)]),
         ]
@@ -128,6 +127,22 @@ struct ContentShelfTests {
         #expect(groups.map(\.kind) == [.lastWeek])
         #expect(groups[0].entries[0].anchor == localDate("2026-12-13"))
         #expect(ContentShelf.planDate("2026-02-31", calendar: calendar) == nil)
+    }
+
+    @Test("Lịch sắp tới luôn thắng lịch đã qua dù xa hơn: nằm ở Tuần này, không bị gợi ý Dọn (R16, Phuoc chọn A)")
+    func upcomingPlanWins() {
+        let items = [item(1, "Bài giảng", modified: "2026-01-01"), item(2, "Thông báo", modified: "2026-01-01")]
+        let plans = [
+            ContentShelfPlan(date: "2026-10-04", presentationIDs: [fixedID(1), fixedID(2)]),
+            ContentShelfPlan(date: "2027-03-07", presentationIDs: [fixedID(1)]),
+            ContentShelfPlan(date: "2027-02-07", presentationIDs: [fixedID(1)]),
+        ]
+        let groups = ContentShelf.groups(items: items, plans: plans, now: now, calendar: calendar)
+        #expect(groups.map(\.kind) == [.thisWeek, .older])
+        #expect(groups[0].entries.map(\.id) == [fixedID(1)])
+        #expect(groups[0].entries[0].anchor == localDate("2027-02-07"))
+        #expect(groups[0].entries[0].inPlan)
+        #expect(ContentShelf.cleanupCandidates(groups) == [fixedID(2)])
     }
 
     @Test("Trong nhóm: Thông báo, Bài giảng, Trình bày, Khác rồi theo tên không dấu; lọc theo loại")

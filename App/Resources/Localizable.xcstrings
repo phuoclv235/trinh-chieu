@@ -64775,7 +64775,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lyric sheet"
+            "value": "Lyrics sheet"
           }
         }
       }
@@ -72156,7 +72156,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lyric sheet · %@"
+            "value": "Lyrics sheet · %@"
           }
         }
       }
@@ -72167,7 +72167,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lyric sheet for the whole service plan · %@"
+            "value": "Lyrics sheet of the whole service plan · %@"
           }
         }
       }
