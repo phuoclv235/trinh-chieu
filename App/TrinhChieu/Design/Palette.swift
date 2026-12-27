@@ -96,6 +96,9 @@ enum Palette {
 
 /// Cỡ, bo góc, khoảng cách của `design/tokens.css`.
 enum Metrics {
+    /// Cao 52, không theo `--toolbar-h: 48px` của mẫu: thanh công cụ rỗng kiểu unified của macOS cao cố định 52 điểm và
+    /// ba nút đỏ vàng xanh nằm giữa chiều cao đó. Thanh tự vẽ 48 làm ba nút lệch xuống và 4 điểm dưới thanh vẫn là vùng
+    /// tiêu đề (thử tay 26/12 trên Mac Studio, hoàn lại R21).
     static let toolbarHeight: CGFloat = 52
     static let controlHeight: CGFloat = 30
     static let controlHeightSmall: CGFloat = 24

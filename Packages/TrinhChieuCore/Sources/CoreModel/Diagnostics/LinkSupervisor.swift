@@ -83,8 +83,9 @@ public enum LinkAction: Sendable, Hashable {
     case warnFlapping(drops: Int)
     /// Cập nhật số lần rớt trên cảnh báo chập chờn đang hiện (không phải cảnh báo mới).
     case updateFlapping(drops: Int)
-    /// Hết đợt chập chờn: gỡ cảnh báo; `drops` là tổng số lần rớt, `duration` là độ dài đợt (cho bản ghi sự cố gộp).
-    case flappingEnded(drops: Int, duration: Double)
+    /// Hết đợt chập chờn: gỡ cảnh báo; `drops` là tổng số lần rớt, `duration` là từ lần rớt đầu tới lần rớt cuối của
+    /// đợt, `startedAgo` là số giây từ lần rớt đầu tới lúc đóng đợt (bản ghi sự cố gộp ghi lúc bắt đầu là lần rớt đầu).
+    case flappingEnded(drops: Int, duration: Double, startedAgo: Double)
 }
 
 extension LinkAction {
@@ -104,7 +105,9 @@ extension LinkAction {
 /// - **Đúng vai cũ:** chỉ nhận thiết bị có định danh bền ``boundKey``; thiết bị khác thì bỏ qua (quy tắc 0b).
 /// - **Chờ đứng yên:** có lại phải có mặt liên tục ``LinkPolicy/settleSeconds`` rồi mới gắn.
 /// - **Chập chờn:** rớt từ 3 lần trong 60 giây thì giữ an toàn, chờ đứng yên 5 giây rồi 15 giây; một cảnh báo cho cả
-///   đợt; đứng yên 2 phút thì thôi.
+///   đợt; gắn yên 2 phút (tính từ lần gắn cuối) thì thôi. Chỉ lần rớt của thiết bị đã gắn (hay đang gắn) mới tính: cáp
+///   chạm rồi rời trong lúc chờ đứng yên chưa từng có lại, không đẩy mức chờ lên (giả lập màn ảo 26/12: một lần chạm
+///   làm chờ 15 giây).
 /// - **Việc mới thay việc cũ, có thời hạn:** mỗi lúc tối đa một lần gắn; quá hạn là hỏng, thử lại theo nhịp 1, 2, 5.
 public struct LinkSupervisor: Sendable, Equatable {
     public enum Phase: Sendable, Hashable {
@@ -169,8 +172,8 @@ public struct LinkSupervisor: Sendable, Equatable {
         case .retrying(let retryAt): deadlines.append(retryAt)
         case .attached, .absent: break
         }
-        if isFlapping, case .attached = phase, let lastDropAt {
-            deadlines.append(lastDropAt + policy.recoverSeconds)
+        if isFlapping, case .attached(let since) = phase {
+            deadlines.append(since + policy.recoverSeconds)
         }
         return deadlines.min()
     }
@@ -202,10 +205,17 @@ public struct LinkSupervisor: Sendable, Equatable {
             break
         }
         let wasAttached: Bool
-        if case .attached = phase { wasAttached = true } else { wasAttached = false }
+        let wasUp: Bool
+        switch phase {
+        case .attached: (wasAttached, wasUp) = (true, true)
+        case .attaching: (wasAttached, wasUp) = (false, true)
+        case .absent, .settling, .retrying: (wasAttached, wasUp) = (false, false)
+        }
         phase = .absent(since: now)
         failures = 0
         if wasAttached { actions.append(.holdSafe) }
+        // Chạm rồi rời khi đang chờ đứng yên (hay đang chờ thử lại): thiết bị chưa có lại, không là một lần rớt mới.
+        guard wasUp else { return actions }
 
         dropsThisSession += 1
         lastDropAt = now
@@ -259,10 +269,13 @@ public struct LinkSupervisor: Sendable, Equatable {
         case .attaching(let attempt, let deadline) where now >= deadline:
             actions.append(.cancel(attempt: attempt))
             actions += fail(now: now, status: nil)
-        case .attached:
-            if isFlapping, let lastDropAt, now - lastDropAt >= policy.recoverSeconds {
-                let started = flapStartedAt ?? lastDropAt
-                actions.append(.flappingEnded(drops: flapDrops, duration: max(0, lastDropAt - started)))
+        case .attached(let since):
+            if isFlapping, now - since >= policy.recoverSeconds {
+                let last = lastDropAt ?? since
+                let started = flapStartedAt ?? last
+                actions.append(
+                    .flappingEnded(
+                        drops: flapDrops, duration: max(0, last - started), startedAgo: max(0, now - started)))
                 isFlapping = false
                 flapStartedAt = nil
                 flapDrops = 0

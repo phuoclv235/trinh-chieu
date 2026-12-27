@@ -14,6 +14,14 @@ struct MediaDecodeCheck: PreflightCheck {
     var perFileTimeout: Duration = .seconds(5)
     /// Báo tiến độ: đã xong bao nhiêu tệp, tổng số, tên tệp đang giải. Gọi từ nền.
     var progress: @Sendable (Int, Int, String) -> Void = { _, _, _ in }
+    /// Hỏi trước mỗi tệp còn được giải thử không (dò lỗi 25/12, R14): màn vừa có thứ lên thì dừng, không tranh bộ giải
+    /// mã với video đang chiếu.
+    var mayContinue: @Sendable () async -> Bool = { true }
+
+    /// Dừng giữa chừng vì màn vừa có thứ lên; mang theo phát hiện của các tệp đã giải xong.
+    struct Interrupted: Error {
+        let found: [PreflightFinding]
+    }
 
     /// Ảnh lớn hơn cỡ này một chiều thì báo Nên sửa (giới hạn kết cấu Metal và bộ nhớ).
     static let maxImageSide = 8192
@@ -37,6 +45,7 @@ struct MediaDecodeCheck: PreflightCheck {
         var found: [PreflightFinding] = []
         for (index, use) in uses.enumerated() {
             try Task.checkCancellation()
+            guard await mayContinue() else { throw Interrupted(found: found) }
             progress(index, uses.count, use.url.lastPathComponent)
             // Hỏi ổ có thời hạn trước: ổ NAS treo không giữ luồng của bước kiểm này mãi.
             // Tệp thiếu đã có `MediaFileCheck` báo; ổ không trả lời thì báo không giải được.

@@ -90,6 +90,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var bible: BibleStore?
     private(set) var content: LibraryProvider?
     private(set) var show: ShowController?
+    /// Lớp Âm thanh ngay sau khi Hệ thống tạm dừng vì mất loa; cắm lại mà lớp vẫn y vậy thì tự phát tiếp.
+    @ObservationIgnored private var audioPausedForDeviceLoss: AudioLayerState?
     /// Sổ trạng thái buổi nhóm (TR.2): ảnh chụp để mở lại sau crash.
     private var journal: ShowJournal?
     /// Lần mở này đã khôi phục buổi nhóm, hoặc vào chế độ an toàn (TR.2). Dải báo ở màn điều khiển đọc giá trị này.
@@ -242,12 +244,17 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
+    /// Tăng mỗi lần Nhập cấu hình ghi xong (E8): thẻ Cài đặt đang mở chụp sẵn giá trị (Phím tắt, Màn hình nhắc) đọc lại,
+    /// lần sửa kế không ghi đè giá trị vừa nhập.
+    var settingsImportRevision = 0
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
     /// Ô gõ số trang ở màn Trực tiếp (Phuoc 2026-12-23): gõ số rồi `↩` mới lên màn (`SlideNumberCommands.swift`).
     var slideNumberEntry = SlideNumberEntry()
     /// Câu báo ngắn dưới ô gõ số, hay khi phím theo đoạn không có đoạn ("Bài này không có Cầu nối"); tự tắt.
     var slideNumberNotice: String?
+    /// Lần báo của ``slideNumberNotice``, để hẹn tắt chỉ tắt đúng lần của nó.
+    @ObservationIgnored var slideNumberNoticeToken = 0
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
     @ObservationIgnored var commandPaletteRequestedAt: ContinuousClock.Instant?
     /// Bản dịch (mã và lần nhập) đã gửi lập chỉ mục lời câu cho Tìm mọi thứ (T1.25), để khỏi gửi lại mỗi lần tìm.
@@ -302,6 +309,25 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
             captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
+            // TR.9 PR 6: camera rớt, có lại vào sổ sự kiện và Bảng Tình trạng (phần gắn lại do bộ bắt hình làm).
+            captureSources.onCameraLink = { [weak self] id, back in
+                guard let diagnostics = self?.diagnostics else { return }
+                switch back {
+                case true?: diagnostics.linkBack(.camera, device: id.rawValue)
+                case false?: diagnostics.linkLost(.camera, device: id.rawValue)
+                case nil: diagnostics.linkForget(.camera, device: id.rawValue)
+                }
+            }
+            zoomMeeting.onBridgeLink = { [weak self] back in
+                if back {
+                    self?.diagnostics.linkBack(.zoomBridge, device: "bridge")
+                } else {
+                    self?.diagnostics.linkLost(.zoomBridge, device: "bridge")
+                }
+            }
+            zoomMeeting.onSendAudioStall = { [weak self] in
+                self?.diagnostics.record(DiagnosticEvent(at: Date(), code: .zoomAudioStalled))
+            }
             captureSources.start(
                 hub: zoomSource.hub,
                 load: { [weak self] in self?.settings.value.inputSources ?? InputSourceList() },
@@ -331,12 +357,18 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.engine = engine
             syncZoomRibbon()
             diagnostics.watchRenderStalls(engine.renderStalls)
+            engine.onSurfaceDrops = { [weak self] id, change in
+                Task { @MainActor in
+                    self?.diagnostics.surfaceDrops(change, output: Self.surfaceOutputName(id))
+                }
+            }
             watchAudioDevice()
             watchLibraryDrive()
             listen(to: engine)
             virtualCamera.start(engine: engine)
             startCurtain(engine: engine)
             zoomSend.warnings = warnings
+            zoomSend.diagnostics = diagnostics
             zoomSend.start(engine: engine, meeting: zoomMeeting)
             startRecording(engine: engine)
             sharedOutputs.start(
@@ -538,6 +570,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             outputs.onMissingChange = { [weak self] missing in
                 self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
             }
+            outputs.onFlappingWait = { [weak self] seconds in
+                self?.diagnostics.onNotice?(
+                    UIText.s("Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.", "\(seconds)"))
+            }
             outputs.onBroadcastFrameChange = { [weak self] frame in
                 self?.settings.value.broadcastWindow.frame = frame
             }
@@ -564,6 +600,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let library else { return }
         // Bản sửa chưa lên màn ghi ra tệp nháp trước tiên, khi kho nháp (theo thư viện) còn: trước đây gọi sau khi đã
         // bỏ thư viện nên kho nháp rỗng, lần sửa trong 1 giây cuối mất khi thoát hay đổi thư viện (dò lỗi 25/12, E12).
+        flushLyrics()
         writeHeldDraft(waitUntilWritten: true)
         await lighting.libraryDidChange(root: nil)
         content?.stopObserving()
@@ -900,6 +937,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let root = library?.root, let volume, Self.isOnVolume(root, volume: volume) else { return }
         unmountedLibraryRoot = root
         warnings.libraryDriveMissing = root
+        diagnostics.linkLost(.libraryDrive, device: "library")  // TR.9 PR 7: vào sổ và Bảng Tình trạng
         logger.warning("Ổ chứa thư viện đã bị tháo")
     }
 
@@ -920,6 +958,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             guard let self, self.library === library else { return }
             self.unmountedLibraryRoot = nil
             self.warnings.libraryDriveMissing = nil
+            self.diagnostics.linkBack(.libraryDrive, device: "library")
             self.logger.info("Ổ chứa thư viện đã gắn lại, theo dõi lại")
             await library.restartWatching()
         }
@@ -945,13 +984,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
     }
 
-    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh (bấm Phát tiếp khi muốn), cảnh báo nhẹ. Không tự
-    /// chuyển sang loa máy; các lớp hình và phím điều khiển chạy như thường.
+    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh, cảnh báo nhẹ. Không tự chuyển sang loa máy; các
+    /// lớp hình và phím điều khiển chạy như thường. Cắm lại thì lớp Âm thanh tự phát tiếp nếu bạn chưa đụng tới nó
+    /// (giả lập loa ảo 26/12: nhạc không tự trở lại).
     private func audioDeviceLost(_ uniqueID: String) {
         engine?.setAudioSilenced(true)
         audioPlayer.setSilenced(true)
         if let audio = show?.state.audio, !audio.isPaused {
             show?.send(.setAudioPaused(true))
+            audioPausedForDeviceLoss = show?.state.audio
         }
         // Sau khi đã tắt tiếng: rời thiết bị gộp (nếu có) rồi mới huỷ nó, để bộ phát không hỏng item (TK.1).
         clipRoute.deviceLost()
@@ -968,10 +1009,20 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair) { [weak self] in
             self?.engine?.setAudioSilenced(false)
             self?.audioPlayer.setSilenced(false)
+            self?.resumeAudioAfterDeviceLoss()
         }
         warnings.audioDeviceMissing = nil
         logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
         diagnostics.audioDeviceRegained()
+    }
+
+    /// Lớp Âm thanh do mất loa mà tạm dừng, và vẫn y như lúc đó (bạn chưa phát tiếp, tua, đổi bài hay dừng): phát tiếp.
+    private func resumeAudioAfterDeviceLoss() {
+        defer { audioPausedForDeviceLoss = nil }
+        guard let paused = audioPausedForDeviceLoss, let audio = show?.state.audio, audio == paused, audio.isPaused
+        else { return }
+        logger.info("Loa đã có lại, lớp Âm thanh phát tiếp")
+        show?.send(.setAudioPaused(false))
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.
@@ -993,6 +1044,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        // E16: chữ vừa gõ ở ô soạn lời còn chờ nhịp gộp (`lyricsTask`) vào bài trước khi thư viện ghi xuống đĩa.
+        flushLyrics()
         // Đóng tệp ghi hình trước khi gỡ nguồn hình, để tệp không mất phần cuối.
         await recording.stopForQuit()
         zoomMeeting.shutdown()
@@ -1281,5 +1334,16 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             show?.send(.setLayerInput(layer, nil))
         }
         captureSources.remove(id)
+    }
+}
+
+extension AppEnvironment {
+    /// Tên đầu ra bề mặt cho lời báo bỏ khung.
+    static func surfaceOutputName(_ id: OutputID) -> String {
+        switch id {
+        case RecordingController.outputID: return String(localized: "Ghi hình")
+        case VirtualCameraController.outputID: return String(localized: "Hình gửi Zoom")
+        default: return String(localized: "Hình chia sẻ")
+        }
     }
 }

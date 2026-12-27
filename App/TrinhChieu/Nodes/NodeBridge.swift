@@ -1358,6 +1358,23 @@ import os
     }
 
     /// Đọc máy con, tình trạng, yêu cầu ghép; dựng dòng và cảnh báo.
+    /// Máy con đang nối mà mất nối là vắng, nối lại là có lại; thẻ bị xoá thì thôi theo dõi (TR.9 PR 7, sổ sự kiện
+    /// và Bảng Tình trạng). Mã máy con chỉ dùng trong bộ nhớ, sổ chỉ ghi vai.
+    private func reportNodeLinks(from old: [NodeID: NodeStatus], to new: [NodeID: NodeStatus]) {
+        guard let diagnostics = environment?.diagnostics else { return }
+        for (id, status) in new {
+            let was = old[id]?.connected
+            if status.connected, was != true {
+                diagnostics.linkBack(.node, device: id.description)
+            } else if !status.connected, was == true {
+                diagnostics.linkLost(.node, device: id.description)
+            }
+        }
+        for id in old.keys where new[id] == nil {
+            diagnostics.linkForget(.node, device: id.description)
+        }
+    }
+
     private func refresh(_ router: NodeRouter, now: Date) async {
         let nodes = await router.registry.nodes
         for node in nodes {
@@ -1413,6 +1430,7 @@ import os
         if fresh != rows { rows = fresh }
         updateLookProblems()
         let filtered = byID.filter { known.contains($0.key) }
+        reportNodeLinks(from: statuses, to: filtered)
         if filtered != statuses { statuses = filtered }
         if requests != pending { pending = requests }
         // Lời báo của yêu cầu đã biến mất (đã ghép, huỷ) giữ tới khi thẻ xoá; yêu cầu còn chờ thì giữ.

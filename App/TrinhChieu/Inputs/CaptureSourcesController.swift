@@ -58,6 +58,8 @@ import os
     let webPages = WebPageSources()
     /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
     @ObservationIgnored private var cameraSupervisor: CameraCaptureSupervisor?
+    /// Camera rớt (`false`), có lại (`true`), thôi dùng (`nil`) cho sổ sự kiện và Bảng Tình trạng (TR.9 PR 6).
+    @ObservationIgnored var onCameraLink: ((InputSourceID, Bool?) -> Void)?
     /// Bộ tách người (TV.5 PR 2): chỉ chạy cho camera đang được xin tách ở cảnh đang lên.
     @ObservationIgnored private var mattes: PersonMatteEngine?
     /// Lời báo tách nền theo camera (hạ mức, tạm tắt vì máy bận). Giao diện hiện ở PR 3.
@@ -113,7 +115,9 @@ import os
         webPages.onZoomChange = { [weak self] id, zoom in self?.setWebPageZoom(zoom, for: id) }
         let cameras = CameraCaptureSupervisor(hub: hub, device: device)
         cameras.onStatusChange = { [weak self, weak cameras] id, status in
+            let previous = self?.statuses[id]
             self?.statuses[id] = status
+            self?.reportCameraLink(id, from: previous, to: status)
             self?.cameraFormats[id] = cameras?.runningFormat(of: id)
             self?.publishAudioDelay()
         }
@@ -559,6 +563,20 @@ import os
     var sendAudioDelay: Int {
         let running = Set(statuses.compactMap { $0.value == .running ? $0.key : nil })
         return InputSource.sendAudioDelay(of: list.sources, running: running)
+    }
+
+    /// Đang chạy mà sang chờ là rớt; về chạy là có lại; bỏ khỏi danh sách là thôi dùng (không tính rớt).
+    private func reportCameraLink(
+        _ id: InputSourceID, from previous: ScreenCaptureSupervisor.Status?, to status: ScreenCaptureSupervisor.Status?
+    ) {
+        switch status {
+        case .running:
+            onCameraLink?(id, true)
+        case .waiting, .connecting:
+            if previous == .running { onCameraLink?(id, false) }
+        case nil:
+            onCameraLink?(id, nil)
+        }
     }
 
     private func publishAudioDelay(force: Bool = false) {

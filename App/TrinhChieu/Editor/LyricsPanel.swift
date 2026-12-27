@@ -126,7 +126,7 @@ struct LyricsPanel: View {
             isContent
             ? [
                 Text("Một dòng trống tách hai trang. Dòng bắt đầu bằng # là tiêu đề trang."),
-                Text(verbatim: "[Tên đoạn] mở một đoạn mới (không bắt buộc)."),
+                Text("[Tên đoạn] mở một đoạn mới (không bắt buộc)."),
                 Text("Dừng gõ 0,4 giây là trang cập nhật; trang ảnh, video giữ nguyên; ⌘Z hoàn tác."),
             ]
             : [

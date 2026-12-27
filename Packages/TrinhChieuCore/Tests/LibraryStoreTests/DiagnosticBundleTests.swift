@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import Synchronization
 import Testing
 import ZIPFoundation
 
@@ -39,6 +40,20 @@ struct DiagnosticBundleTests {
         let recent = await journal.recent(minimum: .warning)
         #expect(recent.map(\.code) == [.audioOutputLost])
         #expect(await journal.failureCount() == 0)
+    }
+
+    @Test("Bảng Tình trạng thấy ngay sự kiện đang gộp, không chờ hết cửa sổ 10 giây")
+    func journalLive() async throws {
+        let dir = try TemporaryDirectory()
+        let journal = EventJournalStore(diagnosticsDirectory: dir.url, timeZone: Self.utc, now: { Self.start })
+        journal.record(event(.outputDisplayLost, at: 0, role: .display))
+        journal.record(event(.diagMark, at: 1))
+        let live = await journal.live()
+        #expect(live.map(\.code) == [.outputDisplayLost, .diagMark])
+        // Đọc trực tiếp không ghi đôi: sau khi xả, sổ vẫn chỉ có hai dòng.
+        await journal.flush()
+        #expect(await journal.events(since: Self.start).events.count == 2)
+        #expect(await journal.live().count == 2)
     }
 
     @Test("Sổ hỏng, dòng cụt, tệp tên lạ: bỏ dòng hỏng, giữ phần còn lại, không xoá tệp lạ")
@@ -194,6 +209,33 @@ struct DiagnosticBundleTests {
         #expect(bundle.summary.contains("Không có."))
         #expect(bundle.summary.contains("Chưa có số đo sức khoẻ"))
         #expect(bundle.redactedTotal == 0)
+    }
+
+    @Test("Nhật ký hệ thống: đọc từ lúc mở app (khoảng 7 ngày cũng vậy), qua bộ che; đọc rỗng thì không có tệp")
+    func bundleSystemLog() async throws {
+        let dir = try TemporaryDirectory()
+        let asked = Mutex<Date?>(nil)
+        let sources = DiagnosticBundleSources(
+            diagnosticsDirectory: dir.url, incidentLog: nil, journal: nil, health: nil, machine: machine(),
+            hostNames: ["Phong-May"], launchedAt: Self.start,
+            systemLog: { since in
+                asked.withLock { $0 = since }
+                return Data("2027-01-15T08:00:01Z ERROR [lib.Watch] Phong-May mở /Users/nguoi-trinh-chieu/x\n".utf8)
+            })
+        let bundle = await DiagnosticBundleBuilder.build(
+            sources, range: .week, now: Self.start.addingTimeInterval(60), timeZone: Self.utc)
+        #expect(asked.withLock { $0 } == Self.start)
+        let file = bundle.files.first { $0.name == "nhat-ky-he-thong.txt" }
+        let text = file.map { String(decoding: $0.data, as: UTF8.self) } ?? ""
+        #expect(text.contains("ERROR [lib.Watch]"))
+        #expect(!text.contains("Phong-May"))
+        #expect(!text.contains("nguoi-trinh-chieu"))
+
+        let empty = DiagnosticBundleSources(
+            diagnosticsDirectory: dir.url, incidentLog: nil, journal: nil, health: nil, machine: machine(),
+            launchedAt: Self.start, systemLog: { _ in nil })
+        let none = await DiagnosticBundleBuilder.build(empty, range: .session, now: Self.start, timeZone: Self.utc)
+        #expect(!none.files.contains { $0.name == "nhat-ky-he-thong.txt" })
     }
 
     @Test("Ghi gói vào thư mục không ghi được: ném lỗi, không để lại tệp tạm")

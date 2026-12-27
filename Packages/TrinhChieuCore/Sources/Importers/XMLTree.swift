@@ -102,7 +102,15 @@ enum XMLText {
         if !isUTF16(data), declaresUTF8(data), String(bytes: data, encoding: .utf8) == nil {
             throw reject("tệp không phải UTF-8 hợp lệ.")
         }
-        try data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
+        // Tệp UTF-16: rà trên bản chuyển sang UTF-8, không đếm byte thô. Chữ có một byte là `<` (như "ἰ", "Ἰ") từng
+        // bị tính là thẻ, tệp hợp lệ bị từ chối "lồng quá sâu" (T29); byte UTF-16 hỏng làm tiến trình văng trên Linux
+        // (T28). Dò lỗi 25/12.
+        var scanned = data
+        if isUTF16(data) {
+            guard let text = utf16Text(data) else { throw reject("tệp UTF-16 có byte hỏng.") }
+            scanned = Data(text.utf8)
+        }
+        try scanned.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
             let bytes = buffer.bindMemory(to: UInt8.self)
             let count = bytes.count
             let open = UInt8(ascii: "<")
@@ -137,6 +145,13 @@ enum XMLText {
                     index = cursor + 1
                     continue
                 }
+                if next == UInt8(ascii: "?") {
+                    // Chỉ thị xử lý kết thúc ở `?>`, không ở `>` đầu tiên: `<?a > <!-- ?> <!ENTITY …> -->` từng lách
+                    // được bước rà (T28).
+                    guard let end = Self.find("?>", in: bytes, from: cursor + 1) else { return }
+                    index = end
+                    continue
+                }
                 // Tìm `>` đóng thẻ trong giới hạn độ dài thẻ (không quét quá xa: tránh chậm bậc hai).
                 let limit = min(count, index + maxTagBytes)
                 var end = cursor
@@ -162,6 +177,40 @@ enum XMLText {
                     }
                 }
                 index = end + 1
+            }
+        }
+    }
+
+    /// Chữ của tệp UTF-16 (theo BOM, không BOM thì theo vị trí byte 0); `nil` khi có byte hỏng.
+    static func utf16Text(_ data: Data) -> String? {
+        let bytes = [UInt8](data)
+        guard bytes.count >= 2, bytes.count % 2 == 0 else { return nil }
+        var littleEndian = bytes[1] == 0
+        var start = 0
+        if bytes[0] == 0xFF, bytes[1] == 0xFE {
+            littleEndian = true
+            start = 2
+        } else if bytes[0] == 0xFE, bytes[1] == 0xFF {
+            littleEndian = false
+            start = 2
+        }
+        var units: [UInt16] = []
+        units.reserveCapacity((bytes.count - start) / 2)
+        var index = start
+        while index + 1 < bytes.count {
+            let low = UInt16(bytes[index])
+            let high = UInt16(bytes[index + 1])
+            units.append(littleEndian ? (high << 8 | low) : (low << 8 | high))
+            index += 2
+        }
+        var text = ""
+        var iterator = units.makeIterator()
+        var decoder = UTF16()
+        while true {
+            switch decoder.decode(&iterator) {
+            case .scalarValue(let scalar): text.unicodeScalars.append(scalar)
+            case .emptyInput: return text
+            case .error: return nil
             }
         }
     }

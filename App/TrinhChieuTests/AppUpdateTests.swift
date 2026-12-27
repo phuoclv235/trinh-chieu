@@ -89,11 +89,13 @@ struct AppUpdateTests {
         // Bỏ bước mở lại ứng dụng trong test.
         let script = PreviousVersion.restoreScript.replacingOccurrences(of: "open \"$dst\"", with: "true")
 
-        func run(source: String) throws -> Int32 {
+        let mark = root.appendingPathComponent("quay-ve-that-bai")
+        func run(source: String, mark: String?) throws -> Int32 {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
             // Mã tiến trình 999999 không tồn tại: không phải chờ.
-            process.arguments = ["-c", script, "tc-quay-ve", "999999", source, installed.path]
+            process.arguments =
+                ["-c", script, "tc-quay-ve", "999999", source, installed.path] + (mark.map { [$0] } ?? [])
             try process.run()
             process.waitUntilExit()
             return process.terminationStatus
@@ -105,11 +107,21 @@ struct AppUpdateTests {
             return plist?["CFBundleVersion"] as? String
         }
 
-        #expect(try run(source: root.appendingPathComponent("khong-co.app").path) == 0)
+        let missing = root.appendingPathComponent("khong-co.app").path
+        // Chép lỗi: giữ bản đang cài, ghi dấu thất bại để lần mở sau báo (R20).
+        #expect(try run(source: missing, mark: mark.path) == 0)
+        #expect(try installedBuild() == "412")
+        #expect(FileManager.default.fileExists(atPath: mark.path))
+        try FileManager.default.removeItem(at: mark)
+        // Không có tham số đánh dấu, hay chỗ ghi dấu không ghi được: vẫn giữ bản đang cài, không hỏng lệnh.
+        #expect(try run(source: missing, mark: nil) == 0)
+        #expect(try run(source: missing, mark: root.appendingPathComponent("khong-co/dau").path) == 0)
         #expect(try installedBuild() == "412")
 
-        #expect(try run(source: previous.path) == 0)
+        // Chép đạt: thay bản, không ghi dấu.
+        #expect(try run(source: previous.path, mark: mark.path) == 0)
         #expect(try installedBuild() == "400")
+        #expect(!FileManager.default.fileExists(atPath: mark.path))
         let siblings = try FileManager.default.contentsOfDirectory(atPath: installed.deletingLastPathComponent().path)
         #expect(siblings == ["TrinhChieu.app"])
     }

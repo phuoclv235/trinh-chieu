@@ -69,9 +69,11 @@ public struct ConflictChoices: Sendable, Hashable {
 
 /// So và gộp hai bản của một bộ trình chiếu (TS.2 mục 4.1). Hàm thuần.
 public enum PresentationDiff {
-    /// Mọi trường so được, theo thứ tự hiện.
+    /// Mọi trường so được, theo thứ tự hiện. Phân loại, giữ lâu dài và tắt song ngữ cũng so (dò lỗi 25/12, T21:
+    /// trước đây hai bản chỉ khác ở đó vẫn ra "giống nhau", và "Lấy hết của máy khác" vẫn giữ giá trị máy này).
     public static let fieldIDs = [
-        "title", "kind", "number", "hymnal", "authors", "copyright", "ccli", "key", "tempo", "theme", "tags", "order",
+        "title", "kind", "category", "number", "hymnal", "authors", "copyright", "ccli", "key", "tempo", "theme",
+        "tags", "pinned", "translationHidden", "order",
     ]
 
     private static let fieldNames: [String: String] = [
@@ -80,6 +82,8 @@ public enum PresentationDiff {
         "copyright": UIText.t("Bản quyền"), "ccli": UIText.t("Số CCLI"), "key": UIText.t("Khoá nhạc"),
         "tempo": UIText.t("Nhịp độ"), "theme": UIText.t("Mẫu trình bày"),
         "tags": UIText.t("Thẻ"), "order": UIText.t("Thứ tự đoạn và thứ tự hát"),
+        "category": UIText.t("Phân loại"), "pinned": UIText.t("Giữ lâu dài"),
+        "translationHidden": UIText.t("Tắt song ngữ"),
     ]
 
     /// Cặp nhóm đã ghép: chỉ số ở mine và theirs.
@@ -145,6 +149,9 @@ public enum PresentationDiff {
         if side("kind") == .theirs { result.kind = theirs.kind }
         if side("theme") == .theirs { result.themeID = theirs.themeID }
         if side("tags") == .theirs { result.tags = theirs.tags }
+        if side("category") == .theirs { result.category = theirs.category }
+        if side("pinned") == .theirs { result.pinned = theirs.pinned }
+        if side("translationHidden") == .theirs { result.translationHidden = theirs.translationHidden }
         let songFields = ["number", "hymnal", "authors", "copyright", "ccli", "key", "tempo"]
         if songFields.contains(where: { side($0) == .theirs }) {
             var song = mine.song ?? SongInfo()
@@ -184,6 +191,7 @@ public enum PresentationDiff {
         var entries: [(group: SlideGroup, theirsRank: Double)] = []
         var extraAfter: [UUID: UUID] = [:]  // nhóm theirs "giữ cả hai" → chèn sau nhóm mine này trong thứ tự hát
         var lastTheirsRank = -1.0
+        var takenOnlyTheirs: Set<UUID> = []
         for index in sectionOrder(mine: mine.groups, theirs: theirs.groups, pairing: pairing) {
             switch index {
             case .mine(let mineIndex):
@@ -218,6 +226,7 @@ public enum PresentationDiff {
                 guard choices.sections[group.id] == .theirs else { continue }
                 let admitted = admit(group)
                 theirsIDMap[group.id] = admitted.id
+                takenOnlyTheirs.insert(admitted.id)
                 entries.append((admitted, Double(theirsIndex)))
             }
         }
@@ -254,6 +263,25 @@ public enum PresentationDiff {
                 if let extra = extraAfter[id] { ids.append(extra) }
             }
             arrangements[index].groupIDs = ids
+        }
+        if !useTheirsOrder, !takenOnlyTheirs.isEmpty {
+            // Đoạn chỉ có ở máy khác được lấy nhưng giữ thứ tự của máy này: chèn vào mỗi thứ tự hát sau đoạn đứng trước
+            // nó, không thì đoạn có trong trình soạn mà không bao giờ lên màn (dò lỗi 25/12, T8).
+            for index in arrangements.indices where !arrangements[index].groupIDs.isEmpty {
+                var ids = arrangements[index].groupIDs
+                for (position, group) in result.groups.enumerated()
+                where takenOnlyTheirs.contains(group.id) && !ids.contains(group.id) {
+                    var insertAt = 0
+                    for previous in result.groups[..<position].reversed() {
+                        if let found = ids.firstIndex(of: previous.id) {
+                            insertAt = found + 1
+                            break
+                        }
+                    }
+                    ids.insert(group.id, at: insertAt)
+                }
+                arrangements[index].groupIDs = ids
+            }
         }
         result.arrangements = arrangements
         result.activeArrangementID = arrangements.contains { $0.id == active } ? active : nil
@@ -369,6 +397,15 @@ public enum PresentationDiff {
         }
     }
 
+    private static func categoryName(_ category: PresentationCategory?) -> String {
+        switch category {
+        case .announcement: UIText.t("Thông báo")
+        case .sermon: UIText.t("Bài giảng")
+        case .talk: UIText.t("Trình bày")
+        case nil: UIText.t("Khác")
+        }
+    }
+
     private static func labelKey(_ label: GroupLabel) -> String {
         "\(label.kind.rawValue)|\(label.number.map(String.init) ?? "")|\(label.custom ?? "")"
     }
@@ -408,6 +445,9 @@ public enum PresentationDiff {
             "tempo": song?.tempo.map(String.init) ?? "",
             "theme": presentation.themeID?.uuidString ?? UIText.t("Mặc định"),
             "tags": presentation.tags.joined(separator: ", "),
+            "category": categoryName(presentation.category),
+            "pinned": presentation.pinned ? UIText.t("Bật") : UIText.t("Tắt"),
+            "translationHidden": presentation.translationHidden ? UIText.t("Bật") : UIText.t("Tắt"),
             "order": ([groupOrder] + arrangements + [activeName]).joined(separator: " | "),
         ]
     }

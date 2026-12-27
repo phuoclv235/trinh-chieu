@@ -59,10 +59,12 @@ struct SlideActionsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             LightFadeAccessory(action: action) { fade in
-                change("Đổi thời gian mờ đèn") { ItemActionsEditing.setLightFade(fade, at: index, in: &$0) }
+                change(String(localized: "Đổi thời gian mờ đèn")) {
+                    ItemActionsEditing.setLightFade(fade, at: index, in: &$0)
+                }
             }
             RecordingMinutesAccessory(action: action) { minutes in
-                change("Đổi trần ghi hình", coalescing: "actions.recording") {
+                change(String(localized: "Đổi trần ghi hình"), coalescing: "actions.recording") {
                     ItemActionsEditing.setRecordingMinutes(minutes, at: index, in: &$0)
                 }
             }
@@ -75,7 +77,7 @@ struct SlideActionsSection: View {
             }
             .disabled(!canMove(index, by: 1))
             IconButton(systemImage: "xmark", label: "Xoá hành động", small: true) {
-                change("Xoá hành động") { $0.remove(at: index) }
+                change(String(localized: "Xoá hành động")) { $0.remove(at: index) }
             }
         }
         .padding(.vertical, 4)
@@ -92,7 +94,8 @@ struct SlideActionsSection: View {
             isOn: Binding(
                 get: { current != nil },
                 set: { on in
-                    change(on ? "Bật tự sang trang" : "Tắt tự sang trang") { list in
+                    change(on ? String(localized: "Bật tự sang trang") : String(localized: "Tắt tự sang trang")) {
+                        list in
                         list.removeAll(where: \.advancesSlide)
                         if on { list.append(.autoAdvance(after: 8, then: .next)) }
                     }
@@ -152,7 +155,7 @@ struct SlideActionsSection: View {
     }
 
     private func setAuto(after: Double? = nil, then: AdvanceTarget? = nil, onMediaEnd: Bool? = nil) {
-        change("Đổi tự sang trang", coalescing: "actions.auto") { list in
+        change(String(localized: "Đổi tự sang trang"), coalescing: "actions.auto") { list in
             guard let index = list.firstIndex(where: \.advancesSlide),
                 let parts = Self.autoParts(list[index])
             else { return }
@@ -174,7 +177,7 @@ struct SlideActionsSection: View {
 
     /// Hành động mới chèn trước dòng tự sang trang, để tự sang trang luôn ở cuối danh sách.
     private func add(_ action: SlideAction) {
-        change("Thêm hành động") { list in
+        change(String(localized: "Thêm hành động")) { list in
             let index = list.firstIndex(where: \.advancesSlide) ?? list.endIndex
             list.insert(action, at: index)
         }
@@ -187,7 +190,7 @@ struct SlideActionsSection: View {
 
     private func move(from index: Int, by step: Int) {
         guard canMove(index, by: step) else { return }
-        change("Đổi thứ tự hành động") { $0.swapAt(index, index + step) }
+        change(String(localized: "Đổi thứ tự hành động")) { $0.swapAt(index, index + step) }
     }
 
     private func change(_ name: String, coalescing: String? = nil, _ edit: @escaping (inout [SlideAction]) -> Void) {
@@ -251,9 +254,9 @@ struct SlideActionAddMenu: View {
                     }
                 }
             }
-            mediaMenu("Đổi nền", layer: .background, kinds: [.image, .video])
-            mediaMenu("Đổi lớp Clip/Ảnh", layer: .clip, kinds: [.video, .image])
-            mediaMenu("Đổi lớp phủ", layer: .overlay, kinds: [.image, .video])
+            mediaMenu(String(localized: "Đổi nền"), layer: .background, kinds: [.image, .video])
+            mediaMenu(String(localized: "Đổi lớp Clip/Ảnh"), layer: .clip, kinds: [.video, .image])
+            mediaMenu(String(localized: "Đổi lớp phủ"), layer: .overlay, kinds: [.image, .video])
             submenu(String(localized: "Xoá một lớp")) {
                 ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in
                     item(UIText.s("Xoá %@", "\(SlideActionText.layerName(layer))")) { onAdd(.clearLayer(layer)) }
@@ -266,30 +269,30 @@ struct SlideActionAddMenu: View {
                 }
                 ForEach(audio, id: \.id) { info in
                     Menu(info.originalName) {
-                        item("Phát một lần") { onAdd(.playAudio(info.id, loop: false)) }
-                        item("Phát lặp lại") { onAdd(.playAudio(info.id, loop: true)) }
+                        item(String(localized: "Phát một lần")) { onAdd(.playAudio(info.id, loop: false)) }
+                        item(String(localized: "Phát lặp lại")) { onAdd(.playAudio(info.id, loop: true)) }
                     }
                 }
                 Divider()
-                item("Dừng nhạc ngay") { onAdd(.stopAudio(fade: 0)) }
-                item("Dừng nhạc, mờ dần 3 giây") { onAdd(.stopAudio(fade: 3)) }
+                item(String(localized: "Dừng nhạc ngay")) { onAdd(.stopAudio(fade: 0)) }
+                item(String(localized: "Dừng nhạc, mờ dần 3 giây")) { onAdd(.stopAudio(fade: 3)) }
             }
             submenu(String(localized: "Đồng hồ")) {
                 ForEach(Array(TimerState.slots), id: \.self) { slot in
                     Menu(TimerNames.title(slot)) {
-                        item("Chạy") { onAdd(.startTimer(slot)) }
-                        item("Dừng") { onAdd(.pauseTimer(slot)) }
-                        item("Đặt lại") { onAdd(.resetTimer(slot)) }
+                        item(String(localized: "Chạy")) { onAdd(.startTimer(slot)) }
+                        item(String(localized: "Dừng")) { onAdd(.pauseTimer(slot)) }
+                        item(String(localized: "Đặt lại")) { onAdd(.resetTimer(slot)) }
                         Divider()
                         ForEach(TimersPanel.quickMinutes, id: \.self) { minutes in
                             item(UIText.s("Đếm ngược %@ phút", "\(minutes)")) {
                                 onAdd(.setTimer(slot, .countdown(duration: Double(minutes * 60))))
                             }
                         }
-                        item("Đếm lên") { onAdd(.setTimer(slot, .countUp)) }
+                        item(String(localized: "Đếm lên")) { onAdd(.setTimer(slot, .countUp)) }
                         Divider()
                         // TB.5 PR 3: khối đếm ngược trên LED theo kiểu máy đang chọn cho khe, hoặc một kiểu cụ thể.
-                        item("Đếm ngược lên LED") { onAdd(.setLedCountdown(slot: slot, style: nil)) }
+                        item(String(localized: "Đếm ngược lên LED")) { onAdd(.setLedCountdown(slot: slot, style: nil)) }
                         Menu("Đếm ngược lên LED với kiểu") {
                             ForEach(environment.settings.value.countdown.styles, id: \.id) { style in
                                 item(style.name) { onAdd(.setLedCountdown(slot: slot, style: style.id)) }
@@ -298,30 +301,30 @@ struct SlideActionAddMenu: View {
                     }
                 }
                 Divider()
-                item("Gỡ đếm ngược khỏi LED") { onAdd(.setLedCountdown(slot: nil, style: nil)) }
+                item(String(localized: "Gỡ đếm ngược khỏi LED")) { onAdd(.setLedCountdown(slot: nil, style: nil)) }
             }
             submenu("Zoom") {
-                item("Bật Zoom lên đầu ra") { onAdd(.setInputLive(.zoomWindow, true)) }
-                item("Tắt Zoom khỏi đầu ra") { onAdd(.setInputLive(.zoomWindow, false)) }
+                item(String(localized: "Bật Zoom lên đầu ra")) { onAdd(.setInputLive(.zoomWindow, true)) }
+                item(String(localized: "Tắt Zoom khỏi đầu ra")) { onAdd(.setInputLive(.zoomWindow, false)) }
             }
             submenu(String(localized: "Phụ đề dịch")) {
                 ForEach(OutputTarget.allCases, id: \.self) { target in
                     Section(SlideActionText.outputName(target)) {
-                        item("Hiện phụ đề") { onAdd(.setCaptionsVisible(target, true)) }
-                        item("Ẩn phụ đề") { onAdd(.setCaptionsVisible(target, false)) }
+                        item(String(localized: "Hiện phụ đề")) { onAdd(.setCaptionsVisible(target, true)) }
+                        item(String(localized: "Ẩn phụ đề")) { onAdd(.setCaptionsVisible(target, false)) }
                     }
                 }
             }
             submenu(String(localized: "Thông báo màn hình nhắc")) {
-                item("Hiện thông báo…") {
+                item(String(localized: "Hiện thông báo…")) {
                     stageMessageDraft = ""
                     askingStageMessage = true
                 }
-                item("Xoá thông báo") { onAdd(.setStageMessage(nil)) }
+                item(String(localized: "Xoá thông báo")) { onAdd(.setStageMessage(nil)) }
             }
             submenu(String(localized: "Tiếng media")) {
-                item("Tắt tiếng media") { onAdd(.setMediaMuted(true)) }
-                item("Bật tiếng media") { onAdd(.setMediaMuted(false)) }
+                item(String(localized: "Tắt tiếng media")) { onAdd(.setMediaMuted(true)) }
+                item(String(localized: "Bật tiếng media")) { onAdd(.setMediaMuted(false)) }
             }
             LightAddMenu(onAdd: onAdd)
             // TG.2 (mẫu "actions"): hai dòng Ghi hình; Dừng chỉ dừng bản Tự ghi.
@@ -329,13 +332,13 @@ struct SlideActionAddMenu: View {
                 item(UIText.s("Bắt đầu ghi hình, trần %@ phút", "\(SlideAction.defaultRecordingMinutes)")) {
                     onAdd(.startRecording(maxMinutes: SlideAction.defaultRecordingMinutes))
                 }
-                item("Dừng ghi hình (chỉ bản Tự ghi)") { onAdd(.stopRecording) }
+                item(String(localized: "Dừng ghi hình (chỉ bản Tự ghi)")) { onAdd(.stopRecording) }
             } header: {
                 Text("Ghi hình")
             }
             // N11.5: chỉ hiện khi máy đã khai ít nhất một thiết bị ngoài (Cài đặt › Thiết bị).
             if !environment.settings.value.externalDevices.isEmpty {
-                item("Gửi lệnh ra thiết bị…") { askingDeviceCommand = true }
+                item(String(localized: "Gửi lệnh ra thiết bị…")) { askingDeviceCommand = true }
             }
             if forItem {
                 submenu(String(localized: "Đếm ngược theo mục")) {
@@ -387,7 +390,7 @@ struct SlideActionAddMenu: View {
                 Button(info.originalName) { onAdd(.setLayerMedia(layer, info.id)) }
             }
             Divider()
-            item("Bỏ ghim") { onAdd(.setLayerMedia(layer, nil)) }
+            item(String(localized: "Bỏ ghim")) { onAdd(.setLayerMedia(layer, nil)) }
         }
     }
 

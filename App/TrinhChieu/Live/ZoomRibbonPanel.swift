@@ -22,9 +22,15 @@ struct ZoomRibbonButton: View {
         .disabled(environment.show == nil || !environment.canShowZoomRibbon)
         .help(
             Text(
-                verbatim: (isLive
-                    ? String(localized: "Gỡ Dải Zoom khỏi LED") : String(localized: "Đưa Dải Zoom lên LED"))
-                    + String(localized: ": hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"))
+                verbatim: isLive
+                    ? String(
+                        localized:
+                            "Gỡ Dải Zoom khỏi LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"
+                    )
+                    : String(
+                        localized:
+                            "Đưa Dải Zoom lên LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"
+                    ))
         )
         .contextMenu {
             // Ô "Dải Zoom" trên Bảng bấm nhanh: bấm là lên, bấm lại là gỡ.
@@ -72,19 +78,19 @@ struct ZoomRibbonPanel: View {
                 Spacer(minLength: 8)
                 Text(verbatim: summary(style)).font(Typography.caption).foregroundStyle(Palette.text2)
             }
-            field("Chuyển động") {
+            field(String(localized: "Chuyển động")) {
                 SegmentRow(
                     options: ZoomRibbonMotion.allCases.map { ($0, $0.displayName) },
                     selection: binding(\.motion))
             }
             if style.motion == .drift {
-                field("Tốc độ trôi") {
+                field(String(localized: "Tốc độ trôi")) {
                     SegmentRow(
                         options: ZoomRibbonSpeed.allCases.map { ($0, $0.displayName) },
                         selection: binding(\.speed))
                 }
             } else {
-                field("Mỗi trang") {
+                field(String(localized: "Mỗi trang")) {
                     HStack(spacing: 8) {
                         Slider(value: binding(\.pageSeconds), in: ZoomRibbonStyle.pageSecondsRange, step: 1)
                         Text(verbatim: UIText.s("%@ giây", "\(Int(style.pageSeconds.rounded()))"))
@@ -93,7 +99,7 @@ struct ZoomRibbonPanel: View {
                     }
                 }
             }
-            field("Cỡ khung") {
+            field(String(localized: "Cỡ khung")) {
                 HStack(spacing: 8) {
                     Slider(value: binding(\.tileHeight), in: ZoomRibbonStyle.tileHeightRange, step: 0.005)
                     Text(verbatim: Self.percent(style.tileHeight))
@@ -101,7 +107,7 @@ struct ZoomRibbonPanel: View {
                         .frame(width: 56, alignment: .trailing)
                 }
             }
-            field("Nâng lên") {
+            field(String(localized: "Nâng lên")) {
                 HStack(spacing: 8) {
                     Slider(value: binding(\.lift), in: ZoomRibbonStyle.liftRange, step: 0.005)
                     Text(verbatim: Self.percent(style.lift))
@@ -115,9 +121,9 @@ struct ZoomRibbonPanel: View {
             Text("Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .fixedSize(horizontal: false, vertical: true)
-            toggle("Tràn xuống phần khuất", binding(\.entersBlindZone))
-            toggle("Ẩn người tắt camera", binding(\.hidesNoVideo))
-            toggle("Viền cam cho người đang nói", binding(\.emphasizesSpeaker))
+            toggle(String(localized: "Tràn xuống phần khuất"), binding(\.entersBlindZone))
+            toggle(String(localized: "Ẩn người tắt camera"), binding(\.hidesNoVideo))
+            toggle(String(localized: "Viền cam cho người đang nói"), binding(\.emphasizesSpeaker))
             HStack {
                 Text("Hình gửi lên Zoom không có dải.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)

@@ -155,11 +155,11 @@ struct ExternalDeviceEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(verbatim: edit.device == nil ? "Thêm thiết bị ngoài" : "Sửa thiết bị ngoài")
                 .font(Typography.blockTitle).foregroundStyle(Palette.text)
-            field("Tên") {
+            field(String(localized: "Tên")) {
                 TextField("", text: $name, prompt: Text("Máy chiếu sảnh"))
                     .textFieldStyle(.roundedBorder)
             }
-            field("Loại") {
+            field(String(localized: "Loại")) {
                 Picker(selection: $kind) {
                     ForEach(ExternalDeviceText.Kind.allCases) { kind in
                         Text(verbatim: kind.title).tag(kind)
@@ -189,7 +189,7 @@ struct ExternalDeviceEditor: View {
             }
             if kind == .ptz { ptzFields }
             if kind == .midi {
-                field("Thiết bị MIDI (tên như trong Cài đặt Âm thanh MIDI của macOS)") {
+                field(String(localized: "Thiết bị MIDI (tên như trong Cài đặt Âm thanh MIDI của macOS)")) {
                     TextField("", text: $midiDevice, prompt: Text(verbatim: "Behringer Wing"))
                         .textFieldStyle(.roundedBorder)
                 }
@@ -202,7 +202,7 @@ struct ExternalDeviceEditor: View {
                         .textFieldStyle(.roundedBorder)
                         .font(Typography.number)
                     }
-                    field("Cổng") {
+                    field(String(localized: "Cổng")) {
                         TextField("", text: $port).textFieldStyle(.roundedBorder).font(Typography.number)
                             .frame(width: 90)
                     }
@@ -215,7 +215,7 @@ struct ExternalDeviceEditor: View {
             }
             if kind == .ptz { ptzSourceField }
             if kind == .pjlink {
-                field("Mật khẩu PJLink (nếu máy chiếu đặt)") {
+                field(String(localized: "Mật khẩu PJLink (nếu máy chiếu đặt)")) {
                     SecureField("", text: $password)
                         .textFieldStyle(.roundedBorder)
                         .onChange(of: password) { _, _ in passwordChanged = true }
@@ -223,10 +223,10 @@ struct ExternalDeviceEditor: View {
             }
             if kind == .grandMA2 {
                 HStack(spacing: 10) {
-                    field("Người dùng") {
+                    field(String(localized: "Người dùng")) {
                         TextField("", text: $user).textFieldStyle(.roundedBorder)
                     }
-                    field("Mật khẩu") {
+                    field(String(localized: "Mật khẩu")) {
                         SecureField("", text: $password)
                             .textFieldStyle(.roundedBorder)
                             .onChange(of: password) { _, _ in passwordChanged = true }
@@ -287,7 +287,7 @@ struct ExternalDeviceEditor: View {
 
     /// Hãng (tự điền cổng, kiểu nối, kiểu khung) và, khi Tự nhập, hai ô kiểu nối và kiểu khung.
     @ViewBuilder private var ptzFields: some View {
-        field("Hãng") {
+        field(String(localized: "Hãng")) {
             Picker(selection: $ptzProfile) {
                 ForEach(VISCAProfile.allCases) { profile in
                     Text(verbatim: ExternalDeviceText.profileTitle(profile)).tag(VISCAProfile?.some(profile))
@@ -308,7 +308,7 @@ struct ExternalDeviceEditor: View {
         }
         if ptzProfile == nil {
             HStack(spacing: 10) {
-                field("Kiểu nối") {
+                field(String(localized: "Kiểu nối")) {
                     Picker(selection: $ptzTransport) {
                         Text(verbatim: "UDP").tag(VISCATransport.udp)
                         Text(verbatim: "TCP").tag(VISCATransport.tcp)
@@ -317,7 +317,7 @@ struct ExternalDeviceEditor: View {
                     }
                     .labelsHidden().pickerStyle(.segmented).fixedSize()
                 }
-                field("Kiểu khung tin") {
+                field(String(localized: "Kiểu khung tin")) {
                     Picker(selection: $ptzFraming) {
                         Text("Có đầu 8 byte (Sony)").tag(VISCAFraming.sonyHeader)
                         Text("VISCA thô").tag(VISCAFraming.raw)
@@ -333,7 +333,7 @@ struct ExternalDeviceEditor: View {
     /// Nguồn vào ứng với camera này: để biết hình của camera và chụp hình thu nhỏ cho vị trí nhớ.
     private var ptzSourceField: some View {
         let cameras = environment.captureSources.list.cameras
-        return field("Nguồn vào") {
+        return field(String(localized: "Nguồn vào")) {
             VStack(alignment: .leading, spacing: 4) {
                 Picker(selection: $inputSourceID) {
                     Text("Chưa gắn").tag(InputSourceID?.none)
@@ -369,8 +369,10 @@ struct ExternalDeviceEditor: View {
             }
             return status.text
                 + String(
-                    localized: " Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy ")
-                + String(localized: "này.")
+                    localized: """
+                         Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy \
+                        này.
+                        """)
         }
         if kind == .pjlink { return status.text + " (lệnh thử: hỏi trạng thái nguồn, không bật tắt gì)." }
         if kind == .osc { return status.text + " (gửi /trinhchieu/ping; UDP không báo bên kia có nhận hay không)." }

@@ -549,7 +549,7 @@ struct LivePlacementToolbar: View {
     private func warning(_ layer: PlacedLayer, _ geometry: LivePlacementGeometry?) -> String? {
         if layer == .zoom, environment.isZoomRibbonLive {
             return environment.zoomRibbonStyle.lift > 0.4
-                ? "Dải đang ở nửa trên màn: chữ không lùi lên nữa, dải nằm đè lên chữ." : nil
+                ? String(localized: "Dải đang ở nửa trên màn: chữ không lùi lên nữa, dải nằm đè lên chữ.") : nil
         }
         guard let geometry else {
             return layer == .zoom
@@ -583,7 +583,15 @@ struct LivePlacementToolbar: View {
         alert.addButton(withTitle: String(localized: "Lưu vào Cảnh"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        environment.saveLivePlacementToLook(layer)
+        guard environment.saveLivePlacementToLook(layer) == .needsZoomRegion else { return }
+        let missing = NSAlert()
+        missing.messageText = String(localized: "Cảnh này chưa có vùng cho nguồn Zoom")
+        missing.informativeText = String(
+            localized:
+                "Hệ thống chỉ cập nhật vùng Cảnh đã có. Bạn mở trình soạn Cảnh, thêm vùng cho nguồn đang ở lớp Zoom rồi bấm Lưu vào Cảnh lại. Vị trí trực tiếp vẫn giữ."
+        )
+        missing.addButton(withTitle: String(localized: "Đóng"))
+        missing.runModal()
     }
 }
 
@@ -615,7 +623,7 @@ struct RibbonPlacementControls: View {
             }
             .fixedSize()
             percentField("Cao", style.tileHeight) { set(\.tileHeight, $0) }
-            percentField("Nâng", style.lift) { set(\.lift, $0) }
+            percentField(String(localized: "Nâng"), style.lift) { set(\.lift, $0) }
         }
     }
 

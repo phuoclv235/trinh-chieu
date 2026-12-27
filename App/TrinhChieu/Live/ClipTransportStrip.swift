@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import CoreModel
 import SwiftUI
@@ -21,29 +22,23 @@ struct ClipTransportStrip: View {
         HStack(spacing: 8) {
             if let active {
                 buttons(active)
-                TimelineView(DiagnosticSwitches.periodic(by: 0.25)) { context in
-                    let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
-                    let position = active.position(at: context.date)
-                    HStack(spacing: 8) {
-                        ScrubBar(
-                            info: active, position: position, pending: pending,
-                            cues: active.isVideo ? environment.mediaCues(active.mediaID) : []
-                        )
-                        .frame(minWidth: 60)
-                        .layoutPriority(1)
-                        Text(verbatim: Self.clock(pending ?? position))
-                            .font(Typography.numberSmall)
-                            .foregroundStyle(Palette.text2)
-                            .fixedSize()
-                            .help(
-                                Text(
-                                    verbatim:
-                                        UIText.s(
-                                            "Đang ở %@ / %@", "\(Self.clock(pending ?? position))",
-                                            "\(Self.clock(active.playback.duration))")
-                                ))
-                    }
+                // Phần chạy theo đồng hồ chỉ vẽ trong Canvas trên chỗ cố định (`ScrubBar`, `TickingText`): nhịp 0,25 giây
+                // không dàn lại cửa sổ (phát nhạc tốn 43–46% CPU trên Mac Studio trước 26/12). Lời nhắc khi rê chuột
+                // không đổi theo nhịp.
+                let pending = environment.transportPending.flatMap { $0.layer == active.layer ? $0.target : nil }
+                ScrubBar(
+                    info: active, pending: pending,
+                    cues: active.isVideo ? environment.mediaCues(active.mediaID) : []
+                )
+                .frame(minWidth: 60)
+                .layoutPriority(1)
+                TickingText(
+                    interval: 0.25, font: TickingText.mono(11), color: Palette.text2,
+                    widthSample: TickingText.digitSample(Self.clock(min(max(active.playback.duration, 600), 359_999)))
+                ) { date in
+                    Self.clock(pending ?? active.position(at: date))
                 }
+                .help(Text(verbatim: UIText.s("Dài %@", "\(Self.clock(active.playback.duration))")))
                 if active.isVideo {
                     AddCueButton()
                 }
@@ -180,7 +175,6 @@ private struct StripButton: View {
 /// Thanh tua: rê chuột hiện hình của điểm tới; kéo thì kim mờ chạy theo, LED chưa đổi; thả mới tua; Esc huỷ.
 private struct ScrubBar: View {
     let info: TransportInfo
-    let position: Double
     /// Đích đang gộp từ phím J, L.
     let pending: Double?
     /// Mốc của clip (N3b.2): vạch trắng chưa tới, mờ đã qua, vàng khi hỏng; rê chuột hiện nhãn; bấm vạch là tua tới
@@ -212,11 +206,6 @@ private struct ScrubBar: View {
             .min { $0.1 < $1.1 }?.0
     }
 
-    private func markColor(_ mark: CueMark, position: Double) -> Color {
-        if mark.broken { return Palette.late }
-        return mark.time < position ? Color.white.opacity(0.35) : Color.white
-    }
-
     private func macroName(_ effect: MediaCue.Effect) -> String? {
         guard case .runMacro(let id) = effect else { return nil }
         return environment.library?.macros[id]?.name
@@ -227,36 +216,10 @@ private struct ScrubBar: View {
             let width = max(1, geometry.size.width)
             let duration = max(0.001, info.playback.duration)
             let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
-            let ghost = drag ?? pending
             let hot = hover != nil || drag != nil
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.bgPressed).frame(height: hot ? 6 : 4)
-                Capsule().fill(Palette.accent).frame(width: x(position), height: hot ? 6 : 4)
-                if let ghost {
-                    Rectangle()
-                        .fill(Color.white.opacity(0.16))
-                        .frame(width: abs(x(ghost) - x(position)), height: hot ? 6 : 4)
-                        .offset(x: min(x(ghost), x(position)))
-                    Rectangle()
-                        .fill(Palette.text.opacity(0.55))
-                        .frame(width: 2, height: 18)
-                        .offset(x: x(ghost) - 1)
-                }
-                ForEach(marks(duration: duration)) { mark in
-                    let isHot = hoveredMark == mark.id
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(markColor(mark, position: position))
-                        .frame(width: isHot ? 4 : 2, height: isHot ? 16 : 12)
-                        .overlay(RoundedRectangle(cornerRadius: 1).stroke(Palette.bgWindow, lineWidth: 1))
-                        .offset(x: x(mark.time) - (isHot ? 2 : 1))
-                        .allowsHitTesting(false)
-                }
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(Color.white)
-                    .frame(width: 3, height: 14)
-                    .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Palette.bgWindow, lineWidth: 2))
-                    .offset(x: x(position) - 1.5)
-            }
+            ScrubTrack(
+                info: info, ghost: drag ?? pending, hot: hot, marks: marks(duration: duration), hoveredMark: hoveredMark
+            )
             .frame(width: width, height: geometry.size.height)
             .contentShape(Rectangle())
             .overlay(alignment: .topLeading) {
@@ -267,9 +230,12 @@ private struct ScrubBar: View {
                         .offset(x: min(max(0, x(mark.time) - 90), max(0, width - 180)), y: -46)
                         .allowsHitTesting(false)
                 } else if let point = drag ?? hover {
-                    FramePeek(info: info, seconds: point, delta: point - position, thumbnails: thumbnails)
-                        .offset(x: min(max(0, x(point) - 76), width - 152), y: -118)
-                        .allowsHitTesting(false)
+                    // Rê chuột vẽ lại ô này; vị trí đọc lúc đó, không cần theo nhịp đồng hồ.
+                    FramePeek(
+                        info: info, seconds: point, delta: point - info.position(at: .now), thumbnails: thumbnails
+                    )
+                    .offset(x: min(max(0, x(point) - 76), width - 152), y: -118)
+                    .allowsHitTesting(false)
                 }
             }
             .onContinuousHover { phase in
@@ -334,7 +300,7 @@ private struct ScrubBar: View {
         .help(Text("Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc: huỷ)"))
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: UIText.s("Vị trí %@", "\(info.layer.title)")))
-        .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(position)))
+        .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(pending ?? info.position(at: .now))))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: environment.nudgeTransport(by: AppEnvironment.transportStep)
@@ -343,6 +309,92 @@ private struct ScrubBar: View {
             }
         }
     }
+}
+
+/// Thanh tua chạy theo đồng hồ (nền, phần đã chạy, đích đang chờ, vạch mốc, kim), vẽ trong ``TickingCanvas``: nhịp
+/// 0,25 giây chỉ vẽ lại thanh này bằng Core Graphics, không đụng đồ thị SwiftUI của cửa sổ (đo 26/12: `TimelineView` +
+/// `Canvas` vẫn bắt cửa sổ chính dàn lại mỗi nhịp, phát nhạc tốn 35% CPU).
+private struct ScrubTrack: View {
+    let info: TransportInfo
+    let ghost: Double?
+    let hot: Bool
+    let marks: [CueMark]
+    let hoveredMark: MediaCue.ID?
+
+    var body: some View {
+        let info = info
+        let ghost = ghost
+        let barHeight: CGFloat = hot ? 6 : 4
+        let marks = marks
+        let hoveredMark = hoveredMark
+        let colors = ScrubColors()
+        TickingCanvas(interval: 0.25) { context, size, date in
+            let position = info.position(at: date)
+            let duration = max(0.001, info.playback.duration)
+            let width = size.width
+            let middle = size.height / 2
+            let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
+            let barTop = middle - barHeight / 2
+            func capsule(_ rect: CGRect) -> CGPath {
+                let radius = min(rect.height, rect.width) / 2
+                return CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+            }
+            func rounded(_ rect: CGRect, _ radius: CGFloat) -> CGPath {
+                let corner = min(radius, rect.width / 2, rect.height / 2)
+                return CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
+            }
+            func fill(_ path: CGPath, _ color: CGColor) {
+                context.addPath(path)
+                context.setFillColor(color)
+                context.fillPath()
+            }
+            func stroke(_ path: CGPath, _ color: CGColor, _ lineWidth: CGFloat) {
+                context.addPath(path)
+                context.setStrokeColor(color)
+                context.setLineWidth(lineWidth)
+                context.strokePath()
+            }
+            fill(capsule(CGRect(x: 0, y: barTop, width: width, height: barHeight)), colors.track)
+            fill(capsule(CGRect(x: 0, y: barTop, width: x(position), height: barHeight)), colors.played)
+            if let ghost {
+                context.setFillColor(colors.ghostSpan)
+                context.fill(
+                    CGRect(
+                        x: min(x(ghost), x(position)), y: barTop, width: abs(x(ghost) - x(position)),
+                        height: barHeight))
+                context.setFillColor(colors.ghostLine)
+                context.fill(CGRect(x: x(ghost) - 1, y: middle - 9, width: 2, height: 18))
+            }
+            for mark in marks {
+                let isHot = hoveredMark == mark.id
+                let markWidth: CGFloat = isHot ? 4 : 2
+                let markHeight: CGFloat = isHot ? 16 : 12
+                let path = rounded(
+                    CGRect(
+                        x: x(mark.time) - markWidth / 2, y: middle - markHeight / 2, width: markWidth,
+                        height: markHeight), 1)
+                let color = mark.broken ? colors.broken : (mark.time < position ? colors.passedMark : colors.mark)
+                fill(path, color)
+                stroke(path, colors.outline, 1)
+            }
+            let head = rounded(CGRect(x: x(position) - 1.5, y: middle - 7, width: 3, height: 14), 1.5)
+            fill(head, colors.mark)
+            stroke(head, colors.outline, 2)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Màu của thanh tua, đổi sẵn sang `CGColor` một lần mỗi lần dựng (không đổi mỗi nhịp).
+private struct ScrubColors {
+    let track = NSColor(Palette.bgPressed).cgColor
+    let played = NSColor(Palette.accent).cgColor
+    let ghostSpan = NSColor(Color.white.opacity(0.16)).cgColor
+    let ghostLine = NSColor(Palette.text.opacity(0.55)).cgColor
+    let broken = NSColor(Palette.late).cgColor
+    let passedMark = NSColor(Color.white.opacity(0.35)).cgColor
+    let mark = NSColor.white.cgColor
+    let outline = NSColor(Palette.bgWindow).cgColor
 }
 
 /// Một vạch mốc trên thanh tua.

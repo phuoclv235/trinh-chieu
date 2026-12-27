@@ -225,9 +225,12 @@ extension AppEnvironment {
         case .setLayerMedia(.overlay, let id): return UIText.s("lớp phủ %@", "\(name(id))")
         case .setLayerMedia(_, let id): return UIText.s("lớp %@", "\(name(id))")
         case .playAudio(let id, _): return UIText.s("phát nhạc %@", "\(name(id))")
-        case .setLook(_, let lookID): return "Cảnh \(content?.look(lookID)?.name ?? "đã xoá")"
-        case .runLightScene(let id, _): return "Cảnh đèn \(lighting.sceneDirectory.scene(id)?.name ?? "đã xoá")"
-        default: return String(describing: action)
+        case .setLook(_, let lookID):
+            return UIText.s("Cảnh %@", "\(content?.look(lookID)?.name ?? String(localized: "đã xoá"))")
+        case .runLightScene(let id, _):
+            return UIText.s("Cảnh đèn %@", "\(lighting.sceneDirectory.scene(id)?.name ?? String(localized: "đã xoá"))")
+        // G9: các hành động khác đọc bằng câu như dấu trên thẻ trang, không in mã Swift ("autoAdvance(after: 8.0…)").
+        default: return SlideActionText.line(action, environment: self).text
         }
     }
 

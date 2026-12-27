@@ -51,6 +51,11 @@ public struct EventJournalMerger: Sendable {
         return emit(expired.values.sorted(by: Self.order))
     }
 
+    /// Các bản đang gộp, chưa ghi (cũ trước), để Bảng Tình trạng thấy ngay thiết bị vừa rớt mà không chờ hết cửa sổ.
+    public var pendingEvents: [DiagnosticEvent] {
+        pending.values.sorted(by: Self.order)
+    }
+
     /// Mọi bản gộp còn giữ (khi thoát, khi xuất gói chẩn đoán).
     public mutating func drain() -> [DiagnosticEvent] {
         let all = pending.values.sorted(by: Self.order)

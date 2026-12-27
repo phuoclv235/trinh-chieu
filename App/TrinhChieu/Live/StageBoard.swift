@@ -15,6 +15,8 @@ struct StageBoard: View {
     @State private var isSaving = false
     @State private var saveName = ""
     @State private var showsMotion = false
+    /// G16: bố cục đang chờ hỏi lại trước khi xoá.
+    @State private var removingPreset: StagePreset?
 
     /// Bốn bố cục của Bảng theo phím `1` đến `4`.
     static let layouts: [(kind: StageLayoutKind, title: String)] = [
@@ -180,8 +182,10 @@ struct StageBoard: View {
         if case .reconnecting(let attempt) = meeting.status {
             noticeBar(
                 systemImage: "exclamationmark.triangle.fill", tint: Palette.late,
-                text: UIText.s("Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. ", "\(attempt)")
-                    + String(localized: "Phần còn lại vẫn chạy."))
+                text: UIText.s(
+                    """
+                    Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. Phần còn lại vẫn chạy.
+                    """, "\(attempt)"))
         } else if meeting.board.state.isLocked, waiting > 0 {
             HStack(spacing: 8) {
                 noticeBar(
@@ -263,7 +267,7 @@ struct StageBoard: View {
                     .buttonStyle(ControlButtonStyle(small: true))
                     .contextMenu {
                         Button(role: .destructive) {
-                            environment.library?.removeStagePreset(preset.id)
+                            removingPreset = preset
                         } label: {
                             Text("Xoá bố cục này")
                         }
@@ -287,6 +291,10 @@ struct StageBoard: View {
             .padding(.horizontal, 14)
         }
         .frame(height: 44)
+        .confirmingDelete(
+            $removingPreset, title: { UIText.s("Xoá bố cục “%@”?", "\($0.name)") },
+            message: String(localized: "Sân khấu đang chiếu không đổi. Không hoàn tác được."),
+            perform: { environment.library?.removeStagePreset($0.id) })
     }
 
     private func saveForm(_ meeting: ZoomMeetingController) -> some View {
@@ -600,12 +608,12 @@ struct StageMotionPanel: View {
         let motion = meeting.stageMotion
         VStack(alignment: .leading, spacing: 12) {
             Text("Chuyển động Sân khấu").font(Typography.bodyStrong).foregroundStyle(Palette.text)
-            row("Kiểu", Self.options(StageMotionStyle.allCases, \.title), \.style, motion)
-            row("Tốc độ", Self.options(StageMotion.paces, \.title), \.pace, motion)
+            row(String(localized: "Kiểu"), Self.options(StageMotionStyle.allCases, \.title), \.style, motion)
+            row(String(localized: "Tốc độ"), Self.options(StageMotion.paces, \.title), \.pace, motion)
                 .disabled(motion.style == .cut)
                 .opacity(motion.style == .cut ? 0.5 : 1)
-            row("Khe giữa ô", Self.options(StageGap.allCases, \.title), \.gap, motion)
-            row("Bo góc", Self.options(StageCorner.allCases, \.title), \.corner, motion)
+            row(String(localized: "Khe giữa ô"), Self.options(StageGap.allCases, \.title), \.gap, motion)
+            row(String(localized: "Bo góc"), Self.options(StageCorner.allCases, \.title), \.corner, motion)
             HStack {
                 Text("Lưu bố cục thì giữ cả chuyển động này.")
                     .font(Typography.caption).foregroundStyle(Palette.text3)

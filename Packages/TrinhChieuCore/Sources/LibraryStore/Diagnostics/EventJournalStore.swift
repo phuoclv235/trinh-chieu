@@ -52,6 +52,14 @@ public final class EventJournalStore: @unchecked Sendable {
         await onQueue { self.timeline.filtered(minimum: minimum, module: module) }
     }
 
+    /// Sự kiện của lần chạy này, cũ trước, gồm cả bản đang gộp chưa ghi (Bảng Tình trạng đọc mỗi 2 giây; không đọc đĩa).
+    public func live() async -> [DiagnosticEvent] {
+        await onQueue {
+            self.write(self.merger.due(now: self.now()))
+            return self.timeline.events + self.merger.pendingEvents
+        }
+    }
+
     /// Sự kiện trên đĩa từ `start`, cũ trước, kèm số dòng hỏng đã bỏ. Ghi các bản đang gộp trước.
     public func events(since start: Date) async -> (events: [DiagnosticEvent], skipped: Int) {
         await onQueue {

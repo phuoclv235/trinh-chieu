@@ -333,12 +333,12 @@ final class RenderLoop: NSObject, CAMetalDisplayLinkDelegate, @unchecked Sendabl
     /// Bỏ số đo đã gom và ghi lại từ đầu. Vòng vẽ của ô xem trước không ai đọc số đo: không bỏ thì mảng số đo lớn
     /// mãi, khoảng 4 đến 9 MB mỗi giờ mỗi ô (dò lỗi 25/12, M7, B1).
     func discardStatistics(now: CFTimeInterval) {
-        stats.startRecording(at: now)
+        stats.continueRecording(at: now)
     }
 
     func takeStatistics(id: OutputID, now: CFTimeInterval) -> OutputStatistics {
         let snapshot = stats.snapshot(now: now)
-        stats.startRecording(at: now)
+        stats.continueRecording(at: now)
         return OutputStatistics(
             id: id,
             role: role,

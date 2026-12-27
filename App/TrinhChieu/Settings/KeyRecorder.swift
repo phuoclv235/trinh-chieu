@@ -26,17 +26,39 @@ import Observation
     private(set) var target: Target?
     @ObservationIgnored private var monitor: Any?
     @ObservationIgnored private var onFinish: ((Target, Outcome) -> Void)?
+    /// Cửa sổ đang ghi (cửa sổ Cài đặt). Phím của cửa sổ khác không bị nuốt, không bị gán (dò lỗi 25/12, E11).
+    @ObservationIgnored private weak var window: NSWindow?
+    @ObservationIgnored private var resignObserver: NSObjectProtocol?
 
     func start(_ target: Target, onFinish: @escaping (Target, Outcome) -> Void) {
         stop()
         self.target = target
         self.onFinish = onFinish
         Self.isRecording = true
+        let window = NSApp.keyWindow
+        self.window = window
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             let keyCode = event.keyCode
             let flags = event.modifierFlags
-            MainActor.assumeIsolated { self?.receive(keyCode: keyCode, flags: flags) }
-            return nil
+            let windowNumber = event.windowNumber
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard let self else { return false }
+                // Phím của cửa sổ khác (sang màn Trực tiếp giữa chừng): thôi ghi, để phím chạy như thường.
+                if let recording = self.window, windowNumber != recording.windowNumber {
+                    self.cancel()
+                    return false
+                }
+                self.receive(keyCode: keyCode, flags: flags)
+                return true
+            }
+            return consumed ? nil : event
+        }
+        if let window {
+            resignObserver = NotificationCenter.default.addObserver(
+                forName: NSWindow.didResignKeyNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.cancel() }
+            }
         }
     }
 
@@ -49,6 +71,11 @@ import Observation
             NSEvent.removeMonitor(monitor)
         }
         monitor = nil
+        if let resignObserver {
+            NotificationCenter.default.removeObserver(resignObserver)
+        }
+        resignObserver = nil
+        window = nil
         target = nil
         onFinish = nil
         Self.isRecording = false

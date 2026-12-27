@@ -1,5 +1,6 @@
 import CoreGraphics
 import CoreModel
+import Foundation
 import Metal
 import simd
 
@@ -13,11 +14,34 @@ struct QuadParams {
 }
 
 /// Mặt nạ bo góc của một lớp. Bố cục phải khớp struct `MaskParams` trong shader (32 byte).
+/// Nâng tông khung video HLG sau khi AVFoundation chuyển về Rec.709 (dò lỗi 25/12, M10). Bản Swift của `hlg_lift`
+/// trong shader, để test đối chiếu số; hằng số phải khớp. Chỉ áp cho video HLG (``VideoPlayerPool/isHLG(_:)``).
+enum HLGLift {
+    static let gain = 2.2
+    static let knee = 0.5
+
+    /// `value`: giá trị kênh đã mã hoá 0...1 (như BGRA đọc từ AVFoundation).
+    static func apply(_ value: Double) -> Double {
+        let a = (gain - 1) / (1 - knee)
+        let x = pow(max(value, 0), 2.4) * gain
+        let y: Double
+        if x > knee {
+            let t = (x - knee) / (gain - knee)
+            y = knee + (1 - knee) * t * (a + 1) / (t * a + 1)
+        } else {
+            y = x
+        }
+        return pow(min(max(y, 0), 1), 1 / 2.4)
+    }
+}
+
 public struct MaskParams: Sendable {
     var rect: SIMD4<Float>
     var radius: Float
     var opacity: Float
-    var pad: SIMD2<Float> = .zero
+    /// 1: khung video HLG, shader nâng tông theo ``HLGLift`` (dò lỗi 25/12, M10). 0: không đổi điểm ảnh nào.
+    var lift: Float = 0
+    var pad: Float = 0
     /// Độ sáng, tương phản, bão hoà, cờ bật (1) của chỉnh màu.
     var adjust = SIMD4<Float>(0, 1, 1, 0)
 
@@ -138,10 +162,19 @@ public struct CanvasLayout: Sendable, Equatable {
     public let scale: CGFloat
     public let offset: CGPoint
 
+    /// Cạnh lớn nhất (điểm ảnh) của một texture dựng ra: giới hạn của Metal trên Apple Silicon.
+    public static let maxPixels = 16_384
+
     public init(canvasSize: CGSize, targetSize: CGSize) {
+        // Tệp hỏng có khung vẽ 0 hay số lạ: coi khung vẽ bằng đích thay vì chia cho 0 rồi văng trên luồng vẽ khi đổi
+        // vô cực sang `Int` (dò lỗi 25/12, M9).
+        let usable =
+            canvasSize.width.isFinite && canvasSize.height.isFinite && canvasSize.width > 0 && canvasSize.height > 0
+        let canvasSize = usable ? canvasSize : targetSize
         self.canvasSize = canvasSize
         self.targetSize = targetSize
-        let scale = min(targetSize.width / canvasSize.width, targetSize.height / canvasSize.height)
+        let raw = min(targetSize.width / canvasSize.width, targetSize.height / canvasSize.height)
+        let scale = raw.isFinite && raw > 0 ? raw : 1
         self.scale = scale
         self.offset = CGPoint(
             x: (targetSize.width - canvasSize.width * scale) / 2,
@@ -161,7 +194,12 @@ public struct CanvasLayout: Sendable, Equatable {
 
     /// Kích thước điểm ảnh (làm tròn) của một hình chữ nhật trên khung vẽ, dùng để dựng chữ đúng độ nét.
     public func pixelSize(_ size: CGSize) -> (width: Int, height: Int) {
-        (max(1, Int((size.width * scale).rounded())), max(1, Int((size.height * scale).rounded())))
+        (Self.pixels(size.width * scale), Self.pixels(size.height * scale))
+    }
+
+    /// Số điểm ảnh của một cạnh: kẹp trong 1 đến ``maxPixels``, số lạ (NaN, vô cực) không làm văng.
+    public static func pixels(_ value: CGFloat) -> Int {
+        max(1, min(maxPixels, Int(saturating: Double(value.rounded()))))
     }
 }
 

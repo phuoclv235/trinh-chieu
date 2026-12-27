@@ -12,6 +12,7 @@ Put lyrics, Scripture and media on screen during the service, clear layers and k
 Click a card in the Media panel and the media goes to its own layer.
 Hold ⌥ while clicking a slide to show it without running its attached actions.
 If you get lost while viewing another item, press ⌃⌘L to go back to what is live.
+An item's auto-play music starts only when you enter that item. If you reopen the app with an item that has music already live, the music does not start by itself: play it from the Media panel, or move to another item and come back.
 
 ## Clear layers
 

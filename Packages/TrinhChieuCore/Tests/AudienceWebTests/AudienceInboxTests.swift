@@ -133,7 +133,8 @@ struct AudienceInboxTests {
         let inbox = await Self.inbox(clock)
         let key = await inbox.senderKey("192.168.1.77")
         #expect(!key.contains("192.168.1.77"))
-        #expect(!key.contains("192"))
+        // Khoá là chữ hex băm có muối ngẫu nhiên, có thể tình cờ chứa "192"; chỉ kiểm phần có dấu chấm (CI-54).
+        #expect(!key.contains("168.1.77") && !key.contains("."))
         #expect(await inbox.senderKey("192.168.1.77") == key)
         await inbox.open(sessionCode: "XYZ789")
         #expect(await inbox.senderKey("192.168.1.77") != key)

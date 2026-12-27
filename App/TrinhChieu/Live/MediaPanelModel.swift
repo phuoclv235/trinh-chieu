@@ -402,7 +402,8 @@ enum MediaCardZoom {
 /// Ô chọn bằng phím của khung Media (``LivePaneKey``): dời theo lưới, không quấn vòng.
 enum MediaKeySelection {
     /// Chỉ số mới sau khi dời `dx` theo hàng, `dy` theo cột trong lưới `columns` cột có `count` ô. Chưa chọn gì thì
-    /// phím nào cũng chọn ô đầu. Ra ngoài lưới thì đứng ở ô gần nhất; dòng cuối thiếu ô thì xuống ô cuối.
+    /// phím nào cũng chọn ô đầu. Ra ngoài lưới thì đứng ở ô gần nhất; dòng cuối thiếu ô thì xuống ô cuối; đã ở dòng cuối
+    /// thì ↓ đứng yên.
     static func moved(from current: Int?, count: Int, columns: Int, dx: Int, dy: Int) -> Int? {
         guard count > 0 else { return nil }
         guard let current, (0..<count).contains(current) else { return 0 }
@@ -412,6 +413,8 @@ enum MediaKeySelection {
         }
         let target = current + dy * width
         if target < 0 { return current % width }
+        // G29: đã ở hàng cuối thì ↓ đứng yên, không nhảy ngang sang thẻ cuối.
+        if dy > 0, current / width == (count - 1) / width { return current }
         return min(target, count - 1)
     }
 

@@ -23,6 +23,7 @@ final class MIDIInputService: @unchecked Sendable {
     private let handler: Handler
     private let onDevices: DevicesHandler?
     private let onControl: ControlHandler?
+    // Chỉ đụng trên `queue`.
     private var client = MIDIClientRef()
     private var port = MIDIPortRef()
     /// Nguồn đang nối: mã nối (refCon) → tên thiết bị. Đọc ghi dưới khoá vì hàm gọi lại chạy trên luồng CoreMIDI.
@@ -33,7 +34,19 @@ final class MIDIInputService: @unchecked Sendable {
         var connected: [MIDIEndpointRef] = []
         var nextTag = 1
         var detector = MIDIPressDetector()
+        /// Lần báo `setupChanged` gần nhất: chỉ lần cuối của một loạt được nối lại.
+        var setupGeneration = 0
     }
+
+    /// Bàn MIDI USB khai báo nhiều đợt khi cắm: chờ đứng yên chừng này giây sau lần báo cuối rồi mới nối (TR.9 PR 6),
+    /// thay vì ngắt, nối lại mọi nguồn ở từng đợt.
+    static let settleSeconds = 0.8
+    /// Hàng nối tiếp cho mọi việc với client và cổng: mở, đóng, nối lại. `MIDIClientCreate` gọi XPC đồng bộ tới
+    /// midiserver; lần đầu sau khi máy khởi động có thể mất hơn một giây (mẫu Mac Studio 26/12: nhịp khựng 1,46 giây
+    /// lúc mở app) nên không bao giờ chạy trên luồng chính. midiserver treo thì chỉ hàng này chờ, app vẫn chạy.
+    private let queue = DispatchQueue(label: "app.trinhchieu.midi", qos: .userInitiated)
+    /// Mở client lâu hơn chừng này thì ghi nhật ký (midiserver chậm hay treo).
+    static let slowOpenSeconds = 2.0
 
     init(handler: @escaping Handler, onDevices: DevicesHandler? = nil, onControl: ControlHandler? = nil) {
         self.handler = handler
@@ -46,13 +59,36 @@ final class MIDIInputService: @unchecked Sendable {
         state.withLockUnchecked { Array(Set($0.names.values)).sorted() }
     }
 
-    /// Mở client và cổng, nối mọi nguồn. Gọi một lần; gọi lại khi đã mở thì không làm gì.
+    /// Mở client và cổng, nối mọi nguồn, ở nền (trả về ngay). Gọi lại khi đã mở thì không làm gì; `start` rồi `stop`
+    /// liền nhau chạy đúng thứ tự trên ``queue``, không bao giờ ra hai client.
     func start() {
+        // Giữ `self` tới khi mở xong: ``stop()`` xếp sau trên cùng hàng nên luôn đóng được client đã mở.
+        queue.async { self.open() }
+    }
+
+    func stop() {
+        queue.async { self.close() }
+    }
+
+    /// Đã mở client chưa, sau khi mọi việc đã xếp hàng chạy xong (cho test; chặn tới khi hàng rảnh).
+    var isOpenAfterPendingWork: Bool {
+        queue.sync { client != 0 }
+    }
+
+    private func open() {
         guard client == 0 else { return }
+        let began = ProcessInfo.processInfo.systemUptime
+        defer {
+            let took = ProcessInfo.processInfo.systemUptime - began
+            if took > Self.slowOpenSeconds {
+                logger.warning(
+                    "Mở MIDI mất \(took, format: .fixed(precision: 1), privacy: .public) giây (midiserver chậm)")
+            }
+        }
         let status = MIDIClientCreateWithBlock("TrinhChieu" as CFString, &client) { [weak self] notification in
             // Thiết bị thêm, rút, đổi tên: nối lại toàn bộ (vài nguồn, rẻ).
             if notification.pointee.messageID == .msgSetupChanged {
-                self?.reconnect()
+                self?.scheduleReconnect()
             }
         }
         guard status == noErr else {
@@ -74,7 +110,7 @@ final class MIDIInputService: @unchecked Sendable {
         reconnect()
     }
 
-    func stop() {
+    private func close() {
         guard client != 0 else { return }
         MIDIClientDispose(client)
         client = 0
@@ -83,6 +119,18 @@ final class MIDIInputService: @unchecked Sendable {
     }
 
     // MARK: - Nối nguồn
+
+    /// Gộp một loạt `setupChanged`: nối lại một lần, ``settleSeconds`` sau lần báo cuối.
+    private func scheduleReconnect() {
+        let generation = state.withLockUnchecked { state -> Int in
+            state.setupGeneration += 1
+            return state.setupGeneration
+        }
+        queue.asyncAfter(deadline: .now() + Self.settleSeconds) { [weak self] in
+            guard let self, self.state.withLockUnchecked({ $0.setupGeneration }) == generation else { return }
+            self.reconnect()
+        }
+    }
 
     private func reconnect() {
         guard port != 0 else { return }

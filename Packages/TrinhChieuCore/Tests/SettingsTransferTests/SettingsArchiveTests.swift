@@ -119,6 +119,18 @@ struct SettingsArchiveTests {
         #expect(first["nonce"] as? String != second["nonce"] as? String)
     }
 
+    @Test("Nội dung của bản mới hơn (phiên bản nội dung lớn hơn) bị từ chối, không áp theo nghĩa cũ (T38)")
+    func newerContentRejected() throws {
+        var bundle = Sample.bundle
+        bundle.version = SettingsBundle.currentVersion + 1
+        let data = try SettingsArchive.seal(
+            bundle, password: Sample.password, crypto: FakeCrypto(),
+            iterations: SettingsArchive.acceptedIterations.lowerBound)
+        #expect(throws: SettingsTransferError.newerFormat(SettingsBundle.currentVersion + 1)) {
+            try SettingsArchive.open(data, password: Sample.password, crypto: FakeCrypto())
+        }
+    }
+
     @Test("Sai mật khẩu báo rõ, không ra nội dung")
     func wrongPassword() throws {
         let data = try Sample.sealed()

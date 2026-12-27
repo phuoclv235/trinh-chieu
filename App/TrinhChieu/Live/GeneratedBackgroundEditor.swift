@@ -164,9 +164,12 @@ struct GeneratedBackgroundEditor: View {
                 message(
                     icon: "exclamationmark.triangle", tint: Palette.late,
                     bold: String(localized: "Chữ khó đọc trên nền này."),
-                    text: String(localized: "Chỗ sáng nhất của nền chỉ đạt tương phản ")
-                        + String(format: "%.1f", spec.contrast(with: .white)).replacingOccurrences(of: ".", with: ",")
-                        + String(localized: ":1 với chữ trắng (cần 4,5:1). Tăng Độ tối hay chọn màu trầm hơn."))
+                    text: UIText.s(
+                        """
+                        Chỗ sáng nhất của nền chỉ đạt tương phản %@:1 với chữ trắng (cần 4,5:1). Tăng Độ tối \
+                        hay chọn màu trầm hơn.
+                        """,
+                        spec.contrast(with: .white).formatted(.number.precision(.fractionLength(1)))))
             }
             if isLive {
                 message(
@@ -189,7 +192,7 @@ struct GeneratedBackgroundEditor: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                label("Kiểu")
+                label(String(localized: "Kiểu"))
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
                     ForEach(GeneratedBackground.Style.allCases, id: \.self) { style in
                         Button {
@@ -213,7 +216,7 @@ struct GeneratedBackgroundEditor: View {
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                label("Bộ màu")
+                label(String(localized: "Bộ màu"))
                 HStack(spacing: 6) {
                     ForEach(GeneratedBackgroundPalettes.all.indices, id: \.self) { index in
                         let palette = GeneratedBackgroundPalettes.all[index]

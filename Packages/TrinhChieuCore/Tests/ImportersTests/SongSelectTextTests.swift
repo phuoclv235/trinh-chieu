@@ -10,6 +10,15 @@ import Testing
 struct SongSelectTextTests {
     let importer = SongSelectTextImporter(now: { fixedDate })
 
+    @Test("Dò lỗi T18: có dòng CCLI Song # nhưng không theo bố cục SongSelect thì đọc như lời thường, không báo rỗng")
+    func notSongSelectLayoutFallsBack() throws {
+        let text = "Chúa là nguồn sống\nTa hát ca ngợi Ngài\nCCLI Song # 0000002"
+        let outcome = try importer.importDocuments(from: Data(text.utf8), filename: "loi-thuong.txt")
+        let song = try #require(outcome.presentations.first)
+        let lyrics = song.groups.flatMap(\.slides).map { LyricsText.slideText($0) }.joined(separator: "\n")
+        #expect(lyrics.contains("Chúa là nguồn sống"))
+    }
+
     @Test("Tên, các khối, tác giả tách theo |, CCLI, bản quyền; số giấy phép không lọt vào đâu")
     func sample() throws {
         let data = try fixtureData("SongSelect/bai-thu.txt")

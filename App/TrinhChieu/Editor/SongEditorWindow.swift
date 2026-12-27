@@ -77,10 +77,11 @@ struct EditorCloseDialog: View {
             Text(
                 verbatim:
                     String(
-                        localized:
-                            "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy "
-                    )
-                    + String(localized: "bản đang chiếu.")
+                        localized: """
+                            Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng \
+                            vẫn thấy \
+                            bản đang chiếu.
+                            """)
             )
             .font(Typography.body)
             .foregroundStyle(Palette.text2)
@@ -91,7 +92,10 @@ struct EditorCloseDialog: View {
                 Spacer(minLength: 8)
                 Button("Ở lại sửa") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                    .hidden()
+                    // Như G24: `.hidden()` làm mất phím tắt Esc; trong suốt, không bấm được thì vẫn nhận.
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                     .frame(width: 0)
                 Button(action: apply) { Text("Áp dụng") }
                     .buttonStyle(ControlButtonStyle())

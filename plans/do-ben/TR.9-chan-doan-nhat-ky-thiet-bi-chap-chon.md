@@ -176,6 +176,6 @@ Mỗi PR theo `plans/do-ben/README.md` mục 5 và có: test với sổ hỏng, 
 ## 7. Cần xác nhận
 
 - Phím tắt `⌥⌘T` cho Bảng Tình trạng và `⌃⌘M` cho Đánh dấu lúc này: cần soát trùng với `KeyBindingDefaults` khi viết mã.
-- `OSLogStore` có đọc được nhật ký của lần chạy trước hay không: tra tài liệu Apple hiện hành ở PR 3.
+- `OSLogStore` có đọc được nhật ký của lần chạy trước hay không: tra tài liệu Apple hiện hành ở PR 3. **Đã chốt ở PR 8:** app không có quyền quản trị chỉ mở được phạm vi `.currentProcessIdentifier` (nhật ký của tiến trình đang chạy); gói lấy phần đó (`nhat-ky-he-thong.txt`, chỉ dòng `app.trinhchieu`, trần 5.000 dòng, 3 giây đọc). Lần chạy trước dựa vào sổ sự kiện và nhật ký sự cố như đã định ở mục 3.1.
 - Phần tiếng vào (phiên dịch, gửi Zoom) hiện nối lại thế nào: rà ở đặc tả PR 5.
 - Tên gọi "Bảng Tình trạng", "Sổ sự kiện", "Chập chờn": nếu duyệt thì thêm vào `docs/thuat-ngu.md` ở PR 1 (tên trong code: `HealthBoard`, `EventJournal`, `flapping`).

@@ -69,9 +69,9 @@ struct SheetExportWindow: View {
             return String(localized: "Xuất tờ")
         }
         switch parts[0] {
-        case "lyrics": return "Tờ lời · \(library.presentations[id]?.title ?? "")"
-        case "planLyrics": return "Tờ lời cả chương trình · \(library.plans[id]?.title ?? "")"
-        case "plan": return "Tờ chương trình · \(library.plans[id]?.title ?? "")"
+        case "lyrics": return UIText.s("Tờ lời · %@", "\(library.presentations[id]?.title ?? "")")
+        case "planLyrics": return UIText.s("Tờ lời cả chương trình · %@", "\(library.plans[id]?.title ?? "")")
+        case "plan": return UIText.s("Tờ chương trình · %@", "\(library.plans[id]?.title ?? "")")
         default: return String(localized: "Xuất tờ")
         }
     }
@@ -147,7 +147,8 @@ struct SheetExportWindow: View {
                 labeled(String(localized: "Số cột")) {
                     SegmentedChoice(
                         options: [1, 2].map {
-                            SegmentedChoice<Int>.Option(value: $0, title: UIText.s("%@ cột", "\($0)"))
+                            SegmentedChoice<Int>.Option(
+                                value: $0, title: $0 == 1 ? String(localized: "1 cột") : String(localized: "2 cột"))
                         },
                         selection: $options.columns, accessibilityTitle: Text("Số cột"))
                 }
@@ -235,7 +236,7 @@ struct SheetExportWindow: View {
                 note =
                     error == nil
                     ? UIText.s("Đã xuất %@.", "\(url.lastPathComponent)")
-                    : "Không tạo được PDF. Bạn thử xuất HTML rồi in."
+                    : String(localized: "Không tạo được PDF. Bạn thử xuất HTML rồi in.")
             }
             return
         }
@@ -253,11 +254,20 @@ struct SheetExportWindow: View {
 private struct SheetPreview: NSViewRepresentable {
     let html: String
 
+    final class Coordinator {
+        var loaded: String?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> WKWebView {
         SheetPDFPrinter.makeWebView()
     }
 
+    /// Chỉ nạp lại khi HTML đổi (dò lỗi 25/12, T42): trạng thái khác của cửa sổ đổi thì giữ trang và chỗ đang cuộn.
     func updateNSView(_ view: WKWebView, context: Context) {
+        guard context.coordinator.loaded != html else { return }
+        context.coordinator.loaded = html
         view.loadHTMLString(html, baseURL: nil)
     }
 }

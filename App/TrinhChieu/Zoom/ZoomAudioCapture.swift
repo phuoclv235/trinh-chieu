@@ -32,6 +32,12 @@ final class ZoomAudioCapture: @unchecked Sendable {
     private var devicesListener: AudioObjectPropertyListenerBlock?
     private var configObserver: (any NSObjectProtocol)?
     private var wantsRunning = false
+    /// Thiết bị tiếng gửi Zoom vắng (`false`) hay có lại và đã gắn (`true`), gọi trên `engineQueue` (TR.9 PR 6).
+    var onPresenceChange: (@Sendable (Bool) -> Void)?
+    /// Cắm lại thì chờ đứng yên chừng này giây rồi mới gắn (TR.9 PR 6).
+    static let plugSettleSeconds: TimeInterval = 1
+    /// Lần cắm rút gần nhất (chỉ trên `engineQueue`): lần chờ cũ bị bỏ khi có lần mới.
+    private var plugGeneration = 0
     /// Lúc gắn gần nhất: đổi cấu hình ngay sau khi gắn là do chính việc chọn thiết bị, không gắn lại (tránh vòng lặp).
     private var attachedAt = Date.distantPast
     private var restartPending = false
@@ -138,9 +144,26 @@ final class ZoomAudioCapture: @unchecked Sendable {
         lock.unlock()
         guard running, let uid = route.deviceUID else { return }
         let present = AudioDevices.deviceID(forUniqueID: uid) != nil
-        if present != attached {
+        plugGeneration &+= 1
+        guard present != attached else { return }
+        guard present else {
             detach()
-            if present { attach() }
+            onPresenceChange?(false)
+            return
+        }
+        // Cắm lại: chờ đứng yên rồi xét lại (rút ra trong lúc chờ thì thôi, lần báo mới thay lần cũ).
+        let generation = plugGeneration
+        engineQueue.asyncAfter(deadline: .now() + Self.plugSettleSeconds) { [weak self] in
+            guard let self, self.plugGeneration == generation else { return }
+            self.lock.lock()
+            let stillWanted = self.wantsRunning && self.engine == nil
+            self.lock.unlock()
+            guard stillWanted, AudioDevices.deviceID(forUniqueID: uid) != nil else { return }
+            self.attach()
+            self.lock.lock()
+            let attachedNow = self.engine != nil
+            self.lock.unlock()
+            if attachedNow { self.onPresenceChange?(true) }
         }
     }
 

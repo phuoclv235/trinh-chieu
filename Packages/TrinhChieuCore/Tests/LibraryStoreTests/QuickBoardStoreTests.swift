@@ -169,4 +169,25 @@ struct QuickBoardStoreTests {
         #expect(try DocumentCoding.decode(QuickBoard.self, from: Data(contentsOf: url)) == mine)
         await store.close()
     }
+
+    @Test("Dò lỗi T25: thay đổi bạn làm trong lúc Hệ thống đang đọc bản đĩa không bị bản đĩa đè")
+    func editDuringReloadKept() async throws {
+        let dir = try TemporaryDirectory()
+        let watcher = ManualFileWatcher()
+        let store = try await Self.open(dir, watcher: watcher)
+        let url = dir.url.appendingPathComponent(Self.fileName)
+        store.save(Self.makeBoard())
+        await store.flush()
+        let external = QuickBoard(pinned: [QuickItem(target: .document(UUID()))])
+        try writeDocument(external, to: dir.url, path: Self.fileName)
+        watcher.send(changedFile: url)
+        for _ in 0..<3 { await Task.yield() }
+        let mine = QuickBoard(pinned: [QuickItem(target: .document(UUID())), QuickItem(target: .document(UUID()))])
+        store.save(mine)
+        await store.waitForFileEvents(count: 1)
+        #expect(store.quickBoard == mine)
+        await store.flush()
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: Data(contentsOf: url)) == mine)
+        await store.close()
+    }
 }

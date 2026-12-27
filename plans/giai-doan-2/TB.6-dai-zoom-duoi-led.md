@@ -56,7 +56,7 @@ Mẫu: `design/zoom-ribbon.html` (artifact https://claude.ai/artifact/Bd26NvgcZk
 ### Thử tay trên Mac (PR 2)
 
 1. Vào phòng Zoom bằng Cầu nối, chiếu một bài hát, bấm `⌃⌘U`: dải hiện trên phần khuất, chữ co lên, nền không mờ, xem trước giống hệt LED.
-2. 4 người: dải đứng yên giữa. 12 người: dải trôi mượt, không giật ở 60 Hz, hai mép mờ.
+2. 4 người: dải đứng yên giữa, hình người dự vẫn chuyển động (Phuoc chốt 26/12, Z5: dải đứng yên vẫn vẽ lại 30 lần mỗi giây). 12 người: dải trôi mượt, không giật ở 60 Hz, hai mép mờ.
 3. Chọn Tĩnh: đổi trang mỗi 8 giây bằng mờ chéo.
 4. Kéo Cỡ khung 8% → 25%: dải và chữ đổi theo ngay.
 5. Bật Tràn xuống phần khuất với cỡ 12%: dải nằm trong phần khuất, chữ về cỡ cũ.

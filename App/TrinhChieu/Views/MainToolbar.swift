@@ -6,7 +6,6 @@ import SwiftUI
 struct MainToolbar: View {
     @Binding var mode: WorkspaceMode
     @Binding var showsBand: Bool
-    @Environment(AppEnvironment.self) private var environment
     @State private var isFullScreen = false
     /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
     @State private var isNarrow = false
@@ -20,9 +19,16 @@ struct MainToolbar: View {
                 liveItems
             }
         }
+        .environment(\.toolbarIsCompact, isNarrow)
         // Toàn màn hình không có ba nút đỏ vàng xanh: bỏ khoảng chừa cho chúng.
         .padding(.leading, isFullScreen ? 12 : Metrics.trafficLightInset)
         .padding(.trailing, 12)
+        // Canh trái: nếu nội dung vẫn rộng hơn cửa sổ thì chỉ tràn về phía phải, không bao giờ trượt sang trái nằm dưới
+        // ba nút đỏ vàng xanh (thử tay 26/12 ở cửa sổ 1180: nút Trực tiếp bị đè, nút Khoá chạm mép phải).
+        // `minWidth: 0`: thanh công cụ không đặt bề rộng tối thiểu cho cửa sổ. Thiếu nó thì bề rộng tối thiểu của nội dung
+        // ở chế độ rộng (ô tìm 220, có phím in trên nút) chặn cửa sổ không kéo nhỏ dưới khoảng 1343 điểm, nên không bao
+        // giờ sang được chế độ hẹp (thử tay 27/12 sau Window > Fill). Cửa sổ tối thiểu 1180 do `RootView` đặt.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: Metrics.toolbarHeight)
         .onGeometryChange(for: Bool.self) {
             $0.size.width < 1400
@@ -40,10 +46,12 @@ struct MainToolbar: View {
     }
 
     @ViewBuilder private var liveItems: some View {
-        Spacer(minLength: 12)
+        // Cửa sổ hẹp: ô tìm và khoảng trống co thêm. Thử tay 26/12 ở 1180 tiếng Việt: nút cuối còn tràn 10 điểm qua lề
+        // phải 12 khi ô tìm tối thiểu 120 và khoảng trống 12.
+        Spacer(minLength: isNarrow ? 8 : 12)
         PaletteLauncher()
-            .frame(minWidth: isNarrow && environment.nodes.indicator != nil ? 120 : 220, maxWidth: 440)
-        Spacer(minLength: 12)
+            .frame(minWidth: isNarrow ? 88 : 220, maxWidth: 440)
+        Spacer(minLength: isNarrow ? 8 : 12)
         HStack(spacing: 8) {
             ToolbarClock()
             FrameMeter()
@@ -86,7 +94,7 @@ struct RemoteIndicator: View {
             // Tiếng Anh cần số ít riêng ("1 phone"); UIText.s không có quy tắc số nhiều.
             let summary =
                 count == 1
-                ? UIText.t("1 điện thoại đang điều khiển từ xa")
+                ? UIText.t(String(localized: "1 điện thoại đang điều khiển từ xa"))
                 : UIText.s("%@ điện thoại đang điều khiển từ xa", "\(count)")
             Button {
                 settingsTab = SettingsTab.remote.rawValue
@@ -165,18 +173,21 @@ struct ToolbarClock: View {
         Button {
             showsDetails.toggle()
         } label: {
-            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-                HStack(spacing: 8) {
-                    Text(verbatim: LiveClock.timeText(context.date))
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Palette.text)
-                    if let timing, Punctuality.showsOnToolbar(actual: timing.0, planned: timing.1) {
-                        let isLate = Punctuality.isLate(actual: timing.0, planned: timing.1)
-                        Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
-                            .font(Typography.caption)
-                            .foregroundStyle(isLate ? Palette.late : Palette.ok)
-                            .lineLimit(1)
-                    }
+            // Chỉ giờ chạy theo đồng hồ, vẽ trong Canvas trên chỗ cố định (`TickingText`): không dàn lại thanh công cụ
+            // và cửa sổ mỗi giây. Nhãn sớm/trễ tính từ giờ bắt đầu thật và dự kiến, không cần đồng hồ.
+            HStack(spacing: 8) {
+                TickingText(
+                    interval: 1, font: TickingText.mono(13, .semibold), color: Palette.text,
+                    widthSample: "00:00:00"
+                ) { date in
+                    LiveClock.timeText(date)
+                }
+                if let timing, Punctuality.showsOnToolbar(actual: timing.0, planned: timing.1) {
+                    let isLate = Punctuality.isLate(actual: timing.0, planned: timing.1)
+                    Text(verbatim: LiveClockBlock.punctualityText(Punctuality(actual: timing.0, planned: timing.1)))
+                        .font(Typography.caption)
+                        .foregroundStyle(isLate ? Palette.late : Palette.ok)
+                        .lineLimit(1)
                 }
             }
             .padding(.horizontal, 10)
@@ -239,6 +250,11 @@ struct PaletteLauncher: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Thanh công cụ đang ở cửa sổ hẹp (dưới 1400 điểm): các nút bỏ phím tắt in trên nút để vừa bề rộng.
+    @Entry var toolbarIsCompact = false
+}
+
 /// Công tắc trạng thái trên thanh công cụ (`.state-btn`): khối rõ, có đèn và phím tắt.
 private struct StateToggleLabel: View {
     let title: LocalizedStringKey
@@ -247,13 +263,15 @@ private struct StateToggleLabel: View {
     let tint: Color
     let soft: Color
     let breathes: Bool
+    @Environment(\.toolbarIsCompact) private var isCompact
     @State private var isHovered = false
 
     var body: some View {
         HStack(spacing: 8) {
             Lamp(style: isOn ? (breathes ? .breathing(tint) : .steady(tint)) : .off)
             Text(title).font(Typography.controlStrong)
-            KeyCap(keys: keys, bare: true)
+            // Cửa sổ hẹp: bỏ phím tắt in trên nút (vẫn có trong lời nhắc khi rê chuột) để thanh công cụ vừa bề rộng.
+            if !isCompact { KeyCap(keys: keys, bare: true) }
         }
         .foregroundStyle(isOn ? tint : Palette.text)
         .padding(.horizontal, 10)
@@ -370,6 +388,7 @@ struct FreezeToggle: View {
 struct LockToggle: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.toolbarIsCompact) private var isCompact
     @State private var isHovered = false
     @State private var shake: CGFloat = 0
 
@@ -384,7 +403,7 @@ struct LockToggle: View {
                     .accessibilityHidden(true)
                 Text(verbatim: isOn ? String(localized: "Đang khoá") : String(localized: "Khoá")).font(
                     Typography.controlStrong)
-                KeyCap(keys: "⌘L", bare: true)
+                if !isCompact { KeyCap(keys: "⌘L", bare: true) }
             }
             .foregroundStyle(isOn ? Palette.text : Palette.text2)
             .padding(.horizontal, 10)
@@ -419,8 +438,9 @@ struct LockToggle: View {
         .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))
         .onChange(of: environment.lockFeedback.blockCount) { _, _ in
             guard !reduceMotion else { return }
-            shake = 0
-            withAnimation(.linear(duration: 0.36)) { shake = 1 }
+            // G45: tăng thêm một nhịp, không đặt 0 rồi 1 trong cùng lượt (SwiftUI gộp lại, chỉ rung được lần đầu).
+            // sin(n·4π) = 0 ở mọi số nguyên n nên nút luôn về đúng chỗ.
+            withAnimation(.linear(duration: 0.36)) { shake = shake.rounded() + 1 }
         }
     }
 }
@@ -474,7 +494,10 @@ struct FrameMeter: View {
         .accessibilityLabel(Text("Frame rate"))
         .accessibilityValue(Text(verbatim: summary(health)))
         .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
-            FrameDetails(health: health)
+            FrameDetails(health: health) {
+                showsDetails = false
+                environment.diagnostics.openHealthBoard()
+            }
         }
     }
 
@@ -515,6 +538,8 @@ struct FrameMeter: View {
 
 private struct FrameDetails: View {
     let health: FrameHealth
+    /// "Mở Bảng Tình trạng" (TR.9, `⌥⌘I`).
+    let openBoard: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -534,6 +559,18 @@ private struct FrameDetails: View {
                     }
                 }
             }
+            Hairline()
+            Button(action: openBoard) {
+                HStack {
+                    Text("Mở Bảng Tình trạng")
+                    Spacer()
+                    Text(verbatim: "⌥⌘I").font(Typography.numberSmall).foregroundStyle(Palette.text3)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .font(Typography.control)
+            .foregroundStyle(Palette.text)
         }
         .padding(16)
         .frame(width: 300, alignment: .leading)

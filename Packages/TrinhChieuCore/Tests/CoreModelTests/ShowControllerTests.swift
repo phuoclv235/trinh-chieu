@@ -536,7 +536,12 @@ struct SystemShowClockTests {
         clock.startTicking {
             counter.count += 1
         }
-        try await Task.sleep(for: .milliseconds(1500))
+        // CI-52: chờ tới khi có nhịp đầu thay vì ngủ cố định 1,5 giây. Hạn rộng 90 giây: test này kiểm nhịp có tới và
+        // dừng được, không đo độ trễ; khi bể async bị test khác chặn (CI-51) nhịp đầu có thể trễ cả phút.
+        let deadline = Date().addingTimeInterval(90)
+        while counter.count < 1, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         clock.stopTicking()
         #expect(counter.count >= 1)
         let counted = counter.count

@@ -92,7 +92,10 @@ extension AppEnvironment {
     static func confirmMessage(_ plan: ServicePlan) -> String {
         let count = plan.items.count
         let head = count == 0 ? "Chương trình trống" : UIText.s("%@ mục", "\(count)")
-        return UIText.s("%@ vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. ", "\(head)")
-            + String(localized: "Bấm ⌘Z ngay sau đó để lấy lại.")
+        return UIText.s(
+            """
+            %@ vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. Bấm ⌘Z ngay \
+            sau đó để lấy lại.
+            """, "\(head)")
     }
 }

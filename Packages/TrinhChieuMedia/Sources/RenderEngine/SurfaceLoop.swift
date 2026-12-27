@@ -25,6 +25,10 @@ final class SurfaceLoop: @unchecked Sendable {
     private let pool: CVPixelBufferPool
     private let textureCache: CVMetalTextureCache
     private let onFrame: @Sendable (CVPixelBuffer, CMTime) -> Void
+    /// Báo đợt bỏ nhịp dài vì bên nhận chậm (pool hết đệm) và lúc chạy lại; gọi trên `queue`.
+    private let onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)?
+    /// Chỉ đọc ghi trên `queue`.
+    private var dropWatch: SurfaceDropWatch
     private let queue: DispatchQueue
     private let timerLock = NSLock()
     private var timer: (any DispatchSourceTimer)?
@@ -51,6 +55,8 @@ final class SurfaceLoop: @unchecked Sendable {
         inputs: any InputFrameProvider,
         mailbox: SceneMailbox<RenderScene>,
         fill: SharedOutputFill = .asOutput,
+        onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)? = nil,
+        dropThreshold: TimeInterval = SurfaceDropWatch.defaultThreshold,
         onFrame: @escaping @Sendable (CVPixelBuffer, CMTime) -> Void
     ) throws {
         guard let queue = gpu.device.makeCommandQueue() else {
@@ -64,6 +70,9 @@ final class SurfaceLoop: @unchecked Sendable {
         self.mailbox = mailbox
         self.fill = fill
         self.onFrame = onFrame
+        self.onDropChange = onDropChange
+        // Test đặt ngưỡng ngắn để không phải chờ đủ một giây bỏ nhịp.
+        dropWatch = SurfaceDropWatch(threshold: dropThreshold)
         compositor = LayerCompositor(
             gpu: gpu, pipelines: pipelines, cache: cache, blocking: false, video: video,
             consumer: VideoConsumer(role: role, audible: false), inputs: inputs)
@@ -140,14 +149,21 @@ final class SurfaceLoop: @unchecked Sendable {
             settledFrame = nil
         } else if let settledFrame, reusedTicks < refreshEvery {
             reusedTicks += 1
-            onFrame(settledFrame, CMClockGetTime(CMClockGetHostTimeClock()))
+            deliver(settledFrame, at: time)
             return
         }
         var buffer: CVPixelBuffer?
-        guard CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) == kCVReturnSuccess,
+        // Trần số đệm: bên nhận (camera ảo, bộ ghi) nghẽn mà giữ đệm thì pool không cấp thêm, bỏ nhịp này thay vì cấp
+        // đệm mới mãi (mỗi đệm 1080p khoảng 8 MB; dò lỗi 25/12, M19). Bên nhận nhả đệm là nhịp sau dựng lại ngay.
+        let auxiliary = [kCVPixelBufferPoolAllocationThresholdKey as String: Self.bufferLimit] as CFDictionary
+        guard
+            CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(kCFAllocatorDefault, pool, auxiliary, &buffer)
+                == kCVReturnSuccess,
             let buffer
         else {
-            // Pool cạn (người nhận giữ đệm lâu): bỏ nhịp này, không chặn.
+            // Pool cạn hay chạm trần (người nhận giữ đệm lâu): bỏ nhịp này, không chặn. Đợt dài thì báo, không im
+            // lặng (hình đứng mà không ai biết).
+            if let change = dropWatch.drop(at: time) { onDropChange?(change) }
             return
         }
         var cvTexture: CVMetalTexture?
@@ -174,8 +190,18 @@ final class SurfaceLoop: @unchecked Sendable {
         let settled = !compositor.isAnimating && !compositor.hasPendingLayers && lastRevision != nil
         settledFrame = settled && Self.reuseSettledFrames ? buffer : nil
         reusedTicks = 0
+        deliver(buffer, at: time)
+    }
+
+    private func deliver(_ buffer: CVPixelBuffer, at time: CFTimeInterval) {
+        if let change = dropWatch.delivered(at: time) { onDropChange?(change) }
         onFrame(buffer, CMClockGetTime(CMClockGetHostTimeClock()))
     }
+
+    /// Số đệm tối đa pool cấp cùng lúc cho bên nhận, tính cả khung đứng yên vòng đang giữ. Đủ rộng cho bộ ghi (tối
+    /// đa 4 khung chờ, cộng các khung bộ mã hoá giữ khi nén) và hàng đợi của camera ảo; trần chỉ để bên nhận treo hẳn
+    /// không làm bộ nhớ tăng mãi (1080p: khoảng 100 MB).
+    static let bufferLimit = 12
 
     private static func makePool(pixelSize: PixelSize) throws -> CVPixelBufferPool {
         let attributes: [String: Any] = [

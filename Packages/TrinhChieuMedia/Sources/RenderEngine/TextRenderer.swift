@@ -37,15 +37,22 @@ public enum TextRenderer {
     /// - Parameter scale: tỉ lệ từ khung vẽ logic sang điểm ảnh đầu ra.
     public static func render(_ block: TextBlock, frameSize: CGSize, scale: CGFloat) -> TextRenderResult {
         let style = block.style
-        let width = max(1, Int(frameSize.width.rounded()))
-        let height = max(1, Int(frameSize.height.rounded()))
+        let width = CanvasLayout.pixels(frameSize.width)
+        let height = CanvasLayout.pixels(frameSize.height)
+        let scale = scale.isFinite && scale > 0 ? scale : 1
         let baseFontSize = max(1, CGFloat(style.fontSize) * scale)
         let strokeWidth = max(0, CGFloat(style.stroke.width) * scale)
         let hasStroke = strokeWidth > 0 && style.stroke.color.alpha > 0
         let decoration = TextDecoration(style: style, scale: scale)
-        let padding = Int(
-            (baseFontSize * paddingRatio + (hasStroke ? strokeWidth : 0) + decoration.extent).rounded(.up)
-        )
+        // Cỡ chữ, viền đọc từ tệp có thể lạ: kẹp phần chừa để không văng và không dựng ảnh khổng lồ.
+        let padding = min(
+            CanvasLayout.maxPixels / 4,
+            max(
+                0,
+                Int(
+                    saturating: Double(
+                        (baseFontSize * paddingRatio + (hasStroke ? strokeWidth : 0) + decoration.extent).rounded(.up)
+                    ))))
         let string = block.string.precomposedStringWithCanonicalMapping
         let available = CGSize(width: CGFloat(width), height: CGFloat(height))
 

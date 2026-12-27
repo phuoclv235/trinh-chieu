@@ -13,11 +13,13 @@ struct ServiceLogReportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             facts
-            section("Dòng thời gian", note: String(localized: "bấm một mục để mở bộ trình chiếu")) { timeline }
+            section(String(localized: "Dòng thời gian"), note: String(localized: "bấm một mục để mở bộ trình chiếu")) {
+                timeline
+            }
             HStack(alignment: .top, spacing: 24) {
-                section("Bài hát đã dùng", note: nil) { songs }
+                section(String(localized: "Bài hát đã dùng"), note: nil) { songs }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
-                section("Sự cố và ghi chú", note: nil) { incidents }
+                section(String(localized: "Sự cố và ghi chú"), note: nil) { incidents }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
@@ -47,16 +49,18 @@ struct ServiceLogReportView: View {
         }
         return HStack(spacing: 12) {
             fact(
-                "Thời lượng", value: ServiceLogFormat.duration(actualTotal),
+                String(localized: "Thời lượng"), value: ServiceLogFormat.duration(actualTotal),
                 note: plannedTotal.map { UIText.s("dự kiến %@", "\(ServiceLogFormat.duration($0))") }
                     ?? String(localized: "không có giờ dự kiến"))
             fact(
-                "Lệch giờ", value: drifts.isEmpty ? "–" : ServiceLogFormat.drift(totalDrift),
+                String(localized: "Lệch giờ"), value: drifts.isEmpty ? "–" : ServiceLogFormat.drift(totalDrift),
                 note: lateNote.isEmpty ? String(localized: "không mục nào lố quá 2 phút") : lateNote,
                 isLate: totalDrift > Self.lateThreshold)
-            fact("Bài hát", value: "\(report.songs.count)", note: String(localized: "đếm bài lên màn từ 20 giây"))
             fact(
-                "Sự cố", value: "\(report.incidents.count)",
+                String(localized: "Bài hát"), value: "\(report.songs.count)",
+                note: String(localized: "đếm bài lên màn từ 20 giây"))
+            fact(
+                String(localized: "Sự cố"), value: "\(report.incidents.count)",
                 note: incidentParts.isEmpty ? String(localized: "không có") : incidentParts.joined(separator: ", "))
         }
     }
@@ -211,7 +215,7 @@ struct ServiceLogReportView: View {
                     Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.danger)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: incident.kind == .mediaFailed ? "Media không phát được" : "Đóng băng đầu ra")
+                        Text(incident.kind == .mediaFailed ? "Media không phát được" : "Đóng băng đầu ra")
                             .font(Typography.bodyStrong)
                         if !incident.detail.isEmpty {
                             Text(verbatim: incident.detail).font(Typography.control).foregroundStyle(Palette.text2)
@@ -315,7 +319,7 @@ struct ServiceLogExportSheet: View {
                     dismiss()
                     browser.export(kind, report: report, title: title, transcript: transcript)
                 } label: {
-                    Text(verbatim: kind == .chapters ? "Chép" : "Xuất…")
+                    Text(kind == .chapters ? "Chép" : "Xuất…")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .primary))
                 .keyboardShortcut(.defaultAction)

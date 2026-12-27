@@ -33,7 +33,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `ClipAudioRoute.swift` | `ClipAudioRoute`: Đưa tiếng clip, video nền, video trong trang và lớp Âm thanh ra một cặp kênh của thiết bị nhiều kênh (TK.1 PR 2, đường A của `plans/giai-doan-3/TK.1-cap-kenh-tieng-clip.md`). |
 | `CoreBridges.swift` | `OSLogSink`, `LibraryMediaLocator`, `AppSceneSink`: Ghi log của lõi (`LogSink`) vào nhật ký hệ thống (`Logger`); `AppSceneSink` đưa cảnh vào lõi dựng hình, hoãn đầu ra tới mốc `applyAt` khi "Đổi đồng khung" bật (TM.7b, `outputDelay`, bộ đếm thế hệ). |
 | `DebugCaptionCommands.swift` | `DebugCaptionCommands`, `DebugCaptionFeeder`: Menu "Gỡ lỗi" (chỉ bản Debug, TP.1 PR 2): đẩy phụ đề mẫu vào lõi để thử lớp phụ đề trên đầu ra trước khi có dịch vụ phiên dịch (TP.2). |
-| `DeviceWatcher.swift` | `DeviceWatcher`, `AudioOutputGuard`: Chỗ duy nhất nghe cắm, rút thiết bị âm thanh (TR.6 PR 2, `plans/do-ben/README.md` quy tắc 0b). |
+| `DeviceWatcher.swift` | `DeviceWatcher`, `AudioOutputGuard`: Chỗ duy nhất nghe cắm, rút thiết bị âm thanh (TR.6 PR 2, `plans/do-ben/README.md` quy tắc 0b); loa có lại chờ đứng yên 1 giây (chập chờn 5, 15 giây) mới mở tiếng (`LinkSupervisor`, TR.9). |
 | `FSEventsWatcher.swift` | `FSEventsWatcher`, `EventSink`, `StreamHandle`: Theo dõi thư mục thư viện bằng FSEvents, để thay đổi do chương trình khác gây ra (iCloud Drive, Dropbox, sửa tay) được `LibraryStore` nạp lại. |
 | `InputNodeFormat.swift` | `InputNodeFormat`: Khớp định dạng phía app của nút vào với thiết bị vừa gắn. |
 | `InterfaceLanguage.swift` | `InterfaceLanguage`: Ngôn ngữ giao diện của máy này (TQ.1, `plans/giai-doan-8/TQ.1-giao-dien-anh-viet.md` mục 2, 3.1) |

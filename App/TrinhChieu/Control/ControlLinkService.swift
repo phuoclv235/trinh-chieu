@@ -131,6 +131,15 @@ final class ControlLinkService {
 
     private func updateDevices(_ names: [String]) {
         let now = Date()
+        // TR.9 PR 6: bàn MIDI rớt, có lại vào sổ sự kiện (tên chỉ dùng trong bộ nhớ, sổ chỉ ghi vai).
+        if let diagnostics = environment?.diagnostics {
+            for name in connectedMIDI where !names.contains(name) {
+                diagnostics.linkLost(.controlSurface, device: name)
+            }
+            for name in names where !connectedMIDI.contains(name) {
+                diagnostics.linkBack(.controlSurface, device: name)
+            }
+        }
         for name in connectedMIDI where !names.contains(name) {
             goneMIDI[name] = now
         }
@@ -230,9 +239,11 @@ enum ControlLinkText {
     static func oscFailure(_ reason: String, port: UInt16?) -> String {
         let portText = port.map { " \($0)" } ?? ""
         return UIText.s(
-            "Cổng OSC%@ không mở được (%@). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng ", "\(portText)",
+            """
+            Cổng OSC%@ không mở được (%@). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng khác \
+            ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường.
+            """, "\(portText)",
             "\(reason)")
-            + String(localized: "khác ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường.")
     }
 
     /// Ô cổng: 1024...65535.

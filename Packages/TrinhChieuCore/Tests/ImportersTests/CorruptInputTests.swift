@@ -152,6 +152,25 @@ struct CorruptInputTests {
         #expect(stopwatch.stop().isWithin(limitSeconds: CorpusBudget.coreFileSeconds))
     }
 
+    @Test("Dò lỗi T28, T29: UTF-16 có chữ mang byte < vẫn qua; UTF-16 hỏng và chỉ thị xử lý chứa > bị chặn")
+    func xmlPreflightUTF16AndInstructions() throws {
+        // U+3C3C "㰼" có cả hai byte là `<`: trước đây 300 chữ này bị tính là 600 thẻ mở.
+        let many = "<a>" + String(repeating: "\u{3C3C}", count: 300) + "</a>"
+        try XMLText.preflight(try #require(many.data(using: .utf16LittleEndian)), filename: "x.xml")
+        try XMLText.preflight(try #require(many.data(using: .utf16BigEndian)), filename: "x.xml")
+        try XMLText.preflight(
+            Data([0xFF, 0xFE]) + (try #require(many.data(using: .utf16LittleEndian))), filename: "x.xml")
+        // Nửa cặp thay thế lẻ loi (D800) giữa tệp UTF-16.
+        let broken =
+            try #require("<a>".data(using: .utf16LittleEndian)) + Data([0x00, 0xD8])
+            + (try #require("</a>".data(using: .utf16LittleEndian)))
+        #expect(throws: ImportError.self) { try XMLText.preflight(broken, filename: "x.xml") }
+        #expect(throws: ImportError.self) { try testRegistry.importDocuments(from: broken, filename: "x.xml") }
+        let sneaky = "<?a > <!-- ?><!DOCTYPE a [<!ENTITY x \"y\">]> --><a/>"
+        #expect(throws: ImportError.self) { try XMLText.preflight(Data(sneaky.utf8), filename: "x.xml") }
+        try XMLText.preflight(Data("<?xml version=\"1.0\"?><?style a>b?><a/>".utf8), filename: "x.xml")
+    }
+
     @Test("Nhập từ đĩa: đường dẫn khó không làm hỏng các tệp còn lại")
     func importFilesWithOddPaths() async throws {
         let directory = FileManager.default.temporaryDirectory

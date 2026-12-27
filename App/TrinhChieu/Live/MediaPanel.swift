@@ -318,6 +318,12 @@ struct MediaPanel: View {
             EmptyStateView(systemImage: "photo.on.rectangle", title: emptyTitle, message: emptyMessage)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 32)
+            // G32: ngăn Nền trống vẫn có ô tạo Nền chuyển động (không cần tệp nào).
+            if tab == .background && currentPlaylist == nil {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
+                    NewGeneratedBackgroundTile()
+                }
+            }
         } else {
             mediaGrid
         }
@@ -885,7 +891,8 @@ private struct PlaylistColumn: View {
 
     @ViewBuilder private var rows: some View {
         PlaylistRowView(
-            title: "Tất cả", meta: nil, count: allCount, isSelected: selection == .all || selection == .quick
+            title: String(localized: "Tất cả"), meta: nil, count: allCount,
+            isSelected: selection == .all || selection == .quick
         ) {
             selectionRaw = MediaListSelection.all.raw
         }
@@ -1219,9 +1226,12 @@ struct MediaCard: View {
         .background {
             // ⌥L (T1.19, mẫu duyệt 2026-12-17): bật tắt Lặp cho thẻ đang trỏ chuột; L, ⇧L đã là tua (T1.24).
             if isHovered && info.kind == .video && !isMissing {
+                // G24: nút ẩn bằng `.hidden()` không nhận phím tắt trên macOS; trong suốt và không bấm được thì vẫn nhận.
                 Button("") { environment.toggleLoop(info) }
                     .keyboardShortcut("l", modifiers: .option)
-                    .hidden()
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .sheet(isPresented: $picksCue) {

@@ -58,9 +58,10 @@ struct AgentApprovalCard: View {
     }
 
     private var origin: String {
-        var text = UIText.s("Khách tự khai tên “%@”", "\(client.name)")
-        if let version = client.version { text += UIText.s(", bản %@", "\(version)") }
-        return text + String(localized: ". Chạy trên chính máy này.")
+        if let version = client.version {
+            return UIText.s("Khách tự khai tên “%@”, bản %@. Chạy trên chính máy này.", "\(client.name)", "\(version)")
+        }
+        return UIText.s("Khách tự khai tên “%@”. Chạy trên chính máy này.", "\(client.name)")
     }
 
     private func line(_ group: AgentToolGroup) -> some View {

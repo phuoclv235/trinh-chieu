@@ -2,6 +2,7 @@ import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
+import Network
 import QuartzCore
 import RenderEngine
 import Synchronization
@@ -64,10 +65,18 @@ final class DiagnosticsContext: Sendable {
     /// Lúc mở app lần này: khoảng "Buổi này" của gói chẩn đoán.
     let launchedAt = Date()
     private var exportWindow: DiagnosticExportWindow?
+    private var boardWindow: HealthBoardWindow?
     private var watchdog: MainThreadWatchdog?
     private var metricKit: MetricKitReceiver?
     /// Thiết bị đang vắng (TR.6): khoá chỉ giữ trong bộ nhớ, bản ghi không mang tên hay mã thiết bị.
     private var devices = DeviceIncidentTracker()
+    /// Bộ nghe chập chờn của màn và loa (TR.9 PR 5 bước 1): mã cũ vẫn tự gắn lại, bộ này chỉ nhận ra đợt chập chờn.
+    private var links = LinkObserver()
+    /// Vắng từ lúc nào của các thiết bị chỉ quan sát (TR.9 PR 6), để không ghi lặp và có lại mang thời lượng.
+    private var presence = LinkPresenceBook()
+    /// Bộ nghe mạng dùng chung cho sổ sự kiện (TR.9 PR 7): một cái cho cả app, các dịch vụ mạng vẫn tự nối lại.
+    private var networkMonitor: NWPathMonitor?
+    private var linkTick: Task<Void, Never>?
     private let logger = Logger(.diag, "Diagnostics")
 
     nonisolated static let appVersion: String = {
@@ -147,11 +156,15 @@ final class DiagnosticsContext: Sendable {
         }
         healthSampler.start()
         self.sampler = healthSampler
+        startNetworkWatch()
         logger.info("Bật giám sát treo, nhật ký sự cố, sổ sự kiện và bộ đo sức khoẻ cục bộ")
     }
 
     /// Dừng bộ canh, ghi các bản đang gộp (khi thoát).
     func shutdown() async {
+        linkTick?.cancel()
+        networkMonitor?.cancel()
+        networkMonitor = nil
         watchdog?.stop()
         watchdog = nil
         metricKit?.stop()
@@ -223,6 +236,21 @@ final class DiagnosticsContext: Sendable {
         }
     }
 
+    // MARK: - Đầu ra bề mặt bỏ khung (dò lỗi 25/12, M19)
+
+    /// Ghi hình, camera ảo gửi Zoom hay Hình chia sẻ bỏ nhịp lâu vì bên nhận chậm (pool hết đệm): một sự kiện vào sổ và
+    /// một lời báo nhẹ (mỗi đầu ra tối đa một lần mỗi phút, ``SurfaceDropWatch``); giao khung lại thì sự kiện có lại.
+    /// `output` là tên đầu ra cho người trực đọc.
+    func surfaceDrops(_ change: SurfaceDropWatch.Change, output: String) {
+        switch change {
+        case .started(let dropped):
+            record(DiagnosticEvent(at: Date(), code: .renderSurfaceBackpressure, count: dropped))
+            onNotice?(UIText.s("%@ đang bỏ khung vì bên nhận chậm; màn LED không ảnh hưởng.", output))
+        case .recovered(let duration, let dropped):
+            record(DiagnosticEvent(at: Date(), code: .renderSurfaceRecovered, duration: duration, count: dropped))
+        }
+    }
+
     // MARK: - Thiết bị rớt (TR.6)
 
     /// Thiết bị âm thanh đã chọn vừa vắng: ghi `deviceLost` (chưa có thời lượng).
@@ -232,6 +260,7 @@ final class DiagnosticsContext: Sendable {
         }
         log?.record(record)
         self.record(DiagnosticEvent(at: record.startedAt, code: DeviceRole.audioOutput.lostCode, role: .audioOutput))
+        observeLinks(links.lost(.audioOutput, device: uniqueID, now: Self.uptime(), date: record.startedAt))
     }
 
     /// Thiết bị âm thanh có lại, hoặc bạn chọn thiết bị khác hay "theo hệ thống": vai âm thanh hết vắng, đóng bản ghi
@@ -244,6 +273,7 @@ final class DiagnosticsContext: Sendable {
                 self.record(
                     DiagnosticEvent(
                         at: now, code: DeviceRole.audioOutput.backCode, role: .audioOutput, duration: record.duration))
+                observeLinks(links.back(.audioOutput, device: key, now: Self.uptime(), date: now))
             }
         }
     }
@@ -251,6 +281,17 @@ final class DiagnosticsContext: Sendable {
     /// Danh sách màn đã gán mà đang vắng đổi (OutputRouter tính lại sau cắm, rút, đổi cài đặt). Lúc mở máy mà màn đã gán
     /// chưa cắm cũng ghi (đúng sự thật: màn vắng); bỏ gán một màn đang vắng thì bản ghi được đóng như có lại.
     func displaysMissingChanged(_ uuids: Set<String>) {
+        let before = devices.missing(.display)
+        defer {
+            let now = Self.uptime()
+            let date = Date()
+            for uuid in uuids.subtracting(before).sorted() {
+                observeLinks(links.lost(.display, device: uuid, now: now, date: date))
+            }
+            for uuid in before.subtracting(uuids).sorted() {
+                observeLinks(links.back(.display, device: uuid, now: now, date: date))
+            }
+        }
         for record in devices.reconcile(missing: uuids, role: .display, at: Date(), context: deviceContext()) {
             log?.record(record)
             let back = record.duration != nil
@@ -260,6 +301,114 @@ final class DiagnosticsContext: Sendable {
                     code: back ? DeviceRole.display.backCode : DeviceRole.display.lostCode, role: .display,
                     duration: record.duration))
         }
+    }
+
+    // MARK: - Thiết bị chỉ quan sát (TR.9 PR 6)
+
+    /// Mạng của máy có, mất (remote web, trang hội chúng, phụ đề, phiên dịch, Kết nối Claude dùng chung): vào sổ, Bảng
+    /// Tình trạng và cảnh báo gộp khi chập chờn. Nghe trên hàng đợi riêng, chỉ báo khi trạng thái đổi.
+    private func startNetworkWatch() {
+        guard networkMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        let lastSatisfied = OSAllocatedUnfairLock<Bool?>(initialState: nil)
+        monitor.pathUpdateHandler = { [weak self] path in
+            let satisfied = path.status == .satisfied
+            let changed = lastSatisfied.withLock { last -> Bool in
+                defer { last = satisfied }
+                return last != satisfied
+            }
+            guard changed else { return }
+            Task { @MainActor in
+                if satisfied {
+                    self?.linkBack(.network, device: "network")
+                } else {
+                    self?.linkLost(.network, device: "network")
+                }
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "app.trinhchieu.diagnostics-network", qos: .utility))
+        networkMonitor = monitor
+    }
+
+    /// Camera, tiếng vào, bàn MIDI, dây USB-DMX hay Cầu nối Zoom vắng (phần gắn lại do module của nó làm): một sự kiện
+    /// mất vào sổ (chỉ lần đầu của mỗi đợt vắng) và báo bộ nghe chập chờn. `device` chỉ dùng trong bộ nhớ, không ghi.
+    func linkLost(_ role: DeviceRole, device: String) {
+        let date = Date()
+        guard presence.lost(role, device: device, at: date) else { return }
+        record(DiagnosticEvent(at: date, code: role.lostCode, role: role))
+        observeLinks(links.lost(role, device: device, now: Self.uptime(), date: date))
+    }
+
+    /// Thiết bị đó có lại: sự kiện có lại kèm thời lượng vắng. Có lại khi chưa từng vắng (lần nối đầu) thì bỏ qua.
+    func linkBack(_ role: DeviceRole, device: String) {
+        let date = Date()
+        guard let duration = presence.back(role, device: device, at: date) else { return }
+        record(DiagnosticEvent(at: date, code: role.backCode, role: role, duration: duration))
+        observeLinks(links.back(role, device: device, now: Self.uptime(), date: date))
+    }
+
+    /// Thôi theo dõi (bỏ chọn thiết bị, xoá nguồn, tắt tính năng): quên đợt vắng đang mở, không ghi có lại.
+    func linkForget(_ role: DeviceRole, device: String) {
+        presence.forget(role, device: device)
+    }
+
+    #if DEBUG
+        /// TR.9 mục 4.4: menu ẩn "Thử: giả rớt thiết bị" (chỉ bản dựng thử với `TRINHCHIEU_DIAGNOSTICS_TEST=1`). Phát
+        /// `times` lần rớt 2 giây rồi có lại cho một vai, qua đúng đường `linkLost`/`linkBack` của thiết bị thật, để kiểm
+        /// sổ sự kiện, Bảng Tình trạng và cảnh báo gộp mà không cần rút dây. Thiết bị giả có định danh riêng, không đụng
+        /// thiết bị đang gắn; không gắn hay tháo gì thật.
+        func simulateLinkDrops(_ role: DeviceRole, times: Int) {
+            let device = "thu-\(role.rawValue)"
+            Task { [weak self] in
+                for index in 0..<max(1, times) {
+                    if index > 0 { try? await Task.sleep(for: .seconds(3)) }
+                    self?.linkLost(role, device: device)
+                    try? await Task.sleep(for: .seconds(2))
+                    self?.linkBack(role, device: device)
+                }
+            }
+        }
+    #endif
+
+    /// Việc của bộ nghe chập chờn: sự kiện chập chờn vào sổ, một lời báo gộp cho cả đợt (thay câu cũ), bản ghi sự cố
+    /// gộp `deviceFlapping` khi đợt hết; hẹn lần xét kế tiếp.
+    private func observeLinks(_ outputs: [LinkObserver.Output]) {
+        for output in outputs {
+            switch output {
+            case .record(let event):
+                record(event)
+            case .warn(_, let text):
+                onNotice?(text)
+            case .ended(let role, let drops, let duration, let startedAgo):
+                let context = deviceContext()
+                log?.record(
+                    IncidentRecord(
+                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-startedAgo), duration: duration,
+                        activity: context.activity, recentCommands: context.recentCommands, mode: context.mode,
+                        isShowing: context.isShowing, appVersion: context.appVersion, osVersion: context.osVersion,
+                        count: drops, device: role))
+            }
+        }
+        scheduleLinkTick()
+    }
+
+    private func scheduleLinkTick() {
+        linkTick?.cancel()
+        guard let deadline = links.nextDeadline else {
+            linkTick = nil
+            return
+        }
+        let delay = max(0.5, deadline - Self.uptime())
+        linkTick = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))  // im-lang: hẹn bị huỷ khi có lần báo mới
+            guard !Task.isCancelled, let self else { return }
+            self.observeLinks(self.links.tick(now: Self.uptime(), date: Date()))
+        }
+    }
+
+    /// Đồng hồ đơn điệu cho bộ nghe chập chờn (không nhảy khi đổi giờ máy).
+    nonisolated private static func uptime() -> Double {
+        ProcessInfo.processInfo.systemUptime
     }
 
     private func deviceContext() -> DeviceIncidentTracker.Context {
@@ -296,13 +445,34 @@ final class DiagnosticsContext: Sendable {
         window.show()
     }
 
+    /// "Bảng Tình trạng" (TR.9 mục 2.2, `⌥⌘I`): cửa sổ riêng, đọc sổ và số đo mỗi 2 giây chỉ khi đang mở.
+    func openHealthBoard() {
+        if let boardWindow {
+            boardWindow.show()
+            return
+        }
+        let sampler = sampler
+        let model = HealthBoardModel(journal: journal, launchedAt: launchedAt) { sampler?.recentSamples() ?? [] }
+        let window = HealthBoardWindow(
+            model: model, mark: { [weak self] in self?.markNow() }, export: { [weak self] in self?.exportBundle() },
+            onClose: { [weak self] in self?.boardWindow = nil })
+        boardWindow = window
+        window.show()
+    }
+
+    /// "Đánh dấu lúc này" (`⌥⌘J`): một mốc `diag-001` trong sổ, để sau buổi biết chỗ người trực thấy lạ.
+    func markNow() {
+        record(DiagnosticEvent(at: Date(), code: .diagMark))
+        onNotice?(String(localized: "Đã đánh dấu lúc này trong sổ sự kiện"))
+    }
+
     /// Nguồn dữ liệu của gói: các sổ, máy (không tên), thiết bị và cài đặt đã lọc.
     func bundleSources() -> DiagnosticBundleSources {
         DiagnosticBundleSources(
             diagnosticsDirectory: directory, incidentLog: log, journal: journal, health: health,
             machine: DiagnosticFacts.machine(appVersion: Self.appVersion, osVersion: Self.osVersion),
             devices: DiagnosticFacts.devicesJSON(), settings: DiagnosticFacts.settingsJSON(),
-            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt)
+            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt, systemLog: SystemLogReader.read)
     }
 
     // MARK: - Sổ sự kiện (TR.9)

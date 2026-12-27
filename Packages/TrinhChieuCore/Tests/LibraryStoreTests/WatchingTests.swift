@@ -47,6 +47,28 @@ struct WatchingTests {
         #expect(received == [LibraryChange(reason: .reloaded, documentIDs: [song.id])])
     }
 
+    @Test("Dò lỗi T13: ba sự kiện tệp cho cùng một thay đổi ngoài chỉ cất một tệp .conflict-, một cảnh báo")
+    func repeatedEventsKeepOneConflict() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let (store, watcher, song) = try await openLibrary(dir, clock: clock)
+        var mine = song
+        mine.title = "Bản của tôi"
+        store.save(mine)
+        var theirs = song
+        theirs.title = "Bản từ máy khác"
+        try writeDocument(theirs, to: dir.url, path: "presentations/\(song.id.uuidString).json")
+        for _ in 0..<3 {
+            watcher.send(changedFile: fileURL(dir, song.id))
+        }
+        await store.waitForFileEvents(count: 3)
+        #expect(store.loadProblems.count == 1)
+        let files = try FileManager.default.contentsOfDirectory(
+            atPath: dir.url.appendingPathComponent("presentations").path)
+        #expect(files.filter { $0.contains(".conflict-") }.count == 1)
+        await store.close()
+    }
+
     @Test("Nghiệm thu 6: tệp đổi ngoài Hệ thống khi còn thay đổi chưa ghi: giữ bản bộ nhớ, ghi tệp .conflict-")
     func keepsUnsavedChangesOnConflict() async throws {
         let dir = try TemporaryDirectory()
@@ -103,6 +125,28 @@ struct WatchingTests {
         await store.waitForFileEvents(count: 1)
         #expect(store.loadProblems.isEmpty)
         #expect(store.presentations[song.id]?.title == "Lần sửa ba")
+        await store.close()
+    }
+
+    @Test("Sự kiện tệp tới khi lần ghi đầu của phiên còn dở (đĩa còn bản đã đọc): không tạo tệp xung đột giả (T22)")
+    func firstWriteOfSessionKeepsLoadedFingerprint() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let (first, _, song) = try await openLibrary(dir, clock: clock)
+        await first.close()
+        let watcher = ManualFileWatcher()
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: watcher, configuration: testConfiguration(clock: clock))
+        var edited = song
+        edited.title = "Sửa lần đầu của phiên"
+        store.save(edited)
+        // Như `writeData`: ghi nhận dấu vân tay bản mới trước khi tệp trên đĩa kịp đổi.
+        let path = "presentations/\(song.id.uuidString).json"
+        store.remember(FileFingerprint(try DocumentCoding.encode(edited)), at: path)
+        watcher.send(changedFile: fileURL(dir, song.id))
+        await store.waitForFileEvents(count: 1)
+        #expect(store.loadProblems.isEmpty)
+        #expect(store.presentations[song.id]?.title == "Sửa lần đầu của phiên")
         await store.close()
     }
 

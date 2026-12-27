@@ -10,7 +10,10 @@ public final class OutputWindow {
     public let metalLayer: CAMetalLayer
     private let contentView: OutputContentView
 
-    public init(screen: NSScreen, device: any MTLDevice) {
+    /// - Parameter acceptsKeys: cửa sổ nhận phím (chỉ công cụ đo, để bấm Esc dừng sớm). App để `false`: bấm chuột lạc
+    ///   sang màn LED trước đây làm cửa sổ đầu ra thành cửa sổ nhận phím, phím sang trang chết tới khi bấm lại màn điều
+    ///   khiển (dò lỗi 25/12, M2).
+    public init(screen: NSScreen, device: any MTLDevice, acceptsKeys: Bool = false) {
         self.screen = screen
 
         let layer = CAMetalLayer()
@@ -34,6 +37,7 @@ public final class OutputWindow {
             backing: .buffered,
             defer: false
         )
+        window.acceptsKeys = acceptsKeys
         window.level = .screenSaver
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         window.isOpaque = true
@@ -115,9 +119,11 @@ public final class OutputWindow {
     }
 }
 
-/// Cửa sổ không viền mặc định không nhận phím; cho phép để bắt phím Esc khi thử nghiệm.
-private final class OutputNSWindow: NSWindow {
-    override var canBecomeKey: Bool { true }
+/// Cửa sổ không viền mặc định không nhận phím. Chỉ công cụ đo bật `acceptsKeys` để bắt phím Esc; cửa sổ đầu ra của app
+/// không bao giờ lấy phím của màn điều khiển (M2).
+final class OutputNSWindow: NSWindow {
+    var acceptsKeys = false
+    override var canBecomeKey: Bool { acceptsKeys }
     override var canBecomeMain: Bool { false }
 }
 

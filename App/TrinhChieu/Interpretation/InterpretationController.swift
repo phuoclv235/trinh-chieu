@@ -364,6 +364,18 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         }
         self.translator = translator
         let capture = MicrophoneCapture(input: captureInput)
+        // TR.9 PR 6: micrô đã chọn rớt, có lại vào sổ sự kiện (đặt trước khi thu).
+        capture.onPresenceChange = { [weak environment] present in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if present {
+                        environment?.diagnostics.linkBack(.audioInput, device: "interpretation")
+                    } else {
+                        environment?.diagnostics.linkLost(.audioInput, device: "interpretation")
+                    }
+                }
+            }
+        }
         self.capture = capture
 
         // Bộ điều khiển và môi trường sống suốt đời ứng dụng nên giữ mạnh.
@@ -374,7 +386,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 }
             }
             guard await MicrophoneCapture.requestAccess() else {
-                self.setStatus("Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)", generation)
+                self.setStatus(
+                    String(localized: "Chưa được phép dùng micrô (Cài đặt hệ thống › Quyền riêng tư › Micrô)"),
+                    generation)
                 return
             }
             await engine.start(languages: direction.spoken)
@@ -383,7 +397,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 return
             }
             guard await capture.start() else {
-                self.setStatus("Không mở được thiết bị thu tiếng (Cài đặt › Phiên dịch › Nguồn tiếng)", generation)
+                self.setStatus(
+                    String(localized: "Không mở được thiết bị thu tiếng (Cài đặt › Phiên dịch › Nguồn tiếng)"),
+                    generation)
                 return
             }
             var count = 0

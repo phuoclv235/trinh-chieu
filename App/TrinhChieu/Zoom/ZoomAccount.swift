@@ -131,8 +131,11 @@ import os
         }
         guard started else {
             finishSignIn(
-                failure: UIText.s("Hệ thống chưa mở được cổng %@ để nhận trả về của Zoom ", "\(ZoomOAuth.callbackPort)")
-                    + String(localized: "(có thể ứng dụng khác đang dùng). Thử lại sau ít giây."))
+                failure: UIText.s(
+                    """
+                    Hệ thống chưa mở được cổng %@ để nhận trả về của Zoom (có thể ứng dụng khác đang dùng). Thử \
+                    lại sau ít giây.
+                    """, "\(ZoomOAuth.callbackPort)"))
             return
         }
         let redirect = ZoomOAuth.registeredRedirect

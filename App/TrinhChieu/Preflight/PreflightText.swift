@@ -295,7 +295,11 @@ enum PreflightText {
             let title =
                 count == 1
                 ? UIText.s("Máy con “%@” thiếu phông", "\(name)") : UIText.s("%@ máy con thiếu phông", "\(count)")
-            return (title, count == 1 ? UIText.s("%@. Cài tay trên máy con", "\(value)") : "Cài tay trên từng máy con")
+            return (
+                title,
+                count == 1
+                    ? UIText.s("%@. Cài tay trên máy con", "\(value)") : String(localized: "Cài tay trên từng máy con")
+            )
         case .farRoom:
             return farRoomLines(group.findings.map(PreflightExternalFinding.init))
         case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyNoAPIKey,
@@ -330,7 +334,7 @@ enum PreflightText {
         case .backupMissing:
             return (
                 String(localized: "Chương trình chưa có bản sao lưu mới"),
-                (group.findings.first?.subject ?? "") + String(localized: ". Bấm Sao lưu ngay ở Cài đặt › Sao lưu")
+                UIText.s("%@. Bấm Sao lưu ngay ở Cài đặt › Sao lưu", group.findings.first?.subject ?? "")
             )
         case .webPageAudioMissing:
             return (
@@ -340,8 +344,9 @@ enum PreflightText {
         case .ptzNoAnswer:
             return (
                 String(localized: "Camera PTZ không trả lời"),
-                (group.findings.first?.subject ?? "")
-                    + String(localized: ". Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị")
+                UIText.s(
+                    "%@. Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị",
+                    group.findings.first?.subject ?? "")
             )
         }
     }

@@ -127,10 +127,11 @@ struct ItemActionsSheet: View {
                 Text(
                     verbatim:
                         String(
-                            localized:
-                                "Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không phát. "
-                        )
-                        + String(localized: "Tắt Tập dượt để quay lại.")))
+                            localized: """
+                                Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không \
+                                phát. \
+                                Tắt Tập dượt để quay lại.
+                                """)))
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -430,12 +431,11 @@ struct ItemActionsSheet: View {
 
     static let leaveHint =
         String(
-            localized:
-                "Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế "
-        )
-        + String(
-            localized:
-                "tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), "
-        )
-        + String(localized: "nhả cảnh chồng mà mục đã bật.")
+            localized: """
+                Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay \
+                thứ mục kế \
+                tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt \
+                cảnh nền), \
+                nhả cảnh chồng mà mục đã bật.
+                """)
 }

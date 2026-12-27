@@ -18,6 +18,25 @@ extension LibraryStore {
         return try? GeneratedBackground.decode(data)
     }
 
+    /// Đọc lại thông số Nền chuyển động `id` từ tệp `.tcbg` vào bộ nhớ (dò lỗi 25/12, T12): nền tới qua đồng bộ, khôi
+    /// phục sau Dọn media hay nhập gói trước đây không vào bộ nhớ nên lớp trống tới lần mở app sau. Media không còn là
+    /// Nền chuyển động thì bỏ thông số. Đọc không được (tệp chưa tới, đang ghi dở) thì giữ thông số đang có: lớp đang
+    /// chiếu không trống vì một lần đọc hụt; lần tệp tới sau sẽ đọc lại. Trả `true` khi bộ nhớ đổi.
+    @discardableResult
+    func reloadGeneratedBackground(_ id: MediaID) async -> Bool {
+        guard let info = media[id], info.isGeneratedBackground else {
+            guard generatedBackgrounds[id] != nil else { return false }
+            generatedBackgrounds[id] = nil
+            return true
+        }
+        let url = layout.url(LibraryLayout.mediaFilePath(id, fileExtension: info.fileExtension))
+        guard let spec = await Task.detached(operation: { Self.readGeneratedBackground(at: url) }).value,
+            generatedBackgrounds[id] != spec, media[id]?.isGeneratedBackground == true
+        else { return false }
+        generatedBackgrounds[id] = spec
+        return true
+    }
+
     /// Tạo một Nền chuyển động mới trong thư viện, tên `name`, ngăn Nền. Trả thông tin media vừa tạo.
     @discardableResult
     public func addGeneratedBackground(_ background: GeneratedBackground, name: String) async throws

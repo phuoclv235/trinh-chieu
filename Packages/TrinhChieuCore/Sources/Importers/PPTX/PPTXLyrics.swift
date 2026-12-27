@@ -16,8 +16,11 @@ public enum PPTXLyrics {
             warnings.append(ImportWarning(filename: filename, message: UIText.s("Bỏ %@ trang ẩn.", "\(hidden)")))
         }
         // Trang đầu chỉ có tiêu đề (hoặc tiêu đề kèm phụ đề) là trang tên bài.
+        // Mọi trang đều chỉ có ô tiêu đề thì lời nằm trong ô tiêu đề: trang đầu là lời, không phải tên bài (dò lỗi
+        // 25/12, T39).
+        let lyricsInTitles = slides.count > 1 && slides.allSatisfy { $0.contentBoxes.isEmpty }
         var title: String?
-        if let first = slides.first, let heading = first.title,
+        if !lyricsInTitles, let first = slides.first, let heading = first.title,
             first.contentBoxes.allSatisfy({ $0.role == .subtitle })
         {
             title = heading

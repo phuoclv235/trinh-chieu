@@ -206,7 +206,7 @@ struct FinishedFramesTests {
         nonisolated(unsafe) var deinitThreads: [Bool] = []
         do {
             let tracker = Tracker { deinitOnMain.withLock { deinitThreads.append(Thread.isMainThread) } }
-            let frames = UncheckedSendableBox<[AnyObject]>([tracker])
+            let frames = FinishedFrames.Frames([tracker])
             await withCheckedContinuation { continuation in
                 DispatchQueue.global().async {
                     box.add(frames)
@@ -221,11 +221,35 @@ struct FinishedFramesTests {
         #expect(deinitOnMain.withLock { deinitThreads } == [true])
     }
 
+    @Test("Dò lỗi P24, P32: trình xử lý hoàn tất còn giữ hộp sau khi luồng vẽ nhả thì đối tượng vẫn huỷ trên luồng vẽ")
+    func handlerKeepsEmptyBox() async {
+        let box = FinishedFrames()
+        let lock = NSLock()
+        nonisolated(unsafe) var deinitThreads: [Bool] = []
+        // Hộp còn sống tới cuối hàm như trình xử lý hoàn tất của Metal bị huỷ muộn trên hàng đợi của nó.
+        let frames = FinishedFrames.Frames([Tracker { lock.withLock { deinitThreads.append(Thread.isMainThread) } }])
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                box.add(frames)
+                continuation.resume()
+            }
+        }
+        await MainActor.run { box.release() }
+        #expect(lock.withLock { deinitThreads } == [true])
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                withExtendedLifetime(frames) {}
+                continuation.resume()
+            }
+        }
+        #expect(lock.withLock { deinitThreads } == [true])
+    }
+
     @Test("Quá giới hạn thì bỏ danh sách cũ nhất, không giữ mãi")
     func boundsPending() {
         let box = FinishedFrames()
         for _ in 0..<(FinishedFrames.limit + 5) {
-            box.add(UncheckedSendableBox<[AnyObject]>([NSObject()]))
+            box.add(FinishedFrames.Frames([NSObject()]))
         }
         #expect(box.count == FinishedFrames.limit)
         box.release()

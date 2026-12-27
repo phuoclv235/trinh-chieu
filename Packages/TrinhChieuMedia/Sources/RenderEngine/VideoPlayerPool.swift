@@ -150,6 +150,30 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         return min(pausedAt, max(0, duration - 0.05))
     }
 
+    /// Thiết lập đầu ra khung video: BGRA dùng được với Metal, chuyển màu về Rec.709 SDR. Video HDR (Dolby Vision, HLG,
+    /// PQ của iPhone) được AVFoundation chuyển tông về SDR và gam màu về Rec.709 khi giải mã; trước đây không đặt màu
+    /// nên đọc thẳng giá trị HDR thành BGRA và lên LED bạc màu (dò lỗi 25/12, M10). AVFoundation đặt trắng tham chiếu
+    /// HLG ở khoảng 60% nên khung video HLG còn được shader nâng tông (``HLGLift``, cờ `VideoFrame.lift`). Video SDR
+    /// Rec.709 không đổi điểm ảnh nào.
+    /// `size`: cỡ giải mã (``decodeSize(video:frame:fit:)``), `nil` là cỡ gốc.
+    static func outputSettings(size: CGSize?) -> [String: any Sendable] {
+        var settings: [String: any Sendable] = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferMetalCompatibilityKey as String: true,
+            AVVideoAllowWideColorKey: false,
+            AVVideoColorPropertiesKey: [
+                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+            ],
+        ]
+        if let size {
+            settings[kCVPixelBufferWidthKey as String] = Int(size.width)
+            settings[kCVPixelBufferHeightKey as String] = Int(size.height)
+        }
+        return settings
+    }
+
     /// Cỡ giải mã cho khung vẽ `frame` (điểm ảnh) theo cách đặt `fit`: giữ tỉ lệ video, không phóng to quá cỡ gốc,
     /// làm tròn lên số chẵn. `stretch` thì đúng cỡ khung (vẫn không lớn hơn cỡ gốc).
     static func decodeSize(video: CGSize, frame: CGSize, fit: ContentFit) -> CGSize {
@@ -173,6 +197,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var video: VideoRef
         /// Cỡ gốc của video (đã xoay theo `preferredTransform`), `nil` khi chưa đọc xong.
         var naturalSize: CGSize?
+        /// Video HLG (cả Dolby Vision 8.4 của iPhone): khung vẽ qua `hlg_lift`. Đọc ở nền cùng cỡ gốc.
+        var hlg = false
         var player: AVQueuePlayer?
         var looper: AVPlayerLooper?
         var observations: [NSKeyValueObservation] = []
@@ -291,6 +317,18 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             case refresh
             case rebuild
             case stopLooping
+            case stopLoopingAndRefresh
+
+            /// Thêm việc đồng bộ lại bên dùng mà không bỏ việc đã định: trước đây gán thẳng `.refresh` đè mất dựng lại
+            /// player (đổi lặp, đổi tệp) khi một vai có tiếng dùng mục lần đầu (dò lỗi 25/12, M16). Dựng lại, dựng mới
+            /// đã gắn đủ bên dùng.
+            var refreshing: Action {
+                switch self {
+                case .none, .refresh: .refresh
+                case .stopLooping, .stopLoopingAndRefresh: .stopLoopingAndRefresh
+                case .createPlayer, .rebuild: self
+                }
+            }
         }
         // Mục đang mở muộn (đã báo hỏng, player còn giữ): số khung của bên dùng này trước player hiện tại.
         var lateBaseline: Int?
@@ -333,7 +371,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 }
             }
             if entry.failed { return (.failed, .none) }
-            if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = .refresh }
+            if Self.noteUse(&entry.roleLastUse, by: consumer, now: now) { action = action.refreshing }
             guard let tap = entry.taps[consumer] else {
                 if let owner = Self.sharedTapOwner(for: consumer, in: entry.taps), let shared = entry.taps[owner] {
                     // Bản xem trước mới (bấm "Gửi đi"): dùng chung nguồn khung của bản xem trước đã có. Output đã gắn
@@ -350,9 +388,9 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 let tap = PoolTap(textureCache: gpu.textureCache)
                 tap.want(frame: request.frame, fit: request.fit, now: now)
                 entry.taps[consumer] = tap
-                return (.pending, .refresh)
+                return (.pending, action.refreshing)
             }
-            if tap.want(frame: request.frame, fit: request.fit, now: now), action == .none { action = .refresh }
+            if tap.want(frame: request.frame, fit: request.fit, now: now) { action = action.refreshing }
             if entry.lateOpen {
                 lateBaseline = entry.openBaseline[consumer, default: 0]
                 return (.failed, action)
@@ -377,6 +415,13 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         case .stopLooping:
             DispatchQueue.main.async { [self] in
                 MainActor.assumeIsolated { stopLooping(video.playbackID) }
+            }
+        case .stopLoopingAndRefresh:
+            DispatchQueue.main.async { [self] in
+                MainActor.assumeIsolated {
+                    stopLooping(video.playbackID)
+                    refresh(video.playbackID)
+                }
             }
         }
         let fresh = action == .createPlayer || action == .rebuild
@@ -426,13 +471,15 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     func frame(of video: VideoRef, for consumer: VideoConsumer, at time: Double) -> VideoFrame? {
         if generated.handles(video.media.id) { return generated.frame(of: video, at: time, consumer: consumer) }
         let now = CACurrentMediaTime()
-        let tap: PoolTap? = entries.withLockUnchecked { entries in
+        let found: (tap: PoolTap, hlg: Bool)? = entries.withLockUnchecked { entries in
             guard let entry = entries[video.playbackID] else { return nil }
             entry.lastUse = now
             Self.noteUse(&entry.roleLastUse, by: consumer, now: now)
-            return entry.taps[consumer]
+            return entry.taps[consumer].map { ($0, entry.hlg) }
         }
-        return tap?.frame(forHostTime: time)
+        guard let found, var frame = found.tap.frame(forHostTime: time) else { return nil }
+        frame.lift = found.hlg
+        return frame
     }
 
     // MARK: - Luồng chính
@@ -460,11 +507,17 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
 
     /// Lời báo khi item hỏng. `-12746` (gốc của `-11800`) là thiết bị ra tiếng không có mặt, không phải tệp hỏng.
     static func failureReason(for error: (any Error)?) -> String {
-        let underlying = (error as NSError?)?.userInfo[NSUnderlyingErrorKey] as? NSError
-        if underlying?.domain == NSOSStatusErrorDomain, underlying?.code == -12746 {
+        if isOutputDeviceMissing(error) {
             return UIText.t("Loa đã chọn không có mặt nên chưa mở được video")
         }
         return UIText.t("Không giải mã được video")
+    }
+
+    /// Item hỏng vì thiết bị ra tiếng vắng (`-12746`), không phải vì tệp: thử lại như hỏng giữa chừng, kể cả khi chưa
+    /// lên khung nào (rút loa đúng lúc mở clip; lỗi tới trước báo vắng của loa, lần thử lại đã theo hệ thống).
+    static func isOutputDeviceMissing(_ error: (any Error)?) -> Bool {
+        let underlying = (error as NSError?)?.userInfo[NSUnderlyingErrorKey] as? NSError
+        return underlying?.domain == NSOSStatusErrorDomain && underlying?.code == -12746
     }
 
     private static let errorLogger = Logger(.media, "VideoPlayerPool")
@@ -574,8 +627,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             guard let item = player.currentItem, item.status == .failed else { return }
             Self.logItemError(item.error, playbackID: playbackID)
             let reason = Self.failureReason(for: item.error)
+            let deviceMissing = Self.isOutputDeviceMissing(item.error)
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.markFailed(playbackID, reason: reason) }
+                MainActor.assumeIsolated {
+                    self?.markFailed(playbackID, reason: reason, deviceMissing: deviceMissing)
+                }
             }
         }
         entries.withLockUnchecked { _ in
@@ -607,6 +663,8 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
         scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
+            // HLG đọc trước (chỉ đọc thẻ màu của track) để thường xong trước khung đầu, LED không loé tối một nhịp.
+            let hlg = await Self.isHLG(url)
             let size = await Self.naturalSize(of: url)
             let seconds = await Self.duration(of: url)
             guard let self else { return }
@@ -614,6 +672,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                 guard let entry = entries[playbackID], let live = entry.player, ObjectIdentifier(live) == playerID
                 else { return }
                 entry.duration = seconds
+                entry.hlg = hlg
             }
             guard let size else { return }
             let current = entries.withLockUnchecked { entries -> Bool in
@@ -668,6 +727,20 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         else { return nil }
         let rect = CGRect(origin: .zero, size: loaded.0).applying(loaded.1)
         return CGSize(width: abs(rect.width), height: abs(rect.height))
+    }
+
+    /// Track hình đầu tiên có hàm truyền HLG (BT.2100). Đọc hỏng hay không có track hình: coi là không HLG, vẽ y nguyên.
+    static func isHLG(_ url: URL) async -> Bool {
+        guard let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first,
+            let descriptions = try? await track.load(.formatDescriptions)
+        else { return false }
+        return descriptions.contains { isHLG($0) }
+    }
+
+    static func isHLG(_ description: CMFormatDescription) -> Bool {
+        let transfer = CMFormatDescriptionGetExtension(
+            description, extensionKey: kCMFormatDescriptionExtension_TransferFunction)
+        return (transfer as? String) == (kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG as String)
     }
 
     /// Bỏ player cũ (giữ khung cuối ở các bên dùng) rồi tạo player mới theo cài đặt hiện tại của video.
@@ -746,12 +819,15 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             entry.knownItems.formUnion(items.map(ObjectIdentifier.init))
             return entry.ended || entry.appliedPause
         }
+        var reattached = false
         for tap in taps {
-            tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize)
+            if tap.sync(items: items, current: player.currentItem, naturalSize: naturalSize) { reattached = true }
         }
         // Player đứng yên (đã hết hoặc tạm dừng) không giải mã khung mới cho output vừa gắn: bên dùng gắn vào sau
         // (Cửa sổ phát mở muộn, màn cắm lại, đổi cỡ giải mã) sẽ chờ mãi. Tua tại chỗ để giải mã lại khung đang đứng.
-        if stopped, taps.contains(where: { !$0.hasFrame }), let item = player.currentItem {
+        // Đổi cỡ giải mã khi đang tạm dừng (phóng video lên toàn màn) cũng vậy: bên dùng còn khung cũ cỡ nhỏ nên vẫn
+        // "có khung", nhưng phải giải mã lại ở cỡ mới, không thì nhoè tới khi phát tiếp (dò lỗi 25/12, M17).
+        if stopped, reattached || taps.contains(where: { !$0.hasFrame }), let item = player.currentItem {
             Self.redisplay(player, item: item)
         }
     }
@@ -1144,7 +1220,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     /// - Đã cho khung rồi mới lỗi, hoặc đang trong chuỗi thử lại (TR.6 PR 2): giữ khung cuối ở mọi bên dùng, thử lại
     ///   theo `retrySchedule` từ chỗ hỏng; hết lượt thì đứng ở khung cuối và báo hết (hỏng) một lần.
     @MainActor
-    private func markFailed(_ playbackID: UUID, reason: String) {
+    private func markFailed(_ playbackID: UUID, reason: String, deviceMissing: Bool = false) {
         enum Outcome {
             case ignore
             case failed(MediaID, report: Bool)
@@ -1163,7 +1239,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             let played =
                 entry.player != nil
                 && entry.taps.contains { consumer, tap in tap.frameCount > entry.openBaseline[consumer, default: 0] }
-            guard played || entry.midwayFailures > 0 else {
+            guard played || entry.midwayFailures > 0 || deviceMissing else {
                 entry.failed = true
                 let report = !entry.reportedEnd
                 entry.reportedEnd = true
@@ -1249,6 +1325,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
                     guard entry.audioFade != nil || entry.audioReleased else { continue }
                     entry.audioFade = nil
                     entry.audioReleased = false
+                    // Video quay lại cảnh chính thì vai chính sắp vẽ nó: tính như vừa lấy khung. Trước đây lúc mờ không
+                    // ai lấy khung quá `programGrace` thì tiếng về rồi bị tắt lại tới lượt dọn kế (tới 1 giây im), và
+                    // test quay lại cảnh trượt khi máy tải (CI-61).
+                    if entry.roleLastUse[.program] != nil { entry.roleLastUse[.program] = now }
                     if let player = entry.player {
                         restore.append((player, Self.mute(entry, silenced: silenced, now: now)))
                     }
@@ -1454,8 +1534,11 @@ final class PoolTap: @unchecked Sendable {
     static let shrinkDelay: CFTimeInterval = 1
 
     /// Gắn output cho các item mới, bỏ output của item đã rời hàng đợi, đổi cỡ giải mã khi cần.
+    /// Trả `true` khi có output mới gắn vào item hiện tại (đổi cỡ giải mã, item mới): player đang đứng phải giải mã lại
+    /// khung đang đứng cho output đó.
     @MainActor
-    func sync(items: [AVPlayerItem], current: AVPlayerItem?, naturalSize: CGSize?) {
+    @discardableResult
+    func sync(items: [AVPlayerItem], current: AVPlayerItem?, naturalSize: CGSize?) -> Bool {
         let (attached, wanted, previous) = state.withLockUnchecked { ($0.outputs, $0.wanted, $0.decodeSize) }
         var outputs = attached
         var applied = previous
@@ -1473,16 +1556,11 @@ final class PoolTap: @unchecked Sendable {
         }
         let live = Set(items.map(ObjectIdentifier.init))
         outputs = outputs.filter { live.contains($0.key) }
-        var attributes: [String: any Sendable] = [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferMetalCompatibilityKey as String: true,
-        ]
-        if let size {
-            attributes[kCVPixelBufferWidthKey as String] = Int(size.width)
-            attributes[kCVPixelBufferHeightKey as String] = Int(size.height)
-        }
+        let settings = VideoPlayerPool.outputSettings(size: size)
+        var attachedCurrent = false
         for item in items where outputs[ObjectIdentifier(item)] == nil {
-            let output = AVPlayerItemVideoOutput(pixelBufferAttributes: attributes)
+            if item === current { attachedCurrent = true }
+            let output = AVPlayerItemVideoOutput(outputSettings: settings)
             output.suppressesPlayerRendering = true
             item.add(output)
             outputs[ObjectIdentifier(item)] = Attached(item: item, output: output)
@@ -1493,6 +1571,7 @@ final class PoolTap: @unchecked Sendable {
             state.current = currentID
             state.decodeSize = applied
         }
+        return attachedCurrent
     }
 
     func frame(forHostTime hostTime: CFTimeInterval) -> VideoFrame? {

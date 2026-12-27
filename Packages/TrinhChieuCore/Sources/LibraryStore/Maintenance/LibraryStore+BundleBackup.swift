@@ -6,7 +6,7 @@ extension LibraryStore {
     nonisolated static let backupPartialSuffix = ".partial"
 
     /// Băm ổn định của một chương trình và mọi tài liệu, media gói của nó chứa (TS.4): đổi khi sửa chương trình, một
-    /// bài, mẫu hay media nó dùng; không đổi khi sửa tài liệu khác.
+    /// bài, mẫu, nhịp trang hay media nó dùng; không đổi khi sửa tài liệu khác.
     public func backupFingerprint(of plan: ServicePlan) -> String {
         let selection = planSelection(plan)
         var hasher = Hasher256()
@@ -19,6 +19,8 @@ extension LibraryStore {
         for presentation in selection.presentations { add(presentation) }
         for theme in selection.themes { add(theme) }
         for look in selection.looks { add(look) }
+        // Nhịp trang nằm trong gói: ghi lại nhịp thì cần bản sao lưu mới (dò lỗi 25/12, T33).
+        for track in selection.pageTimings.sorted(by: { $0.id.uuidString < $1.id.uuidString }) { add(track) }
         for info in selection.media { add(info) }
         return MediaHasher.hex(Array(hasher.finalize().prefix(16)))
     }

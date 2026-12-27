@@ -65,7 +65,7 @@ public enum KeyBindingCatalog {
         }
         var groups = [
             KeyBindingGroup(
-                "Sang trang",
+                UIText.t("Sang trang"),
                 [
                     KeyBindingRow(
                         .next, UIText.t("Trang kế"), note: UIText.t("Bấm chuyển trang không dây gửi → hoặc PageDown")),

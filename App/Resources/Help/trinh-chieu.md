@@ -12,6 +12,7 @@
 Bấm thẻ ở khung Media là media lên đúng lớp của nó.
 Giữ ⌥ khi bấm trang để chiếu mà không chạy hành động đi kèm.
 Lạc chỗ khi đang xem mục khác thì bấm ⌃⌘L để về đang chiếu.
+Nhạc tự phát của mục chỉ chạy khi bạn vào mục đó. Mở lại Hệ thống mà mục có nhạc đang chiếu sẵn thì nhạc không tự phát: bấm phát ở khung Media, hoặc sang mục khác rồi quay lại.
 
 ## Xoá lớp
 

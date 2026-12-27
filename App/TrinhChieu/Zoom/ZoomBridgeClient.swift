@@ -34,7 +34,15 @@ import os
     typealias ZAKProvider = @MainActor () async -> String?
 
     let role: ZoomBridgeRole
-    private(set) var status: ZoomSessionStatus = .idle
+    private(set) var status: ZoomSessionStatus = .idle {
+        didSet {
+            if let back = ZoomSessionStatus.linkChange(from: oldValue, to: status) { onLinkChange?(back) }
+        }
+    }
+    /// Đang nhận hình mà rớt (`false`) hay nối lại về nhận hình (`true`) (TR.9 PR 6).
+    @ObservationIgnored var onLinkChange: ((Bool) -> Void)?
+    /// Phòng bắt đầu không nhận tiếng gửi (lần đầu `recovering`/`failed` của mỗi đợt), cho sổ sự kiện (TR.9 PR 8).
+    @ObservationIgnored var onSendAudioStall: (() -> Void)?
     private(set) var roster: ZoomRoster = .empty
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []
@@ -391,7 +399,7 @@ import os
                     self.hung()
                     return
                 }
-                Self.service(self.connection)?.ping {
+                Self.service(self.connection)?.ping { [weak self] in
                     Task { @MainActor [weak self] in
                         guard let self, self.generation == current else { return }
                         self.lastPong = self.clock.now
@@ -485,6 +493,7 @@ import os
         case "audio":
             audioState = event.state
         case "sendAudio":
+            if ZoomSendAudioHealth.troubleStarted(from: sendAudioState, to: event.state) { onSendAudioStall?() }
             sendAudioState = event.state
             sendAudioReason = event.failure
             sendAudioCode = event.code

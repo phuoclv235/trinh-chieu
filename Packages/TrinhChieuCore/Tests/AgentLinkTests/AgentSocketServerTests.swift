@@ -38,6 +38,12 @@ private final class TestClient: @unchecked Sendable {
             close(fd)
             return nil
         }
+        #if canImport(Darwin)
+            // Máy chủ đóng kết nối (mã sai, quá số kết nối) rồi test vẫn gửi: `write` trên macOS phát SIGPIPE làm chết cả
+            // tiến trình test (CI-27, signal 13). Ổ cắm của máy chủ đã đặt cờ này; ổ của test cũng phải đặt.
+            var one: Int32 = 1
+            setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
+        #endif
         // 30 giây: đủ cho máy CI bận; bình thường trả lời trong vài mili giây.
         var timeout = timeval(tv_sec: 30, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))

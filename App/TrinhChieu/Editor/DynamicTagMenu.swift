@@ -33,6 +33,17 @@ import SwiftUI
 
     static func token(_ tag: String) -> String { "{{\(tag)}}" }
 
+    /// `text` sau khi chèn `token` vào `range` (vị trí UTF-16, như `NSTextView`); `range` thay chữ đang chọn. `nil` hay
+    /// vị trí ngoài chuỗi thì nối vào cuối.
+    static func inserting(_ token: String, into text: String, at range: NSRange?) -> String {
+        let string = text as NSString
+        guard let range, range.location != NSNotFound, range.location <= string.length else {
+            return text + token
+        }
+        let clamped = NSRange(location: range.location, length: min(range.length, string.length - range.location))
+        return string.replacingCharacters(in: clamped, with: token)
+    }
+
     /// Các thẻ hợp lệ trong chuỗi (vị trí theo UTF-16, như `NSTextView`). Thẻ lạ và `\{{` không tính.
     static func tagRanges(in text: String) -> [NSRange] {
         guard DynamicText.mayContainTags(text), let regex = pattern else { return [] }
@@ -58,9 +69,11 @@ import SwiftUI
     private static let pattern = try? NSRegularExpression(pattern: "\\{\\{[^{}\\n]{1,32}\\}\\}")
 }
 
-/// Nút "Chèn giá trị" ở thẻ Chữ của bảng thuộc tính: đang sửa ô chữ thì chèn tại con trỏ, không thì thêm vào cuối.
+/// Nút "Chèn giá trị" ở thẻ Chữ của bảng thuộc tính: đang sửa ô chữ thì chèn tại con trỏ; vừa thôi sửa (bấm nút này
+/// làm khung vẽ lưu chữ và thôi sửa) thì `fallback` chèn tại con trỏ lần cuối (``EditorCanvasView/lastCaret(for:text:)``),
+/// không có thì thêm vào cuối.
 struct InsertDynamicValueButton: View {
-    let append: (String) -> Void
+    let fallback: (String) -> Void
 
     var body: some View {
         Menu {
@@ -92,6 +105,6 @@ struct InsertDynamicValueButton: View {
         if EditorCanvasView.insertIntoActiveText(token) {
             return
         }
-        append(token)
+        fallback(token)
     }
 }

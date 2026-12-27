@@ -155,8 +155,7 @@ struct OutputLookEditorWindow: View {
             }
         } message: {
             Text(
-                verbatim: "Cảnh vào thùng rác của thư viện, lấy lại được. "
-                    + String(localized: "Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này."))
+                "Cảnh vào thùng rác của thư viện, lấy lại được. Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này.")
         }
     }
 

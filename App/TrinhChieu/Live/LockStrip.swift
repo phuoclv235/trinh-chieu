@@ -5,7 +5,7 @@ import SwiftUI
 /// - dòng giải thích khi một thao tác bị chặn, hiện ``LockFeedback/hintDuration`` giây rồi tự ẩn;
 /// - lời nhắc lúc tới giờ nhóm mà chưa khoá, có nút "Khoá" và "Bỏ qua", tự ẩn sau ``reminderDuration`` giây,
 ///   không bao giờ tự khoá.
-/// Chỉ đọc trạng thái, không chặn luồng chính: đồng hồ của `TimelineView` mỗi giây một lần.
+/// Chỉ đọc trạng thái, không chặn luồng chính; `TimelineView` thức đúng lúc dòng giải thích hết hạn, còn lại 15 giây một lần.
 struct LockStrip: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -13,8 +13,19 @@ struct LockStrip: View {
     static let reminderDuration: TimeInterval = 20
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            content(now: context.date)
+        // Không thức mỗi giây (nhịp 1 giây bắt cả cửa sổ chính dàn lại, đo CPU 26/12): dòng giải thích tắt đúng lúc hết
+        // hạn; lời nhắc khoá theo giờ bắt đầu thì xét mỗi 15 giây là đủ.
+        let now = Date()
+        if let blockedAt = environment.lockFeedback.blockedAt,
+            case let hintEnd = blockedAt.addingTimeInterval(LockFeedback.hintDuration), hintEnd > now
+        {
+            TimelineView(.explicit([now, hintEnd])) { context in
+                content(now: context.date)
+            }
+        } else {
+            TimelineView(DiagnosticSwitches.periodic(by: 15)) { context in
+                content(now: context.date)
+            }
         }
     }
 

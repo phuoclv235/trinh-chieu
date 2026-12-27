@@ -127,9 +127,11 @@ final class PreviewHostView: NSView {
 
     override func layout() {
         super.layout()
+        // G44: khung chỉ xin lớp (lớp đang nằm ở khung khác) không đổi cỡ lớp của khung kia.
+        guard let hosted, hosted.superlayer === layer else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        hosted?.frame = bounds
+        hosted.frame = bounds
         CATransaction.commit()
     }
 }

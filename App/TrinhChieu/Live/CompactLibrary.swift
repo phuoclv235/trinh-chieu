@@ -282,7 +282,7 @@ struct CompactLibrary: View {
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if tab == .content, query.isEmpty {
+                    if tab == .content, queryIsBlank {
                         ForEach(contentGroups) { group in
                             contentGroupHeader(group)
                             ForEach(group.entries) { entry in
@@ -410,16 +410,21 @@ struct CompactLibrary: View {
 
     // MARK: - Trạng thái rỗng
 
+    /// G33: chỉ có dấu cách cũng như ô tìm trống (tìm kiếm đã bỏ khoảng trắng), không hiện "No results".
+    private var queryIsBlank: Bool {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private var isListEmpty: Bool {
-        tab == .content && query.isEmpty ? contentGroups.isEmpty : rows.isEmpty
+        tab == .content && queryIsBlank ? contentGroups.isEmpty : rows.isEmpty
     }
 
     private var emptySymbol: String {
-        query.isEmpty ? (tab == .content ? "display" : "music.note.list") : "magnifyingglass"
+        queryIsBlank ? (tab == .content ? "display" : "music.note.list") : "magnifyingglass"
     }
 
     private var emptyTitle: LocalizedStringKey {
-        guard query.isEmpty else { return "No results" }
+        guard queryIsBlank else { return "No results" }
         if tab == .songs, filter != .all { return "No results" }
         switch tab {
         case .songs: return "No songs yet"
@@ -430,7 +435,7 @@ struct CompactLibrary: View {
     }
 
     private var emptyMessage: LocalizedStringKey {
-        guard query.isEmpty else { return "Try fewer words, or search by hymn number." }
+        guard queryIsBlank else { return "Try fewer words, or search by hymn number." }
         if tab == .songs, filter != .all { return "Chọn Tất cả để xem mọi bài hát." }
         switch tab {
         case .songs: return "Import lyrics files from the welcome screen."

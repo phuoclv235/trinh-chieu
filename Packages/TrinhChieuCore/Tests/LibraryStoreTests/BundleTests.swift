@@ -190,6 +190,49 @@ struct BundleTests {
         await source.store.close()
     }
 
+    @Test("Giữ cả hai một Cảnh: mục chương trình, hành động vào mục và hành động trang trỏ sang bản sao (T7)")
+    func keepBothLookRemapsReferences() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let store = try await LibraryStore.open(
+            at: try dir.child("nguon"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        let look = OutputLook(name: "Cảnh giảng", canvasSize: .fullHD, regions: [LookRegion(component: .slide)])
+        store.save(look)
+        var song = makeSong(1, title: "Bài có đổi Cảnh")
+        _ = song.groups[0].slides[0].setActions([.setLook(.program, lookID: look.id)])
+        store.save(song)
+        let plan = ServicePlan(
+            title: "Chúa Nhật", date: "2026-12-27",
+            items: [
+                .presentation(
+                    PlanPresentationItem(
+                        presentationID: song.id, lookID: look.id, entryActions: [.setLook(.program, lookID: look.id)]))
+            ])
+        store.save(plan)
+        let bundle = dir.url.appendingPathComponent("chua-nhat.tcbundle")
+        try await store.exportBundle(planID: plan.id, to: bundle)
+
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        var local = look
+        local.name = "Cảnh giảng của máy nhận"
+        local.regions = []
+        target.save(local)
+        let inspection = try await target.inspectBundle(at: bundle)
+        #expect(inspection.conflicts.map(\.id) == [look.id])
+        try await target.importBundle(at: bundle, resolutions: [look.id: .keepBoth])
+
+        let copy = try #require(target.looks.values.first { $0.id != look.id && $0.name.hasPrefix("Cảnh giảng (") })
+        #expect(target.looks[look.id]?.name == "Cảnh giảng của máy nhận")
+        let importedPlan = try #require(target.plans[plan.id])
+        #expect(importedPlan.items.first?.lookID == copy.id)
+        #expect(importedPlan.items.first?.entryActions == [.setLook(.program, lookID: copy.id)])
+        let importedSong = try #require(target.presentations[song.id])
+        #expect(importedSong.groups[0].slides[0].actions == [.setLook(.program, lookID: copy.id)])
+        await target.close()
+        await store.close()
+    }
+
     @Test("Xuất gói bộ trình chiếu kèm mẫu và media; gói hỏng hoặc media sai mã băm bị từ chối")
     func presentationBundleAndValidation() async throws {
         let dir = try TemporaryDirectory()
@@ -227,6 +270,22 @@ struct BundleTests {
             try await target.importBundle(at: tampered, resolutions: [:])
         }
         #expect(target.mediaURL(source.image.id) == nil)
+
+        // Dò lỗi T27: tệp media dài hơn cỡ đã khai bị dừng giữa chừng, không ghi hết ra đĩa, không để lại tệp tạm.
+        let inflated = dir.url.appendingPathComponent("phinh.tcbundle")
+        try rewriteBundle(bundle, to: inflated) { path, data in
+            if path == "media/\(source.image.id.rawValue).png" {
+                data.append(Data(count: 4 * 1_024 * 1_024))
+            }
+        }
+        let error = await #expect(throws: LibraryStoreError.self) {
+            try await target.importBundle(at: inflated, resolutions: [:])
+        }
+        #expect(error != LibraryStoreError.mediaChecksumMismatch(source.image.id))
+        #expect(target.mediaURL(source.image.id) == nil)
+        let leftovers = try FileManager.default.contentsOfDirectory(
+            atPath: target.layout.url(LibraryLayout.mediaDirectory).path)
+        #expect(!leftovers.contains { $0.hasSuffix(".tmp") })
         await target.close()
         await source.store.close()
     }

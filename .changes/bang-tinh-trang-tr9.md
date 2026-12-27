@@ -1,0 +1,2 @@
+minor
+Bảng Tình trạng (Trợ giúp > Bảng Tình trạng, `⌥⌘I`, hoặc dòng "Mở Bảng Tình trạng" trong ô khung hình): mỗi thiết bị một dải nhịp 10 phút để thấy ngay thiết bị rớt một lần hay đang chập chờn, sức khoẻ máy (khung rớt từng đầu ra, màn điều khiển, bộ nhớ, CPU, nhiệt, đĩa trống) và dòng thời gian của buổi có lọc theo mức. Nút "Đánh dấu lúc này" (`⌥⌘J`) ghi một mốc vào sổ sự kiện để sau buổi biết chỗ nào bạn thấy lạ.

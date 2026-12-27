@@ -191,6 +191,21 @@ struct LedCountdownLayoutTests {
         #expect(band.contains { $0.key == LedCountdownLayout.keys.label })
         #expect(band.last?.motion?.kind == .roll)
     }
+
+    @Test("Giây hiện khớp màn hình nhắc: đếm ngược làm tròn lên như DynamicText (ô Màn nhắc lệch 1 giây, 26/12)")
+    func shownSecondsMatchesStageDisplay() {
+        for elapsed in [0.0, 0.4, 2.4, 22.6, 299.5, 300.6, 301.2] {
+            let timer = TimerState(setup: .countdown(duration: 300), startedAt: now.addingTimeInterval(-elapsed))
+            let value = timer.value(at: now)
+            let shown = LedCountdownLayout.shownSeconds(timer, now: now)
+            #expect(
+                DynamicText.duration(Double(shown), roundingUp: true)
+                    == DynamicText.duration(value, roundingUp: true), "đã chạy \(elapsed) giây")
+        }
+        // Còn 297,6 giây: màn nhắc hiện 04:58, không phải 04:57.
+        let timer = TimerState(setup: .countdown(duration: 300), startedAt: now.addingTimeInterval(-2.4))
+        #expect(LedCountdownLayout.shownSeconds(timer, now: now) == 298)
+    }
 }
 
 @Suite("Đếm ngược trên LED (TB.5): mã hoá")

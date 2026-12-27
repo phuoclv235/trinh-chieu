@@ -268,8 +268,10 @@ struct AudioSettingsTab: View {
     private var clipChannelDetail: String {
         let saved = environment.settings.value.clipAudioPair ?? ChannelPair(first: 0)
         if saved.first > 0, let count = clipDeviceChannels, !saved.isAvailable(channelCount: count) {
-            return UIText.s("Đã lưu Kênh %@, loa này chỉ có %@ kênh: đang phát ra 1–2. ", "\(saved.title)", "\(count)")
-                + UIText.s("Cắm lại bàn trộn là tự về %@.", "\(saved.title)")
+            return UIText.s(
+                """
+                Đã lưu Kênh %@, loa này chỉ có %@ kênh: đang phát ra 1–2. Cắm lại bàn trộn là tự về %@.
+                """, "\(saved.title)", "\(count)", "\(saved.title)")
         }
         return String(
             localized:

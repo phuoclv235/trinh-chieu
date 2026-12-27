@@ -28,6 +28,10 @@ import os
     static let stallDeadline: TimeInterval = 6
     /// Tệp hỏng lại trong chừng này giây sau lần hỏng trước thì thôi thử.
     static let giveUpWindow: TimeInterval = 30
+    /// Bộ phát hỏng giữa chừng thì chờ chừng này rồi mới xét là tệp hỏng: rút loa đã chọn làm `AVPlayer` hỏng trước khi
+    /// `DeviceWatcher` báo vắng khoảng 0,3 giây (giả lập loa ảo 26/12). Trong lúc chờ mà thiết bị vắng thì đó là mất
+    /// loa, không phải tệp hỏng: giữ lần phát, cắm lại là phát tiếp.
+    static let deviceLossGrace: Duration = .milliseconds(1_500)
 
     private let logger = Logger(.audio, "AudioLayerPlayer")
     private var current: Deck?
@@ -41,6 +45,10 @@ import os
     private var lastState: AudioLayerState?
     /// Lần hỏng gần nhất của từng tệp (G10).
     private var recentFailures: [MediaID: Date] = [:]
+    /// Lần hỏng đang chờ xem có phải do mất loa không (``deviceLossGrace``).
+    private var pendingFailure: Task<Void, Never>?
+    /// Lần phát bị dừng vì mất loa, chưa có đĩa thay: cắm lại thì dựng lại đúng lần phát này.
+    private var parkedPlaybackID: UUID?
 
     /// Đang phát (không tạm dừng, chưa mờ hết).
     var isPlaying: Bool {
@@ -50,6 +58,7 @@ import os
 
     func audioDidChange(_ audio: AudioLayerState?, crossfade: Double) {
         defer { lastState = audio }
+        if audio?.playbackID != parkedPlaybackID { parkedPlaybackID = nil }
         guard let audio else {
             stopAll()
             return
@@ -115,11 +124,18 @@ import os
         applyMute()
     }
 
-    /// Thiết bị phát đã chọn vắng hoặc có lại (TR.6 PR 2).
+    /// Thiết bị phát đã chọn vắng hoặc có lại (TR.6 PR 2). Có lại mà lần phát đang giữ đã mất đĩa vì mất loa thì dựng
+    /// lại đĩa ở đúng vị trí lõi tính (tạm dừng hay đang phát theo trạng thái lớp).
     func setSilenced(_ silenced: Bool) {
         guard silenced != isSilenced else { return }
         isSilenced = silenced
         applyMute()
+        if !silenced, current == nil, let audio = lastState, audio.playbackID == parkedPlaybackID {
+            parkedPlaybackID = nil
+            logger.notice("Loa đã có lại, dựng lại lớp Âm thanh đang giữ")
+            start(audio, fadeIn: 0, now: Date())
+            runTimerIfNeeded()
+        }
     }
 
     private func applyMute() {
@@ -216,6 +232,9 @@ import os
     }
 
     private func stopAll() {
+        pendingFailure?.cancel()
+        pendingFailure = nil
+        parkedPlaybackID = nil
         current?.stop()
         current = nil
         for deck in fading { deck.stop() }
@@ -230,11 +249,38 @@ import os
         onEnded(playbackID)
     }
 
-    private func failed(_ playbackID: UUID) {
+    func failed(_ playbackID: UUID) {
         guard let deck = current, deck.playbackID == playbackID else { return }
         deck.stop()
         current = nil
-        fail(deck.mediaID, playbackID: playbackID)
+        let mediaID = deck.mediaID
+        if isSilenced {
+            // Loa đã chọn đang vắng: mất loa, không phải tệp hỏng.
+            park(playbackID)
+            return
+        }
+        // Lỗi có thể tới trước báo vắng của loa: chờ một chút rồi mới xét.
+        pendingFailure?.cancel()
+        pendingFailure = Task { [weak self] in
+            try? await Task.sleep(for: Self.deviceLossGrace)
+            guard !Task.isCancelled, let self else { return }
+            self.pendingFailure = nil
+            // Trong lúc chờ đã đổi lần phát hay dừng lớp: lỗi cũ không còn nghĩa.
+            guard self.lastState?.playbackID == playbackID else { return }
+            if self.isSilenced {
+                if self.current?.playbackID != playbackID { self.park(playbackID) }
+                return
+            }
+            // Trong lúc chờ đã có đĩa mới cho chính lần phát này (lõi gửi lại trạng thái): đĩa đó chạy được thì thôi.
+            if self.current?.playbackID == playbackID { return }
+            self.fail(mediaID, playbackID: playbackID)
+        }
+    }
+
+    /// Giữ lần phát (không báo hết bản, không tính là tệp hỏng) tới khi loa có lại.
+    private func park(_ playbackID: UUID) {
+        parkedPlaybackID = playbackID
+        logger.notice("Bộ phát lớp Âm thanh dừng vì loa vắng, giữ lần phát tới khi cắm lại")
     }
 
     /// Báo hết bản sau lượt chạy hiện tại, tránh gửi lệnh ngay trong lúc bộ điều khiển đang giao trạng thái. Tệp

@@ -27,6 +27,21 @@ struct TextRendererTests {
         TextBlock(string: string, style: style, autoFit: autoFit, maxLines: maxLines)
     }
 
+    @Test("Dò lỗi M9: khung vẽ 0 hay số lạ từ tệp hỏng không làm văng, chữ vẫn dựng được")
+    func degenerateCanvasDoesNotCrash() {
+        for canvas in [CGSize.zero, CGSize(width: 0, height: 1080), CGSize(width: CGFloat.nan, height: 1080)] {
+            let layout = CanvasLayout(canvasSize: canvas, targetSize: CGSize(width: 1920, height: 1080))
+            #expect(layout.scale.isFinite && layout.scale > 0)
+            let size = layout.pixelSize(CGSize(width: 800, height: 200))
+            #expect(size.width >= 1 && size.width <= CanvasLayout.maxPixels)
+        }
+        #expect(CanvasLayout.pixels(.infinity) == CanvasLayout.maxPixels)
+        #expect(CanvasLayout.pixels(.nan) == 1)
+        let result = TextRenderer.render(
+            Self.block("A"), frameSize: CGSize(width: CGFloat.infinity, height: 10), scale: .infinity)
+        #expect(result.lineCount >= 0)
+    }
+
     @Test("Chữ vừa khung: không co, không cắt, đủ 4 dòng")
     func fitsWithoutShrink() {
         let result = TextRenderer.render(Self.block(Self.verse), frameSize: Self.frame, scale: 1)

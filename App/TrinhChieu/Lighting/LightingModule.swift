@@ -36,6 +36,8 @@ import os
 
     @ObservationIgnored private weak var store: SettingsStore?
     @ObservationIgnored private weak var warnings: WarningCenter?
+    /// Sổ sự kiện: dây USB-DMX rớt, cắm lại (TR.9 PR 6).
+    @ObservationIgnored private weak var appDiagnostics: AppDiagnostics?
     @ObservationIgnored private let journalDirectory: URL
     @ObservationIgnored private let makeSession: SessionFactory
     @ObservationIgnored private var libraryRoot: URL?
@@ -442,6 +444,7 @@ import os
     private func connect(_ environment: AppEnvironment) {
         if store == nil { store = environment.settings }
         if warnings == nil { warnings = environment.warnings }
+        if appDiagnostics == nil { appDiagnostics = environment.diagnostics }
     }
 
     private func startSession(recovery: LightingRecovery.Policy) {
@@ -508,9 +511,22 @@ import os
         let link = session.link
         guard link != lastLink else { return }
         log(link, previous: lastLink)
+        reportCable(link, previous: lastLink)
         lastLink = link
         let problem = link.isProblem ? link.message : nil
         if warnings?.lightingProblem != problem { warnings?.lightingProblem = problem }
+    }
+
+    /// Đang gửi mà rớt dây là vắng; gửi tiếp hay sẵn sàng sau khi rớt là có lại. Tắt Đèn thì thôi theo dõi.
+    private func reportCable(_ link: LightingLinkStatus, previous: LightingLinkStatus?) {
+        switch link {
+        case .dropped:
+            appDiagnostics?.linkLost(.dmxCable, device: "dmx")
+        case .sending, .ready:
+            appDiagnostics?.linkBack(.dmxCable, device: "dmx")
+        case .busy, .noCable, .unconfirmed, .choose:
+            break
+        }
     }
 
     private func log(_ link: LightingLinkStatus, previous: LightingLinkStatus?) {

@@ -214,6 +214,45 @@ struct PresentationDiffTests {
         }
     }
 
+    @Test("Lấy đoạn chỉ có ở máy khác mà giữ thứ tự máy này: đoạn vào thứ tự hát, sau đoạn đứng trước nó (T8)")
+    func takenOnlyTheirsJoinsArrangement() {
+        let base = Self.song([
+            Self.group(.verse, 1, ["A"]), Self.group(.chorus, nil, ["B"]), Self.group(.verse, 2, ["C"]),
+        ])
+        var theirs = base
+        let bridge = Self.group(.bridge, nil, ["Cầu nối"])
+        theirs.groups.insert(bridge, at: 2)
+        theirs.arrangements[0].groupIDs.insert(bridge.id, at: 2)
+        var mine = base
+        mine.arrangements[0].groupIDs = [base.groups[0].id, base.groups[1].id, base.groups[2].id, base.groups[1].id]
+        let merged = PresentationDiff.merge(
+            mine: mine, theirs: theirs, choices: ConflictChoices(sections: [bridge.id: .theirs]), now: Self.date)
+        #expect(merged.groups.map { $0.slides[0].primaryText } == ["A", "B", "Cầu nối", "C"])
+        #expect(
+            merged.arrangements[0].groupIDs == [
+                base.groups[0].id, base.groups[1].id, bridge.id, base.groups[2].id, base.groups[1].id,
+            ])
+    }
+
+    @Test("Phân loại, giữ lâu dài, tắt song ngữ được so và lấy được từ máy khác (T21)")
+    func flagFields() {
+        var base = Self.song([Self.group(.verse, 1, ["A"])])
+        base.kind = .generic
+        base.song = nil
+        var theirs = base
+        theirs.category = .sermon
+        theirs.pinned = true
+        theirs.translationHidden = true
+        let comparison = PresentationDiff.compare(mine: base, theirs: theirs)
+        #expect(comparison.fields.map(\.id) == ["category", "pinned", "translationHidden"])
+        #expect(!comparison.isIdentical)
+        let merged = PresentationDiff.merge(
+            mine: base, theirs: theirs, choices: .all(.theirs, for: comparison), now: Self.date)
+        #expect(merged.category == .sermon)
+        #expect(merged.pinned)
+        #expect(merged.translationHidden)
+    }
+
     @Test("Trường khác nhau được liệt kê")
     func fields() {
         let base = Self.song([Self.group(.verse, 1, ["A"])])

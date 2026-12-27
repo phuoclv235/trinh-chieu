@@ -62,7 +62,7 @@ struct MediaCleanupPane: View {
                 Task { await scan() }
             } label: {
                 Label {
-                    Text(verbatim: report == nil ? "Quét" : "Quét lại")
+                    Text(report == nil ? "Quét" : "Quét lại")
                 } icon: {
                     Image(systemName: "magnifyingglass")
                 }

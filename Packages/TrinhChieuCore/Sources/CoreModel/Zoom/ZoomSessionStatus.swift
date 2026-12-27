@@ -64,6 +64,20 @@ public enum ZoomSessionStatus: Sendable, Hashable {
         return best ?? .idle
     }
 
+    /// Đổi trạng thái này có phải Cầu nối rớt hay có lại không (TR.9 PR 6, sổ sự kiện và Bảng Tình trạng): đang nhận
+    /// hình mà sang nối lại hay hỏng là rớt (`false`); đang nối lại mà về nhận hình là có lại (`true`). Vào, rời phòng
+    /// bình thường, phòng kết thúc, đổi giữa các trạng thái chờ không tính (`nil`).
+    public static func linkChange(from old: ZoomSessionStatus, to new: ZoomSessionStatus) -> Bool? {
+        switch (old, new) {
+        case (.receiving, .reconnecting), (.receiving, .failed):
+            return false
+        case (.reconnecting, .receiving):
+            return true
+        default:
+            return nil
+        }
+    }
+
     /// Đang nhận được hình (bảng điều khiển hiện đèn xanh).
     public var isReceiving: Bool {
         self == .receiving
@@ -120,5 +134,19 @@ extension ZoomFailure {
         case .sdk(let code):
             return UIText.s("Zoom báo lỗi %@. Thử nối lại.", "\(code)")
         }
+    }
+}
+
+/// Tiếng gửi lên phòng Zoom theo tin `sendAudio` của Cầu nối (TR.9 PR 8, sổ sự kiện `zoom-010`).
+public enum ZoomSendAudioHealth {
+    /// Trạng thái có nghĩa phòng không nhận tiếng gửi: Cầu nối đang gắn lại micro ảo hay đã hỏng.
+    public static func isTrouble(_ state: String?) -> Bool {
+        state == "recovering" || state == "failed"
+    }
+
+    /// Đổi trạng thái này mở một đợt tiếng gửi đứng yên: chỉ lần đầu vào `recovering`/`failed` của mỗi đợt, để sổ không
+    /// ghi lặp khi Cầu nối báo lại cùng trạng thái hay chuyển giữa hai trạng thái lỗi.
+    public static func troubleStarted(from old: String?, to new: String?) -> Bool {
+        isTrouble(new) && !isTrouble(old)
     }
 }

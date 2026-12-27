@@ -20,10 +20,18 @@ enum SpeechProbeTool {
             do {
                 try await run(options)
             } catch {
-                Console.err("Lỗi: \(error)")
+                Console.err("Lỗi: \(redactedSecrets(in: String(describing: error)))")
                 exit(1)
             }
         }
+    }
+
+    /// Lỗi `URLSession` in nguyên địa chỉ, mà địa chỉ WebSocket của Gemini mang khoá ở `key=`: che giá trị các tham số
+    /// khoá trước khi in ra terminal (dò lỗi 25/12, M12).
+    static func redactedSecrets(in text: String) -> String {
+        text.replacingOccurrences(
+            of: #"(?i)\b(key|api_key|apikey|access_token|token)=[^&\s"'>]+"#, with: "$1=***",
+            options: .regularExpression)
     }
 
     static func run(_ options: ProbeOptions) async throws {

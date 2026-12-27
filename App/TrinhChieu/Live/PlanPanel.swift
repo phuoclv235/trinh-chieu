@@ -109,7 +109,17 @@ struct ServicePlanPanel: View {
         case .addNote: environment.addTextItem(header: false, text: promptText)
         case .rename(let id): environment.setText(promptText, for: id)
         case .renamePlan: environment.renamePlan(promptText)
-        case .startTime: environment.setPlannedStart(promptText)
+        case .startTime:
+            // G34: gõ sai thì hỏi lại kèm lời báo, không bỏ qua lặng lẽ. Đợi hộp cũ đóng hẳn rồi mới mở lại.
+            let typed = promptText
+            guard !environment.setPlannedStart(typed) else { return }
+            var retry = prompt
+            retry.message = "Hệ thống chưa hiểu giờ “\(typed)”. Gõ giờ và phút, ví dụ 8:50."
+            retry.initial = typed
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                show(retry)
+            }
         case .renameTemplate(let id): environment.renamePlanTemplate(id, to: promptText)
         }
     }
@@ -1199,23 +1209,33 @@ struct LiveItemClock: View {
     let startedAt: Date?
 
     var body: some View {
-        TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-            let state = Self.text(
-                duration: duration, elapsed: context.date.timeIntervalSince(startedAt ?? context.date))
-            Text(verbatim: state.text)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .foregroundStyle(state.isOver ? Palette.late : Palette.accent)
-                .fixedSize()
-        }
+        // Canvas trên chỗ cố định (`TickingText`): đổi chữ mỗi giây không dàn lại cửa sổ.
+        TickingText(
+            interval: 1, font: TickingText.mono(12, .semibold), color: Palette.accent,
+            widthSample: Self.widthSample,
+            tint: { date in state(at: date).isOver ? Palette.late : Palette.accent },
+            text: { date in state(at: date).text })
+    }
+
+    /// Nhãn dài nhất trong "đã", "quá", "còn" (theo ngôn ngữ giao diện) cộng đồng hồ 99:59.
+    private static var widthSample: String {
+        let prefix =
+            [String(localized: "đã "), String(localized: "quá "), String(localized: "còn ")]
+            .max { $0.count < $1.count } ?? ""
+        return TickingText.digitSample(prefix + LayerRow.clock(5_999))
+    }
+
+    private func state(at date: Date) -> (text: String, isOver: Bool) {
+        Self.text(duration: duration, elapsed: date.timeIntervalSince(startedAt ?? date))
     }
 
     static func text(duration: Double?, elapsed: Double) -> (text: String, isOver: Bool) {
         let elapsed = max(0, elapsed)
-        guard let duration, duration > 0 else { return (String(localized: "đã ") + LayerRow.clock(elapsed), false) }
+        guard let duration, duration > 0 else { return (UIText.s("đã %@", LayerRow.clock(elapsed)), false) }
         if elapsed > duration {
-            return (String(localized: "quá ") + LayerRow.clock(elapsed - duration), true)
+            return (UIText.s("quá %@", LayerRow.clock(elapsed - duration)), true)
         }
-        return (String(localized: "còn ") + LayerRow.clock(duration - elapsed), false)
+        return (UIText.s("còn %@", LayerRow.clock(duration - elapsed)), false)
     }
 }
 
@@ -1226,17 +1246,13 @@ private struct LiveItemProgress: View {
 
     var body: some View {
         if let duration, duration > 0, let startedAt {
-            TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
-                GeometryReader { proxy in
-                    let fraction = min(1, max(0, context.date.timeIntervalSince(startedAt) / duration))
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(Palette.lineStrong)
-                        Rectangle().fill(fraction >= 1 ? Palette.late : Palette.accent)
-                            .frame(width: proxy.size.width * fraction)
-                    }
-                }
-                .frame(height: 3)
-            }
+            // Vẽ ngoài SwiftUI theo nhịp (``TickingProgressStripe``): không dàn lại cửa sổ mỗi giây.
+            TickingProgressStripe(
+                interval: 1, track: Palette.lineStrong, fill: Palette.accent,
+                fillTint: { date in date.timeIntervalSince(startedAt) >= duration ? Palette.late : Palette.accent },
+                fraction: { date in date.timeIntervalSince(startedAt) / duration }
+            )
+            .frame(height: 3)
             .accessibilityHidden(true)
         }
     }

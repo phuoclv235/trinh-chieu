@@ -34,7 +34,11 @@ public struct SongSelectTextImporter: DocumentImporter {
         }
         let (text, encoding) = TextDecoding.decode(data)
         let (lyrics, info) = SongSelectParser.parse(text)
-        guard !lyrics.sections.isEmpty else { throw ImportError.empty(filename: filename) }
+        guard !lyrics.sections.isEmpty else {
+            // Có dòng "CCLI Song #" nhưng không theo bố cục SongSelect: đọc như tệp lời thường thay vì báo rỗng
+            // (dò lỗi 25/12, T18).
+            return try PlainLyricsImporter(now: now).importDocuments(from: data, filename: filename)
+        }
         var warnings: [ImportWarning] = []
         if encoding == .windows1258 {
             let message = UIText.t("Tệp không phải UTF-8 hay UTF-16; Hệ thống đọc theo bảng mã Windows-1258.")

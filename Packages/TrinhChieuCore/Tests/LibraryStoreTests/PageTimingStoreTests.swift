@@ -101,4 +101,51 @@ struct PageTimingStoreTests {
         try await target.importBundle(at: bundle, resolutions: [:])
         #expect(target.pageTimings.count == 1)
     }
+
+    @Test("Dò lỗi T19, T20: Thay bản trong thư viện giữ nhịp đã ghi; Bỏ qua nhập lại nhiều lần không thêm nhịp trùng")
+    func bundleConflictsKeepTimings() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let source = try await LibraryStore.open(
+            at: try dir.child("nguon"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        let audioURL = try dir.child("tep").appendingPathComponent("nhac.m4a")
+        try Data((0..<2_048).map { UInt8($0 % 239) }).write(to: audioURL)
+        let audio = try await source.importMedia(from: audioURL)
+        var song = makeSong(1, title: "Bài gốc")
+        source.save(song)
+        source.save(timing(for: song, media: audio.id, at: [0, 8]))
+        await source.flush()
+        let withTiming = dir.url.appendingPathComponent("co-nhip.tcbundle")
+        try await source.exportBundle(presentationIDs: [song.id], to: withTiming)
+
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        try await target.importBundle(at: withTiming, resolutions: [:])
+        #expect(target.pageTimings.count == 1)
+        // Máy nhận sửa bài và ghi lại nhịp: nhập lại gói cũ, chọn Bỏ qua hai lần.
+        var edited = song
+        edited.title = "Bài sửa ở máy nhận"
+        target.save(edited)
+        var retimed = try #require(target.pageTimings.values.first)
+        retimed.cues[1].at = 9
+        target.save(retimed)
+        for _ in 0..<2 {
+            try await target.importBundle(at: withTiming, resolutions: [song.id: .skip])
+        }
+        #expect(target.pageTimings.count == 1)
+        #expect(target.pageTimings.values.first?.cues[1].at == 9)
+
+        // Gói không mang nhịp (máy gửi đã xoá nhịp), chọn Thay bản trong thư viện: nhịp của máy nhận vẫn còn.
+        for track in source.pageTimings(for: song.id) { _ = try source.moveToTrash([track.id]) }
+        song.title = "Bài sửa ở máy gửi"
+        source.save(song)
+        await source.flush()
+        let noTiming = dir.url.appendingPathComponent("khong-nhip.tcbundle")
+        try await source.exportBundle(presentationIDs: [song.id], to: noTiming)
+        try await target.importBundle(at: noTiming, resolutions: [song.id: .replace])
+        #expect(target.presentations[song.id]?.title == "Bài sửa ở máy gửi")
+        #expect(target.pageTimings(for: song.id).first?.cues[1].at == 9)
+        await source.close()
+        await target.close()
+    }
 }

@@ -32,6 +32,17 @@ import os
         guard controller == nil else { return }
         self.activity = activity
         previous = PreviousVersion.saved()
+        if PreviousVersion.takeFailureMark() {
+            // R20: lần quay về trước không thay được bản đang cài; báo sau khi cửa sổ chính hiện xong.
+            Task { @MainActor in
+                Self.inform(
+                    String(localized: "Chưa quay về được bản trước"),
+                    String(
+                        localized:
+                            "Lần trước Hệ thống không thay được bản đang cài nên vẫn chạy bản mới. Hãy tải bản cũ ở trang Mọi bản phát hành."
+                    ))
+            }
+        }
         let info = Bundle.main.infoDictionary ?? [:]
         availability = UpdateGate.availability(
             channel: info["TCUpdateChannel"] as? String, publicKey: info["SUPublicEDKey"] as? String,
@@ -85,18 +96,23 @@ import os
                 "Hệ thống sẽ thoát, thay bản %@ bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá ",
                 "\(currentVersion)")
             + String(
-                localized:
-                    "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó ")
-            + String(
-                localized:
-                    "với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại "
-            )
-            + String(localized: "bản trước.")
+                localized: """
+                    API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó \
+                    với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại \
+                    bản trước.
+                    """)
         alert.addButton(withTitle: String(localized: "Quay về bản trước"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             try PreviousVersion.restore(previous)
+        } catch PreviousVersion.RestoreError.notWritable(let folder) {
+            logger.error("Không quay về bản trước: không ghi được vào \(folder, privacy: .public)")
+            Self.inform(
+                String(localized: "Không quay về bản trước được"),
+                UIText.s(
+                    "Tài khoản này không ghi được vào thư mục %@. Đăng nhập tài khoản quản trị rồi thử lại, hoặc tải bản cũ ở trang Mọi bản phát hành.",
+                    folder))
         } catch {
             logger.error("Không quay về bản trước: \(error.localizedDescription, privacy: .public)")
             Self.inform(

@@ -178,7 +178,7 @@ private struct ThemeTextFields: View {
                     frameField("Y", \.y, range: -4000...8000)
                 }
                 HStack(alignment: .top, spacing: 8) {
-                    frameField("Rộng", \.width, range: 1...8000)
+                    frameField(String(localized: "Rộng"), \.width, range: 1...8000)
                     frameField("Cao", \.height, range: 1...8000)
                 }
                 Text(
@@ -308,10 +308,11 @@ private struct ThemeBackgroundFields: View {
                 Text(
                     verbatim:
                         String(
-                            localized:
-                                "Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng "
-                        )
-                        + String(localized: "thường ngày ở buổi nhóm.")
+                            localized: """
+                                Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách \
+                                dùng \
+                                thường ngày ở buổi nhóm.
+                                """)
                 )
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)

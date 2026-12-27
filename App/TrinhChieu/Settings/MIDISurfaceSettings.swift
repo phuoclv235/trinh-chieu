@@ -32,10 +32,11 @@ enum MIDISurfaceText {
 
     static let pickupNote =
         String(
-            localized:
-                "Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nháy. Một CC chỉ làm một việc: CC "
-        )
-        + String(localized: "đã gán cho cần thì không gán làm nút được nữa.")
+            localized: """
+                Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nháy. Một CC chỉ làm \
+                một việc: CC \
+                đã gán cho cần thì không gán làm nút được nữa.
+                """)
 }
 
 /// Cài đặt › Thiết bị, danh sách Cần gạt MIDI (TL.13 PR 3, mẫu `design/grandma2-midi.html` trạng thái `faders`,
@@ -297,8 +298,7 @@ struct PadFeedbackRows: View {
                     color(.active),
                     runningNames.isEmpty
                         ? String(localized: "Chưa có cảnh nào đang chạy")
-                        : runningNames.joined(separator: ", ")
-                            + String(localized: " đang chạy"))
+                        : UIText.s("%@ đang chạy", runningNames.joined(separator: ", ")))
                 legend(color(.available), String(localized: "Cảnh đèn có, chưa chạy"))
                 legend(color(.off), String(localized: "Nút chưa gán, hay mảng Đèn đang tắt"))
                 Text("Xem thử ở đây giống hệt đèn trên bàn. Rút bàn ra cắm lại thì Hệ thống gửi lại đủ màu.")

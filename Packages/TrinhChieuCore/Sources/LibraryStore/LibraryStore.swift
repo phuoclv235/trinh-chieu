@@ -56,6 +56,9 @@ import Observation
     /// Vài lần ghi gần nhất theo đường dẫn: sự kiện theo dõi đến trễ của chính các lần ghi này không bị coi là
     /// thay đổi ngoài Hệ thống.
     @ObservationIgnored var recentWrites: [String: [FileFingerprint]] = [:]
+    /// Nội dung ngoài đã cất thành tệp `.conflict-` gần nhất theo đường dẫn: FSEvents báo nhiều lần cho cùng một thay
+    /// đổi thì chỉ cất một tệp, một cảnh báo (dò lỗi 25/12, T13).
+    @ObservationIgnored var keptConflicts: [String: FileFingerprint] = [:]
     @ObservationIgnored var continuations: [UUID: AsyncStream<LibraryChange>.Continuation] = [:]
     /// Chỉ cho test (TS.3): trả `true` thì lần chuyển media này vào thùng rác báo lỗi, để thử hoàn lại giữa chừng.
     @ObservationIgnored var mediaTrashFault: ((MediaID) -> Bool)?
@@ -65,6 +68,9 @@ import Observation
     @ObservationIgnored var mediaPresence: [MediaID: Bool] = [:]
     @ObservationIgnored var watchTask: Task<Void, Never>?
     @ObservationIgnored var processedFileEvents = 0
+    /// Tăng mỗi khi tệp xung đột trong thư viện có thể đã đổi (tới, đổi, xoá, hay quét lại cả thư viện). Ô Xung đột
+    /// đang mở theo dõi số này để đọc lại danh sách (thử tay PR 557 trên Mac Studio 26/12).
+    public internal(set) var conflictRevision = 0
     @ObservationIgnored var fileEventWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
     @ObservationIgnored var serviceLog: ServiceLogState?
     @ObservationIgnored var serviceLogTask: Task<Void, Never>?
@@ -387,8 +393,13 @@ import Observation
 
     /// Ghi nhận nội dung Hệ thống vừa ghi xuống `path`.
     func remember(_ fingerprint: FileFingerprint, at path: String) {
-        fingerprints[path] = fingerprint
         var recent = recentWrites[path] ?? []
+        // Giữ cả bản đang có trên đĩa (đã đọc lúc mở): sự kiện tệp tới trong lúc lần ghi đầu của phiên còn dở vẫn thấy
+        // nội dung cũ, nhận ra là bản đã biết chứ không coi là máy khác sửa (dò lỗi 25/12, T22: tệp xung đột giả).
+        if let previous = fingerprints[path], previous != fingerprint, !recent.contains(previous) {
+            recent.append(previous)
+        }
+        fingerprints[path] = fingerprint
         recent.append(fingerprint)
         recentWrites[path] = Array(recent.suffix(4))
     }

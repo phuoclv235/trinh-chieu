@@ -91,7 +91,7 @@ struct PreflightPanel: View {
                 if preflight.machineDeferred {
                     Hairline()
                     footnote(
-                        "Đang chiếu nên chưa giải mã thử media; bấm Kiểm lại khi màn trống.",
+                        String(localized: "Đang chiếu nên chưa giải mã thử media; bấm Kiểm lại khi màn trống."),
                         icon: "exclamationmark.triangle")
                 }
                 if hasFarRooms {
