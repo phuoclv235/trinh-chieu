@@ -289,8 +289,7 @@ private struct HintedDrop: ViewModifier {
 
 extension View {
     /// Kéo một mã chữ. Dùng thay `.draggable(String)` ở mọi thứ thả được lên thẻ media, dòng bài, nút Cảnh, thẻ trang:
-    /// các chỗ đó đọc bảng kéo ngay khi con trỏ vào, mà `.draggable` nhiều khả năng không để sẵn chữ
-    /// ở đó (Mac Studio 2026-12-27: dòng Thư viện dùng `onDrag` thả được, nút Cảnh dùng `.draggable` thì không).
+    /// các chỗ đó đọc bảng kéo ngay khi con trỏ vào, nên mọi nguồn kéo dùng chung một cách để sẵn chữ.
     func textDrag(_ payload: String) -> some View {
         onDrag { NSItemProvider(object: payload as NSString) }
     }
