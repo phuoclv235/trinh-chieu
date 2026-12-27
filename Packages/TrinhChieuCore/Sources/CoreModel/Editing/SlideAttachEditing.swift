@@ -127,7 +127,8 @@ public enum SlideAttachEditing {
         case .action(.setLayerMedia(_, let media?)), .action(.playAudio(let media, _)):
             return provider.mediaURL(media) != nil
         case .action(.setLook(_, let lookID)):
-            return provider.look(lookID) != nil
+            // Kể cả Cảnh dựng sẵn: `look(_:)` chỉ có Cảnh tự tạo, nên trước đây thả Cảnh dựng sẵn lên trang bị bỏ qua.
+            return provider.hasLook(lookID)
         case .action(.runLightScene(let id, _)):
             return lights.scene(id) != nil
         case .action:

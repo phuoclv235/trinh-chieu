@@ -2,6 +2,9 @@ import AppKit
 import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
+import os
+
+private let dropLog = Logger(.lib, "LookDrop")
 
 /// Dấu Cảnh đi kèm (T1.31, mẫu `design/look-attach.html`, dấu A Phuoc chọn): sơ đồ Cảnh thu nhỏ, kèm tên ở thẻ media;
 /// dòng Thư viện chỉ có sơ đồ. Cảnh đã xoá: chữ màu cảnh báo.
@@ -147,17 +150,28 @@ private struct HintedDropDelegate: DropDelegate {
 
     private var payloads: [String] {
         (NSPasteboard(name: .drag).pasteboardItems ?? []).compactMap { $0.string(forType: .string) }
+            .filter { !$0.isEmpty }
     }
 
     func validateDrop(info: DropInfo) -> Bool {
         let values = payloads
         guard !values.isEmpty else { return info.hasItemsConforming(to: [.text]) }
-        return hint(values) != nil || acceptsSilently(values)
+        let accepted = hint(values) != nil || acceptsSilently(values)
+        if !accepted {
+            // Chữ kéo từ ứng dụng khác thì chỉ ghi độ dài.
+            let codes = values.map { $0.hasPrefix(LibraryDrag.prefix) ? $0 : "(\($0.count) ký tự)" }
+            dropLog.info("Không nhận mã kéo: \(codes.joined(separator: ", "), privacy: .public)")
+        }
+        return accepted
     }
 
     func dropEntered(info: DropInfo) {
         let values = payloads
         text = values.isEmpty ? "" : hint(values)
+        if values.isEmpty {
+            let types = (NSPasteboard(name: .drag).types ?? []).map(\.rawValue).joined(separator: ", ")
+            dropLog.notice("Bảng kéo chưa có chữ, đọc lúc thả. Kiểu: \(types, privacy: .public)")
+        }
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
@@ -224,6 +238,18 @@ private struct HintedDrop: ViewModifier {
 }
 
 extension View {
+    /// Kéo một mã chữ. Dùng thay `.draggable(String)` ở mọi thứ thả được lên thẻ media, dòng bài, nút Cảnh, thẻ trang:
+    /// các chỗ đó đọc bảng kéo ngay khi con trỏ vào, mà `.draggable` nhiều khả năng không để sẵn chữ
+    /// ở đó (Mac Studio 2026-12-27: dòng Thư viện dùng `onDrag` thả được, nút Cảnh dùng `.draggable` thì không).
+    func textDrag(_ payload: String) -> some View {
+        onDrag { NSItemProvider(object: payload as NSString) }
+    }
+
+    /// Như trên, kèm hình đi theo con trỏ.
+    func textDrag(_ payload: String, @ViewBuilder preview: () -> some View) -> some View {
+        onDrag({ NSItemProvider(object: payload as NSString) }, preview: preview)
+    }
+
     /// Thẻ media, dòng bài nhận nút Cảnh. `reorder`: thẻ ở danh sách phát còn nhận thẻ media khác để đổi thứ tự.
     func attachedLookDrop(
         on subject: AttachedLookSubject, environment: AppEnvironment, label: Alignment = .top,

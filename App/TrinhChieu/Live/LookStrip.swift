@@ -219,7 +219,7 @@ private struct LookTile: View {
         .accessibilityAction { select() }
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
         // T1.31: thả lên thẻ media, dòng bài là Cảnh đi kèm; ngược lại, nút này nhận thẻ media, dòng bài, thẻ trang.
-        .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString) {
+        .textDrag(AppEnvironment.lookDragPrefix + look.id.uuidString) {
             LookDragPreview(look: look)
         }
         .lookTileDrop(look, environment: environment)

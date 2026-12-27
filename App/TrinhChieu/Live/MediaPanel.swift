@@ -1095,7 +1095,7 @@ private struct RemovedMediaCard: View {
                 Text("Bỏ khỏi danh sách này")
             }
         }
-        .draggable(mediaID.rawValue)
+        .textDrag(mediaID.rawValue)
         .help(Text("Media này đã bị xoá khỏi thư viện. Khôi phục từ thùng rác thì hiện lại."))
     }
 }
@@ -1447,7 +1447,7 @@ struct MediaCard: View {
             Text(verbatim: deleteNote ?? "")
         }
         .help(Text(verbatim: info.originalName))
-        .draggable(info.id.rawValue)
+        .textDrag(info.id.rawValue)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isLive ? [.isButton, .isSelected] : .isButton)
         .onAppear {
@@ -1782,7 +1782,7 @@ private struct AudioRow: View {
                 }
             }
         }
-        .draggable(info.id.rawValue)
+        .textDrag(info.id.rawValue)
         .dropDestination(for: String.self) { values, _ in
             guard let playlistID else { return false }
             let dragged = LibraryDrag.mediaIDs(in: values).filter { $0 != info.id }

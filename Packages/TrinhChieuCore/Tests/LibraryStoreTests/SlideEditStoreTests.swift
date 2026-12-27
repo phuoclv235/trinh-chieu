@@ -27,6 +27,23 @@ struct SlideEditStoreTests {
         }
     }
 
+    @Test("Cảnh dựng sẵn và Cảnh tự tạo gắn được vào trang; Cảnh đã xoá thì không")
+    func attachLooks() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, _, song) = try await open(dir)
+        let provider = LibraryContentProvider(store: store)
+        func attach(_ lookID: UUID) -> [SlideAction]? {
+            var slide = song.groups[0].slides[0]
+            let done = SlideAttachEditing.attach(
+                .action(.setLook(.program, lookID: lookID)), to: &slide, provider: provider)
+            return done ? slide.actions : nil
+        }
+        for builtIn in OutputLook.BuiltIn.allCases {
+            #expect(attach(builtIn.id) == [.setLook(.program, lookID: builtIn.id)])
+        }
+        #expect(attach(UUID()) == nil)
+    }
+
     @Test("Đường thư viện: lưu ngay, không có nháp; Hoàn tác trả đúng bản trước")
     func libraryRouteAndUndo() async throws {
         let dir = try TemporaryDirectory()
