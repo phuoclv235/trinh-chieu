@@ -91,6 +91,8 @@ Giá trị lạ hoặc sai kiểu (bản Hệ thống mới hơn ghi, sửa tay)
 
 Từ công tắc song ngữ (2026-12-20, cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển đổi, không cần `.bak`): khoá tuỳ chọn `translationHidden` của bài hát, `true` hoặc thiếu. `true` là tắt song ngữ: trang có dòng `//` chỉ chiếu lời chính, lời dịch vẫn nằm nguyên trong ô chữ để bật lại. Chỉ có nghĩa khi `kind` là `song` (bộ khác có khoá này thì bỏ khi đọc, không ghi); giá trị lạ hoặc sai kiểu đọc thành thiếu.
 
+Từ T1.30 "Cảnh đi kèm" (cộng thêm, cùng `schemaVersion` 1, không cần bước chuyển đổi, không cần `.bak`): khoá tuỳ chọn `lookID` của bộ trình chiếu và bài hát, mã Cảnh đầu ra cho Màn LED. Bộ lên màn từ bất cứ đâu thì Màn LED đổi sang Cảnh này, rời bộ thì trả Cảnh trước, trừ khi có người đã đổi giữa chừng. Trang có hành động `setLook` và mục chương trình có Cảnh riêng thắng khoá này. Thiếu, sai kiểu hay không phải mã hợp lệ: đọc thành không có; mã trỏ tới Cảnh đã xoá: giữ Cảnh đang chiếu, "Kiểm tra trước buổi nhóm" báo. Chỉ ghi khi có, nên tệp cũ đọc rồi ghi lại y nguyên. Bản Hệ thống cũ đọc tệp mới bỏ qua khoá; chỉ khi bản cũ lưu lại bộ thì Cảnh đi kèm mất. Gói mang đi kèm cả Cảnh này.
+
 ### `Slide`
 
 ```json
@@ -427,6 +429,7 @@ Lớp Zoom (T1.25, 2026-12-15): nguồn vào đang ghim nằm ở khoá `layers.
 - Khi phát hết (từ T1.19): `layerEndOverride` (khoá `background`, `overlay`; giá trị như `endAction` ở mục 16) là đổi ý tại chỗ của lớp, chỉ khôi phục cho lớp còn media ghim; `endedLayers` (mảng tên lớp) là lớp có clip ghim đã phát hết lúc ghi: mở lại **không** phát lại clip đó (nền về theo trang, lớp phủ trống). Hai trường chỉ ghi khi khác rỗng. `autoAdvance` thêm `onMediaEnd`, `mediaEnded` (chỉ ghi khi `true`; mở lại thì `mediaEnded` về `false` vì video của trang phát lại từ đầu). Giá trị hỏng bỏ từng cái.
 - Trả lại khi rời mục (`itemRestore`, từ TD.9): `planID`, `itemID` của mục đã chạy hành động khi vào mục và `changes`, mỗi phần tử gồm `key` (Cảnh một đầu ra, media một lớp, nguồn vào, phụ đề một đầu ra, thông báo màn hình nhắc, tắt tiếng), `before` và `after`. Mở lại giữ nguyên, **không** chạy lại hành động; sang mục khác thì trả từng thứ còn đúng giá trị `after` về `before`. Hỏng hoặc vắng: không có gì để trả. Chỉ ghi khi có. Trường tuỳ chọn `light` (TL.8): `baseBefore` (Cảnh đèn nền lúc vào mục), `baseSet` (Cảnh đèn nền mục đặt), `overlaysStarted` (cảnh chồng mục đã bật); sổ cũ không có là không trả đèn.
 - Trả Cảnh khi tắt Zoom (`zoomLookRestore`, Phuoc 2026-12-16): `previousLookID` (Cảnh Màn LED trước khi bật Zoom, vắng là Cảnh mặc định) và `lookID` (Cảnh khi bật Zoom). Chỉ khôi phục khi nguồn Zoom vẫn ghim. Thiết lập trình chiếu thêm `zoomLookID` (vắng: bật Zoom không đổi Cảnh). Chỉ ghi khi có.
+- Cảnh đi kèm đang mượn Màn LED (`attachedLooks`, T1.30): mảng theo thứ tự lên màn, mỗi phần tử gồm `owner` (nguồn chiếu hoặc tên lớp), `previousLookID` (Cảnh trước đó, vắng là Cảnh mặc định) và `lookID` (Cảnh đã đặt). Mở lại giữ nguyên để trả đúng khi thứ đó rời màn; lớp không còn media (clip đã hết, tệp mất) thì trả ngay. Phần tử hỏng bỏ riêng; chỉ ghi khi có.
 - Nhịp trang đang theo (`pageTiming`, TA.6 PR 2): `trackID`, `presentationID`, `playbackID` (lần phát của lớp Âm thanh) và `player` (trạng thái bộ phát: `status`, `staleCues`, mốc còn dùng, mốc vừa trả). Chỉ khôi phục khi lớp Âm thanh khôi phục đúng lần phát đó, luôn ở trạng thái `pausedByUser`. Thiết lập trình chiếu thêm `followPageTiming` (vắng: tắt). Chỉ ghi khi có; trường hỏng thì bỏ riêng trường này.
 - Phông Zoom (Phuoc 2026-12-16): thiết lập trình chiếu thêm `zoomBackdrop` (Bool, vắng là `true`): Zoom trên Màn LED thì Nền mờ, tối; Trang chiếu cũng mờ, tối khi khung Zoom phủ từ 85% khung vẽ. Không lưu vào cảnh, tính lại mỗi lần dựng.
 - Không lưu: Đóng băng, Tập dượt, chữ phụ đề, phiên dịch đang chạy hay tạm dừng, mốc xoá có mờ, media vừa tự nhả, cảnh báo hành động lỗi, cảnh báo "Phát tiếp…" không chạy được (`ShowSnapshot.notRestoredFields`).
@@ -546,6 +549,7 @@ Từ T1.19. **Thay đổi cộng thêm, không tăng `schemaVersion`, không có
 - `hasAudio`: video có rãnh tiếng, do Hệ thống đo khi nhập; vắng là chưa biết.
 - Đọc khoan dung: `type` lạ (bản Hệ thống mới hơn ghi), thiếu `mediaID` hay sai kiểu thì `endAction` là `null`; `hasAudio` sai kiểu là `null`; tệp media vẫn đọc. `cue` trỏ về chính media đó là `loop`.
 - Chỉ áp cho media ghim vào Nền hoặc Lớp phủ. Nền và phần tử video trong trang dùng `loop` sẵn có của chúng.
+- `lookID` (T1.30, Cảnh đi kèm; cộng thêm như hai khoá trên): mã Cảnh đầu ra cho Màn LED khi media này lên Nền, Clip, Lớp phủ hoặc chiếu thẳng; media rời màn thì trả Cảnh trước. Thiếu hay hỏng là không có; chỉ ghi khi có. Media chỉ có tiếng không dùng khoá này.
 
 ## 17. Danh sách phát của khung Media (`media-playlists/<uuid>.json`)
 

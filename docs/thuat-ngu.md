@@ -22,6 +22,7 @@
 | Mặt phẳng điểm ảnh để dàn nội dung | Khung vẽ | `Canvas` | Canvas |
 | Bộ thiết lập thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra | Cảnh đầu ra | `OutputLook` | Look, scene, layout |
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
+| Cảnh Màn LED gắn sẵn vào bài hát, bộ trình chiếu, clip hay ảnh; thứ đó lên màn thì đổi sang Cảnh này, rời màn thì trả Cảnh trước (T1.30) | Cảnh đi kèm | `Presentation.lookID`, `MediaAssetInfo.lookID`, `AttachedLookRestore` | Cảnh của bài, Cảnh mặc định, attached look |
 | Phần trên của đầu ra mà người xem thấy rõ; Cảnh đầu ra dàn vùng trong phần này (TB.4) | Vùng xem chính | `ViewingArea` | Safe area, vùng an toàn (vùng an toàn là lề 3% trong trình soạn) |
 | Dải dưới cùng của đầu ra dễ bị đầu người, bục che; chỉ có nền kéo xuống (TB.4) | Phần khuất | `ViewingArea.bottomInset`, `LookRegion.bleed` (Tràn xuống phần khuất), `OutputLook.usesBlindZone` (Dùng cả phần khuất) | Blind zone, vùng chết |
 | Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào, Lớp phủ, ảnh, Mảng màu) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
@@ -251,6 +252,7 @@ Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-d
 | Đầu ra | Output |
 | Khung vẽ | Canvas |
 | Cảnh đầu ra | Output look |
+| Cảnh đi kèm | Attached look |
 | Vùng | Region |
 | Vùng xem chính, Phần khuất | Main viewing area, Hidden zone |
 | Thành phần | Component |

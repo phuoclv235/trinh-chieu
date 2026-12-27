@@ -72545,6 +72545,39 @@
           }
         }
       }
+    },
+    "Cảnh đi kèm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look"
+          }
+        }
+      }
+    },
+    "%@ mục có Cảnh đi kèm đã xoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ items have a deleted attached look"
+          }
+        }
+      }
+    },
+    "Lên màn sẽ giữ Cảnh đang chiếu; gắn lại Cảnh khác cho bài hay media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Going live keeps the current look; attach another look to the song or media"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

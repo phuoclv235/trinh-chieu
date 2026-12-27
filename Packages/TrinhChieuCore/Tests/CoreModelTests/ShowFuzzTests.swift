@@ -83,6 +83,14 @@ struct FuzzRandom: RandomNumberGenerator {
                 id: id, kind: .video, originalName: id.rawValue, fileExtension: "mp4", duration: 30,
                 importedAt: imported, endAction: action, hasAudio: true)
         }
+        // T1.30: bài hát, một clip và một ảnh có Cảnh đi kèm; một clip có Cảnh đã xoá.
+        let attachedIDs = OutputLook.BuiltIn.allCases.map(\.id)
+        library.provider.presentations[library.song.id]?.lookID = attachedIDs[1]
+        library.provider.mediaInfos[library.media]?.lookID = attachedIDs[2]
+        library.provider.mediaInfos[clip]?.lookID = UUID(hashing: "fuzz:look:missing")
+        library.provider.mediaInfos[image] = MediaAssetInfo(
+            id: image, kind: .image, originalName: "anh", fileExtension: "png", importedAt: imported,
+            lookID: attachedIDs[3])
         let crop = UnitRect(x: 0, y: 0.1, width: 1, height: 0.8)
         library.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow, crop: crop)
         let look = OutputLook.BuiltIn.allCases.map(\.id).first ?? UUID()
@@ -658,6 +666,24 @@ struct FuzzFailure: CustomStringConvertible {
         if let run = state.pageTiming, state.audio?.playbackID != run.playbackID {
             // TA.6: nhịp trang chỉ sống cùng lần phát của nó.
             return "nhịp trang theo lần phát \(run.playbackID) mà lớp Âm thanh là \(String(describing: state.audio))"
+        }
+        // T1.30: mỗi thứ mang Cảnh đi kèm một bản ghi; lớp có bản ghi thì còn media ghim; tối đa một nguồn chiếu.
+        let owners = state.attachedLooks.map(\.owner)
+        if Set(owners).count != owners.count {
+            return "Cảnh đi kèm ghi hai lần cho một thứ: \(state.attachedLooks)"
+        }
+        var sources = 0
+        for owner in owners {
+            switch owner {
+            case .source: sources += 1
+            case .layer(let layer):
+                if state.pinnedMedia(layer) == nil {
+                    return "lớp \(layer) không còn media mà chưa trả Cảnh: \(state.attachedLooks)"
+                }
+            }
+        }
+        if sources > 1 {
+            return "hai nguồn chiếu cùng giữ Cảnh đi kèm: \(state.attachedLooks)"
         }
         if let restore = state.itemRestore {
             // TD.9: bản trả lại chỉ có khi mục thật sự đổi gì đó, mỗi khoá một lần, giá trị trước khác giá trị mục đặt.
