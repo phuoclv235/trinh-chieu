@@ -173,49 +173,50 @@ private struct LookTile: View {
     }
 
     var body: some View {
-        Button(action: select) {
-            HStack(spacing: 6) {
-                LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
-                    .frame(width: compact ? 43 : 50, height: compact ? 24 : 28)
-                Text(verbatim: look.name)
-                    .font(.system(size: 11, weight: isOnAir ? .semibold : .regular))
-                    .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 12)
-            .frame(maxWidth: .infinity, minHeight: compact ? 38 : 40, maxHeight: compact ? 38 : 40)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        isOnAir ? Palette.accent : (returnsHere ? Palette.text3 : Palette.lineStrong),
-                        style: StrokeStyle(lineWidth: isOnAir ? 2 : 1, dash: returnsHere && !isOnAir ? [4, 3] : []))
-            )
-            .overlay(alignment: .topTrailing) {
-                if let number {
-                    Text(verbatim: "\(number)")
-                        .font(.system(size: 9, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Palette.text3)
-                        .padding(.trailing, 4)
-                        .padding(.top, 2)
-                }
-            }
-            .contentShape(Rectangle())
+        // Không dùng `Button`: trên macOS nút nuốt thao tác kéo nên `draggable` không bắt đầu được (T1.31).
+        HStack(spacing: 6) {
+            LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
+                .frame(width: compact ? 43 : 50, height: compact ? 24 : 28)
+            Text(verbatim: look.name)
+                .font(.system(size: 11, weight: isOnAir ? .semibold : .regular))
+                .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .padding(.leading, 6)
+        .padding(.trailing, 12)
+        .frame(maxWidth: .infinity, minHeight: compact ? 38 : 40, maxHeight: compact ? 38 : 40)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(
+                    isOnAir ? Palette.accent : (returnsHere ? Palette.text3 : Palette.lineStrong),
+                    style: StrokeStyle(lineWidth: isOnAir ? 2 : 1, dash: returnsHere && !isOnAir ? [4, 3] : []))
+        )
+        .overlay(alignment: .topTrailing) {
+            if let number {
+                Text(verbatim: "\(number)")
+                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Palette.text3)
+                    .padding(.trailing, 4)
+                    .padding(.top, 2)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: select)
         .onHover { isHovered = $0 }
         .popover(isPresented: environment.previewTrialBinding(.look(look.id)), arrowEdge: .bottom) {
             PreviewTrialPopover().environment(environment)
         }
         .help(Text(verbatim: helpText))
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: UIText.s("Cảnh %@", "\(look.name)")))
-        .accessibilityAddTraits(isOnAir ? .isSelected : [])
+        .accessibilityAddTraits(isOnAir ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { select() }
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
         // T1.31: thả lên thẻ media, dòng bài là Cảnh đi kèm; ngược lại, nút này nhận thẻ media, dòng bài, thẻ trang.
         .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString) {

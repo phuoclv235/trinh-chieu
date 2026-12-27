@@ -136,7 +136,8 @@ struct LookDragPreview: View {
 // MARK: - Nhận thả
 
 /// Nhận chuỗi kéo và nói trước việc sắp xảy ra: đọc mã kéo ngay lúc con trỏ vào (`.dropDestination` chỉ cho biết có thứ
-/// đang ở trên, không cho biết là thứ gì). Thứ không nhận được thì không sáng, con trỏ không hiện dấu cộng.
+/// đang ở trên, không cho biết là thứ gì). Thứ không nhận được thì không sáng, con trỏ không hiện dấu cộng. Bảng kéo chưa
+/// đọc được chữ ngay (dòng Thư viện kéo bằng `NSItemProvider`) thì vẫn nhận, chỉ có viền, và đọc mã lúc thả.
 private struct HintedDropDelegate: DropDelegate {
     let hint: @MainActor ([String]) -> String?
     /// Nhận thêm mà không có nhãn (sắp lại thứ tự trong danh sách phát).
@@ -150,11 +151,13 @@ private struct HintedDropDelegate: DropDelegate {
 
     func validateDrop(info: DropInfo) -> Bool {
         let values = payloads
-        return !values.isEmpty && (hint(values) != nil || acceptsSilently(values))
+        guard !values.isEmpty else { return info.hasItemsConforming(to: [.text]) }
+        return hint(values) != nil || acceptsSilently(values)
     }
 
     func dropEntered(info: DropInfo) {
-        text = hint(payloads)
+        let values = payloads
+        text = values.isEmpty ? "" : hint(values)
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
@@ -167,7 +170,18 @@ private struct HintedDropDelegate: DropDelegate {
 
     func performDrop(info: DropInfo) -> Bool {
         text = nil
-        return onDrop(payloads)
+        let values = payloads
+        guard values.isEmpty else { return onDrop(values) }
+        let providers = info.itemProviders(for: [.text])
+        let drop = onDrop
+        for provider in providers {
+            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
+                guard let value = object as? NSString else { return }
+                let payload = String(value)
+                Task { @MainActor in _ = drop([payload]) }
+            }
+        }
+        return !providers.isEmpty
     }
 }
 
@@ -188,7 +202,7 @@ private struct HintedDrop: ViewModifier {
                 }
             }
             .overlay(alignment: labelAlignment) {
-                if let text {
+                if let text, !text.isEmpty {
                     Text(verbatim: text)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Palette.onAccent)
