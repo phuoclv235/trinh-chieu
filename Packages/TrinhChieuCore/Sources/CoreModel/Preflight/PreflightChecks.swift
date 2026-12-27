@@ -167,6 +167,12 @@ public struct ThemeLookCheck: PreflightCheck {
                     PreflightFinding(
                         kind: .missingTheme, severity: .shouldFix, planItemID: entry.id, subject: themeID.uuidString))
             }
+            if let lookID = entry.missingAttachedLook {
+                findings.append(
+                    PreflightFinding(
+                        kind: .missingAttachedLook, severity: .shouldFix, planItemID: entry.id,
+                        subject: lookID.uuidString))
+            }
         }
         for target in OutputTarget.allCases {
             guard let lookID = content.missingLooks[target] else {

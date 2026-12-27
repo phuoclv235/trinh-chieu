@@ -134,6 +134,13 @@ extension ShowState {
     }
 }
 
+extension ServicePlanItem {
+    /// Mục tự đặt Cảnh Màn LED (Cảnh của mục hoặc hành động khi vào mục): Cảnh đi kèm của nội dung bị bỏ qua (T1.30).
+    public func setsProgramLook(macro: (UUID) -> Macro?) -> Bool {
+        lookID != nil || entryActions.contains { $0.restoreKeys(macro: macro).contains(.look(.program)) }
+    }
+}
+
 extension SlideAction {
     /// Khoá trả lại mà hành động này có thể đổi (TD.9). `macro` tra bước của Thao tác nhanh.
     func restoreKeys(macro: (UUID) -> Macro?) -> Set<ItemRestoreKey> {

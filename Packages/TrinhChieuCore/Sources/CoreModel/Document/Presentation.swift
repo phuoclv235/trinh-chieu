@@ -118,13 +118,16 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
     /// Tắt song ngữ (Phuoc 2026-12-20: "1 bài, có công tắc on off song ngữ"): trang có dòng `//` chỉ chiếu lời chính,
     /// lời dịch vẫn giữ trong tệp để bật lại. Chỉ có nghĩa với bài hát; chỉ ghi khi `true`.
     public var translationHidden: Bool
+    /// Cảnh đi kèm (T1.30): Màn LED đổi sang Cảnh này khi bài lên màn, trả lại khi rời bài. Mục chương trình có Cảnh
+    /// riêng thì bỏ qua. `nil`: không có. Trường cộng thêm của `schemaVersion` 1: chỉ ghi khi khác `nil`.
+    public var lookID: UUID?
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: UUID = UUID(), kind: PresentationKind,
         title: String, createdAt: Date, modifiedAt: Date, tags: [String] = [], themeID: UUID? = nil,
         song: SongInfo? = nil, groups: [SlideGroup] = [], arrangements: [Arrangement] = [],
         activeArrangementID: UUID? = nil, category: PresentationCategory? = nil, pinned: Bool = false,
-        translationHidden: Bool = false
+        translationHidden: Bool = false, lookID: UUID? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -141,11 +144,12 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
         self.category = kind == .song ? nil : category
         self.pinned = pinned
         self.translationHidden = kind == .song && translationHidden
+        self.lookID = lookID
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, id, kind, title, createdAt, modifiedAt, tags, themeID, song, groups, arrangements
-        case activeArrangementID, category, pinned, translationHidden
+        case activeArrangementID, category, pinned, translationHidden, lookID
     }
 
     public init(from decoder: any Decoder) throws {
@@ -169,7 +173,9 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
             activeArrangementID: try container.decodeIfPresent(UUID.self, forKey: .activeArrangementID),
             category: rawCategory.flatMap(PresentationCategory.init(rawValue:)),
             pinned: ((try? container.decodeIfPresent(Bool.self, forKey: .pinned)) ?? nil) ?? false,
-            translationHidden: ((try? container.decodeIfPresent(Bool.self, forKey: .translationHidden)) ?? nil) ?? false
+            translationHidden: ((try? container.decodeIfPresent(Bool.self, forKey: .translationHidden)) ?? nil)
+                ?? false,
+            lookID: (try? container.decodeIfPresent(UUID.self, forKey: .lookID)) ?? nil
         )
     }
 
@@ -196,6 +202,7 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
         if kind == .song, translationHidden {
             try container.encode(translationHidden, forKey: .translationHidden)
         }
+        try container.encodeIfPresent(lookID, forKey: .lookID)
     }
 
     /// Bài hát mới: một đoạn "verse 1" có một trang với một phần tử chữ ở ô `body`, một thứ tự hát "Mặc định".
