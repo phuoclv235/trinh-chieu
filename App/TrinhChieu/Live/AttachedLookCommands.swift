@@ -168,7 +168,7 @@ extension AppEnvironment {
     }
 
     /// "Chiếu lần này, giữ Cảnh đang có": mọi lệnh gửi trong `body` bỏ qua Cảnh đi kèm của thứ lên màn.
-    func keepingCurrentLook(_ body: @MainActor () -> Void) {
+    func keepingCurrentLook(_ body: () -> Void) {
         keepsLookWhileSending = true
         defer { keepsLookWhileSending = false }
         body()

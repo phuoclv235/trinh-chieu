@@ -84,8 +84,12 @@ struct AttachedLookMenu: View {
             .disabled(environment.isShowLocked)
             if let onSendKeeping {
                 Divider()
-                Button(action: onSendKeeping) { Text("Chiếu lần này, giữ Cảnh đang có") }
-                    .disabled(current == nil)
+                Button {
+                    onSendKeeping()
+                } label: {
+                    Text("Chiếu lần này, giữ Cảnh đang có")
+                }
+                .disabled(current == nil)
             }
         } label: {
             Text(verbatim: name.map { UIText.s("Cảnh đi kèm: %@", "\($0)") } ?? String(localized: "Cảnh đi kèm"))
