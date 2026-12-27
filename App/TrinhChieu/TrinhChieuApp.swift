@@ -113,6 +113,8 @@ struct TrinhChieuApp: App {
             OutputLookEditorWindow()
                 .environment(environment)
         }
+        // Menu Cửa sổ đã có mục "Cảnh đầu ra…" (⌥⌘L, `OutputLookCommands`): bỏ mục SwiftUI tự thêm cho cảnh này.
+        .commandsRemoved()
         .defaultSize(width: 1280, height: 760)
         // Không tự mở lại khi khởi động (T1.14): cửa sổ phụ chỉ mở khi bạn gọi.
         .restorationBehavior(.disabled)

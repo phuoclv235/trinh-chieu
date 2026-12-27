@@ -68,6 +68,9 @@ import Observation
     @ObservationIgnored var mediaPresence: [MediaID: Bool] = [:]
     @ObservationIgnored var watchTask: Task<Void, Never>?
     @ObservationIgnored var processedFileEvents = 0
+    /// Tăng mỗi khi tệp xung đột trong thư viện có thể đã đổi (tới, đổi, xoá, hay quét lại cả thư viện). Ô Xung đột
+    /// đang mở theo dõi số này để đọc lại danh sách (thử tay PR 557 trên Mac Studio 26/12).
+    public internal(set) var conflictRevision = 0
     @ObservationIgnored var fileEventWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
     @ObservationIgnored var serviceLog: ServiceLogState?
     @ObservationIgnored var serviceLogTask: Task<Void, Never>?

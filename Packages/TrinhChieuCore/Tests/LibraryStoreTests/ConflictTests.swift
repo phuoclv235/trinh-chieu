@@ -46,6 +46,33 @@ struct ConflictTests {
         await store.close()
     }
 
+    @Test("Tệp xung đột tới khi thư viện đang mở thì số phiên bản xung đột tăng, tệp khác thì không")
+    func conflictArrivalBumpsRevision() async throws {
+        let dir = try TemporaryDirectory()
+        let song = makeSong(1, title: "Bài")
+        try writeDocument(song, to: dir.url, path: "presentations/\(song.id.uuidString).json")
+        let watcher = ManualFileWatcher()
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: watcher, configuration: testConfiguration(clock: FakeClock()))
+        let start = store.conflictRevision
+
+        watcher.send(changedFile: dir.url.appendingPathComponent("presentations/\(song.id.uuidString).json"))
+        await store.waitForFileEvents(count: 1)
+        #expect(store.conflictRevision == start)
+
+        let name = conflictName(song.id)
+        try writeDocument(song, to: dir.url, path: "presentations/\(name)")
+        watcher.send(changedFile: dir.url.appendingPathComponent("presentations/\(name)"))
+        await store.waitForFileEvents(count: 2)
+        #expect(store.conflictRevision == start + 1)
+        #expect(await store.conflictFiles().map(\.id) == ["presentations/\(name)"])
+
+        watcher.send(changedFile: dir.url.appendingPathComponent("quick-board.conflict-\(Self.stamp).json"))
+        await store.waitForFileEvents(count: 3)
+        #expect(store.conflictRevision == start + 2)
+        await store.close()
+    }
+
     @Test("Áp dụng bản gộp: tệp xung đột và bản cũ vào thùng rác, bớt cảnh báo, chỉ mục thấy lời mới")
     func resolvesMerged() async throws {
         let dir = try TemporaryDirectory()

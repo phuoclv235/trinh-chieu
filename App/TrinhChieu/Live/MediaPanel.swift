@@ -891,7 +891,8 @@ private struct PlaylistColumn: View {
 
     @ViewBuilder private var rows: some View {
         PlaylistRowView(
-            title: "Tất cả", meta: nil, count: allCount, isSelected: selection == .all || selection == .quick
+            title: String(localized: "Tất cả"), meta: nil, count: allCount,
+            isSelected: selection == .all || selection == .quick
         ) {
             selectionRaw = MediaListSelection.all.raw
         }

@@ -15,7 +15,7 @@ struct DeviceCommandSheet: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .int: return String(localized: "Số")
+            case .int: return String(localized: "Số nguyên")
             case .float: return String(localized: "Số thực")
             case .string: return String(localized: "Chữ")
             case .bool: return String(localized: "Đúng / Sai")

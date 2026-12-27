@@ -82,7 +82,9 @@ extension LibraryStore {
             if let importedAt = candidate.importedAt, now.timeIntervalSince(importedAt) < grace {
                 let days = max(0, Int(now.timeIntervalSince(importedAt) / 86_400))
                 candidate.protectedReason =
-                    days == 0 ? UIText.t("Mới nhập hôm nay") : UIText.s("Mới nhập %@ ngày trước", "\(days)")
+                    days == 0
+                    ? UIText.t("Mới nhập hôm nay")
+                    : days == 1 ? UIText.t("Mới nhập hôm qua") : UIText.s("Mới nhập %@ ngày trước", "\(days)")
             }
             return candidate
         }
