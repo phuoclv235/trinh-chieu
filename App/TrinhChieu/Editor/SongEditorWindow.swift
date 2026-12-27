@@ -25,6 +25,16 @@ struct SongEditorWindow: View {
             })
     }
 
+    private var undoMenu: UndoMenuTarget {
+        let editor = environment.presentationEditing.editor
+        return UndoMenuTarget(
+            undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+            canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+        ) { [environment] redo in
+            if redo { environment.redoEditing() } else { environment.undoEditing() }
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
@@ -38,6 +48,8 @@ struct SongEditorWindow: View {
         }
         .frame(minWidth: 1100, minHeight: 640)
         .background(Palette.bgStage)
+        // Menu Sửa (đề xuất 57): cùng việc với nút Hoàn tác, Làm lại trên thanh công cụ.
+        .focusedSceneValue(\.undoMenu, undoMenu)
         .background {
             WindowCloseGuard(
                 shouldClose: { closeChosen || environment.heldChangeCount == 0 },
@@ -96,13 +108,14 @@ struct EditorCloseDialog: View {
                 Button(action: discard) { Text("Bỏ nháp") }
                     .buttonStyle(ControlButtonStyle(kind: .quiet))
                 Spacer(minLength: 8)
-                Button("Ở lại sửa") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    // Như G24: `.hidden()` làm mất phím tắt Esc; trong suốt, không bấm được thì vẫn nhận.
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .frame(width: 0)
+                // Thử tay PR 562 (27/12): nút này từng ẩn (chỉ giữ Esc) nên người dùng chuột không có lối ở lại sửa.
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Ở lại sửa")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet))
+                .keyboardShortcut(.cancelAction)
                 Button(action: apply) { Text("Áp dụng") }
                     .buttonStyle(ControlButtonStyle())
                 Button(action: keep) { Text("Giữ bản nháp") }

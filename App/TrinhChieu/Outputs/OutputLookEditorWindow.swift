@@ -1522,6 +1522,15 @@ extension OutputLookEditorWindow {
             .disabled(!(editor?.canRedo ?? false))
             .help(Text("Làm lại ⇧⌘Z"))
         }
+        // Menu Sửa (đề xuất 57): cùng ngăn với hai nút này.
+        .focusedSceneValue(
+            \.undoMenu,
+            UndoMenuTarget(
+                undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+                canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+            ) { redo in
+                if redo { self.redo() } else { undo() }
+            })
     }
 
     /// Dải bản nháp trên khung vẽ (mẫu `looks.html`: "Trên màn: …", "Bản nháp · n thay đổi").

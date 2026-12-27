@@ -135,6 +135,15 @@ struct ThemeEditorWindow: View {
                 .disabled(!(editor?.canRedo ?? false))
                 .help(Text("Làm lại ⇧⌘Z"))
             }
+            // Menu Sửa (đề xuất 57): cùng ngăn với hai nút này.
+            .focusedSceneValue(
+                \.undoMenu,
+                UndoMenuTarget(
+                    undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+                    canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+                ) { redo in
+                    if redo { editor?.redo() } else { editor?.undo() }
+                })
             Spacer()
             if let errorText {
                 Text(verbatim: errorText).font(Typography.caption).foregroundStyle(Palette.danger).lineLimit(1)

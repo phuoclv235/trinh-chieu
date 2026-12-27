@@ -115,6 +115,8 @@ struct LiveWorkspace: View {
                 return environment.perform(key)
             }
         }
+        // Menu Sửa (đề xuất 57): tên việc `⌘Z` sẽ hoàn tác ở màn Trực tiếp.
+        .focusedSceneValue(\.undoMenu, environment.liveUndoMenu)
         .onChange(of: environment.show?.state.live) { _, live in
             if let live {
                 environment.lastLivePosition = live

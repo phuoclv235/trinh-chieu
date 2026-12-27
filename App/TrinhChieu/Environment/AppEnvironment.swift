@@ -171,7 +171,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     }
     /// Bước hoàn tác mới nhất giữa các biến `…Undo` ở trên và chồng hoàn tác của chương trình (G3): `⌘Z` hoàn tác
     /// thao tác vừa làm, không theo thứ tự cố định.
-    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>()
+    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>() {
+        didSet { undoRevision &+= 1 }
+    }
+    /// Tăng mỗi khi `undoOrder` đổi: các biến `…Undo` không quan sát được, menu Sửa đọc số này để ghi lại tên việc sẽ
+    /// hoàn tác (đề xuất 57).
+    private(set) var undoRevision = 0
     /// Ô Xem thử đang mở (T1.28, `PreviewTrialCommands.swift`); `nil` khi đóng.
     var previewTrial: PreviewTrial?
     @ObservationIgnored var previewTrialTask: Task<Void, Never>?
