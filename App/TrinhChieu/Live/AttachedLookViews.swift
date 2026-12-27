@@ -1,7 +1,6 @@
 import AppKit
 import CoreModel
 import SwiftUI
-import UniformTypeIdentifiers
 import os
 
 private let dropLog = Logger(.lib, "LookDrop")
@@ -138,64 +137,116 @@ struct LookDragPreview: View {
 
 // MARK: - Nhận thả
 
-/// Nhận chuỗi kéo và nói trước việc sắp xảy ra: đọc mã kéo ngay lúc con trỏ vào (`.dropDestination` chỉ cho biết có thứ
-/// đang ở trên, không cho biết là thứ gì). Thứ không nhận được thì không sáng, con trỏ không hiện dấu cộng. Bảng kéo chưa
-/// đọc được chữ ngay (dòng Thư viện kéo bằng `NSItemProvider`) thì vẫn nhận, chỉ có viền, và đọc mã lúc thả.
-private struct HintedDropDelegate: DropDelegate {
+/// Chỗ nhận chuỗi kéo, nói trước việc sắp xảy ra. Làm bằng AppKit như thẻ trang (`SlideCardView`): chỗ nhận của SwiftUI
+/// đặt trên thẻ media không được gọi khi con trỏ vào (Mac Studio 2026-12-27), còn AppKit tìm chỗ nhận theo khung hình.
+/// Nằm dưới nội dung và không nhận chuột, nên bấm, kéo, trỏ và chuột phải của thẻ như cũ.
+private struct TextDropCatcher: NSViewRepresentable {
     let hint: @MainActor ([String]) -> String?
     /// Nhận thêm mà không có nhãn (sắp lại thứ tự trong danh sách phát).
     let acceptsSilently: @MainActor ([String]) -> Bool
     let onDrop: @MainActor ([String]) -> Bool
     @Binding var text: String?
 
-    private var payloads: [String] {
-        (NSPasteboard(name: .drag).pasteboardItems ?? []).compactMap { $0.string(forType: .string) }
+    func makeNSView(context: Context) -> TextDropView {
+        TextDropView()
+    }
+
+    func updateNSView(_ view: TextDropView, context: Context) {
+        view.hint = hint
+        view.acceptsSilently = acceptsSilently
+        view.onDrop = onDrop
+        view.onText = { value in
+            if text != value { text = value }
+        }
+    }
+}
+
+private final class TextDropView: NSView {
+    var hint: (@MainActor ([String]) -> String?)?
+    var acceptsSilently: (@MainActor ([String]) -> Bool)?
+    var onDrop: (@MainActor ([String]) -> Bool)?
+    var onText: (@MainActor (String?) -> Void)?
+
+    /// Thứ mình không nhận (tệp từ Finder) thì chuyển cho chỗ nhận bao ngoài: AppKit chỉ hỏi chỗ nhận trong cùng.
+    private weak var outer: NSView?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        registerForDraggedTypes([.string])
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let values = Self.payloads(sender)
+        let label = hint?(values)
+        if label != nil || acceptsSilently?(values) == true {
+            outer = nil
+            onText?(label)
+            return .copy
+        }
+        onText?(nil)
+        // Chữ kéo từ ứng dụng khác thì chỉ ghi độ dài.
+        let codes = values.map { $0.hasPrefix(LibraryDrag.prefix) ? $0 : "(\($0.count) ký tự)" }
+        dropLog.info("Không nhận mã kéo: \(codes.joined(separator: ", "), privacy: .public)")
+        outer = outerDestination()
+        return outer?.draggingEntered(sender) ?? []
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        if let outer { return outer.draggingUpdated(sender) }
+        return accepts(sender) ? .copy : []
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        onText?(nil)
+        outer?.draggingExited(sender)
+        outer = nil
+    }
+
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        outer?.prepareForDragOperation(sender) ?? accepts(sender)
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        onText?(nil)
+        if let outer { return outer.performDragOperation(sender) }
+        return onDrop?(Self.payloads(sender)) ?? false
+    }
+
+    override func concludeDragOperation(_ sender: (any NSDraggingInfo)?) {
+        outer?.concludeDragOperation(sender)
+        outer = nil
+    }
+
+    override func draggingEnded(_ sender: any NSDraggingInfo) {
+        onText?(nil)
+        outer = nil
+    }
+
+    private func accepts(_ sender: any NSDraggingInfo) -> Bool {
+        let values = Self.payloads(sender)
+        return hint?(values) != nil || acceptsSilently?(values) == true
+    }
+
+    private func outerDestination() -> NSView? {
+        var view = superview
+        while let current = view {
+            if !current.registeredDraggedTypes.isEmpty { return current }
+            view = current.superview
+        }
+        return nil
+    }
+
+    private static func payloads(_ sender: any NSDraggingInfo) -> [String] {
+        (sender.draggingPasteboard.pasteboardItems ?? []).compactMap { $0.string(forType: .string) }
             .filter { !$0.isEmpty }
-    }
-
-    func validateDrop(info: DropInfo) -> Bool {
-        let values = payloads
-        guard !values.isEmpty else { return info.hasItemsConforming(to: [.text]) }
-        let accepted = hint(values) != nil || acceptsSilently(values)
-        if !accepted {
-            // Chữ kéo từ ứng dụng khác thì chỉ ghi độ dài.
-            let codes = values.map { $0.hasPrefix(LibraryDrag.prefix) ? $0 : "(\($0.count) ký tự)" }
-            dropLog.info("Không nhận mã kéo: \(codes.joined(separator: ", "), privacy: .public)")
-        }
-        return accepted
-    }
-
-    func dropEntered(info: DropInfo) {
-        let values = payloads
-        text = values.isEmpty ? "" : hint(values)
-        if values.isEmpty {
-            let types = (NSPasteboard(name: .drag).types ?? []).map(\.rawValue).joined(separator: ", ")
-            dropLog.notice("Bảng kéo chưa có chữ, đọc lúc thả. Kiểu: \(types, privacy: .public)")
-        }
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: .copy)
-    }
-
-    func dropExited(info: DropInfo) {
-        text = nil
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        text = nil
-        let values = payloads
-        guard values.isEmpty else { return onDrop(values) }
-        let providers = info.itemProviders(for: [.text])
-        let drop = onDrop
-        for provider in providers {
-            _ = provider.loadObject(ofClass: NSString.self) { object, _ in
-                guard let value = object as? NSString else { return }
-                let payload = String(value)
-                Task { @MainActor in _ = drop([payload]) }
-            }
-        }
-        return !providers.isEmpty
     }
 }
 
@@ -216,7 +267,7 @@ private struct HintedDrop: ViewModifier {
                 }
             }
             .overlay(alignment: labelAlignment) {
-                if let text, !text.isEmpty {
+                if let text {
                     Text(verbatim: text)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Palette.onAccent)
@@ -230,10 +281,9 @@ private struct HintedDrop: ViewModifier {
                         .allowsHitTesting(false)
                 }
             }
-            .onDrop(
-                of: [.text],
-                delegate: HintedDropDelegate(
-                    hint: hint, acceptsSilently: acceptsSilently, onDrop: onDrop, text: $text))
+            .background {
+                TextDropCatcher(hint: hint, acceptsSilently: acceptsSilently, onDrop: onDrop, text: $text)
+            }
     }
 }
 
