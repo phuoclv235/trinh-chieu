@@ -113,6 +113,11 @@ struct EditorLibraryPane: View {
             footer
         }
         .background(Palette.bgPanel)
+        .overlay(alignment: .bottom) {
+            if let notice = environment.slideAttachNotice, notice.undoesAttachedLook {
+                SlideAttachNoticeBar(notice: notice, stacked: true).padding(.horizontal, 8)
+            }
+        }
         .libraryRowActions(renaming: $renaming, trashing: $trashing)
         // Phím `/` (khi không gõ chữ): đưa con trỏ vào ô tìm của khung, như Thư viện ở màn Trực tiếp.
         .background {
@@ -355,6 +360,7 @@ struct EditorLibraryPane: View {
         )
         .onTapGesture { open(row) }
         .libraryDrag(row)
+        .libraryLookDrop(row, environment: environment)
         .contextMenu {
             if let id = row.presentationID {
                 LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing, showsEdit: false)

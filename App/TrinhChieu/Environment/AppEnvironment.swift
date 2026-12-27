@@ -169,6 +169,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
         didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }
     }
+    /// Cảnh đi kèm cũ của lần gắn, đổi, gỡ gần nhất (T1.31), để `⌘Z` hoàn tác.
+    @ObservationIgnored var attachedLookUndo: AttachedLookUndo? {
+        didSet { undoOrder.track(.attachedLook, present: attachedLookUndo != nil) }
+    }
+    /// Đang gửi "Chiếu lần này, giữ Cảnh đang có" (``keepingCurrentLook(_:)``).
+    @ObservationIgnored var keepsLookWhileSending = false
     /// Bước hoàn tác mới nhất giữa các biến `…Undo` ở trên và chồng hoàn tác của chương trình (G3): `⌘Z` hoàn tác
     /// thao tác vừa làm, không theo thứ tự cố định.
     @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>() {
@@ -811,7 +817,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Gửi lệnh trình chiếu. Giao diện không gọi thẳng lõi dựng hình.
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
-        let result = show?.send(command)
+        let result = keepsLookWhileSending ? show?.sendKeepingLook(command) : show?.send(command)
         let rehearsal = show?.state.isRehearsal == true
         audioPlayer.setMuted(rehearsal)
         nodes.setAudioRehearsal(rehearsal)

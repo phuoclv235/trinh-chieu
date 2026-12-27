@@ -1368,13 +1368,37 @@ private struct LiveItemProgress: View {
 /// Kéo một dòng thư viện: chuỗi "trinhchieu:<loại>:<mã>" (bộ trình chiếu, media, Kinh Thánh).
 enum LibraryDrag {
     static let prefix = "trinhchieu:"
+    static let presentationPrefix = prefix + "presentation:"
+    private static let mediaPrefix = prefix + "media:"
+    private static let slidePrefix = prefix + "slide:"
+
+    /// Mã media trong các mã kéo: thẻ media (mã trần) hay dòng media ở Thư viện. Thẻ Cảnh, bài, trang, Nguồn vào… (mã
+    /// có loại đứng trước dấu hai chấm) bị bỏ, để chỗ nhận media không coi chúng là một media lạ.
+    static func mediaIDs(in payloads: [String]) -> [MediaID] {
+        payloads.compactMap { payload in
+            let value = payload.hasPrefix(mediaPrefix) ? String(payload.dropFirst(mediaPrefix.count)) : payload
+            return value.isEmpty || value.contains(":") ? nil : MediaID(value)
+        }
+    }
+
+    /// Mã kéo của một thẻ trang: "trinhchieu:slide:<mã bài>|<mã trang>" (T1.31, thả lên nút Cảnh).
+    static func slidePayload(presentationID: UUID, slideID: UUID) -> String {
+        slidePrefix + presentationID.uuidString + "|" + slideID.uuidString
+    }
+
+    static func slide(from payload: String) -> (presentationID: UUID, slideID: UUID)? {
+        guard payload.hasPrefix(slidePrefix) else { return nil }
+        let parts = payload.dropFirst(slidePrefix.count).split(separator: "|").map { UUID(uuidString: String($0)) }
+        guard parts.count == 2, let presentationID = parts[0], let slideID = parts[1] else { return nil }
+        return (presentationID, slideID)
+    }
 
     static func payload(for row: LibraryRow) -> String? {
         switch row.source {
         case .presentation(let id, _):
-            return prefix + "presentation:" + id.uuidString
+            return presentationPrefix + id.uuidString
         case .media(let id):
-            return prefix + "media:" + id.rawValue
+            return mediaPrefix + id.rawValue
         case .scripture(let translation, let reference):
             return prefix + "scripture:" + translation + "|" + reference
         case .planItem, nil:

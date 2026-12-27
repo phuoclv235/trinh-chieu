@@ -83,7 +83,7 @@ struct FuzzRandom: RandomNumberGenerator {
                 id: id, kind: .video, originalName: id.rawValue, fileExtension: "mp4", duration: 30,
                 importedAt: imported, endAction: action, hasAudio: true)
         }
-        // T1.30: bài hát, một clip và một ảnh có Cảnh đi kèm; một clip có Cảnh đã xoá.
+        // T1.31: bài hát, một clip và một ảnh có Cảnh đi kèm; một clip có Cảnh đã xoá.
         let attachedIDs = OutputLook.BuiltIn.allCases.map(\.id)
         library.provider.presentations[library.song.id]?.lookID = attachedIDs[1]
         library.provider.mediaInfos[library.media]?.lookID = attachedIDs[2]
@@ -667,7 +667,7 @@ struct FuzzFailure: CustomStringConvertible {
             // TA.6: nhịp trang chỉ sống cùng lần phát của nó.
             return "nhịp trang theo lần phát \(run.playbackID) mà lớp Âm thanh là \(String(describing: state.audio))"
         }
-        // T1.30: mỗi thứ mang Cảnh đi kèm một bản ghi; lớp có bản ghi thì còn media ghim; tối đa một nguồn chiếu.
+        // T1.31: mỗi thứ mang Cảnh đi kèm một bản ghi; lớp có bản ghi thì còn media ghim; tối đa một nguồn chiếu.
         let owners = state.attachedLooks.map(\.owner)
         if Set(owners).count != owners.count {
             return "Cảnh đi kèm ghi hai lần cho một thứ: \(state.attachedLooks)"

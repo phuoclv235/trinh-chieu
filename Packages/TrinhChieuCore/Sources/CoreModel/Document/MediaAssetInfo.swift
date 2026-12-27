@@ -56,7 +56,7 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
     public var role: MediaRole?
     /// Mốc trên video (N3b, ĐC10), tối đa ``MediaCue/maxCues``. `nil`: không có mốc, không ghi ra tệp.
     public var cues: [MediaCue]?
-    /// Cảnh đi kèm (T1.30): Màn LED đổi sang Cảnh này khi media lên màn, trả lại khi media rời màn. `nil`: không có,
+    /// Cảnh đi kèm (T1.31): Màn LED đổi sang Cảnh này khi media lên màn, trả lại khi media rời màn. `nil`: không có,
     /// không ghi ra tệp.
     public var lookID: UUID?
 

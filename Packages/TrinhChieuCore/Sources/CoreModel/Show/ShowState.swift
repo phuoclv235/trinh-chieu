@@ -70,7 +70,7 @@ public struct ShowState: Sendable, Equatable {
     /// Cảnh Màn LED trước khi bật Zoom đổi sang ``ShowSettings/zoomLookID`` (Phuoc 2026-12-16 chọn A): tắt Zoom thì
     /// trả về. `nil`: không có gì để trả. Khôi phục sau crash.
     public var zoomLookRestore: ZoomLookRestore?
-    /// Cảnh đi kèm đang mượn Màn LED (T1.30), theo thứ tự lên màn. Rỗng: không có gì để trả. Khôi phục sau crash.
+    /// Cảnh đi kèm đang mượn Màn LED (T1.31), theo thứ tự lên màn. Rỗng: không có gì để trả. Khôi phục sau crash.
     public var attachedLooks: [AttachedLookRestore] = []
     /// Lần tới giờ bắt đầu của chương trình gần nhất đã xử lý khi mục đang chiếu có hành vi "khi tới giờ" (TD.6):
     /// để không làm lại, và để màn điều khiển báo "Đã tới giờ nhóm". `nil`: chưa có.

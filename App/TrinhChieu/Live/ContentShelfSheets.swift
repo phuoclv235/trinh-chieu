@@ -164,6 +164,9 @@ struct LibraryPresentationMenu: View {
             }
         }
         QuickPinButton(target: .document(id))
+        AttachedLookMenu(
+            subject: .presentation(id),
+            onSendKeeping: showsEdit ? { environment.sendPresentationKeepingLook(id) } : nil)
         if presentation?.kind == .song, environment.songHasTranslation(id) {
             Toggle(
                 isOn: Binding(

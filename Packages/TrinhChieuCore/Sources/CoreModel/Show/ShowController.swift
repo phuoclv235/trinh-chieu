@@ -75,7 +75,7 @@ public enum IgnoreReason: Sendable, Equatable {
     /// hết giờ" một lần, vì không có lần trước để thấy đồng hồ đi qua 0.
     @ObservationIgnored private var ledCountdownCatchUp = false
     /// Lệnh đang xử lý đã tự đặt Cảnh Màn LED (nút Cảnh, mục chương trình, hành động): Cảnh đi kèm của media lên cùng
-    /// lệnh nhường (T1.30).
+    /// lệnh nhường (T1.31).
     @ObservationIgnored private var programLookChosen = false
     /// Cảnh Màn LED cuối cùng lệnh đang xử lý đã ghi nhật ký, để Cảnh đi kèm không ghi trùng.
     @ObservationIgnored private var programLookLogged: UUID?
@@ -215,7 +215,7 @@ public enum IgnoreReason: Sendable, Equatable {
         return result
     }
 
-    /// "Chiếu lần này, giữ Cảnh đang có" (T1.30): như ``send(_:)`` nhưng bỏ qua Cảnh đi kèm của thứ lên màn. Cảnh riêng
+    /// "Chiếu lần này, giữ Cảnh đang có" (T1.31): như ``send(_:)`` nhưng bỏ qua Cảnh đi kèm của thứ lên màn. Cảnh riêng
     /// của mục và hành động vẫn chạy.
     @discardableResult public func sendKeepingLook(_ command: ShowCommand) -> CommandResult {
         ignoresAttachedLook = true
@@ -724,7 +724,7 @@ public enum IgnoreReason: Sendable, Equatable {
         guard let record = state.itemRestore else {
             return []
         }
-        // Gỡ khỏi chuỗi mượn Cảnh khi bản ghi còn trong trạng thái (T1.30): media lên sau đang giữ Màn LED thì nhận
+        // Gỡ khỏi chuỗi mượn Cảnh khi bản ghi còn trong trạng thái (T1.31): media lên sau đang giữ Màn LED thì nhận
         // Cảnh trước của mục, để khi rời lớp không trả về Cảnh của mục đã rời.
         let look = state.unlinkProgramLook(.item)
         state.itemRestore = nil
@@ -1793,7 +1793,7 @@ public enum IgnoreReason: Sendable, Equatable {
         }
     }
 
-    // MARK: - Cảnh đi kèm (T1.30)
+    // MARK: - Cảnh đi kèm (T1.31)
 
     /// Bài `source` sắp lên màn: bài trước trả Cảnh. Trả về Cảnh đi kèm bài này sẽ đặt; `nil` khi vẫn trong bài, chiếu
     /// trần (⌥), mục có Cảnh riêng, hay Cảnh đã xoá.

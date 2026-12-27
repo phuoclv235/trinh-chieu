@@ -3,7 +3,7 @@ import Testing
 
 @testable import CoreModel
 
-/// Thư viện cho test Cảnh đi kèm (T1.30): bài hát và bộ "Ngắn" gắn Cảnh, ba media (hai clip, một ảnh), Nguồn Zoom.
+/// Thư viện cho test Cảnh đi kèm (T1.31): bài hát và bộ "Ngắn" gắn Cảnh, ba media (hai clip, một ảnh), Nguồn Zoom.
 @MainActor struct AttachedLookWorld {
     let library = SampleLibrary()
     let sink = RecordingSink()
@@ -74,7 +74,7 @@ import Testing
     }
 }
 
-@MainActor @Suite("T1.30: Cảnh đi kèm khi chiếu")
+@MainActor @Suite("T1.31: Cảnh đi kèm khi chiếu")
 struct AttachedLookTests {
     typealias World = AttachedLookWorld
 

@@ -305,6 +305,7 @@ struct CompactLibrary: View {
             .onTapGesture(count: 2) { onAdd?(row) }
             .simultaneousGesture(TapGesture().onEnded { select(row) })
             .libraryDrag(row)
+            .libraryLookDrop(row, environment: environment)
             .contextMenu {
                 if case .presentation(let id, _)? = row.source {
                     LibraryPresentationMenu(id: id, renaming: $renaming, trashing: $trashing)
@@ -613,6 +614,7 @@ struct LibraryRowView: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
+                LibraryRowLookMark(presentationID: row.presentationID)
             }
             .frame(height: Self.height)
             if isSelected, let detail = row.detail, !detail.isEmpty {
