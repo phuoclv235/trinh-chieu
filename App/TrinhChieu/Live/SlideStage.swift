@@ -58,7 +58,8 @@ struct SlideStage: View {
                             return environment.dropOnSlide(
                                 sequence, index: index, payload: payload, holdsOption: option)
                         },
-                        extraMenu: { environment.slideCardMenu(sequence, index: $0) }
+                        extraMenu: { environment.slideCardMenu(sequence, index: $0) },
+                        dragPayload: { environment.slideDragPayload(sequence, index: $0) }
                     ) { index, bare in
                         environment.goLive(source, slideIndex: index, runActions: !bare)
                     }

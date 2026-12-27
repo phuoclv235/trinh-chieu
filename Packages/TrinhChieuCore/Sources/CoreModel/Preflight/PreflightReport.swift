@@ -39,7 +39,7 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         /// bỏ qua. `subject` là `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>` (thiết bị ngoài không có trên máy, N11),
         /// `lightScene:<mã>` (Cảnh đèn đã xoá, TL.8) hoặc `lightBase:<mã>` (nhả một Cảnh đèn nền, TL.8). Media đã mất đi theo ``missingMedia``.
         case brokenItemAction
-        /// Cảnh đi kèm (T1.30) của bài hay media trong mục đã xoá: lên màn thì giữ Cảnh đang chiếu. `subject` là mã Cảnh.
+        /// Cảnh đi kèm (T1.31) của bài hay media trong mục đã xoá: lên màn thì giữ Cảnh đang chiếu. `subject` là mã Cảnh.
         case missingAttachedLook
         /// Thời lượng dự kiến cộng lại vượt giờ kết thúc dự kiến.
         case overPlannedTime

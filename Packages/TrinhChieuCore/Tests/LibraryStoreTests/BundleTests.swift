@@ -235,7 +235,7 @@ struct BundleTests {
         await store.close()
     }
 
-    @Test("Gói bộ trình chiếu mang theo Cảnh đi kèm của bài và của media trong bài (T1.30)")
+    @Test("Gói bộ trình chiếu mang theo Cảnh đi kèm của bài và của media trong bài (T1.31)")
     func presentationBundleCarriesAttachedLooks() async throws {
         let dir = try TemporaryDirectory()
         let clock = FakeClock()

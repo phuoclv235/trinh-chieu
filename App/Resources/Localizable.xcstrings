@@ -72578,6 +72578,303 @@
           }
         }
       }
+    },
+    "Cảnh đi kèm: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look: %@"
+          }
+        }
+      }
+    },
+    "Không có Cảnh đi kèm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No attached look"
+          }
+        }
+      }
+    },
+    "Chiếu lần này, giữ Cảnh đang có": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show this time, keep the current look"
+          }
+        }
+      }
+    },
+    "Chưa ghi được Cảnh đi kèm, thư viện chưa đổi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save the attached look. The library hasn't changed."
+          }
+        }
+      }
+    },
+    "Đã giữ Cảnh đi kèm ở bản nháp. Mở Soạn thảo để Áp dụng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look kept in the draft. Open the editor to apply it."
+          }
+        }
+      }
+    },
+    "Đổi Cảnh khi vào trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch look on this slide"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho cả bài": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to the whole song"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho cả bộ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to the whole deck"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho clip này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to this clip"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho video này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to this video"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho ảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to this image"
+          }
+        }
+      }
+    },
+    "Gắn %@ mục vào Cảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach %@ items to this look"
+          }
+        }
+      }
+    },
+    "Gắn vào Cảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach to this look"
+          }
+        }
+      }
+    },
+    "Đã gỡ Cảnh đi kèm của %@ mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the attached look from %@ items"
+          }
+        }
+      }
+    },
+    "Đã gỡ Cảnh đi kèm của %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the attached look from %@"
+          }
+        }
+      }
+    },
+    "Đã gắn Cảnh “%@”. Áp dụng từ lần chiếu sau.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look “%@”. It applies the next time this is shown."
+          }
+        }
+      }
+    },
+    "Đã gắn %@ mục vào Cảnh “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached %@ items to look “%@”"
+          }
+        }
+      }
+    },
+    "Đã gắn Cảnh “%@” cho %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look “%@” to %@"
+          }
+        }
+      }
+    },
+    "bài %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "song %@"
+          }
+        }
+      }
+    },
+    "bộ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deck %@"
+          }
+        }
+      }
+    },
+    "clip %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clip %@"
+          }
+        }
+      }
+    },
+    "video %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "video %@"
+          }
+        }
+      }
+    },
+    "ảnh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "image %@"
+          }
+        }
+      }
+    },
+    "Đang là Cảnh đi kèm của: %@. Các mục này sẽ giữ Cảnh đang có khi lên màn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached to: %@. These items will keep the current look when shown."
+          }
+        }
+      }
+    },
+    "Đổi Cảnh ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch now"
+          }
+        }
+      }
+    },
+    "Màn LED đổi sang Cảnh này ngay bây giờ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch the LED screen to this look now"
+          }
+        }
+      }
+    },
+    "Màn LED sẽ trả về Cảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The LED screen will return to this look"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

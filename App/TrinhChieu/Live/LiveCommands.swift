@@ -6,7 +6,7 @@ import os
 /// Thao tác của chế độ Trực tiếp. Mọi thao tác lên màn đi qua `ShowController.send` (qua ``AppEnvironment/send(_:)``).
 /// Nơi giữ bước hoàn tác của chế độ Trực tiếp (G3, ``UndoOrder``).
 enum UndoSlot: Hashable, Sendable {
-    case presentation, template, plan, playlist, mediaRole, mediaDelete, slideEdit
+    case presentation, template, plan, playlist, mediaRole, mediaDelete, slideEdit, attachedLook
     /// Chồng hoàn tác của chương trình đang mở.
     case planEdit
     /// Thay đổi gần nhất của Claude ngoài chương trình đang mở (K7, ``AgentUndo``).
@@ -303,7 +303,8 @@ extension AppEnvironment {
     }
 
     private static let undoFallback: [UndoSlot] = [
-        .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .planEdit, .agent,
+        .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .attachedLook,
+        .planEdit, .agent,
     ]
 
     /// Menu Sửa của cửa sổ chính (đề xuất 57): tên việc `⌘Z` sẽ hoàn tác và `⇧⌘Z` sẽ làm lại, cùng thứ tự với
@@ -330,6 +331,7 @@ extension AppEnvironment {
         case .mediaRole: mediaRoleUndo != nil
         case .mediaDelete: mediaDeleteUndo != nil
         case .slideEdit: slideEditUndo != nil
+        case .attachedLook: attachedLookUndo != nil
         case .planEdit: planEditing.editor?.undoTarget != nil
         case .agent: agentUndo != nil
         }
@@ -344,6 +346,7 @@ extension AppEnvironment {
         case .mediaRole: String(localized: "Chuyển ngăn media")
         case .mediaDelete: String(localized: "Xoá media")
         case .slideEdit: String(localized: "Sửa trang")
+        case .attachedLook: String(localized: "Cảnh đi kèm")
         case .planEdit: planEditing.editor?.undoActionName ?? String(localized: "Sửa chương trình")
         case .agent: String(localized: "Thay đổi của Claude")
         }
@@ -358,6 +361,7 @@ extension AppEnvironment {
         case .mediaRole: return undoMediaRole()
         case .mediaDelete: return undoMediaDelete()
         case .slideEdit: return undoSlideAttach()
+        case .attachedLook: return undoAttachedLook()
         case .planEdit: return undoPlan()
         case .agent: return undoAgentChange()
         }

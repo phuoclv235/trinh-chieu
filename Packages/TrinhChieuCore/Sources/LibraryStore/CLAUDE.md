@@ -38,6 +38,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryFiles.swift` | `LibraryLayout`, `FileTimestamp`, `Date` (mở rộng), `FileFingerprint`, `AtomicFile`, `WriteGate`, ...: Đường dẫn trong thư mục thư viện (`docs/dinh-dang-tep.md` mục 1). |
 | `LibraryLoader.swift` | `LibraryLoader`, `TrashNaming`: Đọc toàn bộ thư mục thư viện ngoài luồng chính (quy tắc 1 của T1.3). |
 | `LibraryModels.swift` | `LibraryDocumentKind`, `LoadProblem`, `LibraryChange`, `TrashTicket`, `ConflictResolution`, `PortableBundleKind`, ...: Loại tài liệu có mã UUID, mỗi tài liệu một tệp JSON trong thư mục riêng. |
+| `LibraryStore+AttachedLook.swift` | `AttachedLookUsers`, `LibraryStore` (mở rộng): Nơi đang dùng một Cảnh làm Cảnh đi kèm (T1.31): tên bài, bộ trình chiếu và media, xếp theo tên. |
 | `LibraryStore+Bundle.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Conflicts.swift` | `ConflictFile`, `ConflictOutcome`, `LibraryStore` (mở rộng): Một tệp `<uuid>.conflict-<thời điểm>[-n].json` chờ xử lý (TS.2). |
 | `LibraryStore+EverythingSearch.swift` | `LibraryStore` (mở rộng): Tìm mọi thứ (`⌘F`) trên chỉ mục của thư viện. |

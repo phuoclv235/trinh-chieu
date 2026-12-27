@@ -509,6 +509,7 @@ struct MediaPanel: View {
                     MediaCard(info: info, playlists: playlists) {
                         send(info)
                     }
+                    .attachedLookDrop(on: .media(info.id), environment: environment)
                     .overlay { RevealFlash(active: revealFlash == info.id) }
                     .overlay { KeySelectionRing(active: hasKeys && keySelection == info.id) }
                 }
@@ -521,22 +522,27 @@ struct MediaPanel: View {
 
     /// Thẻ trong danh sách phát: thả thẻ khác lên để đổi thứ tự (hoặc thêm media kéo từ chỗ khác).
     @ViewBuilder private func playlistCell(_ row: MediaPlaylistRow, playlist: MediaPlaylist) -> some View {
-        Group {
-            switch row {
-            case .media(let info):
-                MediaCard(info: info, playlists: playlists, inPlaylist: playlist.id) {
-                    environment.sendMediaCard(info, inPlaylist: playlist.id)
-                }
-            case .removed(let id):
-                RemovedMediaCard(mediaID: id, playlistID: playlist.id)
+        switch row {
+        case .media(let info):
+            MediaCard(info: info, playlists: playlists, inPlaylist: playlist.id) {
+                environment.sendMediaCard(info, inPlaylist: playlist.id)
             }
+            .attachedLookDrop(on: .media(info.id), environment: environment) {
+                reorder($0, onto: row.id, playlist: playlist)
+            }
+        case .removed(let id):
+            RemovedMediaCard(mediaID: id, playlistID: playlist.id)
+                .dropDestination(for: String.self) { values, _ in
+                    reorder(LibraryDrag.mediaIDs(in: values), onto: row.id, playlist: playlist)
+                }
         }
-        .dropDestination(for: String.self) { values, _ in
-            let dragged = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty && $0 != row.id }
-            guard !dragged.isEmpty else { return false }
-            environment.dropMedia(dragged, onto: row.id, inPlaylist: playlist.id)
-            return true
-        }
+    }
+
+    private func reorder(_ media: [MediaID], onto target: MediaID, playlist: MediaPlaylist) -> Bool {
+        let dragged = media.filter { $0 != target }
+        guard !dragged.isEmpty else { return false }
+        environment.dropMedia(dragged, onto: target, inPlaylist: playlist.id)
+        return true
     }
 
     /// Bấm thẻ: lên lớp của ngăn media đó (``AppEnvironment/sendMediaCard(_:)``).
@@ -821,7 +827,7 @@ private struct RoleDropModifier: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let role {
             content.dropDestination(for: String.self) { values, _ in
-                let media = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty }
+                let media = LibraryDrag.mediaIDs(in: values)
                 guard !media.isEmpty else { return false }
                 environment.setMediaRole(media, role)
                 return true
@@ -1044,7 +1050,7 @@ private struct MediaDropModifier: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let onDrop {
             content.dropDestination(for: String.self) { values, _ in
-                let media = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty }
+                let media = LibraryDrag.mediaIDs(in: values)
                 guard !media.isEmpty else { return false }
                 onDrop(media)
                 return true
@@ -1220,6 +1226,9 @@ struct MediaCard: View {
                         .foregroundStyle(Palette.text3)
                 }
             }
+            if let lookID = info.lookID {
+                AttachedLookBadge(lookID: lookID)
+            }
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
@@ -1303,6 +1312,9 @@ struct MediaCard: View {
                 } label: {
                     Text("Chuyển sang")
                 }
+                AttachedLookMenu(
+                    subject: .media(info.id),
+                    onSendKeeping: isLive || isMissing ? nil : { environment.keepingCurrentLook(onSend) })
                 Divider()
             }
             if info.kind == .video && !info.isGeneratedBackground {
@@ -1773,7 +1785,7 @@ private struct AudioRow: View {
         .draggable(info.id.rawValue)
         .dropDestination(for: String.self) { values, _ in
             guard let playlistID else { return false }
-            let dragged = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty && $0 != info.id }
+            let dragged = LibraryDrag.mediaIDs(in: values).filter { $0 != info.id }
             guard !dragged.isEmpty else { return false }
             environment.dropMedia(dragged, onto: info.id, inPlaylist: playlistID)
             return true
