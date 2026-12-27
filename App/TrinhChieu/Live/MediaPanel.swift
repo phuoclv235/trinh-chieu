@@ -157,17 +157,17 @@ struct MediaPanel: View {
             }
         }
         // Kéo tệp hoặc thư mục từ Finder vào: nhập vào thư viện, vào ngăn đang mở (và danh sách đang chọn).
-        .dropDestination(for: URL.self) { urls, _ in
-            // Gói mang đi thả vào đây cũng mở hộp Mở gói (G2), không nhập như media.
-            if environment.openDroppedBundle(urls) { return true }
-            let files = urls.filter { $0.isFileURL && !BundleOpenSheet.isBundle($0) }
-            guard !files.isEmpty else { return false }
-            let playlist = selection.playlistID
-            let role = tab.role
-            Task { await environment.reportImport(files, playlist: playlist, role: role) }
-            return true
-        } isTargeted: {
-            isDropTargeted = $0
+        .overlay {
+            FileDropCatcher(isTargeted: $isDropTargeted) { urls in
+                // Gói mang đi thả vào đây cũng mở hộp Mở gói (G2), không nhập như media.
+                if environment.openDroppedBundle(urls) { return true }
+                let files = urls.filter { !BundleOpenSheet.isBundle($0) }
+                guard !files.isEmpty else { return false }
+                let playlist = selection.playlistID
+                let role = tab.role
+                Task { await environment.reportImport(files, playlist: playlist, role: role) }
+                return true
+            }
         }
         .sheet(
             item: Binding(
