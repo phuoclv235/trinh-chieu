@@ -981,7 +981,8 @@ private struct MediaDropModifier: ViewModifier {
                     guard target != .clip else { return false }
                     return environment.toggleCaptureSource(id, on: target.layer)
                 }
-                return environment.putMedia(MediaID(value), on: target)
+                guard let id = LibraryDrag.mediaIDs(in: [value]).first else { return false }
+                return environment.putMedia(id, on: target)
             } isTargeted: {
                 isTargeted = $0
             }

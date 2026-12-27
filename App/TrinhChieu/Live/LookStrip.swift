@@ -22,6 +22,7 @@ struct LookStrip: View {
         let all = environment.availableLooks(for: .program)
         let shown = environment.stripLooks()
         let current = environment.currentLookID(for: .program)
+        let awaiting = environment.lookAwaitingReturn
         let extra = shown.contains { $0.id == current } ? [] : all.filter { $0.id == current }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -42,7 +43,7 @@ struct LookStrip: View {
                     ForEach(Array((shown + extra).enumerated()), id: \.element.id) { index, look in
                         LookTile(
                             look: look, number: index < min(9, shown.count) ? index + 1 : nil,
-                            isOnAir: look.id == current, compact: compact,
+                            isOnAir: look.id == current, returnsHere: look.id == awaiting, compact: compact,
                             select: {
                                 // T1.28: giữ ⌥ bấm là Xem thử Cảnh trên LED, LED chưa đổi.
                                 if NSEvent.modifierFlags.contains(.option) {
@@ -123,8 +124,12 @@ struct LookStrip: View {
     private func delete(_ look: OutputLook) {
         let alert = NSAlert()
         alert.messageText = UIText.s("Xoá cảnh \u{201C}%@\u{201D}?", "\(look.name)")
-        alert.informativeText = String(
-            localized: "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn.")
+        let users = environment.library?.attachedLookUsers(of: look.id)
+        let notes: [String?] = [
+            String(localized: "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn."),
+            users.flatMap(AttachedLookText.deleteNote),
+        ]
+        alert.informativeText = notes.compactMap { $0 }.joined(separator: "\n\n")
         alert.addButton(withTitle: String(localized: "Xoá cảnh"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         alert.buttons.first?.hasDestructiveAction = true
@@ -144,6 +149,8 @@ private struct LookTile: View {
     let look: OutputLook
     let number: Int?
     let isOnAir: Bool
+    /// Bài hay clip đang mượn Màn LED rời màn thì về Cảnh này (T1.30): viền đứt.
+    let returnsHere: Bool
     let compact: Bool
     let select: () -> Void
     let edit: () -> Void
@@ -158,6 +165,11 @@ private struct LookTile: View {
     /// Phím của ô theo bảng phím (`⌃⌥1` mặc định); đã gỡ thì không có.
     private var keyLabel: String? {
         number.flatMap { environment.keyLabel(.look($0 - 1)) }
+    }
+
+    private var helpText: String {
+        let name = keyLabel.map { "\(look.name) (\($0))" } ?? look.name
+        return returnsHere ? name + "\n" + String(localized: "Màn LED sẽ trả về Cảnh này") : name
     }
 
     var body: some View {
@@ -181,7 +193,9 @@ private struct LookTile: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOnAir ? Palette.accent : Palette.lineStrong, lineWidth: isOnAir ? 2 : 1)
+                    .strokeBorder(
+                        isOnAir ? Palette.accent : (returnsHere ? Palette.text3 : Palette.lineStrong),
+                        style: StrokeStyle(lineWidth: isOnAir ? 2 : 1, dash: returnsHere && !isOnAir ? [4, 3] : []))
             )
             .overlay(alignment: .topTrailing) {
                 if let number {
@@ -199,11 +213,15 @@ private struct LookTile: View {
         .popover(isPresented: environment.previewTrialBinding(.look(look.id)), arrowEdge: .bottom) {
             PreviewTrialPopover().environment(environment)
         }
-        .help(Text(verbatim: keyLabel.map { "\(look.name) (\($0))" } ?? look.name))
+        .help(Text(verbatim: helpText))
         .accessibilityLabel(Text(verbatim: UIText.s("Cảnh %@", "\(look.name)")))
         .accessibilityAddTraits(isOnAir ? .isSelected : [])
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
-        .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString)
+        // T1.30: thả lên thẻ media, dòng bài là Cảnh đi kèm; ngược lại, nút này nhận thẻ media, dòng bài, thẻ trang.
+        .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString) {
+            LookDragPreview(look: look)
+        }
+        .lookTileDrop(look, environment: environment)
         .contextMenu {
             AttachToItemMenuItem(attachment: .look(look.id))
             AttachToSlideMenuItems(attachment: .look(look.id))

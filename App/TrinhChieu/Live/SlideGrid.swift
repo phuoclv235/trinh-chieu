@@ -31,6 +31,8 @@ struct SlideGrid: NSViewRepresentable {
     var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
     /// Mục chuột phải thêm của thẻ: gỡ nền riêng, hành động của trang (T1.29).
     var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
+    /// Mã kéo của thẻ (T1.30): nắm hàng số trang, nhãn dưới hình mà kéo lên nút Cảnh. `nil`: thẻ không kéo được.
+    var dragPayload: (@MainActor (Int) -> String?)?
     /// Chỉ số thẻ và `bare` (giữ `⌥`: chiếu trần).
     let onActivate: @MainActor (Int, Bool) -> Void
 
@@ -66,6 +68,7 @@ struct SlideGrid: NSViewRepresentable {
     private var dropHint: (@MainActor (Int, String, Bool) -> String?)?
     private var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
     private var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
+    private var dragPayload: (@MainActor (Int) -> String?)?
 
     func makeScrollView() -> NSScrollView {
         let collection = SlideCollectionView()
@@ -97,6 +100,7 @@ struct SlideGrid: NSViewRepresentable {
         dropHint = grid.dropHint
         onDrop = grid.onDrop
         extraMenu = grid.extraMenu
+        dragPayload = grid.dragPayload
         if thumbnails !== grid.thumbnails {
             thumbnails = grid.thumbnails
         }
@@ -163,6 +167,7 @@ struct SlideGrid: NSViewRepresentable {
                 self?.onDrop?(index, payload, option) ?? false
             }
             cardItem.cardView.extraMenu = { [weak self] index in self?.extraMenu?(index) ?? [] }
+            cardItem.cardView.dragPayload = { [weak self] index in self?.dragPayload?(index) }
         }
         return item
     }
@@ -300,6 +305,10 @@ final class SlideCardView: NSView {
     var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
     /// Mục trình đơn thêm của thẻ (gỡ nền riêng, hành động của trang).
     var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
+    /// Mã kéo của trang (T1.30); `nil` là không kéo được.
+    var dragPayload: (@MainActor (Int) -> String?)?
+    /// Lần nhấn ở hàng số trang, nhãn đang chờ: kéo thì thành kéo thẻ, nhả tại chỗ thì lên màn như bấm.
+    private var pendingPress: (event: NSEvent, payload: String)?
 
     private let frameView = FlippedView()
     /// Viền cam đứt khi thẻ đang kéo thả được lên trang (mẫu mục 2).
@@ -320,6 +329,8 @@ final class SlideCardView: NSView {
     private let groupLabel = NSTextField(labelWithString: "")
 
     private var card: SlideCard?
+    /// Ảnh thu nhỏ đang hiện, cho hình đi theo con trỏ khi kéo thẻ.
+    private var shownImage: CGImage?
     private var isTextOnly = false
     private var state: State = .normal
     private var isHovered = false
@@ -437,6 +448,7 @@ final class SlideCardView: NSView {
     }
 
     func setImage(_ image: CGImage?) {
+        shownImage = image
         imageView.layer?.contents = image
         fallbackText.isHidden = image != nil
     }
@@ -614,8 +626,57 @@ final class SlideCardView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        // T1.30: bấm hình là lên màn ngay lúc nhấn, không chờ xem có kéo không (độ trễ bấm thẻ). Muốn kéo trang lên
+        // nút Cảnh thì nắm hàng số trang, nhãn dưới hình: chỗ này chờ nhả chuột mới lên màn.
+        if let card, isHandle(convert(event.locationInWindow, from: nil)), let payload = dragPayload?(card.index) {
+            pendingPress = (event, payload)
+            return
+        }
         // Giữ ⌥: chiếu trần, không chạy hành động theo trang (TD.4).
         activate(bare: event.modifierFlags.contains(.option))
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let press = pendingPress else { return }
+        let start = press.event.locationInWindow
+        let moved = hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y)
+        guard moved >= Self.dragThreshold else { return }
+        pendingPress = nil
+        let item = NSDraggingItem(pasteboardWriter: press.payload as NSString)
+        item.setDraggingFrame(frameView.frame, contents: dragImage())
+        beginDraggingSession(with: [item], event: press.event, source: self)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        guard pendingPress != nil else { return }
+        pendingPress = nil
+        guard bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+        activate(bare: event.modifierFlags.contains(.option))
+    }
+
+    private static let dragThreshold: CGFloat = 4
+
+    /// Hàng số trang, nhãn dưới hình.
+    private func isHandle(_ point: NSPoint) -> Bool {
+        point.y > frameView.frame.maxY
+    }
+
+    /// Hình trang mờ đi theo con trỏ; chưa có ảnh thu nhỏ thì là ô xám.
+    private func dragImage() -> NSImage {
+        let size = frameView.frame.size
+        guard size.width > 0, size.height > 0 else { return NSImage() }
+        let picture = shownImage.map { NSImage(cgImage: $0, size: size) }
+        let image = NSImage(size: size)
+        image.lockFocus()
+        let rect = NSRect(origin: .zero, size: size)
+        if let picture {
+            picture.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 0.8)
+        } else {
+            NSColor.darkGray.withAlphaComponent(0.8).setFill()
+            rect.fill()
+        }
+        image.unlockFocus()
+        return image
     }
 
     override func accessibilityPerformPress() -> Bool {
@@ -626,6 +687,7 @@ final class SlideCardView: NSView {
     /// Thẻ cũ được dùng lại cho trang khác.
     func resetForReuse() {
         isHovered = false
+        pendingPress = nil
         setDropText(nil)
         setImage(nil)
         setCountdown(nil)
@@ -728,6 +790,15 @@ final class SlideCardView: NSView {
         dropLabel.fill = NSColor(Palette.accent).cgColor
         dropLabel.isHidden = text == nil
         needsLayout = true
+    }
+}
+
+/// Thẻ trang là nguồn kéo (T1.30): chỉ trong ứng dụng, luôn là bản chép (trang không rời khỏi bài).
+extension SlideCardView: NSDraggingSource {
+    func draggingSession(
+        _ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext
+    ) -> NSDragOperation {
+        context == .withinApplication ? .copy : []
     }
 }
 

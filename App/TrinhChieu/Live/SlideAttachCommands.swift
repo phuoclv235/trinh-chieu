@@ -11,6 +11,10 @@ struct SlideAttachNotice: Identifiable, Equatable {
     let id = UUID()
     var text: String
     var canUndo: Bool
+    /// Lời báo của Cảnh đi kèm (T1.30): "Hoàn tác" trả Cảnh đi kèm cũ, không đụng lần sửa trang trước đó.
+    var undoesAttachedLook = false
+    /// Thứ vừa gắn đang trên màn: hiện nút "Đổi Cảnh ngay" cho Cảnh này.
+    var applyLookID: UUID?
 }
 
 /// Gắn thẻ media, Cảnh, Cảnh đèn vào một trang từ màn Trực tiếp (T1.29, đặc tả mục 4): thả lên thẻ trang, hoặc chuột
@@ -211,6 +215,23 @@ extension AppEnvironment {
         let openEditor: @MainActor () -> Void = { [weak self] in
             self?.requestEdit(target.presentationID)
         }
+        // T1.30: đường chuột phải cho việc kéo thẻ trang lên nút Cảnh.
+        let currentLook = slide.actions.lazy.compactMap { action -> UUID? in
+            if case .setLook(.program, let lookID) = action { return lookID }
+            return nil
+        }.first
+        var looks: [SlideCardMenuEntry] = []
+        for look in availableLooks(for: .program) {
+            var attach: (@MainActor () -> Void)?
+            if !locked, look.id != currentLook {
+                attach = { [weak self] in
+                    self?.attachToSlide(.action(.setLook(.program, lookID: look.id)), target: target)
+                }
+            }
+            looks.append(SlideCardMenuEntry(title: look.name, action: attach))
+        }
+        entries.append(
+            SlideCardMenuEntry(title: String(localized: "Đổi Cảnh khi vào trang"), action: nil, children: looks))
         entries.append(SlideCardMenuEntry(title: String(localized: "Mở trong Soạn thảo"), action: openEditor))
         return entries
     }
@@ -311,18 +332,32 @@ struct AttachToSlideMenuItems: View {
     }
 }
 
-/// Lời báo ở đáy lưới trang sau khi gắn (T1.29), tự ẩn sau 6 giây.
+/// Lời báo ở đáy lưới trang sau khi gắn (T1.29), tự ẩn sau 6 giây. Khung Thư viện trong trình soạn dùng lại cho Cảnh đi
+/// kèm (T1.30), nút xuống dòng dưới vì khung hẹp (`stacked`).
 struct SlideAttachNoticeBar: View {
     let notice: SlideAttachNotice
+    var stacked = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text(verbatim: notice.text).font(Typography.control).foregroundStyle(Palette.text).lineLimit(2)
-            if notice.canUndo {
-                Button("Hoàn tác") { _ = environment.undoSlideAttach() }
+        let layout =
+            stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            Text(verbatim: notice.text).font(Typography.control).foregroundStyle(Palette.text)
+                .lineLimit(stacked ? 4 : 2)
+            HStack(spacing: 10) {
+                if let lookID = notice.applyLookID {
+                    Button("Đổi Cảnh ngay") { environment.applyNoticeLook(lookID) }
+                        .buttonStyle(ControlButtonStyle(kind: .standard, small: true))
+                        .help(Text("Màn LED đổi sang Cảnh này ngay bây giờ"))
+                }
+                if notice.canUndo {
+                    Button("Hoàn tác") {
+                        _ = notice.undoesAttachedLook ? environment.undoAttachedLook() : environment.undoSlideAttach()
+                    }
                     .buttonStyle(.link)
                     .help(Text("Hoàn tác (⌘Z)"))
+                }
             }
         }
         .padding(.horizontal, 12)
