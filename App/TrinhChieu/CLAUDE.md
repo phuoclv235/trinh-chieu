@@ -37,5 +37,6 @@ Không.
 | --- | --- |
 | `AboutCommands.swift` | `AboutCommands`, `AboutPanel`: Mục "Giới thiệu TrinhChieu" trong menu ứng dụng: bảng Giới thiệu chuẩn của macOS, thêm logo và dòng "Sản phẩm của Mục vụ truyền thông Cơ Đốc Oneway" ở phần ghi công. |
 | `TrinhChieuApp.swift` | `TrinhChieuApp`, `AppLaunch`, `AppDelegate`: tách chế độ lúc mở (màn chọn, chế độ đầy đủ, Chế độ máy con, TM.6); hỏi trước khi thoát khi đang chiếu, ghi thư viện và nhật ký buổi nhóm rồi mới thoát. |
+| `UndoMenuCommands.swift` | `UndoMenuTarget`, `FocusedValues` (mở rộng), `UndoMenuCommands`, `UndoMenuTitle`, `UndoMenuAction`: Thay hai mục Hoàn tác, Làm lại mặc định của menu Sửa. |
 
 <!-- /ban-do:tep -->

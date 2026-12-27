@@ -348,6 +348,7 @@ private struct FullModeCommands: Commands {
             SheetExportCommands(environment: environment)
             BundleOpenCommands(environment: environment)
             HelpCommands()
+            UndoMenuCommands()
         }
         OutputCommands(environment: environment)
         LightingCommands(environment: environment)

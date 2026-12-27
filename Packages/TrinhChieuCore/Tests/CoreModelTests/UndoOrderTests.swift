@@ -39,4 +39,17 @@ struct UndoOrderTests {
         order.undone(.song)
         #expect(order.newestFirst(fallback).first == .plan)
     }
+
+    @Test("Bước kế tiếp cho menu Sửa: nơi mới nhất còn bước, bỏ qua nơi có dấu mà đã hết bước")
+    func nextSkipsEmpty() {
+        var order = UndoOrder<Slot>()
+        let fallback: [Slot] = [.song, .media, .plan]
+        #expect(order.next(fallback) { _ in false } == nil)
+        #expect(order.next(fallback) { $0 == .plan } == .plan)
+        order.track(.media, present: true)
+        order.note(.plan)
+        #expect(order.next(fallback) { _ in true } == .plan)
+        // Chồng của chương trình vừa bị thay (mở chương trình khác) nên hết bước dù còn dấu: tới media.
+        #expect(order.next(fallback) { $0 != .plan } == .media)
+    }
 }

@@ -296,13 +296,57 @@ extension AppEnvironment {
     /// `⌘Z` ở chế độ Trực tiếp: hoàn tác thao tác vừa làm nhất (G3), thử lần lượt từ mới tới cũ. Nơi chưa có dấu
     /// (chồng hoàn tác của chương trình có từ trước) đứng sau theo thứ tự cũ.
     func undoNewest() -> Bool {
-        let fallback: [UndoSlot] = [
-            .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .planEdit, .agent,
-        ]
-        for slot in undoOrder.newestFirst(fallback) where undo(slot) {
+        for slot in undoOrder.newestFirst(Self.undoFallback) where undo(slot) {
             return true
         }
         return false
+    }
+
+    private static let undoFallback: [UndoSlot] = [
+        .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .planEdit, .agent,
+    ]
+
+    /// Menu Sửa của cửa sổ chính (đề xuất 57): tên việc `⌘Z` sẽ hoàn tác và `⇧⌘Z` sẽ làm lại, cùng thứ tự với
+    /// ``undoNewest()``. Đọc `undoRevision` để giao diện dựng lại khi một biến `…Undo` đổi.
+    var liveUndoMenu: UndoMenuTarget {
+        _ = undoRevision
+        let plan = planEditing.editor
+        let next = undoOrder.next(Self.undoFallback) { hasUndoStep($0) }
+        return UndoMenuTarget(
+            undoName: next.map(undoName), redoName: plan?.redoTarget == nil ? nil : plan?.redoActionName,
+            canUndo: next != nil, canRedo: plan?.redoTarget != nil
+        ) { [weak self] redo in
+            guard let self else { return }
+            _ = redo ? redoPlan() : undoNewest()
+        }
+    }
+
+    private func hasUndoStep(_ slot: UndoSlot) -> Bool {
+        switch slot {
+        case .presentation: presentationUndo != nil
+        case .template: templateUndo != nil
+        case .plan: planUndo != nil
+        case .playlist: playlistUndo != nil
+        case .mediaRole: mediaRoleUndo != nil
+        case .mediaDelete: mediaDeleteUndo != nil
+        case .slideEdit: slideEditUndo != nil
+        case .planEdit: planEditing.editor?.undoTarget != nil
+        case .agent: agentUndo != nil
+        }
+    }
+
+    private func undoName(_ slot: UndoSlot) -> String {
+        switch slot {
+        case .presentation: String(localized: "Xoá khỏi thư viện")
+        case .template: String(localized: "Xoá mẫu chương trình")
+        case .plan: String(localized: "Xoá chương trình")
+        case .playlist: String(localized: "Xoá danh sách phát")
+        case .mediaRole: String(localized: "Chuyển ngăn media")
+        case .mediaDelete: String(localized: "Xoá media")
+        case .slideEdit: String(localized: "Sửa trang")
+        case .planEdit: planEditing.editor?.undoActionName ?? String(localized: "Sửa chương trình")
+        case .agent: String(localized: "Thay đổi của Claude")
+        }
     }
 
     private func undo(_ slot: UndoSlot) -> Bool {

@@ -53,4 +53,10 @@ public struct UndoOrder<Slot: Hashable & Sendable>: Sendable {
             .map(\.0)
         return stamped + fallback.filter { stamps[$0] == nil }
     }
+
+    /// Nơi đầu tiên theo ``newestFirst(_:)`` còn bước hoàn tác (`hasStep`): bước mà `⌘Z` sẽ hoàn tác, để menu Sửa
+    /// ghi tên việc (đề xuất 57). `nil` khi không nơi nào còn bước.
+    public func next(_ fallback: [Slot], where hasStep: (Slot) -> Bool) -> Slot? {
+        newestFirst(fallback).first(where: hasStep)
+    }
 }
