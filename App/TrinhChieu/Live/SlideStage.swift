@@ -183,6 +183,9 @@ struct SourceHeader: View {
                         onEdit(presentationID)
                     }
                     .keyboardShortcut("e", modifiers: .command)
+                    // Nút không đổi nhãn khi sang bộ khác nên SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi
+                    // xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547 bước 4). Đổi định danh theo bộ để dựng lại.
+                    .id(presentationID)
                 }
                 Spacer(minLength: 0)
                 if let presentationID {
