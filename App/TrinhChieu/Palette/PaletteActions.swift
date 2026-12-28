@@ -165,6 +165,12 @@ extension AppEnvironment {
                     id: .clearZoomRibbon, title: String(localized: "Gỡ Dải Zoom khỏi LED"),
                     keywords: ["remove zoom ribbon", "go dai zoom", "tat dai zoom"], shortcut: nil),
                 PaletteCommand(
+                    id: .clearRoomSpotlight, title: String(localized: "Gỡ tiêu điểm phòng Zoom"),
+                    keywords: [
+                        "remove spotlight", "unspotlight", "spotlight for everyone", "go tieu diem phong",
+                        "tieu diem zoom",
+                    ], shortcut: nil),
+                PaletteCommand(
                     id: .editTheme, title: String(localized: "Sửa mẫu trình bày…"),
                     keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
                 PaletteCommand(
@@ -442,6 +448,7 @@ extension AppEnvironment {
         case .toggleSongTranslation: toggleLiveSongTranslation()
         case .showZoomRibbon: setZoomRibbon(true)
         case .clearZoomRibbon: setZoomRibbon(false)
+        case .clearRoomSpotlight: zoomMeeting.clearRoomSpotlight()
         case .toggleProgramAudio: nodes.toggleProgramAudio(self)
         case .textMotionTheme: setLiveTextMotion(.theme)
         case .textMotionOff: setLiveTextMotion(.off)

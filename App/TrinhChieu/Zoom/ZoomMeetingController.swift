@@ -166,6 +166,68 @@ import os
     /// Người dự thật (không tính các người dự "Oneway Studio" của Hệ thống).
     var guests: [ZoomParticipant] { roster.participants.filter { !$0.isSelf } }
 
+    // MARK: Tiêu điểm phòng Zoom (TZ.20)
+
+    /// Người đang được tiêu điểm cho cả phòng Zoom (theo Zoom, kể cả do chủ phòng đặt từ app Zoom).
+    var roomSpotlight: [UInt32] { client?.spotlight ?? [] }
+    /// Lệnh đang chờ Zoom xác nhận (nút nhấp nháy).
+    var roomSpotlightPending: ZoomRoomSpotlight.Operation? { client?.roomSpotlightPending }
+    /// Lần Zoom từ chối gần nhất, cho lời báo nhẹ.
+    var roomSpotlightFailure: ZoomRoomSpotlight.Failure? { client?.roomSpotlightFailure }
+    /// Lý do mọi nút hồng mờ (chưa vào phòng, Cầu nối cũ, thiếu quyền); `nil` thì bấm được.
+    var roomSpotlightBlocker: ZoomRoomSpotlight.Failure? {
+        ZoomRoomSpotlight.globalBlocker(role: client?.meetingRole, inMeeting: isInMeeting)
+    }
+
+    /// Lý do không đặt được tiêu điểm phòng cho người này (tắt camera, thiếu người bật camera…); `nil` thì được.
+    func personSpotlightBlocker(for id: StageTileID, additive: Bool = false) -> ZoomRoomSpotlight.Failure? {
+        guard case .participant(let user) = id else { return .notAllowed }
+        let operation = ZoomRoomSpotlight.operation(tapping: user, current: roomSpotlight, additive: additive)
+        return ZoomRoomSpotlight.blocker(
+            for: operation, role: client?.meetingRole, inMeeting: isInMeeting, roster: roster, current: roomSpotlight)
+    }
+
+    /// Bấm nút hồng của một người: thay hết, ⌥ thêm, đang hồng thì bỏ. Bị chặn thì hiện lời báo, không gửi.
+    func tapRoomSpotlight(_ id: StageTileID, additive: Bool) {
+        guard case .participant(let user) = id, let client else { return }
+        let operation = ZoomRoomSpotlight.operation(tapping: user, current: roomSpotlight, additive: additive)
+        performRoomSpotlight(operation, client: client)
+    }
+
+    /// Bỏ riêng một người khỏi tiêu điểm phòng.
+    func removeRoomSpotlight(_ id: StageTileID) {
+        guard case .participant(let user) = id, let client else { return }
+        performRoomSpotlight(.remove(user), client: client)
+    }
+
+    /// Gỡ hết tiêu điểm phòng Zoom (nút ở ô Zoom và dải đầu cột Người dự).
+    func clearRoomSpotlight() {
+        guard let client, !roomSpotlight.isEmpty else { return }
+        performRoomSpotlight(.clear, client: client)
+    }
+
+    func dismissRoomSpotlightFailure() {
+        client?.dismissRoomSpotlightFailure()
+        localRoomSpotlightFailure = nil
+    }
+
+    /// Lời báo do kiểm trước (không qua Cầu nối).
+    private(set) var localRoomSpotlightFailure: ZoomRoomSpotlight.Failure?
+
+    /// Lời báo đang hiện: kiểm trước hoặc Zoom từ chối.
+    var roomSpotlightNotice: ZoomRoomSpotlight.Failure? { localRoomSpotlightFailure ?? roomSpotlightFailure }
+
+    private func performRoomSpotlight(_ operation: ZoomRoomSpotlight.Operation, client: ZoomBridgeClient) {
+        if let blocker = ZoomRoomSpotlight.blocker(
+            for: operation, role: client.meetingRole, inMeeting: isInMeeting, roster: roster, current: roomSpotlight)
+        {
+            localRoomSpotlightFailure = blocker
+            return
+        }
+        localRoomSpotlightFailure = nil
+        client.performRoomSpotlight(operation)
+    }
+
     /// Khoá ứng dụng Zoom đã biết trong bộ nhớ (không chạm Keychain).
     static var cachedCredentials: Bool {
         KeychainSecrets.cachedValue(ZoomJWT.clientIDKey) != nil

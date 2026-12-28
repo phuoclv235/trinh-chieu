@@ -22,6 +22,9 @@ enum ZoomBridgeWire {
         var echo: Bool?
         /// Với `audio`: Hệ thống muốn nhận tiếng trộn của phòng (gửi trước `join`).
         var on: Bool?
+        /// Với `roomSpotlight` (TZ.20): `set`, `add`, `remove`, `clear`; `id` là mã người dự (không có với `clear`).
+        var op: String?
+        var id: UInt32?
 
         static func configure(jwt: String, name: String) -> Command {
             Command(cmd: "configure", jwt: jwt, name: name)
@@ -40,6 +43,12 @@ enum ZoomBridgeWire {
 
         static func audio(on: Bool) -> Command {
             Command(cmd: "audio", on: on)
+        }
+
+        /// Tiêu điểm phòng Zoom (TZ.20). Cầu nối trả một tin `roomSpotlight` (`state` `ok` hay `failed` kèm `failure`).
+        /// Cầu nối cũ bỏ qua lệnh lạ: Hệ thống thôi chờ sau ``ZoomRoomSpotlight/replyTimeout``.
+        static func roomSpotlight(op: String, id: UInt32?) -> Command {
+            Command(cmd: "roomSpotlight", op: op, id: id)
         }
 
         static func subscribe(_ streams: [Stream]) -> Command {
@@ -152,7 +161,9 @@ enum ZoomBridgeWire {
         /// đổi phòng của SDK: 14 tới 17).
         var ev: String
         /// Với `status`: `idle`, `loaded`, `joining`, `waitingRoom`, `needsPermission`, `receiving`, `permissionRevoked`,
-        /// `reconnecting`, `ended`, `failed`.
+        /// `reconnecting`, `ended`, `failed`. Với `role` (TZ.20): vai của Cầu nối, `host`, `cohost`, `attendee`. Với
+        /// `roomSpotlight`: `ok` hay `failed` (kèm `failure`: `noPrivilege`, `notEnoughCameras`, `full`, `cameraOff`,
+        /// `notAllowed`, `notSpotlighted`, `sdk`; `code` là mã SDK).
         var state: String?
         /// Với `state == failed`: `kitMissing`, `kitInvalid`, `invalidCredentials`, `meetingNotFound`,
         /// `wrongPasscode`, `sdkOutdated`, `sdk`.

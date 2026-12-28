@@ -223,6 +223,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Zoom/ZoomOAuth.swift` | `ZoomOAuth`, `ZoomAccountProfile`, `ZoomZAKCache`: Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17) |
 | `Zoom/ZoomReceiveFeedback.swift` | `ZoomReceiveFeedback`, `ZoomRejectionGuard`: Đối chiếu kế hoạch nhận với cỡ Cầu nối báo đang chạy thật (tin `streams`, TZ.15 mục 4.4, 4.5). |
 | `Zoom/ZoomRoom.swift` | `ZoomRoom`, `ZoomRoomBook`, `ZoomInvite`, `String` (mở rộng): Phòng Zoom đã lưu (TZ.8): tên gợi nhớ và số phòng. |
+| `Zoom/ZoomRoomSpotlight.swift` | `ZoomRoomSpotlight`: Tiêu điểm phòng Zoom (TZ.20): người được đặt lên khung lớn cho mọi người trong phòng Zoom ("Spotlight for everyone"), tách khỏi Tiêu điểm của Sân khấu trên LED. |
 | `Zoom/ZoomRoster.swift` | `ZoomParticipant`, `ZoomShareSource`, `ZoomRoster`: Danh sách người dự và màn chia sẻ do Cầu nối gửi về. |
 | `Zoom/ZoomSendGovernor.swift` | `ZoomSendTier`, `ZoomSendTuning`, `ZoomSendNotice`, `ZoomSendGovernor`: Bộ điều tiết luồng gửi phụ (TZ.18 mục 3.5): nhường LED khi máy bận. |
 | `Zoom/ZoomSendJoin.swift` | `ZoomJoinIdentity`, `ZoomSendJoinStep`, `ZoomSendJoinPlan`, `ZoomSendRejection`, `ZoomSendLineStatus`, `ZoomSendSummary`: Cách một Cầu nối vào phòng (TZ.18 mục 3.6). |
