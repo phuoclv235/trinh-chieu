@@ -111,6 +111,44 @@ struct ClearFadeTests {
         #expect(harness.controller.state.lastClear == nil)
     }
 
+    @Test("Cắt nốt ngay: chỉ F1 hay phím xoá lần hai mới đổi cutSerial; Đồng hồ, lời nhắn giữa lượt mờ thì không")
+    func cutSerialOnlyOnSecondPress() {
+        let harness = Self.live()
+        #expect(harness.program.cutSerial == nil)
+        harness.controller.send(.clearAll)
+        #expect(harness.program.cutSerial == nil)
+        // Các lần xuất kèm `cut` không liên quan: lượt mờ phải chạy tiếp.
+        harness.controller.send(.setStageMessage("Mời đứng"))
+        #expect(harness.program.transition == .cut)
+        #expect(harness.program.cutSerial == nil)
+        harness.controller.send(.setTimer(1, .countdown(duration: 60)))
+        harness.controller.send(.startTimer(1))
+        #expect(harness.program.cutSerial == nil)
+        harness.controller.send(.clearAll)
+        #expect(harness.program.cutSerial == 1)
+        #expect(harness.sink.outputs.last?.broadcast.cutSerial == 1)
+        #expect(harness.sink.outputs.last?.stage.cutSerial == 1)
+        // Cảnh sau mang tiếp số cũ: không cắt lại, và lần cắt không mất khi cảnh này đè lên trước lúc vẽ.
+        harness.controller.send(.setStageMessage(nil))
+        #expect(harness.program.cutSerial == 1)
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        harness.controller.send(.clearLayer(.slide))
+        #expect(harness.program.cutSerial == 1)
+        harness.controller.send(.clearLayer(.slide))
+        #expect(harness.program.cutSerial == 2)
+    }
+
+    @Test("cutSerial không ghi ra JSON khi chưa cắt lần nào; cảnh cũ giải mã được")
+    func cutSerialCoding() throws {
+        let scene = RenderScene.empty(canvas: .fullHD)
+        let data = try JSONEncoder().encode(scene)
+        #expect(!String(decoding: data, as: UTF8.self).contains("cutSerial"))
+        #expect(try JSONDecoder().decode(RenderScene.self, from: data) == scene)
+        var cut = scene
+        cut.cutSerial = 3
+        #expect(try JSONDecoder().decode(RenderScene.self, from: JSONEncoder().encode(cut)).cutSerial == 3)
+    }
+
     @Test("Đang mờ sau F1, bấm xoá một lớp: cắt ngay lớp đó")
     func layerKeyDuringClearAllCuts() {
         let harness = Self.live()

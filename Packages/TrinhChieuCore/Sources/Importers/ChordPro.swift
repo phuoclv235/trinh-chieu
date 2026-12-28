@@ -73,12 +73,13 @@ public struct ChordProImporter: DocumentImporter {
         }
         guard !presentations.isEmpty else {
             if result.hadChords {
-                throw ImportError.invalidContent(filename: filename, reason: "Tệp chỉ có hợp âm, không có lời.")
+                throw ImportError.invalidContent(
+                    filename: filename, reason: UIText.t("Tệp chỉ có hợp âm, không có lời."))
             }
             throw ImportError.empty(filename: filename)
         }
         if result.hadChords {
-            warnings.append(ImportWarning(filename: filename, message: "Hệ thống đã bỏ hợp âm, chỉ giữ lời."))
+            warnings.append(ImportWarning(filename: filename, message: UIText.t("Hệ thống đã bỏ hợp âm, chỉ giữ lời.")))
         }
         return ImportOutcome(presentations: presentations, warnings: warnings)
     }
@@ -255,7 +256,8 @@ public enum ChordProParser {
                     return
                 }
                 if !trimmed.hasSuffix("}") {
-                    issues.append(.init(line: number, message: "Chỉ thị thiếu dấu “}”; Hệ thống coi cả dòng là lời."))
+                    issues.append(
+                        .init(line: number, message: UIText.t("Chỉ thị thiếu dấu “}”; Hệ thống coi cả dòng là lời.")))
                 }
             }
             if trimmed.isEmpty {
@@ -272,7 +274,7 @@ public enum ChordProParser {
             if stripped.hadChord { hadChords = true }
             if stripped.keptBracket, !warnedBracket {
                 warnedBracket = true
-                issues.append(.init(line: number, message: "Ngoặc vuông không phải hợp âm được giữ làm chữ."))
+                issues.append(.init(line: number, message: UIText.t("Ngoặc vuông không phải hợp âm được giữ làm chữ.")))
             }
             guard !stripped.text.isEmpty else { return }
             var section = open ?? OpenSection(kind: .verse, line: number, block: false)
@@ -328,11 +330,11 @@ public enum ChordProParser {
             case "start_of_tab", "sot":
                 close()
                 skipping = "end_of_tab"
-                issues.append(.init(line: number, message: "Hệ thống bỏ khối tab (hợp âm cho nhạc công)."))
+                issues.append(.init(line: number, message: UIText.t("Hệ thống bỏ khối tab (hợp âm cho nhạc công).")))
             case "start_of_grid", "sog":
                 close()
                 skipping = "end_of_grid"
-                issues.append(.init(line: number, message: "Hệ thống bỏ khối lưới hợp âm."))
+                issues.append(.init(line: number, message: UIText.t("Hệ thống bỏ khối lưới hợp âm.")))
             case "new_song", "ns":
                 finishSong()
             default:
@@ -343,7 +345,9 @@ public enum ChordProParser {
         mutating func start(_ kind: GroupLabelKind, value: String, number: Int) {
             if let current = open, current.block {
                 issues.append(
-                    .init(line: current.line, message: "Đoạn chưa được đóng; Hệ thống tự đóng ở dòng \(number)."))
+                    .init(
+                        line: current.line,
+                        message: UIText.s("Đoạn chưa được đóng; Hệ thống tự đóng ở dòng %@.", "\(number)")))
             }
             close()
             let label = value.isEmpty ? nil : (LyricsText.knownLabel(value) ?? GroupLabel(kind: .custom, custom: value))
@@ -373,7 +377,8 @@ public enum ChordProParser {
 
         mutating func finishSong() {
             if let current = open, current.block {
-                issues.append(.init(line: current.line, message: "Đoạn chưa được đóng; Hệ thống tự đóng ở cuối bài."))
+                issues.append(
+                    .init(line: current.line, message: UIText.t("Đoạn chưa được đóng; Hệ thống tự đóng ở cuối bài.")))
             }
             close()
             skipping = nil

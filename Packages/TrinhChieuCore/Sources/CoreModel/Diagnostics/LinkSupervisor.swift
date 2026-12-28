@@ -55,9 +55,13 @@ public enum LinkHealth: String, Sendable, Hashable, Codable, CaseIterable {
 
     public var vietnameseName: String {
         switch self {
+        // giữ tiếng Việt: tên cho gói chẩn đoán
         case .ok: return "Ổn"
+        // giữ tiếng Việt: tên cho gói chẩn đoán
         case .absent: return "Vắng"
+        // giữ tiếng Việt: tên cho gói chẩn đoán
         case .reconnecting: return "Đang nối lại"
+        // giữ tiếng Việt: tên cho gói chẩn đoán
         case .flapping: return "Chập chờn"
         }
     }

@@ -292,7 +292,8 @@ public enum HealthBoard {
     ) -> [TimelineRow] {
         events.sorted { $0.at > $1.at }.filter(filter.includes).prefix(limit).enumerated().map { index, event in
             let definition = EventCatalog.definition(for: event.code)
-            var text = event.text()
+            let english = UIText.isEnglish
+            var text = event.text(english: english)
             if let role = event.role, event.code == role.backCode, let duration = event.duration {
                 text += " " + UIText.s("(vắng %@ giây)", DiagnosticSummary.number(duration))
             }
@@ -300,7 +301,7 @@ public enum HealthBoard {
             return TimelineRow(
                 id: "\(event.at.timeIntervalSince1970)-\(event.code.rawValue)-\(index)",
                 time: clock(event.at, timeZone, seconds: true), code: event.code.rawValue, severity: event.severity,
-                isMark: event.code == .diagMark, text: text, action: definition?.actionVietnamese ?? "")
+                isMark: event.code == .diagMark, text: text, action: definition?.action(english: english) ?? "")
         }
     }
 

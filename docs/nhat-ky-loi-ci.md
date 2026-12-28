@@ -390,7 +390,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-44. Test lõi văng Signal 11 ở máy mình sau khi thêm trường vào kiểu nằm trong `ShowState`
 
 - **Dấu hiệu:** `Program crashed: Bad pointer dereference|outlined (consume|release) of ShowState`
-- **Lần gặp:** 1 (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
+- **Lần gặp:** 2 (28/12: thêm `RenderScene.cutSerial`, `LibraryStoreTests` văng trong GRDB, dấu hiệu chỉ có `Bad pointer dereference`; build lại các module lõi thì đạt) (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
 - **Nguyên nhân:** bản build dở (incremental) của `.build` giữ mã cũ biên dịch theo cỡ `ShowState` cũ. Build sạch (`--build-path` mới) thì 3.810 test đạt. Không phải lỗi mã.
 - **Cách sửa:** build lại sạch: `swift build --package-path Packages/TrinhChieuCore --build-path /tmp/b2 --build-tests` rồi `swift test ... --build-path /tmp/b2 --skip-build`. Không sửa `ShowJournal`.
 - **Phòng:** đổi cỡ kiểu nằm trong `ShowState` (thêm trường vào `ShowSettings`, kiểu Dải, Cảnh…) mà test văng con trỏ hỏng thì build sạch trước khi tìm lỗi.
@@ -557,6 +557,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** lỗi của test, không phải của bộ dịch. `makeTranslator` mặc định `timeout: 600` giây theo đồng hồ thật. Dưới Thread Sanitizer cả bộ 4.199 test chạy cùng lúc, các bộ thử ngẫu nhiên nặng (Phát Cảnh đèn 1.009 giây) chiếm bể luồng, nên test bắt đầu 09:23:41 mà tới 09:35:13 (692 giây) mới nhận được lượt trả lời 429 đầu tiên. Lúc đó hạn 600 giây đã qua, `ClaudeTranslator.perform` thấy không còn thời gian cho lần thử lại nên báo `unavailable` ngay, đúng như thiết kế (khi chiếu thật hạn là 3 giây, quá hạn thì bỏ cụm).
 - **Cách sửa:** test không thử thời hạn dùng `noDeadline` (86.400 giây) làm mặc định của `makeTranslator`; ba test hàng chờ dùng `timeout: 30` cũng đổi sang `noDeadline`. Test thử thời hạn (0,2 và 0,3 giây) giữ nguyên.
 - **Phòng:** test không nhằm thử thời hạn thì không đặt hạn theo đồng hồ thật "đủ lớn" như 30 hay 600 giây: dưới TSan một lần chờ có thể trễ hơn 10 phút. Dùng hạn coi như vô hạn, hoặc đồng hồ giả (`CaptionClock`).
+
+### CI-66. "Bảng chuỗi giao diện" đỏ: câu tiếng Việt mới chưa có bản Anh
+
+- **Dấu hiệu:** `chưa có bản Anh:|chưa qua bảng chuỗi:|lỗi bảng chuỗi \(scripts/ngon-ngu.py\)`
+- **Lần gặp:** 0 (bật 28/12, TQ.1 PR 7; Phuoc hỏi "Các chức năng mới có tự động ra bản tiếng Anh ko").
+- **Nguyên nhân:** `check.sh` chạy `scripts/ngon-ngu.py --check --strict`. PR thêm chữ tiếng Việt trên giao diện mà chưa thêm bản Anh vào `App/Resources/Localizable.xcstrings`, hoặc thêm câu `"…\(x)…"` tiếng Việt làm tệp vượt mốc `scripts/ngon-ngu-moc-cho-dien.json`.
+- **Cách sửa:** thêm bản Anh bằng `scripts/ngon-ngu.py --import tệp.json`; câu có chỗ điền viết `UIText.s("mẫu %@", "\(x)")` rồi thêm bản Anh của mẫu. Câu kiểu `String` ở App bọc `String(localized:)`. Chữ không lên giao diện người điều khiển (LED, màn nhắc, trang hội chúng, dữ liệu, nhật ký nhiều dòng): ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng, hay thêm đường dẫn vào `scripts/ngon-ngu-giu-tieng-viet.txt`. Không nâng mốc bằng tay.
+- **Phòng:** chạy `scripts/ngon-ngu.py --check --strict` (vài giây) trước khi đẩy PR có chữ giao diện.
 
 ## 5. Mẫu thêm mục mới
 
