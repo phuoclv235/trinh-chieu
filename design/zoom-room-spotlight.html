@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiêu điểm phòng Zoom</title>
+<meta name="claude:search" content="Mẫu giao diện tối của ứng dụng trình chiếu: cột Người dự trong Bảng Zoom có thêm nút đặt tiêu điểm cho cả phòng Zoom, tách khỏi tiêu điểm trên màn LED. Ba phương án đặt nút cạnh nhau, các trạng thái lỗi và bảng ưu khuyết để chọn. Bấm thử được trên phương án đề xuất.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35; --bg-overlay:#17191e;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --on-accent:#1e0d03; --accent-soft:rgb(240 129 74/.13);
+    --zoom:#d88ea2; --zoom-soft:rgb(216 142 162/.14); --zoom-line:rgb(216 142 162/.55); --on-zoom:#2a0d16;
+    --ok:#6fcf86; --late:#e8cf55; --danger:#f47272;
+    --r:6px;
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme:dark;
+  }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; overflow-x:clip; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 72px; }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.01em; margin:0 0 8px; line-height:1.2; }
+  h2 { font-size:16px; font-weight:600; margin:48px 0 14px; }
+  .lead { color:var(--text-2); margin:0 0 10px; max-width:78ch; font-size:14px; }
+  .key { display:flex; gap:18px; flex-wrap:wrap; color:var(--text-2); margin:14px 0 28px; }
+  .key span { display:flex; align-items:center; gap:6px; }
+  .sw { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; }
+  figcaption { margin-top:12px; max-width:330px; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:4px; font-size:14px; }
+  figcaption p { margin:6px 0 0; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+
+  /* Cột Người dự: rộng 300 như StageBoardRail */
+  .rail { width:300px; background:var(--bg-window); border:1px solid var(--line); border-radius:8px; padding:12px;
+          display:flex; flex-direction:column; gap:8px; }
+  .rail-h { display:flex; align-items:center; gap:6px; }
+  .rail-h b { font-weight:600; font-size:13px; }
+  .n { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:11.5px; color:var(--text-3); }
+  .search { height:22px; border:1px solid var(--line-strong); border-radius:5px; background:var(--bg-raised);
+            color:var(--text-3); font-size:12px; padding:0 8px; display:flex; align-items:center; }
+  .grp { font-size:11.5px; color:var(--text-3); margin-top:6px; display:flex; gap:6px; }
+  .p { display:flex; align-items:center; gap:8px; padding:4px 6px; border-radius:var(--r); position:relative; }
+  .p:hover { background:var(--bg-hover); }
+  .av { width:26px; height:26px; border-radius:50%; background:var(--bg-pressed); font-size:10px; font-weight:600;
+        display:flex; align-items:center; justify-content:center; flex:none; }
+  .p.room .av { box-shadow:0 0 0 2px var(--zoom); }
+  .who { flex:1; display:flex; flex-direction:column; }
+  .who .nm { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .who .sub { font-size:11.5px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .who .sub.talk { color:var(--ok); }
+  .who .sub.rm { color:var(--zoom); }
+  .ib { width:22px; height:22px; border-radius:5px; border:1px solid var(--line-strong); background:var(--bg-raised);
+        display:flex; align-items:center; justify-content:center; flex:none; color:var(--text-2); padding:0; cursor:pointer; }
+  .ib svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+  .ib:hover { background:var(--bg-hover); color:var(--text); }
+  .ib:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .ib.led-on { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  .ib.led-on svg { fill:currentColor; }
+  .ib.zm-on { background:var(--zoom); border-color:var(--zoom); color:var(--on-zoom); }
+  .ib.wait { border-color:var(--zoom); color:var(--zoom); animation:pulse 1s ease-in-out infinite; }
+  .ib:disabled { color:var(--text-disabled); cursor:not-allowed; background:transparent; }
+  @keyframes pulse { 50% { opacity:.45; } }
+  @media (prefers-reduced-motion:reduce) { .ib.wait { animation:none; } }
+
+  /* Dải tiêu điểm phòng ở đầu cột */
+  .band { border:1px solid var(--zoom-line); background:var(--zoom-soft); border-radius:6px; padding:7px 8px;
+          display:flex; align-items:center; gap:8px; font-size:12px; }
+  .band .t { flex:1; }
+  .band .t b { font-weight:600; color:var(--zoom); }
+  .band .t span { color:var(--text-2); }
+  .lnk { border:0; background:none; color:var(--text-2); font-size:12px; padding:2px 4px; border-radius:4px; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+  .lnk:hover { color:var(--text); }
+  .band.warn { border-color:rgb(232 207 85/.5); background:rgb(232 207 85/.08); }
+  .band.warn b { color:var(--late); }
+  .band.idle { border-color:var(--line); background:transparent; color:var(--text-3); }
+
+  .sw-row { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-2); padding:6px 8px;
+            border:1px solid var(--line); border-radius:6px; }
+  .tog { width:26px; height:15px; border-radius:8px; background:var(--zoom); position:relative; flex:none; }
+  .tog::after { content:""; position:absolute; right:2px; top:2px; width:11px; height:11px; border-radius:50%; background:#fff; }
+
+  /* Menu chuột phải */
+  .menu { width:290px; max-width:calc(100vw - 60px); background:var(--bg-overlay); border:1px solid var(--line-strong); border-radius:8px; padding:5px;
+          box-shadow:0 12px 32px rgb(0 0 0/.45); font-size:13px; }
+  .mi { padding:4px 10px; border-radius:4px; display:flex; justify-content:space-between; gap:12px; }
+  .mi.hl { background:var(--accent); color:var(--on-accent); }
+  .mi.z { color:var(--zoom); }
+  .mi.off { color:var(--text-disabled); }
+  .mi small { color:var(--text-3); font-size:11.5px; }
+  .mi.hl small { color:rgb(30 13 3/.7); }
+  .sep { height:1px; background:var(--line-strong); margin:5px 4px; }
+  .mh { font-size:11px; color:var(--text-3); padding:4px 10px 2px; }
+
+  .toast { width:300px; background:var(--bg-overlay); border:1px solid var(--line-strong); border-left:3px solid var(--late);
+           border-radius:6px; padding:8px 10px; font-size:12px; color:var(--text-2); }
+  .toast b { color:var(--text); display:block; font-weight:600; margin-bottom:2px; }
+
+  /* Bảng ưu khuyết */
+  table { border-collapse:collapse; width:100%; max-width:1180px; font-size:13px; }
+  th, td { text-align:left; vertical-align:top; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { color:var(--text-3); font-weight:500; font-size:12px; }
+  td:first-child { font-weight:600; white-space:nowrap; }
+  tr.pick td { background:rgb(240 129 74/.06); }
+  ul { margin:0; padding-left:18px; }
+  li { margin:2px 0; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr)); gap:16px 32px; max-width:1180px; }
+  .card { border-top:1px solid var(--line); padding-top:12px; color:var(--text-2); }
+  .card b { color:var(--text); font-weight:600; display:block; margin-bottom:4px; }
+  .ask { border-left:3px solid var(--late); padding:8px 12px; background:rgb(232 207 85/.06); max-width:1180px; color:var(--text-2); }
+  .ask b { color:var(--late); }
+  .ask ol { margin:6px 0 0; padding-left:20px; }
+  @media (max-width:600px) { .stack thead { display:none; } .stack tr { display:grid; padding-block:8px; }
+    .stack td { border:0; padding:3px 0; white-space:normal !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tiêu điểm phòng Zoom</h1>
+  <p class="lead">Thêm nút đặt tiêu điểm cho <b>mọi người trong phòng Zoom</b> (giống "Spotlight for everyone" trong Zoom), bấm ngay trong cột Người dự của Bảng Zoom. Nút này tách hẳn khỏi <b>Tiêu điểm</b> hiện có: Tiêu điểm chỉ đổi hình trên LED, Tiêu điểm phòng chỉ đổi cái người dự ở nhà thấy.</p>
+  <p class="lead">Điều kiện của Zoom: Oneway Studio phải là chủ phòng hoặc đồng chủ trì, phòng có ít nhất 3 người bật camera, người được chọn đang bật camera, tối đa 9 người cùng lúc.</p>
+  <div class="key">
+    <span><i class="sw" style="background:var(--accent)"></i>Cam: Tiêu điểm trên LED (đã có, ngôi sao)</span>
+    <span><i class="sw" style="background:var(--zoom)"></i>Hồng Zoom: Tiêu điểm phòng Zoom (mới)</span>
+  </div>
+
+  <div class="row">
+    <figure>
+      <div class="rail" id="railA">
+        <div class="rail-h"><b>Người dự</b><span class="n">6</span></div>
+        <div class="band" id="bandA"></div>
+        <div class="search">Tìm tên</div>
+        <div class="grp">Trên sân khấu <span class="n">5</span></div>
+        <div id="listA"></div>
+        <div class="grp">Đang ẩn <span class="n">1</span></div>
+        <div id="listA2"></div>
+      </div>
+      <figcaption><b>A. Nút riêng trên từng dòng <span class="tag">Đề xuất</span></b>
+        Mỗi dòng thêm một nút màu hồng Zoom, đứng trước ngôi sao của LED. Dải trên đầu cột cho biết ai đang được tiêu điểm cả phòng, có "Bỏ hết".
+        <p><b style="display:inline;font-size:13px">Bấm thử:</b> bấm nút hồng là thay người được tiêu điểm phòng; giữ ⌥ khi bấm là thêm người (tối đa 9). Người tắt camera thì nút mờ.</p>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail">
+        <div class="rail-h"><b>Người dự</b><span class="n">6</span></div>
+        <div class="search">Tìm tên</div>
+        <div class="grp">Trên sân khấu <span class="n">5</span></div>
+        <div id="listB"></div>
+      </div>
+      <div class="menu" style="margin:-150px 0 0 min(120px,8vw);position:relative">
+        <div class="mi">Tiêu điểm</div>
+        <div class="mi">Thêm vào tiêu điểm</div>
+        <div class="sep"></div>
+        <div class="mh">Phòng Zoom</div>
+        <div class="mi hl">Tiêu điểm cho cả phòng Zoom</div>
+        <div class="mi">Thêm vào tiêu điểm phòng <small>1/9</small></div>
+        <div class="mi off">Bỏ tiêu điểm phòng</div>
+        <div class="sep"></div>
+        <div class="mi">Ẩn khỏi sân khấu</div>
+        <div class="mi">Đổi tên hiện…</div>
+      </div>
+      <figcaption><b>B. Chỉ trong menu chuột phải</b>
+        Dòng giữ nguyên, chỉ thêm viền hồng quanh ảnh đại diện của người đang được tiêu điểm phòng. Lệnh nằm trong menu chuột phải của dòng và của khung trên Sân khấu.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="rail">
+        <div class="rail-h"><b>Người dự</b><span class="n">6</span></div>
+        <div class="sw-row"><span class="tog"></span>Tiêu điểm LED kéo theo phòng Zoom</div>
+        <div class="search">Tìm tên</div>
+        <div class="grp">Trên sân khấu <span class="n">5</span></div>
+        <div id="listC"></div>
+      </div>
+      <figcaption><b>C. Một công tắc đồng bộ với LED</b>
+        Không thêm nút. Bật công tắc thì mỗi lần bấm ngôi sao Tiêu điểm của LED, Hệ thống đặt luôn tiêu điểm cho cả phòng Zoom. Tắt công tắc thì như hiện nay.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Các trạng thái của phương án A</h2>
+  <div class="row">
+    <figure>
+      <div class="rail" style="gap:6px">
+        <div class="band"><div class="t"><b>Tiêu điểm phòng:</b> <span>Mục sư Minh</span></div><button class="lnk">Bỏ hết</button></div>
+        <div class="p"><div class="av">MS</div><div class="who"><span class="nm">Mục sư Minh</span><span class="sub rm">tiêu điểm cả phòng</span></div>
+          <button class="ib wait" title="Đang chờ Zoom xác nhận">${ICON_Z}</button><button class="ib">${ICON_S}</button><button class="ib">${ICON_E}</button></div>
+      </div>
+      <figcaption><b>Đang chờ Zoom</b>Sau khi bấm, nút nhấp nháy tới khi Zoom báo lại danh sách tiêu điểm (thường dưới 1 giây). Dòng chỉ đổi hẳn sang hồng khi Zoom đã nhận, nên màn điều khiển luôn đúng với phòng thật, kể cả khi chủ phòng đổi tiêu điểm từ app Zoom.</figcaption>
+    </figure>
+    <figure>
+      <div class="rail" style="gap:6px">
+        <div class="band warn"><div class="t"><b>Chưa đặt được tiêu điểm phòng.</b> <span>Oneway Studio chưa là chủ phòng hay đồng chủ trì. Nhờ chủ phòng chọn Oneway Studio, bấm … rồi "Make co-host".</span></div></div>
+        <div class="p"><div class="av">MS</div><div class="who"><span class="nm">Mục sư Minh</span><span class="sub">Zoom</span></div>
+          <button class="ib" disabled title="Oneway Studio cần là chủ phòng hoặc đồng chủ trì">${ICON_Z}</button><button class="ib">${ICON_S}</button><button class="ib">${ICON_E}</button></div>
+      </div>
+      <figcaption><b>Thiếu quyền</b>Nút hồng mờ trên mọi dòng, dải vàng nói đúng việc cần làm. Ngôi sao LED vẫn chạy bình thường: lỗi của Zoom không ảnh hưởng LED.</figcaption>
+    </figure>
+    <figure>
+      <div class="toast"><b>Zoom chưa cho đặt tiêu điểm</b>Phòng cần ít nhất 3 người bật camera, hiện có 2. Hệ thống giữ nguyên tiêu điểm cũ.</div>
+      <div class="toast" style="margin-top:10px"><b>Đã đủ 9 người tiêu điểm phòng</b>Bỏ bớt một người rồi thêm lại, hoặc bấm thường (không giữ ⌥) để thay hết bằng người này.</div>
+      <figcaption><b>Zoom từ chối</b>Thông báo nhẹ ở góc màn điều khiển, tự tắt sau 6 giây, không chặn thao tác. Mỗi lý do Zoom trả về có một câu riêng: thiếu người bật camera, người này tắt camera, quá 9 người, thiếu quyền.</figcaption>
+    </figure>
+    <figure>
+      <div class="menu">
+        <div class="mi">Tiêu điểm</div>
+        <div class="mi">Thêm vào tiêu điểm</div>
+        <div class="sep"></div>
+        <div class="mi z">Tiêu điểm cho cả phòng Zoom</div>
+        <div class="mi">Thêm vào tiêu điểm phòng <small>⌥ · 2/9</small></div>
+        <div class="mi">Bỏ tiêu điểm phòng</div>
+        <div class="sep"></div>
+        <div class="mi">Ẩn khỏi sân khấu</div>
+      </div>
+      <figcaption><b>Menu chuột phải và Bảng lệnh</b>Ba lệnh phòng Zoom có cả trong menu chuột phải (dòng và khung Sân khấu) và trong Bảng lệnh ⌘K: gõ "tiêu điểm phòng" rồi tên người.</figcaption>
+    </figure>
+  </div>
+
+  <h2>So sánh</h2>
+  <table class="stack">
+    <thead><tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th><th>Số bước đặt tiêu điểm một người</th></tr></thead>
+    <tbody>
+      <tr class="pick"><td>A. Nút riêng <span class="tag">Đề xuất</span></td>
+        <td><ul><li>Một bấm, ngay cạnh tên, không phải mở cửa sổ Zoom</li><li>Màu hồng Zoom tách rõ với cam của LED, khó bấm nhầm</li><li>Dải trên đầu cột luôn cho biết phòng đang thấy ai</li></ul></td>
+        <td><ul><li>Mỗi dòng thêm một nút (3 nút thay vì 2), cột hơi dày hơn</li></ul></td>
+        <td>1 bấm</td></tr>
+      <tr><td>B. Menu chuột phải</td>
+        <td><ul><li>Giao diện gần như không đổi</li><li>Ít nguy cơ bấm nhầm nhất</li></ul></td>
+        <td><ul><li>Khó thấy, người trực mới không biết có lệnh này</li><li>Chậm khi đang chạy buổi nhóm</li></ul></td>
+        <td>2 bấm</td></tr>
+      <tr><td>C. Công tắc kéo theo LED</td>
+        <td><ul><li>Không thêm nút, một bấm đổi cả hai</li></ul></td>
+        <td><ul><li>Dễ đổi nhầm hình người ở nhà khi chỉ muốn đổi LED</li><li>LED có Tiêu điểm kèm dải, Cạnh nhau, người chia sẻ màn: không khớp một một với Zoom</li><li>Chạy dựa vào quyền Zoom: thiếu quyền thì công tắc âm thầm vô tác dụng</li></ul></td>
+        <td>1 bấm (khi bật)</td></tr>
+      <tr><td>Hiện nay: làm trong app Zoom</td>
+        <td><ul><li>Không cần sửa app</li></ul></td>
+        <td><ul><li>Phải chuyển sang cửa sổ Zoom trên máy chiếu, rê chuột tìm đúng người</li></ul></td>
+        <td>3 bấm + đổi cửa sổ</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Cách hoạt động (chung cho mọi phương án)</h2>
+  <div class="grid2">
+    <div class="card"><b>Bấm là thay, ⌥ bấm là thêm</b>Bấm nút hồng: bỏ hết tiêu điểm phòng cũ, chỉ đặt người này (đúng việc hay làm nhất: đổi người giảng, người làm chứng). Giữ ⌥ khi bấm: thêm người, tối đa 9. Bấm lại người đang hồng: bỏ người đó.</div>
+    <div class="card"><b>Luôn đúng với phòng thật</b>Hệ thống đã đọc được danh sách tiêu điểm của Zoom từ trước. Chủ phòng đổi trong app Zoom thì dải và nút trên app cũng đổi theo.</div>
+    <div class="card"><b>Không đụng tới LED</b>Tiêu điểm phòng không đổi Sân khấu trên LED. Riêng chế độ "Theo người nói" của LED vốn ưu tiên người được tiêu điểm phòng, nên vẫn giữ như hiện nay.</div>
+    <div class="card"><b>Độ bền</b>Lệnh gửi qua Cầu nối có thời hạn 3 giây. Cầu nối rớt hay Zoom không trả lời thì nút thôi nhấp nháy, báo nhẹ, phần còn lại của app chạy tiếp.</div>
+    <div class="card"><b>Biết trước Oneway Studio có đủ quyền</b>Cầu nối báo thêm vai của chính nó (chủ phòng, đồng chủ trì, khách) mỗi khi vai đổi, nên nút mờ ngay từ đầu chứ không đợi bấm mới báo lỗi.</div>
+    <div class="card"><b>Phải đóng gói lại Cầu nối</b>Mã Cầu nối đổi nên bản phát hành kế tiếp cần đóng gói lại bộ Cầu nối trên Mac, như các lần đổi trước. Code sẽ chờ PR 517 (đang sửa Cầu nối) xong để không chồng nhau.</div>
+  </div>
+
+  <h2>Cần bạn xác nhận</h2>
+  <div class="ask"><b>Trước khi code</b>
+    <ol>
+      <li>Chọn A, B hay C (mình đề xuất A).</li>
+      <li>Trong buổi nhóm, ai là chủ phòng Zoom? Nếu không phải tài khoản mà Oneway Studio đăng nhập, chủ phòng cần đặt Oneway Studio làm đồng chủ trì mỗi buổi (hoặc bạn bật sẵn "co-host" trong cài đặt phòng định kỳ).</li>
+      <li>Tên "Tiêu điểm phòng Zoom" được không? Thuật ngữ của dự án cấm dùng chữ "Spotlight" trên giao diện.</li>
+      <li>Có cần phím tắt riêng không? Mình đề xuất không gán sẵn, dùng Bảng lệnh ⌘K; bạn gán được ở Cài đặt › Phím tắt nếu cần.</li>
+    </ol>
+  </div>
+  <p class="n" style="margin-top:16px">Tên người trong mẫu là tên giả.</p>
+</main>
+<script>
+{
+  const ICON = {
+    z:'<svg viewBox="0 0 14 14"><rect x="1.5" y="3" width="8" height="8" rx="1.6"/><path d="M9.5 6l3-1.8v5.6L9.5 8"/><path d="M5.5 5.3v3.4M3.8 7h3.4"/></svg>',
+    s:'<svg viewBox="0 0 14 14"><path d="M7 1.6l1.6 3.4 3.7.4-2.8 2.5.8 3.7L7 9.8l-3.3 1.8.8-3.7L1.7 5.4l3.7-.4z"/></svg>',
+    e:'<svg viewBox="0 0 14 14"><path d="M1.2 7S3.4 3 7 3s5.8 4 5.8 4-2.2 4-5.8 4S1.2 7 1.2 7z"/><circle cx="7" cy="7" r="1.8"/></svg>',
+    eh:'<svg viewBox="0 0 14 14"><path d="M1.2 7S3.4 3 7 3s5.8 4 5.8 4-2.2 4-5.8 4S1.2 7 1.2 7z"/><path d="M2 12L12 2"/></svg>'
+  };
+  for (const el of document.querySelectorAll('.ib')) {
+    el.innerHTML = el.innerHTML.replace('${ICON_Z}', ICON.z).replace('${ICON_S}', ICON.s).replace('${ICON_E}', ICON.e);
+  }
+  const people = [
+    { id:1, n:'Mục sư Minh', i:'MS', sub:'đang nói', talk:true, cam:true },
+    { id:2, n:'Chị Thảo – Singapore', i:'CT', sub:'Zoom', cam:true },
+    { id:3, n:'Anh Đức', i:'AĐ', sub:'Zoom', cam:true },
+    { id:4, n:'Nhóm thanh niên Thủ Đức', i:'NT', sub:'Zoom', cam:true },
+    { id:5, n:'Bà Lan', i:'BL', sub:'tắt camera', cam:false }
+  ];
+  const hidden = { id:6, n:'Màn chia sẻ của Anh Đức', i:'AĐ', sub:'màn chia sẻ', cam:true };
+  let room = [1], led = [1], pending = null;
+
+  const row = (p, opt) => {
+    const isRoom = room.includes(p.id), isLed = led.includes(p.id), isPend = pending === p.id;
+    const sub = opt.room && isRoom ? '<span class="sub rm">tiêu điểm cả phòng</span>'
+      : `<span class="sub${p.talk ? ' talk' : ''}">${p.sub}</span>`;
+    const zb = opt.btn ? `<button class="ib${isPend ? ' wait' : isRoom ? ' zm-on' : ''}" data-id="${p.id}" ${p.cam ? '' : 'disabled'}
+        title="${p.cam ? (isRoom ? 'Bỏ tiêu điểm phòng Zoom' : 'Tiêu điểm cho cả phòng Zoom (⌥ bấm: thêm)') : 'Zoom chỉ cho tiêu điểm người đang bật camera'}"
+        aria-label="Tiêu điểm phòng Zoom: ${p.n}" aria-pressed="${isRoom}">${ICON.z}</button>` : '';
+    return `<div class="p${opt.ring && isRoom ? ' room' : ''}"><div class="av">${p.i}</div>
+      <div class="who"><span class="nm">${p.n}</span>${sub}</div>${zb}
+      <button class="ib${isLed ? ' led-on' : ''}" title="Tiêu điểm trên LED" aria-label="Tiêu điểm trên LED">${ICON.s}</button>
+      <button class="ib" title="${opt.hid ? 'Hiện lại' : 'Ẩn khỏi sân khấu'}" aria-label="Ẩn hiện">${opt.hid ? ICON.eh : ICON.e}</button></div>`;
+  };
+  const band = () => {
+    const b = document.getElementById('bandA');
+    if (!room.length) { b.className = 'band idle'; b.innerHTML = '<div class="t">Chưa ai được tiêu điểm cả phòng Zoom</div>'; return; }
+    const names = room.map(id => people.find(p => p.id === id).n).join(', ');
+    b.className = 'band';
+    b.innerHTML = `<div class="t"><b>Tiêu điểm phòng${room.length > 1 ? ` (${room.length}/9)` : ''}:</b> <span>${names}</span></div><button class="lnk" id="clearA">Bỏ hết</button>`;
+  };
+  const draw = () => {
+    document.getElementById('listA').innerHTML = people.map(p => row(p, { btn:true, room:true })).join('');
+    document.getElementById('listA2').innerHTML = row(hidden, { btn:false, hid:true });
+    band();
+  };
+  document.getElementById('railA').addEventListener('click', e => {
+    if (e.target.closest('#clearA')) { room = []; draw(); return; }
+    const b = e.target.closest('.ib[data-id]');
+    if (!b || b.disabled) return;
+    const id = +b.dataset.id;
+    pending = id; draw();
+    setTimeout(() => {
+      if (room.includes(id)) room = room.filter(x => x !== id);
+      else if (e.altKey) room = room.length < 9 ? [...room, id] : room;
+      else room = [id];
+      pending = null; draw();
+    }, 600);
+  });
+  draw();
+  room = [1];
+  document.getElementById('listB').innerHTML = people.slice(0, 4).map(p => row(p, { btn:false, ring:true })).join('');
+  document.getElementById('listC').innerHTML = people.slice(0, 4).map(p => row(p, { btn:false })).join('');
+}
+</script>
+</body>
+</html>
