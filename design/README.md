@@ -635,6 +635,8 @@ Năm trạng thái: A cửa sổ riêng (thanh bên 9 bài theo ba nhóm Làm qu
 
 Theo `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md`. Tệp `text-motion.html` tự chứa (artifact cho Phuoc xem); màu chép từ `tokens.css`.
 
+`text-motion-out.html`: chữ trang cũ đi ra thế nào (Phuoc 2026-12-28), so hiện trạng với ba phương án; Phuoc chọn A "Ra theo dòng, nối nhau".
+
 - Khung LED và khung xem trước chạy cùng một phép tính (`pose()` trong tệp khớp bảng nhịp ở đặc tả mục 3.1); đèn "Đang vẽ / Đứng yên" cho thấy chỉ vẽ trong lúc chuyển.
 - Cột phải: Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng, Hiện từng từ (chỉ phương án B), Nhịp, Trang kế, Bấm nhanh 3 lần, công tắc song ngữ.
 - Camera: Giữ nguyên, Làm mờ, Bỏ phông; ba mức mờ; giả lập máy bận (lùi về nguyên phông, thanh cảnh báo vàng).

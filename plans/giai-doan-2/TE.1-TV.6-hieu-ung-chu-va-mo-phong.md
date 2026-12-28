@@ -63,7 +63,7 @@ Phép tính thuần (tệp mới `Render/TextMotionPose.swift`), mọi nhịp l�
 | sweep | 0,7 s | 0,12 s | mép mặt nạ từ −25% tới 100% bề ngang dòng, mép mềm 25% |
 
 - Đường cong `cubic-bezier(0.2, 0.8, 0.2, 1)` (chung với `LayerMotion`). "em" = chiều cao dải dòng.
-- Trang cũ: cả khối mờ ra 0,2 s. Trang mới bắt đầu sau 0,1 s. Xoá chữ (F2) dùng cùng nhịp mờ ra. Đổi sang trang trống thì không có lượt vào.
+- Trang cũ (đổi 2026-12-28, Phuoc chọn A "Ra theo dòng, nối nhau", mẫu `design/text-motion-out.html`): từng dòng ra cùng kiểu với lượt vào. Mỗi dòng 0,32 s (Nổi: đi tiếp lên), 0,36 s (Nhoè: tan ra), 0,40 s (Quét: cuốn đi từ trái sang phải), so le 0,05 s, tổng so le không quá 0,15 s, nhân theo Nhịp. Trang mới bắt đầu khi dòng đầu của trang cũ đi được 80%; không có trang cũ thì vào ngay. Đổi trang khi trang trước còn đang vào: dòng chưa vào không bật sáng. Xoá chữ (F3) ra theo kiểu của trang, dài đúng thời lượng mờ khi xoá lớp (mặc định 0,8 s); ⇧F3 cắt ngay. Trước đó: cả khối mờ ra 0,2 s, trang mới sau 0,1 s. Đổi sang trang trống thì không có lượt vào.
 - `TextMotionPose.duration(kind, lines:, pace:)` và `pose(kind, line:, of:, elapsed:, pace:) -> TextLinePose(offsetY, opacity, blur, sweepEdge?)`.
 - **Bấm nhanh:** lần bấm cách lần trước dưới 0,25 s thì trang đang chạy nhảy về dáng cuối và trang cũ biến ngay; trang mới vẫn chạy đủ (`TextMotionBurst.shouldSnap(previous:now:)`). Người trực không bao giờ phải chờ hiệu ứng.
 - **Tách dòng:** `TextLineBands.detect(rowInk: [UInt8], minGap:) -> [ClosedRange<Int>]`: các dải hàng có mực (alpha > 8) cách nhau ít nhất `minGap` hàng trống (mặc định 6% chiều cao dòng ước theo cỡ chữ) là một dòng; dải mảnh hơn 1/4 dòng thì gộp vào dòng gần nhất (dấu, gạch dưới). Không tách được (một dải) thì cả khối chạy như một dòng. Tối đa 12 dải, dư thì gộp đều.
@@ -128,7 +128,7 @@ PR 1 sửa ba tệp nguy hiểm (`Theme.swift`, `RenderScene.swift`, `OutputLook
 3. Đồng hồ khung/giây ở thanh công cụ về "Đứng yên" sau khoảng 1 giây kể từ lần bấm cuối.
 4. Nhoè rõ trên trang 4 dòng 4K khi Zoom đang chạy: không rớt khung LED (đèn khung xanh).
 5. Ô "Hiệu ứng chữ: Tắt" ở Trực tiếp: mọi bài về Mờ chéo; bật lại theo mẫu.
-6. F2 xoá chữ: chữ mờ ra 0,2 s.
+6. F3 xoá chữ: chữ ra theo kiểu của trang trong 0,8 s (theo Cài đặt); ⇧F3 mất ngay.
 7. Bố cục gửi đi có camera đã cho phép tách: bấm "Phông camera" ở Gửi đi: phông nhoè, người nét; LED (không mờ) vẫn nét.
 8. Bật máy bận giả (mở thêm hai video 4K): camera về nguyên phông mềm, có cảnh báo; rảnh thì mờ lại.
 9. Rút camera giữa lúc mờ: lớp camera giữ khung cuối như cũ, phần còn lại không ảnh hưởng.

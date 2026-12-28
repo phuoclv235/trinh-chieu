@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiệu ứng ra cho chữ trang trước</title>
+<meta name="claude:search" content="Mẫu chuyển động cho phần mềm trình chiếu: chữ của trang trước đi ra thế nào khi đổi trang trên màn LED. So sánh cách hiện nay với ba phương án A, B, C chạy cùng lúc, có chọn kiểu hiệu ứng, nhịp, xem chậm và thử xoá chữ. Giao diện tối.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0f13;--panel:#121318;--raised:#1a1c22;--line:#23252c;--line2:#363944;--ink:#ecebe9;--ink2:#b4b3b6;--ink3:#96959b;--ac:#f0814a;--acs:rgb(240 129 74/.13);--acl:rgb(240 129 74/.5);--old:#8b93a7}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:32px;line-height:1.1;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
+h2{font-size:20px;margin:36px 0 8px;font-weight:600}
+p{margin:0 0 10px;color:var(--ink2);max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.bar{position:static}}
+.seg{display:flex;background:var(--raised);border:1px solid var(--line2);border-radius:8px;padding:3px;gap:3px}
+button{font:500 14px Inter,sans-serif;cursor:pointer;color:var(--ink2);border:0;background:transparent;border-radius:6px;min-height:44px;padding:0 12px;white-space:nowrap}
+.seg button{min-height:38px}
+button:hover{color:var(--ink)}
+button[aria-pressed=true]{background:var(--acs);color:var(--ac);outline:1px solid var(--acl)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.b{border:1px solid var(--line2);background:var(--raised);color:var(--ink)}
+.b.pri{background:var(--ac);border-color:var(--ac);color:#1e0d03;font-weight:600}
+.b.pri:hover{color:#1e0d03;filter:brightness(1.07)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.hd{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:6px}
+.hd b{font-size:17px;font-weight:600}
+.hd span{font-size:14px;color:var(--ink3)}
+.hd em{font-style:normal;font-size:13px;font-weight:600;color:var(--ac)}
+.screen{position:relative;aspect-ratio:16/9;background:#05080e;border-radius:6px;overflow:hidden;outline:1px solid var(--line2);container-type:inline-size}
+.rec .screen{outline:2px solid var(--ac)}
+.hall{position:absolute;inset:0;background:radial-gradient(55% 45% at 82% 78%,rgb(240 160 90/.16),transparent 70%),radial-gradient(110% 80% at 20% 10%,#2a3d55 0,#101a2a 48%,#05080e 100%)}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:"Be Vietnam Pro",sans-serif;color:#fff;padding:0 5cqw 9.4cqw;text-shadow:0 .2cqw 1.2cqw rgb(0 0 0/.5)}
+.ln{display:block;font-weight:500;font-size:4.3cqw;line-height:1.28;will-change:transform,opacity}
+.ln.en{font-weight:300;font-size:3cqw;color:#d9dde4;line-height:1.3}
+.gap{height:1.6cqw}
+.tl{position:relative;margin-top:8px;padding:6px 0;height:76px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/25% 100%;border-bottom:1px solid var(--line)}
+.tl i{position:absolute;height:5px;border-radius:3px;background:var(--old)}
+.tl i.n{background:var(--ac)}
+.tl u{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.num{margin:6px 0 0;font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.num b{color:var(--ink);font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin:0 0 14px}
+.key i{display:inline-block;width:22px;height:5px;border-radius:3px;background:var(--old);margin-right:7px;vertical-align:middle}
+.key i.n{background:var(--ac)}
+.ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid var(--line2)}
+@media(max-width:760px){.ops{grid-template-columns:minmax(0,1fr)}}
+.ops div{padding-top:14px}
+.ops h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.ops h3 em{font-style:normal;color:var(--ac);font-size:13px;margin-left:6px}
+ul{margin:0;padding-left:18px;color:var(--ink2);font-size:15px}
+li{margin-bottom:5px}
+.p::marker{content:"+  ";color:#6fcf86}.m::marker{content:"–  ";color:#f47272}
+</style>
+</head>
+<body>
+<main>
+<h1>Hiệu ứng ra cho chữ trang trước</h1>
+<p>Hiện nay chữ mới vào theo kiểu bạn chọn, còn chữ cũ chỉ mờ đi cả khối trong 0,2 giây nên trông như biến mất. Bốn khung dưới chạy cùng lúc để bạn so sánh. Bấm "Chậm 4 lần" để nhìn rõ chữ cũ đi ra.</p>
+
+<div class="bar">
+  <div class="seg" id="kind" role="group" aria-label="Hiệu ứng chữ"><button data-v="rise" aria-pressed="true">Nổi từng dòng</button><button data-v="focus" aria-pressed="false">Nhoè rõ</button><button data-v="sweep" aria-pressed="false">Quét sáng</button></div>
+  <div class="seg" id="pace" role="group" aria-label="Nhịp"><button data-v="0.75" aria-pressed="false">Nhanh</button><button data-v="1" aria-pressed="true">Vừa</button><button data-v="1.35" aria-pressed="false">Chậm</button></div>
+  <button class="b pri" id="next">Trang kế</button>
+  <button class="b" id="clear">Xoá chữ</button>
+  <button class="b" id="slow" aria-pressed="false">Chậm 4 lần</button>
+  <button class="b" id="auto" aria-pressed="true">Tự chạy</button>
+</div>
+<div class="key"><span><i></i>Chữ cũ đi ra, mỗi vạch một dòng</span><span><i class="n"></i>Chữ mới đi vào</span></div>
+<div class="grid" id="grid"></div>
+
+<h2>Chọn phương án nào</h2>
+<div class="ops">
+  <div><h3>A. Ra theo dòng, nối nhau<em>Khuyến nghị</em></h3><ul>
+    <li class="p">Dòng cũ vừa đi thì dòng mới cùng vị trí vào, mắt đọc liền mạch</li>
+    <li class="p">Ra và vào cùng một kiểu, cùng hướng</li>
+    <li class="m">Có lúc trên màn vừa còn dòng cũ ở dưới, vừa có dòng mới ở trên</li></ul></div>
+  <div><h3>B. Ra cả khối</h3><ul>
+    <li class="p">Trang cũ đi hết sớm nhất, màn gọn nhất; lời mới tới cùng lúc với A</li>
+    <li class="m">Ra một khối, vào từng dòng nên hai nửa kém ăn khớp hơn A</li></ul></div>
+  <div><h3>C. Ra hết rồi mới vào</h3><ul>
+    <li class="p">Rõ ràng nhất, chữ cũ và mới không bao giờ cùng hiện</li>
+    <li class="m">Có một nhịp trống không có lời; hội chúng thấy lời mới trễ nhất</li></ul></div>
+</div>
+
+<h2>Áp dụng chung cho cả ba</h2>
+<ul>
+  <li><b>Xoá chữ</b> (F3) cũng ra theo kiểu đang chọn, dài đúng 0,8 giây như mức "Mờ dần khi xoá lớp" ở Cài đặt. Hiện nay, trang có hiệu ứng chữ vẫn mất trong 0,2 giây, chưa theo mức này.</li>
+  <li><b>Bấm nhanh liên tiếp</b> dưới 0,25 giây vẫn bỏ hiệu ứng, lời mới hiện ngay.</li>
+  <li><b>Không thêm nút</b>: kiểu ra tự theo ô "Hiệu ứng chữ" và "Nhịp" đang có. Mẫu chọn Mờ chéo thì giữ nguyên như cũ.</li>
+  <li>Nền không đổi theo chữ. Khung xem trước chạy y như LED.</li>
+</ul>
+<p style="margin-top:14px;font-size:14px;color:var(--ink3)">Lời mẫu: Thi Thiên 23:1–3, Kinh Thánh bản 1925 và bản KJV.</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PAGES=[
+ [["Đức Giê-hô-va là Đấng chăn giữ tôi;","Tôi sẽ chẳng thiếu thốn gì."],["The LORD is my shepherd;","I shall not want."]],
+ [["Ngài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,","Dẫn tôi đến mé nước bình tịnh."],["He maketh me to lie down in green pastures:","he leadeth me beside the still waters."]],
+ [["Ngài bổ lại linh hồn tôi,","Dẫn tôi vào các lối công bình,","Vì cớ danh Ngài."],["He restoreth my soul:","he leadeth me in the paths of righteousness","for his name's sake."]]
+];
+const OPTS=[
+ {id:"now",name:"Hiện nay",sub:"Chữ cũ mờ cả khối 0,2 giây"},
+ {id:"A",name:"A. Ra theo dòng, nối nhau",sub:"Dòng cũ đi, dòng mới vào ngay sau",rec:1},
+ {id:"B",name:"B. Ra cả khối",sub:"Cả trang cũ đi một lượt"},
+ {id:"C",name:"C. Ra hết rồi mới vào",sub:"Trang cũ đi xong mới tới trang mới"}
+];
+// Lượt vào giữ đúng số đang chạy trong app; lượt ra là đề xuất. Giây, ở nhịp Vừa.
+const IN={rise:[.5,.08],focus:[.6,.07],sweep:[.7,.12]};
+const OUT={rise:[.32,.05],focus:[.36,.05],sweep:[.4,.05]};
+const OUTSPREAD=.15,CLEAR=.8,BURST=.25,SPAN=2;
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ease=p=>1-Math.pow(1-clamp(p),3);
+let kind="rise",pace=1,slow=1,auto=!matchMedia("(prefers-reduced-motion: reduce)").matches,page=0,shown=true,run=null,last=-9,raf=0,timer=0;
+
+// Lịch của từng dòng: out[i], in[i] = [bắt đầu, thời lượng].
+function plan(opt,nOld,nNew){
+ const clear=nNew===0,[od,os]=OUT[kind],[id,is]=IN[kind];
+ let out,delay;
+ if(opt==="now"){out=Array(nOld).fill([0,.2]);delay=.1}
+ else if(clear){
+  const st=opt==="B"?0:Math.min(.08,.3/Math.max(1,nOld-1)),d=CLEAR-st*(nOld-1);
+  out=Array.from({length:nOld},(_,i)=>[i*st,d]);delay=0;
+ }else{
+  const st=opt==="B"?0:Math.min(os,OUTSPREAD/Math.max(1,nOld-1));
+  out=Array.from({length:nOld},(_,i)=>[i*st*pace,od*pace]);
+  const end=(od+st*(nOld-1))*pace;
+  delay=opt==="C"?end:od*pace*.8;
+ }
+ return {out,in:Array.from({length:nNew},(_,i)=>[delay+i*is*pace,id*pace])};
+}
+function put(l,o,y,b,mask){l.style.opacity=o;l.style.transform=y?`translateY(${y}em)`:"";l.style.filter=b?`blur(${b}em)`:"";l.style.webkitMaskImage=l.style.maskImage=mask||""}
+function poseIn(l,p){
+ if(p>=1)return put(l,1);if(p<=0)return put(l,0);
+ const e=ease(p);
+ if(kind==="rise")put(l,e,(1-e)*.45);
+ else if(kind==="focus")put(l,Math.min(1,p*1.7),0,(1-e)*.5);
+ else{const x=-25+125*e;put(l,1,0,0,`linear-gradient(90deg,#000 ${x}%,transparent ${x+25}%)`)}
+}
+function poseOut(l,p,plain){
+ const o0=l._o;
+ if(p>=1)return put(l,0);if(p<=0)return put(l,o0);
+ const e=ease(p);
+ if(plain)put(l,o0*(1-e));
+ else if(kind==="rise")put(l,o0*(1-p),-.55*e);          // tiếp tục đi lên, cùng hướng chữ mới
+ else if(kind==="focus")put(l,o0*(1-p),0,.55*e);        // từ nét tan ra
+ else{const x=-25+125*p;put(l,o0,0,0,`linear-gradient(90deg,transparent ${x}%,#000 ${x+25}%)`)} // vệt quét cuốn đi, trái sang phải
+}
+$("grid").innerHTML=OPTS.map(o=>`<section class="${o.rec?"rec":""}"><div class="hd"><b>${o.name}</b>${o.rec?"<em>Khuyến nghị</em>":""}<span>${o.sub}</span></div><div class="screen"><div class="hall"></div></div><div class="tl"></div><div class="ax"><span>0 giây</span><span>0,5</span><span>1</span><span>1,5</span><span>2</span></div><p class="num"></p></section>`).join("");
+const V=[...$("grid").children].map((s,i)=>({opt:OPTS[i].id,screen:s.querySelector(".screen"),tl:s.querySelector(".tl"),num:s.querySelector(".num"),cur:null,old:null,plan:null}));
+function build(p){
+ const el=document.createElement("div");el.className="slide";const lines=[];
+ PAGES[p].forEach((set,k)=>{
+  if(k){const g=document.createElement("span");g.className="gap";el.append(g)}
+  set.forEach(t=>{const s=document.createElement("span");s.className="ln"+(k?" en":"");s.textContent=t;el.append(s);lines.push(s)});
+ });
+ return {el,lines};
+}
+const f=x=>x.toFixed(2).replace(".",",");
+function go(toClear){
+ const now=performance.now()/1000,burst=now-last<BURST;last=now;
+ if(toClear&&!shown)return;
+ const wasShown=shown;
+ if(!toClear&&wasShown)page=(page+1)%PAGES.length;
+ shown=!toClear;
+ V.forEach(v=>{
+  v.old?.el.remove();v.old=wasShown?v.cur:null;
+  if(!wasShown)v.cur?.el.remove();
+  v.old?.lines.forEach(l=>l._o=l.style.opacity===""?1:+l.style.opacity);
+  v.cur=toClear?{el:document.createElement("div"),lines:[]}:build(page);
+  if(!toClear)v.screen.append(v.cur.el);
+  v.plan=plan(v.opt,v.old?v.old.lines.length:0,v.cur.lines.length);
+  if(!v.old&&!toClear){const d=v.plan.in[0][0];v.plan.in=v.plan.in.map(([a,b])=>[a-d,b])}
+  timeline(v,toClear);
+ });
+ run={t0:now,skip:burst};
+ frame();
+}
+function timeline(v,toClear){
+ const all=[...v.plan.out.map(x=>[x,""]),...v.plan.in.map(x=>[x,"n"])],h=Math.min(8,64/Math.max(1,all.length));
+ v.tl.innerHTML=all.map(([[a,d],c],i)=>`<i class="${c}" style="left:${a/SPAN*100}%;width:${d/SPAN*100}%;top:${5+i*h}px;height:${Math.max(3,h-3)}px"></i>`).join("")+"<u></u>";
+ const oe=Math.max(0,...v.plan.out.map(([a,d])=>a+d)),ne=Math.max(0,...v.plan.in.map(([a,d])=>a+d));
+ // Dòng đầu đọc được: đường cong vào đạt 80%.
+ const rd=v.plan.in.length?v.plan.in[0][0]+v.plan.in[0][1]*(1-Math.cbrt(.2)):0;
+ v.num.innerHTML=toClear?`Chữ ra hết sau <b>${f(oe)} giây</b>`:`Chữ cũ ra hết sau <b>${f(oe)}</b> · dòng mới đầu tiên đọc được sau <b>${f(rd)}</b> · xong sau <b>${f(ne)} giây</b>`;
+}
+function frame(){
+ cancelAnimationFrame(raf);
+ if(!run)return;
+ const t=run.skip?99:(performance.now()/1000-run.t0)/slow;let busy=false;
+ V.forEach(v=>{
+  v.old?.lines.forEach((l,i)=>{const [a,d]=v.plan.out[i];poseOut(l,(t-a)/d,v.opt==="now");if(t<a+d)busy=true});
+  v.cur.lines.forEach((l,i)=>{const [a,d]=v.plan.in[i];poseIn(l,(t-a)/d);if(t<a+d)busy=true});
+  v.tl.querySelector("u").style.left=Math.min(100,t/SPAN*100)+"%";
+ });
+ if(busy)raf=requestAnimationFrame(frame);
+ else{V.forEach(v=>{v.old?.el.remove();v.old=null});run=null}
+}
+function loop(){clearTimeout(timer);if(auto)timer=setTimeout(()=>{go(false);loop()},(slow>1?7600:3200))}
+const press=(id,fn)=>document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{fn(b.dataset.v);document.querySelectorAll(`#${id} button`).forEach(x=>x.setAttribute("aria-pressed",x===b));go(false);loop()});
+press("kind",v=>kind=v);press("pace",v=>pace=+v);
+$("next").onclick=()=>{go(false);loop()};
+$("clear").onclick=()=>{go(true);loop()};
+$("slow").onclick=e=>{slow=slow>1?1:4;e.currentTarget.setAttribute("aria-pressed",slow>1);go(false);loop()};
+$("auto").onclick=e=>{auto=!auto;e.currentTarget.setAttribute("aria-pressed",auto);loop()};
+$("auto").setAttribute("aria-pressed",auto);
+V.forEach(v=>{v.cur=build(0);v.screen.append(v.cur.el)});
+go(false);loop();
+}
+</script>
+</body>
+</html>
