@@ -28,6 +28,8 @@
     int _tickCount;
     /// Số người dự ở lần duyệt cuối: phòng đông thì nhịp mỗi giây duyệt thưa hơn (Z18).
     NSUInteger _rosterSize;
+    /// SDK đang hoặc vừa tự nối lại phòng (trạng thái Reconnecting): lần `inMeeting` kế tiếp phải gắn lại mọi thứ.
+    BOOL _rejoining;
     NSString *_name;
     NSDictionary *_pendingJoin;
     /// TZ.17: lần vào phòng đang dùng ZAK; Zoom từ chối thì vào lại một lần như khách (không ZAK).
@@ -290,6 +292,7 @@
             [self inMeeting];
             break;
         case ZoomSDKMeetingStatus_Reconnecting:
+            _rejoining = YES;
             [self status:@"reconnecting"];
             // Nối lại mạng thì SDK dựng lại đường tiếng; bộ gửi cũ có thể không còn nhận gói. Vào lại phòng
             // (`inMeeting`) sẽ gắn micro ảo mới.
@@ -389,6 +392,14 @@
     [self emitRosterNow];
     [self emitSpotlight];
     [self startTick];
+    BOOL rejoined = _rejoining || _rawStarted;
+    _rejoining = NO;
+    if (rejoined && _sourceAttached) {
+        // Thử thật 28/12 (Kit cũ): sau khi SDK tự nối lại, Hệ thống vẫn đẩy 25 khung/giây nhưng không còn khung nào
+        // được gửi. Nguồn hình gắn ở phiên cũ không còn bộ gửi: gỡ để `applySending` gắn lại từ đầu.
+        NSLog(@"Cầu nối Zoom: nối lại phòng xong, gắn lại nguồn hình gửi");
+        [self resetSending];
+    }
     [self applySending];
     [self applyAudioSending];
     if (_rawStarted) {
