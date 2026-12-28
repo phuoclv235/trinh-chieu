@@ -144,4 +144,17 @@ struct ZoomPlacementSaveTests {
         #expect(Self.plainLook().zoomPlacementIndex(for: camera) == nil)
         #expect(Self.meetingLook().zoomPlacementIndex(for: camera) == nil)
     }
+
+    @Test(
+        "Ca của Phuoc trọn vòng: Cảnh có Nguồn Zoom, lớp Zoom là Sân khấu; lưu, ghi tệp, đọc lại, Sân khấu vào chỗ mới")
+    func phuocCaseRoundTrip() throws {
+        let stage = LivePlacementSceneTests.stage.id
+        let saved = Self.meetingLook().savingLivePlacements([.zoom: LivePlacement(frame: Self.frame)], zoomInput: stage)
+        let reopened = try JSONDecoder().decode(OutputLook.self, from: JSONEncoder().encode(saved))
+        #expect(reopened.regions[2].component == .input(.zoomWindow))
+        let harness = Self.harness(look: reopened)
+        harness.controller.send(.setInputLive(stage, true))
+        harness.controller.tick()
+        #expect(zoomFrame(harness.program) == Self.frame.pixelRect(in: LivePlacementSceneTests.canvas))
+    }
 }
