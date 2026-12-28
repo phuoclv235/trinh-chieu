@@ -192,16 +192,16 @@ extension AppEnvironment {
     /// Kết quả "Lưu vào Cảnh…".
     enum LookSaveOutcome {
         case saved
-        /// Khối Zoom mà Cảnh chưa có vùng cho nguồn đang ở lớp Zoom: phải thêm vùng trong trình soạn Cảnh trước.
-        case needsZoomRegion
         case unavailable
     }
 
     /// Ghi vị trí đang chỉnh của khối vào tệp Cảnh.
     ///
-    /// Khối Zoom chỉ cập nhật vùng Cảnh đã có cho nguồn đang ở lớp Zoom; Cảnh chưa có vùng đó thì không tự thêm (dò lỗi
-    /// 25/12, P8): vùng tự thêm hoặc mang mã cố định chỉ dùng lúc dựng (lõi hiểu là "chỗ của nguồn ghim"), hoặc mang mã
-    /// mới thành vùng camera luôn bật của Cảnh, cả hai đều sai. Giả định này Phuoc đổi được về sau (`plans/CHECKLIST.md`).
+    /// Khối Zoom (``OutputLook/savingLivePlacements(_:zoomInput:)``): dời vùng của Cảnh đang giữ chỗ cho lớp Zoom (đúng
+    /// mã nguồn, vùng "chỗ lớp Zoom", hay vùng mang nguồn Zoom khác như "Nguồn Zoom" khi lớp Zoom là Sân khấu), giữ nguồn
+    /// đã soạn; Cảnh chưa có vùng nào thì thêm vùng "chỗ lớp Zoom", chỉ giữ chỗ, không tự hiện Zoom. Trước 2026-12-28
+    /// chỉ so đúng mã nguồn nên Cảnh có "Nguồn Zoom" mà lớp Zoom là Sân khấu cũng báo thiếu vùng (Phuoc: "Lưu cảnh nhưng
+    /// ko đc", "Trong cảnh đã có nguồn Zoom nhưng khi lưu bố cục này lại bị báo lỗi đó").
     @discardableResult
     func saveLivePlacementToLook(_ layer: PlacedLayer) -> LookSaveOutcome {
         commitLivePlacementDraft()
@@ -211,12 +211,8 @@ extension AppEnvironment {
         else { return .unavailable }
         var zoomInput: InputSourceID?
         if case .input(let ref)? = show.state.layers[.zoom] { zoomInput = ref.id }
-        if layer == .zoom {
-            guard let zoomInput, look.regions.contains(where: { $0.component == .input(zoomInput) }) else {
-                return .needsZoomRegion
-            }
-        }
-        library.save(look.applying([layer: placement], zoomInput: zoomInput))
+        if layer == .zoom, zoomInput == nil { return .unavailable }
+        library.save(look.savingLivePlacements([layer: placement], zoomInput: zoomInput))
         setLivePlacement(nil, layer: layer, lookID: geometry.lookID)
         return .saved
     }

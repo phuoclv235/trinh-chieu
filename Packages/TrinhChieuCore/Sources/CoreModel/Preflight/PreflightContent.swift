@@ -192,7 +192,9 @@ public struct PreflightContent: Sendable {
                 missingLooks[target] = lookID
                 continue
             }
-            for case .input(let inputID) in look.regions.map(\.component) {
+            // Vùng "chỗ lớp Zoom" chỉ giữ chỗ cho nguồn đang ở lớp Zoom, không cần nguồn ghi trong tệp có trên máy.
+            let regions = look.regions.filter { !OutputLook.isZoomPlacementRegion($0) }
+            for case .input(let inputID) in regions.map(\.component) {
                 usedInputs.insert(inputID)
                 if provider.inputRef(for: inputID) == nil {
                     missingInputs.insert(inputID)
