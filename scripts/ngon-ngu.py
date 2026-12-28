@@ -339,6 +339,13 @@ def check(strict: bool) -> int:
                     f"câu tiếng Việt có \\(…) chưa qua bảng chuỗi: {rel} có {count}, mốc {allowed}. Viết "
                     f"UIText.s(\"mẫu %@\", \"\\(x)\") rồi thêm bản Anh, hoặc ghi // {KEEP_MARK}: <lý do> nếu không lên giao diện"
                 )
+    if strict:
+        help_dir = ROOT / "App/Resources/Help"
+        for article in sorted(help_dir.glob("*.md")) if help_dir.exists() else []:
+            if article.name.endswith(".en.md"):
+                continue
+            if not article.with_name(article.stem + ".en.md").exists():
+                errors.append(f"bài Hướng dẫn chưa có bản Anh: {article.relative_to(ROOT)} (thêm {article.stem}.en.md)")
     for key in data["strings"]:
         if "\\u{" in key:
             errors.append(f"khoá còn dạng \\u{{…}} của Swift, phải là ký tự thật: {key!r}")
