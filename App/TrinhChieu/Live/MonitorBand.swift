@@ -481,8 +481,9 @@ struct ZoomCell: View {
             // Ô thẻ hẹp (196 điểm, tiếng Anh "Incoming · Outgoing" dài): bỏ chữ "Zoom" (đã có ở tên thẻ) để hàng đầu
             // không rộng hơn ô mà đẩy cả ô tràn sang trái.
             ViewThatFits(in: .horizontal) {
-                headerRow(title: true)
-                headerRow(title: false)
+                headerRow(title: true, arrows: false)
+                headerRow(title: false, arrows: false)
+                headerRow(title: false, arrows: true)
             }
             .frame(height: 24)
             if compact {
@@ -495,17 +496,21 @@ struct ZoomCell: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func headerRow(title: Bool) -> some View {
-        HStack(spacing: 6) {
+    /// Hàng đầu ô. `arrows`: công tắc Nhận về · Gửi đi chỉ còn ↓ ↑ (tên ở `help`) để nút phòng không bị bóp còn "Ti"
+    /// ở ô thẻ 1180 (Phuoc 2026-12-28).
+    private func headerRow(title: Bool, arrows: Bool) -> some View {
+        let receive = String(localized: "Nhận về")
+        let send = String(localized: "Gửi đi")
+        return HStack(spacing: 6) {
             BandFoldButton()
             Lamp(style: lampStyle)
             if title {
                 Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
             }
-            ZoomRoomButton()
+            ZoomRoomButton().fixedSize()
             Spacer(minLength: 0)
-            SegmentPair(
-                left: String(localized: "Nhận về"), right: String(localized: "Gửi đi"), isRight: $showsSending)
+            SegmentPair(left: arrows ? "↓" : receive, right: arrows ? "↑" : send, isRight: $showsSending)
+                .help(Text(verbatim: "\(receive) · \(send)"))
         }
     }
 
@@ -558,9 +563,11 @@ struct ZoomCell: View {
 
     @ViewBuilder private var compactBody: some View {
         let hasRows = showsSending || environment.zoomMeeting.isInMeeting
+        // Tỉ lệ trước rồi mới giới hạn bề ngang: làm ngược lại thì chiều cao vẫn tính theo bề ngang cả ô (khung trong
+        // khung cuộn không có chiều cao đề nghị) nên khung cao quá, đẩy nút LED, Màn nhắc khuất ở cửa sổ 1512.
         preview
-            .frame(maxWidth: compactPreviewWidth(hasRows: hasRows))
             .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(maxWidth: compactPreviewWidth(hasRows: hasRows))
         if showsSending {
             SendLookRow()
             SendBridgeRow()
