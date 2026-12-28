@@ -468,6 +468,9 @@ struct ZoomCell: View {
 
     /// Ô thẻ ở cửa sổ hẹp: khung trên, nút thành hàng dưới.
     var compact = false
+    /// Chiều cao thẻ dành cho ô (ô thẻ nằm trong khung cuộn nên không tự biết): khung xem trước co lại để hàng nút
+    /// LED, Màn nhắc luôn thấy (Phuoc 2026-12-28 "Giao diện bị cắt", cửa sổ 1512: thẻ rộng làm khung cao quá).
+    var availableHeight: CGFloat?
 
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.zoomCell.sending") private var showsSending = false
@@ -475,14 +478,12 @@ struct ZoomCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                BandFoldButton()
-                Lamp(style: lampStyle)
-                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
-                ZoomRoomButton()
-                Spacer(minLength: 0)
-                SegmentPair(
-                    left: String(localized: "Nhận về"), right: String(localized: "Gửi đi"), isRight: $showsSending)
+            // Ô thẻ hẹp (196 điểm, tiếng Anh "Incoming · Outgoing" dài): bỏ chữ "Zoom" (đã có ở tên thẻ) để hàng đầu
+            // không rộng hơn ô mà đẩy cả ô tràn sang trái.
+            ViewThatFits(in: .horizontal) {
+                headerRow(title: true, arrows: false)
+                headerRow(title: false, arrows: false)
+                headerRow(title: false, arrows: true)
             }
             .frame(height: 24)
             if compact {
@@ -493,6 +494,24 @@ struct ZoomCell: View {
             captions
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Hàng đầu ô. `arrows`: công tắc Nhận về · Gửi đi chỉ còn ↓ ↑ (tên ở `help`) để nút phòng không bị bóp còn "Ti"
+    /// ở ô thẻ 1180 (Phuoc 2026-12-28).
+    private func headerRow(title: Bool, arrows: Bool) -> some View {
+        let receive = String(localized: "Nhận về")
+        let send = String(localized: "Gửi đi")
+        return HStack(spacing: 6) {
+            BandFoldButton()
+            Lamp(style: lampStyle)
+            if title {
+                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            }
+            ZoomRoomButton().fixedSize()
+            Spacer(minLength: 0)
+            SegmentPair(left: arrows ? "↓" : receive, right: arrows ? "↑" : send, isRight: $showsSending)
+                .help(Text(verbatim: "\(receive) · \(send)"))
+        }
     }
 
     // MARK: Ô rộng
@@ -543,10 +562,12 @@ struct ZoomCell: View {
     // MARK: Ô thẻ hẹp
 
     @ViewBuilder private var compactBody: some View {
-        preview
-            .frame(maxWidth: Self.width)
-            .aspectRatio(16 / 9, contentMode: .fit)
         let hasRows = showsSending || environment.zoomMeeting.isInMeeting
+        // Tỉ lệ trước rồi mới giới hạn bề ngang: làm ngược lại thì chiều cao vẫn tính theo bề ngang cả ô (khung trong
+        // khung cuộn không có chiều cao đề nghị) nên khung cao quá, đẩy nút LED, Màn nhắc khuất ở cửa sổ 1512.
+        preview
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(maxWidth: compactPreviewWidth(hasRows: hasRows))
         if showsSending {
             SendLookRow()
             SendBridgeRow()
@@ -575,6 +596,21 @@ struct ZoomCell: View {
         }
         .frame(maxWidth: Self.width)
         .disabled(environment.show == nil)
+    }
+
+    /// Bề ngang khung xem trước ở ô thẻ: không quá ``width`` và không cao quá phần còn lại sau hàng đầu, hàng nút
+    /// (và hai hàng điều khiển khi đang trong phòng hay ở Gửi đi).
+    private func compactPreviewWidth(hasRows: Bool) -> CGFloat {
+        guard let availableHeight else { return Self.width }
+        // Hàng đầu 24 + nút 24 + ba khoảng 8; có hàng điều khiển thì thêm hai hàng 24, vạch và hai khoảng.
+        var reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)
+        // Hàng "Gỡ tiêu điểm" (TZ.20) khi phòng đang có tiêu điểm.
+        let meeting = environment.zoomMeeting
+        if !showsSending, meeting.isInMeeting, meeting.roomSpotlightAvailable, !meeting.roomSpotlight.isEmpty {
+            reserved += 24 + 8
+        }
+        let height = max(60, availableHeight - reserved)
+        return min(Self.width, (height * 16 / 9).rounded(.down))
     }
 
     // MARK: Phần chung
@@ -1145,10 +1181,17 @@ private struct BandTabs: View {
                 case .stage:
                     ScrollView { StageCell().padding(12) }.scrollIndicators(.never)
                 case .zoom:
-                    ScrollView { ZoomCell(compact: true).padding(12) }.scrollIndicators(.never)
+                    GeometryReader { proxy in
+                        ScrollView {
+                            ZoomCell(compact: true, availableHeight: proxy.size.height - 24).padding(12)
+                        }
+                        .scrollIndicators(.never)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Nội dung thẻ lỡ rộng hơn ô cũng không vẽ lấn ra ngoài mép cửa sổ (Phuoc 2026-12-28).
+            .clipped()
             .environment(\.bandFold, nil)
         }
     }

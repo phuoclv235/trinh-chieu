@@ -222,6 +222,14 @@ struct QuickSlotCard: View {
     @State private var isTargeted = false
     @State private var isRenaming = false
     @State private var draftTitle = ""
+    /// Bề rộng hình của ô. Khung Media hẹp (cửa sổ 1180) chia chín ô còn ~45 điểm: nhãn phím, thời lượng, dấu ghim
+    /// chồng lên nhau (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn") nên ô hẹp chỉ giữ nhãn phím.
+    @State private var pictureWidth: CGFloat = 100
+
+    /// Ô dưới bề rộng này chỉ in nhãn phím; thời lượng và dấu ghim xem ở `help`.
+    static let tightWidth: CGFloat = 78
+
+    private var isTight: Bool { pictureWidth < Self.tightWidth }
 
     var body: some View {
         let title = QuickBoardEdit.title(for: slot, environment: environment)
@@ -283,6 +291,11 @@ struct QuickSlotCard: View {
             content(title: title)
         }
         .aspectRatio(16 / 9, contentMode: .fit)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            pictureWidth = $0
+        }
         .overlay(alignment: .bottom) {
             if slot.isActive, let playback = activePlayback {
                 QuickProgress(playback: playback)
@@ -306,7 +319,7 @@ struct QuickSlotCard: View {
                     .foregroundStyle(Palette.late)
                     .padding(4)
                     .accessibilityLabel(Text("Mất đích"))
-            } else if slot.isPinned {
+            } else if slot.isPinned && !isTight {
                 // Ô ghim phân biệt với ô tự lấp chỉ bằng biểu tượng ghim nhỏ (Phuoc duyệt 2026-12-02).
                 badge(Image(systemName: "pin.fill").font(.system(size: 7)))
                     .padding(4)
@@ -314,7 +327,9 @@ struct QuickSlotCard: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if let duration {
+            if isTight {
+                EmptyView()
+            } else if let duration {
                 badge(Text(verbatim: duration).font(.system(size: 10, design: .monospaced))).padding(4)
             } else if !size.showsName, let kind = layerKind {
                 badge(LayerTag(kind: kind, size: 11)).padding(4)
@@ -369,6 +384,7 @@ struct QuickSlotCard: View {
         var parts = [title]
         if let kind = QuickBoardEdit.kindLabel(slot.item.target) { parts.append(kind) }
         if let key = environment.keyLabel(.quickSlot(slot.index)) { parts.append(key) }
+        if isTight, let duration { parts.append(duration) }
         if !slot.isAvailable { parts.append("đích đã xoá") }
         if slot.isPinned { parts.append("đã ghim") }
         return parts.joined(separator: " · ")

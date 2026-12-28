@@ -342,33 +342,40 @@ struct MediaPanel: View {
 
     // MARK: - Đầu khung
 
-    /// Một hàng: tiêu đề, bốn ngăn, ô tìm, Nhập, Ẩn. Khung hẹp thì bỏ tiêu đề, ô tìm xuống dòng riêng.
+    /// Một hàng: tiêu đề, năm ngăn, ô tìm, Nhập, Ẩn. Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên,
+    /// các ngăn khác còn biểu tượng (tên ở `help`), thay vì cắt tên thành "Cli…", "Âm…" (Phuoc 2026-12-28 "Giao diện
+    /// bị cắt, bể, chồng lấn", cửa sổ 1180).
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
-                tabSwitch
+                tabSwitch(.all)
                 Spacer(minLength: 8)
                 compactSearch
                 tools
             }
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    tabSwitch
-                    Spacer(minLength: 4)
-                    compactSearch
-                    tools
-                }
-            }
+            headerRow(.all)
+            headerRow(.selected)
+            headerRow(.none)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
     }
 
-    private var tabSwitch: some View {
+    private func headerRow(_ titles: RoleTabs.Titles) -> some View {
+        HStack(spacing: 8) {
+            tabSwitch(titles)
+            Spacer(minLength: 4)
+            compactSearch
+            tools
+        }
+    }
+
+    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
         RoleTabs(
-            tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts)
+            tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
+            titles: titles)
     }
 
     private var tools: some View {
@@ -718,9 +725,17 @@ struct MediaPanel: View {
 /// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
 /// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
+    /// Ngăn nào hiện tên: tất cả, chỉ ngăn đang mở, hay không ngăn nào (chỉ biểu tượng).
+    enum Titles {
+        case all
+        case selected
+        case none
+    }
+
     @Binding var tab: MediaRoleTab
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
+    var titles: Titles = .all
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
@@ -762,6 +777,7 @@ private struct RoleTabs: View {
         }
         .buttonStyle(.plain)
         .help(Text("Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
+        .accessibilityLabel(Text("Nguồn vào"))
         .accessibilityAddTraits(inputsOpen ? .isSelected : [])
     }
 
@@ -775,19 +791,28 @@ private struct RoleTabs: View {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: UIText.s("%@ · phím %@", "\(value.hint)", "\(value.key)")))
+        .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
+        .accessibilityLabel(Text(verbatim: value.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .modifier(RoleDropModifier(role: value.role, environment: environment, target: $dropTarget, tab: value))
+    }
+
+    /// Gợi ý khi rê chuột; ngăn đang ẩn tên thì thêm tên ngăn ở đầu.
+    private func helpHint(_ value: MediaRoleTab, selected: Bool) -> String {
+        let showsTitle = titles == .all || (titles == .selected && selected)
+        return showsTitle ? value.hint : "\(value.title): \(value.hint)"
     }
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ cam và gạch chân cam.
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
         HStack(spacing: 5) {
             LayerTag(kind: tag, size: 13)
-            Text(verbatim: title)
-                .font(selected ? Typography.controlStrong : Typography.control)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if titles == .all || (titles == .selected && selected) {
+                Text(verbatim: title)
+                    .font(selected ? Typography.controlStrong : Typography.control)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
         .foregroundStyle(selected ? Palette.accent : (targeted ? Palette.text : Palette.text2))
         .padding(.horizontal, 8)

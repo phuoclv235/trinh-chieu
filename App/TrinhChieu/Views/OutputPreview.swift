@@ -217,22 +217,38 @@ struct OutputPreviewCard: View {
         .padding(inset)
     }
 
+    /// Đầu khung. Khung LED hẹp (cửa sổ dưới 1700: khung ~400 điểm) không đủ chỗ cho hai ô "Mẫu chữ: …",
+    /// "Hiệu ứng: …" đầy đủ nên đầu khung tràn hai bên, đè sang ô Lớp và mất nút ⚙ (Phuoc 2026-12-28 "Giao diện bị
+    /// cắt, bể, chồng lấn"). Thiếu chỗ thì hai ô về nhãn gọn trước, rồi chữ màn hình đang gắn mới rút "…" ở giữa.
     private var header: some View {
-        HStack(spacing: 8) {
+        ViewThatFits(in: .horizontal) {
+            headerRow(compactMenus: false, screenFixed: true)
+            headerRow(compactMenus: true, screenFixed: true)
+            headerRow(compactMenus: true, screenFixed: false)
+        }
+        .frame(height: 24)
+    }
+
+    private func headerRow(compactMenus: Bool, screenFixed: Bool) -> some View {
+        HStack(spacing: compactMenus ? 6 : 8) {
             Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
             Text(verbatim: role.localizedName)
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .fixedSize()
             Spacer(minLength: 8)
             if role == .program {
-                LiveTextStyleMenu()
-                LiveTextMotionMenu()
+                LiveTextStyleMenu(compact: compactMenus)
+                LiveTextMotionMenu(compact: compactMenus)
             }
             Text(verbatim: screenDescription)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .fixedSize(horizontal: screenFixed, vertical: false)
+                .layoutPriority(-1)
                 .help(Text(verbatim: screenDescription))
             if role == .program {
                 LivePlacementButton()
@@ -240,7 +256,6 @@ struct OutputPreviewCard: View {
                 LEDOutputSettingsButton()
             }
         }
-        .frame(height: 24)
     }
 
     private struct Badge {

@@ -314,8 +314,11 @@ struct LiveWorkspace: View {
                 if showsMediaPanel {
                     let slidesWidth = LivePaneSizes.slidesWidth(split: sizes.split, width: width)
                     HStack(spacing: 0) {
+                        // Cắt phần thừa: hàng nút đầu khung lỡ rộng hơn khung cũng không vẽ lấn dưới khung Media
+                        // (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn": "Về đang chiếu" mất phím ⌃⌘L).
                         SlideStage(onEdit: onEdit)
                             .frame(width: slidesWidth)
+                            .clipped()
                             .overlay { SlideNumberBadge() }
                             .overlay(alignment: .top) { PaneKeyBar(active: !mediaKeysActive) }
                             .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = false })
@@ -329,6 +332,7 @@ struct LiveWorkspace: View {
                             accessibilityLabel: "Slides and media panel widths")
                         MediaPanel(hasKeys: mediaKeysActive) { showsMediaPanel = false }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
                             .overlay(alignment: .top) { PaneKeyBar(active: mediaKeysActive) }
                             .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = true })
                     }
