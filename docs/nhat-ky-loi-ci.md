@@ -129,9 +129,10 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-11. Trùng tên kiểu
 
-- **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of`
-- **Lần gặp:** 7 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`).
+- **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of|ambiguous use of '[A-Z]`
+- **Lần gặp:** 8 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`; 28/12 PR 587 `CutSerialTracker` hai bản giống hệt trong `LayerSlot.swift`).
 - **Cách sửa:** trong App ghi `CoreModel.TextStyle`; trong lõi tra `docs/thuat-ngu.md` trước khi đặt tên kiểu mới (bài học TZ.10: dùng `StageLayoutSolver`).
+- **Gộp nhánh sinh bản trùng (PR 587):** nhánh lấy gốc là nhánh của một PR còn mở, PR đó merge kiểu squash, rồi gộp `main`: git thấy hai lần thêm cùng một khối ở hai chỗ lân cận và giữ cả hai, không báo xung đột. Gói `TrinhChieuMedia` không build trên Linux nên `--quick` không thấy. Sau khi gộp `main` có PR gốc squash, chạy `git diff origin/main --stat` và soát tệp của PR gốc: chỉ còn phần của mình.
 
 ### CI-12. App dùng API không public của gói
 
@@ -565,6 +566,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** `check.sh` chạy `scripts/ngon-ngu.py --check --strict`. PR thêm chữ tiếng Việt trên giao diện mà chưa thêm bản Anh vào `App/Resources/Localizable.xcstrings`, hoặc thêm câu `"…\(x)…"` tiếng Việt làm tệp vượt mốc `scripts/ngon-ngu-moc-cho-dien.json`.
 - **Cách sửa:** thêm bản Anh bằng `scripts/ngon-ngu.py --import tệp.json`; câu có chỗ điền viết `UIText.s("mẫu %@", "\(x)")` rồi thêm bản Anh của mẫu. Câu kiểu `String` ở App bọc `String(localized:)`. Chữ không lên giao diện người điều khiển (LED, màn nhắc, trang hội chúng, dữ liệu, nhật ký nhiều dòng): ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng, hay thêm đường dẫn vào `scripts/ngon-ngu-giu-tieng-viet.txt`. Không nâng mốc bằng tay.
 - **Phòng:** chạy `scripts/ngon-ngu.py --check --strict` (vài giây) trước khi đẩy PR có chữ giao diện.
+
+### CI-67. Ảnh chụp cảnh JSON lệch sau khi thêm trường vào `RenderScene`
+
+- **Dấu hiệu:** `(SceneSnapshotTests|InputSnapshotTests|CaptionSnapshotTests|LayerSnapshotTests)\.swift:[0-9]+:[0-9]+: Issue recorded`
+- **Lần gặp:** 1 (28/12, PR 587: 62 tệp ở `Packages/TrinhChieuCore/Tests/LibraryStoreTests/Fixtures/scenes/` thiếu khoá `morph` mới của đầu ra chính và cửa sổ phát; lộ ở `check.sh --full` trên Mac Studio, có cả ở `--quick` trên Linux).
+- **Nguyên nhân:** trường mới có giá trị mặc định khác `nil` trong mọi cảnh (morph Vừa 0,6 giây) nên mọi ảnh chụp đổi. Không phải lỗi dựng cảnh.
+- **Cách sửa:** `UPDATE_SNAPSHOTS=1 swift test --package-path Packages/TrinhChieuCore --filter Snapshot`, rồi soát diff chỉ thêm đúng khoá mới (`git diff -U0 … | grep '^[-+]' | sort | uniq -c`). Lệnh ghi lại bỏ dấu xuống dòng cuối tệp: thêm lại để diff sạch.
+- **Phòng:** PR thêm trường vào `RenderScene`, `RenderLayer` mà trường có giá trị trong cảnh thường thì ghi lại ảnh chụp ngay trong PR, chạy `swift test --filter Snapshot` trước khi đẩy.
 
 ## 5. Mẫu thêm mục mới
 

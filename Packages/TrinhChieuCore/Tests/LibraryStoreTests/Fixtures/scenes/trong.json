@@ -22,6 +22,10 @@
         "kind" : "background"
       }
     ],
+    "morph" : {
+      "duration" : 0.6,
+      "followsHand" : false
+    },
     "revision" : 0,
     "transition" : {
       "duration" : 0.8,

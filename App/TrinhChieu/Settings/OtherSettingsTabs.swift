@@ -520,7 +520,8 @@ struct LiveSettingsTab: View {
                     title: "Lớp đổi chỗ trên LED",
                     detail: String(
                         localized:
-                            "Khi đổi Cảnh hay chỉnh vị trí, lớp trượt và co giãn sang chỗ mới. Kéo chuột thì lớp bám tay."),
+                            "Khi đổi Cảnh hay chỉnh vị trí, lớp trượt và co giãn sang chỗ mới. Kéo chuột thì lớp bám tay."
+                    ),
                     showsDivider: false
                 ) {
                     Picker(

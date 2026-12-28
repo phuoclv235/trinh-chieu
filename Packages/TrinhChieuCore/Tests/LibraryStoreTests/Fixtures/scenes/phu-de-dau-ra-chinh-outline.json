@@ -76,6 +76,10 @@
         "kind" : "slide"
       }
     ],
+    "morph" : {
+      "duration" : 0.6,
+      "followsHand" : false
+    },
     "revision" : 0,
     "transition" : {
       "duration" : 0.35,
@@ -263,6 +267,10 @@
         "kind" : "message"
       }
     ],
+    "morph" : {
+      "duration" : 0.6,
+      "followsHand" : false
+    },
     "revision" : 0,
     "transition" : {
       "duration" : 0.35,

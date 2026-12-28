@@ -10,7 +10,8 @@ struct LayerMorphTests {
     static let left = PixelRect(x: 0, y: 0, width: 960, height: 540)
     static let right = PixelRect(x: 960, y: 270, width: 480, height: 270)
 
-    static func zoomLayer(_ frame: PixelRect, crop: UnitRect = UnitRect(x: 0, y: 0, width: 1, height: 1)) -> RenderLayer {
+    static func zoomLayer(_ frame: PixelRect, crop: UnitRect = UnitRect(x: 0, y: 0, width: 1, height: 1)) -> RenderLayer
+    {
         var ref = zoom
         ref.crop = crop
         return RenderLayer(kind: .zoom, contentID: UUID(), items: [.input(ref, frame: frame, fit: .fill)])
@@ -120,7 +121,9 @@ struct LayerMorphTests {
 
 @MainActor @Suite("Morph lớp trên LED: lõi trình chiếu")
 struct LayerMorphControllerTests {
-    @Test("Màn LED và hình gửi Zoom mang morph theo thiết lập, màn hình nhắc thì không; đang kéo thì bám tay; Tắt thì nil")
+    @Test(
+        "Màn LED và hình gửi Zoom mang morph theo thiết lập, màn hình nhắc thì không; đang kéo thì bám tay; Tắt thì nil"
+    )
     func stampsScenes() {
         let harness = ResolverHarness()
         harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
