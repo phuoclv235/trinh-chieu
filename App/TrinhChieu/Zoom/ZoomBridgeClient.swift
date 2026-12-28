@@ -36,9 +36,13 @@ import os
     let role: ZoomBridgeRole
     private(set) var status: ZoomSessionStatus = .idle {
         didSet {
-            if let back = ZoomSessionStatus.linkChange(from: oldValue, to: status) { onLinkChange?(back) }
+            if let back = ZoomSessionStatus.linkChange(from: oldValue, to: status, cause: reconnectCause) {
+                onLinkChange?(back)
+            }
         }
     }
+    /// Lý do của lần `reconnecting` gần nhất: Zoom tự nối lại phòng thì không ghi Cầu nối rớt vào sổ.
+    @ObservationIgnored private var reconnectCause: ZoomReconnectCause = .bridgeRestart
     /// Đang nhận hình mà rớt (`false`) hay nối lại về nhận hình (`true`) (TR.9 PR 6).
     @ObservationIgnored var onLinkChange: ((Bool) -> Void)?
     /// Phòng bắt đầu không nhận tiếng gửi (lần đầu `recovering`/`failed` của mỗi đợt), cho sổ sự kiện (TR.9 PR 8).
@@ -251,6 +255,7 @@ import os
             return
         }
         tearDown()
+        reconnectCause = .bridgeRestart
         status = policy.attempts > 0 ? .reconnecting(attempt: policy.attempts) : .joining
         guard let jwt = await token() else {
             status = .notConfigured
@@ -445,6 +450,7 @@ import os
             meeting = nil
             status = .failed(.bridgeCrashedRepeatedly)
         case .restart(let delay):
+            reconnectCause = .bridgeRestart
             status = .reconnecting(attempt: policy.attempts)
             let scaled = delay * timing.restartScale
             restartTask?.cancel()
@@ -561,6 +567,8 @@ import os
         case "permissionRevoked":
             status = .permissionRevoked
         case "reconnecting":
+            // Cầu nối vẫn chạy, Zoom tự nối lại phòng: đang nối lại, chưa phải Cầu nối dừng (sổ không ghi `zoom-003`).
+            if case .reconnecting = status {} else { reconnectCause = .meeting }
             status = .reconnecting(attempt: max(1, policy.attempts))
         case "ended":
             joinDeadline?.cancel()

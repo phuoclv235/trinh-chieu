@@ -241,6 +241,18 @@ struct AgentRelayStateTests {
         #expect(state.outgoing(line, generation: 2) == [line])
     }
 
+    @Test("Bị từ chối vì đủ kết nối, lần nối đóng trước khi yêu cầu vào sổ: yêu cầu vẫn nhận lời `busy` (CI-63)")
+    func busyBeforeRequestIsRecorded() {
+        var state = AgentRelayState()
+        #expect(state.incoming(AgentHello.busyLine, generation: 1) == nil)
+        #expect(state.closed(generation: 1).isEmpty)
+        _ = state.outgoing(#"{"jsonrpc":"2.0","id":9,"method":"ping"}"#, generation: 1)
+        let replies = state.closed(generation: 1)
+        #expect(replies.count == 1)
+        #expect(replies.first.flatMap(parsed)?["error"]?["message"]?.stringValue == AgentLinkText.busy)
+        #expect(state.pendingCount == 0)
+    }
+
     @Test("Đóng lần nối: lỗi cho đúng yêu cầu chờ của lần đó; bị từ chối vì đủ kết nối thì chữ busy")
     func closedAnswersPending() throws {
         var state = AgentRelayState()

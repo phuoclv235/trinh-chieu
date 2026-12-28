@@ -71248,6 +71248,17 @@
         }
       }
     },
+    "macOS vừa ngắt màn điều khiển. Hệ thống đã bật lại, bạn dùng tiếp bình thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS just disconnected the control screen. The System turned it back on, so you can carry on as usual."
+          }
+        }
+      }
+    },
     "Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.": {
       "extractionState": "manual",
       "localizations": {

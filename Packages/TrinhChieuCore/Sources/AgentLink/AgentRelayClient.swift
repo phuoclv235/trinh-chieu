@@ -91,7 +91,8 @@ public struct AgentRelayState: Sendable {
         let waiting = pending.filter { $0.value.generation == generation }
         for key in waiting.keys { pending[key] = nil }
         swallow = swallow.filter { $0.value != generation }
-        busy.remove(generation)
+        // Giữ dấu "đã đủ" của lần nối này: yêu cầu ghi vào sổ ngay sau khi lần nối đóng vẫn phải nhận đúng lời (CI-63).
+        busy = busy.filter { $0 >= generation }
         handshaken.remove(generation)
         return waiting.values.map { AgentRPC.error(id: $0.id, code: AgentRPCCode.serverError, message: message).line() }
             .sorted()
@@ -186,12 +187,16 @@ public final class AgentRelayClient: @unchecked Sendable {
         }
         let lines = lock.withLock { state.outgoing(line, generation: connection.generation) }
         let bytes = Array(lines.map { $0 + "\n" }.joined().utf8)
-        guard !connection.write(bytes) else { return }
+        if connection.write(bytes), lock.withLock({ current === connection }) { return }
         // Hệ thống đã đóng phía bên kia: luồng đọc sẽ đọc nốt (có thể là lời từ chối vì đủ kết nối) rồi trả lỗi cho mọi
         // yêu cầu đang chờ của lần nối này, kể cả yêu cầu vừa ghi hỏng.
         if !connection.waitFinished(timeout: 2) {
             _ = shutdown(connection.descriptor, Int32(SHUT_RDWR))
+            return
         }
+        // Luồng đọc có thể đã trả lỗi xong trước khi yêu cầu này kịp vào sổ: trả nốt, không để khách chờ mãi (CI-63).
+        let late = lock.withLock { state.closed(generation: connection.generation) }
+        for reply in late { emit(reply) }
     }
 
     /// Đóng lần nối đang mở (khách thoát).
