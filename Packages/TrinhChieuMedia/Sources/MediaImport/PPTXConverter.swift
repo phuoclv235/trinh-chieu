@@ -219,6 +219,12 @@ public struct PPTXConverter: Sendable {
                 process.terminationHandler = { finished in
                     if let result = join.exited(finished.terminationStatus) {
                         gate.resume(.success(result))
+                        return
+                    }
+                    // Tiến trình cháu còn giữ đầu ghi thì ống không bao giờ hết: chờ thêm ``drainGrace`` rồi trả phần
+                    // chữ đã đọc được, không treo.
+                    DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + PPTXConverter.drainGrace) {
+                        gate.resume(.success(join.partial()))
                     }
                 }
                 do {
@@ -250,6 +256,9 @@ public struct PPTXConverter: Sendable {
             }
         }
     }
+
+    /// Thời gian chờ đọc nốt ống sau khi tiến trình đã thoát.
+    static let drainGrace: TimeInterval = 2
 
     /// Số byte đầu ra giữ lại để báo lỗi.
     static let outputLimit = 256 * 1024
@@ -290,6 +299,14 @@ private final class ProcessJoin: @unchecked Sendable {
         defer { lock.unlock() }
         isDrained = true
         return resultIfDone()
+    }
+
+    /// Kết quả với phần chữ đã đọc được, dù ống chưa hết (tiến trình đã thoát quá ``PPTXConverter/drainGrace``).
+    func partial() -> PPTXConverter.ProcessResult {
+        lock.lock()
+        defer { lock.unlock() }
+        return PPTXConverter.ProcessResult(
+            status: status ?? -1, output: String(decoding: buffer, as: UTF8.self), timedOut: false)
     }
 
     private func resultIfDone() -> PPTXConverter.ProcessResult? {
