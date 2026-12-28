@@ -603,7 +603,12 @@ struct ZoomCell: View {
     private func compactPreviewWidth(hasRows: Bool) -> CGFloat {
         guard let availableHeight else { return Self.width }
         // Hàng đầu 24 + nút 24 + ba khoảng 8; có hàng điều khiển thì thêm hai hàng 24, vạch và hai khoảng.
-        let reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)
+        var reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)
+        // Hàng "Gỡ tiêu điểm" (TZ.20) khi phòng đang có tiêu điểm.
+        let meeting = environment.zoomMeeting
+        if !showsSending, meeting.isInMeeting, meeting.roomSpotlightAvailable, !meeting.roomSpotlight.isEmpty {
+            reserved += 24 + 8
+        }
         let height = max(60, availableHeight - reserved)
         return min(Self.width, (height * 16 / 9).rounded(.down))
     }
