@@ -2630,6 +2630,10 @@ public enum IgnoreReason: Sendable, Equatable {
         result.program.cutSerial = cutSerial
         result.broadcast.cutSerial = cutSerial
         result.stage.cutSerial = cutSerial
+        // Morph lớp (Phuoc chọn A 2026-12-28): Màn LED và hình gửi Zoom; màn hình nhắc nhảy thẳng.
+        let morph = state.settings.sceneMorph
+        result.program.morph = morph
+        result.broadcast.morph = morph
         result.program.revision = revision
         result.broadcast.revision = revision
         result.stage.revision = revision

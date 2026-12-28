@@ -12,12 +12,18 @@ protocol LayerSource: Equatable {
     var motion: LayerMotion? { get }
     /// Hiệu ứng chữ (TE.1): khi có, lớp đổi trang thì các dòng trang cũ ra lần lượt, các dòng trang mới vào nối sau.
     var textMotion: TextMotion? { get }
+    /// Vùng bao của lớp theo khung vẽ logic, để morph khi lớp đổi chỗ (Phuoc chọn A 2026-12-28); `nil` là không morph.
+    var morphBounds: PixelRect? { get }
+    /// `true` khi nguồn này chỉ khác `previous` về chỗ và cỡ (``LayerMorph/isMorphable(from:to:)``).
+    func morphs(from previous: Self) -> Bool
 }
 
 extension LayerSource {
     func inPlaceFade(from previous: Self) -> Double { 0 }
     var motion: LayerMotion? { nil }
     var textMotion: TextMotion? { nil }
+    var morphBounds: PixelRect? { nil }
+    func morphs(from previous: Self) -> Bool { false }
 }
 
 /// Nhận ra lần "cắt nốt ngay" mới (``RenderScene/cutSerial``) giữa các cảnh nối tiếp. Cảnh đầu tiên, cảnh chưa có số và
@@ -42,6 +48,8 @@ struct CutSerialTracker {
 ///   Dựng xong thì hoà tan (`dissolve`, thời lượng lớn hơn 0) hoặc thay ngay (`cut`).
 /// - `contentID` giữ nguyên nhưng nội dung khác (ví dụ đổi kích thước đầu ra): thay tại chỗ khi dựng xong,
 ///   không chuyển cảnh.
+/// - Nguồn chỉ đổi chỗ, đổi cỡ (``LayerSource/morphs(from:)``, kể cả khi `contentID` đổi vì đổi Cảnh): thay nội dung
+///   ngay rồi morph vùng bao từ chỗ đang đứng sang chỗ mới (``LayerMorphTrack``), không hoà tan.
 /// - Lớp biến mất khỏi cảnh: chuyển sang "trống" theo cùng quy tắc.
 struct LayerSlot<Source: LayerSource, Content> {
     struct Shown {
@@ -74,18 +82,27 @@ struct LayerSlot<Source: LayerSource, Content> {
         /// Hiệu ứng chữ (TE.1): `elapsed` giây từ lúc đổi trang; từng dòng của trang cũ và trang mới theo
         /// ``TextMotionRun/outgoing(line:lines:elapsed:)`` và ``TextMotionRun/incoming(line:elapsed:)``.
         case text(TextMotionRun, from: Content?, to: Content?, elapsed: Double)
+        /// Morph (Phuoc chọn A 2026-12-28): nội dung đích vẽ dời, co giãn vào `rect` (vùng bao lúc này, khung vẽ logic).
+        case morph(Content, rect: PixelRect)
     }
 
     private(set) var shown: Shown = .empty
     private(set) var transition: Transition?
     /// Lần đổi trang có hiệu ứng chữ gần nhất (TE.1), để nhận bấm nhanh liên tiếp.
     private(set) var lastTextChange: Double?
+    /// Lượt morph đang chạy (vùng bao từ chỗ cũ sang chỗ mới); `nil` khi lớp đứng yên.
+    private(set) var morph: LayerMorphTrack?
 
     /// Lớp đang hiện hoặc đang tới (đích hiện tại).
     var target: Shown { transition?.to ?? shown }
 
     /// Không còn gì để vẽ và không chuyển cảnh: có thể bỏ ô này.
     var isIdle: Bool { transition == nil && shown.source == nil }
+
+    /// Đang hoà tan, chuyển động hay morph: phải vẽ lại mỗi khung.
+    func isMoving(at time: Double) -> Bool {
+        transition != nil || morph.map { !$0.isDone(at: time) } == true
+    }
 
     /// Cập nhật theo nguồn mới của khung này.
     /// - Parameters:
@@ -94,14 +111,17 @@ struct LayerSlot<Source: LayerSource, Content> {
     ///   - time: thời điểm của khung (giây).
     ///   - resolve: dựng nguồn; `nil` khi chưa xong.
     ///   - lineCount: số dòng chữ của nội dung đã dựng, để tính thời lượng hiệu ứng chữ (TE.1).
+    ///   - morphSpec: morph của cảnh (``RenderScene/morph``); `nil` thì đổi chỗ là nhảy như trước.
     mutating func update(
         source: Source?,
         spec: TransitionSpec,
         time: Double,
+        morphSpec: LayerMorph? = nil,
         lineCount: (Content) -> Int = { _ in 1 },
         resolve: (Source) -> Content?
     ) {
         finishTransitionIfDone(at: time)
+        if morph?.isDone(at: time) == true { morph = nil }
         let current = target
         if current.source == source { return }
 
@@ -113,6 +133,16 @@ struct LayerSlot<Source: LayerSource, Content> {
             next = .empty
         }
 
+        // Chỉ đổi chỗ, đổi cỡ: thay nội dung ngay, vùng bao morph từ chỗ đang đứng (đang morph dở thì từ giữa chừng).
+        if let currentSource = current.source, let source, morphSpec != nil, source.morphs(from: currentSource),
+            let to = source.morphBounds, let from = morph?.rect(at: time) ?? currentSource.morphBounds
+        {
+            transition = nil
+            shown = next
+            morph = LayerMorphTrack(from: from, to: to, at: time, morph: morphSpec)
+            return
+        }
+
         if let currentSource = current.source, let source, currentSource.contentID == source.contentID {
             let fade = source.inPlaceFade(from: currentSource)
             if fade > 0, fade.isFinite {
@@ -120,7 +150,11 @@ struct LayerSlot<Source: LayerSource, Content> {
                 transition = Transition(from: current, to: next, start: time, duration: fade)
                 return
             }
-            // Cùng nội dung, chỉ dựng lại: thay tại chỗ, không chuyển cảnh.
+            // Cùng nội dung, chỉ dựng lại: thay tại chỗ, không chuyển cảnh. Đang morph dở (phụ đề đổi chữ giữa lúc
+            // kéo) thì đi tiếp từ chỗ đang đứng tới vùng mới, không nhảy.
+            if let track = morph, let to = source.morphBounds {
+                morph = track.retargeted(to: to, at: time, morph: morphSpec)
+            }
             if transition != nil {
                 transition?.to = next
             } else {
@@ -128,6 +162,9 @@ struct LayerSlot<Source: LayerSource, Content> {
             }
             return
         }
+
+        // Nội dung đổi hẳn: thôi morph, theo chuyển cảnh như trước.
+        morph = nil
 
         // Hiệu ứng chữ (TE.1): trang mới có hiệu ứng. Bấm nhanh (lần đổi trước chưa quá ``TextMotionBurst/threshold``)
         // thì thay ngay, người trực không phải chờ.
@@ -211,6 +248,7 @@ struct LayerSlot<Source: LayerSource, Content> {
 
     /// Bỏ dở chuyển cảnh đang chạy, hiện đích ngay (``RenderScene/cutSerial`` đổi).
     mutating func finishNow() {
+        morph = nil
         guard let transition else { return }
         shown = transition.to
         self.transition = nil
@@ -237,6 +275,9 @@ struct LayerSlot<Source: LayerSource, Content> {
                 )
             }
             return transition.to.content.map { .steady($0) } ?? .nothing
+        }
+        if let morph, !morph.isDone(at: time), let content = shown.content {
+            return .morph(content, rect: morph.rect(at: time))
         }
         return shown.content.map { .steady($0) } ?? .nothing
     }

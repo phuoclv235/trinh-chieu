@@ -72930,6 +72930,72 @@
           }
         }
       }
+    },
+    "Lớp đổi chỗ trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layer moves on LED"
+          }
+        }
+      }
+    },
+    "Khi đổi Cảnh hay chỉnh vị trí, lớp trượt và co giãn sang chỗ mới. Kéo chuột thì lớp bám tay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you change Scene or adjust placement, layers glide and resize to their new spot. While dragging, the layer follows your hand."
+          }
+        }
+      }
+    },
+    "Nhanh (0,35 giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast (0.35 s)"
+          }
+        }
+      }
+    },
+    "Vừa (0,6 giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium (0.6 s)"
+          }
+        }
+      }
+    },
+    "Chậm (1 giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow (1 s)"
+          }
+        }
+      }
+    },
+    "Tắt (nhảy ngay)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off (jump)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
