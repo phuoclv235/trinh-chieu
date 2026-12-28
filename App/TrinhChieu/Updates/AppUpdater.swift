@@ -3,7 +3,7 @@ import CoreModel
 import Sparkle
 import os
 
-/// Tự cập nhật bằng Sparkle (TU.1): kiểm khi mở và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay
+/// Tự cập nhật bằng Sparkle (TU.1): kiểm mỗi lần mở app và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay
 /// khởi động lại để cài khi đang trình chiếu (``UpdateGate``). Lưu bản đang chạy làm bản trước ngay trước khi cài.
 ///
 /// Mọi lỗi của Sparkle (mất mạng, GitHub chậm, chữ ký sai) chỉ hiện trong hộp thoại của Sparkle khi bạn tự bấm kiểm,
@@ -17,6 +17,7 @@ import os
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
     @ObservationIgnored private var activity: @MainActor () -> UpdateGate.Activity = { .idle }
     @ObservationIgnored private var postponeTask: Task<Void, Never>?
+    @ObservationIgnored private var launchCheckTask: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(.update, "Update")
 
     /// Phiên bản đang chạy, dạng "0.9.0 (412)".
@@ -56,6 +57,23 @@ import os
         } catch {
             availability = .disabled(reason: String(localized: "Bộ cập nhật không khởi động được."))
             logger.error("Sparkle không khởi động: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        scheduleLaunchCheck()
+    }
+
+    /// Mỗi lần mở app đều kiểm bản mới (Phuoc 28/12), không chờ đủ 6 giờ từ lần kiểm trước như lịch của Sparkle.
+    /// Kiểm ngầm: chỉ hiện hộp hỏi cài khi có bản mới; mất mạng hay GitHub chậm thì im lặng, app vẫn chạy bình thường.
+    /// Đợi `UpdateGate.launchCheckDelay` để cửa sổ chính hiện xong; lúc đó đang trình chiếu thì `mayPerform` bỏ lượt.
+    private func scheduleLaunchCheck() {
+        launchCheckTask?.cancel()
+        launchCheckTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: UpdateGate.launchCheckDelay)
+            guard !Task.isCancelled, let self, let updater = self.controller?.updater else { return }
+            // Sparkle đang tự kiểm theo lịch (quá 6 giờ từ lần trước) thì không kiểm chồng.
+            guard !updater.sessionInProgress else { return }
+            self.logger.info("Kiểm bản mới khi mở app")
+            updater.checkForUpdatesInBackground()
         }
     }
 

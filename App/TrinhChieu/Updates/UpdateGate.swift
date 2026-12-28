@@ -38,6 +38,9 @@ enum UpdateGate {
     /// cài tự cài và mở lại app ngay lúc LED vừa trống giữa buổi nhóm).
     static let relaunchQuietPeriod: Duration = .seconds(600)
 
+    /// Chờ bao lâu sau khi cửa sổ chính hiện thì kiểm bản mới (mỗi lần mở app, Phuoc 28/12).
+    static let launchCheckDelay: Duration = .seconds(5)
+
     /// Đã yên đủ lâu để khởi động lại cài bản mới chưa. `quietSince` là lúc bắt đầu chuỗi yên hiện tại, `nil` khi
     /// đang bận.
     static func mayRelaunch(quietSince: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> Bool {
