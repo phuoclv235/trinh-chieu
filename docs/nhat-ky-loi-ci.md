@@ -575,6 +575,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `UPDATE_SNAPSHOTS=1 swift test --package-path Packages/TrinhChieuCore --filter Snapshot`, rồi soát diff chỉ thêm đúng khoá mới (`git diff -U0 … | grep '^[-+]' | sort | uniq -c`). Lệnh ghi lại bỏ dấu xuống dòng cuối tệp: thêm lại để diff sạch.
 - **Phòng:** PR thêm trường vào `RenderScene`, `RenderLayer` mà trường có giá trị trong cảnh thường thì ghi lại ảnh chụp ngay trong PR, chạy `swift test --filter Snapshot` trước khi đẩy.
 
+### CI-68. `lệnh | grep -q` dưới `set -o pipefail` trong script phát hành: dừng dù kết quả đúng
+
+- **Dấu hiệu:** `Màn chắn ký sai: nhóm '[^']+' \(ứng dụng '[^']+'\) hoặc thiếu Hardened Runtime`
+- **Lần gặp:** 1 (28/12, phát hành 0.9.42 trên Mac Studio bằng `scripts/phat-hanh.sh`; hai nhóm in ra giống nhau, kiểm tay Màn chắn có `flags=0x10000(runtime)` và đúng Developer ID). Trên máy GitHub chưa gặp.
+- **Nguyên nhân:** `! codesign -dv "$curtain" 2>&1 | grep -q 'flags=.*runtime'` chạy dưới `set -euo pipefail`. `grep -q` thoát ngay khi khớp; `codesign` còn ghi tiếp thì nhận SIGPIPE, thoát khác 0, và pipefail coi cả ống lệnh là lỗi. Có xảy ra hay không tuỳ thời điểm, nên máy này dính, máy kia không.
+- **Cách sửa:** PR sửa script phát hành: lưu đầu ra vào biến (`curtain_info="$(codesign -dv … 2>&1)"`) rồi `grep -q … <<<"$curtain_info"`. Các chỗ `… | head -1` trong `phat-hanh.sh`, `cai-khoa-phat-hanh.sh`, `release-local.sh` đổi thành `| sed -n 1p` hay `awk 'NR == 1 {…}'`, vì hai lệnh này đọc hết đầu vào.
+- **Phòng:** trong script có `pipefail`, không để lệnh đọc dừng sớm (`grep -q`, `grep -m`, `head`) ở cuối ống lệnh mà lệnh trước còn ghi. Đọc vào biến trước, hoặc dùng lệnh đọc hết đầu vào. Soát nhanh: `grep -nE '\| *(head|grep -[a-zA-Z]*[qm])' scripts/*.sh`.
+
 ## 5. Mẫu thêm mục mới
 
 ```
