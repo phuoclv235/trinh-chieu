@@ -415,69 +415,25 @@ struct LivePlacementToolbar: View {
         let geometry = environment.livePlacementGeometry(layer)
         let ribbon = layer == .zoom && environment.isZoomRibbonLive
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Picker(selection: Binding(get: { editor.layer }, set: { editor.layer = $0 })) {
-                    ForEach(PlacedLayer.allCases, id: \.self) { layer in
-                        Text(verbatim: layer.title).tag(layer)
-                    }
-                } label: {
-                    EmptyView()
+            // Thẻ đủ rộng: một hàng. Thẻ hẹp (khung LED chưa phóng, cửa sổ nhỏ): ô số xuống hàng riêng, không tràn đè
+            // ô bên cạnh (Phuoc 2026-12-28 "Giao diện bể tùm lum").
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    selection(layer: layer, ribbon: ribbon, geometry: geometry)
+                    numbers(layer: layer, geometry: geometry)
+                    Spacer(minLength: 4)
+                    actions(editor)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 150)
-                if ribbon {
-                    RibbonPlacementControls()
-                } else {
-                    Menu {
-                        ForEach(LivePlacementPreset.presets(for: layer)) { preset in
-                            Button {
-                                apply(preset.frame, geometry)
-                            } label: {
-                                Text(verbatim: preset.title)
-                            }
-                        }
-                    } label: {
-                        Text("Đặt sẵn")
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        selection(layer: layer, ribbon: ribbon, geometry: geometry)
+                        Spacer(minLength: 4)
+                        actions(editor)
                     }
-                    .fixedSize()
-                    .disabled(geometry == nil)
-                }
-                if let geometry {
-                    field("X", \.x, geometry)
-                    field("Y", \.y, geometry)
-                    field("R", \.width, geometry)
-                    field("C", \.height, geometry)
-                    if layer == .zoom {
-                        Toggle(
-                            isOn: Binding(
-                                get: { geometry.bleed },
-                                set: { on in
-                                    environment.setLivePlacement(
-                                        LivePlacement(frame: geometry.frame, bleed: on), layer: layer,
-                                        lookID: geometry.lookID)
-                                })
-                        ) {
-                            Text("Cho tràn")
-                        }
-                        .toggleStyle(.checkbox)
-                        .help(Text("Khối chạm đáy vùng xem chính thì kéo tới đáy màn, vào phần khuất"))
+                    HStack(spacing: 8) {
+                        numbers(layer: layer, geometry: geometry)
                     }
                 }
-                Spacer(minLength: 4)
-                Button {
-                    environment.undoLivePlacement()
-                } label: {
-                    Image(systemName: "arrow.uturn.backward")
-                }
-                .help(Text("Hoàn tác (⌘Z khi khung LED đang chọn)"))
-                .disabled(!editor.canUndo)
-                Button {
-                    environment.endLivePlacementEditing()
-                } label: {
-                    Text(verbatim: "Xong")
-                }
-                .keyboardShortcut(.defaultAction)
             }
             HStack(spacing: 8) {
                 if let geometry {
@@ -500,18 +456,106 @@ struct LivePlacementToolbar: View {
                                     localized: "Cảnh dựng sẵn không sửa được: nhân bản Cảnh rồi chỉnh trên bản sao")
                                 : String(localized: "Ghi vị trí này vào tệp Cảnh, dùng cho mọi buổi sau")))
                 }
-                Text(
-                    verbatim: warning(layer, geometry)
-                        ?? String(localized: "Vị trí nhớ theo từng Cảnh, không sửa tệp Cảnh.")
-                )
-                .font(Typography.small)
-                .foregroundStyle(warning(layer, geometry) == nil ? Palette.text3 : Palette.late)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                Text(verbatim: warning(layer, geometry) ?? status(geometry))
+                    .help(Text(verbatim: warning(layer, geometry) ?? status(geometry)))
+                    .font(Typography.small)
+                    .foregroundStyle(warning(layer, geometry) == nil ? Palette.text3 : Palette.late)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
         }
         .font(Typography.control)
         .controlSize(.small)
+    }
+
+    @ViewBuilder
+    private func selection(layer: PlacedLayer, ribbon: Bool, geometry: LivePlacementGeometry?) -> some View {
+        let editor = environment.livePlacementEditor
+        Picker(selection: Binding(get: { editor.layer }, set: { editor.layer = $0 })) {
+            ForEach(PlacedLayer.allCases, id: \.self) { layer in
+                Text(verbatim: layer.title).tag(layer)
+            }
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 150)
+        if ribbon {
+            RibbonPlacementControls()
+        } else {
+            Menu {
+                ForEach(LivePlacementPreset.presets(for: layer)) { preset in
+                    Button {
+                        apply(preset.frame, geometry)
+                    } label: {
+                        Text(verbatim: preset.title)
+                    }
+                }
+            } label: {
+                Text("Đặt sẵn")
+            }
+            .fixedSize()
+            .disabled(geometry == nil)
+        }
+    }
+
+    @ViewBuilder
+    private func numbers(layer: PlacedLayer, geometry: LivePlacementGeometry?) -> some View {
+        if let geometry {
+            field("X", \.x, geometry)
+            field("Y", \.y, geometry)
+            field("R", \.width, geometry)
+            field("C", \.height, geometry)
+            if layer == .zoom {
+                Toggle(
+                    isOn: Binding(
+                        get: { geometry.bleed },
+                        set: { on in
+                            environment.setLivePlacement(
+                                LivePlacement(frame: geometry.frame, bleed: on), layer: layer,
+                                lookID: geometry.lookID)
+                        })
+                ) {
+                    Text("Cho tràn")
+                }
+                .toggleStyle(.checkbox)
+                .help(Text("Khối chạm đáy vùng xem chính thì kéo tới đáy màn, vào phần khuất"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func actions(_ editor: LivePlacementEditor) -> some View {
+        Button {
+            environment.undoLivePlacement()
+        } label: {
+            Image(systemName: "arrow.uturn.backward")
+        }
+        .help(Text("Hoàn tác (⌘Z khi khung LED đang chọn)"))
+        .disabled(!editor.canUndo)
+        Button {
+            environment.endLivePlacementEditing()
+        } label: {
+            Text(verbatim: "Xong")
+        }
+        .keyboardShortcut(.defaultAction)
+    }
+
+    /// Dòng trạng thái: vị trí gắn vào Cảnh nào, và vì sao "Lưu vào Cảnh…" mờ (trước chỉ hiện khi rê chuột).
+    private func status(_ geometry: LivePlacementGeometry?) -> String {
+        guard let geometry else { return String(localized: "Vị trí nhớ theo từng Cảnh, không sửa tệp Cảnh.") }
+        let id = geometry.lookID
+        let name =
+            environment.content?.look(id)?.name ?? OutputLook.builtIn(id: id, canvas: .fullHD)?.name ?? ""
+        if !geometry.isPlaced {
+            return UIText.s("Khối đang ở chỗ gốc của Cảnh %@. Kéo khối để đổi.", name)
+        }
+        if geometry.isBuiltIn {
+            return UIText.s(
+                "Đã gắn vào Cảnh %@ trên máy này. Cảnh dựng sẵn không ghi vào tệp được: nhân bản Cảnh nếu cần.", name)
+        }
+        return UIText.s("Đã gắn vào Cảnh %@ trên máy này: chọn lại Cảnh là về đúng chỗ.", name)
     }
 
     private func apply(_ frame: UnitRect, _ geometry: LivePlacementGeometry?) {

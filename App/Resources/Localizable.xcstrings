@@ -72886,6 +72886,39 @@
           }
         }
       }
+    },
+    "Khối đang ở chỗ gốc của Cảnh %@. Kéo khối để đổi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The block sits where the Look %@ puts it. Drag it to change."
+          }
+        }
+      }
+    },
+    "Đã gắn vào Cảnh %@ trên máy này. Cảnh dựng sẵn không ghi vào tệp được: nhân bản Cảnh nếu cần.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept with the Look %@ on this Mac. Built-in Looks can't be written to a file: duplicate the Look if needed."
+          }
+        }
+      }
+    },
+    "Đã gắn vào Cảnh %@ trên máy này: chọn lại Cảnh là về đúng chỗ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept with the Look %@ on this Mac: choose the Look again to bring it back."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
