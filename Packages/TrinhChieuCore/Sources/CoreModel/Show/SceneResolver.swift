@@ -118,6 +118,11 @@ import Foundation
         // tua để không bị hai bước đó ghi đè; LED và màn hình nhắc vẫn chuyển động.
         broadcast.markGeneratedStill(provider: provider)
         broadcast.applyBroadcastOverrides(provider.broadcastOverrides, provider: provider)
+        // Morph lớp (Phuoc chọn A 2026-12-28): Màn LED và hình gửi Zoom; màn hình nhắc nhảy thẳng. Đặt ở đây để cảnh Xem
+        // thử và cảnh thật giống nhau.
+        let morph = state.settings.sceneMorph
+        program.morph = morph
+        broadcast.morph = morph
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 
