@@ -603,7 +603,11 @@ struct ZoomCell: View {
     private func compactPreviewWidth(hasRows: Bool) -> CGFloat {
         guard let availableHeight else { return Self.width }
         // Hàng đầu 24 + nút 24 + ba khoảng 8; có hàng điều khiển thì thêm hai hàng 24, vạch và hai khoảng.
-        var reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)
+        // CI-69: tách và ghi kiểu từng phần, cả biểu thức số nguyên lẫn CGFloat trên một dòng làm trình biên dịch
+        // trên máy CI macOS báo "unable to type-check this expression in reasonable time".
+        let baseRows: CGFloat = 24 + 24 + 8 * 3
+        let controlRows: CGFloat = hasRows ? 24 * 2 + 1 + 8 * 2 : 0
+        var reserved: CGFloat = baseRows + controlRows
         // Hàng "Gỡ tiêu điểm" (TZ.20) khi phòng đang có tiêu điểm.
         let meeting = environment.zoomMeeting
         if !showsSending, meeting.isInMeeting, meeting.roomSpotlightAvailable, !meeting.roomSpotlight.isEmpty {
