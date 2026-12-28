@@ -24,7 +24,7 @@ Không.
 - Target không phụ thuộc `CoreModel` có bộ tra riêng (`LightingUIText`, `AgentLinkUIText`, `SettingsTransferUIText`), App gắn ở `InterfaceLanguage.installCoreLookup`.
 - Trang điều khiển từ xa: `RemoteAssets.localized` đặt `<html lang="en">`, `app.js` tra bảng `EN` của nó (`t("câu Việt")`).
 - Thêm khoá: `scripts/ngon-ngu.py --import tệp.json` (`{"mẫu Việt": "English"}`).
-- **Bắt buộc từ 28/12:** `check.sh` chạy `scripts/ngon-ngu.py --check --strict`, CI đỏ khi có câu tiếng Việt mới chưa có bản Anh, hay tệp có thêm câu `"…\(x)…"` tiếng Việt quá mốc (`scripts/ngon-ngu-moc-cho-dien.json`; dịch bớt thì `--update-baseline` hạ mốc). Chữ cố ý giữ tiếng Việt: thêm đường dẫn vào `scripts/ngon-ngu-giu-tieng-viet.txt` hay ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng. Chữ có sẵn hai bản trong mã (bảng mã sự kiện) chọn theo `UIText.isEnglish`.
+- **Bắt buộc từ 28/12:** `check.sh` chạy `scripts/ngon-ngu.py --check --strict`, CI đỏ khi có câu tiếng Việt mới chưa có bản Anh, hay tệp có thêm câu `"…\(x)…"` tiếng Việt quá mốc (`scripts/ngon-ngu-moc-cho-dien.json`; dịch bớt thì `--update-baseline` hạ mốc). Chữ cố ý giữ tiếng Việt: thêm đường dẫn vào `scripts/ngon-ngu-giu-tieng-viet.txt` hay ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng. Chữ có sẵn hai bản trong mã (bảng mã sự kiện) chọn theo `UIText.isEnglish`. Bài Hướng dẫn thiếu `<mã bài>.en.md` cũng đỏ.
 
 ## Test
 
