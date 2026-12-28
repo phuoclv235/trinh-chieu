@@ -36,7 +36,7 @@ xcodebuild -project "$repo/App/TrinhChieu.xcodeproj" -scheme TrinhChieu -configu
   -destination 'generic/platform=macOS' -archivePath "$archive" -allowProvisioningUpdates archive -quiet
 
 echo "=== Xuất bản ký Developer ID ==="
-team="$(sed -n 's/^DEVELOPMENT_TEAM *= *//p' "$repo/App/Signing.xcconfig" | head -1)"
+team="$(sed -n 's/^DEVELOPMENT_TEAM *= *//p' "$repo/App/Signing.xcconfig" | sed -n 1p)"
 cat > "$out/ExportOptions.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
