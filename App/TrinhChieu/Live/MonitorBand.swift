@@ -107,6 +107,8 @@ struct LiveMonitorBand: View {
                     maxWidth: isLEDExpanded ? .infinity : ledWidth
                 )
                 .layoutPriority(isLEDExpanded ? 0 : 1)
+                // Nội dung thẻ (hàng Chỉnh vị trí) lỡ rộng hơn thẻ cũng không đè sang ô bên cạnh.
+                .clipped()
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .trailing)
