@@ -2,7 +2,8 @@ import Foundation
 import Synchronization
 
 // Hiệu ứng chữ khi đổi trang (TE.1, `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md` mục 3.1). Nhịp lấy từ
-// mẫu `design/text-motion.html`: hàm `pose()` trong mẫu và ``TextMotionPose`` ở đây phải cho cùng số.
+// mẫu `design/text-motion.html` (lượt vào) và `design/text-motion-out.html` phương án A (lượt ra, Phuoc chọn
+// 2026-12-28): hàm tính dáng trong mẫu và ``TextMotionPose`` ở đây phải cho cùng số.
 
 /// Hiệu ứng chữ của lớp Trang chiếu khi đổi trang: các dòng chữ vào lần lượt thay cho mờ chéo cả trang. Nền và các lớp
 /// khác vẫn theo chuyển cảnh của cảnh.
@@ -97,12 +98,18 @@ public struct TextLinePose: Sendable, Equatable {
     /// Quét sáng: phần dòng bên trái `sweepEdge` (0...1 bề ngang dòng) hiện đủ, mờ dần tới `sweepEdge + sweepSoftness`.
     /// `nil` là hiện cả dòng.
     public var sweepEdge: Double?
+    /// Quét sáng lượt ra: phần bên trái `wipeEdge` đã mất, hiện dần tới đủ ở `wipeEdge + sweepSoftness`. `nil` là không
+    /// cuốn đi.
+    public var wipeEdge: Double?
 
-    public init(offsetY: Double = 0, opacity: Double = 1, blur: Double = 0, sweepEdge: Double? = nil) {
+    public init(
+        offsetY: Double = 0, opacity: Double = 1, blur: Double = 0, sweepEdge: Double? = nil, wipeEdge: Double? = nil
+    ) {
         self.offsetY = offsetY
         self.opacity = opacity
         self.blur = blur
         self.sweepEdge = sweepEdge
+        self.wipeEdge = wipeEdge
     }
 
     public static let settled = TextLinePose()
@@ -112,14 +119,83 @@ public struct TextLinePose: Sendable, Equatable {
     public static let sweepSoftness = 0.25
 
     public var isSettled: Bool { self == .settled }
+
+    /// Độ đục tương ứng cho phần vẽ cả khối (ảnh, mảng màu của trang, lớp có hiệu ứng lớp), nơi không quét được.
+    public var blockOpacity: Double {
+        if let sweepEdge { return opacity * min(1, max(0, sweepEdge + Self.sweepSoftness)) }
+        if let wipeEdge {
+            return opacity * min(1, max(0, 1 - (wipeEdge + Self.sweepSoftness) / (1 + Self.sweepSoftness)))
+        }
+        return opacity
+    }
 }
 
 /// Phép tính thuần nhịp hiệu ứng chữ (TE.1): lõi dựng hình chỉ việc áp. Thời gian tính bằng giây.
 public enum TextMotionPose {
-    /// Trang cũ mờ ra trong khoảng này (cả khối, mọi kiểu, cả khi Xoá chữ).
-    public static let outDuration = 0.2
-    /// Trang mới bắt đầu sau khi trang cũ bắt đầu ra khoảng này.
-    public static let inDelay = 0.1
+    /// Lượt ra: độ trễ giữa hai dòng liền nhau ở nhịp Vừa, và trần tổng độ trễ của cả trang (trang nhiều dòng không
+    /// kéo dài lượt ra).
+    static let outStagger = 0.05
+    static let outSpread = 0.15
+    /// Xoá chữ: như trên nhưng thưa hơn, và không quá phần này của thời lượng xoá.
+    static let clearStagger = 0.08
+    static let clearSpreadShare = 0.375
+
+    /// Thời lượng một dòng của lượt ra, ở nhịp Vừa.
+    public static func outTiming(_ kind: TextMotion.Kind) -> Double {
+        switch kind {
+        case .rise: return 0.32
+        case .focus: return 0.36
+        case .sweep: return 0.4
+        }
+    }
+
+    /// Trang mới bắt đầu vào sau khi trang cũ bắt đầu ra khoảng này: dòng đầu của trang cũ gần đi hết.
+    public static func inDelay(_ motion: TextMotion) -> Double {
+        outTiming(motion.kind) * motion.pace.factor * 0.8
+    }
+
+    /// Thời lượng mỗi dòng và độ trễ giữa hai dòng của lượt ra. `clear` là thời lượng xoá chữ: cả lượt ra vừa khít
+    /// khoảng đó, không theo nhịp; `nil` là đổi trang.
+    static func outTiming(
+        _ motion: TextMotion, lines: Int, clear: Double?
+    ) -> (duration: Double, stagger: Double) {
+        let gaps = Double(max(0, lines - 1))
+        if let clear {
+            let spread = min(clearStagger * gaps, clear * clearSpreadShare)
+            return (clear - spread, gaps > 0 ? spread / gaps : 0)
+        }
+        let factor = motion.pace.factor
+        let spread = min(outStagger * gaps, outSpread) * factor
+        return (outTiming(motion.kind) * factor, gaps > 0 ? spread / gaps : 0)
+    }
+
+    /// Tổng thời gian lượt ra của trang cũ có `lines` dòng.
+    public static func outDuration(_ motion: TextMotion, lines: Int, clear: Double? = nil) -> Double {
+        let (each, stagger) = outTiming(motion, lines: lines, clear: clear)
+        return each + stagger * Double(max(0, lines - 1))
+    }
+
+    /// Dáng dòng `line` của trang cũ có `lines` dòng sau `elapsed` giây kể từ lúc bắt đầu ra, cùng kiểu với lượt vào:
+    /// Nổi từng dòng đi tiếp lên, Nhoè rõ tan ra, Quét sáng cuốn đi từ trái sang phải. Không phải số là đã ra hết.
+    public static func outPose(
+        _ motion: TextMotion, line: Int, lines: Int, elapsed: Double, clear: Double? = nil
+    ) -> TextLinePose {
+        guard elapsed.isFinite else { return .hidden }
+        let (each, stagger) = outTiming(motion, lines: lines, clear: clear)
+        guard each > 0 else { return .hidden }
+        let raw = (elapsed - Double(max(0, line)) * stagger) / each
+        if raw <= 0 { return .settled }
+        if raw >= 1 { return .hidden }
+        let e = LayerMotionPose.ease(raw)
+        switch motion.kind {
+        case .rise:
+            return TextLinePose(offsetY: -0.55 * e, opacity: 1 - raw)
+        case .focus:
+            return TextLinePose(opacity: 1 - raw, blur: 0.55 * e)
+        case .sweep:
+            return TextLinePose(wipeEdge: -0.25 + 1.25 * raw)
+        }
+    }
 
     /// Thời lượng một dòng và độ trễ giữa hai dòng liền nhau, ở nhịp Vừa.
     public static func timing(_ kind: TextMotion.Kind) -> (duration: Double, stagger: Double) {
@@ -155,12 +231,60 @@ public enum TextMotionPose {
             return TextLinePose(sweepEdge: -0.25 + 1.25 * e)
         }
     }
+}
 
-    /// Độ đục của trang cũ sau `elapsed` giây kể từ lúc bắt đầu ra; `from` là độ đục lúc bắt đầu ra.
-    public static func outgoingOpacity(elapsed: Double, from: Double = 1) -> Double {
-        guard elapsed.isFinite else { return 0 }
-        let t = min(max(elapsed / outDuration, 0), 1)
-        return max(0, min(1, from)) * (1 - LayerMotionPose.ease(t))
+/// Một lần đổi trang có hiệu ứng chữ (TE.1): trang cũ ra theo dòng, trang mới vào nối sau; hoặc Xoá chữ (chỉ ra). Phép
+/// tính thuần, bộ trộn lớp giữ một giá trị này trong suốt lần đổi.
+public struct TextMotionRun: Sendable, Equatable {
+    /// Trang đang ra bị ngắt khi còn đang vào: dòng chưa kịp vào thì không bật sáng lên rồi mới ra.
+    public struct Entry: Sendable, Equatable {
+        public var motion: TextMotion
+        /// Giây kể từ lúc lượt vào đó bắt đầu, tại lúc bị ngắt.
+        public var elapsed: Double
+
+        public init(motion: TextMotion, elapsed: Double) {
+            self.motion = motion
+            self.elapsed = elapsed
+        }
+    }
+
+    public var motion: TextMotion
+    /// Có trang cũ đang ra; không có thì trang mới vào ngay, không chờ.
+    public var hasOutgoing: Bool
+    /// Thời lượng Xoá chữ; `nil` là đổi trang.
+    public var clear: Double?
+    public var interrupted: Entry?
+
+    public init(motion: TextMotion, hasOutgoing: Bool, clear: Double? = nil, interrupted: Entry? = nil) {
+        self.motion = motion
+        self.hasOutgoing = hasOutgoing
+        self.clear = clear
+        self.interrupted = interrupted
+    }
+
+    /// Trang mới bắt đầu vào sau bao lâu.
+    public var inDelay: Double { hasOutgoing ? TextMotionPose.inDelay(motion) : 0 }
+
+    /// Tổng thời lượng của lần đổi.
+    public func duration(oldLines: Int, newLines: Int) -> Double {
+        if let clear { return clear }
+        let out = hasOutgoing ? TextMotionPose.outDuration(motion, lines: oldLines) : 0
+        return max(out, inDelay + TextMotionPose.duration(motion, lines: newLines))
+    }
+
+    /// Dáng một dòng của trang mới, `elapsed` giây từ lúc đổi.
+    public func incoming(line: Int, elapsed: Double) -> TextLinePose {
+        TextMotionPose.pose(motion, line: line, elapsed: elapsed - inDelay)
+    }
+
+    /// Dáng một dòng của trang cũ có `lines` dòng, `elapsed` giây từ lúc đổi.
+    public func outgoing(line: Int, lines: Int, elapsed: Double) -> TextLinePose {
+        var pose = TextMotionPose.outPose(motion, line: line, lines: lines, elapsed: elapsed, clear: clear)
+        if let interrupted {
+            pose.opacity *=
+                TextMotionPose.pose(interrupted.motion, line: line, elapsed: interrupted.elapsed).blockOpacity
+        }
+        return pose
     }
 }
 
