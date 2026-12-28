@@ -636,6 +636,7 @@ private struct StageBoardRow: View {
 
     /// Chữ đầu của tên (bỏ danh xưng "Mục sư", "Anh", "Chị"…), tối đa hai chữ.
     static func initials(_ name: String) -> String {
+        // giữ tiếng Việt: danh xưng để tách tên người dự, là dữ liệu
         let titles: Set<String> = ["mục", "sư", "pastor", "cô", "anh", "chị", "em", "thầy", "ông", "bà", "gia", "đình"]
         let words = name.split(separator: " ").map(String.init)
         let kept = words.filter { !titles.contains($0.lowercased()) }

@@ -60,13 +60,13 @@ public enum VISCAExchange {
         return WebPagePolicy.isLocal(host: trimmed)
     }
 
-    /// Câu báo tiếng Việt cho từng lỗi (Cài đặt › Thiết bị, cảnh báo nhẹ ở màn điều khiển).
+    /// Câu báo (theo ngôn ngữ giao diện, ``UIText``) cho từng lỗi (Cài đặt › Thiết bị, cảnh báo nhẹ ở màn điều khiển).
     public static func message(for failure: Failure) -> String {
         switch failure {
-        case .wrongFormat: return "camera không hiểu lệnh (kiểm lại Hãng ở Cài đặt › Thiết bị)"
-        case .busy: return "camera đang bận, thử lại sau"
-        case .sequence: return "camera không nhận số thứ tự lệnh"
-        case .rejected(let code): return "camera báo lỗi \(String(format: "%02X", code))"
+        case .wrongFormat: return UIText.t("camera không hiểu lệnh (kiểm lại Hãng ở Cài đặt › Thiết bị)")
+        case .busy: return UIText.t("camera đang bận, thử lại sau")
+        case .sequence: return UIText.t("camera không nhận số thứ tự lệnh")
+        case .rejected(let code): return UIText.s("camera báo lỗi %@", String(format: "%02X", code))
         }
     }
 }

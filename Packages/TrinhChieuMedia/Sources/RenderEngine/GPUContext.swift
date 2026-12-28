@@ -52,6 +52,7 @@ public final class GPUContext: @unchecked Sendable {
             return library
         }
         guard let url = Bundle.module.url(forResource: "Compose", withExtension: "metal") else {
+            // giữ tiếng Việt: lỗi cho người phát triển
             throw RenderEngineError.shaderLibraryUnavailable("Không tìm thấy Compose.metal trong bundle")
         }
         do {

@@ -38930,13 +38930,13 @@
         }
       }
     },
-    "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh \\u{201C}RETURN\\u{201D}. Âm báo của macOS vẫn ra 1–2.": {
+    "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh “RETURN”. Âm báo của macOS vẫn ra 1–2.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Channel pair into the mixer, for example Wing USB 3–4 to the \\u{201C}RETURN\\u{201D} channel. macOS alert sounds still go to 1–2."
+            "value": "Channel pair into the mixer, for example Wing USB 3–4 to the “RETURN” channel. macOS alert sounds still go to 1–2."
           }
         }
       }
@@ -39953,13 +39953,13 @@
         }
       }
     },
-    "Lấy chung bộ thu \\u{201C}Tiếng gửi lên Zoom\\u{201D}: không phải cấu hình hai lần.": {
+    "Lấy chung bộ thu “Tiếng gửi lên Zoom”: không phải cấu hình hai lần.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Share the \\u{201C}Audio sent to Zoom\\u{201D} input: no need to configure twice."
+            "value": "Share the “Audio sent to Zoom” input: no need to configure twice."
           }
         }
       }
@@ -72927,6 +72927,512 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kept with the Look %@ on this Mac: choose the Look again to bring it back."
+          }
+        }
+      }
+    },
+    "<!doctype html><meta charset=utf-8><title>Hệ thống</title>": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<!doctype html><meta charset=utf-8><title>The system</title>"
+          }
+        }
+      }
+    },
+    "Ca ngợi và thờ phượng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Praise and worship"
+          }
+        }
+      }
+    },
+    "Chào mừng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome"
+          }
+        }
+      }
+    },
+    "Chúa Nhật thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular Sunday"
+          }
+        }
+      }
+    },
+    "Chúc phước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benediction"
+          }
+        }
+      }
+    },
+    "Chỉ thị thiếu dấu “}”; Hệ thống coi cả dòng là lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directive is missing “}”; the system treats the whole line as lyrics."
+          }
+        }
+      }
+    },
+    "Dâng hiến": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offering"
+          }
+        }
+      }
+    },
+    "Giáng Sinh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas"
+          }
+        }
+      }
+    },
+    "Hệ thống bỏ khối lưới hợp âm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system skipped a chord grid block."
+          }
+        }
+      }
+    },
+    "Hệ thống bỏ khối tab (hợp âm cho nhạc công).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system skipped a tab block (chords for musicians)."
+          }
+        }
+      }
+    },
+    "Hệ thống đã bỏ hợp âm, chỉ giữ lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system removed the chords and kept only the lyrics."
+          }
+        }
+      }
+    },
+    "Khách không tên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unnamed client"
+          }
+        }
+      }
+    },
+    "Mời gọi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation"
+          }
+        }
+      }
+    },
+    "Ngoặc vuông không phải hợp âm được giữ làm chữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Square brackets that aren't chords were kept as text."
+          }
+        }
+      }
+    },
+    "Sứ điệp Giáng Sinh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas message"
+          }
+        }
+      }
+    },
+    "Thánh ca Giáng Sinh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas hymns"
+          }
+        }
+      }
+    },
+    "Tiết mục đặc biệt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special performance"
+          }
+        }
+      }
+    },
+    "Tiệc Thánh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Communion"
+          }
+        }
+      }
+    },
+    "Tên bài · Đoạn 1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Song title · Verse 1"
+          }
+        }
+      }
+    },
+    "Tệp chỉ có hợp âm, không có lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file has only chords, no lyrics."
+          }
+        }
+      }
+    },
+    "bàn điều khiển ngoài": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "external control surface"
+          }
+        }
+      }
+    },
+    "bình thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "normal"
+          }
+        }
+      }
+    },
+    "camera báo lỗi %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera reported error %@"
+          }
+        }
+      }
+    },
+    "camera không hiểu lệnh (kiểm lại Hãng ở Cài đặt › Thiết bị)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera didn't understand the command (check Brand in Settings › Devices)"
+          }
+        }
+      }
+    },
+    "camera không nhận số thứ tự lệnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera rejected the command sequence number"
+          }
+        }
+      }
+    },
+    "camera đang bận, thử lại sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera is busy, try again later"
+          }
+        }
+      }
+    },
+    "dây USB-DMX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB-DMX cable"
+          }
+        }
+      }
+    },
+    "hơi ấm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warm"
+          }
+        }
+      }
+    },
+    "không ghi được tệp %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't write file %@."
+          }
+        }
+      }
+    },
+    "máy con": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node"
+          }
+        }
+      }
+    },
+    "nguồn tiếng vào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio input"
+          }
+        }
+      }
+    },
+    "nóng, đang hạ tốc độ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hot, slowing down"
+          }
+        }
+      }
+    },
+    "rất nóng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "very hot"
+          }
+        }
+      }
+    },
+    "tệp %@ lớn hơn cỡ đã khai.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file %@ is larger than its declared size."
+          }
+        }
+      }
+    },
+    "tệp UTF-16 có byte hỏng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the UTF-16 file has broken bytes."
+          }
+        }
+      }
+    },
+    "tệp bị cắt dở, còn phần tử chưa đóng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file is cut off, with elements left open."
+          }
+        }
+      }
+    },
+    "tệp do phiên bản Hệ thống mới hơn ghi, cập nhật Hệ thống rồi đổi lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file was written by a newer version of the system; update the system and try again"
+          }
+        }
+      }
+    },
+    "tệp khai báo thực thể XML (<!ENTITY>), Hệ thống không nhận để an toàn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file declares XML entities (<!ENTITY>); the system rejects it for safety."
+          }
+        }
+      }
+    },
+    "tệp không có phần tử gốc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file has no root element."
+          }
+        }
+      }
+    },
+    "tệp không phải UTF-8 hợp lệ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file isn't valid UTF-8."
+          }
+        }
+      }
+    },
+    "Đoạn chưa được đóng; Hệ thống tự đóng ở cuối bài.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A section wasn't closed; the system closed it at the end of the song."
+          }
+        }
+      }
+    },
+    "Đoạn chưa được đóng; Hệ thống tự đóng ở dòng %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A section wasn't closed; the system closed it at line %@."
+          }
+        }
+      }
+    },
+    "Đáp ứng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Response"
+          }
+        }
+      }
+    },
+    "Đọc Kinh Thánh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripture reading"
+          }
+        }
+      }
+    },
+    "Ổ chứa thư viện (%@) đã bị tháo. Bài, chương trình đang mở vẫn chiếu được; gắn ổ lại thì Hệ thống tự đọc tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library drive (%@) was disconnected. Open songs and plans still present; reconnect the drive and the system picks up again."
+          }
+        }
+      }
+    },
+    "ổ thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "library drive"
           }
         }
       }

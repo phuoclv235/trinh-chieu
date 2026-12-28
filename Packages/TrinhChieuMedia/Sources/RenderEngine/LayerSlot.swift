@@ -10,7 +10,7 @@ protocol LayerSource: Equatable {
     /// Chuyển động riêng của lớp (TB.5): khi có, lớp đổi nội dung, mới xuất hiện hay biến mất thì chạy chuyển động
     /// này thay cho chuyển cảnh của cả cảnh.
     var motion: LayerMotion? { get }
-    /// Hiệu ứng chữ (TE.1): khi có, lớp đổi trang thì trang cũ mờ ra nhanh, các dòng của trang mới vào lần lượt.
+    /// Hiệu ứng chữ (TE.1): khi có, lớp đổi trang thì các dòng trang cũ ra lần lượt, các dòng trang mới vào nối sau.
     var textMotion: TextMotion? { get }
 }
 
@@ -18,6 +18,21 @@ extension LayerSource {
     func inPlaceFade(from previous: Self) -> Double { 0 }
     var motion: LayerMotion? { nil }
     var textMotion: TextMotion? { nil }
+}
+
+/// Nhận ra lần "cắt nốt ngay" mới (``RenderScene/cutSerial``) giữa các cảnh nối tiếp. Cảnh đầu tiên, cảnh chưa có số và
+/// số giữ nguyên không tính.
+struct CutSerialTracker {
+    private var last: UInt64?
+    private var started = false
+
+    mutating func isNewCut(_ serial: UInt64?) -> Bool {
+        defer {
+            last = serial
+            started = true
+        }
+        return started && serial != nil && serial != last
+    }
 }
 
 /// Trạng thái hiển thị của một `LayerKind`: một lớp đang hiện và (khi đang chuyển cảnh) một lớp đang tới.
@@ -45,7 +60,7 @@ struct LayerSlot<Source: LayerSource, Content> {
         /// Chuyển động riêng của lớp (TB.5); `nil` là hoà tan.
         var motion: LayerMotion.Kind? = nil
         /// Hiệu ứng chữ (TE.1); `nil` là không.
-        var textMotion: TextMotion? = nil
+        var textRun: TextMotionRun? = nil
     }
 
     enum Plan {
@@ -56,9 +71,9 @@ struct LayerSlot<Source: LayerSource, Content> {
         /// Chuyển động riêng (TB.5): `from` hoặc `to` có thể trống. `progress` 0...1 chưa qua đường cong
         /// (``LayerMotionPose`` tự áp đường cong của mẫu).
         case motion(LayerMotion.Kind, from: Content?, to: Content?, progress: Double)
-        /// Hiệu ứng chữ (TE.1): `elapsed` giây từ lúc đổi trang; trang cũ ra theo ``TextMotionPose/outgoingOpacity``,
-        /// dòng của trang mới theo ``TextMotionPose/pose`` sau ``TextMotionPose/inDelay``.
-        case text(TextMotion, from: Content?, to: Content?, elapsed: Double)
+        /// Hiệu ứng chữ (TE.1): `elapsed` giây từ lúc đổi trang; từng dòng của trang cũ và trang mới theo
+        /// ``TextMotionRun/outgoing(line:lines:elapsed:)`` và ``TextMotionRun/incoming(line:elapsed:)``.
+        case text(TextMotionRun, from: Content?, to: Content?, elapsed: Double)
     }
 
     private(set) var shown: Shown = .empty
@@ -114,26 +129,35 @@ struct LayerSlot<Source: LayerSource, Content> {
             return
         }
 
-        // Hiệu ứng chữ (TE.1): trang mới có hiệu ứng, hoặc xoá chữ khi trang đang hiện có hiệu ứng (chỉ mờ ra). Bấm
-        // nhanh (lần đổi trước chưa quá ``TextMotionBurst/threshold``) thì thay ngay, người trực không phải chờ.
-        if let textMotion = source != nil ? source?.textMotion : current.source?.textMotion {
+        // Hiệu ứng chữ (TE.1): trang mới có hiệu ứng. Bấm nhanh (lần đổi trước chưa quá ``TextMotionBurst/threshold``)
+        // thì thay ngay, người trực không phải chờ.
+        if let textMotion = source?.textMotion {
             let snap = TextMotionBurst.shouldSnap(previous: lastTextChange, now: time)
             lastTextChange = time
-            let duration: Double
-            if next.source == nil {
-                duration = TextMotionPose.outDuration
-            } else {
-                let lines = max(1, next.content.map(lineCount) ?? 1)
-                duration = max(
-                    TextMotionPose.outDuration,
-                    TextMotionPose.inDelay + TextMotionPose.duration(textMotion, lines: lines))
-            }
+            let lines = max(1, next.content.map(lineCount) ?? 1)
+            let run = TextMotionRun(
+                motion: textMotion, hasOutgoing: current.content != nil, interrupted: textEntry(at: time))
+            let duration = run.duration(oldLines: max(1, current.content.map(lineCount) ?? 1), newLines: lines)
             if snap || !(duration > 0) || !duration.isFinite {
                 transition = nil
                 shown = next
             } else {
-                transition = Transition(
-                    from: current, to: next, start: time, duration: duration, textMotion: textMotion)
+                transition = Transition(from: current, to: next, start: time, duration: duration, textRun: run)
+            }
+            return
+        }
+        // Xoá chữ khi trang đang hiện có hiệu ứng: ra theo kiểu của trang, dài đúng chuyển cảnh của cảnh, để thời lượng
+        // mờ khi xoá (0,8 giây, chỉnh ở Cài đặt) và phím cắt ngay (⇧F3) có tác dụng. Vẫn tính là một lần đổi cho bấm
+        // nhanh.
+        if source == nil, let textMotion = current.source?.textMotion {
+            lastTextChange = time
+            if spec.kind == .dissolve, spec.duration > 0, spec.duration.isFinite {
+                let run = TextMotionRun(
+                    motion: textMotion, hasOutgoing: true, clear: spec.duration, interrupted: textEntry(at: time))
+                transition = Transition(from: current, to: next, start: time, duration: spec.duration, textRun: run)
+            } else {
+                transition = nil
+                shown = next
             }
             return
         }
@@ -172,9 +196,22 @@ struct LayerSlot<Source: LayerSource, Content> {
         }
     }
 
+    /// Lượt vào còn dở của trang đang tới, để trang đó ra từ đúng dáng đang hiện.
+    private func textEntry(at time: Double) -> TextMotionRun.Entry? {
+        guard let transition, let run = transition.textRun else { return nil }
+        return TextMotionRun.Entry(motion: run.motion, elapsed: time - transition.start - run.inDelay)
+    }
+
     /// Kết thúc chuyển cảnh nếu đã hết thời lượng.
     mutating func finishTransitionIfDone(at time: Double) {
         guard let transition, time >= transition.start + transition.duration else { return }
+        shown = transition.to
+        self.transition = nil
+    }
+
+    /// Bỏ dở chuyển cảnh đang chạy, hiện đích ngay (``RenderScene/cutSerial`` đổi).
+    mutating func finishNow() {
+        guard let transition else { return }
         shown = transition.to
         self.transition = nil
     }
@@ -184,9 +221,9 @@ struct LayerSlot<Source: LayerSource, Content> {
         if let transition {
             let progress = (time - transition.start) / transition.duration
             if progress < 1 {
-                if let textMotion = transition.textMotion {
+                if let run = transition.textRun {
                     return .text(
-                        textMotion, from: transition.from.content, to: transition.to.content,
+                        run, from: transition.from.content, to: transition.to.content,
                         elapsed: max(0, time - transition.start))
                 }
                 if let kind = transition.motion {

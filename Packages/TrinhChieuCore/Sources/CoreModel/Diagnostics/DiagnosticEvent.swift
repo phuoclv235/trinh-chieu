@@ -22,7 +22,9 @@ public enum EventSeverity: String, Sendable, Hashable, Codable, CaseIterable, Co
     public var vietnameseName: String {
         switch self {
         case .info: return "tin"
+        // giữ tiếng Việt: tên mức cho bảng mã tiếng Việt, có englishName
         case .warning: return "cảnh báo"
+        // giữ tiếng Việt: tên mức cho bảng mã tiếng Việt, có englishName
         case .error: return "lỗi"
         }
     }

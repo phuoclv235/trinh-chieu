@@ -117,7 +117,8 @@ public enum SceneActivity {
             if let text = layer.textMotion {
                 window = max(
                     window,
-                    TextMotionPose.inDelay + TextMotionPose.duration(text, lines: textMotionLineBound))
+                    TextMotionRun(motion: text, hasOutgoing: true).duration(
+                        oldLines: textMotionLineBound, newLines: textMotionLineBound))
             }
         }
         return elapsed < window

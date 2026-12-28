@@ -540,6 +540,7 @@ import os
                 let failure = ZoomRoomSpotlight.Failure(wire: event.failure)
                 if !failure.isBenign { roomSpotlightFailure = failure }
                 logger.notice(
+                    // giữ tiếng Việt: nhật ký
                     "Tiêu điểm phòng Zoom bị từ chối: \(failure.rawValue, privacy: .public) mã \(event.code ?? 0)")
             }
         case "send":
