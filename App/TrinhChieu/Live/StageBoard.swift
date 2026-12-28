@@ -361,7 +361,7 @@ private struct StageBoardCanvas: View {
             ZStack(alignment: .topLeading) {
                 Palette.bgStage
                 ZoomLiveView { stage.latestSurface() }
-                hiddenBand(scale: scale, size: proxy.size)
+                hiddenBand(area: board.frame.area, scale: scale, size: proxy.size)
                 ForEach(Array(board.frame.targets.enumerated()), id: \.element.id) { _, target in
                     tile(target, meeting: meeting, scale: scale)
                 }
@@ -371,14 +371,25 @@ private struct StageBoardCanvas: View {
         }
     }
 
-    private func hiddenBand(scale: CGFloat, size: CGSize) -> some View {
-        let top = ZoomStageSource.area.height * scale
-        return ZStack {
-            Rectangle().fill(Palette.bgWindow.opacity(0.55))
-            Text("Phần khuất của LED, chỉ có nền").font(Typography.small).foregroundStyle(Palette.text3)
+    /// Phần mặt dựng ngoài chỗ xếp người (ngoài khối Zoom trên LED, hoặc phần khối tràn xuống phần khuất): phủ tối.
+    private func hiddenBand(area: PixelRect, scale: CGFloat, size: CGSize) -> some View {
+        let shown = CGRect(
+            x: area.x * scale, y: area.y * scale, width: area.width * scale, height: area.height * scale)
+        let below = max(0, size.height - shown.maxY)
+        return ZStack(alignment: .topLeading) {
+            Path { path in
+                path.addRect(CGRect(origin: .zero, size: size))
+                path.addRect(shown)
+            }
+            .fill(Palette.bgWindow.opacity(0.55), style: FillStyle(eoFill: true))
+            if below >= 18 {
+                Text("Ngoài khối Zoom trên LED")
+                    .font(Typography.small).foregroundStyle(Palette.text3)
+                    .frame(width: size.width, height: below)
+                    .offset(y: shown.maxY)
+            }
         }
-        .frame(width: size.width, height: max(0, size.height - top))
-        .offset(y: top)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
         .allowsHitTesting(false)
     }
 

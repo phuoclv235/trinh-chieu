@@ -317,6 +317,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             zoomSource.hub.register(zoomStage)
             zoomSource.hub.register(zoomRibbon)
             zoomMeeting.ribbonWanted = { [weak self] in self?.isZoomRibbonLive ?? false }
+            // Sân khấu xếp người theo dáng khối Zoom trên LED, kể cả lúc đang kéo ở Chỉnh vị trí (Phuoc 2026-12-28).
+            zoomMeeting.stageCanvas = { [weak self] in
+                guard let show = self?.show, let content = self?.content else { return nil }
+                return SceneResolver().zoomStageCanvas(state: show.state, provider: content)
+            }
             // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
             captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
