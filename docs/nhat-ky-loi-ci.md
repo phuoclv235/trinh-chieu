@@ -524,6 +524,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** video quay lại cảnh chính thì tính như vai chính vừa lấy khung (`roleLastUse[.program] = now`, chỉ khi vai chính đã từng lấy). Thêm test `restoresAfterIdleGrace` chờ hẳn quá `programGrace` rồi quay lại cảnh, trượt ổn định khi chưa sửa.
 - **Phòng:** test phụ thuộc giờ thì viết thêm một bản chờ hẳn quá ngưỡng để lỗi lộ ổn định; không nới thời gian chờ hay chạy lại cho qua.
 
+### CI-62. Test chạy tiến trình con của nhập PPTX: tiến trình xong mà chữ in ra rỗng
+
+- **Dấu hiệu:** `PPTXConverterTests.swift:23` (`finishes`), `result.output.contains("xin chào")` sai, `output` rỗng; lần chạy lại thì đạt.
+- **Lần gặp:** 1 (28/12, job macOS trên `main` sau PR 571, `7fb4da2`; PR 571 không đụng phần này).
+- **Nguyên nhân:** lỗi thật của `PPTXConverter.run`, không chỉ của test. Đầu ra được đọc bằng `readabilityHandler` trên hàng đợi riêng, còn lúc tiến trình thoát thì `terminationHandler` gỡ bộ đọc, `readToEnd()` rồi trả kết quả ngay. Khi bộ đọc vừa lấy chữ khỏi ống mà chưa kịp gom, `readToEnd()` thấy ống rỗng và kết quả đi ra không có chữ; hai luồng cùng đọc một ống. Khi nhập PPTX thật, lời báo lỗi của Keynote, PowerPoint có thể mất theo cách này.
+- **Cách sửa:** một bộ đọc duy nhất chạy nền, đọc bằng `read(upToCount:)` tới hết ống; kết quả chỉ trả khi đủ cả hai việc, tiến trình thoát và ống hết (`ProcessJoin` trong `Packages/TrinhChieuMedia/Sources/MediaImport/PPTXConverter.swift`). Hết hạn vẫn dừng tiến trình và trả ngay như cũ. Thử 400 lần liền trên Linux bằng bản chép riêng: không lần nào mất chữ.
+- **Phòng:** đọc ống của tiến trình con bằng đúng một bộ đọc, và chỉ trả kết quả khi đã đọc tới hết ống, không dựa vào lúc tiến trình thoát; không chạy lại cho qua.
+
 ## 5. Mẫu thêm mục mới
 
 ```

@@ -209,34 +209,33 @@ public struct PPTXConverter: Sendable {
         process.standardError = pipe
         let box = ProcessHandle(process)
         let gate = ResumeOnce()
-        let collected = OutputCollector(limit: outputLimit)
+        let join = ProcessJoin(limit: outputLimit)
         let reader = pipe.fileHandleForReading
-        reader.readabilityHandler = { handle in
-            let chunk = handle.availableData
-            if chunk.isEmpty {
-                handle.readabilityHandler = nil
-            } else {
-                collected.append(chunk)
-            }
-        }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 gate.set(continuation)
+                // Kết quả chỉ trả khi tiến trình đã thoát VÀ đã đọc ống tới hết (CI-62): trước đây trả ngay lúc thoát,
+                // trong khi bộ đọc còn giữ phần chữ vừa lấy ra khỏi ống, nên có lần chữ in ra rỗng.
                 process.terminationHandler = { finished in
-                    reader.readabilityHandler = nil
-                    // Phần còn lại trong ống sau khi tiến trình đã đóng đầu ghi: đọc tới hết, không chặn.
-                    if let rest = try? reader.readToEnd() { collected.append(rest) }
-                    let result = ProcessResult(
-                        status: finished.terminationStatus, output: String(decoding: collected.data, as: UTF8.self),
-                        timedOut: false)
-                    gate.resume(.success(result))
+                    if let result = join.exited(finished.terminationStatus) {
+                        gate.resume(.success(result))
+                    }
                 }
                 do {
                     try process.run()
                 } catch {
-                    reader.readabilityHandler = nil
                     gate.resume(.failure(error))
                     return
+                }
+                // Một bộ đọc duy nhất, chạy nền, đọc tới khi hết ống (công cụ in quá 64 KB không bị kẹt chờ người đọc).
+                // Lỗi đọc thì coi như hết ống: chỉ mất phần chữ báo lỗi, không treo.
+                DispatchQueue.global(qos: .utility).async {
+                    while let chunk = try? reader.read(upToCount: 64 * 1024), !chunk.isEmpty {
+                        join.append(chunk)
+                    }
+                    if let result = join.drained() {
+                        gate.resume(.success(result))
+                    }
                 }
                 Task.detached {
                     try? await Task.sleep(for: timeout)
@@ -256,11 +255,14 @@ public struct PPTXConverter: Sendable {
     static let outputLimit = 256 * 1024
 }
 
-/// Gom đầu ra tiến trình con từ hàng đợi đọc của `FileHandle`, có trần.
-private final class OutputCollector: @unchecked Sendable {
+/// Gom đầu ra tiến trình con (có trần) và chờ đủ hai việc: tiến trình thoát, ống đọc tới hết. Việc nào xong sau thì
+/// trả kết quả.
+private final class ProcessJoin: @unchecked Sendable {
     private let lock = NSLock()
     private var buffer = Data()
     private let limit: Int
+    private var status: Int32?
+    private var isDrained = false
 
     init(limit: Int) {
         self.limit = limit
@@ -274,10 +276,26 @@ private final class OutputCollector: @unchecked Sendable {
         buffer.append(chunk.prefix(room))
     }
 
-    var data: Data {
+    /// Tiến trình đã thoát; trả kết quả nếu ống cũng đã đọc xong.
+    func exited(_ code: Int32) -> PPTXConverter.ProcessResult? {
         lock.lock()
         defer { lock.unlock() }
-        return buffer
+        status = code
+        return resultIfDone()
+    }
+
+    /// Ống đã đọc tới hết; trả kết quả nếu tiến trình cũng đã thoát.
+    func drained() -> PPTXConverter.ProcessResult? {
+        lock.lock()
+        defer { lock.unlock() }
+        isDrained = true
+        return resultIfDone()
+    }
+
+    private func resultIfDone() -> PPTXConverter.ProcessResult? {
+        guard isDrained, let status else { return nil }
+        return PPTXConverter.ProcessResult(
+            status: status, output: String(decoding: buffer, as: UTF8.self), timedOut: false)
     }
 }
 
