@@ -504,6 +504,18 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public var zoomRibbonStyle: ZoomRibbonStyle = ZoomRibbonStyle()
     /// Vị trí trực tiếp của khối Zoom và khối phụ đề theo từng Cảnh đầu ra (Phuoc chọn 2026-12-24), lưu theo máy.
     public var livePlacements: LivePlacements = LivePlacements()
+    /// Nhịp morph khi lớp trên LED đổi chỗ, đổi cỡ (Phuoc chọn A 2026-12-28, Cài đặt › Trực tiếp): Vừa 0,6 giây mặc
+    /// định, Tắt là nhảy thẳng như trước. Chỉ ghi ra JSON khi khác mặc định.
+    public var layerMorph: LayerMorphPace = .medium
+    /// Đang kéo một khối trong Chỉnh vị trí: lớp bám tay (``LayerMorph/followsHand``). Trạng thái tạm của giao diện,
+    /// không ghi ra JSON.
+    public var placementDragging: Bool = false
+
+    /// Morph của cảnh đầu ra chính và hình gửi Zoom theo thiết lập; `nil` khi Tắt và không kéo.
+    public var sceneMorph: LayerMorph? {
+        if placementDragging { return LayerMorph(pace: layerMorph, followsHand: true) }
+        return layerMorph == .off ? nil : LayerMorph(pace: layerMorph)
+    }
 
     /// Khoảng nhận của ``stageTextScale``.
     public static let stageTextScaleRange: ClosedRange<Double> = 0.5...2
@@ -550,6 +562,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         case countdownSlotStyles
         case zoomRibbonStyle
         case livePlacements
+        case layerMorph
     }
 
     /// Phần tử hỏng thì bỏ, phần còn lại vẫn đọc.
@@ -591,6 +604,7 @@ public struct ShowSettings: Sendable, Equatable, Codable {
             (try? container.decodeIfPresent(ZoomRibbonStyle.self, forKey: .zoomRibbonStyle)) ?? ZoomRibbonStyle()
         livePlacements =
             ((try? container.decodeIfPresent(LivePlacements.self, forKey: .livePlacements)) ?? nil) ?? LivePlacements()
+        layerMorph = ((try? container.decodeIfPresent(LayerMorphPace.self, forKey: .layerMorph)) ?? nil) ?? .medium
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -613,6 +627,9 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         try container.encode(zoomRibbonStyle, forKey: .zoomRibbonStyle)
         if !livePlacements.isEmpty {
             try container.encode(livePlacements, forKey: .livePlacements)
+        }
+        if layerMorph != .medium {
+            try container.encode(layerMorph, forKey: .layerMorph)
         }
     }
 

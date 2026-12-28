@@ -49,6 +49,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `ItemActionCommands.swift` | `ItemActionsRequest`, `AppEnvironment` (mở rộng), `ItemActionText`: Yêu cầu mở bảng "Hành động của mục" (TD.9 PR 2). |
 | `ItemActionsSheet.swift` | `ItemActionsSheet`: Bảng "Hành động của mục" (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`, Phuoc duyệt như mẫu 2026-12-15): phần "Khi vào mục" có sẵn dòng Cảnh ba đầu ra, Nền, Nhạc (Tự phát, Lặp) rồi các |
 | `LayerBar.swift` | `LayerBar`, `LayerItem`, `LayerBarSummary`, `LayerRow`, `ProgressStripe`, `MediaDropModifier`, ...: Ô "Lớp đang lên màn" của dải màn hình (T1.20, thay dải lớp nằm ngang và khối Luồng tín hiệu); hàng tách bo góc riêng, hàng trống chỉ vạch mảnh, nút xoá "✕ F5" 46 × 22, dải tua clip ở đáy ô (2026-12-20) |
+| `LayerMorphSetting.swift` | `AppEnvironment` (mở rộng): Morph lớp trên LED (Phuoc chọn A 2026-12-28): nhịp lưu theo máy (Cài đặt › Trực tiếp), kéo trong Chỉnh vị trí thì lớp bám tay (``ShowSettings/placementDragging``). |
 | `LedCountdownCommands.swift` | `AppEnvironment` (mở rộng): Đếm ngược trên LED (TB.5 PR 2): đưa khối của một khe Đồng hồ lên LED, gỡ xuống, sửa Kiểu đếm ngược. |
 | `LiveClock.swift` | `LiveClockBlock`, `ClockRow`, `LiveClock`: Định dạng giờ cho khối đồng hồ. |
 | `LiveCommands.swift` | `AppEnvironment` (mở rộng): Thao tác của chế độ Trực tiếp. |

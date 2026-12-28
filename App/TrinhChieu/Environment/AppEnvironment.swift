@@ -886,6 +886,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.countdown.apply(to: &value)
         value.zoomRibbonStyle = settings.value.zoomRibbon
         value.livePlacements = livePlacementEditor.applyingDraft(to: settings.value.livePlacements)
+        value.layerMorph = Self.storedLayerMorph
+        // Đang kéo dở trong Chỉnh vị trí: lớp bám tay, không chờ nhịp morph.
+        value.placementDragging = livePlacementEditor.draft != nil
         return value
     }
 
@@ -1186,6 +1189,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var (state, dropped) = snapshot.restoredState(provider: content, now: now)
         state.settings.advanceToNextItem = settings.value.advanceToNextItem
         state.settings.clearFadeDuration = Self.storedClearFade
+        state.settings.layerMorph = Self.storedLayerMorph
         logger.notice("Khôi phục buổi nhóm, bỏ \(dropped.count) mục không còn")
         recovery = RecoveryNotice(
             kind: .restored(hasAudio: state.audio != nil, droppedCount: dropped.count), savedAt: snapshot.savedAt,
