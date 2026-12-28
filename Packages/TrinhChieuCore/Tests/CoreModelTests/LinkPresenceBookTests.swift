@@ -48,7 +48,29 @@ struct LinkPresenceBookTests {
         #expect(ZoomSessionStatus.linkChange(from: .joining, to: .receiving) == nil)
         #expect(ZoomSessionStatus.linkChange(from: .receiving, to: .idle) == nil)
         #expect(ZoomSessionStatus.linkChange(from: .receiving, to: .meetingEnded) == nil)
-        #expect(ZoomSessionStatus.linkChange(from: .reconnecting(attempt: 1), to: .reconnecting(attempt: 2)) == nil)
+        #expect(ZoomSessionStatus.linkChange(from: .reconnecting(attempt: 1), to: .reconnecting(attempt: 2)) == false)
+    }
+
+    @Test("Zoom tự nối lại phòng khi Cầu nối vẫn chạy: không ghi Cầu nối dừng; nối lại thất bại thật mới là rớt")
+    func zoomMeetingReconnect() {
+        let meeting = ZoomReconnectCause.meeting
+        #expect(ZoomSessionStatus.linkChange(from: .receiving, to: .reconnecting(attempt: 1), cause: meeting) == nil)
+        #expect(
+            ZoomSessionStatus.linkChange(from: .reconnecting(attempt: 1), to: .reconnecting(attempt: 1), cause: meeting)
+                == nil)
+        // Nối lại được: "có lại", sổ bỏ qua vì chưa ghi rớt (LinkPresenceBook).
+        #expect(ZoomSessionStatus.linkChange(from: .reconnecting(attempt: 1), to: .receiving, cause: meeting) == true)
+        var book = LinkPresenceBook()
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(book.back(.zoomBridge, device: "bridge", at: start) == nil)
+        // Nối lại thất bại thật: rớt.
+        #expect(
+            ZoomSessionStatus.linkChange(from: .reconnecting(attempt: 1), to: .failed(.timedOut), cause: meeting)
+                == false)
+        // Cầu nối chết rồi được chạy lại vẫn là rớt như cũ.
+        #expect(
+            ZoomSessionStatus.linkChange(from: .receiving, to: .reconnecting(attempt: 1), cause: .bridgeRestart)
+                == false)
     }
 
     @Test("Tiếng gửi Zoom: chỉ lần đầu vào gắn lại hay hỏng mới mở một đợt đứng yên")

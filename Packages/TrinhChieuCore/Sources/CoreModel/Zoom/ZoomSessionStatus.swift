@@ -21,6 +21,14 @@ public enum ZoomFailure: Sendable, Hashable, Codable {
     case sdk(code: Int)
 }
 
+/// Vì sao một Cầu nối đang ở ``ZoomSessionStatus/reconnecting(attempt:)``.
+public enum ZoomReconnectCause: Sendable, Hashable {
+    /// Tiến trình Cầu nối dừng, Hệ thống đang chạy lại nó.
+    case bridgeRestart
+    /// Cầu nối vẫn chạy, Zoom tự nối lại phòng (mạng chập chờn).
+    case meeting
+}
+
 /// Trạng thái phiên Zoom của một Cầu nối, và của cả phiên khi gộp nhiều Cầu nối (TZ.6).
 public enum ZoomSessionStatus: Sendable, Hashable {
     /// Chưa dán Client ID, Client Secret.
@@ -64,13 +72,23 @@ public enum ZoomSessionStatus: Sendable, Hashable {
         return best ?? .idle
     }
 
-    /// Đổi trạng thái này có phải Cầu nối rớt hay có lại không (TR.9 PR 6, sổ sự kiện và Bảng Tình trạng): đang nhận
-    /// hình mà sang nối lại hay hỏng là rớt (`false`); đang nối lại mà về nhận hình là có lại (`true`). Vào, rời phòng
-    /// bình thường, phòng kết thúc, đổi giữa các trạng thái chờ không tính (`nil`).
-    public static func linkChange(from old: ZoomSessionStatus, to new: ZoomSessionStatus) -> Bool? {
+    /// Đổi trạng thái này có phải Cầu nối rớt hay có lại không (TR.9 PR 6, sổ sự kiện và Bảng Tình trạng).
+    ///
+    /// - Cầu nối chết và đang được chạy lại (`cause` là ``ZoomReconnectCause/bridgeRestart``): rớt (`false`).
+    /// - Zoom tự nối lại phòng (trạng thái phòng 5 của SDK, ``ZoomReconnectCause/meeting``) khi Cầu nối vẫn chạy: không
+    ///   tính (`nil`), bảng Zoom đã hiện "đang nối lại" (nhật ký máy chiếu 28/12: ghi nhầm `zoom-003` dù phòng nối lại
+    ///   được ngay sau đó).
+    /// - Đang nhận hình hay đang nối lại mà sang hỏng: rớt thật (nối lại thất bại).
+    /// - Đang nối lại mà về nhận hình: có lại (`true`; sổ bỏ qua nếu trước đó chưa ghi rớt).
+    /// - Vào, rời phòng bình thường, phòng kết thúc, đổi giữa các trạng thái chờ: không tính.
+    public static func linkChange(
+        from old: ZoomSessionStatus, to new: ZoomSessionStatus, cause: ZoomReconnectCause = .bridgeRestart
+    ) -> Bool? {
         switch (old, new) {
-        case (.receiving, .reconnecting), (.receiving, .failed):
+        case (.receiving, .failed), (.reconnecting, .failed):
             return false
+        case (.receiving, .reconnecting), (.reconnecting, .reconnecting):
+            return cause == .bridgeRestart ? false : nil
         case (.reconnecting, .receiving):
             return true
         default:
