@@ -62,7 +62,8 @@ step "Test tự kiểm lint-do-ben" scripts/tests/lint-do-ben-test.sh
 step "Bản đồ mã khớp với mã" scripts/ban-do.py --check
 step "Test tự kiểm ban-do" scripts/tests/ban-do-test.sh
 # Bảng chuỗi giao diện tiếng Anh (TQ.1): bản en không rỗng, đúng chỗ điền.
-step "Bảng chuỗi giao diện" scripts/ngon-ngu.py --check
+# TQ.1: --strict chặn câu tiếng Việt mới chưa có bản Anh (ngoại lệ: scripts/ngon-ngu-giu-tieng-viet.txt, // giữ tiếng Việt).
+step "Bảng chuỗi giao diện" scripts/ngon-ngu.py --check --strict
 # TZ.16: mã Cầu nối (Extensions/ZoomBridge/Kit) đổi thì phải ghi lại phiên bản gói mà Hệ thống đòi.
 step "Phiên bản gói Cầu nối Zoom" scripts/zoom-kit-version.sh --check
 step "Build TrinhChieuCore" swift build --package-path Packages/TrinhChieuCore

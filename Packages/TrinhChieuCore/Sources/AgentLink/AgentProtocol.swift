@@ -61,7 +61,7 @@ public struct AgentClientInfo: Sendable, Hashable, Codable {
 
     /// Tên tối đa 60 ký tự, bỏ ký tự điều khiển; rỗng thì "Khách không tên".
     public init(name: String, version: String? = nil) {
-        self.name = Self.clean(name, limit: 60, fallback: "Khách không tên")
+        self.name = Self.clean(name, limit: 60, fallback: AgentLinkUIText.t("Khách không tên"))
         self.version = version.map { Self.clean($0, limit: 30, fallback: "") }.flatMap { $0.isEmpty ? nil : $0 }
     }
 

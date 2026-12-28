@@ -30,6 +30,7 @@ extension AppEnvironment {
         guard settings.value.mainOutputAttached != live else { return }
         settings.value.mainOutputAttached = live
         Logger(.output, "Outputs").notice(
+            // giữ tiếng Việt: dòng nhật ký
             "Nút LIVE: \(live ? "gắn" : "gỡ", privacy: .public) màn LED")
         outputs.refresh()
     }

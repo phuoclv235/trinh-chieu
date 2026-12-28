@@ -13,8 +13,12 @@ tiếng Anh có từ trước giữ nguyên (bản `en` của chúng là chính 
                                                hộp thoại (`alert.messageText`…), bảng chọn tệp, và giá trị trả về
                                                của thuộc tính hiện chữ (`var title/label/detail…: String`)
   scripts/ngon-ngu-boc.py PATH...              Bọc `String(localized:)` ở tham số `String`, nhánh `?:`, `return`…
-  scripts/ngon-ngu.py --check [--strict]       CI: bản `en` rỗng hay lệch chỗ điền là lỗi; --strict thêm
-                                               "câu tiếng Việt trong mã chưa có bản Anh"
+  scripts/ngon-ngu.py --check [--strict]       CI: bản `en` rỗng hay lệch chỗ điền là lỗi; --strict (check.sh dùng)
+                                               thêm "câu tiếng Việt trong mã chưa có bản Anh" và "tệp có thêm câu
+                                               \\(…) tiếng Việt quá mốc". Bỏ qua đường dẫn ở
+                                               scripts/ngon-ngu-giu-tieng-viet.txt và dòng có `// giữ tiếng Việt`
+  scripts/ngon-ngu.py --update-baseline        Hạ mốc câu có chỗ điền (scripts/ngon-ngu-moc-cho-dien.json) sau khi
+                                               dịch bớt; không bao giờ nâng
 
 Chỉ đọc câu liền một dòng, không có chỗ điền `\\(…)`: câu có chỗ điền do Xcode rút khi build trên Mac (khoá
 `%@`, `%lld`), hoặc đổi sang `String(localized:)` / `UIText.f` ở PR sau. Bỏ chú thích, dòng nhật ký (`logger.…(`),
@@ -36,10 +40,18 @@ SOURCE_DIRS = [ROOT / "App/TrinhChieu", ROOT / "Packages/TrinhChieuCore/Sources"
 VI_MARK = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấầẩẫậắằẳẵặếềểễệốồổỗộớờởỡợứừửữự]", re.IGNORECASE)
 LITERAL = re.compile(r'(?<![#\\])"((?:[^"\\\n]|\\.)*)"')
 LOG_CALL = re.compile(r"\b\w*(?:logger|log|Log|Logger)\.(?:notice|info|debug|error|warning|fault|critical|trace)\(|\bLogger\(")
+# Chữ không bao giờ lên giao diện: mô tả lỗi giải mã cho người phát triển, nhật ký NSLog.
+NOT_UI = re.compile(r"\bdebugDescription:|\bNSLog\(")
+KEEP_FILE = ROOT / "scripts/ngon-ngu-giu-tieng-viet.txt"
+KEEP_MARK = "giữ tiếng Việt"
+# Số câu tiếng Việt có `\\(…)` còn lại theo tệp (mốc 28/12). --strict báo lỗi khi một tệp có nhiều hơn mốc: câu mới
+# phải viết `UIText.s("mẫu %@", "\\(x)")` (lõi) hay mẫu có chỗ điền trong bảng chuỗi (App) để có bản Anh.
+INTERPOLATED_BASELINE = ROOT / "scripts/ngon-ngu-moc-cho-dien.json"
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(?:lld|ld|d|lf|f|\.\d+f|@|u|llu)")
 
 
 def unescape(s: str) -> str:
+    s = re.sub(r"\\u\{([0-9A-Fa-f]{1,6})\}", lambda m: chr(int(m.group(1), 16)), s)
     return (s.replace('\\"', '"').replace("\\n", "\n").replace("\\t", "\t").replace("\\\\", "\\"))
 
 
@@ -54,16 +66,35 @@ def source_files():
             yield p
 
 
-def scan():
-    """Trả (câu: [tệp…]) các câu tiếng Việt thường và số câu có chỗ điền theo tệp."""
+def keep_prefixes() -> list[str]:
+    """Tiền tố đường dẫn cố ý giữ tiếng Việt (`scripts/ngon-ngu-giu-tieng-viet.txt`)."""
+    if not KEEP_FILE.exists():
+        return []
+    lines = KEEP_FILE.read_text(encoding="utf-8").splitlines()
+    return [line.strip() for line in lines if line.strip() and not line.strip().startswith("#")]
+
+
+def scan(keep: list[str] | None = None):
+    """Trả (câu: [tệp…]) các câu tiếng Việt thường và số câu có chỗ điền theo tệp.
+
+    `keep`: bỏ tệp dưới các tiền tố này và dòng có (hoặc ngay dưới) chú thích `// giữ tiếng Việt`.
+    """
     plain: dict[str, list[str]] = {}
     interpolated = Counter()
     for path in source_files():
         rel = str(path.relative_to(ROOT))
+        if keep is not None and any(rel.startswith(prefix) for prefix in keep):
+            continue
         in_block = False
         multiline = False
+        marked = False
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
+            if keep is not None:
+                was_marked = marked
+                marked = stripped.startswith("//") and KEEP_MARK in stripped
+                if was_marked or (KEEP_MARK in line and "//" in line):
+                    continue
             if in_block:
                 if "*/" in stripped:
                     in_block = False
@@ -74,12 +105,12 @@ def scan():
             if stripped.count('"""') % 2 == 1:
                 multiline = not multiline
                 continue
-            if multiline or stripped.startswith("//") or LOG_CALL.search(line):
+            if multiline or stripped.startswith("//") or LOG_CALL.search(line) or NOT_UI.search(line):
                 continue
             code = line.split(" //")[0] if '"' not in line.split(" //")[-1] else line
             for m in LITERAL.finditer(code):
                 raw = m.group(1)
-                if not VI_MARK.search(raw):
+                if not VI_MARK.search(raw) or len(raw.strip()) <= 1:
                     continue
                 if "\\(" in raw:
                     interpolated[rel] += 1
@@ -299,18 +330,51 @@ def check(strict: bool) -> int:
         if placeholder_kinds(source) != placeholder_kinds(value):
             errors.append(f"lệch chỗ điền: {key!r} -> {value!r}")
     if strict:
-        plain, _ = scan()
+        _, interpolated = scan(keep_prefixes())
+        baseline = json.loads(INTERPOLATED_BASELINE.read_text(encoding="utf-8")) if INTERPOLATED_BASELINE.exists() else {}
+        for rel, count in sorted(interpolated.items()):
+            allowed = baseline.get(rel, 0)
+            if count > allowed:
+                errors.append(
+                    f"câu tiếng Việt có \\(…) chưa qua bảng chuỗi: {rel} có {count}, mốc {allowed}. Viết "
+                    f"UIText.s(\"mẫu %@\", \"\\(x)\") rồi thêm bản Anh, hoặc ghi // {KEEP_MARK}: <lý do> nếu không lên giao diện"
+                )
+    for key in data["strings"]:
+        if "\\u{" in key:
+            errors.append(f"khoá còn dạng \\u{{…}} của Swift, phải là ký tự thật: {key!r}")
+    if strict:
+        plain, _ = scan(keep_prefixes())
         strings = data["strings"]
         for text, files in sorted(plain.items()):
             if text not in strings or not en_value(strings[text]):
                 errors.append(f"chưa có bản Anh: {text!r} ({files[0]})")
-    for e in errors[:200]:
+    for e in errors[:400]:
         print(e, file=sys.stderr)
     if errors:
         print(f"{len(errors)} lỗi bảng chuỗi (scripts/ngon-ngu.py)", file=sys.stderr)
+        if strict:
+            print(
+                "Cách sửa: thêm bản Anh bằng `scripts/ngon-ngu.py --import tệp.json` ({\"câu Việt\": \"English\"}); "
+                "câu kiểu String phải qua String(localized:) (App) hay UIText.t / UIText.s (lõi) mới đổi tiếng. "
+                "Chữ không lên giao diện của người điều khiển (LED, màn nhắc, trang hội chúng, dữ liệu, nhật ký): "
+                "ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng, hay thêm đường dẫn vào scripts/ngon-ngu-giu-tieng-viet.txt.",
+                file=sys.stderr,
+            )
         return 1
     print("Bảng chuỗi giao diện: đạt")
     return 0
+
+
+def update_baseline():
+    """Ghi lại mốc câu có chỗ điền: chỉ hạ (tệp đã dịch bớt), không bao giờ nâng."""
+    _, interpolated = scan(keep_prefixes())
+    old = json.loads(INTERPOLATED_BASELINE.read_text(encoding="utf-8")) if INTERPOLATED_BASELINE.exists() else None
+    new = {}
+    for rel, count in sorted(interpolated.items()):
+        new[rel] = count if old is None else min(count, old.get(rel, 0))
+    new = {rel: count for rel, count in new.items() if count > 0}
+    INTERPOLATED_BASELINE.write_text(json.dumps(new, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Mốc câu có chỗ điền: {sum(new.values())} câu ở {len(new)} tệp")
 
 
 def main(argv):
@@ -335,6 +399,9 @@ def main(argv):
         return 0
     if cmd == "--wrap-strings" and len(argv) == 2:
         wrap_strings(argv[1])
+        return 0
+    if cmd == "--update-baseline":
+        update_baseline()
         return 0
     if cmd == "--check":
         return check("--strict" in argv[1:])
