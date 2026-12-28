@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Sparkle (TU.1): kiểm, tải, cài bản mới; chặn khi đang chiếu; quay về bản trước. Phát hành: `docs/phat-hanh.md`.
+Sparkle (TU.1): kiểm (mỗi lần mở app, `scheduleLaunchCheck`, và mỗi 6 giờ), tải, cài bản mới; chặn khi đang chiếu; quay về bản trước. Phát hành: `docs/phat-hanh.md`.
 
 ## Kiểu chính
 
@@ -26,7 +26,7 @@ Sparkle (TU.1): kiểm, tải, cài bản mới; chặn khi đang chiếu; quay 
 
 | Tệp | Nội dung |
 | --- | --- |
-| `AppUpdater.swift` | `AppUpdater`, `UncheckedHandler`: Tự cập nhật bằng Sparkle (TU.1): kiểm khi mở và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay khởi động lại để cài khi đang trình chiếu (``UpdateGate``). |
+| `AppUpdater.swift` | `AppUpdater`, `UncheckedHandler`: Tự cập nhật bằng Sparkle (TU.1): kiểm mỗi lần mở app và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay khởi động lại để cài khi đang trình chiếu (``UpdateGate``). |
 | `PreviousVersion.swift` | `PreviousVersion`: Bản trước của ứng dụng để quay về khi bản mới có lỗi (TU.1). |
 | `UpdateCommands.swift` | `UpdateCommands`: Mục cập nhật trong menu ứng dụng, ngay dưới "Giới thiệu" (TU.1). |
 | `UpdateGate.swift` | `UpdateGate`: Khi nào Hệ thống được kiểm, tải và cài bản mới (TU.1). |
