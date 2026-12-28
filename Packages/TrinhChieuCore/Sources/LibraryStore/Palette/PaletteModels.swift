@@ -106,6 +106,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Dải Zoom dưới LED (TB.6 PR 2, `⌃⌘U`): đưa lên, gỡ xuống.
     case showZoomRibbon
     case clearZoomRibbon
+    /// Gỡ hết tiêu điểm của cả phòng Zoom (TZ.20, Phuoc 2026-12-28).
+    case clearRoomSpotlight
     /// Mở cửa sổ Sửa mẫu với mẫu của bài đang soạn, không thì mẫu mặc định (Phuoc 2026-12-20).
     case editTheme
     /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15).
