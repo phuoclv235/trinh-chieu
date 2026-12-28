@@ -168,6 +168,9 @@ import os
 
     // MARK: Tiêu điểm phòng Zoom (TZ.20)
 
+    /// Cầu nối đang chạy biết lệnh Tiêu điểm phòng Zoom (đã báo vai trong phòng). Cầu nối cũ không báo: ẩn hẳn mọi nút
+    /// Tiêu điểm phòng để không có nút bấm không ăn.
+    var roomSpotlightAvailable: Bool { isInMeeting && client?.meetingRole != nil }
     /// Người đang được tiêu điểm cho cả phòng Zoom (theo Zoom, kể cả do chủ phòng đặt từ app Zoom).
     var roomSpotlight: [UInt32] { client?.spotlight ?? [] }
     /// Lệnh đang chờ Zoom xác nhận (nút nhấp nháy).
@@ -202,7 +205,7 @@ import os
 
     /// Gỡ hết tiêu điểm phòng Zoom (nút ở ô Zoom và dải đầu cột Người dự).
     func clearRoomSpotlight() {
-        guard let client, !roomSpotlight.isEmpty else { return }
+        guard let client, roomSpotlightAvailable, !roomSpotlight.isEmpty else { return }
         performRoomSpotlight(.clear, client: client)
     }
 

@@ -464,7 +464,7 @@ private struct StageTileMenu: View {
                 Text(verbatim: UIText.s("Cạnh nhau với %@", "\(state.displayName(of: first))"))
             }
         }
-        if case .participant(let user) = id {
+        if case .participant(let user) = id, meeting.roomSpotlightAvailable {
             Divider()
             Section(String(localized: "Phòng Zoom")) {
                 let isRoomSpot = meeting.roomSpotlight.contains(user)
@@ -597,10 +597,13 @@ private struct StageBoardRow: View {
             }
             Spacer(minLength: 4)
             // Tiêu điểm phòng Zoom (TZ.20) đứng trước ngôi sao của LED; màn chia sẻ không đặt được, giữ chỗ cho thẳng cột.
-            if case .participant = id {
-                RoomSpotlightButton(id: id)
-            } else {
-                Color.clear.frame(width: Metrics.controlHeightSmall, height: Metrics.controlHeightSmall)
+            // Cầu nối cũ không biết lệnh: ẩn hẳn, dòng giữ như trước.
+            if meeting.roomSpotlightAvailable {
+                if case .participant = id {
+                    RoomSpotlightButton(id: id)
+                } else {
+                    Color.clear.frame(width: Metrics.controlHeightSmall, height: Metrics.controlHeightSmall)
+                }
             }
             IconButton(systemImage: isSpot ? "star.fill" : "star", label: "Tiêu điểm", isOn: isSpot, small: true) {
                 meeting.performStage(.toggleSpotlight(id))

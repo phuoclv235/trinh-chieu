@@ -115,6 +115,12 @@ struct RoomSpotlightBand: View {
 
     var body: some View {
         let meeting = environment.zoomMeeting
+        if meeting.roomSpotlightAvailable {
+            content(meeting)
+        }
+    }
+
+    @ViewBuilder private func content(_ meeting: ZoomMeetingController) -> some View {
         let names = meeting.roomSpotlight.compactMap { id in
             meeting.roster.participants.first { $0.id == id }?.displayName
         }

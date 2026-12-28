@@ -553,7 +553,7 @@ struct ZoomCell: View {
         } else if environment.zoomMeeting.isInMeeting {
             StageModeRow(compact: true)
             ZoomAudioRow(compact: true)
-            if !environment.zoomMeeting.roomSpotlight.isEmpty {
+            if environment.zoomMeeting.roomSpotlightAvailable, !environment.zoomMeeting.roomSpotlight.isEmpty {
                 HStack {
                     Spacer(minLength: 0)
                     RoomSpotlightClearButton(compact: true)
@@ -704,7 +704,7 @@ private struct ZoomRoomStatusLine: View {
                 .truncationMode(.tail)
             Spacer(minLength: 0)
             // Gỡ nhanh tiêu điểm của cả phòng Zoom (Phuoc 2026-12-28), chỉ hiện khi phòng đang có tiêu điểm.
-            if !meeting.roomSpotlight.isEmpty {
+            if meeting.roomSpotlightAvailable, !meeting.roomSpotlight.isEmpty {
                 RoomSpotlightClearButton(compact: true)
             }
         }
