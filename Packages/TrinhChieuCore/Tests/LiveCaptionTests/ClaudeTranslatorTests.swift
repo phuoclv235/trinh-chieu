@@ -80,8 +80,13 @@ final class FakeTransport: HTTPTransport, @unchecked Sendable {
 
 let fakeKey = "sk-ant-test-0000-KHOA-GIA"
 
+/// Thời hạn "coi như không có" cho test không thử thời hạn. Dưới Thread Sanitizer cả bộ 4.199 test chạy cùng lúc nên
+/// một lần chờ có thể trễ hơn 10 phút; hạn 600 giây cũ hết giữa chừng làm bộ dịch thôi thử lại đúng như thiết kế, và
+/// test thử lại chỉ thấy một yêu cầu (docs/nhat-ky-loi-ci.md CI-65). Test nào thử thời hạn thì đặt `timeout` riêng.
+let noDeadline: TimeInterval = 86_400
+
 func makeTranslator(
-    _ transport: FakeTransport, timeout: TimeInterval = 600, maxConcurrent: Int = 4, maxQueue: Int = 6,
+    _ transport: FakeTransport, timeout: TimeInterval = noDeadline, maxConcurrent: Int = 4, maxQueue: Int = 6,
     retryDelays: [TimeInterval] = [0.01, 0.02], offline: TimeInterval = 5,
     model: String = ClaudeTranslatorConfiguration.haiku, secrets: [String: String] = ["anthropic": fakeKey]
 ) -> ClaudeTranslator {
@@ -331,7 +336,7 @@ struct ClaudeTranslatorPerformanceTests {
     func queueDropsOldest() async throws {
         let transport = FakeTransport(
             [.delayed(0.8, FakeTransport.ok("first"))], fallback: .response(FakeTransport.ok("Ok.")))
-        let translator = makeTranslator(transport, timeout: 30, maxConcurrent: 1, maxQueue: 2)
+        let translator = makeTranslator(transport, timeout: noDeadline, maxConcurrent: 1, maxQueue: 2)
         var tasks: [Task<Result<String, ClaudeTranslatorError>, Never>] = []
         for _ in 0..<5 {
             tasks.append(
@@ -358,7 +363,7 @@ struct ClaudeTranslatorPerformanceTests {
     @Test("Khoá bị từ chối khi cụm khác đang chờ hàng: cụm chờ không gửi bằng khoá đó")
     func queuedCallsStopAfterInvalidKey() async throws {
         let transport = FakeTransport([.delayed(0.3, FakeTransport.status(401))])
-        let translator = makeTranslator(transport, timeout: 30, maxConcurrent: 1)
+        let translator = makeTranslator(transport, timeout: noDeadline, maxConcurrent: 1)
         let first = Task { try await translator.translate(viRequest) }
         try await Task.sleep(nanoseconds: 50_000_000)
         let second = Task { try await translator.translate(viRequest) }
@@ -389,7 +394,7 @@ struct ClaudeTranslatorPerformanceTests {
     func cancelWhileQueued() async throws {
         let transport = FakeTransport(
             [.delayed(0.5, FakeTransport.ok("first"))], fallback: .response(FakeTransport.ok("Ok.")))
-        let translator = makeTranslator(transport, timeout: 30, maxConcurrent: 1)
+        let translator = makeTranslator(transport, timeout: noDeadline, maxConcurrent: 1)
         let first = Task { try await translator.translate(viRequest) }
         try await Task.sleep(nanoseconds: 50_000_000)
         let waiting = Task { try await translator.translate(viRequest) }

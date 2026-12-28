@@ -550,6 +550,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `import AppKit` như `OutputRouter.swift`.
 - **Phòng:** dùng lại hàm hệ thống từ tệp khác thì chép cả dòng `import` của tệp đó.
 
+### CI-65. Test thử lại của bộ dịch dùng hạn 600 giây thật: dưới TSan hạn hết giữa chừng
+
+- **Dấu hiệu:** `ClaudeTranslatorTests\.swift:[0-9]+:[0-9]+: (Caught error: unavailable\(status: 429\)|Expectation failed: \(transport\.requests\.count → 1\))`
+- **Lần gặp:** 1 (2026-12-28, job tsan trên main `84a555c`, lúc phát hành 0.9.41): "429 rồi thành công" (dòng 171) và "500 liên tiếp" (dòng 188) chỉ thấy 1 yêu cầu thay vì 2 và 3.
+- **Nguyên nhân:** lỗi của test, không phải của bộ dịch. `makeTranslator` mặc định `timeout: 600` giây theo đồng hồ thật. Dưới Thread Sanitizer cả bộ 4.199 test chạy cùng lúc, các bộ thử ngẫu nhiên nặng (Phát Cảnh đèn 1.009 giây) chiếm bể luồng, nên test bắt đầu 09:23:41 mà tới 09:35:13 (692 giây) mới nhận được lượt trả lời 429 đầu tiên. Lúc đó hạn 600 giây đã qua, `ClaudeTranslator.perform` thấy không còn thời gian cho lần thử lại nên báo `unavailable` ngay, đúng như thiết kế (khi chiếu thật hạn là 3 giây, quá hạn thì bỏ cụm).
+- **Cách sửa:** test không thử thời hạn dùng `noDeadline` (86.400 giây) làm mặc định của `makeTranslator`; ba test hàng chờ dùng `timeout: 30` cũng đổi sang `noDeadline`. Test thử thời hạn (0,2 và 0,3 giây) giữ nguyên.
+- **Phòng:** test không nhằm thử thời hạn thì không đặt hạn theo đồng hồ thật "đủ lớn" như 30 hay 600 giây: dưới TSan một lần chờ có thể trễ hơn 10 phút. Dùng hạn coi như vô hạn, hoặc đồng hồ giả (`CaptionClock`).
+
 ## 5. Mẫu thêm mục mới
 
 ```
