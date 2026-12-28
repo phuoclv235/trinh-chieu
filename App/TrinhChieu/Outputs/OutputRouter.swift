@@ -66,6 +66,12 @@ import os
     /// Màn đầu ra đã cắm lại nhưng đang chập chờn nên chờ `seconds` giây đứng yên mới gắn (TR.9).
     @ObservationIgnored var onFlappingWait: (@MainActor (Int) -> Void)?
     @ObservationIgnored private var gateTask: Task<Void, Never>?
+    /// Màn điều khiển gần nhất không bị đầu ra nào phủ: nơi đưa cửa sổ về khi macOS dồn chúng xuống dưới màn nhắc.
+    @ObservationIgnored private var home: ControlDisplayRescue.Identity?
+    /// Đang nhờ macOS bật lại màn điều khiển; không gọi chồng.
+    @ObservationIgnored private var isReconnecting = false
+    /// Gọi khi vừa bật lại màn điều khiển mà macOS đã ngắt.
+    @ObservationIgnored var onControlDisplayRestored: (@MainActor () -> Void)?
 
     init() {
         readScreens()
@@ -153,6 +159,7 @@ import os
     func refresh() {
         readScreens()
         controlDisplayUUID = mainWindow?.screen.flatMap(Self.uuid(of:))
+        rememberHome()
         guard let engine else { return }
         // Nút LIVE tắt: bỏ vai Đầu ra chính khỏi bản tính, cửa sổ đầu ra chính đóng; vai khác giữ nguyên.
         // Đo CPU lúc đứng yên (T1.16): không gắn đầu ra nào.
@@ -375,6 +382,7 @@ import os
 
     private func screensDidChange() {
         refresh()
+        rescueWindows()
         rescueCursor()
         // Danh sách màn của AppKit có khi cập nhật chậm hơn thông báo một nhịp khi cắm màn qua bộ chuyển: tính lại
         // thêm một lần sau 1 giây.
@@ -383,7 +391,9 @@ import os
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             self?.refresh()
+            self?.rescueWindows()
             self?.rescueCursor()
+            self?.reconnectControlDisplay()
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             self?.rebuildStoppedOutputs()
@@ -416,13 +426,77 @@ import os
         refresh()
     }
 
+    /// Khung các màn đang bị cửa sổ đầu ra phủ kín.
+    private var coveredFrames: [CGRect] {
+        current.values.compactMap { screens[$0.display.uuid]?.frame }
+    }
+
+    private func rememberHome() {
+        guard let uuid = controlDisplayUUID, home?.uuid != uuid, mainWindow?.isVisible == true,
+            !current.values.contains(where: { $0.display.uuid == uuid }),
+            let id = screens[uuid].flatMap(Self.displayID(of:))
+        else { return }
+        home = DisplayReconnector.identity(of: id, uuid: uuid)
+    }
+
+    /// Đổi màn làm macOS dồn cửa sổ của Hệ thống xuống dưới một màn đầu ra: đưa về màn điều khiển. Chỉ chạy ngay sau khi
+    /// đổi màn, không đụng cửa sổ bạn tự kéo.
+    private func rescueWindows() {
+        let covered = coveredFrames
+        let outputs = Set(current.values.map(\.display.uuid))
+        guard !covered.isEmpty,
+            let uuid = ControlDisplayRescue.destination(
+                home: home?.uuid, displays: displays.map(\.uuid), outputs: outputs),
+            let target = screens[uuid]
+        else { return }
+        var moved = 0
+        for window in NSApp.windows
+        where window.isVisible && !window.isMiniaturized && window.styleMask.contains(.titled)
+            && !window.styleMask.contains(.fullScreen) && window.level.rawValue < NSWindow.Level.screenSaver.rawValue
+            && window.parent == nil
+            && window.sheetParent == nil && window !== broadcastWindow?.window
+        {
+            guard
+                let frame = ControlDisplayRescue.frame(
+                    moving: window.frame, outputs: covered, to: target.visibleFrame)
+            else { continue }
+            window.setFrame(frame, display: true)
+            moved += 1
+        }
+        guard moved > 0 else { return }
+        logger.notice("Đưa \(moved, privacy: .public) cửa sổ từ dưới màn đầu ra về màn điều khiển sau khi đổi màn")
+    }
+
+    /// macOS ngắt màn điều khiển dù nó còn cắm, cửa sổ điều khiển kẹt dưới màn đầu ra: nhờ macOS bật lại. Màn có lại thì
+    /// thông báo đổi màn tới, ``rescueWindows()`` đưa cửa sổ về. Màn rút thật thì không làm gì.
+    private func reconnectControlDisplay() {
+        guard !isReconnecting, let home, screens[home.uuid] == nil,
+            let uuid = controlDisplayUUID, current.values.contains(where: { $0.display.uuid == uuid })
+        else { return }
+        isReconnecting = true
+        Task { @MainActor [weak self] in
+            let accepted = await Task.detached { DisplayReconnector.reconnect(home) }.value
+            guard let self else { return }
+            isReconnecting = false
+            switch accepted {
+            case true?:
+                logger.notice("macOS ngắt màn điều khiển dù còn cắm: đã bật lại")
+                onControlDisplayRestored?()
+            case false?:
+                logger.error("macOS ngắt màn điều khiển dù còn cắm: bật lại không được")
+            case nil:
+                logger.notice("Màn điều khiển vắng: đã rút hoặc macOS này không cho bật lại")
+            }
+        }
+    }
+
     /// Con trỏ rơi vào màn đầu ra sau khi đổi màn (macOS chọn màn nhắc làm màn chính): đưa về cửa sổ điều khiển và hiện
     /// lại. Không đụng con trỏ khi nó đang ở chỗ khác.
     private func rescueCursor() {
         guard let engine, let window = mainWindow, let screen = window.screen,
             let primary = NSScreen.screens.first
         else { return }
-        let covered = current.values.compactMap { screens[$0.display.uuid]?.frame }
+        let covered = coveredFrames
         let shown = window.isVisible ? window.frame.intersection(screen.visibleFrame) : .zero
         let control = shown.isEmpty ? screen.visibleFrame : shown
         guard let target = CursorRescue.destination(cursor: NSEvent.mouseLocation, outputs: covered, control: control)
