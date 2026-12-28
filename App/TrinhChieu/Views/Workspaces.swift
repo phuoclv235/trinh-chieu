@@ -26,6 +26,8 @@ struct LiveWorkspace: View {
     @State private var dragBase: CGFloat = 0
     @State private var liveSizes: PaneSizes?
     @State private var isLEDExpanded = false
+    /// Khung LED có đang phóng trước khi vào Chỉnh vị trí không: thoát chế độ thì trả lại như cũ.
+    @State private var ledExpandedBeforePlacement: Bool?
     /// Tăng mỗi lần phần Chương trình đổi chiều cao, để danh sách cuộn mục đang chiếu vào giữa.
     @State private var planScrollToken = 0
     /// Khung Media đang nhận phím (`Tab`, bấm vào khung; ``LivePaneKey``). Mặc định khung Trang chiếu.
@@ -139,6 +141,17 @@ struct LiveWorkspace: View {
         }
         .onChange(of: showsBand) { _, shows in
             if !shows { isLEDExpanded = false }
+        }
+        // Chỉnh vị trí (TB.8) cần hàng điều khiển và hình xem trước đủ lớn: khung LED tự phóng chiếm cả dải, thoát thì
+        // trả lại như cũ. Khung hẹp 414 điểm làm hàng điều khiển tràn đè ô Lớp (Phuoc 2026-12-28 "Giao diện bể").
+        .onChange(of: environment.livePlacementEditor.isEditing) { _, editing in
+            if editing {
+                ledExpandedBeforePlacement = isLEDExpanded
+                isLEDExpanded = true
+            } else {
+                if let before = ledExpandedBeforePlacement { isLEDExpanded = before }
+                ledExpandedBeforePlacement = nil
+            }
         }
         .onChange(of: showsMediaPanel) { _, shows in
             if !shows { mediaHasKeys = false }
