@@ -53,6 +53,8 @@
     NSMutableDictionary<NSString *, ZBStream *> *_streams;
     dispatch_source_t _tick;
     NSDictionary *_lastRoster, *_lastSpotlight;
+    /// Vai đã báo lần cuối (tin `role`, TZ.20); xoá khi vào phòng để báo lại.
+    NSString *_lastRole;
     // Gửi hình (TZ.14). `_wantVideo`, `_sourceAttached` chỉ đụng trên luồng chính; phần gửi khung khoá `_sendLock`.
     BOOL _wantVideo, _sourceAttached;
     // Gửi tiếng (TZ.13b): `_wantAudioSend`, `_micAttached` trên luồng chính; bộ gửi và cờ đang gửi khoá `_sendLock`.
@@ -159,6 +161,7 @@
         [self applySending];
     }
     else if ([cmd isEqualToString:@"audio"]) _audioWanted = [c[@"on"] isKindOfClass:NSNumber.class] && [c[@"on"] boolValue];
+    else if ([cmd isEqualToString:@"roomSpotlight"]) [self roomSpotlight:c[@"op"] user:c[@"id"]];
     else if ([cmd isEqualToString:@"subscribe"]) {
         NSArray *streams = c[@"streams"];
         _wanted = [streams isKindOfClass:NSArray.class] ? streams : @[];
@@ -532,6 +535,8 @@
     _leaveBeforeJoin = 0;
     [self emitRosterNow];
     [self emitSpotlight];
+    _lastRole = nil;
+    [self emitRole];
     [self startTick];
     BOOL rejoined = _rejoining || _rawStarted;
     _rejoining = NO;
@@ -593,6 +598,7 @@
 - (void)onMeetingCoHostChanged:(unsigned int)userID isCoHost:(BOOL)isCoHost {
     [self tryStartRaw];
     [self scheduleRoster];
+    [self emitRole];
 }
 
 - (void)onLocalRecordStatus:(ZoomSDKRecordingStatus)status userID:(unsigned int)userID {}
@@ -744,6 +750,7 @@
         // sẵn và đổi trạng thái hình, nói, nên phòng trên 40 người duyệt 5 giây một lần.
         if (strong->_rosterSize <= 40 || tick % 5 == 0) [strong emitRosterNow];
         [strong emitSpotlight];
+        [strong emitRole];
         if (tick % 5 == 0) [strong guardSpeaker];
         [strong checkMicHealth];
         double now = CACurrentMediaTime();
@@ -1413,9 +1420,101 @@ static ZoomSDKVideoCapabilityItem *ZBBestCapability(NSArray *list, ZoomSDKVideoC
     [self emit:spotlight];
 }
 
+// MARK: Tiêu điểm phòng Zoom (TZ.20)
+
+/// Vai của Cầu nối trong phòng: `host`, `cohost`, `attendee`. Chỉ gửi khi đổi; Hệ thống dựa vào tin này để biết Cầu
+/// nối hỗ trợ lệnh `roomSpotlight` (Cầu nối cũ không gửi thì Hệ thống ẩn nút).
+- (void)emitRole {
+    if (!_inMeeting) return;
+    ZoomSDKUserInfo *me = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController.getMyself;
+    if (!me) return;
+    NSString *role;
+    switch (me.getUserRole) {
+        case UserRole_Host: role = @"host"; break;
+        case UserRole_CoHost: role = @"cohost"; break;
+        default: role = @"attendee"; break;
+    }
+    if ([role isEqualToString:_lastRole]) return;
+    _lastRole = role;
+    [self emit:@{@"ev": @"role", @"state": role}];
+}
+
+static NSString *ZBSpotlightFailure(ZoomSDKSpotlightResult r) {
+    switch (r) {
+        case ZoomSDKSpotlightResult_Fail_NotEnoughUsers: return @"notEnoughCameras";
+        case ZoomSDKSpotlightResult_Fail_ToMuchSpotlightedUsers: return @"full";
+        case ZoomSDKSpotlightResult_Fail_UserCannotBeSpotlighted: return @"notAllowed";
+        case ZoomSDKSpotlightResult_Fail_UserWithoutVideo: return @"cameraOff";
+        case ZoomSDKSpotlightResult_Fail_NoPrivilegeToSpotlight: return @"noPrivilege";
+        case ZoomSDKSpotlightResult_Fail_UserNotSpotlighted: return @"notSpotlighted";
+        default: return @"sdk";
+    }
+}
+
+/// Lệnh `roomSpotlight`: `set` (bỏ hết rồi đặt người này), `add`, `remove`, `clear`. Hỏi `canSpotlight` trước để trả đúng
+/// lý do; luôn trả đúng một tin `roomSpotlight` (Hệ thống chờ có hạn 3 giây). Không ném, không chặn lâu luồng chính.
+- (void)roomSpotlight:(NSString *)op user:(NSNumber *)user {
+    if (![op isKindOfClass:NSString.class]) op = @"";
+    unsigned int uid = [user isKindOfClass:NSNumber.class] ? user.unsignedIntValue : 0;
+    ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
+    if (!_inMeeting || !ac) { [self spotlightReply:@"notAllowed" code:0]; return; }
+    ZoomSDKError e = ZoomSDKError_Success;
+    ZoomSDKSpotlightResult result = ZoomSDKSpotlightResult_Success;
+    if ([op isEqualToString:@"clear"]) {
+        e = [ac unSpotlightAllVideos];
+    } else if (uid == 0) {
+        [self spotlightReply:@"notAllowed" code:0];
+        return;
+    } else if ([op isEqualToString:@"remove"]) {
+        e = [ac canUnSpotlight:uid result:&result];
+        if (e == ZoomSDKError_Success && result != ZoomSDKSpotlightResult_Success) {
+            [self spotlightReply:ZBSpotlightFailure(result) code:(int)result];
+            return;
+        }
+        if (e == ZoomSDKError_Success) e = [ac unSpotlightVideo:uid];
+    } else if ([op isEqualToString:@"set"] || [op isEqualToString:@"add"]) {
+        if ([op isEqualToString:@"set"]) {
+            // Bỏ những người khác trước (Zoom không có lệnh thay), giữ người này nếu đang có để không nháy hình.
+            for (NSNumber *other in ac.getSpotlightedUserList ?: @[]) {
+                if (other.unsignedIntValue != uid) [ac unSpotlightVideo:other.unsignedIntValue];
+            }
+        }
+        if ([(ac.getSpotlightedUserList ?: @[]) containsObject:@(uid)]) {
+            [self spotlightReply:nil code:0];
+            [self emitSpotlight];
+            return;
+        }
+        e = [ac canSpotlight:uid result:&result];
+        if (e == ZoomSDKError_Success && result != ZoomSDKSpotlightResult_Success) {
+            [self spotlightReply:ZBSpotlightFailure(result) code:(int)result];
+            [self emitSpotlight];
+            return;
+        }
+        if (e == ZoomSDKError_Success) e = [ac spotlightVideo:uid];
+    } else {
+        [self spotlightReply:@"sdk" code:0];
+        return;
+    }
+    if (e != ZoomSDKError_Success) {
+        NSLog(@"Cầu nối Zoom: tiêu điểm phòng %@ lỗi SDK %d", op, (int)e);
+        [self spotlightReply:(e == ZoomSDKError_NoPermission ? @"noPrivilege" : @"sdk") code:(int)e];
+    } else {
+        [self spotlightReply:nil code:0];
+    }
+    [self emitSpotlight];
+}
+
+- (void)spotlightReply:(NSString *)failure code:(int)code {
+    if (failure) [self emit:@{@"ev": @"roomSpotlight", @"state": @"failed", @"failure": failure, @"code": @(code)}];
+    else [self emit:@{@"ev": @"roomSpotlight", @"state": @"ok"}];
+}
+
 - (void)onUserJoin:(NSArray *)array { [self scheduleRoster]; }
 - (void)onUserLeft:(NSArray *)array { [self scheduleRoster]; }
-- (void)onHostChange:(unsigned int)userID { [self scheduleRoster]; }
+- (void)onHostChange:(unsigned int)userID {
+    [self scheduleRoster];
+    [self emitRole];
+}
 - (void)onUserVideoStatusChange:(BOOL)videoOn UserID:(unsigned int)userID { [self scheduleRoster]; }
 - (void)onUserActiveAudioChange:(NSArray *)useridArray { [self scheduleRoster]; }
 - (void)onUserNameChanged:(NSArray *)userIDList { [self scheduleRoster]; }
