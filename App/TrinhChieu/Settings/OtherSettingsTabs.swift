@@ -499,11 +499,11 @@ struct LiveSettingsTab: View {
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
                 }
-                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
+                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6, nút xoá ở ô Lớp) và F1 xoá tất cả (Phuoc 2026-12-28).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",
                     detail: String(
-                        localized: "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay."),
+                        localized: "Áp cả cho F1. 0 là cắt ngay. Giữ ⇧ hoặc bấm lại khi đang mờ là cắt ngay."),
                     showsDivider: false
                 ) {
                     HStack(spacing: 8) {

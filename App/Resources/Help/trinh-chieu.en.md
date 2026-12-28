@@ -16,7 +16,7 @@ An item's auto-play music starts only when you enter that item. If you reopen th
 
 ## Clear layers
 
-- F1 clears everything and cuts instantly.
+- F1 clears everything with the same fade as clearing one layer (0.8 s by default); press F1 again while fading to cut instantly.
 - F2 clears the Background.
 - F3 clears the Slide.
 - F4 turns Zoom on or off.

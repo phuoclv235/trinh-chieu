@@ -16,7 +16,7 @@ Nhạc tự phát của mục chỉ chạy khi bạn vào mục đó. Mở lại
 
 ## Xoá lớp
 
-- F1 xoá tất cả và cắt ngay.
+- F1 xoá tất cả, mờ dần như xoá từng lớp (mặc định 0,8 giây); bấm F1 lần nữa khi đang mờ là cắt ngay.
 - F2 xoá Nền.
 - F3 xoá Trang chiếu.
 - F4 bật hoặc tắt Zoom.
