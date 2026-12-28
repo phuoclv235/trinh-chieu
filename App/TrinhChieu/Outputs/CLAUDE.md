@@ -27,6 +27,7 @@ Vai nào lên màn nào theo UUID màn, gắn gỡ khi cắm rút, Cảnh đầu
 | Tệp | Nội dung |
 | --- | --- |
 | `BroadcastStatus.swift` | `BroadcastStatus`: Tình trạng cửa sổ phát trên thanh công cụ (đèn "Phát", TZ.1). |
+| `ControlDisplayRescue.swift` | `ControlDisplayRescue`, `DisplayReconnector`: Tắt màn khác mà macOS ngắt màn điều khiển hoặc dồn cửa sổ xuống dưới màn đầu ra: nhận ra màn còn cắm, bật lại qua SkyLight (tra hàm lúc chạy), tính chỗ đưa cửa sổ về. |
 | `CursorRescue.swift` | `CursorRescue`: Tìm chỗ đưa con trỏ về khi đổi màn làm nó rơi vào một màn đầu ra. |
 | `CurtainClient.swift` | `CurtainClient`, `CurtainTap`: Phía Hệ thống của Màn chắn (TR.3 PR 2): mở tiến trình phụ `TrinhChieuCurtain`, nói chuyện qua ổ cắm Unix, cấp vùng nhớ chung hai ngăn cho mỗi đầu ra màn hình và giao khung chụp từ vòng vẽ. |
 | `CurtainConnection.swift` | `CurtainConnection`: Ổ cắm từ Hệ thống tới Màn chắn (TR.3 PR 2), chạy trên một hàng đợi nền riêng. |
