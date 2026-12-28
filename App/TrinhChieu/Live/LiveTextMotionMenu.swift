@@ -5,6 +5,8 @@ import SwiftUI
 /// `design/text-motion.html`, Phuoc duyệt 2026-12-22): "Theo mẫu" (mỗi bài theo Mẫu trình bày của nó), "Tắt" (cả buổi
 /// về Mờ chéo) hay một kiểu cho mọi trang. Chỉ đổi cách hiện khi chiếu; xem trước luôn giống LED.
 struct LiveTextMotionMenu: View {
+    /// Nhãn gọn (biểu tượng + tên hiệu ứng) cho khung LED hẹp.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
 
     private var choice: TextMotionChoice { environment.settings.value.liveTextMotion }
@@ -25,9 +27,17 @@ struct LiveTextMotionMenu: View {
                 }
             }
         } label: {
-            Text(verbatim: label)
-                .font(Typography.caption)
-                .lineLimit(1)
+            if compact {
+                // Khung LED hẹp (Phuoc 2026-12-28 "Giao diện bị cắt"): biểu tượng + tên hiệu ứng, bỏ "Hiệu ứng:".
+                HStack(spacing: 4) {
+                    Image(systemName: "sparkles").font(.system(size: 10, weight: .semibold))
+                    Text(verbatim: compactLabel).font(Typography.caption).lineLimit(1)
+                }
+            } else {
+                Text(verbatim: label)
+                    .font(Typography.caption)
+                    .lineLimit(1)
+            }
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -48,6 +58,15 @@ struct LiveTextMotionMenu: View {
             environment.setLiveTextMotion(value)
         } label: {
             Text(verbatim: (value == choice ? "✓ " : "") + title)
+        }
+    }
+
+    /// Chữ ngắn khi khung hẹp: chỉ tên hiệu ứng (câu đầy đủ ở ``help``).
+    private var compactLabel: String {
+        switch choice {
+        case .theme: return String(localized: "Theo mẫu")
+        case .off: return String(localized: "Tắt")
+        case .fixed(let motion): return motion.kind.title
         }
     }
 

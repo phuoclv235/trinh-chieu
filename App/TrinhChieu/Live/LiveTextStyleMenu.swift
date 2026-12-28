@@ -5,6 +5,8 @@ import SwiftUI
 /// Phuoc duyệt 2026-12-20): chọn một Mẫu chữ áp cho ô lời chính của mọi trang đang chiếu, để các bài trông đồng nhất,
 /// hoặc "Theo từng bài". Chỉ đổi cách hiện khi chiếu, không sửa bài; xem trước luôn giống LED.
 struct LiveTextStyleMenu: View {
+    /// Nhãn gọn (biểu tượng + tên mẫu) cho khung LED hẹp.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
 
     private var templates: [TextTemplate] { environment.settings.value.textTemplates }
@@ -40,9 +42,17 @@ struct LiveTextStyleMenu: View {
                 Toggle(isOn: binding(\.scripture, choice)) { Text("Kinh Thánh") }
             }
         } label: {
-            Text(verbatim: label)
-                .font(Typography.caption)
-                .lineLimit(1)
+            if compact {
+                // Khung LED hẹp (cửa sổ dưới 1700, Phuoc 2026-12-28 "Giao diện bị cắt"): biểu tượng chữ + tên mẫu.
+                HStack(spacing: 4) {
+                    Image(systemName: "textformat").font(.system(size: 10, weight: .semibold))
+                    Text(verbatim: compactLabel).font(Typography.caption).lineLimit(1)
+                }
+            } else {
+                Text(verbatim: label)
+                    .font(Typography.caption)
+                    .lineLimit(1)
+            }
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
@@ -50,6 +60,11 @@ struct LiveTextStyleMenu: View {
         .help(Text("Mẫu chữ khi chiếu: một kiểu chữ chung cho mọi bài đang chiếu, không sửa bài"))
         .accessibilityLabel(Text("Mẫu chữ khi chiếu"))
         .accessibilityValue(Text(verbatim: label))
+    }
+
+    /// Chữ ngắn khi khung hẹp: chỉ tên mẫu, bỏ "Mẫu chữ:" (câu đầy đủ ở ``help``).
+    private var compactLabel: String {
+        chosen?.name ?? String(localized: "Theo từng bài")
     }
 
     private var label: String {

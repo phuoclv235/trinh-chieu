@@ -263,18 +263,16 @@ private struct ArrangementControls: View {
         let liveChip = chipIndex(containing: liveIndex, groups: groups)
         HStack(spacing: 6) {
             Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3).fixedSize()
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-                        GroupChip(
-                            label: group.label.displayName, color: group.color, kind: group.label.kind,
-                            isSelected: index == liveChip)
-                    }
-                }
+            // Đủ chỗ thì hiện trọn chuỗi chip (tối đa 320); khung hẹp thì dải chip co lại và cuộn ngang, không đẩy
+            // hàng nút tràn khỏi khung Trang chiếu (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
+            ViewThatFits(in: .horizontal) {
+                chips(groups: groups, liveChip: liveChip)
+                    .frame(maxWidth: 320)
+                    .fixedSize(horizontal: true, vertical: false)
+                chips(groups: groups, liveChip: liveChip)
+                    .frame(minWidth: 60, maxWidth: 320)
             }
-            .scrollIndicators(.never)
-            .frame(maxWidth: 320)
-            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(-1)
             Menu {
                 ForEach(presentation.arrangements) { arrangement in
                     Button {
@@ -295,6 +293,19 @@ private struct ArrangementControls: View {
             .fixedSize()
             .accessibilityLabel(Text("Choose song order"))
         }
+    }
+
+    private func chips(groups: [SlideGroup], liveChip: Int?) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+                ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+                    GroupChip(
+                        label: group.label.displayName, color: group.color, kind: group.label.kind,
+                        isSelected: index == liveChip)
+                }
+            }
+        }
+        .scrollIndicators(.never)
     }
 
     private var currentName: String {
@@ -528,28 +539,13 @@ struct RevealLiveButton: View {
             // Phím theo bảng phím của máy này (gán lại được ở Cài đặt › Phím tắt); gỡ phím thì không hiện ô phím.
             let key = environment.keyLabel(.revealLive)
             let keyNote = key.map { " (\($0))" } ?? ""
-            Button {
-                environment.revealLive()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
-                    Text("Về đang chiếu").font(Typography.controlStrong)
-                    if let key {
-                        KeyCap(keys: key)
-                    }
-                }
-                .foregroundStyle(away ? Palette.accent : Palette.text3)
-                .padding(.horizontal, 9)
-                .frame(height: Metrics.controlHeightSmall)
-                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-                )
-                .contentShape(Rectangle())
+            // Khung Trang chiếu hẹp (cửa sổ 1180, khung Media mở cạnh): bỏ ô phím rồi bỏ chữ, giữ biểu tượng, để hàng
+            // nút không đẩy cả khung lấn sang khung Media (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
+            ViewThatFits(in: .horizontal) {
+                button(away: away, title: true, key: key)
+                button(away: away, title: true, key: nil)
+                button(away: away, title: false, key: nil)
             }
-            .buttonStyle(.plain)
-            .fixedSize()
             .help(
                 Text(
                     verbatim: away
@@ -558,5 +554,32 @@ struct RevealLiveButton: View {
             )
             .accessibilityLabel(Text("Về đang chiếu"))
         }
+    }
+
+    private func button(away: Bool, title: Bool, key: String?) -> some View {
+        Button {
+            environment.revealLive()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
+                if title {
+                    Text("Về đang chiếu").font(Typography.controlStrong).lineLimit(1)
+                }
+                if let key {
+                    KeyCap(keys: key)
+                }
+            }
+            .foregroundStyle(away ? Palette.accent : Palette.text3)
+            .padding(.horizontal, 9)
+            .frame(height: Metrics.controlHeightSmall)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
     }
 }

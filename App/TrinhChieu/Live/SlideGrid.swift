@@ -321,6 +321,8 @@ final class SlideCardView: NSView {
     private let ring = NSView()
     private let glow = NSView()
     private let badge = PaddedLabel()
+    /// Thẻ hẹp hơn mức này dùng nhãn trạng thái nhỏ.
+    static let smallCardWidth: CGFloat = 130
     /// Dấu số hành động theo trang ở góc trên trái (`.act-badge`).
     private let actionMark = ActionMark()
     /// Vòng đếm tự sang trang (`.ring`), dưới nhãn "Trên màn".
@@ -463,8 +465,14 @@ final class SlideCardView: NSView {
         imageView.frame = frameView.bounds
         fallbackText.frame = frameView.bounds.insetBy(dx: isTextOnly ? 12 : 10, dy: 10)
         groupBar.frame = NSRect(x: 8, y: frameHeight - 8, width: max(0, bounds.width - 16), height: 2)
-        let badgeWidth = badge.fittingWidth
-        badge.frame = NSRect(x: bounds.width - badgeWidth, y: 0, width: badgeWidth, height: 20)
+        // Thẻ nhỏ (khung Trang chiếu hẹp, nhiều cột): nhãn "Trên màn" nhỏ lại và không rộng quá nửa thẻ, để không che
+        // hết chữ trên hình (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
+        let isSmallCard = bounds.width < Self.smallCardWidth
+        let badgeFont = NSFont.systemFont(ofSize: isSmallCard ? 9.5 : 11, weight: .semibold)
+        if badge.font != badgeFont { badge.font = badgeFont }
+        let badgeWidth = min(badge.fittingWidth, isSmallCard ? (bounds.width * 0.6).rounded() : bounds.width)
+        badge.frame = NSRect(
+            x: bounds.width - badgeWidth, y: 0, width: badgeWidth, height: isSmallCard ? 16 : 20)
         let markWidth = actionMark.fittingWidth
         actionMark.frame = NSRect(x: 6, y: 6, width: markWidth, height: 18)
         // Thẻ nhỏ (8 cột): vòng đếm thu lại để không che hết hình.
@@ -1017,6 +1025,7 @@ final class PaddedLabel: NSView {
         wantsLayer = true
         layer?.cornerRadius = Metrics.radius
         layer?.maskedCorners = [.layerMinXMinYCorner]
+        label.lineBreakMode = .byTruncatingTail
         addSubview(label)
     }
 
@@ -1028,9 +1037,11 @@ final class PaddedLabel: NSView {
     override func layout() {
         super.layout()
         let size = label.intrinsicContentSize
+        // Nhãn bị ép hẹp hơn chữ thì rút "…", không tràn ra ngoài nền.
+        let width = min(size.width.rounded(.up), max(0, bounds.width - 8))
         label.frame = NSRect(
-            x: ((bounds.width - size.width) / 2).rounded(), y: ((bounds.height - size.height) / 2).rounded(),
-            width: size.width.rounded(.up), height: size.height)
+            x: ((bounds.width - width) / 2).rounded(), y: ((bounds.height - size.height) / 2).rounded(),
+            width: width, height: size.height)
     }
 }
 
