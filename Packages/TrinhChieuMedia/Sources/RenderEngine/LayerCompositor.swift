@@ -208,12 +208,19 @@ final class LayerCompositor {
     /// (`VideoPlayerPool.defaultHardOpenTimeout`, 30 giây), sau đó video hoặc đã lên, hoặc đã hỏng hẳn.
     static let reopenWindow: Double = 35
 
+    private var cutTracker = CutSerialTracker()
+
     /// Sau lần `update` gần nhất còn lớp chưa dựng xong (chữ, ảnh, khung video đầu): phải thử lại ở nhịp sau.
     private(set) var hasPendingLayers = false
 
     /// Nhận cảnh mới nhất cho khung ở thời điểm `time`, cho đầu ra có kích thước `targetSize` (điểm ảnh).
     func update(scene: RenderScene, targetSize: CGSize, time: Double) {
         self.scene = scene
+        // Bấm F1 hay phím xoá lần nữa khi đang mờ: lớp đích đã trống sẵn nên `LayerSlot.update` không thấy gì đổi, phải
+        // bỏ dở lượt mờ ở đây.
+        if cutTracker.isNewCut(scene.cutSerial) {
+            for key in Array(slots.keys) { slots[key]?.finishNow() }
+        }
         let layout = CanvasLayout(canvasSize: scene.canvasSize.cgSize, targetSize: targetSize)
         var present: Set<SlotKey> = []
         var duplicates: Set<SlotKey> = []

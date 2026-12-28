@@ -314,6 +314,44 @@ struct LayerSlotTests {
     }
 }
 
+@Suite("LayerSlot: cắt nốt ngay (F1 lần hai)")
+struct LayerSlotCutNowTests {
+    @Test("Đang mờ về trống: cảnh `cut` của Đồng hồ, lời nhắn không làm đứt; finishNow thì trống ngay")
+    func onlyFinishNowCuts() {
+        var slot = Slot()
+        slot.update(source: sourceA, spec: .cut, time: 0, resolve: name)
+        slot.update(source: nil, spec: dissolve, time: 5, resolve: name)
+        slot.update(source: nil, spec: .cut, time: 5.3, resolve: name)
+        guard case .dissolve(let from, _, _) = slot.plan(at: 5.4) else {
+            Issue.record("Phải còn đang mờ")
+            return
+        }
+        #expect(from == "1v0")
+        slot.finishNow()
+        #expect(slot.isIdle)
+        // Không có gì đang chạy: không đổi gì.
+        slot.update(source: sourceB, spec: .cut, time: 6, resolve: name)
+        slot.finishNow()
+        guard case .steady("2v0") = slot.plan(at: 6) else {
+            Issue.record("Phải giữ lớp đang hiện")
+            return
+        }
+    }
+
+    @Test("Chỉ số mới mới tính là cắt; cảnh đầu, số giữ nguyên, mất số thì không")
+    func tracker() {
+        var tracker = CutSerialTracker()
+        let serials: [UInt64?] = [nil, nil, 1, 1, 2, nil, 1]
+        var cuts: [Bool] = []
+        for serial in serials { cuts.append(tracker.isNewCut(serial)) }
+        #expect(cuts == [false, false, true, false, true, false, true])
+        var late = CutSerialTracker()
+        let first = late.isNewCut(4)
+        let again = late.isNewCut(4)
+        #expect(!first && !again)
+    }
+}
+
 @Suite("LayerSlot: hiệu ứng chữ (TE.1)")
 struct LayerSlotTextMotionTests {
     static let rise = TextMotion(kind: .rise)

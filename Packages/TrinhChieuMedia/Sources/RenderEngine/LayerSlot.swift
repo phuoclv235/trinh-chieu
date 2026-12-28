@@ -20,6 +20,21 @@ extension LayerSource {
     var textMotion: TextMotion? { nil }
 }
 
+/// Nhận ra lần "cắt nốt ngay" mới (``RenderScene/cutSerial``) giữa các cảnh nối tiếp. Cảnh đầu tiên, cảnh chưa có số và
+/// số giữ nguyên không tính.
+struct CutSerialTracker {
+    private var last: UInt64?
+    private var started = false
+
+    mutating func isNewCut(_ serial: UInt64?) -> Bool {
+        defer {
+            last = serial
+            started = true
+        }
+        return started && serial != nil && serial != last
+    }
+}
+
 /// Trạng thái hiển thị của một `LayerKind`: một lớp đang hiện và (khi đang chuyển cảnh) một lớp đang tới.
 ///
 /// Thuần logic, không đụng GPU, để test được. `Content` là thứ đã dựng xong (texture), `Source` là thứ cần dựng.
@@ -190,6 +205,13 @@ struct LayerSlot<Source: LayerSource, Content> {
     /// Kết thúc chuyển cảnh nếu đã hết thời lượng.
     mutating func finishTransitionIfDone(at time: Double) {
         guard let transition, time >= transition.start + transition.duration else { return }
+        shown = transition.to
+        self.transition = nil
+    }
+
+    /// Bỏ dở chuyển cảnh đang chạy, hiện đích ngay (``RenderScene/cutSerial`` đổi).
+    mutating func finishNow() {
+        guard let transition else { return }
         shown = transition.to
         self.transition = nil
     }
