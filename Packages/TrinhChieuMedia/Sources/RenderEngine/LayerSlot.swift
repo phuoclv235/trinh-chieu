@@ -41,6 +41,21 @@ struct CutSerialTracker {
     }
 }
 
+/// Nhận ra lần "cắt nốt ngay" mới (``RenderScene/cutSerial``) giữa các cảnh nối tiếp. Cảnh đầu tiên, cảnh chưa có số và
+/// số giữ nguyên không tính.
+struct CutSerialTracker {
+    private var last: UInt64?
+    private var started = false
+
+    mutating func isNewCut(_ serial: UInt64?) -> Bool {
+        defer {
+            last = serial
+            started = true
+        }
+        return started && serial != nil && serial != last
+    }
+}
+
 /// Trạng thái hiển thị của một `LayerKind`: một lớp đang hiện và (khi đang chuyển cảnh) một lớp đang tới.
 ///
 /// Thuần logic, không đụng GPU, để test được. `Content` là thứ đã dựng xong (texture), `Source` là thứ cần dựng.
