@@ -452,7 +452,8 @@ import os
         var moved = 0
         for window in NSApp.windows
         where window.isVisible && !window.isMiniaturized && window.styleMask.contains(.titled)
-            && !window.styleMask.contains(.fullScreen) && window.level < .screenSaver && window.parent == nil
+            && !window.styleMask.contains(.fullScreen) && window.level.rawValue < NSWindow.Level.screenSaver.rawValue
+            && window.parent == nil
             && window.sheetParent == nil && window !== broadcastWindow?.window
         {
             guard

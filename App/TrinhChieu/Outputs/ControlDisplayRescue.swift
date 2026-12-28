@@ -1,5 +1,5 @@
+import AppKit
 import CoreGraphics
-import Foundation
 
 /// Giữ màn điều khiển dùng được khi một màn khác vừa tắt. Phần tính thuần, test được không cần màn thật.
 ///
