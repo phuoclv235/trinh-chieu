@@ -385,31 +385,24 @@ private struct GridFooter: View {
                 Color.clear.frame(width: 0, height: 0)
             }
             .layoutPriority(-1)
-            // Nút sang trang cho người chưa thuộc phím (T1.20 mục 3.0): làm đúng việc của ← và Space.
-            HStack(spacing: 6) {
-                Button {
-                    _ = environment.perform(.previous)
-                } label: {
-                    Text("‹ Trước").lineLimit(1)
+            // Nút sang trang cho người chưa thuộc phím (T1.20 mục 3.0): làm đúng việc của ← và Space. Khung hẹp (cửa
+            // sổ 1180, khung Media mở) bỏ ô phím Space rồi bỏ chữ, Tự chạy còn biểu tượng, để thanh không tràn hai
+            // bên ("Previous" mất mép trái, nút ⌘ nằm dưới khung Media; Phuoc 2026-12-28).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    pageButtons(level: 0)
+                    AutoRunButton()
                 }
-                .buttonStyle(ControlButtonStyle(small: true))
-                .fixedSize()
-                .help(Text("Trang trước (←)"))
-                Button {
-                    _ = environment.perform(.next)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Kế tiếp ›").lineLimit(1)
-                        KeyCap(keys: "Space", bare: true)
-                    }
+                HStack(spacing: 6) {
+                    pageButtons(level: 1)
+                    AutoRunButton(compact: true)
                 }
-                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
-                .fixedSize()
-                .help(Text("Trang kế tiếp (Space)"))
+                HStack(spacing: 6) {
+                    pageButtons(level: 2)
+                    AutoRunButton(compact: true)
+                }
             }
-            .disabled(environment.show == nil)
-            // Tự chạy (TD.4): giây đếm tự sang trang, Tạm dừng (⌘.), công tắc tổng hành động theo trang.
-            AutoRunButton()
+            .layoutPriority(1)
             Spacer(minLength: 8)
             viewSwitch
             // Khung hẹp: bỏ chữ và thanh trượt cỡ thẻ, giữ hai nút ⌘− ⌘+ (giữ phím tắt).
@@ -435,6 +428,34 @@ private struct GridFooter: View {
         .padding(.horizontal, 20)
         .frame(height: 36)
         .background(Palette.bgPanel)
+    }
+
+    /// Hai nút Trước, Kế tiếp. `level` 0: đủ chữ và ô phím Space; 1: bỏ ô phím; 2: chỉ mũi tên.
+    private func pageButtons(level: Int) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                _ = environment.perform(.previous)
+            } label: {
+                Text(verbatim: level < 2 ? String(localized: "‹ Trước") : "‹").lineLimit(1)
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .fixedSize()
+            .help(Text("Trang trước (←)"))
+            Button {
+                _ = environment.perform(.next)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: level < 2 ? String(localized: "Kế tiếp ›") : "›").lineLimit(1)
+                    if level == 0 {
+                        KeyCap(keys: "Space", bare: true)
+                    }
+                }
+            }
+            .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+            .fixedSize()
+            .help(Text("Trang kế tiếp (Space)"))
+        }
+        .disabled(environment.show == nil)
     }
 
     /// "Hình | Chỉ chữ" (`⌘T`).
