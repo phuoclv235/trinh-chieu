@@ -72875,6 +72875,17 @@
           }
         }
       }
+    },
+    "Ngoài khối Zoom trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside the Zoom block on the LED"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

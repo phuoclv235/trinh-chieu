@@ -53,7 +53,7 @@ extension SceneResolver {
             let hidden = !regions.isEmpty && regions.allSatisfy { !$0.visible }
             let byRegion = cameras.values.contains { $0.id == ref.id }
             let allowed = gate.allows(ref.id, onZoomLayer: true, provider: provider)
-            input = allowed && !hidden && !byRegion ? ref : nil
+            input = allowed && !hidden && !byRegion ? stageCropped(ref, state: state, provider: provider) : nil
         }
         if background == nil {
             backgroundPlayback = nil

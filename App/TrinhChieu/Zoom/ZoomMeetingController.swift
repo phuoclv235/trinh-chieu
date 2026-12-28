@@ -68,6 +68,9 @@ import os
     @ObservationIgnored private(set) var ribbonStyle = ZoomRibbonStyle()
     /// Hỏi lõi dải có đang lên không, mỗi nhịp chọn luồng: lệnh đi đường khác (khôi phục sau crash, máy con) vẫn khớp.
     @ObservationIgnored var ribbonWanted: (@MainActor () -> Bool)?
+    /// Dáng khối Zoom trên LED (lõi tính, ``SceneResolver/zoomStageCanvas(state:provider:)``): Sân khấu xếp người vừa
+    /// đúng khối người trực kéo to nhỏ (Phuoc 2026-12-28). `nil`: giữ chỗ xếp mặc định.
+    @ObservationIgnored var stageCanvas: (@MainActor () -> ZoomStageCanvas?)?
     @ObservationIgnored private(set) var director = StageDirector(
         area: ZoomStageSource.area, parameters: ZoomMeetingController.stageParameters)
     @ObservationIgnored private var plan = ZoomSubscriptionPlan.empty
@@ -261,7 +264,7 @@ import os
         let now = stage.now()
         director.update(roster: .empty, speaker: nil, at: now)
         director = StageDirector(
-            area: ZoomStageSource.area, state: director.state, parameters: Self.stageParameters, now: now)
+            area: director.area, state: director.state, parameters: Self.stageParameters, now: now)
         director.setMotion(stageMotion, at: now)
         stage.publish(nil, names: [:])
         ribbon.publish(tiles: [], speaker: nil, names: [:])
@@ -473,6 +476,10 @@ import os
         let share = bridge.roster.latestShare
 
         let stageNow = stage.now()
+        if let canvas = stageCanvas?(), canvas.area != director.area {
+            director.resize(to: canvas.area, at: stageNow)
+            stage.setArea(canvas.area)
+        }
         director.update(roster: bridge.roster, speaker: tracked, excluded: excluded, at: stageNow)
         publishStage()
         var demands = director.streamDemands(at: stageNow)

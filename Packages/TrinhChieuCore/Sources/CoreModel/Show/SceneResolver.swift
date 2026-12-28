@@ -230,7 +230,8 @@ import Foundation
             let frame = look.inputPlacement(for: input.id, area: area).frame
             let fit = look.region(for: .input(input.id))?.fit ?? .fill
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
-            zoom = RenderLayer(kind: .zoom, contentID: contentID, items: [.input(input, frame: frame, fit: fit)])
+            let shaped = stageCropped(input, state: state, provider: provider)
+            zoom = RenderLayer(kind: .zoom, contentID: contentID, items: [.input(shaped, frame: frame, fit: fit)])
             // Nguồn đục phủ kín: không cần vẽ nền trang bên dưới. Luồng Zoom thì luôn giữ nền.
             inputCoversCanvas =
                 inputCoversCanvas
