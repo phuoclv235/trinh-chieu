@@ -590,6 +590,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 self?.diagnostics.onNotice?(
                     UIText.s("Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.", "\(seconds)"))
             }
+            outputs.onControlDisplayRestored = { [weak self] in
+                self?.diagnostics.onNotice?(
+                    String(localized: "macOS vừa ngắt màn điều khiển. Hệ thống đã bật lại, bạn dùng tiếp bình thường."))
+            }
             outputs.onBroadcastFrameChange = { [weak self] frame in
                 self?.settings.value.broadcastWindow.frame = frame
             }

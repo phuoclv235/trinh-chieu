@@ -532,6 +532,22 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** một bộ đọc duy nhất chạy nền, đọc bằng `read(2)` trên `fileDescriptor` (có gì trả nấy) tới hết ống; kết quả chỉ trả khi đủ cả hai việc, tiến trình thoát và ống hết (`ProcessJoin` trong `Packages/TrinhChieuMedia/Sources/MediaImport/PPTXConverter.swift`). Hết hạn vẫn dừng tiến trình và trả ngay như cũ. Tiến trình cháu còn giữ đầu ghi (ống không bao giờ hết; bản cũ còn treo hẳn ở `readToEnd()` trong `terminationHandler`): sau khi tiến trình thoát chờ thêm 2 giây (`drainGrace`) rồi trả phần chữ đã đọc, test `grandchildHoldsPipe`. Lần kiểm đầu trên Mac Studio (`71252e5`) trượt `grandchildHoldsPipe`, chữ rỗng: `FileHandle.read(upToCount:)` chờ đủ số byte hoặc hết ống mới trả, nên chữ kẹt trong lần đọc đang chặn; đổi sang `read(2)`. Lưu ý: `Process` của Foundation trên Linux không báo thoát khi tiến trình cháu còn sống, nên test này chỉ có nghĩa trên macOS. Thử 400 lần liền trên Linux bằng bản chép riêng: không lần nào mất chữ.
 - **Phòng:** không dùng `FileHandle.read(upToCount:)` để đọc ống đang chạy (nó chờ đủ byte), dùng `read(2)`; đọc ống của tiến trình con bằng đúng một bộ đọc, và chỉ trả kết quả khi đã đọc tới hết ống, không dựa vào lúc tiến trình thoát; không chạy lại cho qua.
 
+### CI-63. Test K14 không nhận được lời `busy` nào sau 60 giây
+
+- **Dấu hiệu:** `Quá trần kết nối.*lines\.first`
+- **Lần gặp:** 1 (28/12, job core PR 575; PR không đụng phần này).
+- **Nguyên nhân:** lỗi thật của `AgentRelayClient.forward`. Máy chủ từ chối và đóng nhanh hơn lúc cầu ghi yêu cầu vào sổ: luồng đọc đã trả lỗi xong (sổ còn trống), rồi yêu cầu mới vào sổ của lần nối đã chết nên không ai trả lời, khách chờ mãi.
+- **Cách sửa:** ghi hỏng hoặc lần nối vừa đóng thì chờ luồng đọc xong rồi trả nốt yêu cầu còn trong sổ; giữ dấu "đã đủ kết nối" để lời đúng. Test `busyBeforeRequestIsRecorded` dựng đúng thứ tự đó, không dựa vào giờ.
+- **Phòng:** ghi vào sổ và dọn sổ ở hai luồng thì bên ghi phải kiểm lại sau khi ghi.
+
+### CI-64. Thiếu `import` cho hàm hệ thống ở tệp App viết trên Linux
+
+- **Dấu hiệu:** `cannot find 'CGDisplayCreateUUIDFromDisplayID' in scope`
+- **Lần gặp:** 1 (28/12, PR 575, `check.sh --full` trên Mac Studio).
+- **Nguyên nhân:** hàm nằm ở ColorSync, không phải CoreGraphics; tệp mới chỉ import CoreGraphics và Foundation.
+- **Cách sửa:** `import AppKit` như `OutputRouter.swift`.
+- **Phòng:** dùng lại hàm hệ thống từ tệp khác thì chép cả dòng `import` của tệp đó.
+
 ## 5. Mẫu thêm mục mới
 
 ```
