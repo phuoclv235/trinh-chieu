@@ -480,9 +480,6 @@ import Foundation
     /// đang ở lớp Zoom, khối phụ đề. Chưa chỉnh thì trả nguyên Cảnh.
     nonisolated static func applyingLivePlacements(to look: OutputLook, state: ShowState) -> OutputLook {
         let placements = state.settings.livePlacements.placements(look: look.id)
-        guard !placements.isEmpty else {
-            return look
-        }
         var zoomInput: InputSourceID?
         if case .input(let ref)? = state.layers[.zoom] {
             zoomInput = ref.id
@@ -677,7 +674,10 @@ import Foundation
         // Màn nhắc theo bố cục của nó (Phuoc 2026-12-17: "nút bấm Zoom lên màn Led cũng đang cho tự lên màn nhắc"):
         // nguồn ghim lên LED chỉ hiện khi bố cục màn nhắc có vùng hiện cho nguồn đó; muốn xem Zoom thì ⌃⌘Z.
         var gate = InputGate.pinnedOnly
-        if case .input(let ref)? = state.layers[.zoom], look.regions(for: .input(ref.id)).contains(where: \.visible) {
+        // Vùng "chỗ lớp Zoom" lưu từ Chỉnh vị trí là chỗ trên LED, không xin hiện Zoom ở màn nhắc.
+        if case .input(let ref)? = state.layers[.zoom],
+            look.regions(for: .input(ref.id)).contains(where: { $0.visible && !OutputLook.isZoomPlacementRegion($0) })
+        {
             gate = .all
         }
         var scene = outputScene(

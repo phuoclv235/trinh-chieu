@@ -924,7 +924,9 @@ private struct SendLookRow: View {
     /// Bố cục có vùng camera (Camera chính hay một camera cụ thể).
     static func usesCamera(_ look: OutputLook) -> Bool {
         look.regions.contains { region in
-            if case .input(let id) = region.component { return id.isCamera }
+            if case .input(let id) = region.component {
+                return id.isCamera && !OutputLook.isZoomPlacementRegion(region)
+            }
             return false
         }
     }

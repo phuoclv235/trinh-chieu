@@ -145,7 +145,7 @@ public struct LivePlacements: Sendable, Equatable, Codable {
 extension OutputLook {
     /// Vùng này chỉ cho biết chỗ của nguồn đang ghim ở lớp Zoom, không phải vùng camera luôn bật của Cảnh (TV.2): camera
     /// vẫn đi đường nguồn ghim, nên hình gửi Zoom theo đúng công tắc "Gửi cả nguồn vào lên Zoom".
-    static func isZoomPlacementRegion(_ region: LookRegion) -> Bool {
+    public static func isZoomPlacementRegion(_ region: LookRegion) -> Bool {
         region.id == livePlacementRegionID(.zoom)
     }
 
@@ -158,16 +158,64 @@ extension OutputLook {
     /// nguồn đó (Cảnh chưa có thì thêm một vùng ngay trên vùng chữ cuối cùng, dưới Clip và Lớp phủ). Khối phụ đề chỉnh
     /// vùng phụ đề (chưa có thì thêm ở cuối); vùng đang ẩn vẫn ẩn. Mã Cảnh giữ nguyên: lớp không hoà tan, chỉ dời chỗ.
     public func applying(_ placements: [PlacedLayer: LivePlacement], zoomInput: InputSourceID?) -> OutputLook {
+        var look = retargetingZoomPlacement(to: zoomInput)
         guard !placements.isEmpty else {
-            return self
+            return look
         }
-        var look = self
         if let placement = placements[.zoom], let id = zoomInput {
             look.place(.input(id), placement: placement, layer: .zoom)
         }
         if let placement = placements[.captions] {
             look.place(.captions, placement: placement, layer: .captions)
         }
+        return look
+    }
+
+    /// Vùng của Cảnh giữ chỗ cho nguồn đang ở lớp Zoom khi Cảnh không có vùng đúng mã nguồn đó. Thứ tự chọn, khi Cảnh có
+    /// nhiều vùng: (1) vùng đúng mã nguồn (không đổi gì); (2) vùng "chỗ lớp Zoom" (mã ``livePlacementRegionID(_:)``, có
+    /// sau khi "Lưu vào Cảnh…" thêm), giữ chỗ cho mọi nguồn; (3) nguồn đang lên là nguồn Zoom thì vùng đầu tiên (tầng
+    /// dưới cùng) mang một nguồn Zoom khác, ví dụ Cảnh soạn với "Nguồn Zoom" (cửa sổ Zoom) mà lớp Zoom đang là Sân khấu
+    /// qua Cầu nối (Phuoc 2026-12-28: "Trong cảnh đã có nguồn Zoom nhưng khi lưu bố cục này lại bị báo lỗi đó").
+    public func zoomPlacementIndex(for zoomInput: InputSourceID) -> Int? {
+        if let exact = regions.firstIndex(where: { $0.component == .input(zoomInput) }) {
+            return exact
+        }
+        if let slot = regions.firstIndex(where: Self.isZoomPlacementRegion) {
+            return slot
+        }
+        guard zoomInput.isZoom else { return nil }
+        return regions.firstIndex { region in
+            if case .input(let id) = region.component { return id.isZoom }
+            return false
+        }
+    }
+
+    /// Cảnh để ghi vào tệp khi bấm "Lưu vào Cảnh…": như ``applying(_:zoomInput:)`` nhưng vùng sẵn có giữ nguyên nguồn
+    /// đã soạn (vùng "Nguồn Zoom" vẫn là "Nguồn Zoom" dù lúc lưu lớp Zoom đang là Sân khấu), chỉ đổi chỗ. Cảnh chưa có
+    /// vùng nào giữ chỗ cho lớp Zoom thì thêm vùng "chỗ lớp Zoom" (mã cố định, không tự vẽ nguồn).
+    public func savingLivePlacements(_ placements: [PlacedLayer: LivePlacement], zoomInput: InputSourceID?)
+        -> OutputLook
+    {
+        var look = applying(placements, zoomInput: zoomInput)
+        for index in look.regions.indices {
+            if let original = regions.first(where: { $0.id == look.regions[index].id }) {
+                look.regions[index].component = original.component
+            }
+        }
+        return look
+    }
+
+    /// Cảnh này với vùng giữ chỗ cho lớp Zoom (``zoomPlacementIndex(for:)``) mang mã của nguồn đang ở lớp Zoom, để mọi
+    /// đường vẽ tìm vùng theo mã nguồn đều thấy. Vùng nguồn Zoom hay "chỗ lớp Zoom" không bao giờ tự vẽ nguồn
+    /// (chỉ camera vẽ theo vùng, ``isZoomPlacementRegion(_:)``): lớp Zoom chưa bật thì không có gì hiện.
+    public func retargetingZoomPlacement(to zoomInput: InputSourceID?) -> OutputLook {
+        guard let zoomInput, let index = zoomPlacementIndex(for: zoomInput),
+            regions[index].component != .input(zoomInput)
+        else {
+            return self
+        }
+        var look = self
+        look.regions[index].component = .input(zoomInput)
         return look
     }
 
