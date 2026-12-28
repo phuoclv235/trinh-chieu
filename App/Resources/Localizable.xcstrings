@@ -73437,6 +73437,237 @@
         }
       }
     },
+    "Cầu nối Zoom cần cập nhật để đặt tiêu điểm phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom Bridge needs an update to spotlight in the room."
+          }
+        }
+      }
+    },
+    "Oneway Studio chưa vào phòng Zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oneway Studio is not in the Zoom meeting yet."
+          }
+        }
+      }
+    },
+    "Oneway Studio chưa là chủ phòng hay đồng chủ trì. Nhờ chủ phòng chọn Oneway Studio, bấm … rồi “Make co-host”.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oneway Studio is not the host or a co-host. Ask the host to click … on Oneway Studio, then “Make co-host”."
+          }
+        }
+      }
+    },
+    "Zoom cần ít nhất 3 người bật camera mới cho đặt tiêu điểm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom needs at least 3 people with video on to spotlight."
+          }
+        }
+      }
+    },
+    "Đã đủ 9 người tiêu điểm phòng. Bỏ bớt một người, hoặc bấm thường để thay hết.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9 people are already spotlighted. Remove one, or click without ⌥ to replace them all."
+          }
+        }
+      }
+    },
+    "Zoom chỉ cho tiêu điểm người đang bật camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom can only spotlight people with video on."
+          }
+        }
+      }
+    },
+    "Zoom không cho đặt tiêu điểm người này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom can't spotlight this person."
+          }
+        }
+      }
+    },
+    "Người này không còn trong tiêu điểm phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This person is no longer spotlighted."
+          }
+        }
+      }
+    },
+    "Zoom chưa trả lời. Hệ thống giữ nguyên tiêu điểm cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom didn't respond. The spotlight is unchanged."
+          }
+        }
+      }
+    },
+    "Zoom chưa đặt được tiêu điểm. Thử lại sau giây lát.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom couldn't set the spotlight. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Bỏ người này khỏi tiêu điểm phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this person from the Zoom room spotlight"
+          }
+        }
+      }
+    },
+    "Tiêu điểm cho cả phòng Zoom (giữ ⌥ khi bấm: thêm người, tối đa 9)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight for the whole Zoom room (hold ⌥ to add, up to 9)"
+          }
+        }
+      }
+    },
+    "Tiêu điểm phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom room spotlight"
+          }
+        }
+      }
+    },
+    "Tiêu điểm phòng: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room spotlight: %@"
+          }
+        }
+      }
+    },
+    "Gỡ tiêu điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove spotlight"
+          }
+        }
+      }
+    },
+    "Gỡ hết tiêu điểm của cả phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove all spotlights in the Zoom room"
+          }
+        }
+      }
+    },
+    "Phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom room"
+          }
+        }
+      }
+    },
+    "Tiêu điểm cho cả phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight for the whole Zoom room"
+          }
+        }
+      }
+    },
+    "Thêm vào tiêu điểm phòng (%@/9)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to room spotlight (%@/9)"
+          }
+        }
+      }
+    },
+    "Bỏ tiêu điểm phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove room spotlight"
+          }
+        }
+      }
+    },
+    "Gỡ tiêu điểm phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Zoom room spotlight"
+          }
+        }
+      }
+    },
     "Lớp đổi chỗ trên LED": {
       "extractionState": "manual",
       "localizations": {

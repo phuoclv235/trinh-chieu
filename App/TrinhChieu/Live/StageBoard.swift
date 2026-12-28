@@ -464,6 +464,30 @@ private struct StageTileMenu: View {
                 Text(verbatim: UIText.s("Cạnh nhau với %@", "\(state.displayName(of: first))"))
             }
         }
+        if case .participant(let user) = id, meeting.roomSpotlightAvailable {
+            Divider()
+            Section(String(localized: "Phòng Zoom")) {
+                let isRoomSpot = meeting.roomSpotlight.contains(user)
+                Button {
+                    meeting.tapRoomSpotlight(id, additive: false)
+                } label: {
+                    Text("Tiêu điểm cho cả phòng Zoom")
+                }
+                .disabled(isRoomSpot || meeting.personSpotlightBlocker(for: id) != nil)
+                Button {
+                    meeting.tapRoomSpotlight(id, additive: true)
+                } label: {
+                    Text(verbatim: UIText.s("Thêm vào tiêu điểm phòng (%@/9)", "\(meeting.roomSpotlight.count)"))
+                }
+                .disabled(isRoomSpot || meeting.personSpotlightBlocker(for: id, additive: true) != nil)
+                Button {
+                    meeting.removeRoomSpotlight(id)
+                } label: {
+                    Text("Bỏ tiêu điểm phòng")
+                }
+                .disabled(!isRoomSpot || meeting.roomSpotlightBlocker != nil)
+            }
+        }
         Divider()
         Button {
             meeting.performStage(.setHidden(id, !isHidden))
@@ -512,6 +536,7 @@ private struct StageBoardRail: View {
                 Spacer()
             }
             .help(Text("Không tính các người dự Oneway Studio của Hệ thống"))
+            RoomSpotlightBand()
             TextField(text: $query) { Text("Tìm tên") }
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.small)
@@ -571,6 +596,15 @@ private struct StageBoardRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
+            // Tiêu điểm phòng Zoom (TZ.20) đứng trước ngôi sao của LED; màn chia sẻ không đặt được, giữ chỗ cho thẳng cột.
+            // Cầu nối cũ không biết lệnh: ẩn hẳn, dòng giữ như trước.
+            if meeting.roomSpotlightAvailable {
+                if case .participant = id {
+                    RoomSpotlightButton(id: id)
+                } else {
+                    Color.clear.frame(width: Metrics.controlHeightSmall, height: Metrics.controlHeightSmall)
+                }
+            }
             IconButton(systemImage: isSpot ? "star.fill" : "star", label: "Tiêu điểm", isOn: isSpot, small: true) {
                 meeting.performStage(.toggleSpotlight(id))
             }

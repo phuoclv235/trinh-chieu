@@ -50,6 +50,12 @@ import os
     private(set) var roster: ZoomRoster = .empty
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []
+    /// Vai của Cầu nối trong phòng (tin `role`, TZ.20). `nil`: chưa trong phòng hoặc Cầu nối cũ không báo.
+    private(set) var meetingRole: ZoomRoomSpotlight.Role?
+    /// Lệnh Tiêu điểm phòng Zoom đang chờ Cầu nối trả lời (TZ.20); một lệnh mỗi lúc.
+    private(set) var roomSpotlightPending: ZoomRoomSpotlight.Operation?
+    /// Lần Zoom từ chối gần nhất (TZ.20), cho lời báo nhẹ; người gọi tự xoá sau khi hiện.
+    private(set) var roomSpotlightFailure: ZoomRoomSpotlight.Failure?
     /// Gửi hình lên phòng (TZ.14), theo tin `send` của cầu nối.
     private(set) var sendState: ZoomSendState = .off
     /// Khung/giây Zoom nhận hình gửi (tin `send`); `nil` khi chưa gửi hoặc Cầu nối cũ.
@@ -104,6 +110,8 @@ import os
     @ObservationIgnored private var watchdog: Task<Void, Never>?
     @ObservationIgnored private var joinDeadline: Task<Void, Never>?
     @ObservationIgnored private var restartTask: Task<Void, Never>?
+    /// Hạn chờ trả lời của lệnh Tiêu điểm phòng Zoom.
+    @ObservationIgnored private var roomSpotlightDeadline: Task<Void, Never>?
     @ObservationIgnored private var lastPong = ContinuousClock.now
     @ObservationIgnored private let logger = Logger(.zoom, "ZoomBridge")
     /// Kết nối hiện tại cho khung gửi đi, đọc từ hàng đợi của đầu ra bề mặt (không qua luồng chính).
@@ -209,6 +217,35 @@ import os
     }
 
     /// Rời phòng; không tự vào lại.
+    /// Gửi một thao tác Tiêu điểm phòng Zoom (TZ.20). Đang chờ lệnh trước thì bỏ qua; Cầu nối không trả lời trong
+    /// ``ZoomRoomSpotlight/replyTimeout`` thì thôi chờ và báo `timeout`. Không chặn luồng chính.
+    func performRoomSpotlight(_ operation: ZoomRoomSpotlight.Operation) {
+        guard roomSpotlightPending == nil, connection != nil else { return }
+        roomSpotlightPending = operation
+        roomSpotlightFailure = nil
+        send(.roomSpotlight(op: operation.wireName, id: operation.personID))
+        roomSpotlightDeadline?.cancel()
+        roomSpotlightDeadline = Task { [weak self] in
+            try? await Task.sleep(for: ZoomRoomSpotlight.replyTimeout)
+            guard !Task.isCancelled, let self, self.roomSpotlightPending != nil else { return }
+            self.roomSpotlightPending = nil
+            self.roomSpotlightFailure = .timeout
+            self.logger.notice("Tiêu điểm phòng Zoom: Cầu nối không trả lời")
+        }
+    }
+
+    /// Xoá lời báo đã hiện.
+    func dismissRoomSpotlightFailure() {
+        roomSpotlightFailure = nil
+    }
+
+    private func resetRoomSpotlight() {
+        roomSpotlightDeadline?.cancel()
+        roomSpotlightDeadline = nil
+        roomSpotlightPending = nil
+        meetingRole = nil
+    }
+
     func leave() {
         meeting = nil
         restartTask?.cancel()
@@ -231,6 +268,7 @@ import os
         send(.leave)
         roster = .empty
         spotlight = []
+        resetRoomSpotlight()
         sendState = .off
         sendFrameRate = nil
         status = .idle
@@ -440,6 +478,7 @@ import os
         tearDown()
         roster = .empty
         spotlight = []
+        resetRoomSpotlight()
         guard meeting != nil else {
             if status != .meetingEnded, !isTerminalFailure { status = .idle }
             return
@@ -488,6 +527,22 @@ import os
                 shares: (event.shares ?? []).map { ZoomShareSource(id: $0.id, ownerID: $0.owner) })
         case "spotlight":
             spotlight = event.ids ?? []
+        case "role":
+            meetingRole = event.state.flatMap(ZoomRoomSpotlight.Role.init(rawValue:))
+        case "roomSpotlight":
+            guard let operation = roomSpotlightPending else { break }
+            roomSpotlightDeadline?.cancel()
+            roomSpotlightPending = nil
+            if event.state == "ok" {
+                // Đổi ngay danh sách đang hiện; tin `spotlight` của Zoom tới sau sẽ khớp lại.
+                spotlight = ZoomRoomSpotlight.applying(operation, to: spotlight)
+            } else {
+                let failure = ZoomRoomSpotlight.Failure(wire: event.failure)
+                if !failure.isBenign { roomSpotlightFailure = failure }
+                logger.notice(
+                    // giữ tiếng Việt: nhật ký
+                    "Tiêu điểm phòng Zoom bị từ chối: \(failure.rawValue, privacy: .public) mã \(event.code ?? 0)")
+            }
         case "send":
             sendState = ZoomSendState(event: event)
             sendFrameRate = ZoomSendState.frameRate(event: event)
@@ -573,6 +628,7 @@ import os
         case "ended":
             joinDeadline?.cancel()
             roster = .empty
+            resetRoomSpotlight()
             // SDK báo "kết thúc" ngay sau lỗi vào phòng (phòng không có): giữ lời báo lỗi, đúng nguyên nhân hơn.
             if meeting == nil, isTerminalFailure { break }
             meeting = nil

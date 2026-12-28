@@ -229,6 +229,38 @@ struct ZoomBridgeClientTests {
         #expect(fake.opens == 0)
     }
 
+    @Test(
+        "Tiêu điểm phòng Zoom (TZ.20): vai từ tin role, lệnh roomSpotlight, kết quả ok đổi danh sách, từ chối thì báo")
+    func roomSpotlight() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        #expect(client.meetingRole == nil)
+        fake.emit(ZoomBridgeWire.Event(ev: "role", state: "cohost").encoded())
+        try await until { client.meetingRole == .cohost }
+
+        client.performRoomSpotlight(.replace(2))
+        #expect(client.roomSpotlightPending == .replace(2))
+        try await until { fake.commands.last?.cmd == "roomSpotlight" }
+        #expect(fake.commands.last?.op == "set" && fake.commands.last?.id == 2)
+        // Đang chờ thì lệnh thứ hai bị bỏ qua.
+        client.performRoomSpotlight(.clear)
+        fake.emit(ZoomBridgeWire.Event(ev: "roomSpotlight", state: "ok").encoded())
+        try await until { client.roomSpotlightPending == nil }
+        #expect(client.spotlight == [2])
+        #expect(fake.commands.filter { $0.cmd == "roomSpotlight" }.count == 1)
+
+        client.performRoomSpotlight(.add(1))
+        fake.emit(
+            ZoomBridgeWire.Event(ev: "roomSpotlight", state: "failed", failure: "notEnoughCameras", code: 1).encoded())
+        try await until { client.roomSpotlightFailure == .notEnoughCameras }
+        #expect(client.spotlight == [2])
+
+        client.leave()
+        #expect(client.meetingRole == nil && client.roomSpotlightPending == nil)
+    }
+
     @Test("Rời phòng: gửi lệnh rời, về nghỉ")
     func leaves() async throws {
         let fake = FakeBridge()

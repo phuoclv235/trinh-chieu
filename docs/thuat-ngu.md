@@ -133,6 +133,7 @@
 | Ô chứa hình một người dự (hay một màn chia sẻ) trên Sân khấu, giữ danh tính qua mọi lần đổi bố cục | Khung người | `StageTileID`, `StageTarget`, `StageVisual` | Tile, ô |
 | Bố cục chia đều mọi người, tối đa 25 ô một trang | Lưới | `StageLayoutKind.grid` | Gallery |
 | Người được phóng lớn trên Sân khấu | Tiêu điểm | `spotlight`, `StageState.spotlit` | Spotlight, pin |
+| Người Zoom đặt lên khung lớn cho mọi người trong phòng Zoom (lệnh của chủ phòng, không đổi LED) | Tiêu điểm phòng Zoom | `roomSpotlight`, `ZoomRoomSpotlight` | Spotlight for everyone, Tiêu điểm Zoom |
 | Một người lớn, người còn lại thành một hàng nhỏ | Tiêu điểm kèm dải | `StageLayoutKind.spotlightStrip`, cạnh `StageStripEdge` | Filmstrip |
 | Giữ nguyên các khung đang lên LED khi người vào, ra phòng | Khoá sân khấu | `StageState.lock()` | Freeze, ghim |
 | Nhịp chuyển của Sân khấu: Cắt ngay, Nhanh, Mượt, Chậm | Nhịp chuyển | `StagePace` | Speed, tốc độ hiệu ứng |
