@@ -7,7 +7,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 # Chịu cả SDK giải nén tay còn bọc một lớp thư mục (Vendor/ZoomSDK/ZoomSDK/zoom-sdk-macos-…).
 SDK=$(ls -d "$ROOT"/Vendor/ZoomSDK/zoom-sdk-macos-*/ZoomSDK "$ROOT"/Vendor/ZoomSDK/*/zoom-sdk-macos-*/ZoomSDK 2>/dev/null |
-    sort -V | tail -1)
+    sort -V | tail -1 || true)  # ls lỗi khi một mẫu không khớp: pipefail không được làm script thoát im lặng
 [ -n "$SDK" ] && [ -d "$SDK" ] || { echo "Chưa có SDK trong Vendor/ZoomSDK. Chạy scripts/tai-zoom-sdk.sh <tệp zip>"; exit 1; }
 IDENTITY="${SIGN_IDENTITY:--}"
 # Tên chứng chỉ (vd "Developer ID Application") trùng nhiều mục trong Keychain (nhập hai lần) thì codesign báo mơ hồ:
