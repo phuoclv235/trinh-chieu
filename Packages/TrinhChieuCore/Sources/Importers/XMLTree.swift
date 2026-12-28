@@ -1,3 +1,4 @@
+import CoreModel
 import Foundation
 
 #if canImport(FoundationXML)
@@ -100,14 +101,14 @@ enum XMLText {
         // ép mở chuỗi UTF-8 của tên đó và sập (SIGILL). Tệp khai báo bảng mã khác hoặc UTF-16 được libxml2 chuyển mã
         // đúng nên không cần kiểm.
         if !isUTF16(data), declaresUTF8(data), String(bytes: data, encoding: .utf8) == nil {
-            throw reject("tệp không phải UTF-8 hợp lệ.")
+            throw reject(UIText.t("tệp không phải UTF-8 hợp lệ."))
         }
         // Tệp UTF-16: rà trên bản chuyển sang UTF-8, không đếm byte thô. Chữ có một byte là `<` (như "ἰ", "Ἰ") từng
         // bị tính là thẻ, tệp hợp lệ bị từ chối "lồng quá sâu" (T29); byte UTF-16 hỏng làm tiến trình văng trên Linux
         // (T28). Dò lỗi 25/12.
         var scanned = data
         if isUTF16(data) {
-            guard let text = utf16Text(data) else { throw reject("tệp UTF-16 có byte hỏng.") }
+            guard let text = utf16Text(data) else { throw reject(UIText.t("tệp UTF-16 có byte hỏng.")) }
             scanned = Data(text.utf8)
         }
         try scanned.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
@@ -140,7 +141,7 @@ enum XMLText {
                     }
                     // DOCTYPE và khai báo khác: không đếm tầng, chỉ chặn khai báo thực thể.
                     if Self.matches(bytes, at: cursor + 1, "ENTITY") {
-                        throw reject("tệp khai báo thực thể XML (<!ENTITY>), Hệ thống không nhận để an toàn.")
+                        throw reject(UIText.t("tệp khai báo thực thể XML (<!ENTITY>), Hệ thống không nhận để an toàn."))
                     }
                     index = cursor + 1
                     continue
@@ -296,14 +297,14 @@ enum XMLText {
             let code = (error as NSError).code
             return .invalidXML(filename: filename, line: line, reason: "cấu trúc XML không hợp lệ (mã lỗi \(code)).")
         }
-        return .invalidXML(filename: filename, line: line, reason: "tệp không có phần tử gốc.")
+        return .invalidXML(filename: filename, line: line, reason: UIText.t("tệp không có phần tử gốc."))
     }
 
     /// Lỗi cho tệp bị cắt dở: bộ phân tích tới cuối tệp mà còn phần tử chưa đóng (Foundation trên Linux không tự
     /// báo lỗi này).
     static func truncatedError(_ parser: XMLParser, filename: String) -> ImportError {
         let line = parser.lineNumber > 0 ? parser.lineNumber : nil
-        return .invalidXML(filename: filename, line: line, reason: "tệp bị cắt dở, còn phần tử chưa đóng.")
+        return .invalidXML(filename: filename, line: line, reason: UIText.t("tệp bị cắt dở, còn phần tử chưa đóng."))
     }
 
     /// Thoát ký tự đặc biệt cho chữ và giá trị thuộc tính XML.

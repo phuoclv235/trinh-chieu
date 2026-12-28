@@ -39,6 +39,7 @@ public struct SSEMessage: Sendable, Hashable {
             if let name = keepAliveEvent, !name.isEmpty {
                 return "event: \(name)\ndata: {}\n\n"
             }
+            // giữ tiếng Việt: dòng chú thích của luồng SSE, trình duyệt không hiện
             return ": giữ kết nối\n\n"
         }
         return "id: \(sequence)\nevent: \(Self.oneLine(event))\ndata: \(Self.oneLine(data))\n\n"

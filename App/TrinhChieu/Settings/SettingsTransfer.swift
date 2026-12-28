@@ -220,6 +220,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let support =
             FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        // giữ tiếng Việt: tên thư mục trên đĩa
         let directory = support.appendingPathComponent("TrinhChieu/Sao lưu cấu hình", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let formatter = DateFormatter()

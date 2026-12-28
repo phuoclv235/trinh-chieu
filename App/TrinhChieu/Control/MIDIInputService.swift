@@ -97,6 +97,7 @@ final class MIDIInputService: @unchecked Sendable {
             return
         }
         let portStatus = MIDIInputPortCreateWithProtocol(
+            // giữ tiếng Việt: tên cổng MIDI
             client, "TrinhChieu vào" as CFString, ._1_0, &port
         ) { [weak self] list, refCon in
             self?.receive(list, tag: Int(bitPattern: refCon))

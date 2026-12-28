@@ -1,0 +1,61 @@
+# Chỗ cố ý giữ tiếng Việt: `scripts/ngon-ngu.py --check --strict` không đòi bản Anh cho câu trong các đường dẫn này
+# (TQ.1, Phuoc chọn 2026-12-24 "Giữ tiếng Việt cho hội chúng"). Mỗi dòng một tiền tố đường dẫn tính từ gốc repo;
+# "#" là chú thích. Một câu lẻ trong tệp giao diện thì ghi chú thích `// giữ tiếng Việt: <lý do>` ngay trên dòng đó
+# thay vì thêm cả tệp vào đây.
+#
+# Thêm đường dẫn vào đây chỉ khi người điều khiển KHÔNG đọc chữ đó trên giao diện app: chữ lên LED, màn nhắc, trang
+# hội chúng; dữ liệu để đọc tệp (từ khoá tiếng Việt); lời nhắc gửi AI; công cụ dòng lệnh, đo thử; báo cáo cho người
+# phát triển. Câu người điều khiển đọc (nút, cảnh báo, lỗi hiện lên) thì dịch, không thêm vào đây.
+
+# Chữ lên LED và màn nhắc (tên đoạn, đếm ngược, cảnh, nhãn).
+Packages/TrinhChieuCore/Sources/CoreModel/Show/
+
+# Trang hội chúng, trang phụ đề cho người dự, trang chờ của máy con: khán giả đọc.
+Packages/TrinhChieuCore/Sources/AudienceWeb/
+Packages/TrinhChieuCore/Sources/CaptionWeb/
+Packages/TrinhChieuCore/Sources/NodeSync/NodeHoldingPage.swift
+
+# Phiên dịch: từ khoá nhận tiếng, lời nhắc gửi AI, dữ liệu chia dòng. Chữ giao diện của phiên dịch ở App.
+Packages/TrinhChieuCore/Sources/LiveCaption/
+
+# Kết nối Claude: lời của giao thức gửi cho AI (mô tả công cụ, lỗi JSON-RPC). Chữ giao diện qua AgentLinkUIText.
+Packages/TrinhChieuCore/Sources/AgentLink/AgentTool.swift
+Packages/TrinhChieuCore/Sources/AgentLink/AgentSchema.swift
+Packages/TrinhChieuCore/Sources/AgentLink/AgentSession.swift
+Packages/TrinhChieuCore/Sources/AgentLink/AgentCall.swift
+Packages/TrinhChieuCore/Sources/AgentLink/AgentRelayClient.swift
+Packages/TrinhChieuCore/Sources/AgentLink/AgentSocketServer.swift
+
+# Đọc tệp và văn bản: từ khoá tiếng Việt cần nhận ra (tên đoạn, "Thứ tự", số phòng Zoom, tên bản Kinh Thánh).
+Packages/TrinhChieuCore/Sources/CoreModel/Zoom/ZoomRoom.swift
+Packages/TrinhChieuCore/Sources/ComposeAssistant/PlanLineReader.swift
+Packages/TrinhChieuCore/Sources/Importers/LyricsText.swift
+Packages/TrinhChieuCore/Sources/Importers/SongSelectText.swift
+Packages/TrinhChieuCore/Sources/Importers/Bible/BibleImport.swift
+
+# Tên tệp sao lưu ghi ra đĩa.
+Packages/TrinhChieuCore/Sources/LibraryStore/Maintenance/BundleBackupPolicy.swift
+
+# Gói chẩn đoán gửi người phát triển (tệp Markdown). Bảng mã sự kiện có sẵn bản Anh trong mã (EventCatalog).
+Packages/TrinhChieuCore/Sources/CoreModel/Diagnostics/DiagnosticSummary.swift
+Packages/TrinhChieuCore/Sources/CoreModel/Diagnostics/DiagnosticRedactor.swift
+Packages/TrinhChieuCore/Sources/CoreModel/Diagnostics/EventCatalog.swift
+Packages/TrinhChieuCore/Sources/LibraryStore/Diagnostics/DiagnosticBundle.swift
+
+# Công cụ dòng lệnh, giả lập, đo thử: không chạy trong app.
+Packages/TrinhChieuCore/Sources/CaptionReplay/
+Packages/TrinhChieuCore/Sources/RemoteReplay/
+Packages/TrinhChieuCore/Sources/NodeReplay/
+Packages/TrinhChieuCore/Sources/ComposeDraft/
+Packages/TrinhChieuCore/Sources/ComposeAssistant/ComposeReport.swift
+Packages/TrinhChieuCore/Sources/CorruptCorpus/
+Packages/TrinhChieuCore/Sources/TranslateProbe/
+Packages/TrinhChieuCore/Sources/DMXProbe/
+Packages/TrinhChieuCore/Sources/ViscaSim/
+Packages/TrinhChieuCore/Sources/AgentRelay/
+Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulation.swift
+Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationScript.swift
+Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationFarLink.swift
+Packages/TrinhChieuMedia/Sources/ProbeApp/
+Packages/TrinhChieuMedia/Sources/SpeechProbe/
+Packages/TrinhChieuMedia/Sources/SpeechProbeKit/

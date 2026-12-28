@@ -558,6 +558,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** test không thử thời hạn dùng `noDeadline` (86.400 giây) làm mặc định của `makeTranslator`; ba test hàng chờ dùng `timeout: 30` cũng đổi sang `noDeadline`. Test thử thời hạn (0,2 và 0,3 giây) giữ nguyên.
 - **Phòng:** test không nhằm thử thời hạn thì không đặt hạn theo đồng hồ thật "đủ lớn" như 30 hay 600 giây: dưới TSan một lần chờ có thể trễ hơn 10 phút. Dùng hạn coi như vô hạn, hoặc đồng hồ giả (`CaptionClock`).
 
+### CI-66. "Bảng chuỗi giao diện" đỏ: câu tiếng Việt mới chưa có bản Anh
+
+- **Dấu hiệu:** `chưa có bản Anh:|chưa qua bảng chuỗi:|lỗi bảng chuỗi \(scripts/ngon-ngu.py\)`
+- **Lần gặp:** 0 (bật 28/12, TQ.1 PR 7; Phuoc hỏi "Các chức năng mới có tự động ra bản tiếng Anh ko").
+- **Nguyên nhân:** `check.sh` chạy `scripts/ngon-ngu.py --check --strict`. PR thêm chữ tiếng Việt trên giao diện mà chưa thêm bản Anh vào `App/Resources/Localizable.xcstrings`, hoặc thêm câu `"…\(x)…"` tiếng Việt làm tệp vượt mốc `scripts/ngon-ngu-moc-cho-dien.json`.
+- **Cách sửa:** thêm bản Anh bằng `scripts/ngon-ngu.py --import tệp.json`; câu có chỗ điền viết `UIText.s("mẫu %@", "\(x)")` rồi thêm bản Anh của mẫu. Câu kiểu `String` ở App bọc `String(localized:)`. Chữ không lên giao diện người điều khiển (LED, màn nhắc, trang hội chúng, dữ liệu, nhật ký nhiều dòng): ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng, hay thêm đường dẫn vào `scripts/ngon-ngu-giu-tieng-viet.txt`. Không nâng mốc bằng tay.
+- **Phòng:** chạy `scripts/ngon-ngu.py --check --strict` (vài giây) trước khi đẩy PR có chữ giao diện.
+
 ## 5. Mẫu thêm mục mới
 
 ```
