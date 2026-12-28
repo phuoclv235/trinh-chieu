@@ -15,6 +15,7 @@
 - **Nhật ký lỗi CI (Phuoc dặn 2026-12-16: "lưu lại log các lỗi CI và cách xử lý qua các lần để lần sau không bị lỗi CI lặp lại"; "các lỗi CI khác trong tương lai cũng được cập nhật vào"):** trước khi đẩy, chạy `scripts/check.sh --quick` (container đám mây có Swift từ 16/12) và soát `docs/nhat-ky-loi-ci.md` mục 3 cho phần Linux không kiểm được. CI đỏ thì chạy `scripts/tra-loi-ci.sh <số PR>` và sửa theo mục CI-xx khớp. Lỗi chưa có trong nhật ký (trừ test hỏng đúng phần PR vừa sửa) thì thêm mục mới trong cùng PR sửa lỗi; mô tả PR ghi dòng "Lỗi CI đã gặp".
 - Chỉ code khi task đã được duyệt. Kế hoạch tổng và đặc tả task nằm ở `plans/`. Không tự suy luận lại kiến trúc: nếu đặc tả thiếu hoặc mâu thuẫn, dừng và hỏi coordinator.
 - Không thêm thư viện ngoài danh sách đã duyệt ở `docs/kien-truc.md` mục "Thư viện ngoài".
+- **Giao diện hai thứ tiếng (Phuoc hỏi 2026-12-28: "Các chức năng mới có tự động ra bản tiếng Anh ko"):** mọi chữ mới người điều khiển thấy phải có bản Anh trong `App/Resources/Localizable.xcstrings` ngay trong PR đó; `check.sh` (và CI) chạy `scripts/ngon-ngu.py --check --strict` nên thiếu bản Anh là đỏ. Giữ tiếng Việt cho LED, màn nhắc, trang hội chúng (Phuoc chọn 2026-12-24): ghi vào `scripts/ngon-ngu-giu-tieng-viet.txt` hay `// giữ tiếng Việt: <lý do>`. Cách viết: `App/TrinhChieu/CLAUDE.md` mục TQ.1.
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.
 - Giao diện chỉ được code sau khi mẫu HTML ở `design/` đã được Phuoc duyệt.
 

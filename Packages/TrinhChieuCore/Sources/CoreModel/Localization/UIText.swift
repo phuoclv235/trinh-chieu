@@ -18,6 +18,16 @@ public enum UIText {
     }
 
     private static let lookup = Mutex<LookupBox?>(nil)
+    private static let englishFlag = Mutex(false)
+
+    /// Giao diện đang tiếng Anh: cho chữ có sẵn hai bản trong mã (bảng mã sự kiện ``EventCatalog``) chọn bản. Chưa gắn
+    /// thì `false` (tiếng Việt).
+    public static var isEnglish: Bool { englishFlag.withLock { $0 } }
+
+    /// Gắn cùng lúc với ``setLookup(_:)``.
+    public static func setEnglish(_ english: Bool) {
+        englishFlag.withLock { $0 = english }
+    }
 
     /// Gắn bộ tra (gọi một lần lúc mở app); `nil` trở về tiếng Việt nguyên gốc.
     public static func setLookup(_ lookup: Lookup?) {

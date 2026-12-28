@@ -73,6 +73,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable, Sendable {
         UIText.setLookup { key in
             Bundle.main.localizedString(forKey: key, value: key, table: nil)
         }
+        UIText.setEnglish(current == .english)
         // Lighting, AgentLink không phụ thuộc CoreModel nên có bộ tra riêng; dùng chung cách điền của UIText.
         LightingUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }
         AgentLinkUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }
