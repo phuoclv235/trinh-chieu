@@ -236,9 +236,21 @@ public struct PPTXConverter: Sendable {
                 // Một bộ đọc duy nhất, chạy nền, đọc tới khi hết ống (công cụ in quá 64 KB không bị kẹt chờ người đọc).
                 // Lỗi đọc thì coi như hết ống: chỉ mất phần chữ báo lỗi, không treo.
                 DispatchQueue.global(qos: .utility).async {
-                    while let chunk = try? reader.read(upToCount: 64 * 1024), !chunk.isEmpty {
-                        join.append(chunk)
+                    // `read(2)` trả ngay phần đang có (CI-62: `FileHandle.read(upToCount:)` chờ đủ số byte hoặc hết
+                    // ống, nên chữ kẹt trong lần đọc đang chặn khi tiến trình cháu còn giữ ống). Lỗi đọc thì dừng.
+                    let descriptor = reader.fileDescriptor
+                    var chunk = [UInt8](repeating: 0, count: 64 * 1024)
+                    while true {
+                        let count = chunk.withUnsafeMutableBytes { read(descriptor, $0.baseAddress, $0.count) }
+                        if count > 0 {
+                            join.append(Data(chunk[0..<count]))
+                        } else if count < 0 && errno == EINTR {
+                            continue
+                        } else {
+                            break
+                        }
                     }
+                    withExtendedLifetime(reader) {}
                     if let result = join.drained() {
                         gate.resume(.success(result))
                     }
