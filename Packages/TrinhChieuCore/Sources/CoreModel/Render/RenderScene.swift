@@ -13,8 +13,17 @@ public struct RenderScene: Sendable, Equatable, Codable {
     public var layers: [RenderLayer]
     /// Cách chuyển từ cảnh trước sang cảnh này.
     public var transition: TransitionSpec
+    /// Số lần "cắt nốt ngay" từ lúc mở app (bấm F1 hay phím xoá lần nữa khi đang mờ). Số này đổi thì bộ trộn kết thúc
+    /// ngay mọi chuyển cảnh đang chạy. Tách khỏi `transition`: `cut` cũng đi kèm các lần xuất không liên quan (Đồng hồ,
+    /// lời nhắn), những lần đó không được làm đứt lượt mờ. Mọi cảnh sau đó mang tiếp số này, nên cảnh "cắt nốt" bị cảnh
+    /// sau đè trước khi vẽ thì vẫn cắt. `nil`: chưa lần nào, không ghi ra JSON; bộ vẽ cũ bỏ qua.
+    public var cutSerial: UInt64?
 
-    public init(revision: UInt64 = 0, canvasSize: PixelSize, layers: [RenderLayer], transition: TransitionSpec = .cut) {
+    public init(
+        revision: UInt64 = 0, canvasSize: PixelSize, layers: [RenderLayer], transition: TransitionSpec = .cut,
+        cutSerial: UInt64? = nil
+    ) {
+        self.cutSerial = cutSerial
         self.revision = revision
         self.canvasSize = canvasSize
         self.layers = layers

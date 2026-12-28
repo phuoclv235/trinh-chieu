@@ -390,7 +390,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-44. Test lõi văng Signal 11 ở máy mình sau khi thêm trường vào kiểu nằm trong `ShowState`
 
 - **Dấu hiệu:** `Program crashed: Bad pointer dereference|outlined (consume|release) of ShowState`
-- **Lần gặp:** 1 (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
+- **Lần gặp:** 2 (28/12: thêm `RenderScene.cutSerial`, `LibraryStoreTests` văng trong GRDB, dấu hiệu chỉ có `Bad pointer dereference`; build lại các module lõi thì đạt) (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
 - **Nguyên nhân:** bản build dở (incremental) của `.build` giữ mã cũ biên dịch theo cỡ `ShowState` cũ. Build sạch (`--build-path` mới) thì 3.810 test đạt. Không phải lỗi mã.
 - **Cách sửa:** build lại sạch: `swift build --package-path Packages/TrinhChieuCore --build-path /tmp/b2 --build-tests` rồi `swift test ... --build-path /tmp/b2 --skip-build`. Không sửa `ShowJournal`.
 - **Phòng:** đổi cỡ kiểu nằm trong `ShowState` (thêm trường vào `ShowSettings`, kiểu Dải, Cảnh…) mà test văng con trỏ hỏng thì build sạch trước khi tìm lỗi.

@@ -69,6 +69,8 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var revision: UInt64 = 0
     /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
     @ObservationIgnored private var pendingTransition: TransitionSpec?
+    /// Số lần "cắt nốt ngay" (``RenderScene/cutSerial``), gắn vào mọi cảnh xuất ra từ lần đầu.
+    @ObservationIgnored private var cutSerial: UInt64?
     /// Giây khối đếm ngược hiện ở nhịp trước (TB.5), để biết lúc đi qua 0. `nil`: chưa có hoặc Đồng hồ đang dừng.
     @ObservationIgnored private var ledCountdownLastShown: Int?
     /// Mở lại sau crash với khối đếm ngược đang hiện (L8): lần xem đầu tiên mà đồng hồ đã qua 0 thì vẫn làm việc "Khi
@@ -2422,7 +2424,7 @@ public enum IgnoreReason: Sendable, Equatable {
         guard hadContent else {
             if state.isFadingOut(layer, at: clock.now) {
                 state.lastClear = nil
-                pendingTransition = .cut
+                finishFadesNow()
                 publish()
             }
             return .ignored(.nothingLive)
@@ -2474,7 +2476,7 @@ public enum IgnoreReason: Sendable, Equatable {
             // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 cắt nốt ngay, dù không còn gì để xoá.
             if cutNow {
                 state.lastClear = nil
-                pendingTransition = .cut
+                finishFadesNow()
                 publish()
             }
             return .ignored(.nothingLive)
@@ -2486,7 +2488,7 @@ public enum IgnoreReason: Sendable, Equatable {
             fadeOutAudio(duration)
         } else {
             state.lastClear = nil
-            pendingTransition = .cut
+            finishFadesNow()
             state.audio = nil
         }
         state.audioQueue = []
@@ -2616,9 +2618,18 @@ public enum IgnoreReason: Sendable, Equatable {
         sink.publishToPreview(stamped(resolved))
     }
 
+    /// Lần xuất kế tiếp cắt, và bộ trộn bỏ dở mọi lượt mờ đang chạy.
+    private func finishFadesNow() {
+        pendingTransition = .cut
+        cutSerial = (cutSerial ?? 0) &+ 1
+    }
+
     private func stamped(_ publication: ScenePublication) -> ScenePublication {
         revision += 1
         var result = publication
+        result.program.cutSerial = cutSerial
+        result.broadcast.cutSerial = cutSerial
+        result.stage.cutSerial = cutSerial
         result.program.revision = revision
         result.broadcast.revision = revision
         result.stage.revision = revision
