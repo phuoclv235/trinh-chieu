@@ -2,16 +2,19 @@ import AppKit
 import CoreModel
 import Foundation
 
-// Mờ dần khi xoá lớp (TD.3 PR 2): phím xoá từng lớp và nút xoá ở dải lớp mờ dần theo Cài đặt; giữ `⇧` là cắt ngay;
-// `F1` luôn cắt. Bấm lặp khi lớp đang mờ thì lõi tự cắt (``ShowState/isFadingOut(_:at:)``).
+// Mờ dần khi xoá lớp (TD.3 PR 2): phím xoá từng lớp, nút xoá ở dải lớp và `F1` xoá tất cả mờ dần theo Cài đặt
+// (Phuoc 2026-12-28: 0,8 giây); giữ `⇧` cùng phím xoá một lớp là cắt ngay. Bấm lặp khi đang mờ (kể cả `F1` lần hai)
+// thì lõi tự cắt (``ShowState/isFadingOut(_:at:)``).
 extension AppEnvironment {
-    static let clearFadeKey = "live.clearFade"
+    /// Khoá mới từ 2026-12-28: mặc định đổi 0,5 → 0,8 giây theo lời Phuoc, nên mọi máy bỏ giá trị nhớ của khoá cũ
+    /// `live.clearFade` và về 0,8; ai cần khác thì chỉnh lại thanh trượt.
+    static let clearFadeKey = "live.clearFade.v2"
 
-    /// Thời lượng mờ khi xoá lớp mà máy này nhớ, mặc định 0,5 giây, kẹp 0 đến 3.
+    /// Thời lượng mờ khi xoá lớp mà máy này nhớ, mặc định ``ShowSettings/defaultClearFade``, kẹp 0 đến 3.
     static var storedClearFade: Double {
         let range = ShowSettings.clearFadeRange
         guard let value = UserDefaults.standard.object(forKey: clearFadeKey) as? Double, value.isFinite else {
-            return 0.5
+            return ShowSettings.defaultClearFade
         }
         return min(max(value, range.lowerBound), range.upperBound)
     }

@@ -20,19 +20,23 @@ struct ClearFadeTests {
         #expect(LiveKeyMap.key(keyCode: LiveKeyMap.f1, modifiers: .shift) == nil)
     }
 
-    @Test("Thời lượng mờ máy nhớ: mặc định 0,5; kẹp 0 đến 3; giá trị hỏng về mặc định")
+    @Test("Thời lượng mờ máy nhớ: mặc định 0,8; kẹp 0 đến 3; giá trị hỏng về mặc định; khoá cũ 0,5 bị bỏ")
     func storedClearFade() {
         let defaults = UserDefaults.standard
         let key = AppEnvironment.clearFadeKey
         let saved = defaults.object(forKey: key)
         defer { defaults.set(saved, forKey: key) }
+        let oldKey = "live.clearFade"
+        let savedOld = defaults.object(forKey: oldKey)
+        defer { defaults.set(savedOld, forKey: oldKey) }
         defaults.removeObject(forKey: key)
-        #expect(AppEnvironment.storedClearFade == 0.5)
+        defaults.set(0.5, forKey: oldKey)
+        #expect(AppEnvironment.storedClearFade == 0.8)
         defaults.set(9.0, forKey: key)
         #expect(AppEnvironment.storedClearFade == 3)
         defaults.set(-1.0, forKey: key)
         #expect(AppEnvironment.storedClearFade == 0)
         defaults.set("nửa giây", forKey: key)
-        #expect(AppEnvironment.storedClearFade == 0.5)
+        #expect(AppEnvironment.storedClearFade == 0.8)
     }
 }

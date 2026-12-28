@@ -2460,24 +2460,35 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
+    /// F1 xoá tất cả: hình mờ dần cùng một thời lượng với xoá từng lớp (``ShowSettings/clearFade(_:)``, Phuoc
+    /// 2026-12-28 "Khi clear các lớp thì sẽ fade out 0.8s"), tiếng lớp Âm thanh mờ cùng lúc, hàng chờ bỏ ngay. Phím
+    /// cứu nguy giữ nguyên: bấm F1 lần nữa khi đang mờ (hoặc thiết lập 0) thì cắt ngay hình và tiếng.
     private func clearAll() -> CommandResult {
+        let now = clock.now
+        let cutNow = state.lastClear.map { state.isFadingOut($0.layer, at: now) } ?? false
         let hasAudio = state.audio != nil || !state.audioQueue.isEmpty
         guard
             !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio
                 || state.ledCountdown != nil
         else {
-            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 vẫn phải cắt ngay (TD.3), dù không còn gì để xoá.
-            if let clear = state.lastClear, state.isFadingOut(clear.layer, at: clock.now) {
+            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 cắt nốt ngay, dù không còn gì để xoá.
+            if cutNow {
                 state.lastClear = nil
                 pendingTransition = .cut
                 publish()
             }
             return .ignored(.nothingLive)
         }
-        // F1 cắt ngay cả hình (TD.3), tiếng và hàng chờ (T1.18).
-        pendingTransition = .cut
-        state.lastClear = nil
-        state.audio = nil
+        let duration = cutNow ? 0 : state.settings.clearFade(nil)
+        if duration > 0 {
+            state.lastClear = LayerClear(layer: .slide, at: now, duration: duration, isAll: true)
+            pendingTransition = TransitionSpec(kind: .dissolve, duration: duration)
+            fadeOutAudio(duration)
+        } else {
+            state.lastClear = nil
+            pendingTransition = .cut
+            state.audio = nil
+        }
         state.audioQueue = []
         state.layers = [:]
         state.live = nil

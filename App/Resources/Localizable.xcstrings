@@ -39084,13 +39084,13 @@
         }
       }
     },
-    "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay.": {
+    "Áp cả cho F1. 0 là cắt ngay. Giữ ⇧ hoặc bấm lại khi đang mờ là cắt ngay.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 cuts instantly. Hold ⇧ with the clear key to cut once. F1 always cuts instantly."
+            "value": "Also applies to F1. 0 cuts instantly. Hold ⇧ or press again while fading to cut instantly."
           }
         }
       }

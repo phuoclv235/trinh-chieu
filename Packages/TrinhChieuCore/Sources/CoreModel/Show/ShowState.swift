@@ -167,8 +167,9 @@ public struct ShowState: Sendable, Equatable {
     /// Lệnh của phím F4 (T1.18): lớp Âm thanh đang phát thì mờ dần rồi dừng; lớp Âm thanh trống (hoặc đang mờ dần)
     /// thì tắt tiếng media; không còn gì thì `nil`. Bộ điều khiển bỏ qua lệnh tắt tiếng khi không có video nào.
     /// `true` khi lớp `layer` vừa bị xoá có mờ dần và lúc `now` vẫn còn trong thời lượng mờ.
+    /// Lần xoá tất cả có mờ dần (``LayerClear/isAll``) tính cho mọi lớp.
     public func isFadingOut(_ layer: LayerKind, at now: Date) -> Bool {
-        guard let lastClear, lastClear.layer == layer, lastClear.duration > 0 else {
+        guard let lastClear, lastClear.isAll || lastClear.layer == layer, lastClear.duration > 0 else {
             return false
         }
         let elapsed = now.timeIntervalSince(lastClear.at)
@@ -314,16 +315,19 @@ public struct PlannedStartEvent: Sendable, Hashable, Codable {
     }
 }
 
-/// Lần xoá lớp có mờ dần (TD.3): lớp nào, lúc nào, mờ bao lâu (giây).
+/// Lần xoá lớp có mờ dần (TD.3): lớp nào, lúc nào, mờ bao lâu (giây). `isAll`: F1 xoá tất cả, mọi lớp đang mờ
+/// (`layer` khi đó không có nghĩa).
 public struct LayerClear: Sendable, Equatable {
     public var layer: LayerKind
     public var at: Date
     public var duration: Double
+    public var isAll: Bool
 
-    public init(layer: LayerKind, at: Date, duration: Double) {
+    public init(layer: LayerKind, at: Date, duration: Double, isAll: Bool = false) {
         self.layer = layer
         self.at = at
         self.duration = duration
+        self.isAll = isAll
     }
 }
 
@@ -463,8 +467,10 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public var advanceToNextItem: Bool = true
     /// Thời lượng mờ dần (giây) khi F4 dừng lớp Âm thanh hoặc khi rời mục có nhạc tự phát (T1.18).
     public var audioFadeDuration: Double = 1.5
-    /// Thời lượng mờ dần (giây) khi xoá một lớp hình (TD.3), 0...3; 0 là cắt ngay. F1 luôn cắt ngay.
-    public var clearFadeDuration: Double = 0.5
+    /// Thời lượng mờ dần (giây) khi xoá một lớp hình hoặc F1 xoá tất cả (TD.3; Phuoc 2026-12-28 chọn 0,8 giây),
+    /// 0...3; 0 là cắt ngay. Bấm xoá lặp khi đang mờ thì cắt ngay.
+    public static let defaultClearFade: Double = 0.8
+    public var clearFadeDuration: Double = ShowSettings.defaultClearFade
     /// Công tắc tổng "Chạy hành động theo trang" (TD.4). Tắt: trang lên màn không chạy hành động, không đặt hẹn giờ tự
     /// sang trang.
     public var runSlideActions: Bool = true
@@ -514,8 +520,9 @@ public struct ShowSettings: Sendable, Equatable, Codable {
     public static let clearFadeRange: ClosedRange<Double> = 0...3
 
     public init(
-        advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5, clearFadeDuration: Double = 0.5,
-        runSlideActions: Bool = true, stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions(),
+        advanceToNextItem: Bool = true, audioFadeDuration: Double = 1.5,
+        clearFadeDuration: Double = ShowSettings.defaultClearFade, runSlideActions: Bool = true,
+        stageTextScale: Double = 1, stage: StageDisplayOptions = StageDisplayOptions(),
         zoomLookID: UUID? = nil, zoomBackdrop: Bool = true, followPageTiming: Bool = false
     ) {
         self.advanceToNextItem = advanceToNextItem
@@ -559,7 +566,8 @@ public struct ShowSettings: Sendable, Equatable, Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         advanceToNextItem = try container.decodeIfPresent(Bool.self, forKey: .advanceToNextItem) ?? true
         audioFadeDuration = try container.decodeIfPresent(Double.self, forKey: .audioFadeDuration) ?? 1.5
-        clearFadeDuration = try container.decodeIfPresent(Double.self, forKey: .clearFadeDuration) ?? 0.5
+        clearFadeDuration =
+            try container.decodeIfPresent(Double.self, forKey: .clearFadeDuration) ?? ShowSettings.defaultClearFade
         runSlideActions = try container.decodeIfPresent(Bool.self, forKey: .runSlideActions) ?? true
         stageTextScale = (try? container.decodeIfPresent(Double.self, forKey: .stageTextScale)) ?? 1
         stage = (try? container.decodeIfPresent(StageDisplayOptions.self, forKey: .stage)) ?? StageDisplayOptions()
