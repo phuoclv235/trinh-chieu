@@ -454,10 +454,12 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-52. Test đồng hồ ngủ cố định rồi đòi có nhịp: đỏ khi MainActor bận
 
 - **Dấu hiệu:** `ShowControllerTests.swift:5[0-9]{2}.*counter.count >= 1`
-- **Lần gặp:** 1 (26/12, PR 530, `check.sh --full` trên Mac Studio; chạy riêng đạt).
+- **Lần gặp:** 2 (26/12, PR 530, `check.sh --full` trên Mac Studio; chạy riêng đạt. 28/12, core Ubuntu của PR 577 chỉ sửa tài liệu, sau bản sửa hạn 90 giây: `counter.count → 0`, test chạy 111 giây, cùng lượt nhiều test vặt chạy 40–90 giây).
 - **Nguyên nhân:** `SystemShowClockTests.ticksAndStops` ngủ 1,5 giây chờ nhịp 1 giây; cả bộ test chạy song song, có test khác chặn luồng của bể async (cùng gốc với CI-51), nên nhịp đầu tới muộn.
 - **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (90 giây; container 26/12 đo nhịp đầu trễ hơn 60 giây khi bể async bị chặn), thay cho ngủ cố định.
-- **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
+- **Nguyên nhân thật (28/12):** hạn giờ chạy đua với nhịp. Khi MainActor bị chặn lâu hơn hạn, nhịp chờ 50 ms của vòng chờ và nhịp 1 giây của đồng hồ cùng xếp hàng; việc của vòng chờ hết giờ ngủ trước nên chạy trước, thấy đã quá hạn, gọi `stopTicking()` và huỷ luôn nhịp đang xếp hàng, nên đếm 0 dù đồng hồ chạy đúng. Tái hiện bằng một tác vụ chặn MainActor 3 giây với hạn 2 giây: đỏ đúng `counter.count → 0`. Nên tăng hạn không chữa được. Không phải lỗi `SystemShowClock`: MainActor rảnh lại là nhịp tới ngay.
+- **Cách sửa lần 2:** bỏ hạn giờ; test chờ nhịp đầu bằng `withCheckedContinuation` mà bộ đếm nhịp trả, kèm `.timeLimit(.minutes(5))` chỉ để không treo nếu đồng hồ hỏng thật. Cùng tác vụ chặn 3 giây, test đạt.
+- **Phòng:** test chờ việc hẹn giờ thì chờ chính sự kiện đó (continuation, luồng sự kiện), không dừng việc theo đồng hồ ngoài; nếu buộc phải có hạn thì đừng huỷ việc đang chờ khi hết hạn mà để `timeLimit` của Swift Testing bắt.
 
 ### CI-53. Test K14 của Kết nối Claude so thời gian lời `busy` với 1 giây
 
