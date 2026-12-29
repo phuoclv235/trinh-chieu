@@ -466,6 +466,57 @@ final class SlideCardItem: NSCollectionViewItem {
 
 /// Một thẻ trang chiếu (`.slide-card`): hình 16:9 bo 6 px, vạch màu đoạn ở đáy hình, nhãn "Trên màn"/"Kế tiếp",
 /// dòng số thứ tự và nhãn đoạn.
+/// Chữ trang trên nút: màu trầm ấm chuyển sắc nhẹ từ trên xuống (Phuoc 2026-12-30 "Màu text slide đầm hơn để hợp với
+/// style hiện tại, có gradient nhẹ"; mẫu `design/slide-text-font.html`). Vẽ một lần vào lớp của view (chữ rồi tô dải
+/// màu bằng `sourceIn`), cuộn lưới không vẽ lại. Điểm tối nhất `#B9B4AC` trên nút `#1F1F21` tương phản ~8:1.
+final class SlideTextView: NSView {
+    var stringValue = "" { didSet { if stringValue != oldValue { needsDisplay = true } } }
+    var font = NSFont.systemFont(ofSize: 11) { didSet { needsDisplay = true } }
+    var alignment: NSTextAlignment = .left { didSet { needsDisplay = true } }
+    static let top = NSColor(srgbRed: 0.925, green: 0.910, blue: 0.882, alpha: 1)
+    static let bottom = NSColor(srgbRed: 0.725, green: 0.706, blue: 0.675, alpha: 1)
+    private static let gradient = NSGradient(starting: top, ending: bottom)
+
+    override var isFlipped: Bool { true }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize != frame.size
+        super.setFrameSize(newSize)
+        if changed { needsDisplay = true }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard !stringValue.isEmpty, let context = NSGraphicsContext.current?.cgContext else { return }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = alignment
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineHeightMultiple = 1.08
+        let text = NSAttributedString(
+            string: stringValue,
+            attributes: [.font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph])
+        // Chỉ vẽ số dòng trọn vẹn vừa khung; dòng cuối cắt bằng dấu "…".
+        let lineHeight = ceil((font.ascender - font.descender + font.leading) * 1.08)
+        let lines = max(1, floor(bounds.height / max(1, lineHeight)))
+        let box = NSRect(x: 0, y: 0, width: bounds.width, height: lines * lineHeight)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        text.draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        context.setBlendMode(.sourceIn)
+        Self.gradient?.draw(in: box, angle: 90)
+        context.endTransparencyLayer()
+    }
+}
+
 /// Phông chữ trên nút trang (Phuoc chọn Inter 2026-12-30, mẫu `design/slide-text-font.html`). Inter (giấy phép OFL,
 /// `App/Resources/Fonts/Inter-LICENSE.txt`) nhúng trong gói, đăng ký riêng cho tiến trình ở lần dùng đầu; thiếu tệp hay
 /// đăng ký lỗi thì dùng phông hệ thống, không làm hỏng lưới.
@@ -520,7 +571,7 @@ final class SlideCardView: NSView {
     private let dropLabel = PaddedLabel()
     private var dropText: String?
     private let imageView = NSView()
-    private let fallbackText = NSTextField(wrappingLabelWithString: "")
+    private let fallbackText = SlideTextView()
     private let ring = NSView()
     /// Lớp phủ cam của thẻ đang lên màn (mẫu `design/slide-pads.html`): sáng tối theo nhịp thở.
     private let tint = NSView()
@@ -578,10 +629,7 @@ final class SlideCardView: NSView {
         layer?.shadowOpacity = 0
 
         fallbackText.font = SlideTextFont.font(size: 11, weight: .semibold)
-        fallbackText.textColor = NSColor.white.withAlphaComponent(0.85)
         fallbackText.alignment = .center
-        fallbackText.maximumNumberOfLines = 4
-        fallbackText.lineBreakMode = .byTruncatingTail
 
         badge.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
         badge.isHidden = true
@@ -683,8 +731,6 @@ final class SlideCardView: NSView {
         isTextOnly = textOnly
         fallbackText.font = SlideTextFont.font(size: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
         fallbackText.alignment = textOnly ? .left : .center
-        fallbackText.maximumNumberOfLines = textOnly ? 8 : 4
-        fallbackText.textColor = NSColor.white.withAlphaComponent(textOnly ? 0.95 : 0.85)
         needsLayout = true
     }
 

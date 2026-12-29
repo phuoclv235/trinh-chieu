@@ -367,6 +367,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-29 | "Duyệt" (23:50); xem thêm kiểu khác rồi chốt "Vẫn làm tiếp như cũ" (00:02 ngày 30/12) = nút đoạn đặc màu (kiểu A) | Lưới Slides kiểu bàn pad (PR này, mẫu `design/slide-pads.html`) |
 | 2026-12-30 | "Thay đổi font text preview slide khi chọn xem chỉ có text để nhìn đẹp" (06:18 giờ VN); chọn "Đổi font Inter. Bỏ label Trên màn luôn. Số thứ tự của slide thì có nền label cùng màu nền slide, trong suốt 50% đè lên text" (06:37) | Nút trang lưới Slides: phông Inter nhúng trong app, bỏ nhãn "Trên màn", nhãn số 50% (mẫu `design/slide-text-font.html`) |
 | 2026-12-30 | "Nhãn số dễ nhìn hơn khi chồng chữ" (06:40 giờ VN) | Nhãn số: chữ dưới làm mờ, nền đục ~78%, số sáng đậm (cùng PR) |
+| 2026-12-30 | "Màu text slide đầm hơn để hợp với style hiện tại, có gradient nhẹ" (06:41 giờ VN) | Chữ trang trên nút: #ECE8E1 → #B9B4AC từ trên xuống, `SlideTextView` (cùng PR) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
