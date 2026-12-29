@@ -73777,6 +73777,468 @@
           }
         }
       }
+    },
+    " và %@ tệp khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and %@ more"
+          }
+        }
+      }
+    },
+    "%@ tệp · tự xoá hẳn sau 30 ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files · deleted for good after 30 days"
+          }
+        }
+      }
+    },
+    "Bỏ chọn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect"
+          }
+        }
+      }
+    },
+    "Chưa khôi phục được media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore the media"
+          }
+        }
+      }
+    },
+    "Chọn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select %@"
+          }
+        }
+      }
+    },
+    "Các trang dùng tệp này đang báo thiếu tệp; khôi phục thì hiện lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slides using this file show it as missing; restore it to bring it back."
+          }
+        }
+      }
+    },
+    "Còn %@ ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ days left"
+          }
+        }
+      }
+    },
+    "Còn %@ ngày rồi tự xoá hẳn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted for good in %@ days"
+          }
+        }
+      }
+    },
+    "Có tệp chưa khôi phục được. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn't be restored. Try again."
+          }
+        }
+      }
+    },
+    "Có tệp chưa xoá hẳn được. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn't be deleted. Try again."
+          }
+        }
+      }
+    },
+    "Dùng ở %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used in %@"
+          }
+        }
+      }
+    },
+    "Hôm nay, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@"
+          }
+        }
+      }
+    },
+    "Hôm qua, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday, %@"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa hoàn tác được. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't undo. Try again."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa khôi phục được media. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore the media. Try again."
+          }
+        }
+      }
+    },
+    "Khôi phục %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@"
+          }
+        }
+      }
+    },
+    "Khôi phục %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@ files"
+          }
+        }
+      }
+    },
+    "Khôi phục cả lần này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore this batch"
+          }
+        }
+      }
+    },
+    "Khôi phục từ thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from Trash"
+          }
+        }
+      }
+    },
+    "Khôi phục đưa tệp về đúng ngăn và các trang đã dùng nó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring puts a file back in its tab and on the slides that used it."
+          }
+        }
+      }
+    },
+    "Không khôi phục được nữa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can't be undone."
+          }
+        }
+      }
+    },
+    "Media bạn xoá sẽ nằm đây 30 ngày.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media you delete stays here for 30 days."
+          }
+        }
+      }
+    },
+    "Media này không còn trong thùng rác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This media is no longer in the Trash."
+          }
+        }
+      }
+    },
+    "Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc mở thùng rác ở khung Media để lấy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The media goes to the Trash for 30 days. Press ⌘Z right away, or open the Trash in the media panel to get it back."
+          }
+        }
+      }
+    },
+    "Mở thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Trash"
+          }
+        }
+      }
+    },
+    "Thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
+          }
+        }
+      }
+    },
+    "Thùng rác trống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash is empty"
+          }
+        }
+      }
+    },
+    "Thùng rác: media đã xoá, giữ 30 ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash: deleted media, kept 30 days"
+          }
+        }
+      }
+    },
+    "Tìm trong thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Trash"
+          }
+        }
+      }
+    },
+    "Tự dọn hẳn sau 30 ngày. Xem từng tệp, khôi phục lẻ ở nút thùng rác của khung Media.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emptied after 30 days. See and restore single files from the Trash button in the media panel."
+          }
+        }
+      }
+    },
+    "Về khung Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to media"
+          }
+        }
+      }
+    },
+    "Xoá hẳn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete for good"
+          }
+        }
+      }
+    },
+    "Xoá hẳn %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files for good"
+          }
+        }
+      }
+    },
+    "Xoá hẳn %@ tệp khỏi máy?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files from this Mac for good?"
+          }
+        }
+      }
+    },
+    "Xoá hẳn tất cả…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty Trash…"
+          }
+        }
+      }
+    },
+    "Xoá hẳn “%@” khỏi máy?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@” from this Mac for good?"
+          }
+        }
+      }
+    },
+    "Xoá hẳn…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete for good…"
+          }
+        }
+      }
+    },
+    "· %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@ files"
+          }
+        }
+      }
+    },
+    "Đã chuyển “%@” vào thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved “%@” to the Trash"
+          }
+        }
+      }
+    },
+    "Đã chọn %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files selected"
+          }
+        }
+      }
+    },
+    "Đã khôi phục %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %@ files"
+          }
+        }
+      }
+    },
+    "Đã khôi phục %@ về ngăn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %1$@ to %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

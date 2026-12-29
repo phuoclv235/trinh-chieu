@@ -27,6 +27,7 @@ extension AppEnvironment {
         guard let library, canDeleteMedia(id) else {
             return String(localized: "Media đang trên màn hoặc đang Khoá, chưa xoá được.")
         }
+        let deletedName = library.media[id]?.originalName ?? ""
         do {
             let ticket = try await library.deleteMedia([id], liveState: show?.state)
             guard !ticket.ids.isEmpty else { return nil }
@@ -35,6 +36,7 @@ extension AppEnvironment {
             templateUndo = nil
             playlistUndo = nil
             mediaRoleUndo = nil
+            mediaDeletedNotice = deletedName
             mediaDeleteLog.notice("Đã xoá media \(id.rawValue, privacy: .public) vào thùng rác")
             return nil
         } catch let error as MediaCleanupError {
@@ -49,6 +51,7 @@ extension AppEnvironment {
     func undoMediaDelete() -> Bool {
         guard let library, let ticket = mediaDeleteUndo else { return false }
         mediaDeleteUndo = nil
+        mediaDeletedNotice = nil
         Task {
             do {
                 try await library.restoreMedia(ticket)
@@ -58,6 +61,25 @@ extension AppEnvironment {
             }
         }
         return true
+    }
+
+    /// Khôi phục một media đã xoá từ thùng rác (chuột phải thẻ "Đã xoá khỏi thư viện" › Khôi phục từ thùng rác). Không
+    /// còn trong thùng rác thì trả lời báo.
+    func restoreMediaFromTrash(_ id: MediaID) async -> String? {
+        guard let library else { return nil }
+        guard let item = await library.trashedMediaItems().first(where: { $0.id == id }) else {
+            return String(localized: "Media này không còn trong thùng rác.")
+        }
+        do {
+            try await library.restoreMedia([id], from: item.folder)
+            if mediaDeleteUndo?.ids.contains(id) == true { mediaDeleteUndo = nil }
+            return nil
+        } catch let error as MediaCleanupError {
+            return error.message
+        } catch {
+            mediaDeleteLog.error("Không khôi phục được media: \(String(describing: error), privacy: .public)")
+            return String(localized: "Hệ thống chưa khôi phục được media. Bạn thử lại.")
+        }
     }
 }
 
@@ -70,7 +92,7 @@ enum MediaDeleteText {
     /// Chỗ đang dùng (tối đa 3 tên, còn lại đếm) rồi cách lấy lại.
     static func message(references: [MediaReference]) -> String {
         let restore = String(
-            localized: "Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc vào Dọn media để lấy lại.")
+            localized: "Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc mở thùng rác ở khung Media để lấy lại.")
         var names: [String] = []
         for reference in references where !names.contains(reference.title) {
             names.append(reference.title)
