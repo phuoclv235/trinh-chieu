@@ -2,6 +2,7 @@ import AppKit
 import CoreImage
 import CoreModel
 import CoreText
+import OSLog
 import SwiftUI
 
 /// Lưới trang chiếu (mẫu `design/live.html`, `.grid`): `NSCollectionView` để hàng trăm thẻ vẫn cuộn nhẹ.
@@ -502,58 +503,32 @@ final class SlideTextView: NSView {
         paragraph.alignment = alignment
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineHeightMultiple = 1.08
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph,
-        ]
-        let probe = NSAttributedString(string: "Ág", attributes: attributes)
-        let lineHeight = Self.height(probe, width: .greatestFiniteMagnitude)
+        let measure: [NSAttributedString.Key: Any] = [.font: font]
+        // Cân dòng bằng hàm thuần ở lõi (dùng chung với mẫu và màn LED): vừa một dòng thì giữ, không thì chia cân,
+        // không rớt một chữ. Bớt 2 điểm cho chắc khung chữ không tự ngắt thêm.
+        let lines = SlideTextBalance.lines(stringValue, maxWidth: Double(bounds.width - 2)) {
+            Double(($0 as NSString).size(withAttributes: measure).width)
+        }
+        let text = NSAttributedString(
+            string: lines.joined(separator: "\n"),
+            attributes: [.font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph])
+        let lineHeight = ceil(NSLayoutManager().defaultLineHeight(for: font) * 1.08)
         guard lineHeight > 0 else { return }
         // Chỉ vẽ số dòng trọn vẹn vừa khung; dòng cuối cắt bằng dấu "…".
-        let limit = floor(bounds.height / lineHeight) * lineHeight
-        var y: CGFloat = 0
+        let box = NSRect(x: 0, y: 0, width: bounds.width, height: floor(bounds.height / lineHeight) * lineHeight)
         context.beginTransparencyLayer(auxiliaryInfo: nil)
-        for line in stringValue.components(separatedBy: "\n") where y + lineHeight <= limit + 0.5 {
-            let text = NSAttributedString(string: line.isEmpty ? " " : line, attributes: attributes)
-            let natural = Self.height(text, width: bounds.width)
-            let width = Self.balancedWidth(text, natural: natural, lineHeight: lineHeight, maxWidth: bounds.width)
-            let shown = min(natural, limit - y)
-            let rect = NSRect(x: (bounds.width - width) / 2, y: y, width: width, height: shown)
-            text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-            y += shown
-        }
+        text.draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
         context.setBlendMode(.sourceIn)
-        Self.gradient?.draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: max(y, lineHeight)), angle: 90)
+        Self.gradient?.draw(in: box, angle: 90)
         context.endTransparencyLayer()
-    }
-
-    private static func height(_ text: NSAttributedString, width: CGFloat) -> CGFloat {
-        ceil(
-            text.boundingRect(
-                with: NSSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin]
-            ).height)
-    }
-
-    /// Cân dòng (Phuoc 2026-12-30 "tránh bị rớt 1 chữ làm chênh lệch dòng quá dài dòng quá ngắn"): một dòng lời phải
-    /// xuống dòng thì tìm bề rộng hẹp nhất mà vẫn giữ đúng số dòng, các dòng sẽ dài gần bằng nhau. Chỗ ngắt dòng có sẵn
-    /// trong lời giữ nguyên; mỗi dòng lời cân riêng. Chỉ tính khi vẽ lại (đổi chữ, phông, bề rộng), cuộn không tính.
-    private static func balancedWidth(
-        _ text: NSAttributedString, natural: CGFloat, lineHeight: CGFloat, maxWidth: CGFloat
-    ) -> CGFloat {
-        let lines = (natural / lineHeight).rounded()
-        guard lines > 1 else { return maxWidth }
-        var low = maxWidth / lines
-        var high = maxWidth
-        for _ in 0..<8 {
-            let middle = (low + high) / 2
-            if height(text, width: middle) <= natural + 0.5 { high = middle } else { low = middle }
-        }
-        return min(maxWidth, ceil(high) + 1)
     }
 }
 
 /// Phông chữ trên nút trang (Phuoc chọn Inter 2026-12-30, mẫu `design/slide-text-font.html`). Inter (giấy phép OFL,
 /// `App/Resources/Fonts/Inter-LICENSE.txt`) nhúng trong gói, đăng ký riêng cho tiến trình ở lần dùng đầu; thiếu tệp hay
 /// đăng ký lỗi thì dùng phông hệ thống, không làm hỏng lưới.
+private let slideFontLog = Logger(.live, "SlideTextFont")
+
 @MainActor enum SlideTextFont {
     private static let registered: Bool = {
         let bundle = Bundle.main
@@ -561,10 +536,21 @@ final class SlideTextView: NSView {
             bundle.url(forResource: $0, withExtension: "ttf")
                 ?? bundle.url(forResource: $0, withExtension: "ttf", subdirectory: "Fonts")
         }
-        guard !urls.isEmpty else { return false }
+        guard !urls.isEmpty else {
+            slideFontLog.error("Thiếu tệp phông Inter trong gói, dùng phông hệ thống")
+            return false
+        }
         for url in urls {
+            var error: Unmanaged<CFError>?
             // Đã đăng ký từ trước (lỗi "đã có") vẫn dùng được: chỉ cần phông tạo ra được ở dưới.
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+                let why = error?.takeRetainedValue().localizedDescription ?? "?"
+                let file = url.lastPathComponent
+                slideFontLog.notice("Đăng ký phông \(file, privacy: .public): \(why, privacy: .public)")
+            }
+        }
+        if NSFont(name: "Inter-Medium", size: 13) == nil {
+            slideFontLog.error("Không tạo được phông Inter sau khi đăng ký, dùng phông hệ thống")
         }
         return true
     }()
