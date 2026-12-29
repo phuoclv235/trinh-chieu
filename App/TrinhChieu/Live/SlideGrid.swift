@@ -178,7 +178,8 @@ struct SlideGrid: NSViewRepresentable {
     }
 
     func collectionView(
-        _ collectionView: NSCollectionView, viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind,
+        _ collectionView: NSCollectionView,
+        viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind,
         at indexPath: IndexPath
     ) -> NSView {
         let view = collectionView.makeSupplementaryView(
@@ -664,10 +665,8 @@ final class SlideCardView: NSView {
     /// Số trang trên nút xám là chữ xám mờ; trên ảnh thu nhỏ thì có nền tối để đọc được; thẻ đang lên màn chữ cam.
     private func applyNumberStyle() {
         let onImage = shownImage != nil
-        numberLabel.textColor =
-            state == .live
-            ? NSColor(Palette.accent)
-            : (onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1))
+        let idle = onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1)
+        numberLabel.textColor = state == .live ? NSColor(Palette.accent) : idle
         numberLabel.layer?.backgroundColor = onImage ? NSColor.black.withAlphaComponent(0.55).cgColor : nil
         numberLabel.layer?.cornerRadius = 3
         needsLayout = true
