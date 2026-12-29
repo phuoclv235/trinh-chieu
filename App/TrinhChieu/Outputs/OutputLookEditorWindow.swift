@@ -194,12 +194,20 @@ struct OutputLookEditorWindow: View {
                 .help(Text("Nhân bản cảnh (⌘D khi chưa chọn vùng nào)"))
                 Spacer()
                 Button {
-                    confirmDelete = true
+                    guard let look else { return }
+                    if look.builtIn {
+                        // Cảnh dựng sẵn: ẩn khỏi danh sách, khôi phục được (Phuoc 2026-12-29).
+                        if LookDeletion.confirmRemoveBuiltIn(look, environment: environment) {
+                            select(onAirLookID(for: target))
+                        }
+                    } else {
+                        confirmDelete = true
+                    }
                 } label: {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                .disabled(look?.builtIn ?? true)
+                .disabled(look.map { !$0.builtIn || AppEnvironment.canRemoveBuiltIn($0) } != true)
                 .help(Text("Xoá cảnh"))
             }
             .padding(8)

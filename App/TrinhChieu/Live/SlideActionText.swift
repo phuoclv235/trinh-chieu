@@ -17,7 +17,7 @@ import Foundation
     static func line(_ action: SlideAction, environment: AppEnvironment) -> Line {
         switch action {
         case .setLook(let target, let lookID):
-            let name = environment.availableLooks(for: target).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: target, includingRemoved: true).first { $0.id == lookID }?.name
             guard let name else {
                 return Line(
                     text: UIText.s("Đổi Cảnh đầu ra của %@: cảnh không còn, sẽ bỏ qua", "\(outputName(target))"),

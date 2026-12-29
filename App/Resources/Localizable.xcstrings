@@ -73733,6 +73733,50 @@
           }
         }
       }
+    },
+    "Xoá cảnh dựng sẵn “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete built-in look “%@”?"
+          }
+        }
+      }
+    },
+    "Cảnh không còn hiện ở các danh sách chọn Cảnh trên máy này. Nếu cảnh đang lên màn, màn chuyển về Toàn màn. Trang, mục đã gắn cảnh này vẫn đổi được sang nó khi chiếu. Khôi phục ở menu Chọn cảnh của ô Cảnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The look will no longer appear in any look list on this Mac. If it is on screen, the screen switches to Full Screen. Slides and items that use this look can still switch to it during the show. Restore it from the Choose looks menu in the Look panel."
+          }
+        }
+      }
+    },
+    "Khôi phục tất cả": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore all"
+          }
+        }
+      }
+    },
+    "Khôi phục cảnh dựng sẵn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore built-in looks"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

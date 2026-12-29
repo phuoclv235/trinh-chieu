@@ -1045,7 +1045,7 @@ import os
         lookNamesRevision = revision
         var names: [UUID: String] = [:]
         for target in OutputTarget.allCases {
-            for look in environment.availableLooks(for: target) where names[look.id] == nil {
+            for look in environment.availableLooks(for: target, includingRemoved: true) where names[look.id] == nil {
                 names[look.id] = look.name
             }
         }

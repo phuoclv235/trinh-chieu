@@ -193,7 +193,7 @@ struct AttachToItemMenuItem: View {
     static func entryLines(_ item: ServicePlanItem, environment: AppEnvironment) -> [SlideActionText.Line] {
         var lines: [SlideActionText.Line] = []
         if let lookID = item.lookID {
-            let name = environment.availableLooks(for: .program).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: .program, includingRemoved: true).first { $0.id == lookID }?.name
             lines.append(
                 SlideActionText.Line(
                     text: "Màn LED đổi sang “\(name ?? "cảnh đã xoá")”", icon: "rectangle.3.group",
