@@ -366,6 +366,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-29 | "Làm slide theo kiểu này, như một nút bấm nhựa (midi), còn đánh dấu câu, điệp khúc thì là một nút dẹp, cùng chiều cao, chữ quay dọc" (23:33, kèm ảnh); "toàn slide màu xám luôn, flat hơn, không có bevel, bo ít hơn, số slide nằm trong khung luôn. Chữ đoạn không chìm nữa, nổi, in hoa, rõ ràng" (23:37); "ít bo góc hơn, và cho các ô cách đều line dọc, ngang luôn" (23:42) | Lưới Slides kiểu bàn pad (PR này, mẫu `design/slide-pads.html`): nút xám phẳng bo 4, cách đều 10, số trong nút, nút đoạn đặc màu chữ dọc in hoa |
 | 2026-12-29 | "Duyệt" (23:50); xem thêm kiểu khác rồi chốt "Vẫn làm tiếp như cũ" (00:02 ngày 30/12) = nút đoạn đặc màu (kiểu A) | Lưới Slides kiểu bàn pad (PR này, mẫu `design/slide-pads.html`) |
 | 2026-12-30 | "Thay đổi font text preview slide khi chọn xem chỉ có text để nhìn đẹp" (06:18 giờ VN); chọn "Đổi font Inter. Bỏ label Trên màn luôn. Số thứ tự của slide thì có nền label cùng màu nền slide, trong suốt 50% đè lên text" (06:37) | Nút trang lưới Slides: phông Inter nhúng trong app, bỏ nhãn "Trên màn", nhãn số 50% (mẫu `design/slide-text-font.html`) |
+| 2026-12-30 | "Nhãn số dễ nhìn hơn khi chồng chữ" (06:40 giờ VN) | Nhãn số: chữ dưới làm mờ, nền đục ~78%, số sáng đậm (cùng PR) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 
