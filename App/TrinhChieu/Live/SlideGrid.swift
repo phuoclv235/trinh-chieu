@@ -1,4 +1,5 @@
 import AppKit
+import CoreText
 import CoreModel
 import SwiftUI
 
@@ -464,6 +465,31 @@ final class SlideCardItem: NSCollectionViewItem {
 
 /// Một thẻ trang chiếu (`.slide-card`): hình 16:9 bo 6 px, vạch màu đoạn ở đáy hình, nhãn "Trên màn"/"Kế tiếp",
 /// dòng số thứ tự và nhãn đoạn.
+/// Phông chữ trên nút trang (Phuoc chọn Inter 2026-12-30, mẫu `design/slide-text-font.html`). Inter (giấy phép OFL,
+/// `App/Resources/Fonts/Inter-LICENSE.txt`) nhúng trong gói, đăng ký riêng cho tiến trình ở lần dùng đầu; thiếu tệp hay
+/// đăng ký lỗi thì dùng phông hệ thống, không làm hỏng lưới.
+@MainActor enum SlideTextFont {
+    private static let registered: Bool = {
+        let bundle = Bundle.main
+        let urls = ["Inter-Medium", "Inter-SemiBold"].compactMap {
+            bundle.url(forResource: $0, withExtension: "ttf")
+                ?? bundle.url(forResource: $0, withExtension: "ttf", subdirectory: "Fonts")
+        }
+        guard !urls.isEmpty else { return false }
+        for url in urls {
+            // Đã đăng ký từ trước (lỗi "đã có") vẫn dùng được: chỉ cần phông tạo ra được ở dưới.
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+        return true
+    }()
+
+    static func font(size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let name = weight == .semibold ? "Inter-SemiBold" : "Inter-Medium"
+        if registered, let font = NSFont(name: name, size: size) { return font }
+        return NSFont.systemFont(ofSize: size, weight: weight)
+    }
+}
+
 final class SlideCardView: NSView {
     enum State: Equatable {
         case normal
@@ -550,7 +576,7 @@ final class SlideCardView: NSView {
         layer?.shadowRadius = 13
         layer?.shadowOpacity = 0
 
-        fallbackText.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
+        fallbackText.font = SlideTextFont.font(size: 11, weight: .semibold)
         fallbackText.textColor = NSColor.white.withAlphaComponent(0.85)
         fallbackText.alignment = .center
         fallbackText.maximumNumberOfLines = 4
@@ -648,7 +674,7 @@ final class SlideCardView: NSView {
     private func applyTextMode(_ textOnly: Bool) {
         guard textOnly != isTextOnly else { return }
         isTextOnly = textOnly
-        fallbackText.font = NSFont.systemFont(ofSize: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
+        fallbackText.font = SlideTextFont.font(size: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
         fallbackText.alignment = textOnly ? .left : .center
         fallbackText.maximumNumberOfLines = textOnly ? 8 : 4
         fallbackText.textColor = NSColor.white.withAlphaComponent(textOnly ? 0.95 : 0.85)
@@ -662,13 +688,19 @@ final class SlideCardView: NSView {
         applyNumberStyle()
     }
 
-    /// Số trang trên nút xám là chữ xám mờ; trên ảnh thu nhỏ thì có nền tối để đọc được; thẻ đang lên màn chữ cam.
+    /// Số trang nằm trên nhãn nhỏ cùng màu nền nút, trong 50%, đè lên chữ trang (Phuoc 2026-12-30); chữ trang chạy hết
+    /// nút, không né số. Trên ảnh thu nhỏ nhãn tối để đọc được; thẻ đang lên màn chữ cam, nhãn theo màu phủ cam.
     private func applyNumberStyle() {
         let onImage = shownImage != nil
         let idle =
             onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1)
         numberLabel.textColor = state == .live ? NSColor(Palette.accent) : idle
-        numberLabel.layer?.backgroundColor = onImage ? NSColor.black.withAlphaComponent(0.55).cgColor : nil
+        let plate: NSColor =
+            onImage
+            ? NSColor.black.withAlphaComponent(0.55)
+            : (state == .live
+                ? NSColor(srgbRed: 0.19, green: 0.11, blue: 0.07, alpha: 0.5) : Self.padColor.withAlphaComponent(0.5))
+        numberLabel.layer?.backgroundColor = plate.cgColor
         numberLabel.layer?.cornerRadius = 3
         needsLayout = true
     }
@@ -690,9 +722,9 @@ final class SlideCardView: NSView {
         CATransaction.commit()
         fallbackText.frame = frameView.bounds.insetBy(dx: isTextOnly ? 12 : 10, dy: 10)
         numberLabel.sizeToFit()
-        let numberPad: CGFloat = shownImage == nil ? 0 : 4
+        let numberPad: CGFloat = 6
         numberLabel.frame = NSRect(
-            x: 7 - numberPad / 2, y: frameHeight - numberLabel.frame.height - 5,
+            x: 5, y: frameHeight - numberLabel.frame.height - 5,
             width: numberLabel.frame.width + numberPad, height: numberLabel.frame.height)
         // Thẻ nhỏ (khung Trang chiếu hẹp, nhiều cột): nhãn "Trên màn" nhỏ lại và không rộng quá nửa thẻ, để không che
         // hết chữ trên hình (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
@@ -756,10 +788,8 @@ final class SlideCardView: NSView {
 
         switch state {
         case .live:
-            badge.stringValue = String(localized: "On screen")
-            badge.textColor = NSColor(Palette.onAccent)
-            badge.fill = NSColor(Palette.accent).cgColor
-            badge.isHidden = false
+            // Phuoc 2026-12-30 "Bỏ label Trên màn": nhận ra thẻ đang chiếu bằng phủ cam thở; VoiceOver vẫn đọc.
+            badge.isHidden = true
         case .next:
             badge.stringValue = String(localized: "Up next")
             badge.textColor = .white
@@ -773,6 +803,7 @@ final class SlideCardView: NSView {
         case .normal:
             badge.isHidden = true
         }
+        setAccessibilityValue(state == .live ? String(localized: "On screen") : nil)
         applyNumberStyle()
     }
 
