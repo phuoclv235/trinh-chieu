@@ -57,7 +57,7 @@ struct LiveMonitorBand: View {
 
     var body: some View {
         let bigRole: OutputRole = swapsStage ? .stage : .program
-        // Dải tua clip chuyển xuống đáy ô Lớp (Phuoc 2026-12-20, phương án B): khung LED cao hết ô, 414 × 233 (dải 300).
+        // Thanh tua nổi trên đáy khung LED (Phuoc 2026-12-29): khung LED cao hết ô, 414 × 233 (dải 300).
         let frameHeight = max(90, height - Self.chrome)
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
         let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
@@ -92,23 +92,26 @@ struct LiveMonitorBand: View {
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
             // Khung LED co lại (không dưới 240) khi dải thiếu chỗ, để ô Phiên dịch không bị ép còn vài điểm (thử trên
             // Mac 2026-12-03: dải cao, ô Zoom mở ở 1920 thì ô Phiên dịch chỉ còn 25 điểm).
-            OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
-                .returnsToSlidesOnTap()
-                .help(
-                    Text(
-                        verbatim: isLEDExpanded
-                            ? String(localized: "Bấm đúp hoặc Esc để thu lại")
-                            : String(localized: "Bấm đúp để phóng to"))
-                )
-                .frame(
-                    minWidth: isLEDExpanded ? nil : min(240, ledWidth),
-                    maxWidth: isLEDExpanded ? .infinity : ledWidth
-                )
-                .layoutPriority(isLEDExpanded ? 0 : 1)
-                // Nội dung thẻ (hàng Chỉnh vị trí) lỡ rộng hơn thẻ cũng không đè sang ô bên cạnh.
-                .clipped()
+            OutputPreviewCard(
+                role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading,
+                showsTransport: bigRole == .program
+            )
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+            .returnsToSlidesOnTap()
+            .help(
+                Text(
+                    verbatim: isLEDExpanded
+                        ? String(localized: "Bấm đúp hoặc Esc để thu lại")
+                        : String(localized: "Bấm đúp để phóng to"))
+            )
+            .frame(
+                minWidth: isLEDExpanded ? nil : min(240, ledWidth),
+                maxWidth: isLEDExpanded ? .infinity : ledWidth
+            )
+            .layoutPriority(isLEDExpanded ? 0 : 1)
+            // Nội dung thẻ (hàng Chỉnh vị trí) lỡ rộng hơn thẻ cũng không đè sang ô bên cạnh.
+            .clipped()
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -143,10 +146,10 @@ struct LiveMonitorBand: View {
     @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
         switch cell {
         case .layers:
-            // Ô rộng 330 (dải trên cùng phương án B, 2026-12-20): dải tua clip nằm ở đáy ô.
-            LayerBar(compact: !isWide, showsTransport: true)
+            // Ô rộng 260 (Phuoc 2026-12-29, trước 330): thanh tua nổi trên đáy khung LED, dòng giãn theo chiều cao ô.
+            LayerBar(compact: !isWide, tracksTransport: true)
                 .padding(12)
-                .frame(width: 330)
+                .frame(width: LayerBar.cellWidth + 24)
         case .looks:
             // Lưới hai cột ô ngang (thu gọn 20/12, phương án B Phuoc chọn): 260 thay 290 cũ.
             LookStrip(compact: !isWide)

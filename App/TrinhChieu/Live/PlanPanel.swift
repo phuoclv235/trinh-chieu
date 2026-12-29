@@ -1440,11 +1440,25 @@ enum LibraryDrag {
 /// bộ ghép hình của macOS dời lớp, tiến trình Hệ thống không phải tính lại khung nhìn mỗi khung hình như hoạt ảnh lặp
 /// của SwiftUI (T1.16: dòng đang chiếu hiện suốt buổi nhóm, nên đây là chi phí lúc đứng yên). Giảm chuyển động thì
 /// sóng đứng yên.
-private struct LiveRowSweep: View {
+struct LiveRowSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
     static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
+
+    /// Dải đứng yên, không sóng: dòng tạm dừng hay đã hết ở ô Lớp đang lên màn.
+    static var still: some View {
+        LinearGradient(
+            stops: [
+                .init(color: redOrange.opacity(0.22), location: 0),
+                .init(color: Palette.accent.opacity(0.12), location: 0.45),
+                .init(color: Palette.accent.opacity(0.04), location: 1),
+            ], startPoint: .leading, endPoint: .trailing
+        )
+        .mask { LiveRowWaveView.fadeGradient }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -1463,7 +1477,7 @@ private struct LiveRowSweep: View {
     }
 }
 
-private struct LiveRowWaveRepresentable: NSViewRepresentable {
+struct LiveRowWaveRepresentable: NSViewRepresentable {
     var animates: Bool
 
     func makeNSView(context: Context) -> LiveRowWaveView {

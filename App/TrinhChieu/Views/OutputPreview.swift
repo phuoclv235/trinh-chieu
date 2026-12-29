@@ -143,8 +143,11 @@ struct OutputPreviewCard: View {
     var showsHeader = true
     /// Chỗ đặt hình khi khung rộng hơn hình 16:9: phóng khung LED thì đặt giữa, không dồn trái.
     var frameAlignment: Alignment = .topLeading
+    /// Thanh tua nổi trên đáy khung (khung Đầu ra chính ở dải màn hình, Phuoc 2026-12-29).
+    var showsTransport = false
     @Environment(AppEnvironment.self) private var environment
     @AppStorage(BlindZoneGuide.storageKey) private var showsBlindZoneGuide = true
+    @State private var isHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -199,12 +202,20 @@ struct OutputPreviewCard: View {
                             }
                         }
                     }
+                    .overlay(alignment: .bottom) {
+                        // Chỉ vẽ trên màn điều khiển; ẩn khi đang Chỉnh vị trí để không vướng hộp kéo.
+                        if transportVisible {
+                            LEDTransportOverlay(isHovered: isHovered)
+                        }
+                    }
                     .overlay(alignment: .bottomLeading) {
                         if let badge {
                             Pill(text: badge.text, foreground: badge.tint, background: badge.soft)
                                 .padding(6)
+                                .padding(.bottom, transportVisible ? ClipTransportStrip.height + 6 : 0)
                         }
                     }
+                    .onHover { isHovered = $0 }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: role.localizedName))
@@ -215,6 +226,11 @@ struct OutputPreviewCard: View {
             }
         }
         .padding(inset)
+    }
+
+    private var transportVisible: Bool {
+        showsTransport && role == .program && !environment.livePlacementEditor.isEditing
+            && environment.activeTransport != nil
     }
 
     /// Đầu khung. Khung LED hẹp (cửa sổ dưới 1700: khung ~400 điểm) không đủ chỗ cho hai ô "Mẫu chữ: …",

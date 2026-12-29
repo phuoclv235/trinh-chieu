@@ -5,7 +5,7 @@ import Foundation
 import Observation
 import os
 
-/// Lớp mà dải tua dưới khung LED điều khiển (T1.24). Thứ tự tự chọn: Clip, Nền, Lớp phủ, Âm thanh.
+/// Lớp mà thanh tua trên khung LED điều khiển (T1.24). Thứ tự tự chọn: Clip, Nền, Lớp phủ, Âm thanh.
 enum TransportLayer: String, CaseIterable, Sendable {
     case clip
     case background
@@ -38,6 +38,16 @@ enum TransportLayer: String, CaseIterable, Sendable {
         case .background: "photo"
         case .overlay: "square.on.square"
         case .audio: "speaker.wave.2"
+        }
+    }
+
+    /// Nhãn lớp (biểu tượng, màu) của ô Lớp.
+    var tagKind: LayerTagKind {
+        switch self {
+        case .clip: .clip
+        case .background: .background
+        case .overlay: .overlay
+        case .audio: .audio
         }
     }
 
