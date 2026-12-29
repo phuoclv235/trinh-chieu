@@ -92,11 +92,30 @@ extension AppEnvironment {
         }
     }
 
-    /// Gỡ nền riêng của trang.
-    func detachSlideBackground(_ target: SlideAttachTarget) {
-        editSlide(target, actionName: String(localized: "Gỡ nền riêng"), verb: String(localized: "gỡ")) {
+    /// Gỡ nền riêng của trang. Lệnh chủ ý một bước nên trang đang chiếu cũng đổi màn ngay, không giữ ở bản nháp như
+    /// khi gõ dở (Phuoc 2026-12-29: "chưa có gỡ nền riêng được", vì trước đây gỡ ở trang đang chiếu chỉ vào nháp).
+    @discardableResult
+    func detachSlideBackground(_ target: SlideAttachTarget) -> Bool {
+        editSlide(
+            target, actionName: String(localized: "Gỡ nền riêng"), verb: String(localized: "gỡ"), appliesNow: true
+        ) {
             SlideAttachEditing.detachBackground(from: &$0)
         }
+    }
+
+    /// Lệnh ⌘K "Gỡ nền riêng của trang đang chiếu". Không chiếu trang nào của bài, hay trang không có nền riêng: báo ở
+    /// đáy lưới trang, không làm gì.
+    func detachLiveSlideBackground() {
+        guard let target = liveSlideTargets.current, let library,
+            let presentation = library.presentations[target.presentationID],
+            let slide = presentation.groups.lazy.flatMap(\.slides).first(where: { $0.id == target.slideID }),
+            slide.background.kind != .none
+        else {
+            slideAttachNotice = SlideAttachNotice(
+                text: String(localized: "Trang đang chiếu không có nền riêng để gỡ"), canUndo: false)
+            return
+        }
+        detachSlideBackground(target)
     }
 
     /// Gỡ hành động thứ `index` của trang.
@@ -109,7 +128,8 @@ extension AppEnvironment {
     /// Sửa một trang theo đường ``DraftPolicy``. `false` khi không đổi gì hoặc bị chặn.
     @discardableResult
     private func editSlide(
-        _ target: SlideAttachTarget, actionName: String, verb: String, _ body: @escaping (inout Slide) -> Bool
+        _ target: SlideAttachTarget, actionName: String, verb: String, appliesNow: Bool = false,
+        _ body: @escaping (inout Slide) -> Bool
     ) -> Bool {
         guard !isShowLocked else {
             lockFeedback.noteBlocked()
@@ -133,7 +153,8 @@ extension AppEnvironment {
         let route = DraftPolicy.route(
             mode: presentationEditing.holdsLive ? .manualApply : .immediate, isOnAir: isOnAir,
             hasDraft: drafts.draftIDs().contains(target.presentationID),
-            changesLiveOutput: LiveEditImpact.changesLiveOutput(old: current, new: changed, state: show.state))
+            changesLiveOutput: LiveEditImpact.changesLiveOutput(old: current, new: changed, state: show.state),
+            appliesNow: appliesNow)
         do {
             let outcome = try library.applySlideEdit(
                 presentationID: target.presentationID, route: route, drafts: drafts, edit: edit)
@@ -146,7 +167,8 @@ extension AppEnvironment {
             mediaDeleteUndo = nil
             slideEditUndo = outcome
             slideAttachNotice = SlideAttachNotice(
-                text: Self.slideEditNotice(outcome, target: target, verb: verb, isLive: isLiveSlide(target)),
+                text: Self.slideEditNotice(
+                    outcome, target: target, verb: verb, isLive: isLiveSlide(target), appliesNow: appliesNow),
                 canUndo: true)
             return true
         } catch {
@@ -269,10 +291,14 @@ extension AppEnvironment {
     }
 
     /// Lời báo theo đường đã đi (bảng mục 4.2 của đặc tả).
-    static func slideEditNotice(_ outcome: SlideEditOutcome, target: SlideAttachTarget, verb: String, isLive: Bool)
-        -> String
-    {
+    static func slideEditNotice(
+        _ outcome: SlideEditOutcome, target: SlideAttachTarget, verb: String, isLive: Bool, appliesNow: Bool = false
+    ) -> String {
         switch outcome.destination {
+        case .draft where appliesNow:
+            return String(localized: "Bài đang có bản nháp: đã gỡ trong bản nháp. Mở Soạn thảo để Áp dụng")
+        case .library where appliesNow && isLive:
+            return UIText.s("Đã gỡ nền riêng ở trang %@, màn về nền mẫu", "\(target.label)")
         case .draft:
             return isLive
                 ? String(localized: "Trang đang trên màn: đã giữ ở bản nháp")

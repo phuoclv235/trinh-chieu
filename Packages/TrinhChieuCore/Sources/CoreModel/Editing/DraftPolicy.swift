@@ -24,13 +24,16 @@ public enum DraftPolicy {
     ///   - hasDraft: đã có bản nháp chưa áp dụng. Thôi lên màn mà nháp còn thì vẫn giữ ở nháp, không lặng lẽ lưu.
     ///   - changesLiveOutput: thay đổi làm đổi hình đang chiếu (``LiveEditImpact``). `false` (vd gắn nền cho trang kế
     ///     của bài đang hát, T1.29) thì lưu thư viện ngay dù đang lên màn ở chế độ nháp.
+    ///   - appliesNow: lệnh một bước người điều khiển chủ ý bấm ở màn Trực tiếp (gỡ nền riêng của trang, Phuoc
+    ///     2026-12-29), không phải gõ dở: lưu thư viện và đổi màn ngay dù đang ở chế độ nháp. Bài đã có bản nháp thì
+    ///     vẫn vào nháp, để Áp dụng sau không gắn lại thứ vừa gỡ.
     public static func route(
-        mode: LiveEditMode, isOnAir: Bool, hasDraft: Bool, changesLiveOutput: Bool = true
+        mode: LiveEditMode, isOnAir: Bool, hasDraft: Bool, changesLiveOutput: Bool = true, appliesNow: Bool = false
     ) -> DraftRoute {
         if hasDraft {
             return .holdAsDraft
         }
-        if isOnAir && mode == .manualApply && changesLiveOutput {
+        if isOnAir && mode == .manualApply && changesLiveOutput && !appliesNow {
             return .holdAsDraft
         }
         return .saveToLibrary

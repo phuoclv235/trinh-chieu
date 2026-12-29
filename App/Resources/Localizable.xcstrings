@@ -73778,6 +73778,50 @@
         }
       }
     },
+    "Gỡ nền riêng của trang đang chiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove background of the slide on screen"
+          }
+        }
+      }
+    },
+    "Trang đang chiếu không có nền riêng để gỡ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The slide on screen has no slide background to remove"
+          }
+        }
+      }
+    },
+    "Bài đang có bản nháp: đã gỡ trong bản nháp. Mở Soạn thảo để Áp dụng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item has a draft: removed in the draft. Open the Editor to Apply"
+          }
+        }
+      }
+    },
+    "Đã gỡ nền riêng ở trang %@, màn về nền mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the background of slide %@; the screen is back to the theme background"
+          }
+        }
+      }
+    },
     " và %@ tệp khác": {
       "extractionState": "manual",
       "localizations": {

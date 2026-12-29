@@ -141,6 +141,27 @@ struct SlideAttachRouteTests {
                 == .holdAsDraft)
     }
 
+    @Test("Gỡ nền riêng ở Trực tiếp (Phuoc 29/12): trang đang chiếu, chế độ nháp vẫn lưu ngay; có nháp thì vào nháp")
+    func detachAppliesNow() {
+        #expect(
+            DraftPolicy.route(
+                mode: .manualApply, isOnAir: true, hasDraft: false, changesLiveOutput: true, appliesNow: true)
+                == .saveToLibrary)
+        #expect(
+            DraftPolicy.route(
+                mode: .manualApply, isOnAir: true, hasDraft: true, changesLiveOutput: true, appliesNow: true)
+                == .holdAsDraft)
+    }
+
+    @Test("Gỡ nền riêng: trang về nền mẫu, ảnh hay video đều gỡ được; trang không có nền riêng thì không đổi")
+    func detachBackground() {
+        var slide = Slide()
+        #expect(SlideAttachEditing.attach(.ownBackground(SlideAttachEditingTests.photo, kind: .video), to: &slide))
+        #expect(SlideAttachEditing.detachBackground(from: &slide))
+        #expect(slide.background == .none)
+        #expect(!SlideAttachEditing.detachBackground(from: &slide))
+    }
+
     static func state(live slide: Slide) -> ShowState {
         var state = ShowState()
         state.live = LivePosition(
