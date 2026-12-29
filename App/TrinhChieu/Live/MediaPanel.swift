@@ -56,6 +56,8 @@ struct MediaPanel: View {
     @State private var revealFlash: MediaID?
     /// Ô chọn bằng mũi tên khi khung nhận phím; `↩` mới lên màn.
     @State private var keySelection: MediaID?
+    /// Ngăn Thùng rác đang mở thay phần lưới (Phuoc chọn A 2026-12-29, mẫu `design/media-trash.html`).
+    @State private var trashOpen = false
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
@@ -91,6 +93,16 @@ struct MediaPanel: View {
     }
 
     var body: some View {
+        if trashOpen {
+            MediaTrashPane(onClose: { trashOpen = false }, onHide: onHide)
+                .onReceive(NotificationCenter.default.publisher(for: .mediaTrashOpen)) { _ in trashOpen = true }
+        } else {
+            panel
+                .onReceive(NotificationCenter.default.publisher(for: .mediaTrashOpen)) { _ in trashOpen = true }
+        }
+    }
+
+    private var panel: some View {
         VStack(spacing: 0) {
             header
             QuickBoardStrip()
@@ -135,6 +147,23 @@ struct MediaPanel: View {
             }
         }
         .background(Palette.bgPanel)
+        .overlay(alignment: .bottom) {
+            if let name = environment.mediaDeletedNotice {
+                MediaDeletedToast(
+                    name: name,
+                    onOpen: {
+                        environment.mediaDeletedNotice = nil
+                        trashOpen = true
+                    },
+                    onUndo: { _ = environment.undoMediaDelete() }
+                )
+                .padding(.bottom, 16)
+                .task(id: name) {
+                    try? await Task.sleep(for: .seconds(6))
+                    if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
+                }
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
@@ -384,6 +413,10 @@ struct MediaPanel: View {
                 IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
                     environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
                 }
+            }
+            // Chỉ biểu tượng, không chữ (Phuoc 2026-12-29 "icon thôi, không cần label").
+            IconButton(systemImage: "trash", label: "Thùng rác: media đã xoá, giữ 30 ngày", small: true) {
+                trashOpen = true
             }
             IconButton(systemImage: "xmark", label: "Hide the media panel", shortcutHint: "⌥⌘M", small: true) {
                 onHide()
@@ -1093,6 +1126,7 @@ private struct RemovedMediaCard: View {
     let mediaID: MediaID
     let playlistID: UUID
     @Environment(AppEnvironment.self) private var environment
+    @State private var restoreNote: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -1115,10 +1149,32 @@ private struct RemovedMediaCard: View {
         .opacity(0.7)
         .contextMenu {
             Button {
+                Task { restoreNote = await environment.restoreMediaFromTrash(mediaID) }
+            } label: {
+                Text("Khôi phục từ thùng rác")
+            }
+            Button {
+                NotificationCenter.default.post(name: .mediaTrashOpen, object: nil)
+            } label: {
+                Text("Mở thùng rác")
+            }
+            Divider()
+            Button {
                 environment.setMedia([mediaID], inPlaylist: playlistID, false)
             } label: {
                 Text("Bỏ khỏi danh sách này")
             }
+        }
+        .alert(
+            Text("Chưa khôi phục được media"),
+            isPresented: Binding(get: { restoreNote != nil }, set: { if !$0 { restoreNote = nil } })
+        ) {
+            Button(role: .cancel) {
+            } label: {
+                Text("Đóng")
+            }
+        } message: {
+            Text(verbatim: restoreNote ?? "")
         }
         .draggable(mediaID.rawValue)
         .help(Text("Media này đã bị xoá khỏi thư viện. Khôi phục từ thùng rác thì hiện lại."))

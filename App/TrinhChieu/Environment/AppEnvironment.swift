@@ -165,6 +165,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket? {
         didSet { undoOrder.track(.mediaDelete, present: mediaDeleteUndo != nil) }
     }
+    /// Tên media vừa xoá ở khung Media, cho thông báo "Mở thùng rác · Hoàn tác" (2026-12-29); `nil` là không hiện.
+    var mediaDeletedNotice: String?
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
     @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
         didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }
