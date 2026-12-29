@@ -204,6 +204,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/ShowSnapshot.swift` | `ShowSnapshot`, `ShowJournaling`: Ảnh chụp trạng thái buổi nhóm để mở lại sau crash (TR.2). |
 | `Show/ShowState.swift` | `ShowState`, `AutoAdvanceState`, `PlannedStartEvent`, `LayerClear`, `AudioLayerState`, `LayerTransport`, ...: Ảnh chụp trạng thái trình chiếu. |
 | `Show/ShowTimers.swift` | `TimerSetup`, `TimerState`: Cách chạy của một Đồng hồ (TD.5). |
+| `Show/SlideGridArrangement.swift` | `SlideGridSection`, `SlideGridArrangement`: Phép xếp lưới Slides kiểu bàn pad (mẫu `design/slide-pads.html`): khung thẻ 16:9 cách đều hai chiều và nút đoạn trước thẻ đầu mỗi đoạn, nút tiếp nối ở đầu hàng khi đoạn rớt hàng. Thuần, test trên Linux |
 | `Show/SlidePlainText.swift` | `Slide.plainText`: chữ các phần tử chữ của trang (không ghi chú), dùng chung cho Màn hình nhắc, remote web, trang hội chúng |
 | `Show/SlideSequence+GroupJump.swift` | `SlideSequence` (mở rộng): Phím theo đoạn (Phuoc 2026-12-23): `C` tới Điệp khúc, `V` câu kế tiếp, `B` Cầu nối… của bài đang xem. |
 | `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |

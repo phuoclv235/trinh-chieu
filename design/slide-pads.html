@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phân biệt đoạn trong lưới Trang chiếu</title>
+<meta name="claude:search" content="Mẫu giao diện tối của lưới Trang chiếu kiểu bàn pad MIDI: mỗi trang chiếu là một nút pad nhựa, dấu đoạn bài hát là nút dẹp cùng chiều cao với chữ dọc khắc chìm. Trang đang chiếu sáng cam như pad có đèn, thở mờ rõ; khi sang trang thẻ nhún nhẹ.">
+<style>
+:root{color-scheme:dark;--desk:#060709;--panel:#121318;--stage:#0a0a0b;--raised:#1a1c22;--line:#23252c;--ls:#363944;--t1:#ecebee;--t2:#a7a6aa;--t3:#8f8e94;--ac:#f0814a;--breath:2.6s;
+--v:#7F9ED9;--c:#D88EA2;--b:#B9A3E0;--e:#98AD6C;--i:#6FC1C9;--pw:200px;--gap:10px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--t1);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}
+p.lead{color:var(--t2);margin:0 0 18px;max-width:72ch;font-size:15px}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);color:var(--t2);font-size:12.5px}
+.bar b{color:var(--t1);font-size:13px}.bar .sp{flex:1}
+.bar label{display:inline-flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+select{font:inherit;background:var(--raised);color:var(--t1);border:1px solid var(--ls);border-radius:6px;padding:6px}
+#grid{background:var(--stage);padding:20px;display:flex;flex-direction:column;gap:var(--gap);align-content:flex-start}
+/* Nút pad phẳng xám */
+.pad{all:unset;position:relative;width:var(--pw);aspect-ratio:16/9;display:grid;place-items:center;padding:10px 12px;border-radius:4px;cursor:pointer;background:#1f1f21;text-align:center;font-size:12px;font-weight:600;color:rgb(255 255 255/.86);transition:background .12s,transform .1s}
+.pad:hover{background:#262629}
+.pad:active{background:#2b2b2e}
+.pad:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.num{position:absolute;left:8px;bottom:6px;font:600 10.5px ui-monospace,"SF Mono",Menlo,monospace;color:#6c6b70}
+.tag{position:absolute;top:0;right:0;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:0 4px 0 4px;z-index:3}
+/* Nút dẹp dấu đoạn: cùng chiều cao, chữ dọc in hoa nổi rõ, đèn màu đoạn */
+.sec{position:relative;width:30px;border-radius:4px;display:flex;flex-direction:column;align-items:center;padding:9px 0;gap:8px;background:#1f1f21}
+.sec i{width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g);flex:none}
+.sec span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:100%;color:var(--g)}
+.sec.cont i{opacity:.4;box-shadow:none}
+.sec.cont span{opacity:.55}
+/* Đang chiếu: cả nút sáng cam, thở mờ rõ */
+.pad.live{background:#2a1a12;box-shadow:0 0 0 1.5px var(--ac),0 0 22px 2px rgb(240 129 74/.4);animation:glowb var(--breath) ease-in-out infinite}
+.pad.live::before{content:"";position:absolute;inset:0;border-radius:4px;background:linear-gradient(160deg,rgb(255 160 110/.34),rgb(240 129 74/.14) 60%,rgb(214 92 40/.30));animation:tint var(--breath) ease-in-out infinite;pointer-events:none}
+.pad.live>*{position:relative}
+.pad.live .num{position:absolute;color:var(--ac)}
+.pad.live .tag{position:absolute;background:var(--ac);color:#1a0f08}
+@keyframes tint{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes glowb{0%,100%{box-shadow:0 0 0 1.5px var(--ac),0 0 6px 0 rgb(240 129 74/.15)}50%{box-shadow:0 0 0 1.5px var(--ac),0 0 26px 4px rgb(240 129 74/.5)}}
+.pad.next .tag{background:rgb(255 255 255/.14);color:#fff}
+/* Nhún khi sang trang */
+.pad.fx{animation:popin .5s cubic-bezier(.34,1.45,.55,1),glowb var(--breath) ease-in-out infinite}
+@keyframes popin{0%{transform:scale(1)}30%{transform:scale(.975)}100%{transform:scale(1)}}
+.rm .pad.live,.rm .pad.live::before{animation:none}
+@media(prefers-reduced-motion:reduce){.pad.live,.pad.live::before{animation:none}}
+/* Các kiểu dấu đoạn */
+.mA .sec{background:color-mix(in srgb,var(--g) 82%,#1f1f21)}
+.mA .sec i{display:none}
+.mA .sec span{color:#101113}
+.mA .sec.cont{background:color-mix(in srgb,var(--g) 30%,#1f1f21)}
+.mA .sec.cont span{color:color-mix(in srgb,var(--g) 85%,#fff);opacity:1}
+.mB .sec{background:#1f1f21;box-shadow:inset 3px 0 0 var(--g)}
+.mB .sec i{display:none}
+.mB .sec span{color:#e6e5e8}
+.mB .sec.cont{box-shadow:inset 3px 0 0 color-mix(in srgb,var(--g) 40%,transparent)}
+.mB .sec.cont span{color:#8f8e94;opacity:1}
+.mC .sec{width:44px;justify-content:center;background:#1f1f21;padding:0}
+.mC .sec i{position:absolute;top:9px}
+.mC .sec span{writing-mode:horizontal-tb;transform:none;text-align:center;font-size:15px;letter-spacing:.02em;line-height:1}
+.mC .sec span::after{content:attr(data-full);display:block;font-size:8.5px;font-weight:700;letter-spacing:.06em;margin-top:5px;color:#8f8e94;white-space:normal;max-width:40px;margin-inline:auto;line-height:1.15}
+.mE .sec{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 55%,#1f1f21) 0%,#1f1f21 75%)}
+.mE .sec i{background:#fff;box-shadow:0 0 8px #fff}
+.mE .sec span{color:#f3f2f5}
+.mE .sec.cont{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 20%,#1f1f21),#1f1f21 70%)}
+/* Kiểu thêm */
+.mG .sec{background:color-mix(in srgb,var(--g) 16%,#161618);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 55%,transparent)}
+.mG .sec i{display:none}
+.mG .sec span{color:color-mix(in srgb,var(--g) 85%,#fff)}
+.mG .sec.cont{background:#18181a;box-shadow:inset 0 0 0 1px dashed;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--g) 25%,transparent)}
+.mG .sec.cont span{color:color-mix(in srgb,var(--g) 55%,#8f8e94);opacity:1}
+.mH .sec{background:#1f1f21;overflow:hidden}
+.mH .sec::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--g);box-shadow:0 0 10px 1px var(--g)}
+.mH .sec::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--g) 22%,transparent),transparent 45%);pointer-events:none}
+.mH .sec i{display:none}
+.mH .sec span{color:#f1f0f3;margin-top:4px}
+.mH .sec.cont::before{opacity:.35;box-shadow:none}.mH .sec.cont::after{opacity:.3}
+.mH .sec.cont span{color:#8f8e94;opacity:1}
+.mK .sec{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 92%,#fff) 0%,var(--g) 40%,color-mix(in srgb,var(--g) 70%,#1f1f21) 100%)}
+.mK .sec i{display:none}
+.mK .sec span{color:#0c0d0f;font-weight:800}
+.mK .sec.cont{background:color-mix(in srgb,var(--g) 22%,#1f1f21)}
+.mK .sec.cont span{color:color-mix(in srgb,var(--g) 80%,#fff);opacity:1}
+.mtabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.mtabs button{font:inherit;color:var(--t1);background:var(--raised);border:1px solid var(--ls);border-radius:6px;padding:10px 14px;min-height:44px;cursor:pointer}
+.mtabs button[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.row{display:flex;gap:var(--gap)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.note h2{font-size:16px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;color:var(--t2)}
+.note li b{color:var(--t1);font-weight:600}
+.small{color:var(--t3);font-size:12.5px;margin-top:14px}
+</style></head><body><main>
+<h1>Trang chiếu kiểu bàn pad</h1>
+<p class="lead">Mỗi trang chiếu là một nút pad xám phẳng, số trang nằm trong nút. Đầu mỗi đoạn có một nút dẹp cùng chiều cao, tên đoạn in hoa chạy dọc mang màu đoạn, đèn nhỏ trên đầu. Trang đang chiếu sáng cam như pad có đèn và thở mờ rõ. Bấm vào nút hoặc phím → để sang trang.</p>
+<div class="mtabs" id="mt" role="group" aria-label="Kiểu dấu đoạn">
+<button data-m="A">A. Nút đặc màu đoạn (đề xuất)</button>
+<button data-m="B">B. Nút xám, gáy màu</button>
+<button data-m="C">C. Mã đoạn ngang</button>
+<button data-m="E">D. Đèn hắt màu</button>
+<button data-m="G">E. Nhãn kính viền màu (mới)</button>
+<button data-m="H">F. Dải đèn trên đỉnh (mới)</button>
+<button data-m="K">G. Phím màu chuyển sắc (mới)</button>
+<button data-m="0">Bản trước</button>
+</div>
+<div class="win"><div class="bar"><b>Slides</b><span>Bài hát mẫu · 12 trang</span><span class="sp"></span>
+<label>Số cột <select id="nc"><option>4</option><option selected>5</option><option>6</option></select></label>
+<label><input type="checkbox" id="rmc"> Giảm chuyển động</label></div>
+<div id="grid"></div></div>
+<p class="small">Lời và tên đoạn là dữ liệu mẫu. Đổi "Số cột" để thấy khi một đoạn rớt xuống hàng dưới: hàng mới mở đầu bằng một nút dẹp mờ hơn cùng tên đoạn, nên vẫn biết đang ở đoạn nào.</p>
+<div class="notes">
+<div class="note"><h2>E. Nhãn kính viền màu</h2><ul><li>Nút nhuộm nhẹ màu đoạn, viền mảnh cùng màu, chữ sáng màu đoạn. Sang, hiện đại, ít khối màu đặc.</li></ul></div>
+<div class="note"><h2>F. Dải đèn trên đỉnh</h2><ul><li>Nút xám như slide, đỉnh có dải đèn màu đoạn toả sáng xuống, chữ trắng. Giống đèn trạng thái trên bàn MIDI.</li></ul></div>
+<div class="note"><h2>G. Phím màu chuyển sắc</h2><ul><li>Như A nhưng màu chuyển sắc nhẹ từ sáng xuống đậm, có chiều sâu mà vẫn phẳng.</li></ul></div>
+<div class="note"><h2>A. Nút đặc màu đoạn</h2><ul><li>Cả nút dẹp tô màu đoạn, chữ in hoa tối đè lên, giống pad có đèn màu trên bàn MIDI.</li><li><b>Ưu:</b> nổi nhất, liếc là thấy đoạn; hợp với kiểu pad. <b>Khuyết:</b> nhiều khối màu khi bài nhiều đoạn ngắn.</li></ul></div>
+<div class="note"><h2>B. Nút xám, gáy màu</h2><ul><li>Nút dẹp xám như trang chiếu, vạch màu 3 px ở cạnh trái, chữ trắng in hoa.</li><li><b>Ưu:</b> sạch, sang, ít màu. <b>Khuyết:</b> nhìn xa khó phân biệt hai đoạn cạnh nhau hơn A.</li></ul></div>
+<div class="note"><h2>C. Mã đoạn ngang</h2><ul><li>Nút rộng hơn chút, mã đoạn lớn đọc ngang (P1, ĐK, ĐN), tên đầy đủ nhỏ bên dưới.</li><li><b>Ưu:</b> không phải nghiêng đầu đọc chữ dọc, giống cách đội nhạc ghi. <b>Khuyết:</b> chiếm thêm 14 px mỗi đoạn; tên đoạn dài bị ngắt dòng.</li></ul></div>
+<div class="note"><h2>D. Đèn hắt màu</h2><ul><li>Nút xám có màu đoạn hắt từ trên xuống, đèn trắng ở đỉnh, chữ trắng.</li><li><b>Ưu:</b> mềm, có chiều sâu. <b>Khuyết:</b> màu nhạt ở nửa dưới, kém rõ hơn A.</li></ul></div>
+</div>
+</main>
+<script>
+{
+const S=[["Dạo đầu","i","(Dạo nhạc)"],["Phiên khúc 1","v","Ngợi khen Chúa, Đấng tạo dựng trời cao"],["Phiên khúc 1","v","Từng hơi thở con xin dâng lên Ngài"],["Điệp khúc","c","Hát lên, hát lên, danh Jêsus cao vời"],["Điệp khúc","c","Ân điển Ngài tuôn tràn khắp muôn nơi"],["Điệp khúc","c","Tôn vinh Vua trên muôn vua đời đời"],["Phiên khúc 2","v","Dù đường xa, Chúa vẫn luôn dắt đưa"],["Phiên khúc 2","v","Bàn tay Ngài nâng con qua bão mưa"],["Điệp khúc","c","Hát lên, hát lên, danh Jêsus cao vời"],["Điệp khúc","c","Ân điển Ngài tuôn tràn khắp muôn nơi"],["Đoạn nối","b","Ha-lê-lu-gia, Ha-lê-lu-gia"],["Kết","e","A-men"]];
+const g=document.getElementById("grid"),esc=s=>s.replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+let live=3,nc=5,bump=false,m="A";const SW=()=>m==="C"?44:30;
+const code={"Dạo đầu":"DĐ","Phiên khúc 1":"P1","Phiên khúc 2":"P2","Điệp khúc":"ĐK","Đoạn nối":"ĐN","Kết":"K"};function render(){g.className="m"+m;document.querySelectorAll('#mt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  const W=g.clientWidth-40,gap=10;
+  // bề rộng pad: chừa chỗ cho khoảng một nút dẹp mỗi hàng
+  const sw=SW();const pw=Math.floor((W-sw-gap-gap*(nc-1))/nc);g.style.setProperty("--pw",pw+"px");
+  let h="",x=0;
+    S.forEach(([l,k,t],i)=>{
+    const start=i===0||S[i-1][0]!==l;
+    if(start){if(x>0&&x+sw+gap+pw>W+1){x=0;h+='</div><div class="row">'}x+=sw+gap;h+=`<div class="sec" style="--g:var(--${k})" title="${esc(l)}"><i></i><span data-full="${esc(l)}">${m==="C"?code[l]:esc(l)}</span></div>`}
+    else if(x+pw>W+1){x=0;h+='</div><div class="row">';x+=sw+gap;h+=`<div class="sec cont" style="--g:var(--${k})" title="${esc(l)} (tiếp)"><i></i><span data-full="${esc(l)}">${m==="C"?code[l]:esc(l)}</span></div>`}
+    x+=pw+gap;
+    const st=i===live?"live":i===live+1?"next":"";
+    const tag=st==="live"?'<span class="tag">Trên màn</span>':st==="next"?'<span class="tag">Kế tiếp</span>':"";
+    h+=`<button class="pad ${st}${st==="live"&&bump?" fx":""}" data-i="${i}" aria-label="Trang ${i+1}, ${esc(l)}">${tag}<span class="txt">${esc(t)}</span><span class="num">${String(i+1).padStart(2,"0")}</span></button>`;
+  });
+  g.innerHTML='<div class="row">'+h+'</div>';
+}
+const go=n=>{live=n;bump=true;render();bump=false};
+g.addEventListener("click",e=>{const c=e.target.closest(".pad");if(c)go(+c.dataset.i)});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="SELECT")return;if((e.key==="ArrowRight"||e.key===" ")&&live<S.length-1){e.preventDefault();go(live+1)}if(e.key==="ArrowLeft"&&live>0)go(live-1)});
+document.getElementById("nc").addEventListener("change",e=>{nc=+e.target.value;render()});
+document.getElementById("rmc").addEventListener("change",e=>document.body.classList.toggle("rm",e.target.checked));
+document.getElementById("mt").addEventListener("click",e=>{const b=e.target.closest("button");if(b){m=b.dataset.m;render()}});const ro=new ResizeObserver(render);ro.observe(g);
+}
+</script></body></html>

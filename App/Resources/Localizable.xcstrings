@@ -74327,6 +74327,17 @@
           }
         }
       }
+    },
+    "%@, phần tiếp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, continued"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
