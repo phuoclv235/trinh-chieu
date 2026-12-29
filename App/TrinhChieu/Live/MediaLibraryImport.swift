@@ -72,7 +72,9 @@ extension AppEnvironment {
             }
         }
         if let playlist, !importedIDs.isEmpty {
-            library.addMedia(importedIDs, toPlaylist: playlist)
+            // Danh sách chưa có ngăn nhận ngăn đang mở (Phuoc 2026-12-29: mỗi ngăn danh sách riêng).
+            let layer = role.map(PlaylistLayer.init(role:)) ?? .audio
+            library.addMedia(importedIDs, toPlaylist: playlist, adopting: layer)
         }
         if let role {
             var change: [MediaID: MediaRole?] = [:]
@@ -86,6 +88,10 @@ extension AppEnvironment {
                 mediaImportLog.error(
                     "Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
             }
+        }
+        // Tệp khác ngăn (âm thanh thả vào danh sách Nền…) sang danh sách cùng tên ở ngăn của nó.
+        if let playlist, !importedIDs.isEmpty {
+            await splitMediaPlaylists(only: [playlist])
         }
         return (imported, failed, importedIDs)
     }

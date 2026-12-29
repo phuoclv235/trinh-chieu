@@ -70,7 +70,8 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Document/LibraryInfo.swift` | `LibraryInfo`: Thông tin thư viện (`library.json`). |
 | `Document/MediaAssetInfo.swift` | `MediaKind`, `MediaOriginKind`, `MediaOrigin`, `MediaAssetInfo`: Thông tin media (`media/<id>.json`). |
 | `Document/MediaCue.swift` | `MediaCue`, `MediaCueSchedule`: Mốc trên video (N3b, ĐC10): thời điểm trong clip để gửi lời nhắn lên màn hình nhắc, chạy Thao tác nhanh, sang trang hay mục kế; lịch thuần. |
-| `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. |
+| `Document/MediaPlaylist.swift` | `PlaylistLayer`, `PlaylistEndBehavior`, `MediaPlaylist`: Danh sách phát của khung Media (T1.21): tên, thứ tự và các media của một ngăn (`defaultLayer`, 2026-12-29). |
+| `Document/MediaPlaylistSplit.swift` | `MediaPlaylistSplit`, `PlaylistLayer` (mở rộng): mỗi ngăn (Nền, Clip, Lớp phủ, Âm thanh) danh sách phát riêng (Phuoc 2026-12-29); tách danh sách cũ lẫn loại sang danh sách cùng tên ở ngăn kia, không mất mục, mã tất định; ngăn của một media. |
 | `Document/MediaRole.swift` | `MediaRole`, `MediaAssetInfo` (mở rộng): Ngăn media (T1.23): lớp mà một ảnh hoặc video thuộc về trong khung Media. |
 | `Document/Migration.swift` | `DocumentKind`, `DocumentMigration`: Loại tài liệu trong thư viện. |
 | `Document/OutputLook.swift` | `LookComponent`, `LookFilters`, `LookRegion`, `OutputLook`, `SlideTextLayout`: Cảnh đầu ra: thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra; "Chữ dàn theo vùng" của vùng trang chiếu (TV.2). |

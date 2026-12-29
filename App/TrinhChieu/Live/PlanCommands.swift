@@ -458,7 +458,7 @@ extension AppEnvironment {
         return selected == .planItem(planID: planID, itemID: previousLiveItemID)
     }
 
-    /// Mục chương trình đang chiếu: mục có trang đang chiếu, hoặc mục media mà media đang trên lớp Clip/Ảnh (hay Nền,
+    /// Mục chương trình đang chiếu: mục có trang đang chiếu, hoặc mục media mà media đang trên lớp Clip (hay Nền,
     /// Lớp phủ khi mục chọn lớp đó), cái nào lên sau thì thắng (Phuoc 2026-12-20: dòng đang chạy chưa có gradient khi
     /// phát clip).
     var livePlanItemID: UUID? {

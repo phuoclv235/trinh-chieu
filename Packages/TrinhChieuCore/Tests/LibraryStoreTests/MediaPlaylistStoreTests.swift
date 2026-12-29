@@ -304,4 +304,58 @@ struct MediaPlaylistStoreTests {
         #expect(!paths.contains { $0.hasPrefix("media-playlists/") })
         await store.close()
     }
+    @Test(
+        "Tách theo ngăn lần đầu: giữ bản .json.bak của danh sách cũ, không mất mục, mở lại vẫn vậy, chạy lại không đổi")
+    func splitsByLayerWithBackup() async throws {
+        let dir = try TemporaryDirectory()
+        let root = try dir.child("thu-vien")
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent("media"), withIntermediateDirectories: true)
+        try Self.writeMedia(Self.a, name: "a.mp4", to: root)
+        try Self.writeMedia(Self.b, name: "b.mp4", to: root)
+        try Self.writeMedia(Self.c, name: "c.mp3", kind: .audio, to: root)
+        let store = try await Self.open(root)
+        let mixed = store.createMediaPlaylist(name: "Christmas", items: [Self.a, Self.c, Self.b])
+        await store.flush()
+        let before = try Data(contentsOf: root.appendingPathComponent(Self.path(mixed.id)))
+        let layerOf: (MediaID) -> PlaylistLayer? = { id in
+            store.media[id].flatMap { PlaylistLayer.of($0, hasAlpha: nil) }
+        }
+        let count = try await store.splitMediaPlaylistsByLayer(backup: true, layerOf: layerOf)
+        #expect(count == 2)
+        let backup = root.appendingPathComponent(Self.path(mixed.id) + ".bak")
+        #expect(fileExists(backup))
+        let saved = try DocumentCoding.decode(MediaPlaylist.self, from: Data(contentsOf: backup))
+        #expect(saved.items == [Self.a, Self.c, Self.b])
+        #expect(saved == (try DocumentCoding.decode(MediaPlaylist.self, from: before)))
+        #expect(try await store.splitMediaPlaylistsByLayer(backup: true, layerOf: layerOf) == 0)
+        await store.close()
+
+        let reopened = try await Self.open(root)
+        #expect(reopened.loadProblems.isEmpty)
+        let lists = reopened.sortedMediaPlaylists
+        #expect(lists.count == 2)
+        #expect(lists.allSatisfy { $0.name == "Christmas" })
+        #expect(reopened.mediaPlaylists[mixed.id]?.items == [Self.a, Self.b])
+        #expect(reopened.mediaPlaylists[mixed.id]?.defaultLayer == .background)
+        #expect(lists.first { $0.defaultLayer == .audio }?.items == [Self.c])
+        await reopened.close()
+    }
+
+    @Test("Tên trùng chỉ tính trong cùng ngăn; danh sách chưa có ngăn nhận ngăn khi thêm media đầu tiên")
+    func perLayerNamesAndAdoption() async throws {
+        let dir = try TemporaryDirectory()
+        let store = try await Self.open(dir.url)
+        let background = store.createMediaPlaylist(name: "Christmas", defaultLayer: .background)
+        let audio = store.createMediaPlaylist(name: "christmas", defaultLayer: .audio)
+        #expect(audio.name == "christmas")
+        #expect(store.createMediaPlaylist(name: "Christmas", defaultLayer: .background).name == "Christmas 2")
+        let loose = store.createMediaPlaylist(name: "Cầu nguyện")
+        #expect(store.addMedia([Self.c], toPlaylist: loose.id, adopting: .audio) == 1)
+        #expect(store.mediaPlaylists[loose.id]?.defaultLayer == .audio)
+        #expect(store.mediaPlaylists[loose.id]?.endBehavior == .playNext)
+        #expect(store.addMedia([Self.a], toPlaylist: background.id, adopting: .clip) == 1)
+        #expect(store.mediaPlaylists[background.id]?.defaultLayer == .background)
+        await store.close()
+    }
 }

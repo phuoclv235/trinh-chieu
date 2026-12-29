@@ -10418,13 +10418,13 @@
         }
       }
     },
-    "Clip/Ảnh": {
+    "Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image"
+            "value": "Clip"
           }
         }
       }
@@ -14862,13 +14862,13 @@
         }
       }
     },
-    "Xoá lớp Clip/Ảnh": {
+    "Xoá lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear Clip/Image layer"
+            "value": "Clear Clip layer"
           }
         }
       }
@@ -16776,13 +16776,13 @@
         }
       }
     },
-    "Trên lớp Clip/Ảnh": {
+    "Trên lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the Clip/Image layer"
+            "value": "On the Clip layer"
           }
         }
       }
@@ -16996,13 +16996,13 @@
         }
       }
     },
-    "Bấm là lên Clip/Ảnh, phủ kín trên chữ, dưới Lớp phủ": {
+    "Bấm là lên Clip, phủ kín trên chữ, dưới Lớp phủ": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press to send to Clip/Image, covering the text, under the Overlay"
+            "value": "Press to send to Clip, covering the text, under the Overlay"
           }
         }
       }
@@ -18063,13 +18063,13 @@
         }
       }
     },
-    "Lớp Clip/Ảnh (trên chữ)": {
+    "Lớp Clip (trên chữ)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image layer (above text)"
+            "value": "Clip layer (above text)"
           }
         }
       }
@@ -19262,13 +19262,13 @@
         }
       }
     },
-    "Đổi lớp Clip/Ảnh thành": {
+    "Đổi lớp Clip thành": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change Clip/Image layer to"
+            "value": "Change Clip layer to"
           }
         }
       }
@@ -19460,13 +19460,13 @@
         }
       }
     },
-    "lớp Clip/Ảnh": {
+    "lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image layer"
+            "value": "Clip layer"
           }
         }
       }
@@ -22155,13 +22155,13 @@
         }
       }
     },
-    "Tạm dừng hoặc phát tiếp video lớp Clip/Ảnh": {
+    "Tạm dừng hoặc phát tiếp video lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause or resume the Clip/Image layer video"
+            "value": "Pause or resume the Clip layer video"
           }
         }
       }
@@ -26654,13 +26654,13 @@
         }
       }
     },
-    "Đổi lớp Clip/Ảnh": {
+    "Đổi lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change Clip/Image layer"
+            "value": "Change Clip layer"
           }
         }
       }
@@ -34332,13 +34332,13 @@
         }
       }
     },
-    "Clip/Ảnh · chỉ có một": {
+    "Clip · chỉ có một": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image · only one"
+            "value": "Clip · only one"
           }
         }
       }
@@ -34398,13 +34398,13 @@
         }
       }
     },
-    "chỗ của Clip/Ảnh khi chiếu": {
+    "chỗ của Clip khi chiếu": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "where Clip/Image goes when shown"
+            "value": "where Clip goes when shown"
           }
         }
       }
@@ -60182,13 +60182,13 @@
         }
       }
     },
-    "Cắt Clip/Ảnh ngay": {
+    "Cắt Clip ngay": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cut Clip/Image now"
+            "value": "Cut Clip now"
           }
         }
       }
@@ -61436,13 +61436,13 @@
         }
       }
     },
-    "Xoá Clip/Ảnh": {
+    "Xoá Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear Clip/Image"
+            "value": "Clear Clip"
           }
         }
       }

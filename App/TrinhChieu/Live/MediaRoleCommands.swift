@@ -14,7 +14,7 @@ extension AppEnvironment {
     }
 
     /// Chuyển các media sang ngăn `role` (chuột phải › Chuyển sang, kéo thẻ lên tên ngăn). `⌘Z` ngay sau đó trả về
-    /// ngăn cũ. Lỗi ghi tệp chỉ ghi nhật ký: thẻ giữ ngăn cũ, việc trình chiếu không bị ảnh hưởng.
+    /// ngăn cũ. Media nằm trong danh sách phát thì dời sang danh sách cùng tên ở ngăn mới (tạo nếu chưa có). Lỗi ghi tệp chỉ ghi nhật ký: thẻ giữ ngăn cũ, việc trình chiếu không bị ảnh hưởng.
     func setMediaRole(_ ids: [MediaID], _ role: MediaRole) {
         guard let library, !ids.isEmpty else { return }
         var change: [MediaID: MediaRole?] = [:]
@@ -27,6 +27,8 @@ extension AppEnvironment {
                 guard let self, !previous.isEmpty else { return }
                 self.mediaRoleUndo = previous
                 self.playlistUndo = nil
+                // Media đổi ngăn thì theo sang danh sách cùng tên ở ngăn mới (mỗi ngăn danh sách riêng, 2026-12-29).
+                await self.splitMediaPlaylists(containing: Array(previous.keys))
             } catch {
                 mediaRoleLog.error(
                     "Không chuyển được ngăn media: \(String(describing: error), privacy: .public)")
@@ -38,9 +40,10 @@ extension AppEnvironment {
     func undoMediaRole() -> Bool {
         guard let library, let previous = mediaRoleUndo else { return false }
         mediaRoleUndo = nil
-        Task {
+        Task { [weak self] in
             do {
                 try await library.setMediaRoles(previous)
+                await self?.splitMediaPlaylists(containing: Array(previous.keys))
             } catch {
                 mediaRoleLog.error(
                     "Không hoàn tác được ngăn media: \(String(describing: error), privacy: .public)")
@@ -65,6 +68,7 @@ extension AppEnvironment {
         Task { [weak self] in
             do {
                 try await library.setMediaRoles(change)
+                await self?.splitMediaPlaylists(containing: ids)
             } catch {
                 mediaRoleLog.error(
                     "Không ghi được ngăn Lớp phủ: \(String(describing: error), privacy: .public)")

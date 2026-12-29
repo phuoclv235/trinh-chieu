@@ -64,7 +64,7 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .background: return String(localized: "Nền")
-        case .clip: return String(localized: "Clip/Ảnh")
+        case .clip: return String(localized: "Clip")
         case .overlay: return String(localized: "Lớp phủ")
         case .audio: return String(localized: "Âm thanh")
         }
@@ -84,7 +84,7 @@ enum MediaRoleTab: String, Sendable, CaseIterable, Identifiable {
     var hint: String {
         switch self {
         case .background: return String(localized: "Bấm là lên Nền, dưới chữ, ghim qua các trang")
-        case .clip: return String(localized: "Bấm là lên Clip/Ảnh, phủ kín trên chữ, dưới Lớp phủ")
+        case .clip: return String(localized: "Bấm là lên Clip, phủ kín trên chữ, dưới Lớp phủ")
         case .overlay: return String(localized: "Bấm là lên Lớp phủ, trên cùng; bấm lại để gỡ")
         case .audio: return String(localized: "Bấm là phát ở lớp Âm thanh; ⌥ bấm để xếp hàng")
         }
@@ -266,6 +266,44 @@ enum MediaListSelection: Hashable, Sendable {
     }
 }
 
+/// Danh sách đang chọn ở cột Danh sách phát, nhớ riêng từng ngăn (Phuoc 2026-12-29: mỗi ngăn danh sách riêng): đổi
+/// ngăn rồi quay lại thì vẫn đứng ở danh sách cũ của ngăn đó. Lưu một chuỗi `ngăn=giá trị` cách nhau bằng `;` trong
+/// cài đặt máy; ngăn chưa có thì dùng giá trị chung cũ (`live.media.list`, trước bản này).
+enum MediaListMemory {
+    static func value(_ stored: String, tab: MediaRoleTab, legacy: String) -> String {
+        entries(stored)[tab.rawValue] ?? legacy
+    }
+
+    static func setting(_ stored: String, tab: MediaRoleTab, to value: String) -> String {
+        var map = entries(stored)
+        map[tab.rawValue] = value
+        return MediaRoleTab.allCases.compactMap { tab in map[tab.rawValue].map { "\(tab.rawValue)=\($0)" } }
+            .joined(separator: ";")
+    }
+
+    static func entries(_ stored: String) -> [String: String] {
+        var map: [String: String] = [:]
+        for part in stored.split(separator: ";") {
+            let pieces = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard pieces.count == 2, MediaRoleTab(rawValue: String(pieces[0])) != nil else { continue }
+            map[String(pieces[0])] = String(pieces[1])
+        }
+        return map
+    }
+}
+
+extension MediaRoleTab {
+    /// Ngăn danh sách phát của ngăn media.
+    var playlistLayer: PlaylistLayer {
+        switch self {
+        case .background: .background
+        case .clip: .clip
+        case .overlay: .overlay
+        case .audio: .audio
+        }
+    }
+}
+
 extension MediaTarget {
     /// Lớp đích theo lớp mặc định của danh sách phát; Âm thanh và "Theo công tắc" thì `nil`.
     init?(playlistLayer: PlaylistLayer?) {
@@ -344,7 +382,7 @@ enum MediaPlaylistRules {
     static func layerLabel(_ layer: PlaylistLayer?) -> String? {
         switch layer {
         case .background: return String(localized: "Nền")
-        case .clip: return String(localized: "Clip/Ảnh")
+        case .clip: return String(localized: "Clip")
         case .overlay: return String(localized: "Lớp phủ")
         case .audio: return String(localized: "Âm thanh")
         case nil: return nil

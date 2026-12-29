@@ -17,7 +17,7 @@ enum LookLayerText {
         case .slide: return String(localized: "Trang chiếu · chỉ có một")
         case .captions: return String(localized: "Phụ đề · chỉ có một")
         case .foreground: return String(localized: "Lớp phủ · chỉ có một")
-        case .clip: return String(localized: "Clip/Ảnh · chỉ có một")
+        case .clip: return String(localized: "Clip · chỉ có một")
         }
     }
 
@@ -26,7 +26,7 @@ enum LookLayerText {
         (.slide, String(localized: "Trang chiếu"), String(localized: "chữ của trang")),
         (.captions, String(localized: "Phụ đề"), String(localized: "phụ đề phiên dịch")),
         (.background, String(localized: "Nền theo trang"), String(localized: "nền của trang đang chiếu")),
-        (.clip, String(localized: "Clip/Ảnh"), String(localized: "chỗ của Clip/Ảnh khi chiếu")),
+        (.clip, String(localized: "Clip"), String(localized: "chỗ của Clip khi chiếu")),
         (.foreground, String(localized: "Lớp phủ"), String(localized: "chỗ của Lớp phủ khi chiếu")),
     ]
 
@@ -176,7 +176,7 @@ struct LookImagePickerSheet: View {
         switch tab {
         case .overlay: return String(localized: "Lớp phủ")
         case .background: return String(localized: "Nền")
-        case .clip: return String(localized: "Clip/Ảnh")
+        case .clip: return String(localized: "Clip")
         case .audio: return String(localized: "Âm thanh")
         }
     }

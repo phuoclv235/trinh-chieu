@@ -7,7 +7,7 @@
   var KEY_SEQ = "tc.remote.seq";
   var KEY_NAME = "tc.remote.name";
   var GROUPS = [["Dạo đầu", "g-intro"], ["Điệp khúc", "g-chorus"], ["Cầu nối", "g-bridge"], ["Kết", "g-ending"], ["Câu", "g-verse"]];
-  var LAYERS = [["background", "Nền"], ["slide", "Trang chiếu"], ["zoom", "Zoom"], ["clip", "Clip/Ảnh"], ["overlay", "Lớp phủ"]];
+  var LAYERS = [["background", "Nền"], ["slide", "Trang chiếu"], ["zoom", "Zoom"], ["clip", "Clip"], ["overlay", "Lớp phủ"]];
 
   // Chữ tiếng Anh (TQ.1): máy chủ đặt <html lang="en"> khi Hệ thống dùng giao diện tiếng Anh. Khoá là câu tiếng
   // Việt; thiếu bản Anh thì giữ câu Việt. Chữ trên LED và tên đoạn nhận từ máy giữ nguyên.
@@ -16,7 +16,6 @@
       "Nền": "Background",
       "Trang chiếu": "Slides",
       "Trang": "Slides",
-      "Clip/Ảnh": "Clip/Image",
       "Lớp phủ": "Overlay",
       "Đã nối": "Connected",
       "Đang nối lại": "Reconnecting",

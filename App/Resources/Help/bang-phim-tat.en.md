@@ -11,7 +11,7 @@ Quick reference for the keys used when presenting and editing.
 | F2 / ⇧F2 | Clear Background / unpin Background |
 | F3 | Clear Slide |
 | F4 | Zoom on, off |
-| F5 | Clear Clip/Image |
+| F5 | Clear Clip |
 | F6 | Clear Overlay |
 | F7 | Clear Audio |
 | ⇧F3 to ⇧F7 | Cut the layer instantly, no fade |
