@@ -1,6 +1,6 @@
 import AppKit
-import CoreText
 import CoreModel
+import CoreText
 import SwiftUI
 
 /// Lưới trang chiếu (mẫu `design/live.html`, `.grid`): `NSCollectionView` để hàng trăm thẻ vẫn cuộn nhẹ.
