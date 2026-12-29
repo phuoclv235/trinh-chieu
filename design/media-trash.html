@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thùng rác ở khung Media · Mẫu TrinhChieu</title>
+<meta name="claude:search" content="Mẫu giao diện tối cho thùng rác media của một ứng dụng trình chiếu trên Mac. Người xem chuyển giữa các trạng thái: ngăn Thùng rác với thẻ ảnh, tên, ngày xoá, khôi phục từng tệp, chọn nhiều, xoá hẳn, thùng rác trống. Kèm bảng so sánh số bước và hai cách đặt. Giống thùng rác Finder hay Đã xoá gần đây của Ảnh.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<script>window.MOCK_STATES = [["", "Khung Media"], ["trash", "Thùng rác (A)"], ["select", "Chọn nhiều"], ["restored", "Vừa khôi phục"], ["purge", "Xoá hẳn: hỏi lại"], ["empty", "Thùng rác trống"], ["deleted", "Vừa xoá ở ngăn"], ["missing", "Thẻ Tệp đã mất"], ["pop", "So sánh: ô nổi (B)"]];</script>
+<script src="ui.js"></script>
+<style>
+/* Phuoc 2026-12-29: "Thùng rác của app nằm ở đâu?" rồi chọn A: nút Thùng rác ngay ở khung Media, có hình, tên, ngày xoá,
+   khôi phục từng tệp. Hiện tại thùng rác chỉ ở Cửa sổ › Nhật ký buổi nhóm… › Dọn media, chỉ ghi ngày và số lượng. */
+body { min-height: 100%; }
+.win { height: 100vh; }
+.top { height: 38px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 var(--sp-4); border-bottom: 1px solid var(--line); color: var(--text-3); font-size: var(--fs-12); }
+.cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
+.ghost { background: var(--bg-stage); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: var(--sp-3); padding: 52px var(--sp-4) var(--sp-4); }
+.ghost i { aspect-ratio: 16/9; border-radius: var(--r); background: #101116; box-shadow: 0 0 0 1px var(--line); }
+.ghost i:nth-child(2) { box-shadow: 0 0 0 2px var(--accent); }
+
+.pm { container: pm / inline-size; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--bg-panel); position: relative; }
+/* Một hàng đầu khung */
+.pm__head { display: flex; align-items: center; gap: var(--sp-2); padding: 10px var(--sp-4); border-bottom: 1px solid var(--line); }
+.pm__head h2 { margin: 0 6px 0 0; font: var(--fw-bold) var(--fs-16) var(--font-display); letter-spacing: -0.01em; }
+.roles { display: flex; gap: 4px; padding: 3px; border-radius: calc(var(--r) + 3px); background: var(--bg-window); border: 1px solid var(--line); min-width: 0; }
+.role { position: relative; height: 30px; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 9px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); font-size: var(--fs-13); font-weight: var(--fw-medium); white-space: nowrap; }
+.role:hover { color: var(--text); background: var(--bg-hover); }
+.role.is-on { color: var(--text); background: var(--bg-pressed); box-shadow: inset 0 -2px 0 var(--accent); }
+.role .lvl { width: 11px; color: var(--accent); }
+.role:not(.is-on) .lvl { color: var(--text-2); }
+.role__n { font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.role .kbd { height: 16px; min-width: 16px; font-size: 10.5px; }
+.role__live { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg-window); }
+.role.is-drop { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pm__tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.pm__tools .search { width: 200px; height: var(--control-h-sm); }
+@container pm (max-width: 720px) { .role .kbd, .role__n { display: none; } .pm__tools .search { display: none; } .pm__tools .sbtn { display: inline-grid !important; } }
+@container pm (max-width: 600px) { .pm__head h2 { display: none; } .role { padding: 0 8px; gap: 5px; } }
+
+/* Bảng bấm nhanh: một dải gọn, chung cho mọi ngăn */
+.qb { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: 8px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--bg-window); }
+.qb__t { font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); line-height: 1.25; }
+.qb__t span { display: block; font: var(--fs-11) var(--font-num); color: var(--text-3); font-weight: var(--fw-regular); }
+.qb__row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.qs { position: relative; aspect-ratio: 16/9; border-radius: var(--r-xs); overflow: hidden; box-shadow: 0 0 0 1px var(--line-strong); container-type: inline-size; padding: 0; border: 0; background: #0b0c0f; }
+.qs.is-live { box-shadow: 0 0 0 2px var(--accent); }
+.qs__k { position: absolute; left: 0; top: 0; z-index: 3; padding: 0 4px; border-radius: 0 0 var(--r-xs) 0; background: rgb(0 0 0 / .7); color: #fff; font: var(--fw-medium) 10px/1.5 var(--font-num); }
+.qs__r { position: absolute; right: 2px; bottom: 2px; z-index: 3; width: 14px; height: 12px; display: grid; place-items: center; border-radius: 2px; background: rgb(0 0 0 / .7); color: #fff; }
+.qs__r .lvl { width: 8px; }
+.qs--empty { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+.pm__body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 172px minmax(0, 1fr); }
+@container pm (max-width: 600px) { .pm__body { grid-template-columns: 44px minmax(0, 1fr); } .pl__name, .pl__n, .pl__h, .pl__new span { display: none; } .pl__row { justify-content: center; padding: 0; } }
+.pl { border-right: 1px solid var(--line); padding: var(--sp-3) 6px; overflow: auto; display: grid; align-content: start; gap: 2px; }
+.pl__h { font-size: var(--fs-11); color: var(--text-3); padding: 10px 8px 4px; }
+.pl__row { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--text-2); text-align: left; font-size: var(--fs-13); }
+.pl__row:hover { background: var(--bg-hover); color: var(--text); }
+.pl__row.is-on { background: var(--bg-pressed); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.pl__row svg.i { width: 14px; height: 14px; color: var(--text-3); flex: none; }
+.pl__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl__n { font: var(--fs-11) var(--font-num); color: var(--text-3); }
+.pl__row.is-zero { opacity: .45; }
+.pl__new { margin-top: 6px; color: var(--text-3); }
+
+.grid-wrap { overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-6); scrollbar-width: thin; }
+.sec { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.sec span { font-weight: var(--fw-regular); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
+.sec .lvl { width: 10px; color: var(--accent); align-self: center; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--sp-4) var(--sp-3); }
+.mgrid + .sec { margin-top: var(--sp-5); }
+.is-alpha { background: repeating-conic-gradient(#2a2c33 0 25%, #1d1f25 0 50%) 0 0 / 12px 12px; }
+.mcard__end { position: absolute; left: 4px; bottom: 6px; z-index: 3; height: 16px; padding: 0 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / .66); color: #fff; display: inline-flex; align-items: center; gap: 4px; font: var(--fs-11)/16px var(--font-num); }
+.mcard__end svg.i { width: 11px; height: 11px; }
+.icard { display: grid; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; color: inherit; }
+.icard .mcard__frame { box-shadow: 0 0 0 1px var(--line-strong); }
+.icard__sub { display: flex; align-items: center; gap: 5px; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.icard__sub i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+.sec__add { margin-left: auto; flex: none; height: 22px; padding: 0 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: none; color: var(--text-2); display: inline-flex; gap: 5px; align-items: center; font-size: var(--fs-11); }
+.sec__add svg.i { width: 11px; height: 11px; }
+.sec__add:hover { color: var(--text); background: var(--bg-hover); }
+.add { aspect-ratio: 16/9; border-radius: var(--r); border: 1px dashed var(--line-strong); background: none; color: var(--text-3); display: grid; place-items: center; font-size: var(--fs-12); }
+.add:hover { color: var(--text); border-color: var(--text-3); }
+
+.alist { display: grid; gap: 2px; }
+.arow { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); height: 42px; padding: 0 var(--sp-2); border-radius: var(--r); }
+.arow:hover { background: var(--bg-hover); }
+.arow.is-live { background: var(--accent-soft); }
+.arow.is-live .arow__n { color: var(--accent); }
+.arow__ic { width: 30px; height: 30px; border-radius: var(--r); background: var(--bg-raised); display: grid; place-items: center; color: var(--text-2); }
+.arow__n { font-size: var(--fs-13); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.arow__t { font: var(--fs-12) var(--font-num); color: var(--text-3); }
+
+.banner { margin: var(--sp-3) var(--sp-4) 0; padding: 10px 12px; border-radius: var(--r-lg); border: 1px solid var(--accent-line); background: var(--accent-soft); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; font-size: var(--fs-12); color: var(--text); line-height: 1.45; }
+.banner b { font-weight: var(--fw-semibold); }
+.banner .btn { height: 26px; }
+.drop { position: absolute; inset: 52px 8px 8px; border: 2px dashed var(--accent); border-radius: var(--r-lg); background: rgb(240 129 74 / 0.07); display: grid; place-items: center; z-index: 30; pointer-events: none; }
+.drop b { padding: 8px 14px; border-radius: var(--r); background: var(--bg-overlay); border: 1px solid var(--line-strong); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.ctx { position: absolute; z-index: 40; width: 260px; }
+.ctx .sub { position: absolute; left: calc(100% - 6px); top: 34px; width: 200px; }
+.ctx .menu button .lvl { width: 10px; }
+.ctx .menu .is-cur { color: var(--text-3); }
+.ctx .menu .is-cur::after { content: "đang ở đây"; margin-left: auto; font-size: var(--fs-11); }
+.ctx .menu .is-hot { background: var(--accent-fill); color: var(--on-accent); }
+.ghostcard { position: absolute; z-index: 45; width: 120px; pointer-events: none; transform: rotate(-3deg); opacity: .92; }
+.ghostcard .mcard__frame { display: block; box-shadow: 0 0 0 2px var(--accent), var(--shadow-pop); }
+.found { margin-top: var(--sp-5); padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-2); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.found button { height: 24px; padding: 0 8px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--text); display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-12); }
+.found .lvl { width: 9px; }
+/* ===== Thùng rác media (Phuoc chọn A 2026-12-29) ===== */
+.tbtn { position: relative; }
+.ibtn.tbtn { width: auto; padding: 0 7px; gap: 4px; display: inline-flex; align-items: center; }
+.tbtn__n { font: var(--fw-medium) var(--fs-11) var(--font-num); color: var(--text-3); }
+.tbtn.is-on .tbtn__n, .tbtn:hover .tbtn__n { color: var(--text-2); }
+.tbtn.is-on { background: var(--bg-pressed); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+/* Đầu ngăn thùng rác thay cho hàng ngăn lớp */
+.tr__head { display: flex; align-items: center; gap: var(--sp-2); padding: 10px var(--sp-4); border-bottom: 1px solid var(--line); }
+.tr__back { height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 6px; border-radius: var(--r); border: 0; background: none; color: var(--text-2); font-size: var(--fs-13); }
+.tr__back:hover { background: var(--bg-hover); color: var(--text); }
+.tr__head h2 { margin: 0; font: var(--fw-bold) var(--fs-16) var(--font-display); letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+.tr__head h2 svg.i { width: 15px; height: 15px; color: var(--text-3); }
+.tr__sub { font-size: var(--fs-12); color: var(--text-3); white-space: nowrap; }
+.tr__tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.tr__tools .search { width: 180px; height: var(--control-h-sm); }
+.tr__tools .btn { height: var(--control-h-sm); }
+@container pm (max-width: 720px) { .tr__tools .search, .tr__sub { display: none; } }
+/* Dải chọn nhiều */
+.tr__sel { display: flex; align-items: center; gap: var(--sp-2); padding: 7px var(--sp-4); border-bottom: 1px solid var(--line); background: var(--accent-soft); font-size: var(--fs-12); }
+.tr__sel b { font-weight: var(--fw-semibold); }
+.tr__sel .btn { height: 26px; }
+.tr__sel .sp { flex: 1; }
+.tr__wrap { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-6); scrollbar-width: thin; }
+.tr__day { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.tr__day span { font-weight: var(--fw-regular); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; }
+.tr__day .sec__add { margin-left: auto; }
+.mgrid + .tr__day { margin-top: var(--sp-5); }
+/* Thẻ trong thùng rác: ảnh thu nhỏ mờ bớt, vạch hạn giữ ở đáy (điểm nhấn) */
+.tcard { position: relative; display: grid; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.tcard .mcard__frame { box-shadow: 0 0 0 1px var(--line-strong); }
+.tcard .mcard__frame > .art, .tcard .mcard__frame > .ov { filter: saturate(.55) brightness(.78); transition: filter var(--dur-fast) var(--ease); }
+.tcard:hover .mcard__frame > .art, .tcard:hover .mcard__frame > .ov, .tcard.is-sel .mcard__frame > .art { filter: none; }
+.tcard.is-sel .mcard__frame { box-shadow: 0 0 0 2px var(--accent); }
+.tcard__left { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .08); z-index: 3; }
+.tcard__left i { display: block; height: 100%; width: calc(var(--p) * 100%); background: var(--text-3); }
+.tcard.is-soon .tcard__left i { background: var(--warn); }
+.tcard__chk { padding: 0; position: absolute; left: 5px; top: 5px; z-index: 4; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid rgb(255 255 255 / .7); background: rgb(0 0 0 / .45); display: grid; place-items: center; opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.tcard__chk svg.i { width: 12px; height: 12px; color: var(--on-accent); opacity: 0; }
+.tcard:hover .tcard__chk, .tr--selecting .tcard__chk { opacity: 1; }
+.tcard.is-sel .tcard__chk { opacity: 1; background: var(--accent-fill); border-color: var(--accent-fill); }
+.tcard.is-sel .tcard__chk svg.i { opacity: 1; }
+.tcard__rs { position: absolute; right: 5px; top: 5px; z-index: 4; height: 24px; padding: 0 8px 0 6px; border-radius: var(--r-xs); border: 0; background: rgb(0 0 0 / .72); color: #fff; display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-11); font-weight: var(--fw-medium); opacity: 0; transition: opacity var(--dur-fast) var(--ease); }
+.tcard__rs svg.i { width: 12px; height: 12px; }
+.tcard:hover .tcard__rs, .tcard__rs:focus-visible { opacity: 1; }
+.tcard__rs:hover { background: var(--accent-fill); color: var(--on-accent); }
+.tcard__dur { position: absolute; left: 4px; bottom: 7px; z-index: 3; height: 16px; padding: 0 5px; border-radius: var(--r-xs); background: rgb(0 0 0 / .66); color: #fff; display: inline-flex; align-items: center; gap: 4px; font: var(--fs-11)/16px var(--font-num); }
+.tcard__dur svg.i { width: 11px; height: 11px; }
+.tcard__meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-12); color: var(--text-2); }
+.tcard__meta svg.i { width: 12px; height: 12px; color: var(--text-3); flex: none; }
+.tcard__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tcard__when { display: flex; gap: 6px; font-size: var(--fs-11); color: var(--text-3); white-space: nowrap; overflow: hidden; }
+.tcard.is-soon .tcard__when b { color: var(--warn); font-weight: var(--fw-medium); }
+.tcard__when b { font-weight: var(--fw-regular); }
+.tcard__used { font-size: var(--fs-11); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; align-items: center; gap: 4px; color: var(--text-3); }
+.tcard__used svg.i { width: 10px; height: 10px; }
+/* Dòng đáy ngăn */
+.tr__foot { display: flex; align-items: center; gap: var(--sp-2); padding: 8px var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-11); color: var(--text-3); }
+.tr__foot .sp { flex: 1; }
+.lnk { border: 0; background: none; padding: 0; color: var(--text-2); font-size: var(--fs-11); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+.lnk:hover { color: var(--text); }
+.lnk--danger { color: var(--danger); text-decoration-color: currentColor; }
+/* Rỗng */
+.tr__empty { display: grid; place-items: center; align-content: center; gap: 6px; height: 100%; min-height: 320px; color: var(--text-3); font-size: var(--fs-13); text-align: center; }
+.tr__empty svg.i { width: 28px; height: 28px; color: var(--text-3); opacity: .6; margin-bottom: 6px; }
+.tr__empty b { color: var(--text-2); font-weight: var(--fw-semibold); }
+/* Thẻ "Tệp đã mất" ở ngăn thường */
+.mcard.is-missing .mcard__frame > .art { filter: grayscale(1) brightness(.5); }
+/* Hộp, ô nổi */
+.scrim { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(0 0 0 / .42); }
+.toast-host { position: absolute; }
+.dialog__list { margin: 0; padding: 8px 10px; border-radius: var(--r); background: var(--bg-window); border: 1px solid var(--line); font-size: var(--fs-12); color: var(--text-2); display: grid; gap: 3px; }
+.ctx .menu button { display: flex; align-items: center; gap: 8px; }
+.ctx .menu svg.i { width: 13px; height: 13px; color: var(--text-3); }
+.ctx .menu .is-hot svg.i { color: inherit; }
+/* Phương án B (để so): ô nổi danh sách */
+.pop { position: absolute; z-index: 50; right: 56px; top: 46px; width: 360px; padding: 6px; border-radius: var(--r-lg); border: 1px solid var(--line-strong); background: var(--bg-overlay); box-shadow: var(--shadow-pop); display: grid; gap: 2px; }
+.pop__h { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 8px; font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.pop__h span { font-size: var(--fs-11); color: var(--text-3); font-weight: var(--fw-regular); }
+.prow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 6px; border-radius: var(--r); }
+.prow:hover { background: var(--bg-hover); }
+.prow .mcard__frame { width: 64px; }
+.prow__n { font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow__w { font-size: var(--fs-11); color: var(--text-3); }
+.prow .btn { height: 24px; font-size: var(--fs-11); }
+.pop__f { padding: 8px 8px 4px; border-top: 1px solid var(--line); margin-top: 4px; font-size: var(--fs-11); color: var(--text-3); display: flex; justify-content: space-between; }
+/* Bảng so sánh dưới mẫu */
+.notes { padding: var(--sp-6) var(--sp-6) 120px; background: var(--bg-window); border-top: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-13); line-height: 1.5; }
+.notes h3 { margin: 0 0 var(--sp-3); color: var(--text); font-size: var(--fs-15); }
+.notes h3 + p { margin-top: 0; }
+.notes table { border-collapse: collapse; width: 100%; max-width: 1100px; margin: var(--sp-3) 0 var(--sp-6); font-size: var(--fs-12); }
+.notes th, .notes td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.notes th { color: var(--text); font-weight: var(--fw-semibold); }
+.notes td b { color: var(--text); }
+.notes .rec { color: var(--accent); font-weight: var(--fw-semibold); }
+.notes ul { margin: 0 0 var(--sp-5); padding-left: 18px; max-width: 900px; }
+.notes code { font-family: var(--font-num); font-size: 12px; color: var(--text); }
+
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="top"><span>Trực tiếp</span><span>·</span><span>Khung Trang chiếu bên trái giữ nguyên</span></div>
+  <div class="cols">
+    <div class="ghost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <section class="pm" id="pm" aria-label="Khung Media"></section>
+  </div>
+</div>
+<section class="notes" id="notes">
+  <h3>Thùng rác ở khung Media: việc chính, số bước, so sánh</h3>
+  <p><b>Việc chính:</b> thấy ngay tệp mình đã xoá (hình, tên, ngày) và lấy lại đúng tệp đó trong một cú bấm. Dùng thanh "Trạng thái" ở góc dưới trái để xem từng tình huống. Rê chuột lên thẻ để thấy nút Khôi phục.</p>
+  <table>
+    <tr><th>Việc</th><th>Hiện nay</th><th>Mẫu này (A)</th><th>Finder · Ảnh của Apple</th></tr>
+    <tr><td>Mở thùng rác</td><td>3 bước: Cửa sổ › Nhật ký buổi nhóm… › Dọn media, cuộn xuống</td><td><b>1 bước</b>: nút thùng rác ở đầu khung Media (có số tệp)</td><td>1 bước (Dock, thanh bên)</td></tr>
+    <tr><td>Lấy lại một tệp</td><td>Không được: chỉ khôi phục cả lần xoá, không thấy tên</td><td><b>1 bước</b>: rê chuột, bấm Khôi phục trên thẻ. Tệp về đúng ngăn cũ</td><td>2 bước (chọn, Khôi phục)</td></tr>
+    <tr><td>Lấy lại từ chỗ báo "Tệp đã mất"</td><td>Không có</td><td><b>2 bước</b>: chuột phải thẻ ở ngăn hay ở trang › Khôi phục từ thùng rác</td><td>Không có</td></tr>
+    <tr><td>Vừa xoá nhầm</td><td>⌘Z</td><td>⌘Z như cũ, thêm thông báo có nút Hoàn tác và Mở thùng rác</td><td>⌘Z</td></tr>
+  </table>
+  <h3>Hai cách đặt (đều theo hướng A bạn đã chọn)</h3>
+  <table>
+    <tr><th></th><th>A1. Ngăn Thùng rác trong khung Media <span class="rec">(mình đề xuất)</span></th><th>A2. Ô nổi danh sách gọn</th></tr>
+    <tr><td>Hình</td><td>Thẻ to như ngăn thường, nhận ra tệp ngay</td><td>Ảnh nhỏ 64 px, khó phân biệt hai nền na ná nhau</td></tr>
+    <tr><td>Nhiều tệp</td><td>Nhóm theo lần xoá, chọn nhiều, tìm theo tên</td><td>Một cột dài, quá 10 tệp là phải cuộn trong ô nổi</td></tr>
+    <tr><td>Khi đang chiếu</td><td>Không che màn Trực tiếp, chỉ thay phần lưới media; bấm ‹ Media hay Esc là về</td><td>Ô nổi che một phần lưới, bấm ra ngoài là tắt</td></tr>
+    <tr><td>Công làm</td><td>Vừa (dùng lại lưới thẻ có sẵn)</td><td>Ít hơn một chút</td></tr>
+  </table>
+  <p><b>Điểm nhấn:</b> vạch mảnh ở đáy mỗi thẻ là thời gian còn giữ (30 ngày), ngắn dần và chuyển hồng khi còn dưới 3 ngày, nên nhìn là biết tệp nào sắp mất mà không cần đọc chữ. <b>Khác mẫu thùng rác thông thường ở:</b> tệp về đúng ngăn (Nền, Clip, Lớp phủ, Âm thanh) và đúng các trang, danh sách phát đã dùng nó; thẻ còn ghi đang được chương trình nào dùng.</p>
+  <h3>Những điều sẽ làm khi code (sau khi bạn duyệt)</h3>
+  <ul>
+    <li>Lõi: khôi phục từng tệp trong một lần xoá (hiện chỉ cả lần), đọc tên, loại, thời lượng, ảnh thu nhỏ của tệp ngay trong thùng rác, xoá hẳn sớm từng tệp.</li>
+    <li>Chỗ cũ ở Nhật ký buổi nhóm › Dọn media vẫn giữ, nút "Media trong thùng rác" ở đó mở thẳng ngăn này.</li>
+    <li>Xoá hẳn luôn hỏi lại, ghi tên tệp. Khôi phục không cần hỏi, có Hoàn tác.</li>
+    <li>Đủ bản tiếng Anh cho mọi chữ mới.</li>
+  </ul>
+  <p><b>Cần xác nhận:</b> giữ 30 ngày như hiện nay, hay bạn muốn đổi được trong Cài đặt › Thư viện?</p>
+</section>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const I = (n) => TC.icon(n);
+  const lvl = (k) => { const at = { bg: 3, clip: 1, ov: 0 }[k]; return `<span class="lvl" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<i class="${i === at ? "is-me" : ""}"></i>`).join("")}</span>`; };
+  const ROLE = { bg: "Nền", clip: "Clip", ov: "Lớp phủ", audio: "Âm thanh" };
+  const LIVE_MEDIA = [
+    { role: "clip", kind: "video", name: "Phim Giáng Sinh đầu tiên", art: "warm", dur: "4:12" },
+    { role: "clip", kind: "video", name: "Đếm ngược 2 phút", art: "count", dur: "2:00" },
+    { role: "clip", kind: "image", name: "Thông báo tuần này", art: "announce" },
+    { role: "clip", kind: "video", name: "Trại hè thiếu nhi 2026", art: "dark", dur: "2:00" },
+    { role: "clip", kind: "video", name: "Lời chứng chị Hạnh", art: "cloud", dur: "5:40" },
+    { role: "clip", kind: "video", name: "Tóm tắt năm 2026", art: "sea", dur: "3:05" },
+  ];
+  // Nhóm theo lần xoá. Hôm nay 29/12/2026; giữ 30 ngày.
+  const BATCHES = [
+    { when: "Hôm nay, 16:42", how: "Xoá ở khung Media", left: 30, items: [
+      { id: "t1", role: "clip", kind: "video", name: "THE ZOO.mp4", art: "meadow", dur: "1:58", used: "Chúa Nhật 27/12" },
+    ] },
+    { when: "Hôm qua, 09:15", how: "Xoá ở khung Media", left: 29, items: [
+      { id: "t2", role: "bg", kind: "video", name: "Hạt sáng chậm", art: "dust", dur: "4:10" },
+      { id: "t3", role: "ov", kind: "image", name: "Khung tên diễn giả cũ", art: "lower" },
+    ] },
+    { when: "20/12", how: "Dọn media", left: 21, items: [
+      { id: "t4", role: "bg", kind: "image", name: "Gỗ ấm", art: "wood" },
+      { id: "t5", role: "bg", kind: "image", name: "Mặt nước tĩnh", art: "water" },
+      { id: "t6", role: "clip", kind: "image", name: "Thông báo tuần 50", art: "announce" },
+      { id: "t7", role: "audio", kind: "audio", name: "Nhạc dạo piano (bản cũ)", dur: "6:20" },
+      { id: "t8", role: "bg", kind: "video", name: "Mây trời buổi sáng 720p", art: "cloud", dur: "1:45" },
+    ] },
+    { when: "01/12", how: "Dọn media", left: 2, items: [
+      { id: "t9", role: "ov", kind: "image", name: "Biểu trưng Mùa Vọng 2025", art: "logo" },
+      { id: "t10", role: "bg", kind: "image", name: "Thập tự lúc bình minh (nháp)", art: "cross" },
+    ] },
+  ];
+  const ALL = BATCHES.flatMap((b) => b.items);
+
+  function art(m) {
+    const a = m.art;
+    if (a === "announce") return `<span class="art art-announce"><b>Thông báo</b><i></i><i></i><i></i></span>`;
+    if (a === "count") return `<span class="art art-count">2:00</span>`;
+    if (a === "lower") return `<span class="ov ov-lower"><b>Mục sư Trần Minh Đức</b><span>Diễn giả khách</span></span>`;
+    if (a === "logo") return `<span class="ov ov-logo">Mùa Vọng<br>2025</span>`;
+    if (m.kind === "audio") return `<span class="art art-audio">${[0.3, 0.6, 0.9, 0.5, 0.75, 0.4, 0.85, 0.55].map((h) => `<i style="--h:${h}"></i>`).join("")}</span>`;
+    return `<span class="art art-${a}"></span>`;
+  }
+  const kindIcon = (m) => m.kind === "video" ? "film" : m.kind === "audio" ? "song" : "photo";
+
+  function tcard(m, left, sel) {
+    const soon = left <= 3;
+    const dur = m.dur ? `<span class="tcard__dur">${I(kindIcon(m))}${m.dur}</span>` : "";
+    return `<div class="tcard${soon ? " is-soon" : ""}${sel ? " is-sel" : ""}" data-id="${m.id}">` +
+      `<span class="mcard__frame${m.role === "ov" ? " is-alpha" : ""}">${art(m)}${dur}` +
+      `<button class="tcard__chk" aria-label="Chọn ${esc(m.name)}">${I("check")}</button>` +
+      `<button class="tcard__rs" data-act="restore" aria-label="Khôi phục ${esc(m.name)}">${I("undo")}Khôi phục</button>` +
+      `<span class="tcard__left" title="Còn ${left} ngày rồi tự xoá hẳn"><i style="--p:${(left / 30).toFixed(2)}"></i></span></span>` +
+      `<span class="tcard__meta">${lvl(m.role)}<span class="tcard__name" title="${esc(m.name)}">${esc(m.name)}</span></span>` +
+      `<span class="tcard__when"><span>${ROLE[m.role]}</span><span>·</span><b>${soon ? `Còn ${left} ngày` : `Còn ${left} ngày`}</b>` +
+      `</span>` + (m.used ? `<span class="tcard__used" title="Trang trong chương trình này đang báo Tệp đã mất">${I("list")}Dùng ở ${esc(m.used)}</span>` : "") +
+      `</div>`;
+  }
+
+  function head(trashOn, count) {
+    return `<div class="pm__head"><h2>Media</h2>
+      <div class="roles" role="tablist" aria-label="Ngăn media theo lớp">
+        ${["bg", "clip", "ov", "audio"].map((k) => `<button class="role${k === "clip" ? " is-on" : ""}" role="tab">${k === "audio" ? I("song") : lvl(k)}${ROLE[k]}</button>`).join("")}
+      </div>
+      <div class="pm__tools">
+        <label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm mọi ngăn" aria-label="Tìm media ở mọi ngăn"><span class="kbd">⌘F</span></label>
+        <button class="ibtn ibtn--sm" aria-label="Nhập media vào ngăn này" data-tip="Nhập vào ngăn đang mở" data-kbd="⌘I" data-tip-pos="left" data-icon="import"></button>
+        <button class="ibtn ibtn--sm tbtn${trashOn ? " is-on" : ""}" id="open-trash" aria-label="Thùng rác, ${count} tệp" data-tip="Thùng rác: media đã xoá, giữ 30 ngày" data-tip-pos="left" data-icon="trash">${count ? `<span class="tbtn__n">${count}</span>` : ""}</button>
+        <button class="ibtn ibtn--sm" aria-label="Ẩn khung Media" data-tip="Ẩn khung Media" data-kbd="⌥⌘M" data-tip-pos="left" data-icon="x"></button>
+      </div></div>`;
+  }
+
+  function normalBody(opts) {
+    const cards = LIVE_MEDIA.map((m, i) => {
+      const missing = opts.missing && i === 3;
+      const tag = missing ? `<span class="pill pill--warn mcard__tag">Tệp đã mất</span>` : "";
+      const dur = m.dur ? `<span class="mcard__end">${I("pause")}${m.dur}</span>` : "";
+      return `<button class="mcard${missing ? " is-missing" : ""}" ${missing ? 'id="missing"' : ""}><span class="mcard__frame">${art(m)}${tag}${dur}</span>` +
+        `<span class="mcard__meta">${I(kindIcon(m))}<span class="mcard__name">${esc(m.name)}</span><span></span></span></button>`;
+    }).join("");
+    return `<div class="pm__body" style="grid-template-columns:minmax(0,1fr)"><div class="grid-wrap">
+      <div class="sec">${lvl("clip")}Clip<span>Bấm là lên Clip, phủ kín trên chữ</span></div>
+      <div class="mgrid">${cards}</div></div></div>`;
+  }
+
+  function trashBody(opts) {
+    if (opts.empty) {
+      return `<div class="tr__wrap"><div class="tr__empty">${I("trash")}<b>Thùng rác trống</b><span>Media bạn xoá sẽ nằm đây 30 ngày.</span></div></div>`;
+    }
+    const sel = new Set(opts.select ? ["t4", "t5", "t8"] : []);
+    const groups = BATCHES.map((b) => `<div class="tr__day">${esc(b.when)}<span>· ${b.how} · ${b.items.length} tệp</span>` +
+      `<button class="sec__add" data-act="restore-batch">${I("undo")}Khôi phục cả lần này</button></div>` +
+      `<div class="mgrid">${b.items.map((m) => tcard(m, b.left, sel.has(m.id))).join("")}</div>`).join("");
+    const selbar = opts.select ? `<div class="tr__sel"><b>Đã chọn 3 tệp</b><span class="sp"></span>
+      <button class="btn btn--sm" data-act="deselect">Bỏ chọn</button>
+      <button class="btn btn--sm" data-act="purge">Xoá hẳn</button>
+      <button class="btn btn--sm btn--primary" data-act="restore">${I("undo")}Khôi phục 3 tệp</button></div>` : "";
+    return selbar + `<div class="tr__wrap${opts.select ? " tr--selecting" : ""}">${groups}</div>`;
+  }
+
+  function trashHead(opts) {
+    const n = opts.empty ? 0 : ALL.length;
+    return `<div class="tr__head">
+      <button class="tr__back" id="back" aria-label="Về khung Media"><span aria-hidden="true" style="font-size:16px;line-height:1">‹</span>Media</button>
+      <h2>${I("trash")}Thùng rác</h2><span class="tr__sub">${n} tệp · tự xoá hẳn sau 30 ngày</span>
+      <div class="tr__tools">${n ? `<label class="search"><svg class="i"><use href="#i-search"/></svg><input placeholder="Tìm trong thùng rác" aria-label="Tìm trong thùng rác"></label>` : ""}
+        <button class="ibtn ibtn--sm" aria-label="Ẩn khung Media" data-tip="Ẩn khung Media" data-kbd="⌥⌘M" data-tip-pos="left" data-icon="x"></button></div></div>`;
+  }
+  function trashFoot(opts) {
+    if (opts.empty) return "";
+    return `<div class="tr__foot"><span>Khôi phục đưa tệp về đúng ngăn và các trang đã dùng nó.</span><span class="sp"></span>
+      <button class="lnk lnk--danger" data-act="purge-all">Xoá hẳn tất cả…</button></div>`;
+  }
+
+  function overlay(st) {
+    if (st === "restored") return `<div class="toast-host" style="bottom:84px"><div class="toast" role="status">${I("check")}<span>Đã khôi phục <b>THE ZOO.mp4</b> về ngăn Clip</span><button class="btn btn--sm">Hoàn tác <span class="kbd">⌘Z</span></button></div></div>`;
+    if (st === "deleted") return `<div class="toast-host" style="bottom:84px"><div class="toast" role="status">${I("trash")}<span>Đã chuyển <b>THE ZOO.mp4</b> vào thùng rác</span><button class="btn btn--sm" data-act="open">Mở thùng rác</button><button class="btn btn--sm">Hoàn tác <span class="kbd">⌘Z</span></button></div></div>`;
+    if (st === "purge") return `<div class="scrim"><div class="dialog" role="alertdialog" aria-labelledby="pt">
+      <h3 class="dialog__title" id="pt">Xoá hẳn 3 tệp khỏi máy?</h3>
+      <div class="dialog__list"><span>Gỗ ấm</span><span>Mặt nước tĩnh</span><span>Mây trời buổi sáng 720p</span></div>
+      <p class="dialog__body">Không khôi phục được nữa.</p>
+      <div class="dialog__actions"><button class="btn" data-act="cancel">Giữ lại</button><button class="btn btn--danger">Xoá hẳn 3 tệp</button></div></div></div>`;
+    if (st === "missing") return `<div class="ctx" style="right:20px;top:226px"><div class="menu" role="menu">
+      <button class="is-hot" role="menuitem">${I("undo")}Khôi phục từ thùng rác</button>
+      <button role="menuitem">${I("folder")}Tìm lại tệp…</button>
+</div></div>`;
+    if (st === "pop") {
+      const rows = ALL.slice(0, 6).map((m) => {
+        const b = BATCHES.find((x) => x.items.includes(m));
+        return `<div class="prow"><span class="mcard__frame${m.role === "ov" ? " is-alpha" : ""}">${art(m)}</span><span><div class="prow__n">${esc(m.name)}</div><div class="prow__w">${ROLE[m.role]} · ${esc(b.when)}</div></span><button class="btn btn--sm">Khôi phục</button></div>`;
+      }).join("");
+      return `<div class="pop" role="dialog" aria-label="Thùng rác"><div class="pop__h">Thùng rác <span>${ALL.length} tệp · giữ 30 ngày</span></div>${rows}<div class="pop__f"><span>Còn ${ALL.length - 6} tệp, cuộn để xem</span><button class="lnk lnk--danger">Xoá hẳn tất cả…</button></div></div>`;
+    }
+    return "";
+  }
+
+  function render() {
+    const st = document.documentElement.getAttribute("data-state") || "";
+    const inTrash = ["trash", "select", "restored", "purge", "empty"].includes(st);
+    const opts = { select: st === "select" || st === "purge", empty: st === "empty", missing: st === "missing" };
+    const pm = $("#pm");
+    pm.innerHTML = inTrash
+      ? trashHead(opts) + trashBody(opts) + trashFoot(opts) + overlay(st)
+      : head(st === "pop", ALL.length + (st === "deleted" ? 0 : 0)) + normalBody(opts) + overlay(st);
+    pm.style.display = "flex";
+    TC.fill(pm);
+  }
+  const go = (s) => { if (s) document.documentElement.setAttribute("data-state", s); else document.documentElement.removeAttribute("data-state"); document.dispatchEvent(new CustomEvent("mockstate", { detail: s })); };
+  document.addEventListener("mockstate", render);
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (!t || t.closest(".mockbar")) return;
+    if (t.id === "open-trash" || t.dataset.act === "open") return go("trash");
+    if (t.id === "back") return go("");
+    const a = t.dataset.act;
+    if (t.classList.contains("tcard__chk")) return go("select");
+    if (a === "restore" || a === "restore-batch") return go("restored");
+    if (a === "deselect" || a === "cancel") return go(a === "cancel" ? "select" : "trash");
+    if (a === "purge" || a === "purge-all") return go("purge");
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") go(""); });
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest("#missing")) { e.preventDefault(); go("missing"); } });
+  const ready = (f) => document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", f) : f();
+  ready(() => { if (!document.documentElement.hasAttribute("data-state")) go("trash"); else render(); });
+})();
+</script>
+</body>
+</html>
