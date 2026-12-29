@@ -2,23 +2,20 @@ import AppKit
 import CoreModel
 import SwiftUI
 
-/// Ô "Lớp đang lên màn" của dải màn hình (T1.20, làm lại ở T1.25 phương án A "hàng có hình"). Dòng đầu tóm một câu
-/// "4 lớp đang lên · tiếng: Clip". Âm thanh ở hàng đầu, một vạch, rồi các lớp hình đúng thứ tự chồng từ trên xuống:
-/// Lớp phủ, Clip, Zoom, Trang chiếu, Nền. Thu gọn theo phương án C "hai cỡ hàng" (Phuoc chọn 2026-12-16, mẫu
-/// `design/layer-compact.html`): hàng có nội dung cao 34, nhãn lớp có màu, hình nhỏ 48 × 27, một dòng "tên lớp · nội
-/// dung", thời gian còn lại, nút Tạm dừng, Phát lại, ghim, nút xoá kèm phím; hàng trống chỉ cao 20, một dòng mờ kèm
-/// phím, vẫn đúng chỗ. "Xoá tất cả F1" nằm ở đầu ô. Phím đi từ lớp dưới lên: F2 Nền, F3 Trang chiếu, F4 Zoom, F5 Clip,
-/// F6 Lớp phủ, F7 Âm thanh. Hàng trống: bấm vào mở đúng ngăn Media; thả media lên hàng Lớp phủ, Clip, Nền để đưa lên
-/// lớp đó.
-///
-/// Dải trên cùng phương án B (Phuoc 2026-12-20, mẫu `design/top-band-layout.html`): hàng tách rời, mỗi hàng bo góc
-/// riêng; hàng trống không chữ "Trống", chỉ một vạch mảnh; nút xoá "✕ F5" to 50 × 22 cho dễ bấm; dải tua clip
-/// (`showsTransport`) nằm ở đáy ô thay vì dưới khung LED, để khung LED cao hết ô.
+/// Ô "Lớp đang lên màn" của dải màn hình (T1.20, T1.25). Làm gọn 2026-12-29 (Phuoc duyệt mẫu
+/// `design/layer-bar-tidy.html` phương án A): ô rộng 260; sáu dòng Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền chia
+/// đều chiều cao ô (26–48 điểm, thấp hơn thì cuộn), cách nhau 4, không vạch kẻ. Mỗi dòng: nhãn lớp có màu, tên lớp,
+/// hình nhỏ, giờ còn lại (lớp đang phát), ghim nền, nút xoá to 48 × 28 kèm phím, rê chuột thì đỏ. Không ghi tên tệp
+/// (có khi rê chuột). Lớp không chiếu thì cả dòng mờ; dòng đang chạy có sóng nhẹ như Chương trình (`LiveRowSweep`),
+/// tạm dừng thì dải đứng. Thanh tua nằm trên đáy khung LED (``LEDTransportOverlay``); bấm dòng đang chạy để chọn lớp
+/// tua, lớp đang tua có viền cam. Phím đi từ lớp dưới lên: F2 Nền, F3 Trang chiếu, F4 Zoom, F5 Clip, F6 Lớp phủ,
+/// F7 Âm thanh; "Xoá tất cả F1" ở đầu ô. Dòng trống: bấm vào mở đúng ngăn Media; thả media lên dòng Lớp phủ, Clip,
+/// Nền để đưa lên lớp đó.
 struct LayerBar: View {
-    /// Hàng thấp (cửa sổ hẹp hơn 1700).
+    /// Cửa sổ hẹp hơn 1700 (giữ cho chỗ gọi; dòng nay giãn theo chiều cao ô nên không cần cỡ riêng).
     var compact = false
-    /// Dải tua clip ở đáy ô (dải màn hình trên cùng).
-    var showsTransport = false
+    /// Tô dòng của lớp mà thanh tua trên khung LED đang điều khiển, bấm dòng đang chạy để chọn lớp tua.
+    var tracksTransport = false
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.media.tab") private var mediaTab = MediaRoleTab.background.rawValue
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
@@ -26,17 +23,31 @@ struct LayerBar: View {
     /// Đã đọc thông báo "Phím lớp đã đổi" (T1.25, hiện một lần sau khi cập nhật).
     @AppStorage("live.layerKeysNotice.t125") private var keysNoticeSeen = false
     @State private var showsKeyTable = false
-    /// Bề rộng thật của ô (đo lại khi dải đổi cỡ): hẹp thì hàng bỏ hình nhỏ và nút Phát lại, đầu ô bỏ câu tóm tắt.
-    @State private var width: CGFloat = 330
+    /// Bề rộng thật của ô (đo lại khi dải đổi cỡ): hẹp thì đầu ô gọn chữ, rất hẹp thì dòng bỏ hình nhỏ.
+    @State private var width: CGFloat = Self.cellWidth
 
-    /// Dưới bề rộng này hàng có nội dung bỏ nút Phát lại (vẫn có ở chuột phải thẻ media), đầu ô gọn tên và nút
-    /// Xoá tất cả, để tên nội dung còn chỗ (lỗi 0.9.15: giờ còn lại bị gãy dòng ở cửa sổ dưới 1700).
-    static let narrowWidth: CGFloat = 300
-    /// Dưới bề rộng này bỏ luôn hình nhỏ.
-    static let tightWidth: CGFloat = 270
+    /// Bề rộng ô Lớp ở dải màn hình (Phuoc 2026-12-29, mẫu `design/layer-bar-tidy.html`): 260 thay 330, thanh tua
+    /// chuyển lên đáy khung LED.
+    static let cellWidth: CGFloat = 260
+    /// Dưới bề rộng này đầu ô chỉ ghi "Lớp", nút Xoá tất cả chỉ còn ✕ F1.
+    static let narrowWidth: CGFloat = 250
+    /// Dưới bề rộng này dòng bỏ hình nhỏ.
+    static let tightWidth: CGFloat = 220
+    /// Sáu dòng chia đều chiều cao ô (Phuoc 2026-12-29 "giãn chiều cao tương ứng theo chiều cao khung"), trong
+    /// khoảng này; thấp hơn mức nhỏ nhất thì cuộn.
+    static let rowMinHeight: CGFloat = 26
+    static let rowMaxHeight: CGFloat = 48
+    static let rowGap: CGFloat = 4
+    static let rowCount: CGFloat = 6
 
     private var isNarrow: Bool { width < Self.narrowWidth }
     private var isTight: Bool { width < Self.tightWidth }
+
+    /// Chiều cao mỗi dòng khi chia đều `available` cho sáu dòng.
+    static func rowHeight(available: CGFloat) -> CGFloat {
+        let even = (available - Self.rowGap * (Self.rowCount - 1)) / Self.rowCount
+        return min(Self.rowMaxHeight, max(Self.rowMinHeight, even.rounded(.down)))
+    }
 
     var body: some View {
         let summary = LayerBarSummary(environment: environment)
@@ -57,38 +68,15 @@ struct LayerBar: View {
             if !keysNoticeSeen {
                 keysNotice
             }
-            ScrollView {
-                VStack(spacing: 3) {
-                    LayerRow(
-                        kind: .audio, item: summary.audio, keys: "F7",
-                        clearHelp: String(localized: "Tắt tiếng media đang phát"),
-                        compact: compact, narrow: isNarrow, tight: isTight, onOpenEmpty: openAction(.audio),
-                        onPause: summary.audioIsOwnTrack ? { _ = environment.toggleAudioPause() } : nil,
-                        onRestart: summary.audioIsOwnTrack ? { _ = environment.send(.seekAudio(to: 0)) } : nil,
-                        onClear: { environment.clearAudio() },
-                        isTransportActive: showsTransport && environment.activeTransport?.layer == .audio)
-                    Rectangle().fill(Palette.line).frame(height: 1).padding(.vertical, 1)
-                    mediaRow(
-                        .overlay, summary.overlay, target: .overlay, keys: "F6",
-                        clearHelp: String(localized: "Xoá lớp phủ"))
-                    mediaRow(
-                        .clip, summary.clip, target: .clip, keys: "F5", clearHelp: String(localized: "Xoá lớp Clip")
-                    )
-                    row(.zoom, summary.zoom, keys: "F4", clearHelp: String(localized: "Gỡ Zoom khỏi màn")) {
-                        clearZoom()
-                    }
-                    row(.slide, summary.slide, keys: "F3", clearHelp: String(localized: "Xoá lớp chữ")) {
-                        environment.clearLayerFromButton(.slide)
-                    }
-                    mediaRow(
-                        .background, summary.background, target: .background, keys: "F2",
-                        clearHelp: String(localized: "Xoá lớp nền"),
-                        isPinned: summary.backgroundPinned)
+            GeometryReader { proxy in
+                let height = Self.rowHeight(available: proxy.size.height)
+                let needed = height * Self.rowCount + Self.rowGap * (Self.rowCount - 1)
+                let rows = VStack(spacing: Self.rowGap) { rowStack(summary, height: height) }
+                if needed > proxy.size.height + 0.5 {
+                    ScrollView { rows }.scrollIndicators(.never)
+                } else {
+                    rows
                 }
-            }
-            .scrollIndicators(.never)
-            if showsTransport {
-                ClipTransportStrip()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -99,29 +87,67 @@ struct LayerBar: View {
         }
     }
 
-    /// "Xoá tất cả F1" nhỏ ở đầu ô (phương án C: bỏ hàng nút riêng ở đáy).
+    /// Sáu dòng, từ trên xuống: Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền (cách đều, không vạch kẻ).
+    @ViewBuilder private func rowStack(_ summary: LayerBarSummary, height: CGFloat) -> some View {
+        LayerRow(
+            kind: .audio, item: summary.audio, keys: "F7",
+            clearHelp: String(localized: "Tắt tiếng media đang phát"),
+            height: height, tight: isTight, onOpenEmpty: openAction(.audio),
+            onSelect: summary.audioIsOwnTrack ? selectAction(.audio) : nil,
+            onClear: { environment.clearAudio() },
+            isTransportActive: isActive(.audio))
+        mediaRow(
+            .overlay, summary.overlay, target: .overlay, keys: "F6",
+            clearHelp: String(localized: "Xoá lớp phủ"), height: height)
+        mediaRow(
+            .clip, summary.clip, target: .clip, keys: "F5", clearHelp: String(localized: "Xoá lớp Clip"),
+            height: height)
+        row(.zoom, summary.zoom, keys: "F4", clearHelp: String(localized: "Gỡ Zoom khỏi màn"), height: height) {
+            clearZoom()
+        }
+        row(.slide, summary.slide, keys: "F3", clearHelp: String(localized: "Xoá lớp chữ"), height: height) {
+            environment.clearLayerFromButton(.slide)
+        }
+        mediaRow(
+            .background, summary.background, target: .background, keys: "F2",
+            clearHelp: String(localized: "Xoá lớp nền"), height: height,
+            isPinned: summary.backgroundPinned)
+    }
+
+    private func isActive(_ layer: TransportLayer) -> Bool {
+        tracksTransport && environment.activeTransport?.layer == layer
+    }
+
+    /// Bấm dòng đang chạy: thanh tua trên khung LED chuyển sang lớp này (chỉ khi lớp đó tua được).
+    private func selectAction(_ layer: TransportLayer) -> (() -> Void)? {
+        guard tracksTransport else { return nil }
+        let environment = environment
+        return {
+            if environment.transportInfos.contains(where: { $0.layer == layer }) {
+                environment.transportChoice = layer
+            }
+        }
+    }
+
+    /// "Xoá tất cả F1" ở đầu ô; rê chuột thì đỏ như nút xoá từng dòng (Phuoc 2026-12-29).
     private func clearAllButton(_ summary: LayerBarSummary) -> some View {
         Button {
             environment.send(.clearAll)
         } label: {
             HStack(spacing: 5) {
                 if isNarrow {
-                    Image(systemName: "xmark").font(.system(size: 8, weight: .semibold))
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                 } else {
                     Text("Xoá tất cả")
                 }
-                KeyCap(keys: "F1", bare: true)
+                Text(verbatim: "F1").font(.system(size: 11, weight: .semibold, design: .monospaced))
             }
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(summary.hasAnything ? Palette.text2 : Palette.textDisabled)
-            .padding(.horizontal, 7)
-            .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-            .contentShape(Rectangle())
+            .padding(.horizontal, 8)
+            .frame(height: 24)
             .fixedSize()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ClearButtonStyle(enabled: summary.hasAnything))
         .disabled(!summary.hasAnything)
         .help(Text("Xoá mọi lớp khỏi đầu ra chính (F1)"))
         .accessibilityLabel(Text("Xoá tất cả"))
@@ -179,7 +205,10 @@ struct LayerBar: View {
                 let strong = { (text: String) in
                     Text(verbatim: text).fontWeight(.medium).foregroundStyle(Palette.text2)
                 }
-                let sound = summary.soundSource.map { Text(" · tiếng ") + strong($0) } ?? Text(verbatim: "")
+                let sound =
+                    isNarrow
+                    ? Text(verbatim: "")
+                    : (summary.soundSource.map { Text(" · tiếng ") + strong($0) } ?? Text(verbatim: ""))
                 strong(UIText.s("%@ lớp", "\(count)")) + sound
             } else {
                 Text("Trống")
@@ -192,29 +221,32 @@ struct LayerBar: View {
     }
 
     private func row(
-        _ kind: LayerTagKind, _ item: LayerItem?, keys: String, clearHelp: String, onClear: @escaping () -> Void
+        _ kind: LayerTagKind, _ item: LayerItem?, keys: String, clearHelp: String, height: CGFloat,
+        onClear: @escaping () -> Void
     ) -> LayerRow {
         LayerRow(
-            kind: kind, item: item, keys: keys, clearHelp: clearHelp, compact: compact, narrow: isNarrow,
-            tight: isTight,
+            kind: kind, item: item, keys: keys, clearHelp: clearHelp, height: height, tight: isTight,
             onOpenEmpty: openAction(kind), onClear: onClear)
     }
 
     private func mediaRow(
         _ kind: LayerTagKind, _ item: LayerItem?, target: MediaTarget, keys: String, clearHelp: String,
-        isPinned: Bool = false
+        height: CGFloat, isPinned: Bool = false
     ) -> LayerRow {
         let layer = kind.layer ?? .background
+        let transport: TransportLayer =
+            switch target {
+            case .clip: .clip
+            case .overlay: .overlay
+            case .background: .background
+            }
         return LayerRow(
-            kind: kind, item: item, keys: keys, clearHelp: clearHelp, compact: compact, narrow: isNarrow,
-            tight: isTight,
+            kind: kind, item: item, keys: keys, clearHelp: clearHelp, height: height, tight: isTight,
             dropTarget: target,
             isPinned: isPinned, onUnpin: { _ = environment.unpinBackground() }, onOpenEmpty: openAction(kind),
-            onPause: environment.canPauseMedia(on: target) ? { _ = environment.toggleMediaPause(on: target) } : nil,
-            onRestart: { _ = environment.restartMedia(on: target) },
-            onEndAction: { environment.setLayerEndAction(layer, $0) },
+            onSelect: selectAction(transport),
             onClear: { environment.clearLayerFromButton(layer) },
-            isTransportActive: showsTransport && environment.activeTransport?.layer.mediaTarget == target)
+            isTransportActive: isActive(transport))
     }
 
     /// Hàng trống bấm vào: mở đúng ngăn Media của lớp; lớp Zoom mở ngăn Nguồn vào. Trang chiếu thì không làm gì.
@@ -504,42 +536,38 @@ struct LayerItem: Equatable {
     }
 }
 
-/// Một hàng của ô Lớp (mẫu `design/live-glance.html`, `.lr`): nhãn lớp, hình nhỏ, tên lớp và nội dung, thời gian
-/// còn lại, nút. Hàng có nội dung: nền cửa sổ, viền đậm. Hàng trống: không nền, khung hình gạch đứt có dấu cộng, chữ
-/// mờ. Không có vạch trái hay kiểu nổi (Phuoc 2026-12-15).
+/// Một hàng của ô Lớp (mẫu `design/layer-bar-tidy.html`, Phuoc duyệt 2026-12-29): nhãn lớp, tên lớp, hình nhỏ, giờ
+/// còn lại, nút xoá. Không ghi tên tệp (có khi rê chuột). Lớp không chiếu thì cả dòng mờ; dòng đang chạy có sóng nhẹ
+/// như Chương trình. Nút tạm dừng, phát lại, "khi phát hết" nằm ở thanh tua trên khung LED. Không có vạch trái hay
+/// kiểu nổi (Phuoc 2026-12-15).
 struct LayerRow: View {
     let kind: LayerTagKind
     let item: LayerItem?
     let keys: String
     let clearHelp: String
-    var compact = false
-    /// Ô hẹp: bỏ nút Phát lại (``LayerBar/narrowWidth``).
-    var narrow = false
-    /// Ô rất hẹp: bỏ cả hình nhỏ (``LayerBar/tightWidth``).
+    /// Mọi dòng cao bằng nhau, chia đều chiều cao ô (``LayerBar/rowHeight(available:)``), dòng trống cũng vậy.
+    var height: CGFloat = LayerBar.rowMinHeight
+    /// Ô rất hẹp: bỏ hình nhỏ (``LayerBar/tightWidth``).
     var tight = false
     var dropTarget: MediaTarget?
     var isPinned = false
     var onUnpin: (() -> Void)?
     /// Bấm vào hàng trống.
     var onOpenEmpty: (() -> Void)?
-    var onPause: (() -> Void)?
-    var onRestart: (() -> Void)?
-    /// Đổi ý tại chỗ Khi phát hết (T1.19 PR 3); `nil` ở hàng không có video ghim.
-    var onEndAction: ((EndAction?) -> Void)?
+    /// Bấm vào dòng đang chạy: chọn lớp cho thanh tua trên khung LED.
+    var onSelect: (() -> Void)?
     let onClear: () -> Void
-    /// Lớp đang được dải tua điều khiển: tô đỏ cam, viền cam (Phuoc 2026-12-20 "Tô dòng đang active để rõ hơn").
+    /// Lớp đang được thanh tua điều khiển: viền cam (Phuoc 2026-12-20 "Tô dòng đang active để rõ hơn").
     var isTransportActive = false
     @State private var isDropTargeted = false
-    @State private var picksCue = false
 
-    /// Đỏ cam đầu dải tô, cùng tông dòng đang chạy ở Chương trình.
-    static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
+    /// Lớp không chiếu: cả dòng mờ (Phuoc 2026-12-29 "Nếu lớp đang không chiếu thì mờ").
+    static let emptyOpacity: Double = 0.42
 
-    /// Hàng có nội dung 28 (26 khi cửa sổ hẹp); hàng trống 20 (phương án C; thấp lại 20/12 để chừa chỗ dải tua clip).
-    static let filledHeight: CGFloat = 28
-    static let emptyHeight: CGFloat = 20
-    private var height: CGFloat { item == nil ? Self.emptyHeight : (compact ? 26 : Self.filledHeight) }
-    private var thumbSize: CGSize { compact ? CGSize(width: 36, height: 20) : CGSize(width: 40, height: 22) }
+    private var thumbSize: CGSize {
+        let thumbHeight = min(24, max(16, height - 14))
+        return CGSize(width: (thumbHeight * 16 / 9).rounded(), height: thumbHeight)
+    }
 
     /// Lớp hình mờ dần khi xoá (TD.3); lớp Âm thanh có đường mờ riêng.
     private var clearHelpText: String {
@@ -547,8 +575,21 @@ struct LayerRow: View {
             ? "\(clearHelp) (\(keys))" : UIText.s("%@ (%@). Mờ dần; giữ ⇧ khi bấm: cắt ngay", "\(clearHelp)", "\(keys)")
     }
 
+    /// Tên tệp không ghi trên dòng (Phuoc 2026-12-29 "bỏ tên file"): rê chuột thì hiện ở đây.
     private var rowHelp: String {
-        if let item { return "\(kind.title): \(item.text)" }
+        if let item {
+            var text = "\(kind.title): \(item.text)"
+            if let end = item.end, end.ended {
+                text +=
+                    " · "
+                    + (end.cueMissing
+                        ? String(localized: "Mất đích · giữ khung cuối") : String(localized: "Đã hết · giữ khung cuối"))
+            }
+            if onSelect != nil, item.playback != nil {
+                text += " · " + String(localized: "Bấm để tua lớp này")
+            }
+            return text
+        }
         switch kind {
         case .slide: return String(localized: "Lớp Trang chiếu đang trống")
         case .zoom: return String(localized: "Lớp Zoom đang trống. Bấm F4 để đưa Zoom lên")
@@ -560,29 +601,30 @@ struct LayerRow: View {
 
     var body: some View {
         let isOn = item != nil
+        let playback = item?.playback
+        let ended = item?.end?.ended == true
+        let isRunning = playback != nil && playback?.pausedAt == nil && !ended
         Group {
             if isOn { filled } else { empty }
         }
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-        // Mỗi hàng một khối bo góc riêng, cách nhau 3 (Phuoc 2026-12-20 "Tách dòng ra, không để dính nhau").
+        // Mỗi hàng một khối bo góc riêng (Phuoc 2026-12-20 "Tách dòng ra, không để dính nhau").
         .background {
             ZStack {
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .fill(isOn ? Palette.bgWindow : Palette.bgWindow.opacity(0.4))
-                if isOn && isTransportActive {
-                    LinearGradient(
-                        stops: [
-                            .init(color: Self.redOrange.opacity(0.26), location: 0),
-                            .init(color: Palette.accent.opacity(0.14), location: 0.7),
-                            .init(color: Palette.accent.opacity(0.06), location: 1),
-                        ], startPoint: .leading, endPoint: .trailing
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+                if isRunning {
+                    // Đang chạy: sóng nhẹ như dòng đang chạy ở Chương trình (Phuoc 2026-12-29).
+                    LiveRowSweep()
+                } else if playback != nil {
+                    // Tạm dừng hay đã hết: dải đứng yên, không sóng.
+                    LiveRowSweep.still
                 }
             }
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
         }
         .overlay(alignment: .bottom) {
-            if let playback = item?.playback {
+            if let playback {
                 ProgressStripe(playback: playback)
             }
         }
@@ -593,12 +635,17 @@ struct LayerRow: View {
                     isDropTargeted
                         ? Palette.accent
                         : (isOn && isTransportActive
-                            ? Palette.accent.opacity(0.6) : (isOn ? Palette.lineStrong : Palette.line)),
+                            ? Palette.accent : (isOn ? Palette.lineStrong : Palette.line)),
                     lineWidth: 1)
         )
+        .opacity(isOn || isDropTargeted ? 1 : Self.emptyOpacity)
         .contentShape(Rectangle())
         .onTapGesture {
-            if !isOn { onOpenEmpty?() }
+            if !isOn {
+                onOpenEmpty?()
+            } else if playback != nil {
+                onSelect?()
+            }
         }
         .help(Text(verbatim: rowHelp))
         .modifier(MediaDropModifier(target: dropTarget, isTargeted: $isDropTargeted))
@@ -606,26 +653,20 @@ struct LayerRow: View {
         .accessibilityLabel(Text(verbatim: rowHelp))
     }
 
-    /// Hàng trống 20 px: nhãn lớp mờ, tên lớp, một vạch mảnh thay chữ "Trống" (Phuoc 2026-12-20 "Không để chữ"),
-    /// phím mờ ở mép phải.
+    /// Hàng trống: nhãn lớp, tên lớp, phím ở mép phải; cả dòng mờ (``emptyOpacity``).
     private var empty: some View {
-        HStack(spacing: 8) {
-            LayerTag(kind: kind, size: 14, dimmed: true)
-                .frame(width: 20, height: 16)
+        HStack(spacing: 6) {
+            LayerTag(kind: kind, size: 15, dimmed: false)
+                .frame(width: 18, height: 18)
             Text(verbatim: kind.title)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(Palette.text3)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text2)
                 .layoutPriority(1)
-            RoundedRectangle(cornerRadius: 1)
-                .fill(Palette.lineStrong)
-                .frame(width: 10, height: 2)
-                .help(Text(verbatim: kind == .audio ? "Không phát" : "Trống"))
-                .accessibilityLabel(Text(verbatim: kind == .audio ? "Không phát" : "Trống"))
             Spacer(minLength: 4)
             Text(verbatim: keys)
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(Palette.textDisabled)
-                .frame(minWidth: 46)
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Palette.text3)
+                .frame(minWidth: ClearButtonStyle.minWidth)
                 .accessibilityHidden(true)
         }
         .lineLimit(1)
@@ -633,121 +674,59 @@ struct LayerRow: View {
         .padding(.trailing, 4)
     }
 
-    /// Hàng có nội dung 28 px: nhãn lớp, hình 40 × 22, một dòng "tên lớp · nội dung", giờ còn lại, nút.
+    /// Hàng có nội dung: nhãn lớp, tên lớp, hình nhỏ, giờ còn lại (lớp đang phát), ghim nền, nút xoá to.
     private var filled: some View {
-        let paused = item?.playback?.pausedAt != nil
-        return HStack(spacing: 8) {
+        HStack(spacing: 5) {
             LayerTag(kind: kind, size: 16, dimmed: false)
-                .frame(width: 20, height: 20)
+                .frame(width: 18, height: 18)
+            Text(verbatim: kind.title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .layoutPriority(2)
             if !tight {
                 LayerRowThumb(kind: kind, thumb: item?.thumb, isOn: true)
                     .frame(width: thumbSize.width, height: thumbSize.height)
+                    .padding(.leading, 2)
             }
-            // Thiếu chỗ thì tên nội dung cắt trước, rồi tên lớp; giờ và nút không bao giờ bị ép.
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: kind.title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Palette.text)
-                    .layoutPriority(1)
-                Text(verbatim: item?.text ?? "")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Palette.text2)
-                    .truncationMode(.tail)
-            }
-            .lineLimit(1)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(-1)
-            HStack(spacing: 2) {
-                if let playback = item?.playback {
-                    if let end = item?.end, let onEndAction {
-                        LayerEndActionMenu(end: end, onChange: onEndAction) { picksCue = true }
-                            .sheet(isPresented: $picksCue) {
-                                CuePickerSheet(
-                                    sourceID: nil, title: String(localized: "Hết lần phát này thì phát tiếp")
-                                ) { target in
-                                    onEndAction(.cue(target))
-                                }
-                            }
-                    }
-                    if let end = item?.end, end.ended {
-                        Text(
-                            verbatim: end.cueMissing
-                                ? String(localized: "Mất đích · giữ khung cuối")
-                                : String(localized: "Đã hết · giữ khung cuối")
-                        )
-                        .font(.system(size: 11, weight: .medium))
+            Spacer(minLength: 2)
+            if let playback = item?.playback {
+                if let end = item?.end, end.ended {
+                    Text("Hết")
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(end.cueMissing ? Palette.late : Palette.text2)
-                        .lineLimit(1)
                         .fixedSize()
-                        .padding(.trailing, 2)
-                    } else {
-                        if let end = item?.end, !narrow {
-                            EndCountdown(playback: playback, end: end)
-                        }
-                        RemainingClock(playback: playback)
-                            .padding(.trailing, 2)
-                    }
-                    if let onPause {
-                        iconButton(
-                            systemImage: paused ? "play.fill" : "pause.fill",
-                            help: paused ? String(localized: "Phát tiếp") : String(localized: "Tạm dừng"),
-                            action: onPause)
-                    }
-                    if let onRestart, !narrow {
-                        iconButton(
-                            systemImage: "arrow.counterclockwise", help: String(localized: "Phát lại từ đầu"),
-                            action: onRestart)
-                    }
+                } else {
+                    RemainingClock(playback: playback)
                 }
-                if let onUnpin, isPinned {
-                    Button(action: onUnpin) {
-                        Image(systemName: "pin.fill")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(Palette.accent)
-                            .frame(width: 24, height: 24)
-                            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.accentSoft))
-                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine, lineWidth: 1))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
-                    .accessibilityLabel(Text("Cho nền trở về theo trang"))
-                }
-                Button(action: onClear) {
-                    // Nút xoá to 46 × 22 thay chỗ phím (Phuoc 2026-12-20 "đừng nhỏ quá để thuận lợi bấm").
-                    HStack(spacing: 4) {
-                        Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
-                        Text(verbatim: keys).font(.system(size: 11, weight: .medium, design: .monospaced))
-                    }
-                    .foregroundStyle(Palette.text)
-                    .padding(.horizontal, 6)
-                    .frame(minWidth: 46, minHeight: 22)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgWindow))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-                    .contentShape(Rectangle())
+            }
+            if let onUnpin, isPinned {
+                Button(action: onUnpin) {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.leading, 2)
-                .help(Text(verbatim: clearHelpText))
-                .accessibilityLabel(Text(verbatim: clearHelp))
+                .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
+                .accessibilityLabel(Text("Cho nền trở về theo trang"))
             }
-            .fixedSize()
+            Button(action: onClear) {
+                // Nút xoá to 48 × 28, rê chuột thì đỏ (Phuoc 2026-12-29 "Các nút clear to, dễ bấm", "hover lên màu đỏ").
+                HStack(spacing: 4) {
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
+                    Text(verbatim: keys).font(.system(size: 12, weight: .semibold, design: .monospaced))
+                }
+                .padding(.horizontal, 6)
+                .frame(minWidth: ClearButtonStyle.minWidth, minHeight: min(28, height - 6))
+            }
+            .buttonStyle(ClearButtonStyle(enabled: true))
+            .help(Text(verbatim: clearHelpText))
+            .accessibilityLabel(Text(verbatim: clearHelp))
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
-    }
-
-    private func iconButton(systemImage: String, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Palette.text2)
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(Text(verbatim: help))
-        .accessibilityLabel(Text(verbatim: help))
     }
 
     /// "1:42".
@@ -757,8 +736,40 @@ struct LayerRow: View {
     }
 }
 
+/// Nút xoá lớp (dòng) và Xoá tất cả: nền tối viền thường; rê chuột thì nền đỏ chữ trắng (Phuoc 2026-12-29).
+struct ClearButtonStyle: ButtonStyle {
+    let enabled: Bool
+    static let minWidth: CGFloat = 48
+
+    func makeBody(configuration: Configuration) -> some View {
+        ClearButtonBody(configuration: configuration, enabled: enabled)
+    }
+
+    private struct ClearButtonBody: View {
+        let configuration: ButtonStyleConfiguration
+        let enabled: Bool
+        @State private var isHovered = false
+
+        var body: some View {
+            let hot = enabled && (isHovered || configuration.isPressed)
+            configuration.label
+                .foregroundStyle(enabled ? (hot ? Palette.onDanger : Palette.text) : Palette.textDisabled)
+                .background(
+                    RoundedRectangle(cornerRadius: 5).fill(
+                        hot ? Palette.dangerFill.opacity(configuration.isPressed ? 0.8 : 1) : Palette.bgWindow)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 5).strokeBorder(
+                        hot ? Palette.danger : Palette.lineStrong, lineWidth: 1)
+                )
+                .contentShape(Rectangle())
+                .onHover { isHovered = $0 }
+        }
+    }
+}
+
 /// Mười giây cuối của lần phát không lặp: nói trước việc sắp xảy ra ("rồi giữ khung cuối", "rồi → Nền chào mừng").
-private struct EndCountdown: View {
+struct EndCountdown: View {
     let playback: LayerItem.Playback
     let end: LayerItem.EndState
 
@@ -796,7 +807,7 @@ private struct EndCountdown: View {
     }
 }
 
-/// Thời gian còn lại cỡ 14 trên một dòng; tạm dừng thì vàng chanh (di chuột thấy "tạm dừng").
+/// Thời gian còn lại cỡ 12 trên một dòng; tạm dừng thì vàng chanh (di chuột thấy "tạm dừng").
 private struct RemainingClock: View {
     let playback: LayerItem.Playback
 
@@ -804,7 +815,7 @@ private struct RemainingClock: View {
         let paused = playback.pausedAt != nil
         // Vẽ trong Canvas trên chỗ cố định: đổi chữ mỗi giây không dàn lại cửa sổ (xem `TickingText`).
         TickingText(
-            interval: 1, font: TickingText.mono(14, .medium),
+            interval: 1, font: TickingText.mono(12, .medium),
             color: paused ? Palette.late : Palette.text,
             widthSample: TickingText.digitSample(
                 LayerRow.clock(playback.duration.isFinite ? min(max(playback.duration, 600), 359_999) : 600))

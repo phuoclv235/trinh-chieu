@@ -74284,6 +74284,50 @@
         }
       }
     },
+    "Bấm để tua lớp này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to scrub this layer"
+          }
+        }
+      }
+    },
+    "Hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended"
+          }
+        }
+      }
+    },
+    "Tua lớp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrub %@ layer"
+          }
+        }
+      }
+    },
+    "Tua lớp %@ · %@ · còn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrub %1$@ layer · %2$@ · %3$@ left"
+          }
+        }
+      }
+    },
     "%@, phần tiếp": {
       "extractionState": "manual",
       "localizations": {
