@@ -35,7 +35,7 @@ import Foundation
             let verb =
                 switch layer {
                 case .background: String(localized: "Đổi nền thành")
-                case .clip: String(localized: "Đổi lớp Clip/Ảnh thành")
+                case .clip: String(localized: "Đổi lớp Clip thành")
                 default: String(localized: "Đổi lớp phủ thành")
                 }
             guard let name = environment.library?.media[media]?.originalName else {
@@ -203,7 +203,7 @@ import Foundation
         case .background: return String(localized: "lớp Nền")
         case .slide: return String(localized: "chữ")
         case .zoom: return String(localized: "lớp Zoom")
-        case .clip: return String(localized: "lớp Clip/Ảnh")
+        case .clip: return String(localized: "lớp Clip")
         case .overlay: return String(localized: "lớp phủ")
         case .message: return String(localized: "thông báo")
         case .mask: return String(localized: "mặt nạ")
