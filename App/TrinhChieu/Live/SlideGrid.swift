@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 import CoreModel
 import CoreText
 import SwiftUI
@@ -585,8 +586,14 @@ final class SlideCardView: NSView {
         badge.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
         badge.isHidden = true
 
-        numberLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        numberLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
         numberLabel.wantsLayer = true
+        numberLabel.alignment = .center
+        // Làm mờ chữ trang nằm dưới nhãn số (Core Image trên lớp; lỗi bộ lọc thì nhãn vẫn có nền đục).
+        numberLabel.layerUsesCoreImageFilters = true
+        if let blur = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: 2.5]) {
+            numberLabel.layer?.backgroundFilters = [blur]
+        }
 
         addSubview(frameView)
         frameView.addSubview(imageView)
@@ -688,18 +695,18 @@ final class SlideCardView: NSView {
         applyNumberStyle()
     }
 
-    /// Số trang nằm trên nhãn nhỏ cùng màu nền nút, trong 50%, đè lên chữ trang (Phuoc 2026-12-30); chữ trang chạy hết
-    /// nút, không né số. Trên ảnh thu nhỏ nhãn tối để đọc được; thẻ đang lên màn chữ cam, nhãn theo màu phủ cam.
+    /// Số trang nằm trên nhãn cùng màu nền nút, đè lên chữ trang (Phuoc 2026-12-30); chữ trang chạy hết nút, không né
+    /// số. Cho dễ đọc khi chồng chữ ("Nhãn số dễ nhìn hơn khi chồng chữ"): chữ dưới nhãn làm mờ, nền nhãn đục ~78%, số
+    /// sáng và đậm. Trên ảnh thu nhỏ nhãn tối; thẻ đang lên màn chữ cam, nhãn theo màu phủ cam.
     private func applyNumberStyle() {
         let onImage = shownImage != nil
-        let idle =
-            onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1)
+        let idle = NSColor(srgbRed: 0.82, green: 0.82, blue: 0.84, alpha: 1)
         numberLabel.textColor = state == .live ? NSColor(Palette.accent) : idle
         let plate: NSColor =
             onImage
-            ? NSColor.black.withAlphaComponent(0.55)
+            ? NSColor.black.withAlphaComponent(0.6)
             : (state == .live
-                ? NSColor(srgbRed: 0.19, green: 0.11, blue: 0.07, alpha: 0.5) : Self.padColor.withAlphaComponent(0.5))
+                ? NSColor(srgbRed: 0.19, green: 0.11, blue: 0.07, alpha: 0.78) : Self.padColor.withAlphaComponent(0.78))
         numberLabel.layer?.backgroundColor = plate.cgColor
         numberLabel.layer?.cornerRadius = 3
         needsLayout = true
@@ -724,8 +731,8 @@ final class SlideCardView: NSView {
         numberLabel.sizeToFit()
         let numberPad: CGFloat = 6
         numberLabel.frame = NSRect(
-            x: 5, y: frameHeight - numberLabel.frame.height - 5,
-            width: numberLabel.frame.width + numberPad, height: numberLabel.frame.height)
+            x: 5, y: frameHeight - numberLabel.frame.height - 7,
+            width: numberLabel.frame.width + numberPad, height: numberLabel.frame.height + 2)
         // Thẻ nhỏ (khung Trang chiếu hẹp, nhiều cột): nhãn "Trên màn" nhỏ lại và không rộng quá nửa thẻ, để không che
         // hết chữ trên hình (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
         let isSmallCard = bounds.width < Self.smallCardWidth
