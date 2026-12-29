@@ -665,7 +665,8 @@ final class SlideCardView: NSView {
     /// Số trang trên nút xám là chữ xám mờ; trên ảnh thu nhỏ thì có nền tối để đọc được; thẻ đang lên màn chữ cam.
     private func applyNumberStyle() {
         let onImage = shownImage != nil
-        let idle = onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1)
+        let idle =
+            onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1)
         numberLabel.textColor = state == .live ? NSColor(Palette.accent) : idle
         numberLabel.layer?.backgroundColor = onImage ? NSColor.black.withAlphaComponent(0.55).cgColor : nil
         numberLabel.layer?.cornerRadius = 3
