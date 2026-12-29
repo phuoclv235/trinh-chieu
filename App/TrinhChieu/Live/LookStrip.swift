@@ -23,7 +23,10 @@ struct LookStrip: View {
         let shown = environment.stripLooks()
         let current = environment.currentLookID(for: .program)
         let awaiting = environment.lookAwaitingReturn
-        let extra = shown.contains { $0.id == current } ? [] : all.filter { $0.id == current }
+        // Cảnh đang lên LED luôn hiện, kể cả Cảnh dựng sẵn đã xoá mà một trang hay mục đã gắn vẫn đưa lên.
+        let extra =
+            shown.contains { $0.id == current }
+            ? [] : environment.availableLooks(for: .program, includingRemoved: true).filter { $0.id == current }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BandFoldButton()
@@ -91,6 +94,7 @@ struct LookStrip: View {
                     Text("Hiện tất cả")
                 }
             }
+            RestoreBuiltInLooksMenu()
         } label: {
             // Biểu tượng tick cho dễ thấy: cột phải hẹp, chữ trơn dễ bị bỏ qua (Phuoc 2026-12-03).
             Label {
@@ -122,6 +126,10 @@ struct LookStrip: View {
     }
 
     private func delete(_ look: OutputLook) {
+        if look.builtIn {
+            LookDeletion.confirmRemoveBuiltIn(look, environment: environment)
+            return
+        }
         let alert = NSAlert()
         alert.messageText = UIText.s("Xoá cảnh \u{201C}%@\u{201D}?", "\(look.name)")
         let users = environment.library?.attachedLookUsers(of: look.id)
@@ -235,6 +243,8 @@ private struct LookTile: View {
             }
             if !look.builtIn {
                 Button(action: rename) { Text("Đổi tên…") }
+            }
+            if !look.builtIn || AppEnvironment.canRemoveBuiltIn(look) {
                 Divider()
                 Button(role: .destructive, action: delete) { Text("Xoá cảnh…") }
             }
@@ -324,5 +334,56 @@ private struct ZoomLookMenuItem: View {
             Text("Dùng khi bật Zoom")
         }
         Divider()
+    }
+}
+
+/// Xoá và khôi phục Cảnh dựng sẵn (Phuoc 2026-12-29 "Cho phép xóa các cảnh dựng sẵn"), dùng chung cho ô Cảnh và trình
+/// soạn cảnh.
+@MainActor enum LookDeletion {
+    /// Hỏi rồi xoá một cảnh dựng sẵn khỏi các danh sách chọn Cảnh. Trả `true` khi đã xoá.
+    @discardableResult static func confirmRemoveBuiltIn(_ look: OutputLook, environment: AppEnvironment) -> Bool {
+        guard AppEnvironment.canRemoveBuiltIn(look) else { return false }
+        let alert = NSAlert()
+        alert.messageText = UIText.s("Xoá cảnh dựng sẵn \u{201C}%@\u{201D}?", "\(look.name)")
+        alert.informativeText = String(
+            localized:
+                "Cảnh không còn hiện ở các danh sách chọn Cảnh trên máy này. Nếu cảnh đang lên màn, màn chuyển về Toàn màn. Trang, mục đã gắn cảnh này vẫn đổi được sang nó khi chiếu. Khôi phục ở menu Chọn cảnh của ô Cảnh."
+        )
+        alert.addButton(withTitle: String(localized: "Xoá cảnh"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
+        alert.buttons.first?.hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        return environment.removeBuiltInLook(look)
+    }
+}
+
+/// Mục "Khôi phục cảnh dựng sẵn" trong menu: chỉ hiện khi đã xoá ít nhất một cảnh dựng sẵn.
+struct RestoreBuiltInLooksMenu: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let removed = environment.removedBuiltInLooks()
+        if !removed.isEmpty {
+            Divider()
+            Menu {
+                ForEach(removed) { look in
+                    Button {
+                        environment.restoreBuiltInLook(look.id)
+                    } label: {
+                        Text(verbatim: look.name)
+                    }
+                }
+                if removed.count > 1 {
+                    Divider()
+                    Button {
+                        environment.restoreBuiltInLook(nil)
+                    } label: {
+                        Text("Khôi phục tất cả")
+                    }
+                }
+            } label: {
+                Text("Khôi phục cảnh dựng sẵn")
+            }
+        }
     }
 }

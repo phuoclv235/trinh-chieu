@@ -9,12 +9,50 @@ extension AppEnvironment {
     /// Đầu ra có Cảnh đầu ra: LED và hình gửi lên Zoom (Cửa sổ phát, camera ảo), lưu và nạp lại khi mở ứng dụng.
     static let lookTargets: [OutputTarget] = [.program, .broadcast]
 
-    /// Bốn bố cục dựng sẵn rồi các cảnh tự tạo trong thư viện (theo tên).
-    func availableLooks(for target: OutputTarget) -> [OutputLook] {
+    /// Các bố cục dựng sẵn (trừ cảnh bạn đã xoá) rồi các cảnh tự tạo trong thư viện (theo tên). Tra tên cảnh đã gắn
+    /// thì truyền `includingRemoved: true`: cảnh dựng sẵn đã xoá vẫn dựng được nên vẫn có tên.
+    func availableLooks(for target: OutputTarget, includingRemoved: Bool = false) -> [OutputLook] {
         let canvas = outputCanvas(for: target) ?? .fullHD
         let custom = (library?.looks.values).map(Array.init) ?? []
-        return OutputLook.builtIns(canvas: canvas)
+        let removed = includingRemoved ? [] : settings.value.removedBuiltInLooks
+        return OutputLook.builtIns(canvas: canvas).filter { !removed.contains($0.id) }
             + custom.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    // MARK: - Xoá Cảnh dựng sẵn (Phuoc 2026-12-29)
+
+    /// Cảnh dựng sẵn xoá được: mọi bố cục trừ "Toàn màn" (đầu ra luôn cần một cảnh để quay về).
+    static func canRemoveBuiltIn(_ look: OutputLook) -> Bool {
+        look.builtIn && look.id != OutputLook.fullScreenID
+    }
+
+    /// Cảnh dựng sẵn đã xoá, theo thứ tự dựng sẵn, để khôi phục.
+    func removedBuiltInLooks() -> [OutputLook] {
+        let removed = settings.value.removedBuiltInLooks
+        return OutputLook.builtIns(canvas: outputCanvas(for: .program) ?? .fullHD).filter { removed.contains($0.id) }
+    }
+
+    /// Xoá một cảnh dựng sẵn khỏi mọi danh sách chọn Cảnh trên máy này. Đầu ra nào đang dùng thì chuyển về cảnh mặc
+    /// định của đầu ra đó. Trang, mục, bài đã gắn cảnh này vẫn đổi được sang nó khi chiếu (lõi vẫn dựng được).
+    @discardableResult func removeBuiltInLook(_ look: OutputLook) -> Bool {
+        guard Self.canRemoveBuiltIn(look) else { return false }
+        settings.value.removedBuiltInLooks.insert(look.id)
+        for target in Self.lookTargets where currentLookID(for: target) == look.id {
+            setOutputLook(target, lookID: OutputLook.fullScreenID)
+        }
+        if stageLookID == look.id {
+            setOutputLook(.stage, lookID: StageLayout.promptLookID)
+        }
+        return true
+    }
+
+    /// Đưa cảnh dựng sẵn đã xoá trở lại danh sách; `nil` là khôi phục tất cả.
+    func restoreBuiltInLook(_ id: UUID?) {
+        if let id {
+            settings.value.removedBuiltInLooks.remove(id)
+        } else {
+            settings.value.removedBuiltInLooks = []
+        }
     }
 
     /// Cảnh đang áp cho `target`: trạng thái của lõi (cảnh đã chọn không có trong thư viện đang mở thì là

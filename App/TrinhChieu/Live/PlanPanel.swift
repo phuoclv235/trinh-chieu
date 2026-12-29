@@ -1359,7 +1359,7 @@ private struct LiveItemProgress: View {
             isMissing = true
             subtitle = notFound
         } else if let lookID = item.lookID {
-            let name = environment.availableLooks(for: .program).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: .program, includingRemoved: true).first { $0.id == lookID }?.name
             subtitle += String(localized: " · Cảnh: ") + (name ?? String(localized: "đã xoá"))
         }
     }
