@@ -3,24 +3,25 @@ import CoreGraphics
 import CoreModel
 import SwiftUI
 
-/// Dải tua clip (T1.24 phương án B, Phuoc chọn 2026-12-15; mẫu `design/clip-seek.html`), ở đáy ô Lớp của dải màn
-/// hình từ 2026-12-20 (trước nằm dưới khung Đầu ra chính).
+/// Thanh tua (T1.24; mẫu `design/layer-bar-tidy.html`, Phuoc chọn A 2026-12-29): nổi trên đáy khung Đầu ra chính
+/// của dải màn hình, trong phần khuất 1/6 dưới của LED; bình thường rất mờ, rê chuột vào khung LED thì rõ
+/// (``LEDTransportOverlay``). Chỉ vẽ trên màn điều khiển, không ra LED. Trước đó (20/12 → 29/12) nằm ở đáy ô Lớp.
 ///
-/// Một hàng gọn (Phuoc chọn B trên mẫu `design/ui-fix-0926.html`, 2026-12-20: ô Lớp chỉ rộng 306 điểm nên bản cũ ép
-/// thanh tua còn 0): cụm nút liền ⏮ Phát lại từ đầu, −10 (J), Tạm dừng (K), +10 (L); thanh tua; giờ đang chạy; nút "+"
-/// thêm mốc. Chọn lớp khác ở chuột phải dải; dòng lớp đang tua được tô ở ô Lớp. Kéo thanh
-/// thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ;
-/// bấm một điểm là tua ngay. Không có gì tua được thì dải giữ chỗ và ghi "Không có clip đang chạy", để giao diện không
-/// nhảy.
+/// Một hàng: nút biểu tượng chọn lớp tua (mỗi lớp đang chạy một nút, Âm thanh và Clip cùng phát thì tua riêng
+/// từng lớp; bấm dòng ở ô Lớp cũng chọn), cụm nút ⏮ Phát lại từ đầu, −10 (J), Tạm dừng (K), +10 (L), thanh tua, giờ
+/// đang chạy / độ dài, "Khi phát hết" của video ghim, nút "+" thêm mốc. Kéo thanh thì LED chưa đổi (kim mờ chỉ điểm
+/// sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ; bấm một điểm là tua ngay. Không có
+/// gì tua được thì không vẽ.
 struct ClipTransportStrip: View {
     nonisolated static let height: CGFloat = 34
     @Environment(AppEnvironment.self) private var environment
+    @State private var picksCue = false
 
     var body: some View {
         let infos = environment.transportInfos
-        let active = environment.activeTransport
-        HStack(spacing: 8) {
-            if let active {
+        if let active = environment.activeTransport {
+            HStack(spacing: 8) {
+                layerChips(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, active: active)
                 buttons(active)
                 // Phần chạy theo đồng hồ chỉ vẽ trong Canvas trên chỗ cố định (`ScrubBar`, `TickingText`): nhịp 0,25 giây
                 // không dàn lại cửa sổ (phát nhạc tốn 43–46% CPU trên Mac Studio trước 26/12). Lời nhắc khi rê chuột
@@ -32,51 +33,95 @@ struct ClipTransportStrip: View {
                 )
                 .frame(minWidth: 60)
                 .layoutPriority(1)
-                TickingText(
-                    interval: 0.25, font: TickingText.mono(11), color: Palette.text2,
-                    widthSample: TickingText.digitSample(Self.clock(min(max(active.playback.duration, 600), 359_999)))
-                ) { date in
-                    Self.clock(pending ?? active.position(at: date))
+                HStack(spacing: 0) {
+                    TickingText(
+                        interval: 0.25, font: TickingText.mono(11), color: Palette.text,
+                        widthSample: TickingText.digitSample(
+                            Self.clock(min(max(active.playback.duration, 600), 359_999)))
+                    ) { date in
+                        Self.clock(pending ?? active.position(at: date))
+                    }
+                    Text(verbatim: " / " + Self.clock(active.playback.duration))
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Palette.text2)
+                        .fixedSize()
                 }
-                .help(Text(verbatim: UIText.s("Dài %@", "\(Self.clock(active.playback.duration))")))
+                endControls(active)
                 if active.isVideo {
                     AddCueButton()
                 }
-            } else {
-                Label {
-                    Text("Không có clip đang chạy")
-                } icon: {
-                    Image(systemName: "film")
+            }
+            .padding(.leading, 5)
+            .padding(.trailing, 6)
+            .frame(height: Self.height)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Color.black.opacity(0.8)))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Dải tua clip"))
+        }
+    }
+
+    /// Mỗi lớp đang chạy một nút biểu tượng; lớp đang tua sáng cam (Phuoc 2026-12-29 "seek khác nhau cho từng lớp").
+    private func layerChips(_ infos: [TransportInfo], active: TransportInfo) -> some View {
+        HStack(spacing: 2) {
+            ForEach(infos, id: \.layer) { info in
+                let isOn = info.layer == active.layer
+                Button {
+                    environment.transportChoice = info.layer
+                } label: {
+                    LayerTag(kind: info.layer.tagKind, size: 13)
+                        .frame(width: 26, height: 20)
+                        .background(RoundedRectangle(cornerRadius: 3).fill(isOn ? Palette.accentSoft : Color.clear))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3).strokeBorder(
+                                isOn ? Palette.accentLine : Color.clear, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
                 }
-                .font(Typography.small)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                .help(
+                    Text(
+                        verbatim: UIText.s(
+                            "Tua lớp %@ · %@ · còn %@", "\(info.layer.title)", "\(info.title)",
+                            "\(StripClock.remaining(info))"))
+                )
+                .accessibilityLabel(Text(verbatim: UIText.s("Tua lớp %@", "\(info.layer.title)")))
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
-        .padding(.leading, 5)
-        .padding(.trailing, 8)
-        .frame(height: Self.height)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgWindow))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-        .contextMenu {
-            if infos.count > 1, let active {
-                Section("Tua lớp") {
-                    ForEach(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, id: \.layer) { info in
-                        Toggle(
-                            UIText.s(
-                                "%@ · %@ · còn %@", "\(info.layer.title)", "\(info.title)",
-                                "\(StripClock.remaining(info))"),
-                            isOn: Binding(
-                                get: { info.layer == active.layer },
-                                set: { if $0 { environment.transportChoice = info.layer } }))
-                    }
+        .padding(1)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .fixedSize()
+    }
+
+    /// "Khi phát hết" của video ghim ở lớp đang tua (T1.19 PR 3, trước nằm trên dòng ô Lớp) và lời báo mười giây cuối.
+    @ViewBuilder private func endControls(_ active: TransportInfo) -> some View {
+        if let kind = active.layer.layer, let end = endState(for: active.layer) {
+            if !end.ended {
+                EndCountdown(playback: active.playback, end: end)
+            }
+            LayerEndActionMenu(end: end, onChange: { environment.setLayerEndAction(kind, $0) }) {
+                picksCue = true
+            }
+            .sheet(isPresented: $picksCue) {
+                CuePickerSheet(sourceID: nil, title: String(localized: "Hết lần phát này thì phát tiếp")) { target in
+                    environment.setLayerEndAction(kind, .cue(target))
                 }
             }
         }
-        .help(Text(verbatim: infos.count > 1 ? String(localized: "Chuột phải để chọn lớp khác") : ""))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Dải tua clip"))
+    }
+
+    private func endState(for layer: TransportLayer) -> LayerItem.EndState? {
+        let summary = LayerBarSummary(environment: environment)
+        switch layer {
+        case .clip: return summary.clip?.end
+        case .background: return summary.background?.end
+        case .overlay: return summary.overlay?.end
+        case .audio: return nil
+        }
     }
 
     /// Cụm nút liền (Phuoc 2026-12-20 "Các nút nằm gọn lại", "Thêm nút replay").
@@ -120,6 +165,25 @@ struct ClipTransportStrip: View {
     nonisolated static func clock(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.isFinite ? seconds : 0))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Thanh tua nổi trên đáy khung Đầu ra chính: rất mờ khi không rê chuột (Phuoc 2026-12-29 "hiện khi hover chuột,
+/// bình thường hiện rất mờ"); đang gộp phím J, L thì rõ để thấy đích tua.
+struct LEDTransportOverlay: View {
+    /// Chuột đang ở trên khung LED.
+    let isHovered: Bool
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let restingOpacity: Double = 0.28
+
+    var body: some View {
+        let visible = isHovered || environment.transportPending != nil
+        ClipTransportStrip()
+            .padding(6)
+            .opacity(visible ? 1 : Self.restingOpacity)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: visible)
     }
 }
 
