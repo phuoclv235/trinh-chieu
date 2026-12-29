@@ -255,7 +255,7 @@ struct SlideActionAddMenu: View {
                 }
             }
             mediaMenu(String(localized: "Đổi nền"), layer: .background, kinds: [.image, .video])
-            mediaMenu(String(localized: "Đổi lớp Clip/Ảnh"), layer: .clip, kinds: [.video, .image])
+            mediaMenu(String(localized: "Đổi lớp Clip"), layer: .clip, kinds: [.video, .image])
             mediaMenu(String(localized: "Đổi lớp phủ"), layer: .overlay, kinds: [.image, .video])
             submenu(String(localized: "Xoá một lớp")) {
                 ForEach([LayerKind.background, .slide, .clip, .overlay], id: \.self) { layer in

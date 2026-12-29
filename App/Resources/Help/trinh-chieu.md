@@ -20,7 +20,7 @@ Nhạc tự phát của mục chỉ chạy khi bạn vào mục đó. Mở lại
 - F2 xoá Nền.
 - F3 xoá Trang chiếu.
 - F4 bật hoặc tắt Zoom.
-- F5 xoá lớp Clip/Ảnh.
+- F5 xoá lớp Clip.
 - F6 xoá Lớp phủ.
 - F7 xoá Âm thanh.
 

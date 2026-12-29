@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// Ngăn riêng (Phuoc 2026-12-20 "Không gian này đang chiếm chỗ vì không phải lúc nào cũng dùng, và giao diện cũng xô
 /// lệch"; chọn "Phương án B ngăn riêng nguồn vào", mẫu `design/input-sources-compact.html`): ngăn "Nguồn vào" cạnh Nền,
-/// Clip/Ảnh, Lớp phủ, Âm thanh; ngăn Nền chỉ còn media. Một lưới chung Zoom, camera, bắt hình, hai ô Thêm cùng cỡ, thẳng
+/// Clip, Lớp phủ, Âm thanh; ngăn Nền chỉ còn media. Một lưới chung Zoom, camera, bắt hình, hai ô Thêm cùng cỡ, thẳng
 /// trái. Chỉ vẽ hình thu nhỏ của nguồn khi ngăn đang mở.
 struct InputSourcesSection: View {
     /// Khoá nhớ ngăn "Nguồn vào" đang mở ở khung Media.

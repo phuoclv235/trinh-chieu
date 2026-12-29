@@ -31,8 +31,10 @@ struct MediaPanel: View {
     @State private var items: [MediaAssetInfo] = []
     /// Ô của danh sách phát đang chọn, theo thứ tự danh sách (kể cả media đã xoá khỏi thư viện).
     @State private var rows: [MediaPlaylistRow] = []
-    /// Phần đang chọn ở cột Danh sách phát (``MediaListSelection/raw``).
-    @AppStorage("live.media.list") private var listRaw = ""
+    /// Phần đang chọn ở cột Danh sách phát (``MediaListSelection/raw``), nhớ riêng từng ngăn (``MediaListMemory``).
+    @AppStorage("live.media.lists") private var listsRaw = ""
+    /// Giá trị chung trước khi nhớ theo ngăn (chỉ đọc làm mặc định).
+    @AppStorage("live.media.list") private var legacyListRaw = ""
     @AppStorage("live.media.listsFolded") private var listsFolded = false
     /// Ngăn "Nguồn vào" đang mở thay cho ngăn media (Phuoc 2026-12-20 chọn phương án B).
     @AppStorage(InputSourcesSection.tabOpenKey) private var inputsOpen = false
@@ -61,6 +63,16 @@ struct MediaPanel: View {
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
+    }
+
+    /// Phần đang chọn ở cột Danh sách phát của ngăn đang mở.
+    private var listRaw: String {
+        get { MediaListMemory.value(listsRaw, tab: tab, legacy: legacyListRaw) }
+        nonmutating set { listsRaw = MediaListMemory.setting(listsRaw, tab: tab, to: newValue) }
+    }
+
+    private var listBinding: Binding<String> {
+        Binding(get: { listRaw }, set: { listRaw = $0 })
     }
 
     /// Danh sách đã bị xoá (máy khác, thùng rác) thì về "Tất cả". Mục Bảng bấm nhanh cũ của cột trái (trước T1.23)
@@ -124,7 +136,7 @@ struct MediaPanel: View {
             } else {
                 HStack(spacing: 0) {
                     PlaylistColumn(
-                        selectionRaw: $listRaw, folded: $listsFolded, playlists: playlists,
+                        selectionRaw: listBinding, folded: $listsFolded, playlists: playlists, layer: tab.playlistLayer,
                         width: MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded),
                         allCount: libraryTabCount, counts: playlistCounts)
                     ScrollViewReader { proxy in
@@ -218,6 +230,7 @@ struct MediaPanel: View {
         }
         .task {
             environment.convertLegacyEmptyMediaGroups()
+            await environment.splitMediaPlaylistsOnce()
         }
         .task(id: Reload(tab: tab, list: listRaw, revision: environment.contentRevision)) {
             reload()
@@ -228,9 +241,6 @@ struct MediaPanel: View {
         // Ảnh vừa đọc xong mà có kênh trong suốt: ghi ngăn Lớp phủ (chỉ ảnh chưa xếp tay).
         .onChange(of: environment.mediaThumbnails.revision) {
             environment.saveDetectedOverlayRoles()
-        }
-        .onChange(of: listRaw) {
-            followPlaylistLayer()
         }
         // Đổi ngăn media từ nơi khác (ô Lớp, danh sách có lớp mặc định) thì rời ngăn Nguồn vào.
         .onChange(of: tabRaw) {
@@ -326,7 +336,10 @@ struct MediaPanel: View {
         query = ""
         inputsOpen = false
         tabRaw = destination.rawValue
-        if let playlist = currentPlaylist, !playlist.items.contains(target.mediaID) {
+        // Đọc danh sách của ngăn đích từ thư viện: `playlists` còn là của ngăn cũ tới lần nạp sau.
+        if let id = MediaListSelection(raw: listRaw).playlistID,
+            !(environment.library?.mediaPlaylists[id]?.items.contains(target.mediaID) ?? false)
+        {
             listRaw = ""
         }
         revealScroll = target.mediaID
@@ -590,21 +603,6 @@ struct MediaPanel: View {
         environment.sendMediaCard(info)
     }
 
-    /// Chọn một danh sách không có media nào ở ngăn đang mở mà danh sách có lớp mặc định (đặt trước T1.23): mở ngăn
-    /// theo lớp đó, để khỏi thấy lưới trống.
-    private func followPlaylistLayer() {
-        guard let id = selection.playlistID, let library = environment.library,
-            let playlist = library.mediaPlaylists[id], (playlistCounts[id] ?? 0) == 0
-        else { return }
-        switch playlist.defaultLayer {
-        case .background: tabRaw = MediaRoleTab.background.rawValue
-        case .clip: tabRaw = MediaRoleTab.clip.rawValue
-        case .overlay: tabRaw = MediaRoleTab.overlay.rawValue
-        case .audio: tabRaw = MediaRoleTab.audio.rawValue
-        case nil: break
-        }
-    }
-
     // MARK: - Nạp
 
     private struct Reload: Equatable {
@@ -723,7 +721,9 @@ struct MediaPanel: View {
         let thumbs = environment.mediaThumbnails
         let hasAlpha: (MediaID) -> Bool? = { thumbs.hasAlpha($0) }
         let all = Array(library.media.values)
-        playlists = library.sortedMediaPlaylists
+        // Mỗi ngăn danh sách riêng (Phuoc 2026-12-29); danh sách rỗng chưa có ngăn hiện ở mọi ngăn.
+        let layer = tab.playlistLayer
+        playlists = library.sortedMediaPlaylists.filter { MediaPlaylistSplit.belongs($0, to: layer) }
         libraryTabCount = all.filter { tab.includes($0, hasAlpha: hasAlpha($0.id)) }.count
         var perPlaylist: [UUID: Int] = [:]
         for playlist in playlists {
@@ -735,7 +735,7 @@ struct MediaPanel: View {
         }
         playlistCounts = perPlaylist
         let scope: [MediaAssetInfo]
-        if let id = MediaListSelection(raw: listRaw).playlistID, let playlist = library.mediaPlaylists[id] {
+        if let id = selection.playlistID, let playlist = library.mediaPlaylists[id] {
             rows = MediaPlaylistRules.filter(
                 playlist.items, media: library.media, tab: tab, hasAlpha: hasAlpha, query: "")
             items = rows.compactMap(\.info)
@@ -908,6 +908,8 @@ private struct PlaylistColumn: View {
     @Binding var selectionRaw: String
     @Binding var folded: Bool
     let playlists: [MediaPlaylist]
+    /// Ngăn đang mở: danh sách mới tạo ở đây thuộc ngăn này.
+    let layer: PlaylistLayer
     let width: CGFloat
     let allCount: Int
     /// Số media của ngăn đang mở trong từng danh sách.
@@ -979,12 +981,12 @@ private struct PlaylistColumn: View {
         PlaylistRowView(
             title: String(localized: "+ Danh sách mới"), meta: nil, count: nil, isSelected: false, isSecondary: true,
             onDrop: { media in
-                if let id = environment.newMediaPlaylist(items: media) {
+                if let id = environment.newMediaPlaylist(items: media, layer: layer) {
                     selectionRaw = id.uuidString
                 }
             }
         ) {
-            if let id = environment.newMediaPlaylist() {
+            if let id = environment.newMediaPlaylist(layer: layer) {
                 selectionRaw = id.uuidString
             }
         }
@@ -1247,7 +1249,7 @@ struct MediaCard: View {
                         .padding(6)
                     } else if onClip {
                         Pill(
-                            text: String(localized: "Trên lớp Clip/Ảnh"), foreground: Palette.onAccent,
+                            text: String(localized: "Trên lớp Clip"), foreground: Palette.onAccent,
                             background: Palette.accent
                         )
                         .padding(6)
@@ -1424,7 +1426,10 @@ struct MediaCard: View {
                 }
             }
             Menu {
-                ForEach(playlists) { playlist in
+                // Chỉ danh sách của ngăn media này (mỗi ngăn danh sách riêng, 2026-12-29).
+                let layer = environment.playlistLayer(of: info) ?? .background
+                let ownPlaylists = playlists.filter { MediaPlaylistSplit.belongs($0, to: layer) }
+                ForEach(ownPlaylists) { playlist in
                     Toggle(
                         isOn: Binding(
                             get: { playlist.items.contains(info.id) },
@@ -1433,11 +1438,11 @@ struct MediaCard: View {
                         Text(verbatim: playlist.name)
                     }
                 }
-                if !playlists.isEmpty {
+                if !ownPlaylists.isEmpty {
                     Divider()
                 }
                 Button {
-                    environment.newMediaPlaylist(items: [info.id])
+                    environment.newMediaPlaylist(items: [info.id], layer: layer)
                 } label: {
                     Text("Danh sách mới…")
                 }

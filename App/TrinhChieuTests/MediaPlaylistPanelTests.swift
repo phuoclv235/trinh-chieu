@@ -27,6 +27,20 @@ struct MediaPlaylistPanelTests {
         #expect(MediaListSelection.quick.playlistID == nil)
     }
 
+    @Test("Danh sách đang chọn nhớ riêng từng ngăn; ngăn chưa nhớ dùng giá trị chung cũ; chuỗi hỏng bị bỏ từng phần")
+    func listMemoryPerTab() {
+        let id = UUID().uuidString
+        var stored = MediaListMemory.setting("", tab: .clip, to: id)
+        stored = MediaListMemory.setting(stored, tab: .audio, to: "")
+        #expect(MediaListMemory.value(stored, tab: .clip, legacy: "cũ") == id)
+        #expect(MediaListMemory.value(stored, tab: .audio, legacy: "cũ") == "")
+        #expect(MediaListMemory.value(stored, tab: .background, legacy: "cũ") == "cũ")
+        #expect(MediaListMemory.entries("lạ=1;clip;overlay=\(id)") == ["overlay": id])
+        #expect(MediaRoleTab.clip.playlistLayer == .clip)
+        #expect(MediaRoleTab.audio.playlistLayer == .audio)
+        #expect(MediaRoleTab.clip.title == "Clip")
+    }
+
     @Test("Lớp mặc định của danh sách (trước T1.23) đổi ra lớp; Âm thanh và Theo công tắc thì không")
     func defaultLayer() {
         #expect(MediaTarget(playlistLayer: .background) == .background)

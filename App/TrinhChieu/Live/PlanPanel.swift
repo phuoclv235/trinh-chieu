@@ -1136,7 +1136,7 @@ private struct PlanRow: View {
                     get: { media.layer },
                     set: { environment.setPlanItemLayer($0, for: item.id) })
             ) {
-                Text("Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
+                Text("Lớp Clip (trên chữ)").tag(LayerKind?.some(.clip))
                 Text("Lớp Nền").tag(LayerKind?.some(.background))
                 Text("Lớp phủ").tag(LayerKind?.some(.overlay))
                 Divider()

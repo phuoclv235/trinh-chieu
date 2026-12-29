@@ -39,10 +39,10 @@
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
-| Lớp video hoặc ảnh chiếu trên chữ, dưới Lớp phủ; tên trên giao diện đổi từ "Clip" thành "Clip/Ảnh" (Phuoc 2026-12-20) vì lớp nhận cả ảnh | Lớp Clip/Ảnh | `LayerKind.clip`, `clipMedia` | Lớp Clip (tên cũ), clip layer |
-| Lớp mang nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip/Ảnh (T1.25) | Lớp Zoom | `LayerKind.zoom`, `pinnedInput` | Lớp nguồn, lớp input |
+| Lớp video hoặc ảnh chiếu trên chữ, dưới Lớp phủ. Tên trên giao diện từng đổi thành "Clip/Ảnh" (2026-12-20), Phuoc đổi lại thành "Clip" (2026-12-29: "chỗ mà clip gạch ảnh thì đổi lại thành còn là clip thôi"); lớp vẫn nhận cả ảnh | Lớp Clip | `LayerKind.clip`, `clipMedia` | Clip/Ảnh (tên 20/12 đến 29/12), clip layer |
+| Lớp mang nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip (T1.25) | Lớp Zoom | `LayerKind.zoom`, `pinnedInput` | Lớp nguồn, lớp input |
 | Công tắc gắn hoặc gỡ màn LED khỏi Đầu ra chính; tắt thì lớp vẫn chạy, chỉ hiện ở xem trước (T1.25, không có phím tắt) | Nút LIVE; Live bật, Live tắt; Gắn màn LED, Gỡ màn LED | `AppSettings.mainOutputAttached`, `MainOutputHold` | Live On/Off, ngắt đầu ra |
-| Biểu tượng riêng mang màu của từng lớp (Âm thanh, Lớp phủ, Clip/Ảnh, Zoom, Trang chiếu, Nền) | Nhãn lớp | `LayerTag`, `LayerTagKind` | Huy hiệu lớp |
+| Biểu tượng riêng mang màu của từng lớp (Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền) | Nhãn lớp | `LayerTag`, `LayerTagKind` | Huy hiệu lớp |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
 | Việc một mục chương trình làm khi lên màn (đổi bố cục, nền, nhạc, Zoom, đồng hồ), trả lại như trước khi rời mục | Hành động theo mục ("Khi vào mục", "Khi rời mục: Trả lại như trước") | `ServicePlanItem.entryActions`, `restoreOnLeave`, `ItemRestore` | Item cue, cue của tiết mục |
@@ -91,8 +91,8 @@
 | Hàng ô bấm nhanh ở đầu khung Media (media, trang chiếu, bài, Thao tác nhanh), phím `⌃1` đến `⌃9` | Bảng bấm nhanh (giao diện còn ghi "Hay dùng" tới TD.7 PR 2) | `QuickBoard`, `QuickItem`, `QuickBoardResolver` (`QuickMedia` là vỏ cũ, gỡ sau TD.7 PR 2) | Quick board, favorites, Quick bar |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Các mốc chuyển trang của một bộ trình chiếu ghi theo một bản nhạc thu sẵn; phát bản nhạc thì trang tự chuyển đúng nhịp (TA.6, ĐC17) | Nhịp trang | `PageTimingTrack`, `PageTimingRecorder`, `PageTimingPlayer` | Timeline, cue track, auto-sync |
-| Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có lớp mặc định và Khi phát hết theo danh sách | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
-| Lớp mà một ảnh hoặc video thuộc về trong khung Media (mỗi media một ngăn: Nền, Clip/Ảnh, Lớp phủ); bấm thẻ là lên lớp đó | Ngăn | `MediaRole`, `MediaAssetInfo.role` | Loại, nhóm, category, đích (công tắc "Bấm để lên" cũ) |
+| Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có Khi phát hết theo danh sách. Mỗi danh sách thuộc một ngăn (Nền, Clip, Lớp phủ, Âm thanh; `defaultLayer`) và chỉ hiện ở ngăn đó (Phuoc 2026-12-29) | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
+| Lớp mà một ảnh hoặc video thuộc về trong khung Media (mỗi media một ngăn: Nền, Clip, Lớp phủ); bấm thẻ là lên lớp đó | Ngăn | `MediaRole`, `MediaAssetInfo.role` | Loại, nhóm, category, đích (công tắc "Bấm để lên" cũ) |
 | Nền do Hệ thống tự vẽ bằng shader, không cần tệp video (N7, ĐC9); một media loại video có tệp `.tcbg` | Nền chuyển động | `GeneratedBackground` | Shader, nền động, motion background, nền sinh |
 | Nền chỉ của một trang chiếu, thay nền của mẫu trình bày; trang sau về nền mẫu (T1.29) | Nền riêng của trang | `Slide.background`, `SlideAttachment.ownBackground` | Nền trang riêng, nền tuỳ chỉnh |
 | Khung tĩnh dựng ngoài màn cho thấy đầu ra sẽ ra sao nếu bấm một thẻ media hay thẻ Cảnh (`⌥` bấm, T1.28); LED không đổi | Xem thử | `PreviewChange`, `PreviewScene`, `SceneResolver.previewScene` | Preview thử, xem nháp |

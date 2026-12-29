@@ -32,13 +32,100 @@ extension AppEnvironment {
         }
     }
 
-    /// Hỏi tên rồi tạo danh sách mới (kèm `items` nếu có). Trả mã danh sách; bấm Huỷ thì `nil`.
-    @discardableResult func newMediaPlaylist(items: [MediaID] = []) -> UUID? {
+    /// Hỏi tên rồi tạo danh sách mới ở ngăn `layer` (kèm `items` nếu có). Trả mã danh sách; bấm Huỷ thì `nil`.
+    @discardableResult func newMediaPlaylist(items: [MediaID] = [], layer: PlaylistLayer) -> UUID? {
         guard let library, let name = MediaPlaylistPrompt.ask(title: String(localized: "Danh sách phát mới"), value: "")
         else {
             return nil
         }
-        return library.createMediaPlaylist(name: name, items: items).id
+        return library.createMediaPlaylist(name: name, defaultLayer: layer, items: items).id
+    }
+
+    /// Ngăn danh sách của một media (âm thanh: Âm thanh; ảnh, video: ngăn đang có hiệu lực).
+    func playlistLayer(of info: MediaAssetInfo) -> PlaylistLayer? {
+        PlaylistLayer.of(info, hasAlpha: mediaThumbnails.hasAlpha(info.id))
+    }
+
+    /// Khoá cài đặt máy: thư viện này đã tách danh sách phát theo ngăn lần đầu (Phuoc 2026-12-29).
+    static func mediaPlaylistsSplitKey(_ library: UUID) -> String {
+        "media.playlists.splitByTab.\(library.uuidString)"
+    }
+
+    /// Lần đầu mở khung Media sau bản này: tách mọi danh sách phát cũ lẫn nhiều loại thành danh sách riêng từng ngăn
+    /// (``MediaPlaylistSplit``), giữ bản `.json.bak` của danh sách cũ. Ảnh chưa xếp ngăn trong các danh sách được đọc
+    /// kênh trong suốt trước (ở nền, có thời hạn) để vào đúng ngăn Lớp phủ. Lỗi thì thử lại lần mở sau; dữ liệu giữ nguyên.
+    func splitMediaPlaylistsOnce(defaults: UserDefaults = .standard) async {
+        guard let library else { return }
+        let key = Self.mediaPlaylistsSplitKey(library.info.id)
+        guard !defaults.bool(forKey: key) else { return }
+        await probeAlphaForPlaylistImages()
+        do {
+            let count = try await library.splitMediaPlaylistsByLayer(backup: true) { [weak self] id in
+                self?.mediaLayer(id)
+            }
+            defaults.set(true, forKey: key)
+            if count > 0 {
+                // giữ tiếng Việt: nhật ký, không lên giao diện
+                playlistLog.info("Đã tách danh sách phát theo ngăn: \(count) danh sách")
+            }
+        } catch {
+            playlistLog.error(
+                // giữ tiếng Việt: nhật ký, không lên giao diện
+                "Chưa tách được danh sách phát theo ngăn: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Tách lại các danh sách `only` (hoặc danh sách có chứa `containing`) sau khi media đổi ngăn hay vừa nhập: mục
+    /// khác ngăn sang danh sách cùng tên ở ngăn của nó. Không giữ `.bak` (không mất mục nào, chỉ dời).
+    func splitMediaPlaylists(only: Set<UUID>? = nil, containing media: [MediaID] = []) async {
+        guard let library else { return }
+        var targets = only ?? []
+        if !media.isEmpty {
+            let ids = Set(media)
+            targets.formUnion(library.mediaPlaylists.values.filter { !ids.isDisjoint(with: $0.items) }.map(\.id))
+        }
+        guard !targets.isEmpty else { return }
+        do {
+            try await library.splitMediaPlaylistsByLayer(only: targets, backup: false) { [weak self] id in
+                self?.mediaLayer(id)
+            }
+        } catch {
+            playlistLog.error(
+                // giữ tiếng Việt: nhật ký, không lên giao diện
+                "Không dời được media sang danh sách của ngăn mới: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private func mediaLayer(_ id: MediaID) -> PlaylistLayer? {
+        library?.media[id].flatMap { playlistLayer(of: $0) }
+    }
+
+    /// Ảnh chưa xếp ngăn (không phải JPEG) nằm trong danh sách phát: đọc kênh trong suốt rồi ghi ngăn Lớp phủ cho ảnh
+    /// trong suốt, để lần tách đầu không xếp nhầm ảnh logo vào Nền. Mỗi ảnh có thời hạn (``MediaFileAccess``); ảnh
+    /// không đọc được coi như không trong suốt.
+    private func probeAlphaForPlaylistImages() async {
+        guard let library, let content else { return }
+        let listed = Set(library.mediaPlaylists.values.flatMap(\.items))
+        let candidates: [(MediaID, URL)] = listed.compactMap { id in
+            guard let info = library.media[id],
+                MediaPanelRules.needsAlphaProbe(info, hasAlpha: mediaThumbnails.hasAlpha(id)),
+                let url = content.mediaURL(id)
+            else { return nil }
+            return (id, url)
+        }
+        guard !candidates.isEmpty else { return }
+        var change: [MediaID: MediaRole?] = [:]
+        for (id, url) in candidates where await MediaThumbnails.imageHasAlpha(url) {
+            change[id] = .some(.overlay)
+        }
+        guard !change.isEmpty else { return }
+        do {
+            try await library.setMediaRoles(change)
+        } catch {
+            playlistLog.error(
+                // giữ tiếng Việt: nhật ký, không lên giao diện
+                "Không ghi được ngăn Lớp phủ trước khi tách: \(String(describing: error), privacy: .public)")
+        }
     }
 
     /// Hỏi tên mới rồi đổi tên.
@@ -49,11 +136,15 @@ extension AppEnvironment {
         library.renameMediaPlaylist(id, to: name)
     }
 
-    /// Thêm hoặc bỏ media khỏi một danh sách. Thêm thì vào cuối; media đã có giữ chỗ cũ.
+    /// Thêm hoặc bỏ media khỏi một danh sách. Thêm thì vào cuối; media đã có giữ chỗ cũ. Danh sách chưa có ngăn
+    /// nhận ngăn của media đầu tiên.
     func setMedia(_ media: [MediaID], inPlaylist id: UUID, _ member: Bool) {
         guard let library else { return }
         if member {
-            library.addMedia(media, toPlaylist: id)
+            let layer = media.lazy.compactMap { library.media[$0] }.compactMap { self.playlistLayer(of: $0) }.first
+            library.addMedia(media, toPlaylist: id, adopting: layer)
+            // Thả media khác ngăn vào: dời sang danh sách cùng tên ở ngăn của nó, không để mục ẩn.
+            Task { [weak self] in await self?.splitMediaPlaylists(only: [id]) }
         } else {
             library.removeMedia(media, fromPlaylist: id)
         }
@@ -112,8 +203,8 @@ extension AppEnvironment {
         }
     }
 
-    /// Thêm mọi media phát được của danh sách vào cuối chương trình, theo thứ tự danh sách. Mục chiếu ở lớp mặc định
-    /// của danh sách (Nền, Clip, Lớp phủ); "Theo công tắc" thì như thêm từng media (Clip). Trả số mục đã thêm.
+    /// Thêm mọi media phát được của danh sách vào cuối chương trình, theo thứ tự danh sách. Mục chiếu ở lớp của ngăn
+    /// danh sách (Nền, Clip, Lớp phủ); danh sách chưa có ngăn thì như thêm từng media (Clip). Trả số mục đã thêm.
     @discardableResult func appendPlaylistToPlan(_ id: UUID) -> Int {
         guard let library, let playlist = library.mediaPlaylists[id] else { return 0 }
         let layer = MediaTarget(playlistLayer: playlist.defaultLayer)?.layer

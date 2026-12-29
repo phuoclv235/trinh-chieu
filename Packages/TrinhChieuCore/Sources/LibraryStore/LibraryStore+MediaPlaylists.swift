@@ -38,23 +38,25 @@ extension LibraryStore {
         emit(LibraryChange(reason: .saved, documentIDs: [playlist.id]))
     }
 
-    /// Tạo danh sách mới. Tên rỗng thành "Danh sách mới"; trùng tên danh sách khác thì thêm số ("Nền 2").
+    /// Tạo danh sách mới ở ngăn `defaultLayer` (``MediaPlaylistSplit``). Tên rỗng thành "Danh sách mới"; trùng tên
+    /// danh sách khác cùng ngăn thì thêm số ("Nền 2").
     @discardableResult
     public func createMediaPlaylist(
         name: String, defaultLayer: PlaylistLayer? = nil, items: [MediaID] = []
     ) -> MediaPlaylist {
         let base = MediaPlaylist.normalizedName(name) ?? UIText.t("Danh sách mới")
-        let playlist = MediaPlaylist(name: uniquePlaylistName(base), defaultLayer: defaultLayer, items: items)
+        let playlist = MediaPlaylist(
+            name: uniquePlaylistName(base, layer: defaultLayer), defaultLayer: defaultLayer, items: items)
         save(playlist)
         return playlist
     }
 
-    /// Đổi tên. Tên rỗng hay danh sách không còn thì không làm gì và trả `false`. Trùng tên danh sách khác thì
-    /// thêm số.
+    /// Đổi tên. Tên rỗng hay danh sách không còn thì không làm gì và trả `false`. Trùng tên danh sách khác cùng
+    /// ngăn thì thêm số.
     @discardableResult
     public func renameMediaPlaylist(_ id: UUID, to name: String) -> Bool {
         guard var playlist = mediaPlaylists[id], let base = MediaPlaylist.normalizedName(name) else { return false }
-        playlist.name = uniquePlaylistName(base, excluding: id)
+        playlist.name = uniquePlaylistName(base, layer: playlist.defaultLayer, excluding: id)
         save(playlist)
         return true
     }
@@ -65,16 +67,27 @@ extension LibraryStore {
         guard let source = mediaPlaylists[id] else { return nil }
         let base = String(source.name.prefix(MediaPlaylist.maxNameLength - 10)) + UIText.t(" (bản sao)")
         let copy = MediaPlaylist(
-            name: uniquePlaylistName(base), defaultLayer: source.defaultLayer, endBehavior: source.endBehavior,
+            name: uniquePlaylistName(base, layer: source.defaultLayer), defaultLayer: source.defaultLayer,
+            endBehavior: source.endBehavior,
             items: source.items)
         save(copy)
         return copy
     }
 
     /// Thêm media vào danh sách tại `index` (`nil`: cuối). Media đã có giữ chỗ cũ. Trả số mục thêm được.
+    /// `adopting`: ngăn của media thêm vào; danh sách chưa có ngăn (nhóm rỗng cũ) thì nhận ngăn này.
     @discardableResult
-    public func addMedia(_ media: [MediaID], toPlaylist id: UUID, at index: Int? = nil) -> Int {
-        updatePlaylist(id) { $0.insert(media, at: index) } ?? 0
+    public func addMedia(
+        _ media: [MediaID], toPlaylist id: UUID, at index: Int? = nil, adopting layer: PlaylistLayer? = nil
+    ) -> Int {
+        updatePlaylist(id) { playlist in
+            let added = playlist.insert(media, at: index)
+            if playlist.defaultLayer == nil, let layer, added > 0 {
+                playlist.defaultLayer = layer
+                playlist.endBehavior = PlaylistEndBehavior.suggested(for: layer)
+            }
+            return added
+        } ?? 0
     }
 
     /// Bỏ media khỏi danh sách; media trong thư viện giữ nguyên. Trả số mục đã bỏ.
@@ -128,6 +141,50 @@ extension LibraryStore {
         return playlist.nextItem(after: current) { playable.contains($0) }
     }
 
+    // MARK: - Tách theo ngăn
+
+    /// Tách danh sách lẫn nhiều ngăn thành danh sách riêng từng ngăn (``MediaPlaylistSplit``, Phuoc 2026-12-29).
+    /// Trả số danh sách đã đổi hoặc tạo.
+    ///
+    /// - `only`: chỉ xét các danh sách này (`nil`: tất cả).
+    /// - `backup`: lần tách đầu của thư viện cũ. Trước khi ghi đè, mỗi danh sách cũ bị đổi được giữ một bản
+    ///   `media-playlists/<mã>.json.bak` (ghi ngoài luồng chính). Ghi bản sao lỗi thì **không tách gì** (dữ liệu
+    ///   giữ nguyên, báo lỗi), lần mở sau thử lại.
+    /// - `layerOf`: ngăn của một media; `nil` khi không biết (mục đó ở lại danh sách cũ).
+    @discardableResult
+    public func splitMediaPlaylistsByLayer(
+        only: Set<UUID>? = nil, backup: Bool, layerOf: (MediaID) -> PlaylistLayer?
+    ) async throws -> Int {
+        let changed = MediaPlaylistSplit.split(Array(mediaPlaylists.values), only: only, layerOf: layerOf)
+        guard !changed.isEmpty else { return 0 }
+        if backup {
+            let originals = try changed.compactMap { playlist in
+                try mediaPlaylists[playlist.id].map { original in
+                    (
+                        layout.url(LibraryLayout.documentPath(.mediaPlaylist, original.id)),
+                        try DocumentCoding.encode(original)
+                    )
+                }
+            }
+            let now = configuration.now()
+            try await Task.detached(priority: .utility) {
+                for (url, data) in originals {
+                    try LibraryLoader.writeBackup(of: data, for: url, now: now)
+                }
+            }.value
+        }
+        // Danh sách có thể đã đổi trong lúc chờ ghi bản sao: tính lại trên bản mới nhất.
+        let fresh = MediaPlaylistSplit.split(Array(mediaPlaylists.values), only: only, layerOf: layerOf)
+        for playlist in fresh {
+            save(playlist)
+        }
+        configuration.log.log(
+            // giữ tiếng Việt: nhật ký, không lên giao diện
+            .info, "Đã tách danh sách phát theo ngăn: \(fresh.count) danh sách đổi hoặc tạo mới",
+            category: "LibraryStore", module: .lib)
+        return fresh.count
+    }
+
     // MARK: - Riêng
 
     /// Sửa danh sách tại chỗ rồi lưu nếu khác. Danh sách không còn: `nil`.
@@ -138,9 +195,13 @@ extension LibraryStore {
         return result
     }
 
-    /// `base`, hoặc `base 2`, `base 3`… nếu đã có danh sách khác cùng tên (không phân biệt hoa thường).
-    func uniquePlaylistName(_ base: String, excluding id: UUID? = nil) -> String {
-        let taken = Set(mediaPlaylists.values.filter { $0.id != id }.map { $0.name.lowercased() })
+    /// `base`, hoặc `base 2`, `base 3`… nếu đã có danh sách khác cùng tên (không phân biệt hoa thường) ở cùng ngăn
+    /// (``MediaPlaylistSplit/namesCollide(_:_:)``): ngăn Nền và ngăn Âm thanh đều có "Christmas" được.
+    func uniquePlaylistName(_ base: String, layer: PlaylistLayer?, excluding id: UUID? = nil) -> String {
+        let taken = Set(
+            mediaPlaylists.values
+                .filter { $0.id != id && MediaPlaylistSplit.namesCollide($0.defaultLayer, layer) }
+                .map { $0.name.lowercased() })
         guard taken.contains(base.lowercased()) else { return base }
         var number = 2
         while true {

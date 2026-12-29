@@ -20,7 +20,7 @@ An item's auto-play music starts only when you enter that item. If you reopen th
 - F2 clears the Background.
 - F3 clears the Slide.
 - F4 turns Zoom on or off.
-- F5 clears the Clip/Image layer.
+- F5 clears the Clip layer.
 - F6 clears the Overlay.
 - F7 clears Audio.
 
