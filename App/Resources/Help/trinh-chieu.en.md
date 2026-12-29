@@ -28,6 +28,17 @@ Hold ⇧ with F3 to F7 to cut instantly, without fading.
 ⇧F2 unpins the background.
 On a Mac keyboard, you may need to hold the fn key as well when pressing the F keys.
 
+## Slide background
+
+Drop a card from the Background tab of the Media panel onto a slide card to give that slide its own background. Other slides keep the theme background.
+
+1. Right-click the slide card that has its own background.
+2. Choose **Remove slide background**. The slide goes back to the theme background.
+
+Removing it on the slide that is on screen changes the screen right away. Press ⌘Z to undo.
+In the Command palette (⌘K), type "remove slide background" to remove the background of the slide on screen.
+In the Editor, select the slide, then choose **Theme** under Background.
+
 ## Rehearsal
 
 1. Press ⌘R to turn on **Rehearsal**.

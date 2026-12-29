@@ -206,6 +206,9 @@ extension AppEnvironment {
                     id: .adjustInputSource, title: String(localized: "Chỉnh hình nguồn vào: sáng, màu, xoay…"),
                     keywords: ["adjust input", "camera color", "chinh hinh", "can trang", "lay trang", "xoay camera"],
                     shortcut: nil),
+                PaletteCommand(
+                    id: .detachLiveSlideBackground, title: String(localized: "Gỡ nền riêng của trang đang chiếu"),
+                    keywords: ["remove slide background", "go nen rieng", "nen mau", "bo nen"], shortcut: nil),
             ]
     }
 
@@ -460,6 +463,7 @@ extension AppEnvironment {
         case .handOverToStandby: nodes.standby.requestHandover(self)
         // Hộp Chỉnh hình mở sau khi Bảng lệnh đã đóng.
         case .adjustInputSource: Task { @MainActor [weak self] in self?.openAdjustForLiveInput() }
+        case .detachLiveSlideBackground: detachLiveSlideBackground()
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:
