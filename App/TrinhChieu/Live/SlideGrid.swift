@@ -472,7 +472,7 @@ final class SlideCardItem: NSCollectionViewItem {
 final class SlideTextView: NSView {
     var stringValue = "" { didSet { if stringValue != oldValue { needsDisplay = true } } }
     var font = NSFont.systemFont(ofSize: 11) { didSet { needsDisplay = true } }
-    var alignment: NSTextAlignment = .left { didSet { needsDisplay = true } }
+    var alignment: NSTextAlignment = .center { didSet { needsDisplay = true } }
     static let top = NSColor(srgbRed: 0.925, green: 0.910, blue: 0.882, alpha: 1)
     static let bottom = NSColor(srgbRed: 0.725, green: 0.706, blue: 0.675, alpha: 1)
     private static let gradient = NSGradient(starting: top, ending: bottom)
@@ -497,23 +497,57 @@ final class SlideTextView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard !stringValue.isEmpty, let context = NSGraphicsContext.current?.cgContext else { return }
+        guard !stringValue.isEmpty, bounds.width > 4, let context = NSGraphicsContext.current?.cgContext else { return }
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = alignment
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.lineHeightMultiple = 1.08
-        let text = NSAttributedString(
-            string: stringValue,
-            attributes: [.font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph])
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph,
+        ]
+        let probe = NSAttributedString(string: "Ág", attributes: attributes)
+        let lineHeight = Self.height(probe, width: .greatestFiniteMagnitude)
+        guard lineHeight > 0 else { return }
         // Chỉ vẽ số dòng trọn vẹn vừa khung; dòng cuối cắt bằng dấu "…".
-        let lineHeight = ceil((font.ascender - font.descender + font.leading) * 1.08)
-        let lines = max(1, floor(bounds.height / max(1, lineHeight)))
-        let box = NSRect(x: 0, y: 0, width: bounds.width, height: lines * lineHeight)
+        let limit = floor(bounds.height / lineHeight) * lineHeight
+        var y: CGFloat = 0
         context.beginTransparencyLayer(auxiliaryInfo: nil)
-        text.draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        for line in stringValue.components(separatedBy: "\n") where y + lineHeight <= limit + 0.5 {
+            let text = NSAttributedString(string: line.isEmpty ? " " : line, attributes: attributes)
+            let natural = Self.height(text, width: bounds.width)
+            let width = Self.balancedWidth(text, natural: natural, lineHeight: lineHeight, maxWidth: bounds.width)
+            let shown = min(natural, limit - y)
+            let rect = NSRect(x: (bounds.width - width) / 2, y: y, width: width, height: shown)
+            text.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+            y += shown
+        }
         context.setBlendMode(.sourceIn)
-        Self.gradient?.draw(in: box, angle: 90)
+        Self.gradient?.draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: max(y, lineHeight)), angle: 90)
         context.endTransparencyLayer()
+    }
+
+    private static func height(_ text: NSAttributedString, width: CGFloat) -> CGFloat {
+        ceil(
+            text.boundingRect(
+                with: NSSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin]
+            ).height)
+    }
+
+    /// Cân dòng (Phuoc 2026-12-30 "tránh bị rớt 1 chữ làm chênh lệch dòng quá dài dòng quá ngắn"): một dòng lời phải
+    /// xuống dòng thì tìm bề rộng hẹp nhất mà vẫn giữ đúng số dòng, các dòng sẽ dài gần bằng nhau. Chỗ ngắt dòng có sẵn
+    /// trong lời giữ nguyên; mỗi dòng lời cân riêng. Chỉ tính khi vẽ lại (đổi chữ, phông, bề rộng), cuộn không tính.
+    private static func balancedWidth(
+        _ text: NSAttributedString, natural: CGFloat, lineHeight: CGFloat, maxWidth: CGFloat
+    ) -> CGFloat {
+        let lines = (natural / lineHeight).rounded()
+        guard lines > 1 else { return maxWidth }
+        var low = maxWidth / lines
+        var high = maxWidth
+        for _ in 0..<8 {
+            let middle = (low + high) / 2
+            if height(text, width: middle) <= natural + 0.5 { high = middle } else { low = middle }
+        }
+        return min(maxWidth, ceil(high) + 1)
     }
 }
 
@@ -724,13 +758,12 @@ final class SlideCardView: NSView {
         countdownRing.isHidden = countdown == nil
     }
 
-    /// "Chỉ chữ": lời trang cỡ 13, căn trái, nhiều dòng, trên nút xám; thường thì chữ dự phòng căn giữa khi chưa có
-    /// ảnh.
+    /// "Chỉ chữ": lời trang cỡ 13, canh giữa, cân dòng (Phuoc 2026-12-30), trên nút xám; thường thì chữ dự phòng
+    /// căn giữa khi chưa có ảnh.
     private func applyTextMode(_ textOnly: Bool) {
         guard textOnly != isTextOnly else { return }
         isTextOnly = textOnly
         fallbackText.font = SlideTextFont.font(size: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
-        fallbackText.alignment = textOnly ? .left : .center
         needsLayout = true
     }
 
