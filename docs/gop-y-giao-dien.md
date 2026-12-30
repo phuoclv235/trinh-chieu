@@ -40,6 +40,8 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
 
+Bảng chấm ảnh app thật cho mọi PR giao diện (gom các quy tắc dưới thành tiêu chí đạt, không đạt): `docs/tieu-chi-kiem-giao-dien.md`.
+
 - **Mẫu trước, code sau.** "Làm ra mockup cho tôi duyệt xong rồi mới code nha." (12:14 VN 30/12). Mẫu phải đủ trạng thái: "Chưa thấy đủ mockup" (17:36) khi mẫu dòng lớp thiếu trạng thái.
 - **Mẫu xem trên điện thoại đúng tỉ lệ máy.** "Có cách nào tôi xem trên artifact điện thoại thì vẫn thấy đúng tỉ lệ hiển thị như pc..." (06:25 VN 30/12). Dựng ở bề rộng máy cố định (1512 hay 1920) rồi thu nhỏ nguyên khối, có nút "Vừa màn" và "100%".
 - **"Nhẹ hơn" nghĩa là sáng hơn, không phải chìm hơn.** Ở vòng mẫu không viền, "phần bấm nó nhẹ hơn nữa" dẫn tới "Không thấy hình nút", "Màu tiệp nền" khi làm nút tối đi.
