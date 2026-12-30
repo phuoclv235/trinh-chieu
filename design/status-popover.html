@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bảng nổi Kiểm tra dưới nút</title>
+<meta name="claude:search" content="Mẫu bảng nổi Kiểm tra trước buổi nhóm neo ngay dưới nút Kiểm tra trên thanh công cụ app trình chiếu, thay cho cửa sổ riêng. Hai cách đóng: giữ mở khi làm ở cửa sổ chính, hoặc tự đóng khi bấm ra ngoài.">
+<style>
+:root{color-scheme:dark;--desk:#0E0F12;--ov:#202228;--raised:#2A2C33;--text:#ECEBEF;--t2:#C4C3C9;--t3:#9A999F;--late:#E8B04A;--danger:#E0524A;--line:#060709;--accent:#F08A3C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#08090b;color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+header{padding:14px 18px;border-bottom:1px solid #222}
+h1{font-size:17px;margin:0}.sub{color:var(--t3);font-size:13px;margin:3px 0 0;max-width:900px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#0A0B0D;border-radius:4px;padding:2px}
+.seg button{border:0;background:none;color:var(--t3);font:600 12.5px inherit;padding:8px 11px;border-radius:3px;cursor:pointer;min-height:34px}
+.seg button.on{background:#3A3D46;color:var(--text)}
+.wrap{padding:16px 18px 30px}
+.viewport{overflow:hidden;border-radius:8px;border:1px solid #222}
+.stage{width:1180px;height:600px;background:var(--desk);position:relative;transform-origin:0 0}
+.tb{height:44px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.tb .sp{flex:1}
+.chip{height:28px;padding:0 10px;border-radius:4px;background:var(--raised);display:inline-flex;align-items:center;gap:6px;font:600 12.5px inherit;color:var(--t2)}
+.chk{background:#8E2A25;color:#fff;cursor:pointer;outline:2px solid transparent}
+.chk em{font-style:normal;background:#0004;border-radius:4px;padding:0 5px;font-size:11px}.chk small{opacity:.7;font:11px ui-monospace,Menlo,monospace}
+.live{background:#3a1512;color:#ff9b8f;border:1px solid #E0524A66}
+.panes{position:absolute;top:50px;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:280px 1fr 1fr;gap:9px}
+.pane{background:#16171B;border-radius:6px;padding:10px;color:var(--t3);font-size:12px}
+.pane .s{height:56px;border-radius:4px;background:#1F2026;margin:8px 0}
+.pane .hit{position:relative;outline:2px dashed #4FBF7A;outline-offset:2px}
+.pane .hit::after{content:"vẫn bấm được";position:absolute;right:6px;bottom:4px;font-size:10.5px;color:#4FBF7A}
+.pop{position:absolute;top:52px;width:420px;background:var(--ov);border-radius:10px;box-shadow:0 18px 50px #000d,0 0 0 1px #ffffff14;font-size:12.5px}
+.pop::before{content:"";position:absolute;top:-7px;width:14px;height:14px;background:var(--ov);transform:rotate(45deg);border-left:1px solid #ffffff14;border-top:1px solid #ffffff14;right:var(--ax,60px)}
+.hd{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line)}
+.hd b{font-size:13px}.hd .sp{flex:1}.hd small{white-space:nowrap;color:var(--t3);font:11px ui-monospace,Menlo,monospace}
+.ib{width:24px;height:24px;border-radius:3px;background:var(--raised);display:grid;place-items:center;color:var(--t2);font-size:12px;flex:none}
+.sec{display:flex;align-items:center;gap:6px;padding:10px 14px 4px;font:700 10.5px inherit;letter-spacing:.05em;text-transform:uppercase;color:var(--t3)}
+.lamp{width:6px;height:6px;border-radius:50%}.tag{font:600 10px inherit;color:var(--danger);text-transform:none;letter-spacing:0}
+.row{display:flex;gap:10px;align-items:flex-start;padding:8px 14px;border-bottom:1px solid #0005}
+.row.crit{background:#E0524A1f}
+.row .ic{width:16px;text-align:center;color:var(--danger);flex:none;padding-top:2px}
+.tx{flex:1}.top{display:flex;align-items:center;gap:8px}.top .t{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subj{color:var(--t2);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.d{color:var(--t3);font-size:11.5px;line-height:1.35}
+.btn{height:24px;padding:0 8px;border-radius:3px;background:var(--raised);color:var(--text);font:600 11.5px inherit;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.frow{display:flex;gap:10px;align-items:center;padding:7px 14px}.frow .ic{width:16px;text-align:center;color:var(--t2)}
+.note{max-width:900px}
+.note li{margin:4px 0;color:var(--t2);font-size:13px}
+.pick{display:inline-flex;gap:6px;margin-left:8px}
+</style></head><body>
+<header><h1>Kiểm tra: bảng nổi ngay dưới nút, thay cửa sổ riêng</h1>
+<p class="sub">Bấm nút Kiểm tra là bảng hiện ngay bên dưới, có mũi nhọn chỉ vào nút. Nội dung giữ nguyên như mẫu bạn đã duyệt (một danh sách, không trùng, không cuộn). Cửa sổ chính phía sau không bị làm tối, vẫn bấm được.</p>
+<div class="bar"><span style="font-size:12px;color:var(--t3)">Cách đóng</span><div class="seg" id="mode"><button data-v="a" class="on">A. Giữ mở khi làm việc (khuyến nghị)</button><button data-v="b">B. Tự đóng khi bấm ra ngoài</button></div>
+<span style="font-size:12px;color:var(--t3);margin-left:8px">Khổ</span><div class="seg" id="w"><button data-v="1180" class="on">1180</button><button data-v="1920">1920</button></div>
+<div class="seg" id="z"><button data-v="fit" class="on">Vừa màn</button><button data-v="1">100%</button></div></div>
+</header>
+<div class="wrap">
+<div class="viewport" id="vp"><div class="stage" id="st"></div></div>
+<ul class="note" id="note"></ul>
+</div>
+<script>
+{
+const st=document.getElementById('st'),vp=document.getElementById('vp');
+let mode='a',W=1180,zoom='fit';
+const LIVE=[['Mất thiết bị âm thanh','Loa thử phòng nhóm chính · USB','Đang im lặng, không phát ra loa máy. Cắm lại là có tiếng.','Chọn thiết bị âm thanh'],
+ ['Mất màn đầu ra','Màn thử · Đầu ra chính','Cắm lại là tự lên hình.','Chọn lại màn hình']];
+const FIX=[['Aa','Phông “Be Vietnam” chưa cài','Đi tới mục'],['▶','Video cần giải bằng phần mềm','Đi tới mục']];
+function render(){
+ st.style.width=W+'px';
+ const btnRight=W-12-96; // nút Kiểm tra nằm ngay trước LIVE (rộng ~96)
+ const popRight=12; const arrow=96+60-12;
+ const live=LIVE.map(l=>`<div class="row crit"><span class="ic">!</span><div class="tx"><div class="top"><span class="t">${l[0]}</span><span class="btn">${l[3]}</span><span class="ib">×</span></div><div class="subj">${l[1]}</div><div class="d">${l[2]}</div></div></div>`).join('');
+ const fix=FIX.map(f=>`<div class="frow"><span class="ic">${f[0]}</span><div style="flex:1;font-weight:600">${f[1]}</div><span class="btn">${f[2]}</span></div>`).join('');
+ const closer=mode==='a'?'<span class="ib" title="Đóng (Esc)">×</span>':'';
+ st.innerHTML=`<div class="tb"><span class="chip">Trực tiếp</span><span class="chip">Soạn thảo</span><span class="sp"></span><span class="chip" style="width:${W>1300?260:40}px">${W>1300?'Tìm ⌘K':'⌕'}</span><span class="chip">Đồng hồ</span><span class="chip chk">! ${W>1300?'Kiểm tra <small>⌥⌘P</small> ':''}<em>4</em></span><span class="chip live">● LIVE</span></div>
+ <div class="panes"><div class="pane">Chương trình<div class="s"></div><div class="s"></div><div class="s"></div></div><div class="pane">Trang chiếu<div class="s hit"></div><div class="s"></div></div><div class="pane">Media<div class="s"></div><div class="s"></div></div></div>
+ <div class="pop" style="right:${popRight}px;--ax:${W>1300?135:93}px"><div class="hd"><b>Kiểm tra</b><span class="sp"></span><small>kiểm lúc 22:10 · 4 giây</small><span class="btn" style="background:none;color:var(--t3)">Kiểm lại</span>${closer}</div>
+ <div class="sec"><span class="lamp" style="background:var(--danger)"></span><span style="color:var(--danger)">Cần xử lý ngay 2</span><span class="tag">đang xảy ra</span></div>${live}
+ <div class="sec"><span class="lamp" style="background:var(--late)"></span>Nên sửa 2</div>${fix}<div style="height:8px"></div></div>`;
+ document.getElementById('note').innerHTML=(mode==='a'?
+ `<li><b>A. Giữ mở khi làm việc.</b> Bạn bấm cửa sổ chính, chuyển bài, bấm F1… bảng vẫn mở để theo dõi lúc xử lý sự cố. Đóng bằng nút Kiểm tra, phím Esc, ⌥⌘P hay ×.</li><li>Ưu: bấm vào cửa sổ chính không bị "nuốt" mất cú bấm đầu tiên; sửa xong thấy dòng tự biến mất. Khuyết: phải tự đóng.</li>`:
+ `<li><b>B. Tự đóng khi bấm ra ngoài</b>, kiểu bảng nổi thường gặp của macOS.</li><li>Ưu: gọn, không cần nút ×. Khuyết: cú bấm ra ngoài dùng để đóng bảng; lúc đang chiếu bạn có thể phải bấm hai lần mới chuyển trang, và bảng đóng mất khi đang sửa sự cố.</li>`)
+ +`<li>Chung: bảng neo dưới nút, mũi nhọn chỉ vào nút; cao theo nội dung tới 640 điểm; không làm tối hay chặn cửa sổ chính; đổi cỡ cửa sổ thì bảng đi theo nút. Không còn cửa sổ "Kiểm tra trước buổi nhóm" riêng.</li>`;
+ fit();
+}
+function fit(){const s=zoom==='fit'?Math.min(1,vp.parentElement.clientWidth/W):1;st.style.transform=`scale(${s})`;vp.style.height=(600*s)+'px';vp.style.overflowX=zoom==='fit'?'hidden':'auto';}
+function seg(id,cb){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===t));cb(t.dataset.v);render();});}
+seg('mode',v=>mode=v);seg('w',v=>W=+v);seg('z',v=>zoom=v==='fit'?'fit':1);
+addEventListener('resize',fit);render();
+}
+</script></body></html>

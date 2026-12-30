@@ -155,12 +155,7 @@ struct SuggestionCardView: View {
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                .fill(isPicked ? Palette.accentSoft : Palette.bgRaised)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                .strokeBorder(
-                    isPicked ? Palette.accent : (isHovered ? Palette.lineStrong : Palette.line), lineWidth: 1)
+                .fill(isPicked ? Palette.accentSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
         )
         .overlay(alignment: .leading) { leftEdge }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))

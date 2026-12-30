@@ -76844,6 +76844,204 @@
         }
       }
     },
+    "Chưa có giá cho model này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No price for this model yet"
+          }
+        }
+      }
+    },
+    "Chưa kiểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked"
+          }
+        }
+      }
+    },
+    "Cộng hai dịch vụ: khoảng %@ USD mỗi giờ phiên dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both services: about %@ USD per hour of interpretation"
+          }
+        }
+      }
+    },
+    "Dịch vụ không trả lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service not responding"
+          }
+        }
+      }
+    },
+    "Giá Gemini 3.5 Transcribe Live của Google, khoảng 0,009 USD mỗi phút tiếng, tra ngày %@. Tiếng gửi liên tục khi phiên dịch bật. Chưa gồm thuế, mức miễn phí hay giảm giá của tài khoản": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google's Gemini 3.5 Transcribe Live price, about 0.009 USD per minute of audio, checked on %@. Audio is sent continuously while interpretation is on. Excludes tax, free tiers and account discounts"
+          }
+        }
+      }
+    },
+    "Khoá bị từ chối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key rejected"
+          }
+        }
+      }
+    },
+    "Kiểm tra kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test connection"
+          }
+        }
+      }
+    },
+    "Kiểm tra lại khoá trong trang quản lý của dịch vụ rồi dán lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the key in the service's console, then paste it again"
+          }
+        }
+      }
+    },
+    "Số ước, không phải hoá đơn: chưa gồm thuế, mức miễn phí hay giảm giá của tài khoản": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An estimate, not a bill: excludes tax, free tiers and account discounts"
+          }
+        }
+      }
+    },
+    "Tính từ token thật của buổi phiên dịch gần nhất dài từ 10 phút; buổi nói nhiều thì tốn hơn. Chưa gồm thuế hay giảm giá của tài khoản": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on real tokens from the last interpretation session of 10 minutes or more; talkative sessions cost more. Excludes tax and account discounts"
+          }
+        }
+      }
+    },
+    "Đang kiểm…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        }
+      }
+    },
+    "Đã kết nối · trễ %@ ms": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected · %@ ms latency"
+          }
+        }
+      }
+    },
+    "Đặt khoá rồi bấm Kiểm tra kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a key, then click Test connection"
+          }
+        }
+      }
+    },
+    "Ước chi phí hiện sau buổi phiên dịch đầu tiên dài từ 10 phút": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cost estimate appears after the first interpretation session of 10 minutes or more"
+          }
+        }
+      }
+    },
+    "Ước chi phí: khoảng %@ USD mỗi giờ, theo buổi gần nhất": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated cost: about %@ USD per hour, from the last session"
+          }
+        }
+      }
+    },
+    "Ước chi phí: khoảng %@ USD mỗi giờ, theo bảng giá của Google": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated cost: about %@ USD per hour, from Google's price list"
+          }
+        }
+      }
+    },
+    "Cần khoá Anthropic: đặt ở Dịch vụ › Dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs an Anthropic key: set it under Services › Translation"
+          }
+        }
+      }
+    },
+    "Trạng thái kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection status"
+          }
+        }
+      }
+    },
     "Bắt đầu từ": {
       "extractionState": "manual",
       "localizations": {

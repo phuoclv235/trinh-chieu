@@ -71,11 +71,10 @@ struct RoomSpotlightButton: View {
                     RoundedRectangle(cornerRadius: Metrics.radius)
                         .fill(
                             isOn && !isPending
-                                ? Palette.layerZoom : (isHovered && enabled ? Palette.bgHover : Palette.bgRaised))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(isPending || isOn ? Palette.layerZoom : Palette.lineStrong, lineWidth: 1)
+                                ? Palette.layerZoom
+                                : (isPending
+                                    ? Palette.layerZoom.opacity(0.18)
+                                    : (isHovered && enabled ? Palette.bgHover : Palette.bgRaised)))
                 )
                 .opacity(isPending && blink ? 0.45 : 1)
                 .contentShape(Rectangle())

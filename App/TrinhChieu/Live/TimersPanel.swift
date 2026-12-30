@@ -195,10 +195,6 @@ struct TimersPanel: View {
                 .background(
                     RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.accentSoft)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(isOn ? Palette.accent : Palette.accentLine, lineWidth: 1)
-                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
