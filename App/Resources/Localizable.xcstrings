@@ -75997,6 +75997,72 @@
         }
       }
     },
+    "Kéo ⋮⋮ để đổi chỗ, chuột phải để nhân đôi hay thêm đoạn sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag ⋮⋮ to reorder, right-click to duplicate or add a section after"
+          }
+        }
+      }
+    },
+    "Mở khung thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open song order panel"
+          }
+        }
+      }
+    },
+    "Mở khung thứ tự hát, còn %@ đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open song order panel, %@ more sections"
+          }
+        }
+      }
+    },
+    "Thêm đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add section"
+          }
+        }
+      }
+    },
+    "Đưa lên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        }
+      }
+    },
+    "Đưa xuống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
+    },
     "%@: dịch từng câu, giữ nguyên các câu Kinh Thánh đã chọn bản dịch": {
       "extractionState": "manual",
       "localizations": {
