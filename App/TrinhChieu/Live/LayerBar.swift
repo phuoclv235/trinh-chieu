@@ -893,33 +893,36 @@ struct LayerRow: View {
         let ended = item?.end?.ended == true
         let isPaused = playback?.pausedAt != nil
         return ZStack {
-            if isOn {
-                if ended {
-                    // Đã hết, giữ khung cuối: phủ vàng chanh, không sóng.
-                    LinearGradient(
-                        colors: [Palette.late.opacity(0.26), Palette.late.opacity(0.05)], startPoint: .leading,
-                        endPoint: .trailing)
-                } else {
-                    LiveRowSweep(fades: false, moves: !isPaused, vivid: true)
-                    if isTransportActive {
-                        Palette.accent.opacity(0.10)
+            // Nền luôn phủ kín dòng: ZStack rỗng (dòng trống) có cỡ 0 nên nền đặt bằng `.background` không hiện.
+            Rectangle().fill(isOn ? AnyShapeStyle(Self.padOn) : AnyShapeStyle(Self.idleBand))
+            ZStack {
+                if isOn {
+                    if ended {
+                        // Đã hết, giữ khung cuối: phủ vàng chanh, không sóng.
+                        LinearGradient(
+                            colors: [Palette.late.opacity(0.26), Palette.late.opacity(0.05)], startPoint: .leading,
+                            endPoint: .trailing)
+                    } else {
+                        LiveRowSweep(fades: false, moves: !isPaused, vivid: true)
+                        if isTransportActive {
+                            Palette.accent.opacity(0.10)
+                        }
+                    }
+                    if let playback, !ended {
+                        // Mốc tính trên nút lớp (chỗ kéo tua), phần còn lại phủ tới hết nút xoá.
+                        ProgressShade(playback: playback, override: liveDragFraction, span: rowWidth)
                     }
                 }
-                if let playback, !ended {
-                    // Mốc tính trên nút lớp (chỗ kéo tua), phần còn lại phủ tới hết nút xoá.
-                    ProgressShade(playback: playback, override: liveDragFraction, span: rowWidth)
+            }
+            .mask(alignment: .leading) {
+                GeometryReader { proxy in
+                    HStack(spacing: 0) {
+                        Rectangle().frame(width: proxy.size.width * entry)
+                        Spacer(minLength: 0)
+                    }
                 }
             }
         }
-        .mask(alignment: .leading) {
-            GeometryReader { proxy in
-                HStack(spacing: 0) {
-                    Rectangle().frame(width: proxy.size.width * entry)
-                    Spacer(minLength: 0)
-                }
-            }
-        }
-        .background(isOn ? AnyShapeStyle(Self.padOn) : AnyShapeStyle(Self.idleBand))
         .clipShape(Self.rowShape)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -1002,7 +1005,7 @@ struct LayerRow: View {
     }
 
     /// Nút xoá nối liền nút lớp (Phuoc chọn C 2026-12-30): phẳng, X đen mảnh khắc chìm cao hết nút, chữ phím xám
-    /// trên dải cùng màu nút cắt ngang dấu X; rê chuột thì đỏ cả nút. Lớp trống: chỉ còn chữ phím mờ.
+    /// trên dải cùng màu nút cắt ngang dấu X; rê chuột thì đỏ cả nút. Lớp trống: X và chữ phím mờ.
     private var clearSegment: some View {
         Button(action: onClear) {
             ClearSegmentLabel(keys: keys)
