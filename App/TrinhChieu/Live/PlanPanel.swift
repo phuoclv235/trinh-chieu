@@ -1455,6 +1455,8 @@ struct LiveRowSweep: View {
     var fades = true
     /// `false`: sóng đứng yên (lớp tạm dừng).
     var moves = true
+    /// Cam rực hơn cho dòng đang lên ở ô Lớp (Phuoc 2026-12-30 21:34 "Màu dải active rõ rực hơn").
+    var vivid = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
@@ -1478,9 +1480,9 @@ struct LiveRowSweep: View {
         ZStack(alignment: .leading) {
             LinearGradient(
                 stops: [
-                    .init(color: Self.redOrange.opacity(0.30), location: 0),
-                    .init(color: Palette.accent.opacity(0.18), location: 0.45),
-                    .init(color: Palette.accent.opacity(fades ? 0.06 : 0.18), location: 1),
+                    .init(color: Self.redOrange.opacity(vivid ? 0.52 : 0.30), location: 0),
+                    .init(color: Palette.accent.opacity(vivid ? 0.38 : 0.18), location: 0.45),
+                    .init(color: Palette.accent.opacity(vivid ? 0.30 : fades ? 0.06 : 0.18), location: 1),
                 ], startPoint: .leading, endPoint: .trailing
             )
             .mask { fades ? LiveRowWaveView.fadeGradient : LiveRowWaveView.solidGradient }

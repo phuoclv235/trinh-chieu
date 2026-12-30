@@ -37,6 +37,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
 | 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
 | 18 | Bảng Phiên dịch theo mẫu TP.4m đã duyệt 2/12 ("đồng ý 3"): đèn "Đang gửi", nhãn "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt | Đang làm | PR 650 (`InterpretationBlock.swift`, `InterpretationSettingsTab.swift`) |
+| 19 | Dải màu dòng lớp: mờ khi nghỉ, cam rực khi chạy, chạy qua nút xoá, dải 1 điểm ngăn nút xoá, bỏ vạch trắng đáy, số đếm ngược nhạt (21:20–21:34) | Đang làm (Phuoc duyệt mẫu 21:42) | PR dải màu dòng lớp, mẫu `design/layer-band.html` |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
 
