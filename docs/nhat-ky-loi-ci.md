@@ -677,7 +677,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-80. Test "hai lần sửa liền nhau không đè nhau" mất thẻ khi máy bận: một `Task.yield()` không đủ cho `async let`
 
-- **Dấu hiệu:** `MediaTests.swift:2[0-9]{2}.*tags == \["Giáng Sinh"\]`
+- **Dấu hiệu:** `MediaTests.swift:2[0-9]{2}.*Giáng Sinh`
 - **Lần gặp:** 1 (30/12, `check.sh --full` của PR 664 trên Mac Studio lúc máy đang dựng bản khác; chạy riêng 8 lần đạt; PR không đụng `LibraryStore`).
 - **Nguyên nhân:** test dựng lần sửa thứ hai từ `store.media` sau đúng một `await Task.yield()`, coi như lần đầu (`async let`) đã đổi bộ nhớ. `async let` chạy ở bể chung rồi mới nhảy lên main actor; máy bận thì chưa tới, lần sửa hai dựng từ bản cũ không thẻ nên ghi đè. `LibraryStore.addMediaInfo` vẫn đúng: bộ nhớ đổi đồng bộ trước khi chờ ghi đĩa, nên lời gọi trên main đọc `media` sau khi lần đầu đã chạy luôn thấy bản mới.
 - **Cách sửa:** lần đầu chạy bằng `Task { @MainActor in … }`, chờ có hạn (tối đa 10 000 lần `Task.yield()`) tới khi `store.media` có thẻ rồi mới dựng lần sửa hai.
