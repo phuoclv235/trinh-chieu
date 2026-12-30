@@ -10,6 +10,9 @@ struct MainToolbar: View {
     /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
     @State private var isNarrow = false
 
+    /// Khe giữa khay thanh công cụ và mép cửa sổ.
+    static let trayInset: CGFloat = 6
+
     var body: some View {
         HStack(spacing: 8) {
             ModeSwitcher(mode: $mode)
@@ -22,7 +25,7 @@ struct MainToolbar: View {
         .environment(\.toolbarIsCompact, isNarrow)
         // Toàn màn hình không có ba nút đỏ vàng xanh: bỏ khoảng chừa cho chúng.
         .padding(.leading, isFullScreen ? 12 : Metrics.trafficLightInset)
-        .padding(.trailing, 12)
+        .padding(.trailing, 16)
         // Canh trái: nếu nội dung vẫn rộng hơn cửa sổ thì chỉ tràn về phía phải, không bao giờ trượt sang trái nằm dưới
         // ba nút đỏ vàng xanh (thử tay 26/12 ở cửa sổ 1180: nút Trực tiếp bị đè, nút Khoá chạm mép phải).
         // `minWidth: 0`: thanh công cụ không đặt bề rộng tối thiểu cho cửa sổ. Thiếu nó thì bề rộng tối thiểu của nội dung
@@ -35,14 +38,18 @@ struct MainToolbar: View {
         } action: {
             isNarrow = $0
         }
+        // Khay riêng trên mặt bàn đen (Phuoc 2026-12-30 "tách ra task bar một block riêng"): khay cao 40 giữa thanh 52 nên
+        // ba nút đỏ vàng xanh vẫn nằm giữa khay; khe 6 trên dưới hai bên.
         .background {
             ZStack {
-                Palette.bgPanel
+                Palette.bgDesk
+                RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous)
+                    .fill(Palette.bgPanel)
+                    .padding(Self.trayInset)
                 WindowDragArea()
                 FullScreenReader(isFullScreen: $isFullScreen)
             }
         }
-        .overlay(alignment: .bottom) { Hairline() }
     }
 
     @ViewBuilder private var liveItems: some View {

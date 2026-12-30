@@ -361,3 +361,25 @@ struct Pill: View {
             .background(RoundedRectangle(cornerRadius: 4).fill(background))
     }
 }
+
+extension EnvironmentValues {
+    /// Khung đang nhận phím (khi Trang chiếu và Media cùng hiện): `PaneKeyDot` trong tên khung đọc giá trị này.
+    @Entry var paneHasKeys = false
+}
+
+/// Chấm cam 6 điểm cạnh tên khung đang nhận phím, thay vạch cam ngang trên đầu khung (Phuoc 2026-12-30: vạch
+/// "nhìn nó bị lạc lõng", mẫu `design/khong-vien/`). `active` để trống thì theo `paneHasKeys`.
+struct PaneKeyDot: View {
+    var active: Bool?
+    @Environment(\.paneHasKeys) private var paneHasKeys
+
+    var body: some View {
+        Circle()
+            .fill(Palette.accent)
+            .frame(width: 6, height: 6)
+            .opacity((active ?? paneHasKeys) ? 1 : 0)
+            .animation(.easeOut(duration: 0.12), value: active ?? paneHasKeys)
+            .help(Text("Khung này đang nhận phím"))
+            .accessibilityHidden(true)
+    }
+}

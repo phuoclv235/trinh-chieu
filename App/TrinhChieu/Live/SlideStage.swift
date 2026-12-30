@@ -174,6 +174,7 @@ struct SourceHeader: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .help(Text(verbatim: sequence.title))
+                PaneKeyDot()
                 Image(systemName: "info.circle")
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.text3)
