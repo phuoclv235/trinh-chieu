@@ -75578,6 +75578,50 @@
           }
         }
       }
+    },
+    "Live tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live off"
+          }
+        }
+      }
+    },
+    "Chưa gắn LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LED not attached"
+          }
+        }
+      }
+    },
+    "Mất màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen lost"
+          }
+        }
+      }
+    },
+    "Chờ cửa sổ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for window"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
