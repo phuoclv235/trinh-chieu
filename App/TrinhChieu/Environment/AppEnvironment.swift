@@ -53,6 +53,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Đích tua đang gộp từ lệnh tua bước (chưa gửi): dải tua hiện kim mờ ở đó.
     var transportPending: TransportPending?
     @ObservationIgnored var transportPendingTask: Task<Void, Never>?
+    /// Hẹn xét lại "clip có tiếng đang phát" lúc clip phát hết (``refreshClipAudioForZoom()``).
+    @ObservationIgnored var clipAudioRecheck: Task<Void, Never>?
     /// Nút "Quay lại" hiện 5 giây sau khi kéo chuột tua (hàng lớp, thanh tua LED), Phuoc chọn A 2026-12-30.
     var seekUndo: SeekUndoOffer?
     @ObservationIgnored var seekUndoTask: Task<Void, Never>?
@@ -844,6 +846,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         audioPlayer.setMuted(rehearsal)
         nodes.setAudioRehearsal(rehearsal)
         updateZoomAudio()
+        refreshClipAudioForZoom()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
     }
