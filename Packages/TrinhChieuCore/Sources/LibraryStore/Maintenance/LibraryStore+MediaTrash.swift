@@ -118,6 +118,18 @@ extension LibraryStore {
         return report.used[id] ?? []
     }
 
+    /// Chỗ đang dùng của nhiều media trong một lần quét (hộp xác nhận xoá nhiều thẻ, Phuoc 2026-12-30). Media không
+    /// nơi nào dùng thì không có trong kết quả.
+    public func mediaReferences(of ids: [MediaID]) async -> [MediaID: [MediaReference]] {
+        guard !ids.isEmpty else { return [:] }
+        let report = await scanMediaUsage(graceDays: 0)
+        var result: [MediaID: [MediaReference]] = [:]
+        for id in ids {
+            if let used = report.used[id], !used.isEmpty { result[id] = used }
+        }
+        return result
+    }
+
     /// Chuyển tệp của các media đã chọn vào `.trash/media/<mốc giờ>/` kèm phiếu. Lỗi giữa chừng: hoàn lại hết.
     private func trashMediaFiles(_ chosen: [MediaID]) throws -> MediaTrashTicket {
         let deletedAt = configuration.now()

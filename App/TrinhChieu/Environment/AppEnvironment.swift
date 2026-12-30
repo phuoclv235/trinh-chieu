@@ -167,8 +167,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket? {
         didSet { undoOrder.track(.mediaDelete, present: mediaDeleteUndo != nil) }
     }
+    /// Lần thay media bằng tệp khác gần nhất (Phuoc 2026-12-30): `⌘Z` trả mọi chỗ dùng về media cũ.
+    @ObservationIgnored var mediaReplaceUndo: MediaReplaceTicket? {
+        didSet { undoOrder.track(.mediaReplace, present: mediaReplaceUndo != nil) }
+    }
     /// Tên media vừa xoá ở khung Media, cho thông báo "Mở thùng rác · Hoàn tác" (2026-12-29); `nil` là không hiện.
     var mediaDeletedNotice: String?
+    /// Chọn nhiều thẻ ở khung Media để xoá một lần (Phuoc 2026-12-30).
+    let mediaSelection = MediaSelection()
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
     @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
         didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }

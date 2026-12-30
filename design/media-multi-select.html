@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xoá nhiều media một lúc, dọn và liên kết lại tệp thiếu: mẫu</title>
+<meta name="claude:search" content="Mẫu giao diện tối cho khung Media của phần mềm trình chiếu: chọn nhiều thẻ để xoá một lần, hộp xác nhận, lọc tệp thiếu, tìm lại tệp trong thư mục theo nội dung, thay bằng tệp khác. Có bảng so sánh phương án.">
+<style>
+:root{
+  --bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-raised:#1a1c22;--bg-hover:#22252c;--bg-pressed:#2a2d35;
+  --line:#23252c;--line-strong:#363944;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;
+  --accent:#f0814a;--accent-soft:rgb(240 129 74/.13);--accent-line:rgb(240 129 74/.5);--on-accent:#1e0d03;
+  --warn:#e8cf55;--ok:#6fcf86;--danger:#ef6f7a;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --font-num:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-desk);color:var(--text);font:14px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased}
+.page{max-width:1100px;margin:0 auto;padding:28px 18px 24px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:16px;margin:28px 0 10px}
+p.lead{color:var(--text-2);margin:0 0 12px;max-width:840px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--text-3);font-weight:600;font-size:12px}
+tr.rec td:first-child{color:var(--accent);font-weight:600}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:var(--on-accent);background:var(--accent);border-radius:4px;padding:0 6px;margin-left:6px}
+ul.notes{color:var(--text-2);font-size:13px;padding-left:18px;max-width:900px}
+ul.notes li{margin:4px 0}
+ul.notes b{color:var(--text)}
+.bar{position:sticky;top:0;z-index:5;background:rgb(6 7 9/.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar button{font:500 13px var(--font-ui);color:var(--text-2);background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:6px;height:30px;padding:0 12px;cursor:pointer}
+.bar button.on{color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.bar .sp{flex:1}
+.viewport{overflow:hidden;margin:0 auto;border-top:1px solid var(--line)}
+.stage{width:1512px;height:860px;transform-origin:0 0;background:var(--bg-window);position:relative;overflow:hidden}
+.app{position:absolute;inset:0;display:grid;grid-template-columns:1fr 860px}
+.ghost{padding:52px 16px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-content:start;background:#0b0c10}
+.ghost i{aspect-ratio:16/9;border-radius:6px;background:#121318;box-shadow:0 0 0 1px var(--line)}
+.ghost i:nth-child(2){box-shadow:0 0 0 2px var(--accent)}
+.ghost .cap{grid-column:1/-1;position:absolute;top:14px;left:16px;font-size:12px;color:var(--text-3)}
+.pm{position:relative;border-left:1px solid var(--line);background:var(--bg-panel);display:flex;flex-direction:column;min-height:0}
+.hd{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.hd h3{margin:0 8px 0 0;font-size:16px;font-weight:700}
+.roles{display:flex;gap:4px;padding:3px;border-radius:9px;background:var(--bg-window);border:1px solid var(--line)}
+.role{height:30px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border-radius:6px;color:var(--text-2);font-size:13px;font-weight:500}
+.role.on{color:var(--text);background:var(--bg-pressed);box-shadow:inset 0 -2px 0 var(--accent)}
+.role .n{font:11px var(--font-num);color:var(--text-3)}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:center}
+.search{width:180px;height:28px;border-radius:6px;border:1px solid var(--line-strong);background:var(--bg-window);display:flex;align-items:center;padding:0 9px;color:var(--text-3);font-size:12px}
+.ib{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--text-2);border:1px solid transparent}
+.ib svg{width:15px;height:15px}
+.tb{height:28px;padding:0 10px;border-radius:6px;border:1px solid var(--line-strong);background:var(--bg-raised);color:var(--text);font:500 12px var(--font-ui);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tb.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.tb.warn{border-color:rgb(232 207 85/.45);color:var(--warn);background:rgb(232 207 85/.08)}
+.tb.warn.on{background:rgb(232 207 85/.18)}
+.tb.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.tb.dan{border-color:rgb(239 111 122/.5);color:var(--danger)}
+.tb.dan.fill{background:var(--danger);border-color:var(--danger);color:#22070a}
+.tb .k{font:11px var(--font-num);opacity:.75}
+.body{flex:1;min-height:0;display:grid;grid-template-columns:168px 1fr}
+.pl{border-right:1px solid var(--line);padding:12px 6px;display:grid;align-content:start;gap:2px;font-size:13px;color:var(--text-2)}
+.pl div{height:30px;display:flex;align-items:center;padding:0 9px;border-radius:6px}
+.pl div.on{background:var(--bg-pressed);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+.pl .h{font-size:11px;color:var(--text-3);height:24px;margin-top:8px}
+.pl span{margin-left:auto;font:11px var(--font-num);color:var(--text-3)}
+.grid{padding:12px 16px 20px;overflow:hidden}
+.sec{font-size:12px;font-weight:600;color:var(--text-2);margin:0 0 9px;display:flex;gap:8px;align-items:baseline}
+.sec span{font-weight:400;color:var(--text-3)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 12px}
+.card{position:relative;display:grid;gap:5px;min-width:0}
+.fr{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line-strong)}
+.fr .art{position:absolute;inset:0}
+.a1{background:linear-gradient(135deg,#3a2c1d,#141010)}.a2{background:linear-gradient(135deg,#243b47,#10161c)}
+.a3{background:linear-gradient(135deg,#1f2a3f,#0d1017)}.a4{background:linear-gradient(135deg,#2d2238,#100d14)}
+.a5{background:radial-gradient(circle at 30% 30%,#4a3a24,#121010 70%)}.a6{background:linear-gradient(160deg,#18323a,#0b1216)}
+.a7{background:linear-gradient(120deg,#3b2420,#120d0c)}.a8{background:linear-gradient(135deg,#2a3324,#0e110c)}
+.nm{display:block;font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{display:block;font-size:11px;color:var(--text-3);margin-top:-4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dur{position:absolute;left:5px;bottom:5px;height:16px;padding:0 5px;border-radius:3px;background:rgb(0 0 0/.66);color:#fff;font:11px/16px var(--font-num)}
+.pill{position:absolute;right:6px;top:6px;height:18px;padding:0 6px;border-radius:4px;font:600 10.5px/18px var(--font-ui)}
+.pill.live{background:var(--accent);color:var(--on-accent)}
+.pill.miss{background:rgb(232 207 85/.16);color:var(--warn);border:1px solid rgb(232 207 85/.4);line-height:16px}
+.card.miss .art{filter:grayscale(1) brightness(.45)}
+.card.miss .nm{color:var(--text-3);text-decoration:line-through}
+.card.miss .fr::after{content:"";position:absolute;inset:0;display:grid}
+.warnic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--warn);opacity:.8}
+.card.live .fr{box-shadow:0 0 0 2px var(--accent)}
+.chk{position:absolute;left:6px;top:6px;width:19px;height:19px;border-radius:5px;border:1.5px solid rgb(255 255 255/.75);background:rgb(0 0 0/.45);display:grid;place-items:center;z-index:3}
+.chk svg{width:12px;height:12px;color:var(--on-accent);opacity:0}
+.card.sel .fr{box-shadow:0 0 0 2px var(--accent)}
+.card.sel .chk{background:var(--accent);border-color:var(--accent)}
+.card.sel .chk svg{opacity:1}
+.card.lock .chk{opacity:.35}
+.card.dim{opacity:.38}
+.selbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--accent-soft);font-size:12.5px}
+.selbar b{font-weight:600}
+.selbar .sp{flex:1}
+.selbar .hint{color:var(--text-3);font-size:11.5px}
+.missbar{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid var(--line);background:rgb(232 207 85/.07);font-size:12.5px}
+.missbar .sp{flex:1}
+.missbar .t{color:var(--text-2)}
+.missbar .t b{color:var(--warn);font-weight:600}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;z-index:20}
+.dlg{width:470px;background:#17191f;border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 24px 60px rgb(0 0 0/.6);padding:18px}
+.dlg h4{margin:0 0 8px;font-size:15px}
+.dlg p{margin:8px 0;font-size:12.5px;color:var(--text-2);line-height:1.5}
+.dlg p b{color:var(--text);font-weight:600}
+.lst{margin:8px 0;padding:8px 10px;border-radius:7px;background:var(--bg-window);border:1px solid var(--line);font-size:12px;color:var(--text-2);display:grid;gap:4px}
+.lst div{display:flex;gap:8px}
+.lst div span:last-child{margin-left:auto;color:var(--text-3)}
+.lst .skip{color:var(--text-3);text-decoration:line-through}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.acts .tb{height:30px;padding:0 14px;font-size:13px}
+.toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:9px 12px 9px 14px;border-radius:9px;background:#1d1f26;border:1px solid var(--line-strong);box-shadow:0 14px 36px rgb(0 0 0/.55);font-size:12.5px;white-space:nowrap;z-index:15}
+.toast b{font-weight:600}
+.menu{position:absolute;width:250px;background:#1d1f26;border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 16px 40px rgb(0 0 0/.55);padding:5px;font-size:13px;z-index:12}
+.menu div{height:27px;display:flex;align-items:center;padding:0 10px;border-radius:5px}
+.menu div.sep{height:1px;background:var(--line-strong);margin:4px 6px;padding:0}
+.menu div.hi{background:var(--accent);color:var(--on-accent)}
+.menu div.dis{color:var(--text-3)}
+.menu div .k{margin-left:auto;color:var(--text-3);font-size:11.5px}
+.menu div.hi .k{color:var(--on-accent)}
+.prog{height:5px;border-radius:3px;background:#2a2d35;overflow:hidden;margin:10px 0 4px}
+.prog i{display:block;height:100%;width:64%;background:var(--accent)}
+.res{display:grid;gap:6px;margin:10px 0}
+.res div{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;font-size:12.5px;padding:7px 9px;border-radius:7px;background:var(--bg-window);border:1px solid var(--line)}
+.res .ok{color:var(--ok)}.res .no{color:var(--warn)}
+.res small{color:var(--text-3);font-size:11.5px}
+.note{position:absolute;font-size:12px;color:var(--warn);max-width:250px;line-height:1.4;z-index:30}
+.note::before{content:"◆ "}
+[data-s]{display:none!important}
+.s1 [data-s~="1"],.s2 [data-s~="2"],.s3 [data-s~="3"],.s4 [data-s~="4"],.s5 [data-s~="5"],.s6 [data-s~="6"]{display:revert!important}
+.s1 .flex[data-s~="1"],.s2 .flex[data-s~="2"],.s3 .flex[data-s~="3"],.s4 .flex[data-s~="4"],.s5 .flex[data-s~="5"],.s6 .flex[data-s~="6"]{display:flex!important}
+.s3 .scrim[data-s~="3"],.s5 .scrim[data-s~="5"],.s6 .scrim[data-s~="6"]{display:grid!important}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Xoá nhiều media một lúc, dọn và liên kết lại tệp thiếu</h1>
+  <p class="lead">Ở khung Media (ngăn Nền, Clip, Lớp phủ, Âm thanh): chọn nhiều thẻ rồi xoá một lần; thấy ngay tệp nào đang thiếu trên ổ, rồi dọn hẳn hoặc liên kết lại. Xoá vẫn vào thùng rác 30 ngày, ⌘Z lấy lại được. Đây là mẫu để bạn duyệt trước khi code; bấm các nút ở thanh dưới để xem từng bước.</p>
+
+  <h2>1. Cách chọn nhiều thẻ: 3 phương án</h2>
+  <table>
+    <tr><th style="width:26%">Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr class="rec"><td>A. Nút "Chọn" + ⌘/⇧ bấm <span class="tag">Nên chọn</span></td><td>Bấm thường vẫn là lên màn như cũ. Bấm nút Chọn (hoặc ⌘ bấm một thẻ) thì vào chế độ chọn: thẻ hiện ô tick, bấm thẻ chỉ tick, không đổi LED. ⇧ bấm chọn cả dãy, ⌘A chọn hết ngăn, Esc thoát. Giống Ảnh của Apple và Finder.</td><td>Thêm một nút ở đầu khung. Phải nhớ thoát chế độ chọn (Esc, hoặc tự thoát sau khi xoá).</td></tr>
+    <tr><td>B. Chỉ ⌘/⇧ bấm kiểu Finder, không có nút</td><td>Nhanh nhất cho người quen phím. Không thêm nút.</td><td>Quên giữ phím là thẻ lên LED ngay giữa buổi nhóm. Khó phát hiện tính năng này có.</td></tr>
+    <tr><td>C. Bảng quản lý media riêng (cửa sổ dạng bảng: tên, ngăn, dung lượng, ngày nhập, chỗ dùng, thiếu tệp)</td><td>Mạnh nhất để dọn lớn: sắp theo dung lượng, lọc "không dùng", "thiếu tệp".</td><td>Xa màn Trực tiếp, phải mở cửa sổ khác. Công làm gấp ba. Trùng phần với Dọn media ở Nhật ký buổi nhóm.</td></tr>
+  </table>
+
+  <h2>2. Tệp thiếu: dọn hoặc liên kết lại</h2>
+  <table>
+    <tr><th style="width:26%">Cách</th><th>Làm gì</th><th>Ghi chú</th></tr>
+    <tr class="rec"><td>Tìm trong thư mục… <span class="tag">Nên có</span></td><td>Bạn chỉ một thư mục (ổ ngoài, NAS). Hệ thống dò ở nền, so <b>nội dung</b> tệp với tệp đã mất và tự gắn lại mọi tệp khớp, một lần cho nhiều tệp, kể cả tệp đã đổi tên.</td><td>An toàn nhất: media trong thư viện vốn định danh theo nội dung, nên tệp khớp là đúng tệp cũ; mọi trang, danh sách phát, Bảng bấm nhanh dùng lại ngay, không sửa tài liệu nào. Dò theo dung lượng trước rồi mới băm nên nhanh.</td></tr>
+    <tr class="rec"><td>Thay bằng tệp khác… <span class="tag">Nên có</span></td><td>Tệp đã được sửa, xuất lại (khác nội dung). Hệ thống hỏi lại, rồi thay tệp mới vào mọi chỗ đang dùng tệp cũ (trang, chương trình, danh sách phát, Bảng bấm nhanh), giữ ngăn, mốc, "Khi phát hết", lệch tiếng.</td><td>Sửa nhiều tài liệu một lần nên có ⌘Z và giữ bản sao <code>.bak</code> trước khi ghi.</td></tr>
+    <tr><td>Xoá tệp thiếu</td><td>Chọn hết tệp thiếu trong ngăn rồi xoá như xoá nhiều.</td><td>Thẻ vào thùng rác; chỗ đang dùng vẫn báo "Tệp đã mất" như hiện nay.</td></tr>
+  </table>
+  <ul class="notes">
+    <li><b>Chip "3 tệp thiếu"</b> chỉ hiện ở đầu khung khi ngăn có tệp thiếu. Bấm để lọc, bấm lần nữa để về.</li>
+    <li><b>Thẻ đang trên màn</b> không chọn được (ô tick mờ, ghi "Đang trên màn"), giống quy tắc xoá từng thẻ hiện nay. Khi đang Khoá thì nút Xoá tắt.</li>
+    <li><b>Hộp xác nhận</b> liệt kê tối đa 6 tên, ghi tệp nào đang được dùng ở đâu, và tệp nào bị bỏ qua.</li>
+    <li>Ngăn Thùng rác đã có chọn nhiều để khôi phục, xoá hẳn; giữ nguyên.</li>
+    <li>Đủ bản tiếng Anh cho mọi chữ mới.</li>
+  </ul>
+</div>
+
+<div class="bar">
+  <button data-go="1" class="on">1. Bấm "Chọn"</button>
+  <button data-go="2">2. Đã chọn 4</button>
+  <button data-go="3">3. Hộp xác nhận</button>
+  <button data-go="4">4. Lọc tệp thiếu</button>
+  <button data-go="5">5. Tìm trong thư mục</button>
+  <button data-go="6">6. Thay bằng tệp khác</button>
+  <span class="sp"></span>
+  <button id="fit" class="on">Vừa màn</button>
+  <button id="full">100%</button>
+</div>
+
+<div class="viewport" id="vp">
+<div class="stage s1" id="stage">
+  <div class="app">
+    <div class="ghost" aria-hidden="true"><span class="cap">Trang chiếu (giữ nguyên)</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <section class="pm">
+      <div class="hd">
+        <h3>Media</h3>
+        <div class="roles"><span class="role">Nền <span class="n">14</span></span><span class="role on">Clip <span class="n">8</span></span><span class="role">Lớp phủ <span class="n">5</span></span><span class="role">Âm thanh <span class="n">6</span></span></div>
+        <div class="tools">
+          <span class="tb warn" data-s="1 2 3"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg>3 tệp thiếu</span>
+          <span class="tb warn on" data-s="4 5 6"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18v.5"/></svg>3 tệp thiếu ✕</span>
+          <span class="search">Tìm mọi ngăn <span style="margin-left:auto;font:11px var(--font-num)">⌘F</span></span>
+          <span class="tb on" data-s="1 2 3">Xong <span class="k">esc</span></span>
+          <span class="ib" title="Thùng rác"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
+        </div>
+      </div>
+      <div class="selbar flex" data-s="1"><b>Chọn thẻ để xoá</b><span class="hint">Bấm thẻ để chọn, không lên màn · ⇧ bấm chọn cả dãy · ⌘A chọn hết ngăn</span><span class="sp"></span><span class="tb">Chọn hết</span><span class="tb dan" style="opacity:.45">Xoá</span></div>
+      <div class="selbar flex" data-s="2 3"><b>Đã chọn 4 tệp</b><span class="hint">· 1,8 GB</span><span class="sp"></span><span class="tb">Bỏ chọn</span><span class="tb">Thêm vào danh sách phát</span><span class="tb dan fill">Xoá 4 tệp… <span class="k">⌫</span></span></div>
+      <div class="missbar flex" data-s="4 5 6"><span class="t"><b>3 tệp</b> không còn trên ổ (có thể ổ ngoài đã tháo, hoặc tệp bị dời, đổi tên)</span><span class="sp"></span><span class="tb pri">Tìm trong thư mục…</span><span class="tb">Chọn hết</span><span class="tb dan">Xoá 3 tệp…</span></div>
+      <div class="body">
+        <div class="pl"><div class="on">Tất cả <span>8</span></div><div>Chúa Nhật 27/12 <span>5</span></div><div>Vòng trước giờ nhóm <span>3</span></div><div class="h">Danh sách phát</div><div>Giáng Sinh <span>4</span></div><div>Thiếu nhi <span>2</span></div></div>
+        <div class="grid">
+          <div class="sec">Clip<span data-s="1 2 3">Bấm thẻ là chọn, không lên màn</span><span data-s="4 5 6">Chỉ hiện tệp thiếu</span></div>
+          <div class="cards">
+            <!-- 1 -->
+            <div class="card live" data-s="1 2 3"><div class="fr"><span class="art a1"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="pill live">Đang trên màn</span><span class="dur">4:12</span></div><span class="nm">Phim Giáng Sinh đầu tiên</span></div>
+            <!-- 2 -->
+            <div class="card" data-s="1"><div class="fr"><span class="art a2"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="dur">2:00</span></div><span class="nm">Đếm ngược 2 phút</span></div>
+            <div class="card sel" data-s="2 3"><div class="fr"><span class="art a2"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="dur">2:00</span></div><span class="nm">Đếm ngược 2 phút</span></div>
+            <!-- 3 -->
+            <div class="card sel" data-s="2 3"><div class="fr"><span class="art a3"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span></div><span class="nm">Thông báo tuần 51</span></div>
+            <div class="card" data-s="1"><div class="fr"><span class="art a3"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span></div><span class="nm">Thông báo tuần 51</span></div>
+            <!-- 4 missing -->
+            <div class="card miss" data-s="1"><div class="fr"><span class="art a4"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="pill miss">Thiếu tệp</span><span class="dur">2:00</span></div><span class="nm">Trại hè thiếu nhi 2026</span></div>
+            <div class="card miss sel" data-s="2 3"><div class="fr"><span class="art a4"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="pill miss">Thiếu tệp</span><span class="dur">2:00</span></div><span class="nm">Trại hè thiếu nhi 2026</span></div>
+            <!-- 5 -->
+            <div class="card" data-s="1 2 3"><div class="fr"><span class="art a5"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="dur">5:40</span></div><span class="nm">Lời chứng chị Hạnh</span></div>
+            <!-- 6 -->
+            <div class="card sel" data-s="2 3"><div class="fr"><span class="art a6"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="dur">3:05</span></div><span class="nm">Tóm tắt năm 2025</span></div>
+            <div class="card" data-s="1"><div class="fr"><span class="art a6"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="dur">3:05</span></div><span class="nm">Tóm tắt năm 2025</span></div>
+            <!-- 7 missing -->
+            <div class="card miss" data-s="1 2 3"><div class="fr"><span class="art a7"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="pill miss">Thiếu tệp</span><span class="dur">1:58</span></div><span class="nm">THE ZOO.mp4</span></div>
+            <!-- 8 missing -->
+            <div class="card miss" data-s="1 2 3"><div class="fr"><span class="art a8"></span><span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span><span class="pill miss">Thiếu tệp</span></div><span class="nm">Bảng giờ nhóm 2025.png</span></div>
+
+            <!-- Lọc tệp thiếu -->
+            <div class="card miss" data-s="4 5 6"><div class="fr"><span class="art a4"></span><span class="pill miss">Thiếu tệp</span><span class="dur">2:00</span></div><span class="nm">Trại hè thiếu nhi 2026</span><span class="mt">Dùng ở Chúa Nhật 27/12 · danh sách Thiếu nhi</span></div>
+            <div class="card miss" data-s="4 5 6"><div class="fr"><span class="art a7"></span><span class="pill miss">Thiếu tệp</span><span class="dur">1:58</span></div><span class="nm">THE ZOO.mp4</span><span class="mt">Không nơi nào dùng</span></div>
+            <div class="card miss" data-s="4 5 6"><div class="fr"><span class="art a8"></span><span class="pill miss">Thiếu tệp</span></div><span class="nm">Bảng giờ nhóm 2025.png</span><span class="mt">Dùng ở Bảng bấm nhanh ô 4</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- menu chuột phải thẻ thiếu -->
+      <div class="menu" data-s="4" style="left:260px;top:248px">
+        <div class="hi">Tìm lại tệp…<span class="k">so nội dung</span></div>
+        <div>Thay bằng tệp khác…</div>
+        <div class="dis">Khôi phục từ thùng rác</div>
+        <div class="sep"></div>
+        <div>Hiện chỗ đang dùng</div>
+        <div>Xoá khỏi thư viện…</div>
+      </div>
+      <div class="note" data-s="4" style="left:-620px;top:460px;max-width:560px;font-size:14px">Chuột phải một thẻ thiếu để xử lý riêng tệp đó; dải trên xử lý cả ngăn.</div>
+
+      <!-- hộp xác nhận xoá nhiều -->
+      <div class="scrim" data-s="3"><div class="dlg">
+        <h4>Xoá 4 tệp khỏi thư viện?</h4>
+        <div class="lst">
+          <div><span>Đếm ngược 2 phút</span><span>Chúa Nhật 27/12, Vòng trước giờ nhóm</span></div>
+          <div><span>Thông báo tuần 51</span><span>Không nơi nào dùng</span></div>
+          <div><span>Trại hè thiếu nhi 2026</span><span>Thiếu tệp · danh sách Thiếu nhi</span></div>
+          <div><span>Tóm tắt năm 2025</span><span>Không nơi nào dùng</span></div>
+        </div>
+        <p><b>2 tệp đang được dùng.</b> Những chỗ đó sẽ báo "Tệp đã mất".</p>
+        <p>Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc mở thùng rác ở khung Media để lấy lại.</p>
+        <div class="acts"><span class="tb">Giữ lại</span><span class="tb dan fill">Xoá 4 tệp</span></div>
+      </div></div>
+      <div class="toast" data-s="1" style="opacity:0"></div>
+
+      <!-- tìm trong thư mục -->
+      <div class="scrim" data-s="5"><div class="dlg">
+        <h4>Tìm lại tệp trong “Media Hội Thánh” (ổ NAS)</h4>
+        <p>Đã dò 1.240 / 1.930 tệp · so dung lượng trước, khớp mới so nội dung</p>
+        <div class="prog"><i></i></div>
+        <div class="res">
+          <div><span class="ok">✓</span><span>THE ZOO.mp4<br><small>Thấy ở Video/2026/the-zoo-final.mp4 · đã gắn lại</small></span><span></span></div>
+          <div><span class="ok">✓</span><span>Bảng giờ nhóm 2025.png<br><small>Thấy ở Thông báo/bang-gio.png · đã gắn lại</small></span><span></span></div>
+          <div><span class="no">…</span><span>Trại hè thiếu nhi 2026<br><small>Chưa thấy tệp cùng nội dung</small></span><span class="tb" style="height:24px;font-size:11.5px">Thay bằng tệp khác…</span></div>
+        </div>
+        <p>Tệp gắn lại được chép vào thư viện như lúc nhập, nên tháo ổ sau đó vẫn chiếu được.</p>
+        <div class="acts"><span class="tb">Dừng dò</span><span class="tb pri">Xong</span></div>
+      </div></div>
+
+      <!-- thay bằng tệp khác -->
+      <div class="scrim" data-s="6"><div class="dlg">
+        <h4>Thay “Trại hè thiếu nhi 2026” bằng tệp này?</h4>
+        <div class="lst"><div><span>trai-he-2026-ban-sua.mp4</span><span>2:04 · 1080p · 412 MB</span></div></div>
+        <p><b>Tệp này khác nội dung tệp cũ</b> (thời lượng 2:04, tệp cũ 2:00). Hệ thống sẽ thay vào mọi chỗ đang dùng tệp cũ:</p>
+        <div class="lst"><div><span>Chúa Nhật 27/12</span><span>mục 6, nền trang 3</span></div><div><span>Danh sách phát Thiếu nhi</span><span>vị trí 2</span></div></div>
+        <p>Giữ ngăn Clip, mốc, "Khi phát hết", lệch tiếng. ⌘Z ngay sau đó để trả lại.</p>
+        <div class="acts"><span class="tb">Huỷ</span><span class="tb pri">Thay ở 2 chỗ</span></div>
+      </div></div>
+    </section>
+  </div>
+  <div class="note" data-s="1" style="left:30px;top:460px;max-width:560px;font-size:14px">⌘ bấm một thẻ cũng vào chế độ này. Thẻ đang trên màn có ô tick mờ, không chọn được.</div>
+  <div class="note" data-s="2" style="left:30px;top:460px;max-width:560px;font-size:14px">Phím ⌫ mở hộp xác nhận. Sau khi xoá, tự thoát chế độ chọn và hiện thông báo có Hoàn tác, Mở thùng rác.</div>
+</div>
+</div>
+
+<div class="page">
+  <h2>Thứ tự code đề xuất (sau khi bạn duyệt)</h2>
+  <ul class="notes">
+    <li><b>PR 1</b>: chọn nhiều + xoá nhiều + chip tệp thiếu + Xoá tệp thiếu (lõi xoá nhiều đã có sẵn, chủ yếu là giao diện).</li>
+    <li><b>PR 2</b>: Tìm lại tệp… / Tìm trong thư mục… (dò nền có hạn, huỷ được, không chặn màn điều khiển).</li>
+    <li><b>PR 3</b>: Thay bằng tệp khác… (sửa tài liệu nên làm riêng, có test, ⌘Z và <code>.bak</code>).</li>
+  </ul>
+  <h2>Cần xác nhận</h2>
+  <ul class="notes">
+    <li>Media liên kết (không chép vào thư viện): khi tìm lại, mình đề xuất chép vào thư viện luôn cho chắc (tháo ổ vẫn chiếu được). Bạn muốn giữ liên kết ngoài thì báo.</li>
+  </ul>
+</div>
+
+<script>
+const stage=document.getElementById('stage'),vp=document.getElementById('vp');
+let mode='fit';
+function layout(){const s=mode==='fit'?Math.min(1,vp.clientWidth/1512):1;stage.style.transform='scale('+s+')';vp.style.height=(860*s)+'px';vp.style.overflowX=mode==='fit'?'hidden':'auto';}
+vp.style.width='100%';
+window.addEventListener('resize',layout);
+document.getElementById('fit').addEventListener('click',e=>{mode='fit';e.target.classList.add('on');document.getElementById('full').classList.remove('on');layout();});
+document.getElementById('full').addEventListener('click',e=>{mode='full';e.target.classList.add('on');document.getElementById('fit').classList.remove('on');layout();});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x===b));
+  stage.className='stage s'+b.dataset.go;
+}));
+layout();
+</script>
+</body>
+</html>

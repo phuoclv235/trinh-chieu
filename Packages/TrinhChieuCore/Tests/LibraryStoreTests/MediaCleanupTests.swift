@@ -312,6 +312,28 @@ struct MediaCleanupTests {
         await store.close()
     }
 
+    @Test("Chỗ dùng của nhiều media trong một lần quét; media không ai dùng thì vắng; xoá nhiều một phiếu")
+    func referencesOfManyAndDeleteMany() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let store = try await open(dir, clock: clock)
+        let used = try await importMedia(store, clock: clock, dir: dir, name: "a.png", seed: 3, daysAgo: 0)
+        let free = try await importMedia(store, clock: clock, dir: dir, name: "b.png", seed: 5, daysAgo: 0)
+        store.save(song(title: "Bài có nền", background: used.id))
+
+        let references = await store.mediaReferences(of: [used.id, free.id])
+        #expect(references[used.id]?.map(\.title) == ["Bài có nền"])
+        #expect(references[free.id] == nil)
+        #expect(await store.mediaReferences(of: []).isEmpty)
+
+        let ticket = try await store.deleteMedia([used.id, free.id], liveState: ShowState())
+        #expect(Set(ticket.ids) == [used.id, free.id])
+        #expect(store.media.isEmpty)
+        try await store.restoreMedia(ticket)
+        #expect(store.media.count == 2)
+        await store.close()
+    }
+
     @Test("Xoá media đang trên màn: báo lỗi, không chuyển gì (kể cả media khác cùng lần)")
     func deleteOnScreenRefused() async throws {
         let dir = try TemporaryDirectory()
