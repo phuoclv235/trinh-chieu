@@ -5,6 +5,14 @@ import SwiftUI
 
 /// Tấm kết quả: đang kiểm, sẵn sàng, hoặc các điểm cần xem gộp theo loại, nặng nhất lên đầu.
 struct PreflightPanel: View {
+    /// Loại điểm không hiện vì đã có cảnh báo trực tiếp nói cùng việc (`AppEnvironment.statusHiddenFindingKinds`).
+    var hiddenKinds: Set<PreflightFinding.Kind> = []
+    /// Tên "Kiểm tra trước buổi nhóm" ở đầu bảng; cửa sổ Kiểm tra đã có tên ở thanh tiêu đề nên tắt.
+    var showsTitle = true
+    /// Danh sách tự cuộn; tắt khi cả cửa sổ Kiểm tra cuộn chung một chỗ.
+    var scrolls = true
+    /// Phần chen giữa đầu bảng và kết quả: nhóm "Cần xử lý ngay" của cửa sổ Kiểm tra.
+    var prelude: AnyView?
     @Environment(AppEnvironment.self) private var environment
 
     /// Có phòng phụ để xem (TM.18): tấm rộng ra và có mục riêng.
@@ -15,12 +23,16 @@ struct PreflightPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             header(preflight)
             Hairline()
+            if let prelude {
+                prelude
+            }
             switch preflight.phase {
             case .running(let done, let total, let file):
                 running(done: done, total: total, file: file)
             case .idle, .finished:
                 if let report = preflight.report {
                     let general = generalPart(of: report)
+                    // Chỉ còn điểm trùng với sự cố đang xảy ra: không báo "Sẵn sàng", nhóm "Cần xử lý ngay" đã nói.
                     if report.findings.isEmpty {
                         ready(report)
                     } else if !general.findings.isEmpty {
@@ -54,17 +66,21 @@ struct PreflightPanel: View {
 
     /// Các điểm không phải của phòng phụ; phòng phụ có mục riêng bên dưới nên không nhắc hai lần.
     private func generalPart(of report: PreflightReport) -> PreflightReport {
-        guard hasFarRooms else { return report }
+        guard hasFarRooms || !hiddenKinds.isEmpty else { return report }
         return PreflightReport(
-            findings: report.findings.filter { $0.kind != .farRoom }, checkedAt: report.checkedAt,
-            itemCount: report.itemCount)
+            findings: report.findings.filter {
+                !(hasFarRooms && $0.kind == .farRoom) && !hiddenKinds.contains($0.kind)
+            },
+            checkedAt: report.checkedAt, itemCount: report.itemCount)
     }
 
     private func header(_ preflight: PreflightController) -> some View {
         HStack(spacing: 8) {
-            Text("Kiểm tra trước buổi nhóm")
-                .font(Typography.bodyStrong)
-                .foregroundStyle(Palette.text)
+            if showsTitle {
+                Text("Kiểm tra trước buổi nhóm")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+            }
             Spacer(minLength: 8)
             Text(verbatim: meta(preflight))
                 .font(Typography.numberSmall)
@@ -142,27 +158,33 @@ struct PreflightPanel: View {
         .padding(14)
     }
 
-    private func findings(_ report: PreflightReport) -> some View {
+    @ViewBuilder private func findings(_ report: PreflightReport) -> some View {
+        if scrolls {
+            ScrollView { findingList(report) }
+                .frame(maxHeight: hasFarRooms ? 280 : 460)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            findingList(report)
+        }
+    }
+
+    private func findingList(_ report: PreflightReport) -> some View {
         let groups = report.grouped()
         let order: [PreflightFinding.Severity] = [.blocking, .shouldFix, .info]
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(order, id: \.self) { severity in
-                    let members = groups.filter { $0.severity == severity }
-                    if !members.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            severityLabel(severity)
-                            ForEach(members, id: \.kind) { group in
-                                PreflightGroupRow(group: group)
-                            }
+        return VStack(alignment: .leading, spacing: 12) {
+            ForEach(order, id: \.self) { severity in
+                let members = groups.filter { $0.severity == severity }
+                if !members.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        severityLabel(severity)
+                        ForEach(members, id: \.kind) { group in
+                            PreflightGroupRow(group: group)
                         }
                     }
                 }
             }
-            .padding(14)
         }
-        .frame(maxHeight: hasFarRooms ? 280 : 460)
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(14)
     }
 
     private func severityLabel(_ severity: PreflightFinding.Severity) -> some View {

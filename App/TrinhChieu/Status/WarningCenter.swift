@@ -80,6 +80,12 @@ struct AppWarning: Identifiable, Equatable {
     let id: Source
     let message: String
     let remedy: Remedy?
+    /// Lời gọn tối đa hai dòng cho cửa sổ Kiểm tra (đã có tên ngắn ở trên); `nil` là dùng `message`. Lời đủ vẫn
+    /// là `message`, hiện ở lời nhắc khi rê chuột.
+    var brief: String? = nil
+    /// Tên thiết bị, màn hay đường dẫn mà cảnh báo nói tới, hiện một dòng riêng cắt giữa khi quá dài, để lời gọn
+    /// không phụ thuộc độ dài tên; `nil` là không có.
+    var subject: String? = nil
 }
 
 /// Gom cảnh báo từ thư viện (`loadProblems`), lõi dựng hình (nguồn lỗi, phông thiếu, chữ tràn) và đầu ra (màn bị
@@ -200,7 +206,9 @@ struct AppWarning: Identifiable, Equatable {
                 localized: "Audio device \"%@\" is disconnected; staying silent instead of the Mac speakers.")
             result.append(
                 AppWarning(
-                    id: .audioDeviceMissing, message: String(format: format, device), remedy: .chooseAudioDevice))
+                    id: .audioDeviceMissing, message: String(format: format, device), remedy: .chooseAudioDevice,
+                    brief: String(localized: "Đang im lặng, không phát ra loa máy. Cắm lại là có tiếng."),
+                    subject: device))
         }
         for assignment in outputs.missing {
             let source = Source.outputMissing(assignment.displayUUID)
@@ -210,7 +218,8 @@ struct AppWarning: Identifiable, Equatable {
                 AppWarning(
                     id: source,
                     message: String(format: format, assignment.displayName, assignment.role.localizedName),
-                    remedy: .chooseScreens))
+                    remedy: .chooseScreens, brief: String(localized: "Cắm lại là tự lên hình."),
+                    subject: "\(assignment.displayName) · \(assignment.role.localizedName)"))
         }
         for assignment in outputs.blocked {
             let source = Source.outputBlocked(assignment.displayUUID)
@@ -220,14 +229,19 @@ struct AppWarning: Identifiable, Equatable {
                 AppWarning(
                     id: source,
                     message: String(format: format, assignment.displayName, assignment.role.localizedName),
-                    remedy: .chooseScreens))
+                    remedy: .chooseScreens,
+                    brief: String(localized: "Màn này đang chứa cửa sổ chính. Kéo cửa sổ sang màn khác."),
+                    subject: "\(assignment.displayName) · \(assignment.role.localizedName)"))
         }
         for (uuid, _) in outputs.attachFailures.sorted(by: { $0.key < $1.key }) {
             let source = Source.outputFailed(uuid)
             guard !dismissedOutputs.contains(source) else { continue }
             let name = outputs.displays.first { $0.uuid == uuid }?.name ?? uuid
             let format = String(localized: "Cannot show output on screen \"%@\".")
-            result.append(AppWarning(id: source, message: String(format: format, name), remedy: .chooseScreens))
+            result.append(
+                AppWarning(
+                    id: source, message: String(format: format, name), remedy: .chooseScreens,
+                    brief: String(localized: "Chưa đưa được hình ra màn này."), subject: name))
         }
         if outputs.broadcast == .hidden {
             result.append(
@@ -241,7 +255,11 @@ struct AppWarning: Identifiable, Equatable {
                 localized:
                     "Ổ chứa thư viện (%@) đã bị tháo. Bài, chương trình đang mở vẫn chiếu được; gắn ổ lại thì Hệ thống tự đọc tiếp."
             )
-            result.append(AppWarning(id: .libraryDrive, message: String(format: format, missing.path), remedy: nil))
+            let brief = String(localized: "Bài đang mở vẫn chiếu được; gắn ổ lại là Hệ thống tự đọc tiếp.")
+            result.append(
+                AppWarning(
+                    id: .libraryDrive, message: String(format: format, missing.path), remedy: nil, brief: brief,
+                    subject: missing.path))
         }
         if let library {
             for problem in library.loadProblems {

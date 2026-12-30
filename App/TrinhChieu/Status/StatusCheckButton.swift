@@ -28,6 +28,32 @@ extension AppWarning {
             return false
         }
     }
+
+    /// Tên ngắn in đậm ở dòng đầu của cửa sổ Kiểm tra; sự cố khác dùng nguyên lời báo.
+    var shortTitle: String? {
+        switch id {
+        case .outputMissing: return String(localized: "Mất màn đầu ra")
+        case .outputBlocked: return String(localized: "Màn đầu ra bị chặn")
+        case .outputFailed: return String(localized: "Màn đầu ra lỗi")
+        case .audioDeviceMissing: return String(localized: "Mất thiết bị âm thanh")
+        case .zoomLost: return String(localized: "Zoom mất hình")
+        case .zoomAudioSend: return String(localized: "Zoom không nhận tiếng")
+        case .libraryDrive: return String(localized: "Mất ổ thư viện")
+        case .broadcastHidden: return String(localized: "Cửa sổ phát bị ẩn")
+        default: return nil
+        }
+    }
+
+    /// Loại kết quả Kiểm tra nói cùng việc với cảnh báo này: cửa sổ Kiểm tra bỏ dòng kết quả đó, giữ dòng cảnh báo vì
+    /// có nút sửa ngay (Mac Studio 30/12: mỗi sự cố hiện hai lần, ở "Đang xảy ra" và ở "Chặn").
+    var duplicatedFindingKinds: Set<PreflightFinding.Kind> {
+        switch id {
+        case .outputMissing: return [.outputUnattached]
+        case .outputBlocked, .outputFailed: return [.outputUnavailable]
+        case .audioDeviceMissing: return [.audioDeviceMissing]
+        default: return []
+        }
+    }
 }
 
 /// Biểu tượng mức: vòng xoay, tích xanh, chấm than vàng, chấm than đỏ (trắng khi nằm trên nền đỏ của nút).
@@ -69,6 +95,11 @@ extension AppEnvironment {
     /// Cảnh báo đang xảy ra mà nút và cửa sổ Kiểm tra cùng hiện.
     var statusWarnings: [AppWarning] {
         warnings.warnings(library: library, outputs: outputs, zoomLostWhileLive: isZoomPictureLost)
+    }
+
+    /// Loại kết quả Kiểm tra đang trùng với một cảnh báo trực tiếp (không hiện, không đếm).
+    var statusHiddenFindingKinds: Set<PreflightFinding.Kind> {
+        statusWarnings.reduce(into: []) { $0.formUnion($1.duplicatedFindingKinds) }
     }
 
     /// Dòng "Live đang tắt": mở app mà Live đang tắt, chưa bấm Ẩn, chưa bật Live.
@@ -134,7 +165,8 @@ struct StatusCheckButton: View {
     /// Số điểm cần xem của lần kiểm mới nhất (bỏ điểm chỉ để biết).
     private var findingCount: Int {
         let report = environment.preflight.latestReport(for: environment.activePlan?.id)
-        return report?.findings.filter { $0.severity != .info }.count ?? 0
+        let hidden = environment.statusHiddenFindingKinds
+        return report?.findings.filter { $0.severity != .info && !hidden.contains($0.kind) }.count ?? 0
     }
 
     private func level(warnings: [AppWarning], liveOff: Bool) -> StatusLevel {
@@ -233,45 +265,60 @@ private struct StatusPanel: View {
     let dismissLiveOff: () -> Void
     @Environment(AppEnvironment.self) private var environment
 
+    /// Cửa sổ cao theo nội dung tới mức này rồi mới cuộn: vừa màn 1080 trừ thanh menu và tiêu đề cửa sổ, nên trường hợp
+    /// thường gặp (vài sự cố, vài điểm nên sửa) thấy đủ không cần cuộn (Mac Studio 30/12: cửa sổ ~420 điểm phải cuộn).
+    static let maxHeight: CGFloat = 640
+
     var body: some View {
         let width: CGFloat = environment.nodes.farRoomReport.isEmpty ? 420 : 760
-        VStack(alignment: .leading, spacing: 0) {
-            if !warnings.isEmpty || showsLiveOff {
+        // Một danh sách (mẫu `design/status-window-merge.html`): đầu bảng (giờ kiểm, Kiểm lại), rồi "Cần xử lý ngay" là
+        // sự cố đang xảy ra, rồi kết quả Kiểm tra đã bỏ dòng trùng với sự cố. Cả bảng cuộn chung một chỗ.
+        ScrollView {
+            if environment.activePlan != nil {
+                PreflightPanel(
+                    hiddenKinds: environment.statusHiddenFindingKinds, showsTitle: false, scrolls: false,
+                    prelude: AnyView(liveSection))
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    liveSection
+                    Text("Mở một chương trình để kiểm tra trước buổi nhóm.")
+                        .font(Typography.control)
+                        .foregroundStyle(Palette.text3)
+                        .padding(14)
+                }
+            }
+        }
+        .frame(maxHeight: Self.maxHeight)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: width)
+        .background(Palette.bgOverlay)
+    }
+
+    /// Sự cố đang xảy ra và dòng "Live đang tắt": nhóm đầu của danh sách.
+    @ViewBuilder private var liveSection: some View {
+        if !warnings.isEmpty || showsLiveOff {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 6) {
-                    Text("Đang xảy ra")
+                    Lamp(style: .steady(warnings.contains(where: \.isCritical) ? Palette.danger : Palette.late))
+                    Text("Cần xử lý ngay")
                         .font(.system(size: 10.5, weight: .bold))
                         .textCase(.uppercase)
                         .tracking(0.6)
-                        .foregroundStyle(Palette.text3)
                     Text(verbatim: "\(warnings.count + (showsLiveOff ? 1 : 0))")
                         .font(Typography.numberSmall)
-                        .foregroundStyle(Palette.text3)
+                    Text("đang xảy ra")
+                        .font(.system(size: 10.5, weight: .semibold))
                 }
+                .foregroundStyle(warnings.contains(where: \.isCritical) ? Palette.danger : Palette.text3)
                 .padding(.horizontal, 14)
                 .padding(.top, 10)
                 .padding(.bottom, 4)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        WarningRows(warnings: warnings, perform: perform, dismiss: dismiss)
-                        if showsLiveOff {
-                            liveOffRow
-                        }
-                    }
+                WarningRows(warnings: warnings, perform: perform, dismiss: dismiss)
+                if showsLiveOff {
+                    liveOffRow
                 }
-                .frame(maxHeight: 260)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            if environment.activePlan != nil {
-                PreflightPanel()
-            } else {
-                Text("Mở một chương trình để kiểm tra trước buổi nhóm.")
-                    .font(Typography.control)
-                    .foregroundStyle(Palette.text3)
-                    .padding(14)
             }
         }
-        .frame(width: width)
-        .background(Palette.bgOverlay)
     }
 
     /// Dải "Live đang tắt" cũ (T1.25), nay là một dòng của bảng.
