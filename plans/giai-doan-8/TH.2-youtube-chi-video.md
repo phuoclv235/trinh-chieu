@@ -1,6 +1,6 @@
 # TH.2 Chiếu video YouTube chỉ video (trình phát nhúng chính thức)
 
-Lập 30/12/2026, thread "Chiếu YouTube toàn màn chỉ video". Phuoc hỏi 30/12 23:23 giờ VN: "chèn link youtube vào nguồn thì làm sao để chiếu lên fullscreen chỉ video"; 23:31: "chiếu không sub, không dính thẻ...". **Phuoc chọn B "Trình phát nhúng chính thức" 30/12 23:30 giờ VN** (thẻ "Chọn cách làm nút chiếu YouTube chỉ video cho Nguồn trang web"). Code sau khi Phuoc duyệt mẫu `design/youtube-video-only.html` (artifact https://claude.ai/artifact/6v8gh9tfgbkXsTCmR6Puvw, kiểm ở 1512 và 390 không tràn, có tiếng Anh).
+Lập 30/12/2026, thread "Chiếu YouTube toàn màn chỉ video". Phuoc hỏi 30/12 23:23 giờ VN: "chèn link youtube vào nguồn thì làm sao để chiếu lên fullscreen chỉ video"; 23:31: "chiếu không sub, không dính thẻ...". **Phuoc chọn B "Trình phát nhúng chính thức" 30/12 23:30 giờ VN** (thẻ "Chọn cách làm nút chiếu YouTube chỉ video cho Nguồn trang web"). **Phuoc duyệt mẫu 30/12 23:38 giờ VN ("Duyệt, code theo mẫu").** Mẫu `design/youtube-video-only.html` (artifact https://claude.ai/artifact/6v8gh9tfgbkXsTCmR6Puvw, kiểm ở 1512 và 390 không tràn, có tiếng Anh).
 
 Kết luận: khi địa chỉ của Nguồn trang web (TH.1) là một video YouTube, Hệ thống không mở trang xem của YouTube mà mở **trang trình phát của chính Hệ thống** chứa trình phát nhúng chính thức (YouTube IFrame Player API). Video đầy khung, không thanh tìm kiếm, bình luận, cột gợi ý, không thanh điều khiển; phát, dừng, tua bằng nút của Hệ thống. Không tải video về, không chặn quảng cáo.
 
