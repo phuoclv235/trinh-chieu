@@ -135,7 +135,7 @@ struct StatusCheckButton: View {
         .accessibilityLabel(Text(verbatim: help(level: level, count: count)))
         .fixedSize()
         .background(
-            StatusPopoverAnchor(isPresented: Bindable(preflight).isPanelShown) {
+            PopoverAnchor(isPresented: Bindable(preflight).isPanelShown) {
                 popoverContent
             }
         )

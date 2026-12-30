@@ -10,7 +10,7 @@ Màu, cỡ chữ, bo góc chép từ `design/tokens.css`; nút, đèn trạng th
 
 ## Kiểu chính
 
-`Palette`, `Metrics`, `Typography`, `Lamp`, `ControlButtonStyle`
+`Palette`, `Metrics`, `Typography`, `Lamp`, `ControlButtonStyle`, `PopoverAnchor`
 
 ## Tệp nguy hiểm
 
@@ -31,5 +31,6 @@ Không có test riêng.
 | `LayerTag.swift` | `LayerTagKind`, `LayerTag`: Biểu tượng riêng của từng lớp, mang màu lớp (mẫu `design/live-glance.html`, nhãn `.ly`). |
 | `LiveBreath.swift` | `View` (mở rộng), `LiveBreathModifier`, `LiveBreathRepresentable`, `LiveBreathView`: Hình thu nhỏ đang lên màn ở khung Media "thở" như nút trang Slides: `.liveBreathing(isLive, still:)` (phủ cam + quầng, Core Animation). |
 | `Palette.swift` | `Palette`, `Metrics`, `Typography`, `Motion`: Màu của hướng "Bàn trộn" (tầng màu không viền: mặt bàn `bgDesk`, khay, giếng `bgStage`, nút `bgRaised`), chép đúng từ `design/tokens.css`. |
+| `PopoverAnchor.swift` | `PopoverAnchor`: Bảng nổi neo dưới nút thanh công cụ, dùng chung cho Kiểm tra và Đồng hồ (30/12): NSPopover `.applicationDefined` (bấm cửa sổ chính không đóng bảng, không mất cú bấm), neo là NSView không nhận chuột; `detachable` cho kéo bảng ra thành cửa sổ nổi trên cùng (`popoverDidDetach` đặt `.floating`). |
 
 <!-- /ban-do:tep -->

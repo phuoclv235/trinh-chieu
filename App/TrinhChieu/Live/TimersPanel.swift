@@ -17,33 +17,29 @@ enum TimerNames {
     }
 }
 
-/// Cửa sổ Đồng hồ đang mở hay không (chỉ trong phiên chạy; cửa sổ không tự mở lại khi khởi động).
+/// Bảng Đồng hồ đang mở hay không (chỉ trong phiên chạy; bảng không tự mở lại khi khởi động). Đổi giá trị là mở hay đóng
+/// bảng nổi dưới nút Đồng hồ (`PopoverAnchor`); bảng đã kéo ra thành cửa sổ vẫn tính là đang mở.
 @MainActor @Observable
-final class TimersWindowState {
-    static let shared = TimersWindowState()
-    var isOpen = false
+final class TimersPanelState {
+    static let shared = TimersPanelState()
+    var isShown = false
 }
 
-/// Nút "Đồng hồ" trên thanh công cụ (TD.5 PR 2): mở, đóng cửa sổ Đồng hồ nổi. Đèn nhỏ sáng khi có khe đang chạy.
-/// Trước đây khối mở thành tấm nổi ngay dưới nút và che dải màn hình (khung LED, các ô xem trước); Phuoc 2026-12-20
-/// "Bố cục lại nút Đồng hồ đếm ngược vì đang bị che Preview", chọn phương án B của mẫu `design/timers-dock.html`:
-/// cửa sổ nhỏ luôn nổi trên cùng, kéo đi đâu cũng được, Hệ thống nhớ vị trí.
+/// Nút "Đồng hồ" trên thanh công cụ (TD.5 PR 2): mở, đóng bảng Đồng hồ. Đèn nhỏ sáng khi có khe đang chạy.
+/// Lịch sử: 20/12 tấm thả dưới nút che dải màn hình nên đổi thành cửa sổ nổi (mẫu `design/timers-dock.html`, B); Phuoc
+/// 2026-12-30 "Bảng nổi cho đồng hồ đếm ngược luôn", chọn A của mẫu `design/timers-popover.html`: bảng nổi neo ngay dưới
+/// nút như bảng Kiểm tra, giữ mở khi làm việc; cần thấy ô Zoom, Màn nhắc thì kéo đầu bảng ra, bảng thành cửa sổ nổi.
 struct TimersButton: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
-    private let window = TimersWindowState.shared
+    @Bindable private var panel = TimersPanelState.shared
 
     var body: some View {
         let running = environment.show?.state.timers.values.contains(where: \.isRunning) ?? false
         // TB.5: khối đếm ngược đang trên LED thì đèn cam đất (mẫu `design/countdown-led.html`).
         let onLED = environment.ledCountdownSlot != nil
-        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: window.isOpen) {
-            if window.isOpen {
-                dismissWindow(id: TimersPanel.windowID)
-            } else {
-                openWindow(id: TimersPanel.windowID)
-            }
+        let environment = environment
+        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: panel.isShown) {
+            panel.isShown.toggle()
         }
         .overlay(alignment: .topTrailing) {
             if onLED {
@@ -57,22 +53,33 @@ struct TimersButton: View {
                     .allowsHitTesting(false)
             }
         }
+        .background(
+            PopoverAnchor(isPresented: $panel.isShown, detachable: true) {
+                TimersPanel(close: { TimersPanelState.shared.isShown = false })
+                    .environment(environment)
+            }
+        )
         .help(
             Text(
-                verbatim: window.isOpen
-                    ? String(localized: "Đóng cửa sổ Đồng hồ")
-                    : String(localized: "Mở cửa sổ Đồng hồ (nổi trên cùng, kéo để dời)"))
+                verbatim: panel.isShown
+                    ? String(localized: "Đóng bảng Đồng hồ")
+                    : String(localized: "Mở bảng Đồng hồ (kéo bảng ra để thành cửa sổ riêng)"))
         )
         .disabled(environment.show == nil)
+        // Đóng chương trình thì đóng bảng (nút bị tắt, không còn gì để đếm).
+        .onChange(of: environment.show == nil) { _, closed in
+            if closed { panel.isShown = false }
+        }
     }
 }
 
-/// Nội dung cửa sổ Đồng hồ: bốn khe một hàng (tên, giá trị, Chạy hoặc Dừng, Đặt lại, LED, Kiểu); hàng đặt nhanh cho
-/// khe đang chọn.
+/// Nội dung bảng Đồng hồ: đầu bảng (tên, gợi ý kéo, ×), bốn khe một hàng (tên, giá trị, Chạy hoặc Dừng, Đặt lại, LED,
+/// Kiểu); hàng đặt nhanh cho khe đang chọn.
 struct TimersPanel: View {
-    static let windowID = "timers"
-    /// Bề rộng cửa sổ.
+    /// Bề rộng bảng.
     static let width: CGFloat = 380
+    /// Đóng bảng (nút ×, Esc).
+    var close: () -> Void = {}
     @Environment(AppEnvironment.self) private var environment
     @State private var selected = AppEnvironment.selectedTimerSlot
     /// Khe đang mở bảng Kiểu đếm ngược.
@@ -87,12 +94,14 @@ struct TimersPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            header
+            Hairline()
             Text("Bấm tên để đổi tên")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
-                .padding(.top, 8)
+                .padding(.top, 6)
                 .padding(.bottom, 2)
             TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 VStack(spacing: 0) {
@@ -108,8 +117,40 @@ struct TimersPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(Palette.bgOverlay)
         .onChange(of: selected) { _, slot in AppEnvironment.selectedTimerSlot = slot }
-        .onAppear { TimersWindowState.shared.isOpen = true }
-        .onDisappear { TimersWindowState.shared.isOpen = false }
+        // Esc đóng bảng khi bảng đang nhận phím (vừa bấm vào bảng); đang đổi tên thì Esc chỉ huỷ đổi tên.
+        .background {
+            if renaming == nil {
+                Button("Đóng", action: close)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Đầu bảng như mẫu `design/timers-popover.html`: tên, gợi ý kéo để tách, nút ×.
+    private var header: some View {
+        HStack(spacing: 8) {
+            Text("Đồng hồ")
+                .font(Typography.controlStrong)
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            Label {
+                Text("Kéo để tách")
+            } icon: {
+                Image(systemName: "rectangle.portrait.and.arrow.right")
+            }
+            .labelStyle(.titleAndIcon)
+            .font(Typography.small)
+            .foregroundStyle(Palette.text3)
+            .lineLimit(1)
+            .help(Text("Kéo bảng ra khỏi nút để thành cửa sổ nổi riêng, không che dải màn hình"))
+            IconButton(systemImage: "xmark", label: "Đóng", small: true, action: close)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 8)
+        .frame(height: 34)
     }
 
     // MARK: - Một khe

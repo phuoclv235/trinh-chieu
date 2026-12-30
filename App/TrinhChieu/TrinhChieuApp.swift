@@ -138,17 +138,7 @@ struct TrinhChieuApp: App {
         .restorationBehavior(.disabled)
         .commandsRemoved()
 
-        // Đồng hồ (Phuoc chọn B 2026-12-20, mẫu `design/timers-dock.html`): cửa sổ nhỏ nổi trên cùng thay tấm thả
-        // từ thanh công cụ vốn che dải màn hình. macOS nhớ vị trí theo mã cửa sổ; lần đầu đặt góc dưới phải.
-        Window(Text("Đồng hồ"), id: TimersPanel.windowID) {
-            TimersPanel()
-                .environment(environment)
-        }
-        .windowLevel(.floating)
-        .windowResizability(.contentSize)
-        .defaultPosition(.bottomTrailing)
-        .restorationBehavior(.disabled)
-        .commandsRemoved()
+        // Đồng hồ: không còn cửa sổ riêng (Phuoc 2026-12-30 chọn bảng nổi dưới nút, kéo ra được; `TimersButton`).
 
         // Hướng dẫn sử dụng (T1.11b, Phuoc chọn A 2026-12-22, mẫu `design/help-window.html`): đọc song song màn Trực
         // tiếp; mở bằng ⌘? hay ô Tìm của menu Trợ giúp.
