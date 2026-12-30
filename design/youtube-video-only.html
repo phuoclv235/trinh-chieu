@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chiếu video YouTube, chỉ video</title>
+<meta name="claude:search" content="Mẫu giao diện tối của ứng dụng trình chiếu cho tính năng chiếu video YouTube chỉ video: hộp thêm trang web nhận link YouTube, thẻ nguồn có thời gian và tiến độ, cửa sổ điều khiển có hàng phát và vạch dừng sớm, bảng phần tắt được và không, cảnh báo, menu chuột phải. Có chuyển tiếng Việt và tiếng Anh.">
+<style>
+  /* Biến lấy từ design/tokens.css (Hướng 5 Bàn trộn), chép gọn để trang đứng một mình. */
+  :root {
+    --bg-desk:#060709; --bg-window:#0e0f13; --bg-panel:#121318; --bg-stage:#08090b;
+    --bg-raised:#1a1c22; --bg-hover:#22252c; --bg-pressed:#2a2d35;
+    --line:#23252c; --line-strong:#363944;
+    --text:#ecebe9; --text-2:#a7a6aa; --text-3:#8f8e94; --text-disabled:#5a5a61;
+    --accent:#f0814a; --accent-soft:rgb(240 129 74/.12); --accent-line:rgb(240 129 74/.55); --on-accent:#1e0d03;
+    --ok:#6fcf86; --late:#e8cf55; --freeze:#8fd4f4; --danger:#e07070;
+    --r:6px; --h:24px; --gap:6px;
+    --mono: "SF Mono", ui-monospace, Menlo, monospace;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg-desk); color:var(--text); font-size:13px; line-height:1.45; }
+  main { max-width:1320px; margin:0 auto; padding:32px 24px 72px; }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.01em; margin:0 0 6px; }
+  h2 { font-size:16px; font-weight:600; margin:44px 0 4px; }
+  .lead { color:var(--text-2); margin:0 0 8px; max-width:76ch; }
+  .sub { color:var(--text-2); margin:0 0 16px; max-width:76ch; }
+  .tag { display:inline-block; font-size:11px; font-weight:600; padding:1px 7px; border-radius:4px;
+         background:var(--accent); color:var(--on-accent); margin-left:6px; vertical-align:1px; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  figure { margin:0; min-width:0; }
+  figcaption { margin-top:10px; max-width:52ch; color:var(--text-2); }
+  figcaption b { color:var(--text); font-weight:600; display:block; margin-bottom:2px; font-size:13px; }
+  svg { width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  .btn { height:var(--h); padding:0 9px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised);
+         color:var(--text); font-size:12px; font-weight:500; display:inline-flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap; }
+  .btn.sq { width:var(--h); padding:0; color:var(--text-2); }
+  .btn.pri { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+  .btn.ice { color:var(--freeze); border-color:rgb(143 212 244/.5); }
+  .btn.ice.on { background:rgb(143 212 244/.16); }
+  .btn.dis { color:var(--text-disabled); }
+  .kbd { font-family:var(--mono); font-size:10.5px; color:var(--text-3); }
+  .lamp { width:7px; height:7px; border-radius:50%; background:var(--text-disabled); flex:none; }
+  .lamp.ok { background:var(--ok); } .lamp.late { background:var(--late); } .lamp.air { background:var(--accent); box-shadow:0 0 6px rgb(240 129 74/.6); }
+  .lamp.ring { background:none; border:1.5px solid var(--text-3); border-top-color:transparent; }
+  .sw { width:26px; height:15px; border-radius:8px; background:var(--bg-pressed); position:relative; flex:none; }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:11px; height:11px; border-radius:50%; background:var(--text-2); }
+  .sw.on { background:var(--accent); } .sw.on::after { left:13px; background:#fff; }
+
+  /* 1. Ngăn Nguồn vào */
+  .drawer { width:100%; max-width:1272px; background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px 14px; }
+  .drawer .bar { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .drawer .bar b { font-size:13px; font-weight:600; } .drawer .bar span { color:var(--text-3); font-size:12px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .card { min-width:0; }
+  .th { aspect-ratio:16/9; background:var(--bg-stage); border:1px solid var(--line-strong); border-radius:6px; position:relative; overflow:hidden;
+        display:flex; align-items:center; justify-content:center; color:var(--text-3); font-size:11px; text-align:center; padding:6px; }
+  .card.air .th { border:2px solid var(--accent); }
+  .card.add .th { border-style:dashed; background:none; flex-direction:column; gap:4px; color:var(--text-2); }
+  .card.add.new .th { border-color:var(--accent-line); color:var(--text); background:var(--accent-soft); }
+  .nm { font-size:12px; margin-top:5px; display:flex; gap:6px; align-items:center; white-space:nowrap; overflow:hidden; }
+  .nm span:first-of-type { overflow:hidden; text-overflow:ellipsis; }
+  .st { font-size:11px; color:var(--text-3); display:flex; gap:5px; align-items:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st.warn { color:var(--late); } .st.air { color:var(--accent); }
+  .badge { position:absolute; left:5px; bottom:5px; font-size:10px; font-weight:600; padding:0 5px; border-radius:3px; background:var(--accent); color:var(--on-accent); }
+  .glb { position:absolute; right:5px; bottom:5px; color:rgb(255 255 255/.75); display:flex; }
+
+  /* Trang mẫu bên trong khung web (không dùng nhận diện của dịch vụ nào) */
+  .page { position:absolute; inset:0; background:#16324a; color:#fff; display:flex; flex-direction:column; text-align:left; }
+  .page .q { padding:7% 6% 0; font-weight:600; font-size:1em; line-height:1.25; }
+  .page .n { padding:3% 6% 0; font-size:.62em; opacity:.7; }
+  .page .ans { margin-top:auto; display:grid; grid-template-columns:1fr 1fr; gap:3%; padding:5% 6% 6%; }
+  .page .ans i { font-style:normal; font-size:.7em; padding:6% 7%; border-radius:4px; background:rgb(255 255 255/.14); }
+  .page .ans i.c { background:#e9eef2; color:#16324a; font-weight:600; }
+  .page.clock { background:#101216; align-items:center; justify-content:center; font-family:var(--mono); font-size:1.6em; }
+  .page.dim { filter:saturate(.3) brightness(.55); }
+
+  /* 2. Hộp Trang web */
+  .sheet { width:520px; max-width:100%; background:var(--bg-panel); border:1px solid var(--line-strong); border-radius:10px; padding:18px 20px 16px;
+           box-shadow:0 18px 48px rgb(0 0 0/.5); }
+  .sheet h3 { margin:0 0 14px; font-size:15px; font-weight:600; }
+  .f { display:grid; grid-template-columns:112px 1fr; gap:10px 12px; align-items:center; }
+  .f label { color:var(--text-2); font-size:12px; }
+  .in { height:26px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-window); padding:0 8px; display:flex; align-items:center; gap:6px;
+        font-size:12.5px; min-width:0; }
+  .in.focus { box-shadow:inset 0 0 0 2px var(--accent); border-color:var(--accent); }
+  .in.bad { border-color:var(--late); }
+  .in .url { font-family:var(--mono); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hint { grid-column:2; margin-top:-6px; font-size:11.5px; color:var(--text-3); }
+  .hint.warn { color:var(--late); }
+  .seg { height:var(--h); display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-raised); overflow:hidden; }
+  .seg span { display:flex; align-items:center; padding:0 9px; font-size:12px; color:var(--text-2); white-space:nowrap; }
+  .seg span + span { border-left:1px solid var(--line-strong); }
+  .seg span.on { background:var(--bg-pressed); color:var(--text); font-weight:600; }
+  .opt { grid-column:1/-1; display:flex; align-items:flex-start; gap:12px; padding:9px 0; border-top:1px solid var(--line); }
+  .opt .t { flex:1; } .opt .t div { font-weight:500; } .opt .t p { margin:1px 0 0; color:var(--text-2); font-size:12px; }
+  .more { grid-column:1/-1; border-top:1px solid var(--line); padding-top:9px; color:var(--text-2); font-size:12px; display:flex; gap:6px; align-items:center; }
+  .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+
+  /* 3. Cửa sổ điều khiển trang */
+  .win { background:var(--bg-window); border:1px solid var(--line-strong); border-radius:10px; overflow:hidden; box-shadow:0 18px 48px rgb(0 0 0/.5); }
+  .win.air { border:2px solid var(--accent); }
+  .tbar { height:30px; display:flex; align-items:center; gap:8px; padding:0 10px; background:var(--bg-panel); border-bottom:1px solid var(--line); font-size:12px; }
+  .dots { display:flex; gap:6px; } .dots i { width:10px; height:10px; border-radius:50%; background:var(--bg-pressed); }
+  .tbar .ttl { font-weight:600; } .tbar .onair { margin-left:auto; color:var(--accent); font-weight:600; display:flex; gap:6px; align-items:center; }
+  .tbar .held { margin-left:auto; color:var(--freeze); font-weight:600; }
+  .nav { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--bg-panel); border-bottom:1px solid var(--line); }
+  .nav .in { flex:1; height:var(--h); }
+  .view { position:relative; aspect-ratio:16/9; background:var(--bg-stage); font-size:19px; }
+  .view.sm { font-size:11px; }
+  .veil { position:absolute; inset:0; background:rgb(8 9 11/.55); display:flex; align-items:flex-end; padding:10px; font-size:12px; color:var(--freeze); }
+  .line { padding:6px 10px; font-size:12px; color:var(--text-2); border-top:1px solid var(--line); background:var(--bg-panel); display:flex; gap:8px; align-items:center; }
+
+  /* B: khung gắn trong vùng giữa màn Trực tiếp */
+  .live { width:560px; max-width:100%; background:var(--bg-window); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:8px; }
+  .grid i { aspect-ratio:16/9; border-radius:4px; background:var(--bg-raised); border:1px solid var(--line); }
+  .grid i.on { border:2px solid var(--accent); }
+  .tabs { display:flex; border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:var(--bg-panel); font-size:12px; }
+  .tabs span { padding:6px 10px; color:var(--text-2); } .tabs span.on { color:var(--text); font-weight:600; box-shadow:inset 0 -2px 0 var(--accent); }
+  .dock { display:grid; grid-template-columns:1fr 150px; }
+  .dock .side { border-left:1px solid var(--line); padding:8px; display:flex; flex-direction:column; gap:6px; background:var(--bg-panel); }
+
+  /* 4, 5 */
+  .menu { width:268px; background:var(--bg-raised); border:1px solid var(--line-strong); border-radius:8px; padding:5px; box-shadow:0 12px 32px rgb(0 0 0/.5); font-size:12.5px; }
+  .menu div { padding:5px 9px; border-radius:5px; display:flex; justify-content:space-between; gap:12px; }
+  .menu div.hi { background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line); }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 0; }
+  .menu .del { color:var(--danger); }
+  .warnrow { width:100%; max-width:620px; display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r); background:var(--bg-panel); margin-bottom:8px; }
+  .warnrow .t { flex:1; min-width:0; } .warnrow .t small { display:block; color:var(--text-2); font-size:12px; }
+  .warnrow .tri { color:var(--late); }
+
+  table { border-collapse:collapse; margin-top:18px; width:100%; max-width:1100px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:500; } td:first-child { font-weight:600; white-space:nowrap; }
+  .num { font-family:var(--mono); font-variant-numeric:tabular-nums; }
+  .note { margin-top:16px; color:var(--text-2); max-width:84ch; }
+</style>
+<style>
+  .toolbar { position:sticky; top:0; z-index:5; display:flex; gap:8px; align-items:center; padding:8px 24px; background:rgb(6 7 9/.92); border-bottom:1px solid var(--line); backdrop-filter:blur(6px); }
+  .toolbar .sp { flex:1; }
+  .toolbar .seg span { cursor:pointer; }
+  .stage-wrap { overflow:hidden; }
+  .stage { transform-origin:top left; }
+  .video { position:absolute; inset:0; background:radial-gradient(120% 90% at 30% 30%, #3b4a5a 0%, #1a222c 45%, #0b0e12 100%); }
+  .video::before { content:""; position:absolute; left:18%; right:18%; bottom:0; height:46%; background:linear-gradient(180deg, rgb(255 214 170/.0), rgb(255 214 170/.18)); clip-path:polygon(10% 100%, 30% 30%, 50% 10%, 70% 30%, 90% 100%); }
+  .video .ttl2 { position:absolute; left:6%; top:50%; transform:translateY(-50%); font-size:1.2em; font-weight:600; color:#fff; text-shadow:0 1px 8px rgb(0 0 0/.6); }
+  .ytmark { position:absolute; right:5px; top:5px; font-size:8.5px; color:rgb(255 255 255/.55); border:1px solid rgb(255 255 255/.25); border-radius:3px; padding:0 4px; }
+  .prog { position:absolute; left:0; right:0; bottom:0; height:2px; background:rgb(255 255 255/.12); }
+  .prog i { display:block; height:100%; background:var(--accent); }
+  .chip { position:absolute; left:5px; top:5px; font-size:9.5px; font-weight:600; padding:0 5px; border-radius:3px; background:rgb(8 9 11/.75); color:var(--text-2); border:1px solid var(--line-strong); }
+  .yt { grid-column:1/-1; border:1px solid var(--line-strong); border-radius:8px; background:var(--bg-window); padding:10px 12px; display:grid; grid-template-columns:112px 1fr; gap:9px 12px; align-items:center; }
+  .yt .head { grid-column:1/-1; display:flex; align-items:center; gap:10px; }
+  .yt .head .t { flex:1; } .yt .head .t div { font-weight:600; } .yt .head .t p { margin:1px 0 0; color:var(--text-2); font-size:12px; }
+  .yt label { color:var(--text-2); font-size:12px; }
+  .yt .note { grid-column:1/-1; margin:0; font-size:11.5px; color:var(--text-3); border-top:1px solid var(--line); padding-top:8px; }
+  .tc { font-family:var(--mono); font-size:11.5px; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .scrub { flex:1; height:4px; border-radius:2px; background:var(--bg-pressed); position:relative; min-width:80px; }
+  .scrub i { position:absolute; left:0; top:0; bottom:0; border-radius:2px; background:var(--accent); }
+  .scrub b { position:absolute; top:50%; width:11px; height:11px; border-radius:50%; background:#fff; transform:translate(-50%,-50%); box-shadow:0 1px 3px rgb(0 0 0/.5); }
+  .scrub s { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--late); text-decoration:none; }
+  .btn.play { width:32px; height:28px; padding:0; background:var(--bg-pressed); }
+  .ok-t { color:var(--ok); } .no-t { color:var(--late); }
+  .legend { font-size:11.5px; color:var(--text-3); display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }
+  .legend span { display:inline-flex; gap:6px; align-items:center; }
+  .sig { margin-top:14px; padding:10px 12px; border-left:2px solid var(--accent); background:var(--bg-panel); max-width:84ch; color:var(--text-2); }
+  .sig b { color:var(--text); }
+  @media (max-width:600px){ main{padding:20px 14px 48px} .toolbar{padding:8px 14px;flex-wrap:wrap} table{font-size:12px} th,td{padding:7px 6px} td:first-child{white-space:normal} }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <b data-en="TH.2 YouTube video only">TH.2 YouTube chỉ video</b>
+  <span class="sp"></span>
+  <span class="seg" id="lang"><span class="on" data-l="vi">Tiếng Việt</span><span data-l="en">English</span></span>
+  <span class="seg" id="fit"><span class="on" data-f="fit" data-en="Fit screen">Vừa màn</span><span data-f="full">100%</span></span>
+</div>
+<main>
+  <h1 data-en="Show a YouTube video, video only">Chiếu video YouTube, chỉ video</h1>
+  <p class="lead" data-en="Paste a YouTube link into Web page. The system plays it in YouTube's official embedded player, filling the frame, with no search bar, comments or suggestion column. Play, pause and seek with the system's own buttons.">Dán link YouTube vào Trang web. Hệ thống phát bằng trình phát nhúng chính thức của YouTube, đầy khung, không thanh tìm kiếm, bình luận, cột gợi ý. Phát, dừng, tua bằng nút của Hệ thống.</p>
+  <p class="sub" data-en="Main task: get a YouTube video onto the LED in 3 steps and control it like a clip. Please check sections 1–3.">Việc chính: đưa một video YouTube lên LED trong 3 bước và điều khiển như một clip. Cần bạn duyệt mục 1–3.</p>
+
+  <h2 data-en="1. Web page sheet when you paste a YouTube link">1. Hộp "Trang web" khi dán link YouTube</h2>
+  <p class="sub" data-en="The system recognises the link and turns on Video only. Options that don't apply (text size, custom CSS) are hidden.">Hệ thống nhận ra link và bật sẵn Chỉ video. Tuỳ chọn không dùng được (cỡ chữ trang, CSS riêng) tự ẩn.</p>
+  <div class="row">
+    <figure><div class="stage-wrap"><div class="stage" data-w="540"><div class="sheet" style="width:540px">
+      <h3 data-en="Add web page">Thêm trang web</h3>
+      <div class="f">
+        <label data-en="Address">Địa chỉ</label><div class="in"><span class="url">https://www.youtube.com/watch?v=aBcD3fG7hJk&amp;t=12s</span></div>
+        <label data-en="Name">Tên</label><div class="in" data-en="Christmas choir 2025">Ca đoàn Giáng Sinh 2025</div>
+        <div class="yt">
+          <div class="head"><div class="t"><div data-en="Video only">Chỉ video</div><p data-en="Official YouTube player, fills the frame, no control bar">Trình phát YouTube chính thức, đầy khung, không thanh điều khiển</p></div><span class="sw on"></span></div>
+          <label data-en="Start at">Bắt đầu từ</label><div style="display:flex;gap:8px;align-items:center"><div class="in" style="width:72px;justify-content:center"><span class="tc" style="color:var(--text)">0:12</span></div><span style="color:var(--text-3);font-size:11.5px" data-en="from the link">lấy từ link</span></div>
+          <label data-en="Stop early">Dừng sớm</label><div style="display:flex;gap:8px;align-items:center"><div class="in" style="width:56px;justify-content:center"><span class="tc" style="color:var(--text)">20</span></div><span style="color:var(--text-2);font-size:12px" data-en="seconds before the end, so end-screen cards don't reach the LED">giây trước khi hết, để thẻ cuối video không lên LED</span></div>
+          <label data-en="When it ends">Khi hết</label><div><span class="seg"><span class="on" data-en="Hold last frame">Giữ khung cuối</span><span data-en="Loop">Lặp lại</span></span></div>
+          <label data-en="On the LED">Khi lên màn</label><div style="display:flex;gap:8px;align-items:center"><span class="sw on"></span><span style="font-size:12px" data-en="Play on air, pause when taken off">Tự phát khi lên màn, dừng khi gỡ</span></div>
+          <p class="note" data-en="YouTube may insert ads, and the system doesn't block them (YouTube terms). The video needs internet; for an important part, show the original file as a clip.">YouTube có thể chen quảng cáo, Hệ thống không chặn (điều khoản YouTube). Video cần mạng; phần quan trọng nên chiếu tệp gốc như clip.</p>
+        </div>
+        <label data-en="Frame size">Cỡ khung</label><div><span class="seg"><span>1280 × 720</span><span class="on">1920 × 1080</span><span data-en="Portrait">Dọc</span><span data-en="Other…">Khác…</span></span></div>
+        <div class="opt"><div class="t"><div data-en="Play the page's sound">Phát tiếng của trang</div><p data-en="Same path as clip audio: the hall and Zoom attendees both hear it.">Đi cùng đường với tiếng clip: hội trường và người dự Zoom đều nghe.</p></div><span class="sw on"></span></div>
+        <div class="opt"><div class="t"><div data-en="Always running">Luôn chạy sẵn</div><p data-en="Ready the moment it goes on air. Uses more memory.">Lên màn là có hình liền. Tốn thêm bộ nhớ.</p></div><span class="sw"></span></div>
+      </div>
+      <div class="foot"><span class="btn" data-en="Cancel">Huỷ</span><span class="btn pri"><span data-en="Add web page">Thêm trang web</span> <span class="kbd" style="color:rgb(30 13 3/.7)">↩</span></span></div>
+    </div></div></div><figcaption><b data-en="Video only on (default)">Chỉ video bật (mặc định)</b><span data-en="Turn it off to open the normal YouTube watch page, as before.">Tắt đi thì mở trang xem YouTube thường như trước.</span></figcaption></figure>
+  </div>
+
+  <h2 data-en="2. Card in the Inputs drawer">2. Thẻ ở ngăn Nguồn vào</h2>
+  <p class="sub" data-en="A small Video only label, a thin progress line and the time. Click the card to put it on a layer, as with any input.">Nhãn nhỏ Chỉ video, vạch tiến độ mảnh và thời gian. Bấm thẻ để lên lớp như mọi nguồn.</p>
+  <div class="stage-wrap"><div class="stage" data-w="900"><div class="drawer" style="width:900px">
+    <div class="bar"><b data-en="Inputs">Nguồn vào</b><span data-en="Camera, Zoom, window, web page">Camera, Zoom, cửa sổ, trang web</span></div>
+    <div class="cards" style="grid-template-columns:repeat(5,1fr)">
+      <div class="card"><div class="th" style="font-size:9px"><div class="video"></div><span class="chip" data-en="Video only">Chỉ video</span><span class="ytmark">YouTube</span><div class="prog"><i style="width:5%"></i></div></div>
+        <div class="nm"><span data-en="Christmas choir 2025">Ca đoàn Giáng Sinh 2025</span></div><div class="st"><span class="lamp ok"></span><span data-en="Ready · 0:12 / 4:12">Sẵn sàng · 0:12 / 4:12</span></div></div>
+      <div class="card air"><div class="th" style="font-size:9px"><div class="video"></div><span class="chip" data-en="Video only">Chỉ video</span><span class="badge">LED</span><div class="prog"><i style="width:42%"></i></div></div>
+        <div class="nm"><span data-en="Christmas choir 2025">Ca đoàn Giáng Sinh 2025</span></div><div class="st air"><span class="lamp air"></span><span data-en="Playing · 1:45 / 4:12">Đang phát · 1:45 / 4:12</span></div></div>
+      <div class="card air"><div class="th" style="font-size:9px"><div class="video" style="filter:brightness(.8)"></div><span class="chip" data-en="Video only">Chỉ video</span><span class="badge">LED</span><div class="prog"><i style="width:92%"></i></div></div>
+        <div class="nm"><span data-en="Christmas choir 2025">Ca đoàn Giáng Sinh 2025</span></div><div class="st air"><span class="lamp air"></span><span data-en="Ended · holding last frame">Đã hết · giữ khung cuối</span></div></div>
+      <div class="card air"><div class="th" style="font-size:9px"><div class="video"></div><span class="chip" data-en="Video only">Chỉ video</span><span class="badge">LED</span><div class="prog"><i style="width:30%"></i></div></div>
+        <div class="nm"><span data-en="Christmas choir 2025">Ca đoàn Giáng Sinh 2025</span></div><div class="st warn"><span class="lamp late"></span><span data-en="Waiting for network · LED holds frame">Chờ mạng · LED giữ hình</span></div></div>
+      <div class="card"><div class="th" style="font-size:9px"><div class="video" style="filter:saturate(.2) brightness(.5)"></div><span class="chip" data-en="Video only">Chỉ video</span></div>
+        <div class="nm"><span data-en="Mission report">Báo cáo truyền giáo</span></div><div class="st warn"><span class="lamp late"></span><span data-en="Owner blocks embedding">Chủ video cấm nhúng</span></div></div>
+    </div>
+  </div></div></div>
+
+  <h2 data-en="3. Page control window: playback row">3. Cửa sổ điều khiển trang: hàng phát</h2>
+  <p class="sub" data-en="For a Video only input, the address field is replaced by a playback row. Hold frame and the on-air border stay as in TH.1.">Với nguồn Chỉ video, ô địa chỉ thay bằng hàng phát. Giữ hình và viền đang lên màn giữ như TH.1.</p>
+  <div class="stage-wrap"><div class="stage" data-w="760"><div class="win air" style="width:760px">
+    <div class="tbar"><span class="dots"><i></i><i></i><i></i></span><span class="ttl" data-en="Christmas choir 2025">Ca đoàn Giáng Sinh 2025</span><span class="onair"><span class="lamp air"></span><span data-en="On the LED">Đang lên màn LED</span></span></div>
+    <div class="nav" style="gap:6px">
+      <span class="btn sq" title="Về đầu"><svg viewBox="0 0 14 14"><path d="M3.5 3v8M11 3.5L6 7l5 3.5z"/></svg></span>
+      <span class="btn sq" title="Lùi 10 giây ←"><svg viewBox="0 0 14 14"><path d="M7 3.2A4 4 0 1 1 3 7M7 1.5v3.4H3.6"/></svg></span>
+      <span class="btn play" title="Phát / Dừng (phím cách)"><svg viewBox="0 0 14 14" style="width:14px;height:14px"><path d="M4.5 3v8M9.5 3v8"/></svg></span>
+      <span class="btn sq" title="Tới 10 giây →"><svg viewBox="0 0 14 14"><path d="M7 3.2A4 4 0 1 0 11 7M7 1.5v3.4h3.4"/></svg></span>
+      <span class="tc">1:45</span>
+      <div class="scrub"><i style="width:42%"></i><s style="left:92%" title="Dừng sớm"></s><b style="left:42%"></b></div>
+      <span class="tc">4:12</span>
+      <span class="btn sq" title="Tắt tiếng"><svg viewBox="0 0 14 14"><path d="M2.5 5.5h2l3-2.5v8l-3-2.5h-2zM10 5.2c.8 1 .8 2.6 0 3.6"/></svg></span>
+      <span class="btn ice"><span data-en="Hold frame">Giữ hình</span> <span class="kbd">⌘.</span></span>
+    </div>
+    <div class="view" style="font-size:22px"><div class="video"></div><div class="ttl2"></div><span class="ytmark" style="font-size:11px;right:10px;top:10px">YouTube</span></div>
+  </div></div></div>
+  <div class="legend"><span><i style="width:2px;height:10px;background:var(--late);display:inline-block"></i><span data-en="Yellow tick: stop-early point (end-screen cards start after this)">Vạch vàng: chỗ dừng sớm (thẻ cuối video bắt đầu sau vạch)</span></span><span><span class="kbd">Space</span><span data-en="play / pause">phát / dừng</span></span><span><span class="kbd">← →</span><span data-en="10 seconds">10 giây</span></span></div>
+  <p class="note" data-en="When you pause, the system holds the LED frame first, then pauses, so YouTube's “More videos” overlay never reaches the LED. You still see it here, in the control window.">Khi bấm dừng, Hệ thống giữ khung LED trước rồi mới dừng, nên lớp phủ "Video khác" của YouTube không lên LED. Bạn vẫn thấy nó ở cửa sổ này.</p>
+
+  <h2 data-en="4. What can and can't be turned off">4. Tắt được gì, không tắt được gì</h2>
+  <p class="sub" data-en="From YouTube's official player documentation and developer policies. The system doesn't cover or hide anything inside the player.">Theo tài liệu trình phát và chính sách nhà phát triển của YouTube. Hệ thống không che, không ẩn phần nào bên trong trình phát.</p>
+  <table>
+    <tr><th data-en="On screen">Thứ trên màn</th><th data-en="Result">Kết quả</th><th data-en="How">Cách</th></tr>
+    <tr><td data-en="Search bar, comments, suggestion column">Thanh tìm kiếm, bình luận, cột gợi ý</td><td class="ok-t" data-en="Gone">Không còn</td><td data-en="Only the player is loaded, not the watch page">Chỉ nạp trình phát, không nạp trang xem</td></tr>
+    <tr><td data-en="Control bar, fullscreen button">Thanh điều khiển, nút toàn màn</td><td class="ok-t" data-en="Off">Tắt</td><td data-en="Official player options">Tham số chính thức của trình phát</td></tr>
+    <tr><td data-en="Subtitles">Phụ đề</td><td class="ok-t" data-en="Off (to test on a Mac)">Tắt (cần thử trên Mac)</td><td data-en="Not turned on; the player's own captions-off command">Không bật; thêm lệnh tắt phụ đề của chính trình phát</td></tr>
+    <tr><td data-en="Suggested videos at the end">Lưới video gợi ý khi hết</td><td class="ok-t" data-en="Kept off the LED">Không lên LED</td><td data-en="Stops before the end and holds the last frame">Dừng trước khi hết, giữ khung cuối</td></tr>
+    <tr><td data-en="End-screen cards">Thẻ cuối video</td><td class="ok-t" data-en="Kept off the LED">Không lên LED</td><td data-en="Stop early, 20 seconds by default">Dừng sớm, mặc định 20 giây</td></tr>
+    <tr><td data-en="Info card (“i”, top corner)">Thẻ thông tin ("i" góc trên)</td><td class="no-t" data-en="Can't turn off">Không tắt được</td><td data-en="Shows briefly when the owner set it. Church channel: remove it in YouTube Studio">Hiện thoáng lúc chủ video chọn. Kênh Hội Thánh: gỡ trong YouTube Studio</td></tr>
+    <tr><td data-en="Small YouTube logo">Logo YouTube nhỏ</td><td class="no-t" data-en="Must stay">Phải giữ</td><td data-en="YouTube policy">Chính sách YouTube</td></tr>
+    <tr><td data-en="Ads">Quảng cáo</td><td class="no-t" data-en="Not blocked">Không chặn</td><td data-en="Owner turns off monetisation, or sign in to YouTube Premium in the control window">Chủ kênh tắt kiếm tiền, hoặc đăng nhập Premium trong cửa sổ điều khiển</td></tr>
+  </table>
+
+  <h2 data-en="5. When something goes wrong">5. Khi có trục trặc</h2>
+  <p class="sub" data-en="The LED always holds its last frame. One quiet line on the control screen, no blocking dialog.">LED luôn giữ khung cuối. Chỉ một dòng báo nhẹ ở màn điều khiển, không hộp thoại chặn.</p>
+  <div class="warnrow"><span class="tri">▲</span><div class="t"><span data-en="The owner of “Mission report” doesn't allow embedding">Chủ video "Báo cáo truyền giáo" không cho nhúng</span><small data-en="The watch page will show YouTube's own controls and cards.">Trang xem sẽ có thanh và thẻ của YouTube.</small></div><span class="btn" data-en="Open watch page">Mở trang xem</span></div>
+  <div class="warnrow"><span class="lamp ring"></span><div class="t"><span data-en="YouTube is waiting for the network">YouTube đang chờ mạng</span><small data-en="“Christmas choir 2025” · the LED holds the current frame and plays on when the network is back.">"Ca đoàn Giáng Sinh 2025" · LED giữ hình, có mạng lại thì chạy tiếp.</small></div></div>
+  <div class="warnrow"><span class="tri">▲</span><div class="t"><span data-en="This video was removed or is private">Video này đã bị xoá hoặc để riêng tư</span><small data-en="Check the link, or sign in with the channel's account in the control window.">Xem lại link, hoặc đăng nhập tài khoản kênh trong cửa sổ điều khiển.</small></div><span class="btn" data-en="Edit link">Sửa link</span></div>
+
+  <h2 data-en="6. Right-click a video card">6. Chuột phải vào thẻ video</h2>
+  <div class="row">
+    <div class="menu">
+      <div class="hi"><span data-en="Play">Phát</span><span class="kbd">Space</span></div>
+      <div><span data-en="Pause">Dừng</span></div>
+      <div><span data-en="Back to start">Về đầu</span></div>
+      <hr>
+      <div><span data-en="Open page control window">Mở cửa sổ điều khiển trang</span><span class="kbd">↩</span></div>
+      <div><span data-en="Reload">Tải lại</span><span class="kbd">⌘R</span></div>
+      <hr>
+      <div><span data-en="Edit web page…">Sửa trang web…</span></div>
+      <div class="del"><span data-en="Delete “Christmas choir 2025”…">Xoá "Ca đoàn Giáng Sinh 2025"…</span></div>
+    </div>
+    <div style="flex:1 1 420px;max-width:600px">
+      <table style="margin-top:0">
+        <tr><th data-en="Put a YouTube video on the LED, video only">Đưa video YouTube lên LED, chỉ video</th><th data-en="Steps">Số bước</th></tr>
+        <tr><td data-en="System (this design)">Hệ thống (mẫu này)</td><td><span class="num">3</span>: <span data-en="Add web page, paste link ↩, click the card">Thêm trang web, dán link ↩, bấm thẻ</span></td></tr>
+        <tr><td>OBS</td><td><span class="num">6</span>: <span data-en="+, Browser, name, paste embed link and size, OK, then click play inside the source">dấu +, Browser, đặt tên, dán link embed và cỡ, OK, bấm phát trong nguồn</span></td></tr>
+        <tr><td data-en="Today (0.9.49)">Hiện nay (0.9.49)</td><td><span class="num">5</span>: <span data-en="add web page, paste link, paste CSS, save, click play in the window">thêm trang, dán link, dán CSS, lưu, bấm phát trong cửa sổ</span></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="sig"><b data-en="Signature:">Điểm nhấn:</b> <span data-en="the yellow stop-early tick on the timeline: you see exactly where the system will stop before YouTube's end-screen cards. Unlike a typical design, a YouTube video behaves like your own clip (play, pause, hold frame) instead of a browser window.">vạch vàng dừng sớm trên thanh thời gian: thấy trước chỗ Hệ thống sẽ dừng trước thẻ cuối của YouTube. Khác mẫu thường ở chỗ video YouTube được điều khiển như clip của mình (phát, dừng, giữ hình), không như một cửa sổ trình duyệt.</span></div>
+</main>
+<script>
+(function(){
+  const nodes=[...document.querySelectorAll('[data-en]')];
+  nodes.forEach(n=>n.dataset.vi=n.textContent);
+  function setLang(l){
+    nodes.forEach(n=>{n.textContent = l==='en'? n.dataset.en : n.dataset.vi;});
+    document.documentElement.lang=l;
+    document.querySelectorAll('#lang span').forEach(s=>s.classList.toggle('on', s.dataset.l===l));
+  }
+  document.querySelectorAll('#lang span').forEach(s=>s.addEventListener('click',()=>setLang(s.dataset.l)));
+  let mode='fit';
+  function fit(){
+    document.querySelectorAll('.stage').forEach(st=>{
+      const w=+st.dataset.w, wrap=st.parentElement; st.style.width=w+'px';
+      const k = mode==='fit' ? Math.min(1, wrap.parentElement.clientWidth / w) : 1;
+      st.style.transform='scale('+k+')'; wrap.style.height=(st.offsetHeight*k)+'px';
+      wrap.style.overflow = mode==='fit' ? 'hidden' : 'auto';
+    });
+  }
+  document.querySelectorAll('#fit span').forEach(s=>s.addEventListener('click',()=>{mode=s.dataset.f;document.querySelectorAll('#fit span').forEach(x=>x.classList.toggle('on',x===s));fit();}));
+  addEventListener('resize',fit); fit();
+})();
+</script>
+</body>
+</html>
