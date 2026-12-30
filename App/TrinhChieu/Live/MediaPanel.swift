@@ -1682,8 +1682,14 @@ struct MediaCard: View {
                 } label: {
                     Text("Tìm lại tệp…")
                 }
-                Divider()
             }
+            Button {
+                environment.chooseFileToReplace(info)
+            } label: {
+                Text("Thay bằng tệp khác…")
+            }
+            .disabled(environment.show?.state.isLocked == true)
+            Divider()
             if info.isGeneratedBackground {
                 Button {
                     environment.editGeneratedBackground(info.id)
@@ -2216,8 +2222,14 @@ private struct AudioRow: View {
                 } label: {
                     Text("Tìm lại tệp…")
                 }
-                Divider()
             }
+            Button {
+                environment.chooseFileToReplace(info)
+            } label: {
+                Text("Thay bằng tệp khác…")
+            }
+            .disabled(environment.show?.state.isLocked == true)
+            Divider()
             AttachToItemMenuItem(attachment: .audio(info.id))
             AttachToSlideMenuItems(attachment: .audio(info.id))
             Button("Play now") { environment.send(.playAudio(info.id, loop: false)) }

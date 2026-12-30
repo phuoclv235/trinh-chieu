@@ -63,6 +63,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `Maintenance/BundleBackupPolicy.swift` | `BundleBackupSettings`, `BundleBackupRecord`, `BundleBackupDecision`, `BundleBackupPolicy`: Chính sách thuần của Bản sao lưu chương trình (TS.4 mục 4): không đụng đĩa, mọi thời gian truyền vào. |
 | `Maintenance/LibraryStore+BundleBackup.swift` | `LibraryStore` (mở rộng): Bản sao lưu chương trình (TS.4): dấu vân tay chương trình, ước lượng dung lượng, xuất an toàn qua `.partial`. |
 | `Maintenance/LibraryStore+MediaRelink.swift` | `MediaRelinkReport`, `MediaRelinkError`, `LibraryStore` (mở rộng): Tìm lại tệp media bị thiếu (Phuoc 2026-12-30: "cho phép link lại tệp bị thiếu"). |
+| `Maintenance/LibraryStore+MediaReplace.swift` | `MediaReplaceTicket`, `LibraryStore` (mở rộng): Thay một media bằng tệp khác nội dung (Phuoc 2026-12-30, phương án A: "Thay bằng tệp khác…"). |
 | `Maintenance/LibraryStore+MediaTrash.swift` | `MediaTrashTicket`, `MediaCleanupError`, `LibraryStore` (mở rộng): Phiếu một lần dọn media (TS.3): đủ để ``LibraryStore/restoreMedia(_:)`` hoàn tác. |
 | `Maintenance/MediaReferences.swift` | `MediaReference`, `MediaReferences`: Bộ gom mã media mà một tài liệu nhắc tới (TS.3 mục 3.1). |
 | `Maintenance/MediaUsage.swift` | `MediaUsageReport`, `LibraryStore` (mở rộng): Kết quả quét media dùng ở đâu (TS.3 mục 3.2). |

@@ -75031,6 +75031,61 @@
           }
         }
       }
+    },
+    "Chưa thay được tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't replace the file"
+          }
+        }
+      }
+    },
+    "Chọn tệp thay cho \"%@\". Mọi trang, danh sách phát, Bảng bấm nhanh đang dùng tệp cũ sẽ dùng tệp mới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a file to replace \"%@\". Every slide, playlist and Quick Board item using the old file will use the new one."
+          }
+        }
+      }
+    },
+    "Thay bằng tệp khác…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace with Another File…"
+          }
+        }
+      }
+    },
+    "Thay tệp media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Media File"
+          }
+        }
+      }
+    },
+    "Thay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -3,6 +3,7 @@ import CoreModel
 import LibraryStore
 import SwiftUI
 import UniformTypeIdentifiers
+import os
 
 /// Tìm lại tệp media bị thiếu ở khung Media (Phuoc 2026-12-30: "cho phép link lại tệp bị thiếu").
 ///
@@ -86,8 +87,7 @@ extension AppEnvironment {
             } catch {
                 let alert = NSAlert()
                 alert.messageText = String(localized: "Chưa gắn lại được tệp")
-                alert.informativeText =
-                    (error as? MediaRelinkError)?.message ?? UIText.s("Lỗi: %@", "\(error.localizedDescription)")
+                alert.informativeText = MediaRelinkText.message(for: error)
                 alert.runModal()
             }
         }
@@ -104,5 +104,69 @@ extension AppEnvironment {
         panel.prompt = String(localized: "Tìm ở đây")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         search.start(ids, in: url, library: library)
+    }
+}
+
+/// Thay media bằng tệp khác nội dung (Phuoc 2026-12-30, phương án A: "Thay bằng tệp khác…").
+extension AppEnvironment {
+    /// Hỏi tệp mới cho `info`, rồi đổi mọi chỗ dùng sang tệp đó (ở nền); `⌘Z` trả lại.
+    func chooseFileToReplace(_ info: MediaAssetInfo) {
+        guard let library else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = MediaRelinkText.contentTypes(for: info.kind)
+        panel.message = UIText.s(
+            "Chọn tệp thay cho \"%@\". Mọi trang, danh sách phát, Bảng bấm nhanh đang dùng tệp cũ sẽ dùng tệp mới.",
+            "\(info.originalName)")
+        panel.prompt = String(localized: "Thay")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            do {
+                let ticket = try await library.replaceMedia(info.id, with: url, liveState: show?.state)
+                guard ticket.newID != info.id else { return }
+                mediaReplaceUndo = ticket
+                mediaDeleteUndo = nil
+                mediaRoleUndo = nil
+                let from = info.id.rawValue
+                let to = ticket.newID.rawValue
+                let count = ticket.changedCount
+                mediaReplaceLog.notice(
+                    // giữ tiếng Việt: nhật ký
+                    "Thay media \(from, privacy: .public) bằng \(to, privacy: .public), \(count) tài liệu")
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "Chưa thay được tệp")
+                alert.informativeText = MediaRelinkText.message(for: error)
+                alert.runModal()
+            }
+        }
+    }
+
+    /// `⌘Z` ngay sau khi thay media. Không có gì để hoàn tác thì `false`.
+    func undoMediaReplace() -> Bool {
+        guard let library, let ticket = mediaReplaceUndo else { return false }
+        mediaReplaceUndo = nil
+        Task {
+            do {
+                try await library.undoReplaceMedia(ticket)
+            } catch {
+                mediaReplaceLog.error(
+                    // giữ tiếng Việt: nhật ký
+                    "Không hoàn tác được lần thay media: \(String(describing: error), privacy: .public)")
+            }
+        }
+        return true
+    }
+}
+
+private let mediaReplaceLog = Logger(.media, "MediaReplace")
+
+extension MediaRelinkText {
+    /// Câu báo lỗi khi gắn lại hay thay tệp.
+    static func message(for error: any Error) -> String {
+        if let error = error as? MediaRelinkError { return error.message }
+        if let error = error as? MediaCleanupError { return error.message }
+        return UIText.s("Lỗi: %@", "\(error.localizedDescription)")
     }
 }
