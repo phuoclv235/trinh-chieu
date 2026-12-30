@@ -75578,6 +75578,149 @@
           }
         }
       }
+    },
+    "Kèm nguồn vào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include inputs"
+          }
+        }
+      }
+    },
+    "Tắt gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending off"
+          }
+        }
+      }
+    },
+    "Bật · chờ vào phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On · waiting for meeting"
+          }
+        }
+      }
+    },
+    "ĐANG GỬI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SENDING"
+          }
+        }
+      }
+    },
+    "SẮP GỬI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ABOUT TO SEND"
+          }
+        }
+      }
+    },
+    "Đang gửi lên Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to Zoom"
+          }
+        }
+      }
+    },
+    "Đang tắt gửi lên Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to Zoom is off"
+          }
+        }
+      }
+    },
+    "Bật công tắc bên dưới để gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on the switch below to send"
+          }
+        }
+      }
+    },
+    "Sắp gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About to send"
+          }
+        }
+      }
+    },
+    "Zoom chưa nhận camera của Oneway Studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom hasn't accepted the Oneway Studio camera yet"
+          }
+        }
+      }
+    },
+    "Hình chưa lên Zoom, LED vẫn chạy bình thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video isn't reaching Zoom; the LED keeps running"
+          }
+        }
+      }
+    },
+    "Chưa gửi lên Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sending to Zoom"
+          }
+        }
+      }
+    },
+    "Chưa vào phòng. Vào phòng là tự gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in a meeting yet. Sending starts when you join"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

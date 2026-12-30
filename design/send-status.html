@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ô Zoom › Gửi đi: rõ đang gửi hay không</title>
+<meta name="claude:search" content="Mẫu so sánh ba cách cho ô Zoom tab Gửi đi của ứng dụng trình chiếu tối màu cho biết rõ hình có đang được gửi lên phòng họp hay không: khung xem trước mờ kèm nhãn, ẩn khung, hoặc chỉ viền. Mỗi phương án hiện bốn trạng thái từ tắt tới đang gửi.">
+<style>
+:root{--desk:#060709;--panel:#121318;--stage:#08090b;--raised:#1a1c22;--pressed:#2a2d35;--line:#23252c;--line2:#363944;
+--text:#ecebe9;--text2:#a7a6aa;--text3:#8f8e94;--dis:#5a5a61;--accent:#f0814a;--onacc:#1e0d03;--ok:#5fcf8a;--late:#e8cf55;--danger:#ef5b5b;
+color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--text);font-size:14px;line-height:1.5}
+header{max-width:1240px;margin:0 auto;padding:24px 16px 8px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;line-height:1.15}
+.lead{color:var(--text2);margin:0 0 14px;max-width:75ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1240px;margin:0 auto;padding:0 16px 14px}
+.bar button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--raised);color:var(--text);cursor:pointer}
+.bar button.on{background:var(--accent);color:var(--onacc);border-color:var(--accent);font-weight:600}
+.bar .sp{flex:1}
+.bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{max-width:1240px;margin:0 auto;padding:0 16px 10px;color:var(--text2)}
+.note b{color:var(--text)}
+#vp{overflow:hidden;padding:0 16px 24px}
+#stage{width:1760px;transform-origin:0 0;display:grid;grid-template-columns:repeat(4,428px);gap:16px}
+.st{display:flex;flex-direction:column;gap:8px}
+.st h3{margin:0;font-size:13px;font-weight:600;color:var(--text2)}
+/* Ô Zoom thật ở màn 1920: rộng 396 + đệm */
+.cell{width:428px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+.head{display:flex;align-items:center;gap:6px;height:18px}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--dis);flex:none}
+.lamp.ok{background:var(--ok);box-shadow:0 0 6px rgb(95 207 138/.6);animation:br 2s ease-in-out infinite}
+.lamp.late{background:var(--late)}
+@keyframes br{50%{opacity:.45}}
+.title{font-weight:600}
+.pair{margin-left:auto;display:flex;height:20px;border:1px solid var(--line2);border-radius:4px;overflow:hidden;font-size:11px}
+.pair span{padding:0 7px;display:flex;align-items:center;color:var(--text3)}.pair span.on{background:var(--pressed);color:var(--text)}
+.pair span+span{border-left:1px solid var(--line2)}
+.top{display:flex;gap:12px;align-items:flex-start}
+.pv{position:relative;width:288px;height:162px;flex:none;border-radius:6px;border:1px solid var(--line2);overflow:hidden;background:var(--stage)}
+.pic{position:absolute;inset:0;background:radial-gradient(120% 90% at 30% 20%,#3b2a4e,#151020 60%,#08060c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:filter .3s,opacity .3s}
+.pic i{font-style:normal;font-weight:600;font-size:15px;text-shadow:0 1px 4px #000}
+.pic small{font-size:10.5px;color:#d9d4e6}
+.pv.dim .pic{filter:grayscale(1) brightness(.4) blur(2px)}.pv.dim .veil{background:rgb(8 9 11/.55)}
+.veil{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;padding:10px}
+.veil b{font-size:13px}.veil span{font-size:11px;color:var(--text2)}
+.badge{position:absolute;top:6px;left:6px;height:18px;padding:0 7px;border-radius:4px;font-size:10.5px;font-weight:700;display:flex;align-items:center;gap:5px;letter-spacing:.02em}
+.badge.air{background:var(--danger);color:#fff}.badge.air:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;animation:br 1.4s infinite}
+.badge.wait{background:rgb(232 207 85/.18);color:var(--late);border:1px solid rgb(232 207 85/.5)}
+.pv.live{border:2px solid var(--danger)}
+.pv.ring{border:2px solid var(--ok);animation:ring 1.6s ease-in-out infinite}
+@keyframes ring{50%{border-color:rgb(95 207 138/.35)}}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;background:repeating-linear-gradient(135deg,#0b0c0f 0 8px,#0e0f13 8px 16px)}
+.empty b{font-size:13px}.empty span{font-size:11px;color:var(--text2)}
+.col{width:96px;display:flex;flex-direction:column;gap:4px}
+.btn{height:24px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--raised);color:var(--text);font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.btn .k{font-size:10.5px;color:var(--text3)}
+.btn.big{height:46px;flex-direction:column;gap:0;line-height:1.2}
+.btn.big small{font-size:10.5px;color:var(--text3)}
+.btn.dis{opacity:.4}
+.row{display:flex;align-items:center;gap:6px;height:24px}
+.seg{flex:1;display:flex;height:24px;border:1px solid var(--line2);border-radius:6px;background:var(--raised);overflow:hidden}
+.seg span{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text2)}
+.seg span.on{background:var(--pressed);color:var(--text);box-shadow:inset 0 -2px var(--accent)}
+.seg span+span{border-left:1px solid var(--line2)}
+.chip{height:22px;padding:0 8px;border:1px solid var(--line2);border-radius:6px;background:var(--raised);font-size:12px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.chip .d{width:6px;height:6px;border-radius:50%;background:var(--dis)}.chip.on{box-shadow:inset 3px 0 var(--accent)}.chip.on .d{background:var(--accent)}
+.status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text2);white-space:nowrap}
+.status.ok{color:var(--ok)}.status.late{color:var(--late)}
+.sw{width:30px;height:17px;border-radius:9px;background:#3a3c44;position:relative;flex:none}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#e9e9ea;transition:left .2s}
+.sw.on{background:#2f8cf5}.sw.on:after{left:15px}
+.cap{color:var(--text2);font-size:13px;max-width:428px}
+.cap b{color:var(--text)}
+.pros{max-width:1240px;margin:0 auto;padding:0 16px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.pros div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px}
+.pros h4{margin:0 0 6px;font-size:15px}.pros p{margin:4px 0;color:var(--text2)}
+.pros .rec{border-color:var(--accent)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:4px;background:var(--accent);color:var(--onacc);margin-left:6px;vertical-align:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Ô Zoom › Gửi đi: nhìn là biết có đang gửi lên Zoom hay không</h1>
+<p class="lead">Hiện nay khung xem trước luôn hiện như đang gửi, chữ "Không gửi" lại đứng cạnh công tắc đang bật. Ba cách dưới đây sửa chỗ đó. Mỗi phương án hiện đủ 4 trạng thái thật của ô, ở đúng cỡ trên màn 1920.</p>
+</header>
+<div class="bar" id="bar"></div>
+<p class="note" id="note"></p>
+<div id="vp"><div id="stage"></div></div>
+<section class="pros" id="pros"></section>
+<script>
+{
+const opts={
+ A:{name:"A. Mờ khung + nhãn",rec:true,note:"<b>A.</b> Khung luôn hiện để soạn trước. Chưa gửi thì xám mờ, có nhãn lý do. Đang gửi thì huy hiệu đỏ ● ĐANG GỬI và viền đỏ như đèn ON AIR."},
+ B:{name:"B. Ẩn khung khi không gửi",note:"<b>B.</b> Chỉ thấy hình khi hình thật sự đi lên Zoom. Lúc khác là ô sọc ghi lý do."},
+ C:{name:"C. Chỉ thêm viền",note:"<b>C.</b> Giữ khung như cũ, chỉ thêm viền xanh nhấp nháy khi đang gửi và sửa dòng chữ trạng thái."}};
+const states=[
+ {k:"off",h:"1. Công tắc gửi tắt",sw:false,lamp:"",st:"Tắt gửi",cls:"",why:"Đang tắt gửi lên Zoom",sub:"Bật công tắc bên dưới để gửi"},
+ {k:"armed",h:"2. Bật, chưa vào phòng (ảnh của bạn)",sw:true,lamp:"",st:"Bật · chờ vào phòng",cls:"late",why:"Chưa gửi lên Zoom",sub:"Chưa vào phòng. Vào phòng là tự gửi"},
+ {k:"wait",h:"3. Đã vào phòng, chờ Zoom cho gửi",sw:true,lamp:"late",st:"Chờ Zoom cho gửi",cls:"late",why:"Sắp gửi",sub:"Zoom chưa nhận camera của Oneway Studio"},
+ {k:"live",h:"4. Đang gửi",sw:true,lamp:"ok",st:"Đang gửi 1280×720",cls:"ok"}];
+const pros=[
+ ["A","Ưu: vẫn chuẩn bị được hình trước giờ nhóm; huy hiệu đỏ là quy ước quen của phòng máy (ON AIR), liếc là thấy. Khuyết: thêm một lớp phủ trên khung xem trước."],
+ ["B","Ưu: không thể nhầm, không có hình nghĩa là không gửi. Khuyết: không xem trước được hình sẽ gửi khi chưa vào phòng, phải vào phòng rồi mới chỉnh bố cục."],
+ ["C","Ưu: ít đổi nhất. Khuyết: viền mảnh dễ bỏ sót lúc đang bận bấm trang; trạng thái 1–3 trông giống hệt nhau."]];
+let cur="A";
+const esc=s=>s;
+function preview(o,s){
+ const pic='<div class="pic"><i>Nô-ên</i><small>Nền và chữ</small></div>';
+ if(o==="A"){
+  if(s.k==="live")return '<div class="pv live">'+pic+'<div class="badge air">ĐANG GỬI</div></div>';
+  if(s.k==="wait")return '<div class="pv dim">'+pic+'<div class="badge wait">SẮP GỬI</div><div class="veil"><b>'+s.why+'</b><span>'+s.sub+'</span></div></div>';
+  return '<div class="pv dim">'+pic+'<div class="veil"><b>'+s.why+'</b><span>'+s.sub+'</span></div></div>';}
+ if(o==="B"){
+  if(s.k==="live")return '<div class="pv live">'+pic+'<div class="badge air">ĐANG GỬI</div></div>';
+  return '<div class="pv"><div class="empty"><b>'+s.why+'</b><span>'+s.sub+'</span></div></div>';}
+ return '<div class="pv'+(s.k==="live"?" ring":"")+'">'+pic+'</div>';
+}
+function cell(o,s){
+ return '<div class="cell"><div class="head"><span class="lamp '+(s.k==="off"?"":"ok")+'"></span><span class="title">Zoom</span><div class="pair"><span>Nhận về</span><span class="on">Gửi đi</span></div></div>'
+ +'<div class="top">'+preview(o,s)+'<div class="col"><div class="btn">LED <span class="k">F4</span></div><div class="btn">Màn nhắc</div><div class="btn'+(s.k==="armed"||s.k==="off"?" dis":"")+'">Dải <span class="k">⌃⌘U</span></div><div class="btn big'+(s.k==="armed"||s.k==="off"?" dis":"")+'"><span>Bảng</span><small>Sân khấu</small></div></div></div>'
+ +'<div class="row"><div class="seg"><span class="on">Nền và chữ</span><span>Chỉ nền</span></div><div class="btn">Khác</div></div>'
+ +'<div class="row"><div class="chip on"><span class="d"></span>Kèm nguồn vào</div><div class="status '+s.cls+'"><span class="lamp '+s.lamp+'"></span>'+s.st+'</div><div class="sw'+(s.sw?" on":"")+'"></div></div></div>';
+}
+function render(){
+ document.getElementById("bar").innerHTML=Object.entries(opts).map(([k,v])=>'<button data-o="'+k+'" class="'+(k===cur?"on":"")+'">'+v.name+(v.rec?" (nên chọn)":"")+'</button>').join("")+'<span class="sp"></span><button id="fit">Vừa màn</button><button id="full">100%</button>';
+ document.getElementById("note").innerHTML=opts[cur].note;
+ document.getElementById("stage").innerHTML=states.map(s=>'<div class="st"><h3>'+s.h+'</h3>'+cell(cur,s)+'</div>').join("");
+ document.getElementById("pros").innerHTML=pros.map(([k,t])=>'<div class="'+(opts[k].rec?"rec":"")+'"><h4>'+opts[k].name+(opts[k].rec?'<span class="tag">Nên chọn</span>':"")+'</h4><p>'+t+'</p></div>').join("")
+  +'<div><h4>Sửa kèm, mọi phương án</h4><p>Đổi "Nguồn vào LED" thành <b>Kèm nguồn vào</b> để khỏi tưởng là nút gửi. Chữ "Không gửi" khi công tắc bật đổi thành <b>Bật · chờ vào phòng</b>. Nút Bảng bỏ "· ⌥S" ở dòng hai (phím tắt vẫn ở dòng gợi ý khi rê chuột) để hết bị cắt chữ.</p></div>';
+ document.querySelectorAll("[data-o]").forEach(b=>b.addEventListener("click",()=>{cur=b.dataset.o;render();}));
+ document.getElementById("fit").addEventListener("click",()=>{mode="fit";size();});
+ document.getElementById("full").addEventListener("click",()=>{mode="full";size();});
+ size();
+}
+let mode="fit";
+function size(){
+ const vp=document.getElementById("vp"),st=document.getElementById("stage");
+ const w=vp.clientWidth-32,sc=mode==="fit"?Math.min(1,w/1760):1;
+ st.style.transform="scale("+sc+")";vp.style.height=(st.offsetHeight*sc+24)+"px";vp.style.overflowX=mode==="full"?"auto":"hidden";
+}
+const ro=new ResizeObserver(size);ro.observe(document.body);
+render();
+}
+</script>
+</body>
+</html>
