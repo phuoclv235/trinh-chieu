@@ -685,6 +685,8 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 1)
+        // Lỡ ước bề rộng chip hụt vài điểm thì cắt ở mép hàng, không đè nút chọn thứ tự (ảnh PR 643: "Mặc định" đè chip).
+        .clipped()
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
@@ -718,7 +720,8 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
     private func visibleRange() -> Range<Int> {
         let count = occurrences.count
         guard count > 0 else { return 0..<0 }
-        guard available > 0 else { return 0..<count }
+        // Chưa đo xong bề rộng (khung đầu): chỉ hiện chip đầu, không vẽ tràn đè nút bên phải.
+        guard available > 0 else { return 0..<1 }
         let addSpace = editable ? Self.addWidth + Self.spacing : 0
         let total = (0..<count).reduce(CGFloat(0)) { $0 + width($1) } + Self.spacing * CGFloat(count - 1)
         // Hàng đủ chỗ: nút "≡" rộng như nút "+".
