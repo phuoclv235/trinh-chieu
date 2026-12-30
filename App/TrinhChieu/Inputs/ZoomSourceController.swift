@@ -84,6 +84,22 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
     ) {
         self.settings = settings
         saveSettings = save
+        // Trước đây ô "Nhận về" đứng ở `.needsPermission` tới khi bấm Nguồn Zoom, nên đòi "Cấp quyền…" cả khi quyền
+        // đã bật (Phuoc 30/12). Có quyền thì đọc ngay danh sách cửa sổ Zoom (không tự bắt hình).
+        Task { await refreshPermission(userInitiated: false) }
+    }
+
+    /// Đọc lại quyền khi đang ở bước xin quyền: đã có (kể cả vừa bật lúc app đang chạy) thì sang bước chọn cửa sổ.
+    /// `userInitiated`: bạn vừa bấm nút, nên hỏi thẳng ScreenCaptureKit thay vì chỉ đọc preflight của macOS.
+    func refreshPermission(userInitiated: Bool) async {
+        switch phase {
+        case .needsPermission, .denied: break
+        default: return
+        }
+        let granted =
+            userInitiated ? await ScreenCaptureAccess.confirm(userInitiated: true) : ScreenCaptureAccess.isGranted
+        guard granted else { return }
+        await refreshWindows(autoSelect: false)
     }
 
     /// Vùng cắt hiện tại.
@@ -116,7 +132,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
     /// Bấm nút lớp lần đầu hoặc chưa sẵn: kiểm quyền, tìm cửa sổ, mở hộp thiết lập khi cần. Trả `true` khi đã sẵn.
     @discardableResult func prepare() async -> Bool {
         if isReady { return true }
-        guard CGPreflightScreenCaptureAccess() else {
+        guard await ScreenCaptureAccess.confirm(userInitiated: true) else {
             phase = .needsPermission
             isPresentingSetup = true
             return false
@@ -129,7 +145,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
 
     /// Người dùng bấm "Tiếp" ở bước giải thích: macOS hỏi quyền (chỉ hỏi một lần; đã từ chối thì không hỏi lại).
     func requestPermission() async {
-        if CGRequestScreenCaptureAccess() {
+        if CGRequestScreenCaptureAccess() || (await ScreenCaptureAccess.confirm(userInitiated: true)) {
             await refreshWindows(autoSelect: false)
         } else {
             phase = .denied
@@ -151,7 +167,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
             windows = try await Self.zoomWindows()
         } catch {
             logger.error("Không liệt kê được cửa sổ: \(String(describing: error), privacy: .public)")
-            phase = CGPreflightScreenCaptureAccess() ? .zoomNotRunning : .denied
+            phase = ScreenCaptureAccess.isGranted ? .zoomNotRunning : .denied
             return
         }
         guard !windows.isEmpty else {
@@ -236,7 +252,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
             previewImage = await Self.snapshot(window, width: 960)
         } catch {
             logger.error("Không chụp được cửa sổ Zoom: \(String(describing: error), privacy: .public)")
-            phase = CGPreflightScreenCaptureAccess() ? .lost(title: title) : .denied
+            phase = ScreenCaptureAccess.isGranted ? .lost(title: title) : .denied
             scheduleReconnect(title: title)
         }
     }
@@ -318,6 +334,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
         let box: ShareableBox = try await withCheckedThrowingContinuation { continuation in
             SCShareableContent.getExcludingDesktopWindows(true, onScreenWindowsOnly: true) { @Sendable content, error in
                 if let content {
+                    ScreenCaptureAccess.noteSucceeded()
                     continuation.resume(returning: ShareableBox(content: content))
                 } else {
                     continuation.resume(throwing: error ?? CancellationError())
