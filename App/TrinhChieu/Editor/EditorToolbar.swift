@@ -3,12 +3,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Phần thanh công cụ của chế độ Soạn thảo (mẫu `design/editor.html`): hoàn tác, làm lại, tạo mới, trạng thái lưu,
-/// thêm phần tử (Chữ, Ảnh, Video, Hình), Nhập, Lên màn.
+/// thêm phần tử (Chữ, Ảnh, Video, Hình), Lên màn. "Mới" là nút tạo duy nhất của cửa sổ, gồm cả Nhập (`⌘I`).
 struct EditorToolbarItems: View {
     @Binding var mode: WorkspaceMode
     @Environment(AppEnvironment.self) private var environment
     /// Khung Thư viện trong trình soạn (T1.26), chung với `EditorWorkspace`.
     @AppStorage(EditorLibraryPane.openKey) private var libraryOpen = false
+    /// Kệ đang mở của khung Thư viện: tạo nội dung thì chuyển sang kệ Nội dung để thấy bộ mới.
+    @AppStorage(EditorLibraryPane.shelfKey) private var shelfRaw = LibraryShelf.songs.rawValue
 
     var body: some View {
         let editing = environment.presentationEditing
@@ -58,32 +60,32 @@ struct EditorToolbarItems: View {
                     .keyboardShortcut("n", modifiers: .command)
                 Button("Blank presentation") { environment.createBlankPresentation() }
                 Divider()
-                ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
-                    Button {
-                        environment.createContent(category: kind)
-                    } label: {
-                        Label(ContentKindStyle.name(kind), systemImage: ContentKindStyle.symbol(kind))
+                Section(
+                    String(localized: "Nội dung cho Chúa Nhật ")
+                        + ContentKindStyle.dayMonth(ContentShelf.upcomingSunday(now: Date(), calendar: .current))
+                ) {
+                    ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
+                        Button {
+                            environment.createContent(category: kind)
+                            shelfRaw = LibraryShelf.content.rawValue
+                        } label: {
+                            Label(ContentKindStyle.name(kind), systemImage: ContentKindStyle.symbol(kind))
+                        }
                     }
                 }
                 Divider()
                 ComposeAssistantOpenButton(presentationID: nil) {
                     Text("Bài hát mới từ văn bản…")
                 }
+                Button("Import…") { EditorImport.choose(environment) }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .disabled(editing.isImporting)
             } label: {
                 Label("New", systemImage: "plus")
             }
             .menuStyle(.button)
             .fixedSize()
-            .help(Text("New song (⌘N) or blank presentation"))
-            Button {
-                EditorImport.choose(environment)
-            } label: {
-                Label("Import", systemImage: "square.and.arrow.down")
-            }
-            .buttonStyle(ControlButtonStyle())
-            .keyboardShortcut("i", modifiers: .command)
-            .disabled(editing.isImporting)
-            .help(Text("Import OpenLyrics, PDF, lyrics text") + Text(verbatim: " (⌘I)"))
+            .help(Text("Tạo mới (⌘N) hoặc nhập tệp (⌘I)"))
             Button {
                 environment.goLiveFromEditor()
                 mode = .live
@@ -100,11 +102,14 @@ struct EditorToolbarItems: View {
             .help(Text("Show the selected slide on the main output"))
         }
         .fixedSize()
-        // `⌘N` cũng chạy khi menu "Mới" đang đóng; `⌘]` `⌘[` đổi lớp phần tử đang chọn.
+        // `⌘N`, `⌘I` cũng chạy khi menu "Mới" đang đóng; `⌘]` `⌘[` đổi lớp phần tử đang chọn.
         .background {
             ZStack {
                 Button("New song") { environment.createSong() }
                     .keyboardShortcut("n", modifiers: .command)
+                Button("Import…") { EditorImport.choose(environment) }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .disabled(editing.isImporting)
                 Button("Bring forward") {
                     if let id = editing.selectedElementID { environment.bringElementForward(id) }
                 }

@@ -37,7 +37,7 @@ Drop a card from the Background tab of the Media panel onto a slide card to give
 
 Removing it on the slide that is on screen changes the screen right away. Press ⌘Z to undo.
 In the Command palette (⌘K), type "remove slide background" to remove the background of the slide on screen.
-In the Editor, select the slide, then choose **Theme** under Background.
+In the Editor, select the slide, open the **Slide** tab of the properties panel, then choose **Follow theme** under Slide background.
 
 ## Rehearsal
 

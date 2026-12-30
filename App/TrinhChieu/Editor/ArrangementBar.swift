@@ -8,21 +8,18 @@ struct DocumentHeader: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(verbatim: presentation.title)
-                .font(.system(size: 20, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .layoutPriority(1)
             kindChip
             Spacer(minLength: 12)
-            TextTemplateMenu(presentationID: presentation.id)
-                .menuStyle(.button)
-                .fixedSize()
             if presentation.kind == .song || !presentation.arrangements.isEmpty {
                 ArrangementBar(presentation: presentation)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
         .background(Palette.bgPanel)
         .overlay(alignment: .bottom) { Hairline() }
     }

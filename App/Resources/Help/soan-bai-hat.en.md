@@ -29,6 +29,7 @@ chorus line
 
 Pause typing for a moment and the slides update by themselves.
 Press ⌘Z to undo.
+If you forget the format, press the **?** button at the top of the lyrics box.
 
 ## Slides that are too long
 

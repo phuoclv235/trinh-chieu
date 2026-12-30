@@ -18,8 +18,7 @@ struct DraftBar: View {
                 content(state, editing: editing)
             }
             .font(Typography.caption)
-            .padding(.leading, 20)
-            .padding(.trailing, 12)
+            .padding(.horizontal, InspectorMetrics.margin)
             .frame(height: 36)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.bgPanel)
@@ -130,7 +129,7 @@ struct DraftBar: View {
     }
 }
 
-/// Công tắc Live nhỏ trong dải nháp.
+/// Công tắc Live trong dải nháp: nhãn đứng trước, cùng hình công tắc với bảng thuộc tính.
 private struct LiveSwitch: View {
     let isOn: Bool
     let onChange: (Bool) -> Void
@@ -139,22 +138,11 @@ private struct LiveSwitch: View {
         Button {
             onChange(!isOn)
         } label: {
-            HStack(spacing: 6) {
-                Capsule()
-                    .fill(isOn ? Palette.accent : Palette.lineStrong)
-                    .frame(width: 22, height: 12)
-                    .overlay(alignment: isOn ? .trailing : .leading) {
-                        Circle().fill(isOn ? Palette.onAccent : Palette.text2).frame(width: 8, height: 8).padding(2)
-                    }
+            HStack(spacing: 8) {
                 Text(verbatim: "Live")
+                SwitchKnob(isOn: isOn)
             }
-            .padding(.leading, 6)
-            .padding(.trailing, 8)
             .frame(height: 24)
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

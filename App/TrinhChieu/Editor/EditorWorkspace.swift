@@ -88,6 +88,10 @@ struct EditorWorkspace: View {
                     .transition(.move(edge: .leading))
             }
         }
+        .onChange(of: environment.presentationEditing.lyricsFocusRequest) {
+            // Tạo mới từ thanh công cụ: ngăn trượt tự đóng như khi chọn một bộ, để thấy bộ vừa tạo.
+            if isDrawer { libraryOpen = false }
+        }
     }
 
     /// Cột Thư viện và vạch co giãn ở mép phải: kéo để đổi bề rộng (nhớ lại cho lần sau), bấm đúp về mặc định.

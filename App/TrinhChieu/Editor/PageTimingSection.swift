@@ -5,7 +5,7 @@ import os
 
 private let timingLog = Logger(.editor, "PageTiming")
 
-/// Mục "Nhịp trang" ở thẻ Bộ trình chiếu của trình soạn (TA.6 PR 3, mẫu `design/live-follow.html` trạng thái `editor`,
+/// Mục "Nhịp trang" ở thẻ Bài của trình soạn (TA.6 PR 3, mẫu `design/live-follow.html` trạng thái `editor`,
 /// `recording`). Chọn bản nhạc đã có trong Media, bấm "Ghi nhịp" rồi sang trang (`→`, `Space` hoặc nút "Trang kế") đúng
 /// lúc như khi chiếu thật. Mốc kéo được trên dải thời gian; "Nghe lại" phát nhạc và hiện trang đang tới ở đây, không
 /// lên màn.
@@ -31,51 +31,11 @@ struct PageTimingSection: View {
         var position = 0.0
     }
 
-    /// Dò theo lời hát (TA.7 PR 2, mẫu `design/live-follow.html` trạng thái `editor`): nhớ theo máy, không đổi tệp.
-    private var lyricFollowRow: some View {
-        let follow = environment.lyricFollow
-        let _ = follow.modeRevision
-        let id = presentation.id
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text("Dò theo lời hát").font(Typography.caption).foregroundStyle(Palette.text2)
-                Spacer(minLength: 0)
-                SegmentedChoice(
-                    options: [
-                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(
-                            value: .off, title: String(localized: "Tắt")),
-                        SegmentedChoice<LyricFollowCoordinator.Mode>.Option(
-                            value: .hint, title: String(localized: "Gợi ý")),
-                    ],
-                    selection: Binding(
-                        get: { LyricFollowCoordinator.mode(for: id) },
-                        set: { follow.choose($0, for: id) }),
-                    accessibilityTitle: Text("Dò theo lời hát"))
-            }
-            Text(verbatim: lyricFollowNote)
-                .font(Typography.caption).foregroundStyle(Palette.text3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var lyricFollowNote: String {
-        switch LyricFollowCoordinator.storedDefault {
-        case .disabled: String(localized: "Đang tắt cho mọi bài ở Cài đặt › Trực tiếp.")
-        case .all: String(localized: "Đang gợi ý cho mọi bài ở Cài đặt › Trực tiếp.")
-        case .perSong: String(localized: "Nhớ theo máy, không đổi tệp bài hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy.")
-        }
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text("Nhịp trang").font(Typography.caption).foregroundStyle(Palette.text2)
-                Spacer(minLength: 0)
-                if let track {
-                    Text(verbatim: UIText.s("%@ mốc", "\(track.cues.count)"))
-                        .font(Typography.caption).foregroundStyle(Palette.text3)
-                }
-            }
+        // Phiên ghi, nghe lại nằm ở đây chứ không trong phần gập: gập mục giữa chừng không mất mốc đã bấm.
+        InspectorSection(
+            "Nhịp trang", key: "timing", note: track.map { UIText.s("%@ mốc", "\($0.cues.count)") }
+        ) {
             Picker(selection: mediaBinding) {
                 Text("Chọn bản nhạc…").tag(MediaID?.none)
                 ForEach(audioChoices, id: \.id) { info in
@@ -94,7 +54,6 @@ struct PageTimingSection: View {
                 Text(verbatim: hint).font(Typography.caption).foregroundStyle(Palette.text3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            lyricFollowRow
         }
         .onAppear { mediaID = mediaID ?? track?.mediaID }
         .onDisappear { stop(save: false) }
@@ -378,6 +337,38 @@ struct PageTimingSection: View {
         // Ghi lại thì thay nhịp cũ (giữ mã để thùng rác, gói mang đi coi là cùng một nhịp). Chỉ khi đúng bài đã ghi.
         if let old = track, old.presentationID == recorded.presentationID { recorded.id = old.id }
         environment.library?.save(recorded)
+    }
+}
+
+/// Dò theo lời hát (TA.7 PR 2, mẫu `design/live-follow.html` trạng thái `editor`): nhớ theo máy, không đổi tệp. Tắt hoặc
+/// gợi ý trang, nên là một công tắc.
+struct LyricFollowRow: View {
+    let presentationID: UUID
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let follow = environment.lyricFollow
+        let _ = follow.modeRevision
+        let id = presentationID
+        Hairline()
+        VStack(alignment: .leading, spacing: 4) {
+            SwitchRow(
+                title: "Dò theo lời hát (gợi ý trang)",
+                isOn: Binding(
+                    get: { LyricFollowCoordinator.mode(for: id) == .hint },
+                    set: { follow.choose($0 ? .hint : .off, for: id) }))
+            Text(verbatim: note)
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var note: String {
+        switch LyricFollowCoordinator.storedDefault {
+        case .disabled: String(localized: "Đang tắt cho mọi bài ở Cài đặt › Trực tiếp.")
+        case .all: String(localized: "Đang gợi ý cho mọi bài ở Cài đặt › Trực tiếp.")
+        case .perSong: String(localized: "Nhớ theo máy, không đổi tệp bài hát. Cần Phiên dịch hoặc Chỉ nghe đang chạy.")
+        }
     }
 }
 

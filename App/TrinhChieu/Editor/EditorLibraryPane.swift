@@ -48,6 +48,8 @@ enum ContentKindStyle {
 struct EditorLibraryPane: View {
     /// Khoá lưu trạng thái đóng mở (thanh công cụ và trình soạn dùng chung).
     static let openKey = "editor.libraryOpen"
+    /// Khoá lưu kệ đang mở (nút "Mới" ở thanh công cụ chuyển kệ khi tạo nội dung).
+    static let shelfKey = "editor.libraryShelf"
     /// Mặc định rộng 236 px, 272 px khi cửa sổ từ 1680 px; dưới 1400 px thành ngăn trượt 264 px.
     static func width(windowWidth: CGFloat) -> CGFloat { windowWidth >= 1680 ? 272 : 236 }
     /// Bề rộng người dùng kéo vạch mép phải (Phuoc 2026-12-20 "có thể co giãn"); 0 là theo mặc định ở trên.
@@ -64,7 +66,7 @@ struct EditorLibraryPane: View {
     /// Gọi sau khi đã mở một bộ (ngăn trượt khi cửa sổ hẹp tự đóng).
     var onPicked: () -> Void = {}
     @Environment(AppEnvironment.self) private var environment
-    @AppStorage("editor.libraryShelf") private var shelfRaw = LibraryShelf.songs.rawValue
+    @AppStorage(EditorLibraryPane.shelfKey) private var shelfRaw = LibraryShelf.songs.rawValue
     @AppStorage("editor.libraryFilter") private var filterRaw = LibraryFilter.all.rawValue
     @AppStorage("editor.contentCategory") private var categoryRaw = ""
     @State private var query = ""
@@ -97,16 +99,16 @@ struct EditorLibraryPane: View {
                 text: $query, prompt: shelf == .songs ? "Tìm không dấu: tên, số, câu đầu" : "Tìm tên, chữ trong trang",
                 isFocused: $searchFocused, shortcut: false, tint: Palette.sourceLibrary
             )
-            .padding(.horizontal, 10)
+            .padding(.horizontal, InspectorMetrics.margin)
             .padding(.top, 8)
             .padding(.bottom, 6)
             if shelf == .songs {
                 LibraryFilterBar(selection: Binding(get: { filter }, set: { filterRaw = $0.rawValue }))
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, InspectorMetrics.margin)
                     .padding(.bottom, 6)
             } else {
                 categoryChips
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, InspectorMetrics.margin)
                     .padding(.bottom, 6)
             }
             list
@@ -140,43 +142,12 @@ struct EditorLibraryPane: View {
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
             Spacer(minLength: 8)
-            Menu {
-                Button("New song") {
-                    environment.createSong()
-                    onPicked()
-                }
-                Divider()
-                Section(
-                    String(localized: "Nội dung cho Chúa Nhật ")
-                        + ContentKindStyle.dayMonth(ContentShelf.upcomingSunday(now: Date(), calendar: .current))
-                ) {
-                    ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
-                        Button {
-                            environment.createContent(category: kind)
-                            shelfRaw = LibraryShelf.content.rawValue
-                            onPicked()
-                        } label: {
-                            Label(ContentKindStyle.name(kind), systemImage: ContentKindStyle.symbol(kind))
-                        }
-                    }
-                }
-                Divider()
-                Button("Import…") { EditorImport.choose(environment) }
-            } label: {
-                Label {
-                    Text("Mới")
-                } icon: {
-                    Image(systemName: "plus")
-                }
-            }
-            .menuStyle(.button)
-            .controlSize(.small)
-            .fixedSize()
-            .help(Text("Tạo bài hát hoặc nội dung mới"))
+            Text(verbatim: "\(counts.songs + counts.content)")
+                .font(Typography.numberSmall)
+                .foregroundStyle(Palette.text3)
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 10)
-        .frame(height: 40)
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
         .overlay(alignment: .bottom) { Hairline() }
     }
 
@@ -292,7 +263,7 @@ struct EditorLibraryPane: View {
                         }
                     }
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 6)
                 .padding(.top, 2)
                 .padding(.bottom, 8)
             }
@@ -330,7 +301,7 @@ struct EditorLibraryPane: View {
                 .foregroundStyle(Palette.text3)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 10)
         .padding(.top, 8)
         .frame(height: 26, alignment: .bottom)
         .accessibilityAddTraits(.isHeader)
@@ -406,7 +377,7 @@ struct EditorLibraryPane: View {
         }
         .font(.system(size: 11))
         .foregroundStyle(Palette.text3)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: 30)
         .overlay(alignment: .top) { Hairline() }
     }

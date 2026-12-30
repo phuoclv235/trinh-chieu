@@ -15,17 +15,9 @@ struct SlideActionsSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Hành động")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text2)
-                Spacer()
-                Text(verbatim: "\(actions.count) / \(SlideAction.maxPerSlide)")
-                    .font(Typography.small)
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.text3)
-            }
+        InspectorSection(
+            "Hành động khi trang lên màn", key: "actions", note: "\(actions.count) / \(SlideAction.maxPerSlide)"
+        ) {
             if listed.isEmpty {
                 Text("Chưa có hành động. Khi trang lên màn, chỉ đổi chữ.")
                     .font(Typography.small)
@@ -34,12 +26,10 @@ struct SlideActionsSection: View {
             ForEach(listed, id: \.offset) { entry in
                 row(entry.element, at: entry.offset)
             }
-            autoAdvanceRow
             addMenu
         }
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { Hairline() }
+        Hairline()
+        VStack(alignment: .leading, spacing: 4) { autoAdvanceRows }
     }
 
     // MARK: - Một dòng
@@ -87,10 +77,11 @@ struct SlideActionsSection: View {
 
     // MARK: - Tự sang trang
 
-    @ViewBuilder private var autoAdvanceRow: some View {
+    @ViewBuilder private var autoAdvanceRows: some View {
         let current = actions.first(where: \.advancesSlide)
         let parts = Self.autoParts(current)
-        Toggle(
+        SwitchRow(
+            title: "Tự sang trang",
             isOn: Binding(
                 get: { current != nil },
                 set: { on in
@@ -99,16 +90,7 @@ struct SlideActionsSection: View {
                         list.removeAll(where: \.advancesSlide)
                         if on { list.append(.autoAdvance(after: 8, then: .next)) }
                     }
-                })
-        ) {
-            Text("Tự sang trang")
-                .font(Typography.body)
-                .foregroundStyle(Palette.text)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .padding(.top, 4)
+                }))
         if let parts {
             HStack(spacing: 6) {
                 Text(verbatim: parts.onMediaEnd ? String(localized: "Chậm nhất sau") : "Sau")
@@ -128,6 +110,7 @@ struct SlideActionsSection: View {
                 .labelsHidden()
                 Text("giây").font(Typography.small).foregroundStyle(Palette.text2)
             }
+            .padding(.leading, InspectorMetrics.subIndent)
             Picker(
                 selection: Binding(get: { parts.then }, set: { setAuto(then: $0) })
             ) {
@@ -138,14 +121,10 @@ struct SlideActionsSection: View {
             }
             .labelsHidden()
             .controlSize(.small)
-            Toggle(
-                isOn: Binding(get: { parts.onMediaEnd }, set: { setAuto(onMediaEnd: $0) })
-            ) {
-                Text("Chờ video của trang phát hết")
-                    .font(Typography.small)
-                    .foregroundStyle(Palette.text2)
-            }
-            .toggleStyle(.checkbox)
+            .padding(.leading, InspectorMetrics.subIndent)
+            SwitchRow(
+                title: "Chờ video của trang phát hết",
+                isOn: Binding(get: { parts.onMediaEnd }, set: { setAuto(onMediaEnd: $0) }), isSub: true)
         }
     }
 

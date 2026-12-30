@@ -10,7 +10,7 @@ Trình soạn bộ trình chiếu: danh sách đoạn và trang, khung vẽ, b�
 
 ## Kiểu chính
 
-`PresentationEditing`, `EditorWorkspace`, `EditorCanvasView`, `SectionList`, `LyricsPanel`, `TextInspector`, `SongEditorWindow`, `ThemeEditorWindow`
+`PresentationEditing`, `EditorWorkspace`, `EditorCanvasView`, `SectionList`, `LyricsPanel`, `PresentationInspector`, `ElementInspector`, `SongEditorWindow`, `ThemeEditorWindow`
 
 ## Tệp nguy hiểm
 
@@ -39,15 +39,16 @@ Không.
 | `EditorStyle.swift` | `GroupColors`, `DeleteConfirmation`, `EditorCaption`: Màu đoạn: màu đặt riêng của đoạn, không thì theo loại đoạn (`--g-*` của mẫu). |
 | `EditorToolbar.swift` | `EditorToolbarItems`, `AddElementButtons`, `LiveHoldToggle`, `SaveMeter`: Phần thanh công cụ của chế độ Soạn thảo (mẫu `design/editor.html`): hoàn tác, làm lại, tạo mới, trạng thái lưu, thêm phần tử (Chữ, Ảnh, Video, Hình), Nhập, Lên màn. |
 | `EditorWorkspace.swift` | `EditorWorkspace`, `EditorStart`, `RecentRow`, `EditorImport`, `ImportReportSheet`: Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn (lời hoặc Soạn nhanh; Phóng to ô soạn `⌥⌘T` đưa ô sang trái), phải là thuộc tính. |
-| `ElementInspector.swift` | `TextInspector`, `TextFields`, `FontFamilies`, `FontWeights`, `LayoutInspector`, `LayoutFields`, ...: Kiểu chữ của phần tử chữ đang chọn. |
+| `ElementInspector.swift` | `TextInspector`, `TextFields`, `FontFamilies`, `FontWeights`, `LayoutInspector`, `LayoutFields`, ...: Thẻ Phần tử (mục Chữ, Hiệu ứng chữ, phần riêng ảnh/video/hình, Vị trí và lớp) và thẻ Trang (nền, gọi mục hành động); các ô nhập dùng chung (`InspectorField`, `InspectorSlider`, `NumberField`, `ColorField`). |
+| `InspectorParts.swift` | `InspectorMetrics`, `SwitchKnob`, `SwitchRow`, `OverrideDot`, `View` (mở rộng), `InspectorSection`: Thành phần chung của bảng thuộc tính (T1.32): lề 16 và lề chấm, dòng công tắc `SwitchRow` sát lề phải, chấm khác mẫu treo trong lề, mục gập được nhớ trạng thái (`editor.section.<key>.collapsed`). |
 | `LyricsPanel.swift` | `LyricsPanel`, `LyricsTextView`, `LyricsStyle`: Ô soạn dạng văn bản dưới khung vẽ: lời bài hát, hoặc ô Soạn nhanh của bộ Nội dung (dòng `#` là tiêu đề, T1.26); nút Phóng to ô soạn `⌥⌘T`, Dán lời…, Trình bày bằng AI…. |
-| `PageTimingSection.swift` | `PageTimingSection`, `PlayerBox`: Mục "Nhịp trang" ở thẻ Bộ trình chiếu của trình soạn (TA.6 PR 3, mẫu `design/live-follow.html` trạng thái `editor`, `recording`). |
-| `PresentationInspector.swift` | `PresentationInspector`, `InspectorTabs`, `PresentationFields`, `ListField`: Cột phải của trình soạn: bốn thẻ thuộc tính (mẫu `design/editor.html`, `.insp`) |
+| `PageTimingSection.swift` | `PageTimingSection`, `PlayerBox`: Mục "Nhịp trang" (TA.6 PR 3) và công tắc "Dò theo lời hát" (TA.7) ở thẻ Bài của trình soạn. |
+| `PresentationInspector.swift` | `PresentationInspector`, `InspectorTabs`, `PresentationFields`, `ListField`: Cột phải của trình soạn: ba thẻ theo phạm vi Phần tử / Trang / Bài (T1.32); các trường của thẻ Bài. |
 | `SectionList.swift` | `SectionList`, `DragPayload`, `GroupSection`, `SlideRow`, `SlideActions`, `SlideMenu`, ...: Cột trái của trình soạn (mẫu `design/editor.html`, "Đoạn và trang"): đoạn dạng nhóm có nhãn và màu, trang là thẻ nhỏ. |
 | `SlideActionsInspector.swift` | `SlideActionsSection`, `SlideActionAddMenu`: Mục "Hành động" của trang trong trình soạn (TD.4 PR 2, mẫu `design/service-flow.html`, "Soạn thảo: mục Hành động của trang"): danh sách hành động đọc bằng lời, nút xếp lên xuống và xoá, dòng "Tự sang |
 | `SlideImport.swift` | `DropItem`, `AppEnvironment` (mở rộng), `PPTXImportMode`: Một thứ thả vào danh sách trang hoặc Chương trình: mã kéo trong app (chữ) hoặc tệp từ Finder (TN.1). |
 | `SongEditorWindow.swift` | `SongEditorWindow`: Cửa sổ Soạn thảo riêng (Phuoc 2026-12-03): "Sửa bài hát…" ở màn Trực tiếp mở bài trong cửa sổ này, cửa sổ chính vẫn ở màn Trực tiếp. |
-| `TextTemplatesSection.swift` | `TextTemplatesSection`, `TextTemplateMenu`, `AppEnvironment` (mở rộng): Mục "Mẫu chữ" của thẻ Chữ: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị trong bài (cùng ô mẫu: lời chính, tiêu đề…), xoá mẫu. |
+| `TextTemplatesSection.swift` | `TextTemplatesSection`, `TextTemplateMenu`, `AppEnvironment` (mở rộng): Menu "Mẫu chữ" của ô đang chọn (thẻ Phần tử) và của cả bài (thẻ Bài, lưới Trực tiếp): lưu, áp, xoá mẫu có tên. |
 | `ThemeEditorInspector.swift` | `ThemeEditorTab`, `ThemeEditorInspector`, `ThemeTextFields`, `ThemeBackgroundFields`, `ThemePagingFields`: Cột phải của cửa sổ Sửa mẫu: hàng thẻ Chữ, Nền, Chia trang và các trường của thẻ đang mở. |
 | `ThemeEditorWindow.swift` | `ThemeEditorWindow`, `PreviewKey`: Cửa sổ Sửa mẫu (mẫu `design/theme-edit.html` trạng thái `edit*`, `save*`, `cancel`, Phuoc duyệt 2026-12-20): trái là Trang thử, giữa là khung vẽ có ba ô mẫu (kéo để dời, kéo góc đổi cỡ), phải là thẻ C |
 | `ThemeSamples.swift` | `ThemeSample`: Trang thử của cửa sổ Sửa mẫu (mẫu `design/theme-edit.html`, cột trái): vài trang lời và Kinh Thánh để xem mẫu đang sửa trông ra sao. |
