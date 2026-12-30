@@ -1351,15 +1351,27 @@ private struct SendPreviewStatus: View {
 
     static func reason(enabled: Bool, state: ZoomSendState) -> (title: String, detail: String) {
         guard enabled else {
-            return (String(localized: "Đang tắt gửi lên Zoom"), String(localized: "Bật công tắc bên dưới để gửi"))
+            return (
+                String(localized: "Đang tắt gửi lên Zoom"),
+                String(localized: "Bật công tắc bên dưới để gửi")
+            )
         }
         switch state {
         case .waiting:
-            return (String(localized: "Sắp gửi"), String(localized: "Zoom chưa nhận camera của Oneway Studio"))
+            return (
+                String(localized: "Sắp gửi"),
+                String(localized: "Zoom chưa nhận camera của Oneway Studio")
+            )
         case .failed:
-            return (String(localized: "Gửi hình lỗi"), String(localized: "Hình chưa lên Zoom, LED vẫn chạy bình thường"))
+            return (
+                String(localized: "Gửi hình lỗi"),
+                String(localized: "Hình chưa lên Zoom, LED vẫn chạy bình thường")
+            )
         case .off, .sending:
-            return (String(localized: "Chưa gửi lên Zoom"), String(localized: "Chưa vào phòng. Vào phòng là tự gửi"))
+            return (
+                String(localized: "Chưa gửi lên Zoom"),
+                String(localized: "Chưa vào phòng. Vào phòng là tự gửi")
+            )
         }
     }
 
