@@ -21,6 +21,18 @@ public struct CaptionRevisionTracker: Sendable {
         /// Tăng mỗi lần dòng được phép nháy; giao diện nháy khi số này đổi.
         public var flashCount: Int
 
+        public init(
+            id: UUID = UUID(), language: CaptionLanguage, text: String, origin: CaptionOrigin = .machine,
+            revisedAt: Date? = nil, flashCount: Int = 0
+        ) {
+            self.id = id
+            self.language = language
+            self.text = text
+            self.origin = origin
+            self.revisedAt = revisedAt
+            self.flashCount = flashCount
+        }
+
         /// Còn hiện nhãn "Đã sửa" ở thời điểm `now`.
         public func showsRevisedLabel(at now: Date) -> Bool {
             guard let revisedAt else { return false }

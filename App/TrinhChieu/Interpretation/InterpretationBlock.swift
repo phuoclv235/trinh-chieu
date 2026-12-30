@@ -39,20 +39,24 @@ struct InterpretationBlock: View {
 
     private var isListening: Bool { controller.isRunning || controller.listensOnly }
 
-    /// Hàng "Nguồn tiếng" của mẫu TP.1m/TP.4m: tên nguồn (cắt thì có chú giải), mức âm, đèn gửi tiếng.
+    /// Hàng "Nguồn tiếng" của mẫu TP.1m/TP.4m: tên nguồn trên một dòng riêng (xuống dòng chứ không cắt chữ), dưới là
+    /// mức âm và đèn gửi tiếng.
     private var sourceRow: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "mic").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                .accessibilityHidden(true)
-            (Text("Nguồn tiếng: ") + Text(verbatim: sourceName).foregroundStyle(Palette.text2).bold())
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(Text(verbatim: sourceName))
-            Spacer(minLength: 6)
-            InputLevelMeter(level: isListening ? controller.inputLevel : 0, segmentWidth: 4)
-            AudioSendIndicator(sending: controller.isSendingAudio, compact: false)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "mic").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                    .accessibilityHidden(true)
+                (Text("Nguồn tiếng: ") + Text(verbatim: sourceName).foregroundStyle(Palette.text2).bold())
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack(spacing: 6) {
+                InputLevelMeter(level: isListening ? controller.inputLevel : 0, segmentWidth: 4)
+                Spacer(minLength: 6)
+                AudioSendIndicator(sending: controller.isSendingAudio, listening: isListening, compact: false)
+            }
         }
     }
 
@@ -98,12 +102,6 @@ struct InterpretationBlock: View {
                 .help(Text("Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
             }
             sourceRow
-            if !isListening {
-                Text("Hệ thống không nghe và không gửi tiếng đi khi phiên dịch tắt.")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
             ListenForSuggestionsToggle()
             if controller.isRunning, !controller.recentLines.isEmpty {
                 RecentCaptionLines(lines: controller.recentLines)
@@ -205,7 +203,9 @@ struct InterpretationCompactBlock: View {
                 Text("Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)
                 // Thu gọn thì đèn gửi tiếng chỉ còn chấm (TP.4m mục 5).
-                AudioSendIndicator(sending: controller.isSendingAudio, compact: true)
+                AudioSendIndicator(
+                    sending: controller.isSendingAudio,
+                    listening: controller.isRunning || controller.listensOnly, compact: true)
                 Button {
                     showsFull.toggle()
                 } label: {
@@ -324,17 +324,23 @@ struct InterpretationCompactBlock: View {
         return NSPoint(x: frame.minX + 24, y: frame.maxY - 120)
     }
 
+    /// Biểu tượng thay chữ khi ô quá hẹp (không để chữ bị cắt "…").
+    static func symbol(_ target: OutputTarget) -> String {
+        switch target {
+        case .program: return "rectangle.inset.filled"
+        case .broadcast: return "video"
+        case .stage: return "text.bubble"
+        }
+    }
+
     private func captionToggle(_ target: OutputTarget, title: String) -> some View {
         let isOn = environment.show?.state.captions.visible.contains(target) ?? false
         return Button {
             environment.send(.setCaptionsVisible(target, !isOn))
             controller.refreshOverlay(environment)
         } label: {
-            HStack(spacing: 4) {
-                Lamp(style: isOn ? .steady(Palette.ok) : .idle)
-                Text(verbatim: title).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity)
+            DestinationLabel(title: title, systemImage: Self.symbol(target), lamp: isOn ? .steady(Palette.ok) : .idle)
+                .frame(maxWidth: .infinity)
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text(verbatim: InterpretationCommands.name(target)))
@@ -382,6 +388,8 @@ struct ListenForSuggestionsToggle: View {
 /// máy; mọi lúc khác là vòng rỗng "Không gửi". Bản gọn chỉ có chấm, chú giải khi rê chuột.
 struct AudioSendIndicator: View {
     let sending: Bool
+    /// Phiên dịch (hay chỉ nghe) đang bật; tắt hẳn thì chú giải nói rõ Hệ thống không nghe.
+    var listening = true
     let compact: Bool
 
     var body: some View {
@@ -401,9 +409,10 @@ struct AudioSendIndicator: View {
     }
 
     private var tip: String {
-        sending
-            ? String(localized: "Tiếng đang được gửi lên dịch vụ nhận dạng")
-            : String(localized: "Hệ thống không gửi tiếng đi")
+        if sending { return String(localized: "Tiếng đang được gửi lên dịch vụ nhận dạng") }
+        return listening
+            ? String(localized: "Hệ thống không gửi tiếng đi")
+            : String(localized: "Hệ thống không nghe và không gửi tiếng đi khi phiên dịch tắt.")
     }
 }
 
@@ -488,4 +497,62 @@ private struct RecentCaptionRow: View {
             withAnimation(reduceMotion ? nil : .easeIn(duration: 0.6)) { flashing = false }
         }
     }
+}
+
+/// Nhãn nút đích phụ đề ở ô Phiên dịch thu gọn: đèn và tên; ô hẹp không đủ chỗ thì đèn và biểu tượng (tên ở chú giải và
+/// nhãn trợ năng), không bao giờ cắt chữ thành "…" (góp ý 30/12, ảnh 1920 của PR 650).
+struct DestinationLabel: View {
+    let title: String
+    let systemImage: String
+    let lamp: Lamp.Style
+    var trailing: String?
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Lamp(style: lamp)
+                Text(verbatim: title).lineLimit(1).fixedSize()
+                if let trailing {
+                    Text(verbatim: trailing).font(Typography.numberSmall).foregroundStyle(Palette.text3).fixedSize()
+                }
+            }
+            HStack(spacing: 4) {
+                Lamp(style: lamp)
+                Image(systemName: systemImage).font(.system(size: 11))
+            }
+            Lamp(style: lamp)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: title))
+    }
+}
+
+// Xem trạng thái "Đang gửi" và "Đã sửa" khi chưa có dịch vụ thật: mở tệp này trong Xcode, khung Canvas (⌥⌘↩).
+// giữ tiếng Việt: chỉ là khung Xem trước của Xcode, không lên giao diện
+#Preview("Đèn gửi tiếng") {
+    VStack(alignment: .leading, spacing: 10) {
+        AudioSendIndicator(sending: true, compact: false)
+        AudioSendIndicator(sending: false, compact: false)
+        AudioSendIndicator(sending: false, listening: false, compact: false)
+        AudioSendIndicator(sending: true, compact: true)
+    }
+    .padding(16)
+    .background(Palette.bgPanel)
+}
+
+// giữ tiếng Việt: chỉ là khung Xem trước của Xcode, không lên giao diện
+#Preview("Dòng gần nhất, Đã sửa") {
+    RecentCaptionLines(lines: [
+        .init(language: .english, text: "For God so loved the world"),
+        .init(
+            language: .vietnamese,
+            // giữ tiếng Việt: chỉ là khung Xem trước của Xcode, không lên giao diện
+            text: "Vì Đức Chúa Trời yêu thương thế gian",
+            // giữ tiếng Việt: chỉ là khung Xem trước của Xcode, không lên giao diện
+            origin: .scripture(translation: "vi1925", reference: "Giăng 3:16")),
+        .init(language: .english, text: "that He gave His only Son", revisedAt: Date(), flashCount: 1),
+    ])
+    .frame(width: 328)
+    .padding(16)
+    .background(Palette.bgPanel)
 }
