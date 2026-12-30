@@ -35,19 +35,27 @@ struct LayerBar: View {
     /// Dưới bề rộng này dòng bỏ hình nhỏ.
     static let tightWidth: CGFloat = 220
     /// Sáu dòng chia đều chiều cao ô (Phuoc 2026-12-29 "giãn chiều cao tương ứng theo chiều cao khung"), trong
-    /// khoảng này; thấp hơn mức nhỏ nhất thì cuộn.
+    /// khoảng này. Ô thấp (cửa sổ 1280) thì khe hẹp lại và dòng co tiếp tới ``rowFloorHeight`` để sáu dòng luôn thấy
+    /// trọn khi live (2026-12-30: dòng Nền bị mép khay che nửa); thấp hơn nữa mới cuộn.
     static let rowMinHeight: CGFloat = 26
+    static let rowFloorHeight: CGFloat = 20
     static let rowMaxHeight: CGFloat = 48
     static let rowGap: CGFloat = 4
+    static let compactRowGap: CGFloat = 2
     static let rowCount: CGFloat = 6
 
     private var isNarrow: Bool { width < Self.narrowWidth }
     private var isTight: Bool { width < Self.tightWidth }
 
-    /// Chiều cao mỗi dòng khi chia đều `available` cho sáu dòng.
-    static func rowHeight(available: CGFloat) -> CGFloat {
-        let even = (available - Self.rowGap * (Self.rowCount - 1)) / Self.rowCount
-        return min(Self.rowMaxHeight, max(Self.rowMinHeight, even.rounded(.down)))
+    /// Chiều cao mỗi dòng và khe giữa các dòng khi chia đều `available` cho sáu dòng: đủ chỗ thì khe 4, dòng 26 tới
+    /// 48; thiếu thì khe 2 và dòng co tới 20.
+    static func rowFit(available: CGFloat) -> (height: CGFloat, gap: CGFloat) {
+        let even = ((available - rowGap * (rowCount - 1)) / rowCount).rounded(.down)
+        if even >= rowMinHeight {
+            return (min(rowMaxHeight, even), rowGap)
+        }
+        let compact = ((available - compactRowGap * (rowCount - 1)) / rowCount).rounded(.down)
+        return (max(rowFloorHeight, min(rowMinHeight, compact)), compactRowGap)
     }
 
     var body: some View {
@@ -71,9 +79,9 @@ struct LayerBar: View {
                 keysNotice
             }
             GeometryReader { proxy in
-                let height = Self.rowHeight(available: proxy.size.height)
-                let needed = height * Self.rowCount + Self.rowGap * (Self.rowCount - 1)
-                let rows = VStack(spacing: Self.rowGap) { rowStack(summary, height: height) }
+                let fit = Self.rowFit(available: proxy.size.height)
+                let needed = fit.height * Self.rowCount + fit.gap * (Self.rowCount - 1)
+                let rows = VStack(spacing: fit.gap) { rowStack(summary, height: fit.height) }
                 if needed > proxy.size.height + 0.5 {
                     ScrollView { rows }.scrollIndicators(.never)
                 } else {
@@ -563,7 +571,7 @@ struct LayerRow: View {
     let item: LayerItem?
     let keys: String
     let clearHelp: String
-    /// Mọi dòng cao bằng nhau, chia đều chiều cao ô (``LayerBar/rowHeight(available:)``), dòng trống cũng vậy.
+    /// Mọi dòng cao bằng nhau, chia đều chiều cao ô (``LayerBar/rowFit(available:)``), dòng trống cũng vậy.
     var height: CGFloat = LayerBar.rowMinHeight
     /// Ô rất hẹp: bỏ hình nhỏ (``LayerBar/tightWidth``).
     var tight = false

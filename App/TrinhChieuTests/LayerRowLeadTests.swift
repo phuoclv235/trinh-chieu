@@ -16,6 +16,24 @@ struct LayerRowLeadTests {
         #expect(LayerRow.leadWidth(height: 48, tight: true) == 30)
     }
 
+    @Test("Sáu dòng vừa khay: đủ chỗ khe 4, dòng 26 tới 48; ô thấp khe 2, dòng co tới 20 thay vì cuộn")
+    func rowFit() {
+        #expect(LayerBar.rowFit(available: 400).height == 48)
+        #expect(LayerBar.rowFit(available: 400).gap == 4)
+        #expect(LayerBar.rowFit(available: 6 * 30 + 20).height == 30)
+        #expect(LayerBar.rowFit(available: 6 * 30 + 20).gap == 4)
+        #expect(LayerBar.rowFit(available: 6 * 26 + 20).height == 26)
+        #expect(LayerBar.rowFit(available: 6 * 26 + 20).gap == 4)
+        for available in stride(from: CGFloat(130), through: 175, by: 1) {
+            let fit = LayerBar.rowFit(available: available)
+            #expect(fit.gap == 2)
+            #expect(fit.height * 6 + fit.gap * 5 <= available)
+            #expect(fit.height >= 20 && fit.height <= 26)
+        }
+        #expect(LayerBar.rowFit(available: 100).height == 20)
+        #expect(LayerBar.rowFit(available: 100).gap == 2)
+    }
+
     @Test("Mức vạch sóng luôn trong 0,15...1 và đổi theo thời gian")
     func waveLevels() {
         var seen = Set<Int>()
