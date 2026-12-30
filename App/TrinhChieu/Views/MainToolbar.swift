@@ -51,6 +51,9 @@ struct MainToolbar: View {
         Spacer(minLength: isNarrow ? 8 : 12)
         PaletteLauncher()
             .frame(minWidth: isNarrow ? 88 : 220, maxWidth: 440)
+        // Nút Kiểm tra gom cảnh báo (Phuoc 2026-12-30, mẫu `design/status-check-button.html`).
+        StatusCheckButton()
+            .fixedSize()
         Spacer(minLength: isNarrow ? 8 : 12)
         HStack(spacing: 8) {
             ToolbarClock()

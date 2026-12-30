@@ -75622,6 +75622,94 @@
           }
         }
       }
+    },
+    "Kiểm tra: %@ điểm cần xem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check: %@ items to review"
+          }
+        }
+      }
+    },
+    "Kiểm tra: có sự cố, %@ điểm cần xem": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check: problem now, %@ items to review"
+          }
+        }
+      }
+    },
+    "Mở một chương trình để kiểm tra trước buổi nhóm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a service plan to check it before the service."
+          }
+        }
+      }
+    },
+    "Xem cả %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all %@"
+          }
+        }
+      }
+    },
+    "Đang kiểm tra…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        }
+      }
+    },
+    "Đang xảy ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Happening now"
+          }
+        }
+      }
+    },
+    "đã chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "elapsed"
+          }
+        }
+      }
+    },
+    "xong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ends"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
