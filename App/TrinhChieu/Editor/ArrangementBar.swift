@@ -247,7 +247,7 @@ struct ArrangementNaming: Identifiable {
     let name: String
 }
 
-private struct ArrangementNameSheet: View {
+struct ArrangementNameSheet: View {
     let naming: ArrangementNaming
     let onSave: (String) -> Void
     @Environment(\.dismiss) private var dismiss
