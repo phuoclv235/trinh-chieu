@@ -263,7 +263,10 @@ extension ShowContentProvider {
                 return nil
             }
             let theme = presentation.themeID
-            return SlideSequence(presentation: presentation, source: source, arrangementID: order, themeID: theme)
+            // Không chọn thứ tự hát là trang gốc (Phuoc 2026-12-30).
+            return SlideSequence(
+                presentation: presentation, source: source, arrangementID: order ?? Arrangement.originalOrderID,
+                themeID: theme)
         case .scripture:
             return scriptureSequences[source]
         case .media(let id):
@@ -288,7 +291,7 @@ extension ShowContentProvider {
                 return nil
             }
             let theme = entry.themeID ?? presentation.themeID
-            let order = entry.arrangementID
+            let order = entry.sequenceArrangementID(in: presentation)
             return SlideSequence(presentation: presentation, source: source, arrangementID: order, themeID: theme)
         case .scripture(let entry):
             let key = LiveSource.scripture(translation: entry.translation, reference: entry.reference)
