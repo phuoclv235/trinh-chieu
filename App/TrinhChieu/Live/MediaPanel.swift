@@ -305,7 +305,9 @@ struct MediaPanel: View {
                 Text("Giữ lại")
             }
         } message: {
-            Text(verbatim: MediaDeleteText.message(names: bulkDelete?.names ?? [], usedCount: bulkDelete?.usedCount ?? 0))
+            Text(
+                verbatim: MediaDeleteText.message(
+                    names: bulkDelete?.names ?? [], usedCount: bulkDelete?.usedCount ?? 0))
         }
         .alert(
             Text("Chưa xoá được media"),
@@ -468,7 +470,9 @@ struct MediaPanel: View {
 
     private var missingBar: some View {
         HStack(spacing: 8) {
-            Text(verbatim: UIText.s("%@ tệp không còn trên ổ (ổ ngoài đã tháo, hay tệp bị dời, đổi tên)", "\(missingIDs.count)"))
+            let text = UIText.s(
+                "%@ tệp không còn trên ổ (ổ ngoài đã tháo, hay tệp bị dời, đổi tên)", "\(missingIDs.count)")
+            Text(verbatim: text)
                 .font(Typography.caption).foregroundStyle(Palette.text2)
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 8)

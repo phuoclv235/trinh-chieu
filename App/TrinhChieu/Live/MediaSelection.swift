@@ -84,7 +84,7 @@ enum MediaSelectionRules {
 
     /// Dòng tổng dung lượng đã chọn, ví dụ "1,8 GB".
     static func size(_ infos: [MediaAssetInfo]) -> String {
-        let total = infos.reduce(Int64(0)) { $0 + Int64($1.byteCount) }
+        let total = infos.reduce(Int64(0)) { $0 + Int64($1.byteCount ?? 0) }
         return ByteCountFormatter.string(fromByteCount: total, countStyle: .file)
     }
 }
