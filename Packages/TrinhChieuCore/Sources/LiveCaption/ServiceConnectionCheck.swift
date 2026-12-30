@@ -93,6 +93,7 @@ public enum ServiceConnectionCheck {
                     }
                 }
                 let timer = Task {
+                    // im-lang: sleep chỉ ném khi bị huỷ, tức đường gửi đã về đích trước; kết quả bị bỏ qua.
                     try? await clock.sleep(for: timeout)
                     race.finish(.noResponse)
                 }

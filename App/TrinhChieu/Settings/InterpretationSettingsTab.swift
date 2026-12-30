@@ -263,7 +263,7 @@ struct InterpretationSettingsTab: View {
         switch result {
         case nil: String(localized: "Chưa kiểm")
         case .connected(let latency):
-            UIText.s("Đã kết nối · trễ %@ ms", Int((latency * 1000).rounded()).formatted())
+            UIText.s("Đã kết nối · trễ %@ ms", Int(saturating: (latency * 1000).rounded()).formatted())
         case .missingKey: String(localized: "Chưa có khoá")
         case .keyRejected: String(localized: "Khoá bị từ chối")
         case .offline: String(localized: "Không có mạng")
