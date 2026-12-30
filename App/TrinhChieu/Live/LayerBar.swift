@@ -608,6 +608,32 @@ struct LayerRow: View {
     @State private var departure = RowDeparture()
     /// Mỗi lần bắt đầu hay huỷ một lượt rút tăng số này, để phần kết của lượt cũ không gỡ bóng của lượt mới.
     @State private var departureID = 0
+    /// Nội dung của hình nhỏ đầu dòng. Giữ lại sau khi xoá lớp để hình còn rút ra mép trái (``leadShown``).
+    @State private var leadItem: LayerItem?
+    /// Hình nhỏ đang phủ ô đầu dòng; `false` thì nằm ngoài mép trái, biểu tượng lớp hiện lại.
+    @State private var leadShown = false
+    /// Tăng mỗi lần đổi sang nội dung khác khi lớp đang lên: hình mới trượt vào đè, hình cũ lùi phải và mờ đi.
+    @State private var leadGeneration = 0
+
+    /// Ô đầu dòng rộng cố định cho mọi dòng (hình nhỏ cao bằng dòng, 16:9, tối đa 68 điểm, cắt giữa): tên lớp mọi
+    /// dòng luôn thẳng một hàng, hình nhỏ không đẩy chữ (Phuoc 2026-12-30, mẫu `design/layer-seek-cancel.html`).
+    static let leadMaxWidth: CGFloat = 68
+    /// Hình nhỏ trượt vào, rút ra: 240 ms, ra nhanh vào êm (như phiến chọn trượt).
+    static let leadSlide = Animation.timingCurve(0.22, 0.9, 0.24, 1, duration: 0.24)
+    /// Nút xoá là nút riêng nối liền nút lớp, khe 1 điểm, cao bằng dòng (Phuoc chọn C 2026-12-30).
+    static let clearGap: CGFloat = 1
+    static let clearWidth: CGFloat = 52
+
+    private var leadWidth: CGFloat { Self.leadWidth(height: height, tight: tight) }
+
+    /// Bề rộng ô đầu dòng: 16:9 theo chiều cao dòng, tối đa ``leadMaxWidth``; ô rất hẹp thì chỉ chỗ biểu tượng.
+    static func leadWidth(height: CGFloat, tight: Bool) -> CGFloat {
+        tight ? 30 : min(leadMaxWidth, (height * 16 / 9).rounded())
+    }
+
+    /// Hình nút lớp: bo 4 bên trái, 1 ở mép giáp nút xoá.
+    static let padShape = UnevenRoundedRectangle(
+        topLeadingRadius: padRadius, bottomLeadingRadius: padRadius, bottomTrailingRadius: 1, topTrailingRadius: 1)
 
     /// Cột tên lớp cố định (72: vừa "Background"), để hình nhỏ không trồi sụt theo độ dài tên
     /// (Phuoc 2026-12-30). Tên dài hơn thì cắt "…", tên đầy đủ ở tooltip của dòng.
@@ -698,11 +724,6 @@ struct LayerRow: View {
     /// Lớp không chiếu: cả dòng mờ (Phuoc 2026-12-29 "Nếu lớp đang không chiếu thì mờ").
     static let emptyOpacity: Double = 0.42
 
-    private var thumbSize: CGSize {
-        let thumbHeight = min(24, max(16, height - 14))
-        return CGSize(width: (thumbHeight * 16 / 9).rounded(), height: thumbHeight)
-    }
-
     /// Lớp hình mờ dần khi xoá (TD.3); lớp Âm thanh có đường mờ riêng.
     private var clearHelpText: String {
         kind == .audio
@@ -737,12 +758,30 @@ struct LayerRow: View {
     }
 
     var body: some View {
+        HStack(spacing: Self.clearGap) {
+            pad
+            clearSegment
+        }
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+        .onAppear {
+            leadItem = item
+            leadShown = item != nil
+        }
+        // Ô hình, nút Quay lại nổi lên trên các dòng khác của ô.
+        .zIndex(dragFraction != nil || cancelNotice || isUndoShown ? 1 : 0)
+    }
+
+    /// Nút lớp: ô đầu dòng, tên, giờ; nền tiến độ, kéo tua, thả media.
+    private var pad: some View {
         let isOn = item != nil
         let playback = item?.playback
         let ended = item?.end?.ended == true
         let isPaused = playback?.pausedAt != nil
-        Group {
-            if let item { filled(item) } else { empty }
+        return HStack(spacing: 6) {
+            lead
+            Group {
+                if let item { filled(item) } else { empty }
+            }
         }
         // Lớp không chiếu: nút vẫn rõ trên nền ô, chỉ chữ và phím chìm (Phuoc 2026-12-30).
         .opacity(isOn || isDropTargeted ? 1 : Self.emptyOpacity)
@@ -780,13 +819,13 @@ struct LayerRow: View {
                 }
             }
             .background {
-                RoundedRectangle(cornerRadius: Self.padRadius).fill(isOn ? Self.padOn : Self.padOff)
+                Self.padShape.fill(isOn ? Self.padOn : Self.padOff)
             }
-            .clipShape(RoundedRectangle(cornerRadius: Self.padRadius))
+            .clipShape(Self.padShape)
         }
         .overlay {
             if isDropTargeted {
-                RoundedRectangle(cornerRadius: Self.padRadius).strokeBorder(Palette.accent, lineWidth: 1)
+                Self.padShape.strokeBorder(Palette.accent, lineWidth: 1)
             }
         }
         .overlay(alignment: .bottom) {
@@ -853,6 +892,7 @@ struct LayerRow: View {
             } else if let old {
                 beginDeparture(old)
             }
+            updateLead(old: old, new: new)
         }
         .contentShape(Rectangle())
         .gesture(seekGesture(playback), including: onSeek != nil && playback != nil && !ended ? .all : .subviews)
@@ -867,30 +907,98 @@ struct LayerRow: View {
         .modifier(MediaDropModifier(target: dropTarget, isTargeted: $isDropTargeted))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: rowHelp))
-        // Ô hình, nút Quay lại nổi lên trên các dòng khác của ô.
-        .zIndex(dragFraction != nil || cancelNotice || isUndoShown ? 1 : 0)
+    }
+
+    /// Ô đầu dòng: biểu tượng lớp ở giữa; lớp lên màn thì hình nhỏ cao hết dòng trượt từ mép trái vào phủ biểu tượng,
+    /// xoá lớp thì hình rút ra trái và biểu tượng hiện lại (Phuoc 2026-12-30 "Hình trượt ok").
+    private var lead: some View {
+        let width = leadWidth
+        let showsPicture = !tight
+        return ZStack(alignment: .leading) {
+            LayerTag(kind: kind, size: 16, dimmed: false)
+                .frame(width: 18, height: 18)
+                .frame(maxWidth: .infinity)
+                .opacity(showsPicture && leadShown ? 0 : 1)
+                .scaleEffect(showsPicture && leadShown ? 0.6 : 1)
+            if showsPicture, let leadItem {
+                leadPicture(leadItem)
+                    .frame(width: width, height: height)
+                    .clipped()
+                    .id(leadGeneration)
+                    .transition(
+                        .asymmetric(
+                            insertion: .move(edge: .leading),
+                            removal: .offset(x: width * 0.4).combined(with: .opacity))
+                    )
+                    .offset(x: leadShown ? 0 : -width)
+            }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func leadPicture(_ item: LayerItem) -> some View {
+        if kind == .audio {
+            // Âm thanh không có hình: khối sóng nhảy theo nhịp khi đang phát, tạm dừng thì nằm yên.
+            AudioWaveBox(playing: item.playback.map { $0.pausedAt == nil } ?? false)
+        } else {
+            LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true, bare: true)
+        }
+    }
+
+    /// Lớp lên: hình trượt vào. Đổi nội dung khi đang lên: hình mới trượt vào đè. Xoá: hình rút ra trái, giữ nội dung
+    /// cũ tới khi rút xong. Giảm chuyển động thì đổi tức thì.
+    private func updateLead(old: LayerItem?, new: LayerItem?) {
+        let slide = reduceMotion ? nil : Self.leadSlide
+        if let new {
+            if old == nil {
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) {
+                    leadItem = new
+                    leadGeneration += 1
+                }
+                withAnimation(slide) { leadShown = true }
+            } else if old?.thumb != new.thumb {
+                withAnimation(slide) {
+                    leadItem = new
+                    leadGeneration += 1
+                }
+            } else {
+                leadItem = new
+            }
+        } else {
+            withAnimation(slide) { leadShown = false }
+        }
+    }
+
+    /// Nút xoá nối liền nút lớp (Phuoc chọn C 2026-12-30): phẳng, X đen mảnh khắc chìm cao hết nút, chữ phím xám
+    /// trên dải cùng màu nút cắt ngang dấu X; rê chuột thì đỏ cả nút. Lớp trống: chỉ còn chữ phím mờ.
+    private var clearSegment: some View {
+        Button(action: onClear) {
+            ClearSegmentLabel(keys: keys)
+        }
+        .buttonStyle(ClearSegmentStyle(enabled: item != nil))
+        .disabled(item == nil)
+        .frame(width: Self.clearWidth, height: height)
+        .help(Text(verbatim: item == nil ? "\(kind.title) (\(keys))" : clearHelpText))
+        .accessibilityLabel(Text(verbatim: clearHelp))
     }
 
     /// Hàng trống: nhãn lớp, tên lớp, phím ở mép phải; cả dòng mờ (``emptyOpacity``).
     private var empty: some View {
         HStack(spacing: 6) {
-            LayerTag(kind: kind, size: 15, dimmed: false)
-                .frame(width: 18, height: 18)
             Text(verbatim: kind.title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text2)
                 .truncationMode(.tail)
                 .frame(width: LayerRow.titleWidth, alignment: .leading)
             Spacer(minLength: 4)
-            Text(verbatim: keys)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Palette.text3)
-                .frame(minWidth: ClearButtonStyle.minWidth)
-                .accessibilityHidden(true)
         }
         .lineLimit(1)
-        .padding(.leading, 8)
-        .padding(.trailing, 4)
+        .padding(.trailing, 6)
     }
 
     /// Bóng của dòng vừa xoá phủ lên dòng trống: nội dung cũ, nút xoá và giờ mờ đi trước (``RowDeparture/controls``),
@@ -902,17 +1010,19 @@ struct LayerRow: View {
             .background {
                 // Bóng giữ màu của nút pad đang lên (không sóng chạy) để rút đi rồi lộ nền nút trống bên dưới.
                 ZStack {
-                    RoundedRectangle(cornerRadius: Self.padRadius).fill(Self.padOn)
+                    Rectangle().fill(Self.padOn)
                     LiveRowSweep(fades: false, moves: false)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Self.padRadius))
+            .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: 1, topTrailingRadius: 1))
             .mask(alignment: .leading) {
                 GeometryReader { proxy in
                     RowDeparture.mask(width: proxy.size.width, reveal: departure.reveal)
                 }
             }
             .opacity(departure.opacity)
+            // Chừa ô đầu dòng: ở đó hình nhỏ tự rút ra trái (``lead``).
+            .padding(.leading, leadWidth + 6)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -983,21 +1093,16 @@ struct LayerRow: View {
     /// (giờ vẫn ở thanh tua trên khung LED và tooltip).
     private func filled(_ item: LayerItem, controlsOpacity: Double = 1) -> some View {
         ViewThatFits(in: .horizontal) {
-            if !tight {
-                filledRow(item, controlsOpacity: controlsOpacity, thumb: true, clock: true)
-            }
-            filledRow(item, controlsOpacity: controlsOpacity, thumb: false, clock: true)
-            filledRow(item, controlsOpacity: controlsOpacity, thumb: false, clock: false)
+            filledRow(item, controlsOpacity: controlsOpacity, clock: true)
+            filledRow(item, controlsOpacity: controlsOpacity, clock: false)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func filledRow(_ item: LayerItem, controlsOpacity: Double, thumb: Bool, clock: Bool) -> some View {
+    private func filledRow(_ item: LayerItem, controlsOpacity: Double, clock: Bool) -> some View {
         HStack(spacing: 5) {
-            LayerTag(kind: kind, size: 16, dimmed: false)
-                .frame(width: 18, height: 18)
-            // Cột tên cố định: hình nhỏ và nút thẳng hàng ở mọi lớp, mọi thứ tiếng (Phuoc 2026-12-30). Biến thể chật
-            // nhất cho tên co lại "…" để không bao giờ tràn ô.
+            // Cột tên cố định: giờ và ghim thẳng hàng ở mọi lớp, mọi thứ tiếng (Phuoc 2026-12-30). Biến thể chật nhất
+            // cho tên co lại "…" để không bao giờ tràn ô.
             Text(verbatim: kind.title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text)
@@ -1005,27 +1110,13 @@ struct LayerRow: View {
                 .truncationMode(.tail)
                 .frame(
                     minWidth: clock ? LayerRow.titleWidth : 24, maxWidth: LayerRow.titleWidth, alignment: .leading)
-            if thumb {
-                Group {
-                    if kind == .audio {
-                        // Âm thanh không có hình: vạch sóng ở đúng cột hình nhỏ (Phuoc 2026-12-30 "Lớp âm thanh ko có
-                        // thumbnail").
-                        AudioBars()
-                    } else {
-                        LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true)
-                    }
-                }
-                .frame(width: thumbSize.width, height: thumbSize.height)
-                .padding(.leading, 2)
-            }
             Spacer(minLength: 2)
             controls(item, clock: clock).opacity(controlsOpacity)
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 4)
+        .padding(.trailing, 6)
     }
 
-    /// Giờ còn lại, ghim nền và nút xoá ở mép phải của dòng có nội dung.
+    /// Giờ còn lại và ghim nền ở mép phải của dòng có nội dung (nút xoá là ``clearSegment`` riêng).
     @ViewBuilder private func controls(_ item: LayerItem, clock: Bool = true) -> some View {
         HStack(spacing: 5) {
             if clock, let playback = item.playback {
@@ -1050,18 +1141,6 @@ struct LayerRow: View {
                 .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
                 .accessibilityLabel(Text("Cho nền trở về theo trang"))
             }
-            Button(action: onClear) {
-                // Nút xoá to 48 × 28, rê chuột thì đỏ (Phuoc 2026-12-29 "Các nút clear to, dễ bấm", "hover lên màu đỏ").
-                HStack(spacing: 4) {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
-                    Text(verbatim: keys).font(.system(size: 12, weight: .semibold, design: .monospaced))
-                }
-                .padding(.horizontal, 6)
-                .frame(minWidth: ClearButtonStyle.minWidth, minHeight: min(28, height - 6))
-            }
-            .buttonStyle(ClearButtonStyle(enabled: true, fill: Color.black.opacity(0.3)))
-            .help(Text(verbatim: clearHelpText))
-            .accessibilityLabel(Text(verbatim: clearHelp))
         }
     }
 
@@ -1219,11 +1298,15 @@ private struct LayerRowThumb: View {
     let kind: LayerTagKind
     let thumb: LayerItem.Thumb?
     let isOn: Bool
+    /// Hình phủ ô đầu dòng: không bo, không viền (nút lớp đã bo mép trái).
+    var bare = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         Group {
-            if isOn {
+            if isOn, bare {
+                content
+            } else if isOn {
                 content
                     .clipShape(RoundedRectangle(cornerRadius: 3))
                     .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
@@ -1329,15 +1412,139 @@ private struct ZoomThumb: View {
 
 /// Âm thanh không có hình: vạch sóng mờ.
 /// Vạch sóng không khung cho dòng Âm thanh (thay ô hình nhỏ).
-private struct AudioBars: View {
+/// Khối sóng của lớp Âm thanh ở ô đầu dòng: tám vạch nhảy theo nhịp khi đang phát (vẽ trong `TickingCanvas` 12 lần
+/// một giây, không dàn lại cửa sổ), tạm dừng thì đứng. Chưa nối mức tiếng thật của bộ phát (đề xuất riêng).
+struct AudioWaveBox: View {
+    let playing: Bool
+
+    static let background = Color(.sRGB, red: 0x1B / 255, green: 0x2A / 255, blue: 0x33 / 255)
+    static let still: [Double] = [0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.4, 0.55]
+
+    /// Mức của vạch `index` lúc `time` (0...1): nhịp chung cộng dao động riêng từng vạch, mượt, không ngẫu nhiên.
+    static func level(_ index: Int, time: Double) -> Double {
+        let beat = 0.55 + 0.45 * abs(sin(time * 3.8))
+        let own = 0.5 + 0.5 * sin(time * (5.1 + Double(index) * 0.73) + Double(index) * 1.9)
+        return min(1, max(0.15, beat * (0.45 + 0.55 * own)))
+    }
+
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(Array([0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.4, 0.55].enumerated()), id: \.offset) { _, level in
-                Capsule().fill(Color.white.opacity(0.7)).frame(width: 2, height: 18 * level)
+        ZStack {
+            Self.background
+            if playing {
+                TickingCanvas(interval: 1.0 / 12) { context, size, date in
+                    Self.draw(
+                        context, size: size,
+                        levels: (0..<8).map { Self.level($0, time: date.timeIntervalSinceReferenceDate) })
+                }
+            } else {
+                TickingCanvas(interval: 3600) { context, size, _ in
+                    Self.draw(context, size: size, levels: Self.still)
+                }
             }
         }
+    }
+
+    static func draw(_ context: CGContext, size: CGSize, levels: [Double]) {
+        let barWidth: CGFloat = 2
+        let gap: CGFloat = 2
+        let total = CGFloat(levels.count) * barWidth + CGFloat(levels.count - 1) * gap
+        var x = (size.width - total) / 2
+        let maxHeight = size.height * 0.62
+        context.setFillColor(CGColor(gray: 1, alpha: 0.75))
+        for level in levels {
+            let h = max(3, maxHeight * level)
+            let rect = CGRect(x: x, y: (size.height - h) / 2, width: barWidth, height: h)
+            context.addPath(CGPath(roundedRect: rect, cornerWidth: 1, cornerHeight: 1, transform: nil))
+            x += barWidth + gap
+        }
+        context.fillPath()
+    }
+}
+
+/// Nhãn nút xoá kiểu C: X đen mảnh, vuông, cao hết nút, khắc chìm (nét đen, vệt sáng 1 điểm bên dưới); chữ phím nằm
+/// trên dải cùng màu nút nên dải cắt ngang dấu X.
+private struct ClearSegmentLabel: View {
+    let keys: String
+    @Environment(\.clearSegmentFill) private var fill
+    @Environment(\.clearSegmentHot) private var hot
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        ZStack {
+            if isEnabled {
+                Canvas { context, size in
+                    let side = min(size.width, size.height)
+                    let inset = side * 2.5 / 20
+                    let origin = CGPoint(x: (size.width - side) / 2 + inset, y: (size.height - side) / 2 + inset)
+                    let span = side - inset * 2
+                    var cross = Path()
+                    cross.move(to: origin)
+                    cross.addLine(to: CGPoint(x: origin.x + span, y: origin.y + span))
+                    cross.move(to: CGPoint(x: origin.x + span, y: origin.y))
+                    cross.addLine(to: CGPoint(x: origin.x, y: origin.y + span))
+                    let style = StrokeStyle(lineWidth: 1.2, lineCap: .round)
+                    context.stroke(
+                        cross.offsetBy(dx: 0, dy: 1), with: .color(.white.opacity(hot ? 0.12 : 0.07)),
+                        style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                    context.stroke(cross, with: .color(.black.opacity(hot ? 0.5 : 0.62)), style: style)
+                }
+            }
+            Text(verbatim: keys)
+                .font(.system(size: 12.5, weight: .bold, design: .monospaced))
+                .foregroundStyle(
+                    isEnabled ? (hot ? Color.black.opacity(0.8) : ClearSegmentStyle.keyColor) : Palette.textDisabled
+                )
+                .shadow(color: isEnabled && !hot ? .black.opacity(0.6) : .clear, radius: 0, x: 0, y: -1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 1)
+                .background(isEnabled ? fill : .clear)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
     }
+}
+
+/// Nền nút xoá kiểu C: #323338 phẳng, không viền, không bóng; rê chuột hay bấm thì đỏ; lớp trống thì màu nút trống.
+private struct ClearSegmentStyle: ButtonStyle {
+    let enabled: Bool
+
+    static let fill = Color(.sRGB, red: 0x32 / 255, green: 0x33 / 255, blue: 0x38 / 255)
+    static let keyColor = Color(.sRGB, red: 0x8E / 255, green: 0x8D / 255, blue: 0x93 / 255)
+    static let shape = UnevenRoundedRectangle(
+        topLeadingRadius: 1, bottomLeadingRadius: 1, bottomTrailingRadius: LayerRow.padRadius,
+        topTrailingRadius: LayerRow.padRadius)
+
+    func makeBody(configuration: Configuration) -> some View {
+        SegmentBody(configuration: configuration, enabled: enabled)
+    }
+
+    private struct SegmentBody: View {
+        let configuration: ButtonStyleConfiguration
+        let enabled: Bool
+        @State private var isHovered = false
+
+        var body: some View {
+            let hot = enabled && (isHovered || configuration.isPressed)
+            let fill =
+                enabled
+                ? (hot ? Palette.dangerFill.opacity(configuration.isPressed ? 0.8 : 1) : ClearSegmentStyle.fill)
+                : LayerRow.padOff
+            configuration.label
+                .environment(\.clearSegmentFill, fill)
+                .environment(\.clearSegmentHot, hot)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(ClearSegmentStyle.shape.fill(fill))
+                .contentShape(ClearSegmentStyle.shape)
+                .onHover { isHovered = $0 }
+        }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var clearSegmentFill: Color = .clear
+    @Entry var clearSegmentHot = false
 }
 
 private struct AudioThumb: View {
