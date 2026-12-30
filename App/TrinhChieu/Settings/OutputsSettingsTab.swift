@@ -57,9 +57,10 @@ struct OutputsSettingsTab: View {
                 SettingsRow(
                     title: "Khi Live tắt: để màn LED đen",
                     detail: String(
-                        localized: "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. "
-                    )
-                        + String(localized: "Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên."),
+                        localized: """
+                            Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. \
+                            Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên.
+                            """),
                     showsDivider: true
                 ) {
                     Toggle(isOn: blackBinding) {
@@ -71,12 +72,10 @@ struct OutputsSettingsTab: View {
                 SettingsRow(
                     title: "Giữ hình và tự mở lại khi Hệ thống dừng đột ngột",
                     detail: String(
-                        localized:
-                            "Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. "
-                    )
-                        + String(
-                            localized:
-                                "Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước."),
+                        localized: """
+                            Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. \
+                            Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước.
+                            """),
                     showsDivider: false
                 ) {
                     Toggle(isOn: curtainBinding) {

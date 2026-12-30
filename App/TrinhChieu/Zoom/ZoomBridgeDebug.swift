@@ -36,8 +36,8 @@ import IOSurface
                 }
                 let line =
                     UIText.s(
-                        "trạng thái %@ · %@ người dự · ", "\(bridge.status)", "\(bridge.roster.participants.count)")
-                    + UIText.s("tiêu điểm %@ · ", "\(bridge.spotlight)") + frames.joined(separator: ", ")
+                        "trạng thái %@ · %@ người dự · tiêu điểm %@ · ", "\(bridge.status)",
+                        "\(bridge.roster.participants.count)", "\(bridge.spotlight)") + frames.joined(separator: ", ")
                 pickStreams(bridge, feeds: feeds)
                 snapshotIfAsked(feeds)
                 if line != last {

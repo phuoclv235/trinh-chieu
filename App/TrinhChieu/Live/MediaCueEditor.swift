@@ -16,7 +16,7 @@ enum MediaCueText {
     static func time(_ cue: MediaCue) -> String {
         switch cue.anchor {
         case .fromStart(let seconds): return ClipTransportStrip.clock(seconds)
-        case .fromEnd(let seconds): return String(localized: "còn ") + ClipTransportStrip.clock(seconds)
+        case .fromEnd(let seconds): return UIText.s("còn %@", ClipTransportStrip.clock(seconds))
         }
     }
 
@@ -55,7 +55,7 @@ enum MediaCueText {
         let trimmed = cue.label.trimmingCharacters(in: .whitespaces)
         if !trimmed.isEmpty { return trimmed }
         if case .stageMessage(let text, _) = cue.effect, !text.isEmpty { return text }
-        return String(localized: "Mốc ") + time(cue)
+        return UIText.s("Mốc %@", time(cue))
     }
 
     /// "m:ss", "mm:ss" hay số giây; `nil` khi không đọc được.
@@ -280,7 +280,8 @@ struct MediaCueEditor: View {
         let at = playingPosition ?? 0
         let title = playingPosition != nil ? UIText.s("Thêm mốc tại %@", "\(ClipTransportStrip.clock(at))") : "Thêm mốc"
         return Button {
-            add(at: at)
+            // G31: vị trí lúc bấm, không phải lúc vẽ nút lần gần nhất.
+            add(at: playingPosition ?? 0)
         } label: {
             Label(title, systemImage: "plus")
         }
@@ -392,7 +393,7 @@ private struct MediaCueDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                field("Thời điểm") {
+                field(String(localized: "Thời điểm")) {
                     TextField(text: $timeText, prompt: Text(verbatim: "m:ss")) {
                         Text("Thời điểm")
                     }
@@ -416,14 +417,14 @@ private struct MediaCueDetail: View {
                 }
                 Spacer(minLength: 0)
             }
-            field("Nhãn") {
+            field(String(localized: "Nhãn")) {
                 TextField(text: label, prompt: Text("Hiện trên dải tua, ví dụ “Nhắc ban hát lên bục”")) {
                     Text("Nhãn")
                 }
                 .textFieldStyle(.roundedBorder)
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                field("Việc làm") {
+                field(String(localized: "Việc làm")) {
                     Picker(selection: effectKind) {
                         Text("Lời nhắn lên màn hình nhắc").tag(EffectKind.message)
                         Text("Chạy Thao tác nhanh").tag(EffectKind.macro)
@@ -503,9 +504,12 @@ private struct MediaCueDetail: View {
             }
             .labelsHidden()
         case .nextSlide:
-            hint("Như bấm mũi tên phải: trang kế của nguồn đang lên.")
+            hint(String(localized: "Như bấm mũi tên phải: trang kế của nguồn đang lên."))
         case .nextItem:
-            hint("Mục chiếu được kế tiếp của chương trình; không có chương trình hay đã ở mục cuối thì bỏ qua.")
+            hint(
+                String(
+                    localized:
+                        "Mục chiếu được kế tiếp của chương trình; không có chương trình hay đã ở mục cuối thì bỏ qua."))
         }
     }
 
@@ -590,7 +594,9 @@ private struct MediaCueDetail: View {
             return
         }
         timeInvalid = false
-        guard seconds != anchorSeconds else { return }
+        // G21: ô hiện m:ss (làm tròn giây) của mốc thêm tại vị trí đang phát (lẻ 0,1 giây); chữ trong ô chưa đổi thì
+        // không ghi đè thời điểm thật bằng giây chẵn.
+        guard seconds != anchorSeconds, timeText != ClipTransportStrip.clock(anchorSeconds) else { return }
         if case .fromEnd = cue.anchor {
             cue.anchor = .fromEnd(seconds)
         } else {

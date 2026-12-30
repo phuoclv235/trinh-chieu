@@ -1,0 +1,2 @@
+patch
+Giao diện tiếng Anh: tên mặc định của Hình chia sẻ (R18), lý do hoãn cập nhật, một câu ở tấm Kiểm tra, nhóm "Sang trang" và tên "Khung Media" ở tab Phím tắt (R19), các câu còn sót ở Soạn thảo và Cài đặt (hỏi gỡ thiết bị, mã ghép, lần cuối thấy, sửa và lưu mẫu, tên lần hoàn tác, ngăn Thư viện trống, nút Ghi nhịp, nguồn Zoom, camera chính, Vùng khuất) nay đổi theo ngôn ngữ (E26). Thanh công cụ cao 48 điểm đúng mẫu đã duyệt, trước đây 52 (R21). Chưa chọn chế độ chạy thì ⌘, chỉ hiện lời nhắc chọn chế độ, không mở Cài đặt đầy đủ trên môi trường chưa khởi động (E25).

@@ -64,16 +64,16 @@ struct LookControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            line("Độ sáng", value: LightSceneEditing.percent(look.intensity ?? 1)) {
+            line(String(localized: "Độ sáng"), value: LightSceneEditing.percent(look.intensity ?? 1)) {
                 Slider(value: binding(\.intensityValue), in: 0...1)
                     .accessibilityLabel(Text(verbatim: UIText.s("Độ sáng %@", "\(subject)")))
             }
             switch kind {
             case .color:
-                line("Màu", value: "") { colorRow }
+                line(String(localized: "Màu"), value: "") { colorRow }
             case .white:
                 let balance = look.whiteBalance ?? 0.5
-                line("Sắc trắng", value: LightSceneEditing.whiteLabel(balance)) {
+                line(String(localized: "Sắc trắng"), value: LightSceneEditing.whiteLabel(balance)) {
                     VStack(spacing: 2) {
                         Slider(value: binding(\.whiteValue), in: 0...1)
                             .tint(Color(red: 0.75, green: 0.85, blue: 1))

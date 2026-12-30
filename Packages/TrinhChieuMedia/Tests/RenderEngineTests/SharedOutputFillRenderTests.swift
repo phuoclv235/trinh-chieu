@@ -13,12 +13,34 @@ import Testing
 struct SharedOutputFillRenderTests {
     private let size = PixelSize(width: 640, height: 360)
 
+    /// Bên nhận giả. Chỉ giữ vài đệm gần nhất như bên nhận thật (camera ảo, bộ ghi): giữ mọi đệm thì pool chạm
+    /// ``SurfaceLoop/bufferLimit`` và vòng bỏ nhịp, test đợi cảnh mới mãi (CI-58). `keep` là `nil` thì giữ hết.
     private final class Frames: @unchecked Sendable {
         private let lock = NSLock()
+        private let keep: Int?
         private var buffers: [CVPixelBuffer] = []
-        func add(_ buffer: CVPixelBuffer) { lock.withLock { buffers.append(buffer) } }
-        var count: Int { lock.withLock { buffers.count } }
+        private var total = 0
+
+        init(keep: Int? = 3) {
+            self.keep = keep
+        }
+
+        func add(_ buffer: CVPixelBuffer) {
+            lock.withLock {
+                total += 1
+                buffers.append(buffer)
+                if let keep, buffers.count > keep { buffers.removeFirst(buffers.count - keep) }
+            }
+        }
+        /// Số khung đã nhận từ đầu.
+        var count: Int { lock.withLock { total } }
         var last: CVPixelBuffer? { lock.withLock { buffers.last } }
+        /// Các đệm đang giữ, cũ trước.
+        var all: [CVPixelBuffer] { lock.withLock { buffers } }
+        /// Số đệm khác nhau đang giữ.
+        var distinct: Int { lock.withLock { Set(buffers.map(ObjectIdentifier.init)).count } }
+        /// Nhả mọi đệm đang giữ (bên nhận hết nghẽn).
+        func releaseAll() { lock.withLock { buffers.removeAll() } }
     }
 
     private func makeLoop(

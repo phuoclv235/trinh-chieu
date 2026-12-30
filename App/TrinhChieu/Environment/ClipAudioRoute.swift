@@ -128,7 +128,8 @@ private let routeLog = Logger(.audio, "ClipAudioRoute")
         destroyAggregate()
         activePair = nil
         let uid = Self.uidPrefix + UUID().uuidString
-        let name = "TrinhChieu · tiếng clip"
+        // giữ tiếng Việt: tên thiết bị âm thanh gộp
+        let name = String(localized: "TrinhChieu · tiếng clip")
         Task { [weak self] in
             let built = await Self.buildAggregate(uid: uid, name: name, device: device, pair: pair)
             self?.finishBuild(built, uid: uid, device: device, pair: pair, ticket: ticket)

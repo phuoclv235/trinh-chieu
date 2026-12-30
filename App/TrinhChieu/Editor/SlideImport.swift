@@ -6,6 +6,7 @@ import LibraryStore
 import MediaImport
 import SwiftUI
 import UniformTypeIdentifiers
+import os
 
 /// Một thứ thả vào danh sách trang hoặc Chương trình: mã kéo trong app (chữ) hoặc tệp từ Finder (TN.1).
 enum DropItem: Transferable, Sendable {
@@ -266,9 +267,11 @@ extension AppEnvironment {
         defer { try? FileManager.default.removeItem(at: work) }
         do {
             let pdf = try await converter.convertToPDF(url, into: work)
-            let imported = try await PDFImporter(canvasSize: canvas).importPDF(at: pdf, workDirectory: work) { page in
-                try await library.importMedia(from: page)
-            }
+            let existing = Set(library.media.keys)
+            let imported = try await PDFImporter(canvasSize: canvas).importPDF(
+                at: pdf, workDirectory: work,
+                discardMedia: { await library.discardImportedPages($0, existing: existing) },
+                importMedia: { page in try await library.importMedia(from: page) })
             var presentation = imported.presentation
             presentation.title = url.deletingPathExtension().lastPathComponent
             if !presentation.groups.isEmpty {
@@ -290,3 +293,19 @@ extension AppEnvironment {
         }
     }
 }
+
+extension LibraryStore {
+    /// Lần nhập PDF hỏng hay bị huỷ giữa chừng (dò lỗi 25/12, M25): chuyển vào thùng rác media những ảnh trang vừa
+    /// thêm (không có trước lần nhập), để không mồ côi trong thư viện. Ảnh trùng media đã có thì giữ.
+    func discardImportedPages(_ infos: [MediaAssetInfo], existing: Set<MediaID>) async {
+        let fresh = infos.map(\.id).filter { !existing.contains($0) }
+        guard !fresh.isEmpty else { return }
+        do {
+            _ = try await deleteMedia(fresh, liveState: nil)
+        } catch {
+            pdfImportLog.error("Không dọn được \(fresh.count) ảnh trang PDF: \(error, privacy: .public)")
+        }
+    }
+}
+
+private let pdfImportLog = Logger(.editor, "PDFImport")

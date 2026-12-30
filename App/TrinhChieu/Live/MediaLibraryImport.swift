@@ -56,14 +56,14 @@ extension AppEnvironment {
         var failed: [String] = []
         for file in files {
             do {
-                var info = try await library.importMedia(from: file)
-                if info.kind != .image, info.duration == nil, let url = library.mediaURL(info.id) {
-                    if let result = await Self.probe(url, kind: info.kind) {
-                        // Áp lên bản mới nhất: bạn có thể đã xếp ngăn, gắn thẻ trong lúc dò tệp (dò lỗi 25/12, T34).
-                        info = MediaProbe.apply(result, to: library.media[info.id] ?? info)
-                    }
+                let info = try await library.importMedia(from: file)
+                if info.kind != .image, info.duration == nil, let url = library.mediaURL(info.id),
+                    let result = await Self.probe(url, kind: info.kind)
+                {
+                    // Áp lên bản mới nhất: bạn có thể đã xếp ngăn, gắn thẻ trong lúc dò tệp (dò lỗi 25/12, T34). Không
+                    // dò thì không ghi lại: nhập lại tệp đã có không đè bản thư viện bằng bản chụp cũ (G37).
+                    try await library.updateMediaInfo(MediaProbe.apply(result, to: library.media[info.id] ?? info))
                 }
-                try await library.updateMediaInfo(info)
                 imported += 1
                 importedIDs.append(info.id)
             } catch {
@@ -72,7 +72,9 @@ extension AppEnvironment {
             }
         }
         if let playlist, !importedIDs.isEmpty {
-            library.addMedia(importedIDs, toPlaylist: playlist)
+            // Danh sách chưa có ngăn nhận ngăn đang mở (Phuoc 2026-12-29: mỗi ngăn danh sách riêng).
+            let layer = role.map(PlaylistLayer.init(role:)) ?? .audio
+            library.addMedia(importedIDs, toPlaylist: playlist, adopting: layer)
         }
         if let role {
             var change: [MediaID: MediaRole?] = [:]
@@ -86,6 +88,10 @@ extension AppEnvironment {
                 mediaImportLog.error(
                     "Không xếp được ngăn cho media vừa nhập: \(reason, privacy: .public)")
             }
+        }
+        // Tệp khác ngăn (âm thanh thả vào danh sách Nền…) sang danh sách cùng tên ở ngăn của nó.
+        if let playlist, !importedIDs.isEmpty {
+            await splitMediaPlaylists(only: [playlist])
         }
         return (imported, failed, importedIDs)
     }

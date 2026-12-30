@@ -68,8 +68,9 @@ public struct SharedOutputSettings: Sendable, Hashable, Codable {
     public var outputs: [Output]
 
     public static let maxOutputs = 2
-    /// Tên mặc định của hình đầu tiên và hình thứ hai.
-    public static let defaultNames = [UIText.t("Lời trong suốt"), UIText.t("Màn LED")]
+    /// Tên mặc định của hình đầu tiên và hình thứ hai. Tính mỗi lần đọc (dò lỗi 25/12, R18): hằng tĩnh từng được tính
+    /// trước khi bảng dịch được cài nên luôn là tiếng Việt.
+    public static var defaultNames: [String] { [UIText.t("Lời trong suốt"), UIText.t("Màn LED")] }
 
     /// Hình thêm mới thứ `index` (0 là hình đầu): hình đầu là lời trong suốt, hình sau là màn LED đủ nền.
     public static func suggestedOutput(index: Int) -> Output {
@@ -79,7 +80,9 @@ public struct SharedOutputSettings: Sendable, Hashable, Codable {
         return Output(name: defaultNames[min(index, defaultNames.count - 1)], target: .program, fill: .asOutput)
     }
 
-    public static let `default` = SharedOutputSettings(enabled: false, outputs: [suggestedOutput(index: 0)])
+    public static var `default`: SharedOutputSettings {
+        SharedOutputSettings(enabled: false, outputs: [suggestedOutput(index: 0)])
+    }
 
     public init(enabled: Bool = false, outputs: [Output] = [SharedOutputSettings.suggestedOutput(index: 0)]) {
         self.enabled = enabled

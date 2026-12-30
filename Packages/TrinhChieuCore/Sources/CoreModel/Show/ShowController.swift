@@ -69,11 +69,20 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var revision: UInt64 = 0
     /// Chuyển cảnh riêng cho lần xuất ngay sau lệnh xoá (TD.3): mờ chéo theo thời lượng xoá, hoặc cắt. Dùng một lần.
     @ObservationIgnored private var pendingTransition: TransitionSpec?
+    /// Số lần "cắt nốt ngay" (``RenderScene/cutSerial``), gắn vào mọi cảnh xuất ra từ lần đầu.
+    @ObservationIgnored private var cutSerial: UInt64?
     /// Giây khối đếm ngược hiện ở nhịp trước (TB.5), để biết lúc đi qua 0. `nil`: chưa có hoặc Đồng hồ đang dừng.
     @ObservationIgnored private var ledCountdownLastShown: Int?
     /// Mở lại sau crash với khối đếm ngược đang hiện (L8): lần xem đầu tiên mà đồng hồ đã qua 0 thì vẫn làm việc "Khi
     /// hết giờ" một lần, vì không có lần trước để thấy đồng hồ đi qua 0.
     @ObservationIgnored private var ledCountdownCatchUp = false
+    /// Lệnh đang xử lý đã tự đặt Cảnh Màn LED (nút Cảnh, mục chương trình, hành động): Cảnh đi kèm của media lên cùng
+    /// lệnh nhường (T1.31).
+    @ObservationIgnored private var programLookChosen = false
+    /// Cảnh Màn LED cuối cùng lệnh đang xử lý đã ghi nhật ký, để Cảnh đi kèm không ghi trùng.
+    @ObservationIgnored private var programLookLogged: UUID?
+    /// "Chiếu lần này, giữ Cảnh đang có" (``sendKeepingLook(_:)``).
+    @ObservationIgnored private var ignoresAttachedLook = false
     /// Mục media có lớp chiếu vừa ghim gần nhất, kèm mục chương trình đang chiếu lúc đó. Trang đang chiếu không đổi khi
     /// ghim media nên Next cần mốc này để đi tiếp qua nhiều mục media liền nhau. Lên trang khác thì bỏ.
     @ObservationIgnored private var lastLayeredCue: (planID: UUID, anchorItemID: UUID, itemID: UUID)?
@@ -159,6 +168,9 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         let videosBefore = state.mediaMuted ? liveVideos() : []
         let layersBefore = state.layers
+        let lookBefore = state.looks[.program]
+        programLookChosen = false
+        programLookLogged = nil
         let result = apply(command)
         guard result == .applied else {
             return result
@@ -168,6 +180,8 @@ public enum IgnoreReason: Sendable, Equatable {
             state.mediaMuted = false
         }
         forgetEndSettings(layersBefore: layersBefore)
+        followLayerLooks(layersBefore: layersBefore)
+        logAttachedLook(lookBefore: lookBefore)
         if !command.isCaptionText {
             if case .contentDidChange = command {
                 checkedPageTiming = nil
@@ -203,6 +217,14 @@ public enum IgnoreReason: Sendable, Equatable {
         return result
     }
 
+    /// "Chiếu lần này, giữ Cảnh đang có" (T1.31): như ``send(_:)`` nhưng bỏ qua Cảnh đi kèm của thứ lên màn. Cảnh riêng
+    /// của mục và hành động vẫn chạy.
+    @discardableResult public func sendKeepingLook(_ command: ShowCommand) -> CommandResult {
+        ignoresAttachedLook = true
+        defer { ignoresAttachedLook = false }
+        return send(command)
+    }
+
     /// Đổi thiết lập trình chiếu (Cài đặt > Trực tiếp). Không đụng đầu ra; thiết lập có tác dụng từ lệnh kế tiếp.
     public func updateSettings(_ settings: ShowSettings) {
         guard state.settings != settings else {
@@ -236,6 +258,11 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         runMediaCues()
         _ = handleLedCountdownEnd()
+        publishIfChanged()
+    }
+
+    /// Dựng lại cảnh, chỉ xuất khi có đầu ra đổi (đồng hồ nhảy số, lời nhắn đổi pha chớp).
+    private func publishIfChanged() {
         var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
         // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
         let outputsChanged =
@@ -251,6 +278,26 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         deliver(publication)
         pruneEndedPlaybacks()
+    }
+
+    /// Nhịp nhanh của lời nhắn nhấp nháy: mỗi nửa chu kỳ dựng lại màn hình nhắc; hết giờ chớp (hay lời nhắn đã mất)
+    /// thì về đứng yên và tắt nhịp nhanh.
+    private func tickStageFlash() {
+        if let start = state.stageMessageFlashStart, state.stageMessage != nil,
+            !StageLayout.messageFlashEnded(start: start, now: clock.now)
+        {
+            publishIfChanged()
+            return
+        }
+        stopStageFlash()
+        publishIfChanged()
+    }
+
+    private func stopStageFlash() {
+        if state.stageMessageFlashStart != nil {
+            state.stageMessageFlashStart = nil
+        }
+        clock.stopFastTicking()
     }
 
     // MARK: - Xử lý lệnh
@@ -314,7 +361,11 @@ public enum IgnoreReason: Sendable, Equatable {
         case .contentDidChange(let ids):
             return contentDidChange(ids)
         case .setLook(let target, let lookID):
-            return setLook(target, lookID: lookID)
+            let result = setLook(target, lookID: lookID)
+            if target == .program, result == .applied {
+                programLookChosen = true
+            }
+            return result
         case .setCaptionsRunning, .setCaptionsPaused, .setCaptionsVisible, .setCaptionLanguage, .setCaptionStyle,
             .updateCaptions, .clearCaptions:
             return applyCaptions(command)
@@ -349,6 +400,21 @@ public enum IgnoreReason: Sendable, Equatable {
                 .replacingOccurrences(of: "\n", with: " ")
             let message = trimmed.isEmpty ? nil : String(trimmed.prefix(ShowState.maxStageMessage))
             state.stageMessage = message
+            stopStageFlash()
+            pendingTransition = .cut
+            return .applied
+        case .flashStageMessage(let enabled):
+            guard enabled else {
+                guard state.stageMessageFlashStart != nil else { return .ignored(.nothingLive) }
+                stopStageFlash()
+                pendingTransition = .cut
+                return .applied
+            }
+            guard state.stageMessage != nil else { return .ignored(.nothingLive) }
+            state.stageMessageFlashStart = clock.now
+            clock.startFastTicking(interval: StageLayout.messageFlashHalfPeriod) { [weak self] in
+                self?.tickStageFlash()
+            }
             pendingTransition = .cut
             return .applied
         case .runMacro(let id):
@@ -700,10 +766,16 @@ public enum IgnoreReason: Sendable, Equatable {
         guard let record = state.itemRestore else {
             return []
         }
+        // Gỡ khỏi chuỗi mượn Cảnh khi bản ghi còn trong trạng thái (T1.31): media lên sau đang giữ Màn LED thì nhận
+        // Cảnh trước của mục, để khi rời lớp không trả về Cảnh của mục đã rời.
+        let look = state.unlinkProgramLook(.item)
         state.itemRestore = nil
         let transition = pendingTransition
         var carried: [ItemRestore.Change] = []
         for change in record.changes where state.restoreValue(change.key) == change.after {
+            if change.key == .look(.program), look == .covered {
+                continue
+            }
             if touched.contains(change.key) {
                 carried.append(change)
             } else {
@@ -735,6 +807,7 @@ public enum IgnoreReason: Sendable, Equatable {
             _ = applyCaptions(.setCaptionsVisible(target, visible))
         case (.stageMessage, .text(let text)):
             state.stageMessage = text
+            stopStageFlash()
         case (.mediaMuted, .flag(let muted)):
             _ = setMediaMuted(muted)
         case (.zoomRibbon, .flag(let ribbon)):
@@ -957,7 +1030,7 @@ public enum IgnoreReason: Sendable, Equatable {
         if runningSlideActions {
             event.fromSlide = true
         }
-        log.record(event)
+        log.record(event, planID: state.activePlanID)
     }
 
     // MARK: - Nhịp trang (TA.6)
@@ -1753,12 +1826,72 @@ public enum IgnoreReason: Sendable, Equatable {
     /// động của trang, nên trang có `setLook` riêng vẫn thắng. Cảnh không còn thì bỏ qua, giữ cảnh đang chiếu.
     private func followItemLook(entering itemID: UUID?, planID: UUID?, previousItemID: UUID?) {
         guard let itemID, let planID, itemID != previousItemID,
-            let lookID = provider.plan(planID)?.items.first(where: { $0.id == itemID })?.lookID,
-            state.looks[.program] != lookID
+            let lookID = provider.plan(planID)?.items.first(where: { $0.id == itemID })?.lookID
         else {
             return
         }
-        _ = setLook(.program, lookID: lookID)
+        programLookChosen = true
+        if state.looks[.program] != lookID {
+            _ = setLook(.program, lookID: lookID)
+        }
+    }
+
+    // MARK: - Cảnh đi kèm (T1.31)
+
+    /// Bài `source` sắp lên màn: bài trước trả Cảnh. Trả về Cảnh đi kèm bài này sẽ đặt; `nil` khi vẫn trong bài, chiếu
+    /// trần (⌥), mục có Cảnh riêng, hay Cảnh đã xoá.
+    private func attachedLookOnEntering(
+        _ source: LiveSource, previous: LiveSource?, runActions: Bool
+    ) -> UUID? {
+        for record in state.attachedLooks where record.owner != .source(source) {
+            if case .source = record.owner {
+                state.releaseAttachedLook(record.owner, isKnown: provider.hasLook)
+            }
+        }
+        guard source != previous, runActions, !ignoresAttachedLook,
+            !state.attachedLooks.contains(where: { $0.owner == .source(source) }),
+            let lookID = provider.attachedLook(of: source), provider.hasLook(lookID)
+        else {
+            return nil
+        }
+        if case .planItem(let planID, let itemID) = source {
+            let item = provider.plan(planID)?.items.first { $0.id == itemID }
+            if item?.setsProgramLook(macro: { [provider] in provider.macro($0) }) == true {
+                return nil
+            }
+        }
+        return lookID
+    }
+
+    /// Media ở lớp ghim đổi (mọi đường: bấm, xoá, phát hết, phát tiếp, trả lại khi rời mục): media rời lớp trả Cảnh,
+    /// media lên đặt Cảnh đi kèm của nó, trừ khi chính lệnh này đã tự chọn Cảnh.
+    private func followLayerLooks(layersBefore: [LayerKind: LayerState]) {
+        let changed = LayerKind.pinnable.filter {
+            Self.pinnedMedia(state.layers[$0]) != Self.pinnedMedia(layersBefore[$0])
+        }
+        for layer in changed {
+            state.releaseAttachedLook(.layer(layer), isKnown: provider.hasLook)
+        }
+        guard !programLookChosen, !ignoresAttachedLook else {
+            return
+        }
+        for layer in changed {
+            if let media = Self.pinnedMedia(state.layers[layer]), let lookID = provider.attachedLook(of: media),
+                provider.hasLook(lookID)
+            {
+                state.applyAttachedLook(lookID, owner: .layer(layer))
+            }
+        }
+    }
+
+    /// Ghi nhật ký một lần khi Cảnh đi kèm làm Màn LED đổi Cảnh.
+    private func logAttachedLook(lookBefore: UUID?) {
+        guard let lookID = state.looks[.program], lookID != lookBefore, lookID != programLookLogged,
+            let look = OutputLook.builtIn(id: lookID, canvas: .fullHD) ?? provider.look(lookID)
+        else {
+            return
+        }
+        record(ServiceLogEvent(at: clock.now, type: .setLook, target: .program, lookID: lookID, lookName: look.name))
     }
 
     /// Giao lớp Âm thanh cho bộ phát khi nó đổi.
@@ -1951,14 +2084,15 @@ public enum IgnoreReason: Sendable, Equatable {
 
     /// Tắt Zoom: trả Màn LED về Cảnh trước khi bật Zoom, chỉ khi Màn LED vẫn ở Cảnh Zoom.
     private func restoreZoomLook() {
-        guard let restore = state.zoomLookRestore else {
+        guard state.zoomLookRestore != nil else {
             return
         }
+        let look = state.unlinkProgramLook(.zoom)
         state.zoomLookRestore = nil
-        guard state.looks[.program] == restore.lookID else {
+        guard case .top(let before) = look else {
             return
         }
-        if let previous = restore.previousLookID, setLook(.program, lookID: previous) == .applied {
+        if let previous = before, setLook(.program, lookID: previous) == .applied {
             return
         }
         state.looks[.program] = nil
@@ -2044,12 +2178,18 @@ public enum IgnoreReason: Sendable, Equatable {
             return .ignored(.notFound)
         }
         state.looks[target] = lookID
+        if target == .program {
+            programLookLogged = lookID
+        }
         let event = ServiceLogEvent(at: clock.now, type: .setLook, target: target, lookID: lookID, lookName: look.name)
         record(event)
         return .applied
     }
 
-    private func goLive(_ sequence: SlideSequence, at index: Int, runActions: Bool = true) {
+    /// `resuming`: trở về trang đang dở của chương trình; không chạy lại hành động nhưng vẫn đặt Cảnh đi kèm.
+    private func goLive(
+        _ sequence: SlideSequence, at index: Int, runActions: Bool = true, resuming: Bool = false
+    ) {
         let entry = sequence.slides[index]
         lastLayeredCue = nil
         notePageTimingManual(sequence, index: index)
@@ -2059,6 +2199,8 @@ public enum IgnoreReason: Sendable, Equatable {
             previousItemID = id
         }
         let sourceChanged = state.live?.source != sequence.source
+        let attachedLook = attachedLookOnEntering(
+            sequence.source, previous: state.live?.source, runActions: runActions || resuming)
         updatePlanResume(leaving: state.live, entering: sequence.source)
         state.live = LivePosition(source: sequence.source, slideIndex: index, slideID: entry.slide.id, wentLiveAt: now)
         state.layers[.slide] = .slide(slideID: entry.slide.id)
@@ -2091,7 +2233,17 @@ public enum IgnoreReason: Sendable, Equatable {
             let item = provider.plan(planID)?.items.first { $0.id == itemID }
             let actions = runActions && state.settings.runSlideActions ? item?.entryActions ?? [] : []
             let lightRecord = state.itemRestore?.light
-            carried = leaveItem(touching: restoreKeys(of: item, actions: actions))
+            var touched = restoreKeys(of: item, actions: actions)
+            if attachedLook != nil {
+                touched.insert(.look(.program))
+            }
+            carried = leaveItem(touching: touched)
+            if attachedLook != nil, let index = carried.firstIndex(where: { $0.key == .look(.program) }) {
+                // Cảnh đi kèm sắp đặt có bản ghi riêng: về Cảnh gốc trước, để bản ghi đó giữ đúng Cảnh gốc.
+                if case .look(let original) = carried.remove(at: index).before {
+                    state.looks[.program] = original
+                }
+            }
             carriedLightBase = leaveLight(lightRecord, entering: lightIntent(of: actions))
             before = state.restoreValues()
             entering = (planID, itemID, item, actions)
@@ -2116,6 +2268,10 @@ public enum IgnoreReason: Sendable, Equatable {
                     audioBefore: audioBefore,
                     light: lightRestore(captured: captured, queueBefore: lightBefore, carriedBase: carriedLightBase))
             }
+        }
+        if let attachedLook {
+            // Sau bản ghi của mục (Cảnh này có bản ghi riêng), trước hành động của trang (trang thắng).
+            state.applyAttachedLook(attachedLook, owner: .source(sequence.source))
         }
         if runActions, state.settings.runSlideActions, !entry.slide.actions.isEmpty {
             runSlideActions(entry.slide.actions, slideID: entry.slide.id)
@@ -2235,8 +2391,11 @@ public enum IgnoreReason: Sendable, Equatable {
         } else {
             lastLayeredCue = nil
         }
-        if let lookID = cue.lookID, state.looks[.program] != lookID {
-            _ = setLook(.program, lookID: lookID)
+        if let lookID = cue.lookID {
+            programLookChosen = true
+            if state.looks[.program] != lookID {
+                _ = setLook(.program, lookID: lookID)
+            }
         }
         // Nhạc tự phát của mục: phát như bấm tay (không gắn mục), vì trang đang chiếu không đổi nên không có lúc
         // "rời mục" để tự mờ.
@@ -2270,7 +2429,7 @@ public enum IgnoreReason: Sendable, Equatable {
         let index =
             sequence.slides.firstIndex { $0.slide.id == resume.slideID }
             ?? min(max(resume.slideIndex, 0), sequence.slides.count - 1)
-        goLive(sequence, at: index, runActions: false)
+        goLive(sequence, at: index, runActions: false, resuming: true)
         return .applied
     }
 
@@ -2306,7 +2465,7 @@ public enum IgnoreReason: Sendable, Equatable {
         guard hadContent else {
             if state.isFadingOut(layer, at: clock.now) {
                 state.lastClear = nil
-                pendingTransition = .cut
+                finishFadesNow()
                 publish()
             }
             return .ignored(.nothingLive)
@@ -2344,24 +2503,35 @@ public enum IgnoreReason: Sendable, Equatable {
         return .applied
     }
 
+    /// F1 xoá tất cả: hình mờ dần cùng một thời lượng với xoá từng lớp (``ShowSettings/clearFade(_:)``, Phuoc
+    /// 2026-12-28 "Khi clear các lớp thì sẽ fade out 0.8s"), tiếng lớp Âm thanh mờ cùng lúc, hàng chờ bỏ ngay. Phím
+    /// cứu nguy giữ nguyên: bấm F1 lần nữa khi đang mờ (hoặc thiết lập 0) thì cắt ngay hình và tiếng.
     private func clearAll() -> CommandResult {
+        let now = clock.now
+        let cutNow = state.lastClear.map { state.isFadingOut($0.layer, at: now) } ?? false
         let hasAudio = state.audio != nil || !state.audioQueue.isEmpty
         guard
             !state.layers.isEmpty || state.live != nil || !state.captions.frame.isEmpty || hasAudio
                 || state.ledCountdown != nil
         else {
-            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 vẫn phải cắt ngay (TD.3), dù không còn gì để xoá.
-            if let clear = state.lastClear, state.isFadingOut(clear.layer, at: clock.now) {
+            // Lớp cuối vừa xoá có mờ dần mà còn đang mờ: F1 cắt nốt ngay, dù không còn gì để xoá.
+            if cutNow {
                 state.lastClear = nil
-                pendingTransition = .cut
+                finishFadesNow()
                 publish()
             }
             return .ignored(.nothingLive)
         }
-        // F1 cắt ngay cả hình (TD.3), tiếng và hàng chờ (T1.18).
-        pendingTransition = .cut
-        state.lastClear = nil
-        state.audio = nil
+        let duration = cutNow ? 0 : state.settings.clearFade(nil)
+        if duration > 0 {
+            state.lastClear = LayerClear(layer: .slide, at: now, duration: duration, isAll: true)
+            pendingTransition = TransitionSpec(kind: .dissolve, duration: duration)
+            fadeOutAudio(duration)
+        } else {
+            state.lastClear = nil
+            finishFadesNow()
+            state.audio = nil
+        }
         state.audioQueue = []
         state.layers = [:]
         state.live = nil
@@ -2370,6 +2540,9 @@ public enum IgnoreReason: Sendable, Equatable {
         state.pinnedInput = nil
         state.zoomRibbon = false
         restoreZoomLook()
+        for case .source(let source) in state.attachedLooks.map(\.owner) {
+            state.releaseAttachedLook(.source(source), isKnown: provider.hasLook)
+        }
         state.backgroundUnderInput = nil
         state.releasedBackgroundOverride = nil
         state.mediaMuted = false
@@ -2486,9 +2659,18 @@ public enum IgnoreReason: Sendable, Equatable {
         sink.publishToPreview(stamped(resolved))
     }
 
+    /// Lần xuất kế tiếp cắt, và bộ trộn bỏ dở mọi lượt mờ đang chạy.
+    private func finishFadesNow() {
+        pendingTransition = .cut
+        cutSerial = (cutSerial ?? 0) &+ 1
+    }
+
     private func stamped(_ publication: ScenePublication) -> ScenePublication {
         revision += 1
         var result = publication
+        result.program.cutSerial = cutSerial
+        result.broadcast.cutSerial = cutSerial
+        result.stage.cutSerial = cutSerial
         result.program.revision = revision
         result.broadcast.revision = revision
         result.stage.revision = revision

@@ -17,7 +17,7 @@ import Foundation
     static func line(_ action: SlideAction, environment: AppEnvironment) -> Line {
         switch action {
         case .setLook(let target, let lookID):
-            let name = environment.availableLooks(for: target).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: target, includingRemoved: true).first { $0.id == lookID }?.name
             guard let name else {
                 return Line(
                     text: UIText.s("Đổi Cảnh đầu ra của %@: cảnh không còn, sẽ bỏ qua", "\(outputName(target))"),
@@ -35,7 +35,7 @@ import Foundation
             let verb =
                 switch layer {
                 case .background: String(localized: "Đổi nền thành")
-                case .clip: String(localized: "Đổi lớp Clip/Ảnh thành")
+                case .clip: String(localized: "Đổi lớp Clip thành")
                 default: String(localized: "Đổi lớp phủ thành")
                 }
             guard let name = environment.library?.media[media]?.originalName else {
@@ -69,7 +69,7 @@ import Foundation
             }
             return Line(text: UIText.s("Chạy Thao tác nhanh “%@”", "\(name)"), icon: "bolt")
         case .autoAdvance(let after, let then, let onMediaEnd):
-            let target = then == .next ? "" : ", về trang đầu của mục"
+            let target = then == .next ? "" : String(localized: ", về trang đầu của mục")
             let seconds = Int(after.rounded())
             if onMediaEnd {
                 return Line(
@@ -78,13 +78,18 @@ import Foundation
             }
             return Line(text: UIText.s("Tự sang trang sau %@ giây%@", "\(seconds)", "\(target)"), icon: "timer")
         case .setInputLive(let id, let enabled):
-            let name = id == .zoomWindow ? "Zoom" : UIText.s("nguồn “%@”", "\(id.rawValue)")
+            // G30: tên nguồn người trực đặt, không phải mã thiết bị thô.
+            let saved = environment.settings.value.inputSources.sources.first(where: { $0.id == id })
+            let sourceName = saved?.name ?? LayerBarSummary.inputName(id, guests: 0)
+            let name = id == .zoomWindow ? "Zoom" : UIText.s("nguồn “%@”", "\(sourceName)")
             return Line(
                 text: enabled ? UIText.s("Đưa %@ lên Màn LED", "\(name)") : UIText.s("Hạ %@ khỏi Màn LED", "\(name)"),
                 icon: "video")
         case .setCaptionsVisible(let target, let visible):
             return Line(
-                text: "\(visible ? "Hiện" : "Ẩn") phụ đề dịch trên \(outputName(target))", icon: "captions.bubble")
+                text: visible
+                    ? UIText.s("Hiện phụ đề dịch trên %@", "\(outputName(target))")
+                    : UIText.s("Ẩn phụ đề dịch trên %@", "\(outputName(target))"), icon: "captions.bubble")
         case .setStageMessage(let text):
             guard let text else {
                 return Line(text: String(localized: "Xoá thông báo trên màn hình nhắc"), icon: "text.bubble")
@@ -198,7 +203,7 @@ import Foundation
         case .background: return String(localized: "lớp Nền")
         case .slide: return String(localized: "chữ")
         case .zoom: return String(localized: "lớp Zoom")
-        case .clip: return String(localized: "lớp Clip/Ảnh")
+        case .clip: return String(localized: "lớp Clip")
         case .overlay: return String(localized: "lớp phủ")
         case .message: return String(localized: "thông báo")
         case .mask: return String(localized: "mặt nạ")

@@ -1,3 +1,4 @@
+import CorruptCorpus
 import Foundation
 import Testing
 
@@ -347,9 +348,10 @@ struct LightingPlaybackTests {
         ]
         var generator = SplitMix(seed: 2_026)
         let fades: [Double?] = [nil, 0.5, 1, 3, -1, .nan, .infinity, 0]
-        // Lệch đặc tả: mặc định 150 chuỗi cho CI nhanh (2.000 chuỗi chạy khoảng 3 phút ở bản debug); đặt
-        // LIGHTING_FUZZ_FULL=1 để chạy đủ 2.000 chuỗi như đặc tả.
-        let chains = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] == nil ? 150 : 2_000
+        // Lệch đặc tả: mặc định 150 chuỗi cho CI nhanh (bản debug trên container 4 nhân: khoảng 145 giây); đặt
+        // LIGHTING_FUZZ_FULL=1 để chạy đủ 2.000 chuỗi như đặc tả. Dưới TSan chỉ 10 chuỗi (CI-71).
+        let full = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] != nil
+        let chains = full ? 2_000 : CorpusBudget.rounds(150, tsan: 10)
         for chain in 0..<chains {
             var h = PlaybackHarness(scenes: scenes)
             let smooth = chain % 2 == 0

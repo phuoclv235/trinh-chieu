@@ -2,8 +2,8 @@ import Foundation
 
 // Tệp nguy hiểm: định dạng tệp (`media-playlists/<uuid>.json`; docs/dinh-dang-tep.md mục 17).
 
-/// Lớp mặc định của một danh sách phát (T1.21): chọn danh sách thì công tắc "Bấm để lên" tự chuyển theo. `nil` trong
-/// ``MediaPlaylist/defaultLayer`` là "Theo công tắc".
+/// Ngăn của một danh sách phát (từ 2026-12-29, ``MediaPlaylistSplit``; trước đó là lớp mặc định của công tắc "Bấm để
+/// lên" T1.21). `nil` trong ``MediaPlaylist/defaultLayer`` là danh sách rỗng chưa có ngăn.
 public enum PlaylistLayer: String, Sendable, Hashable, Codable, CaseIterable {
     case background
     case clip
@@ -27,7 +27,7 @@ public enum PlaylistEndBehavior: String, Sendable, Hashable, Codable, CaseIterab
     }
 }
 
-/// Danh sách phát của khung Media (T1.21): tên, thứ tự và các media bất kỳ loại. Một media nằm trong nhiều danh sách
+/// Danh sách phát của khung Media (T1.21): tên, thứ tự và các media của một ngăn (``defaultLayer``, 2026-12-29). Một media nằm trong nhiều danh sách
 /// được; xoá danh sách không xoá media. Mục trỏ tới media đã xoá vẫn giữ chỗ (khôi phục media thì hiện lại), khung
 /// Media hiện "Thiếu tệp" và phát tiếp thì bỏ qua.
 ///
@@ -42,7 +42,7 @@ public struct MediaPlaylist: Sendable, Hashable, Codable, Identifiable {
     public var schemaVersion: Int
     public var id: UUID
     public var name: String
-    /// `nil`: theo công tắc "Bấm để lên".
+    /// Ngăn của danh sách; `nil`: chưa có ngăn (hiện ở mọi ngăn, ``MediaPlaylistSplit/belongs(_:to:)``).
     public var defaultLayer: PlaylistLayer?
     public var endBehavior: PlaylistEndBehavior
     public private(set) var items: [MediaID]

@@ -85,10 +85,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
                     "%@ mục, trong đó %@ khoá API, ra tệp “%@”. Ai có cả tệp và ", "\(entries.count)", "\(keys)",
                     "\(url.lastPathComponent)")
                     + String(
-                        localized:
-                            "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì "
-                    )
-                    + String(localized: "không mở lại được tệp."))
+                        localized: """
+                            mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì \
+                            không mở lại được tệp.
+                            """)
+                    + Self.passcodeNote)
         case .failure(let error):
             await inform(String(localized: "Không xuất được cấu hình"), Self.message(error))
         }
@@ -137,6 +138,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             return
         }
         var note: String?
+        var droppedPasscodes = 0
         var opened: (bundle: SettingsBundle, password: String)?
         while opened == nil {
             guard let password = await askPassword(note: note) else { return }
@@ -145,8 +147,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             }.value
             switch result {
             case .success(let bundle):
-                var kept = bundle
-                if let group { kept.entries = bundle.entries.filter { $0.group == group } }
+                // Tệp cũ có mật mã phòng Zoom: đọc được, bỏ phần đó (E7), không tính là mục của bản mới hơn.
+                let (withoutPasscodes, passcodes) = Self.droppingRoomPasscodes(bundle)
+                var kept = withoutPasscodes
+                droppedPasscodes = passcodes
+                if let group { kept.entries = kept.entries.filter { $0.group == group } }
                 opened = (kept, password)
             case .failure(let error as SettingsTransferError) where error == .wrongPassword:
                 note = error.message
@@ -183,13 +188,19 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let failed = apply(entries)
         let written = entries.count - failed.count
         var text =
-            UIText.s("Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở ", "\(written)")
-            + UIText.s("“%@”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ.", "\(backupURL.lastPathComponent)")
+            UIText.s(
+                """
+                Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở “%@”; mở tệp đó bằng \
+                Nhập cấu hình để trả lại như cũ.
+                """, "\(written)", "\(backupURL.lastPathComponent)")
         if !failed.isEmpty {
             text += " Không ghi được: \(failed.joined(separator: ", "))."
         }
         if preview.unknownCount > 0 {
             text += UIText.s(" Bỏ qua %@ mục của bản Hệ thống mới hơn.", "\(preview.unknownCount)")
+        }
+        if droppedPasscodes > 0 {
+            text += Self.passcodeNote
         }
         let reveal = await inform(
             String(localized: "Đã nhập cấu hình"), text, secondButton: String(localized: "Hiện bản sao lưu"))
@@ -209,6 +220,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         let support =
             FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        // giữ tiếng Việt: tên thư mục trên đĩa
         let directory = support.appendingPathComponent("TrinhChieu/Sao lưu cấu hình", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let formatter = DateFormatter()
@@ -257,7 +269,42 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         "anthropic": String(localized: "Khoá Anthropic (dịch bằng Claude)"),
         ZoomJWT.clientIDKey: String(localized: "Client ID của Zoom"),
         ZoomJWT.clientSecretKey: String(localized: "Client Secret của Zoom"),
+        ZoomBridgeKitInstaller.tokenName: String(localized: "Mã tải gói Cầu nối Zoom"),
     ]
+
+    /// Câu báo kèm hộp Xuất, Nhập: mật mã phòng Zoom không đi theo tệp (Phuoc chọn 26/12, E7).
+    static var passcodeNote: String {
+        String(
+            localized:
+                " Mật mã phòng Zoom không nằm trong tệp cấu hình: ở máy mới, bạn nhập lại mật mã trong Zoom › Phòng đã lưu."
+        )
+    }
+
+    /// Mục mật mã một phòng Zoom đã lưu (``ZoomRoom/passcodeKey``): không xuất, bỏ khi nhập tệp cũ.
+    static func isRoomPasscodeEntry(_ id: String) -> Bool {
+        id.hasPrefix(ID.secretPrefix + ZoomRoom.passcodeKeyPrefix)
+    }
+
+    /// Gói đã bỏ mọi mục mật mã phòng Zoom, kèm số mục đã bỏ (nhập tệp cũ, E7).
+    static func droppingRoomPasscodes(_ bundle: SettingsBundle) -> (SettingsBundle, dropped: Int) {
+        var kept = bundle
+        kept.entries.removeAll { isRoomPasscodeEntry($0.id) }
+        return (kept, bundle.entries.count - kept.entries.count)
+    }
+
+    /// Tên khoá Keychain được đưa vào tệp cấu hình: bỏ mã làm mới đăng nhập Zoom (gắn với máy) và mật mã phòng Zoom
+    /// (E7), xếp theo tên.
+    static func exportedKeyNames(stored: [String]) -> [String] {
+        Set(stored).union(knownKeyTitles.keys).subtracting([ZoomAccount.refreshKey])
+            .filter { !$0.hasPrefix(ZoomRoom.passcodeKeyPrefix) }.sorted()
+    }
+
+    /// Mục khoá API của tệp cấu hình theo tên và giá trị trong Keychain.
+    static func secretEntry(name: String, value: String) -> SettingsEntry {
+        SettingsEntry(
+            id: ID.secretPrefix + name, group: .apiKeys, title: knownKeyTitles[name] ?? UIText.s("Khoá %@", "\(name)"),
+            value: .string(value), isSecret: true)
+    }
 
     /// Mọi mã bản này biết ghi: các mục cố định và mọi khoá API có tên hợp lệ (ví dụ khoá Zoom sau này).
     private func knownIDs(_ bundle: SettingsBundle) -> Set<String> {
@@ -268,9 +315,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         return ID.fixed.union(secrets)
     }
 
-    /// Tên khoá trong Keychain: chữ thường, số, `-`, `_`, tối đa 40 ký tự. Chặn tệp sửa tay ghi tên lạ vào Keychain.
+    /// Tên khoá trong Keychain: chữ cái Latinh, số, `-`, `_`, tối đa 40 ký tự. Chặn tệp sửa tay ghi tên lạ vào Keychain.
+    /// Có chữ hoa vì mã tải gói Cầu nối Zoom tên `zoomKitToken`: trước đây xuất ra mà nhập không nhận, báo nhầm là mục
+    /// của bản mới hơn (dò lỗi 25/12, E7).
     private static func isValidKeyName(_ name: String) -> Bool {
-        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-_")
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")
         return !name.isEmpty && name.count <= 40 && name.allSatisfy { allowed.contains($0) }
     }
 
@@ -280,15 +329,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         var entries: [SettingsEntry] = []
         // Mã làm mới đăng nhập Zoom (TZ.17) gắn với máy này: Zoom đổi mã sau mỗi lần dùng, hai máy dùng chung sẽ làm hỏng
         // nhau. Không đưa vào tệp cấu hình; máy mới đăng nhập lại một lần.
-        let names = Set(await KeychainSecrets.storedNames()).union(Self.knownKeyTitles.keys)
-            .subtracting([ZoomAccount.refreshKey]).sorted()
-        for name in names {
+        // Mật mã phòng Zoom cũng không đưa vào tệp (Phuoc chọn 26/12, E7): máy mới nhập lại trong Phòng đã lưu.
+        for name in Self.exportedKeyNames(stored: await KeychainSecrets.storedNames()) {
             guard let value = await KeychainSecrets.value(name) else { continue }
-            entries.append(
-                SettingsEntry(
-                    id: ID.secretPrefix + name, group: .apiKeys,
-                    title: Self.knownKeyTitles[name] ?? UIText.s("Khoá %@", "\(name)"),
-                    value: .string(value), isSecret: true))
+            entries.append(Self.secretEntry(name: name, value: value))
         }
         return entries + sharedEntries()
     }
@@ -537,6 +581,7 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         // Phiên đèn dựng hoặc huỷ theo công tắc vừa nhập (sau khi bạn đã xác nhận ở bản xem trước nhập).
         if lightingChanged { environment.lighting.settingsDidChange() }
         environment.show?.updateSettings(environment.showSettings)
+        environment.settingsImportRevision &+= 1
         return failed
     }
 
@@ -576,10 +621,11 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
             alert.informativeText =
                 (note.map { $0 + "\n\n" } ?? "")
                 + String(
-                    localized:
-                        "Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. Tệp được "
-                )
-                + String(localized: "mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.")
+                    localized: """
+                        Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. \
+                        Tệp được \
+                        mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.
+                        """)
             alert.addButton(withTitle: String(localized: "Chọn nơi lưu…"))
             alert.addButton(withTitle: String(localized: "Huỷ"))
             let first = Self.secureField(
@@ -617,9 +663,10 @@ struct StandbyDeviceSteps: Codable, Equatable, Sendable {
         alert.messageText = UIText.s("Nhập cấu hình từ “%@”", "\(bundle.sourceDevice)")
         alert.informativeText =
             UIText.s(
-                "Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao ",
-                "\(when)")
-            + String(localized: "lưu trước khi ghi.")
+                """
+                Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại \
+                được sao lưu trước khi ghi.
+                """, "\(when)")
             + (environment.isShowingOnProgram ? String(localized: " Đang chiếu: thay đổi có hiệu lực ngay.") : "")
         alert.addButton(withTitle: String(localized: "Ghi đè các mục đã chọn"))
         alert.addButton(withTitle: String(localized: "Huỷ"))

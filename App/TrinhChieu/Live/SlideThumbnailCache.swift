@@ -160,14 +160,18 @@ import os
         }
     }
 
+    /// Có thời hạn (G20): một trang treo khi dựng (video trên ổ ngủ, giải mã kẹt) chỉ làm trang đó thiếu ảnh, hàng đợi
+    /// vẫn chạy tiếp cho các trang sau.
     nonisolated private static func render(_ scene: RenderScene, locator: any MediaLocator) async -> RenderedImage? {
-        do {
-            let image = try await RenderEngine.renderOffscreen(
-                scene, size: PixelSize(width: 320, height: 180), at: 0.5, mediaLocator: locator)
-            return RenderedImage(image: image)
-        } catch {
-            return nil
-        }
+        await MediaThumbnails.withDeadline {
+            do {
+                let image = try await RenderEngine.renderOffscreen(
+                    scene, size: PixelSize(width: 320, height: 180), at: 0.5, mediaLocator: locator)
+                return RenderedImage(image: image)
+            } catch {
+                return nil
+            }
+        } ?? nil
     }
 }
 

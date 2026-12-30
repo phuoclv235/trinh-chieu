@@ -44,10 +44,13 @@ lint_swift() {
   find Packages App -name '*.swift' -not -path '*/.build/*' -print0 | xargs -0 swift format lint --strict
 }
 
-# TSan làm chậm 5 đến 15 lần: chỉ chạy test (không đo thời gian), bộ thử lệnh ngẫu nhiên giảm còn 2 hạt giống.
+# TSan làm chậm 5 đến 15 lần: chỉ chạy test (không đo thời gian), bộ thử ngẫu nhiên chạy ít vòng hơn
+# (TRINHCHIEU_FUZZ_LIMIT, CorpusBudget.rounds). Chạy tuần tự: dưới TSan runtime Swift lấy khoá ở mọi lần tra metadata
+# generic, nên chạy song song các test chỉ xếp hàng chờ khoá (container 4 nhân 30/12: tuần tự 763 giây, song song
+# 1.392 giây; docs/nhat-ky-loi-ci.md CI-71).
 if [[ "$mode" == "--tsan" ]]; then
   step "Test TrinhChieuCore dưới Thread Sanitizer" env TRINHCHIEU_FUZZ_LIMIT=2 TRINHCHIEU_TIME_FACTOR=10 \
-    swift test --package-path Packages/TrinhChieuCore --sanitize=thread --skip PerformanceTests
+    swift test --package-path Packages/TrinhChieuCore --sanitize=thread --skip PerformanceTests --no-parallel
   echo
   echo "=== Tóm tắt ($mode) ==="
   printf '%s\n' "${results[@]}"
@@ -62,7 +65,8 @@ step "Test tự kiểm lint-do-ben" scripts/tests/lint-do-ben-test.sh
 step "Bản đồ mã khớp với mã" scripts/ban-do.py --check
 step "Test tự kiểm ban-do" scripts/tests/ban-do-test.sh
 # Bảng chuỗi giao diện tiếng Anh (TQ.1): bản en không rỗng, đúng chỗ điền.
-step "Bảng chuỗi giao diện" scripts/ngon-ngu.py --check
+# TQ.1: --strict chặn câu tiếng Việt mới chưa có bản Anh (ngoại lệ: scripts/ngon-ngu-giu-tieng-viet.txt, // giữ tiếng Việt).
+step "Bảng chuỗi giao diện" scripts/ngon-ngu.py --check --strict
 # TZ.16: mã Cầu nối (Extensions/ZoomBridge/Kit) đổi thì phải ghi lại phiên bản gói mà Hệ thống đòi.
 step "Phiên bản gói Cầu nối Zoom" scripts/zoom-kit-version.sh --check
 step "Build TrinhChieuCore" swift build --package-path Packages/TrinhChieuCore

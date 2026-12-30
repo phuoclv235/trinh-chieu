@@ -155,8 +155,8 @@ struct EndActionBadge: View {
         if case .cue(let id) = action, let name = environment.library?.media[id]?.originalName {
             text = UIText.s("Khi phát hết: phát tiếp %@", "\(name)")
         }
-        if info.endAction == nil { text += " (tự chọn)" }
-        return text + String(localized: ". ⌥L bật tắt Lặp")
+        if info.endAction == nil { text = UIText.s("%@ (tự chọn)", text) }
+        return UIText.s("%@. ⌥L bật tắt Lặp", text)
     }
 }
 

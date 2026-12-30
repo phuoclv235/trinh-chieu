@@ -54,6 +54,15 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable, Sendable {
         return true
     }
 
+    /// Ngôn ngữ app sẽ hiện khi "Theo máy Mac": đọc danh sách ngôn ngữ chung của máy. `Locale.preferredLanguages` của
+    /// lần chạy này còn mang lựa chọn riêng cũ của app, nên chọn "Theo máy Mac" trước đây không hiện dòng nhắc mở lại
+    /// (dò lỗi 25/12, P23).
+    static func systemPreferred(in defaults: UserDefaults = .standard) -> InterfaceLanguage {
+        let global = defaults.persistentDomain(forName: UserDefaults.globalDomain)?[languagesKey] as? [String]
+        let first = global?.first ?? Locale.preferredLanguages.first
+        return first?.hasPrefix("en") == true ? .english : .vietnamese
+    }
+
     /// Ngôn ngữ đang hiện ở lần chạy này.
     static var current: InterfaceLanguage {
         Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true ? .english : .vietnamese
@@ -64,6 +73,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable, Sendable {
         UIText.setLookup { key in
             Bundle.main.localizedString(forKey: key, value: key, table: nil)
         }
+        UIText.setEnglish(current == .english)
         // Lighting, AgentLink không phụ thuộc CoreModel nên có bộ tra riêng; dùng chung cách điền của UIText.
         LightingUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }
         AgentLinkUIText.setLookup { key, arguments in UIText.s(key, arguments: arguments) }

@@ -77,6 +77,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
     /// Bảng "Mốc của clip" đang mở (N3b.2). Khung Media trình bày bảng này.
     var mediaCueEdit: MediaCueEditRequest?
+    /// Bảng "Lệch tiếng" của một clip đang mở từ menu thẻ (Phuoc 2026-12-30). Khung Media trình bày bảng này.
+    var audioOffsetEdit: AudioOffsetEditRequest?
     /// Lần bấm "Về đang chiếu" gần nhất (`⌃⌘L`): khung Chương trình, lưới trang, vùng giữa theo dõi số đếm để quay về.
     var liveReveal: LiveRevealRequest?
     /// "Phông camera: Mờ" ở ô Zoom (TV.6): làm mờ phông camera trên hình gửi Zoom cho buổi này. Không lưu: mở lại app
@@ -90,6 +92,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     private(set) var bible: BibleStore?
     private(set) var content: LibraryProvider?
     private(set) var show: ShowController?
+    /// Lớp Âm thanh ngay sau khi Hệ thống tạm dừng vì mất loa; cắm lại mà lớp vẫn y vậy thì tự phát tiếp.
+    @ObservationIgnored private var audioPausedForDeviceLoss: AudioLayerState?
     /// Sổ trạng thái buổi nhóm (TR.2): ảnh chụp để mở lại sau crash.
     private var journal: ShowJournal?
     /// Lần mở này đã khôi phục buổi nhóm, hoặc vào chế độ an toàn (TR.2). Dải báo ở màn điều khiển đọc giá trị này.
@@ -163,13 +167,32 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket? {
         didSet { undoOrder.track(.mediaDelete, present: mediaDeleteUndo != nil) }
     }
+    /// Lần thay media bằng tệp khác gần nhất (Phuoc 2026-12-30): `⌘Z` trả mọi chỗ dùng về media cũ.
+    @ObservationIgnored var mediaReplaceUndo: MediaReplaceTicket? {
+        didSet { undoOrder.track(.mediaReplace, present: mediaReplaceUndo != nil) }
+    }
+    /// Tên media vừa xoá ở khung Media, cho thông báo "Mở thùng rác · Hoàn tác" (2026-12-29); `nil` là không hiện.
+    var mediaDeletedNotice: String?
+    /// Chọn nhiều thẻ ở khung Media để xoá một lần (Phuoc 2026-12-30).
+    let mediaSelection = MediaSelection()
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
     @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
         didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }
     }
+    /// Cảnh đi kèm cũ của lần gắn, đổi, gỡ gần nhất (T1.31), để `⌘Z` hoàn tác.
+    @ObservationIgnored var attachedLookUndo: AttachedLookUndo? {
+        didSet { undoOrder.track(.attachedLook, present: attachedLookUndo != nil) }
+    }
+    /// Đang gửi "Chiếu lần này, giữ Cảnh đang có" (``keepingCurrentLook(_:)``).
+    @ObservationIgnored var keepsLookWhileSending = false
     /// Bước hoàn tác mới nhất giữa các biến `…Undo` ở trên và chồng hoàn tác của chương trình (G3): `⌘Z` hoàn tác
     /// thao tác vừa làm, không theo thứ tự cố định.
-    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>()
+    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>() {
+        didSet { undoRevision &+= 1 }
+    }
+    /// Tăng mỗi khi `undoOrder` đổi: các biến `…Undo` không quan sát được, menu Sửa đọc số này để ghi lại tên việc sẽ
+    /// hoàn tác (đề xuất 57).
+    private(set) var undoRevision = 0
     /// Ô Xem thử đang mở (T1.28, `PreviewTrialCommands.swift`); `nil` khi đóng.
     var previewTrial: PreviewTrial?
     @ObservationIgnored var previewTrialTask: Task<Void, Never>?
@@ -242,12 +265,17 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Việc menu chuột phải "Gán phím tắt…" nhờ thẻ Cài đặt > Phím tắt mở sẵn ô ghi phím (giai đoạn 5, K3b). Thẻ
     /// xoá sau khi nhận.
     var shortcutRequest: ControlAction?
+    /// Tăng mỗi lần Nhập cấu hình ghi xong (E8): thẻ Cài đặt đang mở chụp sẵn giá trị (Phím tắt, Màn hình nhắc) đọc lại,
+    /// lần sửa kế không ghi đè giá trị vừa nhập.
+    var settingsImportRevision = 0
     /// Bảng lệnh (`⌘K`) đang mở.
     var isCommandPalettePresented = false
     /// Ô gõ số trang ở màn Trực tiếp (Phuoc 2026-12-23): gõ số rồi `↩` mới lên màn (`SlideNumberCommands.swift`).
     var slideNumberEntry = SlideNumberEntry()
     /// Câu báo ngắn dưới ô gõ số, hay khi phím theo đoạn không có đoạn ("Bài này không có Cầu nối"); tự tắt.
     var slideNumberNotice: String?
+    /// Lần báo của ``slideNumberNotice``, để hẹn tắt chỉ tắt đúng lần của nó.
+    @ObservationIgnored var slideNumberNoticeToken = 0
     /// Lúc bấm `⌘K` (hoặc bấm ô tìm), để đo thời gian mở Bảng lệnh (tiêu chí 4 của T1.10).
     @ObservationIgnored var commandPaletteRequestedAt: ContinuousClock.Instant?
     /// Bản dịch (mã và lần nhập) đã gửi lập chỉ mục lời câu cho Tìm mọi thứ (T1.25), để khỏi gửi lại mỗi lần tìm.
@@ -299,6 +327,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             zoomSource.hub.register(zoomStage)
             zoomSource.hub.register(zoomRibbon)
             zoomMeeting.ribbonWanted = { [weak self] in self?.isZoomRibbonLive ?? false }
+            // Sân khấu xếp người theo dáng khối Zoom trên LED, kể cả lúc đang kéo ở Chỉnh vị trí (Phuoc 2026-12-28).
+            zoomMeeting.stageCanvas = { [weak self] in
+                guard let show = self?.show, let content = self?.content else { return nil }
+                return SceneResolver().zoomStageCanvas(state: show.state, provider: content)
+            }
             // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
             captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
@@ -317,6 +350,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 } else {
                     self?.diagnostics.linkLost(.zoomBridge, device: "bridge")
                 }
+            }
+            zoomMeeting.onSendAudioStall = { [weak self] in
+                self?.diagnostics.record(DiagnosticEvent(at: Date(), code: .zoomAudioStalled))
             }
             captureSources.start(
                 hub: zoomSource.hub,
@@ -347,6 +383,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             self.engine = engine
             syncZoomRibbon()
             diagnostics.watchRenderStalls(engine.renderStalls)
+            engine.onSurfaceDrops = { [weak self] id, change in
+                Task { @MainActor in
+                    self?.diagnostics.surfaceDrops(change, output: Self.surfaceOutputName(id))
+                }
+            }
             watchAudioDevice()
             watchLibraryDrive()
             listen(to: engine)
@@ -512,7 +553,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             // Video, âm thanh chưa biết thời lượng hay rãnh tiếng (nhập từ trước): quét bù ở nền, ưu tiên thấp.
             Task(priority: .background) { [weak self] in await self?.probeMissingDurations() }
             content.startObserving { [weak self, weak show] change in
-                self?.mediaLocator.update(from: self?.library)
+                if self?.mediaLocator.update(from: self?.library) == true { self?.engine?.audioOffsetsDidChange() }
                 show?.send(.contentDidChange(ids: change.documentIDs))
                 self?.contentRevision &+= 1
                 self?.syncActivePlan()
@@ -555,6 +596,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             outputs.onMissingChange = { [weak self] missing in
                 self?.diagnostics.displaysMissingChanged(Set(missing.map(\.displayUUID)))
             }
+            outputs.onFlappingWait = { [weak self] seconds in
+                self?.diagnostics.onNotice?(
+                    UIText.s("Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.", "\(seconds)"))
+            }
+            outputs.onControlDisplayRestored = { [weak self] in
+                self?.diagnostics.onNotice?(
+                    String(localized: "macOS vừa ngắt màn điều khiển. Hệ thống đã bật lại, bạn dùng tiếp bình thường."))
+            }
             outputs.onBroadcastFrameChange = { [weak self] frame in
                 self?.settings.value.broadcastWindow.frame = frame
             }
@@ -581,6 +630,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let library else { return }
         // Bản sửa chưa lên màn ghi ra tệp nháp trước tiên, khi kho nháp (theo thư viện) còn: trước đây gọi sau khi đã
         // bỏ thư viện nên kho nháp rỗng, lần sửa trong 1 giây cuối mất khi thoát hay đổi thư viện (dò lỗi 25/12, E12).
+        flushLyrics()
         writeHeldDraft(waitUntilWritten: true)
         await lighting.libraryDidChange(root: nil)
         content?.stopObserving()
@@ -786,7 +836,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Gửi lệnh trình chiếu. Giao diện không gọi thẳng lõi dựng hình.
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
-        let result = show?.send(command)
+        let result = keepsLookWhileSending ? show?.sendKeepingLook(command) : show?.send(command)
         let rehearsal = show?.state.isRehearsal == true
         audioPlayer.setMuted(rehearsal)
         nodes.setAudioRehearsal(rehearsal)
@@ -846,6 +896,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.countdown.apply(to: &value)
         value.zoomRibbonStyle = settings.value.zoomRibbon
         value.livePlacements = livePlacementEditor.applyingDraft(to: settings.value.livePlacements)
+        value.layerMorph = Self.storedLayerMorph
+        // Đang kéo dở trong Chỉnh vị trí: lớp bám tay, không chờ nhịp morph.
+        value.placementDragging = livePlacementEditor.draft != nil
         return value
     }
 
@@ -917,6 +970,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         guard let root = library?.root, let volume, Self.isOnVolume(root, volume: volume) else { return }
         unmountedLibraryRoot = root
         warnings.libraryDriveMissing = root
+        diagnostics.linkLost(.libraryDrive, device: "library")  // TR.9 PR 7: vào sổ và Bảng Tình trạng
         logger.warning("Ổ chứa thư viện đã bị tháo")
     }
 
@@ -937,6 +991,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             guard let self, self.library === library else { return }
             self.unmountedLibraryRoot = nil
             self.warnings.libraryDriveMissing = nil
+            self.diagnostics.linkBack(.libraryDrive, device: "library")
             self.logger.info("Ổ chứa thư viện đã gắn lại, theo dõi lại")
             await library.restartWatching()
         }
@@ -962,13 +1017,15 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         audioOutputGuard.evaluate(wanted: settings.value.audioOutputDeviceID)
     }
 
-    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh (bấm Phát tiếp khi muốn), cảnh báo nhẹ. Không tự
-    /// chuyển sang loa máy; các lớp hình và phím điều khiển chạy như thường.
+    /// Thiết bị đã chọn vắng: tắt tiếng video, tạm dừng lớp Âm thanh, cảnh báo nhẹ. Không tự chuyển sang loa máy; các
+    /// lớp hình và phím điều khiển chạy như thường. Cắm lại thì lớp Âm thanh tự phát tiếp nếu bạn chưa đụng tới nó
+    /// (giả lập loa ảo 26/12: nhạc không tự trở lại).
     private func audioDeviceLost(_ uniqueID: String) {
         engine?.setAudioSilenced(true)
         audioPlayer.setSilenced(true)
         if let audio = show?.state.audio, !audio.isPaused {
             show?.send(.setAudioPaused(true))
+            audioPausedForDeviceLoss = show?.state.audio
         }
         // Sau khi đã tắt tiếng: rời thiết bị gộp (nếu có) rồi mới huỷ nó, để bộ phát không hỏng item (TK.1).
         clipRoute.deviceLost()
@@ -985,10 +1042,20 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         clipRoute.apply(device: uniqueID, pair: settings.value.clipAudioPair) { [weak self] in
             self?.engine?.setAudioSilenced(false)
             self?.audioPlayer.setSilenced(false)
+            self?.resumeAudioAfterDeviceLoss()
         }
         warnings.audioDeviceMissing = nil
         logger.info("Thiết bị âm thanh đã có lại, mở tiếng")
         diagnostics.audioDeviceRegained()
+    }
+
+    /// Lớp Âm thanh do mất loa mà tạm dừng, và vẫn y như lúc đó (bạn chưa phát tiếp, tua, đổi bài hay dừng): phát tiếp.
+    private func resumeAudioAfterDeviceLoss() {
+        defer { audioPausedForDeviceLoss = nil }
+        guard let paused = audioPausedForDeviceLoss, let audio = show?.state.audio, audio == paused, audio.isPaused
+        else { return }
+        logger.info("Loa đã có lại, lớp Âm thanh phát tiếp")
+        show?.send(.setAudioPaused(false))
     }
 
     /// Hệ thống chỉ có giao diện tối (Phuoc chốt 2026-11-28), không theo chế độ sáng của macOS.
@@ -1010,6 +1077,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Ghi mọi thứ xuống đĩa và dừng đầu ra (khi thoát).
     func shutdown() async {
+        // E16: chữ vừa gõ ở ô soạn lời còn chờ nhịp gộp (`lyricsTask`) vào bài trước khi thư viện ghi xuống đĩa.
+        flushLyrics()
         // Đóng tệp ghi hình trước khi gỡ nguồn hình, để tệp không mất phần cuối.
         await recording.stopForQuit()
         zoomMeeting.shutdown()
@@ -1130,6 +1199,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var (state, dropped) = snapshot.restoredState(provider: content, now: now)
         state.settings.advanceToNextItem = settings.value.advanceToNextItem
         state.settings.clearFadeDuration = Self.storedClearFade
+        state.settings.layerMorph = Self.storedLayerMorph
         logger.notice("Khôi phục buổi nhóm, bỏ \(dropped.count) mục không còn")
         recovery = RecoveryNotice(
             kind: .restored(hasAudio: state.audio != nil, droppedCount: dropped.count), savedAt: snapshot.savedAt,
@@ -1298,5 +1368,16 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             show?.send(.setLayerInput(layer, nil))
         }
         captureSources.remove(id)
+    }
+}
+
+extension AppEnvironment {
+    /// Tên đầu ra bề mặt cho lời báo bỏ khung.
+    static func surfaceOutputName(_ id: OutputID) -> String {
+        switch id {
+        case RecordingController.outputID: return String(localized: "Ghi hình")
+        case VirtualCameraController.outputID: return String(localized: "Hình gửi Zoom")
+        default: return String(localized: "Hình chia sẻ")
+        }
     }
 }

@@ -49,7 +49,7 @@ struct EditorStage: View {
                 await render(selected, width: size.width, canvas: canvas, live: draft != nil)
             }
         }
-        .padding(EdgeInsets(top: 24, leading: 32, bottom: 20, trailing: 32))
+        .padding(InspectorMetrics.margin)
         .background(Palette.bgStage)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Canvas"))

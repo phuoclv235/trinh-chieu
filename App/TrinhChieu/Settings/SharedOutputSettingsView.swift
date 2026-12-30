@@ -156,7 +156,7 @@ private struct SharedOutputCard: View {
                 statusLine
             }
             VStack(alignment: .leading, spacing: 12) {
-                field("Tên ở app nhận") {
+                field(String(localized: "Tên ở app nhận")) {
                     HStack(spacing: 8) {
                         TextField(text: $name) { Text("Tên ở app nhận") }
                             .textFieldStyle(.roundedBorder)
@@ -169,7 +169,7 @@ private struct SharedOutputCard: View {
                             .lineLimit(1)
                     }
                 }
-                field("Kiểu nền") {
+                field(String(localized: "Kiểu nền")) {
                     VStack(alignment: .leading, spacing: 6) {
                         Picker(selection: binding(\.fill)) {
                             ForEach(SharedOutputFill.allCases, id: \.self) { fill in
@@ -187,7 +187,7 @@ private struct SharedOutputCard: View {
                     }
                 }
                 HStack(alignment: .top, spacing: 12) {
-                    field("Lấy hình từ") {
+                    field(String(localized: "Lấy hình từ")) {
                         Picker(selection: binding(\.target)) {
                             ForEach(OutputTarget.allCases, id: \.self) { target in
                                 Text(verbatim: SharedOutputText.targetName(target)).tag(target)
@@ -197,7 +197,7 @@ private struct SharedOutputCard: View {
                         }
                         .labelsHidden()
                     }
-                    field("Cỡ") {
+                    field(String(localized: "Cỡ")) {
                         Picker(selection: binding(\.size)) {
                             ForEach(SharedOutputSettings.Size.allCases, id: \.self) { size in
                                 Text(verbatim: SharedOutputText.sizeName(size)).tag(size)
@@ -209,7 +209,7 @@ private struct SharedOutputCard: View {
                         .pickerStyle(.segmented)
                         .fixedSize()
                     }
-                    field("Nhịp") {
+                    field(String(localized: "Nhịp")) {
                         Picker(selection: binding(\.frameRate)) {
                             Text(verbatim: "30").tag(30)
                             Text(verbatim: "60").tag(60)

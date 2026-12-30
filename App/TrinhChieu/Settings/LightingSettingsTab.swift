@@ -227,9 +227,10 @@ enum LightingSettingsText {
                     "Đang bật: ô Đèn hiện ở màn Trực tiếp, Hệ thống gửi đèn qua dây USB-DMX. Tắt là đèn giữ nguyên cảnh cuối."
             )
             : String(
-                localized:
-                    "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. ")
-                + String(localized: "Bàn đèn cũ chạy như thường.")
+                localized: """
+                    Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. \
+                    Bàn đèn cũ chạy như thường.
+                    """)
     }
 
     /// Dòng mô tả của hàng "Dây USB-DMX".

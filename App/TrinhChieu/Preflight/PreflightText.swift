@@ -23,7 +23,7 @@ enum PreflightText {
         case .missingMedia, .missingMediaFile, .undecodableMedia, .softwareDecode: return "film"
         case .oversizedImage: return "photo"
         case .missingTranslation, .unresolvedReference: return "book"
-        case .missingTheme, .missingLook, .missingInput: return "rectangle.on.rectangle"
+        case .missingTheme, .missingLook, .missingInput, .missingAttachedLook: return "rectangle.on.rectangle"
         case .brokenItemAction: return "bolt.slash"
         case .overPlannedTime: return "clock"
         case .loopWithoutPlannedStart: return "repeat"
@@ -110,6 +110,11 @@ enum PreflightText {
                     localized:
                         "Cảnh đầu ra, nguồn vào, Thao tác nhanh, thiết bị ngoài hoặc Cảnh đèn không còn (hay lệnh nhả trỏ tới Cảnh đèn nền); hành động đó sẽ bị bỏ qua"
                 )
+            )
+        case .missingAttachedLook:
+            return (
+                UIText.s("%@ mục có Cảnh đi kèm đã xoá", "\(count)"),
+                String(localized: "Lên màn sẽ giữ Cảnh đang chiếu; gắn lại Cảnh khác cho bài hay media")
             )
         case .overPlannedTime:
             return (
@@ -295,7 +300,11 @@ enum PreflightText {
             let title =
                 count == 1
                 ? UIText.s("Máy con “%@” thiếu phông", "\(name)") : UIText.s("%@ máy con thiếu phông", "\(count)")
-            return (title, count == 1 ? UIText.s("%@. Cài tay trên máy con", "\(value)") : "Cài tay trên từng máy con")
+            return (
+                title,
+                count == 1
+                    ? UIText.s("%@. Cài tay trên máy con", "\(value)") : String(localized: "Cài tay trên từng máy con")
+            )
         case .farRoom:
             return farRoomLines(group.findings.map(PreflightExternalFinding.init))
         case .standbyOffline, .standbyVersion, .standbyMissingFiles, .standbyLibraryUnknown, .standbyNoAPIKey,
@@ -330,7 +339,7 @@ enum PreflightText {
         case .backupMissing:
             return (
                 String(localized: "Chương trình chưa có bản sao lưu mới"),
-                (group.findings.first?.subject ?? "") + String(localized: ". Bấm Sao lưu ngay ở Cài đặt › Sao lưu")
+                UIText.s("%@. Bấm Sao lưu ngay ở Cài đặt › Sao lưu", group.findings.first?.subject ?? "")
             )
         case .webPageAudioMissing:
             return (
@@ -340,8 +349,9 @@ enum PreflightText {
         case .ptzNoAnswer:
             return (
                 String(localized: "Camera PTZ không trả lời"),
-                (group.findings.first?.subject ?? "")
-                    + String(localized: ". Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị")
+                UIText.s(
+                    "%@. Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị",
+                    group.findings.first?.subject ?? "")
             )
         }
     }

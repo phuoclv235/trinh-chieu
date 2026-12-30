@@ -1633,38 +1633,6 @@
         }
       }
     },
-    "Choose a text box on the canvas to change its style.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chọn một ô chữ trên khung vẽ để đổi kiểu chữ."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a text box on the canvas to change its style."
-          }
-        }
-      }
-    },
-    "Choose an element on the canvas to change its position and size.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chọn một phần tử trên khung vẽ để đổi vị trí và cỡ."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an element on the canvas to change its position and size."
-          }
-        }
-      }
-    },
     "Choose an item in the service plan to see its slides here.": {
       "localizations": {
         "vi": {
@@ -2141,22 +2109,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close"
-          }
-        }
-      }
-    },
-    "Collapse lyrics": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thu gọn ô lời"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collapse lyrics"
           }
         }
       }
@@ -2881,22 +2833,6 @@
         }
       }
     },
-    "Edit here or on the canvas; both stay in sync": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit here or on the canvas; both stay in sync"
-          }
-        }
-      }
-    },
     "Edit lyrics": {
       "localizations": {
         "vi": {
@@ -3089,22 +3025,6 @@
         }
       }
     },
-    "Expand lyrics": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở ô lời"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expand lyrics"
-          }
-        }
-      }
-    },
     "Fade out the music": {
       "localizations": {
         "vi": {
@@ -3261,22 +3181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Follows the attached screen. For an irregular LED screen, type its real pixel size."
-          }
-        }
-      }
-    },
-    "Follows the theme slot": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theo ô của mẫu"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follows the theme slot"
           }
         }
       }
@@ -3681,22 +3585,6 @@
         }
       }
     },
-    "Import OpenLyrics, PDF, lyrics text": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhập OpenLyrics, PDF, văn bản lời"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import OpenLyrics, PDF, lyrics text"
-          }
-        }
-      }
-    },
     "Import a Bible translation in Settings to show verses.": {
       "localizations": {
         "vi": {
@@ -4077,22 +3965,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Layer a click sends media to"
-          }
-        }
-      }
-    },
-    "Layout": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bố cục"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout"
           }
         }
       }
@@ -4861,22 +4733,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "New song"
-          }
-        }
-      }
-    },
-    "New song (⌘N) or blank presentation": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bài hát mới (⌘N) hoặc bộ trình chiếu trống"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New song (⌘N) or blank presentation"
           }
         }
       }
@@ -7165,22 +7021,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Section type"
-          }
-        }
-      }
-    },
-    "Sections and slides": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đoạn và trang"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sections and slides"
           }
         }
       }
@@ -10418,13 +10258,13 @@
         }
       }
     },
-    "Clip/Ảnh": {
+    "Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image"
+            "value": "Clip"
           }
         }
       }
@@ -14862,13 +14702,13 @@
         }
       }
     },
-    "Xoá lớp Clip/Ảnh": {
+    "Xoá lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear Clip/Image layer"
+            "value": "Clear Clip layer"
           }
         }
       }
@@ -15419,17 +15259,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per song"
-          }
-        }
-      }
-    },
-    "Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Chữ › Lưu thành mẫu": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No text style yet: save one in the editor, Text tab › Save as template"
           }
         }
       }
@@ -16776,13 +16605,13 @@
         }
       }
     },
-    "Trên lớp Clip/Ảnh": {
+    "Trên lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the Clip/Image layer"
+            "value": "On the Clip layer"
           }
         }
       }
@@ -16996,13 +16825,13 @@
         }
       }
     },
-    "Bấm là lên Clip/Ảnh, phủ kín trên chữ, dưới Lớp phủ": {
+    "Bấm là lên Clip, phủ kín trên chữ, dưới Lớp phủ": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Press to send to Clip/Image, covering the text, under the Overlay"
+            "value": "Press to send to Clip, covering the text, under the Overlay"
           }
         }
       }
@@ -18063,13 +17892,13 @@
         }
       }
     },
-    "Lớp Clip/Ảnh (trên chữ)": {
+    "Lớp Clip (trên chữ)": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image layer (above text)"
+            "value": "Clip layer (above text)"
           }
         }
       }
@@ -19262,13 +19091,13 @@
         }
       }
     },
-    "Đổi lớp Clip/Ảnh thành": {
+    "Đổi lớp Clip thành": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change Clip/Image layer to"
+            "value": "Change Clip layer to"
           }
         }
       }
@@ -19460,13 +19289,13 @@
         }
       }
     },
-    "lớp Clip/Ảnh": {
+    "lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image layer"
+            "value": "Clip layer"
           }
         }
       }
@@ -22155,13 +21984,13 @@
         }
       }
     },
-    "Tạm dừng hoặc phát tiếp video lớp Clip/Ảnh": {
+    "Tạm dừng hoặc phát tiếp video lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause or resume the Clip/Image layer video"
+            "value": "Pause or resume the Clip layer video"
           }
         }
       }
@@ -25164,7 +24993,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Integer"
+            "value": "No."
           }
         }
       }
@@ -25972,17 +25801,6 @@
         }
       }
     },
-    "Tạo bài hát hoặc nội dung mới": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a new song or content"
-          }
-        }
-      }
-    },
     "Kệ thư viện": {
       "extractionState": "manual",
       "localizations": {
@@ -26188,28 +26006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paste lyrics, AI arranges bilingual"
-          }
-        }
-      }
-    },
-    "Thu nhỏ ô soạn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shrink the editing box"
-          }
-        }
-      }
-    },
-    "Phóng to ô soạn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enlarge the editing box"
           }
         }
       }
@@ -26654,13 +26450,13 @@
         }
       }
     },
-    "Đổi lớp Clip/Ảnh": {
+    "Đổi lớp Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change Clip/Image layer"
+            "value": "Change Clip layer"
           }
         }
       }
@@ -34332,13 +34128,13 @@
         }
       }
     },
-    "Clip/Ảnh · chỉ có một": {
+    "Clip · chỉ có một": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clip/Image · only one"
+            "value": "Clip · only one"
           }
         }
       }
@@ -34398,13 +34194,13 @@
         }
       }
     },
-    "chỗ của Clip/Ảnh khi chiếu": {
+    "chỗ của Clip khi chiếu": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "where Clip/Image goes when shown"
+            "value": "where Clip goes when shown"
           }
         }
       }
@@ -38930,13 +38726,13 @@
         }
       }
     },
-    "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh \\u{201C}RETURN\\u{201D}. Âm báo của macOS vẫn ra 1–2.": {
+    "Cặp kênh vào bàn trộn, ví dụ Wing USB 3–4 về kênh “RETURN”. Âm báo của macOS vẫn ra 1–2.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Channel pair into the mixer, for example Wing USB 3–4 to the \\u{201C}RETURN\\u{201D} channel. macOS alert sounds still go to 1–2."
+            "value": "Channel pair into the mixer, for example Wing USB 3–4 to the “RETURN” channel. macOS alert sounds still go to 1–2."
           }
         }
       }
@@ -39084,13 +38880,13 @@
         }
       }
     },
-    "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay.": {
+    "Áp cả cho F1. 0 là cắt ngay. Giữ ⇧ hoặc bấm lại khi đang mờ là cắt ngay.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "0 cuts instantly. Hold ⇧ with the clear key to cut once. F1 always cuts instantly."
+            "value": "Also applies to F1. 0 cuts instantly. Hold ⇧ or press again while fading to cut instantly."
           }
         }
       }
@@ -39953,13 +39749,13 @@
         }
       }
     },
-    "Lấy chung bộ thu \\u{201C}Tiếng gửi lên Zoom\\u{201D}: không phải cấu hình hai lần.": {
+    "Lấy chung bộ thu “Tiếng gửi lên Zoom”: không phải cấu hình hai lần.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Share the \\u{201C}Audio sent to Zoom\\u{201D} input: no need to configure twice."
+            "value": "Share the “Audio sent to Zoom” input: no need to configure twice."
           }
         }
       }
@@ -60182,13 +59978,13 @@
         }
       }
     },
-    "Cắt Clip/Ảnh ngay": {
+    "Cắt Clip ngay": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cut Clip/Image now"
+            "value": "Cut Clip now"
           }
         }
       }
@@ -61436,13 +61232,13 @@
         }
       }
     },
-    "Xoá Clip/Ảnh": {
+    "Xoá Clip": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear Clip/Image"
+            "value": "Clear Clip"
           }
         }
       }
@@ -64775,7 +64571,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lyric sheet"
+            "value": "Lyrics sheet"
           }
         }
       }
@@ -70925,6 +70721,5047 @@
           "stringUnit": {
             "state": "translated",
             "value": "Length %@"
+          }
+        }
+      }
+    },
+    " Mật mã phòng Zoom không nằm trong tệp cấu hình: ở máy mới, bạn nhập lại mật mã trong Zoom › Phòng đã lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Zoom meeting passcodes are not included in the settings file: on the new Mac, enter the passcodes again under Zoom › Saved meetings."
+          }
+        }
+      }
+    },
+    "Mã tải gói Cầu nối Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Bridge package download token"
+          }
+        }
+      }
+    },
+    "Cảnh này chưa có vùng cho nguồn Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Look has no region for the Zoom source"
+          }
+        }
+      }
+    },
+    "Hệ thống chỉ cập nhật vùng Cảnh đã có. Bạn mở trình soạn Cảnh, thêm vùng cho nguồn đang ở lớp Zoom rồi bấm Lưu vào Cảnh lại. Vị trí trực tiếp vẫn giữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app only updates regions the Look already has. Open the Look editor, add a region for the source on the Zoom layer, then choose Save to Look again. The live position is kept."
+          }
+        }
+      }
+    },
+    "Tệp %@ có %@ trang, quá %@ trang Hệ thống nhập một lần; bạn tách tệp rồi nhập từng phần.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has %2$@ pages, more than the %3$@ pages the app can import at once. Split the file and import it in parts."
+          }
+        }
+      }
+    },
+    "Bảng bấm nhanh đã đủ %@ ô. Gỡ bớt một ô rồi ghim lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quick board already has %@ cells. Remove one, then pin again."
+          }
+        }
+      }
+    },
+    "Hiện phụ đề dịch trên %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show translated captions on %@"
+          }
+        }
+      }
+    },
+    "Ẩn phụ đề dịch trên %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide translated captions on %@"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa hiểu giờ “%@”. Gõ giờ và phút, ví dụ 8:50.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn’t read the time “%@”. Type hours and minutes, for example 8:50."
+          }
+        }
+      }
+    },
+    "Mã phòng và mật khẩu đã cất của phòng này mất khỏi máy. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The saved meeting ID and passcode for this room are removed from this Mac. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Mở lưới trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open slide grid"
+          }
+        }
+      }
+    },
+    "Nguồn đang lên màn: xoá thì hình rời màn ngay. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This source is live: deleting it takes the picture off screen right away. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Sân khấu đang chiếu không đổi. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The stage on screen stays as it is. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Thiết lập của nguồn mất hẳn, không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source’s settings are removed for good. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Vị trí nhớ và ảnh của nó mất khỏi Hệ thống. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preset and its picture are removed from the system. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Xoá bố cục “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete layout “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá camera “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete camera “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá kiểu “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete style “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá nguồn “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete source “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá phòng “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete room “%@”?"
+          }
+        }
+      }
+    },
+    "Xoá vị trí “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete preset “%@”?"
+          }
+        }
+      }
+    },
+    "Đã tạo vòng %@ trang; bỏ %@ media cuối vì vòng tối đa %@ trang.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created a %@-slide loop; left out the last %@ media because a loop holds at most %@ slides."
+          }
+        }
+      }
+    },
+    "Để trống thì LED không hiện chữ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to show no text on the LED"
+          }
+        }
+      }
+    },
+    "Đồng hồ đang dùng kiểu này về kiểu mặc định. Không hoàn tác được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clocks using this style go back to the default style. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Mẫu này đã bị xoá ở nơi khác. Bấm “Lưu thành mẫu mới” để giữ thay đổi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This template was deleted elsewhere. Click “Save as new template” to keep your changes."
+          }
+        }
+      }
+    },
+    "Kiểm dây và nguồn của ổ, hay mạng tới NAS; gắn lại là Hệ thống tự theo dõi thư viện tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the drive's cable and power, or the network to the NAS; reconnect it and the System keeps watching the library."
+          }
+        }
+      }
+    },
+    "Kiểm Wi-Fi hay dây mạng; có mạng lại là các dịch vụ tự nối lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Wi-Fi or the network cable; when the network is back, services reconnect on their own."
+          }
+        }
+      }
+    },
+    "Kiểm máy con còn mở app và cùng mạng; nối lại là máy con tự đồng bộ tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check that the node still has the app open and is on the same network; once reconnected, it syncs again on its own."
+          }
+        }
+      }
+    },
+    "Hệ thống đang chờ Cầu nối Zoom chạy lại; vẫn vắng thì mở Bảng Zoom để kiểm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The System is waiting for the Zoom Bridge to restart; if it stays missing, open the Zoom board to check."
+          }
+        }
+      }
+    },
+    "macOS vừa ngắt màn điều khiển. Hệ thống đã bật lại, bạn dùng tiếp bình thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS just disconnected the control screen. The System turned it back on, so you can carry on as usual."
+          }
+        }
+      }
+    },
+    "Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen is unstable: the System waits %@ seconds for it to settle before attaching it again."
+          }
+        }
+      }
+    },
+    "Hình chia sẻ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shared output"
+          }
+        }
+      }
+    },
+    "%@ đang bỏ khung vì bên nhận chậm; màn LED không ảnh hưởng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is dropping frames because the receiver is slow; the LED screen is not affected."
+          }
+        }
+      }
+    },
+    "Dán lời tiếng Việt vào đây. Hệ thống nhận ra Câu, Điệp khúc, Kết; không có nhãn thì chia theo khoảng trống giữa các đoạn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the Vietnamese lyrics here. The system recognizes Verse, Chorus, Ending; without labels, it splits on blank lines between sections."
+          }
+        }
+      }
+    },
+    "Dán lời vào đây. Lời tiếng Anh ở cuối mỗi đoạn, hoặc sau một dòng chỉ có //, là lời dịch của đoạn đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the lyrics here. English lyrics at the end of each section, or after a line with only //, are that section's translation."
+          }
+        }
+      }
+    },
+    "Gửi lời Việt và Anh cho AI (Claude Sonnet 5.5) để ngắt câu và ghép từng cặp. Kết quả vẫn là bản nháp. Lời bạn dán sẽ được gửi tới dịch vụ AI của Anthropic.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the Vietnamese and English lyrics to AI (Claude Sonnet 5.5) to break lines and pair them. The result is still a draft. The lyrics you paste will be sent to Anthropic's AI service."
+          }
+        }
+      }
+    },
+    "Dán chương trình vào đây: giờ, tên mục, thánh ca số mấy, Kinh Thánh đoạn nào, người phụ trách. Mỗi mục một dòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the service plan here: time, item name, hymn number, Scripture passage, person in charge. One item per line."
+          }
+        }
+      }
+    },
+    "Giữ bản nháp thì lần mở bài này sau, Hệ thống khôi phục đúng chỗ bạn đang sửa. Hội chúng vẫn thấy bản đang chiếu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the draft and next time you open this song, the system restores exactly where you were editing. The congregation still sees the version on screen."
+          }
+        }
+      }
+    },
+    "Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng thường ngày ở buổi nhóm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The theme's text sits over the background running on the Background layer (video, image) without covering it. This is the everyday setup for services."
+          }
+        }
+      }
+    },
+    "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\nNgài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đức Giê-hô-va là Đấng chăn giữ tôi;\nTôi sẽ chẳng thiếu thốn gì.\nNgài khiến tôi an nghỉ nơi đồng cỏ xanh tươi,\nDẫn tôi đến mé nước bình tịnh."
+          }
+        }
+      }
+    },
+    "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vì tôi chắc rằng bất kỳ sự chết, sự sống, các thiên sứ, các kẻ cầm quyền, việc bây giờ, việc hầu đến, quyền phép, bề cao, hay là bề sâu, hoặc một vật nào, chẳng có thể phân rẽ chúng ta khỏi sự yêu thương mà Đức Chúa Trời đã chứng cho chúng ta trong Đức Chúa Jêsus Christ, là Chúa chúng ta."
+          }
+        }
+      }
+    },
+    "Tệp có thể chưa chép xong hoặc bị hỏng khi gửi. Bạn nhờ người gửi xuất lại gói, hoặc chép lại từ ổ USB.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file may not have finished copying or was damaged in transit. Ask the sender to export the bundle again, or copy it again from the USB drive."
+          }
+        }
+      }
+    },
+    "Giữ cả hai: bản trong gói thêm “(bản sao)”. Thay: bản cũ vào Thùng rác của thư viện, lấy lại được trong 30 ngày.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep both: the bundle's copy gets “(copy)”. Replace: the old one goes to the library Trash, recoverable for 30 days."
+          }
+        }
+      }
+    },
+    "Camera bật Luôn sẵn sàng chạy suốt khi Hệ thống mở; camera khác và nguồn bắt hình chỉ chạy khi có trong cảnh đang lên (màn LED, hình gửi Zoom, bản ghi, xem trước) · camera không tính vào 2 nguồn bắt hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A camera set to Always ready runs whenever the system is open; other cameras and capture sources only run while in a look live (LED wall, picture sent to Zoom, recording, preview) · cameras do not count toward the 2 capture sources"
+          }
+        }
+      }
+    },
+    "Bật Tập dượt rồi chiếu mục: chỉ khung xem trước đổi, Màn LED giữ nguyên, nhạc không phát. Tắt Tập dượt để quay lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Rehearsal, then show the item: only the preview changes, the LED wall stays as is, music does not play. Turn off Rehearsal to go back."
+          }
+        }
+      }
+    },
+    "Chỉ trả những thứ mục này đã đổi, và không trả thứ bạn đã tự tay đổi trong lúc mục đang chiếu hay thứ mục kế tiếp tự đặt. Nhạc luôn mờ dần. Đồng hồ không trả. Đèn: trả cảnh nền cũ (nếu mục kế tiếp không đặt cảnh nền), nhả cảnh chồng mà mục đã bật.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only restores what this item changed, and not what you changed by hand while the item was showing or what the next item sets itself. Music always fades out. Timers are not restored. Lights: restore the previous base cue (if the next item does not set one), release the stacked cues the item turned on."
+          }
+        }
+      }
+    },
+    "Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. Bạn sửa vòng sau như sửa một bài bình thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system builds a self-looping presentation from the media you chose, one slide per media. Later you edit the loop like a normal song."
+          }
+        }
+      }
+    },
+    "Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. Không có gì tự đổi trên màn LED. (mặc định)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The loop keeps running, the timer stops at 00:00, and the control screen shows a warning. Nothing changes on the LED wall automatically. (default)"
+          }
+        }
+      }
+    },
+    "Dán Client ID và Client Secret của ứng dụng Meeting SDK trên Zoom Marketplace. Hệ thống cất vào Keychain của máy này, không ghi ra tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the Client ID and Client Secret of the Meeting SDK app on Zoom Marketplace. The system stores them in this Mac's Keychain, never in a file."
+          }
+        }
+      }
+    },
+    "Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, không soạn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only replays the host's picture on screens plugged into this Mac, like a lobby TV. No library, no editing."
+          }
+        }
+      }
+    },
+    "Máy Mac khác trong cùng mạng nội bộ chạy Hệ thống ở Chế độ máy con, nhận cảnh từ máy này và tự dựng hình ra màn của nó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other Macs on the same local network run the system in Node mode, receive looks from this Mac and render the picture to their own screens"
+          }
+        }
+      }
+    },
+    "Tắt: chỉ chép media của chương trình đang mở, Bảng bấm nhanh và thứ đang lên màn. Khi LIVE bật, mỗi lúc chỉ chép một tệp, chậm lại để không tranh với buổi nhóm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: only copies media of the open service plan, the Quick board and what is live. While LIVE is on, it copies one file at a time, slowed down so it doesn't compete with the service"
+          }
+        }
+      }
+    },
+    "Ghép thêm máy: mở Hệ thống trên máy Mac kia, chọn Chế độ máy con. Yêu cầu ghép hiện ở đầu trang này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair another Mac: open the system on that Mac and choose Node mode. Pairing requests appear at the top of this page."
+          }
+        }
+      }
+    },
+    "Máy con là một máy Mac khác trong cùng mạng, chiếu lại Đầu ra chính, Cửa sổ phát hoặc Màn hình nhắc ra màn cắm vào nó: tivi ở sảnh, máy chiếu phòng phụ, màn nhắc cuối hội trường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A node is another Mac on the same network that replays the Main output, Broadcast window or Stage display to the screen plugged into it: lobby TV, overflow room projector, stage display at the back of the hall."
+          }
+        }
+      }
+    },
+    "Chép mã này vào Companion (mô đun Generic HTTP, tiêu đề Authorization: Bearer …). Mã chỉ hiện một lần; mất thì gỡ và tạo mã mới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy this code into Companion (Generic HTTP module, header Authorization: Bearer …). The code is shown only once; if lost, remove it and create a new one."
+          }
+        }
+      }
+    },
+    " Kiểm thiết bị đã bật (máy chiếu: “Network standby”), đúng địa chỉ, cùng mạng với máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Check that the device is on (projector: “Network standby”), the address is right and it's on the same network as this Mac."
+          }
+        }
+      }
+    },
+    "Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, dưới vài nghìn đồng mỗi buổi. Thẻ gợi ý ghi nhãn \"Diễn ý\". Có hiệu lực từ lần Bật nghe kế tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only lines that hint at Scripture are sent to Claude to guess the verse, at most 120 times an hour, a few thousand đồng per service at most. Suggestion cards are labeled \"Paraphrase\". Takes effect from the next time listening starts."
+          }
+        }
+      }
+    },
+    "Đang tắt: Hệ thống không mở dây USB-DMX, không gửi gì ra đèn, màn Trực tiếp không có ô Đèn. Bàn đèn cũ chạy như thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: the system doesn't open the USB-DMX cable, sends nothing to the lights, and the Live screen has no Lights panel. The old lighting console works as usual."
+          }
+        }
+      }
+    },
+    "Cần chỉ điều khiển khi đã kéo qua mức đang có, để vừa chạm cần thì đèn không nháy. Một CC chỉ làm một việc: CC đã gán cho cần thì không gán làm nút được nữa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faders only take control once moved past the current level, so touching a fader doesn't flash the lights. One CC does one job: a CC assigned to a fader can't also be a button."
+          }
+        }
+      }
+    },
+    "Kéo bốn chấm trắng cho khớp mép màn thật. Chọn một góc rồi dùng ← → ↑ ↓ dịch 1 điểm ảnh, giữ ⇧ dịch 10.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the four white dots to match the real screen's edges. Select a corner and use ← → ↑ ↓ to move 1 pixel, hold ⇧ to move 10."
+          }
+        }
+      }
+    },
+    "Bật Ảnh thử Lưới sẽ thay hình đang chiếu cho tới khi bạn bấm Xong. Có thể chỉnh mà không hiện ảnh thử, nhưng khó khớp mép hơn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning on the Grid test pattern replaces the live picture until you press Done. You can adjust without the test pattern, but matching the edges is harder."
+          }
+        }
+      }
+    },
+    "Nút LIVE gỡ màn LED khỏi Đầu ra chính. Bật ô này: giữ một cửa sổ đen trên màn LED. Tắt (mặc định): trả hẳn màn cho macOS để đưa cửa sổ khác lên.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The LIVE button detaches the LED wall from the Main output. Turn this on: keep a black window on the LED wall. Off (default): hand the screen back to macOS so other windows can go there."
+          }
+        }
+      }
+    },
+    "Màn chắn giữ khung cuối trên màn LED và màn hình nhắc, rồi mở lại Hệ thống về đúng trang. Tắt nếu Màn chắn trục trặc: Hệ thống sập thì màn đầu ra về nền máy Mac như trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shield screen holds the last frame on the LED wall and stage display, then reopens the system to the same slide. Turn off if the shield screen misbehaves: if the system crashes, the output screens go back to the Mac desktop as before."
+          }
+        }
+      }
+    },
+    "Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, không cần cài ứng dụng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phones and tablets on the same Wi-Fi open the control page in a browser, no need to install an app"
+          }
+        }
+      }
+    },
+    "Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi có mạng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The presentation Mac isn't on a network. The presentation keeps running normally; phones reconnect automatically when the network returns."
+          }
+        }
+      }
+    },
+    "mật khẩu sẽ đọc được khoá API: bạn giữ hai thứ này ở hai nơi khác nhau. Quên mật khẩu thì không mở lại được tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the password can read the API keys: keep the two in different places. If you forget the password the file can't be opened again."
+          }
+        }
+      }
+    },
+    "Tệp gồm khoá API, bối cảnh buổi nhóm, thiết lập phiên dịch, Zoom và Cửa sổ phát, mẫu chữ. Tệp được mã hoá bằng mật khẩu bạn đặt dưới đây; máy mới cần đúng mật khẩu này để nhập.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file contains API keys, service context, interpretation settings, Zoom and Broadcast window, text styles. The file is encrypted with the password you set below; the new Mac needs this exact password to import."
+          }
+        }
+      }
+    },
+    "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a key to change it, “+” to add another key, “Assign button” to assign a MIDI button or OSC address. Menu keys like ⌘L, ⌘R stay fixed; add extra keys for them in the Status group."
+          }
+        }
+      }
+    },
+    "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp tạm trống vì bản xem trước chỉ hiện ở một chỗ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved on this Mac, the service plan file is not changed. While this panel is open, the Stage display panel on the Live screen is temporarily empty because the preview can only show in one place."
+          }
+        }
+      }
+    },
+    "macOS đang hỏi quyền đọc khoá trong Keychain. Zoom, phiên dịch tạm chờ; bấm Luôn cho phép trong hộp hỏi để chạy tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is asking for permission to read a key in the Keychain. Zoom and interpretation are waiting; click Always Allow in the prompt to continue."
+          }
+        }
+      }
+    },
+    "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại bản trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API keys stay as they are. If the new version converted files to a new format, the old copy of each file sits next to it with a .bak extension.\n\nNext check, the new version will be offered again: press \"Skip this version\" if you want to stay on the previous version."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa mở được cổng %@ để nhận trả về của Zoom (có thể ứng dụng khác đang dùng). Thử lại sau ít giây.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system couldn't open port %@ to receive Zoom's redirect (another app may be using it). Try again in a few seconds."
+          }
+        }
+      }
+    },
+    "trạng thái %@ · %@ người dự · tiêu điểm %@ · ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "status %@ · %@ attendees · spotlight %@ · "
+          }
+        }
+      }
+    },
+    "%@ vào thùng rác 30 ngày. Bài hát, Kinh Thánh, media vẫn còn trong thư viện. Bấm ⌘Z ngay sau đó để lấy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to the trash for 30 days. Songs, Scripture and media stay in the library. Press ⌘Z right after to bring it back."
+          }
+        }
+      }
+    },
+    "tối đa %@ camera · 2 nguồn bắt hình cùng lúc · %@ camera%@ · %@ nguồn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to %@ cameras · 2 capture sources at once · %@ cameras%@ · %@ sources"
+          }
+        }
+      }
+    },
+    "%@ bài hoặc mục chương trình đang dùng mẫu này. Chọn mẫu thay cho chúng. Bấm Hoàn tác ngay sau đó để lấy lại cả mẫu lẫn mẫu cũ của các bài.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ songs or plan items use this theme. Choose a theme to replace it. Press Undo right after to bring back both the theme and the songs' previous themes."
+          }
+        }
+      }
+    },
+    "Đã lưu Kênh %@, loa này chỉ có %@ kênh: đang phát ra 1–2. Cắm lại bàn trộn là tự về %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved Channel %@, this speaker has only %@ channels: playing on 1–2. Plug the mixer back in and it returns to %@ automatically."
+          }
+        }
+      }
+    },
+    "Đã ghi %@ mục. Cấu hình cũ được sao lưu (cùng mật khẩu vừa nhập) ở “%@”; mở tệp đó bằng Nhập cấu hình để trả lại như cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wrote %@ items. The old settings were backed up (with the password just entered) at “%@”; open that file with Import settings to put things back as they were."
+          }
+        }
+      }
+    },
+    "Xuất lúc %@. Tick nhóm muốn ghi; nhóm không tick giữ nguyên trên máy này. Cấu hình hiện tại được sao lưu trước khi ghi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported at %@. Tick the groups to write; unticked groups stay as they are on this Mac. The current settings are backed up before writing."
+          }
+        }
+      }
+    },
+    "Cổng OSC%@ không mở được (%@). Có thể ứng dụng khác đang dùng cổng này. Đổi sang cổng khác ở Cài đặt › Thiết bị. Trình chiếu vẫn chạy bình thường.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OSC port%@ couldn't be opened (%@). Another app may be using this port. Switch to another port in Settings › Devices. The presentation keeps running normally."
+          }
+        }
+      }
+    },
+    "Cầu nối Chính mất kết nối. LED giữ khung cuối, đang nối lại lần %@. Phần còn lại vẫn chạy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The main bridge lost connection. The LED holds the last frame, reconnecting, attempt %@. The rest keeps running."
+          }
+        }
+      }
+    },
+    "Đã tới giờ nhóm (%@). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. Bấm mục kế khi bạn sẵn sàng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service time (%@). The pre-service loop is still running, the LED screen hasn't changed. Press the next item when you are ready."
+          }
+        }
+      }
+    },
+    "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy việc nào. Esc huỷ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press a button, key or fader on the plugged-in MIDI controller%@. This press doesn't run any action. Esc cancels."
+          }
+        }
+      }
+    },
+    "%@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). Chọn địa chỉ khác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ belongs to the fixed address table /trinhchieu/… (already in use). Choose another address."
+          }
+        }
+      }
+    },
+    "Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn gỡ?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removing %@ leaves “Next page” without a wireless clicker key (→, PageDown). Remove anyway?"
+          }
+        }
+      }
+    },
+    "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy “%@” thay vì việc này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned %@. When the Stage board is open, key %@ runs “%@” instead of this."
+          }
+        }
+      }
+    },
+    "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn giữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned %@%@. The button only works while %@ is plugged in; it stays assigned after you unplug and plug it back in."
+          }
+        }
+      }
+    },
+    "Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; việc không an toàn cho remote sẽ bị bỏ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned OSC address %@. Runs when Receive OSC commands is on in Settings › Devices; actions that aren't safe for remote will be dropped."
+          }
+        }
+      }
+    },
+    "Đã đủ %@ vùng. Xoá bớt một vùng để thêm vùng mới. Giới hạn này giữ cho màn LED 4K chạy đều khi Zoom đang mở.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already %@ regions. Delete one to add a new region. This limit keeps the 4K LED screen running smoothly while Zoom is open."
+          }
+        }
+      }
+    },
+    "Ảnh thử %@ sẽ thay hình trên LED cho tới khi bạn tắt. Hội chúng sẽ thấy ảnh thử. Trình chiếu vẫn chạy bên dưới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test image %@ will replace the picture on the LED until you turn it off. The congregation will see the test image. The presentation keeps running underneath."
+          }
+        }
+      }
+    },
+    "%@. Bấm Sao lưu ngay ở Cài đặt › Sao lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Press Back up now in Settings › Backup"
+          }
+        }
+      }
+    },
+    "%@. Kiểm dây mạng và nguồn camera, rồi bấm Gửi thử ở Cài đặt › Thiết bị": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Check the camera's network cable and power, then click Send test in Settings › Devices"
+          }
+        }
+      }
+    },
+    "đã %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ elapsed"
+          }
+        }
+      }
+    },
+    "quá %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ over"
+          }
+        }
+      }
+    },
+    "Mốc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marker %@"
+          }
+        }
+      }
+    },
+    "Chỗ sáng nhất của nền chỉ đạt tương phản %@:1 với chữ trắng (cần 4,5:1). Tăng Độ tối hay chọn màu trầm hơn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The brightest part of the background only reaches %@:1 contrast against white text (4.5:1 needed). Increase Darkness or pick a deeper color."
+          }
+        }
+      }
+    },
+    "Gỡ Dải Zoom khỏi LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the Zoom strip from the LED: a row of attendee tiles under the LED wall, slide text moves up (⌃⌘U)"
+          }
+        }
+      }
+    },
+    "Đưa Dải Zoom lên LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the Zoom strip on the LED: a row of attendee tiles under the LED wall, slide text moves up (⌃⌘U)"
+          }
+        }
+      }
+    },
+    "Sớm %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ early"
+          }
+        }
+      }
+    },
+    "Trễ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ late"
+          }
+        }
+      }
+    },
+    "%@ (tự chọn)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (automatic)"
+          }
+        }
+      }
+    },
+    "%@. ⌥L bật tắt Lặp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. ⌥L toggles Loop"
+          }
+        }
+      }
+    },
+    "Hệ thống đã đưa về khung đầy để màn không mất hình. Kéo lại từng góc, mỗi lần một ít.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system reset to the full frame so the screen keeps its picture. Drag each corner again, a little at a time."
+          }
+        }
+      }
+    },
+    "Cảnh vào thùng rác của thư viện, lấy lại được. Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The look goes to the library trash and can be restored. The LED screen switches to \"Full screen\" if it is using this look."
+          }
+        }
+      }
+    },
+    "Bản nháp lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft from %@"
+          }
+        }
+      }
+    },
+    "%@ đang chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ running"
+          }
+        }
+      }
+    },
+    "Thay đổi áp cho %@ bài đang dùng mẫu này và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định. Trang đang lên màn đổi theo ngay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes apply to the %@ songs using this theme and to every new song and Scripture passage that uses the default theme. The slide on screen updates right away."
+          }
+        }
+      }
+    },
+    "Thay đổi áp cho %@ bài đang dùng mẫu này. Trang đang lên màn đổi theo ngay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes apply to the %@ songs using this theme. The slide on screen updates right away."
+          }
+        }
+      }
+    },
+    " Còn %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " %@ left."
+          }
+        }
+      }
+    },
+    "Khách tự khai tên “%@”, bản %@. Chạy trên chính máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest named themself “%@”, version %@. Running on this Mac."
+          }
+        }
+      }
+    },
+    "Khách tự khai tên “%@”. Chạy trên chính máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guest named themself “%@”. Running on this Mac."
+          }
+        }
+      }
+    },
+    "tệp nặng %@ MB, quá giới hạn %@ MB của nhập tài liệu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file is %@ MB, over the %@ MB import limit"
+          }
+        }
+      }
+    },
+    "Tờ lời · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics sheet · %@"
+          }
+        }
+      }
+    },
+    "Tờ lời cả chương trình · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics sheet of the whole service plan · %@"
+          }
+        }
+      }
+    },
+    "Tờ chương trình · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service plan sheet · %@"
+          }
+        }
+      }
+    },
+    "Ảnh các trang · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide images · %@"
+          }
+        }
+      }
+    },
+    "Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick Board"
+          }
+        }
+      }
+    },
+    "Bố cục Sân khấu đã lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved stage layouts"
+          }
+        }
+      }
+    },
+    "Thẻ to hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger cards"
+          }
+        }
+      }
+    },
+    "Chương trình mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New service plan"
+          }
+        }
+      }
+    },
+    "Đổi %@ thành %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn đổi?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing %@ to %@ leaves “Next slide” without a wireless clicker key (→, PageDown). Change anyway?"
+          }
+        }
+      }
+    },
+    "Đổi phím": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change key"
+          }
+        }
+      }
+    },
+    "Tài khoản này không ghi được vào thư mục %@. Đăng nhập tài khoản quản trị rồi thử lại, hoặc tải bản cũ ở trang Mọi bản phát hành.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account can’t write to the folder %@. Sign in with an administrator account and try again, or download the old version from the All releases page."
+          }
+        }
+      }
+    },
+    "Chưa quay về được bản trước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t go back to the previous version"
+          }
+        }
+      }
+    },
+    "Lần trước Hệ thống không thay được bản đang cài nên vẫn chạy bản mới. Hãy tải bản cũ ở trang Mọi bản phát hành.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time the app couldn’t replace the installed version, so the new version is still running. Download the old version from the All releases page."
+          }
+        }
+      }
+    },
+    "%@ cũng là phím của lệnh menu “%@”: bấm phím này chạy việc của dòng này, lệnh menu không chạy. Bấm để đổi phím.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is also the shortcut for the menu command “%@”: pressing it runs this row’s action, not the menu command. Click to change the key."
+          }
+        }
+      }
+    },
+    "Chọn chế độ chạy ở cửa sổ chính trước, rồi mở lại Cài đặt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose how to run in the main window first, then open Settings again."
+          }
+        }
+      }
+    },
+    "Sang trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change slide"
+          }
+        }
+      }
+    },
+    "Khung Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media panel"
+          }
+        }
+      }
+    },
+    "Đang ghi hình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording is in progress."
+          }
+        }
+      }
+    },
+    "Gỡ “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove “%@”?"
+          }
+        }
+      }
+    },
+    "Mã ghép %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pairing code %@"
+          }
+        }
+      }
+    },
+    "Lần cuối: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seen: %@"
+          }
+        }
+      }
+    },
+    "Sửa mẫu: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit theme: %@"
+          }
+        }
+      }
+    },
+    "Lưu mẫu “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save theme “%@”?"
+          }
+        }
+      }
+    },
+    "Số nguyên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integer"
+          }
+        }
+      }
+    },
+    "Mới nhập hôm qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported yesterday"
+          }
+        }
+      }
+    },
+    "1 cột": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 column"
+          }
+        }
+      }
+    },
+    "2 cột": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 columns"
+          }
+        }
+      }
+    },
+    "Hoàn tác %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo %@"
+          }
+        }
+      }
+    },
+    "Làm lại %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo %@"
+          }
+        }
+      }
+    },
+    "Xoá khỏi thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete from library"
+          }
+        }
+      }
+    },
+    "Xoá mẫu chương trình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete plan template"
+          }
+        }
+      }
+    },
+    "Xoá danh sách phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete playlist"
+          }
+        }
+      }
+    },
+    "Chuyển ngăn media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move media"
+          }
+        }
+      }
+    },
+    "Xoá media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete media"
+          }
+        }
+      }
+    },
+    "Sửa trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit slide"
+          }
+        }
+      }
+    },
+    "Sửa chương trình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit service plan"
+          }
+        }
+      }
+    },
+    "Cảnh đi kèm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look"
+          }
+        }
+      }
+    },
+    "%@ mục có Cảnh đi kèm đã xoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ items have a deleted attached look"
+          }
+        }
+      }
+    },
+    "Lên màn sẽ giữ Cảnh đang chiếu; gắn lại Cảnh khác cho bài hay media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Going live keeps the current look; attach another look to the song or media"
+          }
+        }
+      }
+    },
+    "Cảnh đi kèm: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look: %@"
+          }
+        }
+      }
+    },
+    "Không có Cảnh đi kèm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No attached look"
+          }
+        }
+      }
+    },
+    "Chiếu lần này, giữ Cảnh đang có": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show this time, keep the current look"
+          }
+        }
+      }
+    },
+    "Chưa ghi được Cảnh đi kèm, thư viện chưa đổi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save the attached look. The library hasn't changed."
+          }
+        }
+      }
+    },
+    "Đã giữ Cảnh đi kèm ở bản nháp. Mở Soạn thảo để Áp dụng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look kept in the draft. Open the editor to apply it."
+          }
+        }
+      }
+    },
+    "Đổi Cảnh khi vào trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch look on this slide"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho cả bài": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to the whole song"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho cả bộ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to the whole deck"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho clip này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to this clip"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho video này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to this video"
+          }
+        }
+      }
+    },
+    "Gắn Cảnh “%@” cho ảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach look “%@” to this image"
+          }
+        }
+      }
+    },
+    "Gắn %@ mục vào Cảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach %@ items to this look"
+          }
+        }
+      }
+    },
+    "Gắn vào Cảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attach to this look"
+          }
+        }
+      }
+    },
+    "Đã gỡ Cảnh đi kèm của %@ mục": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the attached look from %@ items"
+          }
+        }
+      }
+    },
+    "Đã gỡ Cảnh đi kèm của %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the attached look from %@"
+          }
+        }
+      }
+    },
+    "Đã gắn Cảnh “%@”. Áp dụng từ lần chiếu sau.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look “%@”. It applies the next time this is shown."
+          }
+        }
+      }
+    },
+    "Đã gắn %@ mục vào Cảnh “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached %@ items to look “%@”"
+          }
+        }
+      }
+    },
+    "Đã gắn Cảnh “%@” cho %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached look “%@” to %@"
+          }
+        }
+      }
+    },
+    "bài %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "song %@"
+          }
+        }
+      }
+    },
+    "bộ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deck %@"
+          }
+        }
+      }
+    },
+    "clip %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clip %@"
+          }
+        }
+      }
+    },
+    "video %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "video %@"
+          }
+        }
+      }
+    },
+    "ảnh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "image %@"
+          }
+        }
+      }
+    },
+    "Đang là Cảnh đi kèm của: %@. Các mục này sẽ giữ Cảnh đang có khi lên màn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attached to: %@. These items will keep the current look when shown."
+          }
+        }
+      }
+    },
+    "Đổi Cảnh ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch now"
+          }
+        }
+      }
+    },
+    "Màn LED đổi sang Cảnh này ngay bây giờ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch the LED screen to this look now"
+          }
+        }
+      }
+    },
+    "Màn LED sẽ trả về Cảnh này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The LED screen will return to this look"
+          }
+        }
+      }
+    },
+    "Ngoài khối Zoom trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside the Zoom block on the LED"
+          }
+        }
+      }
+    },
+    "Khối đang ở chỗ gốc của Cảnh %@. Kéo khối để đổi.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The block sits where the Look %@ puts it. Drag it to change."
+          }
+        }
+      }
+    },
+    "Đã gắn vào Cảnh %@ trên máy này. Cảnh dựng sẵn không ghi vào tệp được: nhân bản Cảnh nếu cần.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept with the Look %@ on this Mac. Built-in Looks can't be written to a file: duplicate the Look if needed."
+          }
+        }
+      }
+    },
+    "Đã gắn vào Cảnh %@ trên máy này: chọn lại Cảnh là về đúng chỗ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept with the Look %@ on this Mac: choose the Look again to bring it back."
+          }
+        }
+      }
+    },
+    "<!doctype html><meta charset=utf-8><title>Hệ thống</title>": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "<!doctype html><meta charset=utf-8><title>The system</title>"
+          }
+        }
+      }
+    },
+    "Ca ngợi và thờ phượng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Praise and worship"
+          }
+        }
+      }
+    },
+    "Chào mừng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome"
+          }
+        }
+      }
+    },
+    "Chúa Nhật thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular Sunday"
+          }
+        }
+      }
+    },
+    "Chúc phước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benediction"
+          }
+        }
+      }
+    },
+    "Chỉ thị thiếu dấu “}”; Hệ thống coi cả dòng là lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directive is missing “}”; the system treats the whole line as lyrics."
+          }
+        }
+      }
+    },
+    "Dâng hiến": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offering"
+          }
+        }
+      }
+    },
+    "Giáng Sinh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas"
+          }
+        }
+      }
+    },
+    "Hệ thống bỏ khối lưới hợp âm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system skipped a chord grid block."
+          }
+        }
+      }
+    },
+    "Hệ thống bỏ khối tab (hợp âm cho nhạc công).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system skipped a tab block (chords for musicians)."
+          }
+        }
+      }
+    },
+    "Hệ thống đã bỏ hợp âm, chỉ giữ lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system removed the chords and kept only the lyrics."
+          }
+        }
+      }
+    },
+    "Khách không tên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unnamed client"
+          }
+        }
+      }
+    },
+    "Mời gọi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation"
+          }
+        }
+      }
+    },
+    "Ngoặc vuông không phải hợp âm được giữ làm chữ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Square brackets that aren't chords were kept as text."
+          }
+        }
+      }
+    },
+    "Sứ điệp Giáng Sinh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas message"
+          }
+        }
+      }
+    },
+    "Thánh ca Giáng Sinh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas hymns"
+          }
+        }
+      }
+    },
+    "Tiết mục đặc biệt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special performance"
+          }
+        }
+      }
+    },
+    "Tiệc Thánh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Communion"
+          }
+        }
+      }
+    },
+    "Tên bài · Đoạn 1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Song title · Verse 1"
+          }
+        }
+      }
+    },
+    "Tệp chỉ có hợp âm, không có lời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file has only chords, no lyrics."
+          }
+        }
+      }
+    },
+    "bàn điều khiển ngoài": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "external control surface"
+          }
+        }
+      }
+    },
+    "bình thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "normal"
+          }
+        }
+      }
+    },
+    "camera báo lỗi %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera reported error %@"
+          }
+        }
+      }
+    },
+    "camera không hiểu lệnh (kiểm lại Hãng ở Cài đặt › Thiết bị)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera didn't understand the command (check Brand in Settings › Devices)"
+          }
+        }
+      }
+    },
+    "camera không nhận số thứ tự lệnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera rejected the command sequence number"
+          }
+        }
+      }
+    },
+    "camera đang bận, thử lại sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "camera is busy, try again later"
+          }
+        }
+      }
+    },
+    "dây USB-DMX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB-DMX cable"
+          }
+        }
+      }
+    },
+    "hơi ấm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warm"
+          }
+        }
+      }
+    },
+    "không ghi được tệp %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "couldn't write file %@."
+          }
+        }
+      }
+    },
+    "máy con": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "node"
+          }
+        }
+      }
+    },
+    "nguồn tiếng vào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "audio input"
+          }
+        }
+      }
+    },
+    "nóng, đang hạ tốc độ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hot, slowing down"
+          }
+        }
+      }
+    },
+    "rất nóng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "very hot"
+          }
+        }
+      }
+    },
+    "tệp %@ lớn hơn cỡ đã khai.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file %@ is larger than its declared size."
+          }
+        }
+      }
+    },
+    "tệp UTF-16 có byte hỏng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the UTF-16 file has broken bytes."
+          }
+        }
+      }
+    },
+    "tệp bị cắt dở, còn phần tử chưa đóng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file is cut off, with elements left open."
+          }
+        }
+      }
+    },
+    "tệp do phiên bản Hệ thống mới hơn ghi, cập nhật Hệ thống rồi đổi lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file was written by a newer version of the system; update the system and try again"
+          }
+        }
+      }
+    },
+    "tệp khai báo thực thể XML (<!ENTITY>), Hệ thống không nhận để an toàn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file declares XML entities (<!ENTITY>); the system rejects it for safety."
+          }
+        }
+      }
+    },
+    "tệp không có phần tử gốc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file has no root element."
+          }
+        }
+      }
+    },
+    "tệp không phải UTF-8 hợp lệ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the file isn't valid UTF-8."
+          }
+        }
+      }
+    },
+    "Đoạn chưa được đóng; Hệ thống tự đóng ở cuối bài.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A section wasn't closed; the system closed it at the end of the song."
+          }
+        }
+      }
+    },
+    "Đoạn chưa được đóng; Hệ thống tự đóng ở dòng %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A section wasn't closed; the system closed it at line %@."
+          }
+        }
+      }
+    },
+    "Đáp ứng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Response"
+          }
+        }
+      }
+    },
+    "Đọc Kinh Thánh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scripture reading"
+          }
+        }
+      }
+    },
+    "Ổ chứa thư viện (%@) đã bị tháo. Bài, chương trình đang mở vẫn chiếu được; gắn ổ lại thì Hệ thống tự đọc tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library drive (%@) was disconnected. Open songs and plans still present; reconnect the drive and the system picks up again."
+          }
+        }
+      }
+    },
+    "ổ thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "library drive"
+          }
+        }
+      }
+    },
+    "Cầu nối Zoom cần cập nhật để đặt tiêu điểm phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom Bridge needs an update to spotlight in the room."
+          }
+        }
+      }
+    },
+    "Oneway Studio chưa vào phòng Zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oneway Studio is not in the Zoom meeting yet."
+          }
+        }
+      }
+    },
+    "Oneway Studio chưa là chủ phòng hay đồng chủ trì. Nhờ chủ phòng chọn Oneway Studio, bấm … rồi “Make co-host”.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oneway Studio is not the host or a co-host. Ask the host to click … on Oneway Studio, then “Make co-host”."
+          }
+        }
+      }
+    },
+    "Zoom cần ít nhất 3 người bật camera mới cho đặt tiêu điểm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom needs at least 3 people with video on to spotlight."
+          }
+        }
+      }
+    },
+    "Đã đủ 9 người tiêu điểm phòng. Bỏ bớt một người, hoặc bấm thường để thay hết.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "9 people are already spotlighted. Remove one, or click without ⌥ to replace them all."
+          }
+        }
+      }
+    },
+    "Zoom chỉ cho tiêu điểm người đang bật camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom can only spotlight people with video on."
+          }
+        }
+      }
+    },
+    "Zoom không cho đặt tiêu điểm người này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom can't spotlight this person."
+          }
+        }
+      }
+    },
+    "Người này không còn trong tiêu điểm phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This person is no longer spotlighted."
+          }
+        }
+      }
+    },
+    "Zoom chưa trả lời. Hệ thống giữ nguyên tiêu điểm cũ.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom didn't respond. The spotlight is unchanged."
+          }
+        }
+      }
+    },
+    "Zoom chưa đặt được tiêu điểm. Thử lại sau giây lát.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom couldn't set the spotlight. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Bỏ người này khỏi tiêu điểm phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this person from the Zoom room spotlight"
+          }
+        }
+      }
+    },
+    "Tiêu điểm cho cả phòng Zoom (giữ ⌥ khi bấm: thêm người, tối đa 9)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight for the whole Zoom room (hold ⌥ to add, up to 9)"
+          }
+        }
+      }
+    },
+    "Tiêu điểm phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom room spotlight"
+          }
+        }
+      }
+    },
+    "Tiêu điểm phòng: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room spotlight: %@"
+          }
+        }
+      }
+    },
+    "Gỡ tiêu điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove spotlight"
+          }
+        }
+      }
+    },
+    "Gỡ hết tiêu điểm của cả phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove all spotlights in the Zoom room"
+          }
+        }
+      }
+    },
+    "Phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom room"
+          }
+        }
+      }
+    },
+    "Tiêu điểm cho cả phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlight for the whole Zoom room"
+          }
+        }
+      }
+    },
+    "Thêm vào tiêu điểm phòng (%@/9)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to room spotlight (%@/9)"
+          }
+        }
+      }
+    },
+    "Bỏ tiêu điểm phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove room spotlight"
+          }
+        }
+      }
+    },
+    "Gỡ tiêu điểm phòng Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Zoom room spotlight"
+          }
+        }
+      }
+    },
+    "Lớp đổi chỗ trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layer moves on LED"
+          }
+        }
+      }
+    },
+    "Khi đổi Cảnh hay chỉnh vị trí, lớp trượt và co giãn sang chỗ mới. Kéo chuột thì lớp bám tay.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you change Scene or adjust placement, layers glide and resize to their new spot. While dragging, the layer follows your hand."
+          }
+        }
+      }
+    },
+    "Nhanh (0,35 giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast (0.35 s)"
+          }
+        }
+      }
+    },
+    "Vừa (0,6 giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium (0.6 s)"
+          }
+        }
+      }
+    },
+    "Chậm (1 giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow (1 s)"
+          }
+        }
+      }
+    },
+    "Tắt (nhảy ngay)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off (jump)"
+          }
+        }
+      }
+    },
+    "Xoá cảnh dựng sẵn “%@”?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete built-in look “%@”?"
+          }
+        }
+      }
+    },
+    "Cảnh không còn hiện ở các danh sách chọn Cảnh trên máy này. Nếu cảnh đang lên màn, màn chuyển về Toàn màn. Trang, mục đã gắn cảnh này vẫn đổi được sang nó khi chiếu. Khôi phục ở menu Chọn cảnh của ô Cảnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The look will no longer appear in any look list on this Mac. If it is on screen, the screen switches to Full Screen. Slides and items that use this look can still switch to it during the show. Restore it from the Choose looks menu in the Look panel."
+          }
+        }
+      }
+    },
+    "Khôi phục tất cả": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore all"
+          }
+        }
+      }
+    },
+    "Khôi phục cảnh dựng sẵn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore built-in looks"
+          }
+        }
+      }
+    },
+    "Gỡ nền riêng của trang đang chiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove background of the slide on screen"
+          }
+        }
+      }
+    },
+    "Trang đang chiếu không có nền riêng để gỡ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The slide on screen has no slide background to remove"
+          }
+        }
+      }
+    },
+    "Bài đang có bản nháp: đã gỡ trong bản nháp. Mở Soạn thảo để Áp dụng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item has a draft: removed in the draft. Open the Editor to Apply"
+          }
+        }
+      }
+    },
+    "Đã gỡ nền riêng ở trang %@, màn về nền mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the background of slide %@; the screen is back to the theme background"
+          }
+        }
+      }
+    },
+    " và %@ tệp khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and %@ more"
+          }
+        }
+      }
+    },
+    "%@ tệp · tự xoá hẳn sau 30 ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files · deleted for good after 30 days"
+          }
+        }
+      }
+    },
+    "Bỏ chọn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect"
+          }
+        }
+      }
+    },
+    "Chưa khôi phục được media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore the media"
+          }
+        }
+      }
+    },
+    "Chọn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select %@"
+          }
+        }
+      }
+    },
+    "Các trang dùng tệp này đang báo thiếu tệp; khôi phục thì hiện lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slides using this file show it as missing; restore it to bring it back."
+          }
+        }
+      }
+    },
+    "Còn %@ ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ days left"
+          }
+        }
+      }
+    },
+    "Còn %@ ngày rồi tự xoá hẳn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted for good in %@ days"
+          }
+        }
+      }
+    },
+    "Có tệp chưa khôi phục được. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn't be restored. Try again."
+          }
+        }
+      }
+    },
+    "Có tệp chưa xoá hẳn được. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn't be deleted. Try again."
+          }
+        }
+      }
+    },
+    "Dùng ở %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used in %@"
+          }
+        }
+      }
+    },
+    "Hôm nay, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today, %@"
+          }
+        }
+      }
+    },
+    "Hôm qua, %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday, %@"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa hoàn tác được. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't undo. Try again."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa khôi phục được media. Bạn thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't restore the media. Try again."
+          }
+        }
+      }
+    },
+    "Khôi phục %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@"
+          }
+        }
+      }
+    },
+    "Khôi phục %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@ files"
+          }
+        }
+      }
+    },
+    "Khôi phục cả lần này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore this batch"
+          }
+        }
+      }
+    },
+    "Khôi phục từ thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from Trash"
+          }
+        }
+      }
+    },
+    "Khôi phục đưa tệp về đúng ngăn và các trang đã dùng nó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring puts a file back in its tab and on the slides that used it."
+          }
+        }
+      }
+    },
+    "Không khôi phục được nữa.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can't be undone."
+          }
+        }
+      }
+    },
+    "Media bạn xoá sẽ nằm đây 30 ngày.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media you delete stays here for 30 days."
+          }
+        }
+      }
+    },
+    "Media này không còn trong thùng rác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This media is no longer in the Trash."
+          }
+        }
+      }
+    },
+    "Media vào thùng rác 30 ngày. Bấm ⌘Z ngay sau đó, hoặc mở thùng rác ở khung Media để lấy lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The media goes to the Trash for 30 days. Press ⌘Z right away, or open the Trash in the media panel to get it back."
+          }
+        }
+      }
+    },
+    "Mở thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Trash"
+          }
+        }
+      }
+    },
+    "Thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
+          }
+        }
+      }
+    },
+    "Thùng rác trống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash is empty"
+          }
+        }
+      }
+    },
+    "Thùng rác: media đã xoá, giữ 30 ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash: deleted media, kept 30 days"
+          }
+        }
+      }
+    },
+    "Tìm trong thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Trash"
+          }
+        }
+      }
+    },
+    "Tự dọn hẳn sau 30 ngày. Xem từng tệp, khôi phục lẻ ở nút thùng rác của khung Media.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emptied after 30 days. See and restore single files from the Trash button in the media panel."
+          }
+        }
+      }
+    },
+    "Về khung Media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to media"
+          }
+        }
+      }
+    },
+    "Xoá hẳn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete for good"
+          }
+        }
+      }
+    },
+    "Xoá hẳn %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files for good"
+          }
+        }
+      }
+    },
+    "Xoá hẳn %@ tệp khỏi máy?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files from this Mac for good?"
+          }
+        }
+      }
+    },
+    "Xoá hẳn tất cả…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty Trash…"
+          }
+        }
+      }
+    },
+    "Xoá hẳn “%@” khỏi máy?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@” from this Mac for good?"
+          }
+        }
+      }
+    },
+    "Xoá hẳn…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete for good…"
+          }
+        }
+      }
+    },
+    "· %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %@ files"
+          }
+        }
+      }
+    },
+    "Đã chuyển “%@” vào thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved “%@” to the Trash"
+          }
+        }
+      }
+    },
+    "Đã chọn %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files selected"
+          }
+        }
+      }
+    },
+    "Đã khôi phục %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %@ files"
+          }
+        }
+      }
+    },
+    "Đã khôi phục %@ về ngăn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Kéo ngang trên dòng để tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag across the row to seek"
+          }
+        }
+      }
+    },
+    "Bấm để tua lớp này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to scrub this layer"
+          }
+        }
+      }
+    },
+    "Hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ended"
+          }
+        }
+      }
+    },
+    "Tua lớp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrub %@ layer"
+          }
+        }
+      }
+    },
+    "Tua lớp %@ · %@ · còn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrub %1$@ layer · %2$@ · %3$@ left"
+          }
+        }
+      }
+    },
+    "%@, phần tiếp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, continued"
+          }
+        }
+      }
+    },
+    "Đã gắn nền riêng vào trang %@, màn đổi ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the background of slide %@; the screen changes now"
+          }
+        }
+      }
+    },
+    "Có nền riêng. Chuột phải › Gỡ nền riêng để về nền mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has its own background. Right-click › Remove slide background to return to the theme background"
+          }
+        }
+      }
+    },
+    "Đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section"
+          }
+        }
+      }
+    },
+    "Áp từ trang này đến hết đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from this slide to the end of the section"
+          }
+        }
+      }
+    },
+    "Đổi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change section"
+          }
+        }
+      }
+    },
+    "đổi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed the section"
+          }
+        }
+      }
+    },
+    "Trang %@ mở đầu đoạn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide %@ now starts section %@"
+          }
+        }
+      }
+    },
+    "Tiếng trễ hơn hình %@ ms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound is %@ ms behind the picture."
+          }
+        }
+      }
+    },
+    "Tiếng sớm hơn hình %@ ms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound is %@ ms ahead of the picture."
+          }
+        }
+      }
+    },
+    "Tiếng và hình phát như tệp gốc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound and picture play as in the original file."
+          }
+        }
+      }
+    },
+    "Nghe tiếng tới trước môi thì kéo sang phải (+). Nghe tiếng tới sau môi thì kéo sang trái (−).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you hear the sound before the lips move, drag right (+). If you hear it after, drag left (−)."
+          }
+        }
+      }
+    },
+    "Lệch tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio offset"
+          }
+        }
+      }
+    },
+    "Chỉ clip này. Hệ thống nhớ cho mọi lần phát sau.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip only. The System remembers it for every later playback."
+          }
+        }
+      }
+    },
+    "Lùi một khung (33 ms ở 30 hình mỗi giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back one frame (33 ms at 30 frames per second)"
+          }
+        }
+      }
+    },
+    "Bớt 10 ms (⌥[)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minus 10 ms (⌥[)"
+          }
+        }
+      }
+    },
+    "Số mili giây lệch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offset in milliseconds"
+          }
+        }
+      }
+    },
+    "Thêm 10 ms (⌥])": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus 10 ms (⌥])"
+          }
+        }
+      }
+    },
+    "Tới một khung (33 ms ở 30 hình mỗi giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward one frame (33 ms at 30 frames per second)"
+          }
+        }
+      }
+    },
+    "Về 0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to 0"
+          }
+        }
+      }
+    },
+    "Đang chiếu: đổi là áp ngay lên màn và tiếng ra loa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On screen: changes apply right away to the screen and speakers"
+          }
+        }
+      }
+    },
+    "Áp từ lần phát tới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from the next playback"
+          }
+        }
+      }
+    },
+    "Lệch tiếng của clip này. Bấm để chỉnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip's audio offset. Click to adjust."
+          }
+        }
+      }
+    },
+    "Clip này có Lệch tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip has an audio offset"
+          }
+        }
+      }
+    },
+    "Lệch tiếng (%@)…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio offset (%@)…"
+          }
+        }
+      }
+    },
+    "Lệch tiếng…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio offset…"
+          }
+        }
+      }
+    },
+    "−1 khung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−1 frame"
+          }
+        }
+      }
+    },
+    "+1 khung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 frame"
+          }
+        }
+      }
+    },
+    "Xong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "%@ kết quả": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ results"
+          }
+        }
+      }
+    },
+    "%@ mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ themes"
+          }
+        }
+      }
+    },
+    "%@ tệp không còn trên ổ (ổ ngoài đã tháo, hay tệp bị dời, đổi tên)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files are no longer on disk (drive unplugged, or files moved or renamed)"
+          }
+        }
+      }
+    },
+    "%@ tệp thiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ missing"
+          }
+        }
+      }
+    },
+    "%@ tệp đang được dùng. Những chỗ đó sẽ báo thiếu tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files are in use. Those places will show a missing file."
+          }
+        }
+      }
+    },
+    "Bấm thẻ để chọn, không lên màn · ⇧ bấm chọn cả dãy · ⌘A chọn hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a card to select it, nothing goes on screen · ⇧-click selects a range · ⌘A selects all"
+          }
+        }
+      }
+    },
+    "Chỉ hiện thẻ thiếu tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show only cards with missing files"
+          }
+        }
+      }
+    },
+    "Chọn hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all"
+          }
+        }
+      }
+    },
+    "Chọn nhiều thẻ để xoá một lần (⌘ bấm một thẻ cũng được)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select several cards to delete at once (or ⌘-click a card)"
+          }
+        }
+      }
+    },
+    "Chọn thẻ để xoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select cards to delete"
+          }
+        }
+      }
+    },
+    "Hiện lại mọi thẻ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all cards"
+          }
+        }
+      }
+    },
+    "Không nơi nào đang dùng các tệp này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing uses these files."
+          }
+        }
+      }
+    },
+    "Thêm vào danh sách phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to playlist"
+          }
+        }
+      }
+    },
+    "Xoá %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files"
+          }
+        }
+      }
+    },
+    "Xoá %@ tệp khỏi thư viện?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files from the library?"
+          }
+        }
+      }
+    },
+    "Xoá %@ tệp…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files…"
+          }
+        }
+      }
+    },
+    "và %@ tệp khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %@ more"
+          }
+        }
+      }
+    },
+    "Đang trên màn hoặc đang Khoá, không chọn được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On screen or locked, can't be selected"
+          }
+        }
+      }
+    },
+    "Đã chuyển %@ tệp vào thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %@ files to the trash"
+          }
+        }
+      }
+    },
+    "Đã chọn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        }
+      }
+    },
+    "Chưa gắn lại được tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't relink the file"
+          }
+        }
+      }
+    },
+    "Chọn thư mục hay ổ có các tệp bị thiếu (Hệ thống tìm cả thư mục con)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the folder or drive that has the missing files (subfolders are searched too)"
+          }
+        }
+      }
+    },
+    "Chọn thư mục hay ổ có các tệp này. Hệ thống tìm theo nội dung tệp, đổi tên vẫn nhận ra.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the folder or drive that has these files. Files are matched by content, so renamed files are still found."
+          }
+        }
+      }
+    },
+    "Chọn tệp \"%@\" ở chỗ mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose \"%@\" at its new location"
+          }
+        }
+      }
+    },
+    "Còn %@ tệp chưa thấy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files still not found."
+          }
+        }
+      }
+    },
+    "Gắn lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relink"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa nhận loại tệp .%@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The .%@ file type isn't supported."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa thấy tệp nào khớp trong thư mục này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching files were found in this folder."
+          }
+        }
+      }
+    },
+    "Hệ thống đã gắn lại %@ tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relinked %@ files."
+          }
+        }
+      }
+    },
+    "Lỗi: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error: %@"
+          }
+        }
+      }
+    },
+    "Tìm lại tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find missing files"
+          }
+        }
+      }
+    },
+    "Tìm lại tệp…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find File…"
+          }
+        }
+      }
+    },
+    "Tìm trong thư mục…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Folder…"
+          }
+        }
+      }
+    },
+    "Tìm ở đây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Here"
+          }
+        }
+      }
+    },
+    "Tệp này khác nội dung tệp cũ (đã sửa hay xuất lại), nên chưa gắn lại được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file's content differs from the original (edited or re-exported), so it can't be relinked."
+          }
+        }
+      }
+    },
+    "Đang tìm, đã xem %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching, %@ files checked"
+          }
+        }
+      }
+    },
+    "Đã dừng sau khi xem %@ tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped after checking %@ files."
+          }
+        }
+      }
+    },
+    "Chưa thay được tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't replace the file"
+          }
+        }
+      }
+    },
+    "Chọn tệp thay cho \"%@\". Mọi trang, danh sách phát, Bảng bấm nhanh đang dùng tệp cũ sẽ dùng tệp mới.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a file to replace \"%@\". Every slide, playlist and Quick Board item using the old file will use the new one."
+          }
+        }
+      }
+    },
+    "Thay bằng tệp khác…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace with Another File…"
+          }
+        }
+      }
+    },
+    "Thay tệp media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Media File"
+          }
+        }
+      }
+    },
+    "Thay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
+    },
+    "Bật chiếu theo thứ tự": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Follow song order"
+          }
+        }
+      }
+    },
+    "Tắt chiếu theo thứ tự": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off Follow song order"
+          }
+        }
+      }
+    },
+    "Chiếu theo thứ tự": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow song order"
+          }
+        }
+      }
+    },
+    "Chiếu theo thứ tự: lặp đoạn theo thứ tự hát đã chọn (⌃⌘O)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow song order: repeat sections in the chosen order (⌃⌘O)"
+          }
+        }
+      }
+    },
+    "Lưu thành thứ tự mới…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as new order…"
+          }
+        }
+      }
+    },
+    "Nhân đôi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate section"
+          }
+        }
+      }
+    },
+    "Thêm vào cuối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the end"
+          }
+        }
+      }
+    },
+    "Thêm đoạn sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add section after"
+          }
+        }
+      }
+    },
+    "Thêm đoạn vào thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a section to the song order"
+          }
+        }
+      }
+    },
+    "Về thứ tự gốc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to original order"
+          }
+        }
+      }
+    },
+    "Xoá thứ tự này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this order"
+          }
+        }
+      }
+    },
+    "sửa thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edit the song order"
+          }
+        }
+      }
+    },
+    "Đã bỏ đoạn khỏi thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the section from the song order"
+          }
+        }
+      }
+    },
+    "Đã lưu thứ tự “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved order “%@”"
+          }
+        }
+      }
+    },
+    "Đã nhân đôi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicated the section"
+          }
+        }
+      }
+    },
+    "Đã thêm đoạn vào thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added the section to the song order"
+          }
+        }
+      }
+    },
+    "Đã xoá thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted the song order"
+          }
+        }
+      }
+    },
+    "Đã đưa thứ tự hát về thứ tự gốc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset the song order to the original order"
+          }
+        }
+      }
+    },
+    "Đã đổi chỗ đoạn trong thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved the section in the song order"
+          }
+        }
+      }
+    },
+    "Đã đổi tên thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renamed the song order"
+          }
+        }
+      }
+    },
+    "Width mark": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "R"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W"
+          }
+        }
+      }
+    },
+    "Hành động khi trang lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions when the slide goes live"
+          }
+        }
+      }
+    },
+    "Dò theo lời hát (gợi ý trang)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow lyrics (suggest slide)"
+          }
+        }
+      }
+    },
+    "Height mark": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H"
+          }
+        }
+      }
+    },
+    "Tách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detach"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "Chọn một phần tử trên khung vẽ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an element on the canvas"
+          }
+        }
+      }
+    },
+    "Cách viết trong ô soạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to write in this box"
+          }
+        }
+      }
+    },
+    "Tạo mới (⌘N) hoặc nhập tệp (⌘I)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create new (⌘N) or import a file (⌘I)"
+          }
+        }
+      }
+    },
+    "Thông tin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        }
+      }
+    },
+    "Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Phần tử › Mẫu chữ › Lưu thành mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text style yet: save one in the editor, Element tab › Text style › Save as template"
+          }
+        }
+      }
+    },
+    "Trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide"
+          }
+        }
+      }
+    },
+    "Position and layer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vị trí và lớp"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position and layer"
+          }
+        }
+      }
+    },
+    "Text effects": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiệu ứng chữ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text effects"
+          }
+        }
+      }
+    },
+    "Bộ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presentation"
+          }
+        }
+      }
+    },
+    "Về mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "Khung tự do": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free frame"
+          }
+        }
+      }
+    },
+    "Phần tử": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Element"
+          }
+        }
+      }
+    },
+    " · %@ chỗ khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · %@ changed"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop flashing the message (⌃⇧⌘M)"
+          }
+        }
+      }
+    },
+    "Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash the message for 10 seconds (⌃⇧⌘M). Type, then press ⌥↩ to send and flash"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy lời nhắn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop flashing the message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy lời nhắn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy thông báo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash Message"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy thông báo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Flashing Message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy thông báo màn hình nhắc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash stage display message"
+          }
+        }
+      }
+    },
+    "Bấm đúp để sang Thiết kế": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-click to open in Design"
+          }
+        }
+      }
+    },
+    "Bấm để sửa tên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to rename"
+          }
+        }
+      }
+    },
+    "Bề rộng cột Trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide column width"
+          }
+        }
+      }
+    },
+    "Bề rộng cột lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics column width"
+          }
+        }
+      }
+    },
+    "Chế độ soạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing mode"
+          }
+        }
+      }
+    },
+    "Cột Trang %@ điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slides %@ pt"
+          }
+        }
+      }
+    },
+    "Cột lời %@ điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics %@ pt"
+          }
+        }
+      }
+    },
+    "Thiết kế": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design"
+          }
+        }
+      }
+    },
+    "Thư viện %@ điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library %@ pt"
+          }
+        }
+      }
+    },
+    "Đóng, mở bảng Thuộc tính": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or hide the Properties panel"
+          }
+        }
+      }
+    },
+    "Đổi chế độ Lời, Thiết kế": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch between Lyrics and Design"
+          }
+        }
+      }
+    },
+    "Đổi tên, màu, xoá đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename, recolor or delete the section"
+          }
+        }
+      }
+    },
+    "Live tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live off"
+          }
+        }
+      }
+    },
+    "Chưa gắn LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LED not attached"
+          }
+        }
+      }
+    },
+    "Mất màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen lost"
+          }
+        }
+      }
+    },
+    "Chờ cửa sổ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for window"
+          }
+        }
+      }
+    },
+    "Kèm nguồn vào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include inputs"
+          }
+        }
+      }
+    },
+    "Tắt gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending off"
+          }
+        }
+      }
+    },
+    "Bật · chờ vào phòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On · waiting for meeting"
+          }
+        }
+      }
+    },
+    "ĐANG GỬI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SENDING"
+          }
+        }
+      }
+    },
+    "SẮP GỬI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ABOUT TO SEND"
+          }
+        }
+      }
+    },
+    "Đang gửi lên Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to Zoom"
+          }
+        }
+      }
+    },
+    "Đang tắt gửi lên Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to Zoom is off"
+          }
+        }
+      }
+    },
+    "Bật công tắc bên dưới để gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on the switch below to send"
+          }
+        }
+      }
+    },
+    "Sắp gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About to send"
+          }
+        }
+      }
+    },
+    "Zoom chưa nhận camera của Oneway Studio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom hasn't accepted the Oneway Studio camera yet"
+          }
+        }
+      }
+    },
+    "Hình chưa lên Zoom, LED vẫn chạy bình thường": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video isn't reaching Zoom; the LED keeps running"
+          }
+        }
+      }
+    },
+    "Chưa gửi lên Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not sending to Zoom"
+          }
+        }
+      }
+    },
+    "Chưa vào phòng. Vào phòng là tự gửi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not in a meeting yet. Sending starts when you join"
           }
         }
       }

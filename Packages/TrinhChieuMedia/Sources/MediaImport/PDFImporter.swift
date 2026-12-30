@@ -10,6 +10,7 @@ public enum PDFImportError: Error, Sendable, Equatable, LocalizedError, CustomSt
     case locked(filename: String)
     case empty(filename: String)
     case renderFailed(filename: String, page: Int)
+    case tooManyPages(filename: String, count: Int)
 
     public var message: String {
         switch self {
@@ -21,6 +22,10 @@ public enum PDFImportError: Error, Sendable, Equatable, LocalizedError, CustomSt
             return UIText.s("Tệp %@ không có trang nào.", "\(filename)")
         case .renderFailed(let filename, let page):
             return UIText.s("Hệ thống không dựng được trang %@ của tệp %@.", "\(page)", "\(filename)")
+        case .tooManyPages(let filename, let count):
+            return UIText.s(
+                "Tệp %@ có %@ trang, quá %@ trang Hệ thống nhập một lần; bạn tách tệp rồi nhập từng phần.",
+                "\(filename)", "\(count)", "\(PDFImporter.pageLimit)")
         }
     }
 
@@ -50,6 +55,9 @@ public struct PDFImporter: Sendable {
         self.canvasSize = canvasSize
     }
 
+    /// Số trang tối đa một lần nhập (mỗi trang một ảnh trong thư viện; dò lỗi 25/12, M25).
+    public static let pageLimit = 500
+
     /// Dựng từng trang thành `trang-001.png`, `trang-002.png`... trong `directory` (tạo nếu chưa có).
     public func renderPages(of url: URL, into directory: URL) throws -> [URL] {
         let filename = url.lastPathComponent
@@ -58,9 +66,14 @@ public struct PDFImporter: Sendable {
             throw PDFImportError.locked(filename: filename)
         }
         guard document.numberOfPages > 0 else { throw PDFImportError.empty(filename: filename) }
+        guard document.numberOfPages <= Self.pageLimit else {
+            throw PDFImportError.tooManyPages(filename: filename, count: document.numberOfPages)
+        }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var outputs: [URL] = []
         for number in 1...document.numberOfPages {
+            // Huỷ được giữa chừng (đóng hộp nhập, thoát app): xét sau mỗi trang.
+            try Task.checkCancellation()
             guard let page = document.page(at: number), let image = render(page) else {
                 throw PDFImportError.renderFailed(filename: filename, page: number)
             }
@@ -75,16 +88,25 @@ public struct PDFImporter: Sendable {
 
     /// Nhập cả tệp: dựng trang vào `workDirectory`, gọi `importMedia` cho từng ảnh (thường là
     /// `LibraryStore.importMedia(from:)`), rồi dựng bộ trình chiếu tên là tên tệp. Ảnh tạm được xoá khi xong.
+    /// Hỏng hay bị huỷ giữa chừng thì gọi `discardMedia` với các ảnh đã nhập, để không để lại ảnh mồ côi trong thư viện
+    /// (dò lỗi 25/12, M25).
     public func importPDF(
         at url: URL, workDirectory: URL, now: Date = Date(),
+        discardMedia: (@Sendable ([MediaAssetInfo]) async -> Void)? = nil,
         importMedia: @Sendable (URL) async throws -> MediaAssetInfo
     ) async throws -> PDFImportResult {
         let pagesDirectory = workDirectory.appendingPathComponent("pdf-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: pagesDirectory) }
         let pages = try renderPages(of: url, into: pagesDirectory)
         var media: [MediaAssetInfo] = []
-        for page in pages {
-            media.append(try await importMedia(page))
+        do {
+            for page in pages {
+                try Task.checkCancellation()
+                media.append(try await importMedia(page))
+            }
+        } catch {
+            if !media.isEmpty { await discardMedia?(media) }
+            throw error
         }
         let title = url.deletingPathExtension().lastPathComponent
         let presentation = MediaSlides.presentation(

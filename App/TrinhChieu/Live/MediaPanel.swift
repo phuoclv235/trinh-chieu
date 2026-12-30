@@ -31,8 +31,10 @@ struct MediaPanel: View {
     @State private var items: [MediaAssetInfo] = []
     /// Ô của danh sách phát đang chọn, theo thứ tự danh sách (kể cả media đã xoá khỏi thư viện).
     @State private var rows: [MediaPlaylistRow] = []
-    /// Phần đang chọn ở cột Danh sách phát (``MediaListSelection/raw``).
-    @AppStorage("live.media.list") private var listRaw = ""
+    /// Phần đang chọn ở cột Danh sách phát (``MediaListSelection/raw``), nhớ riêng từng ngăn (``MediaListMemory``).
+    @AppStorage("live.media.lists") private var listsRaw = ""
+    /// Giá trị chung trước khi nhớ theo ngăn (chỉ đọc làm mặc định).
+    @AppStorage("live.media.list") private var legacyListRaw = ""
     @AppStorage("live.media.listsFolded") private var listsFolded = false
     /// Ngăn "Nguồn vào" đang mở thay cho ngăn media (Phuoc 2026-12-20 chọn phương án B).
     @AppStorage(InputSourcesSection.tabOpenKey) private var inputsOpen = false
@@ -46,8 +48,9 @@ struct MediaPanel: View {
     @State private var isDropTargeted = false
     /// Bề rộng thẻ đã kéo trong lần mở này, theo ngăn (đọc lại từ cài đặt máy khi chưa có).
     @State private var cardWidths: [MediaRoleTab: Double] = [:]
-    @FocusState private var searchFocused: Bool
-    /// Ô tìm đang mở. Đóng thì đầu khung chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
+    /// Tăng để ô tìm ở ngăn kéo dưới nhận con trỏ (ô tìm giữ `FocusState` riêng vì nằm ngoài cây của khung).
+    @State private var searchFocusTick = 0
+    /// Ô tìm đang mở. Đóng thì ngăn kéo chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
     /// `⌘F` mở ô, ô trống mà mất con trỏ thì thu về biểu tượng.
     @State private var isSearchOpen = false
     /// "Về đang chiếu" (`⌃⌘L`): thẻ chờ cuộn tới khi lưới có nó.
@@ -56,9 +59,30 @@ struct MediaPanel: View {
     @State private var revealFlash: MediaID?
     /// Ô chọn bằng mũi tên khi khung nhận phím; `↩` mới lên màn.
     @State private var keySelection: MediaID?
+    /// Ngăn Thùng rác đang mở thay phần lưới (Phuoc chọn A 2026-12-29, mẫu `design/media-trash.html`).
+    @State private var trashOpen = false
+    /// Chỉ hiện thẻ thiếu tệp của ngăn đang mở (chip "n tệp thiếu", Phuoc 2026-12-30).
+    @State private var missingOnly = false
+    /// Thẻ của ngăn đang mở mà tệp không còn trên ổ (tính lại mỗi lần nạp).
+    @State private var missingIDs: Set<MediaID> = []
+    /// Hộp xác nhận xoá nhiều thẻ.
+    @State private var bulkDelete: MediaBulkDelete?
+    @State private var bulkNote: String?
+    /// Tìm lại tệp thiếu trong một thư mục (ở nền, dừng được).
+    @State private var relinkSearch = MediaRelinkSearch()
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
+    }
+
+    /// Phần đang chọn ở cột Danh sách phát của ngăn đang mở.
+    private var listRaw: String {
+        get { MediaListMemory.value(listsRaw, tab: tab, legacy: legacyListRaw) }
+        nonmutating set { listsRaw = MediaListMemory.setting(listsRaw, tab: tab, to: newValue) }
+    }
+
+    private var listBinding: Binding<String> {
+        Binding(get: { listRaw }, set: { listRaw = $0 })
     }
 
     /// Danh sách đã bị xoá (máy khác, thùng rác) thì về "Tất cả". Mục Bảng bấm nhanh cũ của cột trái (trước T1.23)
@@ -91,8 +115,100 @@ struct MediaPanel: View {
     }
 
     var body: some View {
+        if trashOpen {
+            MediaTrashPane(onClose: { trashOpen = false }, onHide: onHide)
+                .onAppear { environment.mediaSelection.end() }
+                .onReceive(NotificationCenter.default.publisher(for: .mediaTrashOpen)) { _ in trashOpen = true }
+        } else {
+            selectionHandling(panel)
+                .onReceive(NotificationCenter.default.publisher(for: .mediaTrashOpen)) { _ in trashOpen = true }
+        }
+    }
+
+    /// Chọn nhiều, xoá nhiều, tìm lại tệp (Phuoc 2026-12-30): tách khỏi chuỗi modifier của `panel` để trình biên dịch
+    /// kiểm kiểu kịp.
+    private func selectionHandling(_ content: some View) -> some View {
+        selectionAlerts(content)
+            .onChange(of: listRaw) { picks.clear() }
+            .onChange(of: inputsOpen) { if inputsOpen { picks.end() } }
+            // Thẻ không còn hiện hay vừa lên màn thì bỏ dấu chọn.
+            .onChange(of: visibleOrder) { picks.keep(only: visibleOrder, locked: lockedIDs) }
+            .onChange(of: lockedIDs) { picks.keep(only: visibleOrder, locked: lockedIDs) }
+            .onChange(of: missingIDs.isEmpty) { _, empty in if empty { missingOnly = false } }
+            .onChange(of: picks.isActive, initial: true) { _, active in installSelectionKeys(active) }
+            .onChange(of: picks.deleteRequested) { _, asked in
+                guard asked else { return }
+                picks.deleteRequested = false
+                askBulkDelete()
+            }
+            .onDisappear {
+                picks.end()
+                MediaSelectionKeys.handler = nil
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .mediaSelectAll)) { _ in
+                picks.selectAll(visibleOrder, locked: lockedIDs)
+            }
+    }
+
+    /// Hộp xác nhận xoá nhiều, báo lỗi xoá, kết quả tìm lại tệp.
+    private func selectionAlerts(_ content: some View) -> some View {
+        content
+            .alert(
+                Text(verbatim: MediaDeleteText.title(count: bulkDelete?.ids.count ?? 0)),
+                isPresented: Binding(get: { bulkDelete != nil }, set: { if !$0 { bulkDelete = nil } })
+            ) {
+                Button(role: .destructive) {
+                    guard let request = bulkDelete else { return }
+                    Task {
+                        bulkNote = await environment.deleteMedia(request.ids)
+                        if bulkNote == nil { picks.end() }
+                    }
+                } label: {
+                    Text(verbatim: UIText.s("Xoá %@ tệp", "\(bulkDelete?.ids.count ?? 0)"))
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text("Giữ lại")
+                }
+            } message: {
+                Text(
+                    verbatim: MediaDeleteText.message(
+                        names: bulkDelete?.names ?? [], usedCount: bulkDelete?.usedCount ?? 0))
+            }
+            .alert(
+                Text("Chưa xoá được media"),
+                isPresented: Binding(get: { bulkNote != nil }, set: { if !$0 { bulkNote = nil } })
+            ) {
+                Button(role: .cancel) {
+                } label: {
+                    Text("Đóng")
+                }
+            } message: {
+                Text(verbatim: bulkNote ?? "")
+            }
+            .alert(
+                Text("Tìm lại tệp"),
+                isPresented: Binding(
+                    get: { relinkSearch.result != nil }, set: { if !$0 { relinkSearch.result = nil } })
+            ) {
+                Button(role: .cancel) {
+                } label: {
+                    Text("Đóng")
+                }
+            } message: {
+                Text(verbatim: relinkSearch.result ?? "")
+            }
+    }
+
+    private var panel: some View {
         VStack(spacing: 0) {
             header
+            if picks.isActive && !isSearching && !inputsOpen {
+                selectionBar
+            }
+            if missingOnly && !isSearching && !inputsOpen {
+                missingBar
+            }
             QuickBoardStrip()
             if isSearching {
                 EverythingResults(
@@ -112,29 +228,57 @@ struct MediaPanel: View {
             } else {
                 HStack(spacing: 0) {
                     PlaylistColumn(
-                        selectionRaw: $listRaw, folded: $listsFolded, playlists: playlists,
+                        selectionRaw: listBinding, folded: $listsFolded, playlists: playlists, layer: tab.playlistLayer,
                         width: MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded),
                         allCount: libraryTabCount, counts: playlistCounts)
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                                content
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 16)
+                    VStack(spacing: 0) {
+                        // Thanh đang phát ghim trên ô cuộn: cuộn danh sách dài vẫn thấy và bấm được (Phuoc 2026-12-30).
+                        if tab == .audio, let playing = environment.show?.state.audio {
+                            NowPlayingBar(playing: playing, queueCount: environment.show?.state.audioQueue.count ?? 0)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(Palette.bgPanel)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+                                .zIndex(1)
                         }
-                        // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
-                        // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát
-                        // (2026-12-10).
-                        .scrollIndicators(.visible)
-                        // "Về đang chiếu": thẻ có trong lưới (ngay, hoặc sau khi đổi ngăn nạp xong) thì cuộn tới.
-                        .onChange(of: revealScroll) { scrollToRevealed(proxy) }
-                        .onChange(of: items.map(\.id)) { scrollToRevealed(proxy) }
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    content
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 16)
+                            }
+                            // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện
+                            // làm lưới co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm
+                            // app tự thoát (2026-12-10).
+                            .scrollIndicators(.visible)
+                            // "Về đang chiếu": thẻ có trong lưới (ngay, hoặc sau khi đổi ngăn nạp xong) thì cuộn tới.
+                            .onChange(of: revealScroll) { scrollToRevealed(proxy) }
+                            .onChange(of: items.map(\.id)) { scrollToRevealed(proxy) }
+                        }
                     }
                 }
             }
         }
         .background(Palette.bgPanel)
+        .overlay(alignment: .bottom) {
+            if let name = environment.mediaDeletedNotice {
+                MediaDeletedToast(
+                    message: name,
+                    onOpen: {
+                        environment.mediaDeletedNotice = nil
+                        trashOpen = true
+                    },
+                    onUndo: { _ = environment.undoMediaDelete() }
+                )
+                .padding(.bottom, 16)
+                .task(id: name) {
+                    try? await Task.sleep(for: .seconds(6))
+                    if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
+                }
+            }
+        }
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { width in
@@ -187,8 +331,18 @@ struct MediaPanel: View {
                 environment.mediaCueEdit = nil
             }
         }
+        .sheet(
+            item: Binding(
+                get: { environment.audioOffsetEdit },
+                set: { environment.audioOffsetEdit = $0 })
+        ) { request in
+            AudioOffsetEditor(media: request.media) {
+                environment.audioOffsetEdit = nil
+            }
+        }
         .task {
             environment.convertLegacyEmptyMediaGroups()
+            await environment.splitMediaPlaylistsOnce()
         }
         .task(id: Reload(tab: tab, list: listRaw, revision: environment.contentRevision)) {
             reload()
@@ -200,12 +354,11 @@ struct MediaPanel: View {
         .onChange(of: environment.mediaThumbnails.revision) {
             environment.saveDetectedOverlayRoles()
         }
-        .onChange(of: listRaw) {
-            followPlaylistLayer()
-        }
         // Đổi ngăn media từ nơi khác (ô Lớp, danh sách có lớp mặc định) thì rời ngăn Nguồn vào.
         .onChange(of: tabRaw) {
             inputsOpen = false
+            missingOnly = false
+            picks.end()
         }
         // Khung đang ẩn lúc bấm thì nhận khi hiện lại (`task` chạy cả lúc khung xuất hiện).
         .task(id: environment.pendingMediaReveal) {
@@ -225,12 +378,211 @@ struct MediaPanel: View {
         }
     }
 
+    // MARK: - Chọn nhiều, tệp thiếu (Phuoc 2026-12-30)
+
+    private var picks: MediaSelection { environment.mediaSelection }
+
+    /// Thẻ đang hiện ở lưới (không danh sách phát), sau bộ lọc tệp thiếu.
+    private var shownItems: [MediaAssetInfo] {
+        missingOnly ? items.filter { missingIDs.contains($0.id) } : items
+    }
+
+    /// Ô danh sách phát đang hiện, sau bộ lọc tệp thiếu (ô đã xoá khỏi thư viện thì ẩn khi lọc).
+    private var shownRows: [MediaPlaylistRow] {
+        guard missingOnly else { return rows }
+        return rows.filter { row in
+            if case .media(let info) = row { return missingIDs.contains(info.id) }
+            return false
+        }
+    }
+
+    /// Thứ tự thẻ đang hiện, để `⇧` bấm chọn dãy và `⌘A` chọn hết.
+    private var visibleOrder: [MediaID] {
+        keyOrder.map(\.id)
+    }
+
+    /// Thẻ không chọn được: đang trên màn, hay đang Khoá. Chỉ tính khi đang chọn.
+    private var lockedIDs: Set<MediaID> {
+        guard picks.isActive else { return [] }
+        return Set(visibleOrder.filter { !environment.canDeleteMedia($0) })
+    }
+
+    private var selectButton: some View {
+        Button {
+            if picks.isActive { picks.end() } else { picks.begin() }
+        } label: {
+            if picks.isActive {
+                HStack(spacing: 5) {
+                    Text("Xong")
+                    Text(verbatim: "esc").font(Typography.numberSmall).foregroundStyle(Palette.text3)
+                }
+            } else {
+                Text("Chọn")
+            }
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .help(Text("Chọn nhiều thẻ để xoá một lần (⌘ bấm một thẻ cũng được)"))
+    }
+
+    /// Chip "n tệp thiếu": bấm để chỉ hiện thẻ thiếu tệp của ngăn, bấm lần nữa để về.
+    private var missingChip: some View {
+        Button {
+            missingOnly.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "exclamationmark.triangle").font(.system(size: 11))
+                Text(verbatim: UIText.s("%@ tệp thiếu", "\(missingIDs.count)"))
+                if missingOnly {
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
+                }
+            }
+            .foregroundStyle(Palette.late)
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .help(missingOnly ? Text("Hiện lại mọi thẻ") : Text("Chỉ hiện thẻ thiếu tệp"))
+    }
+
+    private var selectionBar: some View {
+        let count = picks.ids.count
+        let chosen = items.filter { picks.ids.contains($0.id) }
+        return HStack(spacing: 8) {
+            if count == 0 {
+                Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                Text("Bấm thẻ để chọn, không lên màn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+                    .lineLimit(1).truncationMode(.tail)
+            } else {
+                Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
+                    .font(Typography.controlStrong).foregroundStyle(Palette.text)
+                Text(verbatim: "· " + MediaSelectionRules.size(chosen))
+                    .font(Typography.caption).foregroundStyle(Palette.text3)
+            }
+            Spacer(minLength: 8)
+            if count > 0 {
+                Button {
+                    picks.clear()
+                } label: {
+                    Text("Bỏ chọn")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                if !playlists.isEmpty {
+                    Menu {
+                        ForEach(playlists) { playlist in
+                            Button {
+                                environment.setMedia(picks.ordered(visibleOrder), inPlaylist: playlist.id, true)
+                            } label: {
+                                Text(verbatim: playlist.name)
+                            }
+                        }
+                    } label: {
+                        Text("Thêm vào danh sách phát")
+                    }
+                    .menuStyle(.button)
+                    .fixedSize()
+                }
+            } else {
+                Button {
+                    picks.selectAll(visibleOrder, locked: lockedIDs)
+                } label: {
+                    Text("Chọn hết")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+            Button(role: .destructive) {
+                askBulkDelete()
+            } label: {
+                HStack(spacing: 5) {
+                    Text(verbatim: count == 0 ? String(localized: "Xoá") : UIText.s("Xoá %@ tệp…", "\(count)"))
+                    Text(verbatim: "⌫").font(Typography.numberSmall)
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(count == 0 || environment.show?.state.isLocked == true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 7)
+        .background(Palette.accentSoft)
+        .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    private var missingBar: some View {
+        HStack(spacing: 8) {
+            let text = UIText.s(
+                "%@ tệp không còn trên ổ (ổ ngoài đã tháo, hay tệp bị dời, đổi tên)", "\(missingIDs.count)")
+            Text(verbatim: text)
+                .font(Typography.caption).foregroundStyle(Palette.text2)
+                .lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 8)
+            if relinkSearch.isRunning {
+                ProgressView().controlSize(.small)
+                Text(verbatim: UIText.s("Đang tìm, đã xem %@ tệp", "\(relinkSearch.scanned)"))
+                    .font(Typography.caption).foregroundStyle(Palette.text2)
+                    .monospacedDigit()
+                Button {
+                    relinkSearch.cancel()
+                } label: {
+                    Text("Dừng")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            } else {
+                Button {
+                    environment.chooseFolderToRelink(Array(missingIDs), search: relinkSearch)
+                } label: {
+                    Text("Tìm trong thư mục…")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text("Chọn thư mục hay ổ có các tệp này. Hệ thống tìm theo nội dung tệp, đổi tên vẫn nhận ra."))
+            }
+            Button {
+                picks.selectAll(visibleOrder, locked: Set(visibleOrder.filter { !environment.canDeleteMedia($0) }))
+            } label: {
+                Text("Chọn hết")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 7)
+        .background(Palette.late.opacity(0.07))
+        .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// Mở hộp xác nhận xoá các thẻ đã chọn (quét chỗ dùng ở nền trước).
+    private func askBulkDelete() {
+        let ids = picks.ordered(visibleOrder)
+        guard !ids.isEmpty, environment.show?.state.isLocked != true else { return }
+        let names = ids.compactMap { environment.library?.media[$0]?.originalName }
+        Task {
+            let references = await environment.mediaDeleteReferences(ids)
+            bulkDelete = MediaBulkDelete(ids: ids, names: names, usedCount: references.count)
+        }
+    }
+
+    /// Phím Esc, `⌫`, `⌘A` của chế độ chọn (bộ nghe phím Trực tiếp hỏi ``MediaSelectionKeys`` trước).
+    private func installSelectionKeys(_ active: Bool) {
+        guard active else {
+            MediaSelectionKeys.handler = nil
+            return
+        }
+        let picks = self.picks
+        MediaSelectionKeys.handler = { keyCode, flags in
+            guard picks.isActive, let key = MediaSelectionKeys.key(keyCode: keyCode, modifiers: flags) else {
+                return false
+            }
+            switch key {
+            case .leave: picks.end()
+            case .delete: picks.deleteRequested = true
+            case .selectAll: NotificationCenter.default.post(name: .mediaSelectAll, object: nil)
+            }
+            return true
+        }
+    }
+
     // MARK: - Phím khi khung nhận phím
 
     /// Thứ tự thẻ trong lưới đang xem (danh sách phát: bỏ ô đã xoá khỏi thư viện).
     private var keyOrder: [MediaAssetInfo] {
-        guard currentPlaylist != nil else { return items }
-        return rows.compactMap { row in
+        guard currentPlaylist != nil else { return shownItems }
+        return shownRows.compactMap { row in
             if case .media(let info) = row { return info }
             return nil
         }
@@ -297,7 +649,10 @@ struct MediaPanel: View {
         query = ""
         inputsOpen = false
         tabRaw = destination.rawValue
-        if let playlist = currentPlaylist, !playlist.items.contains(target.mediaID) {
+        // Đọc danh sách của ngăn đích từ thư viện: `playlists` còn là của ngăn cũ tới lần nạp sau.
+        if let id = MediaListSelection(raw: listRaw).playlistID,
+            !(environment.library?.mediaPlaylists[id]?.items.contains(target.mediaID) ?? false)
+        {
             listRaw = ""
         }
         revealScroll = target.mediaID
@@ -314,10 +669,16 @@ struct MediaPanel: View {
 
     @ViewBuilder private var content: some View {
         sectionTitle
-        if items.isEmpty && rows.isEmpty {
+        if shownItems.isEmpty && shownRows.isEmpty {
             EmptyStateView(systemImage: "photo.on.rectangle", title: emptyTitle, message: emptyMessage)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 32)
+            // G32: ngăn Nền trống vẫn có ô tạo Nền chuyển động (không cần tệp nào).
+            if tab == .background && currentPlaylist == nil {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
+                    NewGeneratedBackgroundTile()
+                }
+            }
         } else {
             mediaGrid
         }
@@ -336,41 +697,65 @@ struct MediaPanel: View {
 
     // MARK: - Đầu khung
 
-    /// Một hàng: tiêu đề, bốn ngăn, ô tìm, Nhập, Ẩn. Khung hẹp thì bỏ tiêu đề, ô tìm xuống dòng riêng.
+    /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở bên phải ngăn kéo dưới
+    /// cùng, ngang hàng Bảng Zoom, để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30 "đưa những cái icon nút bấm ...
+    /// xuống dưới cái thanh dưới cùng ngang với lại cái bảng zoom", mẫu `design/media-tools-drawer.html`).
+    /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
-                tabSwitch
-                Spacer(minLength: 8)
-                compactSearch
-                tools
+                tabSwitch(.all)
+                Spacer(minLength: 0)
             }
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    tabSwitch
-                    Spacer(minLength: 4)
-                    compactSearch
-                    tools
-                }
-            }
+            headerRow(.all)
+            headerRow(.selected)
+            headerRow(.none)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
+        .preference(key: LiveDrawerToolsKey.self, value: LiveDrawerTools(content: AnyView(drawerTools)))
     }
 
-    private var tabSwitch: some View {
+    private func headerRow(_ titles: RoleTabs.Titles) -> some View {
+        HStack(spacing: 8) {
+            tabSwitch(titles)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Nhóm nút của khung ở ngăn kéo dưới: ô tìm trước, rồi các nút như cũ.
+    private var drawerTools: some View {
+        HStack(spacing: 6) {
+            compactSearch
+            tools
+        }
+    }
+
+    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
         RoleTabs(
-            tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts)
+            tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
+            titles: titles)
     }
 
     private var tools: some View {
         HStack(spacing: 6) {
+            if !inputsOpen && !isSearching {
+                if !missingIDs.isEmpty {
+                    missingChip
+                }
+                selectButton
+            }
+            Rectangle().fill(Palette.line).frame(width: 1, height: 14).padding(.horizontal, 2)
             if !inputsOpen {
                 IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
                     environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
                 }
+            }
+            // Chỉ biểu tượng, không chữ (Phuoc 2026-12-29 "icon thôi, không cần label").
+            IconButton(systemImage: "trash", label: "Thùng rác: media đã xoá, giữ 30 ngày", small: true) {
+                trashOpen = true
             }
             IconButton(systemImage: "xmark", label: "Hide the media panel", shortcutHint: "⌥⌘M", small: true) {
                 onHide()
@@ -384,10 +769,12 @@ struct MediaPanel: View {
     /// Kính lúp khi ô tìm đóng, ô tìm khi đang mở hay còn chữ.
     @ViewBuilder private var compactSearch: some View {
         if isSearchOpen || !query.isEmpty {
-            searchField.frame(minWidth: 150, maxWidth: 240)
-                .onChange(of: searchFocused) { _, focused in
-                    if !focused && query.isEmpty { isSearchOpen = false }
-                }
+            MediaDrawerSearch(
+                query: $query, focusTick: searchFocusTick,
+                onBlur: { if query.isEmpty { isSearchOpen = false } },
+                onMove: { moveResult($0) }, onReturn: { searchReturn(secondary: $0) }
+            )
+            .frame(minWidth: 150, maxWidth: 240)
         } else {
             IconButton(systemImage: "magnifyingglass", label: "Search everything", shortcutHint: "⌘F", small: true) {
                 openSearch()
@@ -398,34 +785,28 @@ struct MediaPanel: View {
 
     private func openSearch() {
         isSearchOpen = true
+        requestSearchFocus()
+    }
+
+    /// Xin con trỏ cho ô tìm sau khi ô đã dựng ở ngăn kéo dưới.
+    private func requestSearchFocus() {
         Task { @MainActor in
-            // Chờ ô tìm dựng xong rồi mới đưa con trỏ vào.
             try? await Task.sleep(for: .milliseconds(30))
-            searchFocused = true
+            searchFocusTick += 1
         }
     }
 
-    private var searchField: some View {
-        SearchField(text: $query, prompt: "Search everything", isFocused: $searchFocused)
-            .onKeyPress(.upArrow) { moveResult(-1) }
-            .onKeyPress(.downArrow) { moveResult(1) }
-            .onKeyPress(.return, phases: .down) { press in
-                guard isSearching else { return .ignored }
-                let secondary = press.modifiers.contains(.command)
-                guard everythingQuery == query else {
-                    // Kết quả còn của chữ cũ (đang chờ 120 ms): tìm ngay chữ đang gõ rồi mới làm (G4).
-                    performAfterSearch(secondary: secondary)
-                    return .handled
-                }
-                guard let row = selectedRow else { return .ignored }
-                perform(row, secondary: secondary)
-                return .handled
-            }
-            .onKeyPress(.escape) {
-                guard !query.isEmpty else { return .ignored }
-                query = ""
-                return .handled
-            }
+    /// `Enter` ở ô tìm: làm như bấm dòng đang chọn; `⌘Enter` là việc phụ.
+    private func searchReturn(secondary: Bool) -> KeyPress.Result {
+        guard isSearching else { return .ignored }
+        guard everythingQuery == query else {
+            // Kết quả còn của chữ cũ (đang chờ 120 ms): tìm ngay chữ đang gõ rồi mới làm (G4).
+            performAfterSearch(secondary: secondary)
+            return .handled
+        }
+        guard let row = selectedRow else { return .ignored }
+        perform(row, secondary: secondary)
+        return .handled
     }
 
     private var sectionTitle: some View {
@@ -488,10 +869,10 @@ struct MediaPanel: View {
 
     @ViewBuilder private var mediaGrid: some View {
         if tab == .audio {
-            AudioList(items: items, playlistID: currentPlaylist?.id, keySelection: hasKeys ? keySelection : nil)
+            AudioList(items: shownItems, playlistID: currentPlaylist?.id, keySelection: hasKeys ? keySelection : nil)
         } else if let playlist = currentPlaylist {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
-                ForEach(rows) { row in
+                ForEach(shownRows) { row in
                     playlistCell(row, playlist: playlist)
                         .overlay { RevealFlash(active: revealFlash == row.id) }
                         .overlay { KeySelectionRing(active: hasKeys && keySelection == row.id) }
@@ -499,14 +880,15 @@ struct MediaPanel: View {
             }
         } else {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
-                ForEach(items) { info in
-                    MediaCard(info: info, playlists: playlists) {
+                ForEach(shownItems) { info in
+                    MediaCard(info: info, playlists: playlists, order: visibleOrder, locked: lockedIDs) {
                         send(info)
                     }
+                    .attachedLookDrop(on: .media(info.id), environment: environment)
                     .overlay { RevealFlash(active: revealFlash == info.id) }
                     .overlay { KeySelectionRing(active: hasKeys && keySelection == info.id) }
                 }
-                if tab == .background {
+                if tab == .background && !picks.isActive && !missingOnly {
                     NewGeneratedBackgroundTile()
                 }
             }
@@ -515,42 +897,34 @@ struct MediaPanel: View {
 
     /// Thẻ trong danh sách phát: thả thẻ khác lên để đổi thứ tự (hoặc thêm media kéo từ chỗ khác).
     @ViewBuilder private func playlistCell(_ row: MediaPlaylistRow, playlist: MediaPlaylist) -> some View {
-        Group {
-            switch row {
-            case .media(let info):
-                MediaCard(info: info, playlists: playlists, inPlaylist: playlist.id) {
-                    environment.sendMediaCard(info, inPlaylist: playlist.id)
-                }
-            case .removed(let id):
-                RemovedMediaCard(mediaID: id, playlistID: playlist.id)
+        switch row {
+        case .media(let info):
+            MediaCard(
+                info: info, playlists: playlists, inPlaylist: playlist.id, order: visibleOrder, locked: lockedIDs
+            ) {
+                environment.sendMediaCard(info, inPlaylist: playlist.id)
             }
+            .attachedLookDrop(on: .media(info.id), environment: environment) {
+                reorder($0, onto: row.id, playlist: playlist)
+            }
+        case .removed(let id):
+            RemovedMediaCard(mediaID: id, playlistID: playlist.id)
+                .dropDestination(for: String.self) { values, _ in
+                    reorder(LibraryDrag.mediaIDs(in: values), onto: row.id, playlist: playlist)
+                }
         }
-        .dropDestination(for: String.self) { values, _ in
-            let dragged = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty && $0 != row.id }
-            guard !dragged.isEmpty else { return false }
-            environment.dropMedia(dragged, onto: row.id, inPlaylist: playlist.id)
-            return true
-        }
+    }
+
+    private func reorder(_ media: [MediaID], onto target: MediaID, playlist: MediaPlaylist) -> Bool {
+        let dragged = media.filter { $0 != target }
+        guard !dragged.isEmpty else { return false }
+        environment.dropMedia(dragged, onto: target, inPlaylist: playlist.id)
+        return true
     }
 
     /// Bấm thẻ: lên lớp của ngăn media đó (``AppEnvironment/sendMediaCard(_:)``).
     private func send(_ info: MediaAssetInfo) {
         environment.sendMediaCard(info)
-    }
-
-    /// Chọn một danh sách không có media nào ở ngăn đang mở mà danh sách có lớp mặc định (đặt trước T1.23): mở ngăn
-    /// theo lớp đó, để khỏi thấy lưới trống.
-    private func followPlaylistLayer() {
-        guard let id = selection.playlistID, let library = environment.library,
-            let playlist = library.mediaPlaylists[id], (playlistCounts[id] ?? 0) == 0
-        else { return }
-        switch playlist.defaultLayer {
-        case .background: tabRaw = MediaRoleTab.background.rawValue
-        case .clip: tabRaw = MediaRoleTab.clip.rawValue
-        case .overlay: tabRaw = MediaRoleTab.overlay.rawValue
-        case .audio: tabRaw = MediaRoleTab.audio.rawValue
-        case nil: break
-        }
     }
 
     // MARK: - Nạp
@@ -652,7 +1026,7 @@ struct MediaPanel: View {
         case .fill(let text):
             query = text
             isSearchOpen = true
-            searchFocused = true
+            requestSearchFocus()
         case .done, .unavailable:
             break
         }
@@ -671,7 +1045,9 @@ struct MediaPanel: View {
         let thumbs = environment.mediaThumbnails
         let hasAlpha: (MediaID) -> Bool? = { thumbs.hasAlpha($0) }
         let all = Array(library.media.values)
-        playlists = library.sortedMediaPlaylists
+        // Mỗi ngăn danh sách riêng (Phuoc 2026-12-29); danh sách rỗng chưa có ngăn hiện ở mọi ngăn.
+        let layer = tab.playlistLayer
+        playlists = library.sortedMediaPlaylists.filter { MediaPlaylistSplit.belongs($0, to: layer) }
         libraryTabCount = all.filter { tab.includes($0, hasAlpha: hasAlpha($0.id)) }.count
         var perPlaylist: [UUID: Int] = [:]
         for playlist in playlists {
@@ -683,7 +1059,7 @@ struct MediaPanel: View {
         }
         playlistCounts = perPlaylist
         let scope: [MediaAssetInfo]
-        if let id = MediaListSelection(raw: listRaw).playlistID, let playlist = library.mediaPlaylists[id] {
+        if let id = selection.playlistID, let playlist = library.mediaPlaylists[id] {
             rows = MediaPlaylistRules.filter(
                 playlist.items, media: library.media, tab: tab, hasAlpha: hasAlpha, query: "")
             items = rows.compactMap(\.info)
@@ -694,6 +1070,8 @@ struct MediaPanel: View {
             scope = all
         }
         tabCounts = MediaPanelRules.counts(scope, hasAlpha: hasAlpha, query: "")
+        let content = environment.content
+        missingIDs = Set(items.filter { content?.mediaURL($0.id) == nil }.map(\.id))
         // Ảnh có thể trong suốt mà chưa đọc: đọc ở nền (hàng đợi ảnh thu nhỏ có thời hạn) để xếp đúng ngăn.
         for info in all where MediaPanelRules.needsAlphaProbe(info, hasAlpha: hasAlpha(info.id)) {
             thumbs.request(info, file: environment.content?.mediaURL(info.id), libraryRoot: library.root)
@@ -706,9 +1084,17 @@ struct MediaPanel: View {
 /// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
 /// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
+    /// Ngăn nào hiện tên: tất cả, chỉ ngăn đang mở, hay không ngăn nào (chỉ biểu tượng).
+    enum Titles {
+        case all
+        case selected
+        case none
+    }
+
     @Binding var tab: MediaRoleTab
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
+    var titles: Titles = .all
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
@@ -750,6 +1136,7 @@ private struct RoleTabs: View {
         }
         .buttonStyle(.plain)
         .help(Text("Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
+        .accessibilityLabel(Text("Nguồn vào"))
         .accessibilityAddTraits(inputsOpen ? .isSelected : [])
     }
 
@@ -763,19 +1150,28 @@ private struct RoleTabs: View {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
         }
         .buttonStyle(.plain)
-        .help(Text(verbatim: UIText.s("%@ · phím %@", "\(value.hint)", "\(value.key)")))
+        .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
+        .accessibilityLabel(Text(verbatim: value.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .modifier(RoleDropModifier(role: value.role, environment: environment, target: $dropTarget, tab: value))
+    }
+
+    /// Gợi ý khi rê chuột; ngăn đang ẩn tên thì thêm tên ngăn ở đầu.
+    private func helpHint(_ value: MediaRoleTab, selected: Bool) -> String {
+        let showsTitle = titles == .all || (titles == .selected && selected)
+        return showsTitle ? value.hint : "\(value.title): \(value.hint)"
     }
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ cam và gạch chân cam.
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
         HStack(spacing: 5) {
             LayerTag(kind: tag, size: 13)
-            Text(verbatim: title)
-                .font(selected ? Typography.controlStrong : Typography.control)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if titles == .all || (titles == .selected && selected) {
+                Text(verbatim: title)
+                    .font(selected ? Typography.controlStrong : Typography.control)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
         .foregroundStyle(selected ? Palette.accent : (targeted ? Palette.text : Palette.text2))
         .padding(.horizontal, 8)
@@ -815,7 +1211,7 @@ private struct RoleDropModifier: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let role {
             content.dropDestination(for: String.self) { values, _ in
-                let media = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty }
+                let media = LibraryDrag.mediaIDs(in: values)
                 guard !media.isEmpty else { return false }
                 environment.setMediaRole(media, role)
                 return true
@@ -838,6 +1234,8 @@ private struct PlaylistColumn: View {
     @Binding var selectionRaw: String
     @Binding var folded: Bool
     let playlists: [MediaPlaylist]
+    /// Ngăn đang mở: danh sách mới tạo ở đây thuộc ngăn này.
+    let layer: PlaylistLayer
     let width: CGFloat
     let allCount: Int
     /// Số media của ngăn đang mở trong từng danh sách.
@@ -885,7 +1283,8 @@ private struct PlaylistColumn: View {
 
     @ViewBuilder private var rows: some View {
         PlaylistRowView(
-            title: "Tất cả", meta: nil, count: allCount, isSelected: selection == .all || selection == .quick
+            title: String(localized: "Tất cả"), meta: nil, count: allCount,
+            isSelected: selection == .all || selection == .quick
         ) {
             selectionRaw = MediaListSelection.all.raw
         }
@@ -908,12 +1307,12 @@ private struct PlaylistColumn: View {
         PlaylistRowView(
             title: String(localized: "+ Danh sách mới"), meta: nil, count: nil, isSelected: false, isSecondary: true,
             onDrop: { media in
-                if let id = environment.newMediaPlaylist(items: media) {
+                if let id = environment.newMediaPlaylist(items: media, layer: layer) {
                     selectionRaw = id.uuidString
                 }
             }
         ) {
-            if let id = environment.newMediaPlaylist() {
+            if let id = environment.newMediaPlaylist(layer: layer) {
                 selectionRaw = id.uuidString
             }
         }
@@ -1037,7 +1436,7 @@ private struct MediaDropModifier: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if let onDrop {
             content.dropDestination(for: String.self) { values, _ in
-                let media = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty }
+                let media = LibraryDrag.mediaIDs(in: values)
                 guard !media.isEmpty else { return false }
                 onDrop(media)
                 return true
@@ -1055,6 +1454,7 @@ private struct RemovedMediaCard: View {
     let mediaID: MediaID
     let playlistID: UUID
     @Environment(AppEnvironment.self) private var environment
+    @State private var restoreNote: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -1077,23 +1477,49 @@ private struct RemovedMediaCard: View {
         .opacity(0.7)
         .contextMenu {
             Button {
+                Task { restoreNote = await environment.restoreMediaFromTrash(mediaID) }
+            } label: {
+                Text("Khôi phục từ thùng rác")
+            }
+            Button {
+                NotificationCenter.default.post(name: .mediaTrashOpen, object: nil)
+            } label: {
+                Text("Mở thùng rác")
+            }
+            Divider()
+            Button {
                 environment.setMedia([mediaID], inPlaylist: playlistID, false)
             } label: {
                 Text("Bỏ khỏi danh sách này")
             }
+        }
+        .alert(
+            Text("Chưa khôi phục được media"),
+            isPresented: Binding(get: { restoreNote != nil }, set: { if !$0 { restoreNote = nil } })
+        ) {
+            Button(role: .cancel) {
+            } label: {
+                Text("Đóng")
+            }
+        } message: {
+            Text(verbatim: restoreNote ?? "")
         }
         .draggable(mediaID.rawValue)
         .help(Text("Media này đã bị xoá khỏi thư viện. Khôi phục từ thùng rác thì hiện lại."))
     }
 }
 
-/// Thẻ media (`.mcard`): hình thu nhỏ 16:9, nhãn "Trên nền" hoặc "Trên lớp phủ", tên, thời lượng.
+/// Thẻ media (`.mcard`): hình thu nhỏ 16:9 (đang lên màn thì thở như nút trang Slides), tên, thời lượng.
 struct MediaCard: View {
     let info: MediaAssetInfo
     /// Các danh sách phát (menu "Danh sách phát" khi chuột phải).
     var playlists: [MediaPlaylist] = []
     /// Danh sách đang xem có thẻ này: chuột phải có "Bỏ khỏi danh sách này".
     var inPlaylist: UUID?
+    /// Thứ tự thẻ đang hiện (``MediaSelection``: `⇧` bấm chọn dãy).
+    var order: [MediaID] = []
+    /// Thẻ không chọn được khi đang chọn nhiều (đang trên màn, Khoá).
+    var locked: Set<MediaID> = []
     /// Bấm thẻ (lên lớp của ngăn).
     let onSend: () -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -1110,7 +1536,7 @@ struct MediaCard: View {
         let onOverlay = state?.overlayMedia == info.id
         let onClip = state?.clipMedia == info.id
         let isLive = onBackground || onOverlay || onClip
-        // Tạm dừng (T1.22): huy hiệu "Tạm dừng" thay nhãn lớp.
+        // Tạm dừng (T1.22): huy hiệu "Tạm dừng", hình thôi thở.
         let isPaused =
             (onBackground && state?.isLayerMediaPaused(.background) == true)
             || (onOverlay && state?.isLayerMediaPaused(.overlay) == true)
@@ -1119,13 +1545,17 @@ struct MediaCard: View {
         let isMissing = fileURL == nil
         let thumbs = environment.mediaThumbnails
         let role = environment.mediaRole(of: info)
+        let isPicked = environment.mediaSelection.ids.contains(info.id)
         VStack(alignment: .leading, spacing: 6) {
             MediaThumbnailView(info: info, isMissing: isMissing, checkerboard: role == .overlay)
+                // Phuoc 2026-12-30: bỏ nhãn "Trên lớp Clip / Trên nền / Trên lớp phủ", hình đang lên màn thở như Slides.
+                .liveBreathing(isLive && !isMissing, still: isPaused)
                 .overlay(
                     RoundedRectangle(cornerRadius: Metrics.radius)
                         .strokeBorder(
-                            isLive ? Palette.accent : (isHovered && !isMissing ? Palette.text3 : Palette.lineStrong),
-                            lineWidth: isLive ? 2 : 1)
+                            isLive || isPicked
+                                ? Palette.accent : (isHovered && !isMissing ? Palette.text3 : Palette.lineStrong),
+                            lineWidth: isLive || isPicked ? 2 : 1)
                 )
                 .overlay(alignment: .topTrailing) {
                     if isMissing {
@@ -1135,26 +1565,9 @@ struct MediaCard: View {
                         )
                         .padding(6)
                     } else if isPaused {
+                        // Tạm dừng vẫn ghi chữ (trạng thái, không phải tên lớp); đang chạy thì chỉ thở.
                         Pill(
                             text: String(localized: "Tạm dừng"), foreground: Palette.bgWindow, background: Palette.late
-                        )
-                        .padding(6)
-                    } else if onBackground {
-                        Pill(
-                            text: String(localized: "On background"), foreground: Palette.onAccent,
-                            background: Palette.accent
-                        )
-                        .padding(6)
-                    } else if onOverlay {
-                        Pill(
-                            text: String(localized: "On overlay"), foreground: Palette.onAccent,
-                            background: Palette.accent
-                        )
-                        .padding(6)
-                    } else if onClip {
-                        Pill(
-                            text: String(localized: "Trên lớp Clip/Ảnh"), foreground: Palette.onAccent,
-                            background: Palette.accent
                         )
                         .padding(6)
                     }
@@ -1173,6 +1586,14 @@ struct MediaCard: View {
                             background: Palette.bgStage.opacity(0.85)
                         )
                         .padding(6)
+                    } else if info.effectiveAudioOffsetMilliseconds != 0 {
+                        // Lệch tiếng của clip (2026-12-30): huy hiệu "♪ +80".
+                        Pill(
+                            text: AudioOffsetText.badge(info.effectiveAudioOffsetMilliseconds),
+                            foreground: Palette.accent, background: Palette.bgStage.opacity(0.85)
+                        )
+                        .padding(6)
+                        .help(Text("Clip này có Lệch tiếng"))
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -1213,15 +1634,21 @@ struct MediaCard: View {
                         .foregroundStyle(Palette.text3)
                 }
             }
+            if let lookID = info.lookID {
+                AttachedLookBadge(lookID: lookID)
+            }
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .background {
             // ⌥L (T1.19, mẫu duyệt 2026-12-17): bật tắt Lặp cho thẻ đang trỏ chuột; L, ⇧L đã là tua (T1.24).
             if isHovered && info.kind == .video && !isMissing {
+                // G24: nút ẩn bằng `.hidden()` không nhận phím tắt trên macOS; trong suốt và không bấm được thì vẫn nhận.
                 Button("") { environment.toggleLoop(info) }
                     .keyboardShortcut("l", modifiers: .option)
-                    .hidden()
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .sheet(isPresented: $picksCue) {
@@ -1230,9 +1657,28 @@ struct MediaCard: View {
                 environment.setEndAction(info, .cue(target))
             }
         }
+        .overlay(alignment: .topLeading) {
+            if environment.mediaSelection.isActive {
+                SelectionCheck(
+                    selected: environment.mediaSelection.ids.contains(info.id), locked: locked.contains(info.id)
+                )
+                .padding(6)
+            }
+        }
         .onTapGesture {
+            let flags = NSEvent.modifierFlags
+            let picks = environment.mediaSelection
+            // Chọn nhiều (Phuoc 2026-12-30): đang chọn thì bấm chỉ đánh dấu; ⌘ bấm vào chế độ chọn.
+            if picks.isActive || flags.contains(.command) {
+                if picks.isActive && flags.contains(.shift) {
+                    picks.extend(to: info.id, order: order, locked: locked)
+                } else {
+                    picks.toggle(info.id, locked: !environment.canDeleteMedia(info.id))
+                }
+                return
+            }
             // T1.28: giữ ⌥ bấm là Xem thử (LED chưa đổi); thẻ không xem thử được thì như bấm thường.
-            if NSEvent.modifierFlags.contains(.option), environment.openPreviewTrial(for: info) {
+            if flags.contains(.option), environment.openPreviewTrial(for: info) {
                 return
             }
             onSend()
@@ -1241,6 +1687,20 @@ struct MediaCard: View {
             PreviewTrialPopover().environment(environment)
         }
         .contextMenu {
+            if isMissing {
+                Button {
+                    environment.chooseFileToRelink(info)
+                } label: {
+                    Text("Tìm lại tệp…")
+                }
+            }
+            Button {
+                environment.chooseFileToReplace(info)
+            } label: {
+                Text("Thay bằng tệp khác…")
+            }
+            .disabled(environment.show?.state.isLocked == true)
+            Divider()
             if info.isGeneratedBackground {
                 Button {
                     environment.editGeneratedBackground(info.id)
@@ -1293,6 +1753,9 @@ struct MediaCard: View {
                 } label: {
                     Text("Chuyển sang")
                 }
+                AttachedLookMenu(
+                    subject: .media(info.id),
+                    onSendKeeping: isLive || isMissing ? nil : { environment.keepingCurrentLook(onSend) })
                 Divider()
             }
             if info.kind == .video && !info.isGeneratedBackground {
@@ -1311,6 +1774,16 @@ struct MediaCard: View {
                             : String(localized: "Mốc của clip…"))
                 }
                 .disabled(isMissing)
+                Button {
+                    environment.editAudioOffset(info.id)
+                } label: {
+                    let offset = info.effectiveAudioOffsetMilliseconds
+                    Text(
+                        verbatim: offset != 0
+                            ? UIText.s("Lệch tiếng (%@)…", AudioOffsetText.value(offset))
+                            : String(localized: "Lệch tiếng…"))
+                }
+                .disabled(isMissing || info.hasAudio == false)
                 thumbnailMenu.disabled(isMissing)
             }
             if info.kind != .audio {
@@ -1321,7 +1794,10 @@ struct MediaCard: View {
                 }
             }
             Menu {
-                ForEach(playlists) { playlist in
+                // Chỉ danh sách của ngăn media này (mỗi ngăn danh sách riêng, 2026-12-29).
+                let layer = environment.playlistLayer(of: info) ?? .background
+                let ownPlaylists = playlists.filter { MediaPlaylistSplit.belongs($0, to: layer) }
+                ForEach(ownPlaylists) { playlist in
                     Toggle(
                         isOn: Binding(
                             get: { playlist.items.contains(info.id) },
@@ -1330,11 +1806,11 @@ struct MediaCard: View {
                         Text(verbatim: playlist.name)
                     }
                 }
-                if !playlists.isEmpty {
+                if !ownPlaylists.isEmpty {
                     Divider()
                 }
                 Button {
-                    environment.newMediaPlaylist(items: [info.id])
+                    environment.newMediaPlaylist(items: [info.id], layer: layer)
                 } label: {
                     Text("Danh sách mới…")
                 }
@@ -1560,21 +2036,13 @@ struct ZoomSourceCard: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .liveBreathing(isLive)
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .strokeBorder(
                         isLive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
                         lineWidth: isLive ? 2 : 1)
             )
-            .overlay(alignment: .topTrailing) {
-                if isLive {
-                    Pill(
-                        text: String(localized: "On background"), foreground: Palette.onAccent,
-                        background: Palette.accent
-                    )
-                    .padding(6)
-                }
-            }
             HStack(spacing: 6) {
                 Image(systemName: "person.3").font(.system(size: 11)).foregroundStyle(Palette.text3)
                     .accessibilityHidden(true)
@@ -1608,13 +2076,11 @@ private struct AudioList: View {
     var body: some View {
         let state = environment.show?.state
         VStack(alignment: .leading, spacing: 6) {
-            if let playing = state?.audio {
-                NowPlayingBar(playing: playing, queueCount: state?.audioQueue.count ?? 0)
-            }
             ForEach(items) { info in
                 AudioRow(
                     info: info, isPlaying: state?.audio?.mediaID == info.id,
-                    queuePosition: state?.audioQueue.firstIndex(of: info.id), playlistID: playlistID
+                    queuePosition: state?.audioQueue.firstIndex(of: info.id), playlistID: playlistID,
+                    order: items.map(\.id)
                 )
                 .overlay { KeySelectionRing(active: keySelection == info.id) }
                 .id(info.id)
@@ -1686,12 +2152,19 @@ private struct AudioRow: View {
     let isPlaying: Bool
     let queuePosition: Int?
     var playlistID: UUID?
+    /// Thứ tự dòng đang hiện (`⇧` bấm chọn dãy khi đang chọn nhiều).
+    var order: [MediaID] = []
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
 
     var body: some View {
         let isMissing = environment.content?.mediaURL(info.id) == nil
+        let picks = environment.mediaSelection
+        let isPicked = picks.ids.contains(info.id)
         HStack(spacing: 8) {
+            if picks.isActive {
+                SelectionCheck(selected: isPicked, locked: !environment.canDeleteMedia(info.id))
+            }
             Image(systemName: isPlaying ? "speaker.wave.2.fill" : "music.note")
                 .font(.system(size: 12))
                 .foregroundStyle(isPlaying ? Palette.accent : Palette.text3)
@@ -1723,16 +2196,40 @@ private struct AudioRow: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(
-                isPlaying ? Palette.accent : Palette.line, lineWidth: 1)
+                isPlaying || isPicked ? Palette.accent : Palette.line, lineWidth: isPicked ? 2 : 1)
         )
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .onTapGesture {
+            let flags = NSEvent.modifierFlags
+            if picks.isActive || flags.contains(.command) {
+                let locked = Set(order.filter { !environment.canDeleteMedia($0) })
+                if picks.isActive && flags.contains(.shift) {
+                    picks.extend(to: info.id, order: order, locked: locked)
+                } else {
+                    picks.toggle(info.id, locked: locked.contains(info.id))
+                }
+                return
+            }
             guard !isMissing, !isPlaying else { return }
             environment.playAudio(
                 info.id, inPlaylist: playlistID, enqueue: NSEvent.modifierFlags.contains(.option))
         }
         .contextMenu {
+            if isMissing {
+                Button {
+                    environment.chooseFileToRelink(info)
+                } label: {
+                    Text("Tìm lại tệp…")
+                }
+            }
+            Button {
+                environment.chooseFileToReplace(info)
+            } label: {
+                Text("Thay bằng tệp khác…")
+            }
+            .disabled(environment.show?.state.isLocked == true)
+            Divider()
             AttachToItemMenuItem(attachment: .audio(info.id))
             AttachToSlideMenuItems(attachment: .audio(info.id))
             Button("Play now") { environment.send(.playAudio(info.id, loop: false)) }
@@ -1763,7 +2260,7 @@ private struct AudioRow: View {
         .draggable(info.id.rawValue)
         .dropDestination(for: String.self) { values, _ in
             guard let playlistID else { return false }
-            let dragged = values.map { MediaID($0) }.filter { !$0.rawValue.isEmpty && $0 != info.id }
+            let dragged = LibraryDrag.mediaIDs(in: values).filter { $0 != info.id }
             guard !dragged.isEmpty else { return false }
             environment.dropMedia(dragged, onto: info.id, inPlaylist: playlistID)
             return true
@@ -1810,5 +2307,27 @@ private struct RevealFlash: View {
             .opacity(active ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// Ô tick trên thẻ khi đang chọn nhiều (mẫu `design/media-multi-select.html`): khoá thì mờ, có lời "Đang trên màn".
+struct SelectionCheck: View {
+    let selected: Bool
+    let locked: Bool
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 5)
+                .fill(selected ? Palette.accent : Color.black.opacity(0.45))
+            RoundedRectangle(cornerRadius: 5)
+                .strokeBorder(selected ? Palette.accent : Color.white.opacity(0.75), lineWidth: 1.5)
+            if selected {
+                Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Palette.onAccent)
+            }
+        }
+        .frame(width: 19, height: 19)
+        .opacity(locked ? 0.35 : 1)
+        .help(locked ? Text("Đang trên màn hoặc đang Khoá, không chọn được") : Text(verbatim: ""))
+        .accessibilityLabel(selected ? Text("Đã chọn") : Text("Chưa chọn"))
     }
 }

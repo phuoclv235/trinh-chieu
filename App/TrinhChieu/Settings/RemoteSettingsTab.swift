@@ -30,10 +30,11 @@ struct RemoteSettingsTab: View {
                     title: "Cho điện thoại điều khiển",
                     detail:
                         String(
-                            localized:
-                                "Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, không cần "
-                        )
-                        + String(localized: "cài ứng dụng")
+                            localized: """
+                                Điện thoại, máy tính bảng trong cùng Wi-Fi mở trang điều khiển bằng trình duyệt, \
+                                không cần \
+                                cài ứng dụng
+                                """)
                 ) {
                     Toggle(isOn: enabledBinding) { Text("Cho điện thoại điều khiển") }
                         .labelsHidden()
@@ -53,8 +54,11 @@ struct RemoteSettingsTab: View {
             footnote(
                 systemImage: "lock",
                 UIText.t(
-                    "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện "
-                        + "trên LED, màn hình nhắc hay hình gửi Zoom."))
+                    String(
+                        localized:
+                            "Trang điều khiển không ra Internet. Mỗi điện thoại phải ghép bằng mã 6 số một lần; mã ghép không hiện "
+                    )
+                        + String(localized: "trên LED, màn hình nhắc hay hình gửi Zoom.")))
             SectionHeader(
                 title: "Thiết bị đã ghép", systemImage: "person.crop.circle.badge.checkmark",
                 detail: "Đổi quyền hoặc gỡ từng thiết bị.")
@@ -97,7 +101,7 @@ struct RemoteSettingsTab: View {
                 .environment(environment)
         }
         .alert(
-            Text(verbatim: "Gỡ “\(removing?.name ?? "")”?"),
+            Text(verbatim: UIText.s("Gỡ “%@”?", removing?.name ?? "")),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             presenting: removing
         ) { device in
@@ -175,10 +179,10 @@ struct RemoteSettingsTab: View {
         case .listening(let port):
             if !hasNetwork {
                 return String(
-                    localized:
-                        "Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi "
-                )
-                    + String(localized: "có mạng.")
+                    localized: """
+                        Máy trình chiếu chưa nối mạng. Trình chiếu vẫn chạy bình thường; điện thoại sẽ tự nối lại khi \
+                        có mạng.
+                        """)
             }
             return RemoteSettingsText.portMoved(port: port, preferred: RemoteBridge.preferredPort)
         case .stopped:
@@ -337,7 +341,9 @@ struct RemotePairSheet: View {
                             .foregroundStyle(Palette.text)
                             .textSelection(.enabled)
                             .accessibilityLabel(
-                                Text(verbatim: "Mã ghép " + pairing.code.map(String.init).joined(separator: " ")))
+                                Text(
+                                    verbatim: UIText.s(
+                                        "Mã ghép %@", pairing.code.map(String.init).joined(separator: " "))))
                         TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                             let remaining = pairing.expiresAt.timeIntervalSince(context.date)
                             VStack(alignment: .leading, spacing: 4) {

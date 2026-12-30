@@ -52,15 +52,3 @@ enum GroupColors {
         return alert.runModal() == .alertFirstButtonReturn
     }
 }
-
-/// Dòng chữ nhỏ dùng trong trình soạn.
-struct EditorCaption: View {
-    let text: String
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(Typography.caption)
-            .foregroundStyle(Palette.text3)
-            .lineLimit(1)
-    }
-}

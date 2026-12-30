@@ -28,6 +28,7 @@ import os
     init(
         begin: @escaping @MainActor () -> any NSObjectProtocol = {
             ProcessInfo.processInfo.beginActivity(
+                // giữ tiếng Việt: lý do giữ màn sáng, chỉ hiện ở pmset
                 options: [.idleDisplaySleepDisabled, .idleSystemSleepDisabled], reason: "Đang có đầu ra trình chiếu")
         },
         end: @escaping @MainActor (any NSObjectProtocol) -> Void = { ProcessInfo.processInfo.endActivity($0) }

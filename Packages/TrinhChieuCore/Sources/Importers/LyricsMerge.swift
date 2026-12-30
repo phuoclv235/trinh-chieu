@@ -36,32 +36,13 @@ public enum LyricsMerge {
         var result = presentation
         applyMetadata(parsed, to: &result)
 
-        var used = Set<Int>()
         var groups: [SlideGroup] = []
-        var seenSections = Set<Int>()
-        let written = parsed.written.isEmpty ? Array(parsed.sections.indices) : parsed.written
-        for sectionIndex in written where parsed.sections.indices.contains(sectionIndex) {
-            let section = parsed.sections[sectionIndex]
-            guard seenSections.insert(sectionIndex).inserted else {
-                // Đoạn chép lại nguyên văn: nếu bài vốn có một đoạn riêng cùng nhãn cùng lời (điệp khúc chép hai lần)
-                // thì giữ đoạn đó đúng chỗ, không gộp mất (dò lỗi 25/12, T5). Không có thì chỉ là dấu hát lại.
-                let copy = presentation.groups.indices.first { index in
-                    !used.contains(index) && presentation.groups[index].label == section.label
-                        && presentation.groups[index].slides.map(LyricsText.slideText).filter { !$0.isEmpty }
-                            == section.slides
-                }
-                if let copy {
-                    used.insert(copy)
-                    groups.append(presentation.groups[copy])
-                }
-                continue
-            }
-            let match = presentation.groups.indices.first { index in
-                !used.contains(index) && presentation.groups[index].label == section.label
-            }
-            if let match {
-                used.insert(match)
-                groups.append(mergeGroup(presentation.groups[match], texts: section.slides))
+        for match in matches(of: parsed, in: presentation) {
+            let section = parsed.sections[match.section]
+            if match.isRepeat {
+                if let copy = match.group { groups.append(presentation.groups[copy]) }
+            } else if let group = match.group {
+                groups.append(mergeGroup(presentation.groups[group], texts: section.slides))
             } else {
                 let slides = (section.slides.isEmpty ? [""] : section.slides).map { text in
                     var slide = Slide.blank(like: defaultSlide)
@@ -87,6 +68,50 @@ public enum LyricsMerge {
         return result
     }
 
+    // MARK: - Khớp đoạn
+
+    /// Một đoạn trong văn bản khớp với đoạn nào của bài.
+    struct SectionMatch {
+        /// Chỉ số vào `ParsedLyrics.sections`.
+        var section: Int
+        /// Chỉ số vào `Presentation.groups`; `nil` là đoạn mới, hoặc đoạn chép lại chỉ là dấu hát lại.
+        var group: Int?
+        /// Đoạn chép lại nguyên văn một đoạn đã có ở trên.
+        var isRepeat: Bool
+    }
+
+    /// Khớp từng đoạn theo chỗ xuất hiện trong văn bản (một phần tử cho mỗi phần tử của `ParsedLyrics.written`), theo
+    /// quy tắc 1. Dùng chung cho hợp nhất và ``SlideTextMap``.
+    static func matches(of parsed: ParsedLyrics, in presentation: Presentation) -> [SectionMatch] {
+        var used = Set<Int>()
+        var seen = Set<Int>()
+        let written = parsed.written.isEmpty ? Array(parsed.sections.indices) : parsed.written
+        var result: [SectionMatch] = []
+        for sectionIndex in written where parsed.sections.indices.contains(sectionIndex) {
+            let section = parsed.sections[sectionIndex]
+            let isRepeat = !seen.insert(sectionIndex).inserted
+            let group = presentation.groups.indices.first { index in
+                guard !used.contains(index), presentation.groups[index].label == section.label else { return false }
+                // Đoạn chép lại nguyên văn: nếu bài vốn có một đoạn riêng cùng nhãn cùng lời (điệp khúc chép hai lần)
+                // thì giữ đoạn đó đúng chỗ, không gộp mất (dò lỗi 25/12, T5). Không có thì chỉ là dấu hát lại.
+                return !isRepeat
+                    || presentation.groups[index].slides.map(LyricsText.slideText).filter { !$0.isEmpty }
+                        == section.slides
+            }
+            if let group { used.insert(group) }
+            result.append(SectionMatch(section: sectionIndex, group: group, isRepeat: isRepeat))
+        }
+        return result
+    }
+
+    /// Trang của đoạn ứng với các trang trong văn bản, theo vị trí: trang có chữ chính; cả đoạn chưa có chữ thì các
+    /// trang có phần tử chữ.
+    static func writtenSlides(of group: SlideGroup) -> [Int] {
+        let written = group.slides.indices.filter { !LyricsText.slideText(group.slides[$0]).isEmpty }
+        if !written.isEmpty { return written }
+        return group.slides.indices.filter { group.slides[$0].primaryTextIndex != nil }
+    }
+
     // MARK: - Nội bộ
 
     /// Tiêu đề và thông tin bài hát từ phần đầu văn bản. Chỉ gán khi khác về nghĩa (để bài không đổi gì thì bằng
@@ -109,10 +134,7 @@ public enum LyricsMerge {
     private static func mergeGroup(_ group: SlideGroup, texts: [String]) -> SlideGroup {
         var slides = group.slides
         let texts = texts.isEmpty ? [""] : texts
-        var candidates = slides.indices.filter { !LyricsText.slideText(slides[$0]).isEmpty }
-        if candidates.isEmpty {
-            candidates = slides.indices.filter { slides[$0].primaryTextIndex != nil }
-        }
+        let candidates = writtenSlides(of: group)
         for (position, index) in candidates.enumerated() where position < texts.count {
             if LyricsText.slideText(slides[index]) != texts[position] {
                 slides[index].setPrimaryText(texts[position])

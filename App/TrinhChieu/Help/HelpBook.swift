@@ -100,7 +100,7 @@ struct HelpArticle: Identifiable, Equatable, Sendable {
     }
 
     /// Đầu dòng liệt kê bài liên quan: bài tiếng Việt và bài tiếng Anh (TQ.1).
-    private static let seeAlsoPrefixes = ["Xem thêm:", "See also:"]
+    private static let seeAlsoPrefixes = [String(localized: "Xem thêm:"), "See also:"]
 
     /// `12. Bấm …` → `Bấm …`; dòng không phải bước thì `nil`.
     private static func stepText(_ line: String) -> String? {
@@ -155,7 +155,10 @@ struct HelpBook: Sendable {
         Group(title: "Zoom", ids: ["phat-len-zoom", "camera-va-loi-len-zoom", "cai-zoom-de-trinh-chieu-muot"]),
         Group(
             title: String(localized: "Khi cần"),
-            ids: ["nhap-tep", "sao-luu-va-mang-sang-may-khac", "khi-co-su-co", "khi-he-thong-dung-dot-ngot"]),
+            ids: [
+                "nhap-tep", "sao-luu-va-mang-sang-may-khac", "khi-co-su-co", "doc-bang-tinh-trang",
+                "khi-he-thong-dung-dot-ngot",
+            ]),
     ]
 
     let articles: [HelpArticle]

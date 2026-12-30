@@ -25,6 +25,10 @@ import UniformTypeIdentifiers
     fileprivate(set) var savedAt: Date?
     /// Tăng khi cần đưa con trỏ vào ô soạn lời (bài hát mới).
     fileprivate(set) var lyricsFocusRequest = 0
+    /// Lần đưa con trỏ gần nhất đã làm: cột lời vừa dựng (đổi sang chế độ Lời) biết còn lần nào chưa làm.
+    @ObservationIgnored var lyricsFocusHandled = 0
+    /// Chế độ Lời / Thiết kế và các khung đang mở (T1.32).
+    let layout = EditorLayoutState()
     /// Tăng khi bộ trình chiếu đổi không do gõ trong ô soạn lời (hoàn tác, thao tác ở danh sách): ô lời nạp lại văn
     /// bản kể cả khi đang có con trỏ.
     fileprivate(set) var lyricsRevision = 0
@@ -48,10 +52,16 @@ import UniformTypeIdentifiers
     fileprivate(set) var externalChange = false
     /// Độ sâu chồng hoàn tác lúc bắt đầu giữ, để đếm số thay đổi chưa lên màn.
     @ObservationIgnored fileprivate var heldBaseDepth = 0
+    /// E13: dấu bản gốc của tệp nháp xung đột vừa nạp, giữ nguyên khi ghi lại nháp để bạn chưa chọn thì lần mở sau
+    /// vẫn hỏi; `nil` khi bản giữ không đến từ nháp xung đột hoặc bạn đã chọn.
+    @ObservationIgnored fileprivate var conflictBaseFingerprint: String?
     /// Lần ghi nháp đang hoãn.
     @ObservationIgnored fileprivate var draftSaveTask: Task<Void, Never>?
     /// Bài vừa mở đang chờ đọc tệp nháp ở nền: lần đọc trả về muộn cho bài khác thì bỏ.
     @ObservationIgnored fileprivate var draftCheckID: UUID?
+    /// Lần lưu đang chạy là sửa thông tin bộ (``AppEnvironment/editPresentationNow(_:_:)``): lưu thư viện ngay, không
+    /// giữ thành bản nháp dù bài đang lên màn.
+    @ObservationIgnored fileprivate var savesNow = false
 
     /// Bản thư viện ngay sau lần lưu gần nhất của trình soạn: thư viện khác bản này là đã đổi từ ngoài.
     @ObservationIgnored fileprivate var lastSaved: Presentation?
@@ -60,6 +70,15 @@ import UniformTypeIdentifiers
     @ObservationIgnored fileprivate var lyricsTask: Task<Void, Never>?
 
     var presentation: Presentation? { editor?.document }
+
+    /// Đang gõ dở, chữ chưa hợp nhất vào bộ trình chiếu.
+    var hasPendingLyrics: Bool { pendingLyrics != nil }
+
+    /// Bộ vừa tạo: vào chế độ Lời và đưa con trỏ vào cột lời.
+    fileprivate func beginWriting(_ id: UUID) {
+        layout.startWriting(id)
+        lyricsFocusRequest &+= 1
+    }
 
     /// Đóng thư viện: bỏ bản soạn cùng lịch sử hoàn tác.
     func reset() {
@@ -71,6 +90,7 @@ import UniformTypeIdentifiers
         restoredAt = nil
         heldAt = nil
         externalChange = false
+        conflictBaseFingerprint = nil
         lyricsTask = nil
         pendingLyrics = nil
         editor = nil
@@ -82,11 +102,10 @@ import UniformTypeIdentifiers
     }
 }
 
-/// Các thẻ của bảng thuộc tính (mẫu `design/editor.html`).
+/// Các thẻ của bảng thuộc tính theo phạm vi (T1.32): phần tử đang chọn, trang đang chọn, cả bài.
 enum InspectorTab: Hashable, CaseIterable {
-    case text
-    case layout
-    case background
+    case element
+    case slide
     case presentation
 }
 
@@ -130,12 +149,19 @@ extension AppEnvironment {
         if presentationEditing.editor?.document.id != id {
             // Đổi bài: bản sửa đang giữ không được mất. Bài còn đang lên màn thì cất bản giữ ra tệp nháp (màn không
             // đổi, mở lại bài là khôi phục, T1.26 mục 5); bài đã rời màn thì lưu vào thư viện.
-            if let held = presentationEditing.heldChanges, presentationEditing.holdsLive, isOnAir(held.id) {
+            // E13: nháp xung đột chưa được chọn ("Lấy bản mới" / "Giữ bản nháp của tôi") cũng cất lại ra tệp, không
+            // lặng lẽ lưu đè bản thư viện vừa đổi từ ngoài.
+            let undecidedConflict =
+                presentationEditing.conflictBaseFingerprint != nil && presentationEditing.externalChange
+            if let held = presentationEditing.heldChanges, presentationEditing.holdsLive,
+                isOnAir(held.id) || undecidedConflict
+            {
                 writeHeldDraft()
                 presentationEditing.heldChanges = nil
                 presentationEditing.restoredAt = nil
                 presentationEditing.heldAt = nil
                 presentationEditing.externalChange = false
+                presentationEditing.conflictBaseFingerprint = nil
             } else {
                 releaseHeldChanges()
             }
@@ -169,7 +195,10 @@ extension AppEnvironment {
         // Đã có bản giữ thì giữ tiếp, kể cả khi bài vừa thôi lên màn: không lặng lẽ lưu nửa chừng (T1.14).
         let mode: LiveEditMode = presentationEditing.holdsLive ? .manualApply : .immediate
         let hasHeld = presentationEditing.heldChanges != nil && presentationEditing.holdsLive
-        if DraftPolicy.route(mode: mode, isOnAir: isOnAir(presentation.id), hasDraft: hasHeld) == .holdAsDraft {
+        let route = DraftPolicy.route(
+            mode: mode, isOnAir: isOnAir(presentation.id), hasDraft: hasHeld,
+            appliesNow: presentationEditing.savesNow && !hasHeld)
+        if route == .holdAsDraft {
             if presentationEditing.heldChanges == nil {
                 presentationEditing.heldBaseDepth = max(0, (presentationEditing.editor?.undoDepth ?? 1) - 1)
             }
@@ -181,6 +210,7 @@ extension AppEnvironment {
         presentationEditing.heldChanges = nil
         presentationEditing.restoredAt = nil
         presentationEditing.externalChange = false
+        presentationEditing.conflictBaseFingerprint = nil
         removeDraftFile(presentation.id)
         library.save(presentation)
         presentationEditing.lastSaved = library.presentations[presentation.id]
@@ -217,9 +247,10 @@ extension AppEnvironment {
         let base = presentationEditing.lastSaved ?? held
         let steps = presentationEditing.editor?.changeCount(sinceDepth: presentationEditing.heldBaseDepth) ?? 1
         let count = DraftPolicy.displayedChangeCount(steps: steps, differsFromSaved: held != base)
+        let baseFingerprint = presentationEditing.conflictBaseFingerprint ?? DraftStore.fingerprint(of: base)
         let write: @Sendable () -> Void = {
             let draft = EditingDraft(
-                presentationID: held.id, baseFingerprint: DraftStore.fingerprint(of: base), savedAt: Date(),
+                presentationID: held.id, baseFingerprint: baseFingerprint, savedAt: Date(),
                 changeCount: count, presentation: held)
             do {
                 try store.save(draft)
@@ -279,6 +310,19 @@ extension AppEnvironment {
                     "Bài %@ có bản nháp lúc %@ nhưng thư viện đã đổi từ ngoài: giữ tệp nháp.", "\(presentationID)",
                     "\(draft.savedAt)"),
                 category: "drafts", module: .lib)
+            // E13: nạp nháp thành bản giữ có dải xung đột ("Lấy bản mới" / "Giữ bản nháp của tôi"), không để tệp nháp
+            // nằm im không cách nào lấy lại (vd. áp Mẫu chữ từ màn Trực tiếp cho bài đang có nháp). Tệp nháp chỉ mất
+            // khi bạn chọn; đổi bài, đóng thư viện hay thoát thì nháp được ghi lại, vẫn xung đột.
+            guard !editor.canUndo, presentationEditing.heldChanges == nil else { return }
+            presentationEditing.holdsLive = true
+            presentationEditing.conflictBaseFingerprint = draft.baseFingerprint
+            presentationEditing.heldBaseDepth = editor.undoDepth
+            presentationEditing.heldChanges = draft.presentation
+            presentationEditing.restoredAt = draft.savedAt
+            presentationEditing.externalChange = true
+            editor.apply({ $0 = draft.presentation }, actionName: String(localized: "Khôi phục bản nháp"))
+            presentationEditing.lyricsRevision &+= 1
+            keepSelectionValid()
         case .restorable(let draft):
             // Bạn đã sửa trước khi đọc xong thì không đè.
             guard !editor.canUndo, presentationEditing.heldChanges == nil else { return }
@@ -287,7 +331,7 @@ extension AppEnvironment {
                 presentationEditing.holdsLive = true
                 presentationEditing.restoredAt = draft.savedAt
             }
-            editor.apply({ $0 = draft.presentation }, actionName: "Khôi phục bản nháp")
+            editor.apply({ $0 = draft.presentation }, actionName: String(localized: "Khôi phục bản nháp"))
             presentationEditing.lyricsRevision &+= 1
             keepSelectionValid()
         }
@@ -327,6 +371,10 @@ extension AppEnvironment {
         flushLyrics()
         guard let held = presentationEditing.heldChanges, let stored = library?.presentations[held.id] else { return }
         presentationEditing.heldChanges = nil
+        // E6: xoá luôn trạng thái xung đột: lần sửa kế không hiện lại dải "sửa ở nơi khác" giả.
+        presentationEditing.externalChange = false
+        presentationEditing.restoredAt = nil
+        presentationEditing.conflictBaseFingerprint = nil
         removeDraftFile(held.id)
         attachEditor(stored)
         keepSelectionValid()
@@ -340,6 +388,9 @@ extension AppEnvironment {
     /// "Giữ bản nháp của tôi": bản giữ sẽ thắng khi Áp dụng.
     func keepHeldDraft() {
         presentationEditing.externalChange = false
+        // Bạn đã chọn bản nháp: từ giờ nháp tính trên bản thư viện hiện tại, lần mở sau không hỏi lại.
+        presentationEditing.conflictBaseFingerprint = nil
+        writeHeldDraft()
     }
 
     /// Lưu bản sửa đang giữ (nếu có) vào thư viện.
@@ -348,6 +399,7 @@ extension AppEnvironment {
         presentationEditing.heldChanges = nil
         presentationEditing.restoredAt = nil
         presentationEditing.externalChange = false
+        presentationEditing.conflictBaseFingerprint = nil
         removeDraftFile(held.id)
         library.save(held)
         presentationEditing.lastSaved = library.presentations[held.id]
@@ -360,7 +412,7 @@ extension AppEnvironment {
         let song = Presentation.newSong(title: String(localized: "New song"))
         library.save(song)
         openEditor(song.id)
-        presentationEditing.lyricsFocusRequest &+= 1
+        presentationEditing.beginWriting(song.id)
     }
 
     /// "Bộ trình chiếu trống": một trang có ô tiêu đề.
@@ -378,7 +430,7 @@ extension AppEnvironment {
         let presentation = Presentation.newContent(category: category)
         library.save(presentation)
         openEditor(presentation.id)
-        presentationEditing.lyricsFocusRequest &+= 1
+        presentationEditing.beginWriting(presentation.id)
     }
 
     /// Thư viện đổi: bộ đang soạn bị sửa từ ngoài (đồng bộ, sửa tay) thì lấy bản mới, bị xoá thì đóng trình soạn.
@@ -415,6 +467,32 @@ extension AppEnvironment {
     ) {
         flushLyrics()
         presentationEditing.editor?.apply(change, actionName: actionName, coalescingKey: coalescingKey)
+        presentationEditing.lyricsRevision &+= 1
+        keepSelectionValid()
+    }
+
+    /// Sửa thông tin của bộ đang soạn không thuộc bản nháp (Chuyển thành Bài hát, Loại nội dung, Giữ lâu dài, Đổi tên
+    /// ở kệ): lưu thư viện ngay, kể cả khi bài đang lên màn ở chế độ nháp hay đang có bản giữ; bản giữ nhận cùng thay
+    /// đổi để lần Áp dụng sau không trả lại bản cũ. Trước đây thay đổi đi vào bản giữ nên kệ Thư viện không đổi, trông
+    /// như bấm không ăn (Phuoc 2026-12-30: "Chuyển một cái slide nội dung qua bài hát chưa được").
+    func editPresentationNow(_ actionName: String, _ change: (inout Presentation) -> Void) {
+        flushLyrics()
+        guard let editor = presentationEditing.editor else { return }
+        if presentationEditing.heldChanges == nil {
+            presentationEditing.savesNow = true
+            defer { presentationEditing.savesNow = false }
+            editor.apply(change, actionName: actionName)
+        } else {
+            if let library, var stored = library.presentations[editor.document.id] {
+                let before = stored
+                change(&stored)
+                if stored != before {
+                    library.save(stored)
+                    presentationEditing.lastSaved = library.presentations[stored.id]
+                }
+            }
+            editor.apply(change, actionName: actionName)
+        }
         presentationEditing.lyricsRevision &+= 1
         keepSelectionValid()
     }
@@ -481,7 +559,7 @@ extension AppEnvironment {
             // Ô Soạn nhanh của bộ Nội dung: chữ không đổi thì không sinh bước hoàn tác.
             let merged = ContentText.merge(text, into: current)
             guard merged != current else { return }
-            editor.apply({ $0 = merged }, actionName: "Soạn nhanh")
+            editor.apply({ $0 = merged }, actionName: String(localized: "Soạn nhanh"))
             keepSelectionValid()
             return
         }
@@ -583,9 +661,11 @@ extension AppEnvironment {
         let work = FileManager.default.temporaryDirectory
         for url in pdfs {
             do {
-                let result = try await PDFImporter(canvasSize: canvas).importPDF(at: url, workDirectory: work) { page in
-                    try await library.importMedia(from: page)
-                }
+                let existing = Set(library.media.keys)
+                let result = try await PDFImporter(canvasSize: canvas).importPDF(
+                    at: url, workDirectory: work,
+                    discardMedia: { await library.discardImportedPages($0, existing: existing) },
+                    importMedia: { page in try await library.importMedia(from: page) })
                 library.save(result.presentation)
                 firstID = firstID ?? result.presentation.id
                 let message = String(format: String(localized: "%lld pages"), result.presentation.slideCount)

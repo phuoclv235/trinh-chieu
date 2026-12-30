@@ -135,6 +135,15 @@ public struct ServiceLog: Sendable, Hashable, Codable {
 /// Nơi nhận sự kiện nhật ký. Bản ghi đĩa làm ở T1.3.
 @MainActor public protocol ServiceLogSink: AnyObject {
     func record(_ event: ServiceLogEvent)
+    /// Như ``record(_:)``, kèm chương trình đang lên màn (`ShowState.activePlanID`) để nhật ký gắn với chương trình
+    /// (dò lỗi 25/12, T9). Mặc định bỏ qua chương trình.
+    func record(_ event: ServiceLogEvent, planID: UUID?)
+}
+
+extension ServiceLogSink {
+    public func record(_ event: ServiceLogEvent, planID: UUID?) {
+        record(event)
+    }
 }
 
 /// Nhật ký giữ trong bộ nhớ, dùng cho test.

@@ -386,7 +386,10 @@ struct MacroManagerSheet: View {
     }
 
     private func undo() {
-        if environment.undoMacroDelete() {
+        // G25: sửa gần nhất của thao tác đang chọn trước, rồi mới tới thao tác đã xoá từ trước. Xoá làm đổi lựa chọn nên
+        // lịch sử sửa đã trống ngay sau một lần xoá: ⌘Z liền sau đó vẫn lấy lại thao tác vừa xoá.
+        if history.isEmpty {
+            environment.undoMacroDelete()
             return
         }
         guard environment.canEditMacros, let previous = history.popLast() else { return }

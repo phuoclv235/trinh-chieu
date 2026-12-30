@@ -57,7 +57,7 @@ struct LiveMonitorBand: View {
 
     var body: some View {
         let bigRole: OutputRole = swapsStage ? .stage : .program
-        // Dải tua clip chuyển xuống đáy ô Lớp (Phuoc 2026-12-20, phương án B): khung LED cao hết ô, 414 × 233 (dải 300).
+        // Thanh tua nổi trên đáy khung LED (Phuoc 2026-12-29): khung LED cao hết ô, 414 × 233 (dải 300).
         let frameHeight = max(90, height - Self.chrome)
         let ledWidth = (frameHeight * 16 / 9).rounded() + 24
         let folded = Set(foldedRaw.split(separator: ",").compactMap { Cell(rawValue: String($0)) })
@@ -92,21 +92,26 @@ struct LiveMonitorBand: View {
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
             // Khung LED co lại (không dưới 240) khi dải thiếu chỗ, để ô Phiên dịch không bị ép còn vài điểm (thử trên
             // Mac 2026-12-03: dải cao, ô Zoom mở ở 1920 thì ô Phiên dịch chỉ còn 25 điểm).
-            OutputPreviewCard(role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2) { isLEDExpanded.toggle() }
-                .returnsToSlidesOnTap()
-                .help(
-                    Text(
-                        verbatim: isLEDExpanded
-                            ? String(localized: "Bấm đúp hoặc Esc để thu lại")
-                            : String(localized: "Bấm đúp để phóng to"))
-                )
-                .frame(
-                    minWidth: isLEDExpanded ? nil : min(240, ledWidth),
-                    maxWidth: isLEDExpanded ? .infinity : ledWidth
-                )
-                .layoutPriority(isLEDExpanded ? 0 : 1)
+            OutputPreviewCard(
+                role: bigRole, inset: 12, frameAlignment: isLEDExpanded ? .top : .topLeading,
+                showsTransport: bigRole == .program
+            )
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { isLEDExpanded.toggle() }
+            .returnsToSlidesOnTap()
+            .help(
+                Text(
+                    verbatim: isLEDExpanded
+                        ? String(localized: "Bấm đúp hoặc Esc để thu lại")
+                        : String(localized: "Bấm đúp để phóng to"))
+            )
+            .frame(
+                minWidth: isLEDExpanded ? nil : min(240, ledWidth),
+                maxWidth: isLEDExpanded ? .infinity : ledWidth
+            )
+            .layoutPriority(isLEDExpanded ? 0 : 1)
+            // Nội dung thẻ (hàng Chỉnh vị trí) lỡ rộng hơn thẻ cũng không đè sang ô bên cạnh.
+            .clipped()
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -141,10 +146,10 @@ struct LiveMonitorBand: View {
     @ViewBuilder private func content(for cell: Cell, looksGrows: Bool) -> some View {
         switch cell {
         case .layers:
-            // Ô rộng 330 (dải trên cùng phương án B, 2026-12-20): dải tua clip nằm ở đáy ô.
-            LayerBar(compact: !isWide, showsTransport: true)
+            // Ô rộng 260 (Phuoc 2026-12-29, trước 330): thanh tua nổi trên đáy khung LED, dòng giãn theo chiều cao ô.
+            LayerBar(compact: !isWide, tracksTransport: true)
                 .padding(12)
-                .frame(width: 330)
+                .frame(width: LayerBar.cellWidth + 24)
         case .looks:
             // Lưới hai cột ô ngang (thu gọn 20/12, phương án B Phuoc chọn): 260 thay 290 cũ.
             LookStrip(compact: !isWide)
@@ -395,6 +400,13 @@ struct StageCell: View {
             .controlSize(.small)
             .focused($messageFocused)
             .onSubmit(sendMessage)
+            .onKeyPress(.return, phases: .down) { press in
+                // ⌥↩: gửi và nhấp nháy luôn (mẫu `design/stage-message-flash.html`).
+                guard press.modifiers.contains(.option) else { return .ignored }
+                sendMessage(flashing: true)
+                return .handled
+            }
+            flashButton(showing: showing)
             if showing != nil && message.isEmpty {
                 Button {
                     environment.send(.setStageMessage(nil))
@@ -414,19 +426,58 @@ struct StageCell: View {
         }
     }
 
+    /// Nút tia chớp (Phuoc 2026-12-30, mẫu A): lời nhắn đang hiện chớp 10 giây trên màn hình nhắc rồi đứng yên;
+    /// đang chớp thì nút đỏ, bấm để dừng sớm. Chưa có lời nhắn thì mờ.
+    private func flashButton(showing: String?) -> some View {
+        let flashing = environment.show?.state.stageMessageFlashStart != nil
+        return Button {
+            environment.toggleStageMessageFlash()
+        } label: {
+            Image(systemName: flashing ? "bolt.fill" : "bolt")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(flashing ? Palette.danger : Palette.text)
+                .frame(width: 10)
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .disabled(showing == nil)
+        .help(flashing ? Text("Dừng nhấp nháy lời nhắn (⌃⇧⌘M)") : flashTip)
+        .accessibilityLabel(Text(flashing ? "Dừng nhấp nháy lời nhắn" : "Nhấp nháy lời nhắn"))
+    }
+
+    private var flashTip: Text {
+        Text("Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy")
+    }
+
     private func sendMessage() {
+        sendMessage(flashing: false)
+    }
+
+    private func sendMessage(flashing: Bool) {
         messageFocused = false
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        environment.send(.setStageMessage(text))
+        guard !text.isEmpty else {
+            if flashing { environment.toggleStageMessageFlash() }
+            return
+        }
+        if flashing {
+            environment.sendStageMessageFlashing(text)
+        } else {
+            environment.send(.setStageMessage(text))
+        }
         message = ""
     }
 
     private func countdownText(at now: Date) -> String {
         guard let timer, timer.countsDown else { return "–:––" }
-        let value = timer.value(at: now)
-        let total = Int(abs(value).rounded(.down))
-        let sign = value < 0 ? "−" : ""
+        // Làm tròn như màn hình nhắc và khối đếm ngược trên LED (lõi, đếm ngược làm tròn lên): trước đây ô này làm
+        // tròn xuống nên luôn ít hơn bản xem trước màn nhắc 1 giây.
+        return Self.countdownText(seconds: LedCountdownLayout.shownSeconds(timer, now: now))
+    }
+
+    /// `4:58`, âm thì `−0:12`.
+    nonisolated static func countdownText(seconds: Int) -> String {
+        let total = abs(seconds)
+        let sign = seconds < 0 ? "−" : ""
         return sign + String(format: "%d:%02d", total / 60, total % 60)
     }
 
@@ -460,6 +511,9 @@ struct ZoomCell: View {
 
     /// Ô thẻ ở cửa sổ hẹp: khung trên, nút thành hàng dưới.
     var compact = false
+    /// Chiều cao thẻ dành cho ô (ô thẻ nằm trong khung cuộn nên không tự biết): khung xem trước co lại để hàng nút
+    /// LED, Màn nhắc luôn thấy (Phuoc 2026-12-28 "Giao diện bị cắt", cửa sổ 1512: thẻ rộng làm khung cao quá).
+    var availableHeight: CGFloat?
 
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.zoomCell.sending") private var showsSending = false
@@ -467,14 +521,12 @@ struct ZoomCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                BandFoldButton()
-                Lamp(style: lampStyle)
-                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
-                ZoomRoomButton()
-                Spacer(minLength: 0)
-                SegmentPair(
-                    left: String(localized: "Nhận về"), right: String(localized: "Gửi đi"), isRight: $showsSending)
+            // Ô thẻ hẹp (196 điểm, tiếng Anh "Incoming · Outgoing" dài): bỏ chữ "Zoom" (đã có ở tên thẻ) để hàng đầu
+            // không rộng hơn ô mà đẩy cả ô tràn sang trái.
+            ViewThatFits(in: .horizontal) {
+                headerRow(title: true, arrows: false)
+                headerRow(title: false, arrows: false)
+                headerRow(title: false, arrows: true)
             }
             .frame(height: 24)
             if compact {
@@ -485,6 +537,24 @@ struct ZoomCell: View {
             captions
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Hàng đầu ô. `arrows`: công tắc Nhận về · Gửi đi chỉ còn ↓ ↑ (tên ở `help`) để nút phòng không bị bóp còn "Ti"
+    /// ở ô thẻ 1180 (Phuoc 2026-12-28).
+    private func headerRow(title: Bool, arrows: Bool) -> some View {
+        let receive = String(localized: "Nhận về")
+        let send = String(localized: "Gửi đi")
+        return HStack(spacing: 6) {
+            BandFoldButton()
+            Lamp(style: lampStyle)
+            if title {
+                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+            }
+            ZoomRoomButton().fixedSize()
+            Spacer(minLength: 0)
+            SegmentPair(left: arrows ? "↓" : receive, right: arrows ? "↑" : send, isRight: $showsSending)
+                .help(Text(verbatim: "\(receive) · \(send)"))
+        }
     }
 
     // MARK: Ô rộng
@@ -535,16 +605,25 @@ struct ZoomCell: View {
     // MARK: Ô thẻ hẹp
 
     @ViewBuilder private var compactBody: some View {
-        preview
-            .frame(maxWidth: Self.width)
-            .aspectRatio(16 / 9, contentMode: .fit)
         let hasRows = showsSending || environment.zoomMeeting.isInMeeting
+        // Tỉ lệ trước rồi mới giới hạn bề ngang: làm ngược lại thì chiều cao vẫn tính theo bề ngang cả ô (khung trong
+        // khung cuộn không có chiều cao đề nghị) nên khung cao quá, đẩy nút LED, Màn nhắc khuất ở cửa sổ 1512.
+        preview
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .frame(maxWidth: compactPreviewWidth(hasRows: hasRows))
         if showsSending {
             SendLookRow()
             SendBridgeRow()
         } else if environment.zoomMeeting.isInMeeting {
             StageModeRow(compact: true)
             ZoomAudioRow(compact: true)
+            if environment.zoomMeeting.roomSpotlightAvailable, !environment.zoomMeeting.roomSpotlight.isEmpty {
+                HStack {
+                    Spacer(minLength: 0)
+                    RoomSpotlightClearButton(compact: true)
+                }
+                .frame(maxWidth: Self.width)
+            }
         }
         if hasRows {
             // Vạch mảnh tách điều khiển của Zoom với hai nút lên màn.
@@ -562,11 +641,33 @@ struct ZoomCell: View {
         .disabled(environment.show == nil)
     }
 
+    /// Bề ngang khung xem trước ở ô thẻ: không quá ``width`` và không cao quá phần còn lại sau hàng đầu, hàng nút
+    /// (và hai hàng điều khiển khi đang trong phòng hay ở Gửi đi).
+    private func compactPreviewWidth(hasRows: Bool) -> CGFloat {
+        guard let availableHeight else { return Self.width }
+        // Hàng đầu 24 + nút 24 + ba khoảng 8; có hàng điều khiển thì thêm hai hàng 24, vạch và hai khoảng.
+        // CI-69: tách và ghi kiểu từng phần, cả biểu thức số nguyên lẫn CGFloat trên một dòng làm trình biên dịch
+        // trên máy CI macOS báo "unable to type-check this expression in reasonable time".
+        let baseRows: CGFloat = 24 + 24 + 8 * 3
+        let controlRows: CGFloat = hasRows ? 24 * 2 + 1 + 8 * 2 : 0
+        var reserved: CGFloat = baseRows + controlRows
+        // Hàng "Gỡ tiêu điểm" (TZ.20) khi phòng đang có tiêu điểm.
+        let meeting = environment.zoomMeeting
+        if !showsSending, meeting.isInMeeting, meeting.roomSpotlightAvailable, !meeting.roomSpotlight.isEmpty {
+            reserved += 24 + 8
+        }
+        let height = max(60, availableHeight - reserved)
+        return min(Self.width, (height * 16 / 9).rounded(.down))
+    }
+
     // MARK: Phần chung
 
     @ViewBuilder private var preview: some View {
         if showsSending {
+            // Phuoc 2026-12-30 (mẫu `design/send-status.html` phương án A): chưa gửi thì khung tối kèm lý do, đang gửi
+            // thì huy hiệu đỏ "ĐANG GỬI" và viền đỏ, để khỏi tưởng hình đang lên Zoom.
             OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
+                .overlay { SendPreviewStatus() }
         } else if environment.zoomMeeting.currentRoom != nil {
             ZoomMeetingFrame()
         } else {
@@ -612,7 +713,8 @@ struct ZoomCell: View {
                     Text("Bảng")
                 }
                 .font(Typography.controlStrong)
-                Text("Sân khấu · ⌥S")
+                // Không ghi "· ⌥S" ở đây: cột 96 điểm cắt chữ (Phuoc 2026-12-30); phím tắt ở dòng gợi ý.
+                Text("Sân khấu")
                     .font(Typography.caption)
                     .foregroundStyle(showsStageBoard ? Palette.accent : Palette.text3)
             }
@@ -688,6 +790,10 @@ private struct ZoomRoomStatusLine: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 0)
+            // Gỡ nhanh tiêu điểm của cả phòng Zoom (Phuoc 2026-12-28), chỉ hiện khi phòng đang có tiêu điểm.
+            if meeting.roomSpotlightAvailable, !meeting.roomSpotlight.isEmpty {
+                RoomSpotlightClearButton(compact: true)
+            }
         }
         .frame(maxWidth: ZoomCell.width).frame(height: 16)
     }
@@ -822,9 +928,9 @@ private struct SendBridgeRow: View {
             SendInputsButton()
             Spacer(minLength: 4)
             Lamp(style: lamp(state))
-            Text(verbatim: send.isEnabled ? state.title : String(localized: "Cầu nối: tắt"))
+            Text(verbatim: Self.statusTitle(enabled: send.isEnabled, state: state))
                 .font(Typography.caption)
-                .foregroundStyle(Palette.text2)
+                .foregroundStyle(statusColor(enabled: send.isEnabled, state: state))
                 .lineLimit(1)
                 .truncationMode(.tail)
             Toggle(
@@ -851,6 +957,23 @@ private struct SendBridgeRow: View {
         }
     }
 
+    /// Chữ trạng thái cạnh công tắc: công tắc là ý muốn gửi, chữ là việc đang xảy ra (Phuoc 2026-12-30: "Không gửi"
+    /// cạnh công tắc đang bật trông như lỗi).
+    static func statusTitle(enabled: Bool, state: ZoomSendState) -> String {
+        guard enabled else { return String(localized: "Tắt gửi") }
+        if state == .off { return String(localized: "Bật · chờ vào phòng") }
+        return state.title
+    }
+
+    private func statusColor(enabled: Bool, state: ZoomSendState) -> Color {
+        guard enabled else { return Palette.text2 }
+        switch state {
+        case .off, .waiting: return Palette.late
+        case .sending: return Palette.ok
+        case .failed: return Palette.danger
+        }
+    }
+
     private func lamp(_ state: ZoomSendState) -> Lamp.Style {
         switch state {
         case .off: .idle
@@ -869,7 +992,9 @@ private struct SendLookRow: View {
     /// Bố cục có vùng camera (Camera chính hay một camera cụ thể).
     static func usesCamera(_ look: OutputLook) -> Bool {
         look.regions.contains { region in
-            if case .input(let id) = region.component { return id.isCamera }
+            if case .input(let id) = region.component {
+                return id.isCamera && !OutputLook.isZoomPlacementRegion(region)
+            }
             return false
         }
     }
@@ -1126,10 +1251,17 @@ private struct BandTabs: View {
                 case .stage:
                     ScrollView { StageCell().padding(12) }.scrollIndicators(.never)
                 case .zoom:
-                    ScrollView { ZoomCell(compact: true).padding(12) }.scrollIndicators(.never)
+                    GeometryReader { proxy in
+                        ScrollView {
+                            ZoomCell(compact: true, availableHeight: proxy.size.height - 24).padding(12)
+                        }
+                        .scrollIndicators(.never)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Nội dung thẻ lỡ rộng hơn ô cũng không vẽ lấn ra ngoài mép cửa sổ (Phuoc 2026-12-28).
+            .clipped()
             .environment(\.bandFold, nil)
         }
     }
@@ -1177,7 +1309,82 @@ private struct BlurCameraButton: View {
     }
 }
 
-/// "Nguồn vào LED" (TZ.19, mẫu `design/send-inputs.html` phương án A): bật thì nguồn đang ở lớp Zoom của LED (chụp
+/// Lớp phủ trạng thái gửi trên khung xem trước của tab Gửi đi (Phuoc 2026-12-30, mẫu `design/send-status.html`
+/// phương án A). Khung vẫn hiện hình sẽ gửi để soạn trước giờ nhóm; chưa gửi thì phủ tối kèm lý do, chờ Zoom thì thêm
+/// nhãn vàng "SẮP GỬI", đang gửi thì huy hiệu đỏ "ĐANG GỬI" và viền đỏ như đèn ON AIR.
+private struct SendPreviewStatus: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let send = environment.zoomSend
+        let state = send.isEnabled ? send.state : .off
+        switch state {
+        case .sending:
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(Palette.dangerFill, lineWidth: 2)
+                .overlay(alignment: .topLeading) {
+                    badge(Text("ĐANG GỬI"), fill: Palette.dangerFill, text: .white).padding(6)
+                }
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Đang gửi lên Zoom"))
+        case .off, .waiting, .failed:
+            let reason = Self.reason(enabled: send.isEnabled, state: state)
+            ZStack {
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(Color.black.opacity(0.62))
+                VStack(spacing: 3) {
+                    Text(verbatim: reason.title).font(Typography.controlStrong).foregroundStyle(Palette.text)
+                    Text(verbatim: reason.detail).font(Typography.caption).foregroundStyle(Palette.text2)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(10)
+            }
+            .overlay(alignment: .topLeading) {
+                if state == .waiting {
+                    badge(Text("SẮP GỬI"), fill: Palette.late.opacity(0.18), text: Palette.late).padding(6)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    static func reason(enabled: Bool, state: ZoomSendState) -> (title: String, detail: String) {
+        guard enabled else {
+            return (
+                String(localized: "Đang tắt gửi lên Zoom"),
+                String(localized: "Bật công tắc bên dưới để gửi")
+            )
+        }
+        switch state {
+        case .waiting:
+            return (
+                String(localized: "Sắp gửi"),
+                String(localized: "Zoom chưa nhận camera của Oneway Studio")
+            )
+        case .failed:
+            return (
+                String(localized: "Gửi hình lỗi"),
+                String(localized: "Hình chưa lên Zoom, LED vẫn chạy bình thường")
+            )
+        case .off, .sending:
+            return (
+                String(localized: "Chưa gửi lên Zoom"),
+                String(localized: "Chưa vào phòng. Vào phòng là tự gửi")
+            )
+        }
+    }
+
+    private func badge(_ label: Text, fill: Color, text: Color) -> some View {
+        label
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(text)
+            .padding(.horizontal, 6).frame(height: 16)
+            .background(RoundedRectangle(cornerRadius: 4).fill(fill))
+    }
+}
+
+/// "Kèm nguồn vào" (trước 2026-12-30 tên "Nguồn vào LED"; TZ.19, mẫu `design/send-inputs.html` phương án A): bật thì nguồn đang ở lớp Zoom của LED (chụp
 /// cửa sổ, màn hình, camera) lên cả hình gửi Zoom; hình Zoom và cửa sổ phần mềm họp luôn bị chặn ở lõi.
 private struct SendInputsButton: View {
     @Environment(AppEnvironment.self) private var environment
@@ -1189,7 +1396,7 @@ private struct SendInputsButton: View {
         } label: {
             HStack(spacing: 5) {
                 Circle().fill(on ? Palette.accent : Palette.textDisabled).frame(width: 6, height: 6)
-                Text("Nguồn vào LED").lineLimit(1)
+                Text("Kèm nguồn vào").lineLimit(1)
                 if on {
                     Text("Bật").font(Typography.caption).foregroundStyle(Palette.text2)
                 }

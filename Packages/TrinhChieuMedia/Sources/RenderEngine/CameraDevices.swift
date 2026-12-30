@@ -16,6 +16,7 @@ public protocol CameraDeviceProviding: Sendable {
 public struct CameraDevices: CameraDeviceProviding {
     /// Tên camera ảo của Hệ thống (`Extensions/VirtualCamera/Shared/VirtualCameraIdentity.swift`): chọn nó làm nguồn
     /// là vòng lặp gương vô hạn.
+    // giữ tiếng Việt: tên thiết bị camera ảo, dùng để nhận ra thiết bị
     public static let ownVirtualCameraName = "Hệ thống: Camera ảo"
     /// Hãng của camera ảo của Hệ thống.
     public static let ownVirtualCameraManufacturer = "TrinhChieu"

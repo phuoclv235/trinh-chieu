@@ -221,14 +221,27 @@ struct AudioLayerTests {
         #expect(harness.state.audioQueue.isEmpty)
     }
 
-    @Test("Xoá tất cả cắt ngay cả tiếng và hàng chờ; chỉ có tiếng thì vẫn áp")
-    func clearAllCutsAudio() {
+    @Test("Xoá tất cả: tiếng mờ cùng hình 0,8 giây, hàng chờ bỏ ngay; chỉ có tiếng thì vẫn áp; F1 lần hai cắt")
+    func clearAllFadesAudio() {
         let harness = AudioHarness()
         harness.send(.playAudio(AudioHarness.hymn, loop: false))
         harness.send(.setAudioQueue([AudioHarness.prelude]))
         #expect(harness.send(.clearAll) == .applied)
-        #expect(harness.audio == nil && harness.state.audioQueue.isEmpty)
+        #expect(harness.state.audioQueue.isEmpty)
+        #expect(harness.audio?.fadeOutUntil == harness.clock.now.addingTimeInterval(0.8))
+        harness.clock.advance(by: 0.3)
+        #expect(harness.send(.clearAll) == .applied)
+        #expect(harness.audio == nil)
         #expect(harness.lastDelivery == .init(audio: nil, crossfade: 0))
+    }
+
+    @Test("Xoá tất cả khi thiết lập 0: cắt ngay cả tiếng")
+    func clearAllZeroCutsAudio() {
+        let harness = AudioHarness()
+        harness.controller.updateSettings(ShowSettings(clearFadeDuration: 0))
+        harness.send(.playAudio(AudioHarness.hymn, loop: false))
+        #expect(harness.send(.clearAll) == .applied)
+        #expect(harness.audio == nil && harness.state.audioQueue.isEmpty)
     }
 
     @Test("Xoá một lớp hình không đụng tiếng")

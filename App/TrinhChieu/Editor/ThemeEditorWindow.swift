@@ -109,14 +109,15 @@ struct ThemeEditorWindow: View {
 
     private var toolbar: some View {
         HStack(spacing: 8) {
-            Text(verbatim: "Sửa mẫu: \(theme?.name ?? "")")
+            Text(verbatim: UIText.s("Sửa mẫu: %@", theme?.name ?? ""))
                 .font(Typography.bodyStrong)
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .padding(.leading, 16)
             HStack(spacing: 4) {
                 Button {
-                    editor?.undo()
+                    // E17: đang gõ trong ô chữ thì ⌘Z hoàn tác chữ đang gõ, không hoàn tác thay đổi của mẫu.
+                    if !TextFieldUndo.perform(redo: false) { editor?.undo() }
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
                 }
@@ -125,7 +126,7 @@ struct ThemeEditorWindow: View {
                 .disabled(!(editor?.canUndo ?? false))
                 .help(Text("Hoàn tác ⌘Z"))
                 Button {
-                    editor?.redo()
+                    if !TextFieldUndo.perform(redo: true) { editor?.redo() }
                 } label: {
                     Image(systemName: "arrow.uturn.forward")
                 }
@@ -134,6 +135,15 @@ struct ThemeEditorWindow: View {
                 .disabled(!(editor?.canRedo ?? false))
                 .help(Text("Làm lại ⇧⌘Z"))
             }
+            // Menu Sửa (đề xuất 57): cùng ngăn với hai nút này.
+            .focusedSceneValue(
+                \.undoMenu,
+                UndoMenuTarget(
+                    undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+                    canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+                ) { redo in
+                    if redo { editor?.redo() } else { editor?.undo() }
+                })
             Spacer()
             if let errorText {
                 Text(verbatim: errorText).font(Typography.caption).foregroundStyle(Palette.danger).lineLimit(1)
@@ -300,7 +310,7 @@ struct ThemeEditorWindow: View {
                 draft = nil
                 guard let kind = ThemeSample.slot(ofElement: id) else { return }
                 editor?.apply(
-                    { $0.slots[kind].frame = rect }, actionName: "Dời ô mẫu",
+                    { $0.slots[kind].frame = rect }, actionName: String(localized: "Dời ô mẫu"),
                     coalescingKey: coalescing.map { "\(kind.rawValue).\($0)" })
             },
             previewFrame: { id, rect in
@@ -386,7 +396,18 @@ struct ThemeEditorWindow: View {
     }
 
     private func save() {
-        guard let theme, let library = environment.library else { return }
+        guard var theme, let library = environment.library else { return }
+        // E18: cửa sổ giữ bản chụp lúc mở. Mẫu đã bị xoá ở nơi khác thì không lặng lẽ tạo lại; tên đổi ở Cài đặt (bạn
+        // chưa đổi tên trong cửa sổ này) thì giữ tên mới.
+        guard let stored = library.themes[theme.id] else {
+            errorText = String(localized: "Mẫu này đã bị xoá ở nơi khác. Bấm “Lưu thành mẫu mới” để giữ thay đổi.")
+            return
+        }
+        if let saved, saved.name == theme.name, stored.name != saved.name {
+            theme.name = stored.name
+            let name = stored.name
+            editor?.apply({ $0.name = name }, actionName: String(localized: "Đổi tên mẫu"))
+        }
         library.save(theme)
         saved = theme
         errorText = nil
@@ -420,7 +441,7 @@ struct ThemeEditorWindow: View {
 
     private var alertTitle: Text {
         switch pending {
-        case .save: return Text(verbatim: "Lưu mẫu \"\(theme?.name ?? "")\"?")
+        case .save: return Text(verbatim: UIText.s("Lưu mẫu “%@”?", theme?.name ?? ""))
         case .saveAsNew: return Text("Lưu thành mẫu mới")
         case .discard: return Text("Bỏ các thay đổi chưa lưu?")
         case .switchTo: return Text("Mở mẫu khác khi còn thay đổi chưa lưu?")
@@ -433,11 +454,17 @@ struct ThemeEditorWindow: View {
         case .save:
             guard let theme, let library = environment.library else { return "" }
             let usage = library.themeUsage(theme.id)
-            var text = UIText.s("Thay đổi áp cho %@ bài đang dùng mẫu này", "\(usage.presentationTotal)")
             if library.isDefaultTheme(theme.id) {
-                text += String(localized: " và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định")
+                return UIText.s(
+                    """
+                    Thay đổi áp cho %@ bài đang dùng mẫu này và mọi bài, đoạn Kinh Thánh mới dùng mẫu mặc định. \
+                    Trang đang lên màn đổi theo ngay.
+                    """,
+                    "\(usage.presentationTotal)")
             }
-            return text + String(localized: ". Trang đang lên màn đổi theo ngay.")
+            return UIText.s(
+                "Thay đổi áp cho %@ bài đang dùng mẫu này. Trang đang lên màn đổi theo ngay.",
+                "\(usage.presentationTotal)")
         case .saveAsNew:
             return "Mẫu \"\(saved?.name ?? "")\" giữ nguyên. Đặt tên cho mẫu mới:"
         case .discard:
@@ -505,4 +532,23 @@ private struct PreviewKey: Hashable {
     let sample: ThemeSample
     let texts: [ThemeSlotKind: String]
     let width: Int
+}
+
+/// ⌘Z của nút Hoàn tác chặn mất ⌘Z của ô chữ: đang gõ trong ô chữ thì chuyển cho bộ hoàn tác của ô đó (E17).
+@MainActor enum TextFieldUndo {
+    /// Hoàn tác (hoặc làm lại) trong ô chữ đang gõ; trả `false` khi không có ô chữ nào đang gõ hay ô không còn gì để
+    /// hoàn tác.
+    static func perform(redo: Bool) -> Bool {
+        guard let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable,
+            let manager = text.undoManager
+        else { return false }
+        if redo {
+            guard manager.canRedo else { return false }
+            manager.redo()
+        } else {
+            guard manager.canUndo else { return false }
+            manager.undo()
+        }
+        return true
+    }
 }

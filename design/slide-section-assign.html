@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gán đoạn cho trang bài hát</title>
+<meta name="claude:search" content="Mẫu giao diện ứng dụng trình chiếu: lưới trang của một bài hát, bấm chuột phải lên trang để chọn đoạn (Câu, Điệp khúc, Cầu nối…) từ danh sách có sẵn. So sánh ba cách áp: từ trang này đến hết đoạn, chỉ một trang, hoặc chuyển trang sang đoạn đã có. Giao diện tối, có nút Vừa màn và 100%.">
+<style>
+:root{color-scheme:dark;--desk:#060709;--panel:#121318;--stage:#0a0a0b;--raised:#1a1c22;--line:#23252c;--ls:#363944;--t1:#ecebee;--t2:#a7a6aa;--t3:#8f8e94;--ac:#f0814a;
+--verse:#7F9ED9;--chorus:#D88EA2;--prechorus:#E0B872;--bridge:#B9A3E0;--tag:#98AD6C;--intro:#6FC1C9;--ending:#98AD6C;--custom:#a7a6aa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--t1);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px 20px 8px;max-width:1240px}
+h1{font-size:26px;line-height:1.1;margin:0 0 6px;font-weight:650}
+p{color:var(--t2);margin:0 0 10px;max-width:78ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:6px 20px 14px;align-items:center}
+.ctl button{font:inherit;color:var(--t1);background:var(--raised);border:1px solid var(--ls);border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.ctl .sp{flex:1}
+#vp{overflow:hidden;padding:0 20px}
+#app{width:1512px;transform-origin:0 0}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;gap:12px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);color:var(--t2);font-size:12.5px}
+.bar b{color:var(--t1);font-size:13px}
+#grid{background:var(--stage);padding:20px;display:flex;flex-direction:column;gap:10px;min-height:330px}
+.row{display:flex;gap:10px}
+.sec{width:30px;flex:none;border-radius:4px;background:#1f1f21;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:8px}
+.sec i{width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g)}
+.sec span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--g)}
+.sec.cont{opacity:.45}
+.pad{all:unset;position:relative;width:218px;aspect-ratio:16/9;display:grid;place-items:center;padding:10px 12px;border-radius:4px;cursor:context-menu;background:#1f1f21;text-align:center;font-size:12.5px;font-weight:600;color:rgb(255 255 255/.86)}
+.pad:hover{background:#262629}
+.pad.sel{box-shadow:0 0 0 1.5px #fff}
+.pad.flash{animation:fl .9s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 2px var(--g),0 0 22px 3px var(--g)}100%{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){.pad.flash{animation:none}}
+.num{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--t3);font-weight:600}
+#menu{position:fixed;z-index:9;display:none;gap:0;font-size:13px}
+.m{background:rgb(40 41 46/.97);border:1px solid #3a3c44;border-radius:8px;padding:5px;min-width:250px;box-shadow:0 12px 32px rgb(0 0 0/.55);backdrop-filter:blur(18px)}
+.mi{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 22px;border-radius:5px;color:var(--t1);cursor:default;position:relative;white-space:nowrap}
+.mi:hover,.mi.open{background:#2f6fe0}
+.mi .ck{position:absolute;left:7px}
+.mi .dot{width:8px;height:8px;border-radius:50%;background:var(--g);flex:none}
+.mi .ar{margin-left:auto;color:var(--t2)}
+.mi.dis{color:var(--t3)}.mi.dis:hover{background:none}
+.mi .k{margin-left:auto;color:var(--t3);font-size:12px}
+.sepr{height:1px;background:#3a3c44;margin:5px 8px}
+.cap{padding:4px 10px 2px 22px;color:var(--t3);font-size:11.5px;white-space:normal;max-width:270px}
+#sub{display:none;margin-left:-4px;align-self:flex-start}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#24252b;border:1px solid var(--ls);border-radius:8px;padding:8px 14px;font-size:12.5px;display:none;gap:12px;align-items:center}
+.toast u{color:var(--ac);text-decoration:none;cursor:pointer}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;padding:16px 20px 28px;max-width:1240px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.note h2{font-size:15px;margin:0 0 6px}.note ul{margin:0;padding-left:18px;color:var(--t2)}.note b{color:var(--t1)}
+.note.rec{border-color:var(--ac)}
+small{color:var(--t3);display:block;padding:0 20px}
+</style></head><body>
+<header><h1>Gán đoạn cho trang bằng chuột phải</h1>
+<p>Bấm chuột phải lên một trang ở lưới Slides (trên điện thoại: chạm vào trang), chọn <b>Đoạn ▸</b> rồi chọn tên đoạn từ danh sách. Bài mẫu bên dưới là bài vừa nhập, cả bài nằm chung một đoạn "Câu 1". Đổi phương án ở hàng nút để xem mỗi cách áp khác nhau thế nào.</p></header>
+<div class="ctl" id="ctl">
+<button data-o="A" aria-pressed="true">A. Từ trang này đến hết đoạn (đề xuất)</button>
+<button data-o="B">B. Chỉ trang này</button>
+<button data-o="C">C. Chuyển vào đoạn đã có</button>
+<span class="sp"></span>
+<button id="reset">Bài gốc</button><button id="fit" aria-pressed="true">Vừa màn</button><button id="full">100%</button></div>
+<div id="vp"><div id="app"><div class="win">
+<div class="bar"><b>Slides</b><span>Chúa Là Đá Muôn Đời · Thứ tự: Mặc định</span><span style="margin-left:auto">5 cột</span></div>
+<div id="grid" style="position:relative"></div>
+</div></div></div>
+<div id="menu"><div class="m" id="main"></div><div class="m" id="sub"></div></div>
+<div class="notes">
+<div class="note rec"><h2>A. Từ trang này đến hết đoạn</h2><ul><li>Trang được chọn <b>mở đầu</b> đoạn mới; các trang sau nó trong cùng đoạn đi theo. Bài nhập một khối chỉ cần 3 đến 4 cú chuột phải là chia xong.</li><li>Chọn trên trang đầu đoạn: chỉ đổi tên đoạn. Chọn lại tên của đoạn ngay trước: gộp trở lại (sửa nhầm không cần ⌘Z).</li><li>Thứ tự hát tự giữ đúng; ⌘Z hoàn tác như các lệnh chuột phải khác.</li></ul></div>
+<div class="note"><h2>B. Chỉ trang này</h2><ul><li>Đúng một trang đổi đoạn, đoạn cũ bị cắt làm hai quanh nó.</li><li>Chia một bài 12 trang cần chọn từng trang, dễ tạo nhiều đoạn vụn trùng tên.</li></ul></div>
+<div class="note"><h2>C. Chuyển vào đoạn đã có</h2><ul><li>Trang rời chỗ, nhập vào đoạn cùng tên ở chỗ khác của bài.</li><li>Lời bị đảo thứ tự, khó đoán; hợp cho trình soạn hơn là lúc chiếu.</li></ul></div>
+<div class="note"><h2>Danh sách có sẵn</h2><ul><li>Câu 1, 2… (thêm số kế tiếp), Điệp khúc, Tiền điệp khúc, Cầu nối, Lặp cuối, Dạo đầu, Kết, cộng tên riêng đã có trong bài. Dấu ✓ ở đoạn hiện tại, chấm màu theo màu đoạn.</li><li>Cùng mục này có ở danh sách trang của trình soạn (chuột phải trang).</li><li>Đang Khoá: mục mờ. Bài đang chiếu: lưới đổi ngay, chữ trên LED không đổi.</li></ul></div>
+</div>
+<small>Lời bài hát là chữ mẫu.</small>
+<script>
+{
+const K={verse:"Câu",chorus:"Điệp khúc",prechorus:"Tiền điệp khúc",bridge:"Cầu nối",tag:"Lặp cuối",intro:"Dạo đầu",ending:"Kết"};
+const L=["Chúa là đá muôn đời","Con nương náu nơi Ngài","Dù giông tố bủa vây","Lòng con vẫn bình an","Hát lên, hát lên","Ngợi khen Đấng Chí Cao","Hát lên, hát lên","Danh Ngài đáng tôn cao","Khi con yếu đuối","Ngài nâng con dậy","Hát lên, hát lên","Ngợi khen Đấng Chí Cao"];
+let opt="A",groups,undo=null;
+const nm=l=>l.k==="verse"?`Câu ${l.n}`:K[l.k];
+const same=(a,b)=>a.k===b.k&&(a.n||0)===(b.n||0);
+function reset(){groups=[{l:{k:"verse",n:1},s:L.map((t,i)=>({id:i,t}))}];draw()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function draw(flashId){
+  let h='<div class="row">',x=0,i=0;const W=1470,pw=218,sw=30,g=10;
+  for(const gr of groups){gr.s.forEach((s,j)=>{
+    const st=j===0;if(st||x===0){if(x>0&&x+sw+g+pw>W){h+='</div><div class="row">';x=0}
+      h+=`<div class="sec ${st?"":"cont"}" style="--g:var(--${gr.l.k})"><i></i><span>${esc(nm(gr.l))}</span></div>`;x+=sw+g}
+    if(x+pw>W){h+='</div><div class="row">';x=0;h+=`<div class="sec cont" style="--g:var(--${gr.l.k})"><i></i><span>${esc(nm(gr.l))}</span></div>`;x+=sw+g}
+    h+=`<button class="pad${s.id===flashId?" flash":""}" style="--g:var(--${gr.l.k})" data-id="${s.id}">${esc(s.t)}<span class="num">${String(++i).padStart(2,"0")}</span></button>`;x+=pw+g})}
+  grid.innerHTML=h+'</div><div class="toast" id="toast"><span id="tt"></span><u id="undo">Hoàn tác</u></div>';
+  undoBtn();
+}
+function loc(id){for(let g=0;g<groups.length;g++){const j=groups[g].s.findIndex(s=>s.id===id);if(j>=0)return[g,j]}}
+function choices(){const vs=groups.filter(g=>g.l.k==="verse").map(g=>g.l.n);const max=Math.max(0,...vs);
+  const c=[];for(let n=1;n<=max+1;n++)c.push({k:"verse",n});for(const k of["chorus","prechorus","bridge","tag","intro","ending"])c.push({k});return c}
+function apply(id,l){const[g,j]=loc(id);const gr=groups[g];undo=JSON.stringify(groups);
+  if(opt==="A"){
+    if(j===0){if(g>0&&same(groups[g-1].l,l)){groups[g-1].s.push(...gr.s);groups.splice(g,1)}else gr.l=l}
+    else{if(same(gr.l,l))return;groups.splice(g+1,0,{l,s:gr.s.splice(j)})}
+  }else if(opt==="B"){
+    if(same(gr.l,l))return;const after=gr.s.splice(j+1),me=gr.s.splice(j,1);const add=[{l,s:me}];if(after.length)add.push({l:gr.l,s:after});
+    groups.splice(g+1,0,...add);if(!gr.s.length)groups.splice(g,1)
+  }else{
+    let t=groups.findIndex(x=>same(x.l,l));const me=gr.s.splice(j,1)[0];
+    if(t<0){groups.splice(g+1,0,{l,s:[me]})}else groups[t].s.push(me);
+    groups=groups.filter(x=>x.s.length)
+  }
+  draw(id);toast(`Đã đổi đoạn: ${nm(l)}`)}
+function toast(t){const e=document.getElementById("toast");document.getElementById("tt").textContent=t;e.style.display="flex";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",4000)}
+function undoBtn(){document.getElementById("undo").onclick=()=>{if(undo){groups=JSON.parse(undo);undo=null;draw()}}}
+const menu=document.getElementById("menu"),main=document.getElementById("main"),sub=document.getElementById("sub");
+function openMenu(id,x,y){
+  const[g]=loc(id),cur=groups[g].l;
+  main.innerHTML=`<div class="mi open" id="sec">Đoạn<span class="ar">›</span></div><div class="sepr"></div>
+  <div class="mi">Ghim trang vào Bảng bấm nhanh</div><div class="sepr"></div><div class="mi">Đổi Cảnh khi vào trang<span class="ar">›</span></div><div class="mi">Mở trong Soạn thảo</div>`;
+  const cap={A:"Áp từ trang này đến hết đoạn",B:"Chỉ áp cho trang này",C:"Chuyển trang vào đoạn cùng tên"}[opt];
+  sub.innerHTML=choices().map((l,i)=>`${l.k==="chorus"?'<div class="sepr"></div>':""}<div class="mi" data-i="${i}" style="--g:var(--${l.k})">${same(l,cur)?'<span class="ck">✓</span>':""}<span class="dot"></span>${esc(nm(l))}</div>`).join("")+`<div class="sepr"></div><div class="cap">${cap}</div>`;
+  const cs=choices();sub.querySelectorAll("[data-i]").forEach(e=>e.onclick=()=>{close();apply(id,cs[+e.dataset.i])});
+  menu.style.display="flex";sub.style.display="block";
+  const r=menu.getBoundingClientRect();menu.style.left=Math.max(4,Math.min(x,innerWidth-r.width-4))+"px";menu.style.top=Math.max(4,Math.min(y,innerHeight-r.height-4))+"px";
+  grid.querySelectorAll(".pad").forEach(p=>p.classList.toggle("sel",+p.dataset.id===id));
+}
+function close(){menu.style.display="none";grid.querySelectorAll(".sel").forEach(p=>p.classList.remove("sel"))}
+grid.addEventListener("contextmenu",e=>{const p=e.target.closest(".pad");if(!p)return;e.preventDefault();openMenu(+p.dataset.id,e.clientX,e.clientY)});
+grid.addEventListener("click",e=>{const p=e.target.closest(".pad");if(!p)return;e.stopPropagation();openMenu(+p.dataset.id,e.clientX,e.clientY)});
+document.addEventListener("click",e=>{if(!menu.contains(e.target))close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{opt=b.dataset.o;document.querySelectorAll("[data-o]").forEach(x=>x.setAttribute("aria-pressed",x===b));reset()});
+document.getElementById("reset").onclick=reset;
+const app=document.getElementById("app"),vp=document.getElementById("vp");let fit=true;
+function scale(){const s=fit?Math.min(1,(vp.clientWidth-40)/1512):1;app.style.transform=`scale(${s})`;vp.style.height=app.offsetHeight*s+"px";vp.style.overflowX=fit?"hidden":"auto"}
+document.getElementById("fit").onclick=()=>{fit=true;fitB()};document.getElementById("full").onclick=()=>{fit=false;fitB()};
+function fitB(){document.getElementById("fit").setAttribute("aria-pressed",fit);document.getElementById("full").setAttribute("aria-pressed",!fit);scale()}
+new ResizeObserver(scale).observe(vp);
+reset();scale();
+}
+</script></body></html>

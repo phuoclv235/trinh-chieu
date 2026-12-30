@@ -34,7 +34,7 @@ Trang quá nhiều chữ thì Hệ thống co chữ cho vừa ô.
 
 ## Hệ thống đứng hoặc thoát đột ngột
 
-Xem bài "Khi Hệ thống dừng đột ngột" (`khi-he-thong-dung-dot-ngot.md`).
+Xem bài "Khi Hệ thống dừng đột ngột" (`khi-he-thong-dung-dot-ngot.md`). Thiết bị rớt hay máy đuối thì mở **Trợ giúp** › **Bảng Tình trạng** (⌥⌘I).
 Sau buổi nhóm, chọn **Trợ giúp** › **Xuất gói chẩn đoán…** nếu cần gửi người hỗ trợ.
 
-Xem thêm: Khi Hệ thống dừng đột ngột · Bắt đầu · Trình chiếu
+Xem thêm: Khi Hệ thống dừng đột ngột · Đọc Bảng Tình trạng · Bắt đầu · Trình chiếu

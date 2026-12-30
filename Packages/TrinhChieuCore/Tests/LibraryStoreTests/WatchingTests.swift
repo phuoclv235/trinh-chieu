@@ -128,6 +128,28 @@ struct WatchingTests {
         await store.close()
     }
 
+    @Test("Sự kiện tệp tới khi lần ghi đầu của phiên còn dở (đĩa còn bản đã đọc): không tạo tệp xung đột giả (T22)")
+    func firstWriteOfSessionKeepsLoadedFingerprint() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let (first, _, song) = try await openLibrary(dir, clock: clock)
+        await first.close()
+        let watcher = ManualFileWatcher()
+        let store = try await LibraryStore.open(
+            at: dir.url, fileWatcher: watcher, configuration: testConfiguration(clock: clock))
+        var edited = song
+        edited.title = "Sửa lần đầu của phiên"
+        store.save(edited)
+        // Như `writeData`: ghi nhận dấu vân tay bản mới trước khi tệp trên đĩa kịp đổi.
+        let path = "presentations/\(song.id.uuidString).json"
+        store.remember(FileFingerprint(try DocumentCoding.encode(edited)), at: path)
+        watcher.send(changedFile: fileURL(dir, song.id))
+        await store.waitForFileEvents(count: 1)
+        #expect(store.loadProblems.isEmpty)
+        #expect(store.presentations[song.id]?.title == "Sửa lần đầu của phiên")
+        await store.close()
+    }
+
     @Test("Tệp bị xoá ngoài Hệ thống: bỏ khỏi bộ nhớ và chỉ mục; tệp mới xuất hiện: nạp vào")
     func handlesExternalRemovalAndAddition() async throws {
         let dir = try TemporaryDirectory()

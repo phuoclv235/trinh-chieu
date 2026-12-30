@@ -21,6 +21,23 @@ struct TimersPanelTests {
         #expect(DynamicTagMenu.tagRanges(in: String(repeating: "{", count: 100_000)).isEmpty)
     }
 
+    @Test("Chèn giá trị tại con trỏ lần cuối, thay chữ đang chọn; không có con trỏ thì nối cuối (E15)")
+    func insertAtCaret() {
+        let text = "Nhóm lúc  nhé"
+        #expect(
+            DynamicTagMenu.inserting("{{clock}}", into: text, at: NSRange(location: 9, length: 0))
+                == "Nhóm lúc {{clock}} nhé")
+        #expect(
+            DynamicTagMenu.inserting("{{date}}", into: "Hôm nay XX", at: NSRange(location: 8, length: 2))
+                == "Hôm nay {{date}}")
+        #expect(DynamicTagMenu.inserting("{{item}}", into: "A", at: nil) == "A{{item}}")
+        // Vị trí ngoài chuỗi (chữ đã đổi): nối cuối, không sập; độ dài chọn quá chuỗi thì kẹp.
+        #expect(DynamicTagMenu.inserting("{{x}}", into: "AB", at: NSRange(location: 9, length: 0)) == "AB{{x}}")
+        #expect(DynamicTagMenu.inserting("{{x}}", into: "AB", at: NSRange(location: 1, length: 50)) == "A{{x}}")
+        #expect(
+            DynamicTagMenu.inserting("{{x}}", into: "AB", at: NSRange(location: NSNotFound, length: 0)) == "AB{{x}}")
+    }
+
     @Test("Mỗi mục của Chèn giá trị là một thẻ hợp lệ")
     func menuEntriesAreValidTags() {
         for entry in DynamicTagMenu.sections().joined() {

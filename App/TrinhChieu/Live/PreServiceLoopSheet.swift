@@ -34,15 +34,18 @@ struct PreServiceLoopSheet: View {
                 .font(Typography.body)
                 .foregroundStyle(Palette.text2)
                 .fixedSize(horizontal: false, vertical: true)
-            field("Tên") {
+            field(String(localized: "Tên")) {
                 TextField(text: $title) { Text("Tên vòng") }
                     .textFieldStyle(.roundedBorder)
             }
-            field("Thứ tự", hint: UIText.s("kéo để đổi · sửa số giây riêng từng ảnh · %@ media", "\(rows.count)")) {
+            field(
+                String(localized: "Thứ tự"),
+                hint: UIText.s("kéo để đổi · sửa số giây riêng từng ảnh · %@ media", "\(rows.count)")
+            ) {
                 list
             }
             HStack(alignment: .top, spacing: 24) {
-                field("Mỗi ảnh đứng", hint: String(localized: "3 đến 120 giây")) {
+                field(String(localized: "Mỗi ảnh đứng"), hint: String(localized: "3 đến 120 giây")) {
                     HStack(spacing: 6) {
                         secondsField($secondsPerImage)
                         Text("giây").font(Typography.body).foregroundStyle(Palette.text2)
@@ -67,7 +70,7 @@ struct PreServiceLoopSheet: View {
                     }
                 }
             }
-            field("Khi tới giờ bắt đầu") {
+            field(String(localized: "Khi tới giờ bắt đầu")) {
                 VStack(alignment: .leading, spacing: 6) {
                     Picker(selection: $when) {
                         Text("Chờ bấm").tag(PlannedStartBehavior.wait)
@@ -256,8 +259,11 @@ struct PreServiceLoopSheet: View {
     // MARK: - Chữ
 
     private static let lead =
-        String(localized: "Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. ")
-        + String(localized: "Bạn sửa vòng sau như sửa một bài bình thường.")
+        String(
+            localized: """
+                Hệ thống dựng một bộ trình chiếu tự lặp từ các media bạn đã chọn, mỗi media một trang. \
+                Bạn sửa vòng sau như sửa một bài bình thường.
+                """)
 
     private static let customHint = String(localized: "Đã chỉnh riêng, chuột phải để về số giây chung")
 
@@ -282,8 +288,11 @@ struct PreServiceLoopSheet: View {
     static func whenHint(_ behavior: PlannedStartBehavior) -> String {
         switch behavior {
         case .wait:
-            return String(localized: "Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. ")
-                + String(localized: "Không có gì tự đổi trên màn LED. (mặc định)")
+            return String(
+                localized: """
+                    Vòng chạy tiếp, đồng hồ dừng ở 00:00, màn điều khiển hiện cảnh báo. \
+                    Không có gì tự đổi trên màn LED. (mặc định)
+                    """)
         case .stop: return String(localized: "Huỷ tự sang trang, nhạc mờ dần 3 giây, hình giữ nguyên.")
         case .goNext: return String(localized: "Đúng một lệnh sang mục kế của chương trình, nhạc mờ dần.")
         }
@@ -343,6 +352,14 @@ struct PreServiceLoopSheet: View {
         if warnings.contains(.empty) {
             warning = String(localized: "Không có ảnh hay video nào dùng được: vòng chưa được tạo.")
             return
+        }
+        // G27: bỏ bớt media thì báo ở màn Trực tiếp sau khi đóng hộp, không lặng lẽ (chọn 230 ảnh chỉ còn 200 trang).
+        for case .truncated(let dropped) in warnings {
+            environment.slideAttachNotice = SlideAttachNotice(
+                text: UIText.s(
+                    "Đã tạo vòng %@ trang; bỏ %@ media cuối vì vòng tối đa %@ trang.",
+                    "\(PreServiceLoop.maxSlides)", "\(dropped)", "\(PreServiceLoop.maxSlides)"),
+                canUndo: false)
         }
         dismiss()
     }

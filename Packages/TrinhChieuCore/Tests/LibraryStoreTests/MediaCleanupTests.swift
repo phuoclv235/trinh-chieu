@@ -166,6 +166,30 @@ struct MediaCleanupTests {
         await store.close()
     }
 
+    @Test("Lý do giữ media mới nhập đếm theo ngày lịch, không theo số giờ")
+    func importedReasonByCalendarDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Asia/Ho_Chi_Minh"))
+        func date(_ day: Int, _ hour: Int, _ minute: Int) throws -> Date {
+            try #require(
+                calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute)))
+        }
+        let now = try date(27, 15, 30)
+        #expect(
+            LibraryStore.importedReason(importedAt: try date(25, 20, 57), now: now, calendar: calendar)
+                == "Mới nhập 2 ngày trước")
+        #expect(
+            LibraryStore.importedReason(importedAt: try date(26, 23, 59), now: now, calendar: calendar)
+                == "Mới nhập hôm qua")
+        #expect(
+            LibraryStore.importedReason(importedAt: try date(27, 0, 1), now: now, calendar: calendar)
+                == "Mới nhập hôm nay")
+        // Giờ máy lùi (nhập "sau" bây giờ): không âm, coi là hôm nay.
+        #expect(
+            LibraryStore.importedReason(importedAt: try date(28, 9, 0), now: now, calendar: calendar)
+                == "Mới nhập hôm nay")
+    }
+
     @Test("Media mới nhập được bảo vệ và không bị chuyển")
     func gracePeriod() async throws {
         let dir = try TemporaryDirectory()
@@ -177,7 +201,11 @@ struct MediaCleanupTests {
 
         let report = await store.scanMediaUsage()
         let reasons = Dictionary(uniqueKeysWithValues: report.unused.map { ($0.id, $0.protectedReason) })
-        #expect(reasons[yesterday.id] == "Mới nhập 1 ngày trước")
+        let yesterdayImported = try #require(store.media[yesterday.id]?.importedAt)
+        #expect(
+            reasons[yesterday.id]
+                == LibraryStore.importedReason(importedAt: yesterdayImported, now: clock.now, calendar: .current))
+        #expect(reasons[yesterday.id] != "Mới nhập hôm nay")
         #expect(reasons[today.id] == "Mới nhập hôm nay")
         #expect(reasons[old.id] == .some(nil))
 
@@ -281,6 +309,28 @@ struct MediaCleanupTests {
         try await store.restoreMedia(ticket)
         #expect(store.media[used.id] == used)
         #expect(store.mediaURL(used.id) != nil)
+        await store.close()
+    }
+
+    @Test("Chỗ dùng của nhiều media trong một lần quét; media không ai dùng thì vắng; xoá nhiều một phiếu")
+    func referencesOfManyAndDeleteMany() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let store = try await open(dir, clock: clock)
+        let used = try await importMedia(store, clock: clock, dir: dir, name: "a.png", seed: 3, daysAgo: 0)
+        let free = try await importMedia(store, clock: clock, dir: dir, name: "b.png", seed: 5, daysAgo: 0)
+        store.save(song(title: "Bài có nền", background: used.id))
+
+        let references = await store.mediaReferences(of: [used.id, free.id])
+        #expect(references[used.id]?.map(\.title) == ["Bài có nền"])
+        #expect(references[free.id] == nil)
+        #expect(await store.mediaReferences(of: []).isEmpty)
+
+        let ticket = try await store.deleteMedia([used.id, free.id], liveState: ShowState())
+        #expect(Set(ticket.ids) == [used.id, free.id])
+        #expect(store.media.isEmpty)
+        try await store.restoreMedia(ticket)
+        #expect(store.media.count == 2)
         await store.close()
     }
 

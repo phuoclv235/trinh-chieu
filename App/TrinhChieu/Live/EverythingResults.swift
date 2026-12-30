@@ -56,7 +56,7 @@ struct EverythingResults: View {
         VStack(alignment: .leading, spacing: 0) {
             if column == .media && sections.isEmpty {
                 EverythingHeader(group: nil, title: "Media", count: 0)
-                hint("Không có media nào khớp.")
+                hint(String(localized: "Không có media nào khớp."))
             }
             ForEach(sections) { section in
                 if column == .content && section.group == .themes && result.scriptureSearchedButEmpty {
@@ -126,7 +126,7 @@ struct EverythingResults: View {
     }
 
     private var meaningOffNote: some View {
-        hint("Tìm theo nghĩa đang tắt. Bật để thấy thêm bài và câu cùng ý dù không trùng chữ.")
+        hint(String(localized: "Tìm theo nghĩa đang tắt. Bật để thấy thêm bài và câu cùng ý dù không trùng chữ."))
     }
 
     @ViewBuilder private var emptyScripture: some View {
@@ -166,7 +166,7 @@ extension EverythingGroup {
     var title: String {
         switch self {
         case .overlay: String(localized: "Lớp phủ")
-        case .clip: String(localized: "Clip/Ảnh")
+        case .clip: String(localized: "Clip")
         case .background: String(localized: "Nền")
         case .audio: String(localized: "Âm thanh")
         case .songs: String(localized: "Bài hát")

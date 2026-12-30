@@ -495,7 +495,7 @@ struct NodeModeWindow: View {
         let count = controller.outputs.displays.count
         let screens = count > 1 ? UIText.s("trên cả %@ màn", "\(count)") : String(localized: "trên màn")
         let left =
-            controller.pairingCountdown.map { String(localized: " Còn ") + NodeHostText.countdown($0) + "." } ?? ""
+            controller.pairingCountdown.map { UIText.s(" Còn %@.", NodeHostText.countdown($0)) } ?? ""
         return UIText.s("Mã cũng đang hiện to %@. Gõ mã ở máy chủ: Cài đặt › Máy con.%@", "\(screens)", "\(left)")
     }
 
@@ -706,10 +706,11 @@ struct AppModeChooser: View {
                         .node, icon: "display.2", title: String(localized: "Làm máy con"),
                         detail:
                             String(
-                                localized:
-                                    "Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có thư viện, "
-                            )
-                            + String(localized: "không soạn."))
+                                localized: """
+                                    Chỉ chiếu lại hình từ máy chủ ra màn cắm vào máy này, như tivi ở sảnh. Không có \
+                                    thư viện, \
+                                    không soạn.
+                                    """))
                 }
                 .padding(.top, 10)
                 .accessibilityElement(children: .contain)

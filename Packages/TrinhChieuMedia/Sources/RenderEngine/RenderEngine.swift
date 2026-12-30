@@ -270,11 +270,19 @@ public final class RenderEngine {
     ) throws {
         detachOutput(id)
         guard let mailbox = mailboxes[role] else { return }
+        var onDropChange: (@Sendable (SurfaceDropWatch.Change) -> Void)?
+        if let report = onSurfaceDrops {
+            onDropChange = { @Sendable change in report(id, change) }
+        }
         surfaces[id] = try SurfaceLoop(
             label: "\(role.rawValue).\(id.rawValue)", role: role, pixelSize: pixelSize, frameRate: frameRate,
             gpu: gpu, pipelines: pipelines, cache: cache, video: videoPool, inputs: inputs, mailbox: mailbox,
-            fill: fill, onFrame: onFrame)
+            fill: fill, onDropChange: onDropChange, onFrame: onFrame)
     }
+
+    /// Báo một đầu ra bề mặt bắt đầu bỏ nhịp lâu vì bên nhận chậm, hay chạy lại (``SurfaceDropWatch``). Gọi trên
+    /// hàng đợi của vòng vẽ, không phải luồng chính. Đặt trước khi gắn đầu ra bề mặt.
+    public var onSurfaceDrops: (@Sendable (OutputID, SurfaceDropWatch.Change) -> Void)?
 
     /// Bật, dừng nhịp vẽ của đầu ra bề mặt. Không ai dùng camera thì dừng hẳn (CPU, GPU về 0).
     public func setSurfaceOutputActive(_ id: OutputID, _ active: Bool) {
@@ -424,6 +432,12 @@ public final class RenderEngine {
 
     public func setAudioSilenced(_ silenced: Bool) {
         videoPool.setAudioSilenced(silenced)
+    }
+
+    /// Lệch tiếng của media vừa đổi: clip đang mở dựng lại tại chỗ đang chạy với lệch mới. Gọi trên luồng chính.
+    @MainActor
+    public func audioOffsetsDidChange() {
+        videoPool.audioOffsetsDidChange()
     }
 
     // MARK: - Khớp video trên máy con (TM.7)

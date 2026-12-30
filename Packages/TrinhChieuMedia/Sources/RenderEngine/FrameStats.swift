@@ -120,6 +120,23 @@ public final class FrameStats: Sendable {
         }
     }
 
+    /// Bắt đầu chu kỳ đo mới mà giữ mốc khung lên màn gần nhất: lần đứng vắt qua ranh giới chu kỳ (mỗi giây khi đọc số
+    /// đo) vẫn được đếm đủ số nhịp bỏ lỡ ở chu kỳ sau. Trước đây mốc bị đặt lại nên mọi lần đứng từ 1 giây trở lên báo
+    /// 0 khung rớt (dò lỗi 25/12, M13).
+    public func continueRecording(at time: Double) {
+        state.withLock { state in
+            let lastPresented = state.lastPresented
+            let notPresentedSinceLast = state.notPresentedSinceLast
+            let lastCallbackStart = state.lastCallbackStart
+            state = State()
+            state.recording = true
+            state.startedAt = time
+            state.lastPresented = lastPresented
+            state.notPresentedSinceLast = notPresentedSinceLast
+            state.lastCallbackStart = lastCallbackStart
+        }
+    }
+
     /// Ngừng ghi.
     public func stopRecording(at time: Double) {
         state.withLock { state in

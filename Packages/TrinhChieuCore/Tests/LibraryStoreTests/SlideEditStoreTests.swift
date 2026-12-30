@@ -27,6 +27,23 @@ struct SlideEditStoreTests {
         }
     }
 
+    @Test("Cảnh dựng sẵn và Cảnh tự tạo gắn được vào trang; Cảnh đã xoá thì không")
+    func attachLooks() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, _, song) = try await open(dir)
+        let provider = LibraryContentProvider(store: store)
+        func attach(_ lookID: UUID) -> [SlideAction]? {
+            var slide = song.groups[0].slides[0]
+            let done = SlideAttachEditing.attach(
+                .action(.setLook(.program, lookID: lookID)), to: &slide, provider: provider)
+            return done ? slide.actions : nil
+        }
+        for builtIn in OutputLook.BuiltIn.allCases {
+            #expect(attach(builtIn.id) == [.setLook(.program, lookID: builtIn.id)])
+        }
+        #expect(attach(UUID()) == nil)
+    }
+
     @Test("Đường thư viện: lưu ngay, không có nháp; Hoàn tác trả đúng bản trước")
     func libraryRouteAndUndo() async throws {
         let dir = try TemporaryDirectory()
@@ -67,6 +84,86 @@ struct SlideEditStoreTests {
         #expect(drafts.load(song.id) == draft)
         try store.undoSlideEdit(first, drafts: drafts)
         #expect(drafts.load(song.id) == nil)
+        await store.close()
+    }
+
+    @Test("Thả nền khi bài có nháp (Phuoc 30/12): lưu thư viện, nháp cũng nhận nền, vẫn khớp; Hoàn tác trả cả hai")
+    func libraryRoutePatchesDraft() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, drafts, song) = try await open(dir)
+        // Nháp có sẵn (vd lần thả cũ vào trang đang chiếu): trang 1 đã có nền trong nháp.
+        _ = try store.applySlideEdit(
+            presentationID: song.id, route: .holdAsDraft, drafts: drafts,
+            edit: attachBackground(song.groups[0].slides[0].id))
+        let draftBefore = try #require(drafts.load(song.id))
+
+        let slideID = song.groups[0].slides[1].id
+        let outcome = try store.applySlideEdit(
+            presentationID: song.id, route: .saveToLibrary, drafts: drafts, edit: attachBackground(slideID))
+        #expect(outcome.destination == .library)
+        let stored = try #require(store.presentations[song.id])
+        #expect(stored.groups[0].slides[1].background.mediaID == Self.photo)
+        let patched = try #require(drafts.load(song.id))
+        #expect(patched.presentation.groups[0].slides.allSatisfy { $0.background.mediaID == Self.photo })
+        #expect(drafts.status(for: stored) == .restorable(patched))
+
+        try store.undoSlideEdit(outcome, drafts: drafts)
+        #expect(store.presentations[song.id]?.groups == song.groups)
+        #expect(drafts.load(song.id) == draftBefore)
+        await store.close()
+    }
+
+    @Test("Chuyển bộ Nội dung có nháp thành Bài hát (Phuoc 30/12): thư viện thành bài hát ngay, nháp cũng đổi theo")
+    func convertContentWithDraft() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, drafts, song) = try await open(dir)
+        var content = song
+        content.id = UUID()
+        content.kind = .generic
+        content.category = .announcement
+        content.pinned = true
+        content.song = nil
+        content.arrangements = []
+        content.activeArrangementID = nil
+        store.save(content)
+        let base = try #require(store.presentations[content.id])
+        // Bộ đang lên màn ở chế độ nháp: lần sửa trước còn nằm trong nháp.
+        _ = try store.applySlideEdit(
+            presentationID: content.id, route: .holdAsDraft, drafts: drafts,
+            edit: attachBackground(base.groups[0].slides[0].id))
+
+        let convert: (inout Presentation) -> Bool = { presentation in
+            let before = presentation
+            presentation.convertToSong()
+            return presentation != before
+        }
+        _ = try store.applySlideEdit(presentationID: content.id, route: .saveToLibrary, drafts: drafts, edit: convert)
+        let stored = try #require(store.presentations[content.id])
+        #expect(stored.kind == .song && stored.category == nil && !stored.pinned)
+        #expect(stored.arrangements.count == 1 && stored.song != nil)
+        #expect(stored.groups[0].slides[0].background.mediaID != Self.photo)
+        let draft = try #require(drafts.load(content.id))
+        #expect(draft.presentation.kind == .song)
+        #expect(draft.presentation.groups[0].slides[0].background.mediaID == Self.photo)
+        #expect(drafts.status(for: stored) == .restorable(draft))
+        await store.close()
+    }
+
+    @Test("Nháp đã có đúng thay đổi đó: thư viện lưu, nháp không ghi lại; Hoàn tác chỉ trả thư viện")
+    func libraryRouteDraftAlreadyHasChange() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, drafts, song) = try await open(dir)
+        let slideID = song.groups[0].slides[0].id
+        _ = try store.applySlideEdit(
+            presentationID: song.id, route: .holdAsDraft, drafts: drafts, edit: attachBackground(slideID))
+        let draftBefore = try #require(drafts.load(song.id))
+        let outcome = try store.applySlideEdit(
+            presentationID: song.id, route: .saveToLibrary, drafts: drafts, edit: attachBackground(slideID))
+        #expect(outcome.draftResultFingerprint == nil)
+        #expect(drafts.load(song.id) == draftBefore)
+        try store.undoSlideEdit(outcome, drafts: drafts)
+        #expect(store.presentations[song.id]?.groups == song.groups)
+        #expect(drafts.load(song.id) == draftBefore)
         await store.close()
     }
 

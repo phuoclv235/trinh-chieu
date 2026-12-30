@@ -33,10 +33,13 @@ public struct PreflightContent: Sendable {
         /// Hành động ghi hình của mục theo thứ tự chạy (TG.2): `true` Bắt đầu, `false` Dừng. Gồm hành động khi vào mục,
         /// của các trang, bước Thao tác nhanh.
         public var recordingMarks: [Bool]
+        /// Cảnh đi kèm (T1.31) của bài hay media trong mục mà thư viện không còn: lên màn thì giữ Cảnh đang chiếu. `nil`
+        /// khi không có, còn dùng được, hoặc mục có Cảnh riêng.
+        public var missingAttachedLook: UUID?
 
         public init(
             index: Int, item: ServicePlanItem, sequence: SlideSequence?, media: [MediaUse], missingThemes: [UUID],
-            brokenActions: [String] = [], recordingMarks: [Bool] = []
+            brokenActions: [String] = [], recordingMarks: [Bool] = [], missingAttachedLook: UUID? = nil
         ) {
             self.index = index
             self.item = item
@@ -45,6 +48,7 @@ public struct PreflightContent: Sendable {
             self.missingThemes = missingThemes
             self.brokenActions = brokenActions
             self.recordingMarks = recordingMarks
+            self.missingAttachedLook = missingAttachedLook
         }
 
         public var id: UUID { item.id }
@@ -175,7 +179,9 @@ public struct PreflightContent: Sendable {
                 Item(
                     index: index, item: item, sequence: sequence, media: media, missingThemes: missingThemes,
                     brokenActions: brokenActions,
-                    recordingMarks: Self.recordingMarks(in: item.entryActions + slideActions, provider: provider)))
+                    recordingMarks: Self.recordingMarks(in: item.entryActions + slideActions, provider: provider),
+                    missingAttachedLook: item.setsProgramLook(macro: provider.macro)
+                        ? nil : provider.attachedLook(of: item).flatMap { provider.hasLook($0) ? nil : $0 }))
         }
         var missingLooks: [OutputTarget: UUID] = [:]
         var missingInputs: Set<InputSourceID> = []
@@ -186,7 +192,9 @@ public struct PreflightContent: Sendable {
                 missingLooks[target] = lookID
                 continue
             }
-            for case .input(let inputID) in look.regions.map(\.component) {
+            // Vùng "chỗ lớp Zoom" chỉ giữ chỗ cho nguồn đang ở lớp Zoom, không cần nguồn ghi trong tệp có trên máy.
+            let regions = look.regions.filter { !OutputLook.isZoomPlacementRegion($0) }
+            for case .input(let inputID) in regions.map(\.component) {
                 usedInputs.insert(inputID)
                 if provider.inputRef(for: inputID) == nil {
                     missingInputs.insert(inputID)

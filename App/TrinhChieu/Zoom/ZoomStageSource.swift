@@ -6,8 +6,8 @@ import QuartzCore
 import RenderEngine
 import os
 
-/// Nguồn vào `zoom-stage` (TZ.8 + TZ.12 đợt 1b): Sân khấu Zoom dựng sẵn thành một khung 1920 × 1080, vùng xem chính
-/// là 900 điểm ảnh phía trên (1/6 dưới của LED dễ bị khuất nên để trống).
+/// Nguồn vào `zoom-stage` (TZ.8 + TZ.12 đợt 1b): Sân khấu Zoom dựng sẵn thành một khung 1920 × 1080. Chỗ xếp người
+/// theo dáng khối Zoom trên LED (``ZoomStageCanvas``, ``setArea(_:)``); mặc định 900 điểm ảnh phía trên như trước.
 ///
 /// ``ZoomMeetingController`` (luồng chính) giữ ``StageDirector`` và gửi lần chuyển mới cùng tên người dự qua
 /// ``publish(_:names:)``. Bộ dựng chạy trên hàng đợi riêng ~30 lần mỗi giây, lấy mẫu chuyển động theo cùng đồng hồ
@@ -17,8 +17,8 @@ import os
 final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
     static let width = 1920
     static let height = 1080
-    /// Vùng xem chính trên mặt dựng (5/6 phía trên).
-    static let area = PixelRect(x: 0, y: 0, width: 1920, height: 900)
+    /// Chỗ xếp người mặc định trên mặt dựng (5/6 phía trên), trước khi biết dáng khối Zoom trên LED.
+    static let area = ZoomStageCanvas.standard.area
     static let frameInterval: Double = 1.0 / 30
     /// Không ai hỏi khung chừng này giây thì dừng dựng.
     static let idleAfter: CFTimeInterval = 2
@@ -37,12 +37,16 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         var names: [StageTileID: String] = [:]
         /// Bo góc ô (Bảng Sân khấu › Chuyển động).
         var cornerFraction = StageRenderer.Style.standard.cornerFraction
+        /// Chỗ xếp người (``setArea(_:)``): ngoài vùng này không vẽ.
+        var area = ZoomStageSource.area
         var lastDemand: CFTimeInterval = 0
         var running = false
         var slots: [Slot] = []
         var inFlight: Set<Int> = []
         var latest: Int?
         var latestTime: CFTimeInterval = 0
+        /// Bề mặt vừa bắt đầu vẽ: lần sau vẽ vào bề mặt kế tiếp, xoay đủ cả vòng.
+        var lastStarted: Int?
         /// Không dựng được (không có GPU, thiếu shader): thôi thử.
         var unavailable = false
     }
@@ -80,6 +84,11 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
     /// Bo góc ô theo cạnh ngắn (Bảng Sân khấu › Chuyển động); áp từ khung dựng sau.
     func setCornerFraction(_ fraction: Double) {
         state.withLock { $0.cornerFraction = fraction }
+    }
+
+    /// Chỗ xếp người theo dáng khối Zoom trên LED (``ZoomStageCanvas/area``); áp từ khung dựng sau.
+    func setArea(_ area: PixelRect) {
+        state.withLock { $0.area = area }
     }
 
     /// Dựng được không (GPU, shader). `false` thì nút Lên LED dùng `zoom-speaker`.
@@ -160,15 +169,23 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
 
     private func tick() {
         let time = CACurrentMediaTime()
-        let job = state.withLock { state -> (StageTransition, [StageTileID: String], Int, Double)? in
+        let job = state.withLock { state -> (StageTransition, [StageTileID: String], Int, Double, PixelRect)? in
             guard let transition = state.transition, time - state.lastDemand <= Self.idleAfter else {
                 state.running = false
                 return nil
             }
-            let free = state.slots.indices.first { !state.inFlight.contains($0) && $0 != state.latest }
+            // Xoay vòng cả 3 bề mặt, bắt đầu sau bề mặt vừa vẽ: bề mặt cũ nhất là bề mặt bên đọc (LED, màn điều khiển)
+            // ít có khả năng còn đang dùng. Trước đây luôn lấy chỉ số nhỏ nhất còn rảnh nên chỉ xoay 2 trên 3 bề mặt, vẽ
+            // đè bề mặt vừa thay khung và có thể xé hình (dò lỗi 25/12, P36).
+            let count = state.slots.count
+            let start = state.lastStarted.map { $0 + 1 } ?? 0
+            let free = (0..<count).lazy.map { (start + $0) % count }.first {
+                !state.inFlight.contains($0) && $0 != state.latest
+            }
             guard let index = free else { return nil }
             state.inFlight.insert(index)
-            return (transition, state.names, index, state.cornerFraction)
+            state.lastStarted = index
+            return (transition, state.names, index, state.cornerFraction, state.area)
         }
         guard let job else {
             if !state.withLock({ $0.running }) {
@@ -176,7 +193,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             }
             return
         }
-        let (transition, names, index, corner) = job
+        let (transition, names, index, corner, area) = job
         guard let gpu, let renderer, let buffer = gpu.commandQueue.makeCommandBuffer() else {
             state.withLock { _ = $0.inFlight.remove(index) }
             return
@@ -190,7 +207,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         if renderer.style.cornerFraction != corner {
             renderer.style.cornerFraction = corner
         }
-        renderer.encode(tiles, into: slot.texture, clip: Self.area, commandBuffer: buffer)
+        renderer.encode(tiles, into: slot.texture, clip: area, commandBuffer: buffer)
         // Giữ các khung nguồn tới khi GPU đọc xong.
         let retained = UncheckedBox(tiles.compactMap(\.frame))
         buffer.addCompletedHandler { [weak self] finished in

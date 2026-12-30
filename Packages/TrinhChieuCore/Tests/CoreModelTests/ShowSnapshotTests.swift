@@ -14,6 +14,7 @@ enum SnapshotExpectation {
         expected.lastClear = nil
         expected.failedActions = []
         expected.stageInput = .off
+        expected.stageMessageFlashStart = nil
         if expected.plannedStartEvent?.outcome == .deferred {
             expected.plannedStartEvent?.outcome = .expired
         }
@@ -54,6 +55,10 @@ enum SnapshotExpectation {
             } else {
                 expected.layers[layer] = nil
             }
+        }
+        // T1.31: clip đã phát hết không trở lại lớp thì Cảnh trước của nó về luôn.
+        for case .layer(let layer) in original.attachedLooks.map(\.owner) where expected.pinnedMedia(layer) == nil {
+            expected.releaseAttachedLook(.layer(layer), isKnown: { _ in true })
         }
         expected.layerEndOverride = original.layerEndOverride.filter { layer, _ in
             if case .media? = expected.layers[layer] {

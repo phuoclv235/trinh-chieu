@@ -189,19 +189,31 @@ extension AppEnvironment {
         show?.tick()
     }
 
-    /// Ghi vị trí đang chỉnh vào tệp Cảnh (cho mọi buổi sau, mọi máy dùng thư viện này), rồi bỏ vị trí trực tiếp.
-    /// Cảnh dựng sẵn không ghi được: trả `false`.
+    /// Kết quả "Lưu vào Cảnh…".
+    enum LookSaveOutcome {
+        case saved
+        case unavailable
+    }
+
+    /// Ghi vị trí đang chỉnh của khối vào tệp Cảnh.
+    ///
+    /// Khối Zoom (``OutputLook/savingLivePlacements(_:zoomInput:)``): dời vùng của Cảnh đang giữ chỗ cho lớp Zoom (đúng
+    /// mã nguồn, vùng "chỗ lớp Zoom", hay vùng mang nguồn Zoom khác như "Nguồn Zoom" khi lớp Zoom là Sân khấu), giữ nguồn
+    /// đã soạn; Cảnh chưa có vùng nào thì thêm vùng "chỗ lớp Zoom", chỉ giữ chỗ, không tự hiện Zoom. Trước 2026-12-28
+    /// chỉ so đúng mã nguồn nên Cảnh có "Nguồn Zoom" mà lớp Zoom là Sân khấu cũng báo thiếu vùng (Phuoc: "Lưu cảnh nhưng
+    /// ko đc", "Trong cảnh đã có nguồn Zoom nhưng khi lưu bố cục này lại bị báo lỗi đó").
     @discardableResult
-    func saveLivePlacementToLook(_ layer: PlacedLayer) -> Bool {
+    func saveLivePlacementToLook(_ layer: PlacedLayer) -> LookSaveOutcome {
         commitLivePlacementDraft()
         guard let show, let library, let geometry = livePlacementGeometry(layer), geometry.isPlaced,
             let look = content?.look(geometry.lookID), !look.builtIn,
             let placement = settings.value.livePlacements.placement(look: geometry.lookID, layer: layer)
-        else { return false }
+        else { return .unavailable }
         var zoomInput: InputSourceID?
         if case .input(let ref)? = show.state.layers[.zoom] { zoomInput = ref.id }
-        library.save(look.applying([layer: placement], zoomInput: zoomInput))
+        if layer == .zoom, zoomInput == nil { return .unavailable }
+        library.save(look.savingLivePlacements([layer: placement], zoomInput: zoomInput))
         setLivePlacement(nil, layer: layer, lookID: geometry.lookID)
-        return true
+        return .saved
     }
 }

@@ -109,7 +109,17 @@ struct ServicePlanPanel: View {
         case .addNote: environment.addTextItem(header: false, text: promptText)
         case .rename(let id): environment.setText(promptText, for: id)
         case .renamePlan: environment.renamePlan(promptText)
-        case .startTime: environment.setPlannedStart(promptText)
+        case .startTime:
+            // G34: gõ sai thì hỏi lại kèm lời báo, không bỏ qua lặng lẽ. Đợi hộp cũ đóng hẳn rồi mới mở lại.
+            let typed = promptText
+            guard !environment.setPlannedStart(typed) else { return }
+            var retry = prompt
+            retry.message = "Hệ thống chưa hiểu giờ “\(typed)”. Gõ giờ và phút, ví dụ 8:50."
+            retry.initial = typed
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(250))
+                show(retry)
+            }
         case .renameTemplate(let id): environment.renamePlanTemplate(id, to: promptText)
         }
     }
@@ -287,6 +297,13 @@ private struct PlanHeader: View {
                 planMenu(current: plan)
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
+                    // Tên khung, cân với "THƯ VIỆN" ở khay dưới (Phuoc chọn A 2026-12-30).
+                    Text("Chương trình")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(0.8)
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.text3)
+                        .padding(.bottom, 1)
                     HStack(spacing: 4) {
                         if plan != nil {
                             PreflightLamp(planID: plan?.id)
@@ -1089,12 +1106,23 @@ private struct PlanRow: View {
             }
             .disabled(locked)
         case .presentation(let presentation):
+            let document = environment.library?.presentations[presentation.presentationID]
+            let isContent = document?.kind == .generic
             Button {
                 environment.requestEdit(presentation.presentationID)
             } label: {
-                Text("Sửa bài hát…")
+                Text(verbatim: isContent ? String(localized: "Sửa…") : String(localized: "Sửa bài hát…"))
             }
-            .disabled(environment.library?.presentations[presentation.presentationID] == nil)
+            .disabled(document == nil)
+            if isContent {
+                // Phuoc 2026-12-30: đổi bộ Nội dung trong Chương trình thành Bài hát ngay từ dòng mục, như menu kệ
+                // Nội dung (T1.26). Sửa thông tin bộ, không sửa chương trình, nên vẫn dùng được khi đang khoá.
+                Button {
+                    environment.convertContentToSong(presentation.presentationID)
+                } label: {
+                    Text("Chuyển thành Bài hát")
+                }
+            }
             // TD.6: việc làm khi tới giờ bắt đầu của chương trình mà mục này đang chiếu.
             Picker(
                 selection: Binding(
@@ -1126,7 +1154,7 @@ private struct PlanRow: View {
                     get: { media.layer },
                     set: { environment.setPlanItemLayer($0, for: item.id) })
             ) {
-                Text("Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
+                Text("Lớp Clip (trên chữ)").tag(LayerKind?.some(.clip))
                 Text("Lớp Nền").tag(LayerKind?.some(.background))
                 Text("Lớp phủ").tag(LayerKind?.some(.overlay))
                 Divider()
@@ -1221,11 +1249,11 @@ struct LiveItemClock: View {
 
     static func text(duration: Double?, elapsed: Double) -> (text: String, isOver: Bool) {
         let elapsed = max(0, elapsed)
-        guard let duration, duration > 0 else { return (String(localized: "đã ") + LayerRow.clock(elapsed), false) }
+        guard let duration, duration > 0 else { return (UIText.s("đã %@", LayerRow.clock(elapsed)), false) }
         if elapsed > duration {
-            return (String(localized: "quá ") + LayerRow.clock(elapsed - duration), true)
+            return (UIText.s("quá %@", LayerRow.clock(elapsed - duration)), true)
         }
-        return (String(localized: "còn ") + LayerRow.clock(duration - elapsed), false)
+        return (UIText.s("còn %@", LayerRow.clock(duration - elapsed)), false)
     }
 }
 
@@ -1349,7 +1377,7 @@ private struct LiveItemProgress: View {
             isMissing = true
             subtitle = notFound
         } else if let lookID = item.lookID {
-            let name = environment.availableLooks(for: .program).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: .program, includingRemoved: true).first { $0.id == lookID }?.name
             subtitle += String(localized: " · Cảnh: ") + (name ?? String(localized: "đã xoá"))
         }
     }
@@ -1358,13 +1386,37 @@ private struct LiveItemProgress: View {
 /// Kéo một dòng thư viện: chuỗi "trinhchieu:<loại>:<mã>" (bộ trình chiếu, media, Kinh Thánh).
 enum LibraryDrag {
     static let prefix = "trinhchieu:"
+    static let presentationPrefix = prefix + "presentation:"
+    private static let mediaPrefix = prefix + "media:"
+    private static let slidePrefix = prefix + "slide:"
+
+    /// Mã media trong các mã kéo: thẻ media (mã trần) hay dòng media ở Thư viện. Thẻ Cảnh, bài, trang, Nguồn vào… (mã
+    /// có loại đứng trước dấu hai chấm) bị bỏ, để chỗ nhận media không coi chúng là một media lạ.
+    static func mediaIDs(in payloads: [String]) -> [MediaID] {
+        payloads.compactMap { payload in
+            let value = payload.hasPrefix(mediaPrefix) ? String(payload.dropFirst(mediaPrefix.count)) : payload
+            return value.isEmpty || value.contains(":") ? nil : MediaID(value)
+        }
+    }
+
+    /// Mã kéo của một thẻ trang: "trinhchieu:slide:<mã bài>|<mã trang>" (T1.31, thả lên nút Cảnh).
+    static func slidePayload(presentationID: UUID, slideID: UUID) -> String {
+        slidePrefix + presentationID.uuidString + "|" + slideID.uuidString
+    }
+
+    static func slide(from payload: String) -> (presentationID: UUID, slideID: UUID)? {
+        guard payload.hasPrefix(slidePrefix) else { return nil }
+        let parts = payload.dropFirst(slidePrefix.count).split(separator: "|").map { UUID(uuidString: String($0)) }
+        guard parts.count == 2, let presentationID = parts[0], let slideID = parts[1] else { return nil }
+        return (presentationID, slideID)
+    }
 
     static func payload(for row: LibraryRow) -> String? {
         switch row.source {
         case .presentation(let id, _):
-            return prefix + "presentation:" + id.uuidString
+            return presentationPrefix + id.uuidString
         case .media(let id):
-            return prefix + "media:" + id.rawValue
+            return mediaPrefix + id.rawValue
         case .scripture(let translation, let reference):
             return prefix + "scripture:" + translation + "|" + reference
         case .planItem, nil:
@@ -1406,11 +1458,29 @@ enum LibraryDrag {
 /// bộ ghép hình của macOS dời lớp, tiến trình Hệ thống không phải tính lại khung nhìn mỗi khung hình như hoạt ảnh lặp
 /// của SwiftUI (T1.16: dòng đang chiếu hiện suốt buổi nhóm, nên đây là chi phí lúc đứng yên). Giảm chuyển động thì
 /// sóng đứng yên.
-private struct LiveRowSweep: View {
+struct LiveRowSweep: View {
+    /// `false`: không mờ về mép phải, cam giữ 18% tới hết dòng (nút lớp ở ô Lớp, Phuoc 2026-12-30 "Đặc tới cuối nút").
+    var fades = true
+    /// `false`: sóng đứng yên (lớp tạm dừng).
+    var moves = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
     static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
+
+    /// Dải đứng yên, không sóng: dòng tạm dừng hay đã hết ở ô Lớp đang lên màn.
+    static var still: some View {
+        LinearGradient(
+            stops: [
+                .init(color: redOrange.opacity(0.22), location: 0),
+                .init(color: Palette.accent.opacity(0.12), location: 0.45),
+                .init(color: Palette.accent.opacity(0.04), location: 1),
+            ], startPoint: .leading, endPoint: .trailing
+        )
+        .mask { LiveRowWaveView.fadeGradient }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -1418,19 +1488,20 @@ private struct LiveRowSweep: View {
                 stops: [
                     .init(color: Self.redOrange.opacity(0.30), location: 0),
                     .init(color: Palette.accent.opacity(0.18), location: 0.45),
-                    .init(color: Palette.accent.opacity(0.06), location: 1),
+                    .init(color: Palette.accent.opacity(fades ? 0.06 : 0.18), location: 1),
                 ], startPoint: .leading, endPoint: .trailing
             )
-            .mask { LiveRowWaveView.fadeGradient }
-            LiveRowWaveRepresentable(animates: !reduceMotion)
+            .mask { fades ? LiveRowWaveView.fadeGradient : LiveRowWaveView.solidGradient }
+            LiveRowWaveRepresentable(animates: moves && !reduceMotion, fades: fades)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-private struct LiveRowWaveRepresentable: NSViewRepresentable {
+struct LiveRowWaveRepresentable: NSViewRepresentable {
     var animates: Bool
+    var fades = true
 
     func makeNSView(context: Context) -> LiveRowWaveView {
         LiveRowWaveView()
@@ -1438,6 +1509,7 @@ private struct LiveRowWaveRepresentable: NSViewRepresentable {
 
     func updateNSView(_ view: LiveRowWaveView, context: Context) {
         view.animates = animates
+        view.fades = fades
     }
 }
 
@@ -1456,10 +1528,23 @@ final class LiveRowWaveView: NSView {
             ], startPoint: .leading, endPoint: .trailing)
     }
 
+    /// Mặt nạ không mờ (nút lớp ở ô Lớp).
+    static var solidGradient: LinearGradient {
+        LinearGradient(colors: [.black, .black], startPoint: .leading, endPoint: .trailing)
+    }
+
     var animates = true {
         didSet {
             guard animates != oldValue else { return }
             restartAnimation()
+        }
+    }
+
+    /// `false`: sóng không mờ về mép phải.
+    var fades = true {
+        didSet {
+            guard fades != oldValue else { return }
+            layer?.mask = fades ? fade : nil
         }
     }
 

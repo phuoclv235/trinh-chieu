@@ -1,4 +1,5 @@
 import CoreModel
+import CorruptCorpus
 import Foundation
 import Testing
 
@@ -186,7 +187,7 @@ struct NodeFarBudgetTests {
 
     @Test("Luật 6, 20 hạt giống: nguồn chính lên bậc thì không nguồn phụ đang chạy nào vào tạm dừng cùng lúc")
     func raiseNeverPauses() {
-        for seed in UInt64(1)...20 {
+        for seed in UInt64(1)...UInt64(CorpusBudget.rounds(20, tsan: 2)) {
             var random = SeededGenerator(seed: seed)
             var budget = NodeFarBudget()
             var limit = 6_000_000.0
@@ -257,7 +258,7 @@ struct NodeFarBudgetTests {
                 return result
             }
         }
-        for seed in UInt64(1)...20 {
+        for seed in UInt64(1)...UInt64(CorpusBudget.rounds(20, tsan: 2)) {
             #expect(run(seed) == run(seed))
         }
     }

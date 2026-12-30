@@ -56,12 +56,15 @@ struct AudienceSettingsTab: View {
             SectionHeader(
                 title: "Người dự thấy gì", systemImage: "eye", detail: "Chọn nội dung hiện trên trang hội chúng.")
             SettingsGroup {
-                row("Lời bài hát", detail: nil, \.showSongs)
-                row("Câu Kinh Thánh", detail: nil, \.showScripture)
+                row(String(localized: "Lời bài hát"), detail: nil, \.showSongs)
+                row(String(localized: "Câu Kinh Thánh"), detail: nil, \.showScripture)
                 row(
-                    "Trang khác (thông báo…)", detail: "Mặc định tắt: trang thông báo có thể có thông tin nội bộ.",
+                    String(localized: "Trang khác (thông báo…)"),
+                    detail: String(localized: "Mặc định tắt: trang thông báo có thể có thông tin nội bộ."),
                     \.showOtherSlides)
-                row("Thứ tự chương trình", detail: "Tên các mục, không có ghi chú của người trực.", \.showProgram)
+                row(
+                    String(localized: "Thứ tự chương trình"),
+                    detail: String(localized: "Tên các mục, không có ghi chú của người trực."), \.showProgram)
                 SettingsRow(
                     title: "Số người xem tối đa", detail: String(localized: "Thêm người khi đã đủ thì trang báo bận."),
                     showsDivider: false

@@ -26,10 +26,10 @@ enum UpdateGate {
 
     static func verdict(_ activity: Activity) -> Verdict {
         var reasons: [String] = []
-        if activity.showingOnProgram { reasons.append("Đầu ra chính đang có nội dung.") }
-        if activity.interpreting { reasons.append("Phiên dịch đang bật.") }
-        if activity.virtualCameraInUse { reasons.append("Camera ảo đang được phần mềm họp dùng.") }
-        if activity.recording { reasons.append("Đang ghi hình.") }
+        if activity.showingOnProgram { reasons.append(String(localized: "Đầu ra chính đang có nội dung.")) }
+        if activity.interpreting { reasons.append(String(localized: "Phiên dịch đang bật.")) }
+        if activity.virtualCameraInUse { reasons.append(String(localized: "Camera ảo đang được phần mềm họp dùng.")) }
+        if activity.recording { reasons.append(String(localized: "Đang ghi hình.")) }
         return reasons.isEmpty ? .allowed : .blocked(reasons: reasons)
     }
 
@@ -37,6 +37,9 @@ enum UpdateGate {
     /// để cài bản mới đã hoãn. LED trống giữa hai bài hay lúc chuyển tiết mục không đủ (dò lỗi 25/12, R1: bản đã bấm
     /// cài tự cài và mở lại app ngay lúc LED vừa trống giữa buổi nhóm).
     static let relaunchQuietPeriod: Duration = .seconds(600)
+
+    /// Chờ bao lâu sau khi cửa sổ chính hiện thì kiểm bản mới (mỗi lần mở app, Phuoc 28/12).
+    static let launchCheckDelay: Duration = .seconds(5)
 
     /// Đã yên đủ lâu để khởi động lại cài bản mới chưa. `quietSince` là lúc bắt đầu chuỗi yên hiện tại, `nil` khi
     /// đang bận.

@@ -79,7 +79,7 @@ struct SlideImageExportPane: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(verbatim: "Ảnh các trang · \(presentation?.title ?? "")")
+            Text(verbatim: UIText.s("Ảnh các trang · %@", "\(presentation?.title ?? "")"))
                 .font(Typography.columnTitle).foregroundStyle(Palette.text).lineLimit(2)
                 .padding(.top, 40)
             if presentation == nil {
@@ -346,7 +346,7 @@ private final class ImageBox: @unchecked Sendable {
             try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
         } catch {
             imageLog.error("Không tạo được thư mục tạm: \(String(describing: error), privacy: .public)")
-            return .failed("Không ghi được vào thư mục đã chọn. Bạn chọn thư mục khác thử lại.")
+            return .failed(String(localized: "Không ghi được vào thư mục đã chọn. Bạn chọn thư mục khác thử lại."))
         }
         defer { try? fileManager.removeItem(at: staging) }
 
@@ -360,14 +360,14 @@ private final class ImageBox: @unchecked Sendable {
             let image = await renderPage(page, provider: provider, thumbnails: thumbnails, size: size)
             if image == nil { failedPages.append(page.index) }
             guard let output = image ?? blankImage(size) else {
-                return .failed("Không dựng được ảnh. Bạn thử cỡ ảnh nhỏ hơn.")
+                return .failed(String(localized: "Không dựng được ảnh. Bạn thử cỡ ảnh nhỏ hơn."))
             }
             let url = staging.appendingPathComponent(page.fileName)
             let box = ImageBox(image: output)
             let ok = await Task.detached(priority: .utility) { write(box.image, to: url, format: pageFormat) }.value
             guard ok else {
                 imageLog.error("Không ghi được ảnh trang \(page.index, privacy: .public)")
-                return .failed("Không ghi được ảnh (có thể đĩa đầy). Hệ thống đã xoá phần dở.")
+                return .failed(String(localized: "Không ghi được ảnh (có thể đĩa đầy). Hệ thống đã xoá phần dở."))
             }
             written.append(url)
             progress()
@@ -381,7 +381,9 @@ private final class ImageBox: @unchecked Sendable {
         if case .pdf = destination {
             let pages = written
             let ok = await Task.detached(priority: .utility) { makePDF(pages, size: size, to: pdfURL) }.value
-            guard ok else { return .failed("Không tạo được tệp PDF (có thể đĩa đầy). Hệ thống đã xoá phần dở.") }
+            guard ok else {
+                return .failed(String(localized: "Không tạo được tệp PDF (có thể đĩa đầy). Hệ thống đã xoá phần dở."))
+            }
             for url in written { try? fileManager.removeItem(at: url) }
         }
 
@@ -403,7 +405,7 @@ private final class ImageBox: @unchecked Sendable {
             }
         } catch {
             imageLog.error("Không đổi tên tệp xuất: \(String(describing: error), privacy: .public)")
-            return .failed("Không lưu được vào thư mục đã chọn. Bạn chọn thư mục khác thử lại.")
+            return .failed(String(localized: "Không lưu được vào thư mục đã chọn. Bạn chọn thư mục khác thử lại."))
         }
     }
 

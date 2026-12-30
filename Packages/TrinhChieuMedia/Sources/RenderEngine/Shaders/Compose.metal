@@ -51,7 +51,8 @@ struct MaskParams {
     float4 rect;     // vùng của lớp theo điểm ảnh của khung đích
     float radius;    // bán kính bo góc, điểm ảnh
     float opacity;   // độ mờ của cả lớp
-    float2 pad;
+    float lift;      // 1: khung video HLG, nâng tông (`hlg_lift`)
+    float pad;
     float4 adjust;   // độ sáng (-1...1), tương phản, bão hoà, 1 khi có chỉnh màu
 };
 
@@ -68,6 +69,24 @@ static float4 adjust_color(float4 c, float4 adjust) {
     float luma = dot(rgb, float3(0.2126, 0.7152, 0.0722));
     rgb = mix(float3(luma), rgb, adjust.z);
     return float4(clamp(rgb, 0.0, 1.0) * c.a, c.a);
+}
+
+// Video HLG (dò lỗi 25/12, M10): AVFoundation chuyển tông về Rec.709 nhưng đặt trắng tham chiếu HLG ở khoảng 60%
+// (154/255), nên LED tối. Nâng ánh sáng tuyến tính (BT.1886, mũ 2,4) lên `gain` lần, giữ nguyên dưới điểm gối `knee`,
+// nén mềm phía trên để các mức sáng hơn trắng tham chiếu vẫn tách nhau và đỉnh 100% vẫn là 255. Liền và trơn tại gối.
+// Bản Swift để test đối chiếu: `HLGLift.apply` trong Compositor.swift; hằng số phải khớp.
+static float4 hlg_lift(float4 c, float lift) {
+    if (lift < 0.5 || c.a <= 0.0) {
+        return c;
+    }
+    const float gain = 2.2;
+    const float knee = 0.5;
+    const float a = (gain - 1.0) / (1.0 - knee);
+    float3 x = pow(max(c.rgb / c.a, 0.0), 2.4) * gain;
+    float3 t = max(x - knee, 0.0) / (gain - knee);
+    float3 rolled = knee + (1.0 - knee) * t * (a + 1.0) / (t * a + 1.0);
+    float3 y = select(x, rolled, x > knee);
+    return float4(pow(clamp(y, 0.0, 1.0), 1.0 / 2.4) * c.a, c.a);
 }
 
 // Hình chữ nhật bo góc cho viền và bóng. Bố cục phải khớp `ShapeParams` trong Compositor.swift (48 byte).
@@ -96,7 +115,7 @@ fragment float4 masked_fragment(QuadOut in [[stage_in]],
     constexpr sampler s(filter::linear, address::clamp_to_edge);
     float d = rounded_box_distance(in.position.xy, m.rect, m.radius);
     float cover = clamp(0.5 - d, 0.0, 1.0);
-    return adjust_color(tex.sample(s, in.uv), m.adjust) * (p.opacity * m.opacity * cover);
+    return adjust_color(hlg_lift(tex.sample(s, in.uv), m.lift), m.adjust) * (p.opacity * m.opacity * cover);
 }
 
 // Tách nền người (TV.5). Bố cục phải khớp `MatteParams` trong Compositor.swift (16 byte).
@@ -234,7 +253,9 @@ static float warp_mask(float2 p, constant WarpParams &w) {
         float2 lo = b.xy;
         float2 hi = b.xy + b.zw;
         float inside = smoothstep(lo.x - f, lo.x, p.x) * smoothstep(lo.y - f, lo.y, p.y)
-            * smoothstep(hi.x + f, hi.x, p.x) * smoothstep(hi.y + f, hi.y, p.y);
+            * (1.0 - smoothstep(hi.x, hi.x + f, p.x)) * (1.0 - smoothstep(hi.y, hi.y + f, p.y));
+        // Mép phải, mép dưới viết dạng 1 - smoothstep(thấp, cao): Metal không xác định smoothstep có mép ngược
+        // (dò lỗi 25/12, M22).
         keep *= 1.0 - inside;
     }
     return keep;
@@ -348,7 +369,7 @@ fragment float4 generated_fragment(QuadOut in [[stage_in]],
             float2 off = float2(gen_hash(id + 7.0, g.seed), gen_hash(id + 13.0, g.seed)) - 0.5;
             float d = length(f - off * 0.6);
             float twinkle = 0.6 + 0.4 * sin(ph * 4.0 + h * 6.2831853);
-            float dot_ = smoothstep(0.09, 0.0, d) * step(0.72, h) * twinkle;
+            float dot_ = (1.0 - smoothstep(0.0, 0.09, d)) * step(0.72, h) * twinkle;
             col += float3(1.0, 0.95, 0.86) * dot_ * 0.55;
         }
     }

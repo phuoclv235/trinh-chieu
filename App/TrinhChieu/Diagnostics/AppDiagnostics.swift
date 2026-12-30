@@ -2,6 +2,7 @@ import AppKit
 import CoreModel
 import Foundation
 import LibraryStore
+import Network
 import QuartzCore
 import RenderEngine
 import Synchronization
@@ -73,6 +74,8 @@ final class DiagnosticsContext: Sendable {
     private var links = LinkObserver()
     /// Vắng từ lúc nào của các thiết bị chỉ quan sát (TR.9 PR 6), để không ghi lặp và có lại mang thời lượng.
     private var presence = LinkPresenceBook()
+    /// Bộ nghe mạng dùng chung cho sổ sự kiện (TR.9 PR 7): một cái cho cả app, các dịch vụ mạng vẫn tự nối lại.
+    private var networkMonitor: NWPathMonitor?
     private var linkTick: Task<Void, Never>?
     private let logger = Logger(.diag, "Diagnostics")
 
@@ -153,12 +156,15 @@ final class DiagnosticsContext: Sendable {
         }
         healthSampler.start()
         self.sampler = healthSampler
+        startNetworkWatch()
         logger.info("Bật giám sát treo, nhật ký sự cố, sổ sự kiện và bộ đo sức khoẻ cục bộ")
     }
 
     /// Dừng bộ canh, ghi các bản đang gộp (khi thoát).
     func shutdown() async {
         linkTick?.cancel()
+        networkMonitor?.cancel()
+        networkMonitor = nil
         watchdog?.stop()
         watchdog = nil
         metricKit?.stop()
@@ -230,6 +236,21 @@ final class DiagnosticsContext: Sendable {
         }
     }
 
+    // MARK: - Đầu ra bề mặt bỏ khung (dò lỗi 25/12, M19)
+
+    /// Ghi hình, camera ảo gửi Zoom hay Hình chia sẻ bỏ nhịp lâu vì bên nhận chậm (pool hết đệm): một sự kiện vào sổ và
+    /// một lời báo nhẹ (mỗi đầu ra tối đa một lần mỗi phút, ``SurfaceDropWatch``); giao khung lại thì sự kiện có lại.
+    /// `output` là tên đầu ra cho người trực đọc.
+    func surfaceDrops(_ change: SurfaceDropWatch.Change, output: String) {
+        switch change {
+        case .started(let dropped):
+            record(DiagnosticEvent(at: Date(), code: .renderSurfaceBackpressure, count: dropped))
+            onNotice?(UIText.s("%@ đang bỏ khung vì bên nhận chậm; màn LED không ảnh hưởng.", output))
+        case .recovered(let duration, let dropped):
+            record(DiagnosticEvent(at: Date(), code: .renderSurfaceRecovered, duration: duration, count: dropped))
+        }
+    }
+
     // MARK: - Thiết bị rớt (TR.6)
 
     /// Thiết bị âm thanh đã chọn vừa vắng: ghi `deviceLost` (chưa có thời lượng).
@@ -284,6 +305,31 @@ final class DiagnosticsContext: Sendable {
 
     // MARK: - Thiết bị chỉ quan sát (TR.9 PR 6)
 
+    /// Mạng của máy có, mất (remote web, trang hội chúng, phụ đề, phiên dịch, Kết nối Claude dùng chung): vào sổ, Bảng
+    /// Tình trạng và cảnh báo gộp khi chập chờn. Nghe trên hàng đợi riêng, chỉ báo khi trạng thái đổi.
+    private func startNetworkWatch() {
+        guard networkMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        let lastSatisfied = OSAllocatedUnfairLock<Bool?>(initialState: nil)
+        monitor.pathUpdateHandler = { [weak self] path in
+            let satisfied = path.status == .satisfied
+            let changed = lastSatisfied.withLock { last -> Bool in
+                defer { last = satisfied }
+                return last != satisfied
+            }
+            guard changed else { return }
+            Task { @MainActor in
+                if satisfied {
+                    self?.linkBack(.network, device: "network")
+                } else {
+                    self?.linkLost(.network, device: "network")
+                }
+            }
+        }
+        monitor.start(queue: DispatchQueue(label: "app.trinhchieu.diagnostics-network", qos: .utility))
+        networkMonitor = monitor
+    }
+
     /// Camera, tiếng vào, bàn MIDI, dây USB-DMX hay Cầu nối Zoom vắng (phần gắn lại do module của nó làm): một sự kiện
     /// mất vào sổ (chỉ lần đầu của mỗi đợt vắng) và báo bộ nghe chập chờn. `device` chỉ dùng trong bộ nhớ, không ghi.
     func linkLost(_ role: DeviceRole, device: String) {
@@ -306,6 +352,24 @@ final class DiagnosticsContext: Sendable {
         presence.forget(role, device: device)
     }
 
+    #if DEBUG
+        /// TR.9 mục 4.4: menu ẩn "Thử: giả rớt thiết bị" (chỉ bản dựng thử với `TRINHCHIEU_DIAGNOSTICS_TEST=1`). Phát
+        /// `times` lần rớt 2 giây rồi có lại cho một vai, qua đúng đường `linkLost`/`linkBack` của thiết bị thật, để kiểm
+        /// sổ sự kiện, Bảng Tình trạng và cảnh báo gộp mà không cần rút dây. Thiết bị giả có định danh riêng, không đụng
+        /// thiết bị đang gắn; không gắn hay tháo gì thật.
+        func simulateLinkDrops(_ role: DeviceRole, times: Int) {
+            let device = "thu-\(role.rawValue)"
+            Task { [weak self] in
+                for index in 0..<max(1, times) {
+                    if index > 0 { try? await Task.sleep(for: .seconds(3)) }
+                    self?.linkLost(role, device: device)
+                    try? await Task.sleep(for: .seconds(2))
+                    self?.linkBack(role, device: device)
+                }
+            }
+        }
+    #endif
+
     /// Việc của bộ nghe chập chờn: sự kiện chập chờn vào sổ, một lời báo gộp cho cả đợt (thay câu cũ), bản ghi sự cố
     /// gộp `deviceFlapping` khi đợt hết; hẹn lần xét kế tiếp.
     private func observeLinks(_ outputs: [LinkObserver.Output]) {
@@ -315,11 +379,11 @@ final class DiagnosticsContext: Sendable {
                 record(event)
             case .warn(_, let text):
                 onNotice?(text)
-            case .ended(let role, let drops, let duration):
+            case .ended(let role, let drops, let duration, let startedAgo):
                 let context = deviceContext()
                 log?.record(
                     IncidentRecord(
-                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-duration), duration: duration,
+                        kind: .deviceFlapping, startedAt: Date().addingTimeInterval(-startedAgo), duration: duration,
                         activity: context.activity, recentCommands: context.recentCommands, mode: context.mode,
                         isShowing: context.isShowing, appVersion: context.appVersion, osVersion: context.osVersion,
                         count: drops, device: role))
@@ -408,7 +472,7 @@ final class DiagnosticsContext: Sendable {
             diagnosticsDirectory: directory, incidentLog: log, journal: journal, health: health,
             machine: DiagnosticFacts.machine(appVersion: Self.appVersion, osVersion: Self.osVersion),
             devices: DiagnosticFacts.devicesJSON(), settings: DiagnosticFacts.settingsJSON(),
-            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt)
+            hostNames: DiagnosticFacts.hostNames(), launchedAt: launchedAt, systemLog: SystemLogReader.read)
     }
 
     // MARK: - Sổ sự kiện (TR.9)
@@ -435,11 +499,12 @@ final class DiagnosticsContext: Sendable {
     /// Lời báo nhẹ cho người trực về sức khoẻ máy: câu của bảng mã kèm việc nên làm.
     private func noticeHealth(_ event: DiagnosticEvent) {
         guard let definition = EventCatalog.definition(for: event.code) else { return }
-        var text = definition.vietnamese
+        let english = UIText.isEnglish
+        var text = definition.text(english: english)
         if event.code == .diagMemoryGrowth, let rate = event.value {
             text = UIText.s("Bộ nhớ đang tăng đều %@ MB mỗi phút", DiagnosticSummary.number(rate))
         }
-        onNotice?(text + ". " + definition.actionVietnamese)
+        onNotice?(text + ". " + definition.action(english: english))
     }
 
     private static func dayStamp() -> String {

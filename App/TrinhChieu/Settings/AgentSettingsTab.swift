@@ -46,8 +46,9 @@ struct AgentSettingsTab: View {
             footnote(
                 systemImage: "lock",
                 environment.show?.state.isLocked == true
-                    ? "Đang Khoá: Claude chỉ đọc được, mọi việc khác báo “Đang Khoá”."
-                    : "Khi bạn Khoá trình chiếu, Claude chỉ đọc được, mọi việc khác báo “Đang Khoá”.")
+                    ? String(localized: "Đang Khoá: Claude chỉ đọc được, mọi việc khác báo “Đang Khoá”.")
+                    : String(localized: "Khi bạn Khoá trình chiếu, Claude chỉ đọc được, mọi việc khác báo “Đang Khoá”.")
+            )
             SectionHeader(
                 title: "Khách đã cho phép", systemImage: "person",
                 detail: "Lần đầu một khách nối, màn điều khiển hỏi bạn. Tên do khách tự khai.")
@@ -163,8 +164,8 @@ struct AgentSettingsTab: View {
         }
         parts.append(service.standing(of: guest.name))
         return SettingsRow(
-            // Tên do khách tự khai: đưa vào như chữ điền (không phải khoá) để Markdown trong tên không thành liên kết (E23).
-            title: "\(AgentLinkText.clientTitle(guest.name))", detail: parts.joined(separator: " · "),
+            // Tên do khách tự khai: hiện nguyên văn, không tra bảng dịch, không đọc Markdown nên không thành liên kết (E23).
+            title: "", verbatimTitle: AgentLinkText.clientTitle(guest.name), detail: parts.joined(separator: " · "),
             showsDivider: !last
         ) {
             Button("Gỡ") { service.forget(guest.name) }
@@ -289,13 +290,17 @@ struct AgentPermissionLadder: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            step(1, .read, detail: "Tìm bài, đọc lời, Kinh Thánh, chương trình, đang chiếu gì.")
+            step(1, .read, detail: String(localized: "Tìm bài, đọc lời, Kinh Thánh, chương trình, đang chiếu gì."))
             step(
                 2, .compose,
-                detail: "Tạo chương trình mới, thêm, dời mục, tạo bài mới. Không xoá, không sửa bài đã có. Có ⌘Z.")
-            step(3, .preview, detail: "Đổi Xem trước. Màn LED không đổi.")
+                detail: String(
+                    localized:
+                        "Tạo chương trình mới, thêm, dời mục, tạo bài mới. Không xoá, không sửa bài đã có. Có ⌘Z."))
+            step(3, .preview, detail: String(localized: "Đổi Xem trước. Màn LED không đổi."))
             AudienceBoundary(hot: liveHot)
-            step(4, .live, detail: "Lên màn trang đang xem trước, sang trang, lùi trang. Không có Xoá lớp.")
+            step(
+                4, .live,
+                detail: String(localized: "Lên màn trang đang xem trước, sang trang, lùi trang. Không có Xoá lớp."))
             if askingLive {
                 askLive
             }

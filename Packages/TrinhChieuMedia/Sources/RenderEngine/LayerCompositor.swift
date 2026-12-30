@@ -13,6 +13,11 @@ struct LayerTarget: LayerSource {
     var contentID: UUID { layer.contentID }
     var motion: LayerMotion? { layer.motion }
     var textMotion: TextMotion? { layer.textMotion }
+    var morphBounds: PixelRect? { LayerMotionPose.bounds(of: layer.items) }
+
+    func morphs(from previous: LayerTarget) -> Bool {
+        LayerMorph.isMorphable(from: previous.layer, to: layer)
+    }
 
     /// Thời lượng hoà tan khi lớp chỉ bật hoặc tắt làm mờ (phông Zoom, Phuoc 2026-12-16), nội dung giữ nguyên.
     static let blurFade: Double = 0.4
@@ -73,6 +78,13 @@ struct DrawCommand {
     }
 }
 
+/// Một video của lớp cần hỏi lại (``ResolvedLayer/reopening``): đủ tham số để gọi lại `availability`.
+struct ReopenProbe {
+    let video: VideoRef
+    let size: CGSize
+    let fit: ContentFit
+}
+
 /// Lớp đã dựng xong: giữ texture của chính nó, nên đệm có bỏ bớt cũng không mất hình trên màn.
 struct ResolvedLayer {
     var commands: [DrawCommand]
@@ -84,6 +96,15 @@ struct ResolvedLayer {
     /// Vùng bao các mục của lớp theo điểm ảnh của khung vẽ logic (chưa nhân `scale`): tâm phóng và khung cắt của
     /// chuyển động riêng (TB.5). `nil` khi lớp không có mục.
     var bounds: PixelRect?
+    /// Vùng bao các mục của lớp (khung vẽ logic), mọi lớp đều có: điểm gốc khi morph (Phuoc chọn A 2026-12-28).
+    var itemBounds: PixelRect?
+
+    /// Video của lớp đang báo hỏng lúc dựng (thường là mở muộn: player còn giữ, khung đầu có thể tới sau). Bộ trộn hỏi
+    /// lại mỗi nhịp trong ``LayerCompositor/reopenWindow`` giây: vừa giữ player khỏi bị dọn (M4), vừa dựng lại lớp khi
+    /// khung tới. Video hỏng hẳn thì hết hạn là thôi hỏi, lớp vẫn hiện phần còn lại.
+    var reopening: [ReopenProbe] = []
+    /// Lần đầu bộ trộn hỏi lại video của lớp (giây của vòng vẽ); `nil` khi chưa hỏi.
+    var reopenSince: Double?
 
     var hasVideo: Bool { commands.contains { $0.hasVideo } }
 
@@ -128,6 +149,9 @@ final class LayerCompositor {
     var transparentClear = false
     /// Tài nguyên khung video của lần `encode` đang ghi, giữ tới khi GPU dựng xong.
     private var retainedFrames: [AnyObject] = []
+    /// Vùng cắt đang đặt trên bộ mã hoá đang vẽ (khung vẽ, hay vùng của lớp có cắt mép). Vẽ nguồn vào đặt vùng cắt
+    /// riêng rồi trả lại đúng vùng này, không mở ra cả đích (dò lỗi 25/12, M15).
+    private var activeScissor: MTLScissorRect?
     /// Tài nguyên khung mà GPU đã dựng xong, chờ luồng vẽ nhả ở lần `encode` sau (lần văng 24/12, `ban-do-ma.md`): không
     /// để lần nhả cuối và lần huỷ đối tượng chạy trên hàng đợi hoàn tất của Metal, nơi app đã văng.
     private let finishedFrames = FinishedFrames()
@@ -185,7 +209,15 @@ final class LayerCompositor {
     var currentScene: RenderScene? { scene }
 
     /// Có lớp nào đang hoà tan không.
-    var isTransitioning: Bool { slots.values.contains { $0.transition != nil } }
+    var isTransitioning: Bool { slots.values.contains { $0.transition != nil || $0.morph != nil } }
+
+    /// Thời gian hỏi lại video báo hỏng của một lớp (``ResolvedLayer/reopening``): dài hơn hạn mở cứng của bể player
+    /// (`VideoPlayerPool.defaultHardOpenTimeout`, 30 giây), sau đó video hoặc đã lên, hoặc đã hỏng hẳn.
+    static let reopenWindow: Double = 35
+
+    private var cutTracker = CutSerialTracker()
+    /// Số cảnh đã ghép khe cho morph (``adoptMovedSlots(_:scale:time:)``).
+    private var adoptedRevision: UInt64?
 
     /// Sau lần `update` gần nhất còn lớp chưa dựng xong (chữ, ảnh, khung video đầu): phải thử lại ở nhịp sau.
     private(set) var hasPendingLayers = false
@@ -193,24 +225,44 @@ final class LayerCompositor {
     /// Nhận cảnh mới nhất cho khung ở thời điểm `time`, cho đầu ra có kích thước `targetSize` (điểm ảnh).
     func update(scene: RenderScene, targetSize: CGSize, time: Double) {
         self.scene = scene
+        // Bấm F1 hay phím xoá lần nữa khi đang mờ: lớp đích đã trống sẵn nên `LayerSlot.update` không thấy gì đổi, phải
+        // bỏ dở lượt mờ ở đây.
+        if cutTracker.isNewCut(scene.cutSerial) {
+            for key in Array(slots.keys) { slots[key]?.finishNow() }
+        }
         let layout = CanvasLayout(canvasSize: scene.canvasSize.cgSize, targetSize: targetSize)
         var present: Set<SlotKey> = []
         var duplicates: Set<SlotKey> = []
         var pending = false
-        for layer in scene.layers {
+        // Hai lớp cùng khe: chỉ lớp sau vào khe. Trước đây cả hai lần lượt cập nhật khe mỗi khung, nên khe hoà tan qua
+        // lại mãi và LED hiện lớp trước (dò lỗi 25/12, M14).
+        var lastIndex: [SlotKey: Int] = [:]
+        for (index, layer) in scene.layers.enumerated() {
+            lastIndex[SlotKey(layer)] = index
+        }
+        if scene.morph != nil, scene.revision == 0 || scene.revision != adoptedRevision {
+            adoptedRevision = scene.revision
+            adoptMovedSlots(scene, scale: Double(layout.scale), time: time)
+        }
+        for (index, layer) in scene.layers.enumerated() {
             let key = SlotKey(layer)
             if !present.insert(key).inserted, duplicates.insert(key).inserted, !warnedDuplicates.contains(key) {
                 logger.warning("Cảnh có hai lớp \(layer.kind.rawValue, privacy: .public) cùng khe: chỉ vẽ lớp sau")
             }
+            guard lastIndex[key] == index else { continue }
             slotKinds[key] = layer.kind
             let source = LayerTarget(layer: layer, scale: Double(layout.scale))
             slots[key, default: LayerSlot()].update(
                 source: source,
                 spec: scene.transition,
                 time: time,
+                morphSpec: scene.morph,
                 lineCount: { $0.textLineCount },
                 resolve: { resolve($0, canvas: scene.canvasSize, layout: layout) })
             if slots[key]?.target.source != source { pending = true }
+            if reopen(key, time: time, resolve: { resolve($0, canvas: scene.canvasSize, layout: layout) }) {
+                pending = true
+            }
         }
         hasPendingLayers = pending
         // `update` chạy mỗi khung: chỉ cảnh báo khi khe trùng mới xuất hiện, không ghi lại mỗi khung (trận nhật ký
@@ -223,6 +275,54 @@ final class LayerCompositor {
                 slotKinds[key] = nil
             }
         }
+    }
+
+    /// Đổi Cảnh mà lớp sang vùng khác (khe theo mã vùng đổi): khe cũ đang rời cảnh có nguồn chỉ khác chỗ, cỡ với lớp
+    /// mới thì chuyển sang khe mới, để lớp morph từ chỗ cũ thay vì mờ ra chỗ cũ và mờ vào chỗ mới (ghép theo mã vùng,
+    /// rồi theo loại). Chỉ chạy khi cảnh mới tới, không mỗi khung.
+    private func adoptMovedSlots(_ scene: RenderScene, scale: Double, time: Double) {
+        var incoming: Set<SlotKey> = []
+        for layer in scene.layers { incoming.insert(SlotKey(layer)) }
+        var leaving = slots.keys.filter { !incoming.contains($0) && slots[$0]?.target.source != nil }
+        guard !leaving.isEmpty else { return }
+        for layer in scene.layers {
+            let key = SlotKey(layer)
+            guard slots[key] == nil else { continue }
+            let target = LayerTarget(layer: layer, scale: scale)
+            guard
+                let index = leaving.firstIndex(where: { old in
+                    slots[old]?.target.source.map { target.morphs(from: $0) } == true
+                })
+            else { continue }
+            let old = leaving.remove(at: index)
+            slots[key] = slots.removeValue(forKey: old)
+            slotKinds[key] = slotKinds.removeValue(forKey: old)
+            if leaving.isEmpty { return }
+        }
+    }
+
+    /// Hỏi lại video báo hỏng của lớp ở khe `key` (``ResolvedLayer/reopening``); có video đã lên thì dựng lại lớp tại
+    /// chỗ. Trả `true` khi còn phải hỏi ở nhịp sau (vòng vẽ phải chạy tiếp).
+    private func reopen(_ key: SlotKey, time: Double, resolve: (LayerTarget) -> ResolvedLayer?) -> Bool {
+        guard var content = slots[key]?.target.content, !content.reopening.isEmpty else { return false }
+        let since = content.reopenSince ?? time
+        if content.reopenSince == nil {
+            content.reopenSince = since
+            slots[key]?.reresolve { _ in content }
+        }
+        guard time - since < Self.reopenWindow else { return false }
+        let consumer = self.consumer
+        let back = content.reopening.contains {
+            video.availability(of: $0.video, for: consumer, frame: $0.size, fit: $0.fit) == .ready
+        }
+        if back {
+            slots[key]?.reresolve { source in
+                guard var layer = resolve(source) else { return nil }
+                layer.reopenSince = since
+                return layer
+            }
+        }
+        return slots[key]?.target.content?.reopening.isEmpty == false
     }
 
     /// Ghi lệnh vẽ khung ở thời điểm `time` vào `commandBuffer`, đích là `target`.
@@ -247,8 +347,10 @@ final class LayerCompositor {
             case dissolve(from: any MTLTexture, to: any MTLTexture, t: Double)
             /// Chuyển động riêng (TB.5): vẽ thẳng lên đích với dáng đã tính, không qua texture trung gian.
             case motion(ResolvedLayer, LayerMotionPose)
-            /// Hiệu ứng chữ (TE.1): trang cũ mờ ra, dòng trang mới vào lần lượt; vẽ thẳng lên đích.
-            case text(TextMotion, from: ResolvedLayer?, to: ResolvedLayer?, elapsed: Double)
+            /// Hiệu ứng chữ (TE.1): dòng trang cũ ra, dòng trang mới vào nối sau; vẽ thẳng lên đích.
+            case text(TextMotionRun, from: ResolvedLayer?, to: ResolvedLayer?, elapsed: Double)
+            /// Morph (Phuoc chọn A 2026-12-28): lớp dời, co giãn vào vùng bao `rect` (khung vẽ logic).
+            case morph(ResolvedLayer, rect: PixelRect, BlurredContent?)
         }
         var steps: [Step] = []
         var used = 0
@@ -281,8 +383,12 @@ final class LayerCompositor {
                 if let to {
                     steps.append(.motion(to, Self.pose(kind, role: .incoming, progress: progress, layer: to)))
                 }
-            case .text(let textMotion, let from, let to, let elapsed):
-                steps.append(.text(textMotion, from: from, to: to, elapsed: elapsed))
+            case .text(let run, let from, let to, let elapsed):
+                steps.append(.text(run, from: from, to: to, elapsed: elapsed))
+            case .morph(let layer, let rect):
+                let blurred = prepareBlur(
+                    layer, commandBuffer: commandBuffer, origin: layout.offset, bounds: canvasBounds, time: time)
+                steps.append(.morph(layer, rect: rect, blurred))
             }
         }
 
@@ -297,7 +403,9 @@ final class LayerCompositor {
         // Khung vẽ nằm ngoài đích (không xảy ra với kích thước hợp lệ): chỉ tô màu phần thừa.
         if let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         } else {
+            activeScissor = nil
             steps.removeAll()
         }
         for step in steps {
@@ -319,24 +427,29 @@ final class LayerCompositor {
                 drawPosed(
                     layer, pose: pose, encoder: encoder, origin: layout.offset, targetSize: targetSize,
                     canvasRect: canvasRect, time: time)
-            case .text(let textMotion, let from, let to, let elapsed):
+            case .text(let run, let from, let to, let elapsed):
                 if let from {
-                    let opacity = TextMotionPose.outgoingOpacity(elapsed: elapsed)
-                    drawPosed(
-                        from, pose: LayerMotionPose(opacity: opacity), encoder: encoder, origin: layout.offset,
-                        targetSize: targetSize, canvasRect: canvasRect, time: time)
+                    drawTextLines(
+                        from, encoder: encoder, origin: layout.offset, targetSize: targetSize, canvasRect: canvasRect,
+                        time: time
+                    ) { line, lines in run.outgoing(line: line, lines: lines, elapsed: elapsed) }
                 }
                 if let to {
-                    drawTextIn(
-                        to, motion: textMotion, elapsed: elapsed - TextMotionPose.inDelay, encoder: encoder,
-                        origin: layout.offset, targetSize: targetSize, canvasRect: canvasRect, time: time)
+                    drawTextLines(
+                        to, encoder: encoder, origin: layout.offset, targetSize: targetSize, canvasRect: canvasRect,
+                        time: time
+                    ) { line, _ in run.incoming(line: line, elapsed: elapsed) }
                 }
+            case .morph(let layer, let rect, let blurred):
+                drawMorphed(
+                    layer, rect: rect, encoder: encoder, origin: layout.offset, targetSize: targetSize, time: time,
+                    blurred: blurred)
             }
         }
         encoder.endEncoding()
         noteRetainedKinds()
         if !retainedFrames.isEmpty {
-            let frames = UncheckedSendableBox(retainedFrames)
+            let frames = FinishedFrames.Frames(retainedFrames)
             retainedFrames.removeAll()
             // GPU xong thì chỉ chuyển danh sách sang hộp chờ (giữ thêm một tham chiếu); luồng vẽ nhả ở lần `encode` sau.
             commandBuffer.addCompletedHandler { [finishedFrames] _ in
@@ -362,6 +475,7 @@ final class LayerCompositor {
 
     private func resolve(_ target: LayerTarget, canvas: PixelSize, layout: CanvasLayout) -> ResolvedLayer? {
         var commands: [DrawCommand] = []
+        var reopening: [ReopenProbe] = []
         commands.reserveCapacity(target.layer.items.count)
         let scale = layout.scale
         for item in target.layer.items {
@@ -430,6 +544,7 @@ final class LayerCompositor {
                     if blocking { continue }
                     return nil
                 case .failed:
+                    if !blocking { reopening.append(ReopenProbe(video: ref, size: rect.size, fit: fit)) }
                     continue
                 }
             case .input(let ref, let frame, let fit):
@@ -443,7 +558,9 @@ final class LayerCompositor {
             commands: commands, letterbox: Self.coveringColor(target.layer, canvas: canvas),
             effects: target.layer.effects, scale: scale,
             bounds: target.layer.motion == nil && target.layer.textMotion == nil
-                ? nil : LayerMotionPose.bounds(of: target.layer.items))
+                ? nil : LayerMotionPose.bounds(of: target.layer.items),
+            itemBounds: LayerMotionPose.bounds(of: target.layer.items),
+            reopening: reopening)
     }
 
     static func imageCommand(_ texture: any MTLTexture, rect: CGRect, fit: ContentFit) -> DrawCommand {
@@ -476,7 +593,7 @@ final class LayerCompositor {
         targetSize: CGSize,
         time: Double,
         blurred: BlurredContent? = nil,
-        pose: (LayerMotionPose, bounds: PixelRect)? = nil
+        pose: ItemGeometry? = nil
     ) {
         // Lớp không còn gì để vẽ (ảnh hỏng, video chưa có khung): không vẽ viền, bóng trơ trọi.
         let effects = layer.commands.isEmpty ? nil : layer.effects
@@ -498,13 +615,21 @@ final class LayerCompositor {
         }
         for command in layer.commands {
             let resolved: DrawCommand
+            var lift = false
             switch command.source {
             case .texture:
                 resolved = command
             case .video(let ref, let fit):
-                guard let frame = video.frame(of: ref, for: consumer, at: time) else { continue }
+                guard let frame = video.frame(of: ref, for: consumer, at: time) else {
+                    // Lớp đã dựng mà không còn khung: mọi vòng vẽ ngừng quá `idleTimeout` (màn ngủ rồi thức, macOS sắp
+                    // lại màn) nên bể đã dọn player. Hỏi lại để bể mở lại player; trước đây nền video trống và mất
+                    // tiếng tới khi đổi trang (dò lỗi 25/12, M1). Bể còn giữ player thì lời hỏi chỉ đánh dấu đang dùng.
+                    if !blocking { _ = video.availability(of: ref, for: consumer, frame: command.rect.size, fit: fit) }
+                    continue
+                }
                 if let retain = frame.retain { retainedFrames.append(retain) }
                 resolved = Self.imageCommand(frame.texture, rect: command.rect, fit: fit)
+                lift = frame.lift
             case .input(let ref, let fit):
                 drawInput(
                     ref, fit: fit, rect: Self.posed(command.rect, pose), encoder: encoder, origin: origin,
@@ -518,9 +643,16 @@ final class LayerCompositor {
                 rect: Self.posed(resolved.rect, pose).offsetBy(dx: origin.x, dy: origin.y),
                 targetSize: targetSize,
                 fit: resolved.fit,
-                mask: mask
+                mask: lift ? Self.lifted(mask) : mask
             )
         }
+    }
+
+    /// Mặt nạ của lớp kèm cờ nâng tông HLG; lớp không có mặt nạ thì mặt nạ phủ khắp nơi.
+    static func lifted(_ mask: MaskParams?) -> MaskParams {
+        var lifted = mask ?? MaskParams(rect: CGRect(x: -1e6, y: -1e6, width: 2e6, height: 2e6), radius: 0, opacity: 1)
+        lifted.lift = 1
+        return lifted
     }
 
     // MARK: - Chuyển động riêng (TB.5)
@@ -532,12 +664,59 @@ final class LayerCompositor {
         LayerMotionPose.pose(kind, role: role, progress: progress, height: layer.bounds?.height ?? 0)
     }
 
+    /// Dáng hình học áp lên từng lệnh vẽ của một lớp, theo điểm ảnh của khung vẽ (chưa cộng lề).
+    enum ItemGeometry {
+        /// Chuyển động riêng (TB.5): phóng quanh tâm `bounds` rồi dời.
+        case motion(LayerMotionPose, bounds: PixelRect)
+        /// Morph: vùng bao `content` của nội dung đặt vào vùng `current`, co giãn hai chiều riêng.
+        case morph(content: PixelRect, current: PixelRect)
+    }
+
     /// Lệnh vẽ `rect` (điểm ảnh của khung vẽ, chưa cộng lề) sau khi áp dáng; `pose` đã đổi sang điểm ảnh.
-    static func posed(_ rect: CGRect, _ pose: (LayerMotionPose, bounds: PixelRect)?) -> CGRect {
+    static func posed(_ rect: CGRect, _ pose: ItemGeometry?) -> CGRect {
         guard let pose else { return rect }
-        let moved = pose.0.apply(
-            to: PixelRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height), in: pose.bounds)
-        return moved.cgRect
+        let item = PixelRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height)
+        switch pose {
+        case .motion(let motion, let bounds):
+            return motion.apply(to: item, in: bounds).cgRect
+        case .morph(let content, let current):
+            return LayerMorph.map(item, from: content, to: current).cgRect
+        }
+    }
+
+    // MARK: - Morph (Phuoc chọn A 2026-12-28)
+
+    /// Vẽ một lớp đang morph: mọi lệnh vẽ, vùng cắt (bo góc, viền, bóng) và bản làm mờ dời, co giãn từ vùng bao của
+    /// nội dung sang vùng `rect` lúc này. Chữ là ảnh đã dựng ở cỡ đích nên co giãn rồi nét lại khi tới nơi; video,
+    /// nguồn vào đặt lại theo khung mỗi khung. Không cấp phát: chỉ chép cấu trúc nhỏ.
+    private func drawMorphed(
+        _ layer: ResolvedLayer, rect: PixelRect, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
+        targetSize: CGSize, time: Double, blurred: BlurredContent?
+    ) {
+        guard let bounds = layer.itemBounds, bounds.width > 0, bounds.height > 0 else {
+            draw(layer, encoder: encoder, origin: origin, targetSize: targetSize, time: time, blurred: blurred)
+            return
+        }
+        var morphed = layer
+        if var effects = layer.effects, let clip = effects.clip {
+            effects.clip = LayerMorph.map(clip, from: bounds, to: rect)
+            morphed.effects = effects
+        }
+        let scale = Double(layer.scale)
+        let geometry = ItemGeometry.morph(
+            content: PixelRect(
+                x: bounds.x * scale, y: bounds.y * scale, width: bounds.width * scale, height: bounds.height * scale),
+            current: PixelRect(
+                x: rect.x * scale, y: rect.y * scale, width: rect.width * scale, height: rect.height * scale))
+        let movedBlur = blurred.map { blurred in
+            BlurredContent(
+                texture: blurred.texture,
+                rect: Self.posed(blurred.rect.offsetBy(dx: -origin.x, dy: -origin.y), geometry)
+                    .offsetBy(dx: origin.x, dy: origin.y))
+        }
+        draw(
+            morphed, encoder: encoder, origin: origin, targetSize: targetSize, time: time, blurred: movedBlur,
+            pose: geometry)
     }
 
     /// Vẽ một lớp đang chuyển động riêng: dời, phóng các lệnh vẽ quanh tâm vùng bao, nhân độ đục vào hiệu ứng của
@@ -546,13 +725,17 @@ final class LayerCompositor {
         _ layer: ResolvedLayer, pose: LayerMotionPose, encoder: any MTLRenderCommandEncoder, origin: CGPoint,
         targetSize: CGSize, canvasRect: CGRect, time: Double
     ) {
-        guard pose.opacity > 0.001, pose.scale > 0.001, let bounds = layer.bounds else {
-            if layer.bounds == nil { draw(layer, encoder: encoder, origin: origin, targetSize: targetSize, time: time) }
-            return
-        }
+        guard pose.opacity > 0.001, pose.scale > 0.001 else { return }
         var posed = layer
         var effects = layer.effects ?? LayerEffects()
         effects.opacity = min(max(effects.opacity, 0), 1) * pose.opacity
+        guard let bounds = layer.bounds else {
+            // Lớp không có khung chuyển động (trang cũ không có hiệu ứng chữ, dò lỗi 25/12 M3): chỉ mờ theo dáng, không
+            // dời, không co. Trước đây vẽ nguyên 100% chồng dưới chữ mới rồi bật mất khi hết hiệu ứng.
+            posed.effects = effects
+            draw(posed, encoder: encoder, origin: origin, targetSize: targetSize, time: time)
+            return
+        }
         if let clip = effects.clip {
             effects.clip = pose.apply(to: clip, in: bounds)
             effects.cornerRadius *= pose.scale
@@ -568,12 +751,14 @@ final class LayerCompositor {
             let window = pixelBounds.cgRect.offsetBy(dx: origin.x, dy: origin.y).intersection(canvasRect)
             guard let scissor = Self.scissor(window, targetSize: targetSize) else { return }
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         }
         draw(
             posed, encoder: encoder, origin: origin, targetSize: targetSize, time: time,
-            pose: (pixelPose, bounds: pixelBounds))
+            pose: .motion(pixelPose, bounds: pixelBounds))
         if clipped, let scissor = Self.scissor(canvasRect, targetSize: targetSize) {
             encoder.setScissorRect(scissor)
+            activeScissor = scissor
         }
     }
 
@@ -584,15 +769,15 @@ final class LayerCompositor {
     /// Số bản sao lệch của Nhoè rõ quanh tâm (cộng một bản ở tâm).
     static let focusTaps = 8
 
-    /// Vẽ trang mới đang vào theo hiệu ứng chữ: mỗi dòng của mỗi ô chữ là một dải của texture, vẽ với dáng riêng.
-    /// Phần không phải chữ (ảnh, video, mảng màu của trang) và lớp có hiệu ứng lớp (bo góc, viền) mờ vào cả khối theo
-    /// dòng đầu. Không cấp phát texture nào: chỉ thêm lượt vẽ dải.
-    private func drawTextIn(
-        _ layer: ResolvedLayer, motion: TextMotion, elapsed: Double, encoder: any MTLRenderCommandEncoder,
-        origin: CGPoint, targetSize: CGSize, canvasRect: CGRect, time: Double
+    /// Vẽ một trang đang vào hoặc đang ra theo hiệu ứng chữ: mỗi dòng của mỗi ô chữ là một dải của texture, vẽ với dáng
+    /// riêng `pose(dòng, số dòng của ô)`. Phần không phải chữ (ảnh, video, mảng màu của trang), trang cũ không có hiệu
+    /// ứng chữ và lớp có hiệu ứng lớp (bo góc, viền) mờ cả khối theo dòng đầu. Không cấp phát texture nào: chỉ thêm
+    /// lượt vẽ dải.
+    private func drawTextLines(
+        _ layer: ResolvedLayer, encoder: any MTLRenderCommandEncoder, origin: CGPoint, targetSize: CGSize,
+        canvasRect: CGRect, time: Double, pose linePose: (_ line: Int, _ lines: Int) -> TextLinePose
     ) {
-        let lead = TextMotionPose.pose(motion, line: 0, elapsed: elapsed)
-        let leadOpacity = lead.sweepEdge.map { min(1, max(0, $0 + TextLinePose.sweepSoftness)) } ?? lead.opacity
+        let leadOpacity = linePose(0, 1).blockOpacity
         guard layer.effects == nil else {
             drawPosed(
                 layer, pose: LayerMotionPose(opacity: leadOpacity), encoder: encoder, origin: origin,
@@ -612,7 +797,7 @@ final class LayerCompositor {
             let rows = Double(max(1, texture.height))
             let bands = command.lineBands
             for (index, band) in bands.enumerated() {
-                let pose = TextMotionPose.pose(motion, line: index, elapsed: elapsed)
+                let pose = linePose(index, bands.count)
                 guard pose.opacity > 0.001 else { continue }
                 // Dải vẽ trải tới giữa khe với dòng kề, để phần mờ viền chữ không bị cắt.
                 let top = index == 0 ? 0 : Double(bands[index - 1].upperBound + band.lowerBound + 1) / 2
@@ -638,6 +823,12 @@ final class LayerCompositor {
         _ texture: any MTLTexture, uv: CGRect, rect: CGRect, pose: TextLinePose, blurRadius: Double,
         encoder: any MTLRenderCommandEncoder, targetSize: CGSize
     ) {
+        if let edge = pose.wipeEdge {
+            drawWipe(
+                texture, uv: uv, rect: rect, edge: edge, opacity: pose.opacity, encoder: encoder, targetSize: targetSize
+            )
+            return
+        }
         if let edge = pose.sweepEdge {
             let soft = TextLinePose.sweepSoftness
             // Phần đã hiện đủ: một lượt.
@@ -685,6 +876,33 @@ final class LayerCompositor {
             pipelines.drawQuad(
                 encoder, texture: texture, uv: uv, rect: moved, targetSize: targetSize, opacity: Float(each))
         }
+    }
+
+    /// Quét sáng lượt ra: phần bên trái `edge` đã mất, mép mềm chia lát, phần bên phải còn đủ vẽ một lượt.
+    private func drawWipe(
+        _ texture: any MTLTexture, uv: CGRect, rect: CGRect, edge: Double, opacity: Double,
+        encoder: any MTLRenderCommandEncoder, targetSize: CGSize
+    ) {
+        let soft = TextLinePose.sweepSoftness
+        func part(from: Double, to: Double, alpha: Double) {
+            guard to > from, alpha > 0.001 else { return }
+            pipelines.drawQuad(
+                encoder, texture: texture,
+                uv: CGRect(x: uv.minX + uv.width * from, y: uv.minY, width: uv.width * (to - from), height: uv.height),
+                rect: CGRect(
+                    x: rect.minX + rect.width * from, y: rect.minY, width: rect.width * (to - from),
+                    height: rect.height),
+                targetSize: targetSize, opacity: Float(alpha * opacity))
+        }
+        let solid = min(1, max(0, edge + soft))
+        let count = Self.sweepSlices
+        for slice in 0..<count {
+            let start = Double(slice) / Double(count)
+            guard start < solid else { break }
+            let end = min(Double(slice + 1) / Double(count), solid)
+            part(from: start, to: end, alpha: min(1, max(0, ((start + end) / 2 - edge) / soft)))
+        }
+        part(from: solid, to: 1, alpha: 1)
     }
 
     /// Vùng của lớp theo điểm ảnh của drawable; lớp không có vùng thì như không cắt.
@@ -769,7 +987,11 @@ final class LayerCompositor {
                 textureSize: size, crop: ref.crop, rect: rect.offsetBy(dx: origin.x, dy: origin.y), fit: fit)
         else { return }
         let bounds = CGRect(origin: .zero, size: targetSize)
-        let clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        var clip = placement.visibleRect.intersection(bounds).integral.intersection(bounds)
+        if let active = activeScissor {
+            clip = clip.intersection(
+                CGRect(x: active.x, y: active.y, width: active.width, height: active.height))
+        }
         guard !clip.isNull, clip.width >= 1, clip.height >= 1 else { return }
         encoder.setScissorRect(
             MTLScissorRect(x: Int(clip.minX), y: Int(clip.minY), width: Int(clip.width), height: Int(clip.height)))
@@ -816,7 +1038,8 @@ final class LayerCompositor {
                 mask: mask)
         }
         encoder.setScissorRect(
-            MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
+            activeScissor
+                ?? MTLScissorRect(x: 0, y: 0, width: Int(targetSize.width), height: Int(targetSize.height)))
     }
 
     private func drawLayerOffscreen(
@@ -837,6 +1060,10 @@ final class LayerCompositor {
         }
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.label = "Layer"
+        // Bộ mã hoá mới chưa có vùng cắt nào: vẽ nguồn vào không cắt theo vùng của lượt vẽ khác.
+        let savedScissor = activeScissor
+        activeScissor = nil
+        defer { activeScissor = savedScissor }
         if let layer {
             draw(layer, encoder: encoder, origin: .zero, targetSize: size, time: time, blurred: blurred)
         }
@@ -896,6 +1123,9 @@ final class LayerCompositor {
         pass.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return nil }
         encoder.label = "BlurSource"
+        let savedScissor = activeScissor
+        activeScissor = nil
+        defer { activeScissor = savedScissor }
         var plain = layer
         plain.effects = nil
         draw(
@@ -978,7 +1208,7 @@ final class LayerCompositor {
         switch slot.plan(at: time) {
         case .nothing:
             return .black
-        case .steady(let layer):
+        case .steady(let layer), .morph(let layer, _):
             return layer.letterbox ?? .black
         case .dissolve(let from, let to, let t):
             return (from?.letterbox ?? .black).mixed(with: to?.letterbox ?? .black, t: t)
@@ -1024,17 +1254,43 @@ final class LayerCompositor {
 ///
 /// Là `struct` bọc khoá: trình xử lý hoàn tất nhận bản sao chụp trên luồng vẽ, không đọc trường của một đối tượng tạo ở
 /// luồng khác (TSan không thấy thứ tự qua hàng đợi của Metal và báo tranh luồng nhầm, CI macOS 24/12).
+///
+/// Dò lỗi 25/12, P24: hộp chuyển tay là lớp, luồng vẽ lấy hẳn danh sách ra khỏi hộp. Trước đây trình xử lý hoàn tất giữ
+/// một bản sao danh sách tới lúc chính nó bị huỷ trên hàng đợi của Metal, nên lần nhả cuối của khung vẫn có thể rơi vào
+/// đó; danh sách cũ bị bỏ khi quá ``limit`` cũng nhả ngay trên hàng đợi đó.
 struct FinishedFrames: Sendable {
-    typealias Frames = UncheckedSendableBox<[AnyObject]>
+    /// Danh sách tài nguyên của một khung, lấy ra được đúng một lần.
+    final class Frames: @unchecked Sendable {
+        private let lock = NSLock()
+        private var frames: [AnyObject]?
+
+        init(_ frames: [AnyObject]) {
+            self.frames = frames
+        }
+
+        /// Lấy danh sách ra (lần sau trả `nil`); bên gọi nhả trên luồng của mình.
+        func take() -> [AnyObject]? {
+            lock.lock()
+            defer { lock.unlock() }
+            let taken = frames
+            frames = nil
+            return taken
+        }
+    }
+
     static let limit = 16
     private let state = OSAllocatedUnfairLock<[Frames]>(initialState: [])
+    /// Nơi nhả danh sách cũ khi luồng vẽ ngừng gọi `encode`: không bao giờ nhả trên hàng đợi hoàn tất của Metal.
+    private static let overflowQueue = DispatchQueue(label: "TrinhChieu.FinishedFrames.overflow", qos: .utility)
 
     func add(_ frames: Frames) {
         let dropped: Frames? = state.withLock { pending in
             pending.append(frames)
             return pending.count > Self.limit ? pending.removeFirst() : nil
         }
-        withExtendedLifetime(dropped) {}
+        if let dropped {
+            Self.overflowQueue.async { withExtendedLifetime(dropped.take()) {} }
+        }
     }
 
     /// Nhả mọi danh sách đang chờ trên luồng gọi, ngoài khoá.
@@ -1044,7 +1300,8 @@ struct FinishedFrames: Sendable {
             pending = []
             return taken
         }
-        withExtendedLifetime(taken) {}
+        let frames = taken.map { $0.take() }
+        withExtendedLifetime(frames) {}
     }
 
     var count: Int { state.withLock { $0.count } }

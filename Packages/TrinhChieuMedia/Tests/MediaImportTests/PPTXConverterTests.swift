@@ -23,6 +23,17 @@ struct PPTXConverterTests {
         #expect(result.output.contains("xin chào"))
     }
 
+    @Test("Tiến trình cháu còn giữ ống sau khi tiến trình thoát: vẫn trả mã thoát và chữ đã in, không treo")
+    func grandchildHoldsPipe() async throws {
+        let start = Date()
+        let result = try await PPTXConverter.run(
+            URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "echo xong; sleep 30 &"], timeout: .seconds(20))
+        #expect(!result.timedOut)
+        #expect(result.status == 0)
+        #expect(result.output.contains("xong"))
+        #expect(Date().timeIntervalSince(start) < 10)
+    }
+
     @Test("Công cụ không có: lỗi chạy, không sập")
     func missingTool() async {
         await #expect(throws: (any Error).self) {

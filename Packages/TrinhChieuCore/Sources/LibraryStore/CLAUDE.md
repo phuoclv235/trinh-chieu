@@ -38,6 +38,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryFiles.swift` | `LibraryLayout`, `FileTimestamp`, `Date` (mở rộng), `FileFingerprint`, `AtomicFile`, `WriteGate`, ...: Đường dẫn trong thư mục thư viện (`docs/dinh-dang-tep.md` mục 1). |
 | `LibraryLoader.swift` | `LibraryLoader`, `TrashNaming`: Đọc toàn bộ thư mục thư viện ngoài luồng chính (quy tắc 1 của T1.3). |
 | `LibraryModels.swift` | `LibraryDocumentKind`, `LoadProblem`, `LibraryChange`, `TrashTicket`, `ConflictResolution`, `PortableBundleKind`, ...: Loại tài liệu có mã UUID, mỗi tài liệu một tệp JSON trong thư mục riêng. |
+| `LibraryStore+AttachedLook.swift` | `AttachedLookUsers`, `LibraryStore` (mở rộng): Nơi đang dùng một Cảnh làm Cảnh đi kèm (T1.31): tên bài, bộ trình chiếu và media, xếp theo tên. |
 | `LibraryStore+Bundle.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Conflicts.swift` | `ConflictFile`, `ConflictOutcome`, `LibraryStore` (mở rộng): Một tệp `<uuid>.conflict-<thời điểm>[-n].json` chờ xử lý (TS.2). |
 | `LibraryStore+EverythingSearch.swift` | `LibraryStore` (mở rộng): Tìm mọi thứ (`⌘F`) trên chỉ mục của thư viện. |
@@ -56,11 +57,13 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `LibraryStore+StagePresets.swift` | `LibraryStore` (mở rộng) |
 | `LibraryStore+Themes.swift` | `ThemeRemoval`, `ThemeUsage`, `LibraryStore` (mở rộng): thêm, sửa, xoá Mẫu trình bày (nhân bản, đổi tên, trả về bản dựng sẵn, đếm chỗ dùng, xoá có mẫu thay và Hoàn tác `restoreTheme`). |
 | `LibraryStore+Trash.swift` | `LibraryStore` (mở rộng) |
-| `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi. |
+| `LibraryStore+Watching.swift` | `FileRead`, `WatchedFile`, `LibraryStore` (mở rộng): Kết quả đọc một tệp khi có sự kiện thay đổi; đọc qua `watchReader` có hạn 5 giây, giải mã ở nền (`decodeInBackground`, T36). |
 | `LibraryStore.swift` | `LibraryStore`, `DocumentKey`: Thư viện trên đĩa: nguồn sự thật duy nhất (`docs/dinh-dang-tep.md`). |
 | `LockedValue.swift` | `LockedValue`: Giá trị có khoá, thay `Synchronization.Mutex` (TR.1). |
 | `Maintenance/BundleBackupPolicy.swift` | `BundleBackupSettings`, `BundleBackupRecord`, `BundleBackupDecision`, `BundleBackupPolicy`: Chính sách thuần của Bản sao lưu chương trình (TS.4 mục 4): không đụng đĩa, mọi thời gian truyền vào. |
 | `Maintenance/LibraryStore+BundleBackup.swift` | `LibraryStore` (mở rộng): Bản sao lưu chương trình (TS.4): dấu vân tay chương trình, ước lượng dung lượng, xuất an toàn qua `.partial`. |
+| `Maintenance/LibraryStore+MediaRelink.swift` | `MediaRelinkReport`, `MediaRelinkError`, `LibraryStore` (mở rộng): Tìm lại tệp media bị thiếu (Phuoc 2026-12-30: "cho phép link lại tệp bị thiếu"). |
+| `Maintenance/LibraryStore+MediaReplace.swift` | `MediaReplaceTicket`, `LibraryStore` (mở rộng): Thay một media bằng tệp khác nội dung (Phuoc 2026-12-30, phương án A: "Thay bằng tệp khác…"). |
 | `Maintenance/LibraryStore+MediaTrash.swift` | `MediaTrashTicket`, `MediaCleanupError`, `LibraryStore` (mở rộng): Phiếu một lần dọn media (TS.3): đủ để ``LibraryStore/restoreMedia(_:)`` hoàn tác. |
 | `Maintenance/MediaReferences.swift` | `MediaReference`, `MediaReferences`: Bộ gom mã media mà một tài liệu nhắc tới (TS.3 mục 3.1). |
 | `Maintenance/MediaUsage.swift` | `MediaUsageReport`, `LibraryStore` (mở rộng): Kết quả quét media dùng ở đâu (TS.3 mục 3.2). |

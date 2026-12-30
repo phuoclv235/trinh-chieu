@@ -5,9 +5,24 @@ Type or edit song lyrics as text, split them into sections and set the arrangeme
 
 1. Press **Editor** (⌘2) to open the editing window.
 2. Press **New** and choose **New song** (⌘N).
-3. Type the lyrics in the **Lyrics** box.
+3. Type the lyrics in the **Lyrics** column.
 
 To edit the song you are viewing in the main window, press ⌘E.
+
+## Lyrics and Design modes
+
+Press **Lyrics** or **Design** in the middle of the toolbar, or press ⌥⌘T to switch.
+
+- **Lyrics:** type on the left and see every slide on the right. Use it to enter lyrics, split slides and set the arrangement.
+- **Design:** one large slide on the canvas with the Properties panel on the right. Use it to change text style, position and background.
+
+Songs open in Lyrics; announcements and sermons open in Design. For those, the Lyrics button reads **Quick edit**.
+The system remembers the mode you choose for next time.
+
+- Click a slide in the grid to jump to its lyrics.
+- Double-click a slide to open it in Design.
+- Press ⌃⌘S to show or hide the Library and ⌃⌘I to show or hide Properties.
+- Click the song title in the toolbar to rename it.
 
 ## How to type lyrics
 
@@ -29,17 +44,18 @@ chorus line
 
 Pause typing for a moment and the slides update by themselves.
 Press ⌘Z to undo.
+If you forget the format, press the **?** button at the top of the lyrics column.
 
 ## Slides that are too long
 
 1. Press **Split slides neatly** to have the system re-split long slides.
-2. Check the line breaks on the canvas.
+2. Check the line breaks in the slide grid.
 
 ## Set the arrangement
 
-1. Find the **Arrangement** bar in the editing window.
+1. In **Lyrics** mode, find the **Arrangement** row above the slide grid.
 2. Press the plus button to add a section to the arrangement; add it again for a repeated section.
-3. Drag to reorder the sections.
+3. Drag to reorder the sections. Right-click a section to duplicate or remove it.
 4. For another way to sing it, open the arrangement menu and choose **New arrangement…**.
 
 ## Put it on screen

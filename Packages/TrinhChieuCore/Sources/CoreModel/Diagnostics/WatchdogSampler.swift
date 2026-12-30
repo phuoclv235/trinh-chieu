@@ -42,7 +42,7 @@ public struct WatchdogSampler: Sendable {
     /// Lần bận bị bỏ (vì khoảng hở): còn thấy mốc này thì coi như đang nghỉ.
     private var ignoredBusySince: TimeInterval?
     /// `stall` đã ghi lúc vượt ngưỡng, chờ ghi lúc hết.
-    private var announced: (start: TimeInterval, id: UUID)?
+    private var announced: (start: TimeInterval, id: UUID, kind: IncidentKind)?
     /// Số mẫu đã bỏ (cho test và số đo).
     public private(set) var discardedSamples = 0
 
@@ -67,9 +67,13 @@ public struct WatchdogSampler: Sendable {
             if awake > Self.maxGap || awake < 0 || total - awake > Self.sleepTolerance {
                 discardedSamples += 1
                 detector = StallDetector(limits: detector.limits)
-                announced = nil
                 ignoredBusySince = busySince
-                return []
+                // Dò lỗi 25/12, R10: lần nghẽn đã ghi dòng "bắt đầu" được đóng tại mẫu hợp lệ cuối, để lần mở sau không
+                // đọc nó thành lần treo không chạy lại được.
+                guard let open = announced else { return [] }
+                announced = nil
+                let duration = max(previous.uptime - open.start, 0)
+                return [WatchdogFinding(id: open.id, kind: open.kind, startedAt: open.start, duration: duration)]
             }
         }
         var busy = busySince
@@ -87,7 +91,7 @@ public struct WatchdogSampler: Sendable {
             switch event {
             case .began(let kind, let start):
                 let id = UUID()
-                announced = (start, id)
+                announced = (start, id, kind)
                 findings.append(WatchdogFinding(id: id, kind: kind, startedAt: start, duration: nil))
             case .ended(let kind, let start, let duration):
                 var id = UUID()

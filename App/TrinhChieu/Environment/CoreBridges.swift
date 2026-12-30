@@ -24,24 +24,41 @@ struct OSLogSink: LogSink {
 
 /// Tìm tệp media cho lõi dựng hình. Vòng vẽ gọi từ luồng riêng, nên giữ một bản sao bảng media sau khoá nhẹ;
 /// luồng chính cập nhật bảng mỗi khi thư viện đổi.
-final class LibraryMediaLocator: MediaLocator {
+///
+/// Cũng giữ Lệch tiếng của từng clip (Phuoc 2026-12-30) để bộ phát dời rãnh tiếng khi mở clip.
+final class LibraryMediaLocator: MediaAudioOffsetLocator {
     private let table = OSAllocatedUnfairLock<[MediaID: URL]>(initialState: [:])
+    private let offsets = OSAllocatedUnfairLock<[MediaID: Int]>(initialState: [:])
 
     func url(for id: MediaID) -> URL? {
         table.withLock { $0[id] }
     }
 
-    @MainActor func update(from store: LibraryStore?) {
+    func audioOffsetMilliseconds(for id: MediaID) -> Int {
+        offsets.withLock { $0[id] ?? 0 }
+    }
+
+    /// Trả `true` khi Lệch tiếng của media nào đó vừa đổi (clip đang mở cần dựng lại).
+    @MainActor @discardableResult func update(from store: LibraryStore?) -> Bool {
         var next: [MediaID: URL] = [:]
+        var nextOffsets: [MediaID: Int] = [:]
         if let store {
-            for id in store.media.keys {
+            for (id, info) in store.media {
                 if let url = store.mediaURL(id) {
                     next[id] = url
                 }
+                let offset = info.effectiveAudioOffsetMilliseconds
+                if offset != 0 { nextOffsets[id] = offset }
             }
         }
         let snapshot = next
+        let offsetSnapshot = nextOffsets
         table.withLock { $0 = snapshot }
+        return offsets.withLock { current in
+            guard current != offsetSnapshot else { return false }
+            current = offsetSnapshot
+            return true
+        }
     }
 }
 

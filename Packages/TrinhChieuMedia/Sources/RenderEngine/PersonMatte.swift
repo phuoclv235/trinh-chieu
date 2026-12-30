@@ -160,7 +160,9 @@ final class PersonMatteWorker: @unchecked Sendable {
     private weak var engine: PersonMatteEngine?
     private let logger: Logger
     private let queue: DispatchQueue
-    private var timer: (any DispatchSourceTimer)?
+    /// Bộ hẹn giờ có khoá: `start` và `stop` được gọi từ nhiều luồng (đổi nhu cầu, gỡ camera, thoát app); ghi không khoá
+    /// có thể làm văng khi gỡ camera (dò lỗi 25/12, M21).
+    private let timer = OSAllocatedUnfairLock<(any DispatchSourceTimer)?>(uncheckedState: nil)
 
     // Chỉ đọc ghi trên `queue`.
     private var governor: CutoutGovernor
@@ -209,13 +211,20 @@ final class PersonMatteWorker: @unchecked Sendable {
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now(), repeating: .milliseconds(33), leeway: .milliseconds(4))
         timer.setEventHandler { [weak self] in self?.step() }
-        self.timer = timer
+        let previous = self.timer.withLockUnchecked { current in
+            defer { current = timer }
+            return current
+        }
+        previous?.cancel()
         timer.resume()
     }
 
     func stop() {
-        timer?.cancel()
-        timer = nil
+        let current = timer.withLockUnchecked { current in
+            defer { current = nil }
+            return current
+        }
+        current?.cancel()
     }
 
     /// Vẫn còn nhu cầu: huỷ hẹn dừng.

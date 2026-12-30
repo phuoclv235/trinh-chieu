@@ -42,8 +42,8 @@ out="${TC_OUT:-$HOME/TrinhChieuDo/phat-hanh/$version}"
 work="$out/.lam"
 mkdir -p "$work"
 
-bundle_id="$(sed -n 's/^TC_APP_BUNDLE_ID *= *//p' "$repo/App/Signing.base.xcconfig" | head -1)"
-public_key="$(sed -n 's/^TC_SPARKLE_PUBLIC_KEY *= *//p' "$repo/App/Signing.base.xcconfig" | head -1)"
+bundle_id="$(sed -n 's/^TC_APP_BUNDLE_ID *= *//p' "$repo/App/Signing.base.xcconfig" | sed -n 1p)"
+public_key="$(sed -n 's/^TC_SPARKLE_PUBLIC_KEY *= *//p' "$repo/App/Signing.base.xcconfig" | sed -n 1p)"
 [[ -n "$bundle_id" ]] || { echo "Không đọc được TC_APP_BUNDLE_ID" >&2; exit 1; }
 if [[ -z "$public_key" ]]; then
   echo "Chưa có TC_SPARKLE_PUBLIC_KEY trong App/Signing.base.xcconfig: bản phát hành sẽ không tự cập nhật được." >&2
@@ -62,7 +62,7 @@ keychain_args=()
 
 # Danh tính ký "Developer ID Application" của đúng nhóm (mã băm, để không nhầm khi máy có nhiều chứng chỉ).
 identity="$(security find-identity -v -p codesigning ${TC_KEYCHAIN:+"$TC_KEYCHAIN"} \
-  | grep "Developer ID Application" | grep "($team)" | head -1 | awk '{print $2}')"
+  | grep "Developer ID Application" | grep "($team)" | awk 'NR == 1 {print $2}')"
 [[ -n "$identity" ]] || { echo "Không thấy chứng chỉ Developer ID Application của nhóm $team." >&2; exit 1; }
 
 notarize() {  # notarize <tệp .zip hoặc .dmg>
@@ -148,8 +148,10 @@ curtain="$app/Contents/Helpers/TrinhChieuCurtain.app"
 codesign --verify --strict "$curtain"
 app_team="$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
 curtain_team="$(codesign -dv "$curtain" 2>&1 | sed -n 's/^TeamIdentifier=//p')"
-if [[ -z "$app_team" || "$app_team" != "$curtain_team" ]] \
-  || ! codesign -dv "$curtain" 2>&1 | grep -q 'flags=.*runtime'; then
+# CI-68: đọc hết đầu ra codesign vào biến rồi mới so. `codesign | grep -q` dưới pipefail: grep -q thoát ngay khi
+# khớp, codesign còn ghi thì dính SIGPIPE, cả ống lệnh bị coi là lỗi dù Màn chắn ký đúng.
+curtain_info="$(codesign -dv "$curtain" 2>&1)"
+if [[ -z "$app_team" || "$app_team" != "$curtain_team" ]] || ! grep -q 'flags=.*runtime' <<<"$curtain_info"; then
   echo "Màn chắn ký sai: nhóm '$curtain_team' (ứng dụng '$app_team') hoặc thiếu Hardened Runtime" >&2
   exit 1
 fi

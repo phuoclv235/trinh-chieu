@@ -7,6 +7,12 @@ public enum SlideAttachment: Hashable, Sendable {
     /// Hành động khi trang lên màn (`Slide.actions`).
     case action(SlideAction)
 
+    /// Nền riêng: đổi hình của trang (hành động chỉ chạy khi trang lên màn).
+    public var isOwnBackground: Bool {
+        if case .ownBackground = self { return true }
+        return false
+    }
+
     /// Thẻ thả lên thẻ trang (bảng mục 4.1 của đặc tả): thẻ Nền là nền riêng, giữ `⌥` là hành động ghim nền; thẻ Lớp
     /// phủ, Âm thanh, Cảnh, Cảnh đèn là hành động. `mediaKind` là loại của media thẻ Nền (ảnh hay video).
     public static func from(
@@ -127,7 +133,8 @@ public enum SlideAttachEditing {
         case .action(.setLayerMedia(_, let media?)), .action(.playAudio(let media, _)):
             return provider.mediaURL(media) != nil
         case .action(.setLook(_, let lookID)):
-            return provider.look(lookID) != nil
+            // Kể cả Cảnh dựng sẵn: `look(_:)` chỉ có Cảnh tự tạo, nên trước đây thả Cảnh dựng sẵn lên trang bị bỏ qua.
+            return provider.hasLook(lookID)
         case .action(.runLightScene(let id, _)):
             return lights.scene(id) != nil
         case .action:

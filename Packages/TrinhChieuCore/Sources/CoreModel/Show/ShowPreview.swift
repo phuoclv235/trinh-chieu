@@ -65,13 +65,18 @@ extension SceneResolver {
             }
             state.layers[layer] = .media(media, startedAt: now)
             state.releasedBackgroundOverride = nil
+            // Cảnh đi kèm (T1.31) đổi cùng lúc với media, như lệnh thật.
+            state.releaseAttachedLook(.layer(layer), isKnown: provider.hasLook)
+            if let lookID = provider.attachedLook(of: media), provider.hasLook(lookID) {
+                state.applyAttachedLook(lookID, owner: .layer(layer))
+            }
             return true
         case .look(let target, let lookID):
             if target == .stage && lookID == StageLayout.promptLookID {
                 state.looks[.stage] = nil
                 return true
             }
-            guard OutputLook.builtIn(id: lookID, canvas: .fullHD) != nil || provider.look(lookID) != nil else {
+            guard provider.hasLook(lookID) else {
                 return false
             }
             state.looks[target] = lookID

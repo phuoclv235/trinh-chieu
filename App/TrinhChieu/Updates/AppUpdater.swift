@@ -3,7 +3,7 @@ import CoreModel
 import Sparkle
 import os
 
-/// Tự cập nhật bằng Sparkle (TU.1): kiểm khi mở và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay
+/// Tự cập nhật bằng Sparkle (TU.1): kiểm mỗi lần mở app và mỗi 6 giờ, hỏi trước khi tải và cài, **không bao giờ** kiểm hay
 /// khởi động lại để cài khi đang trình chiếu (``UpdateGate``). Lưu bản đang chạy làm bản trước ngay trước khi cài.
 ///
 /// Mọi lỗi của Sparkle (mất mạng, GitHub chậm, chữ ký sai) chỉ hiện trong hộp thoại của Sparkle khi bạn tự bấm kiểm,
@@ -17,6 +17,7 @@ import os
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
     @ObservationIgnored private var activity: @MainActor () -> UpdateGate.Activity = { .idle }
     @ObservationIgnored private var postponeTask: Task<Void, Never>?
+    @ObservationIgnored private var launchCheckTask: Task<Void, Never>?
     @ObservationIgnored private let logger = Logger(.update, "Update")
 
     /// Phiên bản đang chạy, dạng "0.9.0 (412)".
@@ -32,6 +33,17 @@ import os
         guard controller == nil else { return }
         self.activity = activity
         previous = PreviousVersion.saved()
+        if PreviousVersion.takeFailureMark() {
+            // R20: lần quay về trước không thay được bản đang cài; báo sau khi cửa sổ chính hiện xong.
+            Task { @MainActor in
+                Self.inform(
+                    String(localized: "Chưa quay về được bản trước"),
+                    String(
+                        localized:
+                            "Lần trước Hệ thống không thay được bản đang cài nên vẫn chạy bản mới. Hãy tải bản cũ ở trang Mọi bản phát hành."
+                    ))
+            }
+        }
         let info = Bundle.main.infoDictionary ?? [:]
         availability = UpdateGate.availability(
             channel: info["TCUpdateChannel"] as? String, publicKey: info["SUPublicEDKey"] as? String,
@@ -45,6 +57,23 @@ import os
         } catch {
             availability = .disabled(reason: String(localized: "Bộ cập nhật không khởi động được."))
             logger.error("Sparkle không khởi động: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        scheduleLaunchCheck()
+    }
+
+    /// Mỗi lần mở app đều kiểm bản mới (Phuoc 28/12), không chờ đủ 6 giờ từ lần kiểm trước như lịch của Sparkle.
+    /// Kiểm ngầm: chỉ hiện hộp hỏi cài khi có bản mới; mất mạng hay GitHub chậm thì im lặng, app vẫn chạy bình thường.
+    /// Đợi `UpdateGate.launchCheckDelay` để cửa sổ chính hiện xong; lúc đó đang trình chiếu thì `mayPerform` bỏ lượt.
+    private func scheduleLaunchCheck() {
+        launchCheckTask?.cancel()
+        launchCheckTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: UpdateGate.launchCheckDelay)
+            guard !Task.isCancelled, let self, let updater = self.controller?.updater else { return }
+            // Sparkle đang tự kiểm theo lịch (quá 6 giờ từ lần trước) thì không kiểm chồng.
+            guard !updater.sessionInProgress else { return }
+            self.logger.info("Kiểm bản mới khi mở app")
+            updater.checkForUpdatesInBackground()
         }
     }
 
@@ -85,18 +114,23 @@ import os
                 "Hệ thống sẽ thoát, thay bản %@ bằng bản trước rồi mở lại. Thư viện, cài đặt và khoá ",
                 "\(currentVersion)")
             + String(
-                localized:
-                    "API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó ")
-            + String(
-                localized:
-                    "với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại "
-            )
-            + String(localized: "bản trước.")
+                localized: """
+                    API giữ nguyên. Nếu bản mới đã chuyển đổi tệp sang định dạng mới, bản cũ của tệp nằm cạnh tệp đó \
+                    với đuôi .bak.\n\nLần kiểm sau, bản mới sẽ được đề nghị lại: bấm \"Bỏ qua bản này\" nếu muốn ở lại \
+                    bản trước.
+                    """)
         alert.addButton(withTitle: String(localized: "Quay về bản trước"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             try PreviousVersion.restore(previous)
+        } catch PreviousVersion.RestoreError.notWritable(let folder) {
+            logger.error("Không quay về bản trước: không ghi được vào \(folder, privacy: .public)")
+            Self.inform(
+                String(localized: "Không quay về bản trước được"),
+                UIText.s(
+                    "Tài khoản này không ghi được vào thư mục %@. Đăng nhập tài khoản quản trị rồi thử lại, hoặc tải bản cũ ở trang Mọi bản phát hành.",
+                    folder))
         } catch {
             logger.error("Không quay về bản trước: \(error.localizedDescription, privacy: .public)")
             Self.inform(

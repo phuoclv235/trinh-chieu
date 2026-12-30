@@ -1,34 +1,11 @@
 import CoreModel
 import SwiftUI
 
-/// Đầu cột giữa của trình soạn: tên bộ trình chiếu, loại, thanh thứ tự hát (mẫu `design/editor.html`, `.doc-head`).
-struct DocumentHeader: View {
+/// Nhãn loại cạnh tên bài (T1.26): "Bài hát", hoặc Loại nội dung kèm biểu tượng; bộ Giữ lâu dài có ghim.
+struct PresentationKindChip: View {
     let presentation: Presentation
 
     var body: some View {
-        HStack(spacing: 12) {
-            Text(verbatim: presentation.title)
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Palette.text)
-                .lineLimit(1)
-                .layoutPriority(1)
-            kindChip
-            Spacer(minLength: 12)
-            TextTemplateMenu(presentationID: presentation.id)
-                .menuStyle(.button)
-                .fixedSize()
-            if presentation.kind == .song || !presentation.arrangements.isEmpty {
-                ArrangementBar(presentation: presentation)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .background(Palette.bgPanel)
-        .overlay(alignment: .bottom) { Hairline() }
-    }
-
-    /// Nhãn loại (T1.26): "Bài hát", hoặc Loại nội dung kèm biểu tượng; bộ Giữ lâu dài có ghim.
-    private var kindChip: some View {
         HStack(spacing: 5) {
             if presentation.kind == .song {
                 Text("Song")
@@ -43,14 +20,15 @@ struct DocumentHeader: View {
         }
         .font(.system(size: 11, weight: .semibold))
         .foregroundStyle(Palette.text2)
+        .lineLimit(1)
         .padding(.horizontal, 8)
         .frame(height: 20)
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
     }
 }
 
-/// Thanh thứ tự hát: chọn thứ tự đang dùng, các chip đoạn kéo thả để đổi chỗ, thêm một đoạn (nhiều lần cũng được),
-/// tạo thứ tự hát mới, đổi tên, xoá.
+/// Dòng Thứ tự hát của chế độ Lời (T1.32 mục 3.3), cao 40 trên lưới trang: chọn thứ tự đang dùng, các chip đoạn kéo thả
+/// để đổi chỗ, thêm một đoạn (nhiều lần cũng được), tạo thứ tự hát mới, đổi tên, xoá.
 struct ArrangementBar: View {
     let presentation: Presentation
     @Environment(AppEnvironment.self) private var environment
@@ -109,7 +87,12 @@ struct ArrangementBar: View {
             .fixedSize()
             .help(Text("Add a section to the arrangement"))
             .accessibilityLabel(Text("Add a section to the arrangement"))
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
+        .background(Palette.bgPanel)
+        .overlay(alignment: .bottom) { Hairline() }
         .sheet(item: $naming) { naming in
             ArrangementNameSheet(naming: naming) { name in
                 switch naming.mode {
@@ -215,11 +198,19 @@ private struct ArrangementChip: View {
                 isTargeted = $0
             }
             .contextMenu {
+                // Cùng tên và cùng thứ tự với chip ở lưới Trực tiếp (`SongOrderChip`).
+                Button("Nhân đôi đoạn") {
+                    environment.editPresentation(String(localized: "Nhân đôi đoạn")) {
+                        $0.duplicateInArrangement(at: position)
+                    }
+                }
                 Button("Remove from arrangement") {
                     environment.editPresentation(String(localized: "Remove from arrangement")) {
                         $0.removeFromActiveArrangement(at: position)
                     }
                 }
+                .disabled(count < 2)
+                Divider()
                 Button("Move left") {
                     environment.editPresentation(String(localized: "Reorder arrangement")) {
                         $0.moveInActiveArrangement(from: position, to: position - 1)
@@ -250,7 +241,7 @@ struct ArrangementNaming: Identifiable {
     let name: String
 }
 
-private struct ArrangementNameSheet: View {
+struct ArrangementNameSheet: View {
     let naming: ArrangementNaming
     let onSave: (String) -> Void
     @Environment(\.dismiss) private var dismiss

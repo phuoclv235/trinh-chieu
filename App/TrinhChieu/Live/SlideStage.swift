@@ -1,5 +1,7 @@
+import AppKit
 import CoreModel
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Cột giữa của chế độ Trực tiếp: tiêu đề nguồn đang xem, lưới trang chiếu, thanh cỡ thẻ.
 struct SlideStage: View {
@@ -42,16 +44,31 @@ struct SlideStage: View {
                             }
                         },
                         // T1.29: thả thẻ media, Cảnh, Cảnh đèn lên thẻ trang; chuột phải gỡ nền riêng, hành động.
+                        // G23: dòng thư viện không gắn được vào trang (bài hát, chương trình) thả lên thẻ thì mở lưới
+                        // của dòng đó, như thả vào khoảng trống.
                         dropHint: { index, payload, option in
                             environment.slideDropHint(sequence, index: index, payload: payload, holdsOption: option)
+                                ?? (openableSource(payload) != nil ? String(localized: "Mở lưới trang") : nil)
                         },
                         onDrop: { index, payload, option in
-                            environment.dropOnSlide(sequence, index: index, payload: payload, holdsOption: option)
+                            if environment.slideDropHint(sequence, index: index, payload: payload, holdsOption: option)
+                                == nil, let opened = openableSource(payload)
+                            {
+                                environment.send(.selectItem(opened))
+                                return true
+                            }
+                            return environment.dropOnSlide(
+                                sequence, index: index, payload: payload, holdsOption: option)
                         },
-                        extraMenu: { environment.slideCardMenu(sequence, index: $0) }
+                        extraMenu: { environment.slideCardMenu(sequence, index: $0) },
+                        dragPayload: { environment.slideDragPayload(sequence, index: $0) },
+                        motionKey: sequence.slides.first?.presentationID
                     ) { index, bare in
                         environment.goLive(source, slideIndex: index, runActions: !bare)
                     }
+                    // G22: nguồn khác là lưới mới, cuộn từ đầu; không giữ vị trí cuộn của nguồn trước.
+                    // Cùng bài đổi thứ tự hát (nguồn thư viện đổi mã thứ tự) vẫn là lưới cũ để thẻ chuyển động về chỗ mới.
+                    .id(Self.gridIdentity(source))
                     .onAppear { environment.prepareThumbnails(cards, sequence: sequence) }
                     .onChange(of: cards) { _, updated in environment.prepareThumbnails(updated, sequence: sequence) }
                 }
@@ -72,6 +89,7 @@ struct SlideStage: View {
             }
         }
         .background(Palette.bgStage)
+        .background(PageTimingTicker())
         .overlay(alignment: .bottom) {
             if let notice = environment.slideAttachNotice {
                 SlideAttachNoticeBar(notice: notice)
@@ -85,12 +103,15 @@ struct SlideStage: View {
         }
         .dropDestination(for: String.self) { values, _ in
             // Thả một dòng thư viện vào giữa: xem lưới trang của nó (chưa lên màn).
-            guard let row = values.lazy.compactMap({ LibraryDrag.row(from: $0, environment: environment) }).first,
-                let source = row.source
-            else { return false }
+            guard let source = values.lazy.compactMap(openableSource).first else { return false }
             environment.send(.selectItem(source))
             return true
         }
+    }
+
+    /// Nguồn mở được của dòng thư viện đang kéo (`nil` nếu không phải dòng thư viện có lưới trang).
+    private func openableSource(_ payload: String) -> LiveSource? {
+        LibraryDrag.row(from: payload, environment: environment)?.source
     }
 
     /// Cỡ thẻ càng lớn, càng ít cột: 3 → 8 cột, 8 → 3 cột.
@@ -113,6 +134,14 @@ struct SlideStage: View {
         let pinned = environment.isQuickPinned(.slide(document: document, slideID: sequence.slides[index].slide.id))
         return pinned
             ? String(localized: "Gỡ trang khỏi Bảng bấm nhanh") : String(localized: "Ghim trang vào Bảng bấm nhanh")
+    }
+
+    /// Định danh lưới: nguồn thư viện của cùng một bài là một lưới dù đổi thứ tự hát.
+    static func gridIdentity(_ source: LiveSource) -> LiveSource {
+        if case .presentation(let id, _) = source {
+            return .presentation(id: id, arrangementID: nil)
+        }
+        return source
     }
 
     private func liveIndex(of source: LiveSource, in sequence: SlideSequence) -> Int? {
@@ -152,13 +181,11 @@ struct SourceHeader: View {
                     .lineLimit(1)
             }
             HStack(spacing: 6) {
-                if let presentation, !presentation.arrangements.isEmpty {
+                if let presentation, presentation.kind == .song || !presentation.arrangements.isEmpty,
+                    presentation.groups.count > 0, let target = environment.songOrderTarget(for: source)
+                {
                     ArrangementControls(
-                        presentation: presentation, sequence: sequence, liveIndex: liveIndex,
-                        current: currentArrangementID(presentation)
-                    ) { arrangementID in
-                        environment.selectArrangement(arrangementID, for: source)
-                    }
+                        presentation: presentation, source: source, target: target, liveIndex: liveIndex)
                 }
                 if let presentationID {
                     IconButton(
@@ -167,6 +194,9 @@ struct SourceHeader: View {
                         onEdit(presentationID)
                     }
                     .keyboardShortcut("e", modifiers: .command)
+                    // Nút không đổi nhãn khi sang bộ khác nên SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi
+                    // xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547 bước 4). Đổi định danh theo bộ để dựng lại.
+                    .id(presentationID)
                 }
                 Spacer(minLength: 0)
                 if let presentationID {
@@ -194,12 +224,9 @@ struct SourceHeader: View {
         }
     }
 
+    /// G28: lấy theo nguồn, không theo trang đầu: bộ chưa có trang vẫn có nút Soạn và `⌘E`.
     private var presentationID: UUID? {
-        sequence.slides.first?.presentationID
-    }
-
-    private func currentArrangementID(_ presentation: Presentation) -> UUID? {
-        environment.arrangementID(for: source) ?? presentation.activeArrangementID
+        sequence.slides.first?.presentationID ?? environment.presentationID(for: source)
     }
 
     /// "Thánh ca 47 · Tác giả · 9 trang".
@@ -232,65 +259,349 @@ struct SourceHeader: View {
 /// Thứ tự hát: chip từng đoạn theo thứ tự (đoạn đang chiếu viền cam đất) và menu chọn thứ tự hát.
 private struct ArrangementControls: View {
     let presentation: Presentation
-    let sequence: SlideSequence
+    let source: LiveSource
+    let target: AppEnvironment.SongOrderTarget
     let liveIndex: Int?
-    let current: UUID?
-    let onSelect: (UUID) -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @State private var naming: ArrangementNaming?
 
     var body: some View {
-        let groups = presentation.orderedGroups(arrangementID: current)
-        let liveChip = chipIndex(containing: liveIndex, groups: groups)
-        HStack(spacing: 6) {
+        let occurrences = self.occurrences
+        let liveChip = target.follows ? chipIndex(containing: liveIndex, occurrences: occurrences) : nil
+        let editable = !environment.isShowLocked
+        HStack(alignment: .top, spacing: 6) {
             Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3).fixedSize()
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) {
-                    ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
-                        GroupChip(
-                            label: group.label.displayName, color: group.color, kind: group.label.kind,
-                            isSelected: index == liveChip)
-                    }
+                .frame(height: 24)
+            // Chuỗi chip dài thì xuống dòng, không cắt đuôi (Phuoc 2026-12-30: "dài quá thì nó bị cắt mất... không có
+            // điều chỉnh được ở cái đuôi phía sau"). Dải chip nhận phần bề rộng còn lại, nút chọn thứ tự và công tắc
+            // giữ nguyên chỗ bên phải.
+            ChipFlow(spacing: 6) {
+                ForEach(occurrences) { occurrence in
+                    SongOrderChip(
+                        group: occurrence.group, position: occurrence.position, count: occurrences.count,
+                        isLive: occurrence.position == liveChip, editable: editable, source: source,
+                        groups: presentation.groups
+                    )
+                    // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
+                    .opacity(target.follows ? 1 : 0.62)
+                }
+                if editable {
+                    addMenu
                 }
             }
-            .scrollIndicators(.never)
-            .frame(maxWidth: 320)
-            .fixedSize(horizontal: true, vertical: false)
-            Menu {
-                ForEach(presentation.arrangements) { arrangement in
-                    Button {
-                        onSelect(arrangement.id)
-                    } label: {
-                        if arrangement.id == current {
-                            Label(arrangement.displayName, systemImage: "checkmark")
-                        } else {
-                            Text(verbatim: arrangement.displayName)
-                        }
-                    }
-                }
-            } label: {
-                Text(verbatim: currentName)
+            .padding(.vertical, 1)
+            .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
+            .layoutPriority(-1)
+            .animation(
+                SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
+                value: occurrences)
+            orderMenu(editable: editable)
+            FollowSongOrderSwitch(isOn: target.follows) {
+                environment.setFollowsSongOrder(!target.follows, for: source)
             }
-            .menuStyle(.button)
-            .buttonStyle(ControlButtonStyle(small: true))
-            .fixedSize()
-            .accessibilityLabel(Text("Choose song order"))
+        }
+        .sheet(item: $naming) { naming in
+            ArrangementNameSheet(naming: naming) { name in
+                switch naming.mode {
+                case .create:
+                    environment.saveSongOrderAsNew(source, name: name)
+                case .rename:
+                    environment.renameSongOrder(source, to: name)
+                }
+            }
         }
     }
 
-    private var currentName: String {
-        presentation.arrangements.first(where: { $0.id == current })?.displayName ?? String(localized: "Default")
+    private struct Occurrence: Identifiable, Equatable {
+        /// Mã đoạn và lần xuất hiện thứ mấy: giữ chip đúng chỗ khi trượt.
+        let id: String
+        let position: Int
+        let group: SlideGroup
+    }
+
+    private var occurrences: [Occurrence] {
+        var seen: [UUID: Int] = [:]
+        let groups = presentation.orderedGroups(arrangementID: target.arrangementID ?? Arrangement.originalOrderID)
+        return groups.enumerated().map { position, group in
+            let count = (seen[group.id] ?? 0) + 1
+            seen[group.id] = count
+            return Occurrence(id: "\(group.id.uuidString)#\(count)", position: position, group: group)
+        }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            Section("Thêm vào cuối") {
+                ForEach(presentation.groups) { group in
+                    Button(group.label.displayName) {
+                        environment.addSongOrderChip(source, groupID: group.id)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.text2)
+                .frame(width: 24, height: 22)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Text("Thêm đoạn vào thứ tự hát"))
+        .accessibilityLabel(Text("Thêm đoạn vào thứ tự hát"))
+    }
+
+    private func orderMenu(editable: Bool) -> some View {
+        Menu {
+            ForEach(presentation.arrangements) { arrangement in
+                Button {
+                    environment.chooseSongOrder(arrangement.id, for: source)
+                } label: {
+                    if arrangement.id == target.arrangementID {
+                        Label(arrangement.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: arrangement.displayName)
+                    }
+                }
+            }
+            if editable {
+                Divider()
+                Button("Lưu thành thứ tự mới…") {
+                    naming = ArrangementNaming(mode: .create, name: "")
+                }
+                if let current {
+                    Button("Rename arrangement…") {
+                        naming = ArrangementNaming(mode: .rename(current.id), name: current.name)
+                    }
+                    Button("Xoá thứ tự này", role: .destructive) {
+                        environment.deleteSongOrder(source)
+                    }
+                    .disabled(presentation.arrangements.count < 2)
+                }
+                Divider()
+                Button("Về thứ tự gốc") {
+                    environment.resetSongOrder(source)
+                }
+            }
+        } label: {
+            Text(verbatim: current?.displayName ?? Arrangement.defaultName)
+        }
+        .menuStyle(.button)
+        .buttonStyle(ControlButtonStyle(small: true))
+        .fixedSize()
+        .accessibilityLabel(Text("Choose song order"))
+    }
+
+    private var current: Arrangement? {
+        presentation.arrangements.first { $0.id == target.arrangementID }
     }
 
     /// Chip của đoạn chứa trang `index` (đếm cả các lần lặp).
-    private func chipIndex(containing index: Int?, groups: [SlideGroup]) -> Int? {
+    private func chipIndex(containing index: Int?, occurrences: [Occurrence]) -> Int? {
         guard let index else { return nil }
         var start = 0
-        for (position, group) in groups.enumerated() {
-            if index >= start && index < start + group.slides.count {
-                return position
+        for occurrence in occurrences {
+            if index >= start && index < start + occurrence.group.slides.count {
+                return occurrence.position
             }
-            start += group.slides.count
+            start += occurrence.group.slides.count
         }
         return nil
+    }
+}
+
+/// Công tắc "Chiếu theo thứ tự" (`⌃⌘O`): tắt thì lưới chỉ có trang gốc, bật thì nhân bản đoạn theo thứ tự hát.
+private struct FollowSongOrderSwitch: View {
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Capsule()
+                    .fill(isOn ? Palette.accent : Palette.lineStrong)
+                    .frame(width: 24, height: 13)
+                    .overlay(alignment: isOn ? .trailing : .leading) {
+                        Circle().fill(isOn ? Color.white : Palette.text2).frame(width: 9, height: 9).padding(2)
+                    }
+                Text("Chiếu theo thứ tự")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(isOn ? Palette.accent : Palette.text2)
+                    .lineLimit(1)
+            }
+            .padding(.leading, 5)
+            .padding(.trailing, 9)
+            .frame(height: 24)
+            .overlay(Capsule().strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1))
+            .contentShape(Capsule())
+            .animation(SlideGridMotion.reduceMotion ? nil : .easeInOut(duration: 0.15), value: isOn)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .keyboardShortcut("o", modifiers: [.control, .command])
+        .help(Text("Chiếu theo thứ tự: lặp đoạn theo thứ tự hát đã chọn (⌃⌘O)"))
+        .accessibilityLabel(Text("Chiếu theo thứ tự"))
+        .accessibilityValue(Text(isOn ? "On" : "Off"))
+    }
+}
+
+/// Một lần xuất hiện của đoạn trên dải chip: kéo để đổi chỗ, ✕ khi rê chuột để bỏ, chuột phải để nhân đôi, dời, thêm.
+private struct SongOrderChip: View {
+    let group: SlideGroup
+    let position: Int
+    let count: Int
+    let isLive: Bool
+    let editable: Bool
+    let source: LiveSource
+    let groups: [SlideGroup]
+    @Environment(AppEnvironment.self) private var environment
+    @State private var hovering = false
+    /// Đang kéo chip khác qua: chèn trước (`false`) hay sau (`true`) chip này.
+    @State private var dropAfter: Bool?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(verbatim: group.label.displayName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isLive ? Palette.text : Palette.text2)
+                .lineLimit(1)
+            if editable {
+                Button {
+                    environment.removeSongOrderChip(source, at: position)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(Palette.text3)
+                        .frame(width: 14, height: 14)
+                }
+                .buttonStyle(.plain)
+                .opacity(hovering && count > 1 ? 1 : 0)
+                .disabled(count < 2)
+                .help(Text("Remove from arrangement"))
+                .accessibilityLabel(Text("Remove from arrangement"))
+            }
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, editable ? 4 : 8)
+        .frame(height: 24)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        .overlay(alignment: .leading) {
+            Rectangle().fill(GroupChip.tint(group.color, kind: group.label.kind)).frame(width: 2)
+                .padding(.vertical, 1).padding(.leading, 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(isLive ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+        )
+        .overlay(alignment: dropAfter == true ? .trailing : .leading) {
+            if dropAfter != nil {
+                Rectangle().fill(Palette.accent).frame(width: 2).offset(x: dropAfter == true ? 4 : -4)
+            }
+        }
+        .onHover { hovering = $0 }
+        .modifier(SongOrderChipEditing(chip: self, dropAfter: $dropAfter))
+        .accessibilityLabel(Text(verbatim: group.label.displayName))
+    }
+}
+
+/// Kéo thả và chuột phải của chip; không gắn khi đang Khoá.
+private struct SongOrderChipEditing: ViewModifier {
+    let chip: SongOrderChip
+    @Binding var dropAfter: Bool?
+    @Environment(AppEnvironment.self) private var environment
+
+    func body(content: Content) -> some View {
+        if chip.editable {
+            content
+                .draggable(SongOrderDrag.payload(chip.position))
+                .onDrop(
+                    of: [.text],
+                    delegate: SongOrderDropDelegate(chip: chip, dropAfter: $dropAfter, environment: environment)
+                )
+                .contextMenu { menu }
+                .help(Text("Drag to reorder"))
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Nhân đôi đoạn") {
+            environment.duplicateSongOrderChip(chip.source, at: chip.position)
+        }
+        Button("Remove from arrangement") {
+            environment.removeSongOrderChip(chip.source, at: chip.position)
+        }
+        .disabled(chip.count < 2)
+        Divider()
+        Button("Move left") {
+            environment.moveSongOrderChip(chip.source, from: chip.position, to: chip.position - 1)
+        }
+        .disabled(chip.position == 0)
+        Button("Move right") {
+            environment.moveSongOrderChip(chip.source, from: chip.position, to: chip.position + 2)
+        }
+        .disabled(chip.position == chip.count - 1)
+        Divider()
+        Menu("Thêm đoạn sau") {
+            ForEach(chip.groups) { group in
+                Button(group.label.displayName) {
+                    environment.addSongOrderChip(chip.source, groupID: group.id, at: chip.position + 1)
+                }
+            }
+        }
+    }
+}
+
+/// Mã kéo của chip thứ tự hát: riêng tiền tố để không lẫn với kéo thẻ trang, kéo nền, kéo dòng thư viện.
+enum SongOrderDrag {
+    static let prefix = "trinhchieu:songorder:"
+
+    static func payload(_ position: Int) -> String { prefix + String(position) }
+
+    static func position(_ payload: String) -> Int? {
+        guard payload.hasPrefix(prefix) else { return nil }
+        return Int(payload.dropFirst(prefix.count))
+    }
+}
+
+/// Thả chip lên chip: nửa trái chèn trước, nửa phải chèn sau; vạch cam báo chỗ.
+private struct SongOrderDropDelegate: DropDelegate {
+    let chip: SongOrderChip
+    @Binding var dropAfter: Bool?
+    let environment: AppEnvironment
+
+    func validateDrop(info: DropInfo) -> Bool {
+        NSPasteboard(name: .drag).string(forType: .string).flatMap(SongOrderDrag.position) != nil
+    }
+
+    func dropEntered(info: DropInfo) { update(info) }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        update(info)
+        return DropProposal(operation: .move)
+    }
+
+    func dropExited(info: DropInfo) { dropAfter = nil }
+
+    func performDrop(info: DropInfo) -> Bool {
+        let after = dropAfter ?? false
+        dropAfter = nil
+        // Đọc mã kéo ngay trên bảng kéo (cùng cách PlanPanel): chip kéo trong cùng cửa sổ nên có sẵn chữ.
+        guard let text = NSPasteboard(name: .drag).string(forType: .string), let from = SongOrderDrag.position(text)
+        else { return false }
+        environment.moveSongOrderChip(chip.source, from: from, to: chip.position + (after ? 1 : 0))
+        return true
+    }
+
+    private func update(_ info: DropInfo) {
+        // Chip rộng khoảng 60 đến 120 điểm: lấy mốc 30 điểm như dải chip của trình soạn.
+        dropAfter = info.location.x > 30
     }
 }
 
@@ -319,7 +630,9 @@ private struct GroupChip: View {
             )
     }
 
-    private var tint: Color {
+    private var tint: Color { Self.tint(color, kind: kind) }
+
+    static func tint(_ color: RGBA?, kind: GroupLabelKind) -> Color {
         if let color {
             return Color(
                 .sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255,
@@ -353,31 +666,24 @@ private struct GridFooter: View {
                 Color.clear.frame(width: 0, height: 0)
             }
             .layoutPriority(-1)
-            // Nút sang trang cho người chưa thuộc phím (T1.20 mục 3.0): làm đúng việc của ← và Space.
-            HStack(spacing: 6) {
-                Button {
-                    _ = environment.perform(.previous)
-                } label: {
-                    Text("‹ Trước").lineLimit(1)
+            // Nút sang trang cho người chưa thuộc phím (T1.20 mục 3.0): làm đúng việc của ← và Space. Khung hẹp (cửa
+            // sổ 1180, khung Media mở) bỏ ô phím Space rồi bỏ chữ, Tự chạy còn biểu tượng, để thanh không tràn hai
+            // bên ("Previous" mất mép trái, nút ⌘ nằm dưới khung Media; Phuoc 2026-12-28).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    pageButtons(level: 0)
+                    AutoRunButton()
                 }
-                .buttonStyle(ControlButtonStyle(small: true))
-                .fixedSize()
-                .help(Text("Trang trước (←)"))
-                Button {
-                    _ = environment.perform(.next)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("Kế tiếp ›").lineLimit(1)
-                        KeyCap(keys: "Space", bare: true)
-                    }
+                HStack(spacing: 6) {
+                    pageButtons(level: 1)
+                    AutoRunButton(compact: true)
                 }
-                .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
-                .fixedSize()
-                .help(Text("Trang kế tiếp (Space)"))
+                HStack(spacing: 6) {
+                    pageButtons(level: 2)
+                    AutoRunButton(compact: true)
+                }
             }
-            .disabled(environment.show == nil)
-            // Tự chạy (TD.4): giây đếm tự sang trang, Tạm dừng (⌘.), công tắc tổng hành động theo trang.
-            AutoRunButton()
+            .layoutPriority(1)
             Spacer(minLength: 8)
             viewSwitch
             // Khung hẹp: bỏ chữ và thanh trượt cỡ thẻ, giữ hai nút ⌘− ⌘+ (giữ phím tắt).
@@ -403,6 +709,34 @@ private struct GridFooter: View {
         .padding(.horizontal, 20)
         .frame(height: 36)
         .background(Palette.bgPanel)
+    }
+
+    /// Hai nút Trước, Kế tiếp. `level` 0: đủ chữ và ô phím Space; 1: bỏ ô phím; 2: chỉ mũi tên.
+    private func pageButtons(level: Int) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                _ = environment.perform(.previous)
+            } label: {
+                Text(verbatim: level < 2 ? String(localized: "‹ Trước") : "‹").lineLimit(1)
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .fixedSize()
+            .help(Text("Trang trước (←)"))
+            Button {
+                _ = environment.perform(.next)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(verbatim: level < 2 ? String(localized: "Kế tiếp ›") : "›").lineLimit(1)
+                    if level == 0 {
+                        KeyCap(keys: "Space", bare: true)
+                    }
+                }
+            }
+            .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
+            .fixedSize()
+            .help(Text("Trang kế tiếp (Space)"))
+        }
+        .disabled(environment.show == nil)
     }
 
     /// "Hình | Chỉ chữ" (`⌘T`).
@@ -507,28 +841,13 @@ struct RevealLiveButton: View {
             // Phím theo bảng phím của máy này (gán lại được ở Cài đặt › Phím tắt); gỡ phím thì không hiện ô phím.
             let key = environment.keyLabel(.revealLive)
             let keyNote = key.map { " (\($0))" } ?? ""
-            Button {
-                environment.revealLive()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
-                    Text("Về đang chiếu").font(Typography.controlStrong)
-                    if let key {
-                        KeyCap(keys: key)
-                    }
-                }
-                .foregroundStyle(away ? Palette.accent : Palette.text3)
-                .padding(.horizontal, 9)
-                .frame(height: Metrics.controlHeightSmall)
-                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-                )
-                .contentShape(Rectangle())
+            // Khung Trang chiếu hẹp (cửa sổ 1180, khung Media mở cạnh): bỏ ô phím rồi bỏ chữ, giữ biểu tượng, để hàng
+            // nút không đẩy cả khung lấn sang khung Media (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
+            ViewThatFits(in: .horizontal) {
+                button(away: away, title: true, key: key)
+                button(away: away, title: true, key: nil)
+                button(away: away, title: false, key: nil)
             }
-            .buttonStyle(.plain)
-            .fixedSize()
             .help(
                 Text(
                     verbatim: away
@@ -537,5 +856,32 @@ struct RevealLiveButton: View {
             )
             .accessibilityLabel(Text("Về đang chiếu"))
         }
+    }
+
+    private func button(away: Bool, title: Bool, key: String?) -> some View {
+        Button {
+            environment.revealLive()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "scope").font(.system(size: 12, weight: .semibold))
+                if title {
+                    Text("Về đang chiếu").font(Typography.controlStrong).lineLimit(1)
+                }
+                if let key {
+                    KeyCap(keys: key)
+                }
+            }
+            .foregroundStyle(away ? Palette.accent : Palette.text3)
+            .padding(.horizontal, 9)
+            .frame(height: Metrics.controlHeightSmall)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
     }
 }

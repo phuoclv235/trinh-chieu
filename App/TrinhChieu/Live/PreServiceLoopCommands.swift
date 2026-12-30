@@ -113,8 +113,11 @@ extension AppEnvironment {
         let clock = LiveClock.shortTime(event.startAt)
         switch event.outcome {
         case .waiting:
-            return UIText.s("Đã tới giờ nhóm (%@). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. ", "\(clock)")
-                + String(localized: "Bấm mục kế khi bạn sẵn sàng.")
+            return UIText.s(
+                """
+                Đã tới giờ nhóm (%@). Vòng trước giờ nhóm vẫn chạy, màn LED chưa đổi. Bấm mục kế khi bạn \
+                sẵn sàng.
+                """, "\(clock)")
         case .stopped:
             return UIText.s("Đã tới giờ nhóm (%@). Vòng đã dừng ở trang đang chiếu, nhạc mờ dần.", "\(clock)")
         case .deferred:

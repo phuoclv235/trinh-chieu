@@ -86,11 +86,17 @@ struct RecordingSettingsTab: View {
             }
             if isNetworkFolder {
                 note(
-                    "Ghi thẳng lên ổ mạng dễ rớt khung khi mạng chậm. Nên ghi vào ổ trong rồi chép sang NAS sau buổi nhóm.",
+                    String(
+                        localized:
+                            "Ghi thẳng lên ổ mạng dễ rớt khung khi mạng chậm. Nên ghi vào ổ trong rồi chép sang NAS sau buổi nhóm."
+                    ),
                     warn: true)
             }
             note(
-                "Ổ ghi bị rút hoặc lỗi: Hệ thống ghi tiếp phần 2 vào ~/Movies/TrinhChieu trong vòng 2 giây. Còn dưới 15 phút thì báo vàng; dưới 2 GB thì dừng ghi sạch.",
+                String(
+                    localized:
+                        "Ổ ghi bị rút hoặc lỗi: Hệ thống ghi tiếp phần 2 vào ~/Movies/TrinhChieu trong vòng 2 giây. Còn dưới 15 phút thì báo vàng; dưới 2 GB thì dừng ghi sạch."
+                ),
                 warn: false)
             SectionHeader(
                 title: "Chất lượng", systemImage: "gauge.with.dots.needle.67percent",
@@ -205,7 +211,7 @@ struct RecordingSettingsTab: View {
                 }
             }
             if environment.recording.isActive {
-                note("Đang ghi: thay đổi ở đây có hiệu lực từ lần ghi sau.", warn: false)
+                note(String(localized: "Đang ghi: thay đổi ở đây có hiệu lực từ lần ghi sau."), warn: false)
             }
         }
         .onAppear(perform: refresh)

@@ -53,11 +53,13 @@ struct BlindZoneSettingsView: View {
     }
 
     static func title(for target: OutputTarget) -> String {
-        target == .broadcast ? "Cửa sổ phát" : "Đầu ra chính · màn LED"
+        target == .broadcast ? String(localized: "Cửa sổ phát") : String(localized: "Đầu ra chính · màn LED")
     }
 
     static func heightDetail(for target: OutputTarget) -> String {
-        target == .broadcast ? "Giữ 3 m nếu không dùng; chỉ để tính tỉ lệ." : "Chiều cao thật của màn tại hội trường."
+        target == .broadcast
+            ? String(localized: "Giữ 3 m nếu không dùng; chỉ để tính tỉ lệ.")
+            : String(localized: "Chiều cao thật của màn tại hội trường.")
     }
 
     /// Khung vẽ để quy ra điểm ảnh: cửa sổ phát theo cỡ hình đã chọn, đầu ra chính theo khung vẽ đang dùng.

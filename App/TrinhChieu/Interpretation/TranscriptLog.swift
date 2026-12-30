@@ -32,6 +32,7 @@ final class TranscriptLog: @unchecked Sendable {
     /// Thư mục Tài liệu › TrinhChieu › Phiên dịch.
     static var folder: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            // giữ tiếng Việt: tên thư mục trên đĩa
             .appendingPathComponent("TrinhChieu/Phiên dịch", isDirectory: true)
     }
 

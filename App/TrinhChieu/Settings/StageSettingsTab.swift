@@ -46,10 +46,14 @@ struct StageSettingsTab: View {
         }
         .frame(minHeight: 560, idealHeight: 660)
         .background(Palette.bgPanel)
-        .onAppear {
-            options = AppEnvironment.storedStageDisplay
-            textScale = AppEnvironment.storedStageTextScale
-        }
+        .onAppear { reloadStored() }
+        // E8: nhập cấu hình khi thẻ đang mở thì đọc lại, lần chỉnh kế không ghi đè giá trị vừa nhập.
+        .onChange(of: environment.settingsImportRevision) { _, _ in reloadStored() }
+    }
+
+    private func reloadStored() {
+        options = AppEnvironment.storedStageDisplay
+        textScale = AppEnvironment.storedStageTextScale
     }
 
     // MARK: - Các phần
@@ -201,10 +205,11 @@ struct StageSettingsTab: View {
             Text(
                 verbatim:
                     String(
-                        localized:
-                            "Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn Trực tiếp "
-                    )
-                    + String(localized: "tạm trống vì bản xem trước chỉ hiện ở một chỗ.")
+                        localized: """
+                            Lưu theo máy này, không đổi tệp chương trình. Khi bảng này mở, ô Màn hình nhắc ở màn \
+                            Trực tiếp \
+                            tạm trống vì bản xem trước chỉ hiện ở một chỗ.
+                            """)
             )
             .font(Typography.caption)
             .foregroundStyle(Palette.text3)

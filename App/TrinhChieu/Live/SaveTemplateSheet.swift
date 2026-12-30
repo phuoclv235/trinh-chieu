@@ -9,6 +9,8 @@ struct SaveTemplateSheet: View {
     @State private var name = ""
     @State private var keepContent = false
     @FocusState private var nameFocused: Bool
+    /// G35: ↩ ở ô tên (`onSubmit`) và nút mặc định có thể cùng chạy một lần bấm: chỉ lưu một mẫu.
+    @State private var saved = false
 
     /// Số dòng tóm tắt hiện ra; phần còn lại gộp một dòng "… N phần nữa".
     private static let previewRows = 5
@@ -77,8 +79,10 @@ struct SaveTemplateSheet: View {
     }
 
     private func save() {
-        guard !trimmedName.isEmpty, environment.saveActivePlanAsTemplate(name: name, keepContent: keepContent) != nil
+        guard !saved, !trimmedName.isEmpty,
+            environment.saveActivePlanAsTemplate(name: name, keepContent: keepContent) != nil
         else { return }
+        saved = true
         dismiss()
     }
 

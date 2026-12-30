@@ -6,11 +6,11 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), Bảng Tình trạng `⌥⌘I` và "Đánh dấu lúc này" `⌥⌘J` (`HealthBoardWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán. Thiết bị chỉ quan sát (TR.9 PR 6): camera (`CaptureSourcesController.onCameraLink`), micrô phiên dịch và tiếng gửi Zoom (`onPresenceChange`), bàn MIDI (`ControlLinkService.updateDevices`), dây USB-DMX (`LightingModule.reportCable`), Cầu nối Zoom (`ZoomBridgeClient.onLinkChange`) báo `linkLost`/`linkBack`; sổ vắng ở lõi `LinkPresenceBook`, chập chờn qua `LinkObserver`.
+Bộ canh luồng chính, chụp stack khi đứng (`treo-*.txt`), MetricKit, ghi nhật ký sự cố, Sổ sự kiện có mã (`AppDiagnostics.record`), bộ đo sức khoẻ 10 giây (`HealthSampler`), hộp Xuất gói chẩn đoán có xem trước và che dữ liệu (`DiagnosticExportWindow`, TR.9), Bảng Tình trạng `⌥⌘I` và "Đánh dấu lúc này" `⌥⌘J` (`HealthBoardWindow`, TR.9), menu Trợ giúp > Mở thư mục chẩn đoán. Thiết bị chỉ quan sát (TR.9 PR 6): camera (`CaptureSourcesController.onCameraLink`), micrô phiên dịch và tiếng gửi Zoom (`onPresenceChange`), bàn MIDI (`ControlLinkService.updateDevices`), dây USB-DMX (`LightingModule.reportCable`), Cầu nối Zoom (`ZoomBridgeClient.onLinkChange`) báo `linkLost`/`linkBack`; sổ vắng ở lõi `LinkPresenceBook`, chập chờn qua `LinkObserver`. PR 7: mạng (`startNetworkWatch`), ổ thư viện, máy con. PR 8: tiếng gửi Zoom đứng yên `zoom-010` (`ZoomBridgeClient.onSendAudioStall`), nhật ký hệ thống của lần chạy này trong gói (`SystemLogReader`, `nhat-ky-he-thong.txt`), menu ẩn "Thử: giả rớt thiết bị" (`simulateLinkDrops`, chỉ bản Debug với `TRINHCHIEU_DIAGNOSTICS_TEST=1`). Bài Hướng dẫn "Đọc Bảng Tình trạng": `App/Resources/Help/doc-bang-tinh-trang.md`.
 
 ## Kiểu chính
 
-`AppDiagnostics`, `MainThreadWatchdog`, `HangSampler`, `MetricKitReceiver`, `HealthSampler`, `DiagnosticExportWindow`, `HealthBoardWindow`
+`AppDiagnostics`, `MainThreadWatchdog`, `HangSampler`, `MetricKitReceiver`, `HealthSampler`, `DiagnosticExportWindow`, `HealthBoardWindow`, `SystemLogReader`
 
 ## Tệp nguy hiểm
 
@@ -37,5 +37,6 @@ Không.
 | `HealthSampler.swift` | `HealthSampler`: Bộ đo sức khoẻ (TR.9 mục 3.4): mỗi 10 giây, ở hàng đợi nền, đo bộ nhớ (`phys_footprint`), CPU, nhiệt, đĩa trống của ổ thư viện và khung rớt từng đầu ra |
 | `MainThreadWatchdog.swift` | `MainThreadBeacon` (cũng là `uiAge` của nhịp tim máy dự phòng), `MainThreadWatchdog`: Bộ canh luồng chính (TR.4 PR 2, phương án 1.1 B). |
 | `MetricKitReceiver.swift` | `MetricKitReceiver`: Nhận báo cáo chẩn đoán của macOS qua MetricKit (TR.4 PR 2): crash, treo, CPU, ghi đĩa. |
+| `SystemLogReader.swift` | `SystemLogReader`: Nhật ký hệ thống của chính app cho gói chẩn đoán (`nhat-ky-he-thong.txt`, TR.9 mục 3.1 phương án B, PR 8). |
 
 <!-- /ban-do:tep -->

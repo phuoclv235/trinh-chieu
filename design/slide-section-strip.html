@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dải màu đoạn dưới đáy slide</title>
+<meta name="claude:search" content="Mẫu giao diện tối của lưới Slides trong app trình chiếu: bỏ nút đoạn dọc, mỗi thẻ slide có một dải màu đoạn ở đáy chứa số trang, thẻ đầu đoạn ghi tên đoạn như Điệp khúc, Câu 1. Có ba kiểu dải, chỉnh độ cao dải, số cột, chế độ ảnh hay chỉ chữ, và so số slide thấy cùng lúc với bố cục cũ.">
+<style>
+:root{color-scheme:dark;--desk:#060709;--panel:#121318;--stage:#0a0a0b;--raised:#1a1c22;--line:#23252c;--ls:#363944;--t1:#ecebee;--t2:#a7a6aa;--t3:#8f8e94;--ac:#f0814a;--pad:#1f1f21;--breath:2.6s;
+--v:#7F9ED9;--c:#D88EA2;--b:#B9A3E0;--e:#98AD6C;--i:#6FC1C9;--n:#3a3a3f;--p1:#7F9ED9;--p2:#E5B650;--p3:#3FB785;--p4:#DCBFFD;--pdk:#E08FA8;--ptdk:#4CCBDF;--pdn:#C9E070;--pdd:#EEF0F5;--pket:#B39463;--sh:22px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--t1);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:32px;line-height:1.08;margin:0 0 6px}
+p.lead{color:var(--t2);margin:0 0 16px;max-width:76ch}
+.tabs,.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+.tabs button,.ctl button{font:inherit;color:var(--t1);background:var(--raised);border:1px solid var(--ls);border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
+.tabs button[aria-pressed=true],.ctl button[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.ctl label{display:inline-flex;gap:6px;align-items:center;min-height:44px;color:var(--t2);font-size:13.5px;padding-right:6px}
+select{font:inherit;font-size:16px;background:var(--raised);color:var(--t1);border:1px solid var(--ls);border-radius:6px;padding:6px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.zoom{margin-left:auto;display:flex;gap:6px}
+.fitwrap{overflow:hidden;border-radius:10px}
+.fit{transform-origin:0 0}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.bar{display:flex;gap:14px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);color:var(--t2);font-size:12.5px}
+.bar b{color:var(--t1);font-size:13px}.bar .sp{flex:1}
+.cnt{color:var(--t1)}.cnt em{font-style:normal;color:var(--ac);font-weight:700}
+.view{background:var(--stage);overflow:auto;position:relative}
+.grid{position:relative}
+/* Thẻ slide: hình 16:9 + dải đáy */
+.card{all:unset;position:absolute;display:flex;flex-direction:column;border-radius:4px;background:var(--pad);cursor:pointer;overflow:hidden}
+.card:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.img{position:relative;flex:none;display:grid;place-items:center;padding:8px 10px;text-align:center;font-size:12px;font-weight:600;color:rgb(255 255 255/.86);overflow:hidden}
+.card:hover .img{background:#262629}
+.img.pic{background:radial-gradient(120% 90% at 50% 20%,#1d2433,#07080b 70%);color:#fff;font-size:11px;text-shadow:0 1px 2px #000}
+.img.own{background:linear-gradient(135deg,#3b2a1c,#7a5131 45%,#24324a);color:#fff;text-shadow:0 1px 3px #000}
+.img .t{position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mark{position:absolute;left:6px;top:6px;z-index:2;display:flex;gap:3px;align-items:center;background:rgb(0 0 0/.62);border-radius:3px;padding:1px 5px;font-size:10px;color:#fff}
+.mark svg{width:11px;height:11px}
+.tag{position:absolute;top:0;right:0;z-index:3;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:0 0 0 4px}
+.small .tag{font-size:9px;padding:1px 5px}
+.strip{flex:1;display:flex;align-items:center;gap:7px;padding:0 8px;white-space:nowrap}
+.strip .n{font:700 10.5px ui-monospace,"SF Mono",Menlo,monospace;flex:none}
+.strip .lb{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis}
+.strip.rev{flex-direction:row-reverse}.strip.rev .lb{margin-right:auto}
+.strip .lb.again{opacity:.5}
+.small .strip{gap:5px;padding:0 6px}.small .strip .lb,.small .strip .n{font-size:9.5px}
+/* Kiểu 1: dải đặc màu đoạn, chữ tối */
+.k1 .strip{background:color-mix(in srgb,var(--g) 82%,var(--pad));color:#101113}
+/* Bảng màu tươi, tách đoạn rõ (Phuoc 30/12) */
+.soft.k1 .strip{background:var(--g);color:#101113}
+.soft.k1 .strip .n{color:rgb(16 17 19/.72)}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sw span{flex:1 1 90px;border-radius:4px;padding:5px 8px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+/* Kiểu 2: dải tối, vạch màu trên, tên màu đoạn */
+.k2 .strip{background:#17171a;box-shadow:inset 0 3px 0 var(--g);padding-top:3px}
+.k2 .strip .n{color:#a7a6aa}.k2 .strip .lb{color:color-mix(in srgb,var(--g) 88%,#fff)}
+/* Kiểu 3: thẻ đầu đoạn đặc, thẻ sau nhạt */
+.k3 .strip{background:color-mix(in srgb,var(--g) 30%,var(--pad));color:color-mix(in srgb,var(--g) 75%,#fff)}
+.k3 .first .strip{background:color-mix(in srgb,var(--g) 85%,var(--pad));color:#101113}
+/* Không chia đoạn hay đoạn không màu */
+.card.neutral .strip{background:#26262a;color:#b9b8bd;box-shadow:none}
+.k2 .card.neutral .strip .lb,.k2 .card.neutral .strip .n{color:#b9b8bd}
+/* Đang chiếu: hình phủ cam thở, viền cả thẻ */
+.card.live{box-shadow:0 0 0 1.5px var(--ac),0 0 22px 2px rgb(240 129 74/.4);animation:glow var(--breath) ease-in-out infinite;z-index:2;overflow:visible}
+.card.live .img{border-radius:4px 4px 0 0}
+.card.live .strip{border-radius:0 0 4px 4px}
+.card.live .img::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgb(255 160 110/.34),rgb(240 129 74/.14) 60%,rgb(214 92 40/.30));animation:tint var(--breath) ease-in-out infinite;pointer-events:none}
+.card.live .img:not(.pic):not(.own){background:#2a1a12}
+.card.live .tag{background:var(--ac);color:#1a0f08}
+.card.next .tag{background:rgb(255 255 255/.14);color:#fff}
+.card.fx{animation:pop .5s cubic-bezier(.34,1.45,.55,1),glow var(--breath) ease-in-out infinite}
+@keyframes tint{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 1.5px var(--ac),0 0 6px 0 rgb(240 129 74/.15)}50%{box-shadow:0 0 0 1.5px var(--ac),0 0 26px 4px rgb(240 129 74/.5)}}
+@keyframes pop{30%{transform:scale(.975)}}
+@media(prefers-reduced-motion:reduce){.card.live,.card.live .img::before,.card.fx{animation:none}}
+/* Bố cục cũ để so */
+.old .card .img{flex:1}
+.old .card .num{position:absolute;left:5px;bottom:6px;z-index:2;font:600 10.5px ui-monospace,Menlo,monospace;color:#d1d1d6;background:rgb(31 31 33/.78);border-radius:3px;padding:1px 4px}
+.sec{position:absolute;border-radius:4px;background:color-mix(in srgb,var(--g) 82%,var(--pad));display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sec.cont{background:color-mix(in srgb,var(--g) 30%,var(--pad))}
+.sec span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:calc(100% - 14px);color:#101113}
+.sec.cont span{color:color-mix(in srgb,var(--g) 85%,#fff)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:20px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.note h2{font-size:16px;margin:0 0 6px}
+.note ul{margin:6px 0 0;padding-left:18px;color:var(--t2)}
+.note li{margin:3px 0}.note b{color:var(--t1);font-weight:600}
+.rec{border-color:var(--ac)}
+.small-note{color:var(--t3);font-size:13px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--t2);font-weight:600}
+td.k{color:var(--ac);font-weight:700}
+</style></head><body><main>
+<h1>Dải màu đoạn nằm trong đáy slide</h1>
+<p class="lead">Bỏ nút đoạn dọc. Mỗi slide có hình 16:9 nguyên vẹn, bên dưới là một dải màu đoạn chứa số trang. Slide đầu của mỗi đoạn ghi thêm tên đoạn (Câu 1, Điệp khúc…), các slide sau chỉ giữ màu. Thẻ vì thế cao hơn khung chiếu. Bấm slide hay phím → để thử chuyển trang.</p>
+<div class="tabs" id="tabs" role="group" aria-label="Kiểu dải">
+<button data-k="1">Bản Phuoc chọn: dải đặc, tên trái, số phải</button>
+<button data-k="0">Bố cục hiện tại (để so)</button>
+</div>
+<div class="ctl">
+<label>Màu <select id="pal"><option value="soft">9 màu riêng (mới)</option><option value="old">5 màu cũ</option></select></label>
+<button id="shuf" type="button">Xáo trộn thứ tự đoạn</button>
+<label>Độ cao dải <select id="sh"><option>18</option><option selected>22</option><option>26</option></select></label>
+<label>Số cột <select id="nc"><option>4</option><option selected>5</option><option>6</option><option value="8">8 (thẻ nhỏ nhất)</option></select></label>
+<label>Hiện <select id="md"><option value="pic">Ảnh</option><option value="txt">Chỉ chữ</option></select></label>
+<label>Nội dung <select id="ds"><option value="song">Bài hát chia đoạn</option><option value="deck">Bộ nội dung không chia đoạn</option></select></label>
+<label>Số nằm <select id="np"><option value="r">Phải, tên đoạn bên trái</option><option value="l">Trái (bản trước)</option></select></label>
+<label><input type="checkbox" id="again" checked> Nhắc tên mờ khi đoạn rớt hàng</label>
+<label>Khung <select id="pw"><option value="1100x560">Cửa sổ 1920 (1100×560)</option><option value="860x480">Cửa sổ 1512 (860×480)</option></select></label>
+<span class="zoom"><button id="zf" aria-pressed="true">Vừa màn</button><button id="z1" aria-pressed="false">100%</button></span>
+</div>
+<div class="fitwrap" id="fw"><div class="fit" id="fit">
+<div class="win" id="win"><div class="bar"><b>Slides</b><span id="title">Bài hát mẫu</span><span class="sp"></span><span class="cnt" id="cnt"></span></div>
+<div class="view" id="view"><div class="grid" id="grid"></div></div></div>
+</div></div>
+<p class="small-note">Lời bài và tên đoạn là dữ liệu mẫu. Slide "Bàn tay Ngài…" có nền riêng (dấu ảnh góc trái). Nhiều đoạn chỉ có một slide; "Điệp khúc cuối…" là tên đoạn dài.</p>
+
+<div class="notes">
+<div class="note rec"><h2>Bản chốt: dải đặc màu đoạn</h2><ul><li>Dải tô đặc màu đoạn tươi, chữ tối, giữ cách nhận màu theo đoạn như nút đoạn đặc đã duyệt 29/12.</li><li><b>Ưu:</b> liếc là thấy đoạn, kể cả thẻ nhỏ 8 cột; tên đoạn đọc ngang, không phải nghiêng đầu. <b>Khuyết:</b> nhiều khối màu ở đáy khi bài nhiều đoạn ngắn.</li></ul></div>
+<div class="note"><h2>Chi tiết sẽ code</h2><ul>
+<li><b>Độ cao dải 22 px:</b> đủ chữ 10,5 px đậm đọc rõ ở thẻ 8 cột, 18 px thì chật khi có tên đoạn, 26 px tốn chỗ.</li>
+<li><b>Tên đoạn bên trái, số bên phải</b> (Phuoc chọn 30/12); slide không có tên vẫn để số bên phải. Tên dài tự cắt "…" trước khi chạm số, di chuột xem đủ.</li>
+<li><b>Đoạn rớt xuống hàng dưới:</b> slide đầu hàng nhắc tên đoạn mờ 50% (bật sẵn), để không phải dò ngược lên hàng trên. Phuoc muốn chỉ slide đầu đoạn có tên thì tắt ô này.</li>
+<li><b>Bộ nội dung không chia đoạn, đoạn tên riêng không màu:</b> dải xám trung tính, chỉ có số.</li>
+<li><b>Đang chiếu:</b> giữ nguyên phần Phuoc đã duyệt (hình phủ cam thở, viền cam, nhún nhẹ); dải vẫn giữ màu đoạn để biết đang ở đoạn nào.</li></ul></div>
+<div class="note rec"><h2>9 màu riêng, cạnh nhau kiểu gì cũng tách</h2><p style="margin:0;color:var(--t2)">Mỗi loại đoạn một màu tươi, không màu nào lặp, chữ tối trên dải:</p><div class="sw"><span style="background:#EEF0F5;color:#101113">Dạo đầu</span><span style="background:#7F9ED9;color:#101113">Câu 1</span><span style="background:#E5B650;color:#101113">Câu 2</span><span style="background:#3FB785;color:#101113">Câu 3</span><span style="background:#DCBFFD;color:#101113">Câu 4</span><span style="background:#4CCBDF;color:#101113">Tiền điệp khúc</span><span style="background:#E08FA8;color:#101113">Điệp khúc</span><span style="background:#C9E070;color:#101113">Đoạn nối</span><span style="background:#B39463;color:#101113">Kết</span></div><ul>
+<li>Mình đo khoảng cách màu cho cả 36 cặp và chọn bộ có cặp gần nhất xa nhất có thể. Cặp gần nhất là Câu 2 (vàng) với Đoạn nối (vàng chanh), vẫn nhìn ra khác nhau ở thẻ nhỏ.</li><li>Kiểm cả với người khó phân biệt đỏ lục. Không màu nào gần cam "Trên màn". Chữ tối trên dải tương phản 7 đến 14 (chuẩn đọc tốt 4,5).</li><li><b>Quá 9 loại:</b> mắt người khó tách chắc chắn hơn chừng 9 màu tươi. Câu 5 lặp màu Câu 1, Câu 6 lặp Câu 2…; tên đoạn vẫn in ở slide đầu nên không nhầm. Đoạn đặt tên riêng: dải xám.</li><li>Câu 4 tím nhạt hơi gần tím Thư viện, nhưng hai màu không nằm chung một khung.</li><li>Bấm <b>Xáo trộn thứ tự đoạn</b> để đặt các đoạn cạnh nhau ngẫu nhiên.</li></ul></div>
+<div class="note"><h2>Thao tác của nút đoạn dọc dời đi đâu</h2><ul>
+<li>Nút đoạn dọc hiện chỉ để nhìn, không bấm được, nên không mất thao tác nào.</li>
+<li><b>Chuột phải › Đoạn</b> (gán đoạn, PR 606) vẫn ở chuột phải thẻ slide như cũ.</li>
+<li><b>Kéo thẻ</b> trước nắm ở số trang; nay nắm cả dải đáy, chỗ nắm to hơn.</li>
+<li>Phím nhảy đoạn <b>C V P B I E</b> và gõ số trang không đổi.</li>
+<li>Đề xuất thêm (chưa làm nếu Phuoc không chọn): bấm vào chữ tên đoạn ở dải để chiếu slide đầu đoạn đó.</li></ul></div>
+<div class="note"><h2>Số slide thấy cùng lúc</h2><table id="cmp"><thead><tr><th>Khung, số cột</th><th>Hiện tại</th><th>Dải đáy</th></tr></thead><tbody></tbody></table>
+<p class="small-note">Đếm trên bộ 48 slide (bài mẫu lặp ba lần), dải 22 px, chỉ đếm thẻ thấy trọn. Bố cục hiện tại mất một ô 40 px mỗi lần đoạn mới bắt đầu giữa hàng nên thẻ hay rớt hàng sớm; dải đáy luôn đủ cột, thẳng hàng dọc. Kích thước khung Slides thật trên máy Phuoc: cần xác nhận.</p></div>
+</div>
+</main>
+<script>
+{
+const base=[["Dạo đầu","i",["(Dạo nhạc)"]],["Câu 1","v",["Ngợi khen Chúa, Đấng tạo dựng trời cao","Từng hơi thở con xin dâng lên Ngài"]],["Tiền điệp khúc","c",["Lòng con vui mừng"]],["Điệp khúc","c",["Hát lên, hát lên, danh Jêsus cao vời","Ân điển Ngài tuôn tràn khắp muôn nơi"]],["Câu 2","v",["Dù đường xa, Chúa vẫn luôn dắt đưa","Bàn tay Ngài nâng con qua bão mưa"]],["Điệp khúc","c",["Hát lên, hát lên, danh Jêsus cao vời"]],["Câu 3","v",["Ngày mai đây con sẽ thấy mặt Ngài"]],["Đoạn nối","b",["Ha-lê-lu-gia, Ha-lê-lu-gia"]],["Câu 4","v",["Đời con nay thuộc về Chúa mãi thôi"]],["Điệp khúc cuối (hát chậm, chỉ đàn piano)","c",["Tôn vinh Vua trên muôn vua đời đời","Đời đời, đời đời"]],["Kết","e",["A-men"]]];
+let order=base.map((_,i)=>i);
+const buildSong=()=>{const out=[];order.forEach(j=>{const[lb,k,ts]=base[j];ts.forEach(t=>out.push([lb,k,t,t.startsWith("Bàn tay")?1:0]))});return out};
+let song=buildSong();
+const pkey=lb=>{const m=/^Câu (\d+)/.exec(lb);if(m)return "p"+(((+m[1]-1)%4)+1);if(lb==="Dạo đầu")return "pdd";if(lb==="Tiền điệp khúc")return "ptdk";if(/^Điệp khúc/.test(lb))return "pdk";if(lb==="Đoạn nối")return "pdn";if(lb==="Kết")return "pket";return "n"};
+const deck=["Chào mừng quý vị đến buổi nhóm Chúa Nhật","Thông báo: Lớp Kinh Thánh tối thứ Tư","Nhóm thanh niên sinh hoạt thứ Bảy","Cầu nguyện cho các gia đình mới","Quỹ truyền giáo tháng 12","Lịch thăm viếng tuần tới","Câu gốc tuần: Giăng 3:16","Chương trình Giáng Sinh","Xin cảm ơn"].map(t=>["","n",t]);
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const st={k:"1",pal:"soft",sh:22,nc:5,md:"pic",ds:"song",np:"r",again:true,pw:"1100x560",fit:true,live:3};
+let bump=false;
+const IN=20,GAP=10,MW=30;
+function data(){return st.ds==="song"?song:deck}
+function size(){const [w,h]=st.pw.split("x").map(Number);return{w,h}}
+// Bố cục mới: lưới đều, thẻ = hình 16:9 + dải
+function arrNew(S,W,nc,sh){const cw=Math.floor((W-IN*2-GAP*(nc-1))/nc),ih=Math.round(cw*9/16),ch=ih+sh;
+  const f=S.map((s,i)=>({x:IN+(i%nc)*(cw+GAP),y:IN+Math.floor(i/nc)*(ch+GAP),w:cw,h:ch,ih}));
+  return{f,m:[],H:S.length?f[f.length-1].y+ch+IN:IN*2}}
+// Bố cục hiện tại (SlideGridArrangement)
+function arrOld(S,W,nc){const hasSec=S.some(s=>s[0]);const reserve=hasSec?MW+GAP:0;
+  const cw=Math.max(60,Math.floor((W-IN*2-reserve-GAP*(nc-1))/nc)),ch=Math.round(cw*9/16),right=W-IN+.5;
+  let x=IN,y=IN;const f=[],m=[];
+  S.forEach((s,i)=>{const start=s[0]&&(i===0||S[i-1][0]!==s[0]);
+    if(start){if(x>IN&&x+MW+GAP+cw>right){x=IN;y+=ch+GAP}m.push({x,y,h:ch,i,cont:false});x+=MW+GAP}
+    else if(x>IN&&x+cw>right){x=IN;y+=ch+GAP;if(s[0]){m.push({x,y,h:ch,i,cont:true});x+=MW+GAP}}
+    f.push({x,y,w:cw,h:ch,ih:ch});x+=cw+GAP});
+  return{f,m,H:y+ch+IN}}
+const seen=(a,H)=>a.f.filter(r=>r.y+r.h<=H).length;
+const icon='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M2 12l4-4 3 3 2-2 3 3"/></svg>';
+function render(){
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===st.k));
+  const S=data(),{w:W,h:H}=size(),old=st.k==="0";
+  $("win").style.width=W+"px";$("view").style.height=H+"px";
+  $("title").textContent=(st.ds==="song"?"Bài hát mẫu":"Thông báo Chúa Nhật")+" · "+S.length+" slide";
+  const a=old?arrOld(S,W,st.nc):arrNew(S,W,st.nc,st.sh);
+  const g=$("grid");g.className="grid "+(old?"old":"k"+st.k+(st.pal==="soft"?" soft":""));g.style.height=a.H+"px";
+  const small=a.f[0]&&a.f[0].w<130;
+  let h="";
+  a.m.forEach(m=>{const s=S[m.i];h+=`<div class="sec${m.cont?" cont":""}" style="left:${m.x}px;top:${m.y}px;width:${MW}px;height:${m.h}px;--g:var(--${s[1]})" title="${esc(s[0])}"><span>${esc(s[0])}</span></div>`});
+  S.forEach((s,i)=>{const r=a.f[i],[lb,k0,t,own]=s;const k=(st.pal==="soft"&&!old&&k0!=="n")?pkey(lb):k0;
+    const first=lb&&(i===0||S[i-1][0]!==lb);
+    const rowStart=!old&&i%st.nc===0;
+    const again=!first&&lb&&rowStart&&st.again;
+    const neutral=!lb||k==="n";
+    const state=i===st.live?"live":i===st.live+1?"next":"";
+    const tag=state==="live"?'<span class="tag">Trên màn</span>':state==="next"?'<span class="tag">Kế tiếp</span>':"";
+    const pic=st.md==="pic";const cls=own?"own":pic?"pic":"";
+    const mark=own?`<span class="mark">${icon}</span>`:"";
+    const num=String(i+1).padStart(2,"0");
+    const name=first?`<span class="lb" title="${esc(lb)}">${esc(lb)}</span>`:again?`<span class="lb again" title="${esc(lb)} (tiếp)">${esc(lb)}</span>`:"";
+    const strip=old?`<span class="num">${num}</span>`:`<div class="strip${st.np==="r"?" rev":""}"><span class="n">${num}</span>${name}</div>`;
+    h+=`<button class="card ${state}${state==="live"&&bump?" fx":""}${first?" first":""}${neutral?" neutral":""}${small?" small":""}" data-i="${i}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--g:var(--${k})" aria-label="Slide ${i+1}${lb?", "+esc(lb):""}"><div class="img ${cls}" style="height:${r.ih}px">${mark}${tag}<span class="t">${esc(t)}</span></div>${strip}</button>`});
+  g.innerHTML=h;
+  const vNew=seen(arrNew(S,W,st.nc,st.sh),H),vOld=seen(arrOld(S,W,st.nc),H);
+  $("cnt").innerHTML=`Thấy trọn cùng lúc: <em>${old?vOld:vNew}</em> slide · ${old?"dải đáy":"hiện tại"}: ${old?vNew:vOld}`;
+  fit();
+}
+function table(){const long=buildSong().concat(buildSong(),buildSong()),rows=[];for(const pw of["1100x560","860x480"])for(const nc of[4,5,6]){const[w,h]=pw.split("x").map(Number);rows.push(`<tr><td>${w}×${h}, ${nc} cột</td><td>${seen(arrOld(long,w,nc),h)}</td><td class="k">${seen(arrNew(long,w,nc,22),h)}</td></tr>`)}$("cmp").tBodies[0].innerHTML=rows.join("")}
+function fit(){const f=$("fit"),w=$("win").offsetWidth,avail=$("fw").clientWidth;const s=st.fit?Math.min(1,avail/w):1;f.style.transform=`scale(${s})`;$("fw").style.height=$("win").offsetHeight*s+"px";$("fw").style.overflowX=st.fit?"hidden":"auto";$("zf").setAttribute("aria-pressed",st.fit);$("z1").setAttribute("aria-pressed",!st.fit)}
+const go=n=>{const S=data();if(n<0||n>=S.length)return;st.live=n;bump=true;render();bump=false};
+$("grid").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)go(+c.dataset.i)});
+document.addEventListener("keydown",e=>{if(/SELECT|INPUT/.test(e.target.tagName))return;if(e.key==="ArrowRight"||e.key===" "){e.preventDefault();go(st.live+1)}if(e.key==="ArrowLeft")go(st.live-1)});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.k=b.dataset.k;render()}});
+for(const id of["pal","sh","nc","md","ds","np","pw"])$(id).addEventListener("change",e=>{const v=e.target.value;st[id]=/^\d+$/.test(v)?+v:v;if(id==="ds")st.live=Math.min(st.live,data().length-1);render()});
+$("shuf").addEventListener("click",()=>{for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}song=buildSong();render()});
+$("again").addEventListener("change",e=>{st.again=e.target.checked;render()});
+$("zf").addEventListener("click",()=>{st.fit=true;fit()});$("z1").addEventListener("click",()=>{st.fit=false;$("fit").style.transform="none";fit()});
+const ro=new ResizeObserver(fit);ro.observe($("fw"));
+table();render();
+}
+</script></body></html>

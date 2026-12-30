@@ -35,7 +35,7 @@ struct ThemeEditorInspector: View {
                     case .paging: ThemePagingFields(theme: theme, edit: edit)
                     }
                 }
-                .padding(16)
+                .padding(InspectorMetrics.bodyInsets)
             }
         }
     }
@@ -145,28 +145,28 @@ private struct ThemeTextFields: View {
             InspectorSlider(
                 title: "Khoảng dòng", reset: nil, value: value(\.lineHeight, key: "lineHeight"), range: 0.8...2.4,
                 step: 0.05, format: { $0.formatted(.number.precision(.fractionLength(2)).locale(Self.locale)) })
-            InspectorGroup {
-                InspectorSwitch(
+            InspectorGroup(spacing: 0) {
+                SwitchRow(
                     title: "Chữ hoa", reset: nil,
                     isOn: toggle(\.transform, key: "transform", off: .none, on: .uppercase))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Viền chữ", reset: nil,
                     isOn: toggle(\.stroke, key: "stroke", off: .none, on: TextStroke(color: .black, width: 4)))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Bóng chữ", reset: nil,
                     isOn: toggle(
                         \.shadow, key: "shadow", off: .none,
                         on: TextShadow(
                             color: RGBA(red: 0, green: 0, blue: 0, alpha: 170), radius: 8,
                             offset: PixelPoint(x: 0, y: 3))))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Hộp nền sau chữ", reset: nil,
                     isOn: toggle(
                         \.box, key: "box", off: .none,
                         on: TextBox(
                             color: RGBA(red: 0, green: 0, blue: 0, alpha: 150),
                             padding: CoreModel.EdgeInsets(top: 12, right: 24, bottom: 12, left: 24), cornerRadius: 8)))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Co chữ cho vừa ô", reset: nil,
                     isOn: toggle(\.autoFit, key: "autoFit", off: .none, on: AutoFit(mode: .shrink, minScale: 0.5)))
             }
@@ -178,7 +178,7 @@ private struct ThemeTextFields: View {
                     frameField("Y", \.y, range: -4000...8000)
                 }
                 HStack(alignment: .top, spacing: 8) {
-                    frameField("Rộng", \.width, range: 1...8000)
+                    frameField(String(localized: "Rộng"), \.width, range: 1...8000)
                     frameField("Cao", \.height, range: 1...8000)
                 }
                 Text(
@@ -308,10 +308,11 @@ private struct ThemeBackgroundFields: View {
                 Text(
                     verbatim:
                         String(
-                            localized:
-                                "Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách dùng "
-                        )
-                        + String(localized: "thường ngày ở buổi nhóm.")
+                            localized: """
+                                Chữ của mẫu đè lên nền đang chạy ở lớp Nền (video, ảnh) mà không che nó. Đây là cách \
+                                dùng \
+                                thường ngày ở buổi nhóm.
+                                """)
                 )
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
@@ -351,12 +352,12 @@ private struct ThemeBackgroundFields: View {
             .menuStyle(.button)
         }
         if current?.kind == .video {
-            InspectorGroup {
-                InspectorSwitch(
+            InspectorGroup(spacing: 0) {
+                SwitchRow(
                     title: "Lặp lại", reset: nil,
                     isOn: Binding(
                         get: { background.loop ?? true }, set: { loop in change("loop") { $0.loop = loop } }))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Tắt tiếng", reset: nil,
                     isOn: Binding(
                         get: { background.muted ?? false }, set: { muted in change("muted") { $0.muted = muted } }))
@@ -430,8 +431,8 @@ private struct ThemePagingFields: View {
                         }),
                     range: 40...2000)
             }
-            InspectorGroup {
-                InspectorSwitch(
+            InspectorGroup(spacing: 0) {
+                SwitchRow(
                     title: "Hiện địa chỉ câu", reset: nil,
                     isOn: Binding(
                         get: { theme.scripture.showReference },

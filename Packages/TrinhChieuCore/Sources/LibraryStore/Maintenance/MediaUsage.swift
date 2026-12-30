@@ -47,6 +47,22 @@ extension LibraryStore {
     /// Quét media dùng ở đâu, ở nền (TS.3). `graceDays`: media nhập gần hơn số ngày này được bảo vệ. Ghi hết thay đổi
     /// chưa ghi trước khi quét, rồi đọc mọi tài liệu trên đĩa: thư mục tài liệu (kể cả tệp xung đột), tệp ở gốc thư
     /// viện, thùng rác, bản nháp, `media/*.json` ("Phát tiếp"). Media đang trên màn (`liveState`) tính là đang dùng.
+    /// Lý do giữ media mới nhập, đếm theo ngày lịch: nhập 20:57 hôm kia thì 15:30 hôm nay là "2 ngày trước", không phải
+    /// "hôm qua" như khi chia số giây cho 86 400 (thử tay 27/12 trên Mac Studio).
+    nonisolated static func importedReason(importedAt: Date, now: Date, calendar: Calendar) -> String {
+        let days = max(
+            0,
+            calendar.dateComponents(
+                [.day], from: calendar.startOfDay(for: importedAt), to: calendar.startOfDay(for: now)
+            )
+            .day ?? 0)
+        switch days {
+        case 0: return UIText.t("Mới nhập hôm nay")
+        case 1: return UIText.t("Mới nhập hôm qua")
+        default: return UIText.s("Mới nhập %@ ngày trước", "\(days)")
+        }
+    }
+
     public func scanMediaUsage(graceDays: Int = 14, liveState: ShowState? = nil) async -> MediaUsageReport {
         await flush()
         let known = media
@@ -80,9 +96,7 @@ extension LibraryStore {
         report.unused = report.unused.map { candidate in
             var candidate = candidate
             if let importedAt = candidate.importedAt, now.timeIntervalSince(importedAt) < grace {
-                let days = max(0, Int(now.timeIntervalSince(importedAt) / 86_400))
-                candidate.protectedReason =
-                    days == 0 ? UIText.t("Mới nhập hôm nay") : UIText.s("Mới nhập %@ ngày trước", "\(days)")
+                candidate.protectedReason = Self.importedReason(importedAt: importedAt, now: now, calendar: .current)
             }
             return candidate
         }

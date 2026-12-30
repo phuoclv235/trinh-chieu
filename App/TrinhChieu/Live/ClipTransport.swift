@@ -5,7 +5,7 @@ import Foundation
 import Observation
 import os
 
-/// Lớp mà dải tua dưới khung LED điều khiển (T1.24). Thứ tự tự chọn: Clip, Nền, Lớp phủ, Âm thanh.
+/// Lớp mà thanh tua trên khung LED điều khiển (T1.24). Thứ tự tự chọn: Clip, Nền, Lớp phủ, Âm thanh.
 enum TransportLayer: String, CaseIterable, Sendable {
     case clip
     case background
@@ -25,7 +25,7 @@ enum TransportLayer: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .clip: String(localized: "Clip/Ảnh")
+        case .clip: String(localized: "Clip")
         case .background: String(localized: "Nền")
         case .overlay: String(localized: "Lớp phủ")
         case .audio: String(localized: "Âm thanh")
@@ -38,6 +38,16 @@ enum TransportLayer: String, CaseIterable, Sendable {
         case .background: "photo"
         case .overlay: "square.on.square"
         case .audio: "speaker.wave.2"
+        }
+    }
+
+    /// Nhãn lớp (biểu tượng, màu) của ô Lớp.
+    var tagKind: LayerTagKind {
+        switch self {
+        case .clip: .clip
+        case .background: .background
+        case .overlay: .overlay
+        case .audio: .audio
         }
     }
 
@@ -258,17 +268,9 @@ private struct GeneratorBox: @unchecked Sendable {
         revision += 1
     }
 
-    /// Chạy `work` có hạn `deadline`; quá hạn trả `nil` (việc nền tự bỏ khi xong, không giữ ai chờ).
+    /// Chạy `work` có hạn `deadline`; quá hạn trả `nil` (việc nền tự bỏ khi xong, không giữ ai chờ). Không dùng nhóm
+    /// tác vụ: nhóm chờ mọi tác vụ con xong, nên ổ treo làm hạn 300 ms vô hiệu (dò lỗi 25/12, G46).
     private static func withDeadline(_ work: @escaping @Sendable () async -> CGImage?) async -> CGImage? {
-        await withTaskGroup(of: CGImage?.self) { group in
-            group.addTask { await work() }
-            group.addTask {
-                try? await Task.sleep(for: deadline)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
+        await MediaThumbnails.withDeadline(timeout: deadline, work) ?? nil
     }
 }

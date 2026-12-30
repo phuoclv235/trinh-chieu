@@ -110,6 +110,24 @@ struct PDFImporterTests {
         #expect(leftovers == ["Bài giảng Chúa Nhật.pdf"])
     }
 
+    @Test("Nhập hỏng giữa chừng: các ảnh đã nhập được trả lại để dọn, không mồ côi (M25)")
+    func discardsImportedPagesOnFailure() async throws {
+        let dir = try TemporaryDirectory()
+        let pdf = dir.url.appendingPathComponent("Ba trang.pdf")
+        try makePDF(at: pdf, pages: 3)
+        let collected = ImportedFiles()
+        let discarded = ImportedIDs()
+        await #expect(throws: CancellationError.self) {
+            _ = try await PDFImporter().importPDF(
+                at: pdf, workDirectory: dir.url, discardMedia: { discarded.set($0.map(\.id)) },
+                importMedia: { url in
+                    if collected.infos.count == 2 { throw CancellationError() }
+                    return try collected.add(url)
+                })
+        }
+        #expect(discarded.ids == [MediaID("trang0"), MediaID("trang1")])
+    }
+
     @Test("Tệp hỏng: lỗi tiếng Việt có tên tệp, không gọi nhập media")
     func corruptFile() async throws {
         let dir = try TemporaryDirectory()
@@ -126,6 +144,14 @@ struct PDFImporterTests {
             #expect(error.message.contains("hỏng.pdf"))
         }
     }
+}
+
+/// Mã media được trả lại để dọn.
+final class ImportedIDs: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [MediaID] = []
+    var ids: [MediaID] { lock.withLock { stored } }
+    func set(_ ids: [MediaID]) { lock.withLock { stored = ids } }
 }
 
 /// Giả lập `LibraryStore.importMedia`: đọc ảnh vừa dựng, trả mã media theo thứ tự.

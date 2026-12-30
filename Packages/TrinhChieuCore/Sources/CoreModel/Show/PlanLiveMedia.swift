@@ -11,7 +11,7 @@ public enum PlanLiveMedia {
         public var startedAt: Date
     }
 
-    /// Lớp Clip/Ảnh nhận mọi mục media cùng tệp; lớp Nền, Lớp phủ chỉ nhận mục chọn đúng lớp đó (ảnh nền ghim chung
+    /// Lớp Clip nhận mọi mục media cùng tệp; lớp Nền, Lớp phủ chỉ nhận mục chọn đúng lớp đó (ảnh nền ghim chung
     /// cho nhiều mục không làm sáng nhầm mục).
     static let layers: [LayerKind] = [.clip, .background, .overlay]
 

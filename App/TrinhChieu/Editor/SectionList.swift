@@ -3,10 +3,13 @@ import CoreModel
 import Importers
 import SwiftUI
 
-/// Cột trái của trình soạn (mẫu `design/editor.html`, "Đoạn và trang"): đoạn dạng nhóm có nhãn và màu, trang là thẻ
-/// nhỏ. Kéo thả trang trong đoạn và giữa các đoạn; kéo tiêu đề đoạn để đổi thứ tự gốc. Menu ngữ cảnh theo mẫu.
+/// Cột Trang của chế độ Thiết kế (mẫu `design/editor-modes.html`): đoạn dạng nhóm có nhãn và màu, trang là hình thu nhỏ;
+/// cột kéo rộng từ 220 thì hiện thêm dòng chữ. Kéo thả trang trong đoạn và giữa các đoạn; kéo tiêu đề đoạn để đổi thứ
+/// tự gốc.
 struct SectionList: View {
     let presentation: Presentation
+    /// Cột đủ rộng để hiện dòng chữ cạnh hình (``EditorLayout/pageColumnShowsText(width:)``).
+    let showsText: Bool
     @Environment(AppEnvironment.self) private var environment
     @FocusState private var isFocused: Bool
     @State private var relabeling: SlideGroup?
@@ -16,27 +19,21 @@ struct SectionList: View {
         let cards = environment.editorCards()
         VStack(spacing: 0) {
             header
-            Hairline()
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(presentation.groups.enumerated()), id: \.element.id) { groupIndex, group in
                             GroupSection(
                                 group: group, groupIndex: groupIndex, firstNumber: firstNumber(of: groupIndex),
-                                cards: cards, selectedSlideID: editing.selectedSlideID,
+                                cards: cards, selectedSlideID: editing.selectedSlideID, showsText: showsText,
                                 onSelect: { select($0) }, onRelabel: { relabeling = $0 })
                         }
                         // Thả vào cuối danh sách: đoạn kéo tới cuối thứ tự gốc.
                         Color.clear
                             .frame(height: 40)
+                            .contentShape(Rectangle())
                             .dropDestination(for: DropItem.self) { items, _ in
-                                let (texts, files) = DropItem.split(items)
-                                guard files.isEmpty else {
-                                    let end = SlideLocation(group: presentation.groups.count - 1, slide: Int.max)
-                                    Task { await environment.insertImageSlides(from: files, at: end) }
-                                    return true
-                                }
-                                return handleDrop(texts, beforeGroup: presentation.groups.count)
+                                SlideActions.dropAtEnd(items, in: presentation, environment: environment)
                             }
                     }
                 }
@@ -72,23 +69,28 @@ struct SectionList: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text("Sections and slides").font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Spacer(minLength: 8)
-            EditorCaption(text: String(format: String(localized: "%lld slides"), presentation.slideCount))
+            Text("Trang").font(Typography.blockTitle).foregroundStyle(Palette.text).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(verbatim: "\(presentation.slideCount)")
+                .font(Typography.numberSmall)
+                .foregroundStyle(Palette.text3)
+                .accessibilityLabel(
+                    Text(verbatim: String(format: String(localized: "%lld slides"), presentation.slideCount)))
             IconButton(systemImage: "plus", label: "Add slide", shortcutHint: "⌘↩", small: true) {
-                addSlide()
+                SlideActions.add(environment: environment)
             }
             .keyboardShortcut(.return, modifiers: .command)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 44)
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
     /// Phím tắt không có nút riêng: `⌘D` nhân đôi trang đang chọn.
     private var shortcuts: some View {
         Button {
             if let id = environment.presentationEditing.selectedSlideID {
-                duplicate(id)
+                SlideActions.duplicate(id, environment: environment)
             }
         } label: {
             EmptyView()
@@ -116,44 +118,12 @@ struct SectionList: View {
     }
 
     private func moveSelection(by step: Int) {
-        let ids = presentation.groups.flatMap { $0.slides.map(\.id) }
-        guard !ids.isEmpty else { return }
-        let current = environment.presentationEditing.selectedSlideID.flatMap { ids.firstIndex(of: $0) } ?? -1
-        let next = min(max(0, current + step), ids.count - 1)
-        environment.presentationEditing.selectedSlideID = ids[next]
-    }
-
-    private func addSlide() {
-        var newID: UUID?
-        let anchor = environment.presentationEditing.selectedSlideID
-        environment.editPresentation(String(localized: "Add slide")) { newID = $0.addSlide(after: anchor) }
-        if let newID { environment.presentationEditing.selectedSlideID = newID }
-    }
-
-    private func duplicate(_ id: UUID) {
-        var newID: UUID?
-        environment.editPresentation(String(localized: "Duplicate slide")) { newID = $0.duplicateSlide(id) }
-        if let newID { environment.presentationEditing.selectedSlideID = newID }
+        SlideActions.moveSelection(in: presentation, environment: environment) { $0 + step }
     }
 
     private func deleteSelected() {
         guard let id = environment.presentationEditing.selectedSlideID else { return }
         SlideActions.delete(slideID: id, in: presentation, environment: environment)
-    }
-
-    /// Thả trang hoặc đoạn (chuỗi `slide:<mã>` hoặc `group:<mã>`) vào trước đoạn thứ `index`.
-    private func handleDrop(_ items: [String], beforeGroup index: Int) -> Bool {
-        guard let item = items.first, let payload = DragPayload(item) else { return false }
-        switch payload {
-        case .group(let id):
-            environment.editPresentation(String(localized: "Move section")) { $0.moveGroup(id, to: index) }
-        case .slide(let id):
-            guard let last = presentation.groups.last else { return false }
-            environment.editPresentation(String(localized: "Move slide")) {
-                $0.moveSlide(id, toGroup: last.id, at: last.slides.count)
-            }
-        }
-        return true
     }
 }
 
@@ -187,6 +157,7 @@ private struct GroupSection: View {
     let firstNumber: Int
     let cards: (cards: [SlideCard], provider: EditorContentProvider)?
     let selectedSlideID: UUID?
+    let showsText: Bool
     let onSelect: (UUID) -> Void
     let onRelabel: (SlideGroup) -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -198,13 +169,16 @@ private struct GroupSection: View {
             ForEach(Array(group.slides.enumerated()), id: \.element.id) { index, slide in
                 SlideRow(
                     slide: slide, number: firstNumber + index, card: card(for: slide.id),
-                    isSelected: slide.id == selectedSlideID
+                    isSelected: slide.id == selectedSlideID, showsText: showsText
                 )
                 .id(slide.id)
                 .onTapGesture { onSelect(slide.id) }
                 .draggable(DragPayload.slide(slide.id).string)
                 .dropDestination(for: DropItem.self) { items, location in
-                    dropItems(items, at: location.y > SlideRow.height / 2 ? index + 1 : index)
+                    let half = SlideRow.height(showsText: showsText) / 2
+                    return SlideActions.drop(
+                        items, into: group, groupIndex: groupIndex, at: location.y > half ? index + 1 : index,
+                        environment: environment)
                 }
                 .contextMenu { SlideMenu(slide: slide, group: group, onRelabel: onRelabel) }
             }
@@ -221,13 +195,15 @@ private struct GroupSection: View {
             Text(verbatim: group.label.displayName)
                 .font(Typography.controlStrong)
                 .foregroundStyle(Palette.text)
+                .lineLimit(1)
             Spacer(minLength: 4)
-            Text(verbatim: String(format: String(localized: "%lld slides"), group.slides.count))
-                .font(Typography.numberSmall)
-                .foregroundStyle(Palette.text3)
+            if showsText {
+                Text(verbatim: String(format: String(localized: "%lld slides"), group.slides.count))
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text3)
+            }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
+        .padding(.horizontal, SlideRow.margin(showsText: showsText))
         .frame(height: 26)
         .background(isTargeted ? Palette.accentSoft : Color.clear)
         .contentShape(Rectangle())
@@ -238,14 +214,7 @@ private struct GroupSection: View {
                 .background(Palette.bgRaised)
         }
         .dropDestination(for: String.self) { items, _ in
-            guard let item = items.first, let payload = DragPayload(item) else { return false }
-            switch payload {
-            case .group(let id):
-                environment.editPresentation(String(localized: "Move section")) { $0.moveGroup(id, to: groupIndex) }
-                return true
-            case .slide:
-                return dropSlide(items, at: 0)
-            }
+            SlideActions.dropOnHeader(items, of: group, groupIndex: groupIndex, environment: environment)
         } isTargeted: {
             isTargeted = $0
         }
@@ -256,55 +225,46 @@ private struct GroupSection: View {
     private func card(for slideID: UUID) -> SlideCard? {
         cards?.cards.first { $0.slideID == slideID }
     }
-
-    /// Trang kéo trong danh sách thì dời; ảnh từ Finder thì thành trang mới tại chỗ thả (TN.1).
-    private func dropItems(_ items: [DropItem], at index: Int) -> Bool {
-        let (texts, files) = DropItem.split(items)
-        if !files.isEmpty {
-            let location = SlideLocation(group: groupIndex, slide: index)
-            Task { await environment.insertImageSlides(from: files, at: location) }
-            return true
-        }
-        return dropSlide(texts, at: index)
-    }
-
-    private func dropSlide(_ items: [String], at index: Int) -> Bool {
-        guard let item = items.first, case .slide(let id)? = DragPayload(item) else { return false }
-        environment.editPresentation(String(localized: "Move slide")) { $0.moveSlide(id, toGroup: group.id, at: index) }
-        return true
-    }
 }
 
-/// Một trang trong danh sách: số, ảnh thu nhỏ 92 điểm, hai dòng chữ.
+/// Một trang trong cột Trang: số và hình 104 × 58,5; cột rộng thì hình 92 × 52 kèm hai dòng chữ.
 private struct SlideRow: View {
-    static let height: CGFloat = 60
+    static func height(showsText: Bool) -> CGFloat { showsText ? 60 : 68 }
+    /// Cột hẹp 148 lấy lề 12 để đủ chỗ cho số trang và hình (mẫu).
+    static func margin(showsText: Bool) -> CGFloat { showsText ? InspectorMetrics.margin : 12 }
 
     let slide: Slide
     let number: Int
     let card: SlideCard?
     let isSelected: Bool
-    @Environment(AppEnvironment.self) private var environment
+    let showsText: Bool
     @State private var isHovered = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        let summary = SlideThumbnail.summary(slide)
+        HStack(spacing: showsText ? 8 : 4) {
             Text(verbatim: "\(number)")
                 .font(Typography.numberSmall)
                 .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .frame(width: 16, alignment: .leading)
-            thumbnail
-                .frame(width: 92, height: 52)
+            SlideThumbnail(slide: slide, card: card)
+                .frame(width: showsText ? 92 : 104, height: showsText ? 52 : 58.5)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
-            Text(verbatim: summary)
-                .font(Typography.small)
-                .foregroundStyle(isSelected ? Palette.text : Palette.text2)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if showsText {
+                Text(verbatim: summary)
+                    .font(Typography.small)
+                    .foregroundStyle(isSelected ? Palette.text : Palette.text2)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Spacer(minLength: 0)
+            }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
-        .frame(height: Self.height)
+        .padding(.horizontal, Self.margin(showsText: showsText))
+        .frame(height: Self.height(showsText: showsText))
         .opacity(slide.enabled ? 1 : 0.45)
         .background(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))
         .overlay(alignment: .leading) {
@@ -316,8 +276,16 @@ private struct SlideRow: View {
         .accessibilityLabel(Text(verbatim: "\(number). \(summary)"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
+}
 
-    @ViewBuilder private var thumbnail: some View {
+/// Hình thu nhỏ của một trang (cột Trang, lưới trang chế độ Lời). Hình chưa dựng xong hay dựng lỗi thì là nền đen với
+/// chữ của trang.
+struct SlideThumbnail: View {
+    let slide: Slide
+    let card: SlideCard?
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
         // Đọc số ảnh đã dựng để gán ảnh ngay khi dựng xong.
         let _ = environment.thumbnails.renderedCount
         if let card, let image = environment.thumbnails.image(for: card.thumbnail) {
@@ -327,7 +295,7 @@ private struct SlideRow: View {
         } else {
             ZStack {
                 Color.black
-                Text(verbatim: summary)
+                Text(verbatim: Self.summary(slide))
                     .font(.system(size: 6, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
@@ -338,7 +306,7 @@ private struct SlideRow: View {
     }
 
     /// Hai dòng đầu nối bằng " / ", như mẫu.
-    private var summary: String {
+    static func summary(_ slide: Slide) -> String {
         let text = SlideCards.plainText(slide)
         if text.isEmpty {
             return slide.elements.isEmpty ? String(localized: "Media slide") : String(localized: "Empty slide")
@@ -347,8 +315,87 @@ private struct SlideRow: View {
     }
 }
 
-/// Thao tác dùng chung cho menu ngữ cảnh và phím.
+/// Thao tác trang dùng chung cho cột Trang, lưới trang, menu ngữ cảnh và phím.
 @MainActor enum SlideActions {
+    /// Thêm trang sau trang đang chọn (`⌘↩`).
+    static func add(environment: AppEnvironment) {
+        var newID: UUID?
+        let anchor = environment.presentationEditing.selectedSlideID
+        environment.editPresentation(String(localized: "Add slide")) { newID = $0.addSlide(after: anchor) }
+        if let newID { environment.presentationEditing.selectedSlideID = newID }
+    }
+
+    /// Nhân đôi trang (`⌘D`).
+    static func duplicate(_ id: UUID, environment: AppEnvironment) {
+        var newID: UUID?
+        environment.editPresentation(String(localized: "Duplicate slide")) { newID = $0.duplicateSlide(id) }
+        if let newID { environment.presentationEditing.selectedSlideID = newID }
+    }
+
+    /// Đổi trang đang chọn theo chỉ số (đếm qua các đoạn); chưa chọn trang nào thì chọn trang đầu.
+    static func moveSelection(
+        in presentation: Presentation, environment: AppEnvironment, _ next: (Int) -> Int
+    ) {
+        let ids = presentation.groups.flatMap { $0.slides.map(\.id) }
+        guard !ids.isEmpty else { return }
+        let editing = environment.presentationEditing
+        guard let current = editing.selectedSlideID.flatMap({ ids.firstIndex(of: $0) }) else {
+            editing.selectedSlideID = ids[0]
+            return
+        }
+        editing.selectedSlideID = ids[min(max(0, next(current)), ids.count - 1)]
+    }
+
+    /// Thả vào một trang của đoạn: trang kéo trong app thì dời, ảnh từ Finder thì thành trang mới tại chỗ thả (TN.1).
+    static func drop(
+        _ items: [DropItem], into group: SlideGroup, groupIndex: Int, at index: Int, environment: AppEnvironment
+    ) -> Bool {
+        let (texts, files) = DropItem.split(items)
+        if !files.isEmpty {
+            let location = SlideLocation(group: groupIndex, slide: index)
+            Task { await environment.insertImageSlides(from: files, at: location) }
+            return true
+        }
+        return dropSlide(texts, into: group, at: index, environment: environment)
+    }
+
+    /// Thả lên dòng đầu đoạn: đoạn thì chuyển tới trước đoạn này, trang thì thành trang đầu của đoạn.
+    static func dropOnHeader(
+        _ items: [String], of group: SlideGroup, groupIndex: Int, environment: AppEnvironment
+    ) -> Bool {
+        guard let item = items.first, case .group(let id)? = DragPayload(item) else {
+            return dropSlide(items, into: group, at: 0, environment: environment)
+        }
+        environment.editPresentation(String(localized: "Move section")) { $0.moveGroup(id, to: groupIndex) }
+        return true
+    }
+
+    /// Thả vào khoảng trống cuối danh sách: đoạn, trang hoặc ảnh về cuối bài.
+    static func dropAtEnd(_ items: [DropItem], in presentation: Presentation, environment: AppEnvironment) -> Bool {
+        let (texts, files) = DropItem.split(items)
+        if !files.isEmpty {
+            let end = SlideLocation(group: presentation.groups.count - 1, slide: Int.max)
+            Task { await environment.insertImageSlides(from: files, at: end) }
+            return true
+        }
+        guard let item = texts.first else { return false }
+        if case .group(let id)? = DragPayload(item) {
+            let end = presentation.groups.count
+            environment.editPresentation(String(localized: "Move section")) { $0.moveGroup(id, to: end) }
+            return true
+        }
+        guard let last = presentation.groups.last else { return false }
+        return dropSlide(texts, into: last, at: last.slides.count, environment: environment)
+    }
+
+    private static func dropSlide(
+        _ items: [String], into group: SlideGroup, at index: Int, environment: AppEnvironment
+    ) -> Bool {
+        guard let item = items.first, case .slide(let id)? = DragPayload(item) else { return false }
+        environment.editPresentation(String(localized: "Move slide")) { $0.moveSlide(id, toGroup: group.id, at: index) }
+        return true
+    }
+
     /// Xoá trang sau khi hỏi. Trang cuối của đoạn thì hỏi xoá cả đoạn.
     static func delete(slideID: UUID, in presentation: Presentation, environment: AppEnvironment) {
         guard let location = presentation.location(ofSlide: slideID) else { return }
@@ -378,7 +425,7 @@ private struct SlideRow: View {
 }
 
 /// Menu ngữ cảnh của một trang (mẫu `design/editor.html`, trạng thái "Menu ngữ cảnh").
-private struct SlideMenu: View {
+struct SlideMenu: View {
     let slide: Slide
     let group: SlideGroup
     let onRelabel: (SlideGroup) -> Void
@@ -421,6 +468,7 @@ private struct SlideMenu: View {
         }
         .disabled(isLast)
         Divider()
+        SectionAssignMenu(slide: slide, group: group, presentation: presentation)
         GroupMenuItems(group: group, onRelabel: onRelabel)
         Divider()
         Button("Delete slide…", role: .destructive) {
@@ -436,8 +484,38 @@ private struct SlideMenu: View {
     }
 }
 
+/// Mục "Đoạn ›" của trang (Phuoc 2026-12-30): chọn nhãn có sẵn, trang này mở đầu đoạn đó tới hết đoạn cũ; chọn lại nhãn
+/// đoạn trước là gộp về. Cùng danh sách với chuột phải thẻ trang ở màn Trực tiếp.
+private struct SectionAssignMenu: View {
+    let slide: Slide
+    let group: SlideGroup
+    let presentation: Presentation?
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Menu("Đoạn") {
+            ForEach(Array((presentation?.sectionChoices ?? []).enumerated()), id: \.offset) { _, label in
+                if label == GroupLabel(kind: .chorus) { Divider() }
+                Toggle(
+                    isOn: Binding(
+                        get: { group.label.isSameSection(as: label) },
+                        set: { _ in
+                            environment.editPresentation(String(localized: "Đổi đoạn")) {
+                                $0.assignSection(label, startingAt: slide.id)
+                            }
+                        })
+                ) {
+                    Text(verbatim: label.displayName)
+                }
+            }
+            Divider()
+            Text("Áp từ trang này đến hết đoạn")
+        }
+    }
+}
+
 /// Menu ngữ cảnh của tiêu đề đoạn.
-private struct GroupMenu: View {
+struct GroupMenu: View {
     let group: SlideGroup
     let onRelabel: (SlideGroup) -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -454,7 +532,7 @@ private struct GroupMenu: View {
 }
 
 /// "Đổi nhãn đoạn…", "Đổi màu đoạn".
-private struct GroupMenuItems: View {
+struct GroupMenuItems: View {
     let group: SlideGroup
     let onRelabel: (SlideGroup) -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -481,7 +559,7 @@ private struct GroupMenuItems: View {
 }
 
 /// Hộp đổi nhãn đoạn: loại, số, tên tự đặt.
-private struct GroupLabelSheet: View {
+struct GroupLabelSheet: View {
     let group: SlideGroup
     let onSave: (GroupLabel) -> Void
     @Environment(\.dismiss) private var dismiss

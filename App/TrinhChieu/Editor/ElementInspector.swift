@@ -2,24 +2,31 @@ import AppKit
 import CoreModel
 import SwiftUI
 
-// Các thẻ Chữ, Bố cục, Nền trang của bảng thuộc tính (mẫu `design/editor.html`, `.insp`). Mỗi lần sửa là một bước
-// hoàn tác; sửa liền nhau trên cùng một trường (kéo thanh trượt, gõ số) gộp thành một bước.
+// Thẻ Phần tử và thẻ Trang của bảng thuộc tính (mẫu `design/editor-modes.html`, T1.32). Mỗi lần sửa là một bước hoàn
+// tác; sửa liền nhau trên cùng một trường (kéo thanh trượt, gõ số) gộp thành một bước.
 
-// MARK: - Thẻ Chữ
+// MARK: - Thẻ Phần tử
 
-/// Kiểu chữ của phần tử chữ đang chọn. Trường đang khác mẫu có chấm cam đất; "Về theo mẫu" bỏ mọi phần đè.
-struct TextInspector: View {
+/// Phần tử đang chọn trên khung vẽ: mục Chữ và Hiệu ứng chữ (hoặc phần riêng của ảnh, video, hình), rồi Vị trí và lớp.
+struct ElementInspector: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        if case .text(let text)? = environment.editingElement, let theme = environment.editingTheme {
-            TextFields(text: text, theme: theme).id(text.id)
+        if let element = environment.editingElement, let theme = environment.editingTheme {
+            VStack(alignment: .leading, spacing: 12) {
+                if case .text(let text) = element {
+                    TextFields(text: text, theme: theme)
+                }
+                LayoutFields(element: element, theme: theme)
+            }
+            .id(element.id)
         } else {
-            InspectorHint(message: "Choose a text box on the canvas to change its style.")
+            InspectorHint(message: "Chọn một phần tử trên khung vẽ")
         }
     }
 }
 
+/// Kiểu chữ của phần tử chữ đang chọn. Trường đang khác mẫu có chấm cam đất.
 private struct TextFields: View {
     let text: TextElement
     let theme: Theme
@@ -30,15 +37,21 @@ private struct TextFields: View {
     private var override: TextStyleOverride { text.style ?? TextStyleOverride() }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // Mẫu chữ đứng đầu thẻ Chữ cho dễ thấy (Phuoc 2026-12-03: "Chưa thấy template text").
-            TextTemplatesSection(text: text, theme: theme)
-            // Chữ động (TD.5 PR 2): giờ, đếm ngược, đồng hồ, video còn lại…
-            InsertDynamicValueButton { token in
-                environment.editTextElement(String(localized: "Chèn giá trị")) { element in
-                    element.text += token
+        InspectorSection("Text", key: "text", isFirst: true) {
+            HStack(spacing: 6) {
+                // Mẫu chữ đứng đầu thẻ cho dễ thấy (Phuoc 2026-12-03: "Chưa thấy template text").
+                TextTemplatesMenu(text: text, theme: theme)
+                // Chữ động (TD.5 PR 2): giờ, đếm ngược, đồng hồ, video còn lại…
+                InsertDynamicValueButton { token in
+                    // Bấm nút làm khung vẽ thôi sửa chữ: chèn tại con trỏ lần cuối, không nối vào cuối (dò lỗi 25/12,
+                    // E15).
+                    environment.editTextElement(String(localized: "Chèn giá trị")) { element in
+                        let caret = EditorCanvasView.lastCaret(for: element.id, text: element.text)
+                        element.text = DynamicTagMenu.inserting(token, into: element.text, at: caret)
+                    }
                 }
             }
+            .controlSize(.small)
             InspectorField("Font", reset: reset(\.fontFamily, \.fontFamily)) {
                 Picker("Font", selection: value(\.fontFamily, \.fontFamily, key: "fontFamily")) {
                     Text("System").tag("system")
@@ -48,7 +61,7 @@ private struct TextFields: View {
                 }
                 .labelsHidden()
             }
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
                 InspectorField("Weight", reset: reset(\.fontWeight, \.fontWeight)) {
                     Picker("Weight", selection: value(\.fontWeight, \.fontWeight, key: "fontWeight")) {
                         ForEach(FontWeights.all, id: \.value) { weight in
@@ -63,7 +76,7 @@ private struct TextFields: View {
                         value: value(\.fontSize, \.fontSize, key: "fontSize"), range: 8...400)
                 }
             }
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
                 InspectorField("Horizontal alignment", reset: reset(\.alignment, \.alignment)) {
                     IconChoice<CoreModel.TextAlignment>(
                         options: [
@@ -88,74 +101,42 @@ private struct TextFields: View {
             InspectorField("Text color", reset: reset(\.color, \.color)) {
                 ColorField(title: "Text color", color: value(\.color, \.color, key: "color"))
             }
-            InspectorSlider(
-                title: "Line spacing", reset: reset(\.lineHeight, \.lineHeight),
-                value: value(\.lineHeight, \.lineHeight, key: "lineHeight"), range: 0.8...2.4, step: 0.05,
-                format: { $0.formatted(.number.precision(.fractionLength(2)).locale(Self.locale)) })
-            InspectorSlider(
-                title: "Letter spacing", reset: reset(\.letterSpacing, \.letterSpacing),
-                value: value(\.letterSpacing, \.letterSpacing, key: "letterSpacing"), range: -10...40, step: 1,
-                format: { $0.formatted(.number.precision(.fractionLength(0)).locale(Self.locale)) })
-            InspectorGroup {
-                InspectorSwitch(title: "Uppercase", reset: reset(\.transform, \.transform), isOn: uppercase)
-                InspectorSwitch(
+            HStack(alignment: .top, spacing: 12) {
+                InspectorSlider(
+                    title: "Line spacing", reset: reset(\.lineHeight, \.lineHeight),
+                    value: value(\.lineHeight, \.lineHeight, key: "lineHeight"), range: 0.8...2.4, step: 0.05,
+                    format: { $0.formatted(.number.precision(.fractionLength(2)).locale(Self.locale)) })
+                InspectorSlider(
+                    title: "Letter spacing", reset: reset(\.letterSpacing, \.letterSpacing),
+                    value: value(\.letterSpacing, \.letterSpacing, key: "letterSpacing"), range: -10...40, step: 1,
+                    format: { $0.formatted(.number.precision(.fractionLength(0)).locale(Self.locale)) })
+            }
+        }
+        InspectorSection("Text effects", key: "textEffects") {
+            VStack(spacing: 0) {
+                SwitchRow(title: "Uppercase", reset: reset(\.transform, \.transform), isOn: uppercase)
+                SwitchRow(
                     title: "Text outline", reset: reset(\.stroke, \.stroke),
                     isOn: toggle(
                         \.stroke, \.stroke, key: "stroke", off: .none, on: TextStroke(color: .black, width: 4)))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Text shadow", reset: reset(\.shadow, \.shadow),
                     isOn: toggle(
                         \.shadow, \.shadow, key: "shadow", off: .none,
                         on: TextShadow(
                             color: RGBA(red: 0, green: 0, blue: 0, alpha: 170), radius: 8,
                             offset: PixelPoint(x: 0, y: 3))))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Box behind text", reset: reset(\.box, \.box),
                     isOn: toggle(
                         \.box, \.box, key: "box", off: .none,
                         on: TextBox(
                             color: RGBA(red: 0, green: 0, blue: 0, alpha: 150),
                             padding: CoreModel.EdgeInsets(top: 12, right: 24, bottom: 12, left: 24), cornerRadius: 8)))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Shrink text to fit", reset: reset(\.autoFit, \.autoFit),
                     isOn: toggle(
                         \.autoFit, \.autoFit, key: "autoFit", off: .none, on: AutoFit(mode: .shrink, minScale: 0.5)))
-            }
-            footer
-        }
-    }
-
-    @ViewBuilder private var footer: some View {
-        InspectorGroup {
-            if text.slot != nil {
-                Text("The frame follows the theme slot. Detach it to move or resize it freely.")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Detach from theme") { environment.detachElement(text.id) }
-                    .buttonStyle(ControlButtonStyle())
-                    .frame(maxWidth: .infinity)
-            }
-            let count = override.differingCount(from: base)
-            if count > 0 {
-                Text(
-                    verbatim: String(
-                        format: String(localized: "%1$lld properties differ from theme %2$@"), count,
-                        theme.name)
-                )
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text2)
-                Button {
-                    environment.editTextElement(String(localized: "Reset to theme")) { $0.style = nil }
-                } label: {
-                    Label("Reset to theme", systemImage: "arrow.uturn.backward")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(ControlButtonStyle())
-            } else {
-                Text(verbatim: String(format: String(localized: "Follows theme %@"), theme.name))
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
             }
         }
     }
@@ -235,128 +216,149 @@ private struct TextFields: View {
     ]
 }
 
-// MARK: - Thẻ Bố cục
+// MARK: - Vị trí và lớp
 
-/// Vị trí, cỡ (số nguyên điểm ảnh của khung vẽ), lớp, độ mờ và cách đặt media của phần tử đang chọn.
-struct LayoutInspector: View {
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        if let element = environment.editingElement, let theme = environment.editingTheme {
-            LayoutFields(element: element, theme: theme).id(element.id)
-        } else {
-            InspectorHint(message: "Choose an element on the canvas to change its position and size.")
-        }
-    }
-}
-
+/// Phần riêng của ảnh, video, hình; rồi vị trí, cỡ (số nguyên điểm ảnh của khung vẽ), theo mẫu hay không, lớp, xoá.
 private struct LayoutFields: View {
     let element: Element
     let theme: Theme
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        let locked = element.isLockedToTheme
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 8) {
-                InspectorField("X") { frameField("X", \.x, key: "x") }
-                InspectorField("Y") { frameField("Y", \.y, key: "y") }
+        media
+        InspectorSection("Position and layer", key: "position") {
+            HStack(spacing: 6) {
+                frameField("X", mark: "X", \.x, key: "x")
+                frameField("Y", mark: "Y", \.y, key: "y")
+                frameField("Width", mark: String(localized: "Width mark"), \.width, key: "width", minimum: 8)
+                frameField("Height", mark: String(localized: "Height mark"), \.height, key: "height", minimum: 8)
             }
-            HStack(alignment: .top, spacing: 8) {
-                InspectorField("Width") { frameField("Width", \.width, key: "width", minimum: 8) }
-                InspectorField("Height") { frameField("Height", \.height, key: "height", minimum: 8) }
-            }
-            if locked {
-                HStack(spacing: 8) {
-                    Text("Follows the theme slot")
-                        .font(Typography.caption)
-                        .foregroundStyle(Palette.text3)
-                    Spacer(minLength: 8)
-                    Button("Detach from theme") { environment.detachElement(element.id) }
-                        .buttonStyle(ControlButtonStyle(small: true))
+            themeRow
+            HStack(spacing: 6) {
+                Button {
+                    environment.bringElementForward(element.id)
+                } label: {
+                    layerLabel("Lên trên", keys: "⌘]")
                 }
-            }
-            media
-            InspectorField("Layer") {
-                HStack(spacing: 8) {
-                    Button {
-                        environment.bringElementForward(element.id)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Bring forward")
-                            KeyCap(keys: "⌘]", bare: true)
-                        }
-                    }
-                    Button {
-                        environment.sendElementBackward(element.id)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text("Send backward")
-                            KeyCap(keys: "⌘[", bare: true)
-                        }
-                    }
+                .help(Text("Bring forward"))
+                Button {
+                    environment.sendElementBackward(element.id)
+                } label: {
+                    layerLabel("Xuống dưới", keys: "⌘[")
                 }
-                .buttonStyle(ControlButtonStyle(small: true))
-            }
-            InspectorGroup {
+                .help(Text("Send backward"))
                 Button(role: .destructive) {
                     environment.deleteElement(element.id)
                 } label: {
-                    HStack(spacing: 6) {
-                        Text("Delete element")
+                    HStack(spacing: 4) {
+                        Text("Xoá").foregroundStyle(Palette.danger)
                         KeyCap(keys: "⌫", bare: true)
                     }
-                    .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(ControlButtonStyle())
+                .help(Text("Delete element"))
             }
+            .buttonStyle(ControlButtonStyle(small: true))
         }
+    }
+
+    private func layerLabel(_ title: LocalizedStringKey, keys: String) -> some View {
+        HStack(spacing: 4) {
+            Text(title)
+            KeyCap(keys: keys, bare: true)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// "Theo mẫu · 2 chỗ khác" với nút Tách (ô còn gắn mẫu) và Về mẫu (có chỗ khác mẫu). Chỉ phần tử chữ.
+    @ViewBuilder private var themeRow: some View {
+        if case .text(let text) = element {
+            let count = (text.style ?? TextStyleOverride()).differingCount(from: text.baseSlot(in: theme).style)
+            let isAttached = text.slot != nil
+            HStack(spacing: 6) {
+                Text(verbatim: themeNote(isAttached: isAttached, count: count))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .lineLimit(1)
+                    .help(
+                        count > 0
+                            ? Text(
+                                verbatim: String(
+                                    format: String(localized: "%1$lld properties differ from theme %2$@"), count,
+                                    theme.name))
+                            : Text(verbatim: String(format: String(localized: "Follows theme %@"), theme.name)))
+                Spacer(minLength: 0)
+                if isAttached {
+                    Button("Tách") { environment.detachElement(element.id) }
+                        .help(Text("The frame follows the theme slot. Detach it to move or resize it freely."))
+                }
+                if count > 0 {
+                    Button {
+                        environment.editTextElement(String(localized: "Reset to theme")) { $0.style = nil }
+                    } label: {
+                        Label("Về mẫu", systemImage: "arrow.uturn.backward")
+                    }
+                    .help(Text("Reset to theme"))
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        }
+    }
+
+    private func themeNote(isAttached: Bool, count: Int) -> String {
+        let base = isAttached ? String(localized: "Theo mẫu") : String(localized: "Khung tự do")
+        return count > 0 ? base + UIText.s(" · %@ chỗ khác", "\(count)") : base
     }
 
     /// Phần riêng theo loại phần tử: độ mờ và cách đặt ảnh, lặp và tắt tiếng video, màu và bo góc hình.
     @ViewBuilder private var media: some View {
         switch element {
         case .image(let image):
-            InspectorField("Fit") {
-                fitPicker(Binding(get: { image.fit }, set: { fit in editImage("fit") { $0.fit = fit } }))
+            InspectorSection("Image", key: "media", isFirst: true) {
+                InspectorField("Fit") {
+                    fitPicker(Binding(get: { image.fit }, set: { fit in editImage("fit") { $0.fit = fit } }))
+                }
+                InspectorSlider(
+                    title: "Opacity", reset: nil,
+                    value: Binding(
+                        get: { image.opacity },
+                        set: { opacity in editImage("opacity") { $0.opacity = opacity } }),
+                    range: 0...1, step: 0.05, format: { "\(Int(($0 * 100).rounded())) %" })
             }
-            InspectorSlider(
-                title: "Opacity", reset: nil,
-                value: Binding(
-                    get: { image.opacity },
-                    set: { opacity in editImage("opacity") { $0.opacity = opacity } }),
-                range: 0...1, step: 0.05, format: { "\(Int(($0 * 100).rounded())) %" })
         case .video(let video):
-            InspectorField("Fit") {
-                fitPicker(Binding(get: { video.fit }, set: { fit in editVideo("fit") { $0.fit = fit } }))
-            }
-            InspectorGroup {
-                InspectorSwitch(
-                    title: "Loop", reset: nil,
-                    isOn: Binding(
-                        get: { video.loop },
-                        set: { loop in editVideo("loop") { $0.loop = loop } }))
-                InspectorSwitch(
-                    title: "Muted", reset: nil,
-                    isOn: Binding(
-                        get: { video.muted },
-                        set: { muted in editVideo("muted") { $0.muted = muted } }))
+            InspectorSection("Video", key: "media", isFirst: true) {
+                InspectorField("Fit") {
+                    fitPicker(Binding(get: { video.fit }, set: { fit in editVideo("fit") { $0.fit = fit } }))
+                }
+                VStack(spacing: 0) {
+                    SwitchRow(
+                        title: "Loop", reset: nil,
+                        isOn: Binding(
+                            get: { video.loop },
+                            set: { loop in editVideo("loop") { $0.loop = loop } }))
+                    SwitchRow(
+                        title: "Muted", reset: nil,
+                        isOn: Binding(
+                            get: { video.muted },
+                            set: { muted in editVideo("muted") { $0.muted = muted } }))
+                }
             }
         case .shape(let shape):
-            InspectorField("Fill") {
-                ColorField(
-                    title: "Fill",
-                    color: Binding(
-                        get: { shape.fill },
-                        set: { fill in editShape("fill") { $0.fill = fill } }))
-            }
-            InspectorField("Corner radius") {
-                NumberField(
-                    title: "Corner radius", unit: "px",
-                    value: Binding(
-                        get: { shape.cornerRadius },
-                        set: { radius in editShape("corner") { $0.cornerRadius = radius } }),
-                    range: 0...2000)
+            InspectorSection("Shape", key: "media", isFirst: true) {
+                InspectorField("Fill") {
+                    ColorField(
+                        title: "Fill",
+                        color: Binding(
+                            get: { shape.fill },
+                            set: { fill in editShape("fill") { $0.fill = fill } }))
+                }
+                InspectorField("Corner radius") {
+                    NumberField(
+                        title: "Corner radius", unit: "px",
+                        value: Binding(
+                            get: { shape.cornerRadius },
+                            set: { radius in editShape("corner") { $0.cornerRadius = radius } }),
+                        range: 0...2000)
+                }
             }
         case .text:
             EmptyView()
@@ -401,7 +403,8 @@ private struct LayoutFields: View {
     }
 
     private func frameField(
-        _ title: LocalizedStringKey, _ path: WritableKeyPath<PixelRect, Double>, key: String, minimum: Double = -100_000
+        _ title: LocalizedStringKey, mark: String, _ path: WritableKeyPath<PixelRect, Double>, key: String,
+        minimum: Double = -100_000
     ) -> some View {
         let frame = element.frame
         let id = element.id
@@ -415,20 +418,33 @@ private struct LayoutFields: View {
                     environment.setElementFrame(id, rect, coalescingKey: "frame.\(key).\(id.uuidString)")
                 }),
             range: minimum...100_000)
-        return field.disabled(element.isLockedToTheme)
+        return
+            field
+            .overlay(alignment: .leading) {
+                Text(verbatim: mark)
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .padding(.leading, 6)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .help(Text(title))
+            .disabled(element.isLockedToTheme)
     }
 }
 
-// MARK: - Thẻ Nền trang
+// MARK: - Thẻ Trang
 
-/// Nền riêng của trang đang chọn: theo mẫu, một màu, hoặc ảnh, video trong thư viện Media.
-struct BackgroundInspector: View {
+/// Trang đang chọn: nền riêng (theo mẫu, một màu, hoặc ảnh, video trong Media), hành động khi lên màn, tự sang trang.
+struct SlideInspector: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
         if let slide = environment.editingSlide {
-            VStack(alignment: .leading, spacing: 14) {
-                BackgroundFields(background: slide.background).id(slide.id)
+            VStack(alignment: .leading, spacing: 12) {
+                InspectorSection("Slide background", key: "background", isFirst: true) {
+                    BackgroundFields(background: slide.background).id(slide.id)
+                }
                 // Hành động theo trang (TD.4): việc chạy khi trang lên màn.
                 SlideActionsSection(actions: slide.actions)
             }
@@ -444,15 +460,13 @@ private struct BackgroundFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            InspectorField("Background") {
-                SegmentedChoice(
-                    options: [
-                        .init(value: BackgroundKind.none, title: String(localized: "Theme")),
-                        .init(value: BackgroundKind.color, title: String(localized: "Color")),
-                        .init(value: BackgroundKind.media, title: String(localized: "Media")),
-                    ],
-                    selection: kind, accessibilityTitle: Text("Background"))
-            }
+            SegmentedChoice(
+                options: [
+                    .init(value: BackgroundKind.none, title: String(localized: "Theo mẫu")),
+                    .init(value: BackgroundKind.color, title: String(localized: "Color")),
+                    .init(value: BackgroundKind.media, title: String(localized: "Media")),
+                ],
+                selection: kind, accessibilityTitle: Text("Background"), fills: true)
             switch background.kind {
             case .none:
                 Text("This slide uses the theme background.")
@@ -494,11 +508,11 @@ private struct BackgroundFields: View {
             .menuStyle(.button)
         }
         if current?.kind == .video {
-            InspectorGroup {
-                InspectorSwitch(
+            VStack(spacing: 0) {
+                SwitchRow(
                     title: "Loop", reset: nil,
                     isOn: Binding(get: { background.loop ?? true }, set: { loop in edit("loop") { $0.loop = loop } }))
-                InspectorSwitch(
+                SwitchRow(
                     title: "Muted", reset: nil,
                     isOn: Binding(
                         get: { background.muted ?? false }, set: { muted in edit("muted") { $0.muted = muted } }))
@@ -563,66 +577,29 @@ struct InspectorField<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
-                if let reset { OverrideDot(reset: reset) }
-                Text(title)
-            }
-            .font(Typography.caption)
-            .foregroundStyle(Palette.text2)
+            Text(title)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text2)
+                .hangingOverrideDot(reset)
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// Chấm "đang khác mẫu" (`.override-dot`): nhấn để trường đó về theo mẫu.
-struct OverrideDot: View {
-    let reset: () -> Void
-
-    var body: some View {
-        Button(action: reset) {
-            Circle()
-                .fill(Palette.accent)
-                .frame(width: 6, height: 6)
-                .padding(3)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(Text("Differs from theme. Click to reset to theme"))
-        .accessibilityLabel(Text("Reset to theme"))
     }
 }
 
 /// Nhóm có vạch kẻ trên (`.insp__group`).
 struct InspectorGroup<Content: View>: View {
+    /// 0 cho nhóm chỉ gồm dòng công tắc (mỗi dòng đã cao 28).
+    var spacing: CGFloat = 10
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: spacing) {
             content
         }
         .padding(.top, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Hairline() }
-    }
-}
-
-/// Dòng công tắc (`.insp__line`).
-struct InspectorSwitch: View {
-    let title: LocalizedStringKey
-    let reset: (() -> Void)?
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            HStack(spacing: 5) {
-                if let reset { OverrideDot(reset: reset) }
-                Text(title).font(Typography.body).foregroundStyle(Palette.text)
-            }
-        }
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .tint(Palette.accent)
     }
 }
 
@@ -638,13 +615,13 @@ struct InspectorSlider: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
-                if let reset { OverrideDot(reset: reset) }
-                Text(title)
-                Spacer(minLength: 8)
+                Text(title).lineLimit(1)
+                Spacer(minLength: 4)
                 Text(verbatim: format(value)).font(Typography.number).foregroundStyle(Palette.text3)
             }
             .font(Typography.caption)
             .foregroundStyle(Palette.text2)
+            .hangingOverrideDot(reset)
             Slider(value: $value, in: range, step: step)
                 .controlSize(.small)
                 .tint(Palette.accent)

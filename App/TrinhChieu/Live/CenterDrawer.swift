@@ -7,8 +7,13 @@ import SwiftUI
 ///
 /// Tự trả về Trang chiếu & Media khi bấm khung Chương trình, khung Thư viện (Bài hát), khung xem trước LED hay Màn nhắc
 /// (``View/returnsToSlidesOnTap()``).
+///
+/// Bên phải là nhóm nút của khung Media (Phuoc 2026-12-30, mẫu `design/media-tools-drawer.html`): khung Media gửi lên
+/// qua ``LiveDrawerToolsKey``; mở Bảng Zoom, ẩn khung Media hay mở Thùng rác thì nhóm nút tự mất. Cửa sổ hẹp thì dòng
+/// trạng thái Zoom nhường chỗ cho nhóm nút.
 struct LiveCenterDrawer: View {
     static let height: CGFloat = 28
+    var trailing: LiveDrawerTools?
 
     @Environment(AppEnvironment.self) private var environment
     @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
@@ -39,15 +44,24 @@ struct LiveCenterDrawer: View {
             if let status = LiveCenterPane.zoomStatus(
                 inRoom: meeting.currentRoom != nil, guests: meeting.guests.count, isLive: isLive)
             {
-                HStack(spacing: 6) {
-                    Lamp(style: isLive ? .breathing(Palette.ok) : .steady(Palette.ok))
-                    Text(verbatim: status)
-                        .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
+                // Không đủ chỗ thì bỏ hẳn dòng trạng thái, không cắt chữ chồng lên nhóm nút.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Lamp(style: isLive ? .breathing(Palette.ok) : .steady(Palette.ok))
+                        Text(verbatim: status)
+                            .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1).fixedSize()
+                    }
+                    .padding(.leading, 10)
+                    Color.clear.frame(width: 0)
                 }
-                .padding(.leading, 10)
                 .allowsHitTesting(false)
             }
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
+            if let trailing {
+                trailing.content
+                    .fixedSize()
+                    .layoutPriority(1)
+            }
         }
         .padding(.horizontal, 6)
         .frame(height: Self.height)
@@ -86,6 +100,49 @@ struct LiveCenterDrawer: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .help(Text(verbatim: key == nil ? title : "\(title) (\(key ?? ""))"))
+    }
+}
+
+/// Nhóm nút mà khung Media đặt lên ngăn kéo dưới. Không so sánh được (giữ một view), nên chỉ đọc bằng
+/// `overlayPreferenceValue`, không dùng `onPreferenceChange`.
+struct LiveDrawerTools {
+    let content: AnyView
+}
+
+/// Khung Media gửi nhóm nút lên; khung không có trong cây (Bảng Zoom, ẩn khung, Thùng rác) thì giá trị là `nil`.
+struct LiveDrawerToolsKey: PreferenceKey {
+    static var defaultValue: LiveDrawerTools? { nil }
+
+    static func reduce(value: inout LiveDrawerTools?, nextValue: () -> LiveDrawerTools?) {
+        value = value ?? nextValue()
+    }
+}
+
+/// Ô tìm mọi thứ của khung Media, nằm ở ngăn kéo dưới. Giữ `FocusState` riêng (nằm ngoài cây của khung Media);
+/// `focusTick` tăng là xin con trỏ (khung tăng sau khi ô đã dựng). Mất con trỏ thì báo `onBlur` để khung thu ô về biểu tượng khi ô trống.
+struct MediaDrawerSearch: View {
+    @Binding var query: String
+    let focusTick: Int
+    let onBlur: () -> Void
+    let onMove: (Int) -> KeyPress.Result
+    let onReturn: (Bool) -> KeyPress.Result
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        SearchField(text: $query, prompt: "Search everything", isFocused: $focused)
+            .frame(height: Metrics.controlHeightSmall)
+            .onKeyPress(.upArrow) { onMove(-1) }
+            .onKeyPress(.downArrow) { onMove(1) }
+            .onKeyPress(.return, phases: .down) { press in onReturn(press.modifiers.contains(.command)) }
+            .onKeyPress(.escape) {
+                guard !query.isEmpty else { return .ignored }
+                query = ""
+                return .handled
+            }
+            .onChange(of: focused) { _, now in if !now { onBlur() } }
+            // Chỉ lấy con trỏ khi được xin, không lấy khi ô hiện lại (đóng Bảng Zoom còn chữ tìm): phím mũi tên khi
+            // chiếu không được rơi vào ô tìm.
+            .onChange(of: focusTick) { focused = true }
     }
 }
 

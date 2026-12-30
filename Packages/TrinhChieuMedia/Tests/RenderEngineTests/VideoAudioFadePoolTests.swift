@@ -83,6 +83,21 @@ struct VideoAudioFadePoolTests {
         #expect(pool.isAudible(video.playbackID) == true)
     }
 
+    @Test("Quay lại cảnh sau hơn programGrace giây không ai lấy khung: tiếng về ngay, không bị tắt lại (CI-61)")
+    func restoresAfterIdleGrace() async throws {
+        let (pool, video, _) = try await playing()
+        defer { pool.invalidate() }
+        pool.programSceneDidChange(present: [], transition: TransitionSpec(kind: .dissolve, duration: 2))
+        #expect(pool.isFadingAudio(video.playbackID))
+        // Không vẽ gì quá thời gian ân hạn của vai chính, như khi cảnh mới không còn video này.
+        try await Task.sleep(for: .seconds(VideoPlayerPool.programGrace + 0.2))
+        pool.programSceneDidChange(present: [video.playbackID], transition: .cut)
+        #expect(!pool.isFadingAudio(video.playbackID))
+        #expect(pool.isAudible(video.playbackID) == true)
+        pool.sweep()
+        #expect(pool.isAudible(video.playbackID) == true)
+    }
+
     @Test("Video đang tắt tiếng rời cảnh: không mờ, vẫn tắt")
     func mutedVideoStaysMuted() async throws {
         let pool = VideoPlayerPool(gpu: try GPUContext(), mediaLocator: try await TestVideo.locator())

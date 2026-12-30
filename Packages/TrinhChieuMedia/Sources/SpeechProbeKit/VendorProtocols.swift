@@ -111,6 +111,34 @@ public enum SonioxProtocol {
     /// mốc giờ; mốc âm thanh của bản dịch lấy theo đoạn chốt mới nhất.
     public struct Parser: Sendable {
         var lastAudioEnd: TimeInterval?
+        /// M26: token chốt của từ cuối chưa chắc đã trọn (Soniox chốt nửa từ ở tin này, nửa sau ở tin sau). Giữ lại tới
+        /// khi thấy từ mới bắt đầu (token mở đầu bằng khoảng trắng), điểm ngắt `<end>`/`<fin>`, hay hết phiên.
+        var heldFinals: [HeldToken] = []
+
+        struct HeldToken: Sendable {
+            var text: String
+            var confidence: Double?
+            var start: Double?
+            var end: Double?
+            var language: String?
+
+            init(_ token: [String: Any]) {
+                text = token["text"] as? String ?? ""
+                confidence = number(token["confidence"])
+                start = number(token["start_ms"])
+                end = number(token["end_ms"])
+                language = token["language"] as? String
+            }
+
+            var dictionary: [String: Any] {
+                var token: [String: Any] = ["text": text]
+                token["confidence"] = confidence
+                token["start_ms"] = start
+                token["end_ms"] = end
+                token["language"] = language
+                return token
+            }
+        }
 
         public init() {}
 
@@ -126,9 +154,11 @@ public enum SonioxProtocol {
             var finals: [[String: Any]] = []
             var partials: [[String: Any]] = []
             var translations: [[String: Any]] = []
+            var sawBoundary = false
             for token in tokens {
                 let text = token["text"] as? String ?? ""
                 if text == "<end>" || text == "<fin>" {
+                    sawBoundary = true
                     continue
                 }
                 let isFinal = token["is_final"] as? Bool ?? false
@@ -142,6 +172,14 @@ public enum SonioxProtocol {
                     partials.append(token)
                 }
             }
+            let finished = object["finished"] as? Bool ?? false
+            finals = heldFinals.map(\.dictionary) + finals
+            heldFinals = []
+            let nextWordStarted = (partials.first?["text"] as? String)?.first?.isWhitespace == true
+            if !(sawBoundary || finished || nextWordStarted), let split = Self.incompleteTail(finals) {
+                heldFinals = finals[split...].map(HeldToken.init)
+                finals.removeSubrange(split...)
+            }
             if let event = Self.event(.final, finals, at: time) {
                 lastAudioEnd = event.audioEnd ?? lastAudioEnd
                 output.events.append(event)
@@ -153,8 +191,19 @@ public enum SonioxProtocol {
                 event.audioEnd = lastAudioEnd
                 output.events.append(event)
             }
-            output.finished = object["finished"] as? Bool ?? false
+            output.finished = finished
             return output
+        }
+
+        /// Chỉ số token đầu của từ cuối khi từ đó có thể chưa trọn: token cuối không kết thúc bằng khoảng trắng hay dấu
+        /// câu. `nil` khi không cần giữ gì.
+        static func incompleteTail(_ tokens: [[String: Any]]) -> Int? {
+            guard let last = tokens.last?["text"] as? String, let lastCharacter = last.last,
+                !lastCharacter.isWhitespace, !lastCharacter.isPunctuation
+            else {
+                return nil
+            }
+            return tokens.lastIndex { ($0["text"] as? String)?.first?.isWhitespace == true } ?? 0
         }
 
         static func event(_ kind: ProbeEvent.Kind, _ tokens: [[String: Any]], at time: TimeInterval) -> ProbeEvent? {

@@ -122,7 +122,7 @@ public enum HealthBoard {
         if absentNow {
             level = .problem
             status = UIText.t("Vắng")
-            hint = UIText.t("Kiểm dây và nguồn của thiết bị; cắm lại là Hệ thống tự gắn đúng vai cũ.")
+            hint = Self.absentHint(role)
         } else if recentFlap || recentDrops >= 3 {
             level = .attention
             status = UIText.t("Chập chờn")
@@ -241,7 +241,7 @@ public enum HealthBoard {
                 rows.append(
                     MetricRow(
                         id: "disk", title: UIText.t("Đĩa trống (ổ thư viện)"),
-                        value: "\(DiagnosticSummary.number(disk)) GB",
+                        value: Self.diskText(disk),
                         detail: low ? UIText.t("Dọn bớt tệp hay chọn ổ khác cho thư viện, bản ghi hình.") : nil,
                         level: low ? .attention : .ok))
             }
@@ -292,7 +292,8 @@ public enum HealthBoard {
     ) -> [TimelineRow] {
         events.sorted { $0.at > $1.at }.filter(filter.includes).prefix(limit).enumerated().map { index, event in
             let definition = EventCatalog.definition(for: event.code)
-            var text = event.text()
+            let english = UIText.isEnglish
+            var text = event.text(english: english)
             if let role = event.role, event.code == role.backCode, let duration = event.duration {
                 text += " " + UIText.s("(vắng %@ giây)", DiagnosticSummary.number(duration))
             }
@@ -300,7 +301,7 @@ public enum HealthBoard {
             return TimelineRow(
                 id: "\(event.at.timeIntervalSince1970)-\(event.code.rawValue)-\(index)",
                 time: clock(event.at, timeZone, seconds: true), code: event.code.rawValue, severity: event.severity,
-                isMark: event.code == .diagMark, text: text, action: definition?.actionVietnamese ?? "")
+                isMark: event.code == .diagMark, text: text, action: definition?.action(english: english) ?? "")
         }
     }
 
@@ -309,6 +310,30 @@ public enum HealthBoard {
         UIText.s(
             "%@ chập chờn: rớt %@ lần trong %@ phút. Kiểm dây và cổng bộ chia.", role.localizedName.capitalizedFirst,
             "\(drops)", "\(max(1, minutes))")
+    }
+
+    /// Gợi ý cho hàng đang vắng. Ổ, mạng, máy con, Cầu nối Zoom không "cắm lại là gắn đúng vai cũ" như màn hay loa,
+    /// nên có câu riêng (Mac Studio 26/12: hàng ổ thư viện dùng câu chung).
+    static func absentHint(_ role: DeviceRole) -> String {
+        switch role {
+        case .libraryDrive:
+            return UIText.t("Kiểm dây và nguồn của ổ, hay mạng tới NAS; gắn lại là Hệ thống tự theo dõi thư viện tiếp.")
+        case .network:
+            return UIText.t("Kiểm Wi-Fi hay dây mạng; có mạng lại là các dịch vụ tự nối lại.")
+        case .node:
+            return UIText.t("Kiểm máy con còn mở app và cùng mạng; nối lại là máy con tự đồng bộ tiếp.")
+        case .zoomBridge:
+            return UIText.t("Hệ thống đang chờ Cầu nối Zoom chạy lại; vẫn vắng thì mở Bảng Zoom để kiểm.")
+        default:
+            return UIText.t("Kiểm dây và nguồn của thiết bị; cắm lại là Hệ thống tự gắn đúng vai cũ.")
+        }
+    }
+
+    /// Đĩa trống: dưới 1 GB thì hiện MB, để 46 MB không thành "0 GB" (Mac Studio 26/12).
+    static func diskText(_ gigabytes: Double) -> String {
+        gigabytes >= 1
+            ? "\(DiagnosticSummary.number(gigabytes)) GB"
+            : "\(Int(saturating: (gigabytes * 1_024).rounded())) MB"
     }
 
     static func memoryText(_ megabytes: Double) -> String {

@@ -26,6 +26,8 @@ struct LiveWorkspace: View {
     @State private var dragBase: CGFloat = 0
     @State private var liveSizes: PaneSizes?
     @State private var isLEDExpanded = false
+    /// Khung LED có đang phóng trước khi vào Chỉnh vị trí không: thoát chế độ thì trả lại như cũ.
+    @State private var ledExpandedBeforePlacement: Bool?
     /// Tăng mỗi lần phần Chương trình đổi chiều cao, để danh sách cuộn mục đang chiếu vào giữa.
     @State private var planScrollToken = 0
     /// Khung Media đang nhận phím (`Tab`, bấm vào khung; ``LivePaneKey``). Mặc định khung Trang chiếu.
@@ -115,6 +117,8 @@ struct LiveWorkspace: View {
                 return environment.perform(key)
             }
         }
+        // Menu Sửa (đề xuất 57): tên việc `⌘Z` sẽ hoàn tác ở màn Trực tiếp.
+        .focusedSceneValue(\.undoMenu, environment.liveUndoMenu)
         .onChange(of: environment.show?.state.live) { _, live in
             if let live {
                 environment.lastLivePosition = live
@@ -137,6 +141,17 @@ struct LiveWorkspace: View {
         }
         .onChange(of: showsBand) { _, shows in
             if !shows { isLEDExpanded = false }
+        }
+        // Chỉnh vị trí (TB.8) cần hàng điều khiển và hình xem trước đủ lớn: khung LED tự phóng chiếm cả dải, thoát thì
+        // trả lại như cũ. Khung hẹp 414 điểm làm hàng điều khiển tràn đè ô Lớp (Phuoc 2026-12-28 "Giao diện bể").
+        .onChange(of: environment.livePlacementEditor.isEditing) { _, editing in
+            if editing {
+                ledExpandedBeforePlacement = isLEDExpanded
+                isLEDExpanded = true
+            } else {
+                if let before = ledExpandedBeforePlacement { isLEDExpanded = before }
+                ledExpandedBeforePlacement = nil
+            }
         }
         .onChange(of: showsMediaPanel) { _, shows in
             if !shows { mediaHasKeys = false }
@@ -170,10 +185,14 @@ struct LiveWorkspace: View {
                 VStack(spacing: 0) {
                     ServicePlanPanel(scrollToken: planScrollToken)
                         .frame(maxHeight: .infinity)
-                        .background(Palette.bgWindow)
+                        .railTray(fill: Palette.bgWindow)
                         .returnsToSlidesOnTap()
+                    Color.clear.frame(height: PaneDivider.gutterThickness)
                     LibraryFoldBar { isLibraryFolded = false }
+                        .railTray(fill: Palette.bgPanel, library: true)
                 }
+                .padding(LeftRailTray.inset)
+                .background(Palette.bgStage)
             } else {
                 splitRail(height: proxy.size.height)
             }
@@ -182,13 +201,13 @@ struct LiveWorkspace: View {
     }
 
     private func splitRail(height: CGFloat) -> some View {
-        let usable = max(0, height - 9)
+        let usable = max(0, height - PaneDivider.gutterThickness - LeftRailTray.inset * 2)
         let fraction = livePlanSplit ?? LivePaneSizes.clampPlanSplit(planSplit)
         let planHeight = (usable * fraction).rounded()
         return VStack(spacing: 0) {
             ServicePlanPanel(scrollToken: planScrollToken)
                 .frame(height: planHeight)
-                .background(Palette.bgWindow)
+                .railTray(fill: Palette.bgWindow)
                 .returnsToSlidesOnTap()
             PaneDivider(
                 horizontal: true,
@@ -207,7 +226,8 @@ struct LiveWorkspace: View {
                     planScrollToken &+= 1
                 },
                 measure: String(format: "Chương trình %lld%%", Int((fraction * 100).rounded())),
-                accessibilityLabel: "Chiều cao khung Chương trình")
+                accessibilityLabel: "Chiều cao khung Chương trình",
+                gutter: true)
             CompactLibrary(
                 hidesMedia: showsMediaPanel, ownsFindShortcut: !showsMediaPanel || showsStageBoard,
                 onFold: { isLibraryFolded = true }
@@ -217,8 +237,11 @@ struct LiveWorkspace: View {
                 }
             }
             .frame(maxHeight: .infinity)
+            .railTray(fill: Palette.bgPanel, library: true)
             .returnsToSlidesOnTap()
         }
+        .padding(LeftRailTray.inset)
+        .background(Palette.bgStage)
     }
 
     /// Chiều cao dải: đã kéo thì theo đó, chưa thì mặc định theo cỡ cửa sổ; phóng khung LED thì cao 60% cửa sổ.
@@ -287,9 +310,13 @@ struct LiveWorkspace: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             .animation(.easeInOut(duration: 0.18), value: showsStageBoard)
-            LiveCenterDrawer()
+            Color.clear.frame(height: LiveCenterDrawer.height)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Ngăn kéo vẽ ở lớp phủ để nhận nhóm nút khung Media gửi lên (Phuoc 2026-12-30); chỗ trống ở trên giữ chiều cao.
+        .overlayPreferenceValue(LiveDrawerToolsKey.self, alignment: .bottom) { tools in
+            LiveCenterDrawer(trailing: tools)
+        }
     }
 
     private func slidesAndMedia(sizes: PaneSizes, bucket: String) -> some View {
@@ -299,8 +326,11 @@ struct LiveWorkspace: View {
                 if showsMediaPanel {
                     let slidesWidth = LivePaneSizes.slidesWidth(split: sizes.split, width: width)
                     HStack(spacing: 0) {
+                        // Cắt phần thừa: hàng nút đầu khung lỡ rộng hơn khung cũng không vẽ lấn dưới khung Media
+                        // (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn": "Về đang chiếu" mất phím ⌃⌘L).
                         SlideStage(onEdit: onEdit)
                             .frame(width: slidesWidth)
+                            .clipped()
                             .overlay { SlideNumberBadge() }
                             .overlay(alignment: .top) { PaneKeyBar(active: !mediaKeysActive) }
                             .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = false })
@@ -314,6 +344,7 @@ struct LiveWorkspace: View {
                             accessibilityLabel: "Slides and media panel widths")
                         MediaPanel(hasKeys: mediaKeysActive) { showsMediaPanel = false }
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
                             .overlay(alignment: .top) { PaneKeyBar(active: mediaKeysActive) }
                             .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = true })
                     }
@@ -393,5 +424,31 @@ private struct PaneKeyBar: View {
             .animation(.easeOut(duration: 0.12), value: active)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// Hai khay của cột trái Trực tiếp (Phuoc chọn A 2026-12-30, mẫu `design/plan-library-split.html`): Chương trình và
+/// Thư viện mỗi khung một khay bo góc trên nền tối của cột, cách nhau khe kéo được. Viền khay Thư viện ngả tím
+/// (`Palette.sourceLibraryLine`) ở mép trên để liếc là biết khung nào.
+enum LeftRailTray {
+    static let inset: CGFloat = 3
+    static let radius: CGFloat = 8
+}
+
+extension View {
+    func railTray(fill: Color, library: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: LeftRailTray.radius, style: .continuous)
+        let edge: AnyShapeStyle =
+            library
+            ? AnyShapeStyle(
+                LinearGradient(
+                    stops: [
+                        .init(color: Palette.sourceLibraryLine, location: 0),
+                        .init(color: Palette.line, location: 0.08),
+                    ], startPoint: .top, endPoint: .bottom))
+            : AnyShapeStyle(Palette.line)
+        return background(fill)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(edge, lineWidth: 1).allowsHitTesting(false) }
     }
 }

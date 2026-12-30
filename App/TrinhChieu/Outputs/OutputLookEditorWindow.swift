@@ -155,8 +155,7 @@ struct OutputLookEditorWindow: View {
             }
         } message: {
             Text(
-                verbatim: "Cảnh vào thùng rác của thư viện, lấy lại được. "
-                    + String(localized: "Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này."))
+                "Cảnh vào thùng rác của thư viện, lấy lại được. Màn LED chuyển về \"Toàn màn\" nếu đang dùng cảnh này.")
         }
     }
 
@@ -195,12 +194,20 @@ struct OutputLookEditorWindow: View {
                 .help(Text("Nhân bản cảnh (⌘D khi chưa chọn vùng nào)"))
                 Spacer()
                 Button {
-                    confirmDelete = true
+                    guard let look else { return }
+                    if look.builtIn {
+                        // Cảnh dựng sẵn: ẩn khỏi danh sách, khôi phục được (Phuoc 2026-12-29).
+                        if LookDeletion.confirmRemoveBuiltIn(look, environment: environment) {
+                            select(onAirLookID(for: target))
+                        }
+                    } else {
+                        confirmDelete = true
+                    }
                 } label: {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                .disabled(look?.builtIn ?? true)
+                .disabled(look.map { !$0.builtIn || AppEnvironment.canRemoveBuiltIn($0) } != true)
                 .help(Text("Xoá cảnh"))
             }
             .padding(8)
@@ -1523,6 +1530,15 @@ extension OutputLookEditorWindow {
             .disabled(!(editor?.canRedo ?? false))
             .help(Text("Làm lại ⇧⌘Z"))
         }
+        // Menu Sửa (đề xuất 57): cùng ngăn với hai nút này.
+        .focusedSceneValue(
+            \.undoMenu,
+            UndoMenuTarget(
+                undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+                canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+            ) { redo in
+                if redo { self.redo() } else { undo() }
+            })
     }
 
     /// Dải bản nháp trên khung vẽ (mẫu `looks.html`: "Trên màn: …", "Bản nháp · n thay đổi").

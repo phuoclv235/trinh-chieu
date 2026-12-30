@@ -68,10 +68,11 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         String(
-                            localized:
-                                "Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ OSC. Phím menu "
-                        )
-                        + String(localized: "như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.")
+                            localized: """
+                                Bấm vào một phím để đổi, “+” để gán thêm phím, “Gán nút” để gán nút MIDI hay địa chỉ \
+                                OSC. Phím menu \
+                                như ⌘L, ⌘R giữ cố định; gán thêm phím cho chúng ở nhóm Trạng thái.
+                                """)
                 )
                 .font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -87,6 +88,12 @@ struct ShortcutsSettingsTab: View {
             takeRequest()
         }
         .onChange(of: environment.shortcutRequest) { _, _ in takeRequest() }
+        .onChange(of: environment.settingsImportRevision) { _, _ in
+            // E8: vừa nhập cấu hình: đọc lại bảng phím, bỏ lần ghi phím dở và nút hoàn tác của bảng cũ.
+            recorder.stop()
+            undo = nil
+            editor = KeyBindingEditor(environment.settings.value.keyBindings)
+        }
         .onDisappear {
             recorder.stop()
             cancelButtonCapture()
@@ -233,19 +240,37 @@ struct ShortcutsSettingsTab: View {
     }
 
     private func chordChip(_ chord: KeyChord, custom: Bool, dim: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(verbatim: chord.displayText)
-                .font(Typography.numberSmall)
-                .foregroundStyle(dim ? Palette.textDisabled : Palette.text)
-                .padding(.horizontal, 8)
-                .frame(height: 24)
-                .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(custom ? Palette.accentLine : Palette.lineStrong, lineWidth: 1))
+        // R13: phím bạn gán từ trước mà nay là phím menu (bảng cũ bỏ sót) vẫn chạy như trước; dải viền cam và lời
+        // gợi ý cho biết lệnh menu cùng phím không chạy bằng phím đó, bấm để đổi.
+        let menuTitle = custom ? ReservedChords.menu[chord] : nil
+        return Button(action: action) {
+            HStack(spacing: 4) {
+                if menuTitle != nil {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Palette.late)
+                }
+                Text(verbatim: chord.displayText)
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(dim ? Palette.textDisabled : Palette.text)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(
+                        menuTitle != nil ? Palette.late : (custom ? Palette.accentLine : Palette.lineStrong),
+                        lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .help(Text("Bấm để đổi phím"))
+        .help(
+            Text(
+                verbatim: menuTitle.map {
+                    UIText.s(
+                        "%@ cũng là phím của lệnh menu “%@”: bấm phím này chạy việc của dòng này, lệnh menu không chạy. Bấm để đổi phím.",
+                        chord.displayText, $0)
+                } ?? String(localized: "Bấm để đổi phím")))
     }
 
     private var recordingChip: some View {
@@ -342,9 +367,10 @@ struct ShortcutsSettingsTab: View {
             )
             : listening
                 ? UIText.s(
-                    "Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy ",
-                    "\(deviceText)")
-                    + String(localized: "việc nào. Esc huỷ.")
+                    """
+                    Nhấn một nút, phím đàn hay cần gạt trên bàn MIDI đang cắm%@. Lần nhấn này không chạy việc \
+                    nào. Esc huỷ.
+                    """, "\(deviceText)")
                 : String(
                     localized: "Hết 10 giây chưa nhấn nút. Bấm Gán nút để chờ lại, hoặc nhập địa chỉ OSC bên dưới.")
         return VStack(alignment: .leading, spacing: 0) {
@@ -417,6 +443,9 @@ struct ShortcutsSettingsTab: View {
             message = ShortcutMessage(rowID: target.rowID, kind: .buttonMove(trigger, target, from: other))
         case .rejected(let issue):
             message = ShortcutMessage(rowID: target.rowID, kind: .buttonRejected(issue, trigger))
+        case .confirmClicker:
+            // Chỉ phím bấm chuyển trang mới hỏi; nút MIDI, địa chỉ OSC không thay phím nên không tới đây.
+            message = nil
         }
     }
 
@@ -444,9 +473,12 @@ struct ShortcutsSettingsTab: View {
         }
     }
 
-    private func assign(_ chord: KeyChord, target: KeyRecorder.Target, confirmed: Bool) {
+    private func assign(
+        _ chord: KeyChord, target: KeyRecorder.Target, confirmed: Bool, clickerConfirmed: Bool = false
+    ) {
         let result = editor.assign(
-            chord, to: target.action, context: target.context, replacing: target.replacing, confirmed: confirmed)
+            chord, to: target.action, context: target.context, replacing: target.replacing, confirmed: confirmed,
+            clickerConfirmed: clickerConfirmed)
         switch result {
         case .assigned(let notes):
             save()
@@ -455,6 +487,8 @@ struct ShortcutsSettingsTab: View {
             message = ShortcutMessage(rowID: target.rowID, kind: .move(chord, target, from: other))
         case .rejected(let issue):
             message = ShortcutMessage(rowID: target.rowID, kind: .rejected(issue, chord))
+        case .confirmClicker:
+            message = ShortcutMessage(rowID: target.rowID, kind: .clickerReplace(chord, target))
         }
     }
 
@@ -526,9 +560,9 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         UIText.s(
-                            "%@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). ",
-                            "\(Self.buttonText(trigger))")
-                        + String(localized: "Chọn địa chỉ khác."))
+                            """
+                            %@ thuộc bảng địa chỉ cố định /trinhchieu/… (đã có việc riêng). Chọn địa chỉ khác.
+                            """, "\(Self.buttonText(trigger))"))
             } actions: {
                 EmptyView()
             }
@@ -537,12 +571,27 @@ struct ShortcutsSettingsTab: View {
                 Text(
                     verbatim:
                         UIText.s(
-                            "Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, ",
-                            "\(chord.displayText)")
-                        + String(localized: "PageDown). Vẫn gỡ?"))
+                            """
+                            Gỡ %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). Vẫn gỡ?
+                            """, "\(chord.displayText)"))
             } actions: {
                 Button("Giữ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
                 Button("Gỡ phím") { remove(chord, target: target, confirmed: true) }
+                    .buttonStyle(ControlButtonStyle(kind: .danger, small: true))
+            }
+        case .clickerReplace(let chord, let target):
+            let old = target.replacing?.displayText ?? ""
+            notice(icon: "exclamationmark.triangle", tint: Palette.late) {
+                Text(
+                    verbatim:
+                        UIText.s(
+                            """
+                            Đổi %@ thành %@ thì “Trang kế” không còn phím của bấm chuyển trang không dây (→, PageDown). \
+                            Vẫn đổi?
+                            """, old, "\(chord.displayText)"))
+            } actions: {
+                Button("Giữ") { self.message = nil }.buttonStyle(ControlButtonStyle(small: true))
+                Button("Đổi phím") { assign(chord, target: target, confirmed: false, clickerConfirmed: true) }
                     .buttonStyle(ControlButtonStyle(kind: .danger, small: true))
             }
         }
@@ -561,8 +610,8 @@ struct ShortcutsSettingsTab: View {
         switch issue {
         case .shadowsStageBoard(let stage):
             return UIText.s(
-                "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy ", "\(chord.displayText)", "\(chord.displayText)")
-                + UIText.s("“%@” thay vì việc này.", "\(title(stage))")
+                "Đã gán %@. Khi Bảng Sân khấu đang mở, phím %@ chạy “%@” thay vì việc này.", "\(chord.displayText)",
+                "\(chord.displayText)", "\(title(stage))")
         default:
             return UIText.s(
                 "Đã gán %@. Phím chữ không chạy khi con trỏ đang ở ô chữ (ô tìm, ô địa chỉ câu).",
@@ -624,6 +673,7 @@ struct ShortcutMessage: Equatable {
         case rejected(KeyBindingIssue, KeyChord)
         case note(KeyBindingIssue, KeyChord)
         case clicker(KeyChord, KeyRecorder.Target)
+        case clickerReplace(KeyChord, KeyRecorder.Target)
         case buttonAssigned(ControlTrigger)
         case buttonMove(ControlTrigger, ButtonTarget, from: ControlAction)
         case buttonRejected(KeyBindingIssue, ControlTrigger)
@@ -649,12 +699,13 @@ extension ShortcutsSettingsTab {
             let channel = midi.channel.map { UIText.s(" (kênh %@)", "\(Int($0) + 1)") } ?? ""
             let device = midi.device.map { UIText.s("bàn %@", "\($0)") } ?? String(localized: "bàn MIDI")
             return UIText.s(
-                "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn ", "\(buttonText(trigger))",
+                "Đã gán %@%@. Nút chỉ chạy khi %@ đang cắm; rút ra cắm lại vẫn giữ.", "\(buttonText(trigger))",
                 "\(channel)", "\(device)")
-                + String(localized: "giữ.")
         }
         return UIText.s(
-            "Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; ", "\(buttonText(trigger))")
-            + String(localized: "việc không an toàn cho remote sẽ bị bỏ.")
+            """
+            Đã gán địa chỉ OSC %@. Chạy khi Nhận lệnh OSC đang bật ở Cài đặt › Thiết bị; việc không an \
+            toàn cho remote sẽ bị bỏ.
+            """, "\(buttonText(trigger))")
     }
 }

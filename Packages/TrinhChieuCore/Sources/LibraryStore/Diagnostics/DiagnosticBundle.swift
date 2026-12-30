@@ -77,11 +77,14 @@ public struct DiagnosticBundleSources: Sendable {
     public var hostNames: [String]
     /// Lúc mở app lần này (khoảng "Buổi này").
     public var launchedAt: Date
+    /// Đọc nhật ký hệ thống của tiến trình này từ một lúc (`nhat-ky-he-thong.txt`, TR.9 PR 8); chạy ở nền, tự có trần
+    /// dòng và thời gian. `nil` (Linux, test) thì không có tệp.
+    public var systemLog: (@Sendable (Date) -> Data?)?
 
     public init(
         diagnosticsDirectory: URL, incidentLog: IncidentLog?, journal: EventJournalStore?, health: HealthLog?,
         machine: DiagnosticSummary.Machine, devices: Data? = nil, settings: Data? = nil, hostNames: [String] = [],
-        launchedAt: Date
+        launchedAt: Date, systemLog: (@Sendable (Date) -> Data?)? = nil
     ) {
         self.diagnosticsDirectory = diagnosticsDirectory
         self.incidentLog = incidentLog
@@ -92,6 +95,7 @@ public struct DiagnosticBundleSources: Sendable {
         self.settings = settings
         self.hostNames = hostNames
         self.launchedAt = launchedAt
+        self.systemLog = systemLog
     }
 }
 
@@ -143,6 +147,9 @@ public enum DiagnosticBundleBuilder {
             incidentData.append(0x0A)
         }
         add("incidents.jsonl", incidentData, "Nhật ký sự cố")
+        add(
+            "nhat-ky-he-thong.txt", sources.systemLog?(max(start, sources.launchedAt)),
+            "Nhật ký hệ thống của lần chạy này (chỉ dòng của app)")
         for file in attachments(in: sources.diagnosticsDirectory, since: start) {
             add(file.name, file.data, file.purpose)
         }
