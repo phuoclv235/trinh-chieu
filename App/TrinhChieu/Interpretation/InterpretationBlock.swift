@@ -1,5 +1,6 @@
 import AppKit
 import CoreModel
+import LiveCaption
 import SwiftUI
 
 /// Khối "Phiên dịch" ở cột phải màn Trực tiếp: bản gọn của mẫu `design/translation.js` (TP.1m, TP.4m) cho sự kiện
@@ -9,6 +10,8 @@ struct InterpretationBlock: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var controller
     @Environment(\.openWindow) private var openWindow
+    /// Tên thiết bị vào đang chọn, đọc một lần khi hiện bảng (đọc CoreAudio mỗi lần vẽ thì tốn).
+    @State private var sourceName = ""
 
     /// Đang nghỉ dịch thì chữ vàng cho dễ thấy.
     private var statusColor: Color {
@@ -21,6 +24,53 @@ struct InterpretationBlock: View {
             .padding(.vertical, 12)
             // Bối cảnh dịch đi theo chương trình đang mở: đổi chương trình là đổi bối cảnh, cả khi đang dịch.
             .task(id: environment.activePlan?.id) { controller.syncEventContext(environment) }
+            .task(id: controller.inputDeviceUID) { sourceName = Self.sourceName(uid: controller.inputDeviceUID) }
+    }
+
+    /// Tên nguồn tiếng cho hàng "Nguồn tiếng" (TP.4m): thiết bị đã chọn, không thì thiết bị vào của hệ thống.
+    private static func sourceName(uid: String?) -> String {
+        if let uid {
+            return AudioDevices.inputs().first { $0.uniqueID == uid }?.name
+                ?? UIText.s("%@ (đang không cắm)", "\(uid)")
+        }
+        if let id = AudioDevices.defaultInputID(), let name = AudioDevices.name(of: id) { return name }
+        return String(localized: "Theo hệ thống")
+    }
+
+    private var isListening: Bool { controller.isRunning || controller.listensOnly }
+
+    /// Hàng "Nguồn tiếng" của mẫu TP.1m/TP.4m: tên nguồn (cắt thì có chú giải), mức âm, đèn gửi tiếng.
+    private var sourceRow: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "mic").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                .accessibilityHidden(true)
+            (Text("Nguồn tiếng: ") + Text(verbatim: sourceName).foregroundStyle(Palette.text2).bold())
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(Text(verbatim: sourceName))
+            Spacer(minLength: 6)
+            InputLevelMeter(level: isListening ? controller.inputLevel : 0, segmentWidth: 4)
+            AudioSendIndicator(sending: controller.isSendingAudio, compact: false)
+        }
+    }
+
+    /// Chi phí dịch của lần Bật này (TP.4m mục 4); ẩn khi tắt hay chưa có lượt dịch nào.
+    @ViewBuilder private var costLine: some View {
+        if controller.isRunning, let cost = controller.sessionCostUSD {
+            Text(verbatim: Self.costText(cost))
+                .font(Typography.small)
+                .foregroundStyle(Palette.text3)
+                .help(
+                    Text("Tính theo token thật của bộ dịch Claude từ lúc Bật; chưa gồm phí nhận dạng tiếng nói Gemini"))
+        }
+    }
+
+    nonisolated static func costText(_ cost: Double) -> String {
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(2))
+        if cost < 0.01 { return UIText.s("Buổi này: dưới %@ USD tiền dịch", 0.01.formatted(style)) }
+        return UIText.s("Buổi này: khoảng %@ USD tiền dịch", cost.formatted(style))
     }
 
     /// Mở Thư viện › Nhật ký buổi nhóm ở buổi mới nhất, hộp Xuất chọn sẵn Bản chép (TA.3).
@@ -47,7 +97,18 @@ struct InterpretationBlock: View {
                 .buttonStyle(ControlButtonStyle(kind: controller.isRunning ? .standard : .primary, small: true))
                 .help(Text("Bật hoặc tắt phiên dịch (⌃⌥⌘I)"))
             }
+            sourceRow
+            if !isListening {
+                Text("Hệ thống không nghe và không gửi tiếng đi khi phiên dịch tắt.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ListenForSuggestionsToggle()
+            if controller.isRunning, !controller.recentLines.isEmpty {
+                RecentCaptionLines(lines: controller.recentLines)
+            }
+            costLine
             Picker(selection: direction) {
                 ForEach(InterpretationDirection.allCases) { direction in
                     Text(verbatim: direction.title).tag(direction)
@@ -143,6 +204,8 @@ struct InterpretationCompactBlock: View {
                 Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
                 Text("Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 0)
+                // Thu gọn thì đèn gửi tiếng chỉ còn chấm (TP.4m mục 5).
+                AudioSendIndicator(sending: controller.isSendingAudio, compact: true)
                 Button {
                     showsFull.toggle()
                 } label: {
@@ -311,6 +374,118 @@ struct ListenForSuggestionsToggle: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+}
+
+/// Đèn gửi tiếng (TP.4m mục 5, Phuoc duyệt 2026-12-02): chấm cam đất thở kèm chữ "Đang gửi" chỉ khi tiếng thật sự rời
+/// máy; mọi lúc khác là vòng rỗng "Không gửi". Bản gọn chỉ có chấm, chú giải khi rê chuột.
+struct AudioSendIndicator: View {
+    let sending: Bool
+    let compact: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Lamp(style: sending ? .breathing(Palette.accent) : .idle)
+            if !compact {
+                Text(verbatim: sending ? String(localized: "Đang gửi") : String(localized: "Không gửi"))
+                    .font(Typography.small)
+                    .foregroundStyle(sending ? Palette.accent : Palette.text3)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .help(Text(verbatim: tip))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: tip))
+    }
+
+    private var tip: String {
+        sending
+            ? String(localized: "Tiếng đang được gửi lên dịch vụ nhận dạng")
+            : String(localized: "Hệ thống không gửi tiếng đi")
+    }
+}
+
+/// Các dòng phụ đề gần nhất trong bảng Phiên dịch (mẫu TP.1m `tr__lines`), dòng cũ mờ hơn. Dòng đã chốt rồi được sửa
+/// (TP.4m mục 3): nền nháy một lần, nhãn "Đã sửa" kèm bút, tự mất sau 10 giây.
+struct RecentCaptionLines: View {
+    let lines: [CaptionRevisionTracker.Entry]
+
+    var body: some View {
+        // Chỉ vẽ lại đúng lúc một nhãn "Đã sửa" hết hạn, không chạy đồng hồ mỗi giây.
+        TimelineView(.explicit(lines.compactMap(\.labelExpiry))) { context in
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+                    RecentCaptionRow(
+                        line: line, isLatest: index == lines.count - 1,
+                        showsRevised: line.showsRevisedLabel(at: context.date))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Câu dịch gần nhất"))
+    }
+}
+
+private struct RecentCaptionRow: View {
+    let line: CaptionRevisionTracker.Entry
+    let isLatest: Bool
+    let showsRevised: Bool
+    @State private var flashing = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: line.language.rawValue.uppercased())
+                .font(Typography.numberSmall)
+                .foregroundStyle(Palette.text3)
+                .frame(width: 20, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: line.text)
+                    .font(Typography.caption)
+                    .foregroundStyle(isLatest ? Palette.text : Palette.text2)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if case .scripture(_, let reference) = line.origin, !reference.isEmpty {
+                    Label {
+                        Text(verbatim: reference)
+                    } icon: {
+                        Image(systemName: "book")
+                    }
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text3)
+                    .help(Text("Lấy nguyên văn từ bản dịch Kinh Thánh"))
+                }
+            }
+            Spacer(minLength: 4)
+            if showsRevised {
+                Label {
+                    Text("Đã sửa")
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+                .font(Typography.small)
+                .foregroundStyle(Palette.accent)
+                .fixedSize()
+                .help(Text("Dòng này đã lên màn rồi được sửa lại cho đúng"))
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
+        .background(
+            RoundedRectangle(cornerRadius: 4).fill(flashing ? Palette.accentSoft : Color.clear)
+        )
+        .onChange(of: line.flashCount) { _, _ in flash() }
+    }
+
+    /// Nháy nền một lần: sáng nhanh rồi mờ dần (tắt chuyển động thì chỉ đổi nền rồi trả lại).
+    private func flash() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) { flashing = true }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            withAnimation(reduceMotion ? nil : .easeIn(duration: 0.6)) { flashing = false }
         }
     }
 }
