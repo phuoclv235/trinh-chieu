@@ -58,7 +58,8 @@ struct LiveCenterDrawer: View {
 
     private func helpText(origin: BrowseOrigin?) -> String {
         guard let origin else { return String(localized: "Trang chiếu") }
-        return String(localized: "Trang chiếu") + " · " + origin.title(planPosition: environment.planPosition(of: origin))
+        let source = origin.title(planPosition: environment.planPosition(of: origin))
+        return String(localized: "Trang chiếu") + " · " + source
     }
 }
 
