@@ -650,6 +650,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** chưa rõ. Có thể do test (lần `tick` hay lần mở đường gửi chạy song song với `stop` mà test chỉ đợi `pause(0.03)`) hoặc lỗi thật của `LightingSession.stop`: một đường gửi đang mở dở lúc tắt không được đóng kèm gói kết thúc. Cần đọc `stop` và nơi mở đường gửi để phân biệt.
 - **Cách sửa:** chưa sửa. Khi gặp lại: ghi số chuỗi và hạt giống, chạy `swift test --package-path Packages/TrinhChieuCore --filter LightingSessionTests` lặp với hạt giống đó; nếu tái hiện thì sửa `stop` cho chờ mọi đường gửi đang mở xong rồi đóng, không nới test.
 - **Phòng:** PR không đụng phần đèn mà đỏ ở dấu hiệu này thì chạy lại một lượt và ghi thêm lần gặp vào đây; không cách ly test khi chưa rõ nguyên nhân.
+### CI-77. `NSEvent` đưa vào `MainActor.assumeIsolated`: NSEvent không Sendable
+
+- **Dấu hiệu:** `conformance of 'NSEvent' to 'Sendable' is unavailable`
+- **Lần gặp:** 1 (30/12, PR 643 `HorizontalWheelProbe` trong `App/TrinhChieu/Design/Components.swift`; lộ ở `check.sh --full` trên Mac Studio, Swift 6.4; Linux không build app).
+- **Nguyên nhân:** closure của `NSEvent.addLocalMonitorForEvents` gọi `MainActor.assumeIsolated { … event … }` và trả lại `NSEvent` từ trong đó; closure của `assumeIsolated` phải trả kiểu Sendable.
+- **Cách sửa:** lấy các số cần (delta, vị trí, `windowNumber`) ra một struct Sendable trước, trong `assumeIsolated` chỉ trả `Bool`, ngoài đó mới trả `nil` hay `event`.
+- **Phòng:** không cho `NSEvent`, `NSView`, `NSWindow` đi qua ranh giới `assumeIsolated` hay `Task`; mã App không kiểm được trên Linux (mục 3).
+- **Cùng PR, lỗi kèm:** `cannot access property 'observer' with a non-Sendable type '(any NSObjectProtocol)?' from nonisolated deinit` (`OverlayScrollerProbe`): token `addObserver(forName:…)` gỡ trong `deinit`. Sửa: đăng ký kiểu `addObserver(self, selector:…)` (tự gỡ), token event monitor gỡ ở `viewDidMoveToWindow`/`removeFromSuperview`; không đụng thuộc tính non-Sendable trong `deinit` của view.
 
 ## 5. Mẫu thêm mục mới
 

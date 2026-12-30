@@ -436,6 +436,7 @@ struct PTZControlSheet: View {
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
+            .wheelScrollsHorizontally()
         }
         .scrollIndicators(.automatic)
         .confirmingDelete(

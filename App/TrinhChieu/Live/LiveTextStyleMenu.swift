@@ -4,9 +4,12 @@ import SwiftUI
 /// Ô "Mẫu chữ khi chiếu" trên đầu khung xem trước Đầu ra chính (mẫu `design/theme-edit.html` trạng thái `live*`,
 /// Phuoc duyệt 2026-12-20): chọn một Mẫu chữ áp cho ô lời chính của mọi trang đang chiếu, để các bài trông đồng nhất,
 /// hoặc "Theo từng bài". Chỉ đổi cách hiện khi chiếu, không sửa bài; xem trước luôn giống LED.
+/// Cỡ nhãn của hai ô Mẫu chữ và Hiệu ứng ở đầu khung LED: đủ chữ, gọn (biểu tượng + tên), chỉ biểu tượng.
+enum LiveHeaderMenuFit { case full, compact, icon }
+
 struct LiveTextStyleMenu: View {
-    /// Nhãn gọn (biểu tượng + tên mẫu) cho khung LED hẹp.
-    var compact = false
+    /// Cỡ nhãn theo chỗ trống ở đầu khung LED.
+    var fit: LiveHeaderMenuFit = .full
     @Environment(AppEnvironment.self) private var environment
 
     private var templates: [TextTemplate] { environment.settings.value.textTemplates }
@@ -42,13 +45,17 @@ struct LiveTextStyleMenu: View {
                 Toggle(isOn: binding(\.scripture, choice)) { Text("Kinh Thánh") }
             }
         } label: {
-            if compact {
+            switch fit {
+            case .icon:
+                // Khung LED rất hẹp: chỉ biểu tượng, tên mẫu ở chú giải.
+                Image(systemName: "textformat").font(.system(size: 11, weight: .semibold))
+            case .compact:
                 // Khung LED hẹp (cửa sổ dưới 1700, Phuoc 2026-12-28 "Giao diện bị cắt"): biểu tượng chữ + tên mẫu.
                 HStack(spacing: 4) {
                     Image(systemName: "textformat").font(.system(size: 10, weight: .semibold))
                     Text(verbatim: compactLabel).font(Typography.caption).lineLimit(1)
                 }
-            } else {
+            case .full:
                 Text(verbatim: label)
                     .font(Typography.caption)
                     .lineLimit(1)
