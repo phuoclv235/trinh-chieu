@@ -710,6 +710,18 @@ struct LibraryFilterBar: View {
     @Binding var selection: LibraryFilter
 
     var body: some View {
+        // Cột trái hẹp (cửa sổ 1180, 1280) không đủ chỗ cho năm nút: cuộn ngang, chữ luôn đủ, không cắt "Tất…", "Hôm…"
+        // (chụp app thật 2026-12-30).
+        ScrollView(.horizontal) {
+            row
+        }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Lọc bài hát"))
+    }
+
+    private var row: some View {
         HStack(spacing: 4) {
             ForEach(LibraryFilter.allCases, id: \.self) { filter in
                 let selected = filter == selection
@@ -720,6 +732,7 @@ struct LibraryFilterBar: View {
                         .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
                         .foregroundStyle(selected ? Palette.text : Palette.text2)
                         .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 7)
                         .frame(height: 22)
                         .background(
@@ -735,10 +748,8 @@ struct LibraryFilterBar: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Lọc bài hát"))
+        .padding(.vertical, 1)
     }
 }
 
@@ -749,8 +760,15 @@ struct LibraryTabs: View {
     var tabs: [LibraryTab] = LibraryTab.allCases
     /// Tab có chấm báo (gợi ý câu mới ở tab Kinh Thánh).
     var dotted: Set<LibraryTab> = []
+    /// Hàng tab hẹp hơn ``narrowWidth`` (cột trái ở cửa sổ 1180, 1280): tab không chọn chỉ còn biểu tượng như khi có năm
+    /// tab, thay vì chữ bị cắt "Nội…", "Kinh…" (chụp app thật 2026-12-30).
+    @State private var isNarrow = false
+
+    /// Bề rộng đủ chữ cho bốn tab.
+    static let narrowWidth: CGFloat = 330
 
     var body: some View {
+        let showsAllTitles = tabs.count <= 4 && !isNarrow
         HStack(spacing: 0) {
             ForEach(tabs, id: \.self) { tab in
                 let selected = tab == selection
@@ -764,7 +782,7 @@ struct LibraryTabs: View {
                             .accessibilityHidden(true)
                         // Năm tab không đủ chỗ cho chữ ở cột 280 px (T1.26 mục 4.3): tab không chọn chỉ còn biểu
                         // tượng kèm chú giải.
-                        if selected || tabs.count <= 4 {
+                        if selected || showsAllTitles {
                             Text(tab.title)
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(selected ? Palette.text : Palette.text2)
@@ -775,7 +793,7 @@ struct LibraryTabs: View {
                                 .accessibilityLabel(Text("Có gợi ý câu mới"))
                         }
                     }
-                    .frame(maxWidth: selected || tabs.count <= 4 ? .infinity : 38, maxHeight: .infinity)
+                    .frame(maxWidth: selected || showsAllTitles ? .infinity : 38, maxHeight: .infinity)
                     .tabIndicatorAnchor(tab)
                     .contentShape(Rectangle())
                 }
@@ -786,6 +804,12 @@ struct LibraryTabs: View {
             }
         }
         .frame(height: 34)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width < Self.narrowWidth
+        } action: { narrow in
+            isNarrow = narrow
+        }
         .overlay(alignment: .bottom) { Hairline() }
         // Một vạch tím trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
         .slidingTabIndicator(selected: selection, color: Palette.sourceLibrary, inset: 10)

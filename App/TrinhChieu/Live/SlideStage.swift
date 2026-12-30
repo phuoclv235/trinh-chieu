@@ -157,6 +157,12 @@ struct SourceHeader: View {
     let liveIndex: Int?
     let onEdit: (UUID) -> Void
     @Environment(AppEnvironment.self) private var environment
+    /// Đầu khung hẹp hơn ``compactWidth``: nút phụ lùi về biểu tượng (chữ ở chú giải), công tắc bỏ chữ.
+    @State private var isCompact = false
+
+    /// Bề rộng đầu khung đủ cho tên bài, chip thứ tự hát và các nút có chữ (chụp app thật 2026-12-30: 1512 trở xuống
+    /// thiếu chỗ, 1920 đủ).
+    static let compactWidth: CGFloat = 820
 
     var body: some View {
         let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
@@ -182,15 +188,14 @@ struct SourceHeader: View {
                     .accessibilityLabel(Text(verbatim: meta(presentation)))
             }
             .frame(height: 26)
-            .frame(maxWidth: 420, alignment: .leading)
-            .fixedSize(horizontal: true, vertical: false)
-            .layoutPriority(1)
+            // Không `fixedSize`: tên bài nhận tối đa nửa phần còn lại sau các nút, dài thì cắt đuôi "…" chứ không đẩy
+            // cả hàng tràn hai bên làm mất đầu tên (chụp app thật 2026-12-30: 1280 chỉ còn "ột").
             if let presentation, presentation.kind == .song || !presentation.arrangements.isEmpty,
                 presentation.groups.count > 0, let target = environment.songOrderTarget(for: source)
             {
                 ArrangementControls(
                     presentation: presentation, source: source, target: target, liveIndex: liveIndex,
-                    showsLabel: false)
+                    showsLabel: false, compact: isCompact)
             } else {
                 Spacer(minLength: 0)
             }
@@ -205,18 +210,26 @@ struct SourceHeader: View {
                     // Nút không đổi nhãn khi sang bộ khác nên SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi
                     // xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547 bước 4). Đổi định danh theo bộ để dựng lại.
                     .id(presentationID)
-                    LyricFollowBadge(presentationID: presentationID)
-                    PageTimingStrip(presentationID: presentationID)
+                    LyricFollowBadge(presentationID: presentationID, compact: isCompact)
+                    PageTimingStrip(presentationID: presentationID, compact: isCompact)
                 }
-                RevealLiveButton()
+                RevealLiveButton(compact: isCompact)
             }
             .frame(height: 26)
             .fixedSize()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // Bề rộng luôn bằng khung (minWidth 0): hàng lỡ rộng hơn thì tràn sang phải và bị cắt ở mép khung, tên bài bên
+        // trái không bao giờ mất đầu.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .clipped()
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(Palette.bgPanel)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width < Self.compactWidth
+        } action: { compact in
+            isCompact = compact
+        }
         .contextMenu {
             if let presentationID {
                 Button {
@@ -270,6 +283,8 @@ private struct ArrangementControls: View {
     let liveIndex: Int?
     /// Nhãn "Thứ tự hát" đầu dải; đầu khung gọn tối đa (30/12) bỏ nhãn vì chip nằm ngay sau tên bài.
     var showsLabel = true
+    /// Đầu khung hẹp: công tắc Chiếu theo thứ tự chỉ còn núm gạt.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
     @State private var naming: ArrangementNaming?
 
@@ -306,7 +321,7 @@ private struct ArrangementControls: View {
                 SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
                 value: occurrences)
             orderMenu(editable: editable)
-            FollowSongOrderSwitch(isOn: target.follows) {
+            FollowSongOrderSwitch(isOn: target.follows, compact: compact) {
                 environment.setFollowsSongOrder(!target.follows, for: source)
             }
         }
@@ -427,6 +442,8 @@ private struct ArrangementControls: View {
 /// Công tắc "Chiếu theo thứ tự" (`⌃⌘O`): tắt thì lưới chỉ có trang gốc, bật thì nhân bản đoạn theo thứ tự hát.
 private struct FollowSongOrderSwitch: View {
     let isOn: Bool
+    /// Đầu khung hẹp: bỏ chữ, giữ núm gạt (chữ ở chú giải).
+    var compact = false
     let action: () -> Void
 
     var body: some View {
@@ -438,13 +455,15 @@ private struct FollowSongOrderSwitch: View {
                     .overlay(alignment: isOn ? .trailing : .leading) {
                         Circle().fill(isOn ? Color.white : Palette.text2).frame(width: 9, height: 9).padding(2)
                     }
-                Text("Chiếu theo thứ tự")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(isOn ? Palette.accent : Palette.text2)
-                    .lineLimit(1)
+                if !compact {
+                    Text("Chiếu theo thứ tự")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(isOn ? Palette.accent : Palette.text2)
+                        .lineLimit(1)
+                }
             }
             .padding(.leading, 5)
-            .padding(.trailing, 9)
+            .padding(.trailing, compact ? 5 : 9)
             .frame(height: 24)
             .overlay(Capsule().strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1))
             .contentShape(Capsule())
@@ -843,6 +862,9 @@ private struct GridFooter: View {
 /// hiện khi có gì đang chiếu; viền và chữ cam đất khi đang xem chỗ khác, mờ khi đã đúng chỗ (bấm vẫn được: khung
 /// Media sang lớp media kế).
 struct RevealLiveButton: View {
+    /// Chỗ đặt nút tự biết mình hẹp (đầu khung Trang chiếu đo bề rộng): chỉ biểu tượng. `ViewThatFits` bên dưới không
+    /// dùng được khi hàng cha `fixedSize`, vì khi đó nó luôn chọn bản đầy đủ.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -853,10 +875,16 @@ struct RevealLiveButton: View {
             let keyNote = key.map { " (\($0))" } ?? ""
             // Khung Trang chiếu hẹp (cửa sổ 1180, khung Media mở cạnh): bỏ ô phím rồi bỏ chữ, giữ biểu tượng, để hàng
             // nút không đẩy cả khung lấn sang khung Media (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
-            ViewThatFits(in: .horizontal) {
-                button(away: away, title: true, key: key)
-                button(away: away, title: true, key: nil)
-                button(away: away, title: false, key: nil)
+            Group {
+                if compact {
+                    button(away: away, title: false, key: nil)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        button(away: away, title: true, key: key)
+                        button(away: away, title: true, key: nil)
+                        button(away: away, title: false, key: nil)
+                    }
+                }
             }
             .help(
                 Text(

@@ -53,6 +53,8 @@ enum PageTimingStripState: Equatable {
 /// Dải nhỏ cuối thanh trên lưới: "Theo nhịp" / "Tự chuyển theo nhịp" / "Đã dừng nhịp… Theo lại nhịp".
 struct PageTimingStrip: View {
     let presentationID: UUID
+    /// Đầu khung hẹp: nút "Theo nhịp" chỉ còn biểu tượng, câu trạng thái dài về biểu tượng có chú giải.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -65,10 +67,15 @@ struct PageTimingStrip: View {
                 Button {
                     environment.send(.setPageTiming(trackID: trackID))
                 } label: {
-                    Label {
-                        Text("Theo nhịp")
-                    } icon: {
+                    if compact {
                         Image(systemName: "metronome")
+                            .accessibilityLabel(Text("Theo nhịp"))
+                    } else {
+                        Label {
+                            Text("Theo nhịp")
+                        } icon: {
+                            Image(systemName: "metronome")
+                        }
                     }
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
@@ -83,10 +90,12 @@ struct PageTimingStrip: View {
             case .following:
                 HStack(spacing: 6) {
                     Image(systemName: "clock").font(.system(size: 11)).foregroundStyle(Palette.accent)
-                    Text("Tự chuyển theo nhịp")
-                        .font(Typography.caption)
-                        .foregroundStyle(Palette.text2)
-                        .fixedSize()
+                    if !compact {
+                        Text("Tự chuyển theo nhịp")
+                            .font(Typography.caption)
+                            .foregroundStyle(Palette.text2)
+                            .fixedSize()
+                    }
                     UpcomingPageBar()
                     IconButton(systemImage: "pause.fill", label: "Dừng nhịp", small: true) {
                         environment.send(.setPageTiming(trackID: nil))
@@ -97,10 +106,12 @@ struct PageTimingStrip: View {
             case .paused:
                 HStack(spacing: 6) {
                     Image(systemName: "pause.circle").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                    Text("Đã dừng nhịp vì bạn bấm tay")
-                        .font(Typography.caption)
-                        .foregroundStyle(Palette.text3)
-                        .fixedSize()
+                    if !compact {
+                        Text("Đã dừng nhịp vì bạn bấm tay")
+                            .font(Typography.caption)
+                            .foregroundStyle(Palette.text3)
+                            .fixedSize()
+                    }
                     Button {
                         environment.send(.resumePageTiming)
                     } label: {
@@ -111,10 +122,18 @@ struct PageTimingStrip: View {
                     .help(Text("Theo lại nhịp đã ghi từ vị trí bản nhạc (⌥N)"))
                 }
             case .stale:
-                Text("Nhịp cũ: nhiều trang đã đổi, cần ghi lại")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .fixedSize()
+                if compact {
+                    Image(systemName: "metronome")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Palette.text3)
+                        .help(Text("Nhịp cũ: nhiều trang đã đổi, cần ghi lại"))
+                        .accessibilityLabel(Text("Nhịp cũ: nhiều trang đã đổi, cần ghi lại"))
+                } else {
+                    Text("Nhịp cũ: nhiều trang đã đổi, cần ghi lại")
+                        .font(Typography.caption)
+                        .foregroundStyle(Palette.text3)
+                        .fixedSize()
+                }
             }
         }
     }
