@@ -36,12 +36,16 @@ private struct ControlButtonBody: View {
             .padding(.horizontal, small ? 8 : 12)
             .frame(height: height ?? (small ? Metrics.controlHeightSmall : Metrics.controlHeight))
             .foregroundStyle(foreground)
+            // Nút tô màu (cam, đỏ): ô phím bên trong lấy màu chữ của nút thay vì xám `text3`, không chìm vào nền.
+            .environment(\.keyCapInk, hasFill && isEnabled ? foreground : nil)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(background))
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
             .brightness(isHovered && (kind == .primary || kind == .danger) ? 0.04 : 0)
             .onHover { isHovered = $0 }
     }
+
+    private var hasFill: Bool { kind == .primary || kind == .danger }
 
     private var foreground: Color {
         guard isEnabled else { return Palette.textDisabled }
@@ -117,20 +121,29 @@ struct IconButton: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Màu chữ của nút tô màu chứa `KeyCap` (`ControlButtonStyle` .primary/.danger); `nil` ở nền thường.
+    @Entry var keyCapInk: Color?
+}
+
 /// Phím tắt hiển thị (`.kbd`): chữ số đều cột, viền mảnh.
+/// Trong nút tô màu thì theo màu chữ của nút, độ đậm 82% (`.btn--primary .kbd` của `design/ui.css`):
+/// xám `text3` trên nền cam chỉ đạt ~1,5:1 nên chữ "Space" của nút Kế tiếp bị chìm (Phuoc 30/12).
 struct KeyCap: View {
     let keys: String
     var bare = false
+    @Environment(\.keyCapInk) private var ink
 
     var body: some View {
         Text(verbatim: keys)
             .font(Typography.numberSmall)
-            .foregroundStyle(Palette.text3)
+            .foregroundStyle(ink.map { $0.opacity(0.82) } ?? Palette.text3)
             .padding(.horizontal, bare ? 0 : 5)
             .frame(minWidth: bare ? 0 : 18, minHeight: 18)
             .overlay {
                 if !bare {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(ink.map { $0.opacity(0.45) } ?? Palette.lineStrong, lineWidth: 1)
                 }
             }
             .accessibilityHidden(true)

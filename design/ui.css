@@ -93,7 +93,7 @@ svg.i--xl { width: 28px; height: 28px; stroke-width: 1.25; }
 .btn .kbd { margin-left: auto; }
 .btn--primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); }
 .btn--primary:hover { background: var(--accent-fill); border-color: var(--accent-fill); filter: brightness(1.08); }
-.btn--primary .kbd { color: inherit; border-color: currentColor; opacity: 0.7; }
+.btn--primary .kbd { color: inherit; border-color: currentColor; opacity: 0.82; }
 .btn--danger { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-danger); }
 .btn--danger:hover { background: var(--danger-fill); border-color: var(--danger-fill); filter: brightness(1.08); }
 .btn--quiet { background: transparent; border-color: transparent; color: var(--text-2); font-weight: var(--fw-medium); }
