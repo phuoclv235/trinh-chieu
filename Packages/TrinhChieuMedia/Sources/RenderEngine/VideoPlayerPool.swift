@@ -650,9 +650,10 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     }
 
     /// Bản phát của `url` với rãnh tiếng dời `milliseconds` (``AudioOffsetPlan``); giờ của bản phát là giờ của hình.
-    /// `nil` khi không cần hay không dựng được (không có hình, không có tiếng, đọc lỗi).
-    @MainActor
-    static func audioOffsetItem(url: URL, milliseconds: Int) async -> AVPlayerItem? {
+    /// `nil` khi không cần hay không dựng được (không có hình, không có tiếng, đọc lỗi). Chạy ngoài luồng chính
+    /// (`nonisolated`): rãnh `AVAssetTrack` không Sendable nên phải nạp và dùng cùng một nơi, rồi trao item cho bên gọi
+    /// bằng `sending` (CI-72: Xcode 16.4 báo lỗi khi nạp rãnh trong hàm `@MainActor`).
+    nonisolated static func audioOffsetItem(url: URL, milliseconds: Int) async -> sending AVPlayerItem? {
         let asset = AVURLAsset(url: url)
         guard let videoTrack = try? await asset.loadTracks(withMediaType: .video).first,
             let audioTracks = try? await asset.loadTracks(withMediaType: .audio), !audioTracks.isEmpty,

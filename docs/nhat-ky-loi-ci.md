@@ -25,7 +25,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
-| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
+| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
 | Job core quá 20 phút (17/12, sau thống kê) | 4 | CI-34 |
 | Bản đồ mã khớp với mã | 1 | CI-25 |
@@ -607,6 +607,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** chạy cả bộ dưới TSan trên container (30/12) thì tải CPU chỉ khoảng 1 trên 4 nhân. `gdb` chụp ngăn xếp cho thấy cả 4 luồng của bể async đứng ở `swift::threading_impl::once_slow` (khoá futex) trong `swift_getTupleTypeMetadata`. Dưới TSan, runtime Swift trên Linux không bao giờ đánh dấu `swift_once` là xong cho đường nhanh, nên lần gọi nào cũng phải lấy khoá. Bản debug không chuyên biệt hoá hàm generic, nên mỗi vòng `Dictionary`, `map` hay `Range` đều tra metadata tuple và lấy cùng một khoá; mọi luồng phải xếp hàng sau test đang chạy vòng lặp nóng. Thủ phạm lớn nhất là bộ thử ngẫu nhiên "Phát Cảnh đèn" (`LightingPlaybackTests.fuzz`, 150 chuỗi × 200 lệnh, mỗi khung dựng một máy đèn mới). Chạy riêng dưới TSan nó mất 632 giây, ở bản debug thường 145 giây, và nó có mặt trong mọi lần chụp ngăn xếp. Lỗi nằm ở test: app chỉ dựng lại máy đèn khi cảnh đổi, và mã máy đèn không đổi từ 16/12.
 - **Cách sửa:** bộ thử đó theo `TRINHCHIEU_FUZZ_LIMIT` như các bộ thử khác: dưới TSan chạy 5×N chuỗi (10 chuỗi với N = 2). Chạy cả bộ dưới TSan trên container sau khi sửa: 4.259 test đạt trong 1.392 giây (lúc đó máy còn đang build song song), trước khi sửa thì chưa xong sau 32 phút. Hạn job giữ 40 phút.
 - **Phòng:** bộ thử ngẫu nhiên hay vòng lặp nặng mới trong test phải đọc `TRINHCHIEU_FUZZ_LIMIT` và chạy ít đi dưới TSan. Muốn biết test nào đang giữ khoá: chạy `swift test --sanitize=thread` rồi `gdb -p <pid> -batch -ex "thread apply all bt 40"` và đếm tên test trong ngăn xếp. Sau khi sửa, cách này còn thấy `DraftStabilizerRobustness.longUtteranceKeepsCommitting`, `NodeFarBudgetTests` và `CaptureSupervisorTests.fuzz`, nên xem tiếp nếu job lại gần 40 phút. Hướng gốc đã thử: build TSan có tối ưu (`swift test -c release -Xswiftc -enable-testing --sanitize=thread`) chạy test trong 192 giây thay vì 1.392 giây, nhưng build mất 15 phút thay vì 6, ba test hẹn giờ đỏ và TSan báo 6 cảnh báo ở `RecordingTransport` của test đèn. Chưa đổi job sang cách này; cần xem riêng các cảnh báo đó trước.
+
+### CI-72. Nạp rãnh AVFoundation trong hàm `@MainActor`: Xcode mới đạt, Xcode 16.4 của GitHub báo kết quả không Sendable
+
+- **Dấu hiệu:** `non-sendable result type '\[AVAssetTrack\]' cannot be sent from nonisolated context`
+- **Lần gặp:** 1 (30/12, PR 608 `VideoPlayerPool.audioOffsetItem`, lộ ở job macos của main sau khi merge; `check.sh --full` trên Mac Studio đạt vì Xcode mới hơn).
+- **Nguyên nhân:** `asset.loadTracks(withMediaType:)` là hàm async nonisolated trả `[AVAssetTrack]` (không Sendable). Gọi từ hàm `@MainActor` thì kết quả phải qua ranh giới cách ly; Swift 6.1 (Xcode 16.4) chặn, trình biên dịch mới hơn chấp nhận.
+- **Cách sửa:** hàm dựng bản phát bỏ `@MainActor`, khai `nonisolated static func … async -> sending AVPlayerItem?`: nạp rãnh, dựng `AVMutableComposition` và `AVPlayerItem` trong cùng hàm, trao item cho bên gọi trên main bằng `sending`.
+- **Phòng:** mã gọi `load`/`loadTracks` của AVFoundation để ở hàm nonisolated, không đặt trong `@MainActor`. Mac Studio chạy Xcode mới hơn runner GitHub, nên PR đụng async AVFoundation phải chờ cả job macos của GitHub biên dịch được, không chỉ `check.sh --full` local.
 
 ## 5. Mẫu thêm mục mới
 
