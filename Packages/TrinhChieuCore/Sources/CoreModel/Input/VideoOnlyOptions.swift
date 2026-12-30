@@ -46,7 +46,8 @@ public struct VideoOnlyOptions: Sendable, Hashable, Codable {
         func flag(_ key: CodingKeys, _ fallback: Bool) -> Bool {
             ((try? container.decodeIfPresent(Bool.self, forKey: key)) ?? nil) ?? fallback
         }
-        let atEnd = ((try? container.decodeIfPresent(String.self, forKey: .atEnd)) ?? nil).flatMap(AtEnd.init(rawValue:))
+        let atEnd = ((try? container.decodeIfPresent(String.self, forKey: .atEnd)) ?? nil).flatMap(
+            AtEnd.init(rawValue:))
         self.init(
             start: int(.start) ?? 0, stopEarly: int(.stopEarly) ?? Self.defaultStopEarly,
             atEnd: atEnd ?? .holdLastFrame, autoplayOnAir: flag(.autoplayOnAir, true),

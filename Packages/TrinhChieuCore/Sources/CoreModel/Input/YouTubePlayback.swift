@@ -308,7 +308,7 @@ public struct YouTubePlayback: Sendable, Equatable {
 
     /// `m:ss` hay `h:mm:ss`.
     public static func clock(_ seconds: Double) -> String {
-        let total = seconds.isFinite ? max(Int(seconds.rounded(.down)), 0) : 0
+        let total = seconds.isFinite ? max(Int(saturating: seconds.rounded(.down)), 0) : 0
         let hours = total / 3_600
         let minutes = (total % 3_600) / 60
         let secs = total % 60

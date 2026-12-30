@@ -120,7 +120,8 @@ struct YouTubeVideoOnlyTests {
     @Test("Trang trình phát: tham số chính thức, mã video đã kiểm, lệnh chỉ là hàm cố định")
     func playerPage() {
         let html = YouTubePlayerPage.html(videoID: id, start: 12)
-        for part in ["controls:0", "fs:0", "disablekb:1", "iv_load_policy:3", "rel:0", "start:12", "autoplay:0",
+        for part in [
+            "controls:0", "fs:0", "disablekb:1", "iv_load_policy:3", "rel:0", "start:12", "autoplay:0",
             "https://www.youtube.com/iframe_api", "var id='\(id)'", YouTubePlayerPage.bridgeName,
         ] {
             #expect(html.contains(part), "\(part)")

@@ -95,6 +95,7 @@ public struct YouTubeLink: Sendable, Hashable {
 
     /// Địa chỉ trang xem thường (dùng khi lùi ở TH.2 mục 6).
     public var watchURL: String {
-        start > 0 ? "https://www.youtube.com/watch?v=\(videoID)&t=\(start)s" : "https://www.youtube.com/watch?v=\(videoID)"
+        start > 0
+            ? "https://www.youtube.com/watch?v=\(videoID)&t=\(start)s" : "https://www.youtube.com/watch?v=\(videoID)"
     }
 }

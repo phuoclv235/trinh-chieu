@@ -16,7 +16,10 @@ let videoID = arg("--video") ?? "M7lc1UVf-VE"
 let outDir = URL(fileURLWithPath: arg("--out") ?? "/tmp/youtube-probe", isDirectory: true)
 try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
-struct Mode { let name: String; let base: URL? }
+struct Mode {
+    let name: String
+    let base: URL?
+}
 let allModes = [
     Mode(name: "none", base: nil),
     Mode(name: "github", base: URL(string: "https://phuoclv235.github.io/trinh-chieu/player/")),
@@ -82,8 +85,9 @@ final class Run: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         let controller = WKUserContentController()
         config.userContentController = controller
         web = WKWebView(frame: NSRect(x: 0, y: 0, width: 960, height: 540), configuration: config)
-        window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 960, height: 540), styleMask: [.titled],
-                          backing: .buffered, defer: false)
+        window = NSWindow(
+            contentRect: NSRect(x: 80, y: 80, width: 960, height: 540), styleMask: [.titled],
+            backing: .buffered, defer: false)
         super.init()
         controller.add(self, name: "probe")
         web.navigationDelegate = self
@@ -123,8 +127,9 @@ final class Run: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     func snap(_ name: String) async {
         let cfg = WKSnapshotConfiguration()
         if let image = try? await web.takeSnapshot(configuration: cfg),
-           let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-           let png = rep.representation(using: .png, properties: [:]) {
+            let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+            let png = rep.representation(using: .png, properties: [:])
+        {
             let url = outDir.appendingPathComponent("\(mode.name)-\(name).png")
             try? png.write(to: url)
             note(["k": "snap", "file": url.path])
@@ -143,7 +148,8 @@ final class Run: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         if !playing {
             await snap("fail")
             note(["k": "result", "ok": false, "ready": ready, "error": errorCode ?? -1])
-            finish(); return
+            finish()
+            return
         }
         await wait(6)
         await snap("playing")
@@ -155,10 +161,14 @@ final class Run: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         await snap("paused")
         let duration = (await js("tc.dur()") as? Double) ?? 0
         if duration > 40 {
-            _ = await js("tc.seek(\(duration - 18))"); _ = await js("tc.play()")
-            await wait(6); await snap("end-18s-plus6")
-            await wait(9); await snap("end-3s")
-            await wait(6); await snap("ended")
+            _ = await js("tc.seek(\(duration - 18))")
+            _ = await js("tc.play()")
+            await wait(6)
+            await snap("end-18s-plus6")
+            await wait(9)
+            await snap("end-3s")
+            await wait(6)
+            await snap("ended")
         }
         note(["k": "result", "ok": true, "duration": duration])
         finish()
@@ -182,9 +192,11 @@ final class Driver {
     func next() {
         guard index < modes.count else {
             print("Xong. Kết quả ở \(outDir.path)")
-            NSApp.terminate(nil); return
+            NSApp.terminate(nil)
+            return
         }
-        let mode = modes[index]; index += 1
+        let mode = modes[index]
+        index += 1
         current = Run(mode: mode) { [weak self] in self?.next() }
         current?.start()
     }

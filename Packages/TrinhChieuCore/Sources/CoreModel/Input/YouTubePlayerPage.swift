@@ -38,12 +38,12 @@ public enum YouTubePlayerPage {
             <script>
             (function(){
             var bridge=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.\(bridgeName);
-            function post(o){try{if(bridge)bridge.postMessage(o)}catch(e){}}
+            function post(o){try{if(bridge)bridge.postMessage(o)}catch(e){}} // im-lang: cầu đã đóng khi trang tắt, không còn ai nhận
             var id='\(id)';if(!id){post({k:'error',code:2});return}
             var player=null,timer=null;
             function num(v){v=Number(v);return isFinite(v)?v:0}
             function tick(){if(!player)return;post({k:'time',t:num(player.getCurrentTime()),dur:num(player.getDuration())})}
-            function captionsOff(){try{player.unloadModule('captions')}catch(e){}try{player.setOption('captions','track',{})}catch(e){}}
+            function captionsOff(){try{player.unloadModule('captions')}catch(e){}try{player.setOption('captions','track',{})}catch(e){}} // im-lang: lệnh không công bố, YouTube bỏ thì phụ đề vẫn tắt theo mặc định
             window.onYouTubeIframeAPIReady=function(){
               var vars={\(vars),origin:location.origin};
               player=new YT.Player('p',{videoId:id,width:'100%',height:'100%',playerVars:vars,events:{
