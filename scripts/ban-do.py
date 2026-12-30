@@ -44,6 +44,7 @@ WHOLE_MODULES = [
     "Tools/zoom-probe",
     "Tools/channel-probe",
     "Tools/web-probe",
+    "Tools/youtube-probe",
     "Packages/Vendor/Syphon",
 ]
 # Mã chép nguyên từ bên ngoài (không sửa tay, có kịch bản cập nhật): không liệt kê từng tệp trong bản đồ.

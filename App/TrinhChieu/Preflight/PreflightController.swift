@@ -232,7 +232,7 @@ enum MachineFactsReader {
         facts.needsScreenCapture =
             environment.settings.value.zoomSource.windowTitle != nil
             || !environment.captureSources.list.sources.isEmpty
-        facts.hasScreenCapturePermission = CGPreflightScreenCaptureAccess()
+        facts.hasScreenCapturePermission = ScreenCaptureAccess.isGranted
         facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         facts.isOnBattery = isOnBattery()
         let shared = environment.sharedOutputs.statuses.values
@@ -277,6 +277,10 @@ enum MachineFactsReader {
         }
         if facts.interpretationInUse {
             facts.isOnline = await isOnline()
+        }
+        // Quyền vừa bật lúc app đang chạy: preflight của macOS còn trả "chưa có" tới khi mở lại app (Phuoc 30/12).
+        if facts.needsScreenCapture && !facts.hasScreenCapturePermission {
+            facts.hasScreenCapturePermission = await ScreenCaptureAccess.confirm(userInitiated: true)
         }
         if let libraryRoot {
             // Hỏi ổ ở hàng đợi nền có hạn: ổ NAS treo không giữ phép kiểm mãi (dò lỗi 25/12, R4).

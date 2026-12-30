@@ -1115,7 +1115,10 @@ private struct ZoomReceiveFrame: View {
                         .lineLimit(2)
                     if !zoom.isReady {
                         Button {
-                            zoom.isPresentingSetup = true
+                            Task {
+                                await zoom.refreshPermission(userInitiated: true)
+                                zoom.isPresentingSetup = true
+                            }
                         } label: {
                             Text(
                                 verbatim: needsPermission

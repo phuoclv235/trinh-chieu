@@ -29,11 +29,13 @@ public struct WebPageRef: Sendable, Hashable, Codable {
     public var keepAlive: Bool
     /// "Tải lại mỗi lần lên màn" (bảng điểm cần số mới).
     public var reloadOnAir: Bool
+    /// "Chỉ video" (TH.2): có khi địa chỉ là video YouTube và người điều khiển để bật. `nil` thì mở trang như thường.
+    public var videoOnly: VideoOnlyOptions?
 
     public init(
         url: String, viewport: PixelSize = WebPageRef.defaultViewport, pageZoom: Double = 1,
         transparentBackground: Bool = false, customCSS: String = "", muted: Bool = false, keepAlive: Bool = false,
-        reloadOnAir: Bool = false
+        reloadOnAir: Bool = false, videoOnly: VideoOnlyOptions? = nil
     ) {
         self.url = String(url.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxURLLength))
         let side = { (value: Double) -> Double in
@@ -50,6 +52,12 @@ public struct WebPageRef: Sendable, Hashable, Codable {
         self.muted = muted
         self.keepAlive = keepAlive
         self.reloadOnAir = reloadOnAir
+        self.videoOnly = videoOnly
+    }
+
+    /// Link YouTube khi nguồn đang ở chế độ Chỉ video và địa chỉ đúng là video YouTube; `nil` thì mở trang như thường.
+    public var videoOnlyLink: YouTubeLink? {
+        videoOnly == nil ? nil : YouTubeLink.parse(url)
     }
 
     /// Tên máy chủ của địa chỉ, để hiện ở thẻ và ghi nhật ký (không bao giờ ghi phần sau `?`).
@@ -58,7 +66,7 @@ public struct WebPageRef: Sendable, Hashable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case url, viewport, pageZoom, transparentBackground, customCSS, muted, keepAlive, reloadOnAir
+        case url, viewport, pageZoom, transparentBackground, customCSS, muted, keepAlive, reloadOnAir, videoOnly
     }
 
     public init(from decoder: any Decoder) throws {
@@ -73,7 +81,8 @@ public struct WebPageRef: Sendable, Hashable, Codable {
             pageZoom: ((try? container.decodeIfPresent(Double.self, forKey: .pageZoom)) ?? nil) ?? 1,
             transparentBackground: flag(.transparentBackground),
             customCSS: ((try? container.decodeIfPresent(String.self, forKey: .customCSS)) ?? nil) ?? "",
-            muted: flag(.muted), keepAlive: flag(.keepAlive), reloadOnAir: flag(.reloadOnAir))
+            muted: flag(.muted), keepAlive: flag(.keepAlive), reloadOnAir: flag(.reloadOnAir),
+            videoOnly: (try? container.decodeIfPresent(VideoOnlyOptions.self, forKey: .videoOnly)) ?? nil)
     }
 
     /// Chỉ ghi trường khác mặc định, để cài đặt gọn.
@@ -87,6 +96,7 @@ public struct WebPageRef: Sendable, Hashable, Codable {
         if muted { try container.encode(true, forKey: .muted) }
         if keepAlive { try container.encode(true, forKey: .keepAlive) }
         if reloadOnAir { try container.encode(true, forKey: .reloadOnAir) }
+        if let videoOnly { try container.encode(videoOnly, forKey: .videoOnly) }
     }
 }
 
