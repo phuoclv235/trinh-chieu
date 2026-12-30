@@ -1081,7 +1081,7 @@ struct MediaPanel: View {
 }
 
 /// Bốn ngăn ở đầu khung Media (mẫu `design/ui-fix-0926.html`, Phuoc duyệt 2026-12-20): chữ phẳng, không số, không
-/// hộp phím; ngăn đang mở chữ cam + gạch chân cam 2 điểm; chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
+/// hộp phím; ngăn đang mở chữ sáng, vạch xám trượt dưới ngăn (`slidingTabIndicator`); chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
 /// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
 /// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
