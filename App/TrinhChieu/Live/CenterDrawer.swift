@@ -67,7 +67,6 @@ struct LiveCenterDrawer: View {
         .frame(height: Self.height)
         .frame(maxWidth: .infinity)
         .background(Palette.bgPanel)
-        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
     /// `tint`: màu vạch trên ngăn đang mở theo nguồn (cam Chương trình, tím Thư viện, hồng Bảng Zoom). `source`: chấm

@@ -752,10 +752,7 @@ struct LibraryTabs: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
-                if index > 0 {
-                    Rectangle().fill(Palette.line).frame(width: 1)
-                }
+            ForEach(tabs, id: \.self) { tab in
                 let selected = tab == selection
                 Button {
                     selection = tab
@@ -779,11 +776,7 @@ struct LibraryTabs: View {
                         }
                     }
                     .frame(maxWidth: selected || tabs.count <= 4 ? .infinity : 38, maxHeight: .infinity)
-                    .overlay(alignment: .bottom) {
-                        if selected {
-                            Rectangle().fill(Palette.sourceLibrary).frame(height: 2)
-                        }
-                    }
+                    .tabIndicatorAnchor(tab)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -794,6 +787,8 @@ struct LibraryTabs: View {
         }
         .frame(height: 34)
         .overlay(alignment: .bottom) { Hairline() }
+        // Một vạch tím trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
+        .slidingTabIndicator(selected: selection, color: Palette.sourceLibrary, inset: 10)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Library type"))
     }

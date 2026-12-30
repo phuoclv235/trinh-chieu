@@ -383,3 +383,95 @@ struct PaneKeyDot: View {
             .accessibilityHidden(true)
     }
 }
+
+// MARK: - Vạch tab trượt
+
+/// Khung từng tab gửi lên hàng tab (`tabIndicatorAnchor`), để `slidingTabIndicator` vẽ một vạch duy nhất trượt giữa
+/// các tab thay cho vạch riêng của từng tab.
+struct TabAnchorKey: PreferenceKey {
+    static var defaultValue: [AnyHashable: Anchor<CGRect>] { [:] }
+
+    static func reduce(value: inout [AnyHashable: Anchor<CGRect>], nextValue: () -> [AnyHashable: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+extension View {
+    /// Đánh dấu một tab cho vạch trượt của hàng tab chứa nó.
+    func tabIndicatorAnchor<ID: Hashable>(_ id: ID) -> some View {
+        let key = AnyHashable(id)
+        return anchorPreference(key: TabAnchorKey.self, value: .bounds) { [key: $0] }
+    }
+
+    /// Vạch gạch chân dày `thickness` ở đáy tab đang chọn, trượt "kéo giãn" sang tab mới như Slate (cạnh đi trước
+    /// 230 ms, cạnh theo sau 430 ms; mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30). `inset` thụt hai đầu vạch.
+    func slidingTabIndicator<ID: Hashable>(
+        selected: ID?, color: Color, thickness: CGFloat = 2.5, inset: CGFloat = 0
+    ) -> some View {
+        let key = selected.map { AnyHashable($0) }
+        return overlayPreferenceValue(TabAnchorKey.self) { anchors in
+            GeometryReader { proxy in
+                SlidingTabBar(
+                    selection: key,
+                    target: key.flatMap { anchors[$0] }.map { proxy[$0].insetBy(dx: inset, dy: 0) },
+                    width: proxy.size.width, color: color, thickness: thickness)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct SlidingTabBar: View {
+    let selection: AnyHashable?
+    let target: CGRect?
+    let width: CGFloat
+    let color: Color
+    let thickness: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var leading: CGFloat = 0
+    @State private var trailing: CGFloat = 0
+    @State private var bottom: CGFloat = 0
+    @State private var placed: AnyHashable?
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: thickness / 2)
+            .fill(color)
+            .frame(height: thickness)
+            .padding(.leading, leading)
+            .padding(.trailing, max(0, width - trailing))
+            .offset(y: bottom - thickness)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .opacity(placed == nil || target == nil ? 0 : 1)
+            .onAppear { place() }
+            .onChange(of: target) { place() }
+    }
+
+    private func place() {
+        guard let target, let selection else {
+            placed = nil
+            return
+        }
+        let moving = placed != nil && placed != selection && !reduceMotion
+        guard moving else {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                leading = target.minX
+                trailing = target.maxX
+                bottom = target.maxY
+                placed = selection
+            }
+            return
+        }
+        let forward = target.minX > leading
+        placed = selection
+        bottom = target.maxY
+        withAnimation(Motion.indicatorLead) {
+            if forward { trailing = target.maxX } else { leading = target.minX }
+        }
+        withAnimation(Motion.indicatorTrail) {
+            if forward { leading = target.minX } else { trailing = target.maxX }
+        }
+    }
+}
