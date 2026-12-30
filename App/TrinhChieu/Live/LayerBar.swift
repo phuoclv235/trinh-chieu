@@ -585,6 +585,8 @@ struct LayerRow: View {
     /// Phần màu đã quét vào (0...1) khi lớp vừa lên.
     @State private var entry: CGFloat = 1
     @State private var isDropTargeted = false
+    /// Chuột trên dòng: dải tua ở đáy nút rõ hơn.
+    @State private var isHovered = false
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Bóng của dòng vừa xoá (Phuoc 2026-12-30): nút xoá mờ đi, rồi phần tô sáng của cả dòng rút từ phải về trái và
@@ -721,6 +723,20 @@ struct LayerRow: View {
                 RoundedRectangle(cornerRadius: Self.padRadius).strokeBorder(Palette.accent, lineWidth: 1)
             }
         }
+        .overlay(alignment: .bottom) {
+            // Dải tua mờ ở đáy nút đang phát (Phuoc 2026-12-30 "hiện mờ mờ, chứ bây giờ nó đang trơn tuột"): cho thấy
+            // dòng kéo tua được và đang tới đâu; rê chuột hay đang kéo thì rõ.
+            if let playback, !ended, onSeek != nil {
+                SeekHint(
+                    playback: playback, override: dragFraction, strong: isHovered || dragFraction != nil
+                )
+                .frame(height: SeekHint.height)
+                .padding(.horizontal, 3)
+                .padding(.bottom, 2)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isHovered)
+            }
+        }
+        .onHover { isHovered = $0 }
         .overlay(alignment: .topLeading) {
             if let dragFraction, let playback {
                 Text(verbatim: "\(Self.clock(dragFraction * playback.duration)) / \(Self.clock(playback.duration))")
@@ -1260,6 +1276,40 @@ private struct ProgressShade: View {
             context.fill(CGRect(x: x, y: 0, width: size.width - x, height: size.height))
             context.setFillColor(mark)
             context.fill(CGRect(x: max(0, x - 1), y: 0, width: 2, height: size.height))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Dải tua mờ ở đáy nút lớp đang phát: rãnh trắng rất nhạt, phần đã phát cam. Bình thường mờ (rãnh 12%, cam 45%),
+/// rê chuột hay đang kéo thì rõ (rãnh 24%, cam 95%). Nhịp 1 giây như ``ProgressShade``, không vẽ lại mỗi khung.
+private struct SeekHint: View {
+    let playback: LayerItem.Playback
+    var override: Double?
+    var strong: Bool
+
+    static let height: CGFloat = 2
+
+    var body: some View {
+        let track = NSColor.white.withAlphaComponent(strong ? 0.24 : 0.12).cgColor
+        let fill = NSColor(Palette.accent).withAlphaComponent(strong ? 0.95 : 0.45).cgColor
+        let playback = playback
+        let override = override
+        TickingCanvas(interval: 1) { context, size, date in
+            let value = override ?? playback.progress(at: date).fraction
+            let fraction = value.isFinite ? min(max(0, value), 1) : 0
+            let radius = size.height / 2
+            let whole = CGRect(origin: .zero, size: size)
+            context.setFillColor(track)
+            context.addPath(CGPath(roundedRect: whole, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            context.fillPath()
+            let done = CGRect(x: 0, y: 0, width: (size.width * fraction).rounded(), height: size.height)
+            if done.width > 0 {
+                context.setFillColor(fill)
+                context.addPath(CGPath(roundedRect: done, cornerWidth: radius, cornerHeight: radius, transform: nil))
+                context.fillPath()
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
