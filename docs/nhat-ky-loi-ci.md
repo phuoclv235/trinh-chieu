@@ -627,6 +627,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** tách hai hàm. `nonisolated static func audioOffsetComposition(…) async -> sending AVMutableComposition?` nạp rãnh và dựng composition ở cùng một nơi; hàm `@MainActor audioOffsetItem` chờ composition rồi mới gọi `AVPlayerItem(asset:)`. Lần sửa đầu (PR 611 @11b22ef) tạo cả `AVPlayerItem` trong hàm nonisolated thì Xcode 16.4 đạt nhưng SDK mới trên Mac Studio (Swift 6.4) báo `main actor-isolated initializer 'init(asset:)' cannot be called from outside of the actor`.
 - **Phòng:** mã gọi `load`/`loadTracks` của AVFoundation để ở hàm nonisolated, không đặt trong `@MainActor`. `AVPlayerItem`, `AVPlayer` tạo trên main. Mac Studio chạy Xcode mới hơn runner GitHub (16.4), nên PR đụng async AVFoundation phải biên dịch được ở cả hai: chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
+### CI-74. Lớp con `NSCollectionViewLayoutAttributes` thêm thuộc tính: `isEqual`/`hash` không đọc được trên Xcode 16.4
+
+- **Dấu hiệu:** `main actor-isolated property '[A-Za-z]+' can not be referenced from a nonisolated context`
+- **Lần gặp:** 1 (30/12, PR 624 `SlideGridLayoutAttributes` trong `App/TrinhChieu/Live/SlideGrid.swift`, lộ ở job macos của main sau khi merge; `check.sh --full` trên Mac Studio đạt vì Xcode mới hơn).
+- **Nguyên nhân:** lớp cha (AppKit) bị suy là `@MainActor` nên thuộc tính lưu thêm ở lớp con cũng thuộc main actor, còn `isEqual(_:)`, `hash`, `copy(with:)` kế thừa từ NSObject là nonisolated. Swift 6.1 (Xcode 16.4) chặn đọc chéo; trình biên dịch mới hơn cho qua. Cùng họ CI-72: Mac Studio và runner GitHub khác bản Xcode.
+- **Cách sửa:** khai báo `nonisolated(unsafe) var` cho các thuộc tính thêm (giá trị Sendable, chỉ dùng trên luồng chính trong bố cục), kèm chú thích lý do.
+- **Phòng:** ghi đè `isEqual`/`hash`/`copy` ở lớp con kiểu AppKit có thuộc tính lưu thì đánh dấu `nonisolated(unsafe)` (hay để thuộc tính `let` Sendable) ngay từ đầu; PR đụng lớp con AppKit chờ cả job macos của GitHub lẫn `check.sh --full` local.
+
 ## 5. Mẫu thêm mục mới
 
 ```

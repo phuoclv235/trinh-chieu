@@ -329,9 +329,12 @@ final class SlideGridLayout: NSCollectionViewLayout {
 }
 
 /// Thuộc tính bố cục của thẻ: thêm cao dải đáy và chữ tên đoạn trên dải.
+/// `nonisolated(unsafe)`: lớp cha bị suy là main actor nên thuộc tính thêm cũng vậy, mà `isEqual`, `hash`, `copy` của
+/// NSObject là nonisolated; Xcode 16.4 chặn đọc chéo (CI-74). Thuộc tính chỉ được tạo, chép và so trên luồng chính
+/// trong bố cục của `NSCollectionView`; giá trị là kiểu Sendable (`CGFloat`, enum).
 final class SlideGridLayoutAttributes: NSCollectionViewLayoutAttributes {
-    var stripHeight: CGFloat = 22
-    var stripLabel: SlideGridArrangement.StripLabel = .none
+    nonisolated(unsafe) var stripHeight: CGFloat = 22
+    nonisolated(unsafe) var stripLabel: SlideGridArrangement.StripLabel = .none
 
     override func copy(with zone: NSZone? = nil) -> Any {
         let copy = super.copy(with: zone)
