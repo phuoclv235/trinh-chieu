@@ -3,7 +3,7 @@ import SwiftUI
 
 // Nút Kiểm tra trên thanh công cụ (Phuoc 2026-12-30, chọn A, mẫu `design/status-check-button.html`): biểu tượng trạng
 // thái ngay trước chữ "Kiểm tra", tự kiểm lúc mở app, gom dải cảnh báo dưới thanh công cụ và dải "Live đang tắt" vào bảng
-// Tình trạng của nút. Sự cố nặng khi đang chiếu: nút đỏ đặc và một thẻ báo nổi dưới nút, không đẩy giao diện xuống.
+// Tình trạng của nút. Sự cố nặng khi đang chiếu: nút đỏ đặc kèm số, không có thẻ nổi.
 
 /// Mức của nút Kiểm tra.
 enum StatusLevel: Equatable {
@@ -18,7 +18,7 @@ enum StatusLevel: Equatable {
 }
 
 extension AppWarning {
-    /// Sự cố nặng khi đang chiếu: nút đỏ đặc và thẻ báo nổi. Mất màn, mất tiếng, mất hình Zoom, mất ổ thư viện.
+    /// Sự cố nặng khi đang chiếu: nút đỏ đặc kèm số. Mất màn, mất tiếng, mất hình Zoom, mất ổ thư viện.
     var isCritical: Bool {
         switch id {
         case .outputMissing, .outputBlocked, .outputFailed, .audioDeviceMissing, .zoomLost, .zoomAudioSend,
@@ -82,12 +82,9 @@ extension AppEnvironment {
 /// không tự tắt khi bấm chỗ khác.
 struct StatusCheckButton: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.toolbarIsCompact) private var isCompact
-    /// Thẻ báo đã bấm Ẩn; sự cố hết rồi có lại thì thẻ hiện lại.
-    @State private var hiddenToasts: Set<AppWarning.Source> = []
     /// Đã tự kiểm đầy đủ một lần trong lần mở app này.
     @State private var autoRan = false
 
@@ -97,7 +94,6 @@ struct StatusCheckButton: View {
         let liveOff = showsLiveOff
         let level = level(warnings: warnings, liveOff: liveOff)
         let count = warnings.count + (liveOff ? 1 : 0) + findingCount
-        let toastWarning = warnings.first { $0.isCritical && !hiddenToasts.contains($0.id) }
         Button {
             open()
         } label: {
@@ -114,26 +110,10 @@ struct StatusCheckButton: View {
                 dismissWindow(id: StatusWindow.windowID)
             }
         }
-        // Thẻ canh mép phải theo nút: nút nay ở cụm phải của thanh công cụ, canh trái thì thẻ 420 tràn khỏi cửa sổ.
-        .overlay(alignment: .topTrailing) {
-            if let toastWarning, !preflight.isPanelShown {
-                WarningToast(
-                    warning: toastWarning, total: count, perform: perform,
-                    showAll: { preflight.isPanelShown = true },
-                    hide: { hiddenToasts.insert(toastWarning.id) }
-                )
-                .offset(y: Metrics.controlHeight + 8)
-                .transition(.opacity.combined(with: .offset(y: -6)))
-            }
-        }
         .onAppear {
             if environment.preflight.wasLiveOffAtLaunch == nil {
                 environment.preflight.wasLiveOffAtLaunch = !environment.isMainOutputLive
             }
-        }
-        .onChange(of: warnings.map(\.id)) { _, ids in
-            // Sự cố đã hết thì quên lần bấm Ẩn: có lại là thẻ hiện lại.
-            hiddenToasts.formIntersection(ids)
         }
         // Tự kiểm khi mở app (Phuoc 2026-12-30): đợi 3 giây cho màn, thiết bị âm thanh nhận xong rồi kiểm đầy đủ chương
         // trình mở đầu tiên. Đang chiếu thì không giải mã thử media (luật cũ của `runFull`). Đổi chương trình sau đó thì
@@ -219,14 +199,6 @@ struct StatusCheckButton: View {
         } else {
             preflight.isPanelShown.toggle()
         }
-    }
-
-    private func perform(_ remedy: AppWarning.Remedy) {
-        performRemedy(remedy, environment: environment, openSettings: openSettings, openWindow: openWindow)
-    }
-
-    private func dismiss(_ warning: AppWarning) {
-        environment.warnings.dismiss(warning, library: environment.library)
     }
 }
 
@@ -325,67 +297,5 @@ private struct StatusPanel: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .overlay(alignment: .bottom) { Hairline() }
-    }
-}
-
-/// Thẻ báo sự cố nặng nổi dưới nút Kiểm tra: ở lại tới khi bấm Ẩn hay sự cố hết; có nút sửa và nút mở cả bảng.
-private struct WarningToast: View {
-    let warning: AppWarning
-    let total: Int
-    let perform: (AppWarning.Remedy) -> Void
-    let showAll: () -> Void
-    let hide: () -> Void
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            StatusSymbol(level: .critical)
-                .padding(.top, 1)
-            Text(verbatim: warning.message)
-                .font(Typography.controlStrong)
-                .foregroundStyle(Palette.text)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 6) {
-                if let remedy = warning.remedy {
-                    Button {
-                        perform(remedy)
-                    } label: {
-                        Text(remedyTitle(remedy))
-                    }
-                    .buttonStyle(ControlButtonStyle(small: true))
-                }
-                HStack(spacing: 6) {
-                    if total > 1 {
-                        Button {
-                            showAll()
-                        } label: {
-                            Text(verbatim: UIText.s("Xem cả %@", "\(total)"))
-                        }
-                        .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                    }
-                    Button {
-                        hide()
-                    } label: {
-                        Text("Ẩn")
-                    }
-                    .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                }
-            }
-        }
-        .padding(.leading, 13)
-        .padding(.trailing, 10)
-        .padding(.vertical, 10)
-        .frame(width: 420)
-        .background(RoundedRectangle(cornerRadius: 9).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Palette.danger.opacity(0.6), lineWidth: 1))
-        .overlay(alignment: .leading) {
-            UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9)
-                .fill(Palette.danger)
-                .frame(width: 3)
-        }
-        .shadow(color: .black.opacity(0.5), radius: 18, y: 10)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Warnings"))
     }
 }

@@ -82,10 +82,7 @@ struct MacroManagerSheet: View {
             Text("Thao tác nhanh")
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text("Chuỗi việc có tên, bấm một lần làm hết.")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
             IconButton(systemImage: "xmark", label: "Close", small: true) { dismiss() }
                 .keyboardShortcut(.cancelAction)
         }
@@ -222,7 +219,7 @@ struct MacroManagerSheet: View {
                     .foregroundStyle(Palette.text3)
                 }
                 if macro.steps.isEmpty {
-                    Text("Chưa có bước nào. Bấm Thêm bước để bắt đầu.")
+                    Text("Chưa có bước nào")
                         .font(Typography.small)
                         .foregroundStyle(Palette.text3)
                 }

@@ -61,10 +61,6 @@ struct PhoneCaptionDetails: View {
                         .foregroundStyle(bridge.url == nil ? Palette.text3 : Palette.text)
                         .textSelection(.enabled)
                         .lineLimit(2)
-                    Text("Người dự quét mã, chọn Tiếng Việt, English hoặc Lời gốc.")
-                        .font(Typography.caption)
-                        .foregroundStyle(Palette.text3)
-                        .fixedSize(horizontal: false, vertical: true)
                     Toggle(
                         isOn: Binding(
                             get: { bridge.isCardShowing(environment) },
