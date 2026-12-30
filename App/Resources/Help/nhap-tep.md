@@ -18,7 +18,7 @@
 ## Nhập bài hát và bài trình bày
 
 1. Mở cửa sổ **Soạn thảo** (⌘2).
-2. Bấm **Nhập** (⌘I), hoặc kéo tệp vào cửa sổ.
+2. Bấm **Mới** rồi chọn **Nhập…** (⌘I), hoặc kéo tệp vào cửa sổ.
 3. Chọn một hay nhiều tệp.
 4. Đọc bảng kết quả để biết tệp nào có cảnh báo hay không nhập được.
 

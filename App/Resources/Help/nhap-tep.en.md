@@ -18,7 +18,7 @@ Bring existing song lyrics, presentations, images and media into the library.
 ## Import songs and presentations
 
 1. Open the **Editor** window (⌘2).
-2. Press **Import** (⌘I), or drag files into the window.
+2. Press **New** and choose **Import…** (⌘I), or drag files into the window.
 3. Choose one or more files.
 4. Read the results table to see which files have warnings or could not be imported.
 

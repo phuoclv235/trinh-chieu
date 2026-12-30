@@ -20,18 +20,9 @@ struct LyricsPanel: View {
             if isOpen || isWide {
                 Hairline()
                 if isWide {
-                    VStack(spacing: 0) {
-                        textView.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Hairline()
-                        help(wide: true)
-                    }
+                    textView.frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
-                    HStack(spacing: 0) {
-                        textView.frame(maxWidth: .infinity)
-                        Hairline(vertical: true)
-                        help(wide: false).frame(width: 220, alignment: .topLeading)
-                    }
-                    .frame(height: 196)
+                    textView.frame(maxWidth: .infinity).frame(height: 196)
                 }
             }
         }
@@ -64,11 +55,6 @@ struct LyricsPanel: View {
             } else {
                 Text("Lyrics").font(Typography.controlStrong).foregroundStyle(Palette.text)
             }
-            Text("Edit here or on the canvas; both stay in sync")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                .layoutPriority(-1)
             Spacer(minLength: 8)
             if isContent {
                 ComposeContentOpenButton(presentationID: presentation.id) {
@@ -107,6 +93,7 @@ struct LyricsPanel: View {
                 .buttonStyle(ControlButtonStyle(small: true))
                 .help(Text("Split long slides by the theme's line count"))
             }
+            HelpPopoverButton(lines: helpLines)
             if !isWide {
                 IconButton(
                     systemImage: isOpen ? "chevron.down" : "chevron.up",
@@ -116,14 +103,13 @@ struct LyricsPanel: View {
                 }
             }
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 12)
-        .frame(height: 40)
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
     }
 
-    @ViewBuilder private func help(wide: Bool) -> some View {
-        let lines: [Text] =
-            isContent
+    /// Cách viết trong ô soạn, theo loại bộ; hiện ở nút "?".
+    private var helpLines: [Text] {
+        isContent
             ? [
                 Text("Một dòng trống tách hai trang. Dòng bắt đầu bằng # là tiêu đề trang."),
                 Text("[Tên đoạn] mở một đoạn mới (không bắt buộc)."),
@@ -134,25 +120,6 @@ struct LyricsPanel: View {
                 Text("One blank line separates two slides."),
                 Text("Stop typing for 0.4 s and the slides update; ⌘Z undoes the whole sync."),
             ]
-        Group {
-            if wide {
-                HStack(alignment: .top, spacing: 20) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in line }
-                }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 10)
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in line }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-            }
-        }
-        .font(Typography.caption)
-        .foregroundStyle(Palette.text3)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Màu của từng nhãn "[Câu 1]" theo đoạn của bài.
@@ -162,6 +129,28 @@ struct LyricsPanel: View {
             colors[LyricsText.labelName(group.label)] = NSColor(GroupColors.color(group))
         }
         return colors
+    }
+}
+
+/// Nút "?" ở đầu ô soạn: ô nổi chứa các dòng hướng dẫn.
+private struct HelpPopoverButton: View {
+    let lines: [Text]
+    @State private var isShown = false
+
+    var body: some View {
+        IconButton(systemImage: "questionmark", label: "Cách viết trong ô soạn", isOn: isShown, small: true) {
+            isShown.toggle()
+        }
+        .popover(isPresented: $isShown, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in line }
+            }
+            .font(Typography.control)
+            .foregroundStyle(Palette.text2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(InspectorMetrics.margin)
+            .frame(width: 300, alignment: .leading)
+        }
     }
 }
 

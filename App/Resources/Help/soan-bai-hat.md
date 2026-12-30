@@ -29,6 +29,7 @@ dòng của điệp khúc
 
 Bạn dừng gõ một chút là các trang tự cập nhật.
 Bấm ⌘Z nếu muốn hoàn tác.
+Quên cách gõ thì bấm nút **?** ở đầu ô lời.
 
 ## Trang dài quá
 

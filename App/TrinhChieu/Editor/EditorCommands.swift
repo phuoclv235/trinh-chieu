@@ -89,11 +89,10 @@ import UniformTypeIdentifiers
     }
 }
 
-/// Các thẻ của bảng thuộc tính (mẫu `design/editor.html`).
+/// Các thẻ của bảng thuộc tính theo phạm vi (T1.32): phần tử đang chọn, trang đang chọn, cả bài.
 enum InspectorTab: Hashable, CaseIterable {
-    case text
-    case layout
-    case background
+    case element
+    case slide
     case presentation
 }
 

@@ -16,7 +16,6 @@ struct SectionList: View {
         let cards = environment.editorCards()
         VStack(spacing: 0) {
             header
-            Hairline()
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -80,8 +79,9 @@ struct SectionList: View {
             }
             .keyboardShortcut(.return, modifiers: .command)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 44)
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
+        .overlay(alignment: .bottom) { Hairline() }
     }
 
     /// Phím tắt không có nút riêng: `⌘D` nhân đôi trang đang chọn.
@@ -226,8 +226,7 @@ private struct GroupSection: View {
                 .font(Typography.numberSmall)
                 .foregroundStyle(Palette.text3)
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 12)
+        .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: 26)
         .background(isTargeted ? Palette.accentSoft : Color.clear)
         .contentShape(Rectangle())
@@ -302,8 +301,7 @@ private struct SlideRow: View {
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
+        .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: Self.height)
         .opacity(slide.enabled ? 1 : 0.45)
         .background(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))

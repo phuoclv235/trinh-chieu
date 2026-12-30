@@ -24,7 +24,7 @@ struct LiveTextStyleMenu: View {
             }
             Divider()
             if templates.isEmpty {
-                Text("Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Chữ › Lưu thành mẫu")
+                Text("Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Phần tử › Mẫu chữ › Lưu thành mẫu")
             }
             ForEach(templates) { template in
                 Button {

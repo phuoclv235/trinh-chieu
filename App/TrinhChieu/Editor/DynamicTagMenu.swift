@@ -69,7 +69,7 @@ import SwiftUI
     private static let pattern = try? NSRegularExpression(pattern: "\\{\\{[^{}\\n]{1,32}\\}\\}")
 }
 
-/// Nút "Chèn giá trị" ở thẻ Chữ của bảng thuộc tính: đang sửa ô chữ thì chèn tại con trỏ; vừa thôi sửa (bấm nút này
+/// Nút "Chèn giá trị" ở thẻ Phần tử của bảng thuộc tính: đang sửa ô chữ thì chèn tại con trỏ; vừa thôi sửa (bấm nút này
 /// làm khung vẽ lưu chữ và thôi sửa) thì `fallback` chèn tại con trỏ lần cuối (``EditorCanvasView/lastCaret(for:text:)``),
 /// không có thì thêm vào cuối.
 struct InsertDynamicValueButton: View {
