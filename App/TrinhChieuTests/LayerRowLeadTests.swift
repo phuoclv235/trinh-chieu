@@ -20,8 +20,10 @@ struct LayerRowLeadTests {
     @Test("Chấm ghim: hình nhỏ hẹp (ô chật, cửa sổ 1180) thì chấm 10 điểm, hình đủ rộng thì 14")
     func pinBadgeShrinks() {
         #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: false)) == 14)
-        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 26, tight: false)) == 14)
-        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 22, tight: false)) == 10)
+        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 28, tight: false)) == 14)
+        // Cửa sổ 1180: hình rộng 44 điểm.
+        #expect(PinBadge.fitting(leadWidth: 44) == 10)
+        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 26, tight: false)) == 10)
         #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: true)) == 10)
     }
 

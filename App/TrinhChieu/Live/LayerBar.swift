@@ -1796,14 +1796,14 @@ private struct ProgressShade: View {
 }
 
 /// Chấm ghim 14 điểm: nền cam, ghim tối, viền tối mảnh để nổi trên mọi hình nhỏ. Hình nhỏ hẹp (cửa sổ 1180, ô chật)
-/// thì chấm còn 10 điểm để không che quá nhiều hình (Mac Studio chấm PR 661: hình 26 điểm bị che một phần ba).
+/// thì chấm còn 10 điểm để không che quá nhiều hình (Mac Studio chấm PR 661, 665: ở 1180 hình rộng 44 điểm).
 struct PinBadge: View {
     var side: CGFloat = Self.side
 
     static let side: CGFloat = 14
     static let compactSide: CGFloat = 10
     /// Hình nhỏ hẹp hơn chừng này thì dùng chấm nhỏ.
-    static let compactBelow: CGFloat = 44
+    static let compactBelow: CGFloat = 48
 
     static func fitting(leadWidth: CGFloat) -> CGFloat {
         leadWidth < compactBelow ? compactSide : side
