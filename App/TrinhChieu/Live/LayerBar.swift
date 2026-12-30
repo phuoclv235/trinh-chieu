@@ -572,9 +572,9 @@ struct LayerRow: View {
     /// Mỗi lần bắt đầu hay huỷ một lượt rút tăng số này, để phần kết của lượt cũ không gỡ bóng của lượt mới.
     @State private var departureID = 0
 
-    /// Cột tên lớp cố định (mẫu `design/layer-bar-tidy.html`: 74), để hình nhỏ không trồi sụt theo độ dài tên
+    /// Cột tên lớp cố định (72: vừa "Background"), để hình nhỏ không trồi sụt theo độ dài tên
     /// (Phuoc 2026-12-30). Tên dài hơn thì cắt "…", tên đầy đủ ở tooltip của dòng.
-    static let titleWidth: CGFloat = 74
+    static let titleWidth: CGFloat = 72
 
     /// Lớp không chiếu: cả dòng mờ (Phuoc 2026-12-29 "Nếu lớp đang không chiếu thì mờ").
     static let emptyOpacity: Double = 0.42

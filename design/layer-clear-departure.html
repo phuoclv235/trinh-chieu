@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiệu ứng xoá lớp</title>
+<meta name="claude:search" content="Mẫu thử hiệu ứng khi xoá lớp ở ô Lớp đang lên màn của app trình chiếu: bấm nút xoá từng dòng hay Xoá tất cả để xem dải tô sáng rút từ phải sang trái và chìm xuống. Ba phương án nhịp chuyển động đặt cạnh nhau, giao diện tối, có chế độ xem chậm và Giảm chuyển động. Kèm so sánh cột tên lớp cố định.">
+<style>
+:root{
+  --bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-raised:#1a1c22;--bg-hover:#22252c;
+  --line:#23252c;--line-strong:#363944;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;--text-dis:#5a5a61;
+  --accent:#f0814a;--accent-soft:rgb(240 129 74/.13);--accent-line:rgb(240 129 74/.5);
+  --danger:#e5534b;--danger-fill:#b8332c;--late:#e8cf55;--ok:#6fcf86;
+  --ly-overlay:#b9a3e0;--ly-clip:#6fc1c9;--ly-zoom:#d88ea2;--ly-slide:#d9d6cf;--ly-bg:#7f9ed9;--ly-audio:#98ad6c;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --font-num:ui-monospace,"SF Mono",Menlo,monospace;
+  --r:6px;--row-h:38px;--title-w:72px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-desk);color:var(--text);font:13px/1.45 var(--font-ui);-webkit-font-smoothing:antialiased}
+.page{max-width:1180px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}
+.lead{color:var(--text-2);margin:0 0 20px;max-width:780px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg-window)}
+.bar .lbl{font-size:11px;color:var(--text-3);margin-right:2px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden}
+.seg button{font:500 12px var(--font-ui);color:var(--text-2);background:var(--bg-raised);border:0;padding:6px 10px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button.on{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--accent-line)}
+.act{font:500 12px var(--font-ui);color:var(--text);background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:6px;padding:6px 10px;cursor:pointer}
+.sp{flex:1}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}}
+.opt{background:var(--bg-window);border:1px solid var(--line);border-radius:10px;padding:14px}
+.opt.rec{border-color:var(--accent-line)}
+.opt h2{font-size:15px;margin:0 0 2px;display:flex;gap:8px;align-items:center}
+.badge{font-size:11px;font-weight:600;color:#1e0d03;background:var(--accent);border-radius:4px;padding:1px 6px}
+.opt .sub{color:var(--text-3);font-size:12px;margin:0 0 12px}
+.pros{font-size:12px;color:var(--text-2);margin:12px 0 0;padding:0;list-style:none}
+.pros li{padding:3px 0 3px 16px;position:relative}
+.pros li::before{content:"+";position:absolute;left:0;color:var(--ok);font-weight:700}
+.pros li.con::before{content:"−";color:var(--late)}
+.timeline{font:11px var(--font-num);color:var(--text-3);margin-top:8px}
+.stage{display:flex;justify-content:center}
+.zoomwrap{transform-origin:top center}
+
+/* Ô Lớp, bề rộng thật */
+.panel{width:calc(var(--cell-w,260px) + 22px);background:var(--bg-panel);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.head{display:flex;align-items:center;gap:6px;height:24px}
+.head .t{font-size:12px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.head .sum{font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;flex:1;display:flex;align-items:center;gap:5px}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none}
+.lamp.idle{background:none;border:1px solid var(--line-strong)}
+.clr{font:500 11px var(--font-ui);color:var(--text);background:var(--bg-window);border:1px solid var(--line-strong);border-radius:5px;height:24px;padding:0 8px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;transition:opacity var(--ctl-d,.16s) ease-out,color .16s}
+.clr b{font:600 11px var(--font-num)}
+.clr:hover:not(:disabled),.x:hover{background:var(--danger-fill);border-color:var(--danger);color:#fff}
+.clr:disabled{color:var(--text-dis);opacity:.55;cursor:default}
+.rows{display:flex;flex-direction:column;gap:4px}
+.slot{position:relative;height:var(--row-h)}
+.row{position:absolute;inset:0;display:flex;align-items:center;gap:5px;padding:0 4px 0 8px;border-radius:var(--r);background:var(--bg-window);border:1px solid var(--line-strong);overflow:hidden}
+.row.empty{background:rgb(14 15 19/.4);border-color:var(--line);opacity:.42;cursor:pointer}
+.tag{width:18px;height:18px;flex:none;display:flex;align-items:center;justify-content:center}
+.tag i{width:14px;height:14px;border-radius:3px;display:block}
+.name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.fixed .name{width:var(--title-w)}
+.row.empty .name{color:var(--text-2)}
+.thumb{width:43px;height:24px;border-radius:3px;border:1px solid rgb(255 255 255/.1);flex:none;margin-left:2px}
+.gap{flex:1;min-width:2px}
+.ctl{display:flex;align-items:center;gap:5px;flex:none}
+.time{font:500 12px var(--font-num);font-variant-numeric:tabular-nums}
+.x{min-width:48px;height:28px;border-radius:5px;border:1px solid var(--line-strong);background:var(--bg-window);color:var(--text);font:600 12px var(--font-num);display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0 6px}
+.x small{font:700 9px var(--font-ui)}
+.keyonly{min-width:48px;text-align:center;font:600 12px var(--font-num);color:var(--text-3)}
+.row.run::before{content:"";position:absolute;inset:0;z-index:0;
+  background:linear-gradient(90deg,rgb(232 72 52/.30) 0%,rgb(240 129 74/.18) 45%,rgb(240 129 74/.06) 100%);
+  -webkit-mask:linear-gradient(90deg,#000 0,#000 60%,rgb(0 0 0/.15) 100%);mask:linear-gradient(90deg,#000 0,#000 60%,rgb(0 0 0/.15) 100%)}
+.row > *{position:relative;z-index:1}
+/* Bóng của dòng vừa xoá */
+.ghost{pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:calc(100% + 24px) 100%;mask-size:calc(100% + 24px) 100%}
+.ghost.go{-webkit-mask-size:0% 100%;mask-size:0% 100%}
+.note{font-size:12px;color:var(--text-3);margin-top:22px;max-width:780px}
+.note b{color:var(--text-2)}
+h3{font-size:14px;margin:30px 0 8px}
+.align{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:700px){.align{grid-template-columns:1fr}}
+.guide{position:absolute;top:-6px;bottom:-6px;width:1px;background:var(--accent);opacity:.7;pointer-events:none;z-index:5}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Hiệu ứng xoá lớp ở ô Lớp đang lên màn</h1>
+<p class="lead">Bấm <b>✕</b> ở từng dòng hay <b>Xoá tất cả F1</b>: nút mờ đi, rồi phần tô sáng của cả dòng rút từ phải về trái và chìm xuống. Màn LED vẫn xoá ngay lúc bấm (mờ 0,8 giây như hiện nay), hiệu ứng này chỉ ở màn điều khiển. Bấm vào dòng trống để đưa lớp lên lại, kể cả khi dòng đang rút. Ba phương án chỉ khác nhịp.</p>
+
+<div class="bar">
+  <span class="lbl">Thử</span>
+  <button class="act" id="f1">Xoá tất cả (F1) cả ba</button>
+  <button class="act" id="fill">Đưa hết lên lại</button>
+  <span class="sp"></span>
+  <span class="lbl">Tốc độ xem</span>
+  <div class="seg" id="speed"><button data-v="1" class="on">Thật</button><button data-v="4">Chậm ×4</button></div>
+  <span class="lbl">Phóng</span>
+  <div class="seg" id="zoom"><button data-v="1" class="on">100%</button><button data-v="1.5">150%</button></div>
+  <span class="lbl">Giảm chuyển động</span>
+  <div class="seg" id="rm"><button data-v="0" class="on">Tắt</button><button data-v="1">Bật</button></div>
+</div>
+
+<div class="grid">
+  <div class="opt rec" data-opt="A">
+    <h2>A. Rút mềm <span class="badge">Đề xuất</span></h2>
+    <p class="sub">0,66 giây, gần nhịp mờ 0,8 giây của LED</p>
+    <div class="stage"><div class="zoomwrap"><div class="cell"></div></div></div>
+    <div class="timeline">nút mờ 0–0,16 · rút 0,12–0,62 (ease in-out) · nhạt 0,36–0,66 · chìm 3 pt</div>
+    <ul class="pros"><li>Thấy rõ hai nhịp: nút tắt trước, dải rút sau</li><li>Xong trước LED một chút, không có cảm giác chờ</li><li class="con">F1 sáu dòng rút cùng lúc, không lần lượt</li></ul>
+  </div>
+  <div class="opt" data-opt="B">
+    <h2>B. Nhanh gọn</h2>
+    <p class="sub">0,42 giây, gọn như thao tác bấm</p>
+    <div class="stage"><div class="zoomwrap"><div class="cell"></div></div></div>
+    <div class="timeline">nút mờ 0–0,10 · rút 0,06–0,40 (ease out) · nhạt 0,22–0,42 · chìm 2 pt</div>
+    <ul class="pros"><li>Không bao giờ thấy chậm khi bấm liên tục</li><li class="con">Nhịp "nút mờ trước" khó nhận ra</li><li class="con">Chìm xuống gần như không thấy</li></ul>
+  </div>
+  <div class="opt" data-opt="C">
+    <h2>C. Lần lượt khi F1</h2>
+    <p class="sub">Nhịp như A; F1 rút từ dòng trên xuống, mỗi dòng trễ 40 ms</p>
+    <div class="stage"><div class="zoomwrap"><div class="cell"></div></div></div>
+    <div class="timeline">như A · F1: dòng thứ n bắt đầu sau n × 0,04 giây (tối đa 0,2)</div>
+    <ul class="pros"><li>F1 đẹp nhất, như một làn sóng xoá</li><li class="con">Dòng cuối xong sau 0,86 giây, chậm hơn LED</li><li class="con">Thêm một chỗ phải biết "đây là F1"</li></ul>
+  </div>
+</div>
+
+<h3>Cột tên lớp cố định (hình nhỏ thẳng hàng)</h3>
+<p class="lead" style="margin-bottom:12px">Hiện nay hình nhỏ dịch theo độ dài tên lớp. Mới: tên nằm trong cột 72 pt, hình nhỏ và nút thẳng một cột ở mọi dòng; tên dài hơn thì cắt "…", rê chuột thấy tên đủ. Đổi thứ tiếng để thử: "Background" vừa khít cột. Ô Lớp luôn rộng 260 pt ở mọi cỡ cửa sổ.</p>
+<div class="bar">
+  <span class="lbl">Tiếng</span>
+  <div class="seg" id="lang"><button data-v="vi" class="on">Việt</button><button data-v="en">Anh</button></div>
+</div>
+<div class="align">
+  <div class="opt"><h2>Hiện nay</h2><p class="sub">Cột tên co theo chữ</p><div class="stage"><div class="cell" data-static="old"></div></div></div>
+  <div class="opt rec"><h2>Mới <span class="badge">Đề xuất</span></h2><p class="sub">Cột tên 72 pt</p><div class="stage"><div class="cell" data-static="new"></div></div></div>
+</div>
+
+<p class="note"><b>Không đổi:</b> phím F1–F7 và ⇧ cắt ngay vẫn như cũ (⇧ chỉ cắt LED, dòng vẫn rút); lớp Âm thanh hết bài tự nhiên cũng rút êm; Giảm chuyển động của macOS bật thì dòng chỉ mờ 0,2 giây. Chữ không mới nên không thêm bản tiếng Anh.</p>
+</div>
+
+<script>
+const LAYERS=[
+ {k:'audio',vi:'Âm thanh',en:'Audio',key:'F7',c:'--ly-audio',run:true,time:'3:42',th:'linear-gradient(135deg,#1b1e15,#0c0d0a)'},
+ {k:'overlay',vi:'Lớp phủ',en:'Overlay',key:'F6',c:'--ly-overlay',th:'repeating-conic-gradient(#2a2b31 0 25%,#1a1b20 0 50%) 0 0/8px 8px'},
+ {k:'clip',vi:'Clip',en:'Clip',key:'F5',c:'--ly-clip',run:true,time:'0:48',th:'linear-gradient(135deg,#21434a,#0c1517)'},
+ {k:'zoom',vi:'Zoom',en:'Zoom',key:'F4',c:'--ly-zoom',off:true,th:'#0b0c0f'},
+ {k:'slide',vi:'Trang chiếu',en:'Slides',key:'F3',c:'--ly-slide',th:'linear-gradient(45deg,#3b2117,#0d0f14)'},
+ {k:'bg',vi:'Nền',en:'Background',key:'F2',c:'--ly-bg',th:'linear-gradient(135deg,#25324d,#0c0f17)'},
+];
+const OPTS={
+ A:{ctl:.16,rDelay:.12,rDur:.5,rEase:'cubic-bezier(.65,0,.35,1)',fDelay:.36,fDur:.3,sink:3,stagger:0},
+ B:{ctl:.10,rDelay:.06,rDur:.34,rEase:'cubic-bezier(.2,.7,.3,1)',fDelay:.22,fDur:.2,sink:2,stagger:0},
+ C:{ctl:.16,rDelay:.12,rDur:.5,rEase:'cubic-bezier(.65,0,.35,1)',fDelay:.36,fDur:.3,sink:3,stagger:.04},
+};
+let speed=1,reduce=false,lang='vi',cellW=260;
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rowHTML(l,on,fixed){
+  const name=esc(l[lang]);
+  const tag=`<span class="tag"><i style="background:var(${l.c})"></i></span>`;
+  if(!on)return `<div class="row empty ${fixed?'fixed':''}" title="Bấm để đưa lớp lên">${tag}<span class="name">${name}</span><span class="gap"></span><span class="keyonly">${l.key}</span></div>`;
+  return `<div class="row ${l.run?'run':''} ${fixed?'fixed':''}" title="${name}">${tag}<span class="name">${name}</span><span class="thumb" style="background:${l.th}"></span><span class="gap"></span><span class="ctl">${l.time?`<span class="time">${l.time}</span>`:''}<button class="x" title="Xoá lớp"><small>✕</small>${l.key}</button></span></div>`;
+}
+function buildLive(cell,opt){
+  const state=LAYERS.map(l=>!l.off);
+  cell._state=state;cell._opt=opt;cell._ids=LAYERS.map(()=>0);
+  cell.innerHTML=`<div class="panel" style="--cell-w:260px"><div class="head"><span class="t">Lớp đang lên màn</span><span class="sum"><i class="lamp"></i><span class="cnt"></span></span><button class="clr">Xoá tất cả <b>F1</b></button></div><div class="rows">${LAYERS.map((l,i)=>`<div class="slot" data-i="${i}"></div>`).join('')}</div></div>`;
+  LAYERS.forEach((l,i)=>renderSlot(cell,i));
+  cell.querySelector('.clr').onclick=()=>clearAll(cell);
+  head(cell);
+}
+function head(cell){
+  const n=cell._state.filter((v,i)=>v&&LAYERS[i].k!=='audio').length;
+  cell.querySelector('.cnt').textContent=n?`${n} lớp · tiếng Clip`:'Trống';
+  cell.querySelector('.lamp').className='lamp'+(n?'':' idle');
+  const b=cell.querySelector('.clr');const any=cell._state.some(v=>v);
+  b.style.setProperty('--ctl-d',reduce?'0s':(OPTS[cell._opt].ctl*speed)+'s');
+  b.disabled=!any;
+}
+function renderSlot(cell,i){
+  const slot=cell.querySelector(`.slot[data-i="${i}"]`);
+  slot.innerHTML=rowHTML(LAYERS[i],cell._state[i],true);
+  const r=slot.firstElementChild;
+  if(cell._state[i]) r.querySelector('.x').onclick=()=>clearRow(cell,i,0);
+  else r.onclick=()=>{cell._state[i]=true;cell._ids[i]++;renderSlot(cell,i);head(cell)};
+}
+function clearRow(cell,i,delay){
+  if(!cell._state[i])return;
+  const o=OPTS[cell._opt],l=LAYERS[i],s=speed;
+  cell._state[i]=false;const id=++cell._ids[i];
+  renderSlot(cell,i);head(cell);
+  const slot=cell.querySelector(`.slot[data-i="${i}"]`);
+  const g=document.createElement('div');g.innerHTML=rowHTML(l,true,true);
+  const ghost=g.firstElementChild;ghost.classList.add('ghost');ghost.querySelector('.x').disabled=true;
+  slot.appendChild(ghost);
+  const ctl=ghost.querySelector('.ctl');
+  const d=x=>(x*s+delay*s)+'s';
+  if(reduce){ghost.style.transition=`opacity ${.2*s}s ease-out ${delay*s}s`}
+  else{
+    ctl.style.transition=`opacity ${o.ctl*s}s ease-out ${d(0)}`;
+    const m=`${o.rDur*s}s ${o.rEase} ${d(o.rDelay)}`;
+    ghost.style.transition=`-webkit-mask-size ${m}, mask-size ${m}, transform ${m}, opacity ${o.fDur*s}s ease-in ${d(o.fDelay)}`;
+  }
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(cell._ids[i]!==id){ghost.remove();return}
+    ghost.style.opacity='0';
+    if(!reduce){ctl.style.opacity='0';ghost.classList.add('go');ghost.style.transform=`translateY(${o.sink}px)`}
+  }));
+  const total=reduce?(.2+delay):Math.max(o.rDelay+o.rDur,o.fDelay+o.fDur)+delay;
+  setTimeout(()=>ghost.remove(),total*s*1000+60);
+  // đưa lớp lên lại giữa chừng: bóng nhường ngay
+  const obs=new MutationObserver(()=>{if(cell._ids[i]!==id){ghost.remove();obs.disconnect()}});
+  obs.observe(slot,{childList:true});
+}
+function clearAll(cell){
+  const o=OPTS[cell._opt];let n=0;
+  LAYERS.forEach((l,i)=>{if(cell._state[i]){clearRow(cell,i,reduce?0:Math.min(.2,n*o.stagger));n++}});
+}
+function buildStatic(cell){
+  const fixed=cell.dataset.static==='new';
+  cell.innerHTML=`<div class="panel" style="--cell-w:${cellW}px;position:relative"><div class="rows">${LAYERS.map(l=>`<div class="slot">${rowHTML({...l,off:false},true,fixed)}</div>`).join('')}</div></div>`;
+  requestAnimationFrame(()=>{
+    const panel=cell.firstElementChild,first=panel.querySelector('.thumb');
+    const x=first.getBoundingClientRect().left-panel.getBoundingClientRect().left;
+    if(fixed){const g=document.createElement('div');g.className='guide';g.style.left=x+'px';panel.appendChild(g)}
+  });
+}
+const lives=[...document.querySelectorAll('.opt[data-opt] .cell')];
+function all(){lives.forEach(c=>buildLive(c,c.closest('.opt').dataset.opt));document.querySelectorAll('[data-static]').forEach(buildStatic)}
+function seg(id,fn){const el=document.getElementById(id);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v)}}
+seg('speed',v=>speed=+v);
+seg('rm',v=>reduce=v==='1');
+seg('zoom',v=>document.querySelectorAll('.zoomwrap').forEach(z=>{z.style.transform=`scale(${v})`;z.style.height=v>1?(z.firstElementChild.offsetHeight*v)+'px':''}));
+seg('lang',v=>{lang=v;all()});
+document.getElementById('f1').onclick=()=>lives.forEach(clearAll);
+document.getElementById('fill').onclick=()=>lives.forEach(c=>LAYERS.forEach((l,i)=>{if(!cell_on(c,i)){c._state[i]=true;c._ids[i]++;renderSlot(c,i)}head(c)}));
+function cell_on(c,i){return c._state[i]}
+document.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();lives.forEach(clearAll)}});
+all();
+</script>
+</body>
+</html>
