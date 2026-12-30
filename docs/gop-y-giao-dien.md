@@ -36,7 +36,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
 | 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
 | 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
-| 18 | Bảng Phiên dịch theo mẫu TP.4m đã duyệt 2/12 ("đồng ý 3"): đèn "Đang gửi", nhãn "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt | Đang làm | PR 650 (`InterpretationBlock.swift`, `InterpretationSettingsTab.swift`) |
+| 18 | Bảng Phiên dịch theo mẫu TP.4m đã duyệt 2/12 ("đồng ý 3"): đèn "Đang gửi", nhãn "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt; Kiểm tra kết nối, ước chi phí mỗi giờ | Đang làm | PR 650 đã merge; phần Kiểm tra kết nối và ước chi phí: PR kế (`InterpretationSettingsTab.swift`) |
 | 19 | Dải màu dòng lớp: mờ khi nghỉ, cam rực khi chạy, chạy qua nút xoá, dải 1 điểm ngăn nút xoá, bỏ vạch trắng đáy, số đếm ngược nhạt (21:20–21:34) | Đã có (PR 658, 661: dòng Nền ở 1920 giữ giờ, ghim thành chấm trên hình nhỏ) | PR 658, 661 |
 | 20 | Bớt chữ mô tả chức năng trên giao diện (Phuoc 20:13: "Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt"); duyệt 52 chỗ | Đã có (PR 659) | quy tắc ở `docs/ui-rules.md` |
 | 21 | Nhãn loại mục ở cột Chương trình cắt còn "B", "V", "E" ở 1180–1512; hai câu dài ở ô trống khung giữa và Soạn thảo | Đã có (PR 663) | PR nhãn rút dần, mẫu https://claude.ai/artifact/YEgF8qiGcxT4Uvfn4WX28d |

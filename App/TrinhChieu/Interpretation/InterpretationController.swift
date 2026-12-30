@@ -111,6 +111,11 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     private(set) var sessionCostUSD: Double?
     /// Tăng mỗi khi khoá trong Keychain đổi, để Cài đặt › Phiên dịch đọc lại trạng thái khoá.
     private(set) var keysRevision = 0
+    /// Tiền dịch mỗi giờ đo ở buổi gần nhất đủ dài (Cài đặt › Phiên dịch › Dịch vụ, ước chi phí); `nil` khi chưa đo.
+    private(set) var measuredTranslationUSDPerHour =
+        UserDefaults.standard.object(forKey: InterpretationController.translationPerHourKey) as? Double
+    static let translationPerHourKey = "interpretation.lastTranslationUSDPerHour"
+    @ObservationIgnored private var sessionStartedAt: Date?
     @ObservationIgnored private var transcriptKey: String?
 
     /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) của chương trình đang mở, ghép vào lời nhắc có lưu đệm của
@@ -227,6 +232,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         let generation = self.generation
         status = String(localized: "Đang kết nối")
         sessionCostUSD = nil
+        sessionStartedAt = listenOnly ? nil : Date()
         transcriberLive = false
         let direction = self.direction
         if !listenOnly {
@@ -577,6 +583,8 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         revisionTracker.reset()
         recentLines = []
         sessionCostUSD = nil
+        measureTranslationCost(translator, startedAt: sessionStartedAt)
+        sessionStartedAt = nil
         if let engine {
             Task { await engine.shutdown() }
         }
@@ -791,6 +799,29 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     /// Hỏi khoá qua hộp thoại, lưu vào Keychain.
+    /// Ghi tiền dịch mỗi giờ của buổi vừa tắt (chỉ khi buổi đủ dài, ``InterpretationCostEstimate``), đọc số token ở nền.
+    private func measureTranslationCost(_ translator: ClaudeTranslator?, startedAt: Date?) {
+        guard let translator, let startedAt else { return }
+        let duration = Date().timeIntervalSince(startedAt)
+        Task { [weak self] in
+            let usage = await translator.usage
+            guard usage.succeeded > 0,
+                let perHour = InterpretationCostEstimate.translationUSDPerHour(
+                    sessionCostUSD: usage.estimatedCostUSD, duration: duration)
+            else { return }
+            UserDefaults.standard.set(perHour, forKey: Self.translationPerHourKey)
+            self?.measuredTranslationUSDPerHour = perHour
+        }
+    }
+
+    /// Nút "Kiểm tra kết nối" (TP.4m): một yêu cầu đọc danh sách model, không tốn tiền, hạn 5 giây.
+    func checkConnection(service: InterpretationService) async -> ServiceCheckResult {
+        switch service {
+        case .speech: await ServiceConnectionCheck.gemini(secrets: KeychainSecrets())
+        case .translation: await ServiceConnectionCheck.anthropic(secrets: KeychainSecrets())
+        }
+    }
+
     func askKey(name: String, title: String) {
         let alert = NSAlert()
         alert.messageText = title
