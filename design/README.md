@@ -25,6 +25,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `diagnostics.html` | TR.9 Bảng Tình trạng và gói chẩn đoán (25/12): A cửa sổ Tình trạng có dải nhịp 10 phút từng thiết bị, sức khoẻ máy, dòng thời gian của buổi (đề xuất); B ô gọn bật ra từ đèn khung; cảnh báo gộp khi thiết bị chập chờn; hộp Xuất gói chẩn đoán có xem trước và số chỗ đã che. Trang đứng một mình, Phuoc duyệt 25/12 (chọn A) |
 | `media-trash.html` | Thùng rác ở khung Media (29/12, Phuoc chọn A; **duyệt A1 29/12, nút chỉ biểu tượng**): nút thùng rác có số tệp ở đầu khung Media, ngăn Thùng rác nhóm theo lần xoá (thẻ ảnh mờ, tên, ngăn cũ, vạch còn bao nhiêu ngày), khôi phục từng tệp, chọn nhiều, xoá hẳn hỏi lại, thùng rác trống, thông báo sau khi xoá, chuột phải thẻ "Tệp đã mất"; A1 ngăn trong khung (đề xuất), A2 ô nổi để so. Trang đứng một mình |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
+| `stage-message-flash.html` | Lời nhắn màn hình nhắc nhấp nháy (30/12): nút tia chớp cạnh ô lời nhắn, A dải đảo màu (đề xuất), B viền màn chớp, C cả hai; chớp thật 1 lần/giây trong 10 giây. **Phuoc chọn A 2026-12-30** |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |

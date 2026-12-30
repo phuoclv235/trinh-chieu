@@ -74646,6 +74646,83 @@
           }
         }
       }
+    },
+    "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop flashing the message (⌃⇧⌘M)"
+          }
+        }
+      }
+    },
+    "Nhấp nháy lời nhắn 10 giây trên màn hình nhắc (⌃⇧⌘M). Gõ lời nhắn rồi ⌥↩ để gửi và nhấp nháy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash the message on the stage display for 10 seconds (⌃⇧⌘M). Type a message and press ⌥↩ to send and flash"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy lời nhắn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop flashing the message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy lời nhắn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy thông báo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash Message"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy thông báo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Flashing Message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy thông báo màn hình nhắc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash stage display message"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
