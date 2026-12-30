@@ -37,9 +37,12 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
 | 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
 | 18 | Bảng Phiên dịch theo mẫu TP.4m đã duyệt 2/12 ("đồng ý 3"): đèn "Đang gửi", nhãn "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt | Đang làm | PR 650 (`InterpretationBlock.swift`, `InterpretationSettingsTab.swift`) |
-| 19 | Bớt chữ mô tả chức năng trên giao diện (Phuoc 20:13: "Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt"); duyệt 52 chỗ | Đang làm | PR bớt chữ; quy tắc ở `docs/ui-rules.md` |
+| 19 | Dải màu dòng lớp: mờ khi nghỉ, cam rực khi chạy, chạy qua nút xoá, dải 1 điểm ngăn nút xoá, bỏ vạch trắng đáy, số đếm ngược nhạt (21:20–21:34) | Đang làm (Phuoc duyệt mẫu 21:42) | PR dải màu dòng lớp, mẫu `design/layer-band.html` |
+| 20 | Bớt chữ mô tả chức năng trên giao diện (Phuoc 20:13: "Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt"); duyệt 52 chỗ | Đã có (PR 659) | quy tắc ở `docs/ui-rules.md` |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
+
+Bảng chấm ảnh app thật cho mọi PR giao diện (gom các quy tắc dưới thành tiêu chí đạt, không đạt): `docs/tieu-chi-kiem-giao-dien.md`.
 
 - **Mẫu trước, code sau.** "Làm ra mockup cho tôi duyệt xong rồi mới code nha." (12:14 VN 30/12). Mẫu phải đủ trạng thái: "Chưa thấy đủ mockup" (17:36) khi mẫu dòng lớp thiếu trạng thái.
 - **Mẫu xem trên điện thoại đúng tỉ lệ máy.** "Có cách nào tôi xem trên artifact điện thoại thì vẫn thấy đúng tỉ lệ hiển thị như pc..." (06:25 VN 30/12). Dựng ở bề rộng máy cố định (1512 hay 1920) rồi thu nhỏ nguyên khối, có nút "Vừa màn" và "100%".

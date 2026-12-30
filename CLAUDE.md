@@ -18,6 +18,7 @@
 - **Giao diện hai thứ tiếng (Phuoc hỏi 2026-12-28: "Các chức năng mới có tự động ra bản tiếng Anh ko"; Phuoc dặn cùng ngày: "Bổ sung quy tắc luôn làm thêm bản tiếng Anh cho các chức năng bổ sung về sau"):** mọi chữ mới người điều khiển thấy phải có bản Anh trong `App/Resources/Localizable.xcstrings` ngay trong PR đó, bài Hướng dẫn mới hay sửa có bản `<mã bài>.en.md` đi kèm (`docs/guide-rules.md`), trang web cho người điều khiển (remote) thêm vào bảng `EN` của nó; `check.sh` (và CI) chạy `scripts/ngon-ngu.py --check --strict` nên thiếu bản Anh là đỏ. Giữ tiếng Việt cho LED, màn nhắc, trang hội chúng (Phuoc chọn 2026-12-24): ghi vào `scripts/ngon-ngu-giu-tieng-viet.txt` hay `// giữ tiếng Việt: <lý do>`. Cách viết: `App/TrinhChieu/CLAUDE.md` mục TQ.1.
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.
 - Giao diện chỉ được code sau khi mẫu HTML ở `design/` đã được Phuoc duyệt.
+- **Kiểm giao diện theo bảng (Phuoc dặn 2026-12-30: "không có bị bể, không có bị lỗi viền... xô lệch... quá rối mắt... thừa thông tin... chưa theo thói quen UX"):** mọi PR đụng giao diện chụp app thật trên Mac Studio ở 1180, 1280, 1512, 1920 với dữ liệu Thường, Khó, Trống và chấm theo `docs/tieu-chi-kiem-giao-dien.md`; còn dòng Chặn không đạt thì không merge.
 
 ## 2. Phân vai model
 
@@ -31,7 +32,7 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 
 ## 3. Điều chỉnh quy chuẩn chung cho ứng dụng máy Mac (đã được Phuoc duyệt 2026-11-26)
 
-- **Cỡ kiểm giao diện ứng dụng Mac:** cửa sổ 1280, 1512, 1920 px, chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28). Bộ 390 / 820 / 1280 px chỉ áp cho remote web và trang tương tác (giai đoạn 4, 5).
+- **Cỡ kiểm giao diện ứng dụng Mac:** cửa sổ 1180 (thêm 2026-12-28, cỡ hẹp nhất Phuoc dùng), 1280, 1512, 1920 px, chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28). Bộ 390 / 820 / 1280 px chỉ áp cho remote web và trang tương tác (giai đoạn 4, 5).
 - **Deploy = phát hành bản build đã ký và notarize.** Vẫn chỉ chạy khi Phuoc gõ "Deploy". Không có container hay cơ sở dữ liệu production.
 - **Sao lưu:** mọi thay đổi định dạng tệp phải có bước chuyển đổi tự động (migration) và giữ bản sao tệp cũ (`.bak`) trước khi ghi đè.
 

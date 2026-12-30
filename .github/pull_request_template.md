@@ -54,7 +54,7 @@
 
 ## Ảnh chụp
 
-<!-- Nếu đụng giao diện: sáng và tối, các cỡ cửa sổ 1280, 1512, 1920 px. -->
+<!-- Nếu đụng giao diện: chụp app thật trên Mac Studio, chấm theo docs/tieu-chi-kiem-giao-dien.md và dán khối kết quả ở mục 4 của tệp đó (cửa sổ 1180, 1280, 1512, 1920; dữ liệu Thường, Khó, Trống; 1180 English). Còn dòng Chặn không đạt thì không merge. Không đụng giao diện: ghi "Không". -->
 
 ## Ghi chú thay đổi
 

@@ -54,4 +54,4 @@ Chốt theo mẫu T0.3, hướng **Bàn trộn** (Phuoc tạm chọn 2026-11-27,
 
 ## Kiểm bắt buộc cho mọi màn
 
-Cửa sổ 1280, 1512, 1920 px, giao diện tối; không tràn ngang; chữ bị cắt phải có chú giải; tương phản chữ đạt WCAG AA (`node design/tools/contrast.cjs`).
+Chấm theo `docs/tieu-chi-kiem-giao-dien.md`: cửa sổ 1180, 1280, 1512, 1920 px, giao diện tối, dữ liệu Thường, Khó, Trống; không cắt chữ, không tràn, viền liền góc, không xô lệch; tương phản chữ đạt WCAG AA (`node design/tools/contrast.cjs`).
