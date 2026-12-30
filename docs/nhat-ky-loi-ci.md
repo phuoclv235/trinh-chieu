@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59 |
+| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
@@ -39,7 +39,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-48). Không gọi `DispatchSemaphore.wait()`, `NSLock.lock()` trong hàm `async` (CI-49).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
-6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59); hằng của View dùng trong `onGeometryChange` ghi `nonisolated static let` (CI-79). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
 7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
 8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
 9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
@@ -666,6 +666,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** chưa rõ. Khung sập là `figSchedIOFRS_Callback` trên luồng `com.apple.coremedia.readscheduler.BSD`, `EXC_ARM_DA_ALIGN`. Nghi một `AVAsset`, `AVAssetReader` hay player bị huỷ khi lệnh đọc đĩa của nó còn chờ trong hàng đợi CoreMedia.
 - **Cách sửa:** chưa sửa gốc. Chạy lại riêng bước Test TrinhChieuMedia một lần; đạt thì ghi vào PR đúng như vậy (lần sập, khung, kết quả chạy lại) rồi mới merge. Sập lại lần nữa thì tìm test tạo asset hay reader trong `RenderEngineTests` mà kết thúc khi việc đọc chưa xong (thiếu `cancelReading()`, thiếu chờ `status`), rồi giữ asset sống tới khi lệnh đọc trả về.
 - **Phòng:** test media huỷ reader hay player phải `cancelReading()` / dừng và chờ xong trước khi thả tham chiếu. Gặp lại thì tăng số lần gặp và ghi vào `docs/so-cach-ly-test.md`.
+
+### CI-79. Hằng `static let` của View dùng trong closure `onGeometryChange`: main actor trong closure Sendable
+
+- **Dấu hiệu:** `main actor-isolated static property '\w+' can not be referenced from a Sendable closure`
+- **Lần gặp:** 1 (30/12, PR 643 `CompactLibrary.swift:796` `narrowWidth`, `SlideStage.swift:192` `compactWidth`, `MonitorBand.swift` `narrowWidth`; lộ ở CI macOS trên GitHub, `check.sh --full` trên Mac Studio Swift 6.4 lại đạt; sửa trong PR 652).
+- **Nguyên nhân:** closure đầu của `.onGeometryChange(for:of:action:)` là `@Sendable`, nên không đọc được `Self.narrowWidth` (hằng của View thuộc main actor). Trình biên dịch của máy CI chặt hơn bản trên Mac Studio.
+- **Cách sửa:** khai báo `nonisolated static let narrowWidth: CGFloat = …` (hằng giá trị Sendable).
+- **Phòng:** hằng của View dùng trong `onGeometryChange`, `GeometryReader` chạy nền hay `Task.detached` thì ghi `nonisolated static let`; Mac Studio đạt chưa chắc CI macOS đạt (mục 3).
 
 ## 5. Mẫu thêm mục mới
 
