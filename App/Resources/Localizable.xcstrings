@@ -75853,6 +75853,17 @@
           }
         }
       }
+    },
+    "Khung này đang nhận phím": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This panel receives the keys"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

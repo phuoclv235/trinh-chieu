@@ -705,6 +705,7 @@ struct MediaPanel: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
+                PaneKeyDot(active: hasKeys)
                 tabSwitch(.all)
                 Spacer(minLength: 0)
             }
