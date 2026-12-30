@@ -83,7 +83,7 @@ p{color:var(--t2);margin:0 0 10px;max-width:80ch}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><h1>Thứ tự hát trên dải chip, bật Chiếu theo thứ tự</h1>
-<p>Lưới mặc định chỉ hiện <b>trang gốc</b>, mỗi đoạn một lần. Sửa thứ tự ngay trên dải chip: kéo qua lại, ✕ để bỏ, + để thêm, chuột phải chip để nhân đôi. Lưu nhiều thứ tự có tên ở nút tên thứ tự. Bật <b>Chiếu theo thứ tự</b> thì lưới nhân bản các đoạn đúng thứ tự cho giờ nhóm. Bấm một trang để giả lập đang chiếu, rồi bật tắt: màn LED nhỏ góc phải không nhảy.</p></header>
+<p>Sửa chip thì các khối trang bên dưới trượt đổi chỗ, hiện ra khi thêm, thu lại khi bớt; bật tắt cũng chuyển động như vậy (máy bật Giảm chuyển động thì đổi ngay). Lưới mặc định chỉ hiện <b>trang gốc</b>, mỗi đoạn một lần. Sửa thứ tự ngay trên dải chip: kéo qua lại, ✕ để bỏ, + để thêm, chuột phải chip để nhân đôi. Lưu nhiều thứ tự có tên ở nút tên thứ tự. Bật <b>Chiếu theo thứ tự</b> thì lưới nhân bản các đoạn đúng thứ tự cho giờ nhóm. Bấm một trang để giả lập đang chiếu, rồi bật tắt: màn LED nhỏ góc phải không nhảy.</p></header>
 <div class="ctl">
 <button data-s="off" aria-pressed="true">Mới mở bài (tắt)</button>
 <button data-s="on">Đã bật Chiếu theo thứ tự</button>
@@ -115,7 +115,7 @@ p{color:var(--t2);margin:0 0 10px;max-width:80ch}
 <div class="note"><h2>Tắt và bật</h2><ul>
 <li><b>Tắt</b> (mặc định): lưới hiện trang gốc mỗi đoạn một lần; đoạn lặp trong thứ tự có số ×2 ở nút đoạn. Trang kế đi theo lưới.</li>
 <li><b>Bật</b>: lưới nhân bản đúng thứ tự, trang kế (→, Space, bàn đạp) đi theo thứ tự. Phím ⌃⌘O.</li>
-<li><b>Đang chiếu mà bật tắt</b>: LED giữ nguyên trang, phủ cam nhảy về đúng trang đó trên lưới mới (bật thì về lần hát gần nhất của đoạn đang chiếu).</li></ul></div>
+<li><b>Chuyển động</b>: khối trang trượt về chỗ mới 0,32 giây (ease in-out), khối mới hiện dần, khối bỏ thu lại; chip cũng trượt. Giảm chuyển động thì đổi ngay. Chỉ ở màn điều khiển, LED không đổi.</li><li><b>Đang chiếu mà bật tắt</b>: LED giữ nguyên trang, phủ cam nhảy về đúng trang đó trên lưới mới (bật thì về lần hát gần nhất của đoạn đang chiếu).</li></ul></div>
 <div class="note"><h2>Bài cũ, máy con, remote</h2><ul>
 <li><b>Bài cũ</b>: mục chương trình đã chọn một thứ tự khác thứ tự gốc thì giữ <b>bật</b> như trước, không đổi buổi nhóm đã soạn. Bài chỉ có "Mặc định" trùng thứ tự gốc thì tắt. Không cần chuyển đổi tệp, tệp cũ đọc được.</li>
 <li><b>Máy con</b> nhận chuỗi trang từ máy chính nên hiện y như máy chính. <b>Remote web</b> thấy lưới theo đúng công tắc, có công tắc và chip chỉ để xem ở bản đầu.</li>
@@ -169,8 +169,18 @@ $("ord").onclick=()=>{const r=$("ord").getBoundingClientRect();menu(r.left,r.bot
  "-",{t:"Về thứ tự gốc",f:()=>edit("Đã về thứ tự gốc",a=>a.splice(0,a.length,...BASE))}])};
 $("add").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();menu(r.left,r.bottom+4,[{cap:"Thêm vào cuối"},...addItems(ord().length)])};
 $("sw").onclick=()=>{snap();on=!on;remap();toast(on?"Đã bật Chiếu theo thứ tự":"Đã tắt: lưới về trang gốc");render()};
-function render(flash){win.className="win "+(on?"on":"off");const ch=$("chips");ch.innerHTML="";
- ord().forEach((k,p)=>{const c=document.createElement("span");c.className="chip"+(on&&live&&live.o===p?" live":"")+(flash===p?" flash":"");c.style.setProperty("--g",`var(${G[k].c})`);
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+function keyed(list){const seen={};return list.map(k=>{seen[k]=(seen[k]||0)+1;return k+"#"+seen[k]})}
+function grab(){const m=new Map();document.querySelectorAll("[data-key]").forEach(e=>m.set(e.dataset.key,{r:e.getBoundingClientRect(),el:e}));return m}
+function flip(before){if(RM.matches)return;const sc=app.getBoundingClientRect().width/app.offsetWidth||1,host=$("win"),hr=host.getBoundingClientRect();
+ const now=new Set();document.querySelectorAll("[data-key]").forEach(e=>{now.add(e.dataset.key);const b=before.get(e.dataset.key),r=e.getBoundingClientRect();
+  if(b){const dx=(b.r.left-r.left)/sc,dy=(b.r.top-r.top)/sc;if(dx||dy)e.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:320,easing:"cubic-bezier(.65,0,.35,1)"})}
+  else e.animate([{opacity:0,transform:"scale(.92)"},{opacity:1,transform:"none"}],{duration:260,delay:120,easing:"cubic-bezier(.65,0,.35,1)",fill:"backwards"})});
+ before.forEach((b,k)=>{if(now.has(k))return;const g=b.el.cloneNode(true);g.removeAttribute("data-key");Object.assign(g.style,{position:"absolute",left:(b.r.left-hr.left)/sc+"px",top:(b.r.top-hr.top)/sc+"px",margin:0,pointerEvents:"none",zIndex:2});
+  host.appendChild(g);g.animate([{opacity:1,transform:"none"},{opacity:0,transform:"scale(.9)"}],{duration:220,easing:"ease-in",fill:"forwards"}).onfinish=()=>g.remove()})}
+function render(flash){const before=grab();draw(flash);flip(before)}
+function draw(flash){win.className="win "+(on?"on":"off");const ch=$("chips");ch.innerHTML="";
+ const ck=keyed(ord());ord().forEach((k,p)=>{const c=document.createElement("span");c.dataset.key="c:"+ck[p];c.className="chip"+(on&&live&&live.o===p?" live":"")+(flash===p?" flash":"");c.style.setProperty("--g",`var(${G[k].c})`);
   c.innerHTML=G[k].n+'<span class="x" title="Bỏ khỏi thứ tự">✕</span>';c.querySelector(".x").onclick=e=>{e.stopPropagation();del(p)};c.draggable=true;
   c.oncontextmenu=e=>chipMenu(e,p);c.dataset.m=1;let t;c.onpointerdown=e=>{if(e.pointerType!=="mouse")t=setTimeout(()=>chipMenu(e,p),450)};c.onpointerup=c.onpointerleave=()=>clearTimeout(t);
   c.ondragstart=e=>{dragFrom=p;e.dataTransfer.setData("text/plain","songorder:"+p);setTimeout(()=>c.classList.add("drag"),0)};
@@ -180,7 +190,7 @@ function render(flash){win.className="win "+(on?"on":"off");const ch=$("chips");
  $("ord").textContent=orders[cur].n+" ▾";
  $("hint").innerHTML=on?"<b>Đang chiếu theo thứ tự</b> · lưới nhân bản đoạn theo \u201c"+orders[cur].n+"\u201d":"Lưới đang hiện trang gốc · bật Chiếu theo thứ tự để chiếu đúng thứ tự trên";
  const grid=$("grid");grid.innerHTML="";let n=0;const list=on?ord():BASE,count={};ord().forEach(k=>count[k]=(count[k]||0)+1);
- list.forEach((k,o)=>{const g=G[k],b=document.createElement("div");b.className="blk"+(on&&flash===o?" flash":"");b.style.setProperty("--g",`var(${g.c})`);
+ const bk=keyed(list);list.forEach((k,o)=>{const g=G[k],b=document.createElement("div");b.dataset.key="b:"+bk[o];b.className="blk"+(on&&flash===o?" flash":"");b.style.setProperty("--g",`var(${g.c})`);
   b.innerHTML=`<div class="sec"><i></i><span>${g.n}</span>${!on&&count[k]>1?`<em>×${count[k]}</em>`:""}</div>`;
   g.s.forEach((t,i)=>{n++;const pd=document.createElement("div");pd.className="pad"+(live&&live.k===k&&live.i===i&&live.o===o?" live":"");pd.innerHTML=t+`<span class="num">${n}</span>`;
    pd.onclick=()=>{live={k,i,o};render()};b.appendChild(pd)});grid.appendChild(b)});
