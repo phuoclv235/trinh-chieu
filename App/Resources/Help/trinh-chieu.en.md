@@ -30,7 +30,7 @@ On a Mac keyboard, you may need to hold the fn key as well when pressing the F k
 
 ## Slide background
 
-Drop a card from the Background tab of the Media panel onto a slide card to give that slide its own background. Other slides keep the theme background.
+Drop a card from the Background tab of the Media panel onto a slide card to give that slide its own background. Other slides keep the theme background. Dropping it on the slide that is on screen changes the screen right away. A slide card with its own background shows a picture mark in its top-left corner.
 
 1. Right-click the slide card that has its own background.
 2. Choose **Remove slide background**. The slide goes back to the theme background.

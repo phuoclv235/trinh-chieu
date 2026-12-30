@@ -30,7 +30,7 @@ Trên bàn phím Mac, có thể bạn phải giữ thêm phím fn khi bấm các
 
 ## Nền riêng của trang
 
-Thả thẻ ở ngăn Nền của khung Media lên một thẻ trang để trang đó có nền riêng. Các trang khác vẫn dùng nền của mẫu.
+Thả thẻ ở ngăn Nền của khung Media lên một thẻ trang để trang đó có nền riêng. Các trang khác vẫn dùng nền của mẫu. Thả lên trang đang chiếu thì màn đổi ngay. Thẻ trang có nền riêng có dấu ảnh ở góc trên trái.
 
 1. Chuột phải thẻ trang có nền riêng.
 2. Chọn **Gỡ nền riêng**. Trang về nền của mẫu.
