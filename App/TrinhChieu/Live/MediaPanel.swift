@@ -850,7 +850,8 @@ struct MediaPanel: View {
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
             )
             .controlSize(.mini)
-            .tint(Palette.accent)
+            // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+            .tint(Palette.text3)
             .frame(width: 80)
             .accessibilityLabel(Text("Cỡ thẻ media"))
             Button {

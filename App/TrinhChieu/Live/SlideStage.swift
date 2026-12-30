@@ -608,9 +608,11 @@ private struct SongOrderChip: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            // Màu đoạn đi qua chữ, không còn vạch màu ở đầu chip ("Không dùng gạch đầu nút", mẫu `design/khong-vien/`,
+            // Phuoc duyệt 2026-12-30).
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : Palette.text2)
+                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             if editable {
                 Button {
@@ -632,15 +634,12 @@ private struct SongOrderChip: View {
         .padding(.trailing, editable ? 4 : 8)
         .frame(height: 24)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-        .overlay(alignment: .leading) {
-            Rectangle().fill(GroupChip.tint(group.color, kind: group.label.kind)).frame(width: 2)
-                .padding(.vertical, 1).padding(.leading, 1)
+        .overlay {
+            // Chỉ chip đang chiếu có viền cam (cam = đang lên màn); chip khác phẳng, không viền.
+            if isLive {
+                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(isLive ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-        )
         .overlay(alignment: dropAfter == true ? .trailing : .leading) {
             if dropAfter != nil {
                 Rectangle().fill(Palette.accent).frame(width: 2).offset(x: dropAfter == true ? 4 : -4)
@@ -923,7 +922,8 @@ private struct GridFooter: View {
             in: 3...8, step: 1
         )
         .controlSize(.small)
-        .tint(Palette.accent)
+        // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+        .tint(Palette.text3)
         .frame(width: 120)
         .accessibilityLabel(Text("Card size"))
     }
