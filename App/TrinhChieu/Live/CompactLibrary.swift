@@ -646,21 +646,12 @@ struct LibraryRowView: View {
         }
         .padding(.leading, 10)
         .padding(.trailing, 12)
-        // Dòng đang mở ở khung trang giữa: tím Thư viện, vạch trái 3 điểm (mục 5 mẫu `design/ui-fix-0926.html`).
-        .background(isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : Color.clear))
-        .overlay {
-            if isSelected {
-                Rectangle().strokeBorder(Palette.sourceLibraryLine, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .leading) {
-            if isSelected {
-                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
-                    .fill(Palette.sourceLibrary)
-                    .frame(width: 3)
-                    .padding(.vertical, 4)
-                    .allowsHitTesting(false)
-            }
+        // Dòng đang mở ở khung trang giữa: nền và viền tím Thư viện liền bốn góc, thụt vào trong khay (Phuoc 2026-12-30
+        // "viền màu ... chưa liền lạc, bị mất ở góc"; bỏ vạch trái theo "Không dùng gạch đầu nút").
+        .background {
+            RowHighlight(
+                fill: isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : Color.clear),
+                stroke: isSelected ? Palette.sourceLibraryLine : nil)
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
@@ -710,6 +701,18 @@ struct LibraryFilterBar: View {
     @Binding var selection: LibraryFilter
 
     var body: some View {
+        // Cột trái hẹp (cửa sổ 1180, 1280) không đủ chỗ cho năm nút: cuộn ngang, chữ luôn đủ, không cắt "Tất…", "Hôm…"
+        // (chụp app thật 2026-12-30).
+        ScrollView(.horizontal) {
+            row.wheelScrollsHorizontally()
+        }
+        .scrollIndicators(.never)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Lọc bài hát"))
+    }
+
+    private var row: some View {
         HStack(spacing: 4) {
             ForEach(LibraryFilter.allCases, id: \.self) { filter in
                 let selected = filter == selection
@@ -720,25 +723,20 @@ struct LibraryFilterBar: View {
                         .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
                         .foregroundStyle(selected ? Palette.text : Palette.text2)
                         .lineLimit(1)
+                        .fixedSize()
                         .padding(.horizontal, 7)
                         .frame(height: 22)
                         .background(
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(selected ? Palette.sourceLibrarySoft : Color.clear)
                         )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(selected ? Palette.sourceLibraryLine : Palette.line, lineWidth: 1)
-                        )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Lọc bài hát"))
+        .padding(.vertical, 1)
     }
 }
 
@@ -749,8 +747,15 @@ struct LibraryTabs: View {
     var tabs: [LibraryTab] = LibraryTab.allCases
     /// Tab có chấm báo (gợi ý câu mới ở tab Kinh Thánh).
     var dotted: Set<LibraryTab> = []
+    /// Hàng tab hẹp hơn ``narrowWidth`` (cột trái ở cửa sổ 1180, 1280): tab không chọn chỉ còn biểu tượng như khi có năm
+    /// tab, thay vì chữ bị cắt "Nội…", "Kinh…" (chụp app thật 2026-12-30).
+    @State private var isNarrow = false
+
+    /// Bề rộng đủ chữ cho bốn tab.
+    static let narrowWidth: CGFloat = 330
 
     var body: some View {
+        let showsAllTitles = tabs.count <= 4 && !isNarrow
         HStack(spacing: 0) {
             ForEach(tabs, id: \.self) { tab in
                 let selected = tab == selection
@@ -764,7 +769,7 @@ struct LibraryTabs: View {
                             .accessibilityHidden(true)
                         // Năm tab không đủ chỗ cho chữ ở cột 280 px (T1.26 mục 4.3): tab không chọn chỉ còn biểu
                         // tượng kèm chú giải.
-                        if selected || tabs.count <= 4 {
+                        if selected || showsAllTitles {
                             Text(tab.title)
                                 .font(.system(size: 12.5, weight: .semibold))
                                 .foregroundStyle(selected ? Palette.text : Palette.text2)
@@ -775,7 +780,7 @@ struct LibraryTabs: View {
                                 .accessibilityLabel(Text("Có gợi ý câu mới"))
                         }
                     }
-                    .frame(maxWidth: selected || tabs.count <= 4 ? .infinity : 38, maxHeight: .infinity)
+                    .frame(maxWidth: selected || showsAllTitles ? .infinity : 38, maxHeight: .infinity)
                     .tabIndicatorAnchor(tab)
                     .contentShape(Rectangle())
                 }
@@ -786,6 +791,12 @@ struct LibraryTabs: View {
             }
         }
         .frame(height: 34)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width < Self.narrowWidth
+        } action: { narrow in
+            isNarrow = narrow
+        }
         .overlay(alignment: .bottom) { Hairline() }
         // Một vạch tím trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
         .slidingTabIndicator(selected: selection, color: Palette.sourceLibrary, inset: 10)
@@ -970,5 +981,24 @@ struct LibraryTitleRow: View {
         .padding(.bottom, 2)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Nền dòng được chọn trong danh sách của khay: khối bo 4 thụt 4 điểm hai bên, viền 1 điểm liền bốn góc. Viền hình chữ
+/// nhật sát mép khay bị cắt ở góc bo của khay và đứt với vạch trái cũ (Phuoc 2026-12-30).
+struct RowHighlight: View {
+    var fill: Color
+    var stroke: Color?
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 4)
+        shape.fill(fill)
+            .overlay {
+                if let stroke {
+                    shape.strokeBorder(stroke, lineWidth: 1)
+                }
+            }
+            .padding(.horizontal, 4)
+            .allowsHitTesting(false)
     }
 }

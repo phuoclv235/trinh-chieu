@@ -75931,6 +75931,39 @@
         }
       }
     },
+    "Sửa bài, Theo nhịp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit, follow timing"
+          }
+        }
+      }
+    },
+    "Khung hẹp: tên ô hiện ở dòng dưới hàng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow panel: slot names show on the line below the row"
+          }
+        }
+      }
+    },
+    "đang lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on screen"
+          }
+        }
+      }
+    },
     "Danh sách": {
       "extractionState": "manual",
       "localizations": {

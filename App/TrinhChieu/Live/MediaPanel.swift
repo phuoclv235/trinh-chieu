@@ -223,6 +223,7 @@ struct MediaPanel: View {
                     InputSourcesSection(columns: columns)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 16)
+                        .thinScrollers()
                 }
                 .scrollIndicators(.visible)
             } else {
@@ -248,6 +249,7 @@ struct MediaPanel: View {
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.bottom, 16)
+                                .thinScrollers()
                             }
                             // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện
                             // làm lưới co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm
@@ -854,7 +856,8 @@ struct MediaPanel: View {
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
             )
             .controlSize(.mini)
-            .tint(Palette.accent)
+            // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+            .tint(Palette.text3)
             .frame(width: 80)
             .accessibilityLabel(Text("Cỡ thẻ media"))
             Button {

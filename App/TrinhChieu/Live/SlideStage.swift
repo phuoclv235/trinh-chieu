@@ -96,9 +96,12 @@ struct SlideStage: View {
             }
         }
         .overlay {
-            // Viền theo nguồn (mục 5 mẫu `design/ui-fix-0926.html`): cam Chương trình, tím Thư viện.
+            // Viền theo nguồn (mục 5 mẫu `design/ui-fix-0926.html`): cam Chương trình, tím Thư viện. Bo theo góc khay:
+            // viền chữ nhật vuông bị khay bo 10 cắt mất ở bốn góc (Phuoc 2026-12-30 "bị mất ở góc").
             if let origin = source.map(BrowseOrigin.init) {
-                Rectangle().strokeBorder(origin.color.opacity(0.7), lineWidth: 1).allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous).strokeBorder(
+                    origin.color.opacity(0.7), lineWidth: 1
+                ).allowsHitTesting(false)
             }
         }
         .dropDestination(for: String.self) { values, _ in
@@ -157,12 +160,53 @@ struct SourceHeader: View {
     let liveIndex: Int?
     let onEdit: (UUID) -> Void
     @Environment(AppEnvironment.self) private var environment
+    /// Đầu khung hẹp hơn ``compactWidth``: nút phụ lùi về biểu tượng (chữ ở chú giải), công tắc bỏ chữ.
+    @State private var isCompact = false
+
+    /// Bề rộng đầu khung đủ cho tên bài, chip thứ tự hát và các nút có chữ (chụp app thật 2026-12-30: 1512 trở xuống
+    /// thiếu chỗ, 1920 đủ).
+    static let compactWidth: CGFloat = 820
+    /// Bề rộng tối thiểu của khối tên bài (cả chip nguồn, chấm phím, ⓘ): đọc được khoảng 10 chữ. Tổng tối thiểu của
+    /// hàng ở cỡ hẹp (tên 150, chip 44, Mặc định ~70, công tắc 34, Về đang chiếu 30, "…" 24, khoảng cách) ~330 điểm,
+    /// vừa khung giữa ở cửa sổ 1180 (~400 điểm trong lề).
+    static let titleFloor: CGFloat = 150
 
     var body: some View {
         let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
         // Đầu khung gọn tối đa (Phuoc chọn 2026-12-30, mẫu `design/status-check-button.html`): tên bài và chip thứ tự
         // hát chung một hàng; dải chip nhận phần bề rộng còn lại, dài thì xuống dòng (PR 631). Tập thánh ca, tác giả, số
         // trang nằm ở nút ⓘ (rê chuột là hiện).
+        HStack(alignment: .top, spacing: 8) {
+            mainArea(presentation)
+                // Phần co giãn (tên, chip, thứ tự, công tắc) lỡ rộng hơn chỗ còn lại thì bị cắt ở mép phải của nó; nút
+                // bên phải (Về đang chiếu, "…") luôn thấy (chụp app thật 2026-12-30: 1180 mất Về đang chiếu).
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
+            trailingButtons
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(Palette.bgPanel)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width < Self.compactWidth
+        } action: { compact in
+            isCompact = compact
+        }
+        .contextMenu {
+            if let presentationID {
+                Button {
+                    onEdit(presentationID)
+                } label: {
+                    Text("Sửa bài hát…")
+                }
+                TextTemplateMenu(presentationID: presentationID)
+                QuickPinButton(target: .document(presentationID))
+            }
+        }
+    }
+
+    private func mainArea(_ presentation: Presentation?) -> some View {
         HStack(alignment: .top, spacing: 8) {
             let origin = BrowseOrigin(source)
             HStack(alignment: .center, spacing: 8) {
@@ -182,50 +226,78 @@ struct SourceHeader: View {
                     .accessibilityLabel(Text(verbatim: meta(presentation)))
             }
             .frame(height: 26)
-            .frame(maxWidth: 420, alignment: .leading)
-            .fixedSize(horizontal: true, vertical: false)
+            // Tên bài ưu tiên hơn chip và nút phụ: luôn giữ ít nhất ``titleFloor`` (tên ngắn hơn thì đủ tên), dài thì
+            // cắt đuôi "…"; không `fixedSize` nữa vì cả hàng từng tràn hai bên làm mất đầu tên (chụp app thật
+            // 2026-12-30: 1280 chỉ còn "ột", rồi "Bà…").
+            .modifier(TitleFloor(floor: Self.titleFloor))
             .layoutPriority(1)
             if let presentation, presentation.kind == .song || !presentation.arrangements.isEmpty,
                 presentation.groups.count > 0, let target = environment.songOrderTarget(for: source)
             {
                 ArrangementControls(
                     presentation: presentation, source: source, target: target, liveIndex: liveIndex,
-                    showsLabel: false)
+                    showsLabel: false, compact: isCompact)
             } else {
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 6) {
-                if let presentationID {
+        }
+    }
+
+    /// Nút bên phải: đủ chỗ thì bút, Dò theo lời, Theo nhịp, Về đang chiếu như cũ; hẹp thì bút và Theo nhịp vào menu
+    /// "…", Về đang chiếu chỉ còn biểu tượng nhưng luôn hiện.
+    private var trailingButtons: some View {
+        HStack(spacing: 6) {
+            if let presentationID {
+                if isCompact {
+                    LyricFollowBadge(presentationID: presentationID, compact: true)
+                    PageTimingStrip(presentationID: presentationID, compact: true, hidesAvailable: true)
+                } else {
                     IconButton(
                         systemImage: "pencil", label: "Edit this presentation", shortcutHint: "⌘E", small: true
                     ) {
                         onEdit(presentationID)
                     }
-                    .keyboardShortcut("e", modifiers: .command)
-                    // Nút không đổi nhãn khi sang bộ khác nên SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi
-                    // xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547 bước 4). Đổi định danh theo bộ để dựng lại.
-                    .id(presentationID)
                     LyricFollowBadge(presentationID: presentationID)
                     PageTimingStrip(presentationID: presentationID)
                 }
-                RevealLiveButton()
             }
-            .frame(height: 26)
-            .fixedSize()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(Palette.bgPanel)
-        .contextMenu {
-            if let presentationID {
-                Button {
-                    onEdit(presentationID)
+            RevealLiveButton(compact: isCompact)
+            if let presentationID, isCompact {
+                Menu {
+                    Button {
+                        onEdit(presentationID)
+                    } label: {
+                        Label {
+                            Text("Edit this presentation")
+                        } icon: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                    PageTimingMenuItem(presentationID: presentationID)
                 } label: {
-                    Text("Sửa bài hát…")
+                    Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
                 }
-                TextTemplateMenu(presentationID: presentationID)
-                QuickPinButton(target: .document(presentationID))
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .fixedSize()
+                .help(Text("Sửa bài, Theo nhịp"))
+                .accessibilityLabel(Text("Sửa bài, Theo nhịp"))
+            }
+        }
+        .frame(height: 26)
+        .fixedSize()
+        .background {
+            // ⌘E luôn mở trình soạn, kể cả khi nút bút nằm trong menu "…". Nút không đổi nhãn khi sang bộ khác nên
+            // SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547
+            // bước 4). Đổi định danh theo bộ để dựng lại.
+            if let presentationID {
+                Button("") { onEdit(presentationID) }
+                    .keyboardShortcut("e", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .id(presentationID)
             }
         }
     }
@@ -262,6 +334,35 @@ struct SourceHeader: View {
     }
 }
 
+/// Khối tên bài không co dưới `floor` (hay dưới bề rộng đủ chữ nếu tên ngắn hơn), không giãn quá bề rộng đủ chữ.
+private struct TitleFloor: ViewModifier {
+    let floor: CGFloat
+
+    func body(content: Content) -> some View {
+        TitleFloorLayout(floor: floor) { content }
+    }
+}
+
+private struct TitleFloorLayout: Layout {
+    let floor: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let ideal = subview.sizeThatFits(.unspecified)
+        let minimum = min(ideal.width, floor)
+        let width = max(minimum, min(proposal.width ?? ideal.width, ideal.width))
+        return CGSize(width: width, height: subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
 /// Thứ tự hát: chip từng đoạn theo thứ tự (đoạn đang chiếu viền cam đất) và menu chọn thứ tự hát.
 private struct ArrangementControls: View {
     let presentation: Presentation
@@ -270,6 +371,8 @@ private struct ArrangementControls: View {
     let liveIndex: Int?
     /// Nhãn "Thứ tự hát" đầu dải; đầu khung gọn tối đa (30/12) bỏ nhãn vì chip nằm ngay sau tên bài.
     var showsLabel = true
+    /// Đầu khung hẹp: công tắc Chiếu theo thứ tự chỉ còn núm gạt.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
     @State private var naming: ArrangementNaming?
 
@@ -285,28 +388,41 @@ private struct ArrangementControls: View {
             // Chuỗi chip dài thì xuống dòng, không cắt đuôi (Phuoc 2026-12-30: "dài quá thì nó bị cắt mất... không có
             // điều chỉnh được ở cái đuôi phía sau"). Dải chip nhận phần bề rộng còn lại, nút chọn thứ tự và công tắc
             // giữ nguyên chỗ bên phải.
-            ChipFlow(spacing: 6) {
-                ForEach(occurrences) { occurrence in
-                    SongOrderChip(
-                        group: occurrence.group, position: occurrence.position, count: occurrences.count,
-                        isLive: occurrence.position == liveChip, editable: editable, source: source,
-                        groups: presentation.groups
-                    )
-                    // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
-                    .opacity(target.follows ? 1 : 0.62)
-                }
-                if editable {
-                    addMenu
+            // Đầu khung hẹp (cửa sổ 1512 trở xuống): một hàng cuộn ngang, đầu khung giữ một dòng như mẫu "gọn tối đa";
+            // tự cuộn tới chip đang chiếu, kéo ngang tới được đuôi (chụp app thật 2026-12-30: chip xếp thành cột).
+            Group {
+                if compact {
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 6) {
+                                chips(occurrences: occurrences, liveChip: liveChip, editable: editable)
+                            }
+                            .padding(.vertical, 1)
+                            .wheelScrollsHorizontally()
+                        }
+                        .scrollIndicators(.never)
+                        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                        .onChange(of: liveChip) { _, chip in
+                            guard let chip else { return }
+                            withAnimation(SlideGridMotion.reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                                proxy.scrollTo(chip, anchor: .center)
+                            }
+                        }
+                    }
+                } else {
+                    ChipFlow(spacing: 6) {
+                        chips(occurrences: occurrences, liveChip: liveChip, editable: editable)
+                    }
+                    .padding(.vertical, 1)
                 }
             }
-            .padding(.vertical, 1)
             .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
             .layoutPriority(-1)
             .animation(
                 SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
                 value: occurrences)
             orderMenu(editable: editable)
-            FollowSongOrderSwitch(isOn: target.follows) {
+            FollowSongOrderSwitch(isOn: target.follows, compact: compact) {
                 environment.setFollowsSongOrder(!target.follows, for: source)
             }
         }
@@ -319,6 +435,23 @@ private struct ArrangementControls: View {
                     environment.renameSongOrder(source, to: name)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func chips(occurrences: [Occurrence], liveChip: Int?, editable: Bool) -> some View {
+        ForEach(occurrences) { occurrence in
+            SongOrderChip(
+                group: occurrence.group, position: occurrence.position, count: occurrences.count,
+                isLive: occurrence.position == liveChip, editable: editable, source: source,
+                groups: presentation.groups
+            )
+            // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
+            .opacity(target.follows ? 1 : 0.62)
+            .id(occurrence.position)
+        }
+        if editable {
+            addMenu
         }
     }
 
@@ -427,27 +560,32 @@ private struct ArrangementControls: View {
 /// Công tắc "Chiếu theo thứ tự" (`⌃⌘O`): tắt thì lưới chỉ có trang gốc, bật thì nhân bản đoạn theo thứ tự hát.
 private struct FollowSongOrderSwitch: View {
     let isOn: Bool
+    /// Đầu khung hẹp: bỏ chữ, giữ núm gạt (chữ ở chú giải).
+    var compact = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Capsule()
-                    .fill(isOn ? Palette.accent : Palette.lineStrong)
+                    .fill(isOn ? Palette.accent : Palette.bgPressed)
                     .frame(width: 24, height: 13)
                     .overlay(alignment: isOn ? .trailing : .leading) {
                         Circle().fill(isOn ? Color.white : Palette.text2).frame(width: 9, height: 9).padding(2)
                     }
-                Text("Chiếu theo thứ tự")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(isOn ? Palette.accent : Palette.text2)
-                    .lineLimit(1)
+                if !compact {
+                    Text("Chiếu theo thứ tự")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(isOn ? Palette.accent : Palette.text2)
+                        .lineLimit(1)
+                }
             }
             .padding(.leading, 5)
-            .padding(.trailing, 9)
+            .padding(.trailing, compact ? 5 : 9)
             .frame(height: 24)
-            .overlay(Capsule().strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1))
-            .contentShape(Capsule())
+            // Nút phẳng không viền như các nút khác (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            .contentShape(Rectangle())
             .animation(SlideGridMotion.reduceMotion ? nil : .easeInOut(duration: 0.15), value: isOn)
         }
         .buttonStyle(.plain)
@@ -475,9 +613,11 @@ private struct SongOrderChip: View {
 
     var body: some View {
         HStack(spacing: 4) {
+            // Màu đoạn đi qua chữ, không còn vạch màu ở đầu chip ("Không dùng gạch đầu nút", mẫu `design/khong-vien/`,
+            // Phuoc duyệt 2026-12-30).
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : Palette.text2)
+                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             if editable {
                 Button {
@@ -499,15 +639,12 @@ private struct SongOrderChip: View {
         .padding(.trailing, editable ? 4 : 8)
         .frame(height: 24)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-        .overlay(alignment: .leading) {
-            Rectangle().fill(GroupChip.tint(group.color, kind: group.label.kind)).frame(width: 2)
-                .padding(.vertical, 1).padding(.leading, 1)
+        .overlay {
+            // Chỉ chip đang chiếu có viền cam (cam = đang lên màn); chip khác phẳng, không viền.
+            if isLive {
+                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(isLive ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-        )
         .overlay(alignment: dropAfter == true ? .trailing : .leading) {
             if dropAfter != nil {
                 Rectangle().fill(Palette.accent).frame(width: 2).offset(x: dropAfter == true ? 4 : -4)
@@ -790,7 +927,8 @@ private struct GridFooter: View {
             in: 3...8, step: 1
         )
         .controlSize(.small)
-        .tint(Palette.accent)
+        // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+        .tint(Palette.text3)
         .frame(width: 120)
         .accessibilityLabel(Text("Card size"))
     }
@@ -843,6 +981,9 @@ private struct GridFooter: View {
 /// hiện khi có gì đang chiếu; viền và chữ cam đất khi đang xem chỗ khác, mờ khi đã đúng chỗ (bấm vẫn được: khung
 /// Media sang lớp media kế).
 struct RevealLiveButton: View {
+    /// Chỗ đặt nút tự biết mình hẹp (đầu khung Trang chiếu đo bề rộng): chỉ biểu tượng. `ViewThatFits` bên dưới không
+    /// dùng được khi hàng cha `fixedSize`, vì khi đó nó luôn chọn bản đầy đủ.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -853,10 +994,16 @@ struct RevealLiveButton: View {
             let keyNote = key.map { " (\($0))" } ?? ""
             // Khung Trang chiếu hẹp (cửa sổ 1180, khung Media mở cạnh): bỏ ô phím rồi bỏ chữ, giữ biểu tượng, để hàng
             // nút không đẩy cả khung lấn sang khung Media (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
-            ViewThatFits(in: .horizontal) {
-                button(away: away, title: true, key: key)
-                button(away: away, title: true, key: nil)
-                button(away: away, title: false, key: nil)
+            Group {
+                if compact {
+                    button(away: away, title: false, key: nil)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        button(away: away, title: true, key: key)
+                        button(away: away, title: true, key: nil)
+                        button(away: away, title: false, key: nil)
+                    }
+                }
             }
             .help(
                 Text(
@@ -884,10 +1031,9 @@ struct RevealLiveButton: View {
             .foregroundStyle(away ? Palette.accent : Palette.text3)
             .padding(.horizontal, 9)
             .frame(height: Metrics.controlHeightSmall)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+            // Phẳng không viền (mẫu `design/khong-vien/`): lệch khỏi thứ đang chiếu thì chữ cam trên nền cam nhạt.
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(away ? Palette.accentSoft : Palette.bgRaised)
             )
             .contentShape(Rectangle())
         }

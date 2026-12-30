@@ -65,22 +65,34 @@ struct StatusSymbol: View {
     }
 }
 
-/// Nút Kiểm tra trên thanh công cụ. Bấm là mở bảng Tình trạng (chưa có kết quả thì kiểm luôn); `⌥⌘P` vẫn kiểm lại.
+extension AppEnvironment {
+    /// Cảnh báo đang xảy ra mà nút và cửa sổ Kiểm tra cùng hiện.
+    var statusWarnings: [AppWarning] {
+        warnings.warnings(library: library, outputs: outputs, zoomLostWhileLive: isZoomPictureLost)
+    }
+
+    /// Dòng "Live đang tắt": mở app mà Live đang tắt, chưa bấm Ẩn, chưa bật Live.
+    var statusShowsLiveOff: Bool {
+        preflight.wasLiveOffAtLaunch == true && !preflight.liveOffDismissed && !isMainOutputLive
+    }
+}
+
+/// Nút Kiểm tra trên thanh công cụ, ngay trước nút LIVE. Bấm là mở cửa sổ Kiểm tra (chưa có kết quả thì kiểm luôn);
+/// `⌥⌘P` vẫn kiểm lại. Cửa sổ riêng thay tấm bật lên của PR 636 (Phuoc 2026-12-30 "bấm vào mở ra cửa sổ"): kéo đi được,
+/// không tự tắt khi bấm chỗ khác.
 struct StatusCheckButton: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.toolbarIsCompact) private var isCompact
-    /// Dải "Live đang tắt" cũ (T1.25): chỉ nhắc khi mở app mà Live đang tắt, ẩn được, bật Live là tự mất.
-    @State private var wasLiveOffAtLaunch: Bool?
-    @State private var liveOffDismissed = false
     /// Thẻ báo đã bấm Ẩn; sự cố hết rồi có lại thì thẻ hiện lại.
     @State private var hiddenToasts: Set<AppWarning.Source> = []
     /// Đã tự kiểm đầy đủ một lần trong lần mở app này.
     @State private var autoRan = false
 
     var body: some View {
-        @Bindable var preflight = environment.preflight
+        let preflight = environment.preflight
         let warnings = currentWarnings
         let liveOff = showsLiveOff
         let level = level(warnings: warnings, liveOff: liveOff)
@@ -94,14 +106,16 @@ struct StatusCheckButton: View {
         .buttonStyle(.plain)
         .help(Text(verbatim: help(level: level, count: count)))
         .accessibilityLabel(Text(verbatim: help(level: level, count: count)))
-        .popover(isPresented: $preflight.isPanelShown, arrowEdge: .bottom) {
-            StatusPanel(
-                warnings: warnings, showsLiveOff: liveOff, perform: perform, dismiss: dismiss,
-                dismissLiveOff: { liveOffDismissed = true }
-            )
-            .environment(environment)
+        .fixedSize()
+        .onChange(of: preflight.isPanelShown) { _, shown in
+            if shown {
+                openWindow(id: StatusWindow.windowID)
+            } else {
+                dismissWindow(id: StatusWindow.windowID)
+            }
         }
-        .overlay(alignment: .topLeading) {
+        // Thẻ canh mép phải theo nút: nút nay ở cụm phải của thanh công cụ, canh trái thì thẻ 420 tràn khỏi cửa sổ.
+        .overlay(alignment: .topTrailing) {
             if let toastWarning, !preflight.isPanelShown {
                 WarningToast(
                     warning: toastWarning, total: count, perform: perform,
@@ -113,8 +127,8 @@ struct StatusCheckButton: View {
             }
         }
         .onAppear {
-            if wasLiveOffAtLaunch == nil {
-                wasLiveOffAtLaunch = !environment.isMainOutputLive
+            if environment.preflight.wasLiveOffAtLaunch == nil {
+                environment.preflight.wasLiveOffAtLaunch = !environment.isMainOutputLive
             }
         }
         .onChange(of: warnings.map(\.id)) { _, ids in
@@ -133,15 +147,9 @@ struct StatusCheckButton: View {
         }
     }
 
-    private var currentWarnings: [AppWarning] {
-        environment.warnings.warnings(
-            library: environment.library, outputs: environment.outputs,
-            zoomLostWhileLive: environment.isZoomPictureLost)
-    }
+    private var currentWarnings: [AppWarning] { environment.statusWarnings }
 
-    private var showsLiveOff: Bool {
-        wasLiveOffAtLaunch == true && !liveOffDismissed && !environment.isMainOutputLive
-    }
+    private var showsLiveOff: Bool { environment.statusShowsLiveOff }
 
     /// Số điểm cần xem của lần kiểm mới nhất (bỏ điểm chỉ để biết).
     private var findingCount: Int {
@@ -219,6 +227,28 @@ struct StatusCheckButton: View {
 
     private func dismiss(_ warning: AppWarning) {
         environment.warnings.dismiss(warning, library: environment.library)
+    }
+}
+
+/// Cửa sổ Kiểm tra (Phuoc 2026-12-30 "bấm vào mở ra cửa sổ", mẫu tổng dòng 30): cửa sổ nhỏ nổi trên cùng như Đồng hồ,
+/// kéo đi được, không tự tắt khi bấm chỗ khác. Đóng cửa sổ là `isPanelShown` về sai để nút mở lại được.
+struct StatusWindow: View {
+    static let windowID = "status-check"
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        StatusPanel(
+            warnings: environment.statusWarnings, showsLiveOff: environment.statusShowsLiveOff,
+            perform: {
+                performRemedy($0, environment: environment, openSettings: openSettings, openWindow: openWindow)
+            },
+            dismiss: { environment.warnings.dismiss($0, library: environment.library) },
+            dismissLiveOff: { environment.preflight.liveOffDismissed = true }
+        )
+        .onAppear { environment.preflight.isPanelShown = true }
+        .onDisappear { environment.preflight.isPanelShown = false }
     }
 }
 

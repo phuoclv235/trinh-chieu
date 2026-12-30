@@ -1008,25 +1008,10 @@ private struct PlanRow: View {
             if isLive {
                 LiveRowSweep()
             } else {
-                rowBackground(isSelected: isSelected)
-            }
-        }
-        .overlay {
-            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chọn viền 1 px; đang chiếu là dải nền liền.
-            if isLive {
-                // Dải liền, không viền (Phuoc 2026-12-20).
-                EmptyView()
-            } else if isSelected || isBrowsed {
-                Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .leading) {
-            if isBrowsed {
-                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
-                    .fill(Palette.accent)
-                    .frame(width: 3)
-                    .padding(.vertical, 4)
-                    .allowsHitTesting(false)
+                // Viền liền bốn góc, thụt trong khay, không vạch trái (Phuoc 2026-12-30 "bị mất ở góc").
+                RowHighlight(
+                    fill: rowBackground(isSelected: isSelected),
+                    stroke: isSelected || isBrowsed ? Palette.accentLine : nil)
             }
         }
         .padding(.vertical, isLive ? 4 : 0)
