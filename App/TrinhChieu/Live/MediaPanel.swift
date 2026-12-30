@@ -223,6 +223,7 @@ struct MediaPanel: View {
                     InputSourcesSection(columns: columns)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 16)
+                        .thinScrollers()
                 }
                 .scrollIndicators(.visible)
             } else {
@@ -248,6 +249,7 @@ struct MediaPanel: View {
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.bottom, 16)
+                                .thinScrollers()
                             }
                             // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện
                             // làm lưới co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm

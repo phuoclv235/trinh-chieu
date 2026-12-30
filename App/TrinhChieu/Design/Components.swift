@@ -475,3 +475,47 @@ private struct SlidingTabBar: View {
         }
     }
 }
+
+// MARK: - Thanh cuộn mảnh
+
+extension View {
+    /// Thanh cuộn mảnh chỉ hiện khi cuộn hay rê (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30 "thanh cuộn cho nó
+    /// mảnh thôi"): đổi `NSScrollView` chứa nội dung sang kiểu nổi (overlay), không chiếm chỗ nên lưới co giãn không
+    /// đổi số cột khi thanh cuộn ẩn hiện. Đặt trên nội dung bên trong `ScrollView`, giữ `.scrollIndicators(.visible)`:
+    /// nếu macOS trả về kiểu cũ thì vẫn là thanh luôn giữ chỗ như trước (tránh vòng lặp bố cục 2026-12-10).
+    func thinScrollers() -> some View {
+        background(OverlayScrollerStyle().frame(width: 0, height: 0).accessibilityHidden(true))
+    }
+}
+
+private struct OverlayScrollerStyle: NSViewRepresentable {
+    func makeNSView(context: Context) -> OverlayScrollerProbe { OverlayScrollerProbe() }
+    func updateNSView(_ view: OverlayScrollerProbe, context: Context) { view.apply() }
+}
+
+/// Dò `NSScrollView` bao ngoài rồi đặt kiểu thanh cuộn nổi; đặt lại khi người dùng đổi cài đặt thanh cuộn của macOS.
+final class OverlayScrollerProbe: NSView {
+    private var observer: NSObjectProtocol?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil, observer == nil {
+            observer = NotificationCenter.default.addObserver(
+                forName: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                // SwiftUI đặt lại kiểu theo cài đặt mới trước; đặt kiểu nổi sau nó một nhịp.
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.apply() } }
+            }
+        }
+        apply()
+    }
+
+    func apply() {
+        guard let scroll = enclosingScrollView, scroll.scrollerStyle != .overlay else { return }
+        scroll.scrollerStyle = .overlay
+    }
+
+    deinit {
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+    }
+}
