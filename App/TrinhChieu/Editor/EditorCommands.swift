@@ -55,6 +55,9 @@ import UniformTypeIdentifiers
     @ObservationIgnored fileprivate var draftSaveTask: Task<Void, Never>?
     /// Bài vừa mở đang chờ đọc tệp nháp ở nền: lần đọc trả về muộn cho bài khác thì bỏ.
     @ObservationIgnored fileprivate var draftCheckID: UUID?
+    /// Lần lưu đang chạy là sửa thông tin bộ (``AppEnvironment/editPresentationNow(_:_:)``): lưu thư viện ngay, không
+    /// giữ thành bản nháp dù bài đang lên màn.
+    @ObservationIgnored fileprivate var savesNow = false
 
     /// Bản thư viện ngay sau lần lưu gần nhất của trình soạn: thư viện khác bản này là đã đổi từ ngoài.
     @ObservationIgnored fileprivate var lastSaved: Presentation?
@@ -180,7 +183,10 @@ extension AppEnvironment {
         // Đã có bản giữ thì giữ tiếp, kể cả khi bài vừa thôi lên màn: không lặng lẽ lưu nửa chừng (T1.14).
         let mode: LiveEditMode = presentationEditing.holdsLive ? .manualApply : .immediate
         let hasHeld = presentationEditing.heldChanges != nil && presentationEditing.holdsLive
-        if DraftPolicy.route(mode: mode, isOnAir: isOnAir(presentation.id), hasDraft: hasHeld) == .holdAsDraft {
+        let route = DraftPolicy.route(
+            mode: mode, isOnAir: isOnAir(presentation.id), hasDraft: hasHeld,
+            appliesNow: presentationEditing.savesNow && !hasHeld)
+        if route == .holdAsDraft {
             if presentationEditing.heldChanges == nil {
                 presentationEditing.heldBaseDepth = max(0, (presentationEditing.editor?.undoDepth ?? 1) - 1)
             }
@@ -449,6 +455,32 @@ extension AppEnvironment {
     ) {
         flushLyrics()
         presentationEditing.editor?.apply(change, actionName: actionName, coalescingKey: coalescingKey)
+        presentationEditing.lyricsRevision &+= 1
+        keepSelectionValid()
+    }
+
+    /// Sửa thông tin của bộ đang soạn không thuộc bản nháp (Chuyển thành Bài hát, Loại nội dung, Giữ lâu dài, Đổi tên
+    /// ở kệ): lưu thư viện ngay, kể cả khi bài đang lên màn ở chế độ nháp hay đang có bản giữ; bản giữ nhận cùng thay
+    /// đổi để lần Áp dụng sau không trả lại bản cũ. Trước đây thay đổi đi vào bản giữ nên kệ Thư viện không đổi, trông
+    /// như bấm không ăn (Phuoc 2026-12-30: "Chuyển một cái slide nội dung qua bài hát chưa được").
+    func editPresentationNow(_ actionName: String, _ change: (inout Presentation) -> Void) {
+        flushLyrics()
+        guard let editor = presentationEditing.editor else { return }
+        if presentationEditing.heldChanges == nil {
+            presentationEditing.savesNow = true
+            defer { presentationEditing.savesNow = false }
+            editor.apply(change, actionName: actionName)
+        } else {
+            if let library, var stored = library.presentations[editor.document.id] {
+                let before = stored
+                change(&stored)
+                if stored != before {
+                    library.save(stored)
+                    presentationEditing.lastSaved = library.presentations[stored.id]
+                }
+            }
+            editor.apply(change, actionName: actionName)
+        }
         presentationEditing.lyricsRevision &+= 1
         keepSelectionValid()
     }

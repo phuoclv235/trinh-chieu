@@ -246,7 +246,7 @@ private struct PresentationFields: View {
         Binding(
             get: { presentation.kind },
             set: { kind in
-                edit("kind") { presentation in
+                environment.editPresentationNow(String(localized: "Edit presentation info")) { presentation in
                     if kind == .song {
                         // Bỏ Loại nội dung và Giữ lâu dài, như "Chuyển thành Bài hát…" (T1.26).
                         presentation.convertToSong()
@@ -260,13 +260,17 @@ private struct PresentationFields: View {
     private var categoryBinding: Binding<PresentationCategory?> {
         Binding(
             get: { ContentClassifier.classify(presentation).category },
-            set: { category in edit("category") { $0.setCategory(category) } })
+            set: { category in
+                environment.editPresentationNow(String(localized: "Edit presentation info")) { $0.setCategory(category) }
+            })
     }
 
     private var pinnedBinding: Binding<Bool> {
         Binding(
             get: { presentation.pinned },
-            set: { pinned in edit("pinned") { $0.pinned = pinned } })
+            set: { pinned in
+                environment.editPresentationNow(String(localized: "Edit presentation info")) { $0.pinned = pinned }
+            })
     }
 
     private var themeBinding: Binding<UUID?> {
