@@ -202,7 +202,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 47
+    static let kindCount = 48
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -254,6 +254,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case .setLedCountdown: return 44
         case .setZoomRibbon: return 45
         case .setLayerInput: return 46
+        case .flashStageMessage: return 47
         }
     }
 
@@ -389,6 +390,9 @@ struct FuzzRandom: RandomNumberGenerator {
             // T1.27: nguồn vào lên Zoom, Nền, Lớp phủ, cả lớp không nhận nguồn; nguồn có, lạ, gỡ.
             let inputs: [InputSourceID?] = [nil, .zoomWindow, InputSourceID("fuzz-missing")]
             return .setLayerInput(rng.pick(LayerKind.allCases), rng.pick(inputs))
+        case 47:
+            // Lời nhắn nhấp nháy (30/12): bật, tắt, có khi chưa có lời nhắn.
+            return .flashStageMessage(rng.pick([true, false]))
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:

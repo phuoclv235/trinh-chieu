@@ -74,6 +74,9 @@ extension AppEnvironment {
                 keywords: ["stage zoom", "zoom man nhac"],
                 shortcut: "⌃⌘Z"),
             PaletteCommand(
+                id: .flashStageMessage, title: String(localized: "Nhấp nháy thông báo màn hình nhắc"),
+                keywords: ["flash stage message", "nhap nhay", "chop"], shortcut: "⌃⇧⌘M"),
+            PaletteCommand(
                 id: .clearStageMessage, title: String(localized: "Xoá thông báo màn hình nhắc"),
                 keywords: ["clear stage message"],
                 shortcut: nil),
@@ -474,6 +477,7 @@ extension AppEnvironment {
         case .resetCountdown: send(.resetTimer(StageLayout.countdownSlot))
         case .sendStageMessage: Task { @MainActor [weak self] in self?.askStageMessage() }
         case .clearStageMessage: send(.setStageMessage(nil))
+        case .flashStageMessage: toggleStageMessageFlash()
         case .stageTextLarger: adjustStageText(by: 0.1)
         case .stageTextSmaller: adjustStageText(by: -0.1)
         case .cycleStageZoom: Task { await cycleStageZoom() }

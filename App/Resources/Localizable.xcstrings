@@ -74080,6 +74080,17 @@
         }
       }
     },
+    "Kéo ngang trên dòng để tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag across the row to seek"
+          }
+        }
+      }
+    },
     "Bấm để tua lớp này": {
       "extractionState": "manual",
       "localizations": {
@@ -75355,6 +75366,83 @@
           "stringUnit": {
             "state": "translated",
             "value": " · %@ changed"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop flashing the message (⌃⇧⌘M)"
+          }
+        }
+      }
+    },
+    "Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash the message for 10 seconds (⌃⇧⌘M). Type, then press ⌥↩ to send and flash"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy lời nhắn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop flashing the message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy lời nhắn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy thông báo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash Message"
+          }
+        }
+      }
+    },
+    "Dừng nhấp nháy thông báo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Flashing Message"
+          }
+        }
+      }
+    },
+    "Nhấp nháy thông báo màn hình nhắc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flash stage display message"
           }
         }
       }

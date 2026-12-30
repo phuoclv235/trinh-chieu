@@ -26,6 +26,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `media-trash.html` | Thùng rác ở khung Media (29/12, Phuoc chọn A; **duyệt A1 29/12, nút chỉ biểu tượng**): nút thùng rác có số tệp ở đầu khung Media, ngăn Thùng rác nhóm theo lần xoá (thẻ ảnh mờ, tên, ngăn cũ, vạch còn bao nhiêu ngày), khôi phục từng tệp, chọn nhiều, xoá hẳn hỏi lại, thùng rác trống, thông báo sau khi xoá, chuột phải thẻ "Tệp đã mất"; A1 ngăn trong khung (đề xuất), A2 ô nổi để so. Trang đứng một mình |
 | `plan-library-split.html` | Tách khung Chương trình với Thư viện ở cột trái Trực tiếp (30/12): hiện trạng, A hai khay riêng (đề xuất), B chỉ đổi màu và thêm tên, C ngăn chìm. Trang đứng một mình, thu nhỏ nguyên khối, Phuoc chọn A 30/12 |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
+| `stage-message-flash.html` | Lời nhắn màn hình nhắc nhấp nháy (30/12): nút tia chớp cạnh ô lời nhắn, A dải đảo màu (đề xuất), B viền màn chớp, C cả hai; chớp thật 1 lần/giây trong 10 giây. **Phuoc chọn A 2026-12-30** |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
@@ -688,3 +689,8 @@ Tệp `editor-modes.html` (một tệp tự đứng, không dùng `tokens.css` �
 - Dòng đo dưới khối cửa sổ ghi cỡ khung vẽ và mức tăng so với hiện tại; số trong đặc tả lấy từ đó.
 - Bảng "Không bỏ chức năng nào: dời đi đâu" trong mẫu là danh sách đối chiếu khi code.
 - Cỡ thật khi code theo đặc tả mục 3 (đầu cột 40, lề 16, công tắc 26 × 15); mẫu chỉ minh hoạ bố cục, không phải nguồn số đo cho chữ và màu (theo `docs/ui-rules.md`).
+
+## Ô Lớp kiểu nút pad (2026-12-30, Phuoc duyệt "Đặc tới cuối nút, nút pad")
+
+Tệp `layer-pads.html`; bản xem được: artifact https://claude.ai/artifact/62Q1FsafnuFuGfTtK3MXkJ. Nút pad #2C2C30 không viền (trống #222225, chữ chìm), màu và sóng của dòng đang chạy ở Chương trình đặc tới cuối nút, tiến độ phát là phần màu lấp từ trái, kéo ngang để tua, F1 hết bề ngang, dòng Âm thanh có vạch sóng. Mẫu có so hai kiểu đuôi; bản code theo kiểu đặc. Phần Khoá trong mẫu (tắt nút xoá) không làm: Khoá chỉ chặn sửa chương trình.
+

@@ -28,6 +28,26 @@ import Foundation
     func fire() {
         handler?()
     }
+
+    private var fastHandler: (@MainActor () -> Void)?
+    private(set) var fastInterval: Double?
+
+    var isFastTicking: Bool { fastHandler != nil }
+
+    func startFastTicking(interval: Double, _ handler: @escaping @MainActor () -> Void) {
+        fastInterval = interval
+        fastHandler = handler
+    }
+
+    func stopFastTicking() {
+        fastHandler = nil
+        fastInterval = nil
+    }
+
+    /// Một nhịp nhanh (lời nhắn nhấp nháy).
+    func fireFast() {
+        fastHandler?()
+    }
 }
 
 /// Nơi nhận cảnh ghi lại mọi lần giao.

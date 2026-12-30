@@ -14,6 +14,7 @@ enum SnapshotExpectation {
         expected.lastClear = nil
         expected.failedActions = []
         expected.stageInput = .off
+        expected.stageMessageFlashStart = nil
         if expected.plannedStartEvent?.outcome == .deferred {
             expected.plannedStartEvent?.outcome = .expired
         }

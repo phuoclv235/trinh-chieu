@@ -400,6 +400,13 @@ struct StageCell: View {
             .controlSize(.small)
             .focused($messageFocused)
             .onSubmit(sendMessage)
+            .onKeyPress(.return, phases: .down) { press in
+                // ⌥↩: gửi và nhấp nháy luôn (mẫu `design/stage-message-flash.html`).
+                guard press.modifiers.contains(.option) else { return .ignored }
+                sendMessage(flashing: true)
+                return .handled
+            }
+            flashButton(showing: showing)
             if showing != nil && message.isEmpty {
                 Button {
                     environment.send(.setStageMessage(nil))
@@ -419,11 +426,44 @@ struct StageCell: View {
         }
     }
 
+    /// Nút tia chớp (Phuoc 2026-12-30, mẫu A): lời nhắn đang hiện chớp 10 giây trên màn hình nhắc rồi đứng yên;
+    /// đang chớp thì nút đỏ, bấm để dừng sớm. Chưa có lời nhắn thì mờ.
+    private func flashButton(showing: String?) -> some View {
+        let flashing = environment.show?.state.stageMessageFlashStart != nil
+        return Button {
+            environment.toggleStageMessageFlash()
+        } label: {
+            Image(systemName: flashing ? "bolt.fill" : "bolt")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(flashing ? Palette.danger : Palette.text)
+                .frame(width: 10)
+        }
+        .buttonStyle(ControlButtonStyle(small: true))
+        .disabled(showing == nil)
+        .help(flashing ? Text("Dừng nhấp nháy lời nhắn (⌃⇧⌘M)") : flashTip)
+        .accessibilityLabel(Text(flashing ? "Dừng nhấp nháy lời nhắn" : "Nhấp nháy lời nhắn"))
+    }
+
+    private var flashTip: Text {
+        Text("Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy")
+    }
+
     private func sendMessage() {
+        sendMessage(flashing: false)
+    }
+
+    private func sendMessage(flashing: Bool) {
         messageFocused = false
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        environment.send(.setStageMessage(text))
+        guard !text.isEmpty else {
+            if flashing { environment.toggleStageMessageFlash() }
+            return
+        }
+        if flashing {
+            environment.sendStageMessageFlashing(text)
+        } else {
+            environment.send(.setStageMessage(text))
+        }
         message = ""
     }
 
