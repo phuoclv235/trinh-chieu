@@ -718,8 +718,6 @@ struct CaptureSourceSheet: View {
                         SegmentedChoice(
                             options: [15, 30, 60].map { .init(value: $0, title: "\($0)") }, selection: $frameRate,
                             accessibilityTitle: Text("Tần số"))
-                        Text("Trang chiếu: 15 là đủ. Video trong trình duyệt: 30.")
-                            .font(.system(size: 11)).foregroundStyle(Palette.text3)
                     }
                     Toggle(isOn: $showsCursor) {
                         Text("Hiện con trỏ chuột").font(Typography.control)

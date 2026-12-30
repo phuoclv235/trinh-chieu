@@ -80,7 +80,7 @@ private struct LockReminderLine: View {
                 .accessibilityHidden(true)
             (Text(verbatim: UIText.s("Đã tới giờ nhóm %@. ", "\(start)")).font(Typography.controlStrong)
                 .foregroundStyle(Palette.text)
-                + Text("Khoá chương trình để không lỡ tay xoá, kéo mục?").font(Typography.control)
+                + Text("Khoá khi đang nhóm?").font(Typography.control)
                 .foregroundStyle(Palette.text3))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)

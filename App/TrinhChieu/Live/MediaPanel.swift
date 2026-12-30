@@ -223,6 +223,7 @@ struct MediaPanel: View {
                     InputSourcesSection(columns: columns)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 16)
+                        .thinScrollers()
                 }
                 .scrollIndicators(.visible)
             } else {
@@ -248,6 +249,7 @@ struct MediaPanel: View {
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.bottom, 16)
+                                .thinScrollers()
                             }
                             // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện
                             // làm lưới co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm
@@ -260,6 +262,7 @@ struct MediaPanel: View {
                     }
                 }
             }
+            mediaFooter
         }
         .background(Palette.bgPanel)
         .overlay(alignment: .bottom) {
@@ -272,7 +275,7 @@ struct MediaPanel: View {
                     },
                     onUndo: { _ = environment.undoMediaDelete() }
                 )
-                .padding(.bottom, 16)
+                .padding(.bottom, 16 + LiveCenterDrawer.height)
                 .task(id: name) {
                     try? await Task.sleep(for: .seconds(6))
                     if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
@@ -448,9 +451,6 @@ struct MediaPanel: View {
         return HStack(spacing: 8) {
             if count == 0 {
                 Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
-                Text("Bấm thẻ để chọn, không lên màn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1).truncationMode(.tail)
             } else {
                 Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
                     .font(Typography.controlStrong).foregroundStyle(Palette.text)
@@ -697,9 +697,9 @@ struct MediaPanel: View {
 
     // MARK: - Đầu khung
 
-    /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở bên phải ngăn kéo dưới
-    /// cùng, ngang hàng Bảng Zoom, để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30 "đưa những cái icon nút bấm ...
-    /// xuống dưới cái thanh dưới cùng ngang với lại cái bảng zoom", mẫu `design/media-tools-drawer.html`).
+    /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở thanh đáy của chính
+    /// khay Media (``mediaFooter``), để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30, mẫu
+    /// `design/media-tools-drawer.html`; tách khỏi dải đáy chung theo việc 15 `docs/gop-y-giao-dien.md`).
     /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
     private var header: some View {
         ViewThatFits(in: .horizontal) {
@@ -716,7 +716,6 @@ struct MediaPanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
-        .preference(key: LiveDrawerToolsKey.self, value: LiveDrawerTools(content: AnyView(drawerTools)))
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
@@ -726,12 +725,23 @@ struct MediaPanel: View {
         }
     }
 
-    /// Nhóm nút của khung ở ngăn kéo dưới: ô tìm trước, rồi các nút như cũ.
-    private var drawerTools: some View {
+    /// Thanh đáy của khay Media (mẫu tổng màn Trực tiếp ý 27, 28; Phuoc 2026-12-30 "Dải dưới cùng ... cần tách ra làm
+    /// 2, gắn với khung tương ứng"): trái là số mục của ngăn, phải là ô tìm rồi các nút. Cao bằng thanh đáy khung giữa
+    /// để hai đáy thẳng hàng.
+    private var mediaFooter: some View {
         HStack(spacing: 6) {
+            if !inputsOpen && !isSearching {
+                Text(verbatim: UIText.s("%@ mục", "\(visibleOrder.count)"))
+                    .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
+                    .layoutPriority(-1)
+            }
+            Spacer(minLength: 4)
             compactSearch
             tools
         }
+        .padding(.horizontal, 10)
+        .frame(height: LiveCenterDrawer.height)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
     private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
@@ -789,7 +799,7 @@ struct MediaPanel: View {
         requestSearchFocus()
     }
 
-    /// Xin con trỏ cho ô tìm sau khi ô đã dựng ở ngăn kéo dưới.
+    /// Xin con trỏ cho ô tìm sau khi ô đã dựng ở thanh đáy.
     private func requestSearchFocus() {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(30))
@@ -813,21 +823,14 @@ struct MediaPanel: View {
     private var sectionTitle: some View {
         HStack(spacing: 8) {
             LayerTag(kind: tab.layerTag, size: 14)
+            // Tên danh sách dài không được nới khung Media ra ngoài cửa sổ (1280): cắt "…", không `fixedSize`.
+            // Bớt chữ mô tả (Phuoc 2026-12-30): câu gợi ý của ngăn chỉ còn ở chú giải khi rê, cùng tên đầy đủ.
             Text(verbatim: currentPlaylist?.name ?? tab.title)
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 .lineLimit(1)
-                .fixedSize()
-            Text(verbatim: tab.hint)
-                .font(Typography.caption).foregroundStyle(Palette.text3)
-                .lineLimit(1)
                 .truncationMode(.tail)
-                .help(Text(verbatim: tab.hint))
+                .help(Text(verbatim: [currentPlaylist?.name, tab.hint].compactMap { $0 }.joined(separator: " · ")))
             Spacer(minLength: 0)
-            if currentPlaylist != nil, rows.count > 1 {
-                Text("Kéo thẻ để đổi thứ tự").font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
             if tab != .audio {
                 cardZoom
             }
@@ -850,7 +853,8 @@ struct MediaPanel: View {
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
             )
             .controlSize(.mini)
-            .tint(Palette.accent)
+            // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+            .tint(Palette.text3)
             .frame(width: 80)
             .accessibilityLabel(Text("Cỡ thẻ media"))
             Button {
@@ -1246,24 +1250,11 @@ private struct PlaylistColumn: View {
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    folded.toggle()
-                } label: {
-                    Text(verbatim: folded ? "›" : String(localized: "‹ Thu gọn"))
-                        .font(folded ? .system(size: 14) : Typography.small)
-                        .foregroundStyle(Palette.text3)
-                        .frame(maxWidth: .infinity, alignment: folded ? .center : .trailing)
-                        .padding(.horizontal, folded ? 0 : 12)
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(
-                    Text(
-                        verbatim: folded
-                            ? String(localized: "Mở cột danh sách phát")
-                            : String(localized: "Thu gọn cột danh sách phát")))
-                if !folded {
+                if folded {
+                    foldButton
+                        .frame(maxWidth: .infinity)
+                } else {
+                    header
                     rows
                 }
             }
@@ -1278,6 +1269,41 @@ private struct PlaylistColumn: View {
         .accessibilityLabel(Text("Danh sách phát"))
     }
 
+    /// Tên khối in hoa đậm 11 (``docs/ui-rules.md`` mục Chữ) cạnh nút thu gọn; không thêm chữ mô tả (Phuoc 2026-12-30
+    /// "giảm thiểu các dòng text mô tả chức năng", mẫu `design/media-list-column.html`).
+    private var header: some View {
+        HStack(spacing: 4) {
+            Text("Danh sách")
+                .font(.system(size: 11, weight: .bold))
+                .tracking(0.6)
+                .textCase(.uppercase)
+                .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            foldButton
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 6)
+        .frame(height: 24)
+        .padding(.bottom, 2)
+    }
+
+    private var foldButton: some View {
+        Button {
+            folded.toggle()
+        } label: {
+            Text(verbatim: folded ? "›" : "‹")
+                .font(.system(size: 14))
+                .foregroundStyle(Palette.text3)
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
+        .accessibilityLabel(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
+    }
+
     @ViewBuilder private var rows: some View {
         PlaylistRowView(
             title: String(localized: "Tất cả"), meta: nil, count: allCount,
@@ -1285,24 +1311,22 @@ private struct PlaylistColumn: View {
         ) {
             selectionRaw = MediaListSelection.all.raw
         }
-        Text("Danh sách phát")
-            .font(Typography.small)
-            .foregroundStyle(Palette.text3)
-            .padding(.horizontal, 14)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
+        if !playlists.isEmpty {
+            Color.clear.frame(height: 2)
+        }
+        // Danh sách tự tạo thụt một cấp dưới "Tất cả" (Phuoc 2026-12-30 "phân level dễ nhìn").
         ForEach(playlists) { playlist in
             PlaylistRowView(
                 title: playlist.name, meta: nil, count: counts[playlist.id] ?? 0,
                 isSelected: selection.playlistID == playlist.id, isDimmed: (counts[playlist.id] ?? 0) == 0,
+                indent: MediaPlaylistRules.childIndent,
                 onDrop: { environment.setMedia($0, inPlaylist: playlist.id, true) }
             ) {
                 selectionRaw = MediaListSelection.playlist(playlist.id).raw
             }
             .contextMenu { menu(for: playlist) }
         }
-        PlaylistRowView(
-            title: String(localized: "+ Danh sách mới"), meta: nil, count: nil, isSelected: false, isSecondary: true,
+        PlaylistAddButton(
             onDrop: { media in
                 if let id = environment.newMediaPlaylist(items: media, layer: layer) {
                     selectionRaw = id.uuidString
@@ -1313,8 +1337,7 @@ private struct PlaylistColumn: View {
                 selectionRaw = id.uuidString
             }
         }
-        .help(Text("Tạo danh sách phát mới. Kéo media thả vào đây để tạo danh sách có sẵn media đó."))
-        .padding(.top, 6)
+        .padding(.top, 3)
     }
 
     @ViewBuilder private func menu(for playlist: MediaPlaylist) -> some View {
@@ -1377,7 +1400,8 @@ private struct PlaylistRowView: View {
     let count: Int?
     let isSelected: Bool
     var isDimmed = false
-    var isSecondary = false
+    /// Thụt trái thêm cho danh sách tự tạo (cấp dưới "Tất cả").
+    var indent: CGFloat = 0
     /// Thả media (mã dạng chữ, như ``MediaCard``) lên dòng; `nil` thì không nhận thả.
     var onDrop: (([MediaID]) -> Void)?
     let action: () -> Void
@@ -1391,6 +1415,8 @@ private struct PlaylistRowView: View {
                     .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    // Tên bị cắt trong cột hẹp: chú giải hiện đủ tên (gắn vào chữ để chắc chắn hiện khi rê).
+                    .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
                 Spacer(minLength: 0)
                 if let count {
                     // Số mờ (Phuoc 2026-12-20): chữ đơn cách nhỏ, màu tắt để không tranh với tên danh sách.
@@ -1399,19 +1425,22 @@ private struct PlaylistRowView: View {
                         .foregroundStyle(Palette.textDisabled)
                 }
             }
-            .foregroundStyle(isSelected || isHovered ? Palette.text : (isSecondary ? Palette.text3 : Palette.text2))
+            .foregroundStyle(isSelected || isHovered ? Palette.text : Palette.text2)
             .opacity(isDimmed && !isSelected && !isHovered ? 0.5 : 1)
-            .padding(.horizontal, 8)
+            .padding(.leading, 8 + indent)
+            .padding(.trailing, 8)
             .frame(maxWidth: .infinity, minHeight: 23, maxHeight: 23, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
                     .fill(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))
             )
             .overlay {
                 if isTargeted {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accent, lineWidth: 1.5)
+                    RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+                        .strokeBorder(Palette.accent, lineWidth: 1.5)
                 } else if isSelected {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+                        .strokeBorder(Palette.accentLine, lineWidth: 1)
                 }
             }
             .padding(.horizontal, 4)
@@ -1421,6 +1450,45 @@ private struct PlaylistRowView: View {
         .onHover { isHovered = $0 }
         .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .modifier(MediaDropModifier(onDrop: onDrop, isTargeted: $isTargeted))
+    }
+}
+
+/// Dòng "+ Thêm" cuối cột danh sách, ngay dưới dòng cuối, gợi ý thêm dòng: chữ cam nhẹ, không nền, viền đứt (Phuoc
+/// 2026-12-30 "Dấu cộng là một nút mờ, dài ngay dưới dòng cuối, gợi ý thêm dòng"; "Dấu + và chữ Thêm, màu cam nhẹ,
+/// không nền, viền đứt"). Thả media lên để tạo danh sách có sẵn media đó.
+private struct PlaylistAddButton: View {
+    let onDrop: ([MediaID]) -> Void
+    let action: () -> Void
+    @State private var isHovered = false
+    @State private var isTargeted = false
+
+    var body: some View {
+        let active = isHovered || isTargeted
+        let shape = RoundedRectangle(cornerRadius: Metrics.radiusLarge)
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: "plus").font(.system(size: 10, weight: .semibold))
+                Text("Thêm").font(.system(size: 12))
+            }
+            .foregroundStyle(Palette.accent.opacity(active ? 1 : 0.85))
+            .padding(.leading, 8 + MediaPlaylistRules.childIndent)
+            .frame(maxWidth: .infinity, minHeight: 23, maxHeight: 23, alignment: .leading)
+            .background(shape.fill(active ? Palette.accentSoft : Color.clear))
+            .overlay {
+                if isTargeted {
+                    shape.strokeBorder(Palette.accent, lineWidth: 1.5)
+                } else {
+                    shape.strokeBorder(Palette.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 2.5]))
+                }
+            }
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .help(Text("Danh sách mới (thả media để thêm)"))
+        .accessibilityLabel(Text("Danh sách mới"))
         .modifier(MediaDropModifier(onDrop: onDrop, isTargeted: $isTargeted))
     }
 }
@@ -2083,7 +2151,7 @@ private struct AudioList: View {
                 .id(info.id)
             }
             if items.isEmpty {
-                Text("No audio files. Import MP3, M4A or WAV into the library.")
+                Text("Chưa có âm thanh")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .padding(.vertical, 12)

@@ -10,7 +10,21 @@ struct QuickBoardStrip: View {
     @AppStorage("live.quickBoard.expanded") private var isExpanded = false
     @AppStorage(QuickBoardSize.storageKey) private var sizeRaw = QuickBoardSize.medium.rawValue
 
-    private var size: QuickBoardSize { QuickBoardSize(rawValue: sizeRaw) ?? .medium }
+    /// Bề rộng lưới chín ô, đo để biết khung Media có hẹp không.
+    @State private var gridWidth: CGFloat = 1080
+    /// Ô đang rê chuột, để dòng tên dưới hàng đổi theo khi khung hẹp.
+    @State private var hoveredIndex: Int?
+
+    /// Ô hẹp hơn mức này thì tên dưới hình bị cắt còn vài chữ: bảng tự về cỡ Nhỏ và in tên ở một dòng dưới hàng
+    /// (mẫu "cắt chữ cửa sổ hẹp" phương án 2A, Phuoc chọn 2026-12-30).
+    static let nameMinSlotWidth: CGFloat = 64
+
+    private var chosenSize: QuickBoardSize { QuickBoardSize(rawValue: sizeRaw) ?? .medium }
+    private var isNarrow: Bool {
+        (gridWidth - CGFloat(QuickBoardResolver.rowSize - 1) * 6) / CGFloat(QuickBoardResolver.rowSize)
+            < Self.nameMinSlotWidth
+    }
+    private var size: QuickBoardSize { isNarrow ? .small : chosenSize }
 
     var body: some View {
         let all = environment.quickBoardAllSlots
@@ -18,10 +32,11 @@ struct QuickBoardStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             header(all: all)
             if slots.isEmpty {
-                Text("Media in today's service plan appears here. Right-click a media card to pin it.")
+                Text("Chưa có ô nào")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .help(Text("Media in today's service plan appears here. Right-click a media card to pin it."))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contextMenu { QuickBoardAddMenu(index: nil) }
                     .dropDestination(for: String.self) { values, _ in
@@ -30,6 +45,9 @@ struct QuickBoardStrip: View {
                     }
             } else {
                 grid(slots)
+                if isNarrow && chosenSize.showsName {
+                    nameLine(slots)
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -82,7 +100,12 @@ struct QuickBoardStrip: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: value.help))
+                .disabled(isNarrow && value.showsName)
+                .help(
+                    Text(
+                        verbatim: isNarrow && value.showsName
+                            ? String(localized: "Khung hẹp: tên ô hiện ở dòng dưới hàng") : value.help)
+                )
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -109,6 +132,13 @@ struct QuickBoardStrip: View {
                         let index = row * QuickBoardResolver.rowSize + column
                         if let slot = slots.first(where: { $0.index == index }) {
                             QuickSlotCard(slot: slot, size: size)
+                                .onHover { inside in
+                                    if inside {
+                                        hoveredIndex = index
+                                    } else if hoveredIndex == index {
+                                        hoveredIndex = nil
+                                    }
+                                }
                         } else {
                             EmptyQuickSlot(index: index, size: size)
                         }
@@ -117,6 +147,40 @@ struct QuickBoardStrip: View {
             }
         }
         .frame(maxWidth: 1080, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            gridWidth = $0
+        }
+    }
+
+    /// Dòng tên khi khung hẹp: "⌃n · tên" của ô đang rê, không rê thì ô đang lên màn. Luôn giữ chỗ một dòng để hàng
+    /// bên dưới không nhảy khi rê qua lại.
+    private func nameLine(_ slots: [QuickBoardResolver.Slot]) -> some View {
+        let slot =
+            hoveredIndex.flatMap { index in slots.first { $0.index == index } }
+            ?? slots.first { $0.isActive }
+        return HStack(spacing: 6) {
+            if let slot {
+                if slot.index < QuickBoardResolver.rowSize {
+                    Text(verbatim: "⌃\(slot.index + 1)")
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Palette.text3)
+                }
+                Text(verbatim: QuickBoardEdit.title(for: slot, environment: environment))
+                    .font(.system(size: 11, weight: slot.isActive ? .semibold : .regular))
+                    .foregroundStyle(slot.isActive ? Palette.accent : Palette.text2)
+                    .truncationMode(.tail)
+                if slot.isActive {
+                    Text("đang lên màn").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                }
+            } else {
+                Text(verbatim: " ").font(.system(size: 11))
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
     }
 }
 

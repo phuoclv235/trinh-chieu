@@ -6,6 +6,7 @@ import CoreVideo
 import Foundation
 import Metal
 import QuartzCore
+import VideoToolbox
 
 /// Lõi dựng hình: nhận cảnh cho từng vai, vẽ ra các đầu ra trên màn và các bản xem trước.
 ///
@@ -445,6 +446,24 @@ public final class RenderEngine {
     /// Vị trí, tốc độ của các video đang chạy (không gồm video đang dừng, đã hết, hỏng). Chỉ đọc; gọi ngoài vòng vẽ.
     public func videoPlaybackStates() -> [VideoPlaybackState] {
         videoPool.playbackStates()
+    }
+
+    /// Số thứ tự khung gần nhất của bản xem trước video `playbackID` (rẻ, không dựng ảnh), để bên đọc biết khung đã đổi
+    /// chưa trước khi gọi ``previewThumbnail(for:)``. `nil` như ``previewThumbnail(for:)``.
+    nonisolated public func previewFrameNumber(for playbackID: UUID) -> Int? {
+        videoPool.previewBuffer(for: playbackID)?.count
+    }
+
+    /// Khung gần nhất của bản xem trước video `playbackID` (640 điểm ảnh, lấy lại từ nguồn khung chung 15 khung/giây
+    /// của các bản xem trước), cho hình nhỏ chạy theo clip ở dòng lớp. Không gắn output vào item đang phát (từng làm
+    /// clip trên LED khựng), không giải mã thêm. `nil` khi không bản xem trước nào đang vẽ video này hoặc video hỏng.
+    /// Gọi được từ mọi luồng; chỉ đọc dưới khoá vài micro giây rồi dựng `CGImage` (không chạm đĩa).
+    nonisolated public func previewThumbnail(for playbackID: UUID) -> PreviewThumbnail? {
+        guard let latest = videoPool.previewBuffer(for: playbackID) else { return nil }
+        var image: CGImage?
+        guard VTCreateCGImageFromCVPixelBuffer(latest.buffer, options: nil, imageOut: &image) == noErr, let image
+        else { return nil }
+        return PreviewThumbnail(image: image, frame: latest.count)
     }
 
     /// Chỉnh tốc độ một video đang chạy (máy con khớp vị trí với máy chủ). Chế độ đầy đủ không gọi.

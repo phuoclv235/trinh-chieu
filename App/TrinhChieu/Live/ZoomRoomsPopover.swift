@@ -84,7 +84,7 @@ struct ZoomRoomsPopover: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Phòng đã lưu").font(Typography.caption.weight(.semibold)).foregroundStyle(Palette.text2)
             if meeting.book.rooms.isEmpty {
-                Text("Chưa lưu phòng nào. Dán lời mời ở Phòng tạm và đánh dấu Lưu.")
+                Text("Chưa lưu phòng nào")
                     .font(Typography.caption).foregroundStyle(Palette.text3)
             }
             // G11: đang ở phòng tạm (không lưu) thì vẫn có hàng của nó, có nút Rời phòng; trước đây không còn nút Rời

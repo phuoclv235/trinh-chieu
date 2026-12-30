@@ -315,7 +315,7 @@ struct StageCell: View {
             HStack(spacing: 6) {
                 BandFoldButton()
                 Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.accent) : .idle)
-                Text(verbatim: role.localizedName).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: role.localizedName).blockTitleStyle()
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if role == .stage {
@@ -540,7 +540,7 @@ struct ZoomCell: View {
             BandFoldButton()
             Lamp(style: lampStyle)
             if title {
-                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: "Zoom").blockTitleStyle()
             }
             ZoomRoomButton().fixedSize()
             Spacer(minLength: 0)
@@ -1192,8 +1192,22 @@ private struct BandTabs: View {
             case .zoom: "Zoom"
             }
         }
+
+        /// Biểu tượng thay chữ khi ô hẹp (mẫu "cắt chữ cửa sổ hẹp" phương án 1A, Phuoc chọn 2026-12-30).
+        var symbol: String {
+            switch self {
+            case .interpretation: "captions.bubble"
+            case .lighting: "lightbulb"
+            case .stage: "display"
+            case .zoom: "video"
+            }
+        }
     }
 
+    /// Dưới bề rộng này tab không chọn chỉ còn biểu tượng kèm đèn nhỏ, tab đang chọn giữ đủ chữ (1A, như tab Thư viện).
+    nonisolated static let narrowWidth: CGFloat = 260
+
+    @State private var isNarrow = false
     @AppStorage("live.bandTab") private var tabRaw = Tab.interpretation.rawValue
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var interpretation
@@ -1205,27 +1219,45 @@ private struct BandTabs: View {
             HStack(spacing: 0) {
                 BandFoldButton().padding(.leading, 8)
                 ForEach(tabs, id: \.self) { item in
+                    let selected = item == tab
+                    let iconOnly = isNarrow && !selected
                     Button {
                         tabRaw = item.rawValue
                     } label: {
-                        HStack(spacing: 5) {
-                            Lamp(style: lamp(for: item))
-                            Text(verbatim: item.title).font(Typography.controlStrong).lineLimit(1)
-                        }
-                        .foregroundStyle(item == tab ? Palette.text : Palette.text2)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 30)
-                        .overlay(alignment: .bottom) {
-                            if item == tab {
-                                Rectangle().fill(Palette.accent).frame(height: 2)
+                        Group {
+                            if iconOnly {
+                                Image(systemName: item.symbol)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .overlay(alignment: .topTrailing) {
+                                        Lamp(style: lamp(for: item)).offset(x: 7, y: -4)
+                                    }
+                            } else {
+                                HStack(spacing: 5) {
+                                    Lamp(style: lamp(for: item))
+                                    Text(verbatim: item.title).font(Typography.controlStrong).lineLimit(1)
+                                }
                             }
                         }
+                        .foregroundStyle(selected ? Palette.text : Palette.text2)
+                        .frame(maxWidth: iconOnly ? 34 : .infinity)
+                        .frame(height: 30)
+                        .tabIndicatorAnchor(item)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(item == tab ? .isSelected : [])
+                    .help(Text(verbatim: item.title))
+                    .accessibilityLabel(Text(verbatim: item.title))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.size.width < Self.narrowWidth
+            } action: { narrow in
+                isNarrow = narrow
+            }
+            // Vạch cam trượt giữa các tab như tab Thư viện và Media (Phuoc duyệt mẫu `design/khong-vien/` 2026-12-30).
+            .slidingTabIndicator(selected: tab, color: Palette.accent, inset: 8)
             Hairline()
             Group {
                 switch tab {

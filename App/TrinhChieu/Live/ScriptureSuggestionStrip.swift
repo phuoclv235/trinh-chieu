@@ -19,7 +19,7 @@ struct ScriptureSuggestionStrip: View {
             VStack(alignment: .leading, spacing: 4) {
                 header
                 if coordinator.cards.isEmpty {
-                    Text("Chưa nghe được câu nào. Gợi ý không tự lên màn.")
+                    Text("Chưa nghe được câu nào")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                         .padding(.top, 2)

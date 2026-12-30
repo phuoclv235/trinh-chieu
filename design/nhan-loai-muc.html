@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhãn loại mục và hai ô trống</title>
+<style>
+:root{--desk:#000;--tray:#17181d;--raised:#2a2c33;--stage:#0a0b0d;--t1:#f2f1ee;--t2:#c9c8c4;--t3:#9a999f;--acc:#f07a3e;--line:#26272d}
+*{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--t1);font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif}
+header{padding:20px 24px 8px;max-width:1200px}h1{font-size:18px;margin:0 0 6px}p.sub{color:var(--t3);margin:0;max-width:760px}
+.bar{position:sticky;top:0;z-index:5;background:#000d;backdrop-filter:blur(8px);padding:10px 24px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.bar button{background:var(--raised);color:var(--t1);border:0;border-radius:3px;padding:6px 10px;font:inherit;cursor:pointer}.bar button.on{background:var(--acc);color:#111}
+section{padding:18px 24px;max-width:1200px}h2{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--t2);margin:0 0 10px}
+.note{color:var(--t3);margin:0 0 12px;max-width:760px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:11px;color:var(--t3);margin:0 0 6px}.cap b{color:var(--t2)}
+.tray{background:var(--tray);border-radius:10px;overflow:hidden}
+.plan .grp{font-size:11px;font-weight:700;letter-spacing:.6px;color:var(--t2);padding:10px 14px 4px}
+.it{display:flex;align-items:center;gap:8px;height:32px;padding:0 12px 0 14px;white-space:nowrap}
+.it .tm{font:12px ui-monospace,Menlo,monospace;width:40px;color:var(--t1)}.it .ic{width:18px;color:var(--t3);text-align:center;font-size:12px}
+.it .ti{font-weight:500;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.it .st{font-size:11px;color:var(--t3);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.it .du{margin-left:auto;color:var(--t3);font:11px ui-monospace,Menlo,monospace;padding-left:4px}
+.bad .st{flex:0 1 9px}.it2{height:auto;padding-top:5px;padding-bottom:5px}.it2 .two{display:flex;flex-direction:column;min-width:0}
+.it2 .two .ti,.it2 .two .st{white-space:nowrap}
+.empty{height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:var(--stage)}
+.empty .gl{font-size:22px;color:var(--t3)}.empty .t{font-weight:700;font-size:14px}.empty .m{color:var(--t3);max-width:300px;text-align:center}
+.btns{display:flex;gap:8px;margin-top:4px}.btns span{background:var(--raised);border-radius:3px;padding:5px 10px;font-size:12px}.btns span.p{background:var(--acc);color:#111}
+.hide{display:none}
+</style></head><body>
+<header><h1>Nhãn loại mục ở cột Chương trình, và hai ô trống</h1>
+<p class="sub">Ba chỗ còn lại sau đợt bớt chữ, thấy ở ảnh app thật lúc 22:09. Bề rộng cột Chương trình trong mẫu là 280 điểm ở cửa sổ 1180 và 330 điểm ở 1512 (đo ước theo ảnh, Cần xác nhận khi chụp lại). Rê chuột vào dòng để thấy chú giải.</p></header>
+<div class="bar"><button class="on" data-o="A">A. Nhãn rút dần (khuyến nghị)</button><button data-o="B">B. Nhãn xuống dòng 2</button></div>
+
+<section><h2>1. Nhãn loại mục ở cột Chương trình</h2>
+<p class="note"><b>Lỗi hiện tại:</b> nhãn "Bài hát · 8 trang" bị ép còn một chữ "B", nhìn như lỗi. <b>A:</b> nhãn tự rút theo chỗ trống: đủ chỗ thì hiện "Bài hát · 8 trang", hẹp hơn thì chỉ "8 trang", hẹp nữa thì ẩn hẳn. Biểu tượng bên trái vẫn cho biết loại mục, chú giải khi rê vẫn có đủ. Dòng vẫn cao 32. <b>B:</b> nhãn luôn nằm ở dòng 2 dưới tên. Thấy đủ ở mọi cỡ, nhưng dòng cao 44 nên cột hiện ít mục hơn khoảng một phần ba.</p>
+<div class="row" id="plan"></div></section>
+
+<section><h2>2. Khung giữa lúc chưa chọn mục</h2>
+<p class="note">Bỏ câu dạy cách dùng 16 chữ, chỉ giữ tiêu đề. Câu đầy đủ chuyển vào chú giải khi rê.</p>
+<div class="row" id="mid"></div></section>
+
+<section><h2>3. Soạn thảo lúc chưa mở bộ nào</h2>
+<p class="note">Ba nút đã nói đủ việc cần làm, nên bỏ câu "Tạo bài hát, bắt đầu bộ trình chiếu trống, nhập tệp, hoặc chọn một bộ vừa soạn ở dưới."</p>
+<div class="row" id="ed"></div></section>
+
+<script>
+const items=[["THỜ PHƯỢNG"],["9:00","≡","Ngợi Khen Đấng Bất Biến","Bài hát · 8 trang","8 trang","5:00"],["9:00","≡","Ân Điển Như Dòng Sông","Bài hát · 6 trang","6 trang","4:00"],["9:00","≡","Ánh Sáng Giữa Đêm","Bài hát · 5 trang","5 trang","4:00"],["LỜI CHÚA"],["9:00","☰","Mục sư giảng","Ghi chú","","30:00"],["9:00","≡","Dâng Trọn Đời Con","Bài hát · 7 trang","7 trang","4:00"],["9:00","▶","Video mở đầu buổi nhóm","Video · 2:14","2:14","2:14"],["9:00","≡","Thông báo tuần này","Bộ trình chiếu · 4 trang","4 trang","3:00"]];
+const ctx=document.createElement('canvas').getContext('2d');
+function w(t,font){ctx.font=font;return ctx.measureText(t).width}
+function planTray(width,mode){
+ let h=`<div class="tray plan" style="width:${width}px">`;
+ for(const r of items){
+  if(r.length==1){h+=`<div class="grp">${r[0]}</div>`;continue}
+  const [tm,ic,ti,full,short,du]=r;const tip=`${ti} · ${full}`;
+  if(mode=='bad'){h+=`<div class="it bad" title="${tip}"><span class="tm">${tm}</span><span class="ic">${ic}</span><span class="ti">${ti}</span><span class="st">${full}</span><span class="du">${du}</span></div>`;continue}
+  if(mode=='B'){h+=`<div class="it it2" title="${tip}"><span class="tm">${tm}</span><span class="ic">${ic}</span><span class="two"><span class="ti">${ti}</span><span class="st">${full}</span></span><span class="du">${du}</span></div>`;continue}
+  const avail=width-14-12-40-8-18-8-8-w(du,'11px Menlo')-4-16;const tw=w(ti,'500 13px -apple-system,system-ui');
+  let sub='';for(const c of [full,short]){if(c&&tw+6+w(c,'11px -apple-system,system-ui')<=avail){sub=c;break}}
+  h+=`<div class="it" title="${tip}"><span class="tm">${tm}</span><span class="ic">${ic}</span><span class="ti" style="${sub?'flex:none':''}">${ti}</span>${sub?`<span class="st" style="flex:none">${sub}</span>`:''}<span class="du">${du}</span></div>`;
+ }
+ return h+'</div>';
+}
+function render(o){
+ let p='';for(const [lab,wd] of [['1180',280],['1512',330]]){p+=`<div class="row" style="width:100%"><div><p class="cap"><b>Trước · ${lab}</b></p>${planTray(wd,'bad')}</div><div><p class="cap"><b>Sau ${o} · ${lab}</b></p>${planTray(wd,o)}</div></div>`}
+ document.getElementById('plan').innerHTML=p;
+}
+function empt(w,t,m,btn){return `<div class="tray" style="width:${w}px"><div class="empty" title="${m||''}"><div class="gl">▢</div><div class="t">${t}</div>${m?`<div class="m">${m}</div>`:''}${btn?`<div class="btns"><span class="p">Bài hát mới</span><span>Bộ trống</span><span>Nhập…</span></div>`:''}</div></div>`}
+const M='Chọn một bài hát, đoạn Kinh Thánh hay media trong thư viện để xem các trang ở đây.';
+document.getElementById('mid').innerHTML=`<div><p class="cap"><b>Trước</b></p>${empt(440,'Chưa chọn mục nào',M)}</div><div><p class="cap"><b>Sau</b> (câu ở chú giải khi rê)</p>${empt(440,'Chưa chọn mục nào','')}</div>`.replace(`title=""`,`title="${M}"`);
+const E='Tạo bài hát, bắt đầu bộ trình chiếu trống, nhập tệp, hoặc chọn một bộ vừa soạn ở dưới.';
+document.getElementById('ed').innerHTML=`<div><p class="cap"><b>Trước</b></p>${empt(520,'Chưa có gì để soạn',E,1)}</div><div><p class="cap"><b>Sau</b></p>${empt(520,'Chưa có gì để soạn','',1)}</div>`;
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.bar button').forEach(x=>x.classList.toggle('on',x==b));render(b.dataset.o)});
+render('A');
+</script></body></html>

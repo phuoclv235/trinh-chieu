@@ -185,7 +185,8 @@ extension SectionHeader where Trailing == EmptyView {
 struct EmptyStateView<Actions: View>: View {
     let systemImage: String
     let title: LocalizedStringKey
-    let message: LocalizedStringKey
+    /// Bỏ trống (`nil`) khi nút hay tiêu đề đã đủ nghĩa (quy tắc bớt chữ, `docs/ui-rules.md` mục Chữ).
+    var message: LocalizedStringKey?
     @ViewBuilder var actions: Actions
 
     var body: some View {
@@ -195,11 +196,13 @@ struct EmptyStateView<Actions: View>: View {
                 .foregroundStyle(Palette.text3)
                 .accessibilityHidden(true)
             Text(title).font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Text(message)
-                .font(Typography.control)
-                .foregroundStyle(Palette.text3)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+            if let message {
+                Text(message)
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.text3)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
             actions.padding(.top, 4)
         }
         .padding(24)
@@ -207,7 +210,7 @@ struct EmptyStateView<Actions: View>: View {
 }
 
 extension EmptyStateView where Actions == EmptyView {
-    init(systemImage: String, title: LocalizedStringKey, message: LocalizedStringKey) {
+    init(systemImage: String, title: LocalizedStringKey, message: LocalizedStringKey? = nil) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
@@ -248,6 +251,8 @@ struct SegmentedChoice<Value: Hashable>: View {
     /// Mục không chọn được (mờ 40%, như `.seg button:disabled`), kèm câu giải thích khi rê chuột.
     var disabled: Set<Value> = []
     var disabledHelp: String?
+    /// Chấm màu 6 điểm sau tên mục (thanh đáy khung giữa: màu nguồn của khung trang cạnh "Trang chiếu").
+    var marks: [Value: Color] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Khung từng mục trong rãnh (toạ độ `space`).
@@ -267,13 +272,18 @@ struct SegmentedChoice<Value: Hashable>: View {
                 Button {
                     selection = option.value
                 } label: {
-                    Text(verbatim: option.title)
-                        .font(Typography.controlStrong)
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .lineLimit(1)
-                        .padding(.horizontal, fills ? 4 : (small ? 9 : 11))
-                        .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 5) {
+                        Text(verbatim: option.title)
+                            .font(Typography.controlStrong)
+                            .foregroundStyle(selected ? Palette.text : Palette.text2)
+                            .lineLimit(1)
+                        if let mark = marks[option.value] {
+                            Circle().fill(mark).frame(width: 6, height: 6)
+                        }
+                    }
+                    .padding(.horizontal, fills ? 4 : (small ? 9 : 11))
+                    .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isDisabled)
@@ -473,5 +483,133 @@ private struct SlidingTabBar: View {
         withAnimation(Motion.indicatorTrail) {
             if forward { leading = target.minX } else { trailing = target.maxX }
         }
+    }
+}
+
+// MARK: - Thanh cuộn mảnh
+
+extension View {
+    /// Thanh cuộn mảnh chỉ hiện khi cuộn hay rê (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30 "thanh cuộn cho nó
+    /// mảnh thôi"): đổi `NSScrollView` chứa nội dung sang kiểu nổi (overlay), không chiếm chỗ nên lưới co giãn không
+    /// đổi số cột khi thanh cuộn ẩn hiện. Đặt trên nội dung bên trong `ScrollView`, giữ `.scrollIndicators(.visible)`:
+    /// nếu macOS trả về kiểu cũ thì vẫn là thanh luôn giữ chỗ như trước (tránh vòng lặp bố cục 2026-12-10).
+    func thinScrollers() -> some View {
+        background(OverlayScrollerStyle().frame(width: 0, height: 0).accessibilityHidden(true))
+    }
+}
+
+private struct OverlayScrollerStyle: NSViewRepresentable {
+    func makeNSView(context: Context) -> OverlayScrollerProbe { OverlayScrollerProbe() }
+    func updateNSView(_ view: OverlayScrollerProbe, context: Context) { view.apply() }
+}
+
+/// Dò `NSScrollView` bao ngoài rồi đặt kiểu thanh cuộn nổi; đặt lại khi người dùng đổi cài đặt thanh cuộn của macOS.
+final class OverlayScrollerProbe: NSView {
+    private var isObserving = false
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        // Đăng ký kiểu selector: NotificationCenter tự gỡ khi view mất, không phải giữ token hay dọn trong `deinit`
+        // (deinit không cách ly, Swift 6.2+ không cho đụng thuộc tính non-Sendable trong đó).
+        if window != nil, !isObserving {
+            isObserving = true
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(scrollerStyleChanged),
+                name: NSScroller.preferredScrollerStyleDidChangeNotification,
+                object: nil)
+        }
+        apply()
+    }
+
+    @objc private func scrollerStyleChanged() {
+        // SwiftUI đặt lại kiểu theo cài đặt mới trước; đặt kiểu nổi sau nó một nhịp.
+        Task { @MainActor [weak self] in self?.apply() }
+    }
+
+    func apply() {
+        guard let scroll = enclosingScrollView, scroll.scrollerStyle != .overlay else { return }
+        scroll.scrollerStyle = .overlay
+    }
+}
+
+extension Text {
+    /// Tên khối, tên khay: in hoa đậm 11, giãn chữ nhẹ, `--text-2` (docs/ui-rules.md mục Chữ, Phuoc chấp nhận
+    /// 2026-12-30 "Cho in hoa hoặc đổi màu để biết là title").
+    func blockTitleStyle() -> some View {
+        font(.system(size: 11, weight: .bold)).tracking(0.6).textCase(.uppercase).foregroundStyle(Palette.text2)
+    }
+}
+
+// MARK: - Bánh xe dọc cuộn hàng ngang
+
+extension View {
+    /// Hàng cuộn ngang (chip thứ tự hát, chip lọc Thư viện) cuộn được bằng bánh xe chuột thường: lăn dọc trên hàng thì
+    /// hàng chạy ngang (Phuoc 2026-12-30 "Chuột không có khả năng vuốt ngang"). Đặt trên nội dung bên trong
+    /// `ScrollView(.horizontal)`. Hàng vừa đủ chỗ thì để sự kiện đi tiếp như thường.
+    func wheelScrollsHorizontally() -> some View {
+        background(HorizontalWheelBridge().frame(width: 0, height: 0).accessibilityHidden(true))
+    }
+}
+
+private struct HorizontalWheelBridge: NSViewRepresentable {
+    func makeNSView(context: Context) -> HorizontalWheelProbe { HorizontalWheelProbe() }
+    func updateNSView(_ view: HorizontalWheelProbe, context: Context) {}
+}
+
+final class HorizontalWheelProbe: NSView {
+    private var monitor: Any?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        guard window != nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            // NSEvent không Sendable (Swift 6.2+ báo lỗi khi đưa vào `assumeIsolated`): lấy số ra trước, trong đó chỉ
+            // trả Bool "đã cuộn" (CI-77).
+            let wheel = Wheel(
+                deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY,
+                precise: event.hasPreciseScrollingDeltas, location: event.locationInWindow,
+                windowNumber: event.windowNumber)
+            let handled = MainActor.assumeIsolated { self?.handle(wheel) ?? false }
+            return handled ? nil : event
+        }
+    }
+
+    private struct Wheel: Sendable {
+        var deltaX: CGFloat
+        var deltaY: CGFloat
+        var precise: Bool
+        var location: CGPoint
+        var windowNumber: Int
+    }
+
+    /// `true` khi đã cuộn ngang hàng (nuốt sự kiện), `false` để sự kiện đi tiếp như thường.
+    private func handle(_ wheel: Wheel) -> Bool {
+        guard let scroll = enclosingScrollView, let window, wheel.windowNumber == window.windowNumber,
+            abs(wheel.deltaY) > abs(wheel.deltaX),
+            let document = scroll.documentView
+        else { return false }
+        let point = scroll.convert(wheel.location, from: nil)
+        guard scroll.bounds.contains(point) else { return false }
+        let clip = scroll.contentView
+        let maxX = document.frame.width - clip.bounds.width
+        guard maxX > 0.5 else { return false }
+        let step = wheel.precise ? wheel.deltaY : wheel.deltaY * 12
+        var origin = clip.bounds.origin
+        origin.x = min(max(0, origin.x - step), maxX)
+        clip.scroll(to: origin)
+        scroll.reflectScrolledClipView(clip)
+        return true
+    }
+
+    override func removeFromSuperview() {
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        super.removeFromSuperview()
     }
 }

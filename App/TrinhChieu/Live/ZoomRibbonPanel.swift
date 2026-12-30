@@ -115,18 +115,10 @@ struct ZoomRibbonPanel: View {
                         .frame(width: 56, alignment: .trailing)
                 }
             }
-            Text("Chiều cao khung theo chiều cao màn LED; kéo dải lên xuống ở Chỉnh vị trí ⌃⌘K.")
-                .font(Typography.caption).foregroundStyle(Palette.text3)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Dải đủ chỗ thì đứng yên giữa, kể cả khi chọn Trôi.")
-                .font(Typography.caption).foregroundStyle(Palette.text3)
-                .fixedSize(horizontal: false, vertical: true)
             toggle(String(localized: "Tràn xuống phần khuất"), binding(\.entersBlindZone))
             toggle(String(localized: "Ẩn người tắt camera"), binding(\.hidesNoVideo))
             toggle(String(localized: "Viền cam cho người đang nói"), binding(\.emphasizesSpeaker))
             HStack {
-                Text("Hình gửi lên Zoom không có dải.")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
                 Spacer(minLength: 8)
                 Button {
                     environment.updateZoomRibbonStyle(ZoomRibbonStyle())

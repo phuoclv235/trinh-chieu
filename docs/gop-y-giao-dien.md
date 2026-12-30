@@ -13,34 +13,52 @@ Trạng thái:
 - **Cần xác nhận**: đã làm theo cách hiểu, Phuoc chưa trả lời.
 - ~~Gạch ngang~~: câu đã bị câu sau của Phuoc thay, không làm theo nữa.
 
-Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đã merge nhưng chưa phát hành. PR 642, 643 còn mở lúc lập tệp (19:55 VN 30/12).
+Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đã merge nhưng chưa phát hành (đối chiếu với `main` 720b099 lúc 23:00 VN 30/12).
 
 ## 0. Việc còn mở
 
+Đối chiếu từng việc với mã trên `main` 720b099 (23:00 VN 30/12). Việc đã xong chuyển xuống bảng "Đã xong tối 30/12" ngay dưới.
+
 | # | Việc | Trạng thái | Nơi làm |
 | --- | --- | --- | --- |
-| 1 | Thanh cuộn mảnh, chỉ hiện khi cuộn hay rê | Thiếu, đã giao thread không viền | Còn `.scrollIndicators(.visible)` ở `MediaPanel.swift` (2 chỗ), `EverythingResults.swift`, `MediaTrashPane.swift`, `ComposeAssistantWindow.swift` |
-| 2 | ⚙ khung LED bị cắt, tên bài đầu khung mất đầu, tab và chip Thư viện cắt chữ | Đang làm | PR 643 |
-| 3 | Ô gộp Zoom / Dịch / Nhắc ở cửa sổ dưới 1700: tab không chọn chỉ còn biểu tượng (1A) | Đang làm, chờ code sau PR 643 | `MonitorBand.swift` |
-| 4 | Tên ô Bảng bấm nhanh bị cắt ở 1180–1280: ô hẹp tự về cỡ Nhỏ, tên một dòng dưới hàng (2A) | Đang làm, chờ code sau PR 643 | khung Media, Bảng bấm nhanh |
-| 5 | Tên ô dải trên (Cảnh, Lớp đang lên màn, Màn hình nhắc) chưa in hoa | Một phần, đã giao thread không viền | mẫu tổng [cắt chữ cửa sổ hẹp](https://claude.ai/artifact/QPdGPcSQ9HkFDYnqiewAFc) |
-| 6 | Nút tự vẽ còn viền hoặc bo cũ: Về đang chiếu, công tắc Chiếu theo thứ tự, chip lọc Thư viện | Một phần, đã giao thread không viền | mẫu tổng |
-| 7 | Tab ô gộp dải trên còn vạch cam đứng yên, chưa trượt kiểu Slate | Một phần | đi cùng việc 3 |
-| 8 | Dòng lớp mới: hình nhỏ trượt ra, tên lớp thẳng hàng, nút xoá kiểu C | Đang làm | PR 642 |
-| 9 | Sóng Âm thanh nhảy theo tiếng thật; hình nhỏ Clip chạy theo khung | Đang làm | Sóng ở PR riêng sau PR 642. Phuoc hỏi "Hình nhỏ theo clip thì có ổn và nặng không?" (19:51); Phuoc chốt "Đồng ý hình nhỏ 5 khung/s lấy từ 15 khung có sẵn" (19:55): lấy từ nguồn xem trước dùng chung (PR 207), không gắn thêm bộ lấy khung; đã giao thread dòng lớp |
-| 10 | Chip thứ tự hát khi khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512) thành một hàng cuộn ngang | Không đạt: chuột không vuốt ngang được (19:55); thay bằng việc 14 | PR 643 |
-| 11 | Bố cục khay không viền xem bằng mắt ở 1180, 1280, 1512, 1920 | Đã chụp app thật tối 30/12; lỗi cắt chữ thấy được đang sửa | PR 643 |
-| 12 | Góp ý trước 30/12: đã liệt kê, chưa kiểm lại trên app sau giao diện không viền | Một phần | `docs/gop-y-giao-dien-truoc-30-12.md` |
-| 13 | Viền màu khung slide, bài hát bị đứt ở góc | Thiếu | mục 2.11 |
-| 14 | Chip thứ tự hát không đẩy hàng xuống; vẫn thao tác đủ, có thể mở khung nổi | Thiếu (thay cách xuống dòng của PR 631) | mục 2.11 |
-| 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
-| 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Đã có (PR 648) | mục 2.11 |
-| 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Đã có (PR 648) | mục 2.11 |
-| 18 | Cột Danh sách ở khung Media: tên "Danh sách" trên đầu, rồi Tất cả, rồi danh sách tự tạo thụt cấp, dưới cùng chỉ nút + | Thiếu, đã giao thread tách danh sách phát theo loại (mẫu trước) | mục 2.12 |
-| 19 | Rà toàn app bỏ dòng chữ mô tả chức năng | Thiếu, đã giao thread không viền (mẫu trước/sau) | mục 1, mục 2.12 |
-| 20 | Phiên dịch: nhãn "Đã sửa" 10 giây, đèn "Đang gửi", tên nhà cung cấp (mẫu TP.4m, 2/12) | Có vẻ thiếu trong mã | `docs/gop-y-giao-dien-truoc-30-12.md` mục kết quả đối chiếu |
+| 1 | Chưa phát hành: mọi PR giao diện 627–663 chỉ có trên `main`, Phuoc chưa thấy trên app | Chờ Phuoc gõ "Deploy" | thread Phát hành |
+| 2 | Kéo dòng bằng chuột trong khung nổi "+N" của chip thứ tự hát | Cần Phuoc thử tay (máy chưa tự thử được) | PR 647, 654 |
+| 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 (hình còn ~26 điểm) | Thiếu (việc nhỏ: thu chấm khi hình hẹp) | `LayerRow.pinBadge`, PR 661 |
+| 4 | Phiên dịch: nút Kiểm tra kết nối, ước chi phí mỗi giờ (phần còn lại của mẫu TP.4m) | Thiếu (chưa có giá Gemini đo thật) | sau PR 650 |
+| 5 | Đèn "Đang gửi" và nhãn "Đã sửa" của bảng Phiên dịch chưa ai thấy chạy thật | Cần khoá dịch vụ thật để xem bằng mắt | PR 650 |
+| 6 | "Có ô trượt" (ghi chú trên mẫu không viền): đã hiểu là ô trượt Cỡ thẻ xám, không cam | Cần xác nhận | mục 2.1 ý 9 |
+| 7 | Góp ý trước 30/12 cần xem bằng mắt trên app mới: chữ màn nhắc to, hiệu ứng khung dịch trên LED, tên người trên Sân khấu Zoom | Cần xem bằng mắt | `docs/gop-y-giao-dien-truoc-30-12.md` |
+| 8 | TD.9 Hành động theo mục (cue tiết mục, 15/12, chọn B): còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục | Một phần (PR 260, 262, 2b đã merge); chờ Phuoc thử tay | `plans/CHECKLIST.md` mục 4 TD.9 |
+| 9 | Chấm ảnh app thật theo bảng tiêu chí ở cả bốn cỡ 1180, 1280, 1512, 1920 sau khi mọi PR tối 30/12 vào | Đang làm (bên điều phối rà một lượt trước Deploy) | `docs/tieu-chi-kiem-giao-dien.md` |
+
+### Đã xong tối 30/12 (đã merge, chưa phát hành)
+
+| Việc | PR |
+| --- | --- |
+| Thanh cuộn mảnh, chỉ hiện khi cuộn hay rê (`thinScrollers()` ở mọi khung cuộn còn `.scrollIndicators(.visible)`) | 643 |
+| ⚙ khung LED, tên bài đầu khung, tab và chip Thư viện không còn cắt chữ | 643, 647 |
+| Ô gộp Zoom / Dịch / Nhắc dưới 1700: tab không chọn chỉ còn biểu tượng (1A), tab trượt kiểu Slate | 643 |
+| Tên ô Bảng bấm nhanh ở 1180–1280: ô hẹp tự về cỡ Nhỏ, tên một dòng dưới hàng (2A) | 643 |
+| Tên ô dải trên in hoa (`blockTitleStyle()`); nút tự vẽ phẳng, bo 3 | 643 |
+| Viền màu khung slide, bài hát liền góc (`RowHighlight`) | 643 |
+| Dòng lớp mới: hình nhỏ trượt ra, tên lớp thẳng hàng, nút xoá kiểu C | 642 |
+| Sóng Âm thanh theo tiếng thật; hình nhỏ Clip 5 khung/giây từ khung xem trước; dựng ảnh nhỏ ngoài luồng chính | 645, 656 |
+| Chip thứ tự hát luôn một hàng, chip thừa gom vào "+N" mở khung nổi (thay cuộn ngang) | 647, 654 |
+| Tách dải đáy làm hai, gắn vào khay khung giữa và khay Media; mở Bảng Zoom không chồng mờ khung Media | 646, 653 |
+| Thanh công cụ liền mặt bàn, nút Kiểm tra cạnh LIVE mở cửa sổ riêng | 648 |
+| Bảng Phiên dịch theo mẫu TP.4m: đèn Đang gửi, dòng Đã sửa, chi phí buổi này, tên nhà cung cấp ở Cài đặt | 650 |
+| Cột Danh sách khung Media: DANH SÁCH, Tất cả, danh sách tự tạo thụt cấp, dòng "+ Thêm" | 651 |
+| Dải màu dòng lớp mờ khi nghỉ, cam rực khi chạy, chạy liền qua nút xoá | 658 |
+| Bớt chữ mô tả chức năng (52 chỗ) | 659 |
+| Bỏ thẻ báo sự cố nổi (che nút Xoá tất cả F1) | 660 |
+| Dòng Nền ở 1920 giữ số đếm ngược, ghim thành chấm cam trên hình nhỏ | 661 |
+| Cửa sổ Kiểm tra gộp một danh sách, bỏ dòng trùng, thấy đủ không cuộn | 662 |
+| Nhãn loại mục ở cột Chương trình rút dần, ô trống chỉ còn tiêu đề | 663 |
+| Bảng tiêu chí kiểm giao diện, bộ dữ liệu thử chụp app | 655, 657 |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
+
+Bảng chấm ảnh app thật cho mọi PR giao diện (gom các quy tắc dưới thành tiêu chí đạt, không đạt): `docs/tieu-chi-kiem-giao-dien.md`.
 
 - **Mẫu trước, code sau.** "Làm ra mockup cho tôi duyệt xong rồi mới code nha." (12:14 VN 30/12). Mẫu phải đủ trạng thái: "Chưa thấy đủ mockup" (17:36) khi mẫu dòng lớp thiếu trạng thái.
 - **Mẫu xem trên điện thoại đúng tỉ lệ máy.** "Có cách nào tôi xem trên artifact điện thoại thì vẫn thấy đúng tỉ lệ hiển thị như pc..." (06:25 VN 30/12). Dựng ở bề rộng máy cố định (1512 hay 1920) rồi thu nhỏ nguyên khối, có nút "Vừa màn" và "100%".
@@ -61,30 +79,30 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 
 1. "Cho tôi một cái giao diện tổng thể của app nhưng mà không có dùng cái viền trắng của các cái nút biểu tượng nữa, nhưng mà thay theo đó là các cái phân biệt về màu thôi, màu đen, màu xám, có thể là có bóng đổ thiệt là nhẹ. Cho tôi xem thử." (16:00). Chọn "Nổi nhẹ" (16:21). **Đã có**: PR 637, 641 (bỏ 58 viền xám ở màn phụ). Quy tắc ở `docs/ui-rules.md`.
 2. "phương án nổi nhẹ, nhưng mà cái phần bấm nó nhẹ hơn nữa." (16:21) / ghi chú trên mẫu: "Không thấy hình nút", "Màu tiệp nền". **Đã có**: nút #2A2C33 trên khay #17181D (PR 637).
-3. "Và cái thanh cuộn... cho nó mảnh thôi." (16:21). **Thiếu**, đã giao thread không viền: xem mục 0 việc 1.
-4. "Rồi hạn chế bớt chữ" (16:21). **Một phần**: chấm cam thay vạch (638), đầu khung gọn (636), dòng trạng thái LED lùi về biểu tượng (629). Còn ô gộp dải trên và tên ô Bảng bấm nhanh (mục 0 việc 3, 4).
+3. "Và cái thanh cuộn... cho nó mảnh thôi." (16:21). **Đã có**: PR 643 (`thinScrollers()`).
+4. "Rồi hạn chế bớt chữ" (16:21). **Đã có**: chấm cam thay vạch (638), đầu khung gọn (636), dòng trạng thái LED lùi về biểu tượng (629). Ô gộp dải trên và tên ô Bảng bấm nhanh: PR 643; 52 chỗ chữ: PR 659.
 5. "và phân biệt các cái ô, các cái khung nó rõ ràng." (16:21). **Đã có**: khay bo 10, khe 8 (638), mỗi ô dải trên một khay (641).
 6. "Với lại cái đường line màu cam ở giữa là cái đường gì sao tự nhiên nhìn nó bị lạc lõng." (16:21). **Đã có**: chấm cam 6 px cạnh tên khung đang nhận phím (638, `PaneKeyDot`).
-7. Ghi chú trên mẫu: "Không thấy ô search". **Một phần**: ô tìm nền giếng (637), dưới 1400 thu thành kính lúp (636); tab và chip Thư viện cắt chữ đang sửa ở PR 643.
-8. Ghi chú trên mẫu: "Cho in hoa hoặc đổi màu để biết là title". **Một phần**: THƯ VIỆN, tên khối in hoa; tên ô dải trên chưa (mục 0 việc 5).
-9. Ghi chú trên mẫu: "Có ô trượt". **Đang làm** (Cần xác nhận cách hiểu: ô trượt Cỡ thẻ màu xám, không cam): PR 643.
-10. Ghi chú trên mẫu: "Nút bo ít lại, phẳng hơn". **Một phần**: nút chung bo 3, phẳng (637); còn nút tự vẽ (mục 0 việc 6).
-11. Ghi chú trên mẫu: "Khi chuyển tab sẽ có hiệu ứng giống như chuyển menu trong App Slate" / "hiệu ứng trượt chưa mượt"; "Tham khảo cách thiết kế nè" (16:36, gửi hướng dẫn hiệu ứng của Slate). **Một phần**: phiến trượt kéo giãn ở nhóm phân đoạn, tab Thư viện, ngăn Media (637, 640); tab ô gộp dải trên chưa (mục 0 việc 7).
+7. Ghi chú trên mẫu: "Không thấy ô search". **Đã có**: ô tìm nền giếng (637), dưới 1400 thu thành kính lúp (636); tab và chip Thư viện: PR 643, 647.
+8. Ghi chú trên mẫu: "Cho in hoa hoặc đổi màu để biết là title". **Đã có**: THƯ VIỆN, tên khối in hoa; tên ô dải trên in hoa ở PR 643.
+9. Ghi chú trên mẫu: "Có ô trượt". **Đã có** theo cách hiểu ô trượt Cỡ thẻ màu xám, không cam (PR 643); **Cần xác nhận** cách hiểu (mục 0 việc 6).
+10. Ghi chú trên mẫu: "Nút bo ít lại, phẳng hơn". **Đã có**: nút chung bo 3, phẳng (637); nút tự vẽ ở PR 643.
+11. Ghi chú trên mẫu: "Khi chuyển tab sẽ có hiệu ứng giống như chuyển menu trong App Slate" / "hiệu ứng trượt chưa mượt"; "Tham khảo cách thiết kế nè" (16:36, gửi hướng dẫn hiệu ứng của Slate). **Đã có**: phiến trượt kéo giãn ở nhóm phân đoạn, tab Thư viện, ngăn Media (637, 640); tab ô gộp dải trên ở PR 643.
 12. Ghi chú trên mẫu: "Màu nền chưa đồng nhất" / "nền trên đen, nền dưới không đen bằng". **Đã có**: mặt bàn #000, mọi khay #17181D (637, 638).
-13. Ghi chú trên mẫu: "Không dùng gạch đầu nút". **Một phần**: bỏ vạch đầu dòng lớp (642), chip thứ tự hát bỏ vạch màu đầu (643); cả hai chưa merge.
+13. Ghi chú trên mẫu: "Không dùng gạch đầu nút". **Đã có**: bỏ vạch đầu dòng lớp (642), chip thứ tự hát bỏ vạch màu đầu (643).
 14. ~~Ghi chú trên mẫu: "Có thể tách ra task bar một block riêng luôn". Đã có: thanh công cụ là khay riêng (638).~~ thay bởi "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." (19:49, mục 2.11 ý 4).
 15. "ok" (16:55): duyệt mẫu vòng 2, đưa vào app.
 
 ### 2.2 Thanh công cụ, đầu khung, nút Kiểm tra
 
 1. "Dời cái nút kiểm tra chỗ khung chương trình nó lên trên và khi mà khởi động lên thì nó sẽ tự động chạy kiểm tra, hiện dấu tích xanh hoặc là cảnh báo dấu chấm than, cái icon đó ngay trước nút kiểm tra, và sẽ gom cái thông báo một cái dải thông báo rút màn hình hay là cái gì đó ở trên đầu sẽ vào trong cái nút này." (16:23). **Đã có**: PR 636 (`Status/StatusCheckButton.swift`).
-2. Làm gọn đầu khung tối đa (cùng PR 636). **Một phần**: ở 1180–1512 tên bài mất đầu, nút bị cắt; PR 643 sửa.
+2. Làm gọn đầu khung tối đa (cùng PR 636). **Đã có** sau PR 643, 647 (tên bài, nút không còn cắt ở 1180–1512).
 
 ### 2.3 Khung xem trước LED và dải màn hình trên cùng
 
 1. "Ẩn cái thanh zip 3 ở trên cái màn hình preview của đầu ra, khi nào rà chuột lên trên đó thì mới hiện lên. Rồi cái nút dải của các cái lớp lên màn thì cũng có hiện mờ mờ, chứ bây giờ nó đang trơn tuột." (15:47; "thanh zip 3" hiểu là thanh tua). **Đã có**: PR 629.
 2. "Tối ưu phần hiển thị text trên màn preview" (15:50) / "Đúng rồi, dòng bị cắt" (15:51). **Đã có**: dòng trạng thái màn lùi dần (629). ⚙ bị cắt ở ảnh app thật: PR 643.
-3. "Ủa, các khung Zoom, Dịch, Nhắc gộp lại 1 ô hả?" (19:33) / "Các góp ý trước của tôi dường như chưa được tổng hợp lại hết để ra bản thay đổi giao diện này phải không?" (19:35) / "cửa sổ hẹp theo khuyến nghị" (19:39). **Đang làm**: giữ ô gộp dưới 1700, phương án 1A (mục 0 việc 3).
+3. "Ủa, các khung Zoom, Dịch, Nhắc gộp lại 1 ô hả?" (19:33) / "Các góp ý trước của tôi dường như chưa được tổng hợp lại hết để ra bản thay đổi giao diện này phải không?" (19:35) / "cửa sổ hẹp theo khuyến nghị" (19:39). **Đã có**: giữ ô gộp dưới 1700, phương án 1A (PR 643).
 
 ### 2.4 Lưới Slides
 
@@ -105,7 +123,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 
 1. "Ở phần thứ tự hát thì nó sẽ có thao tác nhanh ngay ở tại trên cái chỗ panel, cái lưới luôn, để thêm bớt và double lên, kéo thả..." (11:51); chọn B: sửa trên chip, lưu riêng các thứ tự, bật "chiếu theo thứ tự" mới nhân bản. **Đã có**: PR 621.
 2. "Khi mà thêm bớt chip hoặc là thay đổi vị trí của chip thứ tự hát thì ở dưới nó cũng sẽ có animation, transition cho nó đẹp." (12:02) / "duyệt" (12:07). **Đã có**: PR 621 (`SlideGridMotion.swift`).
-3. "Mấy cái chip của thứ tự hát á, nó dài quá thì nó bị cắt mất rồi, nó không có điều chỉnh được ở cái đuôi phía sau." (16:03). **Đã có** từ 1920 (chip xuống dòng, PR 631). Khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512): **Cần xác nhận** cuộn ngang (PR 643).
+3. "Mấy cái chip của thứ tự hát á, nó dài quá thì nó bị cắt mất rồi, nó không có điều chỉnh được ở cái đuôi phía sau." (16:03). **Đã có** từ 1920 (chip xuống dòng, PR 631). ~~Khung giữa hẹp dưới 820 điểm cuộn ngang (PR 643)~~ thay bởi chip một hàng + "+N" (mục 2.11 ý 2).
 
 ### 2.6 Ô Lớp đang lên màn
 
@@ -117,8 +135,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 6. ~~"Màu cam đỏ đẹp" (12:35) / "Cần cam đỏ đậm hơn, đẹp hơn" (12:36) / "Không phải màu này, ý tôi là màu cam với màu đỏ gradient." (12:38)~~ thay bởi "Cũng không phải màu này, cái màu giống như là cái màu của khung chương trình đang chạy nhé." (12:39) / "Ở cuối nút ko có opacity như chương trình" (12:43) / chọn "Đặc tới cuối nút, nút pad" (12:46). **Đã có**: PR 623 (`LiveRowSweep(fades: false)`).
 7. "Bị bể layout" (15:56, ảnh dòng Nền tràn ô). **Đã có**: PR 629.
 8. "Nếu lỡ rê track chuột ở trên cái thanh lớp đăng lên màn của một cái clip làm cho nó chạy cái sticker thì làm sao để hủy?" (17:17); chọn A / "Rồi có thumbnail preview khi seek ko" (17:19) / "Tua trên lớp chưa có preview" (17:20) / "ok" (17:26) / "Huỷ phím J K L luôn" (17:27). **Đã có**: PR 639.
-9. "Nút clear cho padding đều các cạnh của nút lớp" (17:28); chọn A (17:30) rồi "khoan" / "cho phương án nút liền với nút được không" / "hiện tại nút clear nằm lọt bên trong, giờ nút clear nối với nút lớp luôn" (17:31) / "Cho liền nhẹ 2 nút, dấu X chìm to cả nút" (17:34) / "Cái nút hủy, lúc nút clear thì cái dấu gạch chưa có đẹp, cái dấu gạch nó phải chìm xuống và cả cái nút luôn. Và cái phím tắt để mà clear thì nó sẽ nằm ở trên... có nền của cái text của cái phím tắt." (17:41) / "Còn cái nút clear thì vẫn chưa đúng ý của tôi. Nút clear thì cái nút nó vẫn tiếp nối với lại cái dải phím tắt nó sẽ có cái nền cùng màu với lại cái nút luôn, và cái dấu chéo thì nó sẽ không có quá thô." (17:43) / "Rồi cái dấu X đó thì sẽ phủ hết cái nút luôn, và cái nút nó cũng sẽ không có bị chìm như hiện tại." (17:57) / "cái dấu X thì cho nó cái màu đen, màu chìm xuống dưới, và cả nội dung phím số cũng vậy. Nói chung làm lại cho đẹp chứ hiện tại nhìn thô quá chừng thô." (17:59); chọn "C · Phím xám đọc rõ" (18:06). Còn hiệu lực: nút xoá phẳng, nối liền nút lớp, X đen chìm mảnh phủ hết nút, chữ phím xám sáng khắc lõm. **Đang làm**: PR 642.
-10. "Còn hình thumbnail nhỏ của lớp thì cho ra đầu trước tên lớp, trượt ra thế icon lớp khi play, hết play thì trả lại icon, cũng cao bằng chiều cao lớp luôn" (17:33) / "Khối sống của âm thanh á, sẽ có animation theo cái tiếng." (17:41) / "Mock up cái thumbnail của clip nó sẽ trượt ra như thế nào, và của các cái thumbnail khác sẽ trượt ra như thế nào." (17:43) / "Hình thu nhỏ trượt ra để thay thế cái icon, nhưng mà nó sẽ không có đẩy show cái hàng text ra bên phải, để cho cái hàng tên lớp nó vẫn luôn thẳng với nhau." (17:57) / "chiều cao của cái hình thumbnail nó không có bằng với lại cái chiều cao của cái nút dãy" (17:59) / "Hình trượt ok" (19:09). **Đang làm**: PR 642. Hình Clip giữ ảnh đại diện; sóng Âm thanh theo tiếng thật làm ở PR riêng sau 642 (mục 0 việc 9).
+9. "Nút clear cho padding đều các cạnh của nút lớp" (17:28); chọn A (17:30) rồi "khoan" / "cho phương án nút liền với nút được không" / "hiện tại nút clear nằm lọt bên trong, giờ nút clear nối với nút lớp luôn" (17:31) / "Cho liền nhẹ 2 nút, dấu X chìm to cả nút" (17:34) / "Cái nút hủy, lúc nút clear thì cái dấu gạch chưa có đẹp, cái dấu gạch nó phải chìm xuống và cả cái nút luôn. Và cái phím tắt để mà clear thì nó sẽ nằm ở trên... có nền của cái text của cái phím tắt." (17:41) / "Còn cái nút clear thì vẫn chưa đúng ý của tôi. Nút clear thì cái nút nó vẫn tiếp nối với lại cái dải phím tắt nó sẽ có cái nền cùng màu với lại cái nút luôn, và cái dấu chéo thì nó sẽ không có quá thô." (17:43) / "Rồi cái dấu X đó thì sẽ phủ hết cái nút luôn, và cái nút nó cũng sẽ không có bị chìm như hiện tại." (17:57) / "cái dấu X thì cho nó cái màu đen, màu chìm xuống dưới, và cả nội dung phím số cũng vậy. Nói chung làm lại cho đẹp chứ hiện tại nhìn thô quá chừng thô." (17:59); chọn "C · Phím xám đọc rõ" (18:06). Còn hiệu lực: nút xoá phẳng, nối liền nút lớp, X đen chìm mảnh phủ hết nút, chữ phím xám sáng khắc lõm. **Đã có**: PR 642.
+10. "Còn hình thumbnail nhỏ của lớp thì cho ra đầu trước tên lớp, trượt ra thế icon lớp khi play, hết play thì trả lại icon, cũng cao bằng chiều cao lớp luôn" (17:33) / "Khối sống của âm thanh á, sẽ có animation theo cái tiếng." (17:41) / "Mock up cái thumbnail của clip nó sẽ trượt ra như thế nào, và của các cái thumbnail khác sẽ trượt ra như thế nào." (17:43) / "Hình thu nhỏ trượt ra để thay thế cái icon, nhưng mà nó sẽ không có đẩy show cái hàng text ra bên phải, để cho cái hàng tên lớp nó vẫn luôn thẳng với nhau." (17:57) / "chiều cao của cái hình thumbnail nó không có bằng với lại cái chiều cao của cái nút dãy" (17:59) / "Hình trượt ok" (19:09). **Đã có**: PR 642 (hình trượt), 645 (sóng theo tiếng, hình nhỏ Clip 5 khung/giây từ khung xem trước), 656 (dựng ảnh nhỏ ngoài luồng chính).
 
 ### 2.7 Khung Media
 
@@ -127,7 +145,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 3. "đưa những cái icon nút bấm của cái phần ở bên cái media xuống dưới cái thanh dưới cùng ngang với lại cái bảng zoom để nó tiết kiệm không gian." (15:49); chọn "B. Cả nhóm nút" (15:54). **Đã có**: PR 630.
 4. "Bỏ cái thẻ trên lớp clip, trên lớp nền, trên nền vân vân ở trên cái thumbnail khi mà chọn cái clip đó để chiếu lên. Thay vào đó thì sẽ dùng cái hiệu ứng thở giống như là ở bên slide vậy đó." (15:55). **Đã có**: PR 632.
 5. "Bổ sung tính năng offset nhạc và hình của clip" / "Chỉnh riêng clip" (08:25); chọn "A. Dời rãnh tiếng (theo mẫu)" (08:32). **Đã có**: PR 608, 611.
-6. Tên ô Bảng bấm nhanh bị cắt ("Bà…") ở 1180–1280, ảnh app thật; chọn 2A (19:39). **Đang làm** (mục 0 việc 4).
+6. Tên ô Bảng bấm nhanh bị cắt ("Bà…") ở 1180–1280, ảnh app thật; chọn 2A (19:39). **Đã có**: PR 643.
 
 ### 2.8 Cột trái: Chương trình và Thư viện
 
@@ -147,16 +165,25 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 
 "Thêm các ý mới với giao diện mới:" (19:49), năm ý:
 
-1. "viền màu của các khung slide, bài hát.... chưa liền lạc, bị mất ở góc". **Thiếu**.
-2. "các chip thứ tự sắp xếp không được đẩy hàng xuống, nhưng vẫn hiện để thao tác đủ, có thể mở ra một khung nổi để thao tác". **Thiếu**. Thay cho cách chip xuống dòng (PR 631, mục 2.5 ý 3) và cuộn ngang (PR 643). Phuoc hỏi "Ở cửa sổ hẹp dưới 820 điểm, chip thứ tự hát cuộn ngang thành một hàng như thế nào" (19:52). Đề xuất: giữ một hàng, mép mờ, nút "+n" ở cuối mở khung nổi đủ chip để kéo, thêm, xoá. Phuoc: "Chuột không có khả năng vuốt ngang" (19:55), nên cuộn ngang của PR 643 không dùng được; mọi chip phải bấm tới được bằng chuột. Đã giao: nút "+N" mở khung nổi, lăn bánh xe thì cuộn ngang, vẽ vào mẫu tổng chờ duyệt.
-3. "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom & các công cụ Media cần tách ra làm 2, gắn với khung tương ứng." **Thiếu**. Đổi lại cách gom chung của PR 630 (mục 2.7 ý 3).
+1. "viền màu của các khung slide, bài hát.... chưa liền lạc, bị mất ở góc". **Đã có**: PR 643 (`RowHighlight`).
+2. "các chip thứ tự sắp xếp không được đẩy hàng xuống, nhưng vẫn hiện để thao tác đủ, có thể mở ra một khung nổi để thao tác". **Đã có**: PR 647, 654 (kéo bằng chuột trong khung nổi cần Phuoc thử tay, mục 0 việc 2). Thay cho cách chip xuống dòng (PR 631, mục 2.5 ý 3) và cuộn ngang (PR 643). Phuoc hỏi "Ở cửa sổ hẹp dưới 820 điểm, chip thứ tự hát cuộn ngang thành một hàng như thế nào" (19:52). Đề xuất: giữ một hàng, mép mờ, nút "+n" ở cuối mở khung nổi đủ chip để kéo, thêm, xoá. Phuoc: "Chuột không có khả năng vuốt ngang" (19:55), nên cuộn ngang của PR 643 không dùng được; mọi chip phải bấm tới được bằng chuột. Đã giao: nút "+N" mở khung nổi, lăn bánh xe thì cuộn ngang, vẽ vào mẫu tổng chờ duyệt.
+3. "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom & các công cụ Media cần tách ra làm 2, gắn với khung tương ứng." **Đã có**: PR 646, 653. Đổi lại cách gom chung của PR 630 (mục 2.7 ý 3).
 4. "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." **Đã có** (PR 648). Thay cho ghi chú "tách ra task bar một block riêng" (mục 2.1 ý 14, PR 638).
 5. "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ". **Đã có** (PR 648). Đổi chỗ nút và cách mở của PR 636 (mục 2.2 ý 1).
 
 ### 2.12 Khung Media và quy tắc bớt chữ (20:13)
 
-1. "Chỗ danh sách Media, đưa title Danh sách lên đầu, dưới là Tất cả, rồi các list custom, phân level dễ nhìn, dưới cùng là Nút bấm dấu cộng thôi, không cần text mô tả chức năng." **Thiếu**, đã giao thread tách danh sách phát theo loại media (mẫu trước rồi code). Mã: cột Danh sách phát ở `MediaPanel.swift`, bề rộng ở `MediaPanelModel.swift`.
-2. "Ghi nhớ: Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt." Quy tắc chung (mục 1). Rà toàn app: **Thiếu**, đã giao thread không viền (mẫu trước/sau).
+1. "Chỗ danh sách Media, đưa title Danh sách lên đầu, dưới là Tất cả, rồi các list custom, phân level dễ nhìn, dưới cùng là Nút bấm dấu cộng thôi, không cần text mô tả chức năng." / "Dấu cộng là một nút mờ, dài ngay dưới đòng cuối, gợi ý thêm dòng" (20:20) / "Dấu + và chữ Thêm, màu cam nhẹ, không nền, viền đứt" (20:23). **Đã có**: PR 651 (mẫu `design/media-list-column.html`). Mã: cột Danh sách phát ở `MediaPanel.swift`, bề rộng ở `MediaPanelModel.swift`.
+2. "Ghi nhớ: Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt." Quy tắc chung (mục 1). Rà toàn app: **Đã có**, PR 659 (Phuoc "Duyệt cả 52 chỗ"), quy tắc ở `docs/ui-rules.md`.
+
+### 2.13 Dòng lớp, cảnh báo, cửa sổ Kiểm tra, cột Chương trình (21:20–22:40)
+
+1. "Cái nút giải lớp thì nó sẽ có cái màu mờ mờ dù là đang không có chạy, không có đang active, và khi mà active thì nó sẽ chạy giải màu rõ hơn, cũng như là giải màu nó sẽ xuyên suốt qua đến cái nút clear luôn, chứ không phải là cái nút clear là nằm riêng biệt." (21:20) / ghi chú trên mẫu: "Không có khối màu nền cuối dải", "Lúc inactive thì màu xám thật nhạt, text nhạt", "Không có line trắng dưới đáy dải" (21:26) / "Dải chỉ có tên lớp, ko có tên file" (21:29) / số đếm nhạt, dải chạy rực hơn, phần đã phát sáng hơn chút, dải 1 điểm ngăn nút xoá (21:34) / "Đường dọc seeker rõ cam sáng" (21:39) / "Duyệt", màu cam (21:42). **Đã có**: PR 658 (mẫu `design/layer-band.html`).
+2. Dòng Nền mất số đếm ngược ở cửa sổ 1920 vì nút ghim chiếm chỗ (Mac Studio thấy khi chấm PR 658); chọn "A · Chấm ghim trên hình nhỏ" (22:18). **Đã có**: PR 661 (`LayerRow.pinBadge`). Còn nhỏ: ở 1180 chấm che 1/3 hình nhỏ (mục 0 việc 3).
+3. "Không có thẻ này, chỉ có khung nổi khi bấm vô ô kiểm tra thôi" (22:07, sau khi Mac Studio thấy thẻ báo sự cố nổi che nút "Xoá tất cả F1" ở cả bốn cỡ). **Đã có**: PR 660 (bỏ `WarningToast`).
+4. Cửa sổ Kiểm tra là nơi duy nhất báo sự cố, nhưng mỗi sự cố hiện hai lần và phải cuộn; chọn "Duyệt như mẫu" (22:35, mẫu gộp một danh sách). **Đã có**: PR 662 (mẫu `design/status-window-merge.html`).
+5. Nhãn "Bài hát · 8 trang" ở cột Chương trình bị cắt còn một chữ "B" ở cửa sổ hẹp; chọn "A. Nhãn rút dần" (22:19, mẫu https://claude.ai/artifact/YEgF8qiGcxT4Uvfn4WX28d). **Đã có**: PR 663 (mẫu `design/nhan-loai-muc.html`), ô trống khung giữa và Soạn thảo chỉ còn tiêu đề.
+6. "Ok, lập một cái bảng tiêu chí chung đi. Rồi bổ sung các tiêu chí của tôi vào... giao diện không có bị bể, không có bị lỗi viền, không có những cái ừm, giống như là bị xô lệch, hoặc là nó quá rối mắt, nó bị thừa thông tin hoặc là bố cục nằm chưa có hợp lý, chưa có theo cái thói quen US của người dùng." (21:16, nói qua cuộc gọi) / "Đồng ý bảng tiêu chí" (21:46). **Đã có**: PR 655 (`docs/tieu-chi-kiem-giao-dien.md`).
 
 ## 3. Các ngày trước 30/12
 

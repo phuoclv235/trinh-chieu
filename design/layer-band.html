@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dải màu dòng lớp nối liền nút xoá</title>
+<style>
+:root{
+  --desk:#000;--tray:#17181d;--pad-off:#222225;--pad:#2c2c30;--text:#ecebe9;--text3:#9a999f;
+  --accent:#f0814a;--red-orange:#e84834;--late:#e8cf55;--danger:#c93a3a;--key:#8e8d93;--seg:#323338;
+  --ly-audio:#98ad6c;--ly-overlay:#b9a3e0;--ly-clip:#6fc1c9;--ly-zoom:#d88ea2;--ly-slide:#d9d6cf;--ly-bg:#7f9ed9;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--desk);color:var(--text);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased}
+header{padding:20px 24px 8px;max-width:1180px}
+h1{font-size:17px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--text3);margin:0;max-width:820px}
+.bar{position:sticky;top:0;z-index:5;background:rgb(0 0 0/.92);backdrop-filter:blur(8px);display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 24px;border-bottom:1px solid #1d1e23}
+.grp{display:flex;align-items:center;gap:6px}
+.grp>span{color:var(--text3);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-right:2px}
+.seg-c{display:flex;background:#17181d;border-radius:6px;padding:2px}
+.seg-c button{all:unset;cursor:pointer;padding:4px 10px;border-radius:4px;font-size:12px;color:var(--text3)}
+.seg-c button.on{background:#2a2c33;color:var(--text)}
+.stage-wrap{overflow:auto;padding:18px 24px 40px}
+.stage{transform-origin:top left;width:1120px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.col h2{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--text3);margin:0 0 8px}
+.col h2 b{color:var(--accent);font-weight:700}
+.tray{background:var(--tray);border-radius:10px;padding:10px;width:340px}
+.tray-title{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text);margin:0 2px 8px;display:flex;justify-content:space-between}
+.tray-title i{font-style:normal;color:var(--text3);font-weight:500;letter-spacing:0;text-transform:none}
+.rows{display:flex;flex-direction:column;gap:4px}
+.note{color:var(--text3);font-size:12px;margin:10px 2px 0;max-width:340px}
+.note b{color:var(--text);font-weight:600}
+
+/* Dòng lớp */
+.row{position:relative;height:38px;display:flex;align-items:stretch;border-radius:4px;overflow:hidden;user-select:none}
+.pad{position:relative;flex:1;display:flex;align-items:center;gap:6px;padding-right:8px;min-width:0}
+.lead{position:relative;width:62px;height:100%;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lead svg{width:15px;height:15px}
+.lead .pic{position:absolute;inset:0;background-size:cover;background-position:center}
+.lead,.name,.time{position:relative;z-index:1}
+.name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:500}
+.name small{display:block;font-size:10.5px;color:var(--text3);font-weight:400;margin-top:-1px}
+.time{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;font-variant-numeric:tabular-nums}
+.paused .time{color:var(--late)}
+.new .time{color:rgb(255 255 255/.5)}.new .paused .time{color:rgb(232 207 85/.6)}
+.off .pad>*{opacity:.34}.new .off .pad>*{opacity:.3}
+.off .time{visibility:hidden}
+
+/* Lớp nền của dòng (nằm dưới cả nút xoá ở bản đề xuất) */
+.bg{position:absolute;inset:0;pointer-events:none}
+.band{position:absolute;inset:0;pointer-events:none}
+.band.wave::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 0%,rgb(255 255 255/.07) 45%,transparent 60%) 0 0/50% 100% no-repeat;animation:sweep 2.6s linear infinite}
+@keyframes sweep{from{background-position:-60% 0}to{background-position:180% 0}}
+@media (prefers-reduced-motion:reduce){.band.wave::after{animation:none;opacity:0}}
+.shade{position:absolute;top:0;bottom:0;right:0;pointer-events:none}
+.new .shade::before{left:-1px;width:2px;background:#ff9f5a;box-shadow:0 0 4px rgb(255 140 70/.6)}
+.played{position:absolute;top:0;bottom:0;left:0;pointer-events:none;background:linear-gradient(90deg,rgb(255 150 90/.13),rgb(255 165 105/.17))}
+.new .shade{background:rgb(23 24 29/.08)!important}
+.shade::before{content:"";position:absolute;left:-1px;top:0;bottom:0;width:2px;background:rgb(255 255 255/.55)}
+.new .hint{display:none}
+.hint{position:absolute;left:4px;right:4px;bottom:2px;height:2px;border-radius:1px;background:rgb(255 255 255/.12);pointer-events:none}
+.hint i{position:absolute;left:0;top:0;bottom:0;border-radius:1px;background:rgb(240 129 74/.45)}
+.row:hover .hint{background:rgb(255 255 255/.24)}.row:hover .hint i{background:rgb(240 129 74/.95)}
+
+/* Nút xoá */
+.clr{all:unset;position:relative;flex:none;width:38px;height:100%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.clr svg{position:absolute;inset:0;width:100%;height:100%}
+.clr .k{position:relative;font:600 9.5px/1 -apple-system,sans-serif;letter-spacing:.02em;padding:2px 3px;border-radius:2px}
+/* Hiện tại: ô riêng khe 1 điểm */
+.now .row{overflow:visible;gap:1px;background:none}
+.now .pad{border-radius:4px 1px 1px 4px;overflow:hidden}
+.now .clr{border-radius:1px 4px 4px 1px;background:var(--seg)}
+.now .clr .k{background:var(--seg);color:var(--key)}
+.now .clr:hover{background:var(--danger)}.now .clr:hover .k{background:var(--danger);color:#fff}
+.now .off .clr{background:var(--pad-off)}.now .off .clr .k{background:var(--pad-off)}
+/* Đề xuất: nút xoá nằm trong dải */
+.new .clr .k{color:#a9a8ae;background:transparent}
+.new .clr::before{content:"";position:absolute;inset:0;border-radius:0 4px 4px 0;background:transparent;transition:background .12s}
+.new .clr:hover::before,.new .clr.hot::before{background:var(--danger)}
+.new .clr:hover .k,.new .clr.hot .k{color:#fff;text-shadow:none}
+.new .clr:hover svg path,.new .clr.hot svg path{stroke:rgb(0 0 0/.55)}
+.new.sep .clr{box-shadow:inset 1px 0 0 var(--tray)}
+.new .row.dragging .clr{opacity:.35;pointer-events:none}
+.off .clr{cursor:default}
+.new .off .clr .k{color:rgb(255 255 255/.3)}.new .off .clr svg{opacity:.45}
+
+/* Trạng thái */
+.states{margin-top:34px}
+.states h2{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--text3);margin:0 0 10px}
+.sgrid{display:grid;grid-template-columns:repeat(3,340px);gap:16px 24px}
+.scell p{margin:0 0 6px;font-size:12px;color:var(--text3)}
+.scell p b{color:var(--text);font-weight:600}
+.impact{margin-top:30px;max-width:1060px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.impact div{background:#101115;border-radius:8px;padding:12px 14px}
+.impact h3{margin:0 0 4px;font-size:12.5px;font-weight:600}
+.impact p{margin:0;color:var(--text3);font-size:12px}
+
+.np{margin-top:34px}.np h2{margin-bottom:6px}.np>p{color:var(--text3);font-size:12px;margin:0 0 14px;max-width:900px}
+.np-grid{display:grid;grid-template-columns:repeat(4,300px);gap:18px 22px}
+.np-card h3{font-size:12.5px;margin:0 0 4px}.np-card p{font-size:11.5px;color:var(--text3);margin:6px 0 0;line-height:1.45}
+.np-card.rec h3::after{content:" · đề xuất";color:#f0814a}
+.np-tray{background:var(--tray);border-radius:10px;padding:8px;width:288px}
+.np-row{position:relative;height:38px;display:flex;border-radius:4px;overflow:hidden;background:var(--pad)}
+.np-band{position:absolute;inset:0;background:linear-gradient(90deg,rgba(232,72,52,.52),rgba(240,129,74,.38) 50%,rgba(240,129,74,.30))}
+.np-played{position:absolute;top:0;bottom:0;left:0;width:58%;background:rgb(255 150 90/.15)}
+.np-mark{position:absolute;top:0;bottom:0;left:calc(58% - 1px);width:2px;background:#ff9f5a;box-shadow:0 0 4px rgb(255 140 70/.6)}
+.np-pad{position:relative;z-index:1;flex:1;display:flex;align-items:center;gap:5px;padding-right:6px;min-width:0}
+.np-lead{position:relative;width:68px;height:38px;flex:none;background:radial-gradient(circle at 40% 35%,#6c4b8f,#2a1c3c 70%)}
+.np-name{width:72px;flex:none;font-size:12px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.np-sp{flex:1}
+.np-time{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;color:rgb(255 255 255/.5)}
+.np-pin{width:22px;display:flex;justify-content:center;color:#f0814a}
+.np-pin svg{width:10px;height:10px}
+.np-gap{position:relative;z-index:1;width:1px;background:var(--tray)}
+.np-clr{position:relative;z-index:1;width:52px;flex:none;display:flex;align-items:center;justify-content:center;font:700 12px/1 ui-monospace,Menlo,monospace;color:#a9a8ae}
+.np-badge{position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#f0814a;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px rgb(0 0 0/.45)}
+.np-badge svg{width:8px;height:8px;color:#1a1208}
+.np-mini svg{width:9px;height:9px;color:#f0814a}
+.np-orange{color:#ff9f5a}
+</style>
+</head>
+<body>
+<header>
+  <h1>Dải màu dòng lớp nối liền nút xoá</h1>
+  <p class="sub">Bản 4 (Phuoc 21:34): số đếm ngược nhạt; dải đang chạy rực hơn; phần đã phát cam sáng, rực hơn phần chưa phát một chút; dải 1 điểm màu nền ô ngăn nút xoá. Bản 3 (Phuoc 21:29): dòng chỉ ghi tên lớp, không ghi tên tệp; dòng trống gần trong suốt, vẫn thấy khi cả ô cùng trống (bấm "Tất cả trống"). Bản 2 (Phuoc 21:26): bỏ vạch trắng dưới đáy dải, bỏ khối màu riêng ở cuối dải, phần chưa phát phủ đều tới hết dòng kể cả nút xoá; dòng không chạy xám thật nhạt, chữ nhạt. Bản 1 (Phuoc 30/12): dòng không chạy vẫn có dải màu mờ, dòng đang chạy dải rõ hơn, dải chạy liền qua nút xoá chứ không tách ô riêng. Trái là bản đang có trong app, phải là đề xuất. Rê chuột vào nút xoá để thấy đỏ; kéo ngang trên dòng Clip để thử tua (nút xoá tắt trong lúc kéo).</p>
+</header>
+<div class="bar">
+  <div class="grp"><span>Màu dải</span><div class="seg-c" id="o-color"><button data-v="cam" class="on">Cam như Chương trình</button><button data-v="lop">Màu riêng từng lớp</button></div></div>
+  <div class="grp"><span>Tiến độ</span><div class="seg-c" id="o-prog"><button data-v="all" class="on">Hết dòng</button><button data-v="pad">Tới trước nút xoá</button></div></div>
+  <div class="grp"><span>Mép nút xoá</span><div class="seg-c" id="o-sep"><button data-v="yes" class="on">Dải 1 điểm</button><button data-v="no">Liền</button></div></div>
+  <div class="grp"><span>Ô Lớp</span><div class="seg-c" id="o-all"><button data-v="mix" class="on">Đang chiếu</button><button data-v="off">Tất cả trống</button></div></div>
+  <div class="grp"><span>Phóng</span><div class="seg-c" id="o-zoom"><button data-v="fit">Vừa màn</button><button data-v="1" class="on">100%</button><button data-v="2">200%</button></div></div>
+</div>
+<div class="stage-wrap"><div class="stage" id="stage">
+  <div class="cols">
+    <div class="col now"><h2>Hiện tại (PR 642)</h2><div class="tray"><div class="tray-title">Lớp <i>đang lên màn</i></div><div class="rows" id="rows-now"></div></div>
+      <p class="note">Dòng trống xám trơn, chỉ dòng đang lên có dải cam. Nút xoá là ô riêng màu #323338, cách nút lớp 1 điểm.</p></div>
+    <div class="col new" id="col-new"><h2>Đề xuất <b>· dải liền</b></h2><div class="tray"><div class="tray-title">Lớp <i>đang lên màn</i></div><div class="rows" id="rows-new"></div></div>
+      <p class="note"><b>Một khối cho cả dòng.</b> Dòng trống: xám thật nhạt, chữ nhạt. Đang lên: dải rõ, sóng chạy. Tạm dừng: dải rõ, sóng đứng, giờ vàng chanh. Nút xoá là phần cuối của dải: X đen mảnh và chữ phím nằm thẳng trên dải; rê chuột thì riêng phần nút đỏ lên.</p></div>
+  </div>
+  <div class="states new" id="states"><h2>Đủ trạng thái (bản đề xuất)</h2><div class="sgrid" id="sgrid"></div></div>
+<div class="np"><h2>Dòng Nền ở cửa sổ 1920: giữ số đếm ngược</h2><p>Ở 1920 ô Lớp hẹp (khoảng 270 điểm), dòng Nền đang ghim không đủ chỗ cho cả giờ và nút ghim nên giờ bị ẩn. Các cách cho ghim nhường chỗ, trạng thái ghim vẫn nhận ra được:</p><div class="np-grid"><div class="np-card "><h3>Hiện tại (1920)</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"></span><span class="np-name">Nền</span><span class="np-sp"></span><span class="np-pin"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.2 14.8 6.2 13.4 7.1 11.6 6.9 9.2 9.3 9.6 12.6 8.4 13.8 5.6 11 2 14.6 1.4 14 5 10.4 2.2 7.6 3.4 6.4 6.7 6.8 9.1 4.4 8.9 2.6Z"/></svg></span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Ô hẹp nên dòng tự bỏ giờ để giữ ghim 22 điểm. Mất thông tin quan trọng nhất của dòng.</p></div><div class="np-card rec"><h3>A · Huy hiệu ghim trên hình nhỏ</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"><span class="np-badge"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.2 14.8 6.2 13.4 7.1 11.6 6.9 9.2 9.3 9.6 12.6 8.4 13.8 5.6 11 2 14.6 1.4 14 5 10.4 2.2 7.6 3.4 6.4 6.7 6.8 9.1 4.4 8.9 2.6Z"/></svg></span></span><span class="np-name">Nền</span><span class="np-sp"></span><span class="np-time">4:05</span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Ghim thành chấm cam 14 điểm ở góc hình nhỏ, không chiếm bề ngang nên giờ luôn còn chỗ. Bấm chấm để bỏ ghim (⇧F2 vẫn dùng được). Lớp nào ghim cũng dùng chung cách này.</p></div><div class="np-card "><h3>B · Ghim nhỏ sau tên lớp</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"></span><span class="np-name">Nền<span class="np-mini"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.2 14.8 6.2 13.4 7.1 11.6 6.9 9.2 9.3 9.6 12.6 8.4 13.8 5.6 11 2 14.6 1.4 14 5 10.4 2.2 7.6 3.4 6.4 6.7 6.8 9.1 4.4 8.9 2.6Z"/></svg></span></span><span class="np-sp"></span><span class="np-time">4:05</span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Ghim 9 điểm nằm trong cột tên. "Nền" ngắn nên vừa; bản tiếng Anh "Background" sẽ bị cắt "Backgr…" khi có ghim.</p></div><div class="np-card "><h3>C · Tên lớp đổi màu</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"></span><span class="np-name"><span class="np-orange">Nền</span></span><span class="np-sp"></span><span class="np-time">4:05</span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Không còn biểu tượng; tên cam nghĩa là đang ghim, giải thích ở chú giải. Gọn nhất nhưng khó đoán nghĩa, và không còn chỗ bấm để bỏ ghim.</p></div></div></div>
+  <div class="impact">
+    <div><h3>Tiến độ lấp màu từ trái</h3><p>Phần chưa phát phủ đều tới mép phải, kể cả nút xoá, nên cuối dải không còn khối màu riêng. Kéo tua vẫn chỉ đo trên phần nút lớp (bỏ nút xoá), cuối bài vạch trắng dừng ngay trước nút xoá.</p></div>
+    <div><h3>Khoảng đệm nút xoá</h3><p>Không còn khe và viền riêng, nên quyết định "đệm đều các cạnh" chuyển thành: nút xoá vuông theo chiều cao dòng (38 × 38 ở dòng 38), X cách đều 5 điểm bốn cạnh, chữ phím nằm giữa. Muốn vẫn thấy ranh giới thì bật "Vạch tối 1 điểm".</p></div>
+    <div><h3>Kéo tua không chạm nút xoá</h3><p>Kéo bắt đầu trên nút lớp thì cả lần kéo thuộc về tua: trượt qua nút xoá không xoá, nút xoá mờ đi và không nhận chuột cho tới khi thả tay. Chỉ bấm và thả ngay trên nút xoá mới xoá lớp. Esc hay kéo ra ngoài dòng vẫn huỷ tua như PR 639.</p></div>
+  </div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const ICON={
+ audio:'<path d="M3 6h2.5L9 3v10L5.5 10H3z" fill="none" stroke="C" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="C" stroke-width="1.5" stroke-linecap="round"/>',
+ overlay:'<rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="C" stroke-width="1.5" stroke-dasharray="2 1.6"/><path d="M4.5 10.5h7" stroke="C" stroke-width="1.5" stroke-linecap="round"/>',
+ clip:'<rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="C" stroke-width="1.5"/><path d="M7 6v4l3.2-2z" fill="C"/>',
+ zoom:'<rect x="2" y="4.5" width="8.5" height="7" rx="1.5" fill="none" stroke="C" stroke-width="1.5"/><path d="M10.5 7.2 14 5.5v5l-3.5-1.7" fill="none" stroke="C" stroke-width="1.5" stroke-linejoin="round"/>',
+ slide:'<rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="C" stroke-width="1.5"/><path d="M5 6.8h6M5 9.4h4" stroke="C" stroke-width="1.5" stroke-linecap="round"/>',
+ bg:'<rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="C" stroke-width="1.5"/><path d="M3.5 11.5 7 8l2 2 1.5-1.5 2 2" fill="none" stroke="C" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10.6" cy="5.9" r="1" fill="C"/>'
+};
+const COL={audio:'--ly-audio',overlay:'--ly-overlay',clip:'--ly-clip',zoom:'--ly-zoom',slide:'--ly-slide',bg:'--ly-bg'};
+const PIC={
+ clip:'linear-gradient(160deg,#2b4a63 0%,#16222f 55%,#0d1218 100%),radial-gradient(circle at 70% 35%,#e9b46a 0 12%,transparent 13%)',
+ bg:'radial-gradient(circle at 30% 30%,#59406e,#1e1630 70%)',
+ slide:'linear-gradient(#101114,#101114)',
+ overlay:'linear-gradient(90deg,#000 0,#000 100%)'
+};
+const rows=[
+ {k:'audio',name:'Âm thanh',item:'Dạo đầu thờ phượng.m4a',time:'2:41',st:'on',p:.38,key:'⌥1'},
+ {k:'overlay',name:'Lớp phủ',st:'off',key:'⌥2'},
+ {k:'clip',name:'Clip',item:'Thông báo tuần này.mp4',time:'0:47',st:'on',p:.62,seek:true,key:'⌥3'},
+ {k:'zoom',name:'Zoom',st:'off',key:'⌥4'},
+ {k:'slide',name:'Trang chiếu',item:'03 · Chúa là nơi nương náu',st:'still',key:'⌥5'},
+ {k:'bg',name:'Nền',item:'Nền Chúa Nhật.mov',time:'4:05',st:'paused',p:.2,key:'⌥6'}
+];
+let O={color:'cam',prog:'all',sep:'yes',zoom:'1',all:'mix'};
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function rgba(hex,a){const n=parseInt(hex.slice(1),16);return `rgb(${n>>16&255} ${n>>8&255} ${n&255}/${a})`}
+function bandFor(r,mode){
+  // mode: now | new
+  const lay=css(COL[r.k]);
+  if(mode==='now'){
+    if(r.st==='off')return '';
+    return `linear-gradient(90deg,${rgba('#e84834',.30)} 0%,${rgba('#f0814a',.18)} 45%,${rgba('#f0814a',.18)} 100%)`;
+  }
+  const strong=r.st!=='off';
+  if(O.color==='cam'){
+    return strong
+      ?`linear-gradient(90deg,${rgba('#e84834',.52)} 0%,${rgba('#f0814a',.38)} 50%,${rgba('#f0814a',.30)} 100%)`
+      :'rgb(255 255 255/.045)';
+  }
+  return strong
+    ?`linear-gradient(90deg,${rgba(lay,.50)} 0%,${rgba(lay,.36)} 55%,${rgba(lay,.28)} 100%)`
+    :'rgb(255 255 255/.045)';
+}
+let xid=0;
+function xSvg(color){const m='xm'+(xid++);return `<svg viewBox="0 0 38 38" preserveAspectRatio="none"><defs><mask id="${m}"><rect width="38" height="38" fill="#fff"/><rect x="0" y="14.5" width="38" height="9" fill="#000"/></mask></defs><g mask="url(#${m})"><path d="M9.5 9.5 28.5 28.5M28.5 9.5 9.5 28.5" stroke="${color}" stroke-width="1.6" stroke-linecap="square" fill="none"/><path d="M9.5 10.5 28.5 29.5M28.5 10.5 9.5 29.5" stroke="rgb(255 255 255/.07)" stroke-width="1" fill="none"/></g></svg>`}
+function rowHTML(r,mode,extra=''){
+  const on=r.st!=='off';
+  const col=css(COL[r.k]);
+  const icon=`<svg viewBox="0 0 16 16">${ICON[r.k].replaceAll('C',col)}</svg>`;
+  const pic=on&&PIC[r.k]?`<span class="pic" style="background:${PIC[r.k]}"></span>`:'';
+  const lead=`<span class="lead">${pic||icon}${r.k==='audio'&&on?wave():''}</span>`;
+  const name=(on&&mode==='now')?`<span class="name">${r.item}<small>${r.name}</small></span>`:`<span class="name">${r.name}</span>`;
+  const time=r.time?`<span class="time">${r.time}</span>`:'<span class="time"></span>';
+  const band=bandFor(r,mode);
+  const moves=r.st==='on';
+  const padBg=mode==='now'?(on?'var(--pad)':'var(--pad-off)'):'';
+  const hasP=r.p!=null&&on;
+  const shadeL=hasP?`calc(${r.p*100}%)`:'';
+  const shade=hasP?`<span class="shade" data-shade style="left:${shadeL};background:${rgba(on?'#2c2c30':'#222225',.6)}"></span>`:'';
+  const hint=hasP&&r.seek!==false?`<span class="hint"><i data-hint style="width:${r.p*100}%"></i></span>`:'';
+  const xc=mode==='now'?'rgb(0 0 0/.85)':'rgb(0 0 0/.62)';
+  const clr=`<button class="clr ${extra.includes('hot')?'hot':''}" ${on?'':'disabled'} title="Xoá lớp"><span style="position:absolute;inset:0">${xSvg(xc)}</span><span class="k">${r.key}</span></button>`;
+  if(mode==='now'){
+    return `<div class="row ${r.st==='off'?'off':''} ${r.st==='paused'?'paused':''}" data-row="${r.k}">
+      <div class="pad" style="background:${padBg}">${band?`<span class="band ${moves?'wave':''}" style="background:${band}"></span>`:''}${shade}${hint}${lead}${name}${time}</div>${clr}</div>`;
+  }
+  // Đề xuất: nền và dải phủ cả dòng; tiến độ đo theo phần nút lớp (hoặc hết dòng)
+  const shadeHtml=hasP?(O.prog==='pad'
+     ?`<span class="shade" data-shade style="left:${shadeL};right:38px;background:${rgba(on?'#2c2c30':'#222225',.6)}"></span>`
+     :`<span class="shade" data-shade style="left:${shadeL};background:${rgba(on?'#2c2c30':'#222225',.6)}"></span>`):'';
+  const played=hasP?`<span class="played" data-played style="width:${shadeL}"></span>`:'';
+  return `<div class="row ${r.st==='off'?'off':''} ${r.st==='paused'?'paused':''} ${extra}" data-row="${r.k}" style="background:${on?'var(--pad)':'transparent'}">
+    <span class="band ${moves?'wave':''}" style="background:${band}"></span>${played}
+    <div class="pad" style="${O.prog==='all'?'position:static':''}">${O.prog==='pad'?shadeHtml:''}${hint}${lead}${name}${time}</div>${O.prog==='all'?shadeHtml:''}${clr}</div>`;
+}
+function wave(){return ''}
+function render(){
+  const list=O.all==='off'?rows.map(r=>({...r,st:'off',time:null,p:null})):rows;
+  $('rows-now').innerHTML=list.map(r=>rowHTML(r,'now')).join('');
+  $('rows-new').innerHTML=list.map(r=>rowHTML(r,'new')).join('');
+  const S=[
+   ['Trống','Gần trong suốt (trắng 4,5%), chữ nhạt, X và chữ phím mờ.',{...rows[1]}],
+   ['Có nội dung, không phát (Trang chiếu)','Dải rõ, sóng chạy; không có giờ, không tiến độ.',{...rows[4]}],
+   ['Đang phát','Dải rõ, sóng chạy, lấp tiến độ từ trái; không vạch dưới đáy.',{...rows[2]}],
+   ['Tạm dừng','Dải rõ nhưng đứng, giờ vàng chanh.',{...rows[5]}],
+   ['Rê chuột nút xoá','Riêng phần nút đỏ lên, chữ phím trắng; dải phần còn lại giữ nguyên.',{...rows[0]},'hot'],
+   ['Đang kéo tua','Nút xoá mờ và không nhận chuột tới khi thả tay.',{...rows[2],p:.8},'dragging']
+  ];
+  $('sgrid').innerHTML=S.map(([t,d,r,x])=>`<div class="scell"><p><b>${t}.</b> ${d}</p>${rowHTML(r,'new',x||'')}</div>`).join('');
+  $('col-new').classList.toggle('sep',O.sep==='yes');$('states').classList.toggle('sep',O.sep==='yes');
+  bindSeek();
+}
+function bindSeek(){
+  document.querySelectorAll('.new .row[data-row="clip"]:not(.dragging), .now .row[data-row="clip"]').forEach(row=>{
+    const pad=row.querySelector('.pad');let drag=false;
+    const set=e=>{const r=pad.getBoundingClientRect();const f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+      row.querySelectorAll('[data-shade]').forEach(s=>{const full=row.getBoundingClientRect();
+        const left=(r.left-full.left)+f*r.width;s.style.left=left+'px'});
+      row.querySelectorAll('[data-hint]').forEach(h=>h.style.width=f*100+'%');
+      row.querySelectorAll('[data-played]').forEach(pl=>{const full=row.getBoundingClientRect();pl.style.width=((r.left-full.left)+f*r.width)+'px'});};
+    pad.addEventListener('pointerdown',e=>{drag=true;pad.setPointerCapture(e.pointerId);row.classList.add('dragging');set(e)});
+    pad.addEventListener('pointermove',e=>{if(drag)set(e)});
+    const end=()=>{drag=false;row.classList.remove('dragging')};
+    pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+  });
+}
+function opt(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  [...$(id).children].forEach(x=>x.classList.toggle('on',x===b));O[key]=b.dataset.v;if(key==='zoom')zoom();else render()})}
+function zoom(){const st=$('stage');let s=O.zoom==='fit'?Math.min(1,(innerWidth-48)/1120):+O.zoom;st.style.transform=`scale(${s})`;st.parentElement.style.height=(st.scrollHeight*s+60)+'px'}
+opt('o-color','color');opt('o-all','all');opt('o-prog','prog');opt('o-sep','sep');opt('o-zoom','zoom');
+render();if(innerWidth<1170){O.zoom='fit';[...$('o-zoom').children].forEach(x=>x.classList.toggle('on',x.dataset.v==='fit'))}zoom();addEventListener('resize',()=>O.zoom==='fit'&&zoom());
+</script>
+</body>
+</html>

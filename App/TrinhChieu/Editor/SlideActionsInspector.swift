@@ -19,7 +19,7 @@ struct SlideActionsSection: View {
             "Hành động khi trang lên màn", key: "actions", note: "\(actions.count) / \(SlideAction.maxPerSlide)"
         ) {
             if listed.isEmpty {
-                Text("Chưa có hành động. Khi trang lên màn, chỉ đổi chữ.")
+                Text("Chưa có hành động")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text3)
             }

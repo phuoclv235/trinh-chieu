@@ -8,8 +8,8 @@ Trạng thái ở đây là theo CHECKLIST lúc ghi, **chưa kiểm lại trên 
 
 Đối chiếu 150 dòng bằng tên hàm, tên tệp và chữ trên giao diện ghi trong CHECKLIST.
 
-- **Có vẻ thiếu:** Phiên dịch, mẫu TP.4m Phuoc "đồng ý 3" (2/12, PR 84): tên nhà cung cấp trong danh sách, đèn "Đang gửi" khi tiếng thật sự rời máy, nhãn "Đã sửa" kèm bút cho dòng dịch đã chốt rồi được sửa (nháy nền một lần, tự mất sau 10 giây). Không có chữ nào trong `App/TrinhChieu/Interpretation/`.
-- **Tính năng còn mở:** TD.9 Bảng hành động của mục (15/12, chọn B), CHECKLIST mục 4 chưa xong.
+- ~~**Có vẻ thiếu:** Phiên dịch, mẫu TP.4m~~ **Đã có** (PR 650, 30/12): đèn "Đang gửi", dòng "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt › Phiên dịch. Còn thiếu: nút Kiểm tra kết nối, ước chi phí mỗi giờ.
+- **Tính năng còn mở:** TD.9 Hành động theo mục (15/12, chọn B): lõi và bảng đã merge (PR 260, 262, 2b); còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục, chờ thử tay.
 - **Bị thiết kế sau thay, không làm lại:** bố cục T1.20 ngày 3/12 (Tường màn hình, cột trái 68%, khung 290×163) thay bởi dải trên PR 394 và khay PR 638/641, cột trái hai khay PR 617; ô Lớp 16/12 (giờ gãy dòng) thay bởi PR 600, 616, 623, 642; "viền đều" 27/11 thay bởi không viền.
 - **Cần xem bằng mắt (mã không chứng minh được):** chữ màn nhắc to (2/12: trang 110, kế 60, ghi chú 48, giờ 72), hiệu ứng khung dịch đẩy khối và trôi từng dòng (2–3/12), tên người trên Sân khấu Zoom (15/12).
 - **Còn đúng trong mã (kiểm tại chỗ):** Trình bày bằng AI…, Dán lời…, Sửa bài hát… mở cửa sổ riêng, công tắc Live trong Soạn thảo, Chọn cảnh và ⌃⌥1–9, Mẫu chữ, Gỡ tiêu điểm, Về đang chiếu, Chia trang gọn, Dọn media, cột Danh sách phát 150 (124 khi hẹp), "Clip/Ảnh" đã đổi hết thành Clip, lời hướng dẫn Thêm nguồn đã vào chú giải. Khoảng 80 dòng khác còn đủ tên hàm, tệp đã ghi.

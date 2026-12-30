@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cửa sổ Kiểm tra gọn</title>
+<meta name="claude:search" content="Mẫu trước và sau của cửa sổ Kiểm tra trước buổi nhóm trong app trình chiếu: gộp sự cố đang xảy ra và kết quả kiểm thành một danh sách không trùng, thấy đủ không cần cuộn. Hai cửa sổ tối đặt cạnh nhau, chọn số sự cố để thử.">
+<style>
+:root{color-scheme:dark;--ov:#202228;--panel:#17181D;--raised:#2A2C33;--text:#ECEBEF;--t2:#C4C3C9;--t3:#9A999F;--ok:#4FBF7A;--late:#E8B04A;--danger:#E0524A;--line:#060709}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0d0e11;color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+header{padding:14px 18px;border-bottom:1px solid #222}
+h1{font-size:17px;margin:0}.sub{color:var(--t3);font-size:13px;margin:3px 0 0;max-width:900px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:#0A0B0D;border-radius:4px;padding:2px}
+.seg button{border:0;background:none;color:var(--t3);font:600 12.5px inherit;padding:8px 11px;border-radius:3px;cursor:pointer;min-height:34px}
+.seg button.on{background:#3A3D46;color:var(--text)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:24px;padding:20px 18px 40px;max-width:1000px}
+h2{font-size:14px;margin:0 0 4px}.cap{font-size:12.5px;color:var(--t3);margin:0 0 10px}
+.win{width:420px;max-width:100%;background:var(--ov);border-radius:10px;box-shadow:0 18px 50px #000c;overflow:hidden;font-size:12.5px}
+.tbar{height:28px;display:flex;align-items:center;gap:7px;padding:0 10px;background:#2a2c33}.tbar i{width:11px;height:11px;border-radius:50%;background:#555}
+.tbar span{flex:1;text-align:center;color:var(--t2);font-size:12px;margin-right:40px}
+.body{overflow:hidden;position:relative}
+.cut::after{content:"phải cuộn mới thấy tiếp";position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:11px;color:#F5D90A;background:linear-gradient(transparent,#202228 70%)}
+.hd{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--line)}
+.hd b{font-size:13px}.hd .sp{flex:1}.hd small{color:var(--t3);font:11px ui-monospace,Menlo,monospace}
+.ib{width:24px;height:24px;border-radius:3px;background:var(--raised);display:grid;place-items:center;color:var(--t2);font-size:12px}
+.sec{display:flex;align-items:center;gap:6px;padding:10px 14px 4px;font:700 10.5px inherit;letter-spacing:.05em;text-transform:uppercase;color:var(--t3)}
+.lamp{width:6px;height:6px;border-radius:50%}
+.row{display:flex;gap:10px;align-items:center;padding:7px 14px}
+.row .ic{width:16px;text-align:center;color:var(--t2);flex:none}
+.row .tx{flex:1}.row .t{font-weight:600}.row .d{color:var(--t3);font-size:11.5px;line-height:1.35}
+.row.crit{background:#E0524A14}
+.btn{height:24px;padding:0 8px;border-radius:3px;background:var(--raised);color:var(--text);font:600 11.5px inherit;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.q{background:none;color:var(--t3)}
+.tag{font:600 10px inherit;color:var(--danger);margin-left:6px;letter-spacing:0;text-transform:none}
+.dup{outline:2px dashed #F5D90A;outline-offset:-2px}
+.btnk{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:3px;background:#8E2A25;color:#fff;font-weight:600;font-size:12.5px;margin:0 0 12px}
+.btnk em{font-style:normal;background:#0004;border-radius:4px;padding:0 5px;font-size:11px}
+ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--t2)}li{margin:3px 0}
+</style></head><body>
+<header><h1>Cửa sổ Kiểm tra: một danh sách, không trùng, không phải cuộn</h1>
+<p class="sub">Giờ cửa sổ Kiểm tra là nơi duy nhất báo sự cố. Hiện mỗi sự cố hiện hai lần (ở "Đang xảy ra" và ở "Chặn"), nút đếm 4 cho 2 sự cố, và cửa sổ thấp nên phải cuộn. Viền vàng nét đứt là dòng trùng.</p>
+<div class="bar"><span style="font-size:12px;color:var(--t3)">Thử</span><div class="seg" id="n"><button data-v="2" class="on">2 sự cố + 2 điểm nên sửa</button><button data-v="5">5 sự cố + 6 điểm</button></div></div>
+</header>
+<main>
+<div><h2>Hiện nay</h2><p class="cap">Hai phần riêng, trùng nhau; phần dưới bị cắt.</p><div id="before"></div></div>
+<div><h2>Đề xuất</h2><p class="cap">Một danh sách theo mức nặng; sự cố đang xảy ra lên đầu, không lặp lại ở kết quả kiểm.</p><div id="after"></div>
+<ul>
+<li>Bỏ dòng kết quả kiểm khi cùng việc đang có sự cố trực tiếp (màn chưa gắn, thiết bị âm thanh vắng): giữ dòng trực tiếp vì có nút sửa ngay.</li>
+<li>Tên cửa sổ chỉ ở thanh tiêu đề, không lặp ở đầu bảng; đầu bảng còn giờ kiểm và nút Kiểm lại.</li><li>Mỗi dòng: tên ngắn đậm một dòng, giải thích tối đa hai dòng, nút sửa bên phải.</li>
+<li>Cửa sổ cao theo nội dung tới 640 điểm (vừa màn 1080); quá mới cuộn, nên trường hợp thường gặp thấy đủ.</li>
+<li>Số trên nút Kiểm tra đếm việc không trùng: 2 sự cố + 2 điểm nên sửa ra 4 là 4 việc thật, không còn đếm đôi.</li>
+</ul></div>
+</main>
+<script>
+{
+const LIVE=[['speaker.wave.2','Mất thiết bị âm thanh','Loa “Loa thử” bị rút: Hệ thống giữ im lặng, không phát ra loa máy; lớp Âm thanh tạm dừng.','Chọn thiết bị âm thanh','🔈'],
+ ['display','Mất màn đầu ra','Màn “Màn thử” bị rút ra: đầu ra LED giữ khung cuối, cắm lại là tự chạy tiếp.','Chọn lại màn hình','▭'],
+ ['','Zoom mất hình','Nguồn Zoom không còn hình khi đang lên màn; khung giữ hình cuối.','Mở Zoom','◫'],
+ ['','Mất ổ thư viện','Ổ chứa thư viện bị tháo: media chưa nạp sẽ không mở được.','Chọn lại thư mục','⛁'],
+ ['','Zoom không nhận tiếng','Cầu nối đang tự gắn lại micro ảo.','Xem Cầu nối','🎙']];
+const DUP=[['Màn “Màn thử” chưa gắn','Đầu ra LED không thấy màn này','Mở Cài đặt đầu ra','▭'],['Thiết bị âm thanh “Loa thử” không có mặt','Media sẽ im lặng thay vì phát ra loa máy Mac','Mở Cài đặt âm thanh','🔈']];
+const FIX=[['Phông “Be Vietnam” chưa cài','2 bài sẽ thay phông','Đi tới mục','Aa'],['Video cần giải bằng phần mềm','Tốn CPU, dễ rớt khung: 1 clip','Đi tới mục','▶'],['Chữ tràn ô ở cỡ nhỏ nhất','Bài “Bài thử” trang 3','Đi tới mục','¶'],['Thời lượng vượt giờ kết thúc','Dự kiến xong 10:42, trễ 12 phút','','◷'],['Ảnh lớn hơn 8192 px','1 ảnh nền','Hiện trong Finder','▣'],['Máy đang chạy pin','Cắm sạc trước buổi nhóm','','⚡']];
+const row=(ic,t,d,b,cls='')=>`<div class="row ${cls}"><span class="ic">${ic}</span><div class="tx"><div class="t">${t}</div><div class="d">${d}</div></div>${b?`<span class="btn">${b}</span>`:''}</div>`;
+const win=(body,h,cut)=>`<div class="win"><div class="tbar"><i></i><i></i><i></i><span>Kiểm tra trước buổi nhóm</span></div><div class="body ${cut?'cut':''}" style="${h?`max-height:${h}px`:''}">${body}</div></div>`;
+const head=`<div class="hd"><b>Kiểm tra trước buổi nhóm</b><span class="sp"></span><small>kiểm lúc 22:10 · 4 giây</small><span class="ib">↻</span></div>`;
+function render(n){
+ const live=LIVE.slice(0,n===2?2:5), fix=FIX.slice(0,n===2?2:6);
+ const beforeCount=live.length*2+fix.length, afterCount=live.length+fix.length;
+ let b=`<div class="sec">Đang xảy ra ${live.length}</div>`+live.map(l=>`<div class="row"><span class="ic" style="color:var(--danger)">●</span><div class="tx"><div>${l[1]==='Mất thiết bị âm thanh'?'Thiết bị âm thanh “Loa thử” bị rút: Hệ thống giữ im lặng, không phát ra loa máy; lớp Âm thanh tạm dừng cho tới khi cắm lại.':l[2]}</div></div><span class="btn">${l[3]}</span><span class="ib">×</span></div>`).join('')+head
+  +`<div class="sec"><span class="lamp" style="background:var(--danger)"></span><span style="color:var(--danger)">Chặn · sẽ hỏng trên màn</span></div>`+DUP.map(d=>row(d[3],d[0],d[1],d[2],'dup')).join('')
+  +`<div class="sec"><span class="lamp" style="background:var(--late)"></span>Nên sửa</div>`+fix.map(f=>row(f[3],f[0],f[1],f[2])).join('');
+ document.getElementById('before').innerHTML=`<div class="btnk">! Kiểm tra <em>${beforeCount}</em></div>`+win(b,392,true);
+ let a=`<div class="hd"><small>kiểm lúc 22:10 · 4 giây</small><span class="sp"></span><span class="btn q">Kiểm lại</span></div>`+`<div class="sec"><span class="lamp" style="background:var(--danger)"></span><span style="color:var(--danger)">Cần xử lý ngay ${live.length}</span><span class="tag">đang xảy ra</span></div>`+live.map(l=>row(l[4],l[1],l[2],l[3],'crit').replace(/<\/div>$/,'<span class="ib" title="Ẩn">×</span></div>')).join('')
+  +`<div class="sec"><span class="lamp" style="background:var(--late)"></span>Nên sửa ${fix.length}</div>`+fix.map(f=>row(f[3],f[0],f[1],f[2])).join('');
+ document.getElementById('after').innerHTML=`<div class="btnk">! Kiểm tra <em>${afterCount}</em></div>`+win(a,640,n!==2&&false);
+}
+document.getElementById('n').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;document.querySelectorAll('#n button').forEach(x=>x.classList.toggle('on',x===t));render(+t.dataset.v)});
+render(2);
+}
+</script></body></html>

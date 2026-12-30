@@ -811,10 +811,6 @@ private struct UpcomingBox: View {
                     .font(Typography.small)
                     .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
                 }
-                Text("Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Palette.text3)
-                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -964,7 +960,7 @@ private struct PlanRow: View {
                                     .frame(height: 16)
                                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine))
                             }
-                            subtitleText(info)
+                            fittingSubtitle(info)
                         }
                     }
                     Spacer(minLength: 4)
@@ -1008,25 +1004,10 @@ private struct PlanRow: View {
             if isLive {
                 LiveRowSweep()
             } else {
-                rowBackground(isSelected: isSelected)
-            }
-        }
-        .overlay {
-            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chọn viền 1 px; đang chiếu là dải nền liền.
-            if isLive {
-                // Dải liền, không viền (Phuoc 2026-12-20).
-                EmptyView()
-            } else if isSelected || isBrowsed {
-                Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .leading) {
-            if isBrowsed {
-                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
-                    .fill(Palette.accent)
-                    .frame(width: 3)
-                    .padding(.vertical, 4)
-                    .allowsHitTesting(false)
+                // Viền liền bốn góc, thụt trong khay, không vạch trái (Phuoc 2026-12-30 "bị mất ở góc").
+                RowHighlight(
+                    fill: rowBackground(isSelected: isSelected),
+                    stroke: isSelected || isBrowsed ? Palette.accentLine : nil)
             }
         }
         .padding(.vertical, isLive ? 4 : 0)
@@ -1049,8 +1030,21 @@ private struct PlanRow: View {
     }
 
     /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
-    private func subtitleText(_ info: PlanItemInfo) -> some View {
-        Text(verbatim: info.subtitle)
+    /// Dòng thường: nhãn phụ rút dần theo chỗ trống, không để còn một chữ cái (Phuoc duyệt mẫu
+    /// `nhan-loai-muc` 30/12): đủ thì "Bài hát · 8 trang", hẹp thì "8 trang", hẹp nữa thì ẩn. Biểu tượng bên trái và
+    /// chú giải khi rê vẫn cho biết đủ.
+    private func fittingSubtitle(_ info: PlanItemInfo) -> some View {
+        ViewThatFits(in: .horizontal) {
+            subtitleText(info).fixedSize()
+            if !info.shortSubtitle.isEmpty {
+                subtitleText(info, text: info.shortSubtitle).fixedSize()
+            }
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    private func subtitleText(_ info: PlanItemInfo, text: String? = nil) -> some View {
+        Text(verbatim: text ?? info.subtitle)
             .font(Typography.small)
             .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
             .lineLimit(1)
@@ -1297,6 +1291,13 @@ private struct LiveItemProgress: View {
     /// Tên tệp của mục media (rê chuột lên tên đã đổi thì hiện).
     var fileName: String?
 
+    /// Nhãn phụ bỏ phần loại đầu ("Bài hát · 8 trang" thành "8 trang") cho dòng hẹp; mục thiếu giữ nguyên.
+    var shortSubtitle: String {
+        if isMissing { return subtitle }
+        let parts = subtitle.components(separatedBy: " · ")
+        return parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : ""
+    }
+
     /// Chú thích khi rê chuột lên tên: tên tệp nếu mục media đã đổi tên.
     var fileHelp: String {
         guard let fileName, fileName != title else { return "" }
@@ -1470,6 +1471,8 @@ struct LiveRowSweep: View {
     var fades = true
     /// `false`: sóng đứng yên (lớp tạm dừng).
     var moves = true
+    /// Cam rực hơn cho dòng đang lên ở ô Lớp (Phuoc 2026-12-30 21:34 "Màu dải active rõ rực hơn").
+    var vivid = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
@@ -1493,9 +1496,9 @@ struct LiveRowSweep: View {
         ZStack(alignment: .leading) {
             LinearGradient(
                 stops: [
-                    .init(color: Self.redOrange.opacity(0.30), location: 0),
-                    .init(color: Palette.accent.opacity(0.18), location: 0.45),
-                    .init(color: Palette.accent.opacity(fades ? 0.06 : 0.18), location: 1),
+                    .init(color: Self.redOrange.opacity(vivid ? 0.52 : 0.30), location: 0),
+                    .init(color: Palette.accent.opacity(vivid ? 0.38 : 0.18), location: 0.45),
+                    .init(color: Palette.accent.opacity(vivid ? 0.30 : fades ? 0.06 : 0.18), location: 1),
                 ], startPoint: .leading, endPoint: .trailing
             )
             .mask { fades ? LiveRowWaveView.fadeGradient : LiveRowWaveView.solidGradient }

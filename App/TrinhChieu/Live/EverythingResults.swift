@@ -41,6 +41,7 @@ struct EverythingResults: View {
                     .padding(.horizontal, 14)
                     .padding(.top, 4)
                     .padding(.bottom, 14)
+                    .thinScrollers()
                 }
                 .scrollIndicators(.visible)
                 .onChange(of: selectedID) { _, id in

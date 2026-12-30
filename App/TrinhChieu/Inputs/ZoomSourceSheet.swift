@@ -182,7 +182,7 @@ struct ZoomCropEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Zoom source crop").font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Text("Drag the four edges to remove Zoom's buttons. Set it once; the app remembers for later services.")
+            Text("Kéo bốn cạnh để cắt")
                 .font(Typography.caption).foregroundStyle(Palette.text2)
             CropCanvas(image: image, crop: $crop, lockRatio: lockRatio, label: label)
             HStack(spacing: 8) {
