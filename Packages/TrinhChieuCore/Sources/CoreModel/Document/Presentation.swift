@@ -67,6 +67,11 @@ public struct Arrangement: Sendable, Hashable, Codable, Identifiable {
         self.name = name
         self.groupIDs = groupIDs
     }
+
+    /// Mã đặt sẵn nghĩa là "trang gốc": các đoạn theo thứ tự soạn, mỗi đoạn một lần, không lặp theo thứ tự hát
+    /// (Phuoc 2026-12-30: lưới mặc định chỉ có trang căn bản, bật Chiếu theo thứ tự mới nhân bản). Không bao giờ lưu
+    /// trong ``Presentation/arrangements``; dùng ở nguồn chiếu (`LiveSource.presentation`) và chuỗi trang.
+    public static let originalOrderID = UUID(uuid: (0x0A, 0x1C, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0xBA, 0x5E))
 }
 
 /// Thông tin bài hát.
@@ -224,6 +229,9 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
     /// Các đoạn theo thứ tự hát `arrangementID`; `nil` hoặc không tìm thấy thì dùng thứ tự hát đang chọn,
     /// rồi tới thứ tự gốc. Bỏ qua `groupIDs` không tồn tại.
     public func orderedGroups(arrangementID: UUID?) -> [SlideGroup] {
+        if arrangementID == Arrangement.originalOrderID {
+            return groups
+        }
         let requested = arrangements.first(where: { $0.id == arrangementID })
         guard let arrangement = requested ?? arrangements.first(where: { $0.id == activeArrangementID }) else {
             return groups
@@ -233,5 +241,19 @@ public struct Presentation: Sendable, Hashable, Codable, Identifiable {
             byID[group.id] = group
         }
         return arrangement.groupIDs.compactMap { byID[$0] }
+    }
+
+    /// Thứ tự hát `arrangementID` (như ``orderedGroups(arrangementID:)``) khác trang gốc: có đoạn lặp, bỏ hay đổi chỗ.
+    public func hasCustomOrder(arrangementID: UUID?) -> Bool {
+        orderedGroups(arrangementID: arrangementID).map(\.id) != groups.map(\.id)
+    }
+
+    /// Mã thứ tự hát mà `arrangementID` trỏ tới khi sửa: đúng mã nếu còn, không thì thứ tự đang chọn; `nil` khi bài
+    /// chưa có thứ tự nào (sửa sẽ tạo "Mặc định"). Trang gốc (``Arrangement/originalOrderID``) cũng về thứ tự đang chọn.
+    public func resolvedArrangementID(_ arrangementID: UUID?) -> UUID? {
+        if let arrangementID, arrangements.contains(where: { $0.id == arrangementID }) {
+            return arrangementID
+        }
+        return arrangements.first(where: { $0.id == activeArrangementID })?.id ?? arrangements.first?.id
     }
 }

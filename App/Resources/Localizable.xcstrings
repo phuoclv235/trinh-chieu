@@ -75109,6 +75109,226 @@
         }
       }
     },
+    "Bật chiếu theo thứ tự": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Follow song order"
+          }
+        }
+      }
+    },
+    "Tắt chiếu theo thứ tự": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off Follow song order"
+          }
+        }
+      }
+    },
+    "Chiếu theo thứ tự": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow song order"
+          }
+        }
+      }
+    },
+    "Chiếu theo thứ tự: lặp đoạn theo thứ tự hát đã chọn (⌃⌘O)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow song order: repeat sections in the chosen order (⌃⌘O)"
+          }
+        }
+      }
+    },
+    "Lưu thành thứ tự mới…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as new order…"
+          }
+        }
+      }
+    },
+    "Nhân đôi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate section"
+          }
+        }
+      }
+    },
+    "Thêm vào cuối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to the end"
+          }
+        }
+      }
+    },
+    "Thêm đoạn sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add section after"
+          }
+        }
+      }
+    },
+    "Thêm đoạn vào thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a section to the song order"
+          }
+        }
+      }
+    },
+    "Về thứ tự gốc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to original order"
+          }
+        }
+      }
+    },
+    "Xoá thứ tự này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this order"
+          }
+        }
+      }
+    },
+    "sửa thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "edit the song order"
+          }
+        }
+      }
+    },
+    "Đã bỏ đoạn khỏi thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the section from the song order"
+          }
+        }
+      }
+    },
+    "Đã lưu thứ tự “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved order “%@”"
+          }
+        }
+      }
+    },
+    "Đã nhân đôi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicated the section"
+          }
+        }
+      }
+    },
+    "Đã thêm đoạn vào thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added the section to the song order"
+          }
+        }
+      }
+    },
+    "Đã xoá thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted the song order"
+          }
+        }
+      }
+    },
+    "Đã đưa thứ tự hát về thứ tự gốc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset the song order to the original order"
+          }
+        }
+      }
+    },
+    "Đã đổi chỗ đoạn trong thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved the section in the song order"
+          }
+        }
+      }
+    },
+    "Đã đổi tên thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renamed the song order"
+          }
+        }
+      }
+    },
     "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)": {
       "extractionState": "manual",
       "localizations": {
