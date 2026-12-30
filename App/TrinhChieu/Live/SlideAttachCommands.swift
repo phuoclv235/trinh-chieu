@@ -315,11 +315,11 @@ extension AppEnvironment {
     func assignSection(_ label: GroupLabel, target: SlideAttachTarget) -> Bool {
         let name = label.displayName
         let number = target.label.components(separatedBy: " · ").first ?? target.label
+        let notice: (SlideEditOutcome) -> String? = { outcome in
+            outcome.destination == .library ? UIText.s("Trang %@ mở đầu đoạn %@", "\(number)", "\(name)") : nil
+        }
         return editPresentationFromLive(
-            target, actionName: String(localized: "Đổi đoạn"), verb: String(localized: "đổi đoạn"),
-            notice: { outcome in
-                outcome.destination == .library ? UIText.s("Trang %@ mở đầu đoạn %@", "\(number)", "\(name)") : nil
-            }
+            target, actionName: String(localized: "Đổi đoạn"), verb: String(localized: "đổi đoạn"), notice: notice
         ) {
             $0.assignSection(label, startingAt: target.slideID)
         }

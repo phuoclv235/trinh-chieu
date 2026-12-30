@@ -33,7 +33,8 @@ struct SectionAssignTests {
         #expect(song.groups.map(\.label.displayName) == ["Câu 1", "Điệp khúc"])
         #expect(song.groups.map(\.slides.count) == [2, 4])
         #expect(song.groups[1].color == nil)
-        #expect(song.arrangements[1].groupIDs == [song.groups[0].id, song.groups[1].id, song.groups[0].id, song.groups[1].id])
+        let ids = song.groups.map(\.id)
+        #expect(song.arrangements[1].groupIDs == [ids[0], ids[1], ids[0], ids[1]])
         #expect((0..<2).map { text(song, arrangement: $0) } == before)
     }
 
