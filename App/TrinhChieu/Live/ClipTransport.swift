@@ -95,11 +95,48 @@ struct TransportInfo: Equatable {
     }
 }
 
+/// Lỡ kéo tua rồi thả (Phuoc 2026-12-30 "lỡ rê ... thì làm sao để huỷ?", chọn A): nút "Quay lại" hiện 5 giây ngay chỗ
+/// vừa kéo. Bấm là lớp về chỗ nó lẽ ra đang phát nếu không bị tua (giờ cũ cộng thời gian đã trôi; đang dừng thì đúng giờ
+/// cũ). Tua lệch dưới 2 giây không hiện nút. Mẫu: `design/layer-seek-cancel.html`.
+struct SeekUndoOffer: Equatable {
+    enum Source: Equatable {
+        case layerRow
+        case strip
+    }
+
+    static let duration: Double = 5
+    static let minimumJump: Double = 2
+
+    var layer: TransportLayer
+    var mediaID: MediaID
+    var source: Source
+    /// Vị trí trong vòng trước khi tua (giây).
+    var from: Double
+    var wasPlaying: Bool
+    var at: Date
+
+    /// Đích của "Quay lại" lúc `now`.
+    func returnTarget(at now: Date) -> Double {
+        from + (wasPlaying ? max(0, now.timeIntervalSince(at)) : 0)
+    }
+
+    /// Còn trong 5 giây hiện nút.
+    func isLive(at now: Date) -> Bool {
+        let elapsed = now.timeIntervalSince(at)
+        return elapsed >= 0 && elapsed < Self.duration
+    }
+
+    /// Lệch đủ xa (sau khi kẹp, quấn vòng) mới đáng có nút.
+    static func worthOffering(from: Double, to: Double) -> Bool {
+        from.isFinite && to.isFinite && abs(to - from) >= minimumJump
+    }
+}
+
 extension AppEnvironment {
-    /// Bước tua của phím J, L; giữ `⇧` thì dài hơn.
+    /// Bước tua của nút ±10 giây và lệnh tua gán phím (phím J, K, L mặc định đã bỏ, Phuoc 2026-12-30).
     nonisolated static let transportStep: Double = 10
     nonisolated static let transportLongStep: Double = 30
-    /// Phím J, L bấm liên tiếp trong khoảng này được gộp thành một lần tua.
+    /// Lệnh tua bước bấm liên tiếp trong khoảng này được gộp thành một lần tua.
     static let transportCoalesce: Duration = .milliseconds(200)
 
     /// Các lớp đang có thứ tua được (video ghim có độ dài, hoặc bản ở lớp Âm thanh), theo thứ tự tự chọn.
@@ -163,7 +200,50 @@ extension AppEnvironment {
         return send(.seekLayerMedia(kind, to: position)) == .applied
     }
 
-    /// Phím J, L: dời đích tua `delta` giây. Bấm liên tiếp thì cộng dồn, gửi một lần sau 200 ms không bấm thêm.
+    /// Thả chuột sau khi kéo tua (dòng ô Lớp, thanh tua khung LED): tua như ``seekTransport(_:to:)`` rồi hiện nút
+    /// "Quay lại" 5 giây nếu lệch từ 2 giây trở lên. Lần tua mới thay nút cũ.
+    @discardableResult func seekTransportFromDrag(
+        _ layer: TransportLayer, to target: Double, source: SeekUndoOffer.Source
+    ) -> Bool {
+        guard let info = transportInfos.first(where: { $0.layer == layer }) else { return false }
+        let now = Date.now
+        let from = info.position(at: now)
+        guard seekTransport(layer, to: target) else { return false }
+        let landed = Self.clampTransport(target, playback: info.playback)
+        guard SeekUndoOffer.worthOffering(from: from, to: landed) else {
+            dismissSeekUndo()
+            return true
+        }
+        let offer = SeekUndoOffer(
+            layer: layer, mediaID: info.mediaID, source: source, from: from, wasPlaying: !info.isPaused, at: now)
+        seekUndo = offer
+        seekUndoTask?.cancel()
+        seekUndoTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(SeekUndoOffer.duration))
+            guard !Task.isCancelled, let self, seekUndo == offer else { return }
+            seekUndo = nil
+        }
+        return true
+    }
+
+    /// Bấm "Quay lại": lớp về chỗ lẽ ra đang phát. Media đã đổi hay quá 5 giây thì thôi, không tua nhầm tệp khác.
+    @discardableResult func undoSeek() -> Bool {
+        guard let offer = seekUndo else { return false }
+        dismissSeekUndo()
+        let now = Date.now
+        guard offer.isLive(at: now),
+            let info = transportInfos.first(where: { $0.layer == offer.layer }), info.mediaID == offer.mediaID
+        else { return false }
+        return seekTransport(offer.layer, to: offer.returnTarget(at: now))
+    }
+
+    func dismissSeekUndo() {
+        seekUndoTask?.cancel()
+        seekUndoTask = nil
+        seekUndo = nil
+    }
+
+    /// Nút ±10 giây, phím gán, MIDI: dời đích tua `delta` giây. Bấm liên tiếp thì cộng dồn, gửi một lần sau 200 ms không bấm thêm.
     @discardableResult func nudgeTransport(by delta: Double) -> Bool {
         guard let info = activeTransport else { return false }
         let base: Double
@@ -183,7 +263,7 @@ extension AppEnvironment {
         return true
     }
 
-    /// Phím K, nút giữa của dải tua: tạm dừng hoặc phát tiếp lớp đang tua.
+    /// Nút giữa của dải tua (và phím gán, MIDI): tạm dừng hoặc phát tiếp lớp đang tua.
     @discardableResult func toggleTransportPause() -> Bool {
         guard let info = activeTransport else { return false }
         if let target = info.layer.mediaTarget {

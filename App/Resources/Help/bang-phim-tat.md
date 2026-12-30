@@ -16,8 +16,6 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 | F7 | Xoá Âm thanh |
 | ⇧F3 đến ⇧F7 | Cắt lớp ngay, không mờ dần |
 | ⌥Space | Tạm dừng, phát tiếp Âm thanh |
-| J, K, L | Tua lùi 10 giây, tạm dừng, tua tới 10 giây |
-| ⇧J, ⇧L | Tua lùi, tua tới 30 giây |
 | ⌃1 đến ⌃9 | Ô bấm nhanh |
 | ⌃⌥1 đến ⌃⌥9 | Đổi Cảnh đầu ra |
 | ⌃⌘L | Về đang chiếu |
