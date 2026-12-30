@@ -296,7 +296,8 @@ struct LiveWorkspace: View {
 
     /// Vùng giữa: Trang chiếu & Media, hoặc Bảng Zoom thay chỗ (Phuoc 2026-12-20). Thanh đổi hai ngăn nằm ở đáy khay
     /// khung giữa (khay Trang chiếu, hay khay Bảng Zoom); khay Media có thanh đáy riêng (Phuoc 2026-12-30, việc 15).
-    /// Đổi ngăn chỉ mờ dần: Bảng trượt lên sẽ kéo theo thanh đáy của nó, nhìn như thanh nhảy.
+    /// Đổi ngăn chỉ mờ dần: Bảng trượt lên sẽ kéo theo thanh đáy của nó, nhìn như thanh nhảy. Khung cũ mờ đi trước rồi
+    /// khung mới mới hiện (`centerSwap`), tổng khoảng 0,2 giây, để Media không chồng mờ lên Bảng Zoom.
     private func center(sizes: PaneSizes, bucket: String) -> some View {
         ZStack {
             if showsStageBoard {
@@ -312,16 +313,24 @@ struct LiveWorkspace: View {
                     )
                     .allowsHitTesting(false)
                 }
-                .transition(.opacity)
+                .transition(Self.centerSwap)
                 .zIndex(1)
             } else {
                 slidesAndMedia(sizes: sizes, bucket: bucket)
-                    .transition(.opacity)
+                    .transition(Self.centerSwap)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .animation(.easeInOut(duration: 0.18), value: showsStageBoard)
+    }
+
+    /// Đổi khung giữa: khung cũ mờ đi 0,08 giây, khung mới hiện sau đó trong 0,12 giây (không chồng hai khung mờ).
+    private static var centerSwap: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.12).delay(0.08)),
+            removal: .opacity.animation(.easeIn(duration: 0.08))
+        )
     }
 
     /// Khay Trang chiếu: lưới trang, thanh đáy đổi ngăn ở dưới cùng.
