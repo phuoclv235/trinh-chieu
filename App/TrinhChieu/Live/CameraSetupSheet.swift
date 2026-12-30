@@ -173,10 +173,6 @@ struct CameraSetupSheet: View {
                 .background(
                     RoundedRectangle(cornerRadius: Metrics.radius).fill(isSelected ? Palette.bgRaised : .clear)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(isSelected ? Palette.accentLine : .clear, lineWidth: 1)
-                )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

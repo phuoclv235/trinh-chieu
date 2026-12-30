@@ -161,10 +161,8 @@ private struct WindowCard: View {
                 .font(Typography.small).foregroundStyle(Palette.text3)
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                .strokeBorder(isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(isHovered ? Palette.bgHover : Palette.bgRaised)
         )
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)

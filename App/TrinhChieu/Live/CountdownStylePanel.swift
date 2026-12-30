@@ -116,10 +116,6 @@ struct CountdownStylePanel: View {
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accentSoft : Palette.bgRaised)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accentLine : Palette.lineStrong, lineWidth: 1)
-            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -267,9 +263,6 @@ struct CountdownStylePanel: View {
         } label: {
             RoundedRectangle(cornerRadius: 3)
                 .fill(isOn ? Palette.accent : Palette.bgRaised)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 3).strokeBorder(isOn ? Palette.accent : Palette.lineStrong)
-                )
                 .frame(width: 26, height: 18)
         }
         .buttonStyle(.plain)
