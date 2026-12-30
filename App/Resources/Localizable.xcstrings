@@ -76513,6 +76513,171 @@
           }
         }
       }
+    },
+    "Mất màn đầu ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen lost"
+          }
+        }
+      }
+    },
+    "Màn đầu ra bị chặn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen blocked"
+          }
+        }
+      }
+    },
+    "Màn đầu ra lỗi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen failed"
+          }
+        }
+      }
+    },
+    "Mất thiết bị âm thanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio device lost"
+          }
+        }
+      }
+    },
+    "Zoom mất hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom picture lost"
+          }
+        }
+      }
+    },
+    "Zoom không nhận tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom not receiving audio"
+          }
+        }
+      }
+    },
+    "Mất ổ thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library drive lost"
+          }
+        }
+      }
+    },
+    "Cửa sổ phát bị ẩn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broadcast window hidden"
+          }
+        }
+      }
+    },
+    "Cần xử lý ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs action now"
+          }
+        }
+      }
+    },
+    "đang xảy ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "happening now"
+          }
+        }
+      }
+    },
+    "Bài đang mở vẫn chiếu được; gắn ổ lại là Hệ thống tự đọc tiếp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open songs still present; reconnect the drive and the system picks up again."
+          }
+        }
+      }
+    },
+    "Đang im lặng, không phát ra loa máy. Cắm lại là có tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staying silent, not using the Mac speakers. Plug it back in for sound."
+          }
+        }
+      }
+    },
+    "Cắm lại là tự lên hình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug it back in and the picture returns."
+          }
+        }
+      }
+    },
+    "Màn này đang chứa cửa sổ chính. Kéo cửa sổ sang màn khác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This screen holds the main window. Drag the window to another screen."
+          }
+        }
+      }
+    },
+    "Chưa đưa được hình ra màn này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot show the picture on this screen yet."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
