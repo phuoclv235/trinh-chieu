@@ -664,7 +664,10 @@ struct ZoomCell: View {
 
     @ViewBuilder private var preview: some View {
         if showsSending {
+            // Phuoc 2026-12-30 (mẫu `design/send-status.html` phương án A): chưa gửi thì khung tối kèm lý do, đang gửi
+            // thì huy hiệu đỏ "ĐANG GỬI" và viền đỏ, để khỏi tưởng hình đang lên Zoom.
             OutputPreviewCard(role: .broadcast, inset: 0, showsHeader: false)
+                .overlay { SendPreviewStatus() }
         } else if environment.zoomMeeting.currentRoom != nil {
             ZoomMeetingFrame()
         } else {
@@ -710,7 +713,8 @@ struct ZoomCell: View {
                     Text("Bảng")
                 }
                 .font(Typography.controlStrong)
-                Text("Sân khấu · ⌥S")
+                // Không ghi "· ⌥S" ở đây: cột 96 điểm cắt chữ (Phuoc 2026-12-30); phím tắt ở dòng gợi ý.
+                Text("Sân khấu")
                     .font(Typography.caption)
                     .foregroundStyle(showsStageBoard ? Palette.accent : Palette.text3)
             }
@@ -924,9 +928,9 @@ private struct SendBridgeRow: View {
             SendInputsButton()
             Spacer(minLength: 4)
             Lamp(style: lamp(state))
-            Text(verbatim: send.isEnabled ? state.title : String(localized: "Cầu nối: tắt"))
+            Text(verbatim: Self.statusTitle(enabled: send.isEnabled, state: state))
                 .font(Typography.caption)
-                .foregroundStyle(Palette.text2)
+                .foregroundStyle(statusColor(enabled: send.isEnabled, state: state))
                 .lineLimit(1)
                 .truncationMode(.tail)
             Toggle(
@@ -950,6 +954,23 @@ private struct SendBridgeRow: View {
             .font(Typography.caption)
             .foregroundStyle(Palette.late)
             .frame(maxWidth: ZoomCell.width, alignment: .leading)
+        }
+    }
+
+    /// Chữ trạng thái cạnh công tắc: công tắc là ý muốn gửi, chữ là việc đang xảy ra (Phuoc 2026-12-30: "Không gửi"
+    /// cạnh công tắc đang bật trông như lỗi).
+    static func statusTitle(enabled: Bool, state: ZoomSendState) -> String {
+        guard enabled else { return String(localized: "Tắt gửi") }
+        if state == .off { return String(localized: "Bật · chờ vào phòng") }
+        return state.title
+    }
+
+    private func statusColor(enabled: Bool, state: ZoomSendState) -> Color {
+        guard enabled else { return Palette.text2 }
+        switch state {
+        case .off, .waiting: return Palette.late
+        case .sending: return Palette.ok
+        case .failed: return Palette.danger
         }
     }
 
@@ -1288,7 +1309,82 @@ private struct BlurCameraButton: View {
     }
 }
 
-/// "Nguồn vào LED" (TZ.19, mẫu `design/send-inputs.html` phương án A): bật thì nguồn đang ở lớp Zoom của LED (chụp
+/// Lớp phủ trạng thái gửi trên khung xem trước của tab Gửi đi (Phuoc 2026-12-30, mẫu `design/send-status.html`
+/// phương án A). Khung vẫn hiện hình sẽ gửi để soạn trước giờ nhóm; chưa gửi thì phủ tối kèm lý do, chờ Zoom thì thêm
+/// nhãn vàng "SẮP GỬI", đang gửi thì huy hiệu đỏ "ĐANG GỬI" và viền đỏ như đèn ON AIR.
+private struct SendPreviewStatus: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let send = environment.zoomSend
+        let state = send.isEnabled ? send.state : .off
+        switch state {
+        case .sending:
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(Palette.dangerFill, lineWidth: 2)
+                .overlay(alignment: .topLeading) {
+                    badge(Text("ĐANG GỬI"), fill: Palette.dangerFill, text: .white).padding(6)
+                }
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Đang gửi lên Zoom"))
+        case .off, .waiting, .failed:
+            let reason = Self.reason(enabled: send.isEnabled, state: state)
+            ZStack {
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(Color.black.opacity(0.62))
+                VStack(spacing: 3) {
+                    Text(verbatim: reason.title).font(Typography.controlStrong).foregroundStyle(Palette.text)
+                    Text(verbatim: reason.detail).font(Typography.caption).foregroundStyle(Palette.text2)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(10)
+            }
+            .overlay(alignment: .topLeading) {
+                if state == .waiting {
+                    badge(Text("SẮP GỬI"), fill: Palette.late.opacity(0.18), text: Palette.late).padding(6)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    static func reason(enabled: Bool, state: ZoomSendState) -> (title: String, detail: String) {
+        guard enabled else {
+            return (
+                String(localized: "Đang tắt gửi lên Zoom"),
+                String(localized: "Bật công tắc bên dưới để gửi")
+            )
+        }
+        switch state {
+        case .waiting:
+            return (
+                String(localized: "Sắp gửi"),
+                String(localized: "Zoom chưa nhận camera của Oneway Studio")
+            )
+        case .failed:
+            return (
+                String(localized: "Gửi hình lỗi"),
+                String(localized: "Hình chưa lên Zoom, LED vẫn chạy bình thường")
+            )
+        case .off, .sending:
+            return (
+                String(localized: "Chưa gửi lên Zoom"),
+                String(localized: "Chưa vào phòng. Vào phòng là tự gửi")
+            )
+        }
+    }
+
+    private func badge(_ label: Text, fill: Color, text: Color) -> some View {
+        label
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(text)
+            .padding(.horizontal, 6).frame(height: 16)
+            .background(RoundedRectangle(cornerRadius: 4).fill(fill))
+    }
+}
+
+/// "Kèm nguồn vào" (trước 2026-12-30 tên "Nguồn vào LED"; TZ.19, mẫu `design/send-inputs.html` phương án A): bật thì nguồn đang ở lớp Zoom của LED (chụp
 /// cửa sổ, màn hình, camera) lên cả hình gửi Zoom; hình Zoom và cửa sổ phần mềm họp luôn bị chặn ở lõi.
 private struct SendInputsButton: View {
     @Environment(AppEnvironment.self) private var environment
@@ -1300,7 +1396,7 @@ private struct SendInputsButton: View {
         } label: {
             HStack(spacing: 5) {
                 Circle().fill(on ? Palette.accent : Palette.textDisabled).frame(width: 6, height: 6)
-                Text("Nguồn vào LED").lineLimit(1)
+                Text("Kèm nguồn vào").lineLimit(1)
                 if on {
                     Text("Bật").font(Typography.caption).foregroundStyle(Palette.text2)
                 }

@@ -208,18 +208,14 @@ struct CaptureSourceCard: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            // Phuoc 2026-12-30: bỏ nhãn "Trên nền / Trên lớp phủ" trên hình, nguồn đang lên màn thở như Slides.
+            .liveBreathing(isLive)
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .strokeBorder(
                         isLive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
                         lineWidth: isLive ? 2 : 1)
             )
-            .overlay(alignment: .topTrailing) {
-                if let liveLayer {
-                    Pill(text: Self.onLayerText(liveLayer), foreground: Palette.onAccent, background: Palette.accent)
-                        .padding(6)
-                }
-            }
             .overlay(alignment: .bottomLeading) {
                 Badge(text: Self.rateBadge(source, running: sources.cameraFormats[source.id]), color: .white)
                     .padding(6)
