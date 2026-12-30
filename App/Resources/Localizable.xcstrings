@@ -74844,6 +74844,193 @@
           }
         }
       }
+    },
+    "Chưa gắn lại được tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't relink the file"
+          }
+        }
+      }
+    },
+    "Chọn thư mục hay ổ có các tệp bị thiếu (Hệ thống tìm cả thư mục con)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the folder or drive that has the missing files (subfolders are searched too)"
+          }
+        }
+      }
+    },
+    "Chọn thư mục hay ổ có các tệp này. Hệ thống tìm theo nội dung tệp, đổi tên vẫn nhận ra.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the folder or drive that has these files. Files are matched by content, so renamed files are still found."
+          }
+        }
+      }
+    },
+    "Chọn tệp \"%@\" ở chỗ mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose \"%@\" at its new location"
+          }
+        }
+      }
+    },
+    "Còn %@ tệp chưa thấy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files still not found."
+          }
+        }
+      }
+    },
+    "Gắn lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relink"
+          }
+        }
+      }
+    },
+    "Hệ thống chưa nhận loại tệp .%@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The .%@ file type isn't supported."
+          }
+        }
+      }
+    },
+    "Hệ thống chưa thấy tệp nào khớp trong thư mục này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching files were found in this folder."
+          }
+        }
+      }
+    },
+    "Hệ thống đã gắn lại %@ tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relinked %@ files."
+          }
+        }
+      }
+    },
+    "Lỗi: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error: %@"
+          }
+        }
+      }
+    },
+    "Tìm lại tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find missing files"
+          }
+        }
+      }
+    },
+    "Tìm lại tệp…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find File…"
+          }
+        }
+      }
+    },
+    "Tìm trong thư mục…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Folder…"
+          }
+        }
+      }
+    },
+    "Tìm ở đây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search Here"
+          }
+        }
+      }
+    },
+    "Tệp này khác nội dung tệp cũ (đã sửa hay xuất lại), nên chưa gắn lại được.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file's content differs from the original (edited or re-exported), so it can't be relinked."
+          }
+        }
+      }
+    },
+    "Đang tìm, đã xem %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching, %@ files checked"
+          }
+        }
+      }
+    },
+    "Đã dừng sau khi xem %@ tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped after checking %@ files."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

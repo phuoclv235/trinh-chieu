@@ -1,6 +1,7 @@
 import AppKit
 import CoreModel
 import Foundation
+import LibraryStore
 import Testing
 
 @testable import TrinhChieu
@@ -60,5 +61,26 @@ struct MediaSelectionTests {
         #expect(MediaDeleteText.message(names: ["A"], usedCount: 0).contains("A"))
         #expect(MediaDeleteText.deleted(count: 1, name: "Phim.mp4").contains("Phim.mp4"))
         #expect(MediaDeleteText.deleted(count: 3, name: "Phim.mp4").contains("3"))
+    }
+}
+
+/// Câu báo tìm lại tệp thiếu (Phuoc 2026-12-30).
+@Suite("Khung Media: tìm lại tệp thiếu")
+struct MediaRelinkTextTests {
+    @Test("Thấy một phần, còn thiếu, đã dừng")
+    func reportParts() {
+        let report = MediaRelinkReport(
+            relinked: [MediaID("aaaaaaaaaaaa"): URL(fileURLWithPath: "/tmp/a.png")],
+            notFound: [MediaID("bbbbbbbbbbbb")], scannedFiles: 40, stopped: true)
+        let text = MediaRelinkText.report(report, cancelled: false)
+        #expect(text.contains("1"))
+        #expect(text.contains("40"))
+    }
+
+    @Test("Không thấy gì: câu riêng, không báo dừng")
+    func reportNone() {
+        let text = MediaRelinkText.report(MediaRelinkReport(notFound: [MediaID("bbbbbbbbbbbb")]), cancelled: false)
+        #expect(!text.contains("40"))
+        #expect(!text.isEmpty)
     }
 }

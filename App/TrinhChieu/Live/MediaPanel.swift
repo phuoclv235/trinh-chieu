@@ -67,6 +67,8 @@ struct MediaPanel: View {
     /// Hộp xác nhận xoá nhiều thẻ.
     @State private var bulkDelete: MediaBulkDelete?
     @State private var bulkNote: String?
+    /// Tìm lại tệp thiếu trong một thư mục (ở nền, dừng được).
+    @State private var relinkSearch = MediaRelinkSearch()
 
     private var tab: MediaRoleTab {
         MediaRoleTab(rawValue: tabRaw) ?? .background
@@ -320,6 +322,18 @@ struct MediaPanel: View {
         } message: {
             Text(verbatim: bulkNote ?? "")
         }
+        .alert(
+            Text("Tìm lại tệp"),
+            isPresented: Binding(
+                get: { relinkSearch.result != nil }, set: { if !$0 { relinkSearch.result = nil } })
+        ) {
+            Button(role: .cancel) {
+            } label: {
+                Text("Đóng")
+            }
+        } message: {
+            Text(verbatim: relinkSearch.result ?? "")
+        }
         // Khung đang ẩn lúc bấm thì nhận khi hiện lại (`task` chạy cả lúc khung xuất hiện).
         .task(id: environment.pendingMediaReveal) {
             acceptReveal()
@@ -476,6 +490,26 @@ struct MediaPanel: View {
                 .font(Typography.caption).foregroundStyle(Palette.text2)
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 8)
+            if relinkSearch.isRunning {
+                ProgressView().controlSize(.small)
+                Text(verbatim: UIText.s("Đang tìm, đã xem %@ tệp", "\(relinkSearch.scanned)"))
+                    .font(Typography.caption).foregroundStyle(Palette.text2)
+                    .monospacedDigit()
+                Button {
+                    relinkSearch.cancel()
+                } label: {
+                    Text("Dừng")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            } else {
+                Button {
+                    environment.chooseFolderToRelink(Array(missingIDs), search: relinkSearch)
+                } label: {
+                    Text("Tìm trong thư mục…")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .help(Text("Chọn thư mục hay ổ có các tệp này. Hệ thống tìm theo nội dung tệp, đổi tên vẫn nhận ra."))
+            }
             Button {
                 picks.selectAll(visibleOrder, locked: Set(visibleOrder.filter { !environment.canDeleteMedia($0) }))
             } label: {
@@ -1642,6 +1676,14 @@ struct MediaCard: View {
             PreviewTrialPopover().environment(environment)
         }
         .contextMenu {
+            if isMissing {
+                Button {
+                    environment.chooseFileToRelink(info)
+                } label: {
+                    Text("Tìm lại tệp…")
+                }
+                Divider()
+            }
             if info.isGeneratedBackground {
                 Button {
                     environment.editGeneratedBackground(info.id)
@@ -2168,6 +2210,14 @@ private struct AudioRow: View {
                 info.id, inPlaylist: playlistID, enqueue: NSEvent.modifierFlags.contains(.option))
         }
         .contextMenu {
+            if isMissing {
+                Button {
+                    environment.chooseFileToRelink(info)
+                } label: {
+                    Text("Tìm lại tệp…")
+                }
+                Divider()
+            }
             AttachToItemMenuItem(attachment: .audio(info.id))
             AttachToSlideMenuItems(attachment: .audio(info.id))
             Button("Play now") { environment.send(.playAudio(info.id, loop: false)) }

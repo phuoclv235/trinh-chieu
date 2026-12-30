@@ -1,0 +1,108 @@
+import AppKit
+import CoreModel
+import LibraryStore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Tìm lại tệp media bị thiếu ở khung Media (Phuoc 2026-12-30: "cho phép link lại tệp bị thiếu").
+///
+/// Mã media là mã băm nội dung, nên tệp tìm được phải đúng nội dung tệp cũ: gắn lại xong mọi trang, danh sách phát,
+/// Bảng bấm nhanh dùng lại ngay, không sửa tài liệu nào. Tệp đã sửa, xuất lại (khác nội dung) thì báo, không gắn.
+@MainActor @Observable final class MediaRelinkSearch {
+    /// Đang tìm trong thư mục.
+    private(set) var isRunning = false
+    /// Số tệp đã xem trong lần tìm đang chạy.
+    private(set) var scanned = 0
+    /// Câu báo kết quả lần tìm vừa xong (hộp thoại).
+    var result: String?
+    private var task: Task<Void, Never>?
+
+    /// Tìm `ids` trong `folder` ở nền. Một lần một thư mục: đang tìm thì bỏ qua.
+    func start(_ ids: [MediaID], in folder: URL, library: LibraryStore) {
+        guard !isRunning, !ids.isEmpty else { return }
+        isRunning = true
+        scanned = 0
+        task = Task { [weak self] in
+            let report = await library.findMissingMedia(ids, in: folder) { count in
+                Task { @MainActor [weak self] in self?.scanned = count }
+            }
+            guard let self else { return }
+            self.isRunning = false
+            self.task = nil
+            self.result = MediaRelinkText.report(report, cancelled: Task.isCancelled)
+        }
+    }
+
+    /// Dừng lần tìm đang chạy; tệp đã tìm thấy trước lúc dừng vẫn được gắn.
+    func cancel() {
+        task?.cancel()
+    }
+}
+
+/// Câu chữ của tìm lại tệp.
+enum MediaRelinkText {
+    static func report(_ report: MediaRelinkReport, cancelled: Bool) -> String {
+        let found = report.relinked.count
+        let missing = report.notFound.count
+        var lines: [String] = []
+        if found > 0 {
+            lines.append(UIText.s("Hệ thống đã gắn lại %@ tệp.", "\(found)"))
+        } else {
+            lines.append(String(localized: "Hệ thống chưa thấy tệp nào khớp trong thư mục này."))
+        }
+        if missing > 0 {
+            lines.append(UIText.s("Còn %@ tệp chưa thấy.", "\(missing)"))
+        }
+        if cancelled || report.stopped {
+            lines.append(UIText.s("Đã dừng sau khi xem %@ tệp.", "\(report.scannedFiles)"))
+        }
+        return lines.joined(separator: " ")
+    }
+
+    /// Loại tệp hộp chọn nhận cho một loại media.
+    static func contentTypes(for kind: MediaKind) -> [UTType] {
+        switch kind {
+        case .image: return [.image]
+        case .video: return [.movie, UTType(filenameExtension: GeneratedBackground.fileExtension) ?? .data]
+        case .audio: return [.audio]
+        }
+    }
+}
+
+extension AppEnvironment {
+    /// Hỏi tệp cho một media thiếu rồi gắn lại (ở nền). Tệp khác nội dung hay khác loại: báo bằng hộp thoại.
+    func chooseFileToRelink(_ info: MediaAssetInfo) {
+        guard let library else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = MediaRelinkText.contentTypes(for: info.kind)
+        panel.message = UIText.s("Chọn tệp \"%@\" ở chỗ mới", "\(info.originalName)")
+        panel.prompt = String(localized: "Gắn lại")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            do {
+                try await library.relinkMedia(info.id, from: url)
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "Chưa gắn lại được tệp")
+                alert.informativeText =
+                    (error as? MediaRelinkError)?.message ?? UIText.s("Lỗi: %@", "\(error.localizedDescription)")
+                alert.runModal()
+            }
+        }
+    }
+
+    /// Hỏi một thư mục rồi tìm các media thiếu `ids` trong đó (cả thư mục con) ở nền.
+    func chooseFolderToRelink(_ ids: [MediaID], search: MediaRelinkSearch) {
+        guard let library, !ids.isEmpty else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.message = String(localized: "Chọn thư mục hay ổ có các tệp bị thiếu (Hệ thống tìm cả thư mục con)")
+        panel.prompt = String(localized: "Tìm ở đây")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        search.start(ids, in: url, library: library)
+    }
+}
