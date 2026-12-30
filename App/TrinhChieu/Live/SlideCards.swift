@@ -40,6 +40,9 @@ struct SlideCard: Equatable, Sendable, Identifiable {
     var actionsMissing = false
     /// Công tắc tổng "Chạy hành động theo trang" đang tắt: dấu mờ đi.
     var actionsMuted = false
+    /// Trang có nền riêng (thả thẻ Nền lên trang, T1.29): dấu ảnh ở góc trên trái, thấy được cả ở chế độ Chỉ chữ
+    /// (Phuoc 2026-12-30 "cho kéo thả, cho gỡ ra": biết trang nào có nền để gỡ).
+    var hasOwnBackground = false
     /// Giây tự sang trang của trang (để vẽ vòng đếm trên thẻ đang lên màn); `nil` khi trang không tự sang.
     var autoAdvanceAfter: Double?
 
@@ -67,6 +70,7 @@ enum SlideCards {
                 enabled: slide.enabled,
                 thumbnail: ThumbnailKey(slide: slide, theme: theme),
                 actionCount: slide.actions.count,
+                hasOwnBackground: slide.background.kind != .none,
                 autoAdvanceAfter: slide.actions.lazy.compactMap(\.autoAdvanceSeconds).first
             )
         }

@@ -14,20 +14,24 @@ public struct SlideEditOutcome: Sendable, Hashable {
     public var destination: Destination
     /// Bản thư viện trước khi sửa (đường thư viện).
     public var previousPresentation: Presentation?
-    /// Bản nháp trước khi sửa (đường nháp); `nil` là trước đó chưa có nháp.
+    /// Bản nháp trước khi sửa: đường nháp (`nil` là trước đó chưa có nháp), hoặc đường thư viện khi bài có bản nháp
+    /// và bản nháp cũng nhận thay đổi (``draftResultFingerprint`` khác `nil`).
     public var previousDraft: EditingDraft?
     /// Dấu vân tay của bản vừa ghi (thư viện hoặc nội dung nháp): Hoàn tác chỉ chạy khi bản hiện tại còn đúng dấu này.
     public var resultFingerprint: String
+    /// Đường thư viện, bài có bản nháp: dấu vân tay nội dung nháp sau khi nhận cùng thay đổi. `nil`: nháp không đổi.
+    public var draftResultFingerprint: String?
 
     public init(
         presentationID: UUID, destination: Destination, previousPresentation: Presentation?,
-        previousDraft: EditingDraft?, resultFingerprint: String
+        previousDraft: EditingDraft?, resultFingerprint: String, draftResultFingerprint: String? = nil
     ) {
         self.presentationID = presentationID
         self.destination = destination
         self.previousPresentation = previousPresentation
         self.previousDraft = previousDraft
         self.resultFingerprint = resultFingerprint
+        self.draftResultFingerprint = draftResultFingerprint
     }
 }
 
@@ -47,6 +51,10 @@ extension LibraryStore {
     /// Áp `edit` lên bài `presentationID` theo `route` (``DraftPolicy``): lưu thư viện (ghi đĩa sau 1 giây, nguyên tử,
     /// như ``save(_:)-(Presentation)``), hoặc ghi vào bản nháp (bản nháp đang có thì sửa tiếp trên nó; chưa có thì tạo
     /// với dấu vân tay của bản thư viện, `changeCount` cộng 1). `edit` trả `false` là không đổi gì.
+    ///
+    /// Lưu thư viện mà bài đang có bản nháp (lệnh chủ ý ở Trực tiếp, ``DraftPolicy`` `appliesNow`): bản nháp cũng nhận
+    /// cùng thay đổi, để lần "Áp dụng" sau không trả lại nền cũ (như ``setPresentationLook(_:_:drafts:)``). Ghi nháp lỗi
+    /// chỉ ghi nhật ký: thư viện và màn đã đổi.
     @discardableResult
     public func applySlideEdit(
         presentationID: UUID, route: DraftRoute, drafts: DraftStore, edit: (inout Presentation) -> Bool
@@ -62,9 +70,11 @@ extension LibraryStore {
             }
             save(changed)
             let stored = presentations[presentationID] ?? changed
+            let patched = patchDraft(presentationID, library: library, stored: stored, drafts: drafts, edit: edit)
             return SlideEditOutcome(
                 presentationID: presentationID, destination: .library, previousPresentation: library,
-                previousDraft: nil, resultFingerprint: DraftStore.fingerprint(of: stored))
+                previousDraft: patched?.previous, resultFingerprint: DraftStore.fingerprint(of: stored),
+                draftResultFingerprint: patched?.fingerprint)
         case .holdAsDraft:
             let existing = drafts.load(presentationID)
             var changed = existing?.presentation ?? library
@@ -100,6 +110,20 @@ extension LibraryStore {
                 throw .changedElsewhere
             }
             save(previous)
+            // Bản nháp cũng nhận thay đổi lúc sửa: trả nháp cũ nếu nháp chưa đổi thêm từ chỗ khác.
+            if let fingerprint = outcome.draftResultFingerprint, let previousDraft = outcome.previousDraft,
+                let current = drafts.load(outcome.presentationID),
+                DraftStore.fingerprint(of: current.presentation) == fingerprint
+            {
+                do {
+                    try drafts.save(previousDraft)
+                } catch {
+                    configuration.log.log(
+                        // giữ tiếng Việt: nhật ký, không lên giao diện
+                        .error, "Không trả được bản nháp \(outcome.presentationID.uuidString): \(error)",
+                        category: "drafts", module: .lib)
+                }
+            }
         case .draft:
             guard let current = drafts.load(outcome.presentationID),
                 DraftStore.fingerprint(of: current.presentation) == outcome.resultFingerprint
@@ -116,5 +140,29 @@ extension LibraryStore {
                 throw .draftWriteFailed(error.localizedDescription)
             }
         }
+    }
+
+    /// Áp `edit` lên bản nháp đang có của bài. Bản nháp đang khớp bản thư viện cũ thì nay khớp bản mới (không thành
+    /// "đã đổi ở chỗ khác"). `nil` khi không có nháp, nháp không đổi hay ghi nháp lỗi.
+    private func patchDraft(
+        _ presentationID: UUID, library: Presentation, stored: Presentation, drafts: DraftStore,
+        edit: (inout Presentation) -> Bool
+    ) -> (previous: EditingDraft, fingerprint: String)? {
+        guard let existing = drafts.load(presentationID) else { return nil }
+        var draft = existing
+        guard edit(&draft.presentation), draft.presentation != existing.presentation else { return nil }
+        if existing.baseFingerprint == DraftStore.fingerprint(of: library) {
+            draft.baseFingerprint = DraftStore.fingerprint(of: stored)
+        }
+        do {
+            try drafts.save(draft)
+        } catch {
+            configuration.log.log(
+                // giữ tiếng Việt: nhật ký, không lên giao diện
+                .error, "Không ghi được thay đổi vào bản nháp \(presentationID.uuidString): \(error)",
+                category: "drafts", module: .lib)
+            return nil
+        }
+        return (existing, DraftStore.fingerprint(of: draft.presentation))
     }
 }
