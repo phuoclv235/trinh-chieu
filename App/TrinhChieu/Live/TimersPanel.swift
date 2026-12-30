@@ -18,7 +18,7 @@ enum TimerNames {
 }
 
 /// Bảng Đồng hồ đang mở hay không (chỉ trong phiên chạy; bảng không tự mở lại khi khởi động). Đổi giá trị là mở hay đóng
-/// bảng nổi dưới nút Đồng hồ (`PopoverAnchor`); bảng đã kéo ra thành cửa sổ vẫn tính là đang mở.
+/// bảng nổi dưới nút Đồng hồ (`FloatingPanelAnchor`); bảng đã kéo ra thành cửa sổ vẫn tính là đang mở.
 @MainActor @Observable
 final class TimersPanelState {
     static let shared = TimersPanelState()
@@ -54,7 +54,7 @@ struct TimersButton: View {
             }
         }
         .background(
-            PopoverAnchor(isPresented: $panel.isShown, detachable: true) {
+            FloatingPanelAnchor(isPresented: $panel.isShown) {
                 TimersPanel(close: { TimersPanelState.shared.isShown = false })
                     .environment(environment)
             }
@@ -117,7 +117,8 @@ struct TimersPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(Palette.bgOverlay)
         .onChange(of: selected) { _, slot in AppEnvironment.selectedTimerSlot = slot }
-        // Esc đóng bảng khi bảng đang nhận phím (vừa bấm vào bảng); đang đổi tên thì Esc chỉ huỷ đổi tên.
+        // Esc đóng bảng khi bảng đang nhận phím. Bảng chỉ nhận phím khi gõ chữ (`FloatingPanelAnchor`, để Space, mũi tên
+        // vẫn điều khiển trình chiếu sau khi bấm bảng); đang đổi tên thì Esc chỉ huỷ đổi tên.
         .background {
             if renaming == nil {
                 Button("Đóng", action: close)
@@ -131,20 +132,25 @@ struct TimersPanel: View {
     /// Đầu bảng như mẫu `design/timers-popover.html`: tên, gợi ý kéo để tách, nút ×.
     private var header: some View {
         HStack(spacing: 8) {
-            Text("Đồng hồ")
-                .font(Typography.controlStrong)
-                .foregroundStyle(Palette.text)
+            // Cả vùng tên và gợi ý là chỗ nắm để kéo bảng ra (`FloatingPanelDragArea` phủ lên, nhận cú bấm trước chữ).
+            HStack(spacing: 8) {
+                Text("Đồng hồ")
+                    .font(Typography.controlStrong)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Label {
+                    Text("Kéo để tách")
+                } icon: {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                }
+                .labelStyle(.titleAndIcon)
+                .font(Typography.small)
+                .foregroundStyle(Palette.text3)
                 .lineLimit(1)
-            Spacer(minLength: 8)
-            Label {
-                Text("Kéo để tách")
-            } icon: {
-                Image(systemName: "rectangle.portrait.and.arrow.right")
             }
-            .labelStyle(.titleAndIcon)
-            .font(Typography.small)
-            .foregroundStyle(Palette.text3)
-            .lineLimit(1)
+            .frame(maxHeight: .infinity)
+            .overlay(FloatingPanelDragArea())
             .help(Text("Kéo bảng ra khỏi nút để thành cửa sổ nổi riêng, không che dải màn hình"))
             IconButton(systemImage: "xmark", label: "Đóng", small: true, action: close)
         }

@@ -1,20 +1,16 @@
 import AppKit
 import SwiftUI
 
-// Bảng nổi neo dưới nút thanh công cụ, dùng chung cho Kiểm tra (Phuoc 2026-12-30 "Thay đổi cửa sổ của Kiểm tra thành
-// bảng nổi để hiện đúng chỗ ngay dưới nút", mẫu `design/status-popover.html`) và Đồng hồ (Phuoc 2026-12-30 "Bảng nổi cho
-// đồng hồ đếm ngược luôn", chọn A của mẫu `design/timers-popover.html`). NSPopover neo dưới nút, mũi nhọn chỉ vào nút.
+// Bảng nổi neo dưới nút thanh công cụ của Kiểm tra (Phuoc 2026-12-30 "Thay đổi cửa sổ của Kiểm tra thành bảng nổi để
+// hiện đúng chỗ ngay dưới nút", mẫu `design/status-popover.html`). NSPopover neo dưới nút, mũi nhọn chỉ vào nút.
+// Bảng cần kéo ra thành cửa sổ (Đồng hồ) dùng `FloatingPanelAnchor`: NSPopover canh giữa theo màn hình nên tràn mép
+// phải cửa sổ ở nút sát góc, và cách tách của NSPopover không chắc ăn với nội dung SwiftUI.
 // Kiểu đóng `.applicationDefined`: bấm vào cửa sổ chính không đóng bảng và cú bấm đi thẳng vào app (không bị "nuốt" như
 // kiểu `.transient`), nên lúc đang chiếu không mất thao tác. Đóng bằng nút mở, Esc hay nút × của bảng.
-//
-// `detachable`: kéo đầu bảng ra khỏi nút thì bảng tách thành cửa sổ nhỏ nổi trên cùng (cách Lịch, Ghi chú của macOS làm),
-// để không che dải màn hình xem trước. Bảng tách vẫn là bảng đang mở: bấm nút mở lần nữa là đóng.
 
 /// Neo của bảng nổi: một NSView trong suốt nằm sau nút (không nhận chuột), mở hay đóng NSPopover theo `isPresented`.
 struct PopoverAnchor<Content: View>: NSViewRepresentable {
     @Binding var isPresented: Bool
-    /// Cho kéo bảng ra thành cửa sổ nổi riêng.
-    var detachable = false
     let content: () -> Content
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -23,7 +19,6 @@ struct PopoverAnchor<Content: View>: NSViewRepresentable {
 
     func updateNSView(_ view: AnchorView, context: Context) {
         let coordinator = context.coordinator
-        coordinator.detachable = detachable
         coordinator.onClose = { [binding = $isPresented] in
             if binding.wrappedValue { binding.wrappedValue = false }
         }
@@ -46,7 +41,6 @@ struct PopoverAnchor<Content: View>: NSViewRepresentable {
     @MainActor final class Coordinator: NSObject, NSPopoverDelegate {
         private var popover: NSPopover?
         private var host: NSHostingController<Content>?
-        var detachable = false
         var onClose: (() -> Void)?
 
         func show(_ rootView: Content, relativeTo view: NSView) {
@@ -73,14 +67,6 @@ struct PopoverAnchor<Content: View>: NSViewRepresentable {
             self.popover = nil
             host = nil
             if popover.isShown { popover.performClose(nil) }
-        }
-
-        func popoverShouldDetach(_ popover: NSPopover) -> Bool { detachable }
-
-        /// Bảng đã tách: giữ cửa sổ nổi trên cửa sổ chính như cửa sổ Đồng hồ cũ (PR 382), để khi bấm vào app nó không
-        /// chìm xuống dưới.
-        func popoverDidDetach(_ popover: NSPopover) {
-            popover.contentViewController?.view.window?.level = .floating
         }
 
         func popoverDidClose(_ notification: Notification) {
