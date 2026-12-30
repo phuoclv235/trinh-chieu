@@ -657,6 +657,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** closure của `NSEvent.addLocalMonitorForEvents` gọi `MainActor.assumeIsolated { … event … }` và trả lại `NSEvent` từ trong đó; closure của `assumeIsolated` phải trả kiểu Sendable.
 - **Cách sửa:** lấy các số cần (delta, vị trí, `windowNumber`) ra một struct Sendable trước, trong `assumeIsolated` chỉ trả `Bool`, ngoài đó mới trả `nil` hay `event`.
 - **Phòng:** không cho `NSEvent`, `NSView`, `NSWindow` đi qua ranh giới `assumeIsolated` hay `Task`; mã App không kiểm được trên Linux (mục 3).
+- **Cùng PR, lỗi kèm:** `cannot access property 'observer' with a non-Sendable type '(any NSObjectProtocol)?' from nonisolated deinit` (`OverlayScrollerProbe`): token `addObserver(forName:…)` gỡ trong `deinit`. Sửa: đăng ký kiểu `addObserver(self, selector:…)` (tự gỡ), token event monitor gỡ ở `viewDidMoveToWindow`/`removeFromSuperview`; không đụng thuộc tính non-Sendable trong `deinit` của view.
 
 ## 5. Mẫu thêm mục mới
 

@@ -495,36 +495,30 @@ private struct OverlayScrollerStyle: NSViewRepresentable {
 
 /// Dò `NSScrollView` bao ngoài rồi đặt kiểu thanh cuộn nổi; đặt lại khi người dùng đổi cài đặt thanh cuộn của macOS.
 final class OverlayScrollerProbe: NSView {
-    private var observer: NSObjectProtocol?
+    private var isObserving = false
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if window != nil, observer == nil {
-            observer = NotificationCenter.default.addObserver(
-                forName: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil, queue: .main
-            ) { [weak self] _ in
-                // SwiftUI đặt lại kiểu theo cài đặt mới trước; đặt kiểu nổi sau nó một nhịp.
-                DispatchQueue.main.async { MainActor.assumeIsolated { self?.apply() } }
-            }
+        // Đăng ký kiểu selector: NotificationCenter tự gỡ khi view mất, không phải giữ token hay dọn trong `deinit`
+        // (deinit không cách ly, Swift 6.2+ không cho đụng thuộc tính non-Sendable trong đó).
+        if window != nil, !isObserving {
+            isObserving = true
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(scrollerStyleChanged),
+                name: NSScroller.preferredScrollerStyleDidChangeNotification,
+                object: nil)
         }
         apply()
+    }
+
+    @objc private func scrollerStyleChanged() {
+        // SwiftUI đặt lại kiểu theo cài đặt mới trước; đặt kiểu nổi sau nó một nhịp.
+        Task { @MainActor [weak self] in self?.apply() }
     }
 
     func apply() {
         guard let scroll = enclosingScrollView, scroll.scrollerStyle != .overlay else { return }
         scroll.scrollerStyle = .overlay
-    }
-
-    deinit {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-    }
-}
-
-extension Text {
-    /// Tên khối, tên khay: in hoa đậm 11, giãn chữ nhẹ, `--text-2` (docs/ui-rules.md mục Chữ, Phuoc chấp nhận
-    /// 2026-12-30 "Cho in hoa hoặc đổi màu để biết là title").
-    func blockTitleStyle() -> some View {
-        font(.system(size: 11, weight: .bold)).tracking(0.6).textCase(.uppercase).foregroundStyle(Palette.text2)
     }
 }
 
