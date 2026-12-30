@@ -76843,6 +76843,259 @@
           }
         }
       }
+    },
+    "Bắt đầu từ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start at"
+          }
+        }
+      }
+    },
+    "Chỉ video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video only"
+          }
+        }
+      }
+    },
+    "Dừng (phím cách)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause (Space)"
+          }
+        }
+      }
+    },
+    "Dừng sớm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop early"
+          }
+        }
+      }
+    },
+    "Dừng video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause video"
+          }
+        }
+      }
+    },
+    "Giữ khung cuối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold last frame"
+          }
+        }
+      }
+    },
+    "Khi hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When it ends"
+          }
+        }
+      }
+    },
+    "Khi lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the LED"
+          }
+        }
+      }
+    },
+    "Mở trang xem YouTube": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the YouTube watch page"
+          }
+        }
+      }
+    },
+    "Phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play"
+          }
+        }
+      }
+    },
+    "Phát (phím cách)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play (Space)"
+          }
+        }
+      }
+    },
+    "Phát video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play video"
+          }
+        }
+      }
+    },
+    "Trình phát YouTube chính thức, đầy khung, không thanh điều khiển": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Official YouTube player, fills the frame, no control bar"
+          }
+        }
+      }
+    },
+    "Tắt đi thì mở trang xem YouTube thường như trước.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it off to open the normal YouTube watch page, as before."
+          }
+        }
+      }
+    },
+    "Tự phát khi lên màn, dừng khi gỡ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play on air, pause when taken off"
+          }
+        }
+      }
+    },
+    "Video \"%@\": YouTube đang chờ mạng; màn chiếu giữ khung hiện tại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video \"%@\": YouTube is waiting for the network; the screens hold the current frame."
+          }
+        }
+      }
+    },
+    "Vạch vàng: chỗ Dừng sớm, màn chiếu giữ khung từ đây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow mark: the Stop early point, the screens hold the frame from here"
+          }
+        }
+      }
+    },
+    "Về đầu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to start"
+          }
+        }
+      }
+    },
+    "Về đầu video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to start of video"
+          }
+        }
+      }
+    },
+    "Vị trí phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback position"
+          }
+        }
+      }
+    },
+    "YouTube có thể chen quảng cáo, Hệ thống không chặn (điều khoản YouTube). Video cần mạng; phần quan trọng nên chiếu tệp gốc như clip.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube may insert ads, and the system doesn't block them (YouTube terms). The video needs internet; for an important part, show the original file as a clip."
+          }
+        }
+      }
+    },
+    "giây trước khi hết, để thẻ cuối video không lên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seconds before the end, so end-screen cards don't reach the LED"
+          }
+        }
+      }
+    },
+    "lấy từ link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from the link"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

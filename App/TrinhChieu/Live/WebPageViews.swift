@@ -52,6 +52,7 @@ struct WebPageSheet: View {
     @State private var customHeight = ""
     @State private var usesCustomSize = false
     @FocusState private var addressFocused: Bool
+    @State private var startInput = ""
 
     var body: some View {
         let problem = draft.addressProblem
@@ -62,11 +63,13 @@ struct WebPageSheet: View {
                 TextField("https://kahoot.it", text: $draft.address).textFieldStyle(.roundedBorder)
                     .focused($addressFocused)
                     .accessibilityLabel(Text("Địa chỉ"))
+                    .onChange(of: draft.address) { _, _ in draft.syncStartFromAddress() }
                 if let problem {
                     Text(verbatim: problem).font(.system(size: 11)).foregroundStyle(Palette.late)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            if draft.youTubeLink != nil { videoSection }
             field("Tên") {
                 TextField(String(localized: "Để trống thì lấy tên trang"), text: $draft.name)
                     .textFieldStyle(.roundedBorder).accessibilityLabel(Text("Tên"))
@@ -85,26 +88,7 @@ struct WebPageSheet: View {
                     .onChange(of: customHeight) { _, _ in applyCustomSize() }
                 }
             }
-            field("Cỡ chữ trang") {
-                HStack(spacing: 8) {
-                    Button {
-                        step(-0.25)
-                    } label: {
-                        Image(systemName: "minus")
-                    }
-                    .accessibilityLabel(Text("Chữ nhỏ hơn"))
-                    Text(verbatim: "\(Int((draft.pageZoom * 100).rounded()))%")
-                        .font(Typography.control.monospacedDigit()).frame(width: 48)
-                    Button {
-                        step(0.25)
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel(Text("Chữ to hơn"))
-                    Text("Chữ to hơn cho màn LED").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                }
-                .buttonStyle(ControlButtonStyle(small: true))
-            }
+            if !draft.isVideoOnly { zoomField }
             toggle(
                 $draft.keepAlive, "Luôn chạy sẵn",
                 "Trang mở ngay khi Hệ thống mở, lên màn là có hình liền. Tốn thêm bộ nhớ.")
@@ -112,21 +96,7 @@ struct WebPageSheet: View {
             toggle(
                 $draft.playsSound, "Phát tiếng của trang",
                 "Đi cùng đường với tiếng clip: hội trường và người dự Zoom đều nghe.")
-            DisclosureGroup(isExpanded: $showsMore) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("CSS riêng").font(Typography.caption)
-                        .foregroundStyle(Palette.text2)
-                    TextEditor(text: $draft.customCSS).font(.system(size: 11, design: .monospaced))
-                        .frame(height: 90)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-                        .accessibilityLabel(Text("CSS riêng"))
-                    Text("Nền trong suốt chưa dùng được: trang có phông xanh thì bật Khoá màu ở Chỉnh hình nguồn.")
-                        .font(.system(size: 11)).foregroundStyle(Palette.text3)
-                }
-                .padding(.top, 6)
-            } label: {
-                Text("Tuỳ chọn thêm").font(Typography.control)
-            }
+            if !draft.isVideoOnly { moreOptions }
             HStack(spacing: 8) {
                 Spacer()
                 Button("Huỷ") { environment.captureSources.webPages.editing = nil }
@@ -145,6 +115,144 @@ struct WebPageSheet: View {
             usesCustomSize = !draft.usesPresetViewport
             customWidth = "\(Int(draft.viewport.width))"
             customHeight = "\(Int(draft.viewport.height))"
+            startInput = YouTubePlayback.clock(Double(draft.videoOptions.start))
+        }
+    }
+
+    /// Phần Chỉ video (TH.2, mẫu `design/youtube-video-only.html` mục 1): chỉ hiện khi địa chỉ là video YouTube.
+    private var videoSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle(isOn: $draft.videoOnlyOn) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Chỉ video").font(Typography.control)
+                    Text("Trình phát YouTube chính thức, đầy khung, không thanh điều khiển")
+                        .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                }
+            }
+            .toggleStyle(.switch)
+            if draft.videoOnlyOn {
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                    GridRow {
+                        Text("Bắt đầu từ").font(Typography.caption).foregroundStyle(Palette.text2)
+                        HStack(spacing: 8) {
+                            TextField("0:00", text: $startInput).frame(width: 72).textFieldStyle(.roundedBorder)
+                                .accessibilityLabel(Text("Bắt đầu từ"))
+                                .onChange(of: startInput) { _, text in
+                                    if let seconds = Self.parseClock(text) { draft.videoOptions.start = seconds }
+                                }
+                                .onChange(of: draft.videoOptions.start) { _, seconds in
+                                    if Self.parseClock(startInput) != seconds {
+                                        startInput = YouTubePlayback.clock(Double(seconds))
+                                    }
+                                }
+                            Text("lấy từ link").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                        }
+                    }
+                    GridRow {
+                        Text("Dừng sớm").font(Typography.caption).foregroundStyle(Palette.text2)
+                        HStack(spacing: 8) {
+                            Stepper(value: $draft.videoOptions.stopEarly, in: VideoOnlyOptions.stopEarlyRange, step: 5)
+                            {
+                                Text(verbatim: "\(draft.videoOptions.stopEarly)")
+                                    .font(Typography.control.monospacedDigit()).frame(width: 28)
+                            }
+                            .accessibilityLabel(Text("Dừng sớm"))
+                            Text("giây trước khi hết, để thẻ cuối video không lên LED")
+                                .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                        }
+                    }
+                    GridRow {
+                        Text("Khi hết").font(Typography.caption).foregroundStyle(Palette.text2)
+                        SegmentedChoice(
+                            options: [
+                                .init(
+                                    value: VideoOnlyOptions.AtEnd.holdLastFrame,
+                                    title: String(localized: "Giữ khung cuối")),
+                                .init(value: .loop, title: String(localized: "Lặp lại")),
+                            ], selection: $draft.videoOptions.atEnd, accessibilityTitle: Text("Khi hết"))
+                    }
+                    GridRow {
+                        Text("Khi lên màn").font(Typography.caption).foregroundStyle(Palette.text2)
+                        Toggle(isOn: airBinding) {
+                            Text("Tự phát khi lên màn, dừng khi gỡ").font(.system(size: 12))
+                        }
+                        .toggleStyle(.switch)
+                    }
+                }
+                Text(
+                    "YouTube có thể chen quảng cáo, Hệ thống không chặn (điều khoản YouTube). Video cần mạng; phần quan trọng nên chiếu tệp gốc như clip."
+                )
+                .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Tắt đi thì mở trang xem YouTube thường như trước.")
+                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+    }
+
+    /// Một công tắc cho cả tự phát khi lên màn và dừng khi gỡ (mẫu gộp làm một).
+    private var airBinding: Binding<Bool> {
+        Binding(
+            get: { draft.videoOptions.autoplayOnAir },
+            set: { on in
+                draft.videoOptions.autoplayOnAir = on
+                draft.videoOptions.pauseOffAir = on
+            })
+    }
+
+    /// Ô "Bắt đầu từ" nhận `1:23`, `1:02:03` hay số giây.
+    static func parseClock(_ text: String) -> Int? {
+        let parts = text.trimmingCharacters(in: .whitespaces).split(separator: ":", omittingEmptySubsequences: false)
+        guard (1...3).contains(parts.count) else { return nil }
+        var total = 0
+        for part in parts {
+            guard let value = Int(part), value >= 0 else { return nil }
+            total = total * 60 + value
+        }
+        return min(total, YouTubeLink.maxStart)
+    }
+
+    private var zoomField: some View {
+        field("Cỡ chữ trang") {
+            HStack(spacing: 8) {
+                Button {
+                    step(-0.25)
+                } label: {
+                    Image(systemName: "minus")
+                }
+                .accessibilityLabel(Text("Chữ nhỏ hơn"))
+                Text(verbatim: "\(Int((draft.pageZoom * 100).rounded()))%")
+                    .font(Typography.control.monospacedDigit()).frame(width: 48)
+                Button {
+                    step(0.25)
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("Chữ to hơn"))
+                Text("Chữ to hơn cho màn LED").font(.system(size: 11)).foregroundStyle(Palette.text3)
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        }
+    }
+
+    private var moreOptions: some View {
+        DisclosureGroup(isExpanded: $showsMore) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("CSS riêng").font(Typography.caption)
+                    .foregroundStyle(Palette.text2)
+                TextEditor(text: $draft.customCSS).font(.system(size: 11, design: .monospaced))
+                    .frame(height: 90)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+                    .accessibilityLabel(Text("CSS riêng"))
+                Text("Nền trong suốt chưa dùng được: trang có phông xanh thì bật Khoá màu ở Chỉnh hình nguồn.")
+                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
+            }
+            .padding(.top, 6)
+        } label: {
+            Text("Tuỳ chọn thêm").font(Typography.control)
         }
     }
 

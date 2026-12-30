@@ -105,4 +105,15 @@ Chữ mới có bản Anh trong `Localizable.xcstrings` ngay trong PR (TQ.1). Kh
 
 ## 12. Kết quả bản thử PR 0
 
-Chưa chạy.
+Chạy trên Mac Studio 30/12 tại commit 7590ac3 (`Tools/youtube-probe`, video mẫu của Google, dài 1344 giây):
+
+| Gốc trang | Kết quả |
+| --- | --- |
+| Không gốc (`loadHTMLString` không baseURL) | Sẵn sàng 0,8 s rồi lỗi 153 ngay, origin `null`. Không dùng được |
+| `https://phuoclv235.github.io` | Sẵn sàng 0,5 s; phát, dừng, tua, hết đúng thứ tự trạng thái (1, 2, 3, 1, 0). Dùng được |
+| `http://127.0.0.1:8765` | Như GitHub từng bước. Dùng được (đường lùi) |
+
+- Chọn gốc GitHub Pages (`YouTubePlayerPage.defaultBaseURL`), không cần mở cổng trên máy.
+- Ảnh khi dừng sạch: không tiêu đề, không dải video khác, không nút phát.
+- 3 giây trước khi hết CÓ thẻ cuối ở góc phải trên: xác nhận cần Dừng sớm.
+- Lệnh tắt phụ đề: track đọc lại trước và sau lệnh đều là tiếng Anh, nhưng ảnh sau lệnh không có dòng phụ đề nào. Cần xác nhận lại với video và tài khoản đang bật phụ đề khi thử tay PR 2.
