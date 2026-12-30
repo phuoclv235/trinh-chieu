@@ -1107,6 +1107,8 @@ private struct RoleTabs: View {
             inputsSegment
         }
         .layoutPriority(1)
+        // Vạch xám trượt giữa các ngăn (mẫu `design/khong-vien/`: tab gạch chân xám, không vạch cam dưới mục chọn).
+        .slidingTabIndicator(selected: inputsOpen ? nil : tab, color: Palette.text2, inset: 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Ngăn media"))
     }
@@ -1149,6 +1151,7 @@ private struct RoleTabs: View {
             inputsOpen = false
         } label: {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
+                .tabIndicatorAnchor(value)
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
@@ -1163,7 +1166,7 @@ private struct RoleTabs: View {
         return showsTitle ? value.hint : "\(value.title): \(value.hint)"
     }
 
-    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ cam và gạch chân cam.
+    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
         HStack(spacing: 5) {
             LayerTag(kind: tag, size: 13)
@@ -1174,19 +1177,12 @@ private struct RoleTabs: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(selected ? Palette.accent : (targeted ? Palette.text : Palette.text2))
+        .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
         .padding(.horizontal, 8)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
         )
-        .overlay(alignment: .bottom) {
-            if selected {
-                Rectangle().fill(Palette.accent).frame(height: 2)
-                    .clipShape(RoundedRectangle(cornerRadius: 1))
-                    .padding(.horizontal, 6)
-            }
-        }
         .overlay {
             if targeted {
                 RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
