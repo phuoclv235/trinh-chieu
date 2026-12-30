@@ -659,6 +659,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Phòng:** không cho `NSEvent`, `NSView`, `NSWindow` đi qua ranh giới `assumeIsolated` hay `Task`; mã App không kiểm được trên Linux (mục 3).
 - **Cùng PR, lỗi kèm:** `cannot access property 'observer' with a non-Sendable type '(any NSObjectProtocol)?' from nonisolated deinit` (`OverlayScrollerProbe`): token `addObserver(forName:…)` gỡ trong `deinit`. Sửa: đăng ký kiểu `addObserver(self, selector:…)` (tự gỡ), token event monitor gỡ ở `viewDidMoveToWindow`/`removeFromSuperview`; không đụng thuộc tính non-Sendable trong `deinit` của view.
 
+### CI-78. `RenderEngineTests` sập SIGBUS (signal 10) trong hàng đợi đọc đĩa của CoreMedia
+
+- **Dấu hiệu:** `RenderEngineTests.*(signal 10|SIGBUS)|EXC_ARM_DA_ALIGN|figSchedIOFRS_Callback`
+- **Lần gặp:** 1 (30/12, PR 654 ở bước Test TrinhChieuMedia của `check.sh --full` trên Mac Studio; PR chỉ sửa `App/TrinhChieu/Live/SlideStage.swift`, không đụng gói media). Chạy lại đúng bước đó 2 lượt đều đạt 227 test, tái hiện 0/2.
+- **Nguyên nhân:** chưa rõ. Khung sập là `figSchedIOFRS_Callback` trên luồng `com.apple.coremedia.readscheduler.BSD`, `EXC_ARM_DA_ALIGN`. Nghi một `AVAsset`, `AVAssetReader` hay player bị huỷ khi lệnh đọc đĩa của nó còn chờ trong hàng đợi CoreMedia.
+- **Cách sửa:** chưa sửa gốc. Chạy lại riêng bước Test TrinhChieuMedia một lần; đạt thì ghi vào PR đúng như vậy (lần sập, khung, kết quả chạy lại) rồi mới merge. Sập lại lần nữa thì tìm test tạo asset hay reader trong `RenderEngineTests` mà kết thúc khi việc đọc chưa xong (thiếu `cancelReading()`, thiếu chờ `status`), rồi giữ asset sống tới khi lệnh đọc trả về.
+- **Phòng:** test media huỷ reader hay player phải `cancelReading()` / dừng và chờ xong trước khi thả tham chiếu. Gặp lại thì tăng số lần gặp và ghi vào `docs/so-cach-ly-test.md`.
+
 ## 5. Mẫu thêm mục mới
 
 ```
