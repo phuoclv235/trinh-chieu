@@ -1,5 +1,8 @@
 import AppKit
+import CoreImage
 import CoreModel
+import CoreText
+import OSLog
 import SwiftUI
 
 /// Lưới trang chiếu (mẫu `design/live.html`, `.grid`): `NSCollectionView` để hàng trăm thẻ vẫn cuộn nhẹ.
@@ -464,6 +467,101 @@ final class SlideCardItem: NSCollectionViewItem {
 
 /// Một thẻ trang chiếu (`.slide-card`): hình 16:9 bo 6 px, vạch màu đoạn ở đáy hình, nhãn "Trên màn"/"Kế tiếp",
 /// dòng số thứ tự và nhãn đoạn.
+/// Chữ trang trên nút: màu trầm ấm chuyển sắc nhẹ từ trên xuống (Phuoc 2026-12-30 "Màu text slide đầm hơn để hợp với
+/// style hiện tại, có gradient nhẹ"; mẫu `design/slide-text-font.html`). Vẽ một lần vào lớp của view (chữ rồi tô dải
+/// màu bằng `sourceIn`), cuộn lưới không vẽ lại. Điểm tối nhất `#B9B4AC` trên nút `#1F1F21` tương phản ~8:1.
+final class SlideTextView: NSView {
+    var stringValue = "" { didSet { if stringValue != oldValue { needsDisplay = true } } }
+    var font = NSFont.systemFont(ofSize: 11) { didSet { needsDisplay = true } }
+    var alignment: NSTextAlignment = .center { didSet { needsDisplay = true } }
+    static let top = NSColor(srgbRed: 0.925, green: 0.910, blue: 0.882, alpha: 1)
+    static let bottom = NSColor(srgbRed: 0.725, green: 0.706, blue: 0.675, alpha: 1)
+    private static let gradient = NSGradient(starting: top, ending: bottom)
+
+    override var isFlipped: Bool { true }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize != frame.size
+        super.setFrameSize(newSize)
+        if changed { needsDisplay = true }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard !stringValue.isEmpty, bounds.width > 4, let context = NSGraphicsContext.current?.cgContext else { return }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = alignment
+        paragraph.lineBreakMode = .byWordWrapping
+        paragraph.lineHeightMultiple = 1.08
+        let measure: [NSAttributedString.Key: Any] = [.font: font]
+        // Cân dòng bằng hàm thuần ở lõi (dùng chung với mẫu và màn LED): vừa một dòng thì giữ, không thì chia cân,
+        // không rớt một chữ. Bớt 2 điểm cho chắc khung chữ không tự ngắt thêm.
+        let lines = SlideTextBalance.lines(stringValue, maxWidth: Double(bounds.width - 2)) {
+            Double(($0 as NSString).size(withAttributes: measure).width)
+        }
+        let text = NSAttributedString(
+            string: lines.joined(separator: "\n"),
+            attributes: [.font: font, .foregroundColor: NSColor.white, .paragraphStyle: paragraph])
+        let lineHeight = ceil(NSLayoutManager().defaultLineHeight(for: font) * 1.08)
+        guard lineHeight > 0 else { return }
+        // Chỉ vẽ số dòng trọn vẹn vừa khung; dòng cuối cắt bằng dấu "…".
+        let box = NSRect(x: 0, y: 0, width: bounds.width, height: floor(bounds.height / lineHeight) * lineHeight)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        text.draw(with: box, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        context.setBlendMode(.sourceIn)
+        Self.gradient?.draw(in: box, angle: 90)
+        context.endTransparencyLayer()
+    }
+}
+
+/// Phông chữ trên nút trang (Phuoc chọn Inter 2026-12-30, mẫu `design/slide-text-font.html`). Inter (giấy phép OFL,
+/// `App/Resources/Fonts/Inter-LICENSE.txt`) nhúng trong gói, đăng ký riêng cho tiến trình ở lần dùng đầu; thiếu tệp hay
+/// đăng ký lỗi thì dùng phông hệ thống, không làm hỏng lưới.
+private let slideFontLog = Logger(.live, "SlideTextFont")
+
+@MainActor enum SlideTextFont {
+    private static let registered: Bool = {
+        let bundle = Bundle.main
+        let urls = ["Inter-Medium", "Inter-SemiBold"].compactMap {
+            bundle.url(forResource: $0, withExtension: "ttf")
+                ?? bundle.url(forResource: $0, withExtension: "ttf", subdirectory: "Fonts")
+        }
+        guard !urls.isEmpty else {
+            slideFontLog.error("Thiếu tệp phông Inter trong gói, dùng phông hệ thống")
+            return false
+        }
+        for url in urls {
+            var error: Unmanaged<CFError>?
+            // Đã đăng ký từ trước (lỗi "đã có") vẫn dùng được: chỉ cần phông tạo ra được ở dưới.
+            if !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+                let why = error?.takeRetainedValue().localizedDescription ?? "?"
+                let file = url.lastPathComponent
+                slideFontLog.notice("Đăng ký phông \(file, privacy: .public): \(why, privacy: .public)")
+            }
+        }
+        if NSFont(name: "Inter-Medium", size: 13) == nil {
+            slideFontLog.error("Không tạo được phông Inter sau khi đăng ký, dùng phông hệ thống")
+        }
+        return true
+    }()
+
+    static func font(size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let name = weight == .semibold ? "Inter-SemiBold" : "Inter-Medium"
+        if registered, let font = NSFont(name: name, size: size) { return font }
+        return NSFont.systemFont(ofSize: size, weight: weight)
+    }
+}
+
 final class SlideCardView: NSView {
     enum State: Equatable {
         case normal
@@ -493,7 +591,7 @@ final class SlideCardView: NSView {
     private let dropLabel = PaddedLabel()
     private var dropText: String?
     private let imageView = NSView()
-    private let fallbackText = NSTextField(wrappingLabelWithString: "")
+    private let fallbackText = SlideTextView()
     private let ring = NSView()
     /// Lớp phủ cam của thẻ đang lên màn (mẫu `design/slide-pads.html`): sáng tối theo nhịp thở.
     private let tint = NSView()
@@ -550,17 +648,20 @@ final class SlideCardView: NSView {
         layer?.shadowRadius = 13
         layer?.shadowOpacity = 0
 
-        fallbackText.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
-        fallbackText.textColor = NSColor.white.withAlphaComponent(0.85)
+        fallbackText.font = SlideTextFont.font(size: 11, weight: .semibold)
         fallbackText.alignment = .center
-        fallbackText.maximumNumberOfLines = 4
-        fallbackText.lineBreakMode = .byTruncatingTail
 
         badge.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
         badge.isHidden = true
 
-        numberLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        numberLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
         numberLabel.wantsLayer = true
+        numberLabel.alignment = .center
+        // Làm mờ chữ trang nằm dưới nhãn số (Core Image trên lớp; lỗi bộ lọc thì nhãn vẫn có nền đục).
+        numberLabel.layerUsesCoreImageFilters = true
+        if let blur = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: 2.5]) {
+            numberLabel.layer?.backgroundFilters = [blur]
+        }
 
         addSubview(frameView)
         frameView.addSubview(imageView)
@@ -643,15 +744,12 @@ final class SlideCardView: NSView {
         countdownRing.isHidden = countdown == nil
     }
 
-    /// "Chỉ chữ": lời trang cỡ 13, căn trái, nhiều dòng, trên nút xám; thường thì chữ dự phòng căn giữa khi chưa có
-    /// ảnh.
+    /// "Chỉ chữ": lời trang cỡ 13, canh giữa, cân dòng (Phuoc 2026-12-30), trên nút xám; thường thì chữ dự phòng
+    /// căn giữa khi chưa có ảnh.
     private func applyTextMode(_ textOnly: Bool) {
         guard textOnly != isTextOnly else { return }
         isTextOnly = textOnly
-        fallbackText.font = NSFont.systemFont(ofSize: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
-        fallbackText.alignment = textOnly ? .left : .center
-        fallbackText.maximumNumberOfLines = textOnly ? 8 : 4
-        fallbackText.textColor = NSColor.white.withAlphaComponent(textOnly ? 0.95 : 0.85)
+        fallbackText.font = SlideTextFont.font(size: textOnly ? 13 : 11, weight: textOnly ? .medium : .semibold)
         needsLayout = true
     }
 
@@ -662,13 +760,19 @@ final class SlideCardView: NSView {
         applyNumberStyle()
     }
 
-    /// Số trang trên nút xám là chữ xám mờ; trên ảnh thu nhỏ thì có nền tối để đọc được; thẻ đang lên màn chữ cam.
+    /// Số trang nằm trên nhãn cùng màu nền nút, đè lên chữ trang (Phuoc 2026-12-30); chữ trang chạy hết nút, không né
+    /// số. Cho dễ đọc khi chồng chữ ("Nhãn số dễ nhìn hơn khi chồng chữ"): chữ dưới nhãn làm mờ, nền nhãn đục ~78%, số
+    /// sáng và đậm. Trên ảnh thu nhỏ nhãn tối; thẻ đang lên màn chữ cam, nhãn theo màu phủ cam.
     private func applyNumberStyle() {
         let onImage = shownImage != nil
-        let idle =
-            onImage ? NSColor.white.withAlphaComponent(0.85) : NSColor(srgbRed: 0.42, green: 0.42, blue: 0.44, alpha: 1)
+        let idle = NSColor(srgbRed: 0.82, green: 0.82, blue: 0.84, alpha: 1)
         numberLabel.textColor = state == .live ? NSColor(Palette.accent) : idle
-        numberLabel.layer?.backgroundColor = onImage ? NSColor.black.withAlphaComponent(0.55).cgColor : nil
+        let plate: NSColor =
+            onImage
+            ? NSColor.black.withAlphaComponent(0.6)
+            : (state == .live
+                ? NSColor(srgbRed: 0.19, green: 0.11, blue: 0.07, alpha: 0.78) : Self.padColor.withAlphaComponent(0.78))
+        numberLabel.layer?.backgroundColor = plate.cgColor
         numberLabel.layer?.cornerRadius = 3
         needsLayout = true
     }
@@ -690,10 +794,10 @@ final class SlideCardView: NSView {
         CATransaction.commit()
         fallbackText.frame = frameView.bounds.insetBy(dx: isTextOnly ? 12 : 10, dy: 10)
         numberLabel.sizeToFit()
-        let numberPad: CGFloat = shownImage == nil ? 0 : 4
+        let numberPad: CGFloat = 6
         numberLabel.frame = NSRect(
-            x: 7 - numberPad / 2, y: frameHeight - numberLabel.frame.height - 5,
-            width: numberLabel.frame.width + numberPad, height: numberLabel.frame.height)
+            x: 5, y: frameHeight - numberLabel.frame.height - 7,
+            width: numberLabel.frame.width + numberPad, height: numberLabel.frame.height + 2)
         // Thẻ nhỏ (khung Trang chiếu hẹp, nhiều cột): nhãn "Trên màn" nhỏ lại và không rộng quá nửa thẻ, để không che
         // hết chữ trên hình (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
         let isSmallCard = bounds.width < Self.smallCardWidth
@@ -756,10 +860,8 @@ final class SlideCardView: NSView {
 
         switch state {
         case .live:
-            badge.stringValue = String(localized: "On screen")
-            badge.textColor = NSColor(Palette.onAccent)
-            badge.fill = NSColor(Palette.accent).cgColor
-            badge.isHidden = false
+            // Phuoc 2026-12-30 "Bỏ label Trên màn": nhận ra thẻ đang chiếu bằng phủ cam thở; VoiceOver vẫn đọc.
+            badge.isHidden = true
         case .next:
             badge.stringValue = String(localized: "Up next")
             badge.textColor = .white
@@ -773,6 +875,7 @@ final class SlideCardView: NSView {
         case .normal:
             badge.isHidden = true
         }
+        setAccessibilityValue(state == .live ? String(localized: "On screen") : nil)
         applyNumberStyle()
     }
 
