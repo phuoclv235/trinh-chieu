@@ -643,6 +643,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đổi tên kiểu lồng (`StyledLabel`), không dùng `Body`.
 - **Phòng:** không đặt tên kiểu lồng trùng associatedtype của giao thức đang theo (`Body`, `Content`, `Configuration`, `Label`); mã App không kiểm được trên Linux (mục 3).
 
+### CI-76. Bộ thử ngẫu nhiên phiên đèn đỏ chập chờn khi `stop`: còn một đường gửi mở, đóng thiếu gói kết thúc
+
+- **Dấu hiệu:** `LightingSessionTests\.swift:[0-9]+:[0-9]+: .*chuỗi [0-9]+: (đóng có gói kết thúc|còn đường gửi mở)`
+- **Lần gặp:** 2 (24/12, PR 487 job macos: `openTransportCount` còn 1 sau `stop`, ghi kèm CI-43; 30/12, PR 639 trên Mac Studio `check.sh --full`: dòng 511 và 515, chuỗi 18). Cả hai PR không đụng phần đèn; chạy riêng lại đạt (30/12: 5 lần, rồi lặp 34/34 lần), lượt `--full` kế tiếp đạt 25/25.
+- **Nguyên nhân:** chưa rõ. Có thể do test (lần `tick` hay lần mở đường gửi chạy song song với `stop` mà test chỉ đợi `pause(0.03)`) hoặc lỗi thật của `LightingSession.stop`: một đường gửi đang mở dở lúc tắt không được đóng kèm gói kết thúc. Cần đọc `stop` và nơi mở đường gửi để phân biệt.
+- **Cách sửa:** chưa sửa. Khi gặp lại: ghi số chuỗi và hạt giống, chạy `swift test --package-path Packages/TrinhChieuCore --filter LightingSessionTests` lặp với hạt giống đó; nếu tái hiện thì sửa `stop` cho chờ mọi đường gửi đang mở xong rồi đóng, không nới test.
+- **Phòng:** PR không đụng phần đèn mà đỏ ở dấu hiệu này thì chạy lại một lượt và ghi thêm lần gặp vào đây; không cách ly test khi chưa rõ nguyên nhân.
+
 ## 5. Mẫu thêm mục mới
 
 ```
